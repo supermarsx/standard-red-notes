@@ -20,11 +20,13 @@ import {
 } from '@/Components/SuperEditor/Collaboration/CollaborationRevisionStamp'
 import { action, makeObservable, observable, runInAction } from 'mobx'
 import { CollaborationSaverRegistry } from '@/Components/SuperEditor/Collaboration/CollaborationSaverElection'
+import { writeNoteChangeAuthor, type NoteChangeAuthor } from '@/Components/NoteView/noteChangeAuthor'
 
 const NotePreviewCharLimit = 160
 const MinimumStatusChangeDuration = 400
 
 export type NoteSaveFunctionParams = {
+  changeAuthor?: NoteChangeAuthor | null
   /** Rechecked after the debounce and inside the mutation, so a handoff cancels stale writes. */
   canSave?: () => boolean
   title?: string
@@ -506,6 +508,21 @@ export class NoteSyncController {
           // A save that leaves the body alone (a rename) still moves the note's modified date,
           // and a collaboration stamp is only read while that date is the stamp's own.
           carryCollaborationRevisionStamp(noteMutator, Date.now())
+        }
+
+        if (
+          params.isUserModified &&
+          this.item.shared_vault_uuid &&
+          (params.text !== undefined || params.title !== undefined)
+        ) {
+          const user = this.sessions.getUser()
+          const author =
+            params.title !== undefined || params.changeAuthor === undefined
+              ? user
+                ? { userUuid: user.uuid }
+                : null
+              : params.changeAuthor
+          writeNoteChangeAuthor(noteMutator, author, params.title ?? this.item.title, params.text ?? this.item.text)
         }
 
         if (params.previews) {

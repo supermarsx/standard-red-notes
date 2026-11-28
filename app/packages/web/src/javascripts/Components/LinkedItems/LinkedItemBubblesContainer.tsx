@@ -14,6 +14,7 @@ import { FOCUS_TAGS_INPUT_COMMAND, keyboardStringForShortcut } from '@standardno
 import { useItemLinks } from '@/Hooks/useItemLinks'
 import VaultNameBadge from '../Vaults/VaultNameBadge'
 import LastEditedByBadge from '../Vaults/LastEditedByBadge'
+import NoteLastEditor from '../NoteView/NoteLastEditor'
 import { useItemVaultInfo } from '@/Hooks/useItemVaultInfo'
 import mergeRegister from '../../Hooks/mergeRegister'
 import { useApplication } from '../ApplicationProvider'
@@ -225,7 +226,11 @@ const LinkedItemBubblesContainer = ({ item, linkingController, readonly = false,
         )}
       >
         {!!vault && <VaultNameBadge vault={vault} />}
-        {(vault?.sharing || lastEditedByContact) && <LastEditedByBadge contact={lastEditedByContact} />}
+        {isNote(item) && item.shared_vault_uuid ? (
+          <NoteLastEditor note={item} badge />
+        ) : (
+          lastEditedByContact && <LastEditedByBadge contact={lastEditedByContact} />
+        )}
         {noteFolder && (
           <button
             className={classNames(

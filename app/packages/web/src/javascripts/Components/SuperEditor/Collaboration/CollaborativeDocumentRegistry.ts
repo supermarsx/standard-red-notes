@@ -1,4 +1,5 @@
 import * as Y from 'yjs'
+import type { NoteChangeAuthor } from '../../NoteView/noteChangeAuthor'
 import {
   documentStateCovers,
   createCollaborationRevisionStamp,
@@ -11,6 +12,7 @@ import {
  * belongs to, how much it contains, and when that changes. Never its content.
  */
 export type LiveCollaborativeDocument = {
+  lastEditor?(): NoteChangeAuthor | undefined
   epoch: string
   /**
    * Which operations the document holds and which of them it has deleted; `undefined` while the

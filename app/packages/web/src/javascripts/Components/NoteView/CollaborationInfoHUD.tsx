@@ -2,6 +2,7 @@ import { FunctionComponent } from 'react'
 import { SNNote } from '@standardnotes/snjs'
 import VaultNameBadge from '../Vaults/VaultNameBadge'
 import LastEditedByBadge from '../Vaults/LastEditedByBadge'
+import NoteLastEditor from './NoteLastEditor'
 import { useItemVaultInfo } from '@/Hooks/useItemVaultInfo'
 
 type Props = {
@@ -25,7 +26,11 @@ const CollaborationInfoHUD: FunctionComponent<Props> = ({ item }) => {
   return (
     <div className="flex flex-wrap items-start gap-2">
       <VaultNameBadge vault={vault} />
-      {(vault.sharing || lastEditedByContact) && <LastEditedByBadge contact={lastEditedByContact} />}
+      {item.shared_vault_uuid ? (
+        <NoteLastEditor note={item} badge />
+      ) : (
+        lastEditedByContact && <LastEditedByBadge contact={lastEditedByContact} />
+      )}
     </div>
   )
 }

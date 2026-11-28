@@ -32,6 +32,7 @@ import {
   type CollaborationRevisionStamp,
 } from '@/Components/SuperEditor/Collaboration/CollaborationRevisionStamp'
 import { NoteSyncController, type NoteSaveFunctionParams } from './NoteSyncController'
+import { readNoteChangeAuthor } from '@/Components/NoteView/noteChangeAuthor'
 
 const TUESDAY = Date.UTC(2026, 9, 6, 9, 30)
 const A_MINUTE = 60_000
@@ -104,6 +105,7 @@ describe('NoteSyncController and the collaboration stamp', () => {
       {
         isSignedOut: jest.fn().mockReturnValue(false),
         isSignedIn: jest.fn().mockReturnValue(true),
+        getUser: jest.fn().mockReturnValue({ uuid: 'self' }),
       } as unknown as SessionsClientInterface,
       { sync: jest.fn().mockResolvedValue(undefined) } as unknown as SyncServiceInterface,
       { alert: jest.fn().mockResolvedValue(undefined) } as unknown as AlertService,
@@ -127,6 +129,24 @@ describe('NoteSyncController and the collaboration stamp', () => {
     // As of the save itself, which the controller makes a debounce after it was asked for.
     expect(Date.now()).toBeGreaterThanOrEqual(TUESDAY + A_MINUTE)
     expect(readCollaborationRevisionStamp(stored)).toEqual(stampFor(Date.now()))
+  })
+
+  it.each([
+    { params: { text: 'Peer edit', changeAuthor: { userUuid: 'bob', name: 'Bob' } }, expected: { userUuid: 'bob' } },
+    { params: { title: 'Renamed', changeAuthor: { userUuid: 'bob' } }, expected: { userUuid: 'self' } },
+    { params: { text: 'Legacy peer edit', changeAuthor: null }, expected: null },
+  ])('stores the actual change author with a shared revision: %o', async ({ params, expected }) => {
+    note = new SNNote(
+      new DecryptedPayload<NoteContent>({ ...note.payload, shared_vault_uuid: 'shared' }, PayloadSource.Constructor),
+    )
+    controller.setItem(note)
+    const stored = await saved({ ...params, isUserModified: true })
+    const author = readNoteChangeAuthor(noteOf(stored as unknown as NoteContent))
+    if (expected === null) {
+      expect(author).toBeNull()
+    } else {
+      expect(author).toMatchObject(expected)
+    }
   })
 
   it('does not re-date the stamp on a save that does not move the modified date', async () => {

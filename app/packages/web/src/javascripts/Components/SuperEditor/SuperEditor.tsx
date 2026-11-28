@@ -723,6 +723,9 @@ export const SuperEditor: FunctionComponent<Props> = ({
         canSave: () => mayPersistEditorBody(retrievedLifetime.noteUuid),
         text: value,
         isUserModified: true,
+        ...(collaborationIsLive
+          ? { changeAuthor: CollaborativeDocumentRegistry.get(retrievedLifetime.noteUuid)?.lastEditor?.() ?? null }
+          : {}),
         customMutate: (mutator) => writeCollaborationRevisionStamp(mutator, stampForSavedBody()),
         // Live rooms already batch serialization. Send that checkpoint to the
         // fenced socket queue without adding the controller's 700ms debounce.

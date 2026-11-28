@@ -1,5 +1,5 @@
 import { CollectionSort, CollectionSortProperty } from '@standardnotes/snjs'
-import { FunctionComponent } from 'react'
+import { FunctionComponent, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ListableContentItem } from './Types/ListableContentItem'
 
@@ -11,9 +11,10 @@ type Props = {
   }
   hideDate: boolean
   sortBy: CollectionSortProperty | undefined
+  lastEditor?: ReactNode
 }
 
-const ListItemMetadata: FunctionComponent<Props> = ({ item, hideDate, sortBy }) => {
+const ListItemMetadata: FunctionComponent<Props> = ({ item, hideDate, sortBy, lastEditor }) => {
   const { t } = useTranslation('notes')
   const showModifiedDate = sortBy === CollectionSort.UpdatedAt
 
@@ -31,6 +32,7 @@ const ListItemMetadata: FunctionComponent<Props> = ({ item, hideDate, sortBy }) 
       {!hideDate && showModifiedDate && (
         <span>
           {t('modified')} {item.updatedAtString || t('now')}
+          {lastEditor}
         </span>
       )}
       {!hideDate && !showModifiedDate && <span>{item.createdAtString || t('now')}</span>}

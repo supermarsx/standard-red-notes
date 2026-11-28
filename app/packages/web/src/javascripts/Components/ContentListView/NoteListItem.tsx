@@ -6,6 +6,7 @@ import ListItemConflictIndicator from './ListItemConflictIndicator'
 import ListItemFlagIcons from './ListItemFlagIcons'
 import ListItemTags from './ListItemTags'
 import ListItemMetadata from './ListItemMetadata'
+import NoteLastEditor from '../NoteView/NoteLastEditor'
 import { DisplayableListItemProps } from './Types/DisplayableListItemProps'
 import { useContextMenuEvent } from '@/Hooks/useContextMenuEvent'
 import ListItemNotePreviewText from './ListItemNotePreviewText'
@@ -254,7 +255,12 @@ const NoteListItem: FunctionComponent<DisplayableListItemProps<SNNote>> = ({
       <div className={`min-w-0 flex-grow ${hasOffsetBorder && 'border-border border-b border-solid'} px-0 py-3`}>
         <ListItemTitle item={item} />
         <ListItemNotePreviewText item={item} hidePreview={hidePreview} />
-        <ListItemMetadata item={item} hideDate={hideDate} sortBy={sortBy} />
+        <ListItemMetadata
+          item={item}
+          hideDate={hideDate}
+          sortBy={sortBy}
+          lastEditor={<NoteLastEditor note={liveItem ?? item} />}
+        />
         <ListItemTags hideTags={hideTags} tags={tags} />
         <ListItemConflictIndicator item={item} />
         <ListItemVaultInfo item={item} className="mt-1.5" />

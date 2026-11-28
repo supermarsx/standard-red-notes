@@ -5,6 +5,7 @@ import { calculateReadTime } from './Utils/calculateReadTime'
 import { countNoteAttributes } from './Utils/countNoteAttributes'
 import { WebApplicationInterface } from '@standardnotes/ui-services'
 import { formatSizeToReadableString } from '@standardnotes/filepicker'
+import NoteLastEditor from '../NoteView/NoteLastEditor'
 
 export const useNoteAttributes = (application: WebApplicationInterface, note: SNNote) => {
   const { words, characters, paragraphs } = useMemo(() => countNoteAttributes(note.text), [note.text])
@@ -60,6 +61,7 @@ export const NoteAttributes: FunctionComponent<{
       ) : null}
       <div className="mb-1">
         <span className="font-semibold">Last modified:</span> {userModifiedDate}
+        <NoteLastEditor note={note} />
       </div>
       <div className="mb-1">
         <span className="font-semibold">Created:</span> {dateCreated}

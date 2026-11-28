@@ -17,6 +17,7 @@ import { getSuperCollaborationAvailability } from './CollaborationAvailability'
 import { showCollaborationPresenceActivity } from './CollaborationPresenceNotification'
 import { PeerActivityTracker } from './PeerActivity'
 import { CollaborativeDocumentRegistry, documentStateOf } from './CollaborativeDocumentRegistry'
+import { trackCollaborationLastEditor } from './CollaborationLastEditor'
 import type { EditorCollaborationLease } from './useCollaborationRoomAccess'
 import { createCollaborationCursorTracking } from './CollaborationCursors'
 import { installCollaborationSaver } from './CollaborationSaverElection'
@@ -148,6 +149,7 @@ const AvailableSuperCollaborationPlugin: FunctionComponent<Props> = ({
   const providerDurabilityDisposerRef = useRef<(() => void) | null>(null)
   const providerDocumentDisposerRef = useRef<(() => void) | null>(null)
   const providerSaverDisposerRef = useRef<(() => void) | null>(null)
+  const providerAuthorDisposerRef = useRef<(() => void) | null>(null)
   const cursorsContainerRef = useRef<HTMLDivElement | null>(null)
   const cursorTrackingRef = useRef<ReturnType<typeof createCollaborationCursorTracking> | null>(null)
   const pendingProviderDestroyRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -167,6 +169,8 @@ const AvailableSuperCollaborationPlugin: FunctionComponent<Props> = ({
         // and readiness subscriptions are withdrawn.
         providerSaverDisposerRef.current?.()
         providerSaverDisposerRef.current = null
+        providerAuthorDisposerRef.current?.()
+        providerAuthorDisposerRef.current = null
         providerReadinessDisposerRef.current?.()
         providerReadinessDisposerRef.current = null
         providerDurabilityDisposerRef.current?.()
@@ -246,8 +250,16 @@ const AvailableSuperCollaborationPlugin: FunctionComponent<Props> = ({
       // What the rest of the app may know of this document: its epoch, how much it holds, and
       // when that changes. It is how a stored revision of the note is told from the document.
       const sharedDocument = doc
+      providerAuthorDisposerRef.current?.()
+      const authorship = config.userUuid
+        ? trackCollaborationLastEditor(sharedDocument, { userUuid: config.userUuid, name: config.username }, () =>
+            provider.isCanonicalReady(),
+          )
+        : undefined
+      providerAuthorDisposerRef.current = authorship?.dispose ?? null
       providerDocumentDisposerRef.current?.()
       providerDocumentDisposerRef.current = CollaborativeDocumentRegistry.set(config.room, {
+        lastEditor: () => authorship?.read(),
         epoch: config.roomEpoch,
         state: () => {
           const ready = provider.isCanonicalReady()
@@ -292,6 +304,7 @@ const AvailableSuperCollaborationPlugin: FunctionComponent<Props> = ({
     config.roomKey,
     config.shouldBootstrap,
     config.userUuid,
+    config.username,
     effectiveChecklistOwnerLeaseId,
     onCanonicalReadyChange,
   ])
