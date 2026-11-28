@@ -28,6 +28,7 @@ import SuperNoteOptions from './SuperNoteOptions'
 import SpreadsheetNoteOptions from './SpreadsheetNoteOptions'
 import MenuSwitchButtonItem from '../Menu/MenuSwitchButtonItem'
 import MenuItem from '../Menu/MenuItem'
+import MenuSubmenu from '../Menu/MenuSubmenu'
 import { useApplication } from '../ApplicationProvider'
 import { MutuallyExclusiveMediaQueryBreakpoints } from '@/Hooks/useMediaQuery'
 import AddToVaultMenuOption from '../Vaults/AddToVaultMenuOption'
@@ -400,7 +401,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
       />
       {notes.length === 1 && (
         <>
-          <MenuSection title="View">
+          <MenuSubmenu label="View" icon="eye">
             <MenuItem onClick={openRevisionHistoryModal}>
               <Icon type="history" className={iconClass} />
               Note history
@@ -411,10 +412,10 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
               Editor width
               {editorWidthShortcut && <KeyboardShortcutIndicator className="ml-auto" shortcut={editorWidthShortcut} />}
             </MenuItem>
-          </MenuSection>
+          </MenuSubmenu>
         </>
       )}
-      <MenuSection title="Note settings">
+      <MenuSubmenu label="Note settings" icon="tune">
         <MenuSwitchButtonItem
           checked={locked}
           onChange={(locked) => {
@@ -462,7 +463,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
             </div>
           </div>
         </MenuSwitchButtonItem>
-      </MenuSection>
+      </MenuSubmenu>
       {notes.length === 1 && (
         <MenuSection>
           <ChangeEditorOption
@@ -474,7 +475,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
         </MenuSection>
       )}
 
-      <MenuSection title="Organize">
+      <MenuSubmenu label="Organize" icon="folder">
         {application.featuresController.isVaultsEnabled() && (
           <AddToVaultMenuOption
             iconClassName={iconClass}
@@ -574,9 +575,9 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
             {noteIsTemplate(notes[0]) ? 'Remove from templates' : 'Save as template'}
           </MenuItem>
         )}
-      </MenuSection>
+      </MenuSubmenu>
 
-      <MenuSection title="AI & tools">
+      <MenuSubmenu label="AI & tools" icon="sparkle">
         {notes.length === 1 && (
           <MenuItem
             onClick={() => {
@@ -619,9 +620,9 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
             Split note…
           </MenuItem>
         )}
-      </MenuSection>
+      </MenuSubmenu>
 
-      <MenuSection title="Export & print">
+      <MenuSubmenu label="Export & print" icon="download">
         <MenuItem onClick={notesController.exportSelectedNotes}>
           <Icon type="download" className={iconClass} />
           Export
@@ -642,9 +643,9 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
             Download images (.zip)
           </MenuItem>
         )}
-      </MenuSection>
+      </MenuSubmenu>
 
-      <MenuSection title="Share">
+      <MenuSubmenu label="Share" icon="share">
         {notes.length === 1 && (
           <MenuItem
             onClick={() => {
@@ -686,9 +687,9 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
             Share
           </MenuItem>
         )}
-      </MenuSection>
+      </MenuSubmenu>
 
-      <MenuSection title="Audio">
+      <MenuSubmenu label="Audio" icon="mic">
         {notes.length === 1 && (
           <MenuItem
             onClick={() => {
@@ -710,7 +711,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
             Record audio / Transcribe…
           </MenuItem>
         )}
-      </MenuSection>
+      </MenuSubmenu>
 
       <MenuSection title="Actions" className={notes.length > 1 ? 'md:!mb-2' : ''}>
         <MenuItem onClick={duplicateSelectedNotes} disabled={areSomeNotesInReadonlySharedVault}>
@@ -808,34 +809,36 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
 
       {notes.length === 1 && (
         <>
-          {notes[0].noteType === NoteType.Super && <SuperNoteOptions closeMenu={closeMenu} />}
+          <MenuSubmenu label="Editor options" icon="rich-text">
+            {notes[0].noteType === NoteType.Super && <SuperNoteOptions closeMenu={closeMenu} />}
 
-          {notes[0].noteType === NoteType.Spreadsheet && (
-            <SpreadsheetNoteOptions note={notes[0]} closeMenu={closeMenu} />
-          )}
+            {notes[0].noteType === NoteType.Spreadsheet && (
+              <SpreadsheetNoteOptions note={notes[0]} closeMenu={closeMenu} />
+            )}
 
-          {editorForNote && (
+            {editorForNote && (
+              <MenuSection>
+                <SpellcheckOptions
+                  editorForNote={editorForNote}
+                  notesController={notesController}
+                  note={notes[0]}
+                  disabled={areSomeNotesInReadonlySharedVault}
+                />
+              </MenuSection>
+            )}
+
             <MenuSection>
-              <SpellcheckOptions
-                editorForNote={editorForNote}
+              <NoteAppearanceOptions
                 notesController={notesController}
                 note={notes[0]}
                 disabled={areSomeNotesInReadonlySharedVault}
               />
             </MenuSection>
-          )}
-
-          <MenuSection>
-            <NoteAppearanceOptions
-              notesController={notesController}
-              note={notes[0]}
-              disabled={areSomeNotesInReadonlySharedVault}
-            />
-          </MenuSection>
-
-          <NoteAttributes className="mb-2" application={application} note={notes[0]} />
-
-          <NoteSizeWarning note={notes[0]} />
+          </MenuSubmenu>
+          <MenuSubmenu label="Note details" icon="info">
+            <NoteAttributes className="mb-2 px-3 py-2" application={application} note={notes[0]} />
+            <NoteSizeWarning note={notes[0]} />
+          </MenuSubmenu>
         </>
       )}
     </>

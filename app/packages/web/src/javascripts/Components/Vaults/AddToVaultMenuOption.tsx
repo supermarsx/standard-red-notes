@@ -150,6 +150,7 @@ const AddToVaultMenuOption = ({
   return (
     <>
       <MenuItem
+        aria-haspopup="menu"
         className="justify-between"
         onClick={toggleSubMenu}
         onKeyDown={(event) => {

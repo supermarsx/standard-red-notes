@@ -51,6 +51,7 @@ const AddTagOption: FunctionComponent<Props> = ({
   return (
     <div ref={menuContainerRef}>
       <MenuItem
+        aria-haspopup="menu"
         className="justify-between"
         onClick={toggleMenu}
         onKeyDown={(event) => {

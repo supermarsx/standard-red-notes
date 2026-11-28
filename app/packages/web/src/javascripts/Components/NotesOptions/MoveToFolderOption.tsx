@@ -67,6 +67,7 @@ const MoveToFolderOption: FunctionComponent<Props> = ({ navigationController, no
   return (
     <div ref={menuContainerRef}>
       <MenuItem
+        aria-haspopup="menu"
         className="justify-between"
         onClick={toggleMenu}
         onKeyDown={(event) => {
