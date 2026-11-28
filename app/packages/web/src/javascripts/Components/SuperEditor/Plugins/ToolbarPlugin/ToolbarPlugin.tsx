@@ -155,6 +155,7 @@ import { NavigationLayoutSubsection, applyNavigationPatch } from './NavigationLa
 import { ScreenNavigationControls } from '../../Layout/ScreenNavigationControls'
 import { ChecklistSubsection } from './ChecklistSubsection'
 import { ChecklistPanel } from '../../Checklist/ChecklistPanel'
+import { InsertChecklistTotalButton } from '../../Checklist/ChecklistTotalsPlugin'
 import { useEditorControlsState } from '../../EditorControlsContext'
 import { resolveChecklistBackfillSettings } from '../../Checklist/checklistBackfill'
 import {
@@ -2866,6 +2867,25 @@ const ToolbarPlugin = ({
         iconName="check-circle"
         disabled={!hasChecklistSelection}
         onSelect={uncompleteSelectedChecklistItems}
+      />
+    ),
+    [ToolbarButtonId.IndentChecklistItems]: (
+      <ToolbarButton
+        name="Increase checklist level"
+        aria-label="Increase checklist level"
+        iconName={IndentBlock.iconName}
+        disabled={!hasChecklistSelection}
+        onSelect={() => IndentBlock.onSelect(activeEditor)}
+      />
+    ),
+    [ToolbarButtonId.ChecklistTotal]: <InsertChecklistTotalButton />,
+    [ToolbarButtonId.OutdentChecklistItems]: (
+      <ToolbarButton
+        name="Decrease checklist level"
+        aria-label="Decrease checklist level"
+        iconName={OutdentBlock.iconName}
+        disabled={!hasChecklistSelection}
+        onSelect={() => OutdentBlock.onSelect(activeEditor)}
       />
     ),
     // Standard Red Notes — opens the Checklists subsection. Never disabled: most

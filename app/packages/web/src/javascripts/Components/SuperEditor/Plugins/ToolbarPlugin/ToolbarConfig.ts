@@ -106,6 +106,9 @@ export enum ToolbarButtonId {
   CompleteAllChecklistItems = 'completeAllChecklistItems',
   CompleteSelectedChecklistItems = 'completeSelectedChecklistItems',
   UncompleteSelectedChecklistItems = 'uncompleteSelectedChecklistItems',
+  IndentChecklistItems = 'indentChecklistItems',
+  OutdentChecklistItems = 'outdentChecklistItems',
+  ChecklistTotal = 'checklistTotal',
   /**
    * Standard Red Notes: opens the Checklists subsection — the three bulk actions
    * above plus the controls that had no home in the toolbar at all (move-completed,
@@ -381,6 +384,21 @@ export const DEFAULT_TOOLBAR_GROUPS: ToolbarGroupDescriptor[] = [
         group: ToolbarGroupId.Checklist,
       },
       {
+        id: ToolbarButtonId.IndentChecklistItems,
+        label: 'Increase checklist level',
+        group: ToolbarGroupId.Checklist,
+      },
+      {
+        id: ToolbarButtonId.OutdentChecklistItems,
+        label: 'Decrease checklist level',
+        group: ToolbarGroupId.Checklist,
+      },
+      {
+        id: ToolbarButtonId.ChecklistTotal,
+        label: 'Insert checklist total',
+        group: ToolbarGroupId.Checklist,
+      },
+      {
         id: ToolbarButtonId.ChecklistSettings,
         label: 'Checklist settings & recurring tasks',
         group: ToolbarGroupId.Checklist,
@@ -399,6 +417,10 @@ export const DEFAULT_TOOLBAR_GROUPS: ToolbarGroupDescriptor[] = [
         ToolbarButtonId.CompleteSelectedChecklistItems,
         ToolbarButtonId.UncompleteSelectedChecklistItems,
         ToolbarButtonId.Divider,
+        ToolbarButtonId.IndentChecklistItems,
+        ToolbarButtonId.OutdentChecklistItems,
+        ToolbarButtonId.Divider,
+        ToolbarButtonId.ChecklistTotal,
         ToolbarButtonId.ChecklistSettings,
       ],
     ],

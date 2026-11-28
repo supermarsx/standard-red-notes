@@ -18,7 +18,10 @@
  */
 import { act, useEffect } from 'react'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
-import { $createListItemNode, $createListNode, ListNode } from '@lexical/list'
+import { ListPlugin } from '@lexical/react/LexicalListPlugin'
+import { registerRichText } from '@lexical/rich-text'
+import { $createListItemNode, $createListNode, $isListItemNode, ListItemNode, ListNode } from '@lexical/list'
+import { TabIndentationPlugin } from '../TabIndentationPlugin'
 import {
   $createTextNode,
   $getRoot,
@@ -31,6 +34,8 @@ import { createRoot, Root } from 'react-dom/client'
 import { LocalPrefDefaults, PrefDefaults, PrefKey } from '@standardnotes/snjs'
 import { BlocksEditorComposer } from '../../BlocksEditorComposer'
 import ToolbarPlugin from './ToolbarPlugin'
+import { ChecklistTotalsPlugin } from '../../Checklist/ChecklistTotalsPlugin'
+import { $calculateChecklistTotals } from '../../Checklist/checklistTotals'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
 
@@ -46,6 +51,7 @@ function CaptureEditor() {
   const [current] = useLexicalComposerContext()
   useEffect(() => {
     editor = current
+    return registerRichText(current)
   }, [current])
   return null
 }
@@ -53,8 +59,9 @@ function CaptureEditor() {
 // Desktop layout; `alwaysShowToolbar` (below) then docks the full ribbon, which
 // is the surface the three buttons live on.
 jest.mock('@/Hooks/useMediaQuery', () => ({
-  useMediaQuery: () => false,
+  useMediaQuery: (query: string) => query === 'min-md',
   MutuallyExclusiveMediaQueryBreakpoints: { sm: 'sm', md: 'md' },
+  MediaQueryBreakpoints: { md: 'min-md' },
 }))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -107,6 +114,10 @@ let container: HTMLElement
 let root: Root
 
 beforeEach(() => {
+  Element.prototype.animate = (() => ({
+    finished: Promise.resolve(),
+    cancel: () => undefined,
+  })) as unknown as typeof Element.prototype.animate
   ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = MockResizeObserver
   container = document.createElement('div')
   document.body.appendChild(container)
@@ -138,6 +149,9 @@ const mount = async (withChecklist = true, readonly = false, selectChecklist = t
             }}
           >
             <ToolbarPlugin noteUuid="note-1" note={{ uuid: 'note-1' } as never} />
+            <ListPlugin />
+            <TabIndentationPlugin />
+            <ChecklistTotalsPlugin />
             <CaptureEditor />
           </BlocksEditorComposer>
         </AndroidBackHandlerProvider>
@@ -158,14 +172,12 @@ describe('checklist bulk-completion toolbar group renders', () => {
     expect(checklistGroup()).not.toBeNull()
   })
 
-  it('renders all three bulk-completion buttons plus the settings button inside that group', async () => {
+  it('renders completion, level and settings buttons inside that group', async () => {
     await mount()
     const group = checklistGroup()
     expect(group).not.toBeNull()
-    // Four real buttons — the three bulk actions and the Checklists-subsection
-    // opener (t111); dividers are aria-hidden separators, not buttons.
     const buttons = group!.querySelectorAll('button')
-    expect(buttons).toHaveLength(4)
+    expect(buttons).toHaveLength(7)
     expect(group!.querySelector('[role="separator"]')).not.toBeNull()
   })
 
@@ -185,7 +197,7 @@ describe('checklist bulk-completion toolbar group renders', () => {
     // The settings button is NOT one of them: most of what the subsection hosts
     // (the recurrence settings, Generate now) is note- or account-wide, so gating
     // it on a checklist under the caret would hide the controls that need none.
-    const settingsButton = buttons[3]
+    const settingsButton = buttons[6]
     expect(settingsButton.getAttribute('aria-disabled')).not.toBe('true')
     expect(settingsButton.hasAttribute('disabled')).toBe(false)
   })
@@ -198,6 +210,71 @@ describe('checklist bulk-completion toolbar group renders', () => {
   // ToolbarConfig.spec.ts's "group layout coverage", which holds for every group.
 })
 
+it.each([false, true])(
+  'changes checklist levels using the ribbon and preserves checked states (multiple rows: %s)',
+  async (multiple) => {
+    await mount()
+    await act(async () => {
+      editor.update(
+        () => {
+          const list = $getRoot().getFirstChild() as ListNode
+          const secondText = $createTextNode('Second')
+          const thirdText = $createTextNode('Third')
+          const second = $createListItemNode(true).append(secondText)
+          const third = $createListItemNode(false).append(thirdText)
+          list.append(second, third)
+          const selection = secondText.select(0, 0)
+          if (multiple) {
+            selection.focus.set(thirdText.getKey(), 5, 'text')
+          }
+        },
+        { discrete: true },
+      )
+    })
+
+    const levels = () =>
+      editor.getEditorState().read(() => {
+        const rows: ListItemNode[] = []
+        const visit = (list: ListNode) => {
+          for (const row of list.getChildren()) {
+            if (!$isListItemNode(row)) {
+              continue
+            }
+            const nested = row.getFirstChild()
+            if (nested instanceof ListNode) {
+              visit(nested)
+            } else {
+              rows.push(row)
+            }
+          }
+        }
+        visit($getRoot().getFirstChild() as ListNode)
+        return rows.map((row) => [row.getTextContent(), row.getIndent(), row.getChecked()])
+      })
+    const clickLevel = async (label: string) => {
+      const button = checklistGroup()!.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!
+      expect(button).not.toBeNull()
+      await act(async () => {
+        button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+        button.click()
+      })
+    }
+
+    await clickLevel('Increase checklist level')
+    expect(levels()).toEqual([
+      ['Task', 0, false],
+      ['Second', 1, true],
+      ['Third', multiple ? 1 : 0, false],
+    ])
+    await clickLevel('Decrease checklist level')
+    expect(levels()).toEqual([
+      ['Task', 0, false],
+      ['Second', 0, true],
+      ['Third', 0, false],
+    ])
+  },
+)
+
 const findTab = (name: string) =>
   [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === name)
 const clickTab = async (name: string) => {
@@ -205,6 +282,54 @@ const clickTab = async (name: string) => {
     findTab(name)!.click()
   })
 }
+
+it('opens total settings from the ribbon and inserts a configured live document total', async () => {
+  await mount()
+  await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Insert checklist total"]')!.click())
+  const scope = document.querySelector<HTMLSelectElement>('[aria-label="Total scope"]')!
+  expect(scope).not.toBeNull()
+  await act(async () => {
+    scope.value = 'document'
+    scope.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  const filter = document.querySelector<HTMLSelectElement>('[aria-label="Total completion filter"]')!
+  await act(async () => {
+    filter.value = 'done'
+    filter.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  const insert = [...document.querySelectorAll<HTMLButtonElement>('button')].find(
+    (button) => button.textContent === 'Insert live total',
+  )!
+  await act(async () => insert.click())
+  editor.getEditorState().read(() => {
+    const field = $getRoot().getLastChildOrThrow<ListNode>().getFirstChildOrThrow()
+    expect(field.exportJSON()).toMatchObject({
+      type: 'checklist-total',
+      config: { scope: 'document', display: 'done', parentheses: true, currency: true, separated: true },
+    })
+    expect(
+      $calculateChecklistTotals(
+        field.getKey(),
+        (field.exportJSON() as unknown as { config: Parameters<typeof $calculateChecklistTotals>[1] }).config,
+      ).count,
+    ).toBe(0)
+  })
+})
+
+it('turns a total keyword into a saved live field', async () => {
+  await mount()
+  await act(async () =>
+    editor.update(() => $getRoot().append($createParagraphNode().append($createTextNode('{{total:section:open}}'))), {
+      discrete: true,
+    }),
+  )
+  editor.getEditorState().read(() =>
+    expect($getRoot().getLastChildOrThrow<ListNode>().getFirstChildOrThrow().exportJSON()).toMatchObject({
+      type: 'checklist-total',
+      config: { scope: 'section', display: 'open' },
+    }),
+  )
+})
 
 it('places TOC insertion, navigation and formatting together in Review beside comment tools', async () => {
   await mount(false)

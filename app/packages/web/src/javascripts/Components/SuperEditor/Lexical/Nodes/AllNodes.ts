@@ -31,6 +31,7 @@ import { WebEmbedNode } from './WebEmbedNode'
 import { TweetEmbedNode } from './TweetEmbedNode'
 import { MathNode } from './MathNode'
 import { InlineMathNode } from './InlineMathNode'
+import { ChecklistTotalNode } from './ChecklistTotalNode'
 import { FootnoteReferenceNode } from './FootnoteReferenceNode'
 import { FootnotesNode } from './FootnotesNode'
 import { TimelineNode } from './TimelineNode'
@@ -88,6 +89,7 @@ const CommonNodes = [
   TweetEmbedNode,
   MathNode,
   InlineMathNode,
+  ChecklistTotalNode,
   FootnoteReferenceNode,
   FootnotesNode,
   TimelineNode,

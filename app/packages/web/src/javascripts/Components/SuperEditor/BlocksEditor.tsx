@@ -21,6 +21,7 @@ import FoldablePlugin from './Plugins/FoldablePlugin/FoldablePlugin'
 import DraggableBlockPlugin from './Plugins/DraggableBlockPlugin'
 import CodeHighlightPlugin from './Plugins/CodeHighlightPlugin'
 import { TabIndentationPlugin } from './Plugins/TabIndentationPlugin'
+import { ChecklistTotalsPlugin } from './Checklist/ChecklistTotalsPlugin'
 import { createFlushableDebounce, handleEditorChange } from './Utils'
 import { SuperEditorContentId } from './Constants'
 import { classNames } from '@standardnotes/utils'
@@ -441,6 +442,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
       <BookmarkPlugin />
       <FoldablePlugin />
       <TabIndentationPlugin />
+      <ChecklistTotalsPlugin />
       <RemoveBrokenTablesPlugin />
       {/*
         Mounted unconditionally, read-only notes included: a persisted filter is
