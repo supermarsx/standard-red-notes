@@ -1,5 +1,16 @@
 @import 'lists';
 
+::highlight(sn-paste-flash) {
+  background-color: color-mix(in srgb, var(--sn-stylekit-info-color) 28%, transparent);
+}
+
+// Leave room to scroll the final lines into the middle of the writing surface.
+@media screen {
+  .ContentEditable__root {
+    padding-block-end: max(1rem, 45vh);
+  }
+}
+
 // Comment markers live only in the DOM. An inset shadow avoids moving task
 // controls or text when a comment arrives or the user changes this preference.
 [data-comment-indicators='shown'] [data-note-comment-indicator='true'] {

@@ -1,5 +1,45 @@
 $heading-height: 75px;
 
+@keyframes note-paste-flash {
+  0%,
+  20% {
+    background-color: color-mix(in srgb, var(--sn-stylekit-info-color) 25%, transparent);
+    outline-color: var(--sn-stylekit-info-color);
+  }
+  100% {
+    background-color: transparent;
+    outline-color: transparent;
+  }
+}
+
+@media screen {
+  .note-paste-flash {
+    outline: 1px solid transparent;
+    border-radius: 2px;
+    animation: note-paste-flash 2.4s ease-out;
+  }
+}
+
+@media screen and (prefers-reduced-motion: reduce) {
+  .note-paste-flash {
+    animation: none;
+    outline-color: var(--sn-stylekit-info-color);
+  }
+}
+
+@media print {
+  ::highlight(sn-paste-flash) {
+    background-color: transparent;
+  }
+}
+
+@media screen {
+  .note-scroll-headroom,
+  .markdown-preview {
+    padding-block-end: max(3rem, 45vh);
+  }
+}
+
 #editor-column {
   .locked {
     opacity: 0.8;

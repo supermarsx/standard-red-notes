@@ -18,7 +18,7 @@ import {
   PayloadEmitSource,
 } from '@standardnotes/snjs'
 import { markdownToHtml } from '@/Utils/markdownToHtml'
-import { isIOS, TAB_COMMAND } from '@standardnotes/ui-services'
+import { TAB_COMMAND } from '@standardnotes/ui-services'
 import {
   ChangeEventHandler,
   forwardRef,
@@ -52,6 +52,16 @@ export const PlainEditor = forwardRef<PlainEditorInterface, Props>(
   ({ application, spellcheck, controller, locked, onFocus, onBlur, customBackgroundColor, customTextColor }, ref) => {
     const [editorText, setEditorText] = useState<string | undefined>()
     const [showPreview, setShowPreview] = useState(false)
+    const [pasteNotice, setPasteNotice] = useState('')
+    const pasteTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+    useEffect(
+      () => () => {
+        if (pasteTimer.current) {
+          clearTimeout(pasteTimer.current)
+        }
+      },
+      [],
+    )
     const [textareaUnloading, setTextareaUnloading] = useState(false)
     const [lineHeight, setLineHeight] = useState<EditorLineHeight | undefined>()
     const [fontSize, setFontSize] = useState<EditorFontSize | undefined>()
@@ -376,7 +386,7 @@ export const PlainEditor = forwardRef<PlainEditorInterface, Props>(
     }
 
     return (
-      <div className="flex h-full flex-grow flex-col overflow-hidden" style={surfaceStyle}>
+      <div className="relative flex h-full flex-grow flex-col overflow-hidden" style={surfaceStyle}>
         <div className="plain-editor-mode-toggle border-border bg-contrast flex flex-shrink-0 items-center gap-1 overflow-x-auto border-b px-2 py-1 text-xs">
           <button
             type="button"
@@ -411,6 +421,20 @@ export const PlainEditor = forwardRef<PlainEditorInterface, Props>(
             dir="auto"
             id={ElementIds.NoteTextEditor}
             onChange={onTextAreaChange}
+            onPaste={(event) => {
+              const pasted = event.clipboardData.getData('text/plain')
+              const lines = pasted.split(/\r?\n/).length
+              if (locked || (pasted.length < 200 && lines < 3)) {
+                return
+              }
+              if (pasteTimer.current) {
+                clearTimeout(pasteTimer.current)
+              }
+              setPasteNotice(
+                `Pasted ${lines.toLocaleString()} ${lines === 1 ? 'line' : 'lines'} · ${pasted.length.toLocaleString()} characters`,
+              )
+              pasteTimer.current = setTimeout(() => setPasteNotice(''), 2400)
+            }}
             onKeyDown={onTextAreaKeyDown}
             onFocus={onContentFocus}
             onBlur={onContentBlur}
@@ -423,11 +447,18 @@ export const PlainEditor = forwardRef<PlainEditorInterface, Props>(
               'editable font-editor flex-grow',
               lineHeight && `leading-${lineHeight.toLowerCase()}`,
               responsiveFontSize,
-              // Extra bottom padding is added on iOS so that text
-              // doesn't get hidden by the floating "Close keyboard" button
-              isIOS() && '!pb-12',
+              'note-scroll-headroom',
+              pasteNotice && 'note-paste-flash',
             )}
           ></textarea>
+        )}
+        {pasteNotice && (
+          <span
+            role="status"
+            className="border-border bg-default text-text pointer-events-none absolute right-4 bottom-4 rounded border px-2 py-1 text-xs shadow-sm"
+          >
+            {pasteNotice}
+          </span>
         )}
       </div>
     )
