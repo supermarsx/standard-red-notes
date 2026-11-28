@@ -14,6 +14,10 @@ import {
   NoteType,
   PayloadEmitSource,
   VaultServiceInterface,
+  VaultService,
+  PayloadVaultOverrides,
+  VaultListingInterface,
+  Result,
 } from '@standardnotes/snjs'
 import NoteView from './NoteView'
 import { NoteViewController } from './Controller/NoteViewController'
@@ -155,6 +159,44 @@ describe('NoteView', () => {
   })
 
   describe('stale vault authorization', () => {
+    it.each([
+      { locked: false, missing: false, protectedNote: false, session: false, expected: true },
+      { locked: true, missing: false, protectedNote: false, session: true, expected: false },
+      { locked: false, missing: true, protectedNote: false, session: true, expected: false },
+      { locked: false, missing: false, protectedNote: true, session: false, expected: false },
+      { locked: false, missing: false, protectedNote: true, session: true, expected: true },
+    ])('authorizes a new shared-vault template using its vault and protection state: %o', (scenario) => {
+      const vault = {
+        uuid: 'shared-vault-listing',
+        systemIdentifier: 'shared-vault-key-system',
+        isSharedVaultListing: () => true,
+        sharing: { sharedVaultUuid: 'shared-vault' },
+      } as VaultListingInterface
+      const template = {
+        uuid: 'new-shared-note',
+        protected: scenario.protectedNote,
+        ...PayloadVaultOverrides(vault),
+      } as SNNote
+      jest.mocked(application.items.isTemplateItem).mockReturnValue(true)
+      jest.mocked(application.items.findItem).mockReturnValue(undefined)
+      const vaultService = {
+        items: application.items,
+        getVault: jest.fn().mockReturnValue(scenario.missing ? Result.fail('Missing vault') : Result.ok(vault)),
+      } as unknown as VaultService
+      vaults.getItemVault = VaultService.prototype.getItemVault.bind(vaultService)
+      Object.defineProperty(application, 'vaultLocks', {
+        configurable: true,
+        value: { isVaultLocked: jest.fn().mockReturnValue(scenario.locked) },
+      })
+      Object.defineProperty(application, 'protections', {
+        configurable: true,
+        value: { hasUnprotectedAccessSession: jest.fn().mockReturnValue(scenario.session) },
+      })
+
+      expect(application.isAuthorizedToRenderItem(template)).toBe(scenario.expected)
+      expect(vaultService.getVault).toHaveBeenCalledWith({ keySystemIdentifier: vault.systemIdentifier })
+    })
+
     it('renders only the protected overlay when a retained vault association no longer resolves', () => {
       noteViewController.dealloced = false
       noteViewController.item = {

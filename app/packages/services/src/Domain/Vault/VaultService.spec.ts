@@ -156,6 +156,33 @@ describe('VaultService', () => {
   })
 
   describe('getItemVault', () => {
+    it.each([undefined, 'shared-vault-uuid'])(
+      'resolves an unsaved vault note before insertion (shared vault: %s)',
+      (sharedVaultUuid) => {
+        const template = {
+          uuid: 'new-vault-note',
+          key_system_identifier: 'vault-key-system',
+          shared_vault_uuid: sharedVaultUuid,
+        } as DecryptedItemInterface
+        const vault = { systemIdentifier: 'vault-key-system' } as VaultListingInterface
+        items.findItem = jest.fn().mockReturnValue(undefined)
+        items.isTemplateItem = jest.fn().mockReturnValue(true)
+        _getVault.execute = jest.fn().mockReturnValue(Result.ok(vault))
+
+        expect(service.getItemVault(template)).toBe(vault)
+        expect(_getVault.execute).toHaveBeenCalledWith({ keySystemIdentifier: 'vault-key-system' })
+      },
+    )
+
+    it('does not resolve a template whose vault listing is missing', () => {
+      const template = { uuid: 'new-note', key_system_identifier: 'missing' } as DecryptedItemInterface
+      items.findItem = jest.fn().mockReturnValue(undefined)
+      items.isTemplateItem = jest.fn().mockReturnValue(true)
+      _getVault.execute = jest.fn().mockReturnValue(Result.fail('Vault not found'))
+
+      expect(service.getItemVault(template)).toBeUndefined()
+    })
+
     it('returns no vault for a transiently empty item selection', () => {
       items.findItem = jest.fn()
 

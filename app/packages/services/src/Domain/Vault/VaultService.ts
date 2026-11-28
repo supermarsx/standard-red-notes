@@ -276,16 +276,15 @@ export class VaultService
 
     const latestItem = this.items.findItem(item.uuid)
 
-    if (this.items.isTemplateItem(item)) {
-      return undefined
-    }
-
     // If the authoritative item has disappeared, preserve any vault association
     // carried by the retained object. This keeps stale decrypted vault content
     // distinguishable from an ordinary removed item without throwing through
     // render/menu call sites. Authorization and controller lifecycle code fail
     // closed when this identifier can no longer resolve to a vault listing.
-    const keySystemIdentifier = latestItem ? latestItem.key_system_identifier : item.key_system_identifier
+    // Unsaved notes already carry their destination vault identity. Resolve it
+    // before insertion too, so access checks and readonly membership use the vault.
+    const authoritativeItem = this.items.isTemplateItem(item) ? item : (latestItem ?? item)
+    const keySystemIdentifier = authoritativeItem.key_system_identifier
 
     if (!keySystemIdentifier) {
       return undefined
