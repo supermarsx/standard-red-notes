@@ -237,6 +237,27 @@ export async function prepareSynchronizedEditorAccess(
     }
   }
   let candidate = initialNote
+  // A vault move changes local key scope before encrypted sync acknowledges it.
+  // Do not request a capability for that new scope while the server still owns the old one.
+  if (candidate.dirty === true && (candidate.key_system_identifier || candidate.shared_vault_uuid)) {
+    const source = resolveCollaborationKeySource(application, candidate)
+    if (!source.available) {
+      return source
+    }
+    await application.sync.sync({
+      awaitAll: true,
+      sourceDescription: 'Saving the note vault identity before live collaboration',
+    })
+    const current = application.items.findItem<SNNote>(initialNote.uuid)
+    if (!current || current.dirty === true || isLitePayload(current.payload)) {
+      return {
+        available: false,
+        reason: 'Live collaboration is waiting for the vault move to finish syncing.',
+        recovery: 'transient',
+      }
+    }
+    candidate = current
+  }
   for (let attempt = 0; attempt < MAX_BOOTSTRAP_REVISION_ATTEMPTS; attempt += 1) {
     const result = await prepareCollaborationAccess(application, candidate, authorizationContext)
     if (!result.available) {

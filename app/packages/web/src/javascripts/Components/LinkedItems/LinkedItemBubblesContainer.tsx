@@ -13,6 +13,7 @@ import { ItemLink } from '@/Utils/Items/Search/ItemLink'
 import { FOCUS_TAGS_INPUT_COMMAND, keyboardStringForShortcut } from '@standardnotes/ui-services'
 import { useItemLinks } from '@/Hooks/useItemLinks'
 import VaultNameBadge from '../Vaults/VaultNameBadge'
+import NoteVaultPicker from '../Vaults/NoteVaultPicker'
 import LastEditedByBadge from '../Vaults/LastEditedByBadge'
 import NoteLastEditor from '../NoteView/NoteLastEditor'
 import { useItemVaultInfo } from '@/Hooks/useItemVaultInfo'
@@ -225,7 +226,7 @@ const LinkedItemBubblesContainer = ({ item, linkingController, readonly = false,
           allItemsLinkedToItem.length || notesLinkingToItem.length ? 'mt-0.5' : 'mt-0',
         )}
       >
-        {!!vault && <VaultNameBadge vault={vault} />}
+        {readonly ? vault && <VaultNameBadge vault={vault} /> : <NoteVaultPicker item={item} vault={vault} />}
         {isNote(item) && item.shared_vault_uuid ? (
           <NoteLastEditor note={item} badge />
         ) : (

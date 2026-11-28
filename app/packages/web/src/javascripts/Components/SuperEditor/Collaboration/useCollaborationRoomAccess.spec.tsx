@@ -35,6 +35,44 @@ const maxTransferBytes = 4 * 1024 * 1024
 const roomEpoch = 'room_epoch_0000000000000001'
 const sessionUser = { uuid: 'user-1', email: 'alice@example.test' }
 
+it('waits for a vault move acknowledgement before requesting a capability for its new encryption scope', async () => {
+  const dirty = {
+    uuid: 'moved-note',
+    text: 'Body',
+    dirty: true,
+    key_system_identifier: 'new-vault-key',
+    shared_vault_uuid: 'new-vault',
+    serverUpdatedAtTimestamp: 100,
+  }
+  let current = dirty
+  let acknowledge!: () => void
+  const pending = new Promise<void>((resolve) => {
+    acknowledge = resolve
+  })
+  mockedResolve.mockReturnValue({
+    available: true,
+    noteUuid: dirty.uuid,
+    sourceId: 'new-vault-source',
+    userUuid: sessionUser.uuid,
+    sessionUser,
+  } as never)
+  mockedPrepare.mockResolvedValue({
+    available: true,
+    noteUuid: dirty.uuid,
+    sourceId: 'new-vault-source',
+    userUuid: sessionUser.uuid,
+    sessionUser,
+    serverUpdatedAtTimestamp: 101,
+  } as never)
+  const application = { sync: { sync: jest.fn(() => pending) }, items: { findItem: () => current } } as never
+  const access = prepareSynchronizedEditorAccess(application, dirty as never, { leaseRequestId: 'move-request' })
+  expect(mockedPrepare).not.toHaveBeenCalled()
+  current = { ...dirty, dirty: false, serverUpdatedAtTimestamp: 101 }
+  acknowledge()
+  await expect(access).resolves.toMatchObject({ available: true, initialEditorState: 'Body' })
+  expect(mockedPrepare).toHaveBeenCalledTimes(1)
+})
+
 const createAutoLeaseChannel = (sent: CollabFrame[], bootstrap = true, activationTtlMs?: number) => {
   let inbound: ((frame: CollabFrame) => void) | undefined
   return {

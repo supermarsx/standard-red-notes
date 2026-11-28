@@ -9,104 +9,120 @@ import { useApplication } from '../ApplicationProvider'
 import MenuItem from '../Menu/MenuItem'
 import Menu from '../Menu/Menu'
 
-const VaultMenu = observer(({ items }: { items: DecryptedItemInterface[] }) => {
-  const application = useApplication()
-  const { t } = useTranslation('sharing')
-  const vaults = application.vaults.getVaults()
+export const VaultMenu = observer(
+  ({
+    items,
+    allowMovingBetweenVaults = false,
+    onMoved,
+  }: {
+    items: DecryptedItemInterface[]
+    allowMovingBetweenVaults?: boolean
+    onMoved?: () => void
+  }) => {
+    const application = useApplication()
+    const { t } = useTranslation('sharing')
+    const vaults = application.vaults.getVaults()
 
-  const addItemsToVault = useCallback(
-    async (vault: VaultListingInterface) => {
-      if (application.vaultLocks.isVaultLocked(vault)) {
-        const unlocked = await application.vaultDisplayService.unlockVault(vault)
-        if (!unlocked) {
-          return
+    const addItemsToVault = useCallback(
+      async (vault: VaultListingInterface) => {
+        if (application.vaultLocks.isVaultLocked(vault)) {
+          const unlocked = await application.vaultDisplayService.unlockVault(vault)
+          if (!unlocked) {
+            return
+          }
         }
-      }
 
+        for (const item of items) {
+          const result = await application.vaults.moveItemToVault(vault, item)
+          if (result.isFailed()) {
+            console.error(result.getError())
+            return
+          }
+        }
+        onMoved?.()
+      },
+      [application, items, onMoved],
+    )
+
+    const removeItemsFromVault = useCallback(async () => {
       for (const item of items) {
-        const result = await application.vaults.moveItemToVault(vault, item)
-        if (result.isFailed()) {
-          console.error(result.getError())
+        const vault = application.vaults.getItemVault(item)
+        if (!vault) {
+          continue
         }
-      }
-    },
-    [application, items],
-  )
 
-  const removeItemsFromVault = useCallback(async () => {
-    for (const item of items) {
-      const vault = application.vaults.getItemVault(item)
-      if (!vault) {
-        continue
-      }
-
-      if (application.vaultLocks.isVaultLocked(vault)) {
-        const unlocked = await application.vaultDisplayService.unlockVault(vault)
-        if (!unlocked) {
-          return
+        if (application.vaultLocks.isVaultLocked(vault)) {
+          const unlocked = await application.vaultDisplayService.unlockVault(vault)
+          if (!unlocked) {
+            return
+          }
         }
+        await application.vaults.removeItemFromVault(item)
       }
-      await application.vaults.removeItemFromVault(item)
+      onMoved?.()
+    }, [application, items, onMoved])
+
+    const doesVaultContainItems = (vault: VaultListingInterface) => {
+      return items.every((item) => item.key_system_identifier === vault.systemIdentifier)
     }
-  }, [application, items])
 
-  const doesVaultContainItems = (vault: VaultListingInterface) => {
-    return items.every((item) => item.key_system_identifier === vault.systemIdentifier)
-  }
+    const doSomeItemsBelongToVault = items.some((item) => application.vaults.isItemInVault(item))
 
-  const doSomeItemsBelongToVault = items.some((item) => application.vaults.isItemInVault(item))
+    const singleItemVault = items.length === 1 ? application.vaults.getItemVault(items[0]) : undefined
 
-  const singleItemVault = items.length === 1 ? application.vaults.getItemVault(items[0]) : undefined
-
-  return (
-    <Menu a11yLabel={t('vaultSelectionMenu')}>
-      {doSomeItemsBelongToVault && (
-        <MenuItem
-          onClick={() => {
-            void removeItemsFromVault()
-          }}
-        >
-          <Icon type="close" className="text-neutral mr-2" />
-          {t('moveOutOfVault', { name: singleItemVault ? singleItemVault.name : t('vaultsFallbackName') })}
-        </MenuItem>
-      )}
-      {!vaults.length && <div className="flex flex-col items-center justify-center py-1">{t('noVaultsFound')}</div>}
-      {vaults.map((vault) => {
-        if (singleItemVault) {
-          return null
-        }
-
-        return (
+    return (
+      <Menu a11yLabel={t('vaultSelectionMenu')}>
+        {doSomeItemsBelongToVault && (
           <MenuItem
-            key={vault.uuid}
             onClick={() => {
-              if (doesVaultContainItems(vault)) {
-                void removeItemsFromVault()
-              } else {
-                void addItemsToVault(vault)
-              }
+              void removeItemsFromVault()
             }}
-            className={doesVaultContainItems(vault) ? 'font-bold' : ''}
-            disabled={vault.isSharedVaultListing() && application.vaultUsers.isCurrentUserReadonlyVaultMember(vault)}
           >
-            <Icon
-              type={vault.iconString}
-              size="custom"
-              className={classNames(
-                'text-neutral mr-2 h-6 w-6 md:h-5 md:w-5',
-                doesVaultContainItems(vault) ? 'text-info' : '',
-              )}
-            />
-            <div className="flex w-full items-center">
-              {vault.name}
-              {application.vaultLocks.isVaultLocked(vault) && <Icon className="ml-1" type="lock" size={'small'} />}
-            </div>
+            <Icon type="close" className="text-neutral mr-2" />
+            {t('moveOutOfVault', { name: singleItemVault ? singleItemVault.name : t('vaultsFallbackName') })}
           </MenuItem>
-        )
-      })}
-    </Menu>
-  )
-})
+        )}
+        {!vaults.length && <div className="flex flex-col items-center justify-center py-1">{t('noVaultsFound')}</div>}
+        {vaults.map((vault) => {
+          if (singleItemVault && !allowMovingBetweenVaults) {
+            return null
+          }
+
+          return (
+            <MenuItem
+              key={vault.uuid}
+              onClick={() => {
+                if (doesVaultContainItems(vault)) {
+                  void removeItemsFromVault()
+                } else {
+                  void addItemsToVault(vault)
+                }
+              }}
+              className={doesVaultContainItems(vault) ? 'font-bold' : ''}
+              disabled={
+                (allowMovingBetweenVaults && doesVaultContainItems(vault)) ||
+                (vault.isSharedVaultListing() && application.vaultUsers.isCurrentUserReadonlyVaultMember(vault))
+              }
+            >
+              <Icon
+                type={vault.iconString}
+                size="custom"
+                className={classNames(
+                  'text-neutral mr-2 h-6 w-6 md:h-5 md:w-5',
+                  doesVaultContainItems(vault) ? 'text-info' : '',
+                )}
+              />
+              <div className="flex w-full items-center">
+                {vault.name}
+                {application.vaultLocks.isVaultLocked(vault) && <Icon className="ml-1" type="lock" size={'small'} />}
+              </div>
+            </MenuItem>
+          )
+        })}
+      </Menu>
+    )
+  },
+)
 
 const AddToVaultMenuOption = ({
   iconClassName,
