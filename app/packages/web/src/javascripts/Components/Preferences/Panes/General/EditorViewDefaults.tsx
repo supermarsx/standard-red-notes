@@ -41,7 +41,8 @@ export default function EditorViewDefaults() {
         <Title>Editor view defaults</Title>
         <Text>
           Choose the outline, comments and compact writing view. A note can save its own view from the View ribbon;
-          those settings are encrypted and sync with the note.
+          those settings are encrypted and sync with the note. Turning off the floating contents button here hides it in
+          every note.
         </Text>
         <div className="mt-4">
           <EditorViewFields value={value} onChange={update} />

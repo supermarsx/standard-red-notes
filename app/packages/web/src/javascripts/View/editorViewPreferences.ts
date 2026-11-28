@@ -99,5 +99,14 @@ export function readEditorView(
   note: Pick<SNNote, 'getAppDomainValue'> | undefined,
   application: Pick<WebApplication, 'getPreference'>,
 ): EditorViewPreferences {
-  return normalizeEditorView({ ...readEditorViewDefaults(application), ...noteViewOverrides(note) })
+  return mergeEditorView(readEditorViewDefaults(application), noteViewOverrides(note))
+}
+
+/** The account-wide floating-button switch takes precedence over saved note views. */
+export function mergeEditorView(
+  defaults: EditorViewPreferences,
+  overrides: Partial<EditorViewPreferences>,
+): EditorViewPreferences {
+  const view = normalizeEditorView({ ...defaults, ...overrides })
+  return { ...view, tocToggle: defaults.tocToggle && view.tocToggle }
 }

@@ -22,7 +22,7 @@ export function EditorViewFields({
   )
   const fields = [
     check('tocVisible', 'Show table of contents'),
-    check('tocToggle', 'Floating right contents toggle'),
+    check('tocToggle', 'Show floating table-of-contents button'),
     <label className={ribbon ? 'flex items-center justify-between gap-2 text-xs' : 'flex flex-col gap-1 text-sm'}>
       {ribbon ? 'Placement' : 'Contents placement'}
       <select

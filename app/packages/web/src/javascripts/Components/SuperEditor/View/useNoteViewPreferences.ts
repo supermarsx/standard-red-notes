@@ -4,10 +4,10 @@ import { ApplicationEvent, SNNote } from '@standardnotes/snjs'
 import {
   EDITOR_VIEW_CHANGED,
   EditorViewPreferences,
-  normalizeEditorView,
   normalizeViewOverrides,
   noteViewOverrides,
   readEditorViewDefaults,
+  mergeEditorView,
 } from '@/View/editorViewPreferences'
 import { loadNoteLayout, NOTE_LAYOUT_SETTINGS_CHANGED_EVENT } from '../Layout/layoutSettings'
 
@@ -19,8 +19,7 @@ export function useNoteViewPreferences(noteUuid: string | undefined, writable: b
     const overrides = noteViewOverrides(note)
     return {
       overrides,
-      settings: normalizeEditorView({
-        ...readEditorViewDefaults(application),
+      settings: mergeEditorView(readEditorViewDefaults(application), {
         ...(legacy.visible ? { tocVisible: true } : {}),
         ...(!legacy.showBookmarks ? { bookmarks: false } : {}),
         ...overrides,
@@ -40,7 +39,10 @@ export function useNoteViewPreferences(noteUuid: string | undefined, writable: b
       const detail = (event as CustomEvent<{ noteUuid?: string; overrides?: unknown }>).detail
       if (detail?.noteUuid === noteUuid && detail.overrides) {
         const overrides = normalizeViewOverrides(detail.overrides)
-        publish({ overrides, settings: normalizeEditorView({ ...read().settings, ...overrides }) })
+        publish({
+          overrides,
+          settings: mergeEditorView(readEditorViewDefaults(application), { ...read().settings, ...overrides }),
+        })
       } else if (!detail?.noteUuid) {
         reload()
       }
@@ -64,7 +66,10 @@ export function useNoteViewPreferences(noteUuid: string | undefined, writable: b
   const update = useCallback(
     (patch: Partial<EditorViewPreferences>) => {
       const overrides = normalizeViewOverrides({ ...latest.current.overrides, ...patch })
-      latest.current = { overrides, settings: normalizeEditorView({ ...latest.current.settings, ...overrides }) }
+      latest.current = {
+        overrides,
+        settings: mergeEditorView(readEditorViewDefaults(application), { ...latest.current.settings, ...overrides }),
+      }
       setSnapshot(latest.current)
       window.dispatchEvent(new CustomEvent(EDITOR_VIEW_CHANGED, { detail: { noteUuid, overrides } }))
       const note = noteUuid ? application.items.findItem<SNNote>(noteUuid) : undefined
