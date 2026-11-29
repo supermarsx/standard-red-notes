@@ -46,6 +46,7 @@ import {
   SyncCommandHandler,
   sessionAuthorizationReady,
   type SyncCommandBackendAdapter,
+  type SyncCommandHandlerOptions,
   type SyncCollaborationAuthorizationAdapter,
   type SyncCommandMetrics,
   type SyncApiRpcAdapter,
@@ -202,6 +203,7 @@ export interface SyncTicketResponse {
 }
 
 export interface SyncGatewayOptions {
+  getWebDeployment?: SyncCommandHandlerOptions['getWebDeployment']
   /**
    * Kill switch, consulted during negotiation and before every frame. Both
    * hosts evaluate WEBSOCKET_SYNC_ENABLED once at boot and pass a constant
@@ -1853,6 +1855,7 @@ export function attachWebSocketGateway(opts: AttachOptions): AttachedGateway {
         }
       }
       const handlerOptions = {
+        getWebDeployment: syncOptions!.getWebDeployment,
         socket,
         ownerId: randomUUID(),
         tickets: syncTickets,

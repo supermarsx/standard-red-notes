@@ -57,6 +57,28 @@ describe('SyncWebSocketRuntime', () => {
     syncGateDiagnostics.clear()
   })
 
+  it('owns one marker refresher for an attached sync lane and uses its live snapshot', async () => {
+    const stop = jest.fn()
+    const current = jest.fn().mockReturnValue(undefined)
+    const reader = { current, startRefreshing: jest.fn(() => stop) }
+    const attach = jest.fn(
+      (_options: AttachOptions) => ({ sync: provider(), stop: async () => undefined }) as unknown as AttachedGateway,
+    )
+    const runtime = new SyncWebSocketRuntime(new SyncWebSocketAccessService(), attach)
+    runtime.attach({ ...attachOptions(undefined), webDeploymentMarkerReader: reader })
+    expect(reader.startRefreshing).not.toHaveBeenCalled()
+    await runtime.stop()
+    runtime.attach({ ...attachOptions(laneWhose(() => true)), webDeploymentMarkerReader: reader })
+    expect(reader.startRefreshing).toHaveBeenCalledTimes(1)
+    const lookup = attach.mock.calls[1][0].sync!.getWebDeployment!
+    expect(lookup()).toBeUndefined()
+    const marker = { revision: 'c'.repeat(40), version: 'web-42' }
+    current.mockReturnValue(marker)
+    expect(lookup()).toEqual(marker)
+    await Promise.all([runtime.stop(), runtime.stop()])
+    expect(stop).toHaveBeenCalledTimes(1)
+  })
+
   it('refreshes the live admin traffic policy and records pressure as throttle, with timer cleanup', async () => {
     jest.useFakeTimers()
     try {

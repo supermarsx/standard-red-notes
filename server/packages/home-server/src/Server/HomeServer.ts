@@ -1435,6 +1435,7 @@ export class HomeServer implements HomeServerInterface {
           }
 
           const attachedGateway = webSocketRuntime.attach({
+            webDeploymentMarkerReader: container.get(ApiGatewayTypes.ApiGateway_WebDeploymentMarkerReader),
             httpServer: serverInstance,
             logger: gatewayLogger,
             config: {

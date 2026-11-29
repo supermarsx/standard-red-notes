@@ -554,6 +554,8 @@ export type SyncCollaborationRoomEpochResolver = (
 ) => Promise<string | undefined>
 
 export interface SyncCommandHandlerOptions {
+  /** Synchronous read of the validated web facade marker; absent on older or unconfigured hosts. */
+  getWebDeployment?: () => { revision: string; version: string } | undefined
   socket: SyncSocket
   ownerId: string
   tickets: SyncAuthTicketStore
@@ -1189,6 +1191,7 @@ export class SyncCommandHandler {
       this.serverSequence = frame.payload.resumeSequence ?? 0
       clearTimeout(this.authTimer)
       const authenticated = this.send('AUTHENTICATED', frame.requestId, frame.commandId, {
+        ...this.webDeploymentPayload(),
         capability: 'ws-sync',
         protocolVersion: 1,
         nextClientSequence: this.expectedClientSequence,
@@ -1247,7 +1250,7 @@ export class SyncCommandHandler {
       return
     }
     if (frame.type === 'PING') {
-      this.send('PONG', frame.requestId, frame.commandId, {})
+      this.send('PONG', frame.requestId, frame.commandId, this.webDeploymentPayload())
       return
     }
     if (frame.type === 'REAUTH') {
@@ -1466,6 +1469,16 @@ export class SyncCommandHandler {
     // re-advertising it here would invite a client to treat a refresh as a
     // second handshake.
     this.send('REAUTHENTICATED', frame.requestId, frame.commandId, {})
+  }
+
+  private webDeploymentPayload(): { webDeployment?: { revision: string; version: string } } {
+    try {
+      const marker = this.options.getWebDeployment?.()
+      return marker ? { webDeployment: { revision: marker.revision, version: marker.version } } : {}
+    } catch {
+      // Optional deployment metadata must never interrupt authentication or a heartbeat.
+      return {}
+    }
   }
 
   private async handleCollaborationAuthorization(frame: SyncCollaborationAuthorizationFrame): Promise<void> {

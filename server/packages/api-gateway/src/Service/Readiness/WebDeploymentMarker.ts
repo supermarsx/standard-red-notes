@@ -5,6 +5,8 @@ type Options = { internalOrigin?: string; publicUrl?: string; fetch?: typeof fet
 const MARKER_PATH = '/.well-known/srn-deployment.json'
 const MAX_BYTES = 512
 const DEADLINE_MS = 2_500
+const FRESH_MS = 5_000
+const REFRESH_INTERVAL_MS = 4_000
 
 /** Configuration only: never derive a fetch target from a request header or frame. */
 export function webDeploymentOrigin(internalOrigin?: string, publicUrl?: string): string | undefined {
@@ -47,17 +49,40 @@ export class WebDeploymentMarkerReader {
     this.now = options.now ?? Date.now
   }
 
+  /** Socket frames only read memory and never advertise an expired marker. */
+  current(): WebDeploymentMarker | undefined {
+    return this.now() < this.expiresAt ? this.cached : undefined
+  }
+
+  /** One refresher per active sync gateway, independent of the number of connected clients. */
+  startRefreshing(): () => void {
+    if (!this.origin) {
+      return () => undefined
+    }
+    const refresh = () => {
+      void this.load(REFRESH_INTERVAL_MS)
+    }
+    refresh()
+    const timer = setInterval(refresh, REFRESH_INTERVAL_MS)
+    timer.unref()
+    return () => clearInterval(timer)
+  }
+
   read(): Promise<WebDeploymentMarker | undefined> {
+    return this.load(0)
+  }
+
+  private load(minRemainingMs: number): Promise<WebDeploymentMarker | undefined> {
+    if (this.expiresAt - this.now() > (this.cached ? minRemainingMs : 0)) {
+      return Promise.resolve(this.cached)
+    }
     if (this.pending) {
       return this.pending
-    }
-    if (this.now() < this.expiresAt) {
-      return Promise.resolve(this.cached)
     }
     this.pending = this.fetchMarker()
       .then((marker) => {
         this.cached = marker
-        this.expiresAt = this.now() + (marker ? 5_000 : 1_000)
+        this.expiresAt = this.now() + (marker ? FRESH_MS : 1_000)
         return marker
       })
       .finally(() => {

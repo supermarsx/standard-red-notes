@@ -852,6 +852,7 @@ void container
         }
 
         const gateway = webSocketRuntime.attach({
+          webDeploymentMarkerReader: container.get(TYPES.ApiGateway_WebDeploymentMarkerReader),
           httpServer: serverInstance,
           logger: gatewayLogger,
           config: {

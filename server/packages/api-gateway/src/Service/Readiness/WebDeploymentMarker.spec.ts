@@ -48,6 +48,45 @@ describe('web deployment marker', () => {
     expect(fetcher).toHaveBeenCalledTimes(2)
   })
 
+  it('prewarms a synchronous snapshot, omits expired data during a slow refresh, and stops refreshing', async () => {
+    jest.useFakeTimers()
+    let finish!: (response: Response) => void
+    const next = { revision: 'b'.repeat(40), version: 'src-bbbbbbbbbbbb' }
+    const fetcher = jest
+      .fn<Promise<Response>, []>()
+      .mockResolvedValueOnce(json(marker))
+      .mockImplementationOnce(
+        () =>
+          new Promise<Response>((resolve) => {
+            finish = resolve
+          }),
+      )
+    const reader = new WebDeploymentMarkerReader({ internalOrigin: 'http://app:8080', fetch: fetcher })
+    const stop = reader.startRefreshing()
+    try {
+      expect(reader.current()).toBeUndefined()
+      expect(await reader.read()).toEqual(marker)
+      expect(reader.current()).toEqual(marker)
+      expect(fetcher).toHaveBeenCalledTimes(1)
+      await jest.advanceTimersByTimeAsync(4_000)
+      expect(fetcher).toHaveBeenCalledTimes(2)
+      expect(reader.current()).toEqual(marker)
+      await jest.advanceTimersByTimeAsync(1_000)
+      expect(reader.current()).toBeUndefined()
+      const waiting = reader.read()
+      finish(json(next))
+      expect(await waiting).toEqual(next)
+      expect(reader.current()).toEqual(next)
+      stop()
+      await jest.advanceTimersByTimeAsync(10_000)
+      expect(fetcher).toHaveBeenCalledTimes(2)
+      expect(reader.current()).toBeUndefined()
+    } finally {
+      stop()
+      jest.useRealTimers()
+    }
+  })
+
   it.each([
     { revision: 'unstamped', version: 'unstamped' },
     { revision: 'A'.repeat(40), version: 'v1' },

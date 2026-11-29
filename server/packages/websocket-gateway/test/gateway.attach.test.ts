@@ -2128,6 +2128,67 @@ describe('authenticated /sockets/sync command plane', () => {
     ).rejects.toThrow('shared store unavailable')
   })
 
+  it('sends only cached web provenance on authenticated connections and updates it on the same socket', async () => {
+    port = await listen()
+    const first = { revision: 'a'.repeat(40), version: 'web-1' }
+    const second = { revision: 'b'.repeat(40), version: 'web-2' }
+    const lookup = vi.fn<NonNullable<SyncGatewayOptions['getWebDeployment']>>().mockReturnValue(first)
+    attached = attachWebSocketGateway({
+      httpServer,
+      config: baseConfig(),
+      logger: makeLogger(),
+      sync: { ...syncOptions(), getWebDeployment: lookup },
+    })
+    const connect = () => new WebSocket(`ws://127.0.0.1:${port}/sockets/sync`, { origin: 'https://app.example.test' })
+    const exchange = (
+      socket: WebSocket,
+      type: 'AUTH' | 'PING',
+      sequence: number,
+      payload: Record<string, string> = {},
+    ) => {
+      const reply = nextJson(socket)
+      socket.send(
+        JSON.stringify({
+          version: 1,
+          channel: 'sync',
+          type,
+          requestId: `req-${sequence}`,
+          commandId: `cmd-${sequence}`,
+          sequence,
+          payloadLength: Buffer.byteLength(JSON.stringify(payload)),
+          payload,
+        }),
+      )
+      return reply
+    }
+    const rejected = connect()
+    await opened(rejected)
+    expect(await exchange(rejected, 'PING', 0)).toMatchObject({ type: 'ERROR' })
+    expect(lookup).not.toHaveBeenCalled()
+    const deviceId = 'device-1'
+    const { ticket } = await attached.sync.issueTicket({ userUuid: 'user-1', sessionUuid: 'session-1', deviceId })
+    const socket = connect()
+    await opened(socket)
+    try {
+      expect(await exchange(socket, 'AUTH', 0, { ticket, deviceId })).toMatchObject({
+        type: 'AUTHENTICATED',
+        payload: { webDeployment: first },
+      })
+      lookup.mockReturnValue(second)
+      expect(await exchange(socket, 'PING', 1)).toMatchObject({ type: 'PONG', payload: { webDeployment: second } })
+      lookup.mockReturnValue(undefined)
+      const pong = await exchange(socket, 'PING', 2)
+      expect(pong.type).toBe('PONG')
+      expect(pong.payload).toEqual({})
+      lookup.mockImplementationOnce(() => {
+        throw new Error('marker unavailable')
+      })
+      expect((await exchange(socket, 'PING', 3)).payload).toEqual({})
+    } finally {
+      socket.close()
+    }
+  })
+
   it('rejects query credentials without consuming the opaque ticket', async () => {
     await attachSync()
     const issued = await attached!.sync.issueTicket({

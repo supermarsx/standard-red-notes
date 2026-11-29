@@ -11,6 +11,7 @@ import {
 import type { IncomingMessage, ServerResponse } from 'http'
 
 import type { RealtimeGatewayHealth } from '../Readiness/AggregateReadinessService'
+import type { WebDeploymentMarkerReader } from '../Readiness/WebDeploymentMarker'
 import { syncGateDiagnostics, type SyncGateDiagnosticsRecorder } from './SyncGateDiagnostics'
 import { SyncWebSocketAccessService, syncWebSocketAccessService } from './SyncWebSocketAccessService'
 
@@ -134,6 +135,7 @@ export const webSocketGatewayAccessService = new WebSocketGatewayAccessService()
 export class SyncWebSocketRuntime {
   private gateway: AttachedGateway | undefined
   private stopPromise: Promise<void> | undefined
+  private stopDeploymentRefresh?: () => void
   private trafficTimer?: ReturnType<typeof setInterval>
   private trafficRefresh?: Promise<void>
   private trafficResolver?: () => Promise<SyncTrafficLimits>
@@ -178,11 +180,19 @@ export class SyncWebSocketRuntime {
     private readonly diagnostics: SyncGateDiagnosticsRecorder = syncGateDiagnostics,
   ) {}
 
-  attach(options: AttachOptions): AttachedGateway {
+  attach({
+    webDeploymentMarkerReader,
+    ...options
+  }: AttachOptions & {
+    webDeploymentMarkerReader?: Pick<WebDeploymentMarkerReader, 'current' | 'startRefreshing'>
+  }): AttachedGateway {
     if (this.gateway || this.stopPromise) {
       throw new Error('WebSocket gateway runtime is already active or stopping.')
     }
 
+    if (options.sync && webDeploymentMarkerReader) {
+      options.sync = { ...options.sync, getWebDeployment: () => webDeploymentMarkerReader.current() }
+    }
     if (options.sync && this.trafficResolver) {
       const original = options.sync.onTrafficRefusal
       options = {
@@ -208,6 +218,9 @@ export class SyncWebSocketRuntime {
       }
     }
     const gateway = this.attachGateway(options)
+    if (options.sync) {
+      this.stopDeploymentRefresh = webDeploymentMarkerReader?.startRefreshing()
+    }
     if (this.trafficResolver) {
       this.trafficTimer = setInterval(() => {
         void this.refreshTrafficPolicy()
@@ -255,6 +268,8 @@ export class SyncWebSocketRuntime {
   }
 
   async stop(): Promise<void> {
+    this.stopDeploymentRefresh?.()
+    this.stopDeploymentRefresh = undefined
     clearInterval(this.trafficTimer)
     this.trafficTimer = undefined
     if (this.stopPromise) {
