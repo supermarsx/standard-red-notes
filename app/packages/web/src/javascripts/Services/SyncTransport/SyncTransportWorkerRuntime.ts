@@ -33,6 +33,7 @@ import {
   MAX_RPC_CREDIT_BYTES,
   maximumRpcDeadlineMs,
   normalizeSyncRequestForWire,
+  parseWebDeploymentAnnouncement,
   payloadByteLength,
   SYNC_CHANNEL,
   SYNC_PROTOCOL_VERSION,
@@ -693,6 +694,7 @@ export class SyncTransportWorkerRuntime {
    * specifically the one that gets past the handshake and then loses the socket.
    */
   private socketAuthenticatedAt?: number
+  private announcedDeploymentRevision?: string
   /** Consecutive handshakes that died inside MIN_HEALTHY_SOCKET_LIFETIME_MS. */
   private shortLivedHandshakes = 0
   /** When the most recent one died, so the run above decays instead of accruing. */
@@ -2536,6 +2538,8 @@ export class SyncTransportWorkerRuntime {
       // still escalates: at most one refused round trip per reconnect.
       this.clearSaveRefusalHold()
       this.socketAuthenticatedAt = this.now()
+      const webDeployment = parseWebDeploymentAnnouncement(frame.payload.webDeployment)
+      this.announcedDeploymentRevision = webDeployment?.revision
       // The reconnect budget is per connected session, not per tab. Without this
       // reset one bad patch of network spent it permanently, and every command
       // for the rest of the tab's life fell back to HTTP on its first close.
@@ -2558,6 +2562,7 @@ export class SyncTransportWorkerRuntime {
         protocolVersion: SYNC_PROTOCOL_VERSION,
         endpoint: this.authorization?.endpoint ?? '',
         operations: [...this.negotiatedOperations],
+        ...(webDeployment ? { webDeployment } : {}),
       })
       this.beginHeartbeat()
       await this.sendReadyRpcRequests()
@@ -2570,6 +2575,17 @@ export class SyncTransportWorkerRuntime {
 
     if (frame.type === 'PONG') {
       this.clearPongDeadline()
+      const webDeployment = parseWebDeploymentAnnouncement(frame.payload.webDeployment)
+      const sessionScope = this.active?.sessionScope ?? this.sessionScope
+      if (
+        this.socketAuthenticatedAt !== undefined &&
+        sessionScope &&
+        webDeployment &&
+        webDeployment.revision !== this.announcedDeploymentRevision
+      ) {
+        this.announcedDeploymentRevision = webDeployment.revision
+        this.dependencies.postMessage({ type: 'WEB_DEPLOYMENT', sessionScope, webDeployment })
+      }
       return
     }
     // Before every lane lookup: a refresh frame belongs to the socket, not to any

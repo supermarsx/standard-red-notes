@@ -30,6 +30,7 @@ const PRIMARY = new Set(['EXECUTE', 'RECOVER', 'AUTHORIZE_COLLABORATION'])
 const BROADCAST = new Set([
   'STATE',
   'NEGOTIATED',
+  'WEB_DEPLOYMENT',
   'SAVE_LANE',
   'SAVE_ITEMS_REFUSED',
   'DIAL_HOLD_ARMED',
@@ -306,6 +307,12 @@ export class SharedSyncTransportBroker {
         message.type === 'LOCAL_STORAGE_HEALTH'
       ) {
         this.health.set(message.type, message)
+      }
+      if (message.type === 'WEB_DEPLOYMENT') {
+        const negotiation = this.health.get('NEGOTIATED')
+        if (negotiation?.type === 'NEGOTIATED' && negotiation.sessionScope === message.sessionScope) {
+          this.health.set('NEGOTIATED', { ...negotiation, webDeployment: message.webDeployment })
+        }
       }
       if (message.type === 'SESSION_NOT_AUTHORIZED') {
         this.stopped = true

@@ -40,6 +40,7 @@ import {
   SyncWorkerToMainMessage,
   utf8Bytes,
   WorkerAuthenticatedRpcRequest,
+  type WebDeploymentAnnouncement,
 } from './syncTransportProtocol'
 import { LANE_STATE_CARRIER, LaneDegradationLedger, type LaneLedgerReading } from './LaneDegradationLedger'
 import { OWNER_LEASE_TTL_MS } from './SyncTransportOutbox'
@@ -168,6 +169,7 @@ export interface SyncTransportControlPlane {
 export type WebSocketSyncTransportOptions = {
   controlPlane: SyncTransportControlPlane
   getConfiguredWebSocketUrl: () => string | undefined
+  onWebDeployment?: (endpoint: string, deployment?: WebDeploymentAnnouncement) => void
   /** Stable for access-token refresh, different for logout/new-login. */
   getAuthenticatedSessionScope: () => Promise<string | undefined>
   deviceId: string
@@ -2276,6 +2278,19 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
       this.fallbackReason = undefined
       this.announceNegotiation(message.operations)
       this.publishSaveLane()
+      if (this.workerSessionScope === message.sessionScope && !this.revokedSessionScopes.has(message.sessionScope)) {
+        this.options.onWebDeployment?.(message.endpoint, message.webDeployment)
+      }
+      return
+    }
+    if (message.type === 'WEB_DEPLOYMENT') {
+      if (
+        this.workerSessionScope === message.sessionScope &&
+        this.negotiated?.sessionScope === message.sessionScope &&
+        !this.revokedSessionScopes.has(message.sessionScope)
+      ) {
+        this.options.onWebDeployment?.(this.negotiated.endpoint, message.webDeployment)
+      }
       return
     }
     if (message.type === 'CHECKPOINT_CLEARED' || message.type === 'CHECKPOINT_FAILED') {

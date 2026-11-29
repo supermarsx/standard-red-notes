@@ -121,6 +121,7 @@ import {
 } from '@/Services/SyncTransport/WebSocketSyncTransport'
 import { LANE_STATE_CARRIER } from '@/Services/SyncTransport/LaneDegradationLedger'
 import { syncFallbackDisposition } from '@/Services/SyncTransport/syncTransportProtocol'
+import { reportServedBuildConnection } from '@/Services/UpdateCheck/ServedBuildWatcher'
 import { createAuthenticatedJsonTransport } from '@/Services/SyncTransport/AuthenticatedJsonTransport'
 import { CollaborationSaverRegistry } from '@/Components/SuperEditor/Collaboration/CollaborationSaverElection'
 import { collaborationConflictPolicy } from '@/Components/SuperEditor/Collaboration/CollaborationConflictPolicy'
@@ -583,6 +584,8 @@ export class WebApplication extends SNApplication implements WebApplicationInter
         return !saver || saver.isSaver
       },
       getConfiguredWebSocketUrl: () => this.sockets.getConfiguredWebSocketUrl(),
+      onWebDeployment: (endpoint, deployment) =>
+        reportServedBuildConnection(endpoint, this.getHost.execute().getValue(), deployment),
       getAuthenticatedSessionScope: () => this.getOpaqueAuthenticatedSyncSessionScope(),
       controlPlane: {
         getCapabilities: () => this.syncControlPlaneCapabilities(),

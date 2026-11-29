@@ -1,9 +1,12 @@
 jest.mock('@standardnotes/toast', () => ({ addToast: jest.fn(), ToastType: { Regular: 0 } }))
 import { addToast } from '@standardnotes/toast'
-import { showAppUpdateToast, watchServedBuild } from './ServedBuildWatcher'
+import { reportServedBuildConnection, showAppUpdateToast, watchServedBuild } from './ServedBuildWatcher'
 
 const current = 'a'.repeat(40),
   newer = 'b'.repeat(40)
+const socketEndpoint = window.location.origin.replace(/^http/, 'ws') + '/v1/ws'
+const announce = (revision: string) =>
+  reportServedBuildConnection(socketEndpoint, window.location.origin, { revision, version: '2.0' })
 const response = (revision: unknown, ok = true) => ({ ok, json: async () => ({ revision }) }) as Response
 const application = (
   rpc: jest.Mock,
@@ -34,6 +37,9 @@ describe('automatic running-build update notice', () => {
     await jest.advanceTimersByTimeAsync(0)
     expect(notify).not.toHaveBeenCalled()
     await jest.advanceTimersByTimeAsync(60_000)
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    announce(newer)
+    await jest.advanceTimersByTimeAsync(0)
     expect(notify).toHaveBeenCalledWith(refresh)
     expect(refresh).not.toHaveBeenCalled()
     expect(fetcher).toHaveBeenLastCalledWith(
@@ -42,6 +48,31 @@ describe('automatic running-build update notice', () => {
     )
     await jest.advanceTimersByTimeAsync(180_000)
     expect(notify).toHaveBeenCalledTimes(1)
+  })
+  it('avoids another request when the connected build matches or when origins differ', async () => {
+    const fetcher = jest.fn().mockResolvedValue(response(current))
+    const notify = jest.fn()
+    stops.push(watchServedBuild(current, fetcher, notify))
+    await jest.advanceTimersByTimeAsync(0)
+    announce(current)
+    const deployment = { revision: newer, version: '2.0' }
+    reportServedBuildConnection('wss://foreign.example/v1/ws', window.location.origin, deployment)
+    reportServedBuildConnection(socketEndpoint, 'https://foreign.example', deployment)
+    await jest.advanceTimersByTimeAsync(120_000)
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(notify).not.toHaveBeenCalled()
+  })
+  it('confirms a socket mismatch against the browser-facing deployment during a rolling update', async () => {
+    const rpc = jest.fn().mockResolvedValueOnce({ ok: true, data: { revision: current } })
+    const fetcher = jest.fn().mockResolvedValue(response(current))
+    const notify = jest.fn()
+    stops.push(watchServedBuild(current, fetcher, notify, jest.fn(), () => application(rpc)))
+    // Arrives while the initial probe is still active and does not wait for its rate limit.
+    announce(newer)
+    await jest.advanceTimersByTimeAsync(0)
+    expect(rpc).toHaveBeenCalledTimes(1)
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(notify).not.toHaveBeenCalled()
   })
   it('does not treat HTTP failures, malformed markers, or an unstamped bundle as an update', async () => {
     const fetcher = jest
@@ -54,9 +85,14 @@ describe('automatic running-build update notice', () => {
     stops.push(watchServedBuild('', fetcher, notify))
     expect(fetcher).not.toHaveBeenCalled()
     stops.push(watchServedBuild(current, fetcher, notify))
-    await jest.advanceTimersByTimeAsync(120_000)
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await jest.advanceTimersByTimeAsync(15_000)
+      window.dispatchEvent(new Event('focus'))
+    }
+    await jest.advanceTimersByTimeAsync(0)
     expect(notify).not.toHaveBeenCalled()
-    await jest.advanceTimersByTimeAsync(60_000)
+    window.dispatchEvent(new Event('online'))
+    await jest.advanceTimersByTimeAsync(15_000)
     expect(notify).toHaveBeenCalledTimes(1)
   })
   it('checks when a tab returns to the foreground and removes its listeners on cleanup', async () => {
@@ -106,7 +142,8 @@ describe('automatic running-build update notice', () => {
     await jest.advanceTimersByTimeAsync(0)
     expect(fetcher).toHaveBeenCalledTimes(1)
     ready = true
-    await jest.advanceTimersByTimeAsync(60_000)
+    reportServedBuildConnection(socketEndpoint, window.location.origin)
+    await jest.advanceTimersByTimeAsync(15_000)
     expect(rpc).toHaveBeenCalledTimes(1)
     expect(fetcher).toHaveBeenCalledTimes(1)
   })
@@ -143,7 +180,9 @@ describe('automatic running-build update notice', () => {
     const fetcher = jest.fn().mockResolvedValue(response(current)),
       notify = jest.fn()
     stops.push(watchServedBuild(current, fetcher, notify, jest.fn(), () => application(rpc)))
-    await jest.advanceTimersByTimeAsync(60_000)
+    await jest.advanceTimersByTimeAsync(0)
+    window.dispatchEvent(new Event('focus'))
+    await jest.advanceTimersByTimeAsync(15_000)
     expect(fetcher).toHaveBeenCalledTimes(2)
     expect(notify).not.toHaveBeenCalled()
   })

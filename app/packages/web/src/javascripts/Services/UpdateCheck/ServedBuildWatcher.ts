@@ -1,4 +1,6 @@
 import { addToast, ToastType } from '@standardnotes/toast'
+import i18n from 'i18next'
+import type { WebDeploymentAnnouncement } from '@/Services/SyncTransport/syncTransportProtocol'
 import { WebBuildRevision } from '@/Constants/BuildRevision'
 import type { WebApplication } from '@/Application/WebApplication'
 import { refreshApplication } from '@/Utils/refreshApplication'
@@ -7,9 +9,30 @@ const REVISION = /^[0-9a-f]{40}$/
 let updateToastShown = false
 const MIN_PROBE_INTERVAL_MS = 15_000
 export const SERVED_BUILD_CHECK_EVENT = 'srn-check-served-build'
+const SERVED_BUILD_CONNECTION_EVENT = 'srn-served-build-connection'
 
 export function requestServedBuildCheck(): void {
   window.dispatchEvent(new Event(SERVED_BUILD_CHECK_EVENT))
+}
+
+export function reportServedBuildConnection(
+  endpoint: string,
+  apiHost: string,
+  deployment?: WebDeploymentAnnouncement,
+): void {
+  try {
+    const socket = new URL(endpoint)
+    if (socket.protocol !== 'ws:' && socket.protocol !== 'wss:') {
+      return
+    }
+    const socketOrigin = `${socket.protocol === 'wss:' ? 'https:' : 'http:'}//${socket.host}`
+    if (socketOrigin !== window.location.origin || new URL(apiHost).origin !== window.location.origin) {
+      return
+    }
+  } catch {
+    return
+  }
+  window.dispatchEvent(new CustomEvent(SERVED_BUILD_CONNECTION_EVENT, { detail: deployment }))
 }
 
 type ServedBuildApplication = Pick<
@@ -42,10 +65,17 @@ export function showAppUpdateToast(refresh: () => void): void {
     return
   }
   updateToastShown = true
+  const message = 'The server is serving a different app build. Refresh the app to update.'
+  const label = 'Refresh app'
   addToast({
     type: ToastType.Regular,
-    message: 'This tab is running an older build than the server serves. Refresh the app to update.',
-    actions: [{ label: 'Refresh app', handler: refresh }],
+    message: i18n.isInitialized ? i18n.t('settings:servedBuildUpdateNotice', { defaultValue: message }) : message,
+    actions: [
+      {
+        label: i18n.isInitialized ? i18n.t('settings:servedBuildRefresh', { defaultValue: label }) : label,
+        handler: refresh,
+      },
+    ],
     autoClose: false,
   })
 }
@@ -70,12 +100,13 @@ export function watchServedBuild(
   let controller: AbortController | undefined
   let lastStarted = -Infinity
   let wakeTimer: ReturnType<typeof setTimeout> | undefined
+  let pendingAnnouncement: string | undefined
   const check = async () => {
     if (stopped || checking || notified || document.visibilityState === 'hidden' || navigator.onLine === false) {
       return
     }
     const delay = MIN_PROBE_INTERVAL_MS - (Date.now() - lastStarted)
-    if (delay > 0) {
+    if (delay > 0 && !pendingAnnouncement) {
       wakeTimer ??= setTimeout(() => {
         wakeTimer = undefined
         void check()
@@ -86,6 +117,8 @@ export function watchServedBuild(
       clearTimeout(wakeTimer)
       wakeTimer = undefined
     }
+    const announcedRevision = pendingAnnouncement
+    pendingAnnouncement = undefined
     checking = true
     lastStarted = Date.now()
     controller = new AbortController()
@@ -94,7 +127,8 @@ export function watchServedBuild(
       let served: string | undefined
       // The watcher starts before the application. Resolve it anew for each
       // probe, and only ask this deployment's already-negotiated socket lane.
-      const application = resolveApplication()
+      // Confirm an announcement against the browser-facing origin during a rolling deployment.
+      const application = announcedRevision ? undefined : resolveApplication()
       if (canReadDeploymentThroughSocket(application)) {
         try {
           const response = await application.serverGetJsonRequest<unknown>('/v1/deployment/web', controller.signal)
@@ -110,6 +144,7 @@ export function watchServedBuild(
         const response = await fetchMarker('/.well-known/srn-deployment.json', {
           cache: 'no-store',
           credentials: 'same-origin',
+          redirect: 'error',
           signal: controller.signal,
         })
         if (response.ok) {
@@ -126,23 +161,37 @@ export function watchServedBuild(
       clearTimeout(timeout)
       checking = false
       controller = undefined
+      if (pendingAnnouncement) {
+        void check()
+      }
     }
   }
   const wake = () => void check()
-  const timer = setInterval(wake, 60_000)
+  const onConnection = (event: Event) => {
+    const announced = servedRevision((event as CustomEvent<unknown>).detail)
+    if (announced === revision) {
+      pendingAnnouncement = undefined
+      return
+    }
+    if (announced) {
+      pendingAnnouncement = announced
+    }
+    wake()
+  }
   document.addEventListener('visibilitychange', wake)
   window.addEventListener('online', wake)
   window.addEventListener('focus', wake)
   window.addEventListener(SERVED_BUILD_CHECK_EVENT, wake)
+  window.addEventListener(SERVED_BUILD_CONNECTION_EVENT, onConnection)
   void check()
   return () => {
     stopped = true
-    clearInterval(timer)
     clearTimeout(wakeTimer)
     controller?.abort()
     document.removeEventListener('visibilitychange', wake)
     window.removeEventListener('online', wake)
     window.removeEventListener('focus', wake)
     window.removeEventListener(SERVED_BUILD_CHECK_EVENT, wake)
+    window.removeEventListener(SERVED_BUILD_CONNECTION_EVENT, onConnection)
   }
 }

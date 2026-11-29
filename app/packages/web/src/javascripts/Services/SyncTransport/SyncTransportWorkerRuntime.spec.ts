@@ -18,6 +18,7 @@ import {
   payloadByteLength,
   SyncServerFrame,
   SyncWorkerToMainMessage,
+  type WebDeploymentAnnouncement,
   decodeFileBinaryFrame,
   syncFallbackDisposition,
   utf8Bytes,
@@ -1051,6 +1052,7 @@ describe('SyncTransportWorkerRuntime', () => {
     sessionScope = SESSION_A,
     operations: string[] = ['SYNC_ITEMS', 'AUTHORIZE_COLLABORATION'],
     context?: { operationId?: string; operationIndex?: number; socketOnly?: boolean },
+    webDeployment?: WebDeploymentAnnouncement,
   ) => {
     await harness.runtime.handle({
       type: 'EXECUTE',
@@ -1079,6 +1081,7 @@ describe('SyncTransportWorkerRuntime', () => {
         protocolVersion: 1,
         operations,
         nextClientSequence: 1,
+        webDeployment,
       }),
     )
     // Persisting the command includes an async digest and outbox write before
@@ -1444,6 +1447,28 @@ describe('SyncTransportWorkerRuntime', () => {
     expect(harness.messages).toContainEqual(expect.objectContaining({ type: 'NEGOTIATED', operations: ['SYNC_ITEMS'] }))
     expect(harness.messages.some((message) => message.type === 'HTTP_FALLBACK')).toBe(false)
     expect(socket.sent.some((entry) => JSON.parse(entry).type === 'COMMAND')).toBe(true)
+  })
+
+  it('relays deployment metadata from authentication and only changed valid heartbeat markers', async () => {
+    const harness = setup()
+    const initial = { revision: '1'.repeat(40), version: '1.0.0' }
+    const webDeployment = { revision: '2'.repeat(40), version: '2.0.0' }
+    const socket = await authorize(harness, body(), 't'.repeat(40), SESSION_A, ['SYNC_ITEMS'], undefined, initial)
+    expect(harness.messages).toContainEqual(
+      expect.objectContaining({ type: 'NEGOTIATED', sessionScope: SESSION_A, webDeployment: initial }),
+    )
+
+    socket.receive(serverFrame('PONG', 'heartbeat', { webDeployment: initial }))
+    socket.receive(serverFrame('PONG', 'heartbeat', { webDeployment: { ...initial, revision: 'invalid' } }))
+    socket.receive(serverFrame('PONG', 'heartbeat', { webDeployment }))
+    socket.receive(serverFrame('PONG', 'heartbeat', { webDeployment }))
+    await flush()
+
+    expect(harness.messages.filter((message) => message.type === 'WEB_DEPLOYMENT')).toEqual([
+      { type: 'WEB_DEPLOYMENT', sessionScope: SESSION_A, webDeployment },
+    ])
+    expect(harness.messages.some((message) => message.type === 'HTTP_FALLBACK')).toBe(false)
+    await harness.runtime.handle({ type: 'SHUTDOWN' })
   })
 
   it('negotiates against a FILES_V1 gateway without dropping sync to HTTP', async () => {

@@ -49,6 +49,29 @@ describe('shared authenticated socket broker', () => {
     expect(last(later)).toEqual(recovered)
   })
 
+  it('forwards deployment revisions and replays the latest one to newly attached tabs', async () => {
+    const negotiation = {
+      type: 'NEGOTIATED',
+      sessionScope: scope,
+      protocolVersion: 1,
+      endpoint: 'wss://notes.example/v1/ws',
+      operations: [],
+      webDeployment: { revision: '1'.repeat(40), version: '1.0.0' },
+    } satisfies SyncWorkerToMainMessage
+    broker.publish(negotiation)
+    const update = {
+      type: 'WEB_DEPLOYMENT',
+      sessionScope: scope,
+      webDeployment: { revision: '2'.repeat(40), version: '2.0.0' },
+    } satisfies SyncWorkerToMainMessage
+    broker.publish(update)
+    expect(last(a)).toEqual(update)
+    expect(last(b)).toEqual(update)
+    const late = { postMessage: jest.fn() }
+    await broker.receive('late', late, { type: 'BROKER_ATTACH', sessionScope: scope, revision: 'build' })
+    expect(last(late)).toEqual({ ...negotiation, webDeployment: update.webDeployment })
+  })
+
   it('isolates colliding tab request IDs and fairly queues both notes through one runtime', async () => {
     const request = (note: string): MainToSyncWorkerMessage => ({
       type: 'EXECUTE',

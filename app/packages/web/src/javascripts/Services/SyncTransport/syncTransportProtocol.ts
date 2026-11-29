@@ -1053,6 +1053,24 @@ export function syncFallbackDisposition(reason: SyncFallbackReason): SyncFallbac
   return DEFERRED_SYNC_FALLBACK_REASONS.has(reason) ? 'deferred' : 'retryable'
 }
 
+export type WebDeploymentAnnouncement = { revision: string; version: string }
+
+export function parseWebDeploymentAnnouncement(value: unknown): WebDeploymentAnnouncement | undefined {
+  if (!value || typeof value !== 'object') {
+    return undefined
+  }
+  const { revision, version } = value as Record<string, unknown>
+  if (
+    typeof revision !== 'string' ||
+    !/^[0-9a-f]{40}$/.test(revision) ||
+    typeof version !== 'string' ||
+    !/^[0-9A-Za-z][0-9A-Za-z._+-]{0,127}$/.test(version)
+  ) {
+    return undefined
+  }
+  return { revision, version }
+}
+
 export type SyncWorkerToMainMessage =
   | { type: 'LOCAL_STORAGE_HEALTH'; code: 'quota-exceeded' | 'database-unavailable' | 'write-ok' }
   /**
@@ -1243,7 +1261,9 @@ export type SyncWorkerToMainMessage =
       protocolVersion: typeof SYNC_PROTOCOL_VERSION
       endpoint: string
       operations: SyncNegotiatedOperation[]
+      webDeployment?: WebDeploymentAnnouncement
     }
+  | { type: 'WEB_DEPLOYMENT'; sessionScope: string; webDeployment: WebDeploymentAnnouncement }
   /**
    * `socketPreserved` is true when the worker is reporting a fallback state while
    * DELIBERATELY keeping a healthy socket. Only the worker can say: at the moment

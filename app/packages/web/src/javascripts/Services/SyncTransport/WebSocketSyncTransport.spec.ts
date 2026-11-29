@@ -164,6 +164,37 @@ describe('WebSocketSyncTransport', () => {
     expect(replacement.terminated).toBe(true)
   })
 
+  it('reports deployed builds only for the current negotiated session', async () => {
+    const onWebDeployment = jest.fn()
+    const transport = createTransport({ onWebDeployment })
+    const pending = transport.openAuthenticatedRpcStream({ method: 'GET', path: '/v1/workflows/status' })
+    const cleanedUp = expect(pending).rejects.toBeDefined()
+    await flush()
+    const endpoint = `${configuredUrl}/sockets/sync`
+    const initial = { revision: '1'.repeat(40), version: '1.0.0' }
+    const updated = { revision: '2'.repeat(40), version: '2.0.0' }
+    worker.emit({ type: 'WEB_DEPLOYMENT', sessionScope: SESSION_A, webDeployment: updated })
+    worker.emit({
+      type: 'NEGOTIATED',
+      sessionScope: SESSION_A,
+      protocolVersion: 1,
+      endpoint,
+      operations: ['API_RPC'],
+      webDeployment: initial,
+    })
+    worker.emit({ type: 'WEB_DEPLOYMENT', sessionScope: SESSION_B, webDeployment: updated })
+    worker.emit({ type: 'WEB_DEPLOYMENT', sessionScope: SESSION_A, webDeployment: updated })
+    worker.emit({ type: 'STATE', state: 'HTTP_ONLY' })
+    worker.emit({ type: 'WEB_DEPLOYMENT', sessionScope: SESSION_A, webDeployment: initial })
+    expect(onWebDeployment.mock.calls).toEqual([
+      [endpoint, initial],
+      [endpoint, updated],
+    ])
+    transport.deinit()
+    worker.emit({ type: 'SHUTDOWN_COMPLETE' })
+    await cleanedUp
+  })
+
   it('reports local storage health only from the current worker', async () => {
     const replacement = new FakeWorker()
     const previous = worker

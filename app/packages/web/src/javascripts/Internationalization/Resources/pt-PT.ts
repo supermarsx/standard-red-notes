@@ -183,6 +183,9 @@ const ptPT: LocaleResource = {
     updateNeverChecked: 'Este dispositivo ainda não procurou atualizações.',
     updateNotConfigured:
       'O administrador do servidor pode definir UPDATE_CHECK_URL para permitir a pesquisa de novas versões.',
+    servedBuildUpdateNotice:
+      'O servidor está a disponibilizar uma versão diferente da aplicação. Atualize a página para usar essa versão.',
+    servedBuildRefresh: 'Atualizar a página',
     updateCheckFailed: 'Não foi possível contactar o servidor. Tente novamente mais tarde.',
     updateSourceUnreachable: 'O servidor não conseguiu contactar a fonte de atualizações configurada.',
     updateSourceInvalid: 'A fonte de atualizações devolveu uma resposta que o servidor não reconheceu.',
