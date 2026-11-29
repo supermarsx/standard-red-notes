@@ -7,7 +7,7 @@ import {
   ComponentInterface,
   SubscriptionManagerEvent,
 } from '@standardnotes/snjs'
-import { FunctionComponent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { FunctionComponent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import OfflineRestricted from '@/Components/ComponentView/OfflineRestricted'
 import UrlMissing from '@/Components/ComponentView/UrlMissing'
@@ -18,7 +18,7 @@ import { rewriteComponentUrlForSameOrigin, usePluginsSameOriginConfig } from './
 
 interface Props {
   componentViewer: ComponentViewerInterface
-  requestReload?: (viewer: ComponentViewerInterface, force?: boolean) => void
+  requestReload?: (viewer: ComponentViewerInterface) => void
   onLoad?: () => void
   readonly?: boolean
   usedInModal?: boolean
@@ -29,7 +29,6 @@ interface Props {
  * to load before displaying error
  */
 const MaxLoadThreshold = 4000
-const VisibilityChangeKey = 'visibilitychange'
 const MSToWaitAfterIframeLoadToAvoidFlicker = 35
 
 const IframeFeatureView: FunctionComponent<Props> = ({
@@ -42,16 +41,16 @@ const IframeFeatureView: FunctionComponent<Props> = ({
   const application = useApplication()
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null)
-  const [loadTimeout, setLoadTimeout] = useState<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const loadTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const revealTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   const [hasIssueLoading, setHasIssueLoading] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [featureStatus, setFeatureStatus] = useState<FeatureStatus>(componentViewer.getFeatureStatus())
-  const [isComponentValid, setIsComponentValid] = useState(true)
+  const [isComponentValid, setIsComponentValid] = useState(() => componentViewer.shouldRender())
   const [error, setError] = useState<ComponentViewerError | undefined>(undefined)
   const [deprecationMessage, setDeprecationMessage] = useState<string | undefined>(undefined)
   const [isDeprecationMessageDismissed, setIsDeprecationMessageDismissed] = useState(false)
-  const [didAttemptReload, setDidAttemptReload] = useState(false)
 
   const uiFeature = componentViewer.getComponentOrFeatureItem()
 
@@ -78,13 +77,9 @@ const IframeFeatureView: FunctionComponent<Props> = ({
     }
     setIsComponentValid(componentViewer.shouldRender())
 
-    if (isLoading && !isComponentValid) {
-      setIsLoading(false)
-    }
-
     setError(componentViewer.getError())
     setDeprecationMessage(uiFeature.deprecationMessage)
-  }, [componentViewer, isLoading, isComponentValid, uiFeature.deprecationMessage, featureStatus, readonly])
+  }, [componentViewer, uiFeature.deprecationMessage, featureStatus, readonly])
 
   useEffect(() => {
     reloadValidityStatus()
@@ -102,50 +97,29 @@ const IframeFeatureView: FunctionComponent<Props> = ({
     setIsDeprecationMessageDismissed(true)
   }
 
-  const onVisibilityChange = useCallback(() => {
-    if (document.visibilityState === 'hidden') {
-      return
+  useLayoutEffect(() => {
+    setHasIssueLoading(false)
+    setIsLoading(!!iframeSrc && isComponentValid)
+    if (iframeSrc && isComponentValid) {
+      // Allow a slow document to finish. Replacing its iframe here cancels all
+      // pending script, stylesheet and font requests and loses load progress.
+      loadTimeout.current = setTimeout(() => {
+        setIsLoading(false)
+        setHasIssueLoading(true)
+      }, MaxLoadThreshold)
     }
-    if (hasIssueLoading) {
-      requestReload?.(componentViewer)
-    }
-  }, [hasIssueLoading, componentViewer, requestReload])
-
-  useEffect(() => {
-    const loadTimeout = setTimeout(() => {
-      setIsLoading(false)
-      setHasIssueLoading(true)
-
-      if (!didAttemptReload) {
-        setDidAttemptReload(true)
-        requestReload?.(componentViewer)
-      } else {
-        document.addEventListener(VisibilityChangeKey, onVisibilityChange)
-      }
-    }, MaxLoadThreshold)
-
-    setLoadTimeout(loadTimeout)
 
     return () => {
-      if (loadTimeout) {
-        clearTimeout(loadTimeout)
-      }
-      // The timeout may have registered a `visibilitychange` listener on document
-      // (the reload-on-revisit fallback). Remove it on unmount / componentViewer
-      // change — otherwise it leaks, holding the componentViewer + requestReload
-      // closures alive for every editor that ever failed to load.
-      document.removeEventListener(VisibilityChangeKey, onVisibilityChange)
+      clearTimeout(loadTimeout.current)
+      clearTimeout(revealTimeout.current)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [componentViewer])
+  }, [componentViewer, iframeSrc, isComponentValid])
 
   const onIframeLoad = useCallback(() => {
     const iframe = iframeRef.current as HTMLIFrameElement
     const contentWindow = iframe.contentWindow as Window
 
-    if (loadTimeout) {
-      clearTimeout(loadTimeout)
-    }
+    clearTimeout(loadTimeout.current)
 
     try {
       componentViewer.setWindow(contentWindow)
@@ -153,12 +127,12 @@ const IframeFeatureView: FunctionComponent<Props> = ({
       console.error(error)
     }
 
-    setTimeout(() => {
+    revealTimeout.current = setTimeout(() => {
       setIsLoading(false)
       setHasIssueLoading(false)
       onLoad?.()
     }, MSToWaitAfterIframeLoadToAvoidFlicker)
-  }, [componentViewer, onLoad, loadTimeout])
+  }, [componentViewer, onLoad])
 
   useEffect(() => {
     const removeFeaturesChangedObserver = componentViewer.addEventObserver((event) => {
@@ -243,7 +217,7 @@ const IframeFeatureView: FunctionComponent<Props> = ({
           componentName={uiFeature.displayName}
           reloadIframe={() => {
             reloadValidityStatus()
-            requestReload?.(componentViewer, true)
+            requestReload?.(componentViewer)
           }}
         />
       )}
@@ -256,7 +230,7 @@ const IframeFeatureView: FunctionComponent<Props> = ({
 
       {error === ComponentViewerError.MissingUrl && <UrlMissing componentName={uiFeature.displayName} />}
 
-      {uiFeature.uniqueIdentifier && isComponentValid && (
+      {iframeSrc && isComponentValid && (
         <iframe
           className="h-full w-full flex-grow bg-transparent"
           ref={iframeRef}

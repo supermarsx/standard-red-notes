@@ -113,7 +113,6 @@ function sortAlphabetically(array: ComponentInterface[]): ComponentInterface[] {
 type State = {
   availableStackComponents: ComponentInterface[]
   editorComponentViewer?: ComponentViewerInterface
-  editorComponentViewerDidAlreadyReload?: boolean
   editorStateDidLoad: boolean
   editorTitle: string
   isDesktop?: boolean
@@ -159,6 +158,10 @@ type State = {
 
 class NoteView extends AbstractComponent<NoteViewProps, State> {
   readonly controller!: NoteViewController
+
+  // Folder and note observers can fire in the same React batch, before state commits.
+  private activeEditorViewer?: ComponentViewerInterface
+  private insertingEditorTemplate?: Promise<unknown>
 
   onEditorComponentLoad?: () => void
 
@@ -551,8 +554,9 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
     this.scrollListenerTarget?.removeEventListener('scroll', this.onNoteContentScroll, true)
     this.scrollListenerTarget = null
 
-    if (this.state.editorComponentViewer) {
-      this.application.componentManager?.destroyComponentViewer(this.state.editorComponentViewer)
+    if (this.activeEditorViewer) {
+      this.application.componentManager.destroyComponentViewer(this.activeEditorViewer)
+      this.activeEditorViewer = undefined
     }
 
     super.componentWillUnmount()
@@ -701,41 +705,20 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
     return viewer
   }
 
-  public editorComponentViewerRequestsReload = async (
-    viewer: ComponentViewerInterface,
-    force?: boolean,
-  ): Promise<void> => {
-    if (this.state.editorComponentViewerDidAlreadyReload && !force) {
-      return
+  public editorComponentViewerRequestsReload = (viewer: ComponentViewerInterface): void => {
+    if (viewer === this.activeEditorViewer) {
+      void this.reloadEditorComponent(viewer).catch(console.error)
     }
-
-    const component = viewer.getComponentOrFeatureItem()
-    this.application.componentManager.destroyComponentViewer(viewer)
-    this.setState(
-      {
-        editorComponentViewer: undefined,
-        editorComponentViewerDidAlreadyReload: true,
-      },
-      () => {
-        this.setState({
-          editorComponentViewer: this.createComponentViewer(component),
-          editorStateDidLoad: true,
-        })
-      },
-    )
   }
 
-  /**
-   * Calling reloadEditorComponent successively without waiting for state to settle
-   * can result in componentViewers being dealloced twice
-   */
   debounceReloadEditorComponent() {
     this.reloadEditorComponent().catch(console.error)
   }
 
   private destroyCurrentEditorComponent() {
-    const currentComponentViewer = this.state.editorComponentViewer
+    const currentComponentViewer = this.activeEditorViewer
     if (currentComponentViewer) {
+      this.activeEditorViewer = undefined
       this.application.componentManager.destroyComponentViewer(currentComponentViewer)
       this.setState({
         editorComponentViewer: undefined,
@@ -743,7 +726,10 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
     }
   }
 
-  async reloadEditorComponent(): Promise<void> {
+  async reloadEditorComponent(requestedReload?: ComponentViewerInterface): Promise<void> {
+    if (!isViewActive(this.controller)) {
+      return
+    }
     log(LoggingDomain.NoteView, 'Reload editor component')
     if (this.state.showProtectedWarning || !this.application.isAuthorizedToRenderItem(this.note)) {
       this.destroyCurrentEditorComponent()
@@ -773,24 +759,35 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
 
     /** Component editors cannot interact with template notes so the note must be inserted */
     if (isUIFeatureAnIframeFeature(newUIFeature) && this.controller.isTemplateNote) {
-      await this.controller.insertTemplatedNote()
+      this.insertingEditorTemplate ??= this.controller.insertTemplatedNote().finally(() => {
+        this.insertingEditorTemplate = undefined
+      })
     }
 
-    const currentComponentViewer = this.state.editorComponentViewer
-
-    if (currentComponentViewer) {
-      const needsDestroy = currentComponentViewer.componentUniqueIdentifier !== newUIFeature.uniqueIdentifier
-      if (needsDestroy) {
-        this.destroyCurrentEditorComponent()
-      }
+    if (this.insertingEditorTemplate) {
+      await this.insertingEditorTemplate
+      // Selection and access can change while the item is being inserted.
+      return this.reloadEditorComponent(requestedReload)
     }
 
     if (isUIFeatureAnIframeFeature(newUIFeature)) {
+      const current = this.activeEditorViewer
+      if (
+        current &&
+        current !== requestedReload &&
+        current.componentUniqueIdentifier.value === newUIFeature.uniqueIdentifier.value &&
+        current.url === (this.application.componentManager.urlForFeature(newUIFeature) ?? '')
+      ) {
+        return
+      }
+      this.destroyCurrentEditorComponent()
+      this.activeEditorViewer = this.createComponentViewer(newUIFeature)
       this.setState({
-        editorComponentViewer: this.createComponentViewer(newUIFeature),
+        editorComponentViewer: this.activeEditorViewer,
         editorStateDidLoad: true,
       })
     } else {
+      this.destroyCurrentEditorComponent()
       reloadFont(this.state.monospaceFont, this.state.customEditorFont, this.state.ligaturesEnabled)
       this.setState({
         editorStateDidLoad: true,

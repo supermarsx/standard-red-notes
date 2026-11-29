@@ -1,6 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { cleanThemeCss } from './standard-sheets-patch/cleanThemeCss.mjs'
 import { doesDirExist, emptyExistingDir, ensureDirExists, copyFileOrDir } from '../../../scripts/ScriptUtils.mjs'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -65,6 +66,11 @@ const patchStandardSheets = () => {
   const patchDir = path.join(__dirname, 'standard-sheets-patch')
   if (!fs.existsSync(indexPath) || !fs.existsSync(patchDir)) {
     return
+  }
+
+  for (const file of ['examples-offline.css', 'kendo.common-fiori.min.css', 'kendo.fiori.min.css']) {
+    const stylesheet = path.join(sheetsDist, 'vendor/styles', file)
+    fs.writeFileSync(stylesheet, cleanThemeCss(fs.readFileSync(stylesheet, 'utf8')))
   }
 
   let html = fs.readFileSync(indexPath, 'utf8')

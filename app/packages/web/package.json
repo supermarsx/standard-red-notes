@@ -14,7 +14,7 @@
     "format": "prettier --write src/javascripts",
     "lint": "eslint src/javascripts && yarn lint:css-vars && yarn lint:css-compat && yarn lint:build-config && yarn lint:scss",
     "lint:build-config": "node --test scripts/WebpackBuildLimits.test.cjs scripts/CssAssetExtraction.test.cjs",
-    "lint:css-compat": "node --test scripts/GuardTextSizeAdjust.test.cjs",
+    "lint:css-compat": "node --test scripts/GuardTextSizeAdjust.test.cjs scripts/standard-sheets-patch/cleanThemeCss.test.mjs",
     "lint:css-vars": "node scripts/CheckCssVarBrackets.mjs",
     "lint:fix": "eslint src/javascripts --fix",
     "lint:scss": "stylelint \"src/stylesheets/**/*.scss\"",
