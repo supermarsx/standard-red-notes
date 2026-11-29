@@ -44,7 +44,7 @@ import AutoLinkPlugin from './Plugins/AutoLinkPlugin/AutoLinkPlugin'
 import DatetimePlugin from './Plugins/DateTimePlugin/DateTimePlugin'
 import PasswordPlugin from './Plugins/PasswordPlugin/PasswordPlugin'
 import { CheckListPlugin } from './Plugins/CheckListPlugin'
-import ChecklistItemMenu from './Checklist/ChecklistItemMenu'
+import EditorElementContextMenu from './Plugins/EditorElementContextMenu'
 import GoogleDocsPastePlugin from './Plugins/GoogleDocsPastePlugin/GoogleDocsPastePlugin'
 import MultiCursorPlugin from './Plugins/MultiCursorPlugin/MultiCursorPlugin'
 import AutoPairPlugin from './Plugins/AutoPairPlugin/AutoPairPlugin'
@@ -457,7 +457,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
         onOwnerReady={onChecklistOwnerReady}
       />
       <CodeHighlightPlugin />
-      <ChecklistItemMenu flushChanges={flushWithBypass} />
+      <EditorElementContextMenu flushChanges={flushWithBypass} />
       {application && interactiveOwner && <ConfiguredFormattingPlugin keyboardService={application.keyboardService} />}
       <LinkPlugin />
       <HashtagPlugin />

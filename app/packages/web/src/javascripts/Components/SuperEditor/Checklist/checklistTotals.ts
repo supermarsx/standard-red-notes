@@ -123,6 +123,17 @@ export function $ensureChecklistTotalId(list: ListNode): string {
   return id
 }
 
+/** A copied list gets its own total scope. Lists never referenced by a total need no identifier. */
+export function $renewCopiedChecklistTotalId(list: ListNode): { original: string; replacement: string } | undefined {
+  const original = $getState(list, checklistIdState)
+  if (!original) {
+    return undefined
+  }
+  const replacement = crypto.randomUUID()
+  $setState(list, checklistIdState, replacement)
+  return { original, replacement }
+}
+
 type Task = {
   node: LexicalNode
   text: string

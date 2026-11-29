@@ -1,6 +1,5 @@
-import { ComponentPropsWithoutRef, forwardRef, MouseEventHandler, ReactNode, Ref } from 'react'
+import { ComponentProps, ComponentPropsWithoutRef, forwardRef, MouseEventHandler, ReactNode, Ref } from 'react'
 import Icon from '@/Components/Icon/Icon'
-import { IconType } from '@standardnotes/snjs'
 import { FOCUSABLE_BUT_NOT_TABBABLE } from '@/Constants/Constants'
 import { classNames } from '@standardnotes/utils'
 import { PlatformedKeyboardShortcut } from '@standardnotes/ui-services'
@@ -12,7 +11,7 @@ export interface MenuItemProps extends ComponentPropsWithoutRef<'button'> {
   onClick?: MouseEventHandler<HTMLButtonElement>
   onBlur?: (event: { relatedTarget: EventTarget | null }) => void
   className?: string
-  icon?: IconType
+  icon?: ComponentProps<typeof Icon>['type']
   iconClassName?: string
   tabIndex?: number
   disabled?: boolean
