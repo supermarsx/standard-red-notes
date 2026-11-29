@@ -83,44 +83,80 @@ const ALIGNMENT_ICONS: Record<MermaidAlignment, 'align-left' | 'align-center' | 
 export const MermaidViewModeGroup: React.FunctionComponent<{
   viewMode: MermaidViewMode
   onChange: (next: MermaidViewMode) => void
-}> = ({ viewMode, onChange }) => (
-  <div className={GROUP_CLASS} role="group" aria-label="View mode">
-    {MERMAID_VIEW_MODES.map((mode) => (
-      <button
-        key={mode}
-        type="button"
-        className={segmentClass(viewMode === mode)}
-        aria-pressed={viewMode === mode}
-        onMouseDown={keepFocus}
-        onClick={() => onChange(mode)}
+  compact?: boolean
+}> = ({ viewMode, onChange, compact }) => {
+  return compact ? (
+    <div role="group" aria-label="View mode">
+      <select
+        className={SELECT_CLASS}
+        aria-label="Diagram source view"
+        value={viewMode}
+        onChange={(event) => onChange(event.target.value as MermaidViewMode)}
       >
-        {MERMAID_VIEW_MODE_LABELS[mode]}
-      </button>
-    ))}
-  </div>
-)
+        {MERMAID_VIEW_MODES.map((mode) => (
+          <option key={mode} value={mode}>
+            {MERMAID_VIEW_MODE_LABELS[mode]}
+          </option>
+        ))}
+      </select>
+    </div>
+  ) : (
+    <div className={GROUP_CLASS} role="group" aria-label="View mode">
+      {MERMAID_VIEW_MODES.map((mode) => (
+        <button
+          key={mode}
+          type="button"
+          className={segmentClass(viewMode === mode)}
+          aria-pressed={viewMode === mode}
+          onMouseDown={keepFocus}
+          onClick={() => onChange(mode)}
+        >
+          {MERMAID_VIEW_MODE_LABELS[mode]}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 /** How the diagram is fitted to its container. */
 export const MermaidFitModeGroup: React.FunctionComponent<{
   fitMode: MermaidFitMode
   onChange: (next: MermaidFitMode) => void
-}> = ({ fitMode, onChange }) => (
-  <div className={GROUP_CLASS} role="group" aria-label="Fit mode">
-    {MERMAID_FIT_MODES.map((mode) => (
-      <button
-        key={mode}
-        type="button"
-        className={segmentClass(fitMode === mode)}
-        aria-pressed={fitMode === mode}
-        title={MERMAID_FIT_MODE_LABELS[mode]}
-        onMouseDown={keepFocus}
-        onClick={() => onChange(mode)}
+  compact?: boolean
+}> = ({ fitMode, onChange, compact }) => {
+  return compact ? (
+    <div role="group" aria-label="Fit mode">
+      <select
+        className={SELECT_CLASS}
+        aria-label="Diagram fit"
+        value={fitMode}
+        onChange={(event) => onChange(event.target.value as MermaidFitMode)}
       >
-        {MERMAID_FIT_MODE_LABELS[mode]}
-      </button>
-    ))}
-  </div>
-)
+        {MERMAID_FIT_MODES.map((mode) => (
+          <option key={mode} value={mode}>
+            {MERMAID_FIT_MODE_LABELS[mode]}
+          </option>
+        ))}
+      </select>
+    </div>
+  ) : (
+    <div className={GROUP_CLASS} role="group" aria-label="Fit mode">
+      {MERMAID_FIT_MODES.map((mode) => (
+        <button
+          key={mode}
+          type="button"
+          className={segmentClass(fitMode === mode)}
+          aria-pressed={fitMode === mode}
+          title={MERMAID_FIT_MODE_LABELS[mode]}
+          onMouseDown={keepFocus}
+          onClick={() => onChange(mode)}
+        >
+          {MERMAID_FIT_MODE_LABELS[mode]}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 /** Where a block narrower than the note column sits within it. */
 export const MermaidAlignmentGroup: React.FunctionComponent<{
@@ -293,12 +329,13 @@ export const MermaidZoomPanToggle: React.FunctionComponent<{
  * one click.
  */
 export const MermaidBuildActions: React.FunctionComponent<{
+  compact?: boolean
   code: string
   onCodeChange: (next: string) => void
   viewMode: MermaidViewMode
   onViewModeChange: (next: MermaidViewMode) => void
-}> = ({ code, onCodeChange, viewMode, onViewModeChange }) => {
-  const analysis = analyzeMermaidSource(code)
+}> = ({ code, onCodeChange, viewMode, onViewModeChange, compact }) => {
+  const analysis = React.useMemo(() => analyzeMermaidSource(code), [code])
   const model = analysis.model
   const blockedReason =
     model == null
@@ -327,7 +364,10 @@ export const MermaidBuildActions: React.FunctionComponent<{
   )
 
   return (
-    <div className="flex items-center gap-1" data-mermaid-build-actions="true">
+    <div
+      className={compact ? 'super-mermaid-build-actions' : 'flex items-center gap-1'}
+      data-mermaid-build-actions="true"
+    >
       <button
         type="button"
         className="border-border hover:bg-contrast rounded border px-1.5 py-0.5 text-xs disabled:opacity-50"
@@ -378,6 +418,8 @@ export const MermaidBuildActions: React.FunctionComponent<{
 }
 
 export type MermaidSettingsPanelProps = {
+  /** Stack ribbon commands; settings popovers retain their full controls. */
+  compact?: boolean
   /** Arrangement only — never which controls exist. */
   variant: 'bar' | 'panel'
   /** The node's resolved settings. */
@@ -442,13 +484,14 @@ export function mermaidSettingsControls(props: MermaidSettingsPanelProps): {
     {
       key: 'source',
       caption: 'Source',
-      node: <MermaidViewModeGroup viewMode={viewMode} onChange={onViewModeChange} />,
+      node: <MermaidViewModeGroup viewMode={viewMode} onChange={onViewModeChange} compact={props.compact} />,
     },
     {
       key: 'builder',
       caption: 'Build',
       node: (
         <MermaidBuildActions
+          compact={props.compact}
           code={code}
           onCodeChange={onCodeChange}
           viewMode={viewMode}
@@ -459,7 +502,13 @@ export function mermaidSettingsControls(props: MermaidSettingsPanelProps): {
     {
       key: 'fit',
       caption: 'Fit',
-      node: <MermaidFitModeGroup fitMode={settings.fitMode} onChange={(fitMode) => onSettingsChange({ fitMode })} />,
+      node: (
+        <MermaidFitModeGroup
+          fitMode={settings.fitMode}
+          onChange={(fitMode) => onSettingsChange({ fitMode })}
+          compact={props.compact}
+        />
+      ),
     },
     {
       key: 'maxHeight',

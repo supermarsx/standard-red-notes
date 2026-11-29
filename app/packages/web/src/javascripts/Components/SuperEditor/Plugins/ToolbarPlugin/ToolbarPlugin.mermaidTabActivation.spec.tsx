@@ -294,7 +294,7 @@ const segment = (caption: string) => container.querySelector(`[role="group"][ari
 describe('1. selecting a diagram activates its ribbon tab', () => {
   it('starts on the first tab with nothing selected, and there is no Mermaid tab', async () => {
     await mount()
-    expect(tabLabels()).toEqual(['Home', 'Insert', 'Layout', 'AI', 'Tools'])
+    expect(tabLabels()).toEqual(['Home', 'Insert', 'Layout', 'AI', 'Tools', 'View'])
     expect(activeTabLabel()).toBe('Home')
   })
 
@@ -329,17 +329,7 @@ describe('1. selecting a diagram activates its ribbon tab', () => {
     )
     // And the door to the Customise panel is on that same first click.
     expect(container.querySelector('button[aria-label="Customise the diagram"]')).not.toBeNull()
-    expect(captions).toEqual([
-      'Source',
-      'Build',
-      'Fit',
-      'Align',
-      'Theme',
-      'Background',
-      'Customise',
-      'Diagram',
-      'block',
-    ])
+    expect(captions).toEqual(['View', 'Build', 'Appearance', 'Diagram'])
   })
 
   it('activates again on a second diagram selection, so the latch resets', async () => {

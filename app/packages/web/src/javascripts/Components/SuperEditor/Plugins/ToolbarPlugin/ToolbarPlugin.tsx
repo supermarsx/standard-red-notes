@@ -183,7 +183,7 @@ import {
 } from '../../Lexical/Nodes/MermaidSettingsPanel'
 // Standard Red Notes: the Customise panel — presets, mermaid's eleven themes, the
 // hand-drawn look, text size, spacing, line style. It writes into the diagram's own
-// text, and keeps its own state: see the note on MERMAID_INLINE_SEGMENT_KEYS.
+// text, and keeps its own state: see the note on MERMAID_RIBBON_GROUPS.
 import { MermaidCustomisePanel, type MermaidStyleEdit } from '../../Lexical/Nodes/MermaidCustomisePanel'
 import { type MermaidConfigRefusal } from '../../Lexical/Nodes/MermaidSourceConfig'
 import {
@@ -571,14 +571,10 @@ const CONTEXTUAL_TAB_ID = 'contextual'
  * except whether it is open: a state change here re-renders the whole toolbar,
  * which once made a single hover take most of a second.
  */
-const MERMAID_INLINE_SEGMENT_KEYS = [
-  'source',
-  'builder',
-  'fit',
-  'alignment',
-  'theme',
-  'background',
-  'customise',
+const MERMAID_RIBBON_GROUPS = [
+  { caption: 'View', keys: ['source', 'fit', 'alignment'] },
+  { caption: 'Build', keys: ['builder'] },
+  { caption: 'Appearance', keys: ['theme', 'background', 'customise'] },
 ] as const
 
 const ToolbarPlugin = ({
@@ -3351,20 +3347,35 @@ const ToolbarPlugin = ({
       // container used to carry the same panel and the user asked for it to stop.
       // `mermaidSettingsControls` is the single ordered list MermaidSettingsPanel
       // renders from; the inline segments pick their clusters out of it by key
-      // (MERMAID_INLINE_SEGMENT_KEYS), and the button opens that same panel
+      // (MERMAID_RIBBON_GROUPS), and the button opens that same panel
       // holding EVERY setting, so no control can go missing by being split
       // across the two.
       case ContextualWidgetKind.Mermaid: {
-        const mermaidControls = mermaidSettingsControls(mermaidSettingsPanelProps)
-        for (const key of MERMAID_INLINE_SEGMENT_KEYS) {
-          const control = mermaidControls.find((candidate) => candidate.key === key)
-          if (control) {
-            contextualSegments.push({
-              key: `ctx-mermaid-${control.key}`,
-              caption: control.caption,
-              buttons: [<Fragment key={control.key}>{control.node}</Fragment>],
-            })
-          }
+        const mermaidControls = mermaidSettingsControls({ ...mermaidSettingsPanelProps, compact: true })
+        for (const group of MERMAID_RIBBON_GROUPS) {
+          contextualSegments.push({
+            key: `ctx-mermaid-${group.caption}`,
+            caption: group.caption,
+            buttons: group.keys.map((key) => {
+              const control = mermaidControls.find((candidate) => candidate.key === key)!
+              return (
+                <div
+                  key={key}
+                  role="group"
+                  aria-label={control.caption}
+                  data-mermaid-ribbon-control={key}
+                  className={`super-mermaid-ribbon-control ${key === 'builder' ? 'super-mermaid-ribbon-builder' : ''}`}
+                >
+                  {key !== 'builder' && key !== 'customise' && (
+                    <span className="text-passive-1 truncate text-xs">
+                      {key === 'background' ? 'Surface' : control.caption}
+                    </span>
+                  )}
+                  {control.node}
+                </div>
+              )
+            }),
+          })
         }
         contextualSegments.push({
           key: 'ctx-mermaid-settings',
@@ -3472,7 +3483,11 @@ const ToolbarPlugin = ({
         buttons: contextualButtons.slice(0, -1),
       })
     }
-    contextualSegments.push({ key: 'ctx-block', caption: t('block'), buttons: [zoomButton] })
+    if (effectiveContextualWidget.kind === ContextualWidgetKind.Mermaid) {
+      contextualSegments[contextualSegments.length - 1].buttons.push(zoomButton)
+    } else {
+      contextualSegments.push({ key: 'ctx-block', caption: t('block'), buttons: [zoomButton] })
+    }
   }
 
   // Office-ribbon contextual tab: when an element (table/image/link/etc.) is

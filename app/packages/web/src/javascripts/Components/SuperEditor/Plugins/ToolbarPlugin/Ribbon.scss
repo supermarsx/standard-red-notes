@@ -21,6 +21,49 @@
   row-gap: 0.125rem;
 }
 
+.super-mermaid-ribbon-control {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.375rem;
+  width: 12rem;
+  min-width: 0;
+
+  select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    font-size: 0.75rem;
+  }
+  [role='group'] {
+    min-width: 0;
+  }
+  &[data-mermaid-ribbon-control='customise'] {
+    display: flex;
+  }
+}
+
+.super-mermaid-ribbon-builder {
+  grid-row: 1 / span 3;
+  display: flex;
+  align-self: stretch;
+  width: 6.25rem;
+}
+
+.super-mermaid-build-actions {
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 0.125rem;
+  width: 100%;
+
+  > button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
 @media (min-width: 768px) {
   #super-mobile-toolbar .super-toolbar-group {
     flex-shrink: 0;

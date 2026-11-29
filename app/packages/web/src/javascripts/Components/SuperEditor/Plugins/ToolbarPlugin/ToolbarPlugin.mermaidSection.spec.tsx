@@ -47,7 +47,6 @@ import {
   DEFAULT_MERMAID_VIEW_MODE,
   MERMAID_BACKGROUNDS,
   MERMAID_LIBRARY_THEMES,
-  MERMAID_VIEW_MODE_LABELS,
   MermaidBackground,
 } from '../../Lexical/Nodes/MermaidSettings'
 import { MermaidSettingsPanelProps, mermaidSettingsControls } from '../../Lexical/Nodes/MermaidSettingsPanel'
@@ -357,12 +356,9 @@ describe('the Mermaid section renders its captioned segments — the vanish guar
     const captions = Array.from(container.querySelectorAll('.super-toolbar-group')).map((group) =>
       group.getAttribute('aria-label'),
     )
-    expect(captions).toContain('Source')
-    expect(captions).toContain('Fit')
-    expect(captions).toContain('Align')
-    expect(captions).toContain('Theme')
-    expect(captions).toContain('Background')
-    expect(captions).toContain('Customise')
+    expect(captions).toContain('View')
+    expect(captions).toContain('Appearance')
+    expect(container.querySelectorAll('[data-mermaid-ribbon-control]')).toHaveLength(7)
     expect(captions).toContain('Diagram')
   })
 
@@ -370,9 +366,7 @@ describe('the Mermaid section renders its captioned segments — the vanish guar
     await mount()
     await insertAndSelectMermaid()
     await activateMermaidTab()
-    const group = Array.from(container.querySelectorAll('.super-toolbar-group')).find(
-      (candidate) => candidate.getAttribute('aria-label') === 'Customise',
-    )
+    const group = container.querySelector('[data-mermaid-ribbon-control="customise"]')
     expect(group).toBeDefined()
     const button = group!.querySelector('button[aria-label="Customise the diagram"]')
     expect(button).not.toBeNull()
@@ -384,20 +378,13 @@ describe('the Mermaid section renders its captioned segments — the vanish guar
     expect(document.querySelector('[data-mermaid-customise="panel"]')).toBeNull()
   })
 
-  it('renders the three fit modes as pressable buttons, one of them active', async () => {
+  it('offers all fit modes in one compact select with the saved mode selected', async () => {
     await mount()
     await insertAndSelectMermaid()
     await activateMermaidTab()
-    const buttons = Array.from(segment('Fit mode')!.querySelectorAll('button'))
-    expect(buttons).toHaveLength(3)
-    expect(buttons.map((button) => button.textContent)).toEqual(['Fit width', 'Fit both', 'Actual size'])
-    expect(buttons.filter((button) => button.getAttribute('aria-pressed') === 'true')).toHaveLength(1)
-    // The default is fit-both — fit the whole diagram INTO the container, never
-    // enlarge it to fill the width. `fitWidth` is still offered, first in the
-    // row, but it is now a choice rather than what everybody gets.
-    expect(buttons[1].textContent).toBe('Fit both')
-    expect(buttons[1].getAttribute('aria-pressed')).toBe('true')
-    expect(buttons[0].getAttribute('aria-pressed')).toBe('false')
+    const select = segment('Fit mode')!.querySelector<HTMLSelectElement>('select')!
+    expect([...select.options].map((option) => option.textContent)).toEqual(['Fit width', 'Fit both', 'Actual size'])
+    expect(select.value).toBe('fitBoth')
   })
 
   it('renders the alignment buttons as real svg glyphs, never the icon name as text', async () => {
@@ -440,20 +427,8 @@ describe('the Mermaid section renders its captioned segments — the vanish guar
     const captions = Array.from(container.querySelectorAll('.super-toolbar-group')).map((group) =>
       group.getAttribute('aria-label'),
     )
-    // The generic trailing segment's caption comes from the `block` translation
-    // key, which is lower-case — asserted as rendered, not as prose.
-    expect(captions).toContain('block')
-    expect(captions).toEqual([
-      'Source',
-      'Build',
-      'Fit',
-      'Align',
-      'Theme',
-      'Background',
-      'Customise',
-      'Diagram',
-      'block',
-    ])
+    expect(captions).toEqual(['View', 'Build', 'Appearance', 'Diagram'])
+    expect(segment('Diagram')!.querySelectorAll('button').length).toBeGreaterThanOrEqual(2)
   })
 })
 
@@ -478,10 +453,7 @@ describe('the Mermaid section renders its captioned segments — the vanish guar
  */
 describe('the theming controls are inline in the section, not only in its popover', () => {
   /** The ribbon's captioned segment wrapper, by caption. */
-  const captionedSegment = (caption: string) =>
-    Array.from(container.querySelectorAll('.super-toolbar-group')).find(
-      (group) => group.getAttribute('aria-label') === caption,
-    )
+  const captionedSegment = (caption: string) => container.querySelector(`[role="group"][aria-label="${caption}"]`)
 
   const openSection = async () => {
     await mount()
@@ -682,7 +654,7 @@ describe('the theming controls are inline in the section, not only in its popove
    */
   it('leaves no control in the shared list unreachable from this section', async () => {
     await openSection()
-    const inlineCaptions = Array.from(container.querySelectorAll('.super-toolbar-group')).map((group) =>
+    const inlineCaptions = Array.from(container.querySelectorAll('[data-mermaid-ribbon-control]')).map((group) =>
       group.getAttribute('aria-label'),
     )
     await act(async () => {
@@ -722,10 +694,7 @@ describe('the theming controls are inline in the section, not only in its popove
  * writes to a copy of the state, both look identical to tsc.
  */
 describe('the Mermaid section can BUILD the diagram, not only configure it', () => {
-  const captionedSegment = (caption: string) =>
-    Array.from(container.querySelectorAll('.super-toolbar-group')).find(
-      (group) => group.getAttribute('aria-label') === caption,
-    )
+  const captionedSegment = (caption: string) => container.querySelector(`[role="group"][aria-label="${caption}"]`)
 
   const openSection = async () => {
     await mount()
@@ -888,17 +857,7 @@ describe('the Mermaid section writes to the selected node, not to a copy of its 
     await activateMermaidTab()
     expect(readNode((node) => node.getSettings().fitMode)).toBe('fitBoth')
 
-    const fitWidth = Array.from(segment('Fit mode')!.querySelectorAll('button')).find(
-      (button) => button.textContent === 'Fit width',
-    ) as HTMLButtonElement
-    await act(async () => {
-      fitWidth.click()
-      await Promise.resolve()
-    })
-
-    // A control wired to nothing renders identically to a wired one. This moves
-    // AWAY from the default now, which is the stronger direction to assert in:
-    // a write that silently did nothing would leave the default in place.
+    await setSelectValue(segment('Fit mode')!.querySelector('select')!, 'fitWidth')
     expect(readNode((node) => node.getSettings().fitMode)).toBe('fitWidth')
     expect(readNode((node) => node.getKey())).toBe(mermaidKey)
   })
@@ -922,13 +881,7 @@ describe('the Mermaid section writes to the selected node, not to a copy of its 
     await insertAndSelectMermaid()
     await activateMermaidTab()
     expect(readNode((node) => node.getViewMode())).toBe('split')
-    const preview = Array.from(segment('View mode')!.querySelectorAll('button')).find(
-      (button) => button.textContent === MERMAID_VIEW_MODE_LABELS.preview,
-    ) as HTMLButtonElement
-    await act(async () => {
-      preview.click()
-      await Promise.resolve()
-    })
+    await setSelectValue(segment('View mode')!.querySelector('select')!, 'preview')
     expect(readNode((node) => node.getViewMode())).toBe('preview')
   })
 
@@ -1113,10 +1066,7 @@ describe('every setting the chart no longer shows is reachable from this section
  * that dragging a slider in it does not re-render the toolbar.
  */
 describe('the Customise panel opens from the section and writes to the selected diagram', () => {
-  const captionedSegment = (caption: string) =>
-    Array.from(container.querySelectorAll('.super-toolbar-group')).find(
-      (group) => group.getAttribute('aria-label') === caption,
-    )
+  const captionedSegment = (caption: string) => container.querySelector(`[role="group"][aria-label="${caption}"]`)
   const customiseButton = () =>
     captionedSegment('Customise')!.querySelector('button[aria-label="Customise the diagram"]') as HTMLButtonElement
   const settingsButton = () => captionedSegment('Diagram')!.querySelector('button') as HTMLButtonElement
