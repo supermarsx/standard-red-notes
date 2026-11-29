@@ -622,27 +622,6 @@ export const SuperEditor: FunctionComponent<Props> = ({
 
     return keyboardService.registerExternalKeyboardShortcutHelpItems([
       {
-        key: 'b',
-        modifiers: [primaryModifier],
-        description: 'Bold',
-        category: 'Formatting',
-        platform: platform,
-      },
-      {
-        key: 'i',
-        modifiers: [primaryModifier],
-        description: 'Italic',
-        category: 'Formatting',
-        platform: platform,
-      },
-      {
-        key: 'u',
-        modifiers: [primaryModifier],
-        description: 'Underline',
-        category: 'Formatting',
-        platform: platform,
-      },
-      {
         key: 'k',
         modifiers: [primaryModifier],
         description: 'Link',

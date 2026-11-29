@@ -75,12 +75,12 @@ const ShortcutRow: FunctionComponent<{
 
   return (
     <div className="flex flex-col gap-1 py-2.5">
-      <div className="flex items-center gap-2">
-        <div className="flex flex-col">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-col">
           <span className="text-base lg:text-sm">{row.label}</span>
           {row.isOverridden && <span className="text-passive-1 text-xs">Customized</span>}
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center gap-2">
           {isCapturing ? (
             <ShortcutCaptureInput platform={application.platform} onCapture={handleCapture} onCancel={handleCancel} />
           ) : (
@@ -89,7 +89,13 @@ const ShortcutRow: FunctionComponent<{
               onClick={onStartCapture}
               aria-label={`Change shortcut for ${row.label}`}
             >
-              <KeyboardShortcutIndicator shortcut={row.effectiveShortcut} small={false} dimmed={false} />
+              {row.isDisabled ? (
+                'Disabled'
+              ) : row.effectiveShortcut.key || row.effectiveShortcut.code ? (
+                <KeyboardShortcutIndicator shortcut={row.effectiveShortcut} small={false} dimmed={false} />
+              ) : (
+                'Assign shortcut'
+              )}
             </button>
           )}
           {row.isOverridden && (
@@ -100,6 +106,19 @@ const ShortcutRow: FunctionComponent<{
               title="Reset to default"
             >
               <Icon type="restore" size="medium" />
+            </button>
+          )}
+          {!row.isDisabled && (row.effectiveShortcut.key || row.effectiveShortcut.code) && (
+            <button
+              type="button"
+              className="text-passive-1 hover:bg-contrast rounded p-1 text-xs"
+              aria-label={`Disable ${row.label} shortcut`}
+              onClick={() => {
+                keyboardService.setShortcutOverride(row.commandKey, { disabled: true })
+                onStopCapture()
+              }}
+            >
+              Disable
             </button>
           )}
         </div>
@@ -117,6 +136,11 @@ const Shortcuts: FunctionComponent<Props> = ({ application }) => {
   const keyboardService = application.keyboardService
   const [version, setVersion] = useState(0)
   const [capturingKey, setCapturingKey] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState('All')
+  const [customizedOnly, setCustomizedOnly] = useState(false)
+  const [transfer, setTransfer] = useState('')
+  const [transferMessage, setTransferMessage] = useState('')
 
   // Re-render whenever overrides change (set/reset) so chords update live.
   useEffect(() => {
@@ -149,12 +173,19 @@ const Shortcuts: FunctionComponent<Props> = ({ application }) => {
       if (!shortcut) {
         continue
       }
+      if (
+        (categoryFilter !== 'All' && entry.category !== categoryFilter) ||
+        (customizedOnly && !shortcut.isOverridden) ||
+        !entry.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
+      ) {
+        continue
+      }
       const rows = groups.get(entry.category) ?? []
       rows.push({ ...shortcut, label: entry.label, category: entry.category })
       groups.set(entry.category, rows)
     }
     return groups
-  }, [keyboardService, version])
+  }, [keyboardService, version, query, categoryFilter, customizedOnly])
 
   const hasAnyOverride = useMemo(() => {
     void version
@@ -184,7 +215,7 @@ const Shortcuts: FunctionComponent<Props> = ({ application }) => {
     <PreferencesPane>
       <PreferencesGroup>
         <PreferencesSegment>
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <Title>Keyboard shortcuts</Title>
             <Button
               label="Reset all to default"
@@ -195,8 +226,97 @@ const Shortcuts: FunctionComponent<Props> = ({ application }) => {
           </div>
           <Text className="mt-2">
             Click a shortcut to record a new key combination. Combinations already used by another command are rejected.
-            Overrides are saved on this device only.
+            Shortcuts are saved separately for each account on this device. Formatting shortcuts apply in the editable
+            note body.
           </Text>
+          <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2">
+            <input
+              type="search"
+              aria-label="Search keyboard shortcuts"
+              placeholder="Search actions…"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value)
+                setCapturingKey(null)
+              }}
+              className="border-border bg-default min-w-0 flex-1 rounded border p-2 text-sm"
+            />
+            <select
+              aria-label="Shortcut category"
+              value={categoryFilter}
+              onChange={(event) => {
+                setCategoryFilter(event.target.value)
+                setCapturingKey(null)
+              }}
+              className="border-border bg-default max-w-full rounded border p-2 text-sm"
+            >
+              <option>All</option>
+              {CATEGORY_ORDER.map((category) => (
+                <option key={category}>{category}</option>
+              ))}
+            </select>
+            <label className="flex items-center gap-1 text-xs">
+              <input
+                type="checkbox"
+                checked={customizedOnly}
+                onChange={(event) => {
+                  setCustomizedOnly(event.target.checked)
+                  setCapturingKey(null)
+                }}
+              />
+              Customized only
+            </label>
+          </div>
+          {!grouped.size && (
+            <p role="status" className="text-passive-1 mt-3 text-sm">
+              No shortcuts match these filters.
+            </p>
+          )}
+          <details className="border-border mt-3 rounded border p-2 text-sm">
+            <summary className="cursor-pointer">Import / export shortcuts</summary>
+            <p className="my-2 text-xs">
+              Export your customized bindings or paste a shortcuts export to replace this account’s bindings. Invalid or
+              conflicting imports leave your settings unchanged.
+            </p>
+            <textarea
+              aria-label="Keyboard shortcuts JSON"
+              spellCheck={false}
+              rows={5}
+              value={transfer}
+              onChange={(event) => setTransfer(event.target.value)}
+              className="border-border bg-default w-full min-w-0 rounded border p-2 font-mono text-xs"
+            />
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button
+                small
+                onClick={() => {
+                  setTransfer(keyboardService.exportShortcutOverrides())
+                  setTransferMessage('Export ready. Copy the JSON above.')
+                }}
+              >
+                Export current shortcuts
+              </Button>
+              <Button
+                small
+                disabled={!transfer.trim()}
+                onClick={() => {
+                  try {
+                    keyboardService.importShortcutOverrides(transfer)
+                    setTransferMessage('Shortcuts imported.')
+                  } catch (error) {
+                    setTransferMessage(error instanceof Error ? error.message : 'Invalid shortcuts export.')
+                  }
+                }}
+              >
+                Import shortcuts
+              </Button>
+            </div>
+            {transferMessage && (
+              <p role="status" className="mt-2 text-xs">
+                {transferMessage}
+              </p>
+            )}
+          </details>
         </PreferencesSegment>
       </PreferencesGroup>
 

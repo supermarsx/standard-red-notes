@@ -8,6 +8,7 @@ import { TablePlugin } from '@lexical/react/LexicalTablePlugin'
 import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary'
 import { HashtagPlugin } from '@lexical/react/LexicalHashtagPlugin'
 import SuperHistoryPlugin from './Plugins/HistoryPlugin/SuperHistoryPlugin'
+import ConfiguredFormattingPlugin from './Plugins/ConfiguredFormattingPlugin'
 import { LinkPlugin } from '@lexical/react/LexicalLinkPlugin'
 import { ListPlugin } from '@lexical/react/LexicalListPlugin'
 import { EditorState, LexicalEditor } from 'lexical'
@@ -436,6 +437,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
         onOwnerReady={onChecklistOwnerReady}
       />
       <CodeHighlightPlugin />
+      {application && interactiveOwner && <ConfiguredFormattingPlugin keyboardService={application.keyboardService} />}
       <LinkPlugin />
       <HashtagPlugin />
       <CollapsiblePlugin />

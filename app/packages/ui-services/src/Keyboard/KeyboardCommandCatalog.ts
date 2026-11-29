@@ -28,6 +28,7 @@ import {
   TOGGLE_NAVIGATION_PANE_KEYBOARD_COMMAND,
 } from './KeyboardCommands'
 import { KeyboardShortcutCategory } from './KeyboardShortcut'
+import { FORMATTING_COMMANDS } from './FormattingCommands'
 
 /**
  * Standard Red Notes: catalog of the keyboard commands that are exposed in the
@@ -46,6 +47,7 @@ export type KeyboardCommandCatalogEntry = {
 }
 
 export const KEYBOARD_COMMAND_CATALOG: KeyboardCommandCatalogEntry[] = [
+  ...FORMATTING_COMMANDS.map(({ command, label }) => ({ command, label, category: 'Formatting' as const })),
   { command: TOGGLE_LIST_PANE_KEYBOARD_COMMAND, label: 'Toggle notes list pane', category: 'General' },
   { command: TOGGLE_NAVIGATION_PANE_KEYBOARD_COMMAND, label: 'Toggle navigation pane', category: 'General' },
   { command: TOGGLE_FOCUS_MODE_COMMAND, label: 'Toggle focus mode', category: 'General' },

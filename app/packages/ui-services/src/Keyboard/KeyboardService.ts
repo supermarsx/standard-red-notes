@@ -13,8 +13,9 @@ import {
   SerializedKeyboardShortcut,
   serializeShortcut,
   shortcutsConflict,
+  isValidShortcut,
 } from './KeyboardShortcutOverrides'
-import { descriptionForCommand } from './KeyboardCommandCatalog'
+import { descriptionForCommand, KEYBOARD_COMMAND_CATALOG } from './KeyboardCommandCatalog'
 
 export type ConfigurableShortcut = {
   command: KeyboardCommand
@@ -23,6 +24,7 @@ export type ConfigurableShortcut = {
   defaultShortcut: PlatformedKeyboardShortcut
   effectiveShortcut: PlatformedKeyboardShortcut
   isOverridden: boolean
+  isDisabled: boolean
 }
 
 export class KeyboardService {
@@ -38,6 +40,7 @@ export class KeyboardService {
   /** Map of `Symbol.description` -> stable command Symbol, for applying overrides. */
   private commandKeyToCommand = new Map<string, KeyboardCommand>()
   private overrides: KeyboardShortcutOverrides = {}
+  private shortcutProfile = 'legacy'
   private overrideChangeObservers = new Set<() => void>()
 
   private keyboardShortcutHelpItems = new Set<KeyboardShortcutHelpItem>()
@@ -239,7 +242,9 @@ export class KeyboardService {
   }
 
   registerShortcut(shortcut: KeyboardShortcut): void {
-    this.commandMap.set(shortcut.command, shortcut)
+    if (shortcut.key || shortcut.code || shortcut.modifiers?.length) {
+      this.commandMap.set(shortcut.command, shortcut)
+    }
   }
 
   /**
@@ -252,6 +257,11 @@ export class KeyboardService {
       const key = descriptionForCommand(command)
       const override = key ? this.overrides[key] : undefined
 
+      this.commandMap.delete(command)
+      if (override?.disabled) {
+        continue
+      }
+
       if (override) {
         this.commandMap.set(command, {
           command,
@@ -262,7 +272,7 @@ export class KeyboardService {
           preventDefault: defaultShortcut.preventDefault,
         })
       } else {
-        this.commandMap.set(command, defaultShortcut)
+        this.registerShortcut(defaultShortcut)
       }
     }
   }
@@ -271,6 +281,52 @@ export class KeyboardService {
     for (const observer of this.overrideChangeObservers) {
       observer()
     }
+  }
+
+  setShortcutProfile(profile: string): void {
+    if (profile === this.shortcutProfile) {
+      return
+    }
+    this.shortcutProfile = profile
+    this.overrides = loadKeyboardShortcutOverrides(profile)
+    this.applyOverrides()
+    this.notifyOverrideObservers()
+  }
+
+  exportShortcutOverrides(): string {
+    return JSON.stringify({ version: 1, shortcuts: this.overrides }, null, 2)
+  }
+
+  /** Validate the entire import before changing any live binding. */
+  importShortcutOverrides(json: string): void {
+    const data = JSON.parse(json)
+    if (data?.version !== 1 || !data.shortcuts || typeof data.shortcuts !== 'object' || Array.isArray(data.shortcuts)) {
+      throw new Error('Choose a keyboard shortcuts export (version 1).')
+    }
+    const next: KeyboardShortcutOverrides = {}
+    for (const [key, value] of Object.entries(data.shortcuts)) {
+      if (!KEYBOARD_COMMAND_CATALOG.some((entry) => entry.command.description === key) || !isValidShortcut(value)) {
+        throw new Error(`Invalid shortcut: ${key}`)
+      }
+      next[key] = value
+    }
+    const chords = [...this.defaultShortcutMap.entries()]
+      .map(([command, shortcut]) => {
+        const key = descriptionForCommand(command)!
+        return { key, shortcut: next[key] ?? shortcut }
+      })
+      .filter(({ shortcut }) => !('disabled' in shortcut && shortcut.disabled) && (shortcut.key || shortcut.code))
+    for (let i = 0; i < chords.length; i++) {
+      for (let j = i + 1; j < chords.length; j++) {
+        if ((next[chords[i].key] || next[chords[j].key]) && shortcutsConflict(chords[i].shortcut, chords[j].shortcut)) {
+          throw new Error(`Conflicting shortcuts: ${chords[i].key} and ${chords[j].key}`)
+        }
+      }
+    }
+    this.overrides = next
+    persistKeyboardShortcutOverrides(next, this.shortcutProfile)
+    this.applyOverrides()
+    this.notifyOverrideObservers()
   }
 
   /** Subscribe to changes to user shortcut overrides. Returns a disposer. */
@@ -292,13 +348,14 @@ export class KeyboardService {
       if (!commandKey) {
         continue
       }
-      const effective = this.commandMap.get(command) ?? defaultShortcut
+      const effective = this.commandMap.get(command) ?? { command }
       result.push({
         command,
         commandKey,
         defaultShortcut: { platform: this.platform, ...defaultShortcut },
         effectiveShortcut: { platform: this.platform, ...effective },
         isOverridden: this.overrides[commandKey] != undefined,
+        isDisabled: this.overrides[commandKey]?.disabled === true,
       })
     }
     return result
@@ -331,11 +388,11 @@ export class KeyboardService {
    * and re-applies immediately so the new chord is live without a reload.
    */
   setShortcutOverride(commandKey: string, shortcut: SerializedKeyboardShortcut): void {
-    if (!this.commandKeyToCommand.has(commandKey)) {
+    if (!this.commandKeyToCommand.has(commandKey) || !isValidShortcut(shortcut)) {
       return
     }
     this.overrides = { ...this.overrides, [commandKey]: shortcut }
-    persistKeyboardShortcutOverrides(this.overrides)
+    persistKeyboardShortcutOverrides(this.overrides, this.shortcutProfile)
     this.applyOverrides()
     this.notifyOverrideObservers()
   }
@@ -348,7 +405,7 @@ export class KeyboardService {
     const next = { ...this.overrides }
     delete next[commandKey]
     this.overrides = next
-    persistKeyboardShortcutOverrides(this.overrides)
+    persistKeyboardShortcutOverrides(this.overrides, this.shortcutProfile)
     this.applyOverrides()
     this.notifyOverrideObservers()
   }
@@ -359,7 +416,7 @@ export class KeyboardService {
       return
     }
     this.overrides = {}
-    persistKeyboardShortcutOverrides(this.overrides)
+    persistKeyboardShortcutOverrides(this.overrides, this.shortcutProfile)
     this.applyOverrides()
     this.notifyOverrideObservers()
   }

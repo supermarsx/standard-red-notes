@@ -19,6 +19,7 @@ export type SerializedKeyboardShortcut = {
   modifiers?: KeyboardModifier[]
   key?: KeyboardKey | string
   code?: string
+  disabled?: boolean
 }
 
 /** Map of `Symbol.description` -> overridden chord. */
@@ -40,33 +41,65 @@ export function serializeShortcut(shortcut: KeyboardShortcut): SerializedKeyboar
   return serialized
 }
 
-export function loadKeyboardShortcutOverrides(): KeyboardShortcutOverrides {
+type ShortcutProfiles = { version: 2; profiles: Record<string, KeyboardShortcutOverrides> }
+
+function readProfiles(): ShortcutProfiles {
+  const raw = localStorage.getItem(KEYBOARD_SHORTCUT_OVERRIDES_STORAGE_KEY)
+  const parsed = raw ? JSON.parse(raw) : {}
+  if (parsed?.version === 2 && parsed.profiles && typeof parsed.profiles === 'object') {
+    return parsed as ShortcutProfiles
+  }
+  return { version: 2, profiles: { legacy: parsed && typeof parsed === 'object' ? parsed : {} } }
+}
+
+export function loadKeyboardShortcutOverrides(profile = 'legacy'): KeyboardShortcutOverrides {
   try {
-    const raw = localStorage.getItem(KEYBOARD_SHORTCUT_OVERRIDES_STORAGE_KEY)
-    if (!raw) {
-      return {}
+    const state = readProfiles()
+    // Adopt legacy device settings once. Other accounts start with their own defaults.
+    if (
+      profile !== 'legacy' &&
+      !Object.prototype.hasOwnProperty.call(state.profiles, profile) &&
+      state.profiles.legacy
+    ) {
+      state.profiles[profile] = state.profiles.legacy
+      delete state.profiles.legacy
+      localStorage.setItem(KEYBOARD_SHORTCUT_OVERRIDES_STORAGE_KEY, JSON.stringify(state))
     }
-    const parsed = JSON.parse(raw)
-    if (parsed && typeof parsed === 'object') {
-      return parsed as KeyboardShortcutOverrides
-    }
-    return {}
+    const result = state.profiles[profile] ?? {}
+    return Object.fromEntries(Object.entries(result).filter(([, value]) => isValidShortcut(value)))
   } catch (error) {
     console.error('Failed to load keyboard shortcut overrides', error)
     return {}
   }
 }
 
-export function persistKeyboardShortcutOverrides(overrides: KeyboardShortcutOverrides): void {
+export function persistKeyboardShortcutOverrides(overrides: KeyboardShortcutOverrides, profile = 'legacy'): void {
   try {
-    if (Object.keys(overrides).length === 0) {
-      localStorage.removeItem(KEYBOARD_SHORTCUT_OVERRIDES_STORAGE_KEY)
-      return
-    }
-    localStorage.setItem(KEYBOARD_SHORTCUT_OVERRIDES_STORAGE_KEY, JSON.stringify(overrides))
+    const state = readProfiles()
+    state.profiles[profile] = overrides
+    localStorage.setItem(KEYBOARD_SHORTCUT_OVERRIDES_STORAGE_KEY, JSON.stringify(state))
   } catch (error) {
     console.error('Failed to persist keyboard shortcut overrides', error)
   }
+}
+
+export function isValidShortcut(value: unknown): value is SerializedKeyboardShortcut {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return false
+  }
+  const chord = value as SerializedKeyboardShortcut
+  if (chord.disabled === true) {
+    return true
+  }
+  return (
+    ((typeof chord.key === 'string' && chord.key.length > 0 && chord.key.length < 32) ||
+      (typeof chord.code === 'string' && chord.code.length > 0 && chord.code.length < 32)) &&
+    (chord.modifiers === undefined ||
+      (Array.isArray(chord.modifiers) &&
+        chord.modifiers.length <= 4 &&
+        new Set(chord.modifiers).size === chord.modifiers.length &&
+        chord.modifiers.every((m) => Object.values(KeyboardModifier).includes(m))))
+  )
 }
 
 /**
@@ -82,8 +115,14 @@ export function shortcutsConflict(a: SerializedKeyboardShortcut, b: SerializedKe
     return false
   }
 
-  const keyA = a.key?.toLowerCase()
-  const keyB = b.key?.toLowerCase()
+  const canonicalKey = (chord: SerializedKeyboardShortcut) =>
+    chord.key?.toLowerCase() ??
+    chord.code
+      ?.replace(/^Key([A-Z])$/, '$1')
+      .replace(/^Digit([0-9])$/, '$1')
+      .toLowerCase()
+  const keyA = canonicalKey(a)
+  const keyB = canonicalKey(b)
   if (keyA || keyB) {
     return keyA === keyB
   }

@@ -321,6 +321,14 @@ export class WebApplication extends SNApplication implements WebApplicationInter
     this.installDecryptionPool()
 
     this.wireSearchIndexRunner()
+    const applyShortcutProfile = () => {
+      this.keyboardService.setShortcutProfile(
+        `${this.platform}:${this.sessions.isSignedIn() ? this.sessions.userUuid : `local:${this.identifier}`}`,
+      )
+    }
+    for (const event of [ApplicationEvent.LocalDataLoaded, ApplicationEvent.SignedIn, ApplicationEvent.SignedOut]) {
+      this.disposers.push(this.addEventObserver(async () => applyShortcutProfile(), event))
+    }
   }
 
   /**

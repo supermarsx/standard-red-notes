@@ -37,11 +37,13 @@ import { KeyboardKey } from './KeyboardKey'
 import { KeyboardModifier, getPrimaryModifier } from './KeyboardModifier'
 import { KeyboardShortcut } from './KeyboardShortcut'
 import { isMacPlatform } from './platformCheck'
+import { formattingShortcuts } from './FormattingCommands'
 
 export function getKeyboardShortcuts(platform: Platform, _environment: Environment): KeyboardShortcut[] {
   const primaryModifier = getPrimaryModifier(platform)
 
   return [
+    ...formattingShortcuts(platform),
     {
       command: TOGGLE_LIST_PANE_KEYBOARD_COMMAND,
       key: 'l',

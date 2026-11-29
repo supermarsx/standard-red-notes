@@ -64,6 +64,12 @@ const ShortcutCaptureInput = ({ platform, onCapture, onCancel }: Props) => {
 
       const modifiers = modifiersForEvent(event.nativeEvent)
 
+      // Keep typing and structural editing keys available; unmodified function keys are safe to assign.
+      if (!modifiers.length && !/^F([1-9]|1[0-9]|2[0-4])$/.test(event.key)) {
+        setPreview(['Use Ctrl, Alt or Cmd with a key'])
+        return
+      }
+
       // Ignore standalone modifier presses; wait for an actual key.
       if (MODIFIER_KEYS.has(event.key)) {
         setPreview(buildPreview(modifiers))
