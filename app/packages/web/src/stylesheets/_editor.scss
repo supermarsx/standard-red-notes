@@ -241,7 +241,7 @@ $heading-height: 75px;
       display: none;
     }
 
-    > button {
+    .note-tab-actions > button {
       height: 22px;
       min-width: 22px;
       padding: 2px;
@@ -261,7 +261,7 @@ $heading-height: 75px;
         max-width: 6rem;
       }
 
-      > button {
+      .note-tab-actions > button {
         height: 18px;
       }
     }

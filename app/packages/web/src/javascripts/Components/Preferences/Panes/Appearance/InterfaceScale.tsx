@@ -50,13 +50,17 @@ export default function InterfaceScale() {
         <Text>
           Resize menus, tabs, dialogs and interface spacing. At 100%, the app follows your browser’s normal text size.
         </Text>
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label htmlFor={id} className="flex items-center gap-3 text-sm">
-            UI scale <output htmlFor={id}>{value}%</output>
+        <div className="mt-3 flex max-w-full min-w-0 flex-col gap-3" data-interface-scale-controls="">
+          <label htmlFor={id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 text-sm">
+            UI scale{' '}
+            <output htmlFor={id} className="font-semibold tabular-nums">
+              {value}%
+            </output>
           </label>
           <input
             id={id}
             type="range"
+            className="block w-full max-w-full min-w-0"
             aria-label="Interface scale"
             aria-valuetext={`${value}%`}
             min={75}
@@ -68,13 +72,13 @@ export default function InterfaceScale() {
             onKeyUp={save}
             onBlur={save}
           />
-          <div className="flex flex-wrap gap-1 sm:col-span-2">
+          <div className="grid min-w-0 grid-cols-3 gap-1">
             {[80, 90, 100, 110, 125, 150].map((scale) => (
               <button
                 key={scale}
                 type="button"
                 aria-pressed={value === scale}
-                className="border-border bg-default text-text hover:bg-contrast rounded border px-2 py-1 text-xs"
+                className="border-border bg-default text-text hover:bg-contrast aria-pressed:border-info aria-pressed:bg-info aria-pressed:text-info-contrast min-w-0 rounded border px-1 py-1 text-xs"
                 onClick={() => {
                   preview(scale)
                   save()

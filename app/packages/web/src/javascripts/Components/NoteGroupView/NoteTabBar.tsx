@@ -1,4 +1,4 @@
-import { FunctionComponent, KeyboardEvent as ReactKeyboardEvent, MouseEvent, useRef, useState } from 'react'
+import { FunctionComponent, KeyboardEvent as ReactKeyboardEvent, MouseEvent, useRef, useState, useEffect } from 'react'
 import { classNames } from '@standardnotes/utils'
 import Icon from '../Icon/Icon'
 import { NoteViewController } from '../NoteView/Controller/NoteViewController'
@@ -160,6 +160,12 @@ const NoteTabBar: FunctionComponent<Props> = ({
   layoutOptions,
 }) => {
   const [contextMenuOpen, setContextMenuOpen] = useState(false)
+  const tabStrip = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    tabStrip.current
+      ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }, [activeControllerRuntimeId, activeViewTabId, controllers.length])
   const [contextMenuPosition, setContextMenuPosition] = useState({ x: 0, y: 0 })
   const contextMenuTarget = useRef<TabTarget | null>(null)
   // Standard Red Notes: runtimeId of the tab currently being renamed inline (null
@@ -250,230 +256,237 @@ const NoteTabBar: FunctionComponent<Props> = ({
 
   return (
     <div
-      className="note-tab-bar border-border bg-contrast flex flex-shrink-0 items-center gap-1 overflow-x-auto overflow-y-hidden border-b px-2 py-1.5 md:py-1"
-      style={{ WebkitOverflowScrolling: 'touch' }}
-      role="tablist"
-      aria-label="Open notes"
+      className="note-tab-bar border-border bg-contrast flex w-full max-w-full min-w-0 flex-shrink-0 items-center gap-1 overflow-hidden border-b px-2 py-1.5 md:py-1"
       data-compact={compact && !renamingRuntimeId && !contextMenuOpen ? 'true' : undefined}
       data-density={density}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
-      {viewTabs.map((tab) => {
-        const isActive = tab.id === activeViewTabId
-        return (
-          <div
-            key={tab.id}
-            role="tab"
-            aria-selected={isActive}
-            tabIndex={0}
-            onClick={() => onSelectViewTab(tab)}
-            onAuxClick={(event) => {
-              if (event.button === 1) {
-                event.preventDefault()
-                onCloseViewTab(tab)
-              }
-            }}
-            onMouseDown={(event) => {
-              // Suppress the middle-click autoscroll affordance on the tab.
-              if (event.button === 1) {
-                event.preventDefault()
-              }
-            }}
-            onContextMenu={(event) => openContextMenu(event, { kind: 'view', id: tab.id })}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault()
-                onSelectViewTab(tab)
-              }
-            }}
-            className={classNames(
-              'flex min-h-[2.25rem] flex-shrink-0 cursor-pointer touch-manipulation items-center gap-1 rounded border px-2.5 py-1.5 text-sm md:min-h-0 md:py-1 md:text-xs',
-              isActive
-                ? 'border-info bg-default text-text font-semibold'
-                : 'border-border bg-contrast text-passive-0 hover:text-text',
-            )}
-            title={tab.title}
-          >
-            <Icon type={tab.icon} size="small" className="flex-shrink-0" />
-            <span className="max-w-[8rem] truncate md:max-w-[10rem]" data-note-tab-label="">
-              {tab.title}
-            </span>
-            <button
-              type="button"
-              className="hover:bg-contrast -mr-1 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded md:h-auto md:w-auto md:p-0.5"
-              onClick={(event) => {
-                event.stopPropagation()
-                onCloseViewTab(tab)
+      <div
+        ref={tabStrip}
+        role="tablist"
+        aria-label="Open notes"
+        className="note-tab-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto overflow-y-hidden"
+        style={{ WebkitOverflowScrolling: 'touch' }}
+      >
+        {viewTabs.map((tab) => {
+          const isActive = tab.id === activeViewTabId
+          return (
+            <div
+              key={tab.id}
+              role="tab"
+              aria-selected={isActive}
+              tabIndex={0}
+              onClick={() => onSelectViewTab(tab)}
+              onAuxClick={(event) => {
+                if (event.button === 1) {
+                  event.preventDefault()
+                  onCloseViewTab(tab)
+                }
               }}
-              aria-label={`Close ${tab.title}`}
-              data-note-tab-action="close"
-              title={`Close ${tab.title}`}
+              onMouseDown={(event) => {
+                // Suppress the middle-click autoscroll affordance on the tab.
+                if (event.button === 1) {
+                  event.preventDefault()
+                }
+              }}
+              onContextMenu={(event) => openContextMenu(event, { kind: 'view', id: tab.id })}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  onSelectViewTab(tab)
+                }
+              }}
+              className={classNames(
+                'flex min-h-[2.25rem] flex-shrink-0 cursor-pointer touch-manipulation items-center gap-1 rounded border px-2.5 py-1.5 text-sm md:min-h-0 md:py-1 md:text-xs',
+                isActive
+                  ? 'border-info bg-default text-text font-semibold'
+                  : 'border-border bg-contrast text-passive-0 hover:text-text',
+              )}
+              title={tab.title}
             >
-              <Icon type="close" size="small" />
-            </button>
-          </div>
-        )
-      })}
-      {controllers.map((controller) => {
-        const isActive = controller.runtimeId === activeControllerRuntimeId
-        const title = labelForController(controller)
-        const isRenaming = renamingRuntimeId === controller.runtimeId
-        const isLocked = isControllerLocked(controller)
-        // Lockable only once the controller has a saved item to key the lock by.
-        const canToggleLock = onToggleTabLock !== undefined && controller.item?.uuid !== undefined
-        return (
-          <div
-            key={controller.runtimeId}
-            role="tab"
-            aria-selected={isActive}
-            tabIndex={0}
-            onClick={() => {
-              if (!isRenaming) {
-                onSelect(controller)
-              }
-            }}
-            onDoubleClick={() => beginRename(controller)}
-            onAuxClick={(event) => {
-              if (event.button === 1 && !isRenaming) {
-                event.preventDefault()
-                onClose(controller)
-              }
-            }}
-            onMouseDown={(event) => {
-              // Suppress the middle-click autoscroll affordance on the tab.
-              if (event.button === 1) {
-                event.preventDefault()
-              }
-            }}
-            onContextMenu={(event) => openContextMenu(event, { kind: 'controller', runtimeId: controller.runtimeId })}
-            onKeyDown={(event) => {
-              if (isRenaming) {
-                return
-              }
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault()
-                onSelect(controller)
-              }
-            }}
-            className={classNames(
-              'group flex min-h-[2.25rem] flex-shrink-0 cursor-pointer touch-manipulation items-center gap-1 rounded border px-2.5 py-1.5 text-sm md:min-h-0 md:py-1 md:text-xs',
-              isActive
-                ? 'border-info bg-default text-text font-semibold'
-                : 'border-border bg-contrast text-passive-0 hover:text-text',
-            )}
-            title={isLocked ? `${title} — locked: another note will not replace this tab` : title}
-          >
-            {isRenaming ? (
-              <input
-                type="text"
-                autoFocus
-                className="border-info bg-default text-text max-w-[8rem] flex-shrink rounded border px-1 text-sm md:max-w-[10rem] md:text-xs"
-                aria-label="Rename tab"
-                value={renameDraft}
-                placeholder={titleForController(controller)}
-                onClick={(event) => event.stopPropagation()}
-                onChange={(event) => setRenameDraft(event.target.value)}
-                onBlur={() => commitRename(controller)}
-                onKeyDown={(event: ReactKeyboardEvent<HTMLInputElement>) => {
-                  event.stopPropagation()
-                  if (event.key === 'Enter') {
-                    event.preventDefault()
-                    commitRename(controller)
-                  } else if (event.key === 'Escape') {
-                    event.preventDefault()
-                    cancelRename()
-                  }
-                }}
-              />
-            ) : (
+              <Icon type={tab.icon} size="small" className="flex-shrink-0" />
               <span className="max-w-[8rem] truncate md:max-w-[10rem]" data-note-tab-label="">
-                {title}
+                {tab.title}
               </span>
-            )}
-            {pendingControllerRuntimeIds?.has(controller.runtimeId) && (
-              <span
-                className="text-passive-1 text-[10px] whitespace-nowrap"
-                title="This editor is retained until the server acknowledges its collaboration changes."
-              >
-                Pending sync
-              </span>
-            )}
-            {canToggleLock && (
               <button
                 type="button"
-                className={classNames(
-                  'hover:bg-contrast flex h-6 w-6 flex-shrink-0 items-center justify-center rounded md:h-auto md:w-auto md:p-0.5',
-                  // A lock is state the user must be able to SEE without hovering,
-                  // so a locked padlock is always shown; the unlocked one is an
-                  // affordance and only appears on hover/focus, where it cannot
-                  // be mistaken for "this tab is locked". Touch devices, which
-                  // have no hover, reach the same toggle from the tab's
-                  // right-click/long-press menu below.
-                  isLocked ? 'text-info' : 'opacity-0 group-hover:opacity-100 focus:opacity-100',
-                )}
+                className="hover:bg-contrast -mr-1 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded md:h-auto md:w-auto md:p-0.5"
                 onClick={(event) => {
                   event.stopPropagation()
-                  onToggleTabLock?.(controller)
+                  onCloseViewTab(tab)
                 }}
-                aria-pressed={isLocked}
-                data-note-tab-action="lock"
-                aria-label={isLocked ? `Unlock ${title}` : `Lock ${title}`}
-                title={
-                  isLocked
-                    ? 'Unlock this tab so another note can replace it'
-                    : 'Lock this tab so another note cannot replace it'
-                }
+                aria-label={`Close ${tab.title}`}
+                data-note-tab-action="close"
+                title={`Close ${tab.title}`}
               >
-                <Icon type={isLocked ? 'lock-filled' : 'lock'} size="small" />
+                <Icon type="close" size="small" />
               </button>
-            )}
-            <button
-              type="button"
-              className="hover:bg-contrast -mr-1 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded md:h-auto md:w-auto md:p-0.5"
-              onClick={(event) => {
-                event.stopPropagation()
-                onClose(controller)
+            </div>
+          )
+        })}
+        {controllers.map((controller) => {
+          const isActive = controller.runtimeId === activeControllerRuntimeId
+          const title = labelForController(controller)
+          const isRenaming = renamingRuntimeId === controller.runtimeId
+          const isLocked = isControllerLocked(controller)
+          // Lockable only once the controller has a saved item to key the lock by.
+          const canToggleLock = onToggleTabLock !== undefined && controller.item?.uuid !== undefined
+          return (
+            <div
+              key={controller.runtimeId}
+              role="tab"
+              aria-selected={isActive}
+              tabIndex={0}
+              onClick={() => {
+                if (!isRenaming) {
+                  onSelect(controller)
+                }
               }}
-              aria-label="Close note"
-              data-note-tab-action="close"
-              title="Close note"
+              onDoubleClick={() => beginRename(controller)}
+              onAuxClick={(event) => {
+                if (event.button === 1 && !isRenaming) {
+                  event.preventDefault()
+                  onClose(controller)
+                }
+              }}
+              onMouseDown={(event) => {
+                // Suppress the middle-click autoscroll affordance on the tab.
+                if (event.button === 1) {
+                  event.preventDefault()
+                }
+              }}
+              onContextMenu={(event) => openContextMenu(event, { kind: 'controller', runtimeId: controller.runtimeId })}
+              onKeyDown={(event) => {
+                if (isRenaming) {
+                  return
+                }
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  onSelect(controller)
+                }
+              }}
+              className={classNames(
+                'group flex min-h-[2.25rem] flex-shrink-0 cursor-pointer touch-manipulation items-center gap-1 rounded border px-2.5 py-1.5 text-sm md:min-h-0 md:py-1 md:text-xs',
+                isActive
+                  ? 'border-info bg-default text-text font-semibold'
+                  : 'border-border bg-contrast text-passive-0 hover:text-text',
+              )}
+              title={isLocked ? `${title} — locked: another note will not replace this tab` : title}
             >
-              <Icon type="close" size="small" />
-            </button>
-          </div>
-        )
-      })}
-      <button
-        type="button"
-        className={classNames(
-          'border-border bg-contrast flex h-9 w-9 flex-shrink-0 touch-manipulation items-center justify-center rounded border md:h-auto md:w-auto md:p-1',
-          canAddTab ? 'text-passive-0 hover:text-text' : 'text-passive-2 cursor-not-allowed',
-        )}
-        onClick={onAddTab}
-        disabled={!canAddTab}
-        aria-label="New note tab"
-        title="New note tab"
-      >
-        <Icon type="add" size="small" />
-      </button>
-      <button
-        type="button"
-        className={classNames(
-          'flex h-9 w-9 flex-shrink-0 touch-manipulation items-center justify-center rounded border md:h-auto md:w-auto md:p-1',
-          isSplit ? 'border-info bg-info text-info-contrast' : 'border-border bg-contrast',
-          canSplit && !isSplit ? 'text-passive-0 hover:text-text' : '',
-          !canSplit ? 'text-passive-2 cursor-not-allowed' : '',
-        )}
-        onClick={onToggleSplit}
-        disabled={!canSplit}
-        aria-label={splitLabel}
-        aria-pressed={isSplit}
-        title={splitTitle}
-      >
-        <Icon type="open-in" size="small" />
-      </button>
-      {layoutOptions && <PaneLayoutMenu {...layoutOptions} canSplit={canSplit} />}
+              {isRenaming ? (
+                <input
+                  type="text"
+                  autoFocus
+                  className="border-info bg-default text-text max-w-[8rem] flex-shrink rounded border px-1 text-sm md:max-w-[10rem] md:text-xs"
+                  aria-label="Rename tab"
+                  value={renameDraft}
+                  placeholder={titleForController(controller)}
+                  onClick={(event) => event.stopPropagation()}
+                  onChange={(event) => setRenameDraft(event.target.value)}
+                  onBlur={() => commitRename(controller)}
+                  onKeyDown={(event: ReactKeyboardEvent<HTMLInputElement>) => {
+                    event.stopPropagation()
+                    if (event.key === 'Enter') {
+                      event.preventDefault()
+                      commitRename(controller)
+                    } else if (event.key === 'Escape') {
+                      event.preventDefault()
+                      cancelRename()
+                    }
+                  }}
+                />
+              ) : (
+                <span className="max-w-[8rem] truncate md:max-w-[10rem]" data-note-tab-label="">
+                  {title}
+                </span>
+              )}
+              {pendingControllerRuntimeIds?.has(controller.runtimeId) && (
+                <span
+                  className="text-passive-1 text-[10px] whitespace-nowrap"
+                  title="This editor is retained until the server acknowledges its collaboration changes."
+                >
+                  Pending sync
+                </span>
+              )}
+              {canToggleLock && (
+                <button
+                  type="button"
+                  className={classNames(
+                    'hover:bg-contrast flex h-6 w-6 flex-shrink-0 items-center justify-center rounded md:h-auto md:w-auto md:p-0.5',
+                    // A lock is state the user must be able to SEE without hovering,
+                    // so a locked padlock is always shown; the unlocked one is an
+                    // affordance and only appears on hover/focus, where it cannot
+                    // be mistaken for "this tab is locked". Touch devices, which
+                    // have no hover, reach the same toggle from the tab's
+                    // right-click/long-press menu below.
+                    isLocked ? 'text-info' : 'opacity-0 group-hover:opacity-100 focus:opacity-100',
+                  )}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    onToggleTabLock?.(controller)
+                  }}
+                  aria-pressed={isLocked}
+                  data-note-tab-action="lock"
+                  aria-label={isLocked ? `Unlock ${title}` : `Lock ${title}`}
+                  title={
+                    isLocked
+                      ? 'Unlock this tab so another note can replace it'
+                      : 'Lock this tab so another note cannot replace it'
+                  }
+                >
+                  <Icon type={isLocked ? 'lock-filled' : 'lock'} size="small" />
+                </button>
+              )}
+              <button
+                type="button"
+                className="hover:bg-contrast -mr-1 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded md:h-auto md:w-auto md:p-0.5"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onClose(controller)
+                }}
+                aria-label="Close note"
+                data-note-tab-action="close"
+                title="Close note"
+              >
+                <Icon type="close" size="small" />
+              </button>
+            </div>
+          )
+        })}
+      </div>
+      <div className="note-tab-actions flex shrink-0 items-center gap-1" role="group" aria-label="Tab controls">
+        <button
+          type="button"
+          className={classNames(
+            'border-border bg-contrast flex h-9 w-9 flex-shrink-0 touch-manipulation items-center justify-center rounded border md:h-auto md:w-auto md:p-1',
+            canAddTab ? 'text-passive-0 hover:text-text' : 'text-passive-2 cursor-not-allowed',
+          )}
+          onClick={onAddTab}
+          disabled={!canAddTab}
+          aria-label="New note tab"
+          title="New note tab"
+        >
+          <Icon type="add" size="small" />
+        </button>
+        <button
+          type="button"
+          className={classNames(
+            'flex h-9 w-9 flex-shrink-0 touch-manipulation items-center justify-center rounded border md:h-auto md:w-auto md:p-1',
+            isSplit ? 'border-info bg-info text-info-contrast' : 'border-border bg-contrast',
+            canSplit && !isSplit ? 'text-passive-0 hover:text-text' : '',
+            !canSplit ? 'text-passive-2 cursor-not-allowed' : '',
+          )}
+          onClick={onToggleSplit}
+          disabled={!canSplit}
+          aria-label={splitLabel}
+          aria-pressed={isSplit}
+          title={splitTitle}
+        >
+          <Icon type="open-in" size="small" />
+        </button>
+        {layoutOptions && <PaneLayoutMenu {...layoutOptions} canSplit={canSplit} />}
+      </div>
 
       <Popover
         title="Tab options"
