@@ -25,11 +25,13 @@ import { useTranslation } from 'react-i18next'
 import { achievements, METRICS } from '@/Achievements'
 
 type Props = {
+  onClose?: () => void
   setMenuPane: (pane: AccountMenuPane) => void
 }
 
-const SignInPane: FunctionComponent<Props> = ({ setMenuPane }) => {
+const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
   const application = useApplication()
+  const close = onClose ?? application.accountMenuController.closeAccountMenu
   const { t } = useTranslation('auth')
 
   const { notesAndTagsCount } = application.accountMenuController
@@ -156,7 +158,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane }) => {
         if (isErrorResponse(response)) {
           throw new Error(getErrorFromErrorResponse(response).message)
         }
-        application.accountMenuController.closeAccountMenu()
+        close()
       })
       .catch((err) => {
         console.error(err)
@@ -169,7 +171,17 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane }) => {
       .finally(() => {
         setIsSigningIn(false)
       })
-  }, [application, email, hvmToken, isEphemeral, isStrictSignin, password, shouldMergeLocal, workspaceIdentifier])
+  }, [
+    application,
+    close,
+    email,
+    hvmToken,
+    isEphemeral,
+    isStrictSignin,
+    password,
+    shouldMergeLocal,
+    workspaceIdentifier,
+  ])
 
   const recoverySignIn = useCallback(() => {
     setIsSigningIn(true)
@@ -198,7 +210,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane }) => {
           }
           throw new Error(error)
         }
-        application.accountMenuController.closeAccountMenu()
+        close()
       })
       .catch((error: unknown) => {
         console.error(error)
@@ -211,15 +223,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane }) => {
       .finally(() => {
         setIsSigningIn(false)
       })
-  }, [
-    application.accountMenuController,
-    application.signInWithRecoveryCodes,
-    email,
-    hvmToken,
-    password,
-    recoveryCodes,
-    shouldMergeLocal,
-  ])
+  }, [close, application.signInWithRecoveryCodes, email, hvmToken, password, recoveryCodes, shouldMergeLocal])
 
   const recoverAccount = useCallback(() => {
     setIsSigningIn(true)
@@ -376,8 +380,8 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane }) => {
     if (!savedFreshRecoveryCode) {
       return
     }
-    application.accountMenuController.closeAccountMenu()
-  }, [application.accountMenuController, savedFreshRecoveryCode])
+    close()
+  }, [close, savedFreshRecoveryCode])
 
   const accountRecoveryForm = (
     <div className="mb-1 px-3">
@@ -441,14 +445,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane }) => {
           notesAndTagsCount={notesAndTagsCount}
         />
       ) : null}
-      {recoveryNotice ? (
-        <Button
-          className="mt-3"
-          label="Close"
-          onClick={() => application.accountMenuController.closeAccountMenu()}
-          fullWidth
-        />
-      ) : null}
+      {recoveryNotice ? <Button className="mt-3" label="Close" onClick={close} fullWidth /> : null}
       {!recoveryNotice ? (
         <button
           type="button"

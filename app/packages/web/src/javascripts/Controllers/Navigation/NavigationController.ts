@@ -39,8 +39,10 @@ import {
   FolderMutator,
   FolderContentType,
   FolderContent,
+  requiresItemPasscode,
   FileItem,
   PrefDefaults,
+  ProtectionsClientInterface,
   VaultListingInterface,
   // Taken from snjs, not '@standardnotes/utils': the prebuilt snjs bundle inlines its own copy of
   // utils, and UuidGenerator's installed generator lives on static state that is per-copy. The copy
@@ -95,6 +97,7 @@ export class NavigationController
   smartViews: SmartView[] = []
   starredTags: SNTag[] = []
   selectedFolder_: SNFolder | undefined = undefined
+  selectedFolderTagUuid: string | undefined = undefined
   editingFolder_: SNFolder | undefined = undefined
   addingSubfolderTo: SNFolder | undefined = undefined
   contextMenuFolder: SNFolder | undefined = undefined
@@ -151,6 +154,8 @@ export class NavigationController
     private recents: RecentActionsState,
     eventBus: InternalEventBusInterface,
     private readonly getFolderCreationAccountUuid: () => string | undefined = () => undefined,
+    private readonly protections?: ProtectionsClientInterface,
+    private readonly hasAppPasscode: () => boolean = () => true,
   ) {
     super(eventBus)
 
@@ -160,6 +165,7 @@ export class NavigationController
     eventBus.addEventHandler(this, ApplicationEvent.PreparingForSignOut)
     eventBus.addEventHandler(this, ApplicationEvent.SignedOut)
     eventBus.addEventHandler(this, ApplicationEvent.KeyStatusChanged)
+    eventBus.addEventHandler(this, ApplicationEvent.UnprotectedSessionExpired)
 
     this.tagsCountsState = new TagsCountsState(items)
     this.folderCreationCoordinator = folderCreationCoordinatorFor(items)
@@ -173,6 +179,7 @@ export class NavigationController
       smartViews: observableRef,
 
       selectedFolder_: observableRef,
+      selectedFolderTagUuid: observable,
       selectedFolder: computed,
       setSelectedFolder: action,
       editingFolder_: observableRef,
@@ -246,6 +253,9 @@ export class NavigationController
         }
 
         runInAction(() => {
+          if (this.selectedFolderTagUuid && FindItem(removed, this.selectedFolderTagUuid)) {
+            this.selectedFolderTagUuid = undefined
+          }
           const currentSelectedTag = this.selected_
 
           if (!currentSelectedTag) {
@@ -293,6 +303,7 @@ export class NavigationController
           }
         })
 
+        this.leaveLockedFolder()
         void this.runFolderMigrationIfNeeded()
       }),
     )
@@ -364,7 +375,9 @@ export class NavigationController
   }
 
   async handleEvent(event: InternalEventInterface): Promise<void> {
-    if (event.type === VaultDisplayServiceEvent.VaultDisplayOptionsChanged) {
+    if (event.type === ApplicationEvent.UnprotectedSessionExpired) {
+      this.leaveLockedFolder()
+    } else if (event.type === VaultDisplayServiceEvent.VaultDisplayOptionsChanged) {
       this.releaseOwnedFolderCreationScopes()
       this.reloadTags()
       if (this.selectedUuid) {
@@ -383,6 +396,18 @@ export class NavigationController
       event.type === ApplicationEvent.KeyStatusChanged
     ) {
       this.releaseOwnedFolderCreationScopes()
+    }
+  }
+
+  private leaveLockedFolder(): void {
+    const folder = this.selectedFolder
+    if (
+      folder &&
+      folder.uuid === this.selectedUuid &&
+      this.protections?.requiresPasscode(folder) &&
+      !this.protections.canAccessPasscodeProtectedItems()
+    ) {
+      void this.selectHomeNavigationView().catch(console.error)
     }
   }
 
@@ -833,6 +858,35 @@ export class NavigationController
     return this.folders.find((folder) => folder.noteReferences.some((ref) => ref.uuid === note.uuid))
   }
 
+  public requiresNotePasscode(note: SNNote): boolean {
+    return requiresItemPasscode(
+      note,
+      (item) => {
+        if (this.folders.length === 0) {
+          return []
+        }
+        return this.items.itemsReferencingItem(item, FolderContentType)
+      },
+      (uuid) => this.items.findItem(uuid),
+    )
+  }
+
+  private async authorizeFolderChanges(folders: SNFolder[]): Promise<boolean> {
+    const protections = this.protections
+    if (!protections) {
+      return true
+    }
+    const locked = folders.find((folder) => protections.requiresPasscode(folder))
+    if (!locked) {
+      return true
+    }
+    if (!this.hasAppPasscode()) {
+      await this.alerts.alert('Set up this device’s app passcode in Security settings to open this folder.')
+      return false
+    }
+    return protections.authorizeItemAccess(locked)
+  }
+
   /**
    * Move a note into a folder (its exclusive location), or out of all folders when
    * `folder` is undefined. Folder membership is single-valued — unlike tags, which
@@ -842,6 +896,12 @@ export class NavigationController
     const currentFolders = this.folders.filter((candidate) =>
       candidate.noteReferences.some((ref) => ref.uuid === note.uuid),
     )
+    if (
+      this.protections &&
+      !(await this.authorizeFolderChanges(folder ? [...currentFolders, folder] : currentFolders))
+    ) {
+      return
+    }
     for (const current of currentFolders) {
       if (current.uuid !== folder?.uuid) {
         await this.mutator.changeItem<FolderMutator>(current, (m) => m.removeNote(note))
@@ -865,6 +925,12 @@ export class NavigationController
    */
   public async moveFileToFolder(file: FileItem, folder: SNFolder | undefined): Promise<void> {
     const currentFolders = this.folders.filter((candidate) => candidate.isReferencingItem(file))
+    if (
+      this.protections &&
+      !(await this.authorizeFolderChanges(folder ? [...currentFolders, folder] : currentFolders))
+    ) {
+      return
+    }
     for (const current of currentFolders) {
       if (current.uuid !== folder?.uuid) {
         await this.mutator.changeItem<FolderMutator>(current, (m) => m.removeItemAsRelationship(file))
@@ -954,11 +1020,15 @@ export class NavigationController
    */
   public async setSelectedFolder(
     folder: SNFolder,
-    options?: { userTriggered: boolean; scrollIntoView?: boolean },
+    options?: { userTriggered: boolean; scrollIntoView?: boolean; tag?: SNTag },
   ): Promise<void> {
     const { userTriggered = false } = options || {}
 
     if (this.items.isTemplateItem(folder)) {
+      return
+    }
+
+    if (this.protections && !(await this.authorizeFolderChanges([folder]))) {
       return
     }
 
@@ -970,6 +1040,7 @@ export class NavigationController
 
     await runInAction(async () => {
       this.selectedFolder_ = folder
+      this.selectedFolderTagUuid = options?.tag?.uuid
       this.selected_ = folder as unknown as AnyTag
       this.selectedUuid = folder.uuid
       this.selectedLocation = 'folders'
@@ -1284,6 +1355,9 @@ export class NavigationController
     }
 
     const parent = parentUuid ? this.items.findItem<SNFolder>(parentUuid) : undefined
+    if (this.protections && !(await this.authorizeFolderChanges(parent ? [folder, parent] : [folder]))) {
+      return
+    }
 
     await this.mutator.changeItem<FolderMutator>(folder, (mutator) => {
       if (parent) {
@@ -1297,6 +1371,9 @@ export class NavigationController
   }
 
   public async removeFolder(folder: SNFolder, userTriggered: boolean): Promise<void> {
+    if (this.protections && !(await this.authorizeFolderChanges([folder]))) {
+      return
+    }
     let shouldDelete = !userTriggered
     if (userTriggered) {
       shouldDelete = await confirmDialog({
@@ -1504,6 +1581,9 @@ export class NavigationController
    * child-reparenting so subfolders are not orphaned, but defers syncing to the end.
    */
   public async bulkDeleteFolders(folders: SNFolder[]): Promise<void> {
+    if (this.protections && !(await this.authorizeFolderChanges(folders))) {
+      return
+    }
     for (const folder of folders) {
       const parent = folder.parentId ? this.items.findItem<SNFolder>(folder.parentId) : undefined
       const children = this.folders.filter((candidate) => candidate.parentId === folder.uuid)
@@ -1537,6 +1617,9 @@ export class NavigationController
    */
   public async bulkMoveFolders(folders: SNFolder[], parentUuid: string | undefined): Promise<void> {
     const parent = parentUuid ? this.items.findItem<SNFolder>(parentUuid) : undefined
+    if (this.protections && !(await this.authorizeFolderChanges(parent ? [...folders, parent] : folders))) {
+      return
+    }
 
     for (const folder of folders) {
       if (folder.parentId === parentUuid) {
@@ -1789,6 +1872,7 @@ export class NavigationController
 
   private setSelectedTagInstance(tag: AnyTag | undefined): void {
     runInAction(() => {
+      this.selectedFolderTagUuid = undefined
       this.selected_ = tag
       this.selectedUuid = tag ? tag.uuid : undefined
     })

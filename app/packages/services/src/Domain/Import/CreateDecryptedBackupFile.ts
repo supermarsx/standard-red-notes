@@ -9,6 +9,7 @@ import {
   ProtocolVersionLatest,
 } from '@standardnotes/models'
 import { PayloadManagerInterface } from '../Payloads/PayloadManagerInterface'
+import { ItemManagerInterface } from '../Item/ItemManagerInterface'
 import { SyncServiceInterface } from '../Sync/SyncServiceInterface'
 import { rehydrateLiteBackupPayloads } from './RehydrateLiteBackupPayloads'
 import { Strings } from './Strings'
@@ -18,6 +19,7 @@ export class CreateDecryptedBackupFile implements UseCaseInterface<BackupFile> {
     private payloads: PayloadManagerInterface,
     private protections: ProtectionsClientInterface,
     private sync: Pick<SyncServiceInterface, 'getFullContentPayload'>,
+    private items?: ItemManagerInterface,
   ) {}
 
   async execute(): Promise<Result<BackupFile>> {
@@ -38,6 +40,15 @@ export class CreateDecryptedBackupFile implements UseCaseInterface<BackupFile> {
      * full-account encrypted backup stays complete and restorable.
      */
     const exportablePayloads = this.payloads.nonDeletedItems.filter((item) => isItemExportable(item))
+    const canExport = () =>
+      this.protections.canAccessPasscodeProtectedItems() ||
+      !exportablePayloads.some((payload) => {
+        const item = this.items?.findItem(payload.uuid)
+        return item && this.protections.requiresPasscode(item)
+      })
+    if (this.items && !canExport()) {
+      return Result.fail('Unlock PIN-protected items before creating a decrypted backup.')
+    }
     const unreadablePayloads = exportablePayloads.filter(isEncryptedPayload)
 
     if (unreadablePayloads.length > 0) {
@@ -51,6 +62,9 @@ export class CreateDecryptedBackupFile implements UseCaseInterface<BackupFile> {
 
     if (excludedUuids.length > 0) {
       return Result.fail(Strings.BackupItemsUnavailable(excludedUuids.length))
+    }
+    if (this.items && !canExport()) {
+      return Result.fail('The app passcode session expired before the backup finished.')
     }
 
     const data: BackupFile = {

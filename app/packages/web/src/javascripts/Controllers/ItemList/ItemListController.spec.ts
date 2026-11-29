@@ -37,6 +37,11 @@ describe('item list controller', () => {
       navigationController: {} as jest.Mocked<NavigationController>,
       searchOptionsController: {} as jest.Mocked<SearchOptionsController>,
       notesController: {} as jest.Mocked<NotesController>,
+      protections: {
+        requiresPasscode: jest.fn().mockReturnValue(false),
+        canAccessPasscodeProtectedItems: jest.fn().mockReturnValue(false),
+        authorizeItemAccess: jest.fn().mockResolvedValue(true),
+      },
       isNativeMobileWebUseCase: {
         execute: jest.fn().mockReturnValue(Result.ok(false)),
       } as unknown as jest.Mocked<IsNativeMobileWeb>,
@@ -418,6 +423,29 @@ describe('item list controller', () => {
       ) as unknown as ItemManagerInterface['findItem']
     })
 
+    it('filters on both the folder and its selected tag, and assigns both to a new note', async () => {
+      const tag = Object.create(SNTag.prototype) as SNTag
+      Object.defineProperty(tag, 'uuid', { value: 'work-tag' })
+      Object.assign(application.navigationController, {
+        selected: folder,
+        selectedFolder: folder,
+        selectedFolderTagUuid: tag.uuid,
+        selectedUuid: folder.uuid,
+      })
+      application.items.findItem = jest.fn().mockReturnValue(tag)
+      application.items.setPrimaryItemDisplayOptions = jest.fn()
+      controller.reloadNotesDisplayOptions()
+      expect(application.items.setPrimaryItemDisplayOptions).toHaveBeenCalledWith(
+        expect.objectContaining({ tags: [tag], folders: [folder] }),
+      )
+
+      await controller.createNewNoteController()
+      expect(application.itemControllerGroup.createItemController).toHaveBeenCalledWith(
+        expect.objectContaining({ templateOptions: expect.objectContaining({ tag: tag.uuid }) }),
+      )
+      expect(application.navigationController.moveNoteToFolder).toHaveBeenCalledWith(newNote, folder)
+    })
+
     it('files a newly created note into the currently open folder, keeping it resolvable via the item store', async () => {
       Object.assign(application.navigationController, {
         selected: folder,
@@ -650,6 +678,15 @@ describe('item list controller', () => {
       })
 
       expect(filter([lite]).map((i) => i.uuid)).toEqual(['lite'])
+    })
+
+    it('suppresses retained plaintext previews when a folder is PIN protected', () => {
+      const lite: LiteItem = { uuid: 'lite', title: 'Meeting', preview_plain: 'private excerpt', pinned: true }
+      jest.mocked(application.protections.requiresPasscode).mockReturnValue(true)
+      runInAction(() => {
+        controller.noteFilterText = 'is:pinned private'
+      })
+      expect(filter([lite])).toEqual([])
     })
 
     it('falls back to preview_html with its tags stripped', () => {

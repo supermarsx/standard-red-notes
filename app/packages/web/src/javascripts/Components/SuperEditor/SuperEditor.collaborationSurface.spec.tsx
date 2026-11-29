@@ -39,8 +39,22 @@ jest.mock('./BlocksEditorComposer', () => ({
     ),
 }))
 jest.mock('./BlocksEditor', () => ({
-  BlocksEditor: ({ readonly }: { readonly?: boolean }) =>
-    createElement('div', { 'data-testid': 'blocks-editor', 'data-readonly': String(readonly) }),
+  BlocksEditor: ({
+    readonly,
+    preparingRoom,
+    retainToolbar,
+  }: {
+    readonly?: boolean
+    preparingRoom?: boolean
+    retainToolbar?: boolean
+  }) =>
+    createElement(
+      'div',
+      { 'data-testid': 'editor-shell', 'data-retain-toolbar': String(retainToolbar) },
+      preparingRoom
+        ? createElement('div', { role: 'status' }, 'Loading encrypted note…')
+        : createElement('div', { 'data-testid': 'blocks-editor', 'data-readonly': String(readonly) }),
+    ),
 }))
 jest.mock('./Plugins/ItemSelectionPlugin/ItemSelectionPlugin', () => ({ ItemSelectionPlugin: nullPlugin }))
 jest.mock('./Plugins/EncryptedFilePlugin/FilePlugin', () => ({ __esModule: true, default: nullPlugin }))
@@ -291,6 +305,8 @@ it('retains the initial composer across preparation and first lease, but fences 
   const initialComposer = composer()
   expect(initialComposer?.getAttribute('data-collaborating')).toBe('true')
   expect(container.querySelector('[data-testid="blocks-editor"]')).toBeNull()
+  const shell = container.querySelector('[data-testid="editor-shell"]')
+  expect(shell?.getAttribute('data-retain-toolbar')).toBe('true')
   const ready = {
     status: 'ready',
     sourceId: 'source-id',
@@ -305,6 +321,7 @@ it('retains the initial composer across preparation and first lease, but fences 
   mockCollaborationAccess = ready
   await renderEditor()
   expect(composer()).toBe(initialComposer)
+  expect(container.querySelector('[data-testid="editor-shell"]')).toBe(shell)
   expect(composer()?.getAttribute('data-collaborating')).toBe('true')
   expect(container.querySelector('[data-testid="blocks-editor"]')).not.toBeNull()
   mockCollaborationAccess = {

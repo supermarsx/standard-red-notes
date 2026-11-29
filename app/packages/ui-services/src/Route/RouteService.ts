@@ -40,11 +40,9 @@ export class RouteService
   }
 
   removeQueryParameterFromURL(param: RootQueryParam): void {
-    const urlSearchParams = new URLSearchParams(window.location.search)
-    urlSearchParams.delete(param)
-
-    const newUrl = `${window.location.origin}${window.location.pathname}${urlSearchParams.toString()}`
-    window.history.replaceState(null, document.title, newUrl)
+    const url = new URL(window.location.href)
+    url.searchParams.delete(param)
+    window.history.replaceState(window.history.state, document.title, url.toString())
   }
 
   private addAppEventObserver() {

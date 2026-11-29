@@ -1,10 +1,11 @@
 import { SNFolder, SNTag } from '@standardnotes/snjs'
 import { observer } from 'mobx-react-lite'
-import { FunctionComponent, useCallback, useState } from 'react'
+import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 import RootTagDropZone from './RootTagDropZone'
 import { TagListSectionType } from './TagListSection'
 import { TagsListItem } from './TagsListItem'
 import { FoldersListItem } from './FoldersListItem'
+import { FolderTagIndex } from './FolderTagIndex'
 import { useApplication } from '../ApplicationProvider'
 import { useListKeyboardNavigation } from '@/Hooks/useListKeyboardNavigation'
 import { NavigationController } from '@/Controllers/Navigation/NavigationController'
@@ -31,6 +32,11 @@ function getAllTagsForType(controller: NavigationController, type: TagListSectio
 
 const TagsList: FunctionComponent<Props> = ({ type }: Props) => {
   const application = useApplication()
+  const folderTagIndex = useMemo(
+    () => (type === 'folders' ? new FolderTagIndex(application) : undefined),
+    [application, type],
+  )
+  useEffect(() => folderTagIndex?.observe(), [folderTagIndex])
 
   const openTagContextMenu = useCallback(
     (x: number, y: number) => {
@@ -67,6 +73,7 @@ const TagsList: FunctionComponent<Props> = ({ type }: Props) => {
 
   if (type === 'folders') {
     const folders = application.navigationController.allLocalRootFolders
+    const folderContents = folderTagIndex!.contents.get()
 
     if (folders.length === 0) {
       const emptyMessage = application.navigationController.isSearching
@@ -83,6 +90,7 @@ const TagsList: FunctionComponent<Props> = ({ type }: Props) => {
               level={0}
               key={folder.uuid}
               folder={folder}
+              folderContents={folderContents}
               navigationController={application.navigationController}
               features={application.featuresController}
               linkingController={application.linkingController}

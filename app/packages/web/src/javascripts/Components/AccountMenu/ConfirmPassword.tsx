@@ -18,12 +18,13 @@ import IconButton from '@/Components/Button/IconButton'
 import { useApplication } from '../ApplicationProvider'
 import { useCaptcha } from '@/Hooks/useCaptcha'
 import { isErrorResponse } from '@standardnotes/snjs'
-import { RouteType } from '@standardnotes/ui-services'
 import MergeLocalDataCheckbox from './MergeLocalDataCheckbox'
 import ConfirmNoMergeDialog from './ConfirmNoMergeDialog'
 import { useTranslation } from 'react-i18next'
 
 type Props = {
+  inviteToken?: string
+  closeMenu?: () => void
   setMenuPane: (pane: AccountMenuPane) => void
   email: string
   password: string
@@ -33,7 +34,14 @@ type Props = {
   workspaceIdentifier?: string
 }
 
-const ConfirmPassword: FunctionComponent<Props> = ({ setMenuPane, email, password, workspaceIdentifier }) => {
+const ConfirmPassword: FunctionComponent<Props> = ({
+  setMenuPane,
+  email,
+  password,
+  workspaceIdentifier,
+  inviteToken,
+  closeMenu,
+}) => {
   const application = useApplication()
   const { t } = useTranslation('auth')
 
@@ -53,15 +61,13 @@ const ConfirmPassword: FunctionComponent<Props> = ({ setMenuPane, email, passwor
   const [awaitingApproval, setAwaitingApproval] = useState(false)
   const [awaitingEmailConfirmation, setAwaitingEmailConfirmation] = useState(false)
 
-  // Standard Red Notes: INVITE-URL signup control. Read the invite token captured
-  // from `?invite=<token>` at launch (RouteType.Invite). Computed once — the
-  // route does not change while this pane is open — and threaded into register.
-  const [inviteToken] = useState<string | undefined>(() => {
-    const route = application.routeService.getRoute()
-    return route.type === RouteType.Invite ? route.inviteParams.token : undefined
-  })
+  const close = closeMenu ?? application.accountMenuController.closeAccountMenu
 
   const register = useCallback(() => {
+    if (inviteToken !== undefined && application.getHost.execute().getValue() !== window.defaultSyncServer) {
+      setError(t('inviteServerMismatch'))
+      return
+    }
     setIsRegistering(true)
     application
       // Standard Red Notes: pass the optional workspace name through to register.
@@ -81,7 +87,7 @@ const ConfirmPassword: FunctionComponent<Props> = ({ setMenuPane, email, passwor
           setAwaitingEmailConfirmation(true)
           return
         }
-        application.accountMenuController.closeAccountMenu()
+        close()
         application.accountMenuController.setCurrentPane(AccountMenuPane.GeneralMenu)
       })
       .catch((err) => {
@@ -91,7 +97,18 @@ const ConfirmPassword: FunctionComponent<Props> = ({ setMenuPane, email, passwor
       .finally(() => {
         setIsRegistering(false)
       })
-  }, [application, email, hvmToken, isEphemeral, password, shouldMergeLocal, workspaceIdentifier, inviteToken])
+  }, [
+    application,
+    close,
+    email,
+    hvmToken,
+    isEphemeral,
+    password,
+    shouldMergeLocal,
+    workspaceIdentifier,
+    inviteToken,
+    t,
+  ])
 
   const captchaIframe = useCaptcha(captchaURL, (token) => {
     setHVMToken(token)
@@ -255,13 +272,7 @@ const ConfirmPassword: FunctionComponent<Props> = ({ setMenuPane, email, passwor
         </div>
         <div className="mb-3 px-3 text-sm">{t('awaitingApprovalMessage')}</div>
         <div className="px-3">
-          <Button
-            primary
-            fullWidth
-            className="mb-3"
-            label={t('close')}
-            onClick={() => application.accountMenuController.closeAccountMenu()}
-          />
+          <Button primary fullWidth className="mb-3" label={t('close')} onClick={close} />
         </div>
       </>
     )
@@ -275,13 +286,7 @@ const ConfirmPassword: FunctionComponent<Props> = ({ setMenuPane, email, passwor
         </div>
         <div className="mb-3 px-3 text-sm">{t('emailConfirmationRequiredMessage')}</div>
         <div className="px-3">
-          <Button
-            primary
-            fullWidth
-            className="mb-3"
-            label={t('close')}
-            onClick={() => application.accountMenuController.closeAccountMenu()}
-          />
+          <Button primary fullWidth className="mb-3" label={t('close')} onClick={close} />
         </div>
       </>
     )

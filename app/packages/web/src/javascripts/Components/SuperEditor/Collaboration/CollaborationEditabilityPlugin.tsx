@@ -1,4 +1,4 @@
-import { FunctionComponent, useEffect, useRef } from 'react'
+import { FunctionComponent, useLayoutEffect, useRef } from 'react'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import type { EditorState } from 'lexical'
 
@@ -25,7 +25,7 @@ export const CollaborationEditabilityPlugin: FunctionComponent<Props> = ({
   const previousLifetime = useRef<string | undefined>(undefined)
   const wasCanonicalReady = useRef(false)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const lifetimeChanged = previousLifetime.current !== collaborationLifetimeKey
     const becameCanonical =
       Boolean(collaborationLifetimeKey) && canonicalReady && (!wasCanonicalReady.current || lifetimeChanged)

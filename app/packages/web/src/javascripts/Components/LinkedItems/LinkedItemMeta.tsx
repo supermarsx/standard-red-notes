@@ -17,7 +17,7 @@ const LinkedItemMeta = ({ item, searchQuery }: Props) => {
   const application = useApplication()
   const [icon, className] = getIconForItem(item, application)
   const tagTitle = getTitleForLinkedTag(item, application)
-  const title = getItemTitleInContextOfLinkBubble(item)
+  const title = getItemTitleInContextOfLinkBubble(item, application)
 
   return (
     <>

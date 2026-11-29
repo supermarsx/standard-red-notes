@@ -66,7 +66,7 @@ describe('restoring a revision that was saved from a live shared document', () =
     // Precondition: as it sits in history, the revision IS stamped, and validly.
     expect(readCollaborationRevisionStamp(JSON.parse(JSON.stringify(revisionContent)))).toEqual(stamp)
 
-    const current = note({})
+    const current = note({ passcodeProtected: true })
     const changeAndSave = { execute: jest.fn() }
     const controller = new NoteHistoryController(
       current,
@@ -101,10 +101,12 @@ describe('restoring a revision that was saved from a live shared document', () =
     mutate(mutator)
     const restored = JSON.parse(JSON.stringify(mutator.getResult().content)) as {
       text: string
+      passcodeProtected?: boolean
       appData: Record<string, Record<string, unknown>>
     }
 
     expect(restored.text).toBe(OLD_BODY)
+    expect(restored.passcodeProtected).toBe(true)
     expect(COLLABORATION_REVISION_KEY in restored.appData['org.standardnotes.sn']).toBe(false)
     expect(readCollaborationRevisionStamp(restored)).toBeUndefined()
   })

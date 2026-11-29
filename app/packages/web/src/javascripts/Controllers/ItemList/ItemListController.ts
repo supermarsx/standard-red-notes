@@ -519,7 +519,7 @@ export class ItemListController
     this.disposers.push(
       itemManager.streamItems(FolderContentType, () => {
         /** A folder's note references could have changed, so reload the filter if one is selected. */
-        if (this.navigationController.selectedFolder) {
+        if (this.navigationController.selectedFolder || this.searchFreeText) {
           this.reloadNotesDisplayOptions()
           void this.reloadItems(ItemsReloadSource.ItemStream)
         }
@@ -1081,13 +1081,15 @@ export class ItemListController
       trashed?: boolean
       locked?: boolean
     }
+    const pinProtected = this.protections.requiresPasscode(item)
     const rawText = noteLike.text ?? ''
     /**
      * Only the real body can be Lexical editor-state JSON, so the plaintext extraction
      * applies to it alone; the preview fallback is already plain text.
      */
-    const text =
-      rawText.length > 0
+    const text = pinProtected
+      ? ''
+      : rawText.length > 0
         ? extractPlaintextFromNoteText(rawText, noteLike.noteType)
         : (searchableBodyForItem({ uuid: item.uuid, ...noteLike }) ?? '')
     const tagTitles = this.itemManager.getSortedTagsForItem(item).map((tag) => tag.title)
@@ -1105,7 +1107,7 @@ export class ItemListController
       text,
       noteType,
       tagTitles,
-      protected: noteLike.protected ?? false,
+      protected: pinProtected || noteLike.protected === true,
       pinned: noteLike.pinned ?? false,
       archived: noteLike.archived ?? false,
       starred: noteLike.starred ?? false,
@@ -1254,7 +1256,7 @@ export class ItemListController
     const notes = this.getScopedIndexableNotes()
     return Promise.all(
       notes.map(async (note) => {
-        const text = await getFullNoteText(this.sync, note)
+        const text = this.protections.requiresPasscode(note) ? '' : await getFullNoteText(this.sync, note)
         return this.toIndexableNote({ uuid: note.uuid, title: note.title, text, noteType: note.noteType })
       }),
     )
@@ -1284,10 +1286,13 @@ export class ItemListController
   /** True when a note passes the current index scope (used to gate incremental updates). */
   private isNoteIndexable(item: { uuid: string }): boolean {
     const scope = this.searchIndexScope
+    const note = this.itemManager.findItem<SNNote>(item.uuid)
+    if (note && this.protections.requiresPasscode(note)) {
+      return false
+    }
     if (scope.mode === 'all' || scope.tagIds.length === 0) {
       return true
     }
-    const note = this.itemManager.findItem<SNNote>(item.uuid)
     if (!note) {
       // Removals can't be resolved to a note; treat as indexable so the removal is
       // still forwarded to the index (a no-op if it was never indexed).
@@ -1500,7 +1505,7 @@ export class ItemListController
       uuid: item.uuid,
       title: item.title ?? '',
       text: extractPlaintextFromNoteText(
-        (item as { text?: string }).text ?? '',
+        this.protections.requiresPasscode(item) ? '' : ((item as { text?: string }).text ?? ''),
         (item as { noteType?: NoteType }).noteType,
       ),
     }))
@@ -1883,6 +1888,8 @@ export class ItemListController
 
     const selectedFolder = this.navigationController.selectedFolder
     const isFolderSelected = selectedFolder && selectedFolder.uuid === this.navigationController.selectedUuid
+    const folderTagUuid = isFolderSelected && this.navigationController.selectedFolderTagUuid
+    const activeTag = folderTagUuid ? this.itemManager.findItem<SNTag>(folderTagUuid) : tag
 
     const criteria: NotesAndFilesDisplayControllerOptions = {
       sortBy: this.displayOptions.sortBy,
@@ -1891,7 +1898,7 @@ export class ItemListController
         this.displayOptions.sortBy === CollectionSort.Custom
           ? this.preferences.getValue(PrefKey.CustomNotesOrder, PrefDefaults[PrefKey.CustomNotesOrder])
           : undefined,
-      tags: !isFolderSelected && tag instanceof SNTag ? [tag] : [],
+      tags: activeTag instanceof SNTag ? [activeTag] : [],
       views: !isFolderSelected && tag instanceof SmartView ? [tag] : [],
       folders: isFolderSelected ? [selectedFolder] : [],
       includeArchived,
@@ -2041,8 +2048,6 @@ export class ItemListController
   ) {
     const selectedTag = this.navigationController.selected
 
-    const activeRegularTagUuid = selectedTag instanceof SNTag ? selectedTag.uuid : undefined
-
     /**
      * Standard Red Notes: mirrors the tag-inheritance above, for folders. A folder is
      * a distinct entity (SNFolder / FolderContentType), not a tag, so it never matched
@@ -2055,6 +2060,11 @@ export class ItemListController
      */
     const selectedFolder = this.navigationController.selectedFolder
     const isFolderSelected = selectedFolder && selectedFolder.uuid === this.navigationController.selectedUuid
+    const activeRegularTagUuid = isFolderSelected
+      ? this.navigationController.selectedFolderTagUuid
+      : selectedTag instanceof SNTag
+        ? selectedTag.uuid
+        : undefined
 
     const controller = await this.itemControllerGroup.createItemController({
       canCommit,
@@ -2251,7 +2261,7 @@ export class ItemListController
   }
 
   getFirstNonProtectedItem = () => {
-    return this.items.find((item) => !item.protected)
+    return this.items.find((item) => !item.protected && !this.protections.requiresPasscode(item))
   }
 
   get notesListScrollContainer() {
@@ -2640,7 +2650,7 @@ export class ItemListController
 
   selectAll = () => {
     this.hasUserSelectionIntent = true
-    const allItems = this.items.filter((item) => !item.protected)
+    const allItems = this.items.filter((item) => !item.protected && !this.protections.requiresPasscode(item))
     const lastItem = allItems[allItems.length - 1]
     this.setSelectedUuids(new Set(Uuids(allItems)))
     this.lastSelectedItem = lastItem
@@ -2700,7 +2710,10 @@ export class ItemListController
 
     const hasShift = this.keyboardService.activeModifiers.has(KeyboardModifier.Shift)
     const hasMoreThanOneSelected = this.selectedItemsCount > 1
-    const isAuthorizedForAccess = await this.protections.authorizeItemAccess(item)
+    const requiresPasscode = this.protections.requiresPasscode(item)
+    const isAuthorizedForAccess =
+      (!requiresPasscode || userTriggered || this.protections.canAccessPasscodeProtectedItems()) &&
+      (await this.protections.authorizeItemAccess(item))
 
     if (userTriggered && hasShift && !isMobileScreen()) {
       await this.selectItemsRange({ selectedItem: item })
@@ -2714,7 +2727,7 @@ export class ItemListController
       }
     } else {
       const shouldSelectNote = hasMoreThanOneSelected || !this.selectedUuids.has(uuid)
-      if (shouldSelectNote && isAuthorizedForAccess) {
+      if (shouldSelectNote && (isAuthorizedForAccess || (requiresPasscode && userTriggered))) {
         this.replaceSelection(item)
         await this.openSingleSelectedItem({ userTriggered: userTriggered ?? false })
       }
@@ -2844,7 +2857,7 @@ export class ItemListController
 
       nextIndex++
 
-      if (nextItem.protected) {
+      if (nextItem.protected || this.protections.requiresPasscode(nextItem)) {
         continue
       }
 
@@ -2938,7 +2951,7 @@ export class ItemListController
 
       previousIndex--
 
-      if (previousItem.protected) {
+      if (previousItem.protected || this.protections.requiresPasscode(previousItem)) {
         continue
       }
 

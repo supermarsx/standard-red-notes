@@ -296,6 +296,9 @@ export enum PrefKey {
   // instead of trusting the stored value.
   ChecklistAutoGenerateRecurrences = 'checklistAutoGenerateRecurrences',
   ChecklistGenerateCap = 'checklistGenerateCap',
+  HideSingleWorkspaceTab = 'hideSingleWorkspaceTab',
+  PropagateRecurringChecklistSubtasks = 'propagateRecurringChecklistSubtasks',
+  InterfaceLanguage = 'interfaceLanguage',
   DEPRECATED_ActiveThemes = 'activeThemes',
   DEPRECATED_UseSystemColorScheme = 'useSystemColorScheme',
   DEPRECATED_UseTranslucentUI = 'useTranslucentUI',
@@ -560,4 +563,7 @@ export type PrefValue = {
    * value is user-supplied and syncs, so it can be absent, zero or absurd.
    */
   [PrefKey.ChecklistGenerateCap]: number
+  [PrefKey.HideSingleWorkspaceTab]: boolean
+  [PrefKey.PropagateRecurringChecklistSubtasks]: boolean
+  [PrefKey.InterfaceLanguage]: string
 }

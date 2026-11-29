@@ -34,6 +34,7 @@
 import { $isListNode, ListItemNode, ListNode } from '@lexical/list'
 import { $isElementNode, BaseSelection, LexicalNode } from 'lexical'
 import {
+  $checklistCarriesSubtasks,
   $getChecklistAncestorItems,
   $isChecklistItemNode,
   CHECKLIST_MAX_DESCENDANT_NODES,
@@ -162,7 +163,12 @@ export function $selectionHasChecklistItems(selection: BaseSelection | null): bo
  * Apply `checked` to each given row. Returns how many rows actually changed, so
  * a caller can skip follow-up work (e.g. auto-move reordering) when nothing did.
  */
-export function $setCheckedForItems(items: ListItemNode[], checked: boolean, now = Date.now()): number {
+export function $setCheckedForItems(
+  items: ListItemNode[],
+  checked: boolean,
+  now = Date.now(),
+  propagateSubtasks = true,
+): number {
   // Completing a row that ADVANCES a recurrence carries its whole subtree onto
   // that one new occurrence, reopening the subtasks (see
   // `$applyChecklistItemChecked`). One bulk action must be one occurrence for
@@ -181,8 +187,9 @@ export function $setCheckedForItems(items: ListItemNode[], checked: boolean, now
     if (advanced.size > 0 && $hasAncestorIn(item, advanced)) {
       continue
     }
-    const outcome = $applyChecklistItemChecked(item, checked, now)
-    if (outcome.advanced) {
+    const carriesSubtasks = propagateSubtasks && $checklistCarriesSubtasks(item)
+    const outcome = $applyChecklistItemChecked(item, checked, now, { propagateSubtasks: carriesSubtasks })
+    if (outcome.advanced && carriesSubtasks) {
       // The advance itself already rolled this row's subtree onto the new
       // occurrence; all that is left here is to keep those rows out of the
       // batch so they do not advance a second time.
@@ -196,8 +203,13 @@ export function $setCheckedForItems(items: ListItemNode[], checked: boolean, now
 }
 
 /** Action 2 & 3: complete / reopen exactly the rows the selection touches. */
-export function $setCheckedForSelection(selection: BaseSelection | null, checked: boolean, now = Date.now()): number {
-  return $setCheckedForItems($getSelectedChecklistItems(selection), checked, now)
+export function $setCheckedForSelection(
+  selection: BaseSelection | null,
+  checked: boolean,
+  now = Date.now(),
+  propagateSubtasks = true,
+): number {
+  return $setCheckedForItems($getSelectedChecklistItems(selection), checked, now, propagateSubtasks)
 }
 
 /**
@@ -208,7 +220,8 @@ export function $setCheckedForAllInSelectedLists(
   selection: BaseSelection | null,
   checked: boolean,
   now = Date.now(),
+  propagateSubtasks = true,
 ): number {
   const items = dedupeByKey($getSelectedCheckLists(selection).flatMap((list) => $checkableItemsInList(list)))
-  return $setCheckedForItems(items, checked, now)
+  return $setCheckedForItems(items, checked, now, propagateSubtasks)
 }

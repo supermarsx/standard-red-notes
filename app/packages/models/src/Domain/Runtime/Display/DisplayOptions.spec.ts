@@ -3,6 +3,11 @@ import { ItemCollection } from '../Collection/Item/ItemCollection'
 import { SNNote } from '../../Syncable/Note/Note'
 import { notesAndFilesMatchingOptions } from './DisplayOptionsToFilters'
 import { NotesAndFilesDisplayOptions } from './DisplayOptions'
+import { DecryptedPayload, PayloadTimestampDefaults } from '../../Abstract/Payload'
+import { FillItemContent } from '../../Abstract/Content/ItemContent'
+import { FolderContent, FolderContentType, SNFolder } from '../../Syncable/Folder'
+import { ContentReferenceType } from '../../Abstract/Reference/ContenteReferenceType'
+import { ContentType } from '@standardnotes/domain-core'
 
 describe('item display options', () => {
   const collectionWithNotes = function (titles: (string | undefined)[] = [], bodies: string[] = []) {
@@ -28,6 +33,43 @@ describe('item display options', () => {
     } as jest.Mocked<NotesAndFilesDisplayOptions>
     const collection = collectionWithNotes(['hello', 'fobar', 'foobar', 'foo'])
     expect(notesAndFilesMatchingOptions(options, collection.all() as SNNote[], collection)).toHaveLength(2)
+  })
+
+  it('excludes PIN-protected folder note bodies from search even when protected text search is enabled', () => {
+    const note = createNoteWithContent({ title: 'Meeting', text: 'unique-private-body' })
+    const parent = new SNFolder(
+      new DecryptedPayload({
+        uuid: 'parent',
+        content_type: FolderContentType,
+        content: FillItemContent<FolderContent>({ title: 'Parent', passcodeProtected: true }),
+        ...PayloadTimestampDefaults(),
+      }),
+    )
+    const child = new SNFolder(
+      new DecryptedPayload({
+        uuid: 'child',
+        content_type: FolderContentType,
+        content: FillItemContent<FolderContent>({
+          title: 'Child',
+          references: [
+            {
+              uuid: parent.uuid,
+              content_type: FolderContentType,
+              reference_type: ContentReferenceType.FolderToParentFolder,
+            },
+            { uuid: note.uuid, content_type: ContentType.TYPES.Note },
+          ],
+        }),
+        ...PayloadTimestampDefaults(),
+      }),
+    )
+    const collection = new ItemCollection()
+    collection.set([note, parent, child])
+    const search = (query: string) =>
+      notesAndFilesMatchingOptions({ searchQuery: { query, includeProtectedNoteText: true } }, [note], collection)
+
+    expect(search('unique-private-body')).toEqual([])
+    expect(search('Meeting')).toEqual([note])
   })
 
   it('string query text', async function () {

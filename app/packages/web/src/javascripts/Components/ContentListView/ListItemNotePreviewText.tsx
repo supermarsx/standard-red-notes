@@ -1,5 +1,7 @@
 import { classNames, sanitizeHtmlString, SNNote } from '@standardnotes/snjs'
-import { FunctionComponent, memo, useMemo } from 'react'
+import { FunctionComponent, useMemo } from 'react'
+import { observer } from 'mobx-react-lite'
+import { useApplication } from '@/Components/ApplicationProvider'
 
 type Props = {
   item: SNNote
@@ -8,7 +10,9 @@ type Props = {
 }
 
 const ListItemNotePreviewText: FunctionComponent<Props> = ({ item, hidePreview, lineLimit = 1 }) => {
-  const hidden = item.hidePreview || item.protected || hidePreview
+  const application = useApplication()
+  const hidden =
+    item.hidePreview || item.protected || hidePreview || application.navigationController.requiresNotePasscode(item)
 
   // sanitizeHtmlString() runs a full DOMPurify pass; memoize it so it only
   // re-runs when the preview HTML actually changes, not on every parent re-render.
@@ -40,4 +44,4 @@ const ListItemNotePreviewText: FunctionComponent<Props> = ({ item, hidePreview, 
   )
 }
 
-export default memo(ListItemNotePreviewText)
+export default observer(ListItemNotePreviewText)

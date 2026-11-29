@@ -49,18 +49,31 @@ export const SUPPORTED_LOCALES: LocaleDescriptor[] = [
 
 export const SUPPORTED_LOCALE_CODES = SUPPORTED_LOCALES.map((locale) => locale.code)
 
-export const getLocaleDescriptor = (code: string | undefined): LocaleDescriptor => {
+const matchLocale = (code: string | undefined): LocaleDescriptor | undefined => {
   if (!code) {
-    return SUPPORTED_LOCALES[0]
+    return undefined
   }
-  const exact = SUPPORTED_LOCALES.find((locale) => locale.code === code)
+  const normalized = code.toLowerCase()
+  const exact = SUPPORTED_LOCALES.find((locale) => locale.code.toLowerCase() === normalized)
   if (exact) {
     return exact
   }
   // Fall back on the primary subtag, e.g. `pt-AO` -> `pt-PT`, `de-AT` -> `de`.
-  const primary = code.split('-')[0]
-  const byPrimary = SUPPORTED_LOCALES.find((locale) => locale.code === primary || locale.code.startsWith(`${primary}-`))
-  return byPrimary ?? SUPPORTED_LOCALES[0]
+  const primary = normalized.split('-')[0]
+  return SUPPORTED_LOCALES.find((locale) => locale.code === primary || locale.code.startsWith(`${primary}-`))
 }
+
+export const detectInterfaceLanguage = (languages: readonly string[]): string => {
+  for (const language of languages) {
+    const locale = matchLocale(language)
+    if (locale) {
+      return locale.code
+    }
+  }
+  return DEFAULT_LOCALE
+}
+
+export const getLocaleDescriptor = (code: string | undefined): LocaleDescriptor =>
+  matchLocale(code) ?? SUPPORTED_LOCALES[0]
 
 export const getLocaleDirection = (code: string | undefined): LocaleDirection => getLocaleDescriptor(code).dir

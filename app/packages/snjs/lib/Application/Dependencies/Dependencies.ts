@@ -325,6 +325,7 @@ export class Dependencies {
         this.get<PayloadManager>(TYPES.PayloadManager),
         this.get<ProtectionService>(TYPES.ProtectionService),
         this.get<SyncService>(TYPES.SyncService),
+        this.get<ItemManager>(TYPES.ItemManager),
       )
     })
 
@@ -482,6 +483,7 @@ export class Dependencies {
         this.get<MutatorService>(TYPES.MutatorService),
         this.get<SyncService>(TYPES.SyncService),
         this.get<FileService>(TYPES.FileService),
+        this.get<ItemManager>(TYPES.ItemManager),
       )
     })
 
@@ -1396,6 +1398,7 @@ export class Dependencies {
         this.get<ChallengeService>(TYPES.ChallengeService),
         this.get<DiskStorageService>(TYPES.DiskStorageService),
         this.get<InternalEventBus>(TYPES.InternalEventBus),
+        this.get<ItemManager>(TYPES.ItemManager),
       )
     })
 

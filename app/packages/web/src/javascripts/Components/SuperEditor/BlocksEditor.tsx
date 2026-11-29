@@ -44,6 +44,7 @@ import AutoLinkPlugin from './Plugins/AutoLinkPlugin/AutoLinkPlugin'
 import DatetimePlugin from './Plugins/DateTimePlugin/DateTimePlugin'
 import PasswordPlugin from './Plugins/PasswordPlugin/PasswordPlugin'
 import { CheckListPlugin } from './Plugins/CheckListPlugin'
+import ChecklistItemMenu from './Checklist/ChecklistItemMenu'
 import GoogleDocsPastePlugin from './Plugins/GoogleDocsPastePlugin/GoogleDocsPastePlugin'
 import MultiCursorPlugin from './Plugins/MultiCursorPlugin/MultiCursorPlugin'
 import AutoPairPlugin from './Plugins/AutoPairPlugin/AutoPairPlugin'
@@ -79,6 +80,8 @@ type BlocksEditorProps = {
   spellcheck?: boolean
   ignoreFirstChange?: boolean
   readonly?: boolean
+  preparingRoom?: boolean
+  retainToolbar?: boolean
   onFocus?: (event: FocusEvent) => void
   onBlur?: (event: FocusEvent) => void
   /** When set, enables live co-editing (opt-in; shared-vault notes only). */
@@ -108,6 +111,8 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
   spellcheck,
   ignoreFirstChange = false,
   readonly,
+  preparingRoom = false,
+  retainToolbar = false,
   onFocus,
   onBlur,
   collaboration,
@@ -214,7 +219,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
    * before teardown. Re-registers if the callback identity changes.
    */
   useEffect(() => {
-    if (!registerDebounceControl) {
+    if (!registerDebounceControl || preparingRoom) {
       return
     }
     const debounced = debouncedSerializeRef.current
@@ -222,7 +227,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
       flush: flushWithBypass,
       hasPending: () => debounced.hasPending(),
     })
-  }, [registerDebounceControl, flushWithBypass])
+  }, [registerDebounceControl, flushWithBypass, preparingRoom])
 
   const handleChange = useCallback(
     (editorState: EditorState, _editor: LexicalEditor) => {
@@ -295,6 +300,32 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
 
   const isMobile = useMediaQuery(MutuallyExclusiveMediaQueryBreakpoints.sm)
 
+  const toolbar = (
+    <ToolbarPlugin
+      key="editor-ribbon"
+      noteUuid={noteUuid}
+      note={commentNote}
+      flushChanges={flushWithBypass}
+      retainWhileReadonly={retainToolbar}
+      readonly={readonly}
+      contentReady={!preparingRoom && collaborationCanonicalReady}
+    />
+  )
+  if (preparingRoom) {
+    if (!interactiveOwner) {
+      return null
+    }
+    return (
+      <>
+        {!isMobile && toolbar}
+        <div className="text-passive-1 flex flex-grow items-center justify-center text-sm" role="status">
+          Loading encrypted note…
+        </div>
+        {isMobile && toolbar}
+      </>
+    )
+  }
+
   if (!interactiveOwner) {
     return (
       <>
@@ -344,14 +375,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
       )}
       {noteUuid && <AssistantStructuralBridgePlugin noteUuid={noteUuid} />}
       {noteUuid && <AssistantChangeDecorationsPlugin noteUuid={noteUuid} />}
-      {!isMobile && (
-        <ToolbarPlugin
-          noteUuid={noteUuid}
-          note={commentNote}
-          flushChanges={flushWithBypass}
-          retainWhileReadonly={Boolean(collaboration)}
-        />
-      )}
+      {!isMobile && toolbar}
       <CommentsPlugin note={commentNote} />
       {/*
         Standard Red Notes: dock the on-screen navigation sidebar (Word-style
@@ -396,14 +420,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
         {commentNote && <CommentsSidebar note={commentNote} />}
       </div>
       {noteUuid && <NoteViewPreferencesBridge noteUuid={noteUuid} />}
-      {isMobile && (
-        <ToolbarPlugin
-          noteUuid={noteUuid}
-          note={commentNote}
-          flushChanges={flushWithBypass}
-          retainWhileReadonly={Boolean(collaboration)}
-        />
-      )}
+      {isMobile && toolbar}
       <ListPlugin />
       <ListStylePlugin />
       <BlockStylePlugin />
@@ -440,6 +457,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
         onOwnerReady={onChecklistOwnerReady}
       />
       <CodeHighlightPlugin />
+      <ChecklistItemMenu flushChanges={flushWithBypass} />
       {application && interactiveOwner && <ConfiguredFormattingPlugin keyboardService={application.keyboardService} />}
       <LinkPlugin />
       <HashtagPlugin />

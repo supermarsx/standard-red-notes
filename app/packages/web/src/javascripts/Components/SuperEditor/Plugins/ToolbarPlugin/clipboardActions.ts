@@ -201,6 +201,13 @@ function insertPlainText(text: string): void {
   }
 }
 
+/** Clipboard permissions and file reads may settle after the editor has become read-only. */
+function updateWritableEditor(editor: LexicalEditor, update: () => void): void {
+  if (editor.isEditable()) {
+    editor.update(update)
+  }
+}
+
 /**
  * Paste with all formatting discarded: reads the clipboard as plain text and
  * inserts it verbatim at the selection.
@@ -210,7 +217,7 @@ export async function pasteWithoutFormatting(editor: LexicalEditor): Promise<voi
   if (!text) {
     return
   }
-  editor.update(() => {
+  updateWritableEditor(editor, () => {
     insertPlainText(text)
   })
 }
@@ -226,7 +233,7 @@ export async function pasteSafe(editor: LexicalEditor): Promise<void> {
   if (!text) {
     return
   }
-  editor.update(() => {
+  updateWritableEditor(editor, () => {
     insertPlainText(text)
   })
 }
@@ -241,7 +248,7 @@ export async function pasteKeepOrigin(editor: LexicalEditor): Promise<void> {
   if (!html && !plain) {
     return
   }
-  editor.update(() => {
+  updateWritableEditor(editor, () => {
     const selection = $getSelection()
     if (!$isRangeSelection(selection)) {
       return
@@ -270,7 +277,7 @@ export async function pasteMergeFormatting(editor: LexicalEditor): Promise<void>
   if (!text) {
     return
   }
-  editor.update(() => {
+  updateWritableEditor(editor, () => {
     // `selection.insertText` applies the selection's existing format/style to
     // the inserted text, so destination formatting is preserved.
     insertPlainText(text)
@@ -306,6 +313,9 @@ export async function pasteAsImage(editor: LexicalEditor): Promise<void> {
  * raw `<img>` element via the rich-text clipboard path.
  */
 function insertImageDataUrl(editor: LexicalEditor, dataUrl: string): void {
+  if (!editor.isEditable()) {
+    return
+  }
   // Preferred path: dispatch the existing image command so we reuse whatever
   // image/inline-file node the editor already understands. `dispatchCommand`
   // returns true when a handler consumed it.
@@ -393,7 +403,7 @@ function readSelectionHtml(editor: LexicalEditor): string {
 
 /** Deletes the current non-collapsed selection. */
 function deleteSelection(editor: LexicalEditor): void {
-  editor.update(() => {
+  updateWritableEditor(editor, () => {
     const selection = $getSelection()
     if ($isRangeSelection(selection) && !selection.isCollapsed()) {
       selection.insertText('')
@@ -487,7 +497,7 @@ export async function cutImagesOnly(editor: LexicalEditor): Promise<void> {
   if (!wrote) {
     return
   }
-  editor.update(() => {
+  updateWritableEditor(editor, () => {
     const selection = $getSelection()
     if (!selection) {
       return

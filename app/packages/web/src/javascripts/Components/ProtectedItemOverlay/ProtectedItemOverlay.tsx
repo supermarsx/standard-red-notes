@@ -6,12 +6,28 @@ type Props = {
   onViewItem: () => void
   hasProtectionSources: boolean
   itemType: 'note' | 'file'
+  requiresAppPasscode?: boolean
+  hasAppPasscode?: boolean
+  openSecurity?: () => void
 }
 
-const ProtectedItemOverlay = ({ showAccountMenu, onViewItem, hasProtectionSources, itemType }: Props) => {
-  const instructionText = hasProtectionSources
-    ? `Authenticate to view this ${itemType}.`
-    : `Add a passcode or create an account to require authentication to view this ${itemType}.`
+const ProtectedItemOverlay = ({
+  showAccountMenu,
+  onViewItem,
+  hasProtectionSources,
+  itemType,
+  requiresAppPasscode,
+  hasAppPasscode,
+  openSecurity,
+}: Props) => {
+  const needsPasscodeSetup = requiresAppPasscode && !hasAppPasscode
+  const instructionText = requiresAppPasscode
+    ? needsPasscodeSetup
+      ? `Set up this device’s app passcode in Security settings to view this ${itemType}.`
+      : `Enter this device’s app passcode to view this ${itemType}.`
+    : hasProtectionSources
+      ? `Authenticate to view this ${itemType}.`
+      : `Add a passcode or create an account to require authentication to view this ${itemType}.`
 
   return (
     <div aria-label="Protected overlay" className="section editor sn-component p-5">
@@ -23,7 +39,7 @@ const ProtectedItemOverlay = ({ showAccountMenu, onViewItem, hasProtectionSource
           <h1 className="m-0 w-full text-2xl font-bold">This {itemType} is protected</h1>
           <p className="mt-2 w-full text-lg">{instructionText}</p>
           <div className="mt-4 flex gap-3">
-            {!hasProtectionSources && (
+            {!requiresAppPasscode && !hasProtectionSources && (
               <Button
                 primary
                 small
@@ -34,9 +50,15 @@ const ProtectedItemOverlay = ({ showAccountMenu, onViewItem, hasProtectionSource
                 Open account menu
               </Button>
             )}
-            <Button small onClick={onViewItem}>
-              {hasProtectionSources ? 'Authenticate' : `View ${itemType}`}
-            </Button>
+            {needsPasscodeSetup ? (
+              <Button small primary onClick={openSecurity}>
+                Open Security settings
+              </Button>
+            ) : (
+              <Button small onClick={onViewItem}>
+                {requiresAppPasscode || hasProtectionSources ? 'Authenticate' : `View ${itemType}`}
+              </Button>
+            )}
           </div>
         </div>
       </div>

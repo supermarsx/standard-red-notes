@@ -7,6 +7,10 @@ import { WebApplication } from '@/Application/WebApplication'
 // can assert the export actually calls it and uses its (full) result — not the
 // note's empty in-memory text.
 const getFullNoteTextMock = jest.fn<Promise<string>, [unknown, SNNote]>()
+const renderPdfMock = jest.fn()
+jest.mock('@/Components/SuperEditor/Lexical/Utils/PDFExport/PDFWorkerClient', () => ({
+  renderPDFInWorker: (...args: unknown[]) => renderPdfMock(...args),
+}))
 jest.mock('./Items/rehydrateLazyDecryptedNote', () => ({
   getFullNoteText: (sync: unknown, note: SNNote) => getFullNoteTextMock(sync, note),
 }))
@@ -31,7 +35,7 @@ jest.mock(
 )
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { createNoteExport, noteHasEmbeddedFiles, superHTML, superMarkdown, validatePDFBlob } =
+const { createNoteExport, createQuickPdfExport, noteHasEmbeddedFiles, superHTML, superMarkdown, validatePDFBlob } =
   require('./NoteExportUtils') as typeof import('./NoteExportUtils')
 
 const makeLiteNote = (overrides: Partial<SNNote> = {}): SNNote => {
@@ -52,6 +56,7 @@ const makeApplication = (): WebApplication => {
   return {
     // getPreference(key, default) → return the default in tests.
     getPreference: (_key: unknown, def: unknown) => def,
+    isAuthorizedToRenderItem: () => true,
     sync: { id: 'sync-slice' },
     componentManager: {
       editorForNote: () => ({ fileType: 'txt' }),
@@ -62,6 +67,16 @@ const makeApplication = (): WebApplication => {
 describe('createNoteExport (lazy-decrypt re-hydration)', () => {
   beforeEach(() => {
     getFullNoteTextMock.mockReset()
+  })
+
+  it('refuses both exports before reading a locked note body', async () => {
+    const application = makeApplication()
+    application.isAuthorizedToRenderItem = () => false
+    const note = makeLiteNote()
+
+    expect(await createNoteExport(application, [note])).toBeUndefined()
+    expect(await createQuickPdfExport(application, note)).toBeUndefined()
+    expect(getFullNoteTextMock).not.toHaveBeenCalled()
   })
 
   it('re-hydrates the note body and exports the FULL text (not the empty lite text)', async () => {
@@ -161,6 +176,26 @@ describe('noteHasEmbeddedFiles', () => {
 })
 
 describe('PDF output validation', () => {
+  it('downloads a real PDF directly for a plain note using its restored text and saved page size', async () => {
+    const application = { ...makeApplication(), getPreference: () => 'A5' } as unknown as WebApplication
+    const note = makeLiteNote()
+    getFullNoteTextMock.mockResolvedValue('First line\n\nLast line')
+    const pdf = new Blob(['%PDF-1.7'], { type: 'application/pdf' })
+    renderPdfMock.mockResolvedValue(pdf)
+    const exported = await createQuickPdfExport(application, note)
+    expect(renderPdfMock).toHaveBeenCalledWith(
+      [
+        { type: 'Text', children: 'First line' },
+        { type: 'Text', children: ' ' },
+        { type: 'Text', children: 'Last line' },
+      ],
+      'A5',
+      [],
+      false,
+      undefined,
+    )
+    expect(exported).toEqual({ blob: pdf, fileName: 'Lite Note.pdf' })
+  })
   const readText = (blob: Blob): Promise<string> =>
     new Promise((resolve, reject) => {
       const reader = new FileReader()

@@ -130,7 +130,7 @@ const LinkedItemBubble = ({
         {link.type === 'linked-by' && link.item.content_type !== ContentType.TYPES.Tag && (
           <span className={!isBidirectional ? 'hidden group-focus:inline' : ''}>Linked By:</span>
         )}
-        <span>{getItemTitleInContextOfLinkBubble(link.item)}</span>
+        <span>{getItemTitleInContextOfLinkBubble(link.item, application)}</span>
         {showUnlinkButton && !readonly && (
           <button
             ref={(el) => {
@@ -171,7 +171,7 @@ const LinkedItemBubble = ({
           {link.type === 'linked-by' && link.item.content_type !== ContentType.TYPES.Tag && (
             <span className={!isBidirectional ? 'hidden group-focus:block' : ''}>Linked By:</span>
           )}
-          {getItemTitleInContextOfLinkBubble(link.item)}
+          {getItemTitleInContextOfLinkBubble(link.item, application)}
         </span>
       </span>
       {showUnlinkButton && !readonly && (

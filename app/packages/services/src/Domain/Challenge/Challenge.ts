@@ -48,6 +48,8 @@ export class Challenge implements ChallengeInterface {
           return ChallengeStrings.EnterCredentialsForProtocolUpgrade
         case ChallengeReason.AccessProtectedNote:
           return ChallengeStrings.NoteAccess
+        case ChallengeReason.AccessProtectedFolder:
+          return 'Folder access'
         case ChallengeReason.AccessProtectedFile:
           return ChallengeStrings.FileAccess
         case ChallengeReason.ImportFile:

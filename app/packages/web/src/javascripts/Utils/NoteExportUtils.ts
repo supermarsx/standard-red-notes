@@ -14,7 +14,7 @@ import {
 import { buildDocxBlob } from '@/Components/SuperEditor/Lexical/Utils/DocExport/DocxGenerator'
 import { buildOdtBlob } from '@/Components/SuperEditor/Lexical/Utils/DocExport/OdtGenerator'
 import { noteLayoutToPageLayoutOptions } from '@/Components/SuperEditor/Lexical/Utils/DocExport/PageLayoutOptions'
-import { loadNoteLayout } from '@/Components/SuperEditor/Layout/layoutSettings'
+import { DEFAULT_NOTE_LAYOUT, loadNoteLayout } from '@/Components/SuperEditor/Layout/layoutSettings'
 import { parseFileName, parseAndCreateZippableFileName, sanitizeFileName } from '@standardnotes/utils'
 import { getFullNoteText } from './Items/rehydrateLazyDecryptedNote'
 
@@ -120,8 +120,9 @@ export const getNoteBlob = async (
   noteText: string = note.text,
   /** Stable clock snapshot shared by every due-date projection in this export. */
   exportNow: number = Date.now(),
+  pdf = false,
 ) => {
-  const format = getNoteFormat(application, note)
+  const format = pdf ? 'pdf' : getNoteFormat(application, note)
 
   const getFileItem = (id: string) => application.items.findItem<FileItem>(id)
   const getFileBase64 = async (id: string) => {
@@ -138,10 +139,32 @@ export const getNoteBlob = async (
 
   // Paginated formats honor the resolved per-note Page geometry and bands.
   // Text/data exports do not depend on physical page margins or dimensions.
+  const layout = loadNoteLayout(note.uuid)
+  const customGeometry = (
+    [
+      'pageSizeId',
+      'customPageWidthMm',
+      'customPageHeightMm',
+      'orientation',
+      'marginId',
+      'customMargin',
+      'columns',
+    ] as const
+  ).some((key) => layout[key] !== DEFAULT_NOTE_LAYOUT[key])
   const pageLayoutOptions = noteLayoutToPageLayoutOptions(
-    loadNoteLayout(note.uuid),
-    ['docx', 'odt', 'pdf'].includes(format),
+    layout,
+    ['docx', 'odt', 'pdf'].includes(format) && (!pdf || customGeometry),
   )
+
+  if (pdf && note.noteType === NoteType.Plain) {
+    const { renderPDFInWorker } = await import('@/Components/SuperEditor/Lexical/Utils/PDFExport/PDFWorkerClient')
+    const pageSize = application.getPreference(
+      PrefKey.SuperNoteExportPDFPageSize,
+      PrefDefaults[PrefKey.SuperNoteExportPDFPageSize],
+    )
+    const paragraphs = noteText.split(/\r?\n/).map((line) => ({ type: 'Text' as const, children: line || ' ' }))
+    return validatePDFBlob(await renderPDFInWorker(paragraphs, pageSize, [], false, pageLayoutOptions))
+  }
 
   // Structured DOCX / ODT: build the shared DocModel (a real Lexical-tree walk)
   // and emit genuine OOXML / ODF — replacing the old Word-only altChunk hack, so
@@ -296,6 +319,19 @@ const addEmbeddedFilesToFolder = async (
   }
 }
 
+export const createQuickPdfExport = async (application: WebApplication, note: SNNote) => {
+  if (!isItemExportable(note) || (note.noteType !== NoteType.Super && note.noteType !== NoteType.Plain)) {
+    return undefined
+  }
+  const canExport = () => application.isAuthorizedToRenderItem(note)
+  if (!canExport()) {
+    return undefined
+  }
+  const noteText = await getFullNoteText(application.sync, note)
+  const blob = await getNoteBlob(application, note, 'inline', noteText, Date.now(), true)
+  return canExport() ? { blob, fileName: `${sanitizeFileName(note.title)}.pdf` } : undefined
+}
+
 export const createNoteExport = async (
   application: WebApplication,
   notes: SNNote[],
@@ -309,7 +345,8 @@ export const createNoteExport = async (
   // A note export is human-consumable / decrypted output, so never emit an items key or user
   // preferences even if a caller passes one in (shared rule with the bulk + storage exports).
   notes = notes.filter((note) => isItemExportable(note))
-  if (notes.length === 0) {
+  const canExport = () => notes.every((note) => application.isAuthorizedToRenderItem(note))
+  if (notes.length === 0 || !canExport()) {
     return
   }
 
@@ -341,6 +378,9 @@ export const createNoteExport = async (
     if (!noteRequiresFolder(singleNote, superExportFormatPref, superEmbedBehaviorPref, singleNoteText)) {
       const blob = await getNoteBlob(application, singleNote, superEmbedBehaviorPref, singleNoteText, exportNow)
       const fileName = getNoteFileName(application, singleNote)
+      if (!canExport()) {
+        return
+      }
       return {
         blob,
         fileName,
@@ -358,6 +398,9 @@ export const createNoteExport = async (
     await addEmbeddedFilesToFolder(application, singleNote, root, singleNoteText)
 
     const zippedBlob = await zipFS.exportBlob()
+    if (!canExport()) {
+      return
+    }
     return {
       blob: zippedBlob,
       fileName: fileName + '.zip',
@@ -394,6 +437,9 @@ export const createNoteExport = async (
   }
 
   const zippedBlob = await zipFS.exportBlob()
+  if (!canExport()) {
+    return
+  }
 
   return {
     blob: zippedBlob,

@@ -19,6 +19,7 @@ import HorizontalSeparator from '../Shared/HorizontalSeparator'
 import { useTranslation } from 'react-i18next'
 
 type Props = {
+  allowServerSelection?: boolean
   setMenuPane: (pane: AccountMenuPane) => void
   email: string
   setEmail: React.Dispatch<React.SetStateAction<string>>
@@ -32,6 +33,7 @@ type Props = {
 }
 
 const CreateAccount: FunctionComponent<Props> = ({
+  allowServerSelection = true,
   setMenuPane,
   email,
   setEmail,
@@ -172,7 +174,10 @@ const CreateAccount: FunctionComponent<Props> = ({
         <Button className="mt-1" label={t('common:next')} primary onClick={handleRegisterFormSubmit} fullWidth={true} />
       </form>
       <HorizontalSeparator classes="my-2" />
-      <AdvancedOptions onPrivateUsernameModeChange={onPrivateUsernameChange} />
+      <AdvancedOptions
+        allowServerSelection={allowServerSelection}
+        onPrivateUsernameModeChange={onPrivateUsernameChange}
+      />
     </>
   )
 }

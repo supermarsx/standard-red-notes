@@ -173,8 +173,7 @@ export const ChecklistSubsection: FunctionComponent<ChecklistSubsectionProps> = 
         )}
 
         <p className="text-passive-1 mt-2 text-xs">
-          Subtasks of a generated occurrence are <strong className="font-semibold">not</strong> reproduced: only the
-          live task keeps its subtree, exactly as completing it by hand does.
+          Generated occurrences include nested subtasks when enabled in account settings and on the recurring item.
         </p>
         <p className="text-passive-1 mt-1 text-xs">
           A month-end deadline keeps its own day — Jan 31 becomes Feb 28, then Mar 31 — but that intent is not passed

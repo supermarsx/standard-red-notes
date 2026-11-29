@@ -12,6 +12,9 @@ export interface ProtectionsClientInterface extends ApplicationServiceInterface<
   createLaunchChallenge(): ChallengeInterface | undefined
   authorizeProtectedActionForItems<T extends DecryptedItem>(files: T[], challengeReason: ChallengeReason): Promise<T[]>
   authorizeItemAccess(item: DecryptedItem): Promise<boolean>
+  requiresPasscode(item: DecryptedItemInterface): boolean
+  canAccessPasscodeProtectedItems(): boolean
+  setItemPasscodeProtection(item: DecryptedItemInterface, enabled: boolean): Promise<boolean>
   getMobileBiometricsTiming(): MobileUnlockTiming | undefined
   getMobilePasscodeTiming(): MobileUnlockTiming | undefined
   setMobileBiometricsTiming(timing: MobileUnlockTiming): void

@@ -1414,6 +1414,12 @@ export class LegacyApiService
    * env. Returns the same view as adminGetServerSettings.
    */
   async adminSetServerSettings(partial: {
+    editor?: {
+      hideSingleTab?: boolean | null
+      allowRecurringSubtasks?: boolean | null
+      interfaceLanguage?: string | null
+      contactDiscovery?: 'off' | 'mutual' | 'approval' | null
+    }
     revisions?: {
       retentionDays?: number | null
       maxCountPerItem?: number | null

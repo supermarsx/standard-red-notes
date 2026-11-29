@@ -1,17 +1,47 @@
 import i18n, { type i18n as I18nInstance } from 'i18next'
 import { initReactI18next } from 'react-i18next'
-import LanguageDetector from 'i18next-browser-languagedetector'
 import { buildI18nResources, DEFAULT_NAMESPACE, NAMESPACES } from './Resources'
-import { DEFAULT_LOCALE, getLocaleDescriptor, SUPPORTED_LOCALE_CODES } from './Locales'
+import { DEFAULT_LOCALE, detectInterfaceLanguage, getLocaleDescriptor, SUPPORTED_LOCALE_CODES } from './Locales'
 
 /**
- * localStorage key under which the user's chosen language is persisted. The
- * browser language detector reads/writes this so the choice survives reloads,
- * and `applyDocumentLanguage` mirrors it onto the <html> element.
+ * Explicit device language for guests and clients upgrading from the previous
+ * language picker. Automatic detection never writes to this key.
  */
 export const LANGUAGE_STORAGE_KEY = 'sn-language'
 
 let initialized = false
+
+export function readDeviceLanguageChoice(): string {
+  try {
+    const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY)
+    return stored && SUPPORTED_LOCALE_CODES.includes(stored) ? stored : 'auto'
+  } catch {
+    return 'auto'
+  }
+}
+
+export function setDeviceLanguageChoice(value: string): void {
+  try {
+    if (value === 'auto') {
+      window.localStorage.removeItem(LANGUAGE_STORAGE_KEY)
+    } else {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, value)
+    }
+  } catch {
+    // Device storage can be unavailable in private browsing.
+  }
+}
+
+export function resolveInterfaceLanguage(choice: string, languages: readonly string[]): string {
+  return SUPPORTED_LOCALE_CODES.includes(choice) ? choice : detectInterfaceLanguage(languages)
+}
+
+export function browserLanguages(): readonly string[] {
+  if (typeof navigator === 'undefined') {
+    return []
+  }
+  return navigator.languages?.length ? navigator.languages : [navigator.language]
+}
 
 /**
  * Reflects the active language onto the document: sets <html lang> and, for
@@ -30,7 +60,7 @@ export const applyDocumentLanguage = (language: string): void => {
 /**
  * Initializes i18next exactly once at app bootstrap.
  *  - English (`en`) is the fallback for any missing key.
- *  - Language is detected from localStorage first, then the browser, on first run.
+ *  - Browser language is used unless a device language was explicitly saved.
  *  - Interpolation, pluralization and namespaces are all enabled by i18next.
  */
 export const initializeI18n = (): I18nInstance => {
@@ -40,7 +70,6 @@ export const initializeI18n = (): I18nInstance => {
   initialized = true
 
   i18n
-    .use(LanguageDetector)
     .use(initReactI18next)
     .init({
       resources: buildI18nResources(),
@@ -49,15 +78,10 @@ export const initializeI18n = (): I18nInstance => {
       ns: NAMESPACES as unknown as string[],
       defaultNS: DEFAULT_NAMESPACE,
       load: 'currentOnly',
-      nonExplicitSupportedLngs: true,
+      lng: resolveInterfaceLanguage(readDeviceLanguageChoice(), browserLanguages()),
       interpolation: {
         // React already escapes values, so i18next must not double-escape.
         escapeValue: false,
-      },
-      detection: {
-        order: ['localStorage', 'navigator'],
-        lookupLocalStorage: LANGUAGE_STORAGE_KEY,
-        caches: ['localStorage'],
       },
       returnNull: false,
     })
@@ -75,14 +99,10 @@ export const initializeI18n = (): I18nInstance => {
   return i18n
 }
 
-/** Switches the active language, persists it, and updates the document. */
+/** Switches the active language and updates the document. */
 export const changeLanguage = async (language: string): Promise<void> => {
-  await i18n.changeLanguage(language)
-  try {
-    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language)
-  } catch {
-    // localStorage may be unavailable (private mode); the change still applies
-    // for the current session.
+  if (i18n.language !== language) {
+    await i18n.changeLanguage(language)
   }
   applyDocumentLanguage(language)
 }

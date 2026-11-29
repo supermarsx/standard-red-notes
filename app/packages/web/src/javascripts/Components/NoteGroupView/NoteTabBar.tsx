@@ -1,4 +1,6 @@
 import { FunctionComponent, KeyboardEvent as ReactKeyboardEvent, MouseEvent, useRef, useState, useEffect } from 'react'
+import type { WebApplication } from '@/Application/WebApplication'
+import { useEditorBehavior } from '@/View/editorBehavior'
 import { classNames } from '@standardnotes/utils'
 import Icon from '../Icon/Icon'
 import { NoteViewController } from '../NoteView/Controller/NoteViewController'
@@ -22,6 +24,7 @@ type Controller = NoteViewController | FileViewController
 export type TabTarget = { kind: 'view'; id: string } | { kind: 'controller'; runtimeId: string }
 
 type Props = {
+  application?: WebApplication
   compact?: boolean
   density?: 'full' | 'compact' | 'minimal'
   onMouseEnter?: () => void
@@ -130,6 +133,7 @@ const targetsEqual = (a: TabTarget, b: TabTarget): boolean => {
  * split toggle.
  */
 const NoteTabBar: FunctionComponent<Props> = ({
+  application,
   controllers,
   activeControllerRuntimeId,
   pendingControllerRuntimeIds,
@@ -159,6 +163,7 @@ const NoteTabBar: FunctionComponent<Props> = ({
   onMouseLeave,
   layoutOptions,
 }) => {
+  const { hideSingleTab } = useEditorBehavior(application)
   const [contextMenuOpen, setContextMenuOpen] = useState(false)
   const tabStrip = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -252,6 +257,21 @@ const NoteTabBar: FunctionComponent<Props> = ({
   const runAndClose = (action: () => void) => {
     action()
     closeContextMenu()
+  }
+
+  if (application && hideSingleTab && controllers.length + viewTabs.length <= 1) {
+    return (
+      <button
+        type="button"
+        className="text-passive-0 hover:text-text self-end rounded p-1.5"
+        onClick={onAddTab}
+        disabled={!canAddTab}
+        aria-label="New note tab"
+        title="New note tab"
+      >
+        <Icon type="add" size="small" />
+      </button>
+    )
   }
 
   return (

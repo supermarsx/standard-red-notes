@@ -13,12 +13,16 @@ import {
   $getChecklistTodoId,
   $isChecklistItemNode,
   $getChecklistOccurrenceSummary,
+  $getChecklistRecurrence,
+  $checklistCarriesSubtasks,
+  $setChecklistCarriesSubtasks,
   $setChecklistFlags,
   ChecklistPriority,
 } from '../Lexical/Nodes/ChecklistItemNode'
 import { $applyChecklistItemChecked } from './ChecklistEditorMutations'
 import { useEditorControlsState } from '../EditorControlsContext'
 import { useApplicationOrNull } from '@/Components/ApplicationProvider'
+import { useEditorBehavior } from '@/View/editorBehavior'
 import {
   $getChecklistPersonalTicks,
   $setChecklistPersonalTick,
@@ -36,6 +40,8 @@ type Row = {
   priority: ChecklistPriority
   ticks: string[]
   perPerson: boolean
+  recurring: boolean
+  carriesSubtasks: boolean
 }
 function $selectedTask(node: LexicalNode | null): LexicalNode | null {
   while (node) {
@@ -60,6 +66,7 @@ export function ChecklistPanel({
 }): ReactElement {
   const [editor] = useLexicalComposerContext()
   const application = useApplicationOrNull()
+  const { propagateSubtasks } = useEditorBehavior(application)
   const selfUuid = application?.sessions.getUser()?.uuid
   const [row, setRow] = useState<Row | null>(null)
   const selectedKey = useRef<string | null>(null)
@@ -97,6 +104,8 @@ export function ChecklistPanel({
           checked: $getChecklistCheckedForUser(node, selfUuid),
           ticks: $getChecklistPersonalTicks(node),
           perPerson: $isChecklistPerPerson(node),
+          recurring: $getChecklistRecurrence(node) !== undefined,
+          carriesSubtasks: $checklistCarriesSubtasks(node),
           ...$getChecklistFlags(node),
         })
       })
@@ -110,7 +119,13 @@ export function ChecklistPanel({
   }, [editor, selfUuid])
   const change = (
     key: string,
-    patch: { pinned?: boolean; priority?: ChecklistPriority; checked?: boolean; perPerson?: boolean },
+    patch: {
+      pinned?: boolean
+      priority?: ChecklistPriority
+      checked?: boolean
+      perPerson?: boolean
+      carriesSubtasks?: boolean
+    },
   ) => {
     if (!editor.isEditable()) {
       return
@@ -125,6 +140,9 @@ export function ChecklistPanel({
           return
         }
         $ensureChecklistTodoId(item)
+        if (patch.carriesSubtasks !== undefined && propagateSubtasks && $getChecklistRecurrence(item)) {
+          $setChecklistCarriesSubtasks(item, patch.carriesSubtasks)
+        }
         if (patch.perPerson !== undefined) {
           $setChecklistPerPerson(item, patch.perPerson)
         }
@@ -135,7 +153,7 @@ export function ChecklistPanel({
             }
             $setChecklistPersonalTick(item, selfUuid, patch.checked)
           } else {
-            $applyChecklistItemChecked(item, patch.checked)
+            $applyChecklistItemChecked(item, patch.checked, Date.now(), { propagateSubtasks })
           }
         }
         $setChecklistFlags(item, patch)
@@ -226,6 +244,21 @@ export function ChecklistPanel({
               />
             </div>
             <div className="flex items-center gap-1">
+              {row.recurring && (
+                <Dropdown
+                  portal
+                  label={`Subtasks on recurrence for ${row.text}`}
+                  value={propagateSubtasks && row.carriesSubtasks ? 'carry' : 'off'}
+                  disabled={!editable || !propagateSubtasks}
+                  onChange={(value) => change(row.key, { carriesSubtasks: value === 'carry' })}
+                  items={[
+                    { value: 'carry', label: 'Carry subtasks' },
+                    { value: 'off', label: 'Leave subtasks unchanged' },
+                  ]}
+                  classNameOverride={dropdownStyle}
+                  popoverPlacement="bottom-start"
+                />
+              )}
               <Dropdown
                 portal
                 label={`Completion mode for ${row.text}`}

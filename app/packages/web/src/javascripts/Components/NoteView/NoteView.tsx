@@ -19,6 +19,7 @@ import {
   ComponentViewerInterface,
   ContentType,
   EditorLineWidth,
+  FolderContentType,
   IframeComponentFeatureDescription,
   isUIFeatureAnIframeFeature,
   isPayloadSourceRetrieved,
@@ -610,10 +611,17 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
         break
       case ApplicationEvent.UnprotectedSessionBegan: {
         this.setShowProtectedOverlay(false)
+        if (this.application.protections.requiresPasscode(this.note)) {
+          this.forceUpdate()
+          void this.reloadEditorComponent().catch(console.error)
+        }
         break
       }
       case ApplicationEvent.UnprotectedSessionExpired: {
-        if (this.note.protected) {
+        if (this.application.protections.requiresPasscode(this.note)) {
+          this.forceUpdate()
+          void this.reloadEditorComponent().catch(console.error)
+        } else if (this.note.protected) {
           this.hideProtectedNoteIfInactive()
         }
         break
@@ -678,6 +686,10 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
           conflictedNotes: this.application.items.conflictsOf(this.note.uuid) as SNNote[],
         })
       }),
+      this.application.items.streamItems(FolderContentType, () => {
+        this.forceUpdate()
+        void this.reloadEditorComponent().catch(console.error)
+      }),
     )
   }
 
@@ -733,7 +745,7 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
 
   async reloadEditorComponent(): Promise<void> {
     log(LoggingDomain.NoteView, 'Reload editor component')
-    if (this.state.showProtectedWarning) {
+    if (this.state.showProtectedWarning || !this.application.isAuthorizedToRenderItem(this.note)) {
       this.destroyCurrentEditorComponent()
       return
     }
@@ -1339,12 +1351,16 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
     }
 
     if (this.state.showProtectedWarning || !this.application.isAuthorizedToRenderItem(this.note)) {
+      const requiresAppPasscode = this.application.protections.requiresPasscode(this.note)
       return (
         <ProtectedItemOverlay
           showAccountMenu={() => this.application.showAccountMenu()}
           hasProtectionSources={this.application.hasProtectionSources()}
           onViewItem={this.authorizeAndDismissProtectedWarning}
           itemType={'note'}
+          requiresAppPasscode={requiresAppPasscode}
+          hasAppPasscode={!requiresAppPasscode || this.application.hasPasscode()}
+          openSecurity={() => this.application.openPreferences('security')}
         />
       )
     }

@@ -18,6 +18,7 @@ import { createHeadlessEditor } from '@lexical/headless'
 import { $createTextNode, $getRoot, LexicalNode } from 'lexical'
 import {
   $getChecklistDueAt,
+  $getChecklistItemText,
   $getChecklistOccurrenceSummary,
   $getChecklistRecurrence,
   $getChecklistTodoId,
@@ -378,7 +379,7 @@ describe('generating the occurrences a recurring checklist task owed', () => {
     )
   })
 
-  it('reproduces a subtree for the live row’s roll only, never for a generated row', () => {
+  it('keeps the live subtree and reproduces it for each generated row', () => {
     const editor = createEditor()
     editor.update(
       () => {
@@ -403,12 +404,10 @@ describe('generating the occurrences a recurring checklist task owed', () => {
         expect(subtasks[0].getChecked()).toBe(false)
         expect($getChecklistDueAt(subtasks[0])).toBe('2027-04-15T09:00:00.000Z')
 
-        // Generated occurrences are bare: a past occurrence is not an invitation
-        // to redo a whole subtree, and copying one would multiply the work.
-        for (const row of rows.slice(2)) {
-          expect(isIndentWrapper(row)).toBe(false)
-          expect(row.getChildren().filter((child) => $isListNode(child))).toHaveLength(0)
-          expect($subtasksOf(row)).toHaveLength(0)
+        for (const row of rows.slice(2).filter((item) => !isIndentWrapper(item))) {
+          const [copy] = $subtasksOf(row)
+          expect($getChecklistItemText(copy)).toBe('transfer the money')
+          expect($getChecklistDueAt(copy)).toBe($getChecklistDueAt(row))
         }
       },
       { discrete: true },
@@ -435,8 +434,7 @@ describe('generating the occurrences a recurring checklist task owed', () => {
         // One task considered and one acted on: the subtask was carried by its
         // ancestor's roll, so the pass never considered it in its own right.
         expect(result).toEqual({ examined: 1, tasks: 1, generated: 3, summaries: 0, advanced: 1 })
-        // Live row + the wrapper holding its subtask + three written occurrences.
-        expect($rows()).toHaveLength(5)
+        expect($rows()).toHaveLength(8)
 
         const subtasks = $subtasksOf($rows()[0])
         expect(subtasks).toHaveLength(1)

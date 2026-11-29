@@ -92,6 +92,60 @@ afterEach(() => {
 })
 
 describe('NoteTabBar structure', () => {
+  it('uses the admin override when it conflicts with the account preference', async () => {
+    const application = {
+      ...(fakeApp as object),
+      getPreference: () => false,
+      httpOnlyJsonRequest: jest.fn().mockResolvedValue({ ok: true, data: { hideSingleTab: true } }),
+    } as never
+    await act(async () => {
+      root.render(
+        createElement(ApplicationProvider, {
+          application,
+          children: createElement(AndroidBackHandlerProvider, {
+            application,
+            children: createElement(NoteTabBar as never, {
+              ...tabBarDefaults,
+              application,
+              controllers: [makeController('a', 'Alpha')],
+              activeControllerRuntimeId: 'a',
+              onSelect: jest.fn(),
+              onClose: jest.fn(),
+              onAddTab: jest.fn(),
+              canAddTab: true,
+            }),
+          }),
+        }),
+      )
+    })
+    expect(container.querySelector('[role="tablist"]')).toBeNull()
+  })
+
+  it('shows a standalone New tab action for one tab and restores the strip when another opens', () => {
+    const onAddTab = jest.fn()
+    const props = {
+      ...tabBarDefaults,
+      application: fakeApp,
+      activeControllerRuntimeId: 'a',
+      onSelect: () => undefined,
+      onClose: () => undefined,
+      onAddTab,
+      canAddTab: true,
+    }
+    mount(createElement(NoteTabBar as never, { ...props, controllers: [makeController('a', 'Alpha')] }))
+    expect(container.querySelector('[role="tablist"]')).toBeNull()
+    act(() => container.querySelector<HTMLButtonElement>('[aria-label="New note tab"]')?.click())
+    expect(onAddTab).toHaveBeenCalledTimes(1)
+    mount(
+      createElement(NoteTabBar as never, {
+        ...props,
+        controllers: [makeController('a', 'Alpha')],
+        viewTabs: [{ id: 'new', kind: 'empty', title: 'New tab', icon: 'add' }],
+      }),
+    )
+    expect(container.querySelectorAll('[role="tab"]')).toHaveLength(2)
+  })
+
   describe.each(TARGET_WIDTHS)('at %ipx', (width) => {
     beforeEach(() => {
       cleanupViewport = setViewport(width)

@@ -15,6 +15,17 @@ export const CHECKLIST_RECURRENCE_STATE_KEY = 'srnChecklistRecurrence'
 export const CHECKLIST_OCCURRENCE_SUMMARY_STATE_KEY = 'srnChecklistOccurrenceSummary'
 export const CHECKLIST_SCHEDULE_VERSION = 1
 export const CHECKLIST_FLAGS_STATE_KEY = 'srnChecklistFlags'
+const recurringSubtasksState = createState('srnChecklistRecurringSubtasks', {
+  parse: (value): boolean => value !== false,
+})
+
+export function $checklistCarriesSubtasks(item: ListItemNode): boolean {
+  return $getState(item, recurringSubtasksState)
+}
+
+export function $setChecklistCarriesSubtasks(item: ListItemNode, enabled: boolean): void {
+  $setState(item, recurringSubtasksState, enabled)
+}
 export type ChecklistPriority = 'high' | 'normal' | 'low'
 export type ChecklistFlags = { version: 1; pinned: boolean; priority: ChecklistPriority }
 

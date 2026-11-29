@@ -39,7 +39,7 @@ import { AbstractViewController } from '../Abstract/AbstractViewController'
 import { BulkNoteMutationResult, NotesControllerInterface } from './NotesControllerInterface'
 import { CrossControllerEvent } from '../CrossControllerEvent'
 import { addToast, dismissToast, ToastType } from '@standardnotes/toast'
-import { createNoteExport } from '../../Utils/NoteExportUtils'
+import { createNoteExport, createQuickPdfExport } from '../../Utils/NoteExportUtils'
 import { rehydrateNoteForEditing } from '../../Utils/Items/rehydrateLazyDecryptedNote'
 import { NoteCustomBackgroundColorKey, NoteCustomTextColorKey } from '../../Utils/NoteAppearance'
 import {
@@ -797,6 +797,19 @@ export class NotesController
 
   unselectNotes(): void {
     this.application.itemListController.deselectAll()
+  }
+
+  async setNotePasscodeProtection(note: SNNote, enabled: boolean): Promise<void> {
+    if (!this.application.hasPasscode()) {
+      this.application.openPreferences('security')
+      return
+    }
+
+    const { changed, failed } = await this.rehydrateLiteNotesForMutation([note])
+    this.reportBulkNoteFailure({ changed, failed }, enabled ? 'protected' : 'unprotected')
+    if (changed[0] && (await this.application.protections.setItemPasscodeProtection(changed[0], enabled))) {
+      await this.application.sync.sync()
+    }
   }
 
   getSpellcheckStateForNote(note: SNNote) {
@@ -2070,17 +2083,22 @@ export class NotesController
     }
   }
 
-  downloadSelectedNotes = async () => {
-    const notes = this.selectedNotes
+  downloadSelectedNotes = () => this.downloadNotes(this.selectedNotes)
+
+  quickExportPdf = (note: SNNote) => this.downloadNotes([note], true)
+
+  private async downloadNotes(notes: SNNote[], quickPdf = false): Promise<void> {
     if (notes.length === 0) {
       return
     }
     const toast = addToast({
       type: ToastType.Progress,
-      message: `Exporting ${notes.length} ${pluralize(notes.length, 'note', 'notes')}...`,
+      message: quickPdf ? 'Exporting PDF…' : `Exporting ${notes.length} ${pluralize(notes.length, 'note', 'notes')}...`,
     })
     try {
-      const result = await createNoteExport(this.application, notes)
+      const result = quickPdf
+        ? await createQuickPdfExport(this.application, notes[0])
+        : await createNoteExport(this.application, notes)
       if (!result) {
         return
       }

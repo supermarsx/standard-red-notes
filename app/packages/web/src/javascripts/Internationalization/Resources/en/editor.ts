@@ -138,6 +138,7 @@ const editor = {
   resetBlockStyleOrder: 'Reset to default order',
   moveBlockStyleUp: 'Move up',
   moveBlockStyleDown: 'Move down',
+  dragBlockStyle: 'Drag {{style}} to reorder',
   leftAlign: 'Left align',
   centerAlign: 'Center align',
   rightAlign: 'Right align',

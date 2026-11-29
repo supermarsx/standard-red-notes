@@ -1,4 +1,5 @@
 import { syncChecklistItemIndicators } from '../Checklist/ChecklistItemIndicators'
+import { recurringSubtasksEnabled, refreshEditorBehavior } from '@/View/editorBehavior'
 import {
   $insertList,
   $isListItemNode,
@@ -274,7 +275,10 @@ export function CheckListPlugin({
       if (!canMutateSuperChecklistNote(application, application.items.findItem<SNNote>(noteUuid))) {
         return
       }
-      const settings = readChecklistBackfillSettings(application)
+      const settings = {
+        ...readChecklistBackfillSettings(application),
+        propagateSubtasks: recurringSubtasksEnabled(application),
+      }
       let documentLoaded = false
       let result = EMPTY_CHECKLIST_GENERATION_RESULT
       editor.update(
@@ -302,7 +306,14 @@ export function CheckListPlugin({
       queueMicrotask(attemptGenerationPass)
     }
 
-    attemptGenerationPass()
+    const policy =
+      typeof application.httpOnlyJsonRequest === 'function' ? refreshEditorBehavior(application) : undefined
+    if (policy) {
+      queued = true
+      void policy.then(attemptGenerationPass)
+    } else {
+      attemptGenerationPass()
+    }
     return mergeRegister(
       () => {
         disposed = true
@@ -385,7 +396,7 @@ export function CheckListPlugin({
         let result: ReturnType<typeof $applyChecklistEditorMutation> = { matched: false, changed: false }
         editor.update(
           () => {
-            result = $applyChecklistEditorMutation(target, patch)
+            result = $applyChecklistEditorMutation(target, patch, Date.now(), recurringSubtasksEnabled(application))
           },
           { discrete: true },
         )
@@ -763,7 +774,7 @@ export function CheckListPlugin({
       ) {
         return false
       }
-      const changed = $toggleChecklistItemChecked(node, attemptedAt)
+      const changed = $toggleChecklistItemChecked(node, attemptedAt, recurringSubtasksEnabled(application))
       if (isRecurringCompletion && changed) {
         recentRecurringCompletions.set(todoId, attemptedAt)
       }

@@ -6,6 +6,7 @@ import {
   $getChecklistDescendantItems,
   $getChecklistDueAt,
   $getChecklistItemText,
+  $getChecklistTodoId,
   $getChecklistOccurrenceSummary,
   $getChecklistRecurrence,
   $getChecklistRowSubtreeEnd,
@@ -13,6 +14,7 @@ import {
   $isChecklistItemNode,
   $propagateChecklistRecurrenceToDescendants,
   $setChecklistOccurrenceSummary,
+  $setChecklistCarriesSubtasks,
   $setChecklistSchedule,
   CHECKLIST_MAX_NESTING_DEPTH,
   CHECKLIST_OCCURRENCE_SUMMARY_VERSION,
@@ -820,13 +822,16 @@ describe('generation and completion do not compound on a subtree', () => {
           'quarterly review',
           '',
           'quarterly review',
+          '',
           'quarterly review',
+          '',
           'quarterly review',
+          '',
         ])
         expect($isChecklistIndentWrapper(children[1])).toBe(true)
         expect(labels($getChecklistDescendantItems($parent()))).toEqual(['collect the numbers'])
-        for (const generated of children.slice(2)) {
-          expect($getChecklistDescendantItems(generated)).toEqual([])
+        for (const generated of children.slice(2).filter($isChecklistItemNode)) {
+          expect(labels($getChecklistDescendantItems(generated))).toEqual(['collect the numbers'])
           expect(labels($getChecklistAncestorItems(generated))).toEqual([])
         }
         expect(labels($getChecklistAncestorItems($subtask()))).toEqual(['quarterly review'])
@@ -848,9 +853,7 @@ describe('generation and completion do not compound on a subtree', () => {
         // that treated the just-propagated subtask as its own overdue candidate
         // would have written a second set of occurrences inside it.
         expect($getChecklistDescendantItems($parent())).toHaveLength(1)
-        // The live row, the wrapper holding its one subtask, and three written
-        // occurrences — the subtask is NOT a top-level row.
-        expect(($getRoot().getFirstChild() as ListNode).getChildren()).toHaveLength(5)
+        expect(($getRoot().getFirstChild() as ListNode).getChildren()).toHaveLength(8)
       },
       { discrete: true },
     )
@@ -885,20 +888,58 @@ describe('generation and completion do not compound on a subtree', () => {
     )
   })
 
-  it('gives a generated occurrence no subtree to propagate into', () => {
+  it('copies multiple levels into each missed occurrence with fresh identities', () => {
+    const editor = createEditor()
+    editor.update(
+      () => {
+        const [parent] = $seedChecklist([
+          { text: 'quarterly review' },
+          { text: 'collect the numbers', indent: 1, checked: true },
+          { text: 'get invoices', indent: 2, checked: true },
+          { text: 'share the report', indent: 1 },
+        ])
+        $setChecklistSchedule(parent, MONTHLY_DUE_AT, monthly)
+        $generateMissedChecklistOccurrences(GENERATION_SETTINGS, GENERATION_NOW)
+        const generated = ($getRoot().getFirstChild() as ListNode).getChildren().filter($isChecklistItemNode).slice(1)
+        expect(generated).toHaveLength(3)
+        const ids = []
+        for (const row of generated) {
+          expect($getChecklistRecurrence(row)).toBeUndefined()
+          const children = $getChecklistDescendantItems(row)
+          expect(labels(children)).toEqual(['collect the numbers', 'get invoices', 'share the report'])
+          expect($getChecklistAncestorItems(children[1])[0].getKey()).toBe(children[0].getKey())
+          for (const child of children) {
+            expect(child.getChecked()).toBe(false)
+            expect($getChecklistDueAt(child)).toBe($getChecklistDueAt(row))
+            expect($getChecklistRecurrence(child)).toBeUndefined()
+            ids.push($getChecklistTodoId(child))
+          }
+        }
+        expect(ids.every(Boolean)).toBe(true)
+        expect(new Set(ids).size).toBe(9)
+      },
+      { discrete: true },
+    )
+  })
+
+  it.each(['account', 'item'])('honors the %s opt-out on completion and backfill', (optOut) => {
     const editor = seed()
     editor.update(
       () => {
-        $generateMissedChecklistOccurrences(GENERATION_SETTINGS, GENERATION_NOW)
-        const generated = (($getRoot().getFirstChild() as ListNode).getChildren() as ListItemNode[]).slice(2)
-        expect(generated).toHaveLength(3)
-        for (const row of generated) {
-          // No rule and nothing beneath it: propagation can never be reached
-          // from here, which keeps exactly one rule in play for the subtree.
-          expect($getChecklistRecurrence(row)).toBeUndefined()
-          expect(row.getChildren().filter((child) => $isListNode(child))).toHaveLength(0)
-          expect($getChecklistDescendantItems(row)).toEqual([])
+        if (optOut === 'item') {
+          $setChecklistCarriesSubtasks($parent(), false)
         }
+        $subtask().setChecked(true)
+        $generateMissedChecklistOccurrences(
+          { ...GENERATION_SETTINGS, propagateSubtasks: optOut !== 'account' },
+          GENERATION_NOW,
+        )
+        const generated = ($getRoot().getFirstChild() as ListNode).getChildren().filter($isChecklistItemNode).slice(1)
+        expect(generated).toHaveLength(3)
+        expect(generated.every((row) => $getChecklistDescendantItems(row).length === 0)).toBe(true)
+        $toggleChecklistItemChecked($parent(), Date.parse('2027-04-15T10:00:00.000Z'), optOut !== 'account')
+        expect($subtask().getChecked()).toBe(true)
+        expect($getChecklistDueAt($subtask())).toBeUndefined()
       },
       { discrete: true },
     )

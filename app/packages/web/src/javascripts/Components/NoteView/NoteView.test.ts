@@ -52,6 +52,7 @@ describe('NoteView', () => {
       notesController,
       noteViewController,
       vaults,
+      protections: { requiresPasscode: jest.fn().mockReturnValue(false) },
       /**
        * NoteView's constructor reads the covers feature gate
        * (`PrefKey.NoteCoversEnabled`, t111), so the fake must answer preference
@@ -190,7 +191,10 @@ describe('NoteView', () => {
       })
       Object.defineProperty(application, 'protections', {
         configurable: true,
-        value: { hasUnprotectedAccessSession: jest.fn().mockReturnValue(scenario.session) },
+        value: {
+          requiresPasscode: jest.fn().mockReturnValue(false),
+          hasUnprotectedAccessSession: jest.fn().mockReturnValue(scenario.session),
+        },
       })
 
       expect(application.isAuthorizedToRenderItem(template)).toBe(scenario.expected)
@@ -260,7 +264,10 @@ describe('NoteView', () => {
       jest.mocked(application.items.findItem).mockReturnValue(latestProtectedNote)
       Object.defineProperty(application, 'protections', {
         configurable: true,
-        value: { hasUnprotectedAccessSession: jest.fn().mockReturnValue(false) },
+        value: {
+          requiresPasscode: jest.fn().mockReturnValue(false),
+          hasUnprotectedAccessSession: jest.fn().mockReturnValue(false),
+        },
       })
 
       expect(application.isAuthorizedToRenderItem(staleNote)).toBe(false)

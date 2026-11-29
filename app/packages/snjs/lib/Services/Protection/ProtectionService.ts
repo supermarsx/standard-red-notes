@@ -5,7 +5,10 @@ import {
   DecryptedItemInterface,
   DecryptedItemMutator,
   FileItem,
+  FolderContentType,
+  isFolderItem,
   MutationType,
+  requiresItemPasscode,
   SNNote,
 } from '@standardnotes/models'
 import { DiskStorageService } from '@Lib/Services/Storage/DiskStorageService'
@@ -13,6 +16,7 @@ import { isNullOrUndefined } from '@standardnotes/utils'
 import {
   AbstractService,
   InternalEventBusInterface,
+  ItemManagerInterface,
   StorageValueModes,
   ApplicationStage,
   StorageKey,
@@ -61,6 +65,7 @@ export class ProtectionService
     private challenges: ChallengeService,
     private storage: DiskStorageService,
     protected override internalEventBus: InternalEventBusInterface,
+    private items?: ItemManagerInterface,
   ) {
     super(internalEventBus)
   }
@@ -178,7 +183,11 @@ export class ProtectionService
     let sessionValidation: Promise<boolean> | undefined
     const authorizedItems = []
     for (const item of items) {
-      const needsAuthorization = item.protected && !this.hasUnprotectedAccessSession()
+      const requiresPasscode = this.requiresPasscode(item)
+      if (requiresPasscode && !this.encryption.hasPasscode()) {
+        continue
+      }
+      const needsAuthorization = (item.protected || requiresPasscode) && !this.hasUnprotectedAccessSession()
       if (needsAuthorization && !sessionValidation) {
         sessionValidation = this.validateOrRenewSession(challengeReason)
       }
@@ -189,17 +198,69 @@ export class ProtectionService
     return authorizedItems
   }
 
+  requiresPasscode(item: DecryptedItemInterface): boolean {
+    return requiresItemPasscode(
+      this.items?.findItem(item.uuid) ?? item,
+      (candidate) => this.items?.itemsReferencingItem(candidate, FolderContentType) ?? [],
+      (uuid) => this.items?.findItem(uuid),
+    )
+  }
+
+  canAccessPasscodeProtectedItems(): boolean {
+    return this.encryption.hasPasscode() && this.getSessionExpiryDate() > new Date()
+  }
+
+  async setItemPasscodeProtection(item: DecryptedItemInterface, enabled: boolean): Promise<boolean> {
+    const latest = () => this.items?.findItem(item.uuid) ?? (!this.items ? item : undefined)
+    const eligible = (candidate: DecryptedItemInterface | undefined): candidate is DecryptedItemInterface =>
+      !!candidate &&
+      (candidate.content_type === ContentType.TYPES.Note || isFolderItem(candidate)) &&
+      candidate.key_system_identifier === undefined &&
+      candidate.shared_vault_uuid === undefined
+
+    const initial = latest()
+    if (!eligible(initial) || !this.encryption.hasPasscode()) {
+      return false
+    }
+    if (!(await this.validateOrRenewSession(this.itemAccessReason(initial), { forcePrompt: true }))) {
+      return false
+    }
+    const current = latest()
+    if (!eligible(current) || !this.encryption.hasPasscode()) {
+      return false
+    }
+    await this.mutator.changeItem(current, (mutator) => {
+      mutator.passcodeProtected = enabled
+    })
+    if (enabled) {
+      await this.clearSession()
+    }
+    return true
+  }
+
+  private itemAccessReason(item: DecryptedItemInterface): ChallengeReason {
+    if (isFolderItem(item)) {
+      return ChallengeReason.AccessProtectedFolder
+    }
+    return item.content_type === ContentType.TYPES.Note
+      ? ChallengeReason.AccessProtectedNote
+      : ChallengeReason.AccessProtectedFile
+  }
+
   async authorizeItemAccess(item: DecryptedItem): Promise<boolean> {
-    if (!item.protected) {
+    const requiresPasscode = this.requiresPasscode(item)
+    if (requiresPasscode && !this.encryption.hasPasscode()) {
+      return false
+    }
+    if (!item.protected && !requiresPasscode) {
       return true
     }
 
-    return this.authorizeAction(
-      item.content_type === ContentType.TYPES.Note
-        ? ChallengeReason.AccessProtectedNote
-        : ChallengeReason.AccessProtectedFile,
-      { fallBackToAccountPassword: true, requireAccountPassword: false, forcePrompt: false },
-    )
+    return this.authorizeAction(this.itemAccessReason(item), {
+      fallBackToAccountPassword: true,
+      requireAccountPassword: false,
+      forcePrompt: false,
+    })
   }
 
   authorizeAddingPasscode(): Promise<boolean> {
@@ -438,8 +499,14 @@ export class ProtectionService
   }
 
   public getSessionExpiryDate(): Date {
-    const expiresAt = this.storage.getValue<number>(StorageKey.ProtectionExpirey)
-    if (!expiresAt) {
+    const storedExpiry = this.storage.getValue<number | Date | string>(StorageKey.ProtectionExpirey)
+    const expiresAt =
+      typeof storedExpiry === 'string'
+        ? Date.parse(storedExpiry)
+        : storedExpiry instanceof Date
+          ? storedExpiry.getTime()
+          : storedExpiry
+    if (!Number.isFinite(expiresAt)) {
       return new Date()
     }
 
@@ -455,12 +522,13 @@ export class ProtectionService
   }
 
   public clearSession(): Promise<void> {
-    void this.setSessionExpiryDate(new Date())
+    clearTimeout(this.sessionExpiryTimeout)
+    this.setSessionExpiryDate(new Date())
     return this.notifyEvent(ProtectionEvent.UnprotectedSessionExpired)
   }
 
   private setSessionExpiryDate(date: Date) {
-    this.storage.setValue(StorageKey.ProtectionExpirey, date)
+    this.storage.setValue(StorageKey.ProtectionExpirey, date.getTime())
   }
 
   private getLastSessionLength(): UnprotectedAccessSecondsDuration | undefined {

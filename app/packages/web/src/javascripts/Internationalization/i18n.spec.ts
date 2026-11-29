@@ -6,7 +6,8 @@
 import i18next from 'i18next'
 import { buildI18nResources, LOCALE_RESOURCES, NAMESPACES } from './Resources'
 import en from './Resources/en'
-import { SUPPORTED_LOCALES, getLocaleDescriptor, getLocaleDirection } from './Locales'
+import { SUPPORTED_LOCALES, detectInterfaceLanguage, getLocaleDescriptor, getLocaleDirection } from './Locales'
+import { readDeviceLanguageChoice, resolveInterfaceLanguage, setDeviceLanguageChoice } from './i18n'
 
 const createInstance = async () => {
   const instance = i18next.createInstance()
@@ -146,5 +147,37 @@ describe('i18n foundation', () => {
     expect(getLocaleDescriptor('pt-AO').code.startsWith('pt')).toBe(true)
     // Unknown languages fall back to English.
     expect(getLocaleDescriptor('zz').code).toBe('en')
+  })
+
+  it('selects European Portuguese from a browser priority list and preserves explicit choices', () => {
+    const languages = ['xx-ZZ', 'pt-pt', 'en-US']
+    expect(detectInterfaceLanguage(languages)).toBe('pt-PT')
+    expect(resolveInterfaceLanguage('auto', languages)).toBe('pt-PT')
+    expect(resolveInterfaceLanguage('pt-BR', languages)).toBe('pt-BR')
+    expect(resolveInterfaceLanguage('auto', ['xx-ZZ'])).toBe('en')
+  })
+
+  it('contains European Portuguese for every English resource key and preserves interpolated values', () => {
+    const resources = buildI18nResources()
+    const pt = resources['pt-PT']
+    const variables = (text: string) => [...text.matchAll(/{{\s*([^}\s,]+)[^}]*}}/g)].map((value) => value[1]).sort()
+
+    for (const namespace of NAMESPACES) {
+      for (const [key, english] of Object.entries(resources.en[namespace] as Record<string, string>)) {
+        const translation = (pt[namespace] as Record<string, string> | undefined)?.[key]
+        expect({ key: `${namespace}:${key}`, present: !!translation }).toEqual({
+          key: `${namespace}:${key}`,
+          present: true,
+        })
+        expect(variables(translation ?? '')).toEqual(variables(english))
+      }
+    }
+  })
+
+  it('clears the device override when automatic detection is restored', () => {
+    setDeviceLanguageChoice('pt-PT')
+    expect(readDeviceLanguageChoice()).toBe('pt-PT')
+    setDeviceLanguageChoice('auto')
+    expect(readDeviceLanguageChoice()).toBe('auto')
   })
 })

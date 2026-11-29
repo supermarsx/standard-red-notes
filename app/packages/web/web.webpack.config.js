@@ -233,7 +233,18 @@ module.exports = (env) => {
           ],
         },
         {
+          // React PDF and its bundled dependencies resolve assets against the
+          // worker script URL. Give the PDF worker an HTTP base URL.
+          test: /PDFWorker\.worker\.tsx$/,
+          loader: 'worker-loader',
+          options: {
+            filename: '[contenthash].worker.js',
+            chunkFilename: '[contenthash].worker.js',
+          },
+        },
+        {
           test: /\.worker\.tsx?$/,
+          exclude: /PDFWorker\.worker\.tsx$/,
           loader: 'worker-loader',
           options: {
             inline: 'fallback',

@@ -120,7 +120,33 @@ const ptPT: LocaleResource = {
     spellcheck: 'Verificação ortográfica',
     labs: 'Laboratórios',
   },
+  settings: {
+    detectInterfaceLanguage: 'Detetar automaticamente',
+    interfaceLanguageManaged: 'O administrador definiu o idioma da interface como {{language}}.',
+    interfaceLanguagePolicy: 'Idioma da interface',
+    interfaceLanguageUserChoice: 'Permitir que cada utilizador escolha',
+    interfaceLanguageAutoForEveryone: 'Detetar automaticamente para todos',
+  },
   editor: {
+    collapseToolbar: 'Recolher a barra de ferramentas',
+    keepToolbarOpen: 'Manter a barra de ferramentas aberta',
+    editStyles: 'Editar estilos',
+    reorderBlockStyles: 'Reordenar',
+    doneReordering: 'Concluído',
+    resetBlockStyleOrder: 'Repor a ordem predefinida',
+    moveBlockStyleUp: 'Mover para cima',
+    moveBlockStyleDown: 'Mover para baixo',
+    dragBlockStyle: 'Arraste {{style}} para alterar a ordem',
+    autoTextColor: 'Automática',
+    customMarker: 'Marcador personalizado',
+    customMarkerPlaceholder: 'Caráter ou emoji, por exemplo ✦',
+    insertSymbol: 'Inserir símbolo',
+    searchSymbols: 'Pesquisar símbolos',
+    recentSymbols: 'Utilizados recentemente',
+    noSymbolsFound: 'Não foram encontrados símbolos',
+    blockComment: 'Comentário',
+    blockSymbol: 'Símbolo',
+    blockSectionOthers: 'Outros',
     // Clipboard
     cut: 'Cortar',
     copy: 'Copiar',
@@ -388,6 +414,33 @@ const ptPT: LocaleResource = {
     blockCategoryAdvanced: 'Avançado',
   },
   files: {
+    fileDescription: 'Descrição',
+    fileDescriptionPlaceholder: 'Acrescente contexto, um resumo ou notas sobre este ficheiro',
+    fileDescriptionEmpty: 'Sem descrição',
+    fileDescriptionHint:
+      'A descrição é guardada com os metadados encriptados do ficheiro. Prima Ctrl+Enter (ou Command+Enter no Mac) ou saia do campo para guardar.',
+    fileDescriptionSaving: 'A guardar…',
+    fileDescriptionSaved: 'Guardada',
+    fileDescriptionSaveFailed: 'Não foi possível guardar',
+    fileDescriptionCharacterCount: '{{count}} de {{max}}',
+    filePreviewKeptRestarting:
+      'O registo do ficheiro foi alterado várias vezes durante o carregamento da pré-visualização, o que impediu a conclusão da transferência. Isto costuma acontecer quando a sincronização não aplica as alterações neste dispositivo. Tente novamente ou transfira o ficheiro e abra-o noutra aplicação.',
+    filePreviewTooLarge:
+      'Este ficheiro é demasiado grande para uma pré-visualização segura. Transfira-o para o abrir no seu dispositivo.',
+    textPreviewUnavailable: 'Pré-visualização de texto indisponível',
+    textPreviewTooLarge:
+      'Este ficheiro de texto é demasiado grande para uma pré-visualização segura. Transfira-o para o abrir num editor local.',
+    textPreviewInvalidText:
+      'Este ficheiro é binário ou contém texto inválido em UTF-8. Transfira-o para o abrir em segurança.',
+    textPreviewUntitled: 'Ficheiro sem título',
+    textPreviewControls: 'Controlos de pré-visualização de texto',
+    textPreviewSyntax: 'Sintaxe',
+    textPreviewWrap: 'Moldar linhas',
+    textPreviewHighlightingLimited:
+      'O realce de sintaxe está desativado para ficheiros grandes ou com um número elevado de linhas.',
+    textPreviewBidiControlsNeutralized:
+      'Os carateres de controlo bidirecional aparecem como marcas visíveis para evitar que o texto seja apresentado de forma enganadora.',
+    textPreviewReadOnly: 'Pré-visualização só de leitura de {{fileName}}',
     // FileViewWithoutProtection
     dropToUploadTooltip: 'Largue os seus ficheiros para os carregar e associar ao ficheiro atual',
     fileAriaLabel: 'Ficheiro',
@@ -555,6 +608,7 @@ const ptPT: LocaleResource = {
     ocrFailed: 'O OCR falhou. Os dados de idioma podem não ter sido transferidos.',
   },
   notes: {
+    expandNotesPanel: 'Expandir o painel de notas',
     // ContentListView
     notesAndFiles: 'Notas e ficheiros',
     selectAllItems: 'Selecionar todos os itens',
@@ -618,8 +672,8 @@ const ptPT: LocaleResource = {
     showProtected: 'Mostrar protegidas',
     showArchived: 'Mostrar arquivadas',
     showTrashed: 'Mostrar no lixo',
-    dailyNotebook: 'Daily Notebook',
-    labs: 'Labs',
+    dailyNotebook: 'Caderno diário',
+    labs: 'Experimental',
     dailyNotebookDescription: 'Capture novas notas diariamente com uma disposição baseada em calendário',
     tableView: 'Vista de tabela',
     tableViewDescription: 'Apresentar as notas e os ficheiros do tópico atual numa disposição de tabela',
@@ -665,6 +719,14 @@ const ptPT: LocaleResource = {
     dayWithCount_other: 'Dias',
   },
   auth: {
+    inviteBackdrop: 'Convite',
+    inviteTitle: 'Recebeu um convite',
+    inviteIntro: 'Crie uma conta para começar a utilizar o Standard Red Notes.',
+    inviteServerMismatch:
+      'Este convite pertence ao servidor de sincronização deste site. Mude para esse servidor para criar a sua conta.',
+    inviteServerError: 'Não foi possível mudar de servidor de sincronização. Tente novamente.',
+    useInviteServer: 'Utilizar o servidor deste site',
+    alreadyHaveAccount: 'Já tem uma conta?',
     // AdvancedOptions
     unableToComputePrivateUsername: 'Não foi possível calcular o nome de utilizador privado.',
     advancedOptions: 'Opções avançadas',
@@ -692,6 +754,13 @@ const ptPT: LocaleResource = {
     goBack: 'Voltar',
     humanVerification: 'Verificação humana',
     confirmPasswordTitle: 'Confirmar palavra-passe',
+    awaitingApprovalTitle: 'A aguardar aprovação',
+    awaitingApprovalMessage:
+      'A sua conta foi criada e aguarda a aprovação de um administrador. Poderá iniciar sessão assim que a conta for aprovada.',
+    emailConfirmationRequiredTitle: 'Consulte a sua caixa de entrada',
+    emailConfirmationRequiredMessage:
+      'A sua conta foi criada. Confirme o endereço de e-mail através da ligação que lhe enviámos e volte aqui para iniciar sessão.',
+    close: 'Fechar',
 
     // CreateAccount
     createAccount: 'Criar conta',
@@ -703,8 +772,8 @@ const ptPT: LocaleResource = {
     syncing: 'A sincronizar...',
     lastSynced: 'Última sincronização:',
     offlineSignInPrompt:
-      'Está offline. Inicie sessão para sincronizar as suas notas e preferências em todos os seus dispositivos e ativar a encriptação ponta a ponta.',
-    offline: 'Offline',
+      'Está sem ligação. Inicie sessão para sincronizar as suas notas e preferências em todos os seus dispositivos e ativar a encriptação ponta a ponta.',
+    offline: 'Sem ligação',
     accountSettings: 'Definições da conta',
     createFreeAccount: 'Criar conta gratuita',
     documentation: 'Documentação',
@@ -838,6 +907,21 @@ const ptPT: LocaleResource = {
     copiedExclaim: 'Copiado!',
     shareUnavailableTitle: 'Partilha indisponível',
     shareUnavailableMessage: 'Esta ligação de partilha já não está disponível.',
+    missingKeyTitle: 'Falta a chave nesta ligação',
+    missingKeyMessage:
+      'A ligação de partilha termina com o sinal «#» seguido da chave de desencriptação. Essa parte está em falta. Peça a quem lhe enviou a ligação que a envie por inteiro, incluindo tudo o que se segue ao «#».',
+    payloadUnreadableTitle: 'Não foi possível ler esta ligação',
+    payloadUnreadableMessage:
+      'O servidor respondeu, mas a resposta não continha o conteúdo partilhado. A ligação parece estar completa. O problema está no servidor.',
+    undecryptableTitle: 'Não foi possível desencriptar o conteúdo desta ligação',
+    undecryptableMessage:
+      'O conteúdo partilhado foi recebido, mas a chave da ligação não o consegue desencriptar. A chave a seguir ao «#» pode ter sido alterada ou estar incompleta. Também é possível que a ligação tenha sido substituída desde a sua criação.',
+    cryptoUnavailableTitle: 'O navegador não conseguiu desencriptar esta ligação',
+    cryptoUnavailableMessage:
+      'As notas partilhadas são desencriptadas no navegador, mas não foi possível carregar a biblioteca de desencriptação. Tente novamente ou abra a ligação noutro navegador.',
+    unexpectedFailureTitle: 'Não foi possível abrir esta ligação',
+    unexpectedFailureMessage: 'Ocorreu um erro inesperado. Pode consultar os detalhes na consola do navegador.',
+    technicalDetailLabel: 'Detalhes técnicos',
     selfDestructTitle: 'Esta nota autodestrói-se após a visualização',
     oneTimeViewConsumed: 'Está a ler uma ligação de visualização única. Foi agora consumida e não pode ser reaberta',
     oneTimeViewExpiresClause_one: ', e expira totalmente {{count}} minuto após a primeira abertura',

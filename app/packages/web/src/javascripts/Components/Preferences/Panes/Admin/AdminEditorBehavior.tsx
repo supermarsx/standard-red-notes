@@ -1,0 +1,108 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { WebApplication } from '@/Application/WebApplication'
+import Switch from '@/Components/Switch/Switch'
+import { refreshEditorBehavior, useEditorBehavior, type ContactDiscoveryMode } from '@/View/editorBehavior'
+import { SUPPORTED_LOCALES } from '@/Internationalization/Locales'
+import { refreshInterfaceLanguagePolicy, useInterfaceLanguageChoice } from '@/Internationalization/useInterfaceLanguage'
+import { Title } from '../../PreferencesComponents/Content'
+import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
+import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
+
+export default function AdminEditorBehavior({ application }: { application: WebApplication }) {
+  const { policy } = useEditorBehavior(application)
+  const { policy: languagePolicy } = useInterfaceLanguageChoice(application)
+  const { t } = useTranslation('settings')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(false)
+  async function save(editor: {
+    hideSingleTab?: boolean | null
+    allowRecurringSubtasks?: boolean
+    contactDiscovery?: ContactDiscoveryMode
+    interfaceLanguage?: string | null
+  }) {
+    setSaving(true)
+    setError(false)
+    try {
+      const response = await application.legacyApi.adminSetServerSettings({ editor } as Parameters<
+        WebApplication['legacyApi']['adminSetServerSettings']
+      >[0])
+      if (response.status < 200 || response.status >= 300) {
+        setError(true)
+        return
+      }
+      await refreshEditorBehavior(application, true)
+      if (editor.interfaceLanguage !== undefined) {
+        await refreshInterfaceLanguagePolicy(application)
+      }
+    } catch {
+      setError(true)
+    } finally {
+      setSaving(false)
+    }
+  }
+  return (
+    <PreferencesGroup>
+      <PreferencesSegment>
+        <Title>Editor policy</Title>
+        <label className="my-3 flex items-center gap-2">
+          Single-tab bar
+          <select
+            disabled={saving}
+            value={policy.hideSingleTab === undefined ? 'account' : policy.hideSingleTab ? 'hide' : 'show'}
+            onChange={({ currentTarget: { value } }) =>
+              void save({ hideSingleTab: value === 'account' ? null : value === 'hide' })
+            }
+          >
+            <option value="account">Let users choose</option>
+            <option value="hide">Hide for everyone</option>
+            <option value="show">Show for everyone</option>
+          </select>
+        </label>
+        <label className="my-3 flex items-center gap-2">
+          {t('interfaceLanguagePolicy')}
+          <select
+            disabled={saving}
+            value={languagePolicy ?? 'account'}
+            onChange={({ currentTarget: { value } }) =>
+              void save({ interfaceLanguage: value === 'account' ? null : value })
+            }
+          >
+            <option value="account">{t('interfaceLanguageUserChoice')}</option>
+            <option value="auto">{t('interfaceLanguageAutoForEveryone')}</option>
+            {SUPPORTED_LOCALES.map(({ code, nativeName }) => (
+              <option key={code} value={code}>
+                {nativeName}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Switch
+          checked={policy.allowRecurringSubtasks !== false}
+          disabled={saving}
+          onChange={(value) => void save({ allowRecurringSubtasks: value })}
+        >
+          Allow recurring tasks to carry subtasks
+        </Switch>
+        <label className="my-3 flex items-center gap-2">
+          Contact discovery
+          <select
+            disabled={saving}
+            value={policy.contactDiscovery ?? 'off'}
+            onChange={({ currentTarget }) => {
+              const mode = currentTarget.value
+              if (mode === 'off' || mode === 'mutual' || mode === 'approval') {
+                void save({ contactDiscovery: mode })
+              }
+            }}
+          >
+            <option value="off">Off</option>
+            <option value="mutual">Mutual adding only</option>
+            <option value="approval">Allow approval requests and mutual adding</option>
+          </select>
+        </label>
+        {error && <p role="alert">The editor policy could not be saved.</p>}
+      </PreferencesSegment>
+    </PreferencesGroup>
+  )
+}

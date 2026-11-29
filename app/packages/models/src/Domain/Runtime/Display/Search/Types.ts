@@ -10,6 +10,7 @@ export type SearchQuery = {
 
 export interface ReferenceLookupCollection {
   elementsReferencingElement: ItemCollection['elementsReferencingElement']
+  findDecrypted?: ItemCollection['findDecrypted']
 }
 
 export type SearchableDecryptedItem = SearchableItem & DecryptedItemInterface

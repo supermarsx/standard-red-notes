@@ -561,6 +561,7 @@ class NoteGroupView extends AbstractComponent<Props, State> {
             }}
           >
             <NoteTabBar
+              application={this.application}
               compact={this.state.compactTabs}
               density={this.state.tabDensity}
               onMouseEnter={() => {

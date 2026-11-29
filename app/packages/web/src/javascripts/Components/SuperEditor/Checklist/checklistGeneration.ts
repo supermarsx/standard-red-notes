@@ -19,10 +19,8 @@
  * through `$propagateChecklistRecurrenceToDescendants`, whose idempotence
  * argument depends on exactly one rule being in play.
  *
- * Subtasks are **not** reproduced for a generated occurrence. Only the live row's
- * roll carries a subtree, the same way completing it by hand does
- * (`$propagateChecklistRecurrenceToDescendants`), because that is the one
- * occurrence the recurring task is actually on.
+ * Generated occurrences may copy the live task's subtree as open, dated rows.
+ * Only the live subtree keeps its schedules and independent rules.
  *
  * ## Why a second pass generates nothing
  * A plan is only ever produced when a future occurrence exists, and this pass
@@ -33,8 +31,8 @@
  * cap safe as a PER-PASS bound rather than a backlog that re-offers itself: what
  * the cap left out is RECORDED by the summary row, not left pending.
  */
-import { $createListItemNode, $isListNode, ListItemNode } from '@lexical/list'
-import { $createTextNode } from 'lexical'
+import { $createListItemNode, $createListNode, $isListNode, ListItemNode, ListNode } from '@lexical/list'
+import { $copyNode, $createTextNode, $isElementNode, $isTextNode, type ElementNode } from 'lexical'
 import type { PrefKey } from '@standardnotes/snjs'
 import {
   CHECKLIST_AUTO_GENERATE_RECURRENCES_PREF_KEY,
@@ -46,6 +44,8 @@ import {
 } from './checklistBackfill'
 import {
   $getChecklistDescendantItems,
+  $getChecklistAncestorItems,
+  $checklistCarriesSubtasks,
   $getChecklistDueAt,
   $getChecklistItemText,
   $getChecklistOccurrenceSummary,
@@ -59,6 +59,7 @@ import {
   $setChecklistSchedule,
   $setChecklistTodoId,
   CHECKLIST_OCCURRENCE_SUMMARY_VERSION,
+  CHECKLIST_MAX_DESCENDANT_NODES,
   createChecklistTodoId,
   $propagateChecklistRecurrenceToDescendants,
 } from '../Lexical/Nodes/ChecklistItemNode'
@@ -179,6 +180,41 @@ function $insertChecklistRowAfter(after: ListItemNode, text: string): ListItemNo
   return row
 }
 
+function $copyOccurrenceSubtasks(
+  occurrence: ListItemNode,
+  tasks: { source: ListItemNode; parent?: ListItemNode }[],
+  dueAt: string,
+): void {
+  const copies = new Map<ListItemNode, ListItemNode>()
+  const sublists = new Map<ListItemNode, ListNode>()
+  for (const { source, parent } of tasks) {
+    const owner = (parent && copies.get(parent)) ?? occurrence
+    let sublist = sublists.get(owner)
+    if (!sublist) {
+      sublist = $createListNode('check')
+      owner.insertAfter($createListItemNode().append(sublist), false)
+      sublists.set(owner, sublist)
+    }
+    const task = $createListItemNode(false)
+    const queue: { original: ElementNode; copy: ElementNode }[] = [{ original: source, copy: task }]
+    for (const { original, copy } of queue) {
+      for (const child of original.getChildren()) {
+        if ($isTextNode(child)) {
+          copy.append($copyNode(child))
+        } else if ($isElementNode(child) && child.isInline() && !$isListNode(child)) {
+          const inline = $copyNode(child)
+          copy.append(inline)
+          queue.push({ original: child, copy: inline })
+        }
+      }
+    }
+    sublist.append(task)
+    $ensureChecklistTodoId(task)
+    $setChecklistSchedule(task, dueAt, undefined)
+    copies.set(source, task)
+  }
+}
+
 /**
  * Generate the occurrences `item` owes, in occurrence order, immediately after
  * `item` and everything indented under it.
@@ -216,9 +252,24 @@ export function $generateMissedChecklistOccurrencesForItem(
     return EMPTY_CHECKLIST_GENERATION_RESULT
   }
   const examined = item.getChecked() ? 0 : 1
-  const decision = checklistBackfillDecision({ dueAt, recurrence, checked: Boolean(item.getChecked()) }, settings, now)
+  const input = { dueAt, recurrence, checked: Boolean(item.getChecked()) }
+  let decision = checklistBackfillDecision(input, settings, now)
   if (!decision.generate) {
     return { ...EMPTY_CHECKLIST_GENERATION_RESULT, examined }
+  }
+  const carriesSubtasks = settings.propagateSubtasks !== false && $checklistCarriesSubtasks(item)
+  const descendants = carriesSubtasks ? $getChecklistDescendantItems(item) : []
+  const sourceTasks = new Set(descendants.filter((descendant) => !$isChecklistOccurrenceSummaryItem(descendant)))
+  const tasks = Array.from(sourceTasks, (source) => ({
+    source,
+    parent: $getChecklistAncestorItems(source).find((ancestor) => sourceTasks.has(ancestor)),
+  }))
+  const cap = Math.max(1, Math.floor(CHECKLIST_MAX_DESCENDANT_NODES / (tasks.length + 1)))
+  if (cap < settings.cap) {
+    decision = checklistBackfillDecision(input, { ...settings, cap }, now)
+    if (!decision.generate) {
+      return { ...EMPTY_CHECKLIST_GENERATION_RESULT, examined }
+    }
   }
 
   const todoId = $ensureChecklistTodoId(item)
@@ -227,11 +278,8 @@ export function $generateMissedChecklistOccurrencesForItem(
   // indented sub-checklist in a wrapper listitem that is the row's next
   // SIBLING, so a plain row inserted directly after `item` lands between the
   // row and its wrapper — and a row in that position owns the wrapper. The
-  // user's subtasks would silently re-parent onto a generated occurrence, and
-  // `item` would be left with no descendants at all (which is also why
-  // "generated occurrences get no subtree of their own" has to be enforced
-  // here rather than assumed). The generated occurrences therefore sit below
-  // the subtree, still siblings of `item` at its own indent level.
+  // user's subtasks would silently re-parent onto a generated occurrence. The
+  // generated occurrences sit below the live subtree at the same indent level.
   let anchorRow = $getChecklistRowSubtreeEnd(item)
   let generated = 0
   for (const occurrenceAt of decision.occurrences) {
@@ -240,7 +288,8 @@ export function $generateMissedChecklistOccurrencesForItem(
     // descendant-propagation idempotence argument keeps exactly one rule to
     // reason about.
     $setChecklistSchedule(row, occurrenceAt, undefined)
-    anchorRow = row
+    $copyOccurrenceSubtasks(row, tasks, occurrenceAt)
+    anchorRow = $getChecklistRowSubtreeEnd(row)
     generated += 1
   }
 
@@ -302,11 +351,13 @@ export function $generateMissedChecklistOccurrencesForItem(
 
   // The live row moves onto its first future occurrence, which is what makes the
   // pass idempotent, and carries its subtree with it exactly as completing it by
-  // hand would. Generated occurrences get no subtree of their own.
+  // hand would. The generated copies retain their own occurrence dates.
   $setChecklistSchedule(item, decision.nextDueAt, recurrence)
-  $propagateChecklistRecurrenceToDescendants(item, decision.nextDueAt, recurrence, now)
+  if (carriesSubtasks) {
+    $propagateChecklistRecurrenceToDescendants(item, decision.nextDueAt, recurrence, now)
+  }
   if (advancedDescendantKeys) {
-    for (const descendant of $getChecklistDescendantItems(item)) {
+    for (const descendant of descendants) {
       advancedDescendantKeys.add(descendant.getKey())
     }
   }

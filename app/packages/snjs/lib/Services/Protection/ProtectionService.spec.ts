@@ -6,15 +6,22 @@ import {
   InternalEventBusInterface,
   ChallengeReason,
   EncryptionService,
+  ItemManagerInterface,
   MutatorClientInterface,
 } from '@standardnotes/services'
 import { UuidGenerator } from '@standardnotes/utils'
 import {
+  ContentReferenceType,
   DecryptedPayload,
   FileContent,
   FileItem,
   FillItemContent,
+  FolderContent,
+  FolderContentType,
+  NoteContent,
   PayloadTimestampDefaults,
+  SNFolder,
+  SNNote,
 } from '@standardnotes/models'
 import { ContentType } from '@standardnotes/domain-core'
 
@@ -30,8 +37,8 @@ describe('protectionService', () => {
   let internalEventBus: InternalEventBusInterface
   let protectionService: ProtectionService
 
-  const createService = () => {
-    return new ProtectionService(encryptionService, mutator, challengeService, storageService, internalEventBus)
+  const createService = (items?: ItemManagerInterface) => {
+    return new ProtectionService(encryptionService, mutator, challengeService, storageService, internalEventBus, items)
   }
 
   const createFile = (name: string, isProtected?: boolean) => {
@@ -64,6 +71,52 @@ describe('protectionService', () => {
     encryptionService.hasPasscode = jest.fn().mockReturnValue(false)
 
     mutator = {} as jest.Mocked<MutatorClientInterface>
+  })
+
+  it('inherits a non-vault folder PIN through nested folders and requires a device passcode', async () => {
+    const note = new SNNote(
+      new DecryptedPayload({
+        uuid: 'note',
+        content_type: ContentType.TYPES.Note,
+        content: FillItemContent<NoteContent>({ title: 'Meeting', text: 'private notes' }),
+        ...PayloadTimestampDefaults(),
+      }),
+    )
+    const makeFolder = (uuid: string, content: Partial<FolderContent>) =>
+      new SNFolder(
+        new DecryptedPayload({
+          uuid,
+          content_type: FolderContentType,
+          content: FillItemContent<FolderContent>(content),
+          ...PayloadTimestampDefaults(),
+        }),
+      )
+    const root = makeFolder('private', { title: 'Private', passcodeProtected: true })
+    const child = makeFolder('meetings', {
+      title: 'Meetings',
+      references: [
+        { uuid: root.uuid, content_type: FolderContentType, reference_type: ContentReferenceType.FolderToParentFolder },
+      ],
+    })
+    const items = {
+      findItem: jest.fn((uuid) => [note, root, child].find((item) => item.uuid === uuid)),
+      itemsReferencingItem: jest.fn(() => [child]),
+    } as unknown as ItemManagerInterface
+    protectionService = createService(items)
+
+    expect(protectionService.requiresPasscode(note)).toBe(true)
+    expect(await protectionService.authorizeItemAccess(note)).toBe(false)
+    expect(challengeService.promptForChallengeResponse).not.toHaveBeenCalled()
+    expect(
+      await protectionService.authorizeProtectedActionForItems([note], ChallengeReason.AccessProtectedNote),
+    ).toEqual([])
+    expect(await protectionService.setItemPasscodeProtection(note, true)).toBe(false)
+
+    jest.mocked(encryptionService.hasPasscode).mockReturnValue(true)
+    expect(await protectionService.authorizeItemAccess(note)).toBe(false)
+    expect(challengeService.promptForChallengeResponse).toHaveBeenCalledTimes(1)
+    jest.mocked(storageService.getValue).mockReturnValue(Date.now() + 30000)
+    expect(await protectionService.authorizeItemAccess(note)).toBe(true)
   })
 
   describe('files', () => {
@@ -114,5 +167,15 @@ describe('protectionService', () => {
 
       expect(challengeService.promptForChallengeResponse).not.toHaveBeenCalled()
     })
+  })
+
+  it('keeps an unlock active when storage refreshes a legacy serialized expiry', () => {
+    protectionService = createService()
+    jest.mocked(encryptionService.hasPasscode).mockReturnValue(true)
+    const expiry = new Date(Date.now() + 30000)
+    jest.mocked(storageService.getValue).mockReturnValue(expiry.toISOString())
+
+    expect(protectionService.getSessionExpiryDate().getTime()).toBe(expiry.getTime())
+    expect(protectionService.canAccessPasscodeProtectedItems()).toBe(true)
   })
 })

@@ -9,6 +9,7 @@ export interface ItemContent {
   references: ContentReference[]
   conflict_of?: string
   protected?: boolean
+  passcodeProtected?: boolean
   trashed?: boolean
   /** Exact transition into trash; absent legacy timestamps must not be guessed. */
   trashed_at?: string

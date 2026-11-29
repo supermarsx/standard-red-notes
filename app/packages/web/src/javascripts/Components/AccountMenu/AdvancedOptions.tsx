@@ -8,6 +8,7 @@ import ServerPicker from './ServerPicker/ServerPicker'
 import { useTranslation } from 'react-i18next'
 
 type Props = {
+  allowServerSelection?: boolean
   disabled?: boolean
   onPrivateUsernameModeChange?: (isPrivate: boolean, identifier?: string) => void
   onStrictSignInChange?: (isStrictSignIn: boolean) => void
@@ -16,6 +17,7 @@ type Props = {
 }
 
 const AdvancedOptions: FunctionComponent<Props> = ({
+  allowServerSelection = true,
   disabled = false,
   onPrivateUsernameModeChange,
   onStrictSignInChange,
@@ -186,7 +188,7 @@ const AdvancedOptions: FunctionComponent<Props> = ({
               </>
             )}
           </div>
-          <ServerPicker />
+          {allowServerSelection && <ServerPicker />}
         </>
       ) : null}
     </>

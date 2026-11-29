@@ -10,18 +10,21 @@ export class IsReadonlyVaultMember implements SyncUseCaseInterface<boolean> {
   ) {}
 
   execute(vault: SharedVaultListingInterface): Result<boolean> {
-    if (!vault.sharing) {
+    const user = this.users.user
+    if (!user || !vault.sharing?.ownerUserUuid) {
       return Result.ok(true)
     }
 
-    if (!vault.sharing.ownerUserUuid) {
-      throw new Error(`Shared vault ${vault.sharing.sharedVaultUuid} does not have an owner user uuid`)
+    if (vault.sharing.ownerUserUuid === user.uuid) {
+      return Result.ok(false)
     }
 
-    const user = this.users.sureUser
     const vaultUsers = this.cache.get(vault.sharing.sharedVaultUuid)
     const userPermission = vaultUsers?.find((vaultUser) => vaultUser.user_uuid === user.uuid)?.permission
 
-    return Result.ok(userPermission === SharedVaultUserPermission.PERMISSIONS.Read)
+    return Result.ok(
+      userPermission !== SharedVaultUserPermission.PERMISSIONS.Write &&
+        userPermission !== SharedVaultUserPermission.PERMISSIONS.Admin,
+    )
   }
 }

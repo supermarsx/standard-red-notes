@@ -32,7 +32,7 @@ jest.mock('@/Comments/useNoteComments', () => ({
   },
 }))
 jest.mock('@lexical/react/LexicalComposerContext', () => ({
-  useLexicalComposerContext: () => [{ dispatchCommand: () => {} }],
+  useLexicalComposerContext: () => [{ dispatchCommand: () => {}, isEditable: () => true }],
 }))
 jest.mock('../../EditorControlsContext', () => ({ useEditorControlsState: () => ({ openComments: () => {} }) }))
 jest.mock('./ToolbarButton', () => ({

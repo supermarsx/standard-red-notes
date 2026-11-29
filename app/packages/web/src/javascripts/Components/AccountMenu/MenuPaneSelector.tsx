@@ -12,9 +12,16 @@ type Props = {
   menuPane: AccountMenuPane
   setMenuPane: (pane: AccountMenuPane) => void
   closeMenu: () => void
+  inviteToken?: string
 }
 
-const MenuPaneSelector: FunctionComponent<Props> = ({ menuPane, setMenuPane, closeMenu, mainApplicationGroup }) => {
+const MenuPaneSelector: FunctionComponent<Props> = ({
+  menuPane,
+  setMenuPane,
+  closeMenu,
+  mainApplicationGroup,
+  inviteToken,
+}) => {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   // Standard Red Notes: optional workspace name for the "multiple accounts per
@@ -38,6 +45,7 @@ const MenuPaneSelector: FunctionComponent<Props> = ({ menuPane, setMenuPane, clo
     case AccountMenuPane.Register:
       return (
         <CreateAccount
+          allowServerSelection={inviteToken === undefined}
           setMenuPane={setMenuPane}
           email={email}
           setEmail={setEmail}
@@ -50,6 +58,8 @@ const MenuPaneSelector: FunctionComponent<Props> = ({ menuPane, setMenuPane, clo
     case AccountMenuPane.ConfirmPassword:
       return (
         <ConfirmPassword
+          inviteToken={inviteToken}
+          closeMenu={closeMenu}
           setMenuPane={setMenuPane}
           email={email}
           password={password}

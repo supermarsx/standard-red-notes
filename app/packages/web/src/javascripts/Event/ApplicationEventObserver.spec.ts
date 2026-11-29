@@ -190,7 +190,7 @@ describe('ApplicationEventObserver', () => {
       expect(routeService.removeQueryParameterFromURL).toHaveBeenCalledWith(RootQueryParam.AcceptSubscriptionInvite)
     })
 
-    it('should open the create-account pane on an invite launch when the user is not logged in', async () => {
+    it('leaves a signed-out signup invitation for the dedicated landing', async () => {
       sessionManager.getUser = jest.fn().mockReturnValue(undefined)
       routeService.getRoute = jest.fn().mockReturnValue({
         type: RouteType.Invite,
@@ -201,8 +201,8 @@ describe('ApplicationEventObserver', () => {
 
       await createObserver().handle(ApplicationEvent.Launched)
 
-      expect(accountMenuController.setShow).toHaveBeenCalledWith(true)
-      expect(accountMenuController.setCurrentPane).toHaveBeenCalledWith(AccountMenuPane.Register)
+      expect(accountMenuController.setShow).not.toHaveBeenCalled()
+      expect(routeService.removeQueryParameterFromURL).not.toHaveBeenCalled()
     })
 
     it('should NOT open the create-account pane on an invite launch when the user is already logged in', async () => {
@@ -218,6 +218,7 @@ describe('ApplicationEventObserver', () => {
 
       expect(accountMenuController.setShow).not.toHaveBeenCalled()
       expect(accountMenuController.setCurrentPane).not.toHaveBeenCalled()
+      expect(routeService.removeQueryParameterFromURL).toHaveBeenCalledWith(RootQueryParam.Invite)
     })
 
     it('should open up sign in if user is not logged in and tries to send request', async () => {

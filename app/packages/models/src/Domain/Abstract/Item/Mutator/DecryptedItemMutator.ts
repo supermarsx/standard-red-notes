@@ -83,6 +83,14 @@ export class DecryptedItemMutator<
     this.mutableContent.protected = isProtected
   }
 
+  public set passcodeProtected(enabled: boolean) {
+    if (enabled) {
+      this.mutableContent.passcodeProtected = true
+    } else {
+      delete this.mutableContent.passcodeProtected
+    }
+  }
+
   public set trashed(trashed: boolean) {
     if (trashed && !this.mutableContent.trashed) {
       this.mutableContent.trashed_at = new Date().toISOString()

@@ -1,4 +1,5 @@
 import ToolbarButton from './ToolbarButton'
+import { recurringSubtasksEnabled } from '@/View/editorBehavior'
 import './Ribbon.scss'
 import TableOfContentsFormatButton from './TableOfContentsFormatButton'
 import TableOfContentsRibbon from './TableOfContentsRibbon'
@@ -148,7 +149,8 @@ import {
   ToolbarGroupId,
 } from './ToolbarConfig'
 import { selectNoteContents } from '../NoteSelectionPlugin'
-import { readonlyToolbarGroups } from './readonlyTools'
+import { READONLY_TOOLBAR_BUTTONS, readonlyToolbarGroups } from './readonlyTools'
+import { useLexicalEditable } from '@lexical/react/useLexicalEditable'
 import { findFontByCss, filterFonts, groupFontsByCategory } from '../../fonts/fontCatalog'
 import CustomizeToolbarDialog from './CustomizeToolbarDialog'
 import { NavigationLayoutSubsection, applyNavigationPatch } from './NavigationLayoutSubsection'
@@ -577,17 +579,45 @@ const MERMAID_RIBBON_GROUPS = [
   { caption: 'Appearance', keys: ['theme', 'background', 'customise'] },
 ] as const
 
+/** Keep the command footprint. Replacing the subtree on permission loss also closes its open portals. */
+function RibbonCommands({ disabled, children }: { disabled: boolean; children: ReactNode }) {
+  if (!disabled) {
+    return <>{children}</>
+  }
+  return (
+    <fieldset
+      disabled
+      aria-disabled="true"
+      className="contents [&>*]:opacity-45"
+      onClickCapture={(event) => {
+        event.preventDefault()
+        event.stopPropagation()
+      }}
+      onSubmitCapture={(event) => {
+        event.preventDefault()
+        event.stopPropagation()
+      }}
+    >
+      {children}
+    </fieldset>
+  )
+}
+
 const ToolbarPlugin = ({
   noteUuid,
   note,
   flushChanges,
   retainWhileReadonly = false,
+  readonly = false,
+  contentReady = true,
 }: {
   noteUuid?: string
   note?: SNNote
   flushChanges?: () => void
-  /** Keep an established collaborative ribbon stable during recovery. */
+  /** Preserve the configured ribbon on full note editors; previews may use the compact reading tools. */
   retainWhileReadonly?: boolean
+  readonly?: boolean
+  contentReady?: boolean
 }) => {
   const { t } = useTranslation('editor')
   const application = useApplication()
@@ -597,8 +627,8 @@ const ToolbarPlugin = ({
 
   const [editor] = useLexicalComposerContext()
   const [activeEditor, setActiveEditor] = useState(editor)
-  const [isEditable, setIsEditable] = useState(() => editor.isEditable())
-  const [hasBeenEditable, setHasBeenEditable] = useState(() => editor.isEditable())
+  const lexicalEditable = useLexicalEditable()
+  const isEditable = lexicalEditable && !readonly && contentReady
 
   const [blockType, setBlockType] = useState<keyof typeof blockTypeToBlockName>('paragraph')
   // The anchor block's stamped inline style string, so the block-style gallery can
@@ -1041,13 +1071,19 @@ const ToolbarPlugin = ({
   )
 
   const completeAllChecklistItems = useCallback(
-    () => runChecklistBulkAction((selection) => $setCheckedForAllInSelectedLists(selection, true)),
-    [runChecklistBulkAction],
+    () =>
+      runChecklistBulkAction((selection) =>
+        $setCheckedForAllInSelectedLists(selection, true, Date.now(), recurringSubtasksEnabled(application)),
+      ),
+    [application, runChecklistBulkAction],
   )
 
   const completeSelectedChecklistItems = useCallback(
-    () => runChecklistBulkAction((selection) => $setCheckedForSelection(selection, true)),
-    [runChecklistBulkAction],
+    () =>
+      runChecklistBulkAction((selection) =>
+        $setCheckedForSelection(selection, true, Date.now(), recurringSubtasksEnabled(application)),
+      ),
+    [application, runChecklistBulkAction],
   )
 
   const uncompleteSelectedChecklistItems = useCallback(
@@ -1105,7 +1141,10 @@ const ToolbarPlugin = ({
   const generateChecklistOccurrencesNow = useCallback(() => {
     // `forceGenerate` — an explicit instruction is not an automatic pass, so it
     // runs even with the toggle off. It deliberately does not override the cap.
-    const settings = readChecklistBackfillSettings(application, true)
+    const settings = {
+      ...readChecklistBackfillSettings(application, true),
+      propagateSubtasks: recurringSubtasksEnabled(application),
+    }
     let result = EMPTY_CHECKLIST_GENERATION_RESULT
     // One update for the whole pass, so a user who did not want it undoes it once
     // (the generator documents this requirement).
@@ -1674,7 +1713,7 @@ const ToolbarPlugin = ({
     } catch {
       return
     }
-    if (!text) {
+    if (!text || !activeEditor.isEditable() || !editor.isEditable()) {
       return
     }
     activeEditor.update(() => {
@@ -1683,7 +1722,7 @@ const ToolbarPlugin = ({
         selection.insertText(text)
       }
     })
-  }, [activeEditor])
+  }, [editor, activeEditor])
 
   // ----- Feature #273: contextual widget actions -------------------------
   // These reuse the same Lexical operations the existing inline widget UIs use
@@ -1793,12 +1832,6 @@ const ToolbarPlugin = ({
 
   useEffect(() => {
     return mergeRegister(
-      editor.registerEditableListener((editable) => {
-        setIsEditable(editable)
-        if (editable) {
-          setHasBeenEditable(true)
-        }
-      }),
       editor.registerCommand(
         SELECTION_CHANGE_COMMAND,
         (_payload, newEditor) => {
@@ -3060,7 +3093,13 @@ const ToolbarPlugin = ({
       group.id === ToolbarGroupId.Insert ||
       group.buttons.some((button) => buttonRenderers[button.id] != null),
   )
-  const resolvedGroups = isEditable ? configuredGroups : readonlyToolbarGroups(configuredGroups)
+  const fullRibbon = isEditable || retainWhileReadonly
+  const resolvedGroups = fullRibbon ? configuredGroups : readonlyToolbarGroups(configuredGroups)
+  const renderCommand = (id: ToolbarButtonId) => (
+    <RibbonCommands key={id} disabled={!contentReady || (!isEditable && !READONLY_TOOLBAR_BUTTONS.has(id))}>
+      {buttonRenderers[id]}
+    </RibbonCommands>
+  )
   const visibleUtilityButtonIds = new Set(
     resolvedGroups
       .filter((group) => TOOLBAR_UTILITY_GROUP_IDS.has(group.id))
@@ -3512,19 +3551,16 @@ const ToolbarPlugin = ({
   // one exception; see the activation effect below. (The separate line is kept
   // only for the non-ribbon floating selection toolbar, further below.)
   const hasContextualTab =
-    (isEditable || Boolean(tocSelection)) &&
+    (fullRibbon || Boolean(tocSelection)) &&
     canShowAllItems &&
     !!effectiveContextualWidget &&
     (Boolean(tocSelection) || contextualButtons.length > 0)
-  const showToolbarControls =
-    isEditable ||
-    resolvedGroups.length > 0 ||
-    (retainWhileReadonly && hasBeenEditable && isToolbarFixedToTop && !isMobile)
+  const showToolbarControls = fullRibbon || resolvedGroups.length > 0
   const ribbonTabs = [
     ...superGroupTabs
-      .filter((tab) => showToolbarControls && (!isEditable || tab.id !== 'review') && tab.id !== 'checklistTab')
+      .filter((tab) => showToolbarControls && (!fullRibbon || tab.id !== 'review') && tab.id !== 'checklistTab')
       .map((tab) => ({ id: tab.id as string, label: tab.label })),
-    ...(isEditable && note && showToolbarControls ? [{ id: 'review', label: 'Review' }] : []),
+    ...(fullRibbon && note && showToolbarControls ? [{ id: 'review', label: 'Review' }] : []),
     ...superGroupTabs
       .filter((tab) => showToolbarControls && tab.id === 'checklistTab')
       .map((tab) => ({ id: tab.id as string, label: tab.label })),
@@ -3537,13 +3573,13 @@ const ToolbarPlugin = ({
     activeTabId && ribbonTabs.some((tab) => tab.id === activeTabId) ? activeTabId : (ribbonTabs[0]?.id ?? null)
   const isContextualActive = effectiveTabId === CONTEXTUAL_TAB_ID
   const isViewActive = effectiveTabId === 'view'
-  const isReviewActive = isEditable && effectiveTabId === 'review'
+  const isReviewActive = fullRibbon && effectiveTabId === 'review'
   const reviewGroups = superGroupTabs.find((tab) => tab.id === 'review')?.groups ?? []
   const activeGroups =
     isContextualActive || isReviewActive || isViewActive
       ? []
       : (superGroupTabs.find((tab) => tab.id === effectiveTabId)?.groups ?? resolvedGroups)
-  const activeRibbonGroups = activeGroups.filter((group) => !isEditable || !TOOLBAR_UTILITY_GROUP_IDS.has(group.id))
+  const activeRibbonGroups = activeGroups.filter((group) => !fullRibbon || !TOOLBAR_UTILITY_GROUP_IDS.has(group.id))
 
   useEffect(() => {
     if (effectiveTabId !== 'home') {
@@ -3901,9 +3937,12 @@ const ToolbarPlugin = ({
                 store={utilityToolbarStore}
                 aria-label="AI change tools"
                 inert={!isEditable}
+                aria-disabled={!isEditable}
                 style={!showToolbarControls ? { visibility: 'hidden' } : undefined}
               >
-                <AssistantChangesToolbar noteUuid={noteUuid} editor={activeEditor} />
+                <RibbonCommands disabled={!isEditable}>
+                  <AssistantChangesToolbar noteUuid={noteUuid} editor={activeEditor} />
+                </RibbonCommands>
               </Toolbar>
             </div>
           )}
@@ -3939,7 +3978,9 @@ const ToolbarPlugin = ({
             )}
           >
             {isReviewActive || !showToolbarControls ? null : isViewActive ? (
-              <ViewRibbon noteUuid={activeNoteUuid} />
+              <RibbonCommands disabled={!contentReady}>
+                <ViewRibbon noteUuid={activeNoteUuid} />
+              </RibbonCommands>
             ) : isContextualActive && tocSelection ? (
               <TableOfContentsRibbon key={tocSelection} nodeKey={tocSelection} />
             ) : isContextualActive ? (
@@ -3960,7 +4001,9 @@ const ToolbarPlugin = ({
                     aria-label={segment.caption}
                     className="super-toolbar-group bg-contrast flex flex-shrink-0 flex-col rounded-lg px-1 py-0.5"
                   >
-                    <div className="super-ribbon-commands">{segment.buttons}</div>
+                    <div className="super-ribbon-commands">
+                      <RibbonCommands disabled={!isEditable}>{segment.buttons}</RibbonCommands>
+                    </div>
                     <span
                       aria-hidden
                       className="text-passive-1 mt-px hidden truncate text-center text-[10px] leading-none font-medium tracking-wide uppercase select-none md:block"
@@ -4020,42 +4063,46 @@ const ToolbarPlugin = ({
                             <div className="super-ribbon-gallery-commands flex flex-col items-stretch justify-center gap-1">
                               {/* History and clipboard actions share Home's compact first row. */}
                               <div className="flex min-w-0 flex-nowrap items-center gap-1.5">
-                                {HOME_PRIMARY_BUTTON_IDS.filter((id) => visibleUtilityButtonIds.has(id)).map((id) => (
-                                  <Fragment key={id}>{buttonRenderers[id]}</Fragment>
-                                ))}
-                                <ToolbarButton
-                                  name={t('smartChecklist')}
-                                  aria-label={t('smartChecklist')}
-                                  iconName="list-check"
-                                  active={autoMoveCompleted}
-                                  onSelect={toggleAutoMoveCompleted}
-                                  className="flex-shrink-0 self-center"
-                                />
-                                <ToolbarButton
-                                  name={t('restoreCompletedTasks')}
-                                  iconName="arrow-left"
-                                  onSelect={restoreCompletedTasks}
-                                  className="flex-shrink-0 self-center"
-                                />
-                                {/* Edit styles — a plain icon-only ToolbarButton like
+                                {HOME_PRIMARY_BUTTON_IDS.filter((id) => visibleUtilityButtonIds.has(id)).map(
+                                  renderCommand,
+                                )}
+                                <RibbonCommands disabled={!isEditable}>
+                                  <ToolbarButton
+                                    name={t('smartChecklist')}
+                                    aria-label={t('smartChecklist')}
+                                    iconName="list-check"
+                                    active={autoMoveCompleted}
+                                    onSelect={toggleAutoMoveCompleted}
+                                    className="flex-shrink-0 self-center"
+                                  />
+                                  <ToolbarButton
+                                    name={t('restoreCompletedTasks')}
+                                    iconName="arrow-left"
+                                    onSelect={restoreCompletedTasks}
+                                    className="flex-shrink-0 self-center"
+                                  />
+                                  {/* Edit styles — a plain icon-only ToolbarButton like
                                 its two siblings; opens the P3 typography editor
                                 modal (where the active profile is shown/edited). */}
-                                <ToolbarButton
-                                  name={t('editStyles')}
-                                  iconName="pencil-filled"
-                                  onSelect={() => setIsTypographyEditorOpen(true)}
-                                  className="flex-shrink-0 self-center"
-                                />
+                                  <ToolbarButton
+                                    name={t('editStyles')}
+                                    iconName="pencil-filled"
+                                    onSelect={() => setIsTypographyEditorOpen(true)}
+                                    className="flex-shrink-0 self-center"
+                                  />
+                                </RibbonCommands>
                               </div>
                               {/* Lines 2–3: the full-width squares gallery. */}
                               <div className="flex w-full min-w-0">
-                                <BlockStyleGalleryBar
-                                  profile={activeTypographyProfile}
-                                  onApplyBlock={applyTypographyBlock}
-                                  activeBlockType={blockType}
-                                  activeBlockStyle={activeBlockStyle}
-                                  blocks={orderedGalleryBlocks}
-                                />
+                                <RibbonCommands disabled={!isEditable}>
+                                  <BlockStyleGalleryBar
+                                    profile={activeTypographyProfile}
+                                    onApplyBlock={applyTypographyBlock}
+                                    activeBlockType={blockType}
+                                    activeBlockStyle={activeBlockStyle}
+                                    blocks={orderedGalleryBlocks}
+                                  />
+                                </RibbonCommands>
                               </div>
                             </div>
                             <span
@@ -4142,7 +4189,11 @@ const ToolbarPlugin = ({
                               ]
                             : [normal]
                         })
-                        return <InsertSectionsBar key={group.id} sections={rendered} />
+                        return (
+                          <RibbonCommands key={group.id} disabled={!isEditable}>
+                            <InsertSectionsBar sections={rendered} />
+                          </RibbonCommands>
+                        )
                       }
                       // Word/Office-style segmented groups: each group is a rounded
                       // cluster (tight inner spacing) with a small caption title
@@ -4180,9 +4231,7 @@ const ToolbarPlugin = ({
                         >
                           <div className="super-ribbon-commands flex flex-col items-start justify-center gap-0.5">
                             {group.id === ToolbarGroupId.Page && !group.layout
-                              ? group.buttons.map((button) => (
-                                  <Fragment key={button.id}>{buttonRenderers[button.id]}</Fragment>
-                                ))
+                              ? group.buttons.map((button) => renderCommand(button.id))
                               : buttonRows.map((rowButtons, rowIndex) => (
                                   <div
                                     key={rowIndex}
@@ -4197,7 +4246,7 @@ const ToolbarPlugin = ({
                                           className="border-border mx-1 h-6 w-px flex-shrink-0 self-center border-l"
                                         />
                                       ) : (
-                                        <Fragment key={button.id}>{buttonRenderers[button.id]}</Fragment>
+                                        renderCommand(button.id)
                                       )
                                     })}
                                   </div>
@@ -4243,7 +4292,9 @@ const ToolbarPlugin = ({
                     className="super-toolbar flex min-w-0 flex-grow flex-nowrap items-start gap-1.5 overflow-x-auto overflow-y-hidden px-1 pt-1 pb-1"
                     store={toolbarStore}
                   >
-                    <ReviewTools note={note} />
+                    <RibbonCommands disabled={!contentReady}>
+                      <ReviewTools note={note} editable={isEditable} />
+                    </RibbonCommands>
                     {reviewGroups.map((group) => (
                       <div
                         key={group.id}
@@ -4254,9 +4305,7 @@ const ToolbarPlugin = ({
                         <div className="super-ribbon-commands flex flex-col items-start justify-center gap-0.5">
                           {splitIntoRows(group.buttons, Math.min(3, Math.max(1, group.rows ?? 3))).map((row, index) => (
                             <div key={index} className="flex items-center gap-0.5">
-                              {row.map((button) => (
-                                <Fragment key={button.id}>{buttonRenderers[button.id]}</Fragment>
-                              ))}
+                              {row.map((button) => renderCommand(button.id))}
                             </div>
                           ))}
                         </div>

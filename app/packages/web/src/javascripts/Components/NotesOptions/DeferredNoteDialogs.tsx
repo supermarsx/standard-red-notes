@@ -7,6 +7,7 @@ export const NOTE_DIALOG_LOADERS = {
   narration: () => import('./NarrationModal'),
   audio: () => import('../AudioRecorder/AudioRecorderModal'),
   share: () => import('./ShareLinkModal'),
+  noteAccess: () => import('./NoteAccessModal'),
   reminder: () => import('@/Reminders/SetReminderModal'),
   split: () => import('./SplitNoteModal'),
   topics: () => import('./SuggestTagsModal'),
@@ -16,6 +17,7 @@ export const NOTE_DIALOG_LOADERS = {
 const Narration = lazy(() => NOTE_DIALOG_LOADERS.narration())
 const Audio = lazy(() => NOTE_DIALOG_LOADERS.audio())
 const Share = lazy(() => NOTE_DIALOG_LOADERS.share())
+const NoteAccess = lazy(() => NOTE_DIALOG_LOADERS.noteAccess())
 const Reminder = lazy(() => NOTE_DIALOG_LOADERS.reminder())
 const Split = lazy(() => NOTE_DIALOG_LOADERS.split())
 const Topics = lazy(() => NOTE_DIALOG_LOADERS.topics())
@@ -68,6 +70,9 @@ export default function DeferredNoteDialogs({
             />
           )}
           {open.share && <Share application={application} note={note} isOpen close={() => onClose('share')} />}
+          {open.noteAccess && (
+            <NoteAccess key={note.uuid} application={application} note={note} close={() => onClose('noteAccess')} />
+          )}
           {open.reminder && (
             <Reminder
               application={application}

@@ -1,23 +1,46 @@
-import { MutatorClientInterface, SyncServiceInterface } from '@standardnotes/services'
+import { ItemManagerInterface, MutatorClientInterface, SyncServiceInterface } from '@standardnotes/services'
 import { ClientDisplayableError } from '@standardnotes/responses'
-import { DecryptedItemInterface, FileItem, VaultListingInterface } from '@standardnotes/models'
+import {
+  DecryptedItemInterface,
+  FileItem,
+  FolderContentType,
+  requiresItemPasscode,
+  VaultListingInterface,
+} from '@standardnotes/models'
 import { FilesClientInterface } from '@standardnotes/files'
 import { ContentType } from '@standardnotes/domain-core'
+
+const PasscodeProtectedMoveError =
+  'Remove PIN protection or move the item out of its protected folder before moving it to a vault.'
 
 export class MoveItemsToVault {
   constructor(
     private mutator: MutatorClientInterface,
     private sync: SyncServiceInterface,
     private files: FilesClientInterface,
+    private items?: ItemManagerInterface,
   ) {}
 
   async execute(dto: {
     items: DecryptedItemInterface[]
     vault: VaultListingInterface
   }): Promise<ClientDisplayableError | void> {
+    const requiresPasscode = (item: DecryptedItemInterface) =>
+      requiresItemPasscode(
+        this.items?.findItem(item.uuid) ?? item,
+        (candidate) => this.items?.itemsReferencingItem(candidate, FolderContentType) ?? [],
+        (uuid) => this.items?.findItem(uuid),
+      )
+    if (dto.items.some(requiresPasscode)) {
+      return new ClientDisplayableError(PasscodeProtectedMoveError)
+    }
+
     let metadataNeedsSync = false
 
     for (const item of dto.items) {
+      if (requiresPasscode(item)) {
+        return new ClientDisplayableError(PasscodeProtectedMoveError)
+      }
       const targetSharedVaultUuid = dto.vault.isSharedVaultListing() ? dto.vault.sharing.sharedVaultUuid : undefined
       const metadataAlreadyAtTarget =
         item.key_system_identifier === dto.vault.systemIdentifier && item.shared_vault_uuid === targetSharedVaultUuid

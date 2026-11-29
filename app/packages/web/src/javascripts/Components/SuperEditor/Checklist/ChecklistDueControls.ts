@@ -18,6 +18,7 @@ import {
 
 export const CHECKLIST_DUE_SHELL_ATTR = 'data-checklist-due-shell'
 export const CHECKLIST_DUE_ACTION_ATTR = 'data-checklist-due-action'
+export const CHECKLIST_ITEM_MENU_ATTR = 'data-checklist-item-menu'
 export const CHECKLIST_DUE_INPUT_ATTR = 'data-checklist-due-input'
 export const CHECKLIST_DUE_TIME_INPUT_ATTR = 'data-checklist-due-time-input'
 export const CHECKLIST_SCHEDULE_PANEL_ATTR = 'data-checklist-schedule-panel'
@@ -115,6 +116,15 @@ export function createChecklistDueShell(): HTMLSpanElement {
   edit.setAttribute('aria-haspopup', 'dialog')
   edit.setAttribute('aria-expanded', 'false')
   controls.appendChild(edit)
+  const menu = document.createElement('button')
+  menu.type = 'button'
+  menu.className = 'checklist-due-button checklist-due-icon-button'
+  menu.setAttribute(CHECKLIST_ITEM_MENU_ATTR, '')
+  menu.setAttribute('aria-label', 'Checklist item actions')
+  menu.setAttribute('aria-haspopup', 'menu')
+  menu.title = 'Checklist item actions'
+  menu.textContent = '⋯'
+  controls.appendChild(menu)
 
   const panel = document.createElement('span')
   panel.id = `srn-checklist-schedule-${++schedulePanelSequence}`

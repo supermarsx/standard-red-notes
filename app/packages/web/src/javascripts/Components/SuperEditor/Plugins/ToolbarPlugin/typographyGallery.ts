@@ -278,8 +278,22 @@ export const reorderGalleryKeys = (
   if (index < 0 || target < 0 || target >= keys.length) {
     return [...keys]
   }
+  return moveGalleryKeyTo(keys, key, keys[target])
+}
+
+/** Place the dragged key at the target's index, shifting the intervening keys. */
+export const moveGalleryKeyTo = (
+  keys: readonly BlockTypeKey[],
+  key: BlockTypeKey,
+  targetKey: BlockTypeKey,
+): BlockTypeKey[] => {
+  const from = keys.indexOf(key)
+  const to = keys.indexOf(targetKey)
   const next = [...keys]
-  ;[next[index], next[target]] = [next[target], next[index]]
+  if (from >= 0 && to >= 0 && from !== to) {
+    next.splice(from, 1)
+    next.splice(to, 0, key)
+  }
   return next
 }
 

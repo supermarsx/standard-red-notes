@@ -32,6 +32,8 @@ import { BlocksEditorComposer } from '../../BlocksEditorComposer'
 import ToolbarPlugin from './ToolbarPlugin'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
+import { BlocksEditor } from '../../BlocksEditor'
+jest.mock('../SearchPlugin/SearchPlugin', () => ({ SearchPlugin: () => null }))
 import { OPEN_SUPER_SEARCH_COMMAND } from '../SearchPlugin/searchCommands'
 import NoteSelectionPlugin from '../NoteSelectionPlugin'
 jest.mock('./AssistantChangesToolbar', () => ({
@@ -241,12 +243,12 @@ describe('the merged clipboard + formatting-tabs bar', () => {
     expect(tabLabels()).toEqual(['Home', 'Insert', 'Layout', 'AI', 'Tools', 'View'])
   })
 
-  it('keeps the five Page controls in aligned command cells and the orientation control works', async () => {
+  it('keeps the seven Page controls in aligned command cells and the orientation control works', async () => {
     await mount()
     await clickTab('Layout')
     const commands = group('Page')!.firstElementChild!
     const buttons = [...commands.querySelectorAll<HTMLButtonElement>('button')]
-    expect(buttons).toHaveLength(5)
+    expect(buttons).toHaveLength(7)
     expect(buttons.every((button) => button.parentElement === commands)).toBe(true)
     const orientation = buttons.find((button) => button.textContent === 'portrait')!
     expect(orientation).toBeDefined()
@@ -357,6 +359,33 @@ describe('the merged clipboard + formatting-tabs bar', () => {
 })
 
 describe('collaborative ribbon recovery', () => {
+  const fullTabs = ['Home', 'Insert', 'Layout', 'AI', 'Tools', 'View']
+  it('keeps real ribbons browsable while the initial shared room has no canonical document', async () => {
+    const onChange = jest.fn()
+    await act(async () => {
+      root.render(
+        <ApplicationProvider application={fakeApp}>
+          <AndroidBackHandlerProvider application={fakeApp}>
+            <BlocksEditorComposer readonly collaborating initialValue={undefined}>
+              <div id="super-editor">
+                <BlocksEditor preparingRoom readonly retainToolbar onChange={onChange} />
+              </div>
+            </BlocksEditorComposer>
+          </AndroidBackHandlerProvider>
+        </ApplicationProvider>,
+      )
+    })
+    expect(container.querySelector('[role="status"]')?.textContent).toContain('Loading encrypted note')
+    expect(container.querySelector('[contenteditable]')).toBeNull()
+    expect(tabLabels()).toEqual(fullTabs)
+    expect(container.querySelector('button[aria-label="Print"]')?.matches(':disabled')).toBe(true)
+    await clickTab('Insert')
+    const insert = container.querySelector<HTMLButtonElement>('button[aria-label="Insert image"]')!
+    expect(insert.matches(':disabled')).toBe(true)
+    act(() => insert.click())
+    expect(insert.getAttribute('aria-expanded')).toBe('false')
+    expect(onChange).not.toHaveBeenCalled()
+  })
   it('keeps viewing tools available while editing is suspended and restores the editing tab', async () => {
     await mount(true)
     await clickTab('Layout')
@@ -367,12 +396,20 @@ describe('collaborative ribbon recovery', () => {
     expect(toolbar.classList.contains('hidden')).toBe(false)
     expect(toolbar.hasAttribute('inert')).toBe(false)
     expect(tabStrip()).toBe(strip)
-    expect(tabLabels()).toEqual(['Home', 'Review', 'Tools', 'View'])
-    expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('Home')
+    expect(tabLabels()).toEqual(fullTabs)
+    expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('Layout')
+    const orientation = [...group('Page')!.querySelectorAll('button')].find(
+      (button) => button.textContent === 'portrait',
+    )!
+    expect(orientation.matches(':disabled')).toBe(true)
+    act(() => orientation.click())
+    expect(orientation.textContent).toBe('portrait')
+    await clickTab('Home')
     expect(container.querySelector('button[aria-label="copy"]')).not.toBeNull()
     expect(container.querySelector('button[aria-label="Print"]')).not.toBeNull()
-    expect(container.querySelector('button[aria-label="cut"]')).toBeNull()
-    expect(group('Font')).toBeNull()
+    expect(container.querySelector('button[aria-label="cut"]')?.matches(':disabled')).toBe(true)
+    expect(group('Font')).not.toBeNull()
+    await clickTab('Layout')
     await act(async () => mountedEditor.setEditable(true))
     expect(toolbar.hasAttribute('inert')).toBe(false)
     expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('Layout')
@@ -380,11 +417,14 @@ describe('collaborative ribbon recovery', () => {
   it('offers viewing tools on an initially read-only collaborative note', async () => {
     await mount(true, true)
     expect(container.querySelector('#super-mobile-toolbar')?.classList.contains('hidden')).toBe(false)
-    expect(tabLabels()).toEqual(['Home', 'Review', 'Tools', 'View'])
+    expect(tabLabels()).toEqual(fullTabs)
     await clickTab('Tools')
     expect(group('Find')).not.toBeNull()
     expect(group('Selection')).not.toBeNull()
-    expect(group('Find')!.textContent).not.toContain('replace')
+    const replace = [...group('Find')!.querySelectorAll('button')].find((button) =>
+      /replace/i.test(button.textContent!),
+    )
+    expect(replace?.matches(':disabled')).toBe(true)
     const find = jest.fn(() => true)
     const stop = mountedEditor.registerCommand(OPEN_SUPER_SEARCH_COMMAND, find, COMMAND_PRIORITY_EDITOR)
     try {
@@ -399,7 +439,38 @@ describe('collaborative ribbon recovery', () => {
     await mount()
     await act(async () => mountedEditor.setEditable(false))
     expect(container.querySelector('#super-mobile-toolbar')?.classList.contains('hidden')).toBe(false)
-    expect(tabLabels()).toEqual(['Home', 'Review', 'Tools', 'View'])
+    expect(tabLabels()).toEqual(['Home', 'Review', 'Layout', 'Tools', 'View'])
+  })
+
+  it('drops a paste already awaiting the system clipboard when edit permission is withdrawn', async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    let deliver!: (text: string) => void
+    const readText = jest.fn(
+      () =>
+        new Promise<string>((resolve) => {
+          deliver = resolve
+        }),
+    )
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText } })
+    try {
+      await mount(true, false, true)
+      const before = mountedEditor.getEditorState().toJSON()
+      await act(async () => {
+        mountedEditor.update(() => $getRoot().selectEnd())
+      })
+      const paste = container.querySelector<HTMLButtonElement>('button[aria-label="paste"]')!
+      act(() => paste.click())
+      expect(readText).toHaveBeenCalledTimes(1)
+      await act(async () => mountedEditor.setEditable(false))
+      await act(async () => deliver('An edit that must be discarded'))
+      expect(mountedEditor.getEditorState().toJSON()).toEqual(before)
+    } finally {
+      if (descriptor) {
+        Object.defineProperty(navigator, 'clipboard', descriptor)
+      } else {
+        Reflect.deleteProperty(navigator, 'clipboard')
+      }
+    }
   })
 
   it('selects all and copies the note through real read-mode toolbar buttons', async () => {

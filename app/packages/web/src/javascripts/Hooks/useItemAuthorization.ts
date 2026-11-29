@@ -3,6 +3,7 @@ import {
   ApplicationEvent,
   ContentType,
   DecryptedItem,
+  FolderContentType,
   VaultListingInterface,
   VaultLockServiceEvent,
 } from '@standardnotes/snjs'
@@ -49,12 +50,14 @@ export function useItemAuthorization(application: WebApplication, item: Decrypte
             }
           })
         : undefined
+      const disposeFolders = item ? application.items.streamItems(FolderContentType, onStoreChange) : undefined
 
       return () => {
         disposeApplicationEvents()
         disposeVaultLocks()
         disposeVaultListings()
         disposeItem?.()
+        disposeFolders?.()
       }
     },
     [application, item],

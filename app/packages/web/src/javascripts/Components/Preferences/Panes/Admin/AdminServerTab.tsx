@@ -21,6 +21,7 @@ import { ToastType, addToast } from '@standardnotes/toast'
 import { resolveWorkflowsPublicUrl } from '@/Components/Workflows/workflowsStatus'
 import AdminEmailDeliveryTab from './AdminEmailDeliveryTab'
 import AdminRevisionPolicy from './AdminRevisionPolicy'
+import AdminEditorBehavior from './AdminEditorBehavior'
 import {
   AdminInviteLinkCreated,
   AdminInviteLinkView,
@@ -2684,6 +2685,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         <PreferencesSegment>
           <Title>Revision history</Title>
           <AdminRevisionPolicy application={application} noteIfForbidden={noteIfForbidden} />
+          <AdminEditorBehavior application={application} />
         </PreferencesSegment>
       </TabPanel>
       <TabPanel state={subTab} id="logging">

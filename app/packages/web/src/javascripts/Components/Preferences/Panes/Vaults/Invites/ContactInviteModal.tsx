@@ -14,6 +14,8 @@ import { describeContactInviteFailures, sendContactInvites } from './SendContact
 type Props = {
   vault: SharedVaultListingInterface
   onCloseDialog: () => void
+  defaultPermission?: 'Read' | 'Write'
+  allowAdminInvites?: boolean
 }
 
 type SelectedContact = {
@@ -21,7 +23,12 @@ type SelectedContact = {
   permission: keyof typeof SharedVaultUserPermission.PERMISSIONS
 }
 
-const ContactInviteModal: FunctionComponent<Props> = ({ vault, onCloseDialog }) => {
+const ContactInviteModal: FunctionComponent<Props> = ({
+  vault,
+  onCloseDialog,
+  defaultPermission = 'Read',
+  allowAdminInvites = true,
+}) => {
   const application = useApplication()
 
   const [selectedContacts, setSelectedContacts] = useState<SelectedContact[]>([])
@@ -79,7 +86,7 @@ const ContactInviteModal: FunctionComponent<Props> = ({ vault, onCloseDialog }) 
     (contact: TrustedContactInterface) => {
       const contactWithPermission: SelectedContact = {
         uuid: contact.uuid,
-        permission: 'Read',
+        permission: defaultPermission,
       }
       setSelectedContacts((selectedContacts) => {
         if (selectedContacts.find((c) => c.uuid === contact.uuid)) {
@@ -89,7 +96,7 @@ const ContactInviteModal: FunctionComponent<Props> = ({ vault, onCloseDialog }) 
         }
       })
     },
-    [setSelectedContacts],
+    [defaultPermission],
   )
 
   const modalActions = useMemo(
@@ -156,10 +163,12 @@ const ContactInviteModal: FunctionComponent<Props> = ({ vault, onCloseDialog }) 
                     classNameOverride={{
                       wrapper: 'col-start-2',
                     }}
-                    items={Object.keys(SharedVaultUserPermission.PERMISSIONS).map((key) => ({
-                      label: application.vaultUsers.getFormattedMemberPermission(key.toLowerCase()),
-                      value: key,
-                    }))}
+                    items={Object.keys(SharedVaultUserPermission.PERMISSIONS)
+                      .filter((key) => allowAdminInvites || key !== 'Admin')
+                      .map((key) => ({
+                        label: application.vaultUsers.getFormattedMemberPermission(key.toLowerCase()),
+                        value: key,
+                      }))}
                     value={selectedContact.permission}
                     onChange={(value) => {
                       setSelectedContacts((selectedContacts) =>

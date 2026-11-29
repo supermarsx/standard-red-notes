@@ -54,6 +54,7 @@ export { CHECKLIST_GENERATE_CAP_DEFAULT, CHECKLIST_GENERATE_CAP_MAX, CHECKLIST_G
 
 /** The two preferences, resolved into values the generation pass can use. */
 export type ChecklistBackfillSettings = {
+  propagateSubtasks?: boolean
   autoGenerate: boolean
   cap: number
 }

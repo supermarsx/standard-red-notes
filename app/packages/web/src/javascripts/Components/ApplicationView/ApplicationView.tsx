@@ -19,7 +19,8 @@ import {
   handleCustomThemeApplicationEvent,
   removeCustomThemeOverride,
 } from '@/Components/Preferences/Panes/Appearance/CustomThemes/CustomThemeManager'
-import { alertDialog, isIOS, RouteType } from '@standardnotes/ui-services'
+import { alertDialog, isIOS, RootQueryParam, RouteType } from '@standardnotes/ui-services'
+import InviteLanding from '../AccountMenu/InviteLanding'
 import { WebApplication } from '@/Application/WebApplication'
 import Footer from '@/Components/Footer/Footer'
 import SessionsModal from '@/Components/SessionsModal/SessionsModal'
@@ -28,6 +29,7 @@ import ChallengeModal from '@/Components/ChallengeModal/ChallengeModal'
 import NotesContextMenu from '@/Components/NotesContextMenu/NotesContextMenu'
 import PurchaseFlowWrapper from '@/Components/PurchaseFlow/PurchaseFlowWrapper'
 import { FunctionComponent, useCallback, useEffect, useMemo, useState, Suspense, useRef } from 'react'
+import { useActiveInterfaceLanguage } from '@/Internationalization/useInterfaceLanguage'
 import { lazyWithRetry } from '@/Utils/lazyWithRetry'
 import ComponentErrorBoundary from '@/Components/ComponentErrorBoundary/ComponentErrorBoundary'
 import Spinner from '@/Components/Spinner/Spinner'
@@ -189,6 +191,16 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
   useUiScale(application)
   const platformString = getPlatformString()
   const [launched, setLaunched] = useState(false)
+  useActiveInterfaceLanguage(application, launched)
+  const [inviteForm, setInviteForm] = useState<{ token: string } | 'sign-in'>()
+  const signInFromInvite = useCallback(() => {
+    application.routeService.removeQueryParameterFromURL(RootQueryParam.Invite)
+    setInviteForm('sign-in')
+  }, [application])
+  const leaveInvite = useCallback(() => {
+    application.routeService.removeQueryParameterFromURL(RootQueryParam.Invite)
+    setInviteForm(undefined)
+  }, [application])
   useEffect(() => (launched ? watchStoragePressure(estimateStorage) : undefined), [launched])
   const [needsUnlock, setNeedsUnlock] = useState(true)
   const [challenges, setChallenges] = useState<Challenge[]>([])
@@ -333,6 +345,12 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
   }, [application])
 
   const onAppLaunch = useCallback(() => {
+    const launchRoute = application.routeService.getRoute()
+    if (launchRoute.type === RouteType.Invite && !application.sessions.getUser()) {
+      // Registration can establish an identity before encrypted setup finishes.
+      // Keep the form mounted until registration itself settles.
+      setInviteForm({ token: launchRoute.inviteParams.token })
+    }
     setLaunched(true)
     setNeedsUnlock(false)
     engagePasskeyGateIfRegistered()
@@ -590,6 +608,23 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
   }
 
   const route = application.routeService.getRoute()
+
+  if (inviteForm !== undefined) {
+    return (
+      <ApplicationProvider application={application}>
+        <AndroidBackHandlerProvider application={application}>
+          <InviteLanding
+            mainApplicationGroup={mainApplicationGroup}
+            token={inviteForm === 'sign-in' ? undefined : inviteForm.token}
+            onSignIn={signInFromInvite}
+            onLeave={leaveInvite}
+          />
+          <ToastContainer />
+          {renderChallenges()}
+        </AndroidBackHandlerProvider>
+      </ApplicationProvider>
+    )
+  }
 
   if (route.type === RouteType.AppViewRoute && route.appViewRouteParam === 'assistant') {
     return (

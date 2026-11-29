@@ -146,10 +146,8 @@ const ChecklistRecurrence: FunctionComponent<Props> = ({ application }) => {
             </div>
           </div>
           <Text className="text-passive-0 mt-4">
-            Subtasks of a generated occurrence are <strong className="font-semibold">not</strong> reproduced: only the
-            live task keeps its subtree, exactly as completing it by hand does. A month-end deadline keeps its own day —
-            Jan 31 becomes Feb 28, then Mar 31 — but that intent is not passed down: a subtask that takes up its
-            parent's cadence stays anchored on its own date.
+            Generated occurrences include a copy of the task’s nested subtasks when subtask propagation is enabled.
+            Copies are open and due on the generated occurrence’s date.
           </Text>
           <Text className="text-passive-0 mt-2">
             Both settings are synced to your account, and the same two sit in the editor's Checklists panel, which also

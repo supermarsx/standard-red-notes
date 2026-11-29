@@ -15,6 +15,7 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import type { WebApplicationGroup } from '@/Application/WebApplicationGroup'
 
 // Translate keys to themselves so assertions can match on the key text.
 jest.mock('react-i18next', () => ({
@@ -23,12 +24,8 @@ jest.mock('react-i18next', () => ({
 
 // Treat a response as an error only when it carries an explicit error field.
 jest.mock('@standardnotes/snjs', () => ({
+  getCaptchaHeader: () => undefined,
   isErrorResponse: (response: unknown) => Boolean((response as { error?: unknown })?.error),
-}))
-
-// Only RouteType is consumed from ui-services by this pane.
-jest.mock('@standardnotes/ui-services', () => ({
-  RouteType: { Invite: 'invite', None: 'none' },
 }))
 
 // useApplication() reads from React context via ApplicationProvider; inject our
@@ -37,33 +34,36 @@ let mockApplication: ReturnType<typeof makeApplication>
 jest.mock('../ApplicationProvider', () => ({
   useApplication: () => mockApplication,
 }))
+jest.mock('./GeneralAccountMenu', () => () => null)
 
 import ConfirmPassword from './ConfirmPassword'
+import InviteLanding from './InviteLanding'
 import { AccountMenuPane } from './AccountMenuPane'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const EMAIL = 'invitee@example.com'
 const PASSWORD = 'a-strong-password'
 
-type RouteResult = { type: string; inviteParams?: { token: string } }
-
-const makeApplication = (route: RouteResult, registerResult: unknown = { session: { access_token: 't' } }) => ({
+const makeApplication = (registerResult: unknown = { session: { access_token: 't' } }) => ({
   accountMenuController: {
     notesAndTagsCount: 0,
     closeAccountMenu: jest.fn(),
     setCurrentPane: jest.fn(),
+    openSignIn: jest.fn(),
+    setServer: jest.fn(),
   },
   getCaptchaUrl: jest.fn().mockResolvedValue({ data: { captchaUIUrl: '' } }),
   register: jest.fn().mockResolvedValue(registerResult),
-  routeService: {
-    getRoute: jest.fn().mockReturnValue(route),
-  },
+  signIn: jest.fn().mockResolvedValue({ data: {} }),
+  getHost: { execute: () => ({ getValue: () => window.defaultSyncServer }) },
+  setCustomHost: jest.fn().mockResolvedValue(undefined),
 })
 
 let container: HTMLElement
 let root: Root
 
 beforeEach(() => {
+  window.defaultSyncServer = 'https://sync.example.com'
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -76,10 +76,11 @@ afterEach(() => {
   container.remove()
 })
 
-const render = async () => {
+const render = async (inviteToken?: string) => {
   await act(async () => {
     root.render(
       createElement(ConfirmPassword, {
+        inviteToken,
         setMenuPane: jest.fn(),
         email: EMAIL,
         password: PASSWORD,
@@ -121,9 +122,9 @@ const submitRegistration = async () => {
 
 describe('ConfirmPassword — invite token threading + pending-approval handling', () => {
   it('threads the invite token into register when the launch carried ?invite=', async () => {
-    mockApplication = makeApplication({ type: 'invite', inviteParams: { token: 'raw-invite-token' } })
+    mockApplication = makeApplication()
 
-    await render()
+    await render('raw-invite-token')
     await submitRegistration()
 
     expect(mockApplication.register).toHaveBeenCalledTimes(1)
@@ -134,7 +135,7 @@ describe('ConfirmPassword — invite token threading + pending-approval handling
   })
 
   it('does NOT pass an invite token when the launch carried no ?invite=', async () => {
-    mockApplication = makeApplication({ type: 'none' })
+    mockApplication = makeApplication()
 
     await render()
     await submitRegistration()
@@ -144,7 +145,7 @@ describe('ConfirmPassword — invite token threading + pending-approval handling
   })
 
   it('shows the awaiting-approval screen on a pendingApproval response, not a signed-in state', async () => {
-    mockApplication = makeApplication({ type: 'invite', inviteParams: { token: 'tok' } }, { pendingApproval: true })
+    mockApplication = makeApplication({ pendingApproval: true })
 
     await render()
     await submitRegistration()
@@ -158,7 +159,7 @@ describe('ConfirmPassword — invite token threading + pending-approval handling
   })
 
   it('shows the inbox prompt on an emailConfirmationRequired response, not a signed-in state', async () => {
-    mockApplication = makeApplication({ type: 'none' }, { emailConfirmationRequired: true })
+    mockApplication = makeApplication({ emailConfirmationRequired: true })
 
     await render()
     await submitRegistration()
@@ -170,12 +171,125 @@ describe('ConfirmPassword — invite token threading + pending-approval handling
   })
 
   it('proceeds to a signed-in state on a normal (non-pending) registration', async () => {
-    mockApplication = makeApplication({ type: 'none' })
+    mockApplication = makeApplication()
 
     await render()
     await submitRegistration()
 
     expect(mockApplication.accountMenuController.closeAccountMenu).toHaveBeenCalledTimes(1)
     expect(container.textContent).not.toContain('awaitingApprovalTitle')
+  })
+
+  it('keeps the signup credential off a different configured server', async () => {
+    mockApplication = makeApplication()
+    mockApplication.getHost.execute = () => ({ getValue: () => 'https://other.example.com' })
+
+    await render('raw-invite-token')
+    await submitRegistration()
+
+    expect(mockApplication.register).not.toHaveBeenCalled()
+    expect(container.textContent).toContain('inviteServerMismatch')
+  })
+})
+
+describe('dedicated invitation landing', () => {
+  const signIn = jest.fn()
+  const renderLanding = async (mode: 'signup' | 'sign-in' = 'signup') => {
+    const leave = jest.fn()
+    await act(async () => {
+      root.render(
+        createElement(InviteLanding, {
+          mainApplicationGroup: {} as WebApplicationGroup,
+          token: mode === 'signup' ? 'signup-secret' : undefined,
+          onSignIn: signIn,
+          onLeave: leave,
+        }),
+      )
+    })
+    return leave
+  }
+
+  const clickButton = async (label: string) => {
+    const button = Array.from(container.querySelectorAll('button')).find((item) => item.textContent === label)
+    expect(button).toBeDefined()
+    await act(async () => {
+      button!.click()
+    })
+  }
+
+  it('registers through the full-page form and keeps the token out of the visible page', async () => {
+    mockApplication = makeApplication({ emailConfirmationRequired: true })
+    const leave = await renderLanding()
+
+    expect(container.querySelector('main h1')?.textContent).toBe('inviteTitle')
+    expect(container.textContent).not.toContain('signup-secret')
+    await setInputValue(container.querySelector<HTMLInputElement>('input[type="email"]')!, EMAIL)
+    await setInputValue(container.querySelector<HTMLInputElement>('input[type="password"]')!, PASSWORD)
+    await clickButton('common:next')
+    await submitRegistration()
+
+    expect(mockApplication.register.mock.calls[0][6]).toBe('signup-secret')
+    expect(container.textContent).toContain('emailConfirmationRequiredTitle')
+    expect(leave).not.toHaveBeenCalled()
+    await clickButton('close')
+    expect(leave).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens the existing sign-in flow without registering', async () => {
+    mockApplication = makeApplication()
+    const leave = await renderLanding()
+    await clickButton('account:signIn')
+    expect(signIn).toHaveBeenCalled()
+    expect(leave).not.toHaveBeenCalled()
+    expect(mockApplication.register).not.toHaveBeenCalled()
+  })
+
+  it('signs in through the existing form without sending the signup token', async () => {
+    mockApplication = makeApplication()
+    const leave = await renderLanding('sign-in')
+    expect(container.querySelector('main h1')?.textContent).toBe('account:signIn')
+    await setInputValue(container.querySelector<HTMLInputElement>('input[type="email"]')!, EMAIL)
+    await setInputValue(container.querySelector<HTMLInputElement>('input[type="password"]')!, PASSWORD)
+    await clickButton('account:signIn')
+    expect(mockApplication.signIn.mock.calls[0]).toEqual([EMAIL, PASSWORD, false, false, true, false, '', undefined])
+    expect(mockApplication.register).not.toHaveBeenCalled()
+    expect(leave).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks to switch to the issuing server before showing a form on a custom workspace', async () => {
+    mockApplication = makeApplication()
+    mockApplication.getHost.execute = () => ({ getValue: () => 'https://other.example.test' })
+    await renderLanding()
+
+    expect(container.querySelector('form')).toBeNull()
+    expect(container.textContent).not.toContain('account:signIn')
+    await clickButton('useInviteServer')
+    expect(mockApplication.setCustomHost).toHaveBeenCalledWith(window.defaultSyncServer, undefined)
+    expect(container.querySelector('form')).not.toBeNull()
+    expect(mockApplication.register).not.toHaveBeenCalled()
+  })
+
+  it('leaves the selected server untouched when the visitor cancels', async () => {
+    mockApplication = makeApplication()
+    mockApplication.getHost.execute = () => ({ getValue: () => 'https://other.example.test' })
+    const leave = await renderLanding()
+    await clickButton('common:cancel')
+    expect(leave).toHaveBeenCalledTimes(1)
+    expect(mockApplication.setCustomHost).not.toHaveBeenCalled()
+    expect(mockApplication.register).not.toHaveBeenCalled()
+  })
+
+  it('keeps credentials hidden if the requested server switch fails', async () => {
+    mockApplication = makeApplication()
+    mockApplication.getHost.execute = () => ({ getValue: () => 'https://other.example.test' })
+    mockApplication.setCustomHost.mockRejectedValueOnce(new Error('storage unavailable'))
+    await renderLanding()
+    await clickButton('useInviteServer')
+
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe('inviteServerError')
+    expect(container.querySelector('form')).toBeNull()
+    expect(container.textContent).not.toContain('account:signIn')
+    await clickButton('useInviteServer')
+    expect(container.querySelector('form')).not.toBeNull()
   })
 })

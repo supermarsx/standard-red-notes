@@ -68,6 +68,29 @@ const patchStandardSheets = () => {
   }
 
   let html = fs.readFileSync(indexPath, 'utf8')
+  const bundlePath = path.join(sheetsDist, 'dist.js')
+  let bundle = fs.readFileSync(bundlePath, 'utf8')
+  if (!bundle.includes('srnSpreadsheetImages.install')) {
+    // The upstream React class is private to its precompiled bundle. Keep the
+    // integration anchors pinned to its two lifecycle calls on package upgrades.
+    const mount = 't.connectToBridge(),t.numRows=75'
+    const rebuild = 'e.getSpreadsheet().fromJSON(e.getJSON()),e.onChange()'
+    if (!bundle.includes(mount) || !bundle.includes(rebuild)) {
+      throw new Error('Spreadsheet component save/resize integration changed')
+    }
+    bundle = bundle.replace(mount, 'window.srnSpreadsheetImages.install(t),' + mount)
+    fs.writeFileSync(bundlePath, bundle.replace(rebuild, 'window.srnSpreadsheetImages.resize(e)'))
+  }
+  const imageScript = '<script src="./workbook-images.js"></script>'
+  if (!html.includes(imageScript)) {
+    const marker = '<script type="text/javascript" src="dist.js"></script>'
+    if (!html.includes(marker)) {
+      throw new Error('Spreadsheet component entrypoint changed')
+    }
+    html = html.replace(marker, imageScript + '\n    ' + marker)
+    fs.writeFileSync(indexPath, html)
+  }
+  fs.copyFileSync(path.join(patchDir, 'workbook-images.js'), path.join(sheetsDist, 'workbook-images.js'))
   if (!html.includes('__snSheetsCulture')) {
     const snippet = fs.readFileSync(path.join(patchDir, 'locale-snippet.html'), 'utf8')
     const marker = '<script src="./vendor/js/kendo.spreadsheet.min.js"></script>'

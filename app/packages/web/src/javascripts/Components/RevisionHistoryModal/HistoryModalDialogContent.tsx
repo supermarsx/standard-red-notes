@@ -32,6 +32,7 @@ const HistoryModalDialogContent = ({ dismissModal, note }: RevisionHistoryModalC
         application.listRevisions,
         application.deleteRevision,
         application.changeAndSaveItem,
+        application.protections,
       ),
   )
 

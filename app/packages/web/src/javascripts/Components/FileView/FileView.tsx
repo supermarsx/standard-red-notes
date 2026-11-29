@@ -8,6 +8,7 @@ import { useItemAuthorization } from '@/Hooks/useItemAuthorization'
 const FileView = ({ application, file }: FileViewProps) => {
   const [shouldShowProtectedOverlay, setShouldShowProtectedOverlay] = useState(false)
   const isAuthorized = useItemAuthorization(application, file)
+  const requiresAppPasscode = application.protections.requiresPasscode(file)
 
   useEffect(() => {
     application.filesController.setShowProtectedOverlay(!isAuthorized)
@@ -35,6 +36,9 @@ const FileView = ({ application, file }: FileViewProps) => {
       hasProtectionSources={application.hasProtectionSources()}
       onViewItem={dismissProtectedOverlay}
       itemType={'file'}
+      requiresAppPasscode={requiresAppPasscode}
+      hasAppPasscode={!requiresAppPasscode || application.hasPasscode()}
+      openSecurity={() => application.openPreferences('security')}
     />
   ) : (
     <FileViewWithoutProtection application={application} file={file} />

@@ -4,6 +4,13 @@
  * other locales fall back to these until translated.
  */
 const auth = {
+  inviteBackdrop: 'Invite',
+  inviteTitle: 'You’re invited',
+  inviteIntro: 'Create an account to join Standard Red Notes.',
+  inviteServerMismatch: 'This invitation belongs to this site’s sync server. Switch to it to create your account.',
+  inviteServerError: 'Could not switch sync servers. Please try again.',
+  useInviteServer: 'Use this site’s server',
+  alreadyHaveAccount: 'Already have an account?',
   // AdvancedOptions
   unableToComputePrivateUsername: 'Unable to compute private username.',
   advancedOptions: 'Advanced options',

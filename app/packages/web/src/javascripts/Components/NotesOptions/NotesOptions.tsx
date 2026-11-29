@@ -61,6 +61,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
 
   const [altKeyDown, setAltKeyDown] = useState(false)
   const [shareLinkOpen, setShareLinkOpen] = useState(false)
+  const [noteAccessOpen, setNoteAccessOpen] = useState(false)
   const [narrationOpen, setNarrationOpen] = useState(false)
   const [audioRecorderOpen, setAudioRecorderOpen] = useState(false)
   const [reminderOpen, setReminderOpen] = useState(false)
@@ -325,6 +326,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
           narration: narrationOpen,
           audio: audioRecorderOpen,
           share: shareLinkOpen,
+          noteAccess: noteAccessOpen,
           reminder: reminderOpen,
           split: splitOpen,
           topics: suggestTagsOpen,
@@ -337,6 +339,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
             narration: setNarrationOpen,
             audio: setAudioRecorderOpen,
             share: setShareLinkOpen,
+            noteAccess: setNoteAccessOpen,
             reminder: setReminderOpen,
             split: setSplitOpen,
             topics: setSuggestTagsOpen,
@@ -394,6 +397,20 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
           <Icon type="lock" className={iconClass} />
           Password protect
         </MenuSwitchButtonItem>
+        {currentPrintNote &&
+          currentPrintNote.key_system_identifier === undefined &&
+          currentPrintNote.shared_vault_uuid === undefined && (
+            <MenuSwitchButtonItem
+              checked={currentPrintNote.content.passcodeProtected === true}
+              onChange={(enabled) => {
+                closeMenu()
+                void notesController.setNotePasscodeProtection(currentPrintNote, enabled).catch(console.error)
+              }}
+            >
+              <Icon type="lock" className={iconClass} />
+              PIN protect
+            </MenuSwitchButtonItem>
+          )}
         <MenuSwitchButtonItem
           checked={localOnly}
           onChange={(localOnly) => {
@@ -571,6 +588,17 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
       </MenuSubmenu>
 
       <MenuSubmenu label="Export & print" icon="download">
+        {notes.length === 1 && (notes[0].noteType === NoteType.Super || notes[0].noteType === NoteType.Plain) && (
+          <MenuItem
+            onClick={() => {
+              void notesController.quickExportPdf(notes[0])
+              closeMenu()
+            }}
+          >
+            <Icon type="file-pdf" className={iconClass} />
+            Quick export to PDF
+          </MenuItem>
+        )}
         <MenuItem onClick={notesController.exportSelectedNotes}>
           <Icon type="download" className={iconClass} />
           Export
@@ -605,17 +633,9 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
           </MenuItem>
         )}
         {notes.length === 1 && (
-          <MenuItem
-            onClick={() => {
-              // Account-gated sharing reuses the existing trusted-contact /
-              // shared-vault E2E invite flow, which is vault-scoped. We route the
-              // user to the Vaults preferences pane where they can move the note
-              // into a shared vault and invite a contact who has an account.
-              application.openPreferences('vaults')
-            }}
-          >
+          <MenuItem onClick={() => setNoteAccessOpen(true)}>
             <Icon type="user" className={iconClass} />
-            Invite by account…
+            Manage note access…
           </MenuItem>
         )}
         {notes.length === 1 && (

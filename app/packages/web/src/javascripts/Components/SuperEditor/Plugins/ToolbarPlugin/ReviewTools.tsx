@@ -1,4 +1,4 @@
-import { ComponentProps, useState } from 'react'
+import { ComponentProps, useRef, useState } from 'react'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { ButtonType, SNNote } from '@standardnotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
@@ -22,16 +22,18 @@ function ReviewActionLabel({ icon, label }: { icon: ComponentProps<typeof Icon>[
 }
 
 /** Review actions use the same compact, labelled groups as the rest of the ribbon. */
-export function ReviewTools({ note }: { note: SNNote }) {
+export function ReviewTools({ note, editable = true }: { note: SNNote; editable?: boolean }) {
   const application = useApplication()
   const [editor] = useLexicalComposerContext()
   const controls = useEditorControlsState()
   const indicators = showCommentIndicators(usePreference(COMMENT_INDICATORS_PREF_KEY))
   const [busy, setBusy] = useState(false)
+  const canEdit = useRef(editable)
+  canEdit.current = editable
   const [error, setError] = useState('')
   const owner = canPurgeAllNoteComments(application, note)
   const purge = async (scope: 'mine' | 'all') => {
-    if (busy) {
+    if (busy || !canEdit.current) {
       return
     }
     setBusy(true)
@@ -46,7 +48,7 @@ export function ReviewTools({ note }: { note: SNNote }) {
         'Purge comments',
         ButtonType.Danger,
       )
-      if (!confirmed) {
+      if (!confirmed || !canEdit.current || !editor.isEditable()) {
         return
       }
       const current = application.items.findItem<SNNote>(note.uuid)
@@ -88,6 +90,7 @@ export function ReviewTools({ note }: { note: SNNote }) {
           <ToolbarButton
             name="New comment on selection"
             aria-label="New comment on selection"
+            disabled={!editable}
             onSelect={() =>
               editor.dispatchCommand(CAPTURE_COMMENT_ANCHOR_COMMAND, (anchor) =>
                 controls.openComments(anchor ?? undefined),
@@ -112,7 +115,7 @@ export function ReviewTools({ note }: { note: SNNote }) {
           <ToolbarButton
             name="Purge my comments"
             aria-label="Purge my comments"
-            disabled={busy}
+            disabled={busy || !editable}
             onSelect={() => {
               void purge('mine')
             }}
@@ -123,7 +126,7 @@ export function ReviewTools({ note }: { note: SNNote }) {
             <ToolbarButton
               name="Purge all comments (note owner)"
               aria-label="Purge all comments"
-              disabled={busy}
+              disabled={busy || !editable}
               onSelect={() => {
                 void purge('all')
               }}

@@ -1,5 +1,6 @@
 import { ContentType } from '@standardnotes/domain-core'
 import { SNTag } from '../../../Syncable/Tag'
+import { FolderContentType, requiresItemPasscode } from '../../../Syncable/Folder'
 import { SearchableItem } from './SearchableItem'
 import { ReferenceLookupCollection, ItemFilter, SearchQuery, SearchableDecryptedItem } from './Types'
 
@@ -20,6 +21,17 @@ export function itemPassesFilters(item: SearchableDecryptedItem, filters: ItemFi
   return true
 }
 
+export function isItemPasscodeProtectedInCollection(
+  item: SearchableDecryptedItem,
+  collection: ReferenceLookupCollection,
+): boolean {
+  return requiresItemPasscode(
+    item,
+    (candidate) => collection.elementsReferencingElement(candidate, FolderContentType),
+    (uuid) => collection.findDecrypted?.(uuid),
+  )
+}
+
 export function itemMatchesQuery(
   itemToMatch: SearchableDecryptedItem,
   searchQuery: SearchQuery,
@@ -30,6 +42,13 @@ export function itemMatchesQuery(
   const someTagsMatches =
     shouldCheckForSomeTagMatches &&
     itemTags.some((tag) => matchResultForStringQuery(tag, searchQuery.query) !== MatchResult.None)
+
+  if (searchQuery.query && isItemPasscodeProtectedInCollection(itemToMatch, collection)) {
+    return (
+      matchResultForStringQuery({ uuid: itemToMatch.uuid, title: itemToMatch.title }, searchQuery.query) !==
+        MatchResult.None || someTagsMatches
+    )
+  }
 
   if (itemToMatch.protected && !searchQuery.includeProtectedNoteText) {
     const match = matchResultForStringQuery(itemToMatch, searchQuery.query)

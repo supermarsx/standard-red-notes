@@ -24,6 +24,7 @@ import MermaidSourceHighlighting from './MermaidSourceHighlighting'
 import CommentsPreferences from './CommentsPreferences'
 import PageLayoutDefaults from './PageLayoutDefaults'
 import EditorViewDefaults from './EditorViewDefaults'
+import EditorBehavior from './EditorBehavior'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { useTabState } from '@/Components/Tabs/useTabState'
 
@@ -65,6 +66,7 @@ const General: FunctionComponent = () => {
           */}
             <TodoHeadings application={application} />
             <ChecklistRecurrence application={application} />
+            <EditorBehavior />
             <MermaidSourceHighlighting application={application} />
             <CommentsPreferences />
             <div className="xl:col-span-2">

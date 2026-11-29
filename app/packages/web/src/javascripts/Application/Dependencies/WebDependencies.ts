@@ -277,6 +277,8 @@ export class WebDependencies extends DependencyContainer {
         application.recents,
         application.events,
         () => application.sessions.getUser()?.uuid,
+        application.protections,
+        () => application.hasPasscode(),
       )
     })
 

@@ -2,7 +2,7 @@ import { DecryptedItem } from '../../Abstract/Item'
 import { SNTag } from '../../Syncable/Tag'
 import { CompoundPredicate } from '../Predicate/CompoundPredicate'
 import { ItemWithTags } from './Search/ItemWithTags'
-import { itemMatchesQuery, itemPassesFilters } from './Search/SearchUtilities'
+import { isItemPasscodeProtectedInCollection, itemMatchesQuery, itemPassesFilters } from './Search/SearchUtilities'
 import { ItemFilter, ReferenceLookupCollection, SearchableDecryptedItem } from './Search/Types'
 import { NotesAndFilesDisplayOptions } from './DisplayOptions'
 import { SystemViewId } from '../../Syncable/SmartView'
@@ -82,7 +82,7 @@ export function computeFiltersForDisplayOptions(
   }
 
   if (options.includeProtected === false && !viewsPredicate?.keypathIncludesString('protected')) {
-    filters.push((item) => !item.protected)
+    filters.push((item) => !item.protected && !isItemPasscodeProtectedInCollection(item, collection))
   }
 
   if (options.includeTrashed === false && !viewsPredicate?.keypathIncludesString('trashed')) {

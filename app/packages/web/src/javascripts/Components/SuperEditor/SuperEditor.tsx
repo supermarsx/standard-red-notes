@@ -437,6 +437,7 @@ export const SuperEditor: FunctionComponent<Props> = ({
   const baseEditorReadonly =
     !authorizedEditorNote ||
     authorizedEditorNote.locked ||
+    application.sessions.isCurrentSessionReadOnly() ||
     Boolean(readonly) ||
     featureStatus !== FeatureStatus.Entitled
   const collaborationAccess = useCollaborationRoomAccess(application, lifetimeNote, true)
@@ -1202,47 +1203,40 @@ export const SuperEditor: FunctionComponent<Props> = ({
                   initialValue={authorizedEditorNote.text}
                   collaborating={Boolean(collaboration) || preparingInitialComposer}
                 >
-                  {preparingInitialComposer ? (
-                    <div className="text-passive-1 flex h-full items-center justify-center text-sm" role="status">
-                      Loading encrypted note…
-                    </div>
-                  ) : (
-                    <BlocksEditor
-                      noteUuid={authorizedEditorNote.uuid}
-                      commentNote={authorizedEditorNote}
-                      onChange={handleChange}
-                      className="blocks-editor h-full resize-none"
-                      previewLength={SuperNotePreviewCharLimit}
-                      spellcheck={spellcheck}
-                      readonly={isEditorReadonly}
-                      onFocus={handleFocus}
-                      onBlur={onBlur}
-                      application={application}
-                      collaboration={collaboration}
-                      registerDebounceControl={registerDebounceControl}
-                      checklistOwnerLeaseId={effectiveChecklistOwnerLeaseId}
-                      persistChanges={() => controller.flushAndAwaitPendingSaveStrict()}
-                      backgroundOwner={backgroundOwner}
-                      isChecklistOwnerActive={isChecklistOwnerActive}
-                      onChecklistOwnerReady={handleChecklistOwnerReady}
-                    >
-                      {interactiveOwner && <ItemSelectionPlugin currentNote={authorizedEditorNote} />}
-                      {interactiveOwner && <FilePlugin currentNote={authorizedEditorNote} />}
-                      {interactiveOwner && <ItemBubblePlugin />}
-                      {interactiveOwner && <GetMarkdownPlugin ref={getMarkdownPlugin} />}
-                      <ChangeContentCallbackPlugin providerCallback={registerChangeEditorFunction} />
-                      {interactiveOwner && <NodeObserverPlugin onChange={handleEditorReferenceChanges} />}
-                      {readonly === undefined && (
-                        <ReadonlyPlugin
-                          note={authorizedEditorNote}
-                          forceReadonly={featureStatus !== FeatureStatus.Entitled}
-                        />
-                      )}
-                      {interactiveOwner && <AutoFocusPlugin isEnabled={controller.isTemplateNote} />}
-                      {interactiveOwner && <BlockPickerMenuPlugin />}
-                      {interactiveOwner && <NoteFromSelectionPlugin currentNote={authorizedEditorNote} />}
-                    </BlocksEditor>
-                  )}
+                  <BlocksEditor
+                    preparingRoom={preparingInitialComposer}
+                    retainToolbar
+                    noteUuid={authorizedEditorNote.uuid}
+                    commentNote={authorizedEditorNote}
+                    onChange={handleChange}
+                    className="blocks-editor h-full resize-none"
+                    previewLength={SuperNotePreviewCharLimit}
+                    spellcheck={spellcheck}
+                    readonly={isEditorReadonly}
+                    onFocus={handleFocus}
+                    onBlur={onBlur}
+                    application={application}
+                    collaboration={collaboration}
+                    registerDebounceControl={registerDebounceControl}
+                    checklistOwnerLeaseId={effectiveChecklistOwnerLeaseId}
+                    persistChanges={() => controller.flushAndAwaitPendingSaveStrict()}
+                    backgroundOwner={backgroundOwner}
+                    isChecklistOwnerActive={isChecklistOwnerActive}
+                    onChecklistOwnerReady={handleChecklistOwnerReady}
+                  >
+                    {interactiveOwner && <ItemSelectionPlugin currentNote={authorizedEditorNote} />}
+                    {interactiveOwner && <FilePlugin currentNote={authorizedEditorNote} />}
+                    {interactiveOwner && <ItemBubblePlugin />}
+                    {interactiveOwner && <GetMarkdownPlugin ref={getMarkdownPlugin} />}
+                    <ChangeContentCallbackPlugin providerCallback={registerChangeEditorFunction} />
+                    {interactiveOwner && <NodeObserverPlugin onChange={handleEditorReferenceChanges} />}
+                    {readonly === undefined && !collaboration && !sharedCollaborationJoining && (
+                      <ReadonlyPlugin note={authorizedEditorNote} forceReadonly={isEditorReadonly} />
+                    )}
+                    {interactiveOwner && <AutoFocusPlugin isEnabled={controller.isTemplateNote} />}
+                    {interactiveOwner && <BlockPickerMenuPlugin />}
+                    {interactiveOwner && <NoteFromSelectionPlugin currentNote={authorizedEditorNote} />}
+                  </BlocksEditor>
                 </BlocksEditorComposer>
               )}
             </EditorControlsProvider>

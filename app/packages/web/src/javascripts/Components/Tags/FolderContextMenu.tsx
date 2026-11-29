@@ -45,6 +45,18 @@ const FolderContextMenu = ({ navigationController, isEntitledToFolders, selected
     navigationController.removeFolder(selectedFolder, true).catch(console.error)
   }, [navigationController, selectedFolder])
 
+  const isPasscodeProtected = selectedFolder.content.passcodeProtected === true
+  const onClickTogglePasscode = useCallback(async () => {
+    navigationController.setContextMenuOpen(false)
+    if (!application.hasPasscode()) {
+      application.openPreferences('security')
+      return
+    }
+    if (await application.protections.setItemPasscodeProtection(selectedFolder, !isPasscodeProtected)) {
+      await application.sync.sync()
+    }
+  }, [application, navigationController, selectedFolder, isPasscodeProtected])
+
   /**
    * Standard Red Notes: hiding keeps this folder's row — and the rows of every subfolder
    * under it — out of the sidebar. It is housekeeping for a long sidebar, NOT protection:
@@ -178,6 +190,21 @@ const FolderContextMenu = ({ navigationController, isEntitledToFolders, selected
                   : 'Keeps this folder and its subfolders out of the sidebar list. Notes inside stay in All Notes and in search, and everything still syncs — hiding tidies the sidebar, it does not protect anything.'}
               </div>
             </div>
+          </MenuItem>
+          <MenuItem
+            className="py-1.5"
+            onClick={() => void onClickTogglePasscode().catch(console.error)}
+            disabled={
+              selectedFolder.key_system_identifier !== undefined || selectedFolder.shared_vault_uuid !== undefined
+            }
+          >
+            <Icon type="lock" className="text-neutral mr-2" />
+            <span>
+              {isPasscodeProtected ? 'Remove PIN protection' : 'PIN protect folder'}
+              <span className="text-passive-0 block text-xs">
+                Uses this device’s app passcode for the folder and its contents.
+              </span>
+            </span>
           </MenuItem>
           <MenuItem
             className={'py-1.5'}

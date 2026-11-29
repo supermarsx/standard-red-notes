@@ -64,21 +64,34 @@ const Popover = (props: PopoverProps) => {
   const popoverId = useId()
 
   const addAndroidBackHandler = useAndroidBackHandler()
+  const parentPopover = useContext(PopoverContext)
 
   useRegisterPopoverToParent(popoverId)
 
   const [childPopovers, setChildPopovers] = useState<Set<string>>(new Set())
 
-  const registerChildPopover = useCallback((id: string) => {
-    setChildPopovers((childPopovers) => new Set(childPopovers.add(id)))
-  }, [])
+  const registerChildPopover = useCallback(
+    (id: string) => {
+      setChildPopovers((children) => (children.has(id) ? children : new Set([...children, id])))
+      parentPopover?.registerChildPopover(id)
+    },
+    [parentPopover],
+  )
 
-  const unregisterChildPopover = useCallback((id: string) => {
-    setChildPopovers((childPopovers) => {
-      childPopovers.delete(id)
-      return new Set(childPopovers)
-    })
-  }, [])
+  const unregisterChildPopover = useCallback(
+    (id: string) => {
+      setChildPopovers((childPopovers) => {
+        if (!childPopovers.has(id)) {
+          return childPopovers
+        }
+        const next = new Set(childPopovers)
+        next.delete(id)
+        return next
+      })
+      parentPopover?.unregisterChildPopover(id)
+    },
+    [parentPopover],
+  )
 
   const contextValue = useMemo(
     () => ({
@@ -109,18 +122,20 @@ const Popover = (props: PopoverProps) => {
     const anchorElement =
       props.anchorElement && 'current' in props.anchorElement ? props.anchorElement.current : props.anchorElement
 
-    if (anchorElement) {
+    const ownsHasPopup = anchorElement && !anchorElement.hasAttribute('aria-haspopup')
+    const ownsExpanded = anchorElement && !anchorElement.hasAttribute('aria-expanded')
+    if (ownsHasPopup) {
       anchorElement.setAttribute('aria-haspopup', 'true')
-      if (props.open) {
-        anchorElement.setAttribute('aria-expanded', 'true')
-      } else {
-        anchorElement.removeAttribute('aria-expanded')
-      }
+    }
+    if (ownsExpanded && props.open) {
+      anchorElement.setAttribute('aria-expanded', 'true')
     }
 
     return () => {
-      if (anchorElement) {
+      if (ownsHasPopup) {
         anchorElement.removeAttribute('aria-haspopup')
+      }
+      if (ownsExpanded) {
         anchorElement.removeAttribute('aria-expanded')
       }
     }
@@ -130,18 +145,20 @@ const Popover = (props: PopoverProps) => {
 
   if (isMobileScreen && !props.disableMobileFullscreenTakeover) {
     return (
-      <MobilePopoverContent
-        open={props.open}
-        requestClose={() => {
-          props.togglePopover?.()
-        }}
-        title={props.title}
-        className={props.className}
-        id={popoverId}
-        forceFullHeightOnMobile={props.forceFullHeightOnMobile}
-      >
-        {props.children}
-      </MobilePopoverContent>
+      <PopoverContext.Provider value={contextValue}>
+        <MobilePopoverContent
+          open={props.open}
+          requestClose={() => {
+            props.togglePopover?.()
+          }}
+          title={props.title}
+          className={props.className}
+          id={popoverId}
+          forceFullHeightOnMobile={props.forceFullHeightOnMobile}
+        >
+          {props.children}
+        </MobilePopoverContent>
+      </PopoverContext.Provider>
     )
   }
 

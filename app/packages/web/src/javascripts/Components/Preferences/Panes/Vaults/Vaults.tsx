@@ -6,6 +6,7 @@ import Icon from '@/Components/Icon/Icon'
 import { useApplication } from '@/Components/ApplicationProvider'
 import ContactItem from './Contacts/ContactItem'
 import CollaborationIDSection from './Contacts/CollaborationIDSection'
+import ContactDiscovery from './Contacts/ContactDiscovery'
 import ModalOverlay from '@/Components/Modal/ModalOverlay'
 import EditContactModal from './Contacts/EditContactModal'
 import { useCallback, useEffect, useState } from 'react'
@@ -213,6 +214,7 @@ const Vaults = observer(() => {
             <div className="mt-2.5 flex flex-row">
               <Button label="Add New Contact" className="mr-3" onClick={createNewContact} />
             </div>
+            <ContactDiscovery />
           </PreferencesSegment>
         </PreferencesGroup>
       )}

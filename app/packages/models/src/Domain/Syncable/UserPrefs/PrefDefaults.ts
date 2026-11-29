@@ -177,6 +177,9 @@ export const PrefDefaults = {
   // is collapsed into a single summary task instead.
   [PrefKey.ChecklistAutoGenerateRecurrences]: true,
   [PrefKey.ChecklistGenerateCap]: 12,
+  [PrefKey.HideSingleWorkspaceTab]: true,
+  [PrefKey.PropagateRecurringChecklistSubtasks]: true,
+  [PrefKey.InterfaceLanguage]: 'auto',
 } satisfies {
   [key in PrefKey]: PrefValue[key]
 }

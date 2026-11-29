@@ -1223,6 +1223,10 @@ export class WebApplication extends SNApplication implements WebApplicationInter
       }
     }
 
+    if (this.protections.requiresPasscode(authoritativeItem)) {
+      return this.protections.canAccessPasscodeProtectedItems()
+    }
+
     if (authoritativeItem.protected && this.hasProtectionSources()) {
       return this.protections.hasUnprotectedAccessSession()
     }

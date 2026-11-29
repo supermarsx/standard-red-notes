@@ -630,7 +630,10 @@ const ConstellationView = forwardRef<HTMLDivElement, Props>(
               setSelected({
                 uuid: node.uuid,
                 title: note?.title || node.title || 'Untitled',
-                summary: (note?.preview_plain || '').slice(0, 240),
+                summary:
+                  note && !note.protected && !application.protections.requiresPasscode(note)
+                    ? (note.preview_plain || '').slice(0, 240)
+                    : '',
                 x: event.clientX - rect.left,
                 y: event.clientY - rect.top,
               })

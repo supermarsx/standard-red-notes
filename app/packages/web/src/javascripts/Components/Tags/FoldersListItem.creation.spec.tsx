@@ -78,6 +78,7 @@ describe('FoldersListItem folder submission guard', () => {
       root.render(
         createElement(FoldersListItem, {
           folder: folder as never,
+          folderContents: new Map([[folder.uuid, []]]),
           navigationController: navigationController as never,
           features: { hasFolders: true } as never,
           linkingController: {} as never,

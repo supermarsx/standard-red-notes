@@ -71,6 +71,7 @@ describe('FoldersListItem hidden marker', () => {
       root.render(
         createElement(FoldersListItem, {
           folder: folder as never,
+          folderContents: new Map([[folder.uuid, []]]),
           navigationController: {
             addingSubfolderTo: undefined,
             contextMenuFolder: undefined,

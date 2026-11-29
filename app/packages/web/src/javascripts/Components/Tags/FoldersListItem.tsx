@@ -3,7 +3,7 @@ import { FOCUSABLE_BUT_NOT_TABBABLE, TAG_FOLDERS_FEATURE_NAME } from '@/Constant
 import { KeyboardKey } from '@standardnotes/ui-services'
 import { FeaturesController } from '@/Controllers/FeaturesController'
 import { NavigationController } from '@/Controllers/Navigation/NavigationController'
-import { IconType, SNFolder, SNNote, DefaultFolderIconName } from '@standardnotes/snjs'
+import { IconType, SNFolder, SNNote, SNTag, DefaultFolderIconName, DefaultTagIconName } from '@standardnotes/snjs'
 import { computed } from 'mobx'
 import { observer } from 'mobx-react-lite'
 import {
@@ -28,6 +28,7 @@ import { useApplication } from '../ApplicationProvider'
 
 type Props = {
   folder: SNFolder
+  folderContents: ReadonlyMap<string, SNTag[]>
   navigationController: NavigationController
   features: FeaturesController
   linkingController: LinkingController
@@ -46,7 +47,7 @@ const indentPx = (lvl: number): number => Math.min(lvl, MAX_INDENT_LEVELS) * PAD
 const TYPE: TagListSectionType = 'folders'
 
 export const FoldersListItem: FunctionComponent<Props> = observer(
-  ({ folder, features, navigationController, level, onContextMenu, linkingController }) => {
+  ({ folder, folderContents, features, navigationController, level, onContextMenu, linkingController }) => {
     const application = useApplication()
 
     const [title, setTitle] = useState(folder.title || '')
@@ -63,13 +64,16 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
       navigationController.contextMenuFolder === folder &&
       navigationController.contextMenuOpen &&
       navigationController.contextMenuTagSection === TYPE
-    const isSelected = navigationController.selectedFolder === folder && navigationController.selectedLocation === TYPE
+    const isCurrentFolder =
+      navigationController.selectedFolder === folder && navigationController.selectedLocation === TYPE
+    const isSelected = isCurrentFolder && !navigationController.selectedFolderTagUuid
     const isEditing = navigationController.editingFolder === folder
     const isAddingSubfolder = navigationController.addingSubfolderTo === folder
     const noteCounts = computed(() => navigationController.getFolderNotesCount(folder))
 
-    const childrenFolders = computed(() => navigationController.getFolderChildren(folder)).get()
-    const hasChildren = childrenFolders.length > 0
+    const childTags = folderContents.get(folder.uuid)
+    const childrenFolders = childTags ? navigationController.getFolderChildren(folder) : []
+    const hasChildren = childrenFolders.length > 0 || Boolean(childTags?.length)
 
     const displayIconType = (folder.iconString || DefaultFolderIconName) as IconType
 
@@ -129,7 +133,7 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
 
     useEffect(() => {
       setShowChildren(folder.expanded)
-    }, [folder])
+    }, [folder.expanded])
 
     const selectCurrentFolder = useCallback(async () => {
       if (isTemplate) {
@@ -311,6 +315,9 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
           )}
           onClick={selectCurrentFolder}
           onKeyDown={(event) => {
+            if (event.target !== event.currentTarget) {
+              return
+            }
             if (event.key === KeyboardKey.Enter || event.key === KeyboardKey.Space) {
               selectCurrentFolder().catch(console.error)
             } else if (event.key === KeyboardKey.Left) {
@@ -343,11 +350,7 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
             />
           )}
           <div className="tag-info" title={title}>
-            <div
-              onClick={selectCurrentFolder}
-              className={'tag-icon draggable mr-2'}
-              style={folder.color ? { color: folder.color } : undefined}
-            >
+            <div className={'tag-icon draggable mr-2'} style={folder.color ? { color: folder.color } : undefined}>
               <Icon
                 type={displayIconType}
                 className={classNames(
@@ -408,8 +411,11 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
               )}
 
               {hasChildren && (
-                <a
-                  role="button"
+                <button
+                  type="button"
+                  tabIndex={FOCUSABLE_BUT_NOT_TABBABLE}
+                  aria-expanded={showChildren}
+                  aria-label={`${showChildren ? 'Collapse' : 'Expand'} ${title}`}
                   className={`flex items-center justify-center rounded focus:shadow-inner pointer-coarse:min-h-[2rem] pointer-coarse:min-w-[2rem] ${
                     showChildren ? 'cursor-n-resize' : 'cursor-s-resize'
                   } ${showChildren ? 'opened' : 'closed'} `}
@@ -420,7 +426,7 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
                     size="large"
                     type={showChildren ? 'menu-arrow-down-alt' : 'menu-arrow-right'}
                   />
-                </a>
+                </button>
               )}
               <div
                 onClick={hasChildren ? toggleChildren : undefined}
@@ -428,7 +434,7 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
                   hasChildren ? (showChildren ? 'cursor-n-resize' : 'cursor-s-resize') : ''
                 }`}
               >
-                {noteCounts.get()}
+                {childTags && noteCounts.get()}
               </div>
             </div>
           </div>
@@ -457,7 +463,7 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
             </div>
           </div>
         )}
-        {showChildren && (
+        {showChildren && childTags && (
           <>
             {childrenFolders.map((child) => {
               return (
@@ -465,11 +471,33 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
                   level={level + 1}
                   key={child.uuid}
                   folder={child}
+                  folderContents={folderContents}
                   navigationController={navigationController}
                   features={features}
                   linkingController={linkingController}
                   onContextMenu={onContextMenu}
                 />
+              )
+            })}
+            {childTags.map((tag) => {
+              const active = isCurrentFolder && navigationController.selectedFolderTagUuid === tag.uuid
+              return (
+                <button
+                  key={tag.uuid}
+                  type="button"
+                  tabIndex={FOCUSABLE_BUT_NOT_TABBABLE}
+                  aria-pressed={active}
+                  className={classNames('tag group w-full px-3.5 py-0.5 md:py-0', active && 'selected')}
+                  style={{ paddingLeft: `${indentPx(level + 1)}px` }}
+                  onClick={() => void navigationController.setSelectedFolder(folder, { userTriggered: true, tag })}
+                >
+                  <span className="tag-info" title={tag.title}>
+                    <Icon type={tag.iconString || DefaultTagIconName} className="text-neutral mr-2" />
+                    <span className="title text-mobile-navigation-list-item lg:text-navigation-list-item truncate text-left">
+                      {tag.title}
+                    </span>
+                  </span>
+                </button>
               )
             })}
           </>

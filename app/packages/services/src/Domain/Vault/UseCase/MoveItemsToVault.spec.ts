@@ -104,6 +104,20 @@ describe('MoveItemsToVault', () => {
     jest.restoreAllMocks()
   })
 
+  it('rejects a batch before relocating anything if it contains a PIN-protected note', async () => {
+    const file = { uuid: 'data', content_type: ContentType.TYPES.File } as DecryptedItemInterface
+    const note = {
+      uuid: 'private-note',
+      content_type: ContentType.TYPES.Note,
+      content: { passcodeProtected: true },
+    } as DecryptedItemInterface
+
+    const result = await useCase.execute({ vault: sharedVault, items: [file, note] })
+    expect(result).toBeInstanceOf(ClientDisplayableError)
+    expect(files.moveFileToSharedVault).not.toHaveBeenCalled()
+    expect(mutator.changeItem).not.toHaveBeenCalled()
+  })
+
   const addItem = (item: StoredItem): DecryptedItemInterface => {
     storedItems.set(item.uuid, { ...item })
     if (item.content_type === ContentType.TYPES.File) {

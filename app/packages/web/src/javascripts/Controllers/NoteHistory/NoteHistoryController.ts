@@ -20,6 +20,7 @@ import {
   NoteContent,
   NoteHistoryEntry,
   PayloadEmitSource,
+  ProtectionsClientInterface,
   RevisionMetadata,
   SNNote,
   SyncServiceInterface,
@@ -69,6 +70,7 @@ export class NoteHistoryController {
     private _listRevisions: ListRevisions,
     private _deleteRevision: DeleteRevision,
     private _changeAndSaveItem: ChangeAndSaveItem,
+    private protections?: ProtectionsClientInterface,
   ) {
     makeObservable(this, {
       selectedRevision: observable,
@@ -641,10 +643,18 @@ export class NoteHistoryController {
     }
 
     if (didConfirm) {
+      const current = this.items.findItem<SNNote>(originalNote.uuid)
+      if (
+        !current ||
+        (this.protections?.requiresPasscode(current) && !this.protections.canAccessPasscodeProtectedItems())
+      ) {
+        return
+      }
       void this._changeAndSaveItem.execute(
-        originalNote,
+        current,
         (mutator) => {
           mutator.setCustomContent(revision.payload.content)
+          mutator.passcodeProtected = current.content?.passcodeProtected === true
           // The revision carries the collaboration stamp it was saved with, and a stamp says
           // "this body is an older state of the live document". A restore is the opposite: a
           // decision to go back. Left in place, every editor that has the note open in a live
@@ -664,9 +674,14 @@ export class NoteHistoryController {
     }
     const generation = this.lifecycleGeneration
     const originalNote = this.items.findSureItem<SNNote>(revision.payload.uuid)
+    const needsPasscode = this.protections?.requiresPasscode(originalNote) ?? false
+    if (needsPasscode && !this.protections?.canAccessPasscodeProtectedItems()) {
+      return
+    }
 
     const duplicatedItem = await this.mutator.duplicateItem(originalNote, false, {
       ...revision.payload.content,
+      passcodeProtected: needsPasscode ? true : undefined,
       title: revision.payload.content.title ? revision.payload.content.title + ' (copy)' : undefined,
     })
 

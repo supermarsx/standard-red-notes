@@ -23,7 +23,7 @@
  * `Dropdown`, and native colour-swatch inputs. Sanitisation +
  * profile-write live in `Utils/typographyProfileEditor`.
  */
-import { CSSProperties, ReactNode, useMemo, useState } from 'react'
+import { CSSProperties, type PointerEvent, ReactNode, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { classNames, PrefKey } from '@standardnotes/snjs'
 import type { BlockStyle, BlockTypeKey, TypographyProfile } from '@standardnotes/models'
@@ -37,7 +37,7 @@ import { DropdownItem } from '@/Components/Dropdown/DropdownItem'
 import { blockStyleToInlineStyle, resolveActiveTypographyProfile } from '@/Utils/typographyProfiles'
 import { sanitizeBlockStyle, setProfileBlocks } from '@/Utils/typographyProfileEditor'
 import { BlockStylePreview } from './BlockStyleGallery'
-import { GALLERY_BLOCKS, orderGalleryBlocks, reorderGalleryKeys } from './typographyGallery'
+import { GALLERY_BLOCKS, moveGalleryKeyTo, orderGalleryBlocks, reorderGalleryKeys } from './typographyGallery'
 import { INDENT_STEP, LINE_HEIGHT_PRESETS, SPACING_PRESETS } from './blockFormatting'
 
 type DraftBlocks = Partial<Record<BlockTypeKey, BlockStyle>>
@@ -251,6 +251,30 @@ const ModalContent = ({ close, profileId }: { close: () => void; profileId?: str
   const galleryOrder = usePreference(PrefKey.BlockStyleGalleryOrder)
   const orderedBlocks = useMemo(() => orderGalleryBlocks(galleryOrder), [galleryOrder])
   const [reordering, setReordering] = useState(false)
+  const reorderList = useRef<HTMLDivElement>(null)
+  const dragging = useRef<{ key: BlockTypeKey; pointer: number } | undefined>(undefined)
+  const [dropTarget, setDropTarget] = useState<BlockTypeKey>()
+
+  const targetForPointer = (event: PointerEvent<HTMLButtonElement>) => {
+    const row = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-style-order-key]')
+    if (row && reorderList.current?.contains(row)) {
+      return orderedBlocks.find(({ key }) => key === row.dataset.styleOrderKey)?.key
+    }
+    return undefined
+  }
+  const finishDrag = (event: PointerEvent<HTMLButtonElement>, save: boolean) => {
+    const source = dragging.current
+    if (!source || source.pointer !== event.pointerId) {
+      return
+    }
+    dragging.current = undefined
+    setDropTarget(undefined)
+    const target = save ? targetForPointer(event) : undefined
+    if (target && target !== source.key) {
+      const keys = orderedBlocks.map(({ key }) => key)
+      void application.setPreference(PrefKey.BlockStyleGalleryOrder, moveGalleryKeyTo(keys, source.key, target))
+    }
+  }
 
   const moveBlock = (key: BlockTypeKey, direction: -1 | 1): void => {
     const orderedKeys = orderedBlocks.map((descriptor) => descriptor.key)
@@ -322,7 +346,7 @@ const ModalContent = ({ close, profileId }: { close: () => void; profileId?: str
       <div className="md:divide-border flex flex-col md:flex-row md:divide-x">
         {/* Left: block-type selector (P2 preview squares, now live on the draft),
             in the user's saved gallery order. A "Reorder" toggle swaps the grid
-            for a dependency-free move-up/down list that writes the global order
+            for a draggable list that writes the global order
             pref immediately (independent of this modal's Save/Cancel). */}
         <div className="border-border flex-shrink-0 border-b p-2 md:w-52 md:border-b-0">
           <div className="mb-1 flex items-center justify-between gap-2 px-1">
@@ -343,12 +367,43 @@ const ModalContent = ({ close, profileId }: { close: () => void; profileId?: str
             </button>
           </div>
           {reordering ? (
-            <div className="flex flex-col gap-1">
+            <div ref={reorderList} className="flex flex-col gap-1">
               {orderedBlocks.map((descriptor, index) => (
                 <div
                   key={descriptor.key}
-                  className="border-border bg-default flex items-center gap-1 rounded border px-2 py-1"
+                  data-style-order-key={descriptor.key}
+                  className={classNames(
+                    'bg-default flex items-center gap-1 rounded border px-2 py-1',
+                    dropTarget === descriptor.key ? 'border-info' : 'border-border',
+                  )}
                 >
+                  <button
+                    type="button"
+                    aria-label={t('dragBlockStyle', {
+                      style: descriptor.label,
+                      defaultValue: 'Drag {{style}} to reorder',
+                    })}
+                    title={t('dragBlockStyle', { style: descriptor.label, defaultValue: 'Drag {{style}} to reorder' })}
+                    className="text-passive-1 hover:bg-contrast cursor-grab touch-none rounded p-0.5 active:cursor-grabbing"
+                    onPointerDown={(event) => {
+                      if (event.button !== 0 || dragging.current) {
+                        return
+                      }
+                      event.currentTarget.setPointerCapture(event.pointerId)
+                      dragging.current = { key: descriptor.key, pointer: event.pointerId }
+                      setDropTarget(descriptor.key)
+                    }}
+                    onPointerMove={(event) => {
+                      if (dragging.current?.pointer === event.pointerId) {
+                        setDropTarget(targetForPointer(event))
+                      }
+                    }}
+                    onPointerUp={(event) => finishDrag(event, true)}
+                    onPointerCancel={(event) => finishDrag(event, false)}
+                    onLostPointerCapture={(event) => finishDrag(event, false)}
+                  >
+                    <Icon type="arrows-vertical" size="custom" className="h-4 w-4" />
+                  </button>
                   <Icon type={descriptor.iconName} size="custom" className="text-passive-1 h-3.5 w-3.5 flex-shrink-0" />
                   <span className="text-text min-w-0 flex-grow overflow-hidden text-xs text-ellipsis whitespace-nowrap">
                     {descriptor.label}

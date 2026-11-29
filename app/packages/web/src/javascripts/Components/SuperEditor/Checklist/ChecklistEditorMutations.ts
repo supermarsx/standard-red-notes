@@ -10,6 +10,7 @@ import {
   $getChecklistTodoId,
   $normalizeChecklistItemMetadata,
   $propagateChecklistRecurrenceToDescendants,
+  $checklistCarriesSubtasks,
   $setChecklistSchedule,
   $setChecklistTodoId,
   normalizeChecklistTodoId,
@@ -149,6 +150,7 @@ export type ChecklistCompletionOptions = {
    * sweeping them up.
    */
   allowOccurrenceSummary?: boolean
+  propagateSubtasks?: boolean
 }
 
 /**
@@ -194,7 +196,9 @@ export function $applyChecklistItemChecked(
       // A recurring task carries its subtasks with it. This belongs to the
       // advance itself rather than to any one caller, so ticking a checkbox by
       // hand and completing the row in bulk reproduce the subtree identically.
-      $propagateChecklistRecurrenceToDescendants(item, nextDueAt, recurrence, now)
+      if (options.propagateSubtasks !== false && $checklistCarriesSubtasks(item)) {
+        $propagateChecklistRecurrenceToDescendants(item, nextDueAt, recurrence, now)
+      }
       if (wasChecked) {
         item.setChecked(false)
       }
@@ -218,12 +222,17 @@ export function $applyChecklistItemChecked(
  * because the user picked this row; the batch entry point
  * ({@link $applyChecklistItemChecked} with no options) refuses them.
  */
-export function $setChecklistItemChecked(item: ListItemNode, checked: boolean, now = Date.now()): boolean {
-  return $applyChecklistItemChecked(item, checked, now, { allowOccurrenceSummary: true }).changed
+export function $setChecklistItemChecked(
+  item: ListItemNode,
+  checked: boolean,
+  now = Date.now(),
+  propagateSubtasks = true,
+): boolean {
+  return $applyChecklistItemChecked(item, checked, now, { allowOccurrenceSummary: true, propagateSubtasks }).changed
 }
 
-export function $toggleChecklistItemChecked(item: ListItemNode, now = Date.now()): boolean {
-  return $setChecklistItemChecked(item, !item.getChecked(), now)
+export function $toggleChecklistItemChecked(item: ListItemNode, now = Date.now(), propagateSubtasks = true): boolean {
+  return $setChecklistItemChecked(item, !item.getChecked(), now, propagateSubtasks)
 }
 
 /** Apply a mutation inside the active Lexical/Yjs owner, failing closed on ambiguity. */
@@ -231,6 +240,7 @@ export function $applyChecklistEditorMutation(
   target: SuperChecklistTodoTarget,
   patch: SuperChecklistTodoPatch,
   now = Date.now(),
+  propagateSubtasks = true,
 ): ChecklistEditorMutationResult {
   const ensuredTodoId = patch.ensureTodoId === undefined ? undefined : normalizeChecklistTodoId(patch.ensureTodoId)
   if (patch.ensureTodoId !== undefined && !ensuredTodoId) {
@@ -344,7 +354,7 @@ export function $applyChecklistEditorMutation(
   }
 
   if (patch.checked !== undefined) {
-    changed = $setChecklistItemChecked(item, patch.checked, now) || changed
+    changed = $setChecklistItemChecked(item, patch.checked, now, propagateSubtasks) || changed
   }
 
   return { matched: true, changed, todoId: $getChecklistTodoId(item) }
