@@ -29,9 +29,9 @@ import { $isRemoteImageNode } from '../../../Plugins/RemoteImagePlugin/RemoteIma
 import { $isCollapsibleContainerNode } from '../../../Plugins/CollapsiblePlugin/CollapsibleContainerNode'
 import { $isCollapsibleContentNode } from '../../../Plugins/CollapsiblePlugin/CollapsibleContentNode'
 import { $isCollapsibleTitleNode } from '../../../Plugins/CollapsiblePlugin/CollapsibleTitleNode'
-// @ts-expect-error TS thinks there's no default export but that is added by the webpack loader.
-import PDFWorker, { PDFDataNode, PDFWorkerInterface } from './PDFWorker.worker'
-import { wrap } from 'comlink'
+import type { PDFDataNode, PDFWorkerInterface } from './PDFWorker.worker'
+import { renderPDFInWorker } from './PDFWorkerClient'
+import { withExportTimeout } from './exportTimeout'
 import { PrefKey, PrefValue } from '@standardnotes/snjs'
 import {
   FALLBACK_FONT_FAMILY,
@@ -678,6 +678,13 @@ const PDF_PAGE_WIDTHS_PT: Record<PrefValue[PrefKey.SuperNoteExportPDFPageSize], 
   LEGAL: 612,
   TABLOID: 792,
 }
+const PDF_PAGE_HEIGHTS_PT: Record<PrefValue[PrefKey.SuperNoteExportPDFPageSize], number> = {
+  A3: 1190.55,
+  A4: 841.89,
+  LETTER: 792,
+  LEGAL: 1008,
+  TABLOID: 1224,
+}
 
 const getPDFContentWidth = (pageSize: PrefValue[PrefKey.SuperNoteExportPDFPageSize]): number => {
   return PDF_PAGE_WIDTHS_PT[pageSize] - 2 * PDF_PAGE_PADDING
@@ -714,13 +721,20 @@ const collectPDFImageSources = (nodes: PDFDataNode[]): string[] => {
 const loadPDFImageDimensions = (src: string): Promise<PDFImageNaturalDimensions | null> => {
   return new Promise((resolve) => {
     const image = new window.Image()
+    const finish = (value: PDFImageNaturalDimensions | null) => {
+      clearTimeout(timer)
+      image.onload = null
+      image.onerror = null
+      resolve(value)
+    }
+    const timer = setTimeout(() => finish(null), 5_000)
 
     const resolveFromImage = () => {
       if (image.naturalWidth <= 0 || image.naturalHeight <= 0) {
-        resolve(null)
+        finish(null)
         return
       }
-      resolve({ width: image.naturalWidth, height: image.naturalHeight })
+      finish({ width: image.naturalWidth, height: image.naturalHeight })
     }
 
     image.onload = () => {
@@ -733,7 +747,7 @@ const loadPDFImageDimensions = (src: string): Promise<PDFImageNaturalDimensions 
         resolveFromImage()
       }
     }
-    image.onerror = () => resolve(null)
+    image.onerror = () => finish(null)
     image.src = src
   })
 }
@@ -762,6 +776,7 @@ const loadPDFImageDimensionsMap = async (sources: string[]): Promise<Map<string,
 const patchPDFImageStyles = (
   nodes: PDFDataNode[],
   contentWidth: number,
+  contentHeight: number,
   imageDimensions: Map<string, PDFImageNaturalDimensions>,
 ): void => {
   walkPDFDataNodes(nodes, (node) => {
@@ -771,26 +786,31 @@ const patchPDFImageStyles = (
         // Convert the natural (pixel) size to points so it is comparable to the
         // page content width, then clamp to the page so wide images don't overflow.
         const intrinsicWidth = cssPixelsToPDFPoints(natural.width)
-        const displayWidth = Math.min(intrinsicWidth, contentWidth)
+        const intrinsicHeight = cssPixelsToPDFPoints(natural.height)
+        const scale = Math.min(1, contentWidth / intrinsicWidth, contentHeight / intrinsicHeight)
+        const displayWidth = intrinsicWidth * scale
         // Always set an explicit height alongside the width. An image with only a
         // width (or no dimensions) inside a flex column can collapse to a tiny
         // thumbnail in @react-pdf/renderer, so we lock in the aspect ratio.
-        node.style = { width: displayWidth, height: displayWidth * (natural.height / natural.width) }
+        node.style = { width: displayWidth, height: intrinsicHeight * scale }
       } else {
         // Dimensions could not be determined; fall back to full content width and
         // let the renderer derive the height from the decoded image's aspect ratio.
-        node.style = { width: contentWidth }
+        node.style = { width: contentWidth, maxHeight: contentHeight, objectFit: 'contain' }
       }
     }
   })
 }
 
-const pdfWorker = new PDFWorker()
-const PDFWorkerComlink = wrap<PDFWorkerInterface>(pdfWorker)
-
 const shouldUseCustomFonts = async () => {
+  const controller = new AbortController()
   try {
-    const response = await fetch(`${FONT_ASSETS_BASE_PATH}${FALLBACK_FONT_SOURCE}`, { method: 'HEAD' })
+    const response = await withExportTimeout(
+      fetch(`${FONT_ASSETS_BASE_PATH}${FALLBACK_FONT_SOURCE}`, { method: 'HEAD', signal: controller.signal }),
+      3_000,
+      'PDF font check',
+      () => controller.abort(),
+    )
     return response.ok
   } catch {
     return false
@@ -803,7 +823,7 @@ export function $generatePDFFromNodes(
   pageSize: PrefValue[PrefKey.SuperNoteExportPDFPageSize],
   options?: PageLayoutOptions,
   now: number = Date.now(),
-  renderPDF: PDFWorkerInterface['renderPDF'] = (...args) => PDFWorkerComlink.renderPDF(...args),
+  renderPDF: PDFWorkerInterface['renderPDF'] = renderPDFInWorker,
 ): Promise<Blob> {
   return new Promise<Blob>((resolve, reject) => {
     shouldUseCustomFonts()
@@ -816,13 +836,22 @@ export function $generatePDFFromNodes(
           const contentWidth = geometry
             ? millimetersToPoints(geometry.widthMm - 2 * geometry.marginMm)
             : getPDFContentWidth(pageSize)
+          const bandReserve =
+            (options?.header || options?.pageNumber?.location === 'header' ? 22 : 0) +
+            (options?.footer || options?.pageNumber?.location === 'footer' ? 22 : 0)
+          const contentHeight =
+            (geometry
+              ? millimetersToPoints(geometry.heightMm - 2 * geometry.marginMm)
+              : PDF_PAGE_HEIGHTS_PT[pageSize] - 2 * PDF_PAGE_PADDING) -
+            bandReserve -
+            PDF_BLOCK_GAP
           const pdfDataNodes = getPDFDataNodesFromLexicalNodes(nodes, fontFamilies, useCustomFonts, now)
           const imageSources = collectPDFImageSources(pdfDataNodes)
 
           void loadPDFImageDimensionsMap(imageSources)
             .then((imageDimensions) => {
-              patchPDFImageStyles(pdfDataNodes, contentWidth, imageDimensions)
-              return renderPDF(pdfDataNodes, pageSize, fontFamilies, useCustomFonts, options)
+              patchPDFImageStyles(pdfDataNodes, contentWidth, Math.max(1, contentHeight), imageDimensions)
+              return renderPDF(pdfDataNodes, pageSize, [...new Set(fontFamilies)], useCustomFonts, options)
             })
             .then((blob) => {
               resolve(blob)

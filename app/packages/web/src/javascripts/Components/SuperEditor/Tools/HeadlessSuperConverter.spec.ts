@@ -53,6 +53,32 @@ describe('HeadlessSuperConverter PDF Blob path', () => {
     mockGeneratePDF.mockReset()
   })
 
+  it('bounds file preparation and prevents an expired export from later starting a PDF job', async () => {
+    jest.useFakeTimers()
+    try {
+      const converter = new HeadlessSuperConverter()
+      let finishFile!: (value: string) => void
+      const result = converter.convertSuperStringToPDFBlob(embeddedDocument('Timeout fixture', 'file-id'), {
+        embedBehavior: 'inline',
+        getFileItem: () => ({ mimeType: 'image/png', name: 'image.png' }) as FileItem,
+        getFileBase64: () =>
+          new Promise<string>((resolve) => {
+            finishFile = resolve
+          }),
+      })
+      const assertion = expect(result).rejects.toThrow('PDF export took too long')
+      await jest.advanceTimersByTimeAsync(90_000)
+      await assertion
+      finishFile('data:image/png;base64,chart')
+      for (let turn = 0; turn < 10; turn++) {
+        await Promise.resolve()
+      }
+      expect(mockGeneratePDF).not.toHaveBeenCalled()
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
   it('generates a real blank PDF for an empty note instead of returning an empty URL/string', async () => {
     const expected = new Blob(['%PDF-1.7\nblank page'], { type: 'application/pdf' })
     mockGeneratePDF.mockResolvedValue(expected)

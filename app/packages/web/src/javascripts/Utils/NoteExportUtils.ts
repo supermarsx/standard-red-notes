@@ -150,6 +150,7 @@ export const getNoteBlob = async (
     const blocks =
       note.noteType === NoteType.Super
         ? await superStringToDocModel(noteText, {
+            renderDiagrams: true,
             embedBehavior: superEmbedBehavior,
             getFileItem,
             getFileBase64,

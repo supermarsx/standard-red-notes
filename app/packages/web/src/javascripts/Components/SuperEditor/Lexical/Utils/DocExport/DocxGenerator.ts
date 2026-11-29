@@ -9,6 +9,7 @@
  * spreadsheet / PDF / zip.js precedent — heavy export libs load on demand).
  */
 import { DocBlock, DocTableColumnWidth, Inline, ListModel } from './DocModel'
+import { documentImageBounds, portableImageBox } from './imageGeometry'
 import type { HeaderFooterAlign, PageNumberFormat } from '../../../Layout/layoutSettings'
 import {
   PAGE_TOKEN,
@@ -45,6 +46,7 @@ interface NumberingLevel {
 }
 
 interface Ctx {
+  imageBounds: ReturnType<typeof documentImageBounds>
   docx: Docx
   numberingConfigs: { reference: string; levels: NumberingLevel[] }[]
   orderedRefCount: number
@@ -152,7 +154,7 @@ const makeImageRun = (ctx: Ctx, image: Extract<Inline, { kind: 'image' }>): Docx
         return new ImageRun({
           type,
           data: base64ToBytes(image.dataB64),
-          transformation: { width: 400, height: 300 },
+          transformation: portableImageBox(image.dataB64, ctx.imageBounds),
         } as ConstructorParameters<Docx['ImageRun']>[0])
       } catch {
         // fall through to the text/hyperlink representation
@@ -532,7 +534,7 @@ const headerFooterParagraphs = (
  */
 export const buildDocxBlob = async (blocks: DocBlock[], options?: PageLayoutOptions): Promise<Blob> => {
   const docx = await import('docx')
-  const ctx: Ctx = { docx, numberingConfigs: [], orderedRefCount: 0 }
+  const ctx: Ctx = { docx, numberingConfigs: [], orderedRefCount: 0, imageBounds: documentImageBounds(options) }
 
   const children = blocks.flatMap((block) => blockToDocx(ctx, block))
   const docChildren =

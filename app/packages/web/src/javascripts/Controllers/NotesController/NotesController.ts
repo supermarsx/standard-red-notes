@@ -2093,13 +2093,13 @@ export class NotesController
         filename: fileName,
         isNativeMobileWeb: this.application.isNativeMobileWeb(),
       })
-      dismissToast(toast)
     } catch (error) {
       console.error(error)
       addToast({
         type: ToastType.Error,
-        message: 'Could not export notes',
+        message: error instanceof Error ? `Could not export notes: ${error.message}` : 'Could not export notes',
       })
+    } finally {
       dismissToast(toast)
     }
   }

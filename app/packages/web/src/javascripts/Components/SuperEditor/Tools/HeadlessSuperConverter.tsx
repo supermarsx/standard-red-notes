@@ -19,6 +19,7 @@ import type { PageLayoutOptions } from '../Lexical/Utils/DocExport/PageLayoutOpt
 import { $projectChecklistDueDatesForPortableExport } from '../Checklist/ChecklistPortableExport'
 import { $generatePlainTextFromRoot } from '../Lexical/Utils/PlainTextExport'
 import { normalizeMarkdownListIndentation } from '../Lexical/Utils/MarkdownListIndent'
+import { withExportTimeout } from '../Lexical/Utils/PDFExport/exportTimeout'
 
 type SuperConversionConfig = {
   embedBehavior?: PrefValue[PrefKey.SuperNoteExportEmbedBehavior]
@@ -91,6 +92,7 @@ export class HeadlessSuperConverter implements SuperConverterServiceInterface {
     superString: string,
     toFormat: 'txt' | 'md' | 'html' | 'json' | 'pdf',
     config?: SuperConversionConfig,
+    signal?: AbortSignal,
   ): Promise<LexicalEditor> {
     // HeadlessSuperConverter is application-global. Every export must own its
     // editor for the full async lifetime so a second note cannot replace the
@@ -132,6 +134,7 @@ export class HeadlessSuperConverter implements SuperConverterServiceInterface {
             const canInlineFileType = toFormat === 'pdf' ? fileItem.mimeType.startsWith('image/') : true
             if (embedBehavior === 'inline' && getFileBase64 && canInlineFileType) {
               const fileBase64 = await getFileBase64(fileNodeId)
+              signal?.throwIfAborted()
               if (!fileBase64) {
                 return
               }
@@ -175,18 +178,32 @@ export class HeadlessSuperConverter implements SuperConverterServiceInterface {
       exportEditor.update(handleFileNodes, { discrete: true })
     })
 
+    signal?.throwIfAborted()
+    if (toFormat === 'pdf' || toFormat === 'html') {
+      const { prepareDiagramExports } = await import('../Lexical/Utils/PDFExport/diagramExport')
+      await prepareDiagramExports(exportEditor, undefined, undefined, signal)
+    }
     return exportEditor
   }
 
   /** Generate a valid PDF Blob without an object-URL/fetch round trip. */
   async convertSuperStringToPDFBlob(superString: string, config?: SuperConversionConfig): Promise<Blob> {
-    const exportEditor = await this.prepareExportEditor(superString, 'pdf', config)
-    const { $generatePDFFromNodes } = await import('../Lexical/Utils/PDFExport/PDFExport')
-    return $generatePDFFromNodes(
-      exportEditor,
-      config?.pdf?.pageSize || 'A4',
-      config?.pdf?.pageLayout,
-      config?.now ?? Date.now(),
+    const controller = new AbortController()
+    return withExportTimeout(
+      (async () => {
+        const exportEditor = await this.prepareExportEditor(superString, 'pdf', config, controller.signal)
+        const { $generatePDFFromNodes } = await import('../Lexical/Utils/PDFExport/PDFExport')
+        controller.signal.throwIfAborted()
+        return $generatePDFFromNodes(
+          exportEditor,
+          config?.pdf?.pageSize || 'A4',
+          config?.pdf?.pageLayout,
+          config?.now ?? Date.now(),
+        )
+      })(),
+      90_000,
+      'PDF export',
+      () => controller.abort(),
     )
   }
 

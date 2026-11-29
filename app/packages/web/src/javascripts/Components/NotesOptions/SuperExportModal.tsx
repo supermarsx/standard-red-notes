@@ -101,13 +101,13 @@ const ModalContent = observer(() => {
         {superNoteExportFormat === 'docx' && (
           <div className="text-passive-0 mt-2 text-xs">
             Exports a Word document (.docx) with structured formatting that opens faithfully in Word, LibreOffice,
-            Google Docs and Pages. Some interactive blocks (e.g. Mermaid, embeds) are included as text.
+            Google Docs and Pages. Mermaid diagrams are included as images; other interactive blocks may use text.
           </div>
         )}
         {superNoteExportFormat === 'odt' && (
           <div className="text-passive-0 mt-2 text-xs">
             Exports an OpenDocument Text file (.odt) that opens in LibreOffice, OpenOffice, Word and Google Docs. Some
-            interactive blocks (e.g. Mermaid, embeds) are included as text.
+            interactive blocks use text; Mermaid diagrams are included as images.
           </div>
         )}
         {(superNoteExportFormat as string) === 'txt' && (

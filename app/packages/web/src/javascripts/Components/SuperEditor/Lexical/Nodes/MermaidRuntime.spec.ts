@@ -147,6 +147,12 @@ beforeEach(() => {
 })
 
 describe('one bad diagram does not break the next', () => {
+  it('uses portable SVG text labels for exports while keeping the normal editor configuration intact', async () => {
+    await renderMermaidDiagram(request({ forExport: true }))
+    expect(initialized.at(-1)).toMatchObject({ htmlLabels: false, flowchart: { htmlLabels: false } })
+    await renderMermaidDiagram(request())
+    expect(initialized.at(-1)).not.toHaveProperty('htmlLabels')
+  })
   it('drops the previous diagram before configuring: reset, initialize, render', async () => {
     await renderMermaidDiagram(request({ id: 'mermaid-7-0' }))
     expect(calls).toEqual(['reset', 'initialize base +palette', 'render mermaid-7-0 start', 'render mermaid-7-0 end'])

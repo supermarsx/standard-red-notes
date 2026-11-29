@@ -20,6 +20,7 @@ import {
   type HeaderFooterStyle,
   type PageLayoutOptions,
 } from './PageLayoutOptions'
+import { documentImageBounds, portableImageBox } from './imageGeometry'
 
 export const ODT_MIME_TYPE = 'application/vnd.oasis.opendocument.text'
 
@@ -79,6 +80,7 @@ interface Picture {
 
 /** Accumulates automatic styles + pictures while producing the body XML. */
 class OdtBuilder {
+  constructor(private imageBounds = documentImageBounds()) {}
   // Map from a style signature to its generated style name (dedup).
   private readonly textStyles = new Map<string, string>()
   private readonly paraStyles = new Map<string, string>()
@@ -197,8 +199,9 @@ class OdtBuilder {
     if (image.dataB64 && image.mime) {
       const path = this.registerPicture(image.dataB64, image.mime)
       const name = `Image${this.pictureCounter}`
+      const size = portableImageBox(image.dataB64, this.imageBounds)
       return (
-        `<draw:frame draw:name="${name}" text:anchor-type="as-char" svg:width="12cm" svg:height="9cm" draw:z-index="0">` +
+        `<draw:frame draw:name="${name}" text:anchor-type="as-char" svg:width="${(size.width * 25.4) / 96}mm" svg:height="${(size.height * 25.4) / 96}mm" draw:z-index="0">` +
         `<draw:image xlink:href="${attrEscape(path)}" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/>` +
         '</draw:frame>'
       )
@@ -638,7 +641,7 @@ ${pictureEntries}
  * "Standard" master page + page-layout.
  */
 export const buildOdtBlob = async (blocks: DocBlock[], options?: PageLayoutOptions): Promise<Blob> => {
-  const builder = new OdtBuilder()
+  const builder = new OdtBuilder(documentImageBounds(options))
   const bodyXml = blocks.map((block) => builder.blockToXml(block)).join('')
   const contentXml = buildContentXml(builder, bodyXml)
   const manifestXml = buildManifestXml(builder.pictures)

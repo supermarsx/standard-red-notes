@@ -153,6 +153,7 @@ export type DocBlock =
   | { kind: 'pageBreak' }
 
 export interface DocModelConfig {
+  renderDiagrams?: boolean
   embedBehavior?: PrefValue[PrefKey.SuperNoteExportEmbedBehavior]
   getFileItem?: (id: string) => FileItem | undefined
   getFileBase64?: (id: string) => Promise<string | undefined>
@@ -841,6 +842,10 @@ export const superStringToDocModel = async (superString: string, config: DocMode
   const serialized = pruneSerializedDepth(JSON.parse(superString))
   editor.setEditorState(editor.parseEditorState(serialized as Parameters<typeof editor.parseEditorState>[0]))
   await rewriteFileNodes(editor, config)
+  if (config.renderDiagrams) {
+    const { prepareDiagramExports } = await import('../PDFExport/diagramExport')
+    await prepareDiagramExports(editor)
+  }
   return editor.getEditorState().read(() => buildBlocksFromChildren($getRoot().getChildren(), exportNow))
 }
 

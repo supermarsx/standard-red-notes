@@ -159,6 +159,8 @@ export type MermaidRenderRequest = {
   fontFamily: string
   /** Where mermaid measures; `undefined` is its `document.body` path. */
   measureIn: HTMLElement | undefined
+  /** Portable exports use SVG text labels, avoiding HTML-only foreignObject rendering. */
+  forExport?: boolean
 }
 
 export type MermaidRenderResult = {
@@ -219,6 +221,7 @@ function siteConfig(request: MermaidRenderRequest, withAppPalette: boolean): Mer
     // only covers the DOM measurement, while the print snapshot reparents the
     // finished SVG under `#srn-print-root` and its own `font-family`.
     fontFamily: request.fontFamily,
+    ...(request.forExport ? { htmlLabels: false, flowchart: { htmlLabels: false } } : {}),
   }
 }
 
