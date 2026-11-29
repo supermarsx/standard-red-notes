@@ -22,6 +22,7 @@ import { SignupRateLimiterInterface } from '../Registration/SignupRateLimiterInt
 import { ConsumeSignupInvite } from './ConsumeSignupInvite/ConsumeSignupInvite'
 import { SignupInviteLink } from '../SignupInvite/SignupInviteLink'
 import { SignupInviteLinkRepositoryInterface } from '../SignupInvite/SignupInviteLinkRepositoryInterface'
+import { SignupInviteUseRepositoryInterface } from '../SignupInvite/SignupInviteUseRepositoryInterface'
 import { SignupInviteLinkProps } from '../SignupInvite/SignupInviteLinkProps'
 import { hashSignupInviteToken } from '../SignupInvite/hashSignupInviteToken'
 
@@ -1208,13 +1209,17 @@ describe('Register', () => {
       inviteToken: overrides.inviteToken,
     })
 
-    const createWithInvite = (resolver: RegistrationConfigResolverInterface, consumer?: ConsumeSignupInvite) =>
+    const createWithInvite = (
+      resolver: RegistrationConfigResolverInterface,
+      consumer?: ConsumeSignupInvite,
+      closure?: 'admin' | 'deployment',
+    ) =>
       new Register(
         userRepository,
         roleRepository,
         authResponseFactory,
         crypter,
-        false,
+        closure === 'deployment',
         timer,
         applyDefaultSettings,
         'subscription',
@@ -1222,7 +1227,11 @@ describe('Register', () => {
         36500,
         -1,
         false,
-        undefined,
+        closure === 'admin'
+          ? ({
+              countAllByNameAndValueOwnedByRole: jest.fn().mockResolvedValue(1),
+            } as unknown as SettingRepositoryInterface)
+          : undefined,
         resolver,
         undefined,
         undefined,
@@ -1230,6 +1239,72 @@ describe('Register', () => {
         undefined,
         consumer,
       )
+
+    it('allows exactly one new account per remaining invite slot when public signup is closed', async () => {
+      jest.spyOn(userRepository, 'save').mockImplementation(async (createdUser) => createdUser)
+      const { repo, state } = makeFakeInviteRepo({ token: 'tok', maxUses: 1, allowedDomain: 'example.com' })
+      const uses = { save: jest.fn() } as unknown as SignupInviteUseRepositoryInterface
+      const register = createWithInvite(makeResolver({}), new ConsumeSignupInvite(repo, uses), 'admin')
+      const results = await Promise.all(
+        ['a@example.com', 'b@example.com'].map((email) => register.execute(dtoFor({ email, inviteToken: 'tok' }))),
+      )
+      expect(results.filter((result) => result.success)).toHaveLength(1)
+      expect(state.usedCount).toBe(1)
+      expect(uses.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          props: expect.objectContaining({ newUserUuid: (userRepository.save as jest.Mock).mock.calls[0][0].uuid }),
+        }),
+      )
+      expect((await register.execute(dtoFor({ inviteToken: 'tok' }))).success).toBe(false)
+      expect(userRepository.save).toHaveBeenCalledTimes(1)
+    })
+
+    it.each([
+      ['missing', undefined, {}],
+      ['unknown', 'other', {}],
+      ['expired', 'tok', { expiresAt: new Date(0) }],
+      ['revoked', 'tok', { revoked: true }],
+      ['exhausted', 'tok', { usedCount: 1 }],
+      ['wrong domain', 'tok', { allowedDomain: 'another.example' }],
+    ] as const)('keeps closed registration private for a %s invite', async (_reason, inviteToken, overrides) => {
+      const { repo, state } = makeFakeInviteRepo({ token: 'tok', maxUses: 1, ...overrides })
+      const originalUses = state.usedCount
+      const register = createWithInvite(makeResolver({}), new ConsumeSignupInvite(repo), 'admin')
+      expect(await register.execute(dtoFor({ inviteToken }))).toEqual({
+        success: false,
+        errorMessage: 'User registration is currently not allowed.',
+      })
+      expect(userRepository.findOneByUsernameOrEmail).not.toHaveBeenCalled()
+      expect(repo.consumeSlot).not.toHaveBeenCalled()
+      expect(state.usedCount).toBe(originalUses)
+    })
+
+    it('requires a working invite store and a successful final claim when public signup is closed', async () => {
+      const { repo } = makeFakeInviteRepo({ token: 'tok', maxUses: 1 })
+      const config = makeResolver({ inviteOnly: false })
+      const dto = dtoFor({ inviteToken: 'tok' })
+      expect((await createWithInvite(config, undefined, 'admin').execute(dto)).success).toBe(false)
+      const register = createWithInvite(config, new ConsumeSignupInvite(repo), 'admin')
+      jest.spyOn(repo, 'findByHashedToken').mockRejectedValueOnce(new Error('unavailable'))
+      expect((await register.execute(dto)).success).toBe(false)
+      expect(userRepository.findOneByUsernameOrEmail).not.toHaveBeenCalled()
+      jest.spyOn(repo, 'consumeSlot').mockResolvedValueOnce(false)
+      expect((await register.execute(dto)).success).toBe(false)
+      expect(userRepository.save).not.toHaveBeenCalled()
+    })
+
+    it('preserves the deployment kill switch and spends no slot on an existing account', async () => {
+      const { repo } = makeFakeInviteRepo({ token: 'tok', maxUses: 1 })
+      const config = makeResolver({})
+      const consumer = new ConsumeSignupInvite(repo)
+      const dto = dtoFor({ inviteToken: 'tok' })
+      expect((await createWithInvite(config, consumer, 'deployment').execute(dto)).success).toBe(false)
+      expect(repo.findByHashedToken).not.toHaveBeenCalled()
+      jest.spyOn(userRepository, 'findOneByUsernameOrEmail').mockResolvedValue(new User())
+      expect((await createWithInvite(config, consumer, 'admin').execute(dto)).success).toBe(false)
+      expect(repo.consumeSlot).not.toHaveBeenCalled()
+      expect(userRepository.save).not.toHaveBeenCalled()
+    })
 
     it('invite-only ON with NO token is refused (fail closed, generic message)', async () => {
       const { repo } = makeFakeInviteRepo({ token: 'tok', maxUses: 1 })

@@ -6,6 +6,7 @@ import { Request, Response } from 'express'
 import { getControllerMethodMetadata } from 'inversify-express-utils'
 
 import { AdminController } from './AdminController'
+import { TYPES } from '../../Bootstrap/Types'
 import { AssistantProviderConfig } from '../../Service/Assistant/providers/factory'
 import { ServiceProxyInterface } from '../../Service/Proxy/ServiceProxyInterface'
 import { EndpointResolverInterface } from '../../Service/Resolver/EndpointResolverInterface'
@@ -51,6 +52,8 @@ describe('AdminController auth-server pass-through routes', () => {
     'startService',
     'getLogs',
     'getServerSettings',
+    'getEditorPolicy',
+    'getLanguagePolicy',
     'setServerSettings',
     'testEmailDelivery',
     'getAntiAbuse',
@@ -304,12 +307,13 @@ describe('AdminController auth-server pass-through routes', () => {
     expect([...verbByHandler.keys()].sort()).toEqual(registered)
   })
 
-  it('mounts every admin route behind the required cross service token middleware', () => {
-    for (const route of routeMetadata) {
-      expect({ handler: route.key, guarded: route.middleware.length > 0 }).toEqual({
-        handler: route.key,
-        guarded: true,
-      })
-    }
+  it('requires a cross-service token for every route except the public language policy GET', () => {
+    const publicRoutes = routeMetadata.filter(
+      (route) => !route.middleware.includes(TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware),
+    )
+    expect(publicRoutes.map((route) => [route.key, verbByHandler.get(route.key as string), route.path])).toEqual([
+      ['getLanguagePolicy', 'GET', '/language-policy'],
+    ])
+    expect(publicRoutes[0].middleware).toHaveLength(0)
   })
 })

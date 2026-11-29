@@ -33,6 +33,12 @@ import { EMAIL_DELIVERY_TLS_MODES, EmailDeliveryConfig } from '@standardnotes/do
 export class ServerSettingsOverlayReader {
   constructor(private readonly filePath: string | undefined) {}
 
+  async contactDiscovery(): Promise<'off' | 'mutual' | 'approval'> {
+    const overlay = await this.read()
+    const mode = (overlay?.editor as { contactDiscovery?: unknown } | undefined)?.contactDiscovery
+    return mode === 'mutual' || mode === 'approval' ? mode : 'off'
+  }
+
   async nextcloudBackupsEnabled(): Promise<boolean | undefined> {
     const overlay = await this.read()
     const enabled = (overlay?.nextcloudBackups as { enabled?: unknown } | undefined)?.enabled

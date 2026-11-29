@@ -287,6 +287,7 @@ import { VerifyAppPassword } from '../Domain/UseCase/VerifyAppPassword/VerifyApp
 import { AppPasswordsController } from '../Controller/AppPasswordsController'
 import { BaseAppPasswordsController } from '../Infra/InversifyExpressUtils/Base/BaseAppPasswordsController'
 import { BaseMeInviteLinksController } from '../Infra/InversifyExpressUtils/Base/BaseMeInviteLinksController'
+import { BaseContactDiscoveryController } from '../Infra/InversifyExpressUtils/Base/BaseContactDiscoveryController'
 import { McpToken } from '../Domain/McpToken/McpToken'
 import { TypeORMMcpToken } from '../Infra/TypeORM/TypeORMMcpToken'
 import { McpTokenPersistenceMapper } from '../Mapping/McpTokenPersistenceMapper'
@@ -3382,6 +3383,17 @@ export class ContainerConfigLoader {
     container
       .bind<ControllerContainerInterface>(TYPES.Auth_ControllerContainer)
       .toConstantValue(configuration?.controllerConatiner ?? new ControllerContainer())
+    container
+      .bind<BaseContactDiscoveryController>(TYPES.Auth_ContactDiscoveryController)
+      .toConstantValue(
+        new BaseContactDiscoveryController(
+          appDataSource.dataSource,
+          new ServerSettingsOverlayReader(env.get('SERVER_SETTINGS_PATH', true) || undefined),
+          isConfiguredForHomeServer
+            ? container.get<ControllerContainerInterface>(TYPES.Auth_ControllerContainer)
+            : undefined,
+        ),
+      )
     container
       .bind<AuthController>(TYPES.Auth_AuthController)
       .toConstantValue(

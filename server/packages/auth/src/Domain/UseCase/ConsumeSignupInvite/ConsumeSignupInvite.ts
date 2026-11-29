@@ -30,6 +30,29 @@ export class ConsumeSignupInvite implements UseCaseInterface {
     private inviteUseRepository?: SignupInviteUseRepositoryInterface,
   ) {}
 
+  /** A private screening read before public-closed registration exposes account
+   * checks. It spends no slot; execute() must still win the conditional update. */
+  async isEligible(token: string | undefined, email: string, now: Date): Promise<boolean> {
+    if (typeof token !== 'string' || !token.trim()) {
+      return false
+    }
+    try {
+      const link = await this.findMatchingLink(hashSignupInviteToken(token.trim()), email)
+      return link?.isActive(now) === true
+    } catch {
+      return false
+    }
+  }
+
+  private async findMatchingLink(hashedToken: string, email: string) {
+    const link = await this.inviteLinkRepository.findByHashedToken(hashedToken)
+    const allowedDomain = link?.props.allowedDomain
+    if (allowedDomain && !domainMatchesList(emailDomain(email), [allowedDomain])) {
+      return null
+    }
+    return link
+  }
+
   async execute(dto: ConsumeSignupInviteDTO): Promise<ConsumeSignupInviteResponse> {
     const token = typeof dto.token === 'string' ? dto.token.trim() : ''
     if (token.length === 0) {
@@ -44,19 +67,9 @@ export class ConsumeSignupInvite implements UseCaseInterface {
       // obviously-bad token. The link's domain/role/kind are immutable, so this
       // read staying slightly stale on used_count is harmless — the UPDATE below
       // is the authority on availability.
-      const link = await this.inviteLinkRepository.findByHashedToken(hashedToken)
+      const link = await this.findMatchingLink(hashedToken, dto.email)
       if (link === null) {
         return { outcome: 'invalid' }
-      }
-
-      if (link.props.allowedDomain !== null && link.props.allowedDomain.length > 0) {
-        const candidate = emailDomain(dto.email)
-        // A listed domain also matches its subdomains (domainMatchesList) — the
-        // per-link lock only NARROWS; it composes with the instance domain policy
-        // enforced separately in Register.
-        if (!domainMatchesList(candidate, [link.props.allowedDomain])) {
-          return { outcome: 'invalid' }
-        }
       }
 
       const consumed = await this.inviteLinkRepository.consumeSlot(hashedToken, dto.now)

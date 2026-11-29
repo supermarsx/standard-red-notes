@@ -5,6 +5,7 @@ import { SignupInviteLink } from '../../Domain/SignupInvite/SignupInviteLink'
 import { SignupInviteLinkRepositoryInterface } from '../../Domain/SignupInvite/SignupInviteLinkRepositoryInterface'
 
 import { TypeORMSignupInviteLink } from './TypeORMSignupInviteLink'
+import { readAuthFromPrimary } from './AuthTypeORMTransactionCoordinator'
 
 export class TypeORMSignupInviteLinkRepository implements SignupInviteLinkRepositoryInterface {
   constructor(
@@ -19,10 +20,12 @@ export class TypeORMSignupInviteLinkRepository implements SignupInviteLinkReposi
   }
 
   async findByHashedToken(hashedToken: string): Promise<SignupInviteLink | null> {
-    const persistence = await this.ormRepository
-      .createQueryBuilder('signup_invite_link')
-      .where('signup_invite_link.hashed_token = :hashedToken', { hashedToken })
-      .getOne()
+    const persistence = await readAuthFromPrimary(this.ormRepository, (runner) =>
+      this.ormRepository
+        .createQueryBuilder('signup_invite_link', runner)
+        .where('signup_invite_link.hashed_token = :hashedToken', { hashedToken })
+        .getOne(),
+    )
 
     if (persistence === null) {
       return null

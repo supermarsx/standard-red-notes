@@ -593,6 +593,10 @@ export class ServerSettingsResolver {
     await this.store.update(patch)
   }
 
+  async resolveEditorPolicy(): Promise<NonNullable<PersistedServerSettings['editor']>> {
+    return (await this.safeRead()).editor ?? {}
+  }
+
   /**
    * The effective assistant provider config: env baseline with the persisted
    * overlay applied on top. Re-read per call so key/URL/limit changes take

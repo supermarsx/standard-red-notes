@@ -42,16 +42,19 @@ export class TypeORMSettingRepository implements SettingRepositoryInterface {
     value: string
     roleName: string
   }): Promise<number> {
-    return this.ormRepository
-      .createQueryBuilder('setting')
-      .innerJoin('user_roles', 'user_role', 'user_role.user_uuid = setting.user_uuid')
-      .innerJoin('roles', 'role', 'role.uuid = user_role.role_uuid')
-      .where('setting.name = :name AND setting.value = :value AND role.name = :roleName', {
-        name: dto.name.value,
-        value: dto.value,
-        roleName: dto.roleName,
-      })
-      .getCount()
+    const repository = this.ormRepository
+    return readAuthFromPrimary(repository, (runner) =>
+      repository
+        .createQueryBuilder('setting', runner)
+        .innerJoin('user_roles', 'user_role', 'user_role.user_uuid = setting.user_uuid')
+        .innerJoin('roles', 'role', 'role.uuid = user_role.role_uuid')
+        .where('setting.name = :name AND setting.value = :value AND role.name = :roleName', {
+          name: dto.name.value,
+          value: dto.value,
+          roleName: dto.roleName,
+        })
+        .getCount(),
+    )
   }
 
   async findAllByNameAndValue(dto: {

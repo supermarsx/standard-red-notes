@@ -35,6 +35,17 @@ export class UsersController extends BaseHttpController {
     super()
   }
 
+  @httpPost('/me/contact-discovery', TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware)
+  async contactDiscovery(request: Request, response: Response): Promise<void> {
+    response.setHeader('Cache-Control', 'no-store')
+    await this.httpService.callAuthServer(
+      request,
+      response,
+      this.endpointResolver.resolveEndpointOrMethodIdentifier('POST', 'users/me/contact-discovery'),
+      request.body,
+    )
+  }
+
   @httpPost('/claim-account')
   async claimAccount(request: Request, response: Response): Promise<void> {
     await this.httpService.callPaymentsServer(request, response, 'api/pro_users/claim-account', request.body)

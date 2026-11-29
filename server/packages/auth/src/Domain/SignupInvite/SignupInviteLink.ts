@@ -50,7 +50,7 @@ export class SignupInviteLink extends Entity<SignupInviteLinkProps> {
     return 'active'
   }
 
-  /** Whether a slot could plausibly be consumed right now (display/quota only). */
+  /** Snapshot for display, quotas and registration screening. Only consumeSlot reserves a use. */
   isActive(now: Date): boolean {
     return this.status(now) === 'active'
   }

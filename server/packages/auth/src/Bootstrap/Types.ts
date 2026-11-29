@@ -205,6 +205,7 @@ const TYPES = {
   Auth_SignupInviteLinkPersistenceMapper: Symbol.for('Auth_SignupInviteLinkPersistenceMapper'),
   Auth_ORMSignupInviteLinkRepository: Symbol.for('Auth_ORMSignupInviteLinkRepository'),
   Auth_SignupInviteLinkRepository: Symbol.for('Auth_SignupInviteLinkRepository'),
+  Auth_ContactDiscoveryController: Symbol.for('Auth_ContactDiscoveryController'),
   Auth_SignupInviteUsePersistenceMapper: Symbol.for('Auth_SignupInviteUsePersistenceMapper'),
   Auth_ORMSignupInviteUseRepository: Symbol.for('Auth_ORMSignupInviteUseRepository'),
   Auth_SignupInviteUseRepository: Symbol.for('Auth_SignupInviteUseRepository'),

@@ -39,6 +39,14 @@ import {
 import { EmailRelayWrite, mergeRelayConfiguration } from '../EmailDelivery/RelayConfiguration'
 import { EmailDeliveryConfig as EmailRelayDeliveryConfig, orderedEnabledRelays } from '../EmailDelivery/Types'
 
+const supportedInterfaceLanguages = new Set([
+  'auto', 'en', 'pt-PT', 'pt-BR', 'es', 'fr', 'de', 'it', 'nl', 'pl', 'ru', 'uk', 'tr', 'ja', 'ko', 'zh-CN', 'ar',
+])
+
+export function isInterfaceLanguagePolicy(value: unknown): value is string {
+  return typeof value === 'string' && supportedInterfaceLanguages.has(value)
+}
+
 /**
  * Standard Red Notes: runtime-configurable SERVER settings (admin pane).
  *
@@ -351,6 +359,12 @@ export interface PersistedDavBridgeSettings {
 }
 
 export interface PersistedServerSettings {
+  editor?: {
+    hideSingleTab?: boolean
+    allowRecurringSubtasks?: boolean
+    contactDiscovery?: 'off' | 'mutual' | 'approval'
+    interfaceLanguage?: string
+  }
   revisions?: RevisionPolicySettings
   ai?: PersistedAiSettings
   updateCheck?: { url?: string }
@@ -830,6 +844,13 @@ function isPersistedServerSettings(value: unknown): value is PersistedServerSett
             ),
         }),
       revisions: (candidate) => validRevisionPolicy(candidate),
+      editor: (candidate) =>
+        matchesFields(candidate, {
+          hideSingleTab: isBoolean,
+          allowRecurringSubtasks: isBoolean,
+          contactDiscovery: (value) => value === 'off' || value === 'mutual' || value === 'approval',
+          interfaceLanguage: isInterfaceLanguagePolicy,
+        }),
       logging: (candidate) =>
         matchesFields(candidate, {
           level: (entry) => (PERSISTED_LOG_LEVELS as readonly unknown[]).includes(entry),
@@ -911,6 +932,12 @@ function isPersistedServerSettings(value: unknown): value is PersistedServerSett
  * persisted value (fall back to env), anything else = persist the new value.
  */
 export interface ServerSettingsPatch {
+  editor?: {
+    hideSingleTab?: boolean | null
+    allowRecurringSubtasks?: boolean | null
+    contactDiscovery?: 'off' | 'mutual' | 'approval' | null
+    interfaceLanguage?: string | null
+  }
   revisions?: RevisionPolicyPatch
   ai?: {
     anthropicApiKey?: string | null
@@ -1084,6 +1111,13 @@ export class ServerSettingsStore {
   async update(patch: ServerSettingsPatch): Promise<PersistedServerSettings> {
     let result: PersistedServerSettings = {}
     await this.mutate((data) => {
+      if (patch.editor) {
+        data.editor ??= {}
+        this.applyKey(data.editor, 'hideSingleTab', patch.editor.hideSingleTab)
+        this.applyKey(data.editor, 'allowRecurringSubtasks', patch.editor.allowRecurringSubtasks)
+        this.applyKey(data.editor, 'contactDiscovery', patch.editor.contactDiscovery)
+        this.applyKey(data.editor, 'interfaceLanguage', patch.editor.interfaceLanguage)
+      }
       if (patch.ai) {
         data.ai = data.ai ?? {}
         this.applyKey(data.ai, 'anthropicApiKey', patch.ai.anthropicApiKey)

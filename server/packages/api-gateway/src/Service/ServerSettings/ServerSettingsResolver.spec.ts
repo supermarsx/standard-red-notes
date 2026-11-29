@@ -59,6 +59,28 @@ describe('ServerSettingsStore + ServerSettingsResolver', () => {
       ...envBaseline,
     })
 
+  it('persists editor policy and clears one override without changing the other', async () => {
+    const resolver = makeResolver()
+    expect(await resolver.resolveEditorPolicy()).toEqual({})
+    await resolver.applyPatch({ editor: {
+      hideSingleTab: false,
+      allowRecurringSubtasks: false,
+      interfaceLanguage: 'pt-PT',
+    } })
+    expect(await makeResolver().resolveEditorPolicy()).toEqual({
+      hideSingleTab: false,
+      allowRecurringSubtasks: false,
+      interfaceLanguage: 'pt-PT',
+    })
+    await resolver.applyPatch({ editor: { hideSingleTab: null } })
+    expect(await makeResolver().resolveEditorPolicy()).toEqual({
+      allowRecurringSubtasks: false,
+      interfaceLanguage: 'pt-PT',
+    })
+    await resolver.applyPatch({ editor: { interfaceLanguage: null } })
+    expect(await makeResolver().resolveEditorPolicy()).toEqual({ allowRecurringSubtasks: false })
+  })
+
   it('persists all websocket traffic controls, publishes their sources, and clears back to env/defaults', async () => {
     const store = new ServerSettingsStore(filePath)
     const resolver = makeResolver()

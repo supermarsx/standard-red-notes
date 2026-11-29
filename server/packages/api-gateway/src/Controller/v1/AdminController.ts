@@ -26,7 +26,7 @@ import {
   REGISTRATION_ASSIGNABLE_ROLES,
   ServerSettingsResolver,
 } from '../../Service/ServerSettings/ServerSettingsResolver'
-import { SERVER_SETTINGS_BOUNDS, ServerSettingsPatch } from '../../Service/ServerSettings/ServerSettingsStore'
+import { isInterfaceLanguagePolicy, SERVER_SETTINGS_BOUNDS, ServerSettingsPatch } from '../../Service/ServerSettings/ServerSettingsStore'
 import {
   PersistedAiProfile,
   PersistedBackendProfile,
@@ -1571,6 +1571,24 @@ export class AdminController extends BaseHttpController {
    * PRECEDENCE: persisted (admin-set) wins over env; env is the fallback.
    * Admin-gated HARD (403 for non-admins), like server-status.
    */
+  @httpGet('/editor-policy', TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware)
+  async getEditorPolicy(_request: Request, response: Response): Promise<void> {
+    const policy = await this.serverSettingsResolver?.resolveEditorPolicy()
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({
+      hideSingleTab: policy?.hideSingleTab,
+      allowRecurringSubtasks: policy?.allowRecurringSubtasks,
+      contactDiscovery: policy?.contactDiscovery,
+    })
+  }
+
+  @httpGet('/language-policy')
+  async getLanguagePolicy(_request: Request, response: Response): Promise<void> {
+    const policy = await this.serverSettingsResolver?.resolveEditorPolicy()
+    response.setHeader('Cache-Control', 'no-store')
+    response.json({ interfaceLanguage: policy?.interfaceLanguage })
+  }
+
   @httpGet('/server-settings', TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware)
   async getServerSettings(_request: Request, response: Response): Promise<void> {
     if (!this.requestorIsAdmin(response)) {
@@ -1798,6 +1816,40 @@ export class AdminController extends BaseHttpController {
     const root = body as Record<string, unknown>
     const patch: ServerSettingsPatch = {}
     const changedSettings: string[] = []
+
+    if (root.editor !== undefined) {
+      if (!root.editor || typeof root.editor !== 'object' || Array.isArray(root.editor)) {
+        return { error: 'editor must be an object.' }
+      }
+      const editor = root.editor as Record<string, unknown>
+      patch.editor = {}
+      for (const key of ['hideSingleTab', 'allowRecurringSubtasks'] as const) {
+        const value = editor[key]
+        if (value !== undefined) {
+          if (value !== null && typeof value !== 'boolean') {
+            return { error: `editor.${key} must be a boolean or null.` }
+          }
+          patch.editor[key] = value
+          changedSettings.push(`editor.${key}`)
+        }
+      }
+      if (editor.contactDiscovery !== undefined) {
+        const value = editor.contactDiscovery
+        if (value !== null && value !== 'off' && value !== 'mutual' && value !== 'approval') {
+          return { error: 'editor.contactDiscovery must be off, mutual, approval, or null.' }
+        }
+        patch.editor.contactDiscovery = value
+        changedSettings.push('editor.contactDiscovery')
+      }
+      if (editor.interfaceLanguage !== undefined) {
+        const value = editor.interfaceLanguage
+        if (value !== null && !isInterfaceLanguagePolicy(value)) {
+          return { error: 'editor.interfaceLanguage must be auto, a supported language code, or null.' }
+        }
+        patch.editor.interfaceLanguage = value
+        changedSettings.push('editor.interfaceLanguage')
+      }
+    }
 
     const secret = (value: unknown, name: string): string | null | { error: string } => {
       if (value === null) {

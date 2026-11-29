@@ -87,12 +87,15 @@ export class Register implements UseCaseInterface {
   ) {}
 
   async execute(dto: RegisterDTO): Promise<RegisterResponse> {
-    // Registration is blocked when EITHER the boot-time DISABLE_USER_REGISTRATION
-    // env is set (a hard override) OR the admin panel has persisted the
-    // REGISTRATION_DISABLED flag at runtime (see BaseAdminController.setRegistrationFlag).
-    // The env is checked first so it stays a hard override even if the setting
-    // store is unreachable.
-    if (this.disableUserRegistration || (await this.registrationDisabledBySetting())) {
+    // The deployment switch closes all registration. An admin can close public
+    // signup while honoring invitations. Check the invitation before account
+    // lookups and signup counters; the final slot claim still authorizes creation.
+    const publicSignupClosed = this.disableUserRegistration || (await this.registrationDisabledBySetting())
+    if (
+      publicSignupClosed &&
+      (this.disableUserRegistration ||
+        !(await this.signupInviteConsumer?.isEligible(dto.inviteToken, dto.email, this.timer.getUTCDate())))
+    ) {
       return {
         success: false,
         errorMessage: 'User registration is currently not allowed.',
@@ -216,7 +219,12 @@ export class Register implements UseCaseInterface {
     // message); open mode is FAIL-OPEN (a present token is honored + consumed but
     // an error/invalid token just proceeds as a normal open signup).
     const newUserUuid = uuidv4()
-    const inviteOutcome = await this.resolveInviteConsume(registrationConfig, inviteToken, username.value, newUserUuid)
+    const inviteOutcome = await this.resolveInviteConsume(
+      publicSignupClosed || registrationConfig.inviteOnly === true,
+      inviteToken,
+      username.value,
+      newUserUuid,
+    )
     if ('refuse' in inviteOutcome) {
       return inviteOutcome.refuse
     }
@@ -591,8 +599,8 @@ export class Register implements UseCaseInterface {
    * registration, or `{ invite }` (the consumed invite metadata, or null when no
    * invite applies) to allow it.
    *
-   * INVITE-ONLY (config.inviteOnly === true) — FAIL CLOSED: a valid, non-exhausted,
-   * non-expired, non-revoked, domain-matching token is REQUIRED. A missing token,
+   * Closing public signup or enabling invite-only mode requires a valid, non-exhausted,
+   * non-expired, non-revoked, domain-matching token. A missing token,
    * an unwired consumer, or an invalid/errored consume all refuse with a SINGLE
    * generic non-enumerable message. A DB outage blocking signups is acceptable
    * when signups are intentionally restricted.
@@ -603,14 +611,13 @@ export class Register implements UseCaseInterface {
    * open signup — the link is a bonus, not a gate.
    */
   private async resolveInviteConsume(
-    config: RegistrationConfig,
+    inviteOnly: boolean,
     inviteToken: string | undefined,
     email: string,
     newUserUuid: string,
   ): Promise<
     { refuse: RegisterResponse } | { invite: (ConsumeSignupInviteResponse & { outcome: 'consumed' }) | null }
   > {
-    const inviteOnly = config.inviteOnly === true
     const token = typeof inviteToken === 'string' ? inviteToken.trim() : ''
 
     // Open mode with no token: nothing to do.

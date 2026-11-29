@@ -104,6 +104,7 @@ export class EndpointResolver implements EndpointResolverInterface {
     // Self-serve / referral invite links (AUTHENTICATED user, not admin). The auth
     // controller scopes every call to response.locals.user.uuid. ':uuid' delete last.
     ['[POST]:users/me/invite-links', 'auth.meInviteLinks.create'],
+    ['[POST]:users/me/contact-discovery', 'auth.contactDiscovery'],
     ['[GET]:users/me/invite-links', 'auth.meInviteLinks.list'],
     ['[DELETE]:users/me/invite-links/:uuid', 'auth.meInviteLinks.revoke'],
     // Admin Controller (Standard Red Notes admin panel)

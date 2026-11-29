@@ -1,9 +1,44 @@
 import { SettingName } from '@standardnotes/domain-core'
-import { DataSource } from 'typeorm'
+import { DataSource, Repository } from 'typeorm'
 
 import { SettingPersistenceMapper } from '../../Mapping/Persistence/SettingPersistenceMapper'
 import { TypeORMSetting } from './TypeORMSetting'
 import { TypeORMSettingRepository } from './TypeORMSettingRepository'
+import { SignupInviteLinkPersistenceMapper } from '../../Mapping/SignupInviteLinkPersistenceMapper'
+import { TypeORMSignupInviteLink } from './TypeORMSignupInviteLink'
+import { TypeORMSignupInviteLinkRepository } from './TypeORMSignupInviteLinkRepository'
+
+it('checks the current registration closure and invite on the primary when the replica is behind', async () => {
+  const primary = { release: jest.fn() }
+  const acquire = jest.fn().mockReturnValue(primary)
+  const orm = {
+    manager: { dataSource: { options: { type: 'mysql' }, createQueryRunner: acquire } },
+    createQueryBuilder: (_alias: string, runner: unknown) => ({
+      innerJoin: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      getCount: async () => (runner === primary ? 1 : 0),
+      getOne: async () => (runner === primary ? null : { revoked: false }),
+    }),
+  }
+  const settings = new TypeORMSettingRepository(
+    orm as unknown as Repository<TypeORMSetting>,
+    new SettingPersistenceMapper(),
+  )
+  const links = new TypeORMSignupInviteLinkRepository(
+    orm as unknown as Repository<TypeORMSignupInviteLink>,
+    new SignupInviteLinkPersistenceMapper(),
+  )
+  expect(
+    await settings.countAllByNameAndValueOwnedByRole({
+      name: SettingName.create(SettingName.NAMES.RegistrationDisabled).getValue(),
+      value: 'true',
+      roleName: 'ADMIN_USER',
+    }),
+  ).toBe(1)
+  expect(await links.findByHashedToken('digest')).toBeNull()
+  expect(acquire.mock.calls).toEqual([['master'], ['master']])
+  expect(primary.release).toHaveBeenCalledTimes(2)
+})
 
 it('fetches the latest requested settings for one user with a single statement', async () => {
   const db = new DataSource({
