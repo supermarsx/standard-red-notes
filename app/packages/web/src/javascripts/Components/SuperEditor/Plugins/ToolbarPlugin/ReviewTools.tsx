@@ -1,5 +1,6 @@
 import { ComponentProps, useRef, useState } from 'react'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
+import { useTranslation } from 'react-i18next'
 import { ButtonType, SNNote } from '@standardnotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
 import usePreference from '@/Hooks/usePreference'
@@ -11,6 +12,9 @@ import { CAPTURE_COMMENT_ANCHOR_COMMAND } from '../CommentsPlugin/CommentsPlugin
 import ToolbarButton from './ToolbarButton'
 import { resolveNoteEncryptionIdentity } from '../../Collaboration/CollaborationKeyDerivation'
 import Icon from '@/Components/Icon/Icon'
+import DeferredNoteDialogs from '@/Components/NotesOptions/DeferredNoteDialogs'
+
+type SharingDialog = 'noteAccess' | 'share'
 
 function ReviewActionLabel({ icon, label }: { icon: ComponentProps<typeof Icon>['type']; label: string }) {
   return (
@@ -24,6 +28,7 @@ function ReviewActionLabel({ icon, label }: { icon: ComponentProps<typeof Icon>[
 /** Review actions use the same compact, labelled groups as the rest of the ribbon. */
 export function ReviewTools({ note, editable = true }: { note: SNNote; editable?: boolean }) {
   const application = useApplication()
+  const { t } = useTranslation(['notes', 'sharing'])
   const [editor] = useLexicalComposerContext()
   const controls = useEditorControlsState()
   const indicators = showCommentIndicators(usePreference(COMMENT_INDICATORS_PREF_KEY))
@@ -31,6 +36,32 @@ export function ReviewTools({ note, editable = true }: { note: SNNote; editable?
   const canEdit = useRef(editable)
   canEdit.current = editable
   const [error, setError] = useState('')
+  const [sharing, setSharing] = useState<{ noteUuid: string; dialog: SharingDialog }>()
+  const canOpenSharing = (current: SNNote, dialog: SharingDialog) => {
+    if (
+      current.trashed ||
+      application.sessions.isCurrentSessionReadOnly() ||
+      !application.isAuthorizedToRenderItem(current)
+    ) {
+      return false
+    }
+    const vault = application.vaults.getItemVault(current)
+    return (
+      dialog === 'noteAccess' ||
+      !vault?.isSharedVaultListing() ||
+      !application.vaultUsers.isCurrentUserReadonlyVaultMember(vault)
+    )
+  }
+  const openSharing = (dialog: SharingDialog) => {
+    const current = application.items.findItem<SNNote>(note.uuid)
+    if (current && canOpenSharing(current, dialog)) {
+      setSharing({ noteUuid: current.uuid, dialog })
+    }
+  }
+  const currentNote = application.items.findItem<SNNote>(note.uuid)
+  const sharingLabel = t('shareMenu', { defaultValue: 'Share' })
+  const accessLabel = t('sharing:manageNoteAccessMenu', { defaultValue: 'Manage note access…' })
+  const linkLabel = t('createShareLink', { defaultValue: 'Create share link' })
   const owner = canPurgeAllNoteComments(application, note)
   const purge = async (scope: 'mine' | 'all') => {
     if (busy || !canEdit.current) {
@@ -139,6 +170,38 @@ export function ReviewTools({ note, editable = true }: { note: SNNote; editable?
           Comments
         </span>
       </div>
+      <div role="group" aria-label={sharingLabel} className={group}>
+        <div className="super-ribbon-commands grid grid-cols-1 items-start justify-items-start gap-x-1.5 gap-y-0.5">
+          <ToolbarButton
+            name={accessLabel}
+            aria-label={accessLabel}
+            disabled={!currentNote || !canOpenSharing(currentNote, 'noteAccess')}
+            onSelect={() => openSharing('noteAccess')}
+          >
+            <ReviewActionLabel icon="user" label={accessLabel} />
+          </ToolbarButton>
+          <ToolbarButton
+            name={linkLabel}
+            aria-label={linkLabel}
+            disabled={!currentNote || !canOpenSharing(currentNote, 'share')}
+            onSelect={() => openSharing('share')}
+          >
+            <ReviewActionLabel icon="link" label={linkLabel} />
+          </ToolbarButton>
+        </div>
+        <span aria-hidden className={caption}>
+          {sharingLabel}
+        </span>
+      </div>
+      {currentNote && sharing?.noteUuid === currentNote.uuid && canOpenSharing(currentNote, sharing.dialog) && (
+        <DeferredNoteDialogs
+          application={application}
+          note={currentNote}
+          singleNote
+          open={{ [sharing.dialog]: true }}
+          onClose={() => setSharing(undefined)}
+        />
+      )}
       {error && (
         <span role="alert" className="text-danger max-w-56 text-xs">
           {error}

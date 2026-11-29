@@ -101,7 +101,8 @@ const fakeApp = {
   // Render authorization (useItemAuthorization) subscribes to these on mount.
   isAuthorizedToRenderItem: () => true,
   vaultLocks: { addEventObserver: () => () => undefined },
-  sessions: { getUser: () => ({ uuid: 'alice' }) },
+  sessions: { getUser: () => ({ uuid: 'alice' }), isCurrentSessionReadOnly: () => false },
+  vaults: { getItemVault: () => undefined },
   items: {
     findItem: () => ({ uuid: 'note-1' }),
     streamItems: () => () => undefined,
@@ -414,7 +415,10 @@ it('uses ribbon groups for per-item settings and Review, with no duplicate task 
   const review = container.querySelector<HTMLElement>('[aria-label="Comment tools"]')!
   expect(review.classList.contains('super-toolbar-group')).toBe(true)
   expect(review.closest('[role="toolbar"]')).not.toBeNull()
-  expect(review.querySelectorAll('button')).toHaveLength(4)
+  expect(review.querySelectorAll('button')).toHaveLength(5)
+  const sharing = container.querySelector<HTMLElement>('[aria-label="Share"]')!
+  expect(sharing.closest('[role="toolbar"]')).not.toBeNull()
+  expect(sharing.querySelectorAll('button')).toHaveLength(2)
   expect(container.querySelector('[aria-label="Comment draft"]')).toBeNull()
   await clickTab('Home')
   expect(container.querySelector('[aria-label="Comment tools"]')).toBeNull()

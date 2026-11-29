@@ -8,6 +8,8 @@ import type { ToolbarButtonProps } from './ToolbarButton'
 
 let mockOwner = false
 let mockAuthorized = true
+let mockReadOnly = false
+let mockShared = false
 const mockUser = { uuid: 'self' }
 const mockIdentity = { noteUuid: 'note', userUuid: 'self' }
 const mockNote = { uuid: 'note', locked: false, trashed: false }
@@ -15,11 +17,29 @@ const mockApplication = {
   items: { findItem: () => mockNote },
   sessions: { getUser: () => mockUser, isCurrentSessionReadOnly: () => false },
   isAuthorizedToRenderItem: () => mockAuthorized,
+  vaults: { getItemVault: () => (mockShared ? { isSharedVaultListing: () => true } : undefined) },
+  vaultUsers: { isCurrentUserReadonlyVaultMember: () => mockReadOnly },
   alerts: { confirm: jest.fn() },
   setPreference: jest.fn(),
   notesController: { purgeNoteComments: jest.fn() },
 }
 jest.mock('@/Components/ApplicationProvider', () => ({ useApplication: () => mockApplication }))
+jest.mock('@/Components/NotesOptions/DeferredNoteDialogs', () => ({
+  __esModule: true,
+  default: ({
+    note,
+    open,
+    onClose,
+  }: {
+    note: { uuid: string }
+    open: Record<string, boolean>
+    onClose: () => void
+  }) => (
+    <button aria-label="Close sharing" onClick={onClose}>
+      {note.uuid}:{Object.keys(open).join(',')}
+    </button>
+  ),
+}))
 jest.mock('@/Hooks/usePreference', () => ({ __esModule: true, default: () => undefined }))
 jest.mock('@/Comments/CommentPermissions', () => ({ canPurgeAllNoteComments: () => mockOwner }))
 jest.mock('../../Collaboration/CollaborationKeyDerivation', () => ({
@@ -48,6 +68,8 @@ jest.mock('./ToolbarButton', () => ({
 beforeEach(() => {
   mockOwner = false
   mockAuthorized = true
+  mockReadOnly = false
+  mockShared = false
   mockApplication.alerts.confirm.mockResolvedValue(true)
   mockApplication.setPreference.mockResolvedValue(undefined)
   mockApplication.notesController.purgeNoteComments.mockResolvedValue([])
@@ -92,6 +114,8 @@ it('pairs every visible Review action with a compact decorative icon and visible
       'Show comment indicators',
       'Purge my comments',
       'Purge all comments',
+      'Manage note access…',
+      'Create share link',
     ]) {
       const button = view.element.querySelector(`button[aria-label="${label}"]`)
       const icon = button?.querySelector('.super-toolbar-icon')
@@ -110,10 +134,7 @@ it('keeps purge actions in one Comments group, stacking on narrow screens and us
   mockOwner = true
   const view = await mount()
   try {
-    const groups = view.element.querySelectorAll('[role="group"]')
-    expect(groups).toHaveLength(1)
-    const group = groups[0]
-    expect(group.getAttribute('aria-label')).toBe('Comment tools')
+    const group = view.element.querySelector('[role="group"][aria-label="Comment tools"]')!
     expect(group.querySelectorAll('button')).toHaveLength(5)
     expect(group.querySelector('[aria-label="Purge my comments"]')).not.toBeNull()
     expect(group.querySelector('[aria-label="Purge all comments"]')).not.toBeNull()
@@ -123,6 +144,34 @@ it('keeps purge actions in one Comments group, stacking on narrow screens and us
     expect(group.firstElementChild?.classList.contains('sm:grid-rows-3')).toBe(true)
     expect(group.lastElementChild?.textContent?.trim()).toBe('Comments')
     expect(view.element.querySelector('[aria-label="Remove comments"]')).toBeNull()
+  } finally {
+    await view.close()
+  }
+})
+
+it('opens both sharing dialogs for the note in Review', async () => {
+  const view = await mount()
+  try {
+    const group = view.element.querySelector('[role="group"][aria-label="Share"]')
+    expect(group?.querySelectorAll('button')).toHaveLength(2)
+    await view.click('Manage note access…')
+    expect(view.element.textContent).toContain('note:noteAccess')
+    await view.click('Close sharing')
+    await view.click('Create share link')
+    expect(view.element.textContent).toContain('note:share')
+  } finally {
+    await view.close()
+  }
+})
+
+it('keeps access details available to a shared reader and disables creating a link', async () => {
+  mockShared = true
+  mockReadOnly = true
+  const view = await mount()
+  try {
+    expect(view.element.querySelector('button[aria-label="Create share link"]')).toHaveProperty('disabled', true)
+    await view.click('Manage note access…')
+    expect(view.element.textContent).toContain('note:noteAccess')
   } finally {
     await view.close()
   }
