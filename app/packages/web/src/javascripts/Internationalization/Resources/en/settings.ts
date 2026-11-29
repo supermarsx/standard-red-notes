@@ -6,7 +6,6 @@
  */
 const settings = {
   newTab: 'New tab',
-  newNoteTab: 'New note tab',
   renameTab: 'Rename tab',
   closeNote: 'Close note',
   tabControls: 'Tab controls',

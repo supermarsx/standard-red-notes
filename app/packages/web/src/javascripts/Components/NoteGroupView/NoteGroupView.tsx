@@ -22,7 +22,6 @@ import { ViewTab } from '@/Controllers/PaneController/ViewTab'
 import NoteConflictResolutionView from '../NoteView/NoteConflictResolutionModal/NoteConflictResolutionView'
 import EmptyTabView from './EmptyTabView'
 import { PANE_VIEW_TAB_ROUTES } from './PaneViewTabRoutes'
-import { loadNewTabBehavior } from '@/Tabs/newTabSettings'
 import { loadTabCustomNames, saveTabCustomNames, setTabCustomName, TabCustomNames } from '@/Tabs/tabCustomNames'
 
 /**
@@ -379,25 +378,6 @@ class NoteGroupView extends AbstractComponent<Props, State> {
   }
 
   /**
-   * Opens a brand new note in its own tab/tile. Used by the "+" button. We create a
-   * new note rather than re-opening the list-highlighted one because the highlighted
-   * note is normally already the active tab, which would make `openNoteInNewTile` a
-   * no-op (its `alreadyOpen` guard returns early).
-   */
-  private addTab = () => {
-    // Standard Red Notes: the "+" button is configurable. With the "empty" behavior
-    // it opens a blank placeholder tab; otherwise (the default) it creates a brand
-    // new note in its own tab.
-    if (loadNewTabBehavior() === 'empty') {
-      this.application.paneController.openEmptyTab()
-      return
-    }
-    // Opening a new note tab takes over the content area, so deactivate any view tab.
-    this.application.paneController.setActiveViewTab(undefined)
-    void this.application.itemListController.openNewNoteInNewTile()
-  }
-
-  /**
    * Opens the currently list-highlighted note as an additional tile alongside the
    * open ones (no-op if it is already open). Used by the "Add tile" button which is
    * only shown while already tiling.
@@ -592,8 +572,6 @@ class NoteGroupView extends AbstractComponent<Props, State> {
               activeControllerRuntimeId={activeViewTab ? undefined : this.state.activeControllerRuntimeId}
               onSelect={this.setActiveController}
               onClose={this.closeTile}
-              onAddTab={this.addTab}
-              canAddTab={true}
               onToggleSplit={this.toggleSplit}
               isSplit={isTiling && this.state.tileLayout !== TileLayout.Single}
               canSplit={splitDisabledReason === undefined}

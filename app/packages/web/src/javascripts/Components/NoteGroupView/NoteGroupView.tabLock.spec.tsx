@@ -21,6 +21,7 @@
  * real NoteTabBar, with only the heavy content children stubbed.
  */
 
+import { initializeI18n } from '@/Internationalization/i18n'
 import { act, createElement, ReactElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { WebApplication } from '@/Application/WebApplication'
@@ -61,6 +62,7 @@ const makeApplication = (controllers: FakeController[], initiallyLocked: string[
   const application = {
     isStarted: () => false,
     isLaunched: () => false,
+    getPreference: () => false,
     addEventObserver: () => noop,
     itemControllerGroup: {
       isRetainedForCollaboration: jest.fn().mockReturnValue(false),
@@ -122,6 +124,10 @@ const mount = (element: ReactElement, application: WebApplication) => {
     )
   })
 }
+
+beforeAll(() => {
+  initializeI18n()
+})
 
 beforeEach(() => {
   localStorage.clear()

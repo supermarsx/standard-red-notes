@@ -2,6 +2,7 @@
 
 jest.mock('../FilesView/FilesView', () => () => null)
 
+import { initializeI18n } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { WebApplication } from '@/Application/WebApplication'
@@ -35,6 +36,10 @@ const mount = (element: React.ReactElement) => {
     )
   })
 }
+
+beforeAll(() => {
+  initializeI18n()
+})
 
 beforeEach(() => {
   window.matchMedia = ((query: string) => ({
@@ -120,7 +125,12 @@ describe('Calendar first-class navigation tab', () => {
   })
 
   it('is declared tabbable and resolves to the Calendar aggregate content route', () => {
-    expect(TABBABLE_PANES).toContainEqual({ paneId: AppPaneId.Calendar, title: 'Calendar', icon: 'history' })
+    expect(TABBABLE_PANES).toContainEqual({
+      paneId: AppPaneId.Calendar,
+      title: 'Calendar',
+      icon: 'history',
+      labelKey: 'settings:calendar',
+    })
     expect(PANE_VIEW_TAB_ROUTES[AppPaneId.Calendar]).toBe(CalendarAggregateView)
 
     for (const { paneId } of TABBABLE_PANES) {
@@ -144,8 +154,6 @@ describe('Calendar first-class navigation tab', () => {
         activeControllerRuntimeId: undefined,
         onSelect: () => undefined,
         onClose: () => undefined,
-        onAddTab: () => undefined,
-        canAddTab: true,
         viewTabs: [calendarTab],
         activeViewTabId: calendarTab.id,
         onSelectViewTab,

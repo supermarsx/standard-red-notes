@@ -1,22 +1,8 @@
 /** @jest-environment jsdom */
 
-/**
- * Render proof for the editor tab bar in the ZERO-TAB state.
- *
- * NoteGroupView used to gate its whole subtree on `hasControllers ||
- * viewTabs.length > 0`, so closing the last tab removed the tab bar itself —
- * leaving no in-pane way to open another tab. These tests mount the REAL
- * NoteGroupView with the REAL NoteTabBar (only the heavy content children are
- * stubbed) and assert:
- *
- *  - with zero tabs the bar is in the DOM and its "New note tab" button works,
- *  - the split toggle is present but DISABLED, with a tooltip saying why,
- *  - with a tab open the same split toggle is enabled (i.e. nothing regressed).
- *
- * The bar is deliberately high: this repo has shipped UI that typechecked,
- * passed tests and never appeared.
- */
+/** Mount the real workspace with the tab strip configured to stay visible. */
 
+import { initializeI18n } from '@/Internationalization/i18n'
 import { act, createElement, createRef, ReactElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -53,14 +39,10 @@ import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
 type FakeController = { runtimeId: string; item?: { uuid: string; title: string } }
 
 const makeApplication = (controllers: FakeController[], isInMobileView = false) => {
-  const calls = {
-    openNewNoteInNewTile: 0,
-    openEmptyTab: 0,
-  }
-
   const application = {
     isStarted: () => false,
     isLaunched: () => false,
+    getPreference: () => false,
     addEventObserver: () => noop,
     itemControllerGroup: {
       isRetainedForCollaboration: jest.fn().mockReturnValue(false),
@@ -85,9 +67,7 @@ const makeApplication = (controllers: FakeController[], isInMobileView = false) 
       selectedFiles: [],
       firstSelectedItem: undefined,
       openNoteInNewTile: async () => undefined,
-      openNewNoteInNewTile: async () => {
-        calls.openNewNoteInNewTile += 1
-      },
+      openNewNoteInNewTile: async () => undefined,
     },
     paneController: {
       currentPane: 'editor',
@@ -96,9 +76,6 @@ const makeApplication = (controllers: FakeController[], isInMobileView = false) 
       activeViewTabId: undefined,
       setActiveViewTab: noop,
       closeViewTab: noop,
-      openEmptyTab: () => {
-        calls.openEmptyTab += 1
-      },
     },
     // Consumed by the (closed) context-menu Popover inside the tab bar.
     addAndroidBackHandlerEventListener: () => noop,
@@ -106,7 +83,7 @@ const makeApplication = (controllers: FakeController[], isInMobileView = false) 
     addNativeMobileEventListener: () => noop,
   } as unknown as WebApplication
 
-  return { application, calls }
+  return { application }
 }
 
 let container: HTMLDivElement
@@ -122,6 +99,10 @@ const mount = (element: ReactElement, application: WebApplication) => {
     )
   })
 }
+
+beforeAll(() => {
+  initializeI18n()
+})
 
 beforeEach(() => {
   localStorage.clear()
@@ -182,18 +163,10 @@ describe('editor tab bar with no tabs open', () => {
     expect(container.querySelectorAll('[role="tab"]')).toHaveLength(0)
   })
 
-  it('offers a working "new tab" button', () => {
-    const { application, calls } = makeApplication([])
+  it('omits the duplicate new-note action', () => {
+    const { application } = makeApplication([])
     mount(createElement(NoteGroupView, { application }), application)
-
-    const add = addButton()
-    expect(add).not.toBeNull()
-    expect((add as HTMLButtonElement).disabled).toBe(false)
-
-    act(() => {
-      ;(add as HTMLButtonElement).dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    })
-    expect(calls.openNewNoteInNewTile).toBe(1)
+    expect(addButton()).toBeNull()
   })
 
   it('renders the split toggle as present-but-disabled, with the reason as its tooltip', () => {
@@ -269,7 +242,7 @@ describe('compact workspace controls', () => {
     act(() => bar.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: input })))
     act(() => jest.advanceTimersByTime(2000))
     expect(bar.getAttribute('data-density')).toBe('minimal')
-    act(() => (addButton() as HTMLButtonElement).focus())
+    act(() => splitButton()?.focus())
     expect(container.querySelector('.note-tab-bar')?.hasAttribute('data-compact')).toBe(false)
     act(() => input.dispatchEvent(new Event('input', { bubbles: true })))
     act(() => jest.advanceTimersByTime(5000))

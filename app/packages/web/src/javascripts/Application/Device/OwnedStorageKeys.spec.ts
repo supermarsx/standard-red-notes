@@ -65,7 +65,7 @@ const OWN = [
   'srn-update-check-last-status', //               UpdateCheckService
   'srn-storage-usage-snapshot-standardnotes', //   storageDisplay cacheKeyFor
   'srn_editor_tile_layout', //                     NoteGroupView
-  'srn_new_tab_behavior', //                       newTabSettings
+  'srn_new_tab_behavior', //                       legacy new-tab button preference
   'srn_tab_custom_names', //                       tabCustomNames
   'srn_folders_migrated_v1', //                    NavigationController folder migration flag
   '__srn_diagnostics_storage_probe__', //          Admin browserSection storage probe

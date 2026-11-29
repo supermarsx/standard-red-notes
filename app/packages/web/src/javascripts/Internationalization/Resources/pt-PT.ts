@@ -125,7 +125,6 @@ const ptPT: LocaleResource = {
   },
   settings: {
     newTab: 'Novo separador',
-    newNoteTab: 'Novo separador de nota',
     renameTab: 'Mudar o nome do separador',
     closeNote: 'Fechar nota',
     tabControls: 'Controlos dos separadores',

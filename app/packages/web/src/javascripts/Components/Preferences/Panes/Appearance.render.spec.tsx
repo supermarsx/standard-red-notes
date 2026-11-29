@@ -119,14 +119,9 @@ describe('the Appearance pane surfaces both t111 settings', () => {
     expect(panel?.textContent).toContain('Mini tags panel')
   })
 
-  it('places note covers after the "Editor tabs" group, where the plan put it', async () => {
+  it('omits the setting for the removed new-tab button', async () => {
     await render()
-
-    const text = container.textContent ?? ''
-    const editorTabsIndex = text.indexOf('Editor tabs')
-    const coversIndex = text.indexOf('Allow note covers')
-    expect(editorTabsIndex).toBeGreaterThanOrEqual(0)
-    expect(coversIndex).toBeGreaterThan(editorTabsIndex)
+    expect(container.textContent ?? '').not.toContain('New tab opens')
   })
 
   it('says nothing about a hidden-cover count while the database is unloaded', async () => {

@@ -5,12 +5,8 @@
  *
  * Custom names are keyed by the note/file `item.uuid` (the stable identifier)
  * rather than the controller `runtimeId`, which is randomly regenerated each
- * session and so cannot survive a reload. Like the editor tile-layout and
- * new-tab-behavior preferences, this is a device-local UI choice that does not
- * need to sync, so the whole map is persisted in localStorage. The storage
- * helpers mirror `loadPersistedTileLayout` / `persistTileLayout` in
- * `NoteGroupView.tsx` and `loadNewTabBehavior` / `saveNewTabBehavior` in
- * `newTabSettings.ts`.
+ * session and so cannot survive a reload. Like editor tile layout, custom tab names
+ * are a device-local choice stored in localStorage.
  */
 export const TAB_CUSTOM_NAMES_STORAGE_KEY = 'srn_tab_custom_names'
 

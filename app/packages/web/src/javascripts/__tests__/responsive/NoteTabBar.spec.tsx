@@ -101,7 +101,8 @@ describe('NoteTabBar structure', () => {
     const application = {
       ...(fakeApp as object),
       getPreference: () => false,
-      httpOnlyJsonRequest: jest.fn().mockResolvedValue({ ok: true, data: { hideSingleTab: true } }),
+      sessions: { getUser: () => ({ uuid: 'account' }) },
+      serverGetJsonRequest: jest.fn().mockResolvedValue({ ok: true, data: { hideSingleTab: true } }),
     } as never
     await act(async () => {
       root.render(
@@ -116,8 +117,6 @@ describe('NoteTabBar structure', () => {
               activeControllerRuntimeId: 'a',
               onSelect: jest.fn(),
               onClose: jest.fn(),
-              onAddTab: jest.fn(),
-              canAddTab: true,
             }),
           }),
         }),
@@ -126,21 +125,17 @@ describe('NoteTabBar structure', () => {
     expect(container.querySelector('[role="tablist"]')).toBeNull()
   })
 
-  it('shows a standalone New tab action for one tab and restores the strip when another opens', () => {
-    const onAddTab = jest.fn()
+  it('hides the strip for one tab and restores it when another opens', () => {
     const props = {
       ...tabBarDefaults,
       application: fakeApp,
       activeControllerRuntimeId: 'a',
       onSelect: () => undefined,
       onClose: () => undefined,
-      onAddTab,
-      canAddTab: true,
     }
     mount(createElement(NoteTabBar as never, { ...props, controllers: [makeController('a', 'Alpha')] }))
     expect(container.querySelector('[role="tablist"]')).toBeNull()
-    act(() => container.querySelector<HTMLButtonElement>('[aria-label="New note tab"]')?.click())
-    expect(onAddTab).toHaveBeenCalledTimes(1)
+    expect(container.querySelector('[aria-label="New note tab"]')).toBeNull()
     mount(
       createElement(NoteTabBar as never, {
         ...props,
@@ -149,6 +144,7 @@ describe('NoteTabBar structure', () => {
       }),
     )
     expect(container.querySelectorAll('[role="tab"]')).toHaveLength(2)
+    expect(container.querySelector('[aria-label="New note tab"]')).toBeNull()
   })
 
   describe.each(TARGET_WIDTHS)('at %ipx', (width) => {
@@ -165,8 +161,6 @@ describe('NoteTabBar structure', () => {
           activeControllerRuntimeId: 'a',
           onSelect: () => undefined,
           onClose: () => undefined,
-          onAddTab: () => undefined,
-          canAddTab: true,
         }),
       )
 
@@ -188,8 +182,6 @@ describe('NoteTabBar structure', () => {
           activeControllerRuntimeId: 'b',
           onSelect: () => undefined,
           onClose: () => undefined,
-          onAddTab: () => undefined,
-          canAddTab: true,
         }),
       )
 
@@ -206,8 +198,6 @@ describe('NoteTabBar structure', () => {
           activeControllerRuntimeId: 'a',
           onSelect: () => undefined,
           onClose: () => undefined,
-          onAddTab: () => undefined,
-          canAddTab: true,
         }),
       )
       const tabs = container.querySelectorAll('[role="tab"]')
@@ -232,8 +222,6 @@ describe('NoteTabBar interaction (switching active note)', () => {
         activeControllerRuntimeId: 'a',
         onSelect: (c: FakeController) => selected.push(c.runtimeId),
         onClose: () => undefined,
-        onAddTab: () => undefined,
-        canAddTab: true,
       }),
     )
 
@@ -255,8 +243,6 @@ describe('NoteTabBar interaction (switching active note)', () => {
         activeControllerRuntimeId: 'a',
         onSelect: (c: FakeController) => selected.push(c.runtimeId),
         onClose: () => undefined,
-        onAddTab: () => undefined,
-        canAddTab: true,
       }),
     )
 
@@ -279,8 +265,6 @@ describe('NoteTabBar interaction (switching active note)', () => {
         activeControllerRuntimeId: 'a',
         onSelect: (c: FakeController) => selected.push(c.runtimeId),
         onClose: (c: FakeController) => closed.push(c.runtimeId),
-        onAddTab: () => undefined,
-        canAddTab: true,
       }),
     )
 
@@ -292,46 +276,5 @@ describe('NoteTabBar interaction (switching active note)', () => {
     expect(closed).toEqual(['a'])
     // stopPropagation must prevent the tab's own onSelect from firing.
     expect(selected).toEqual([])
-  })
-
-  it('invokes onAddTab from the add button only when enabled', () => {
-    let added = 0
-    const controllers = [makeController('a', 'Alpha')]
-
-    mount(
-      createElement(NoteTabBar as never, {
-        ...tabBarDefaults,
-        controllers,
-        activeControllerRuntimeId: 'a',
-        onSelect: () => undefined,
-        onClose: () => undefined,
-        onAddTab: () => {
-          added += 1
-        },
-        canAddTab: false,
-      }),
-    )
-    const addButtonDisabled = container.querySelector('button[aria-label="New note tab"]') as HTMLButtonElement
-    expect(addButtonDisabled.disabled).toBe(true)
-
-    mount(
-      createElement(NoteTabBar as never, {
-        ...tabBarDefaults,
-        controllers,
-        activeControllerRuntimeId: 'a',
-        onSelect: () => undefined,
-        onClose: () => undefined,
-        onAddTab: () => {
-          added += 1
-        },
-        canAddTab: true,
-      }),
-    )
-    const addButtonEnabled = container.querySelector('button[aria-label="New note tab"]') as HTMLButtonElement
-    expect(addButtonEnabled.disabled).toBe(false)
-    act(() => {
-      addButtonEnabled.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    })
-    expect(added).toBe(1)
   })
 })

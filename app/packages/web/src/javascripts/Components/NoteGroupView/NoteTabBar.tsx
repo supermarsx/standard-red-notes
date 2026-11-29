@@ -36,8 +36,6 @@ type Props = {
   activeControllerRuntimeId?: string
   onSelect: (controller: Controller) => void
   onClose: (controller: Controller) => void
-  onAddTab: () => void
-  canAddTab: boolean
   /**
    * Standard Red Notes: full-column "pane" views (Home, Dashboard, Reminders,
    * Todos, Research) surfaced as tabs to the LEFT of the note tabs. Selecting one
@@ -135,8 +133,6 @@ const NoteTabBar: FunctionComponent<Props> = ({
   pendingControllerRuntimeIds,
   onSelect,
   onClose,
-  onAddTab,
-  canAddTab,
   onToggleSplit,
   isSplit,
   canSplit,
@@ -257,19 +253,8 @@ const NoteTabBar: FunctionComponent<Props> = ({
     closeContextMenu()
   }
 
-  if (application && hideSingleTab && controllers.length + viewTabs.length <= 1) {
-    return (
-      <button
-        type="button"
-        className="text-passive-0 hover:text-text self-end rounded p-1.5"
-        onClick={onAddTab}
-        disabled={!canAddTab}
-        aria-label={t('newNoteTab')}
-        title={t('newNoteTab')}
-      >
-        <Icon type="add" size="small" />
-      </button>
-    )
+  if (application && hideSingleTab && totalTabs <= 1) {
+    return null
   }
 
   return (
@@ -469,19 +454,6 @@ const NoteTabBar: FunctionComponent<Props> = ({
         })}
       </div>
       <div className="note-tab-actions flex shrink-0 items-center gap-1" role="group" aria-label={t('tabControls')}>
-        <button
-          type="button"
-          className={classNames(
-            'border-border bg-contrast flex h-9 w-9 flex-shrink-0 touch-manipulation items-center justify-center rounded border md:h-auto md:w-auto md:p-1',
-            canAddTab ? 'text-passive-0 hover:text-text' : 'text-passive-2 cursor-not-allowed',
-          )}
-          onClick={onAddTab}
-          disabled={!canAddTab}
-          aria-label={t('newNoteTab')}
-          title={t('newNoteTab')}
-        >
-          <Icon type="add" size="small" />
-        </button>
         <button
           type="button"
           className={classNames(
