@@ -11,37 +11,54 @@ type EditorPolicy = {
   allowRecurringSubtasks?: boolean
   contactDiscovery?: ContactDiscoveryMode
 }
-const policies = new WeakMap<WebApplication, EditorPolicy>()
-const requests = new WeakMap<WebApplication, Promise<void>>()
+const POLICY_FRESH_MS = 30_000
+const policies = new WeakMap<WebApplication, { value: EditorPolicy; userId: string; checkedAt: number }>()
+const requests = new WeakMap<WebApplication, { userId: string; promise: Promise<void> }>()
 const POLICY_CHANGED = 'srn-editor-behavior-policy-changed'
 
 export function refreshEditorBehavior(application: WebApplication, force = false): Promise<void> {
-  const pending = requests.get(application)
-  if (pending) {
-    return force ? pending.then(() => refreshEditorBehavior(application)) : pending
-  }
   const userId = application.sessions?.getUser?.()?.uuid
   if (!application.serverGetJsonRequest || !userId) {
+    return Promise.resolve()
+  }
+  const pending = requests.get(application)
+  if (pending?.userId === userId) {
+    return force ? pending.promise.then(() => refreshEditorBehavior(application, true)) : pending.promise
+  }
+  const cached = policies.get(application)
+  if (!force && cached?.userId === userId && Date.now() - cached.checkedAt < POLICY_FRESH_MS) {
     return Promise.resolve()
   }
   const request = application
     .serverGetJsonRequest<EditorPolicy>('/v1/admin/editor-policy', AbortSignal.timeout(3000))
     .then(({ ok, data }) => {
       if (ok && data && typeof data === 'object' && application.sessions.getUser()?.uuid === userId) {
-        policies.set(application, data)
+        policies.set(application, { value: data, userId, checkedAt: Date.now() })
         window.dispatchEvent(new Event(POLICY_CHANGED))
       }
     })
     .catch(() => undefined)
-    .finally(() => requests.delete(application))
-  requests.set(application, request)
+    .finally(() => {
+      if (requests.get(application)?.promise === request) {
+        requests.delete(application)
+      }
+    })
+  requests.set(application, { userId, promise: request })
   return request
+}
+
+function policyFor(application?: WebApplication | null): EditorPolicy | undefined {
+  if (!application) {
+    return undefined
+  }
+  const cached = policies.get(application)
+  return cached && cached.userId === application.sessions?.getUser?.()?.uuid ? cached.value : undefined
 }
 
 export function recurringSubtasksEnabled(application?: WebApplication | null): boolean {
   return (
     !application ||
-    (policies.get(application)?.allowRecurringSubtasks !== false &&
+    (policyFor(application)?.allowRecurringSubtasks !== false &&
       application.getPreference?.(RECURRING_SUBTASKS) !== false)
   )
 }
@@ -58,7 +75,7 @@ export function useEditorBehavior(application?: WebApplication | null) {
       if (event === ApplicationEvent.PreferencesChanged) {
         changed()
       } else if (event === ApplicationEvent.SignedIn) {
-        void refreshEditorBehavior(application, true)
+        refresh()
       } else if (event === ApplicationEvent.SignedOut && policies.delete(application)) {
         window.dispatchEvent(new Event(POLICY_CHANGED))
       }
@@ -75,7 +92,7 @@ export function useEditorBehavior(application?: WebApplication | null) {
     }
   }, [application])
 
-  const policy = application ? (policies.get(application) ?? {}) : {}
+  const policy = policyFor(application) ?? {}
   return {
     policy,
     hideSingleTab: policy.hideSingleTab ?? application?.getPreference?.(HIDE_SINGLE_TAB) !== false,

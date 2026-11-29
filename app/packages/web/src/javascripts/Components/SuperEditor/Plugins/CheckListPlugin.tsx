@@ -308,7 +308,7 @@ export function CheckListPlugin({
     }
 
     const policy =
-      typeof application.httpOnlyJsonRequest === 'function' ? refreshEditorBehavior(application) : undefined
+      typeof application.serverGetJsonRequest === 'function' ? refreshEditorBehavior(application) : undefined
     if (policy) {
       queued = true
       void policy.then(attemptGenerationPass)

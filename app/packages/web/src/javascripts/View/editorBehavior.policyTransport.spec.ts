@@ -78,3 +78,29 @@ it('reads language policy again after a settings save while an earlier read is p
   await Promise.all([boot, afterSave])
   expect(serverGetJsonRequest).toHaveBeenCalledTimes(2)
 })
+
+it('shares a fresh editor policy across sequential editor mounts and refreshes immediately after a write', async () => {
+  const { application, serverGetJsonRequest } = applicationFixture()
+  const now = jest.spyOn(Date, 'now').mockReturnValue(100_000)
+  serverGetJsonRequest
+    .mockResolvedValueOnce({ ok: true, data: { allowRecurringSubtasks: false } })
+    .mockResolvedValueOnce({ ok: true, data: { allowRecurringSubtasks: true } })
+    .mockResolvedValueOnce({ ok: true, data: { allowRecurringSubtasks: false } })
+
+  try {
+    await refreshEditorBehavior(application)
+    await refreshEditorBehavior(application)
+    expect(serverGetJsonRequest).toHaveBeenCalledTimes(1)
+    expect(recurringSubtasksEnabled(application)).toBe(false)
+
+    // The administrator's save can overlap a fetch triggered by an editor.
+    now.mockReturnValue(131_000)
+    const active = refreshEditorBehavior(application)
+    const afterSave = refreshEditorBehavior(application, true)
+    await Promise.all([active, afterSave])
+    expect(serverGetJsonRequest).toHaveBeenCalledTimes(3)
+    expect(recurringSubtasksEnabled(application)).toBe(false)
+  } finally {
+    now.mockRestore()
+  }
+})
