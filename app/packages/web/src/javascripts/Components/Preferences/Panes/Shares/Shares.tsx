@@ -9,9 +9,9 @@ import PreferencesGroup from '@/Components/Preferences/PreferencesComponents/Pre
 import PreferencesPane from '@/Components/Preferences/PreferencesComponents/PreferencesPane'
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
-import Button from '@/Components/Button/Button'
 import Spinner from '@/Components/Spinner/Spinner'
-import { shareExpiresAt, shareStatus } from './shareExpiry'
+import { shareExpiresAt } from './shareExpiry'
+import ShareLinksTable from './ShareLinksTable'
 
 type Props = {
   application: WebApplication
@@ -26,28 +26,6 @@ type Share = {
   oneTimeView?: boolean
   viewExpiresMinutes?: number | null
   firstOpenedAt?: string | null
-}
-
-const describeBurn = (share: Share): string | null => {
-  const parts: string[] = []
-  if (share.oneTimeView) {
-    parts.push('Burn after reading')
-  }
-  if (share.viewExpiresMinutes != null) {
-    parts.push(`Expires ${share.viewExpiresMinutes} min after first open`)
-  }
-  if (parts.length === 0) {
-    return null
-  }
-  return parts.join(' · ')
-}
-
-const formatDate = (value: string | null): string => {
-  if (!value) {
-    return 'Unknown'
-  }
-  const date = new Date(value)
-  return isNaN(date.getTime()) ? 'Unknown' : date.toLocaleString()
 }
 
 const Shares: FunctionComponent<Props> = ({ application }: Props) => {
@@ -143,35 +121,15 @@ const Shares: FunctionComponent<Props> = ({ application }: Props) => {
           <Subtitle>Your share links</Subtitle>
           {loading && <Spinner className="mt-2 h-4 w-4" />}
           {!loading && shares.length === 0 && <Text className="mt-2">You have no share links.</Text>}
-          {!loading &&
-            shares.map((share) => (
-              <div
-                key={share.uuid}
-                className="border-border mt-2 flex flex-col gap-2 rounded border border-solid p-3 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="flex min-w-0 flex-col">
-                  <span className="text-base font-medium break-words lg:text-sm">
-                    {share.nickname || `${share.type} share`}
-                  </span>
-                  <span className="text-passive-0 text-sm break-words lg:text-xs">
-                    {share.type} · {shareStatus(share, now)}
-                  </span>
-                  {describeBurn(share) && (
-                    <span className="text-warning text-sm break-words lg:text-xs">{describeBurn(share)}</span>
-                  )}
-                  <span className="text-passive-0 text-sm break-words lg:text-xs">
-                    Created {formatDate(share.createdAt)}
-                    {share.firstOpenedAt ? ` · First opened ${formatDate(share.firstOpenedAt)}` : ''}
-                    {shareExpiresAt(share) !== undefined
-                      ? ` · Expires ${formatDate(new Date(shareExpiresAt(share)!).toISOString())}`
-                      : ''}
-                  </span>
-                </div>
-                {shareStatus(share, now) === 'Active' && (
-                  <Button className="flex-shrink-0" label="Revoke" onClick={() => handleRevoke(share.uuid)} />
-                )}
-              </div>
-            ))}
+          {shares.length > 0 && (
+            <ShareLinksTable
+              shares={shares}
+              now={now}
+              onRevoke={(id) => {
+                void handleRevoke(id)
+              }}
+            />
+          )}
         </PreferencesSegment>
       </PreferencesGroup>
     </PreferencesPane>

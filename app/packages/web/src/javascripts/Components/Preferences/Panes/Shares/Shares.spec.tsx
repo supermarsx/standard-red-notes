@@ -44,11 +44,11 @@ it('changes Active to Expired at the calculated boundary without requiring a cle
   const root = createRoot(container)
   try {
     await act(async () => root.render(createElement(Shares, { application: { legacyApi: { listShares } } as never })))
-    expect(container.textContent).toContain('note · Active')
+    expect(container.querySelector('tbody tr')?.textContent).toContain('Active')
     expect(container.textContent).toContain(`Expires ${new Date(expiry).toLocaleString()}`)
     await act(async () => jest.advanceTimersByTimeAsync(1))
-    expect(container.textContent).toContain('note · Expired')
-    expect(container.querySelector('button')).toBeNull()
+    expect(container.querySelector('tbody tr')?.textContent).toContain('Expired')
+    expect(container.querySelector('button[aria-label^="Revoke "]')).toBeNull()
     expect(listShares).toHaveBeenCalledTimes(1)
   } finally {
     act(() => root.unmount())
