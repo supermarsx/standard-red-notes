@@ -7,6 +7,22 @@ module.exports = () => ({
   OnceExit(root, { postcss }) {
     const insertionPoints = new WeakMap()
     root.walkDecls(/^(?:-webkit-)?text-size-adjust$/, (declaration) => {
+      const rule = declaration.parent
+      // Firefox diagnoses unknown declarations even inside a false @supports.
+      // The app entry applies this reset through CSSOM on supporting browsers.
+      if (
+        rule.type === 'rule' &&
+        rule.parent?.name === 'layer' &&
+        rule.parent.params === 'base' &&
+        rule.selectors.length === 2 &&
+        rule.selectors.includes('html') &&
+        rule.selectors.includes(':host') &&
+        declaration.value === '100%' &&
+        !declaration.important
+      ) {
+        declaration.remove()
+        return
+      }
       const condition = `(${declaration.prop}: ${declaration.value})`
       let ancestor = declaration.parent
       while (ancestor) {
@@ -15,7 +31,6 @@ module.exports = () => ({
         }
         ancestor = ancestor.parent
       }
-      const rule = declaration.parent
       if (rule.type !== 'rule') {
         return
       }

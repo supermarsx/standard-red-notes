@@ -143,7 +143,11 @@
 .srn-document-pages[data-srn-paged-editing] .ContentEditable__root,
 .srn-page-flow {
   .srn-page-break {
-    break-after: column;
+    // A custom property keeps unsupported values out of Firefox's declaration parser.
+    @supports (break-after: column) {
+      --srn-page-break-after: column;
+    }
+    break-after: var(--srn-page-break-after, auto);
     height: 0;
     margin: 0;
     border: 0;

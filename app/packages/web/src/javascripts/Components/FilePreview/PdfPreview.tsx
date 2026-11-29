@@ -3,6 +3,7 @@ import Spinner from '@/Components/Spinner/Spinner'
 import Icon from '@/Components/Icon/Icon'
 import StyledTooltip from '../StyledTooltip/StyledTooltip'
 import { copyTextToClipboard } from '@/Utils/copyTextToClipboard'
+import { setMobileTextSizeAdjust } from '@/Utils/setMobileTextSizeAdjust'
 import { formatPdfDeepLink, PdfDeepLinkTarget } from './PdfDeepLink'
 import { getPdfjs, PDFDocumentProxy, PDFPageProxy } from './pdfjs'
 import { findMatchesAcrossPages, joinTextItems, PdfPageText, PdfSearchMatch, wrapMatchIndex } from './pdfSearch'
@@ -121,6 +122,7 @@ export const PdfPage: FunctionComponent<{
       if (!canvas || !textLayerDiv) {
         return
       }
+      setMobileTextSizeAdjust(textLayerDiv, 'none')
 
       const outputScale = window.devicePixelRatio || 1
       const viewport = page.getViewport({ scale })

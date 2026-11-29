@@ -12,6 +12,8 @@ import '../stylesheets/index.css.scss'
 // is fetched only once a rule actually matches, so this costs ~16KB of CSS text
 // and no font bytes.
 import '@/Components/SuperEditor/fonts/editorFonts.css'
+import { setMobileTextSizeAdjust } from './Utils/setMobileTextSizeAdjust'
+setMobileTextSizeAdjust(document.documentElement, '100%')
 
 // i18n: initialize the translation framework once, before any component renders,
 // so the very first paint is already localized and the <html lang/dir> is set.

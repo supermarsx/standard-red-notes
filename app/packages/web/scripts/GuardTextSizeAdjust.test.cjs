@@ -27,7 +27,7 @@ function assertGuarded(root) {
 
 test('guards generated vendor and standard sizing while retaining layer, selectors and other preflight rules', async () => {
   const result = await postcss([guard()]).process(
-    '@layer base { html,:host { line-height:1.5; -webkit-text-size-adjust:100%; text-size-adjust:100% !important; tab-size:4 } }',
+    '@layer components { html,:host { line-height:1.5; -webkit-text-size-adjust:100%; text-size-adjust:100% !important; tab-size:4 } }',
     { from: undefined },
   )
   assertGuarded(result.root)
@@ -45,11 +45,13 @@ test('guards generated vendor and standard sizing while retaining layer, selecto
   assert.equal(repeated.css, result.css)
 })
 
-test('actual Tailwind pipeline keeps preflight and guards its html/:host vendor declaration', async () => {
+test('actual Tailwind pipeline keeps preflight but delegates the html/:host sizing reset to the app entry', async () => {
   const entry = path.resolve(__dirname, '../src/stylesheets/tailwind.css')
   const { plugins } = require('../postcss.config.js')
   const result = await postcss(plugins).process(readFileSync(entry, 'utf8'), { from: entry })
-  assertGuarded(result.root)
+  result.root.walkDecls(/^(?:-webkit-)?text-size-adjust$/, (declaration) => {
+    assert.fail(`Unexpected sizing declaration in browser-independent Tailwind output: ${declaration}`)
+  })
   let preflight = false
   result.root.walkRules((rule) => {
     if (rule.selector.includes('html') && rule.selector.includes(':host')) {
