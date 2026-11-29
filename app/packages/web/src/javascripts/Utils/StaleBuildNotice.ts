@@ -1,5 +1,5 @@
 import { addToast, toastStore, ToastType } from '@standardnotes/toast'
-import { reloadPage } from '@/Components/ComponentErrorBoundary/reloadPage'
+import { refreshApplication } from './refreshApplication'
 
 /**
  * A code-split chunk that fails to load almost always means the server now
@@ -75,7 +75,11 @@ export function announceStaleBuild(environment: StaleBuildNoticeEnvironment = {}
     return
   }
   const online = (environment.isOnline ?? browserIsOnline)()
-  const reload = environment.reload ?? (() => reloadPage())
+  const reload =
+    environment.reload ??
+    (() => {
+      void refreshApplication()
+    })
   liveToastId = addToast({
     type: ToastType.Error,
     title: online ? STALE_BUILD_TITLE : OFFLINE_CHUNK_TITLE,

@@ -1,10 +1,16 @@
 import { addToast, ToastType } from '@standardnotes/toast'
 import { WebBuildRevision } from '@/Constants/BuildRevision'
 import type { WebApplication } from '@/Application/WebApplication'
+import { refreshApplication } from '@/Utils/refreshApplication'
 
 const REVISION = /^[0-9a-f]{40}$/
 let updateToastShown = false
 const MIN_PROBE_INTERVAL_MS = 15_000
+export const SERVED_BUILD_CHECK_EVENT = 'srn-check-served-build'
+
+export function requestServedBuildCheck(): void {
+  window.dispatchEvent(new Event(SERVED_BUILD_CHECK_EVENT))
+}
 
 type ServedBuildApplication = Pick<
   WebApplication,
@@ -49,7 +55,9 @@ export function watchServedBuild(
   revision = WebBuildRevision,
   fetchMarker: typeof fetch = (...args) => fetch(...args),
   notify: (refresh: () => void) => void = showAppUpdateToast,
-  refresh: () => void = () => window.location.reload(),
+  refresh: () => void = () => {
+    void refreshApplication()
+  },
   resolveApplication: () => ServedBuildApplication | undefined = () =>
     window.mainApplicationGroup?.primaryApplication as WebApplication | undefined,
 ): () => void {
@@ -125,6 +133,7 @@ export function watchServedBuild(
   document.addEventListener('visibilitychange', wake)
   window.addEventListener('online', wake)
   window.addEventListener('focus', wake)
+  window.addEventListener(SERVED_BUILD_CHECK_EVENT, wake)
   void check()
   return () => {
     stopped = true
@@ -134,5 +143,6 @@ export function watchServedBuild(
     document.removeEventListener('visibilitychange', wake)
     window.removeEventListener('online', wake)
     window.removeEventListener('focus', wake)
+    window.removeEventListener(SERVED_BUILD_CHECK_EVENT, wake)
   }
 }

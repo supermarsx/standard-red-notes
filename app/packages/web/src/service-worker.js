@@ -114,12 +114,11 @@ function cacheResponse(request, response, event) {
   event.waitUntil?.(write)
 }
 
-// Content-hashed WASM is immutable. Each crypto worker has its own runtime,
-// but simultaneous loads should share the bytes rather than stampede the server.
-const immutableWasmRequests = new Map()
-function immutableWasmResponse(request, event) {
+// Content-hashed assets are immutable. Concurrent crypto/worker loads share bytes.
+const immutableRequests = new Map()
+function immutableAssetResponse(request, event) {
   const key = request.url
-  let pending = immutableWasmRequests.get(key)
+  let pending = immutableRequests.get(key)
   if (!pending) {
     let cacheWrite = Promise.resolve()
     pending = (async () => {
@@ -139,13 +138,13 @@ function immutableWasmResponse(request, event) {
       }
       return response
     })()
-    immutableWasmRequests.set(key, pending)
+    immutableRequests.set(key, pending)
     const complete = pending
       .then(() => cacheWrite)
       .catch(() => undefined)
       .finally(() => {
-        if (immutableWasmRequests.get(key) === pending) {
-          immutableWasmRequests.delete(key)
+        if (immutableRequests.get(key) === pending) {
+          immutableRequests.delete(key)
         }
       })
     // Keep the cache write alive without holding up delivery of the WASM bytes.
@@ -197,8 +196,8 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  if (/\.[0-9a-f]{16,64}\.wasm$/i.test(url.pathname)) {
-    event.respondWith(immutableWasmResponse(request, event))
+  if (/\.[0-9a-f]{16,64}\.wasm$/i.test(url.pathname) || /^\/[0-9a-f]{20}\.worker\.js$/i.test(url.pathname)) {
+    event.respondWith(immutableAssetResponse(request, event))
     return
   }
 
@@ -263,30 +262,15 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // Other same-origin static assets (fonts/images/components/hashed chunks):
-  // cache-first, with a background refresh (stale-while-revalidate) so updated
-  // files are picked up on the next load without blocking the current one.
+  // Mutable same-origin assets (including component scripts, themes and fonts)
+  // must be current on THIS load. Serving a stale copy while refreshing in the
+  // background made updates visible only after a second refresh.
   event.respondWith(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) => cache.match(request))
-      .catch(() => undefined)
-      .then((cached) => {
-        const network = fetch(request)
-          .then((response) => {
-            cacheResponse(request, response, event)
-            return response
-          })
-          .catch((error) => {
-            if (cached) {
-              return cached
-            }
-            throw error
-          })
-        if (cached) {
-          event.waitUntil?.(network.then(() => undefined).catch(() => undefined))
-        }
-        return cached || network
-      }),
+    fetch(revalidating(request))
+      .then((response) => {
+        cacheResponse(request, response, event)
+        return response
+      })
+      .catch(() => caches.open(CACHE_NAME).then((cache) => cache.match(request))),
   )
 })

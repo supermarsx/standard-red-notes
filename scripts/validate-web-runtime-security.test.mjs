@@ -779,6 +779,8 @@ function serviceWorkerHarness({ online }) {
     ["https://notes.example.test/5632.app.js", "cached chunk"],
     ["https://notes.example.test/app.js", "cached entry"],
     ["https://notes.example.test/", "cached shell"],
+    ["https://notes.example.test/components/editor/main.js", "old component"],
+    ["https://notes.example.test/components/theme/theme.css", "old theme"],
   ]);
   const keyOf = (request) =>
     typeof request === "string"
@@ -873,6 +875,17 @@ test("offline, the revalidating worker still serves this build's cached shell an
   const navigation = new Request("https://notes.example.test/");
   Object.defineProperty(navigation, "mode", { value: "navigate" });
   assert.equal(await (await respond(navigation)).text(), "cached shell");
+});
+
+test("mutable components and themes update on the first load and remain available offline", async () => {
+  const online = serviceWorkerHarness({ online: true });
+  const offline = serviceWorkerHarness({ online: false });
+  for (const [path, cached] of [["components/editor/main.js", "old component"], ["components/theme/theme.css", "old theme"]]) {
+    const url = `https://notes.example.test/${path}`;
+    assert.equal(await (await online.respond(new Request(url))).text(), "network body");
+    assert.equal(await (await offline.respond(new Request(url))).text(), cached);
+  }
+  assert.ok(online.fetched.every((request) => request.cache === "no-cache"));
 });
 
 test("the app script policy is byte-identical across all three topologies", () => {
@@ -1639,16 +1652,12 @@ test("a new worker takes over promptly instead of waiting behind the old one", (
     "app/packages/web/src/javascripts/registerServiceWorker.ts",
   );
   assert.match(registration, /controllerchange/);
-  assert.match(registration, /window\.location\.reload\(\)/);
-  assert.match(
-    registration,
-    /if \(!hadControllerAtLoad\)/,
-    "the first-visit claim must not be mistaken for an update notice",
-  );
-  assert.match(
-    registration,
-    /showAppUpdateToast\(\(\) => window\.location\.reload\(\)\)/,
-  );
+  assert.match(registration, /requestServedBuildCheck\(\)/);
+  assert.doesNotMatch(registration, /window\.location\.reload\(\)/, "activation alone must not demand another refresh");
+  const refresh = read("app/packages/web/src/javascripts/Utils/refreshApplication.ts");
+  assert.match(refresh, /controllerchange/);
+  assert.match(refresh, /SKIP_WAITING/);
+  assert.match(refresh, /window\.location\.reload\(\)/);
 });
 
 test("the settings cache reset touches shell caches only, never user-data storage", () => {
@@ -2202,12 +2211,12 @@ test("cache storage failure never blocks loading a hashed WASM from the network"
   }
 });
 
-test("unhashed assets retain background refresh and failed WASM fetches can retry", async () => {
+test("unhashed assets use fresh bytes immediately and failed WASM fetches can retry", async () => {
   const h = assetWorkerHarness();
   h.cached.set("https://notes.example.test/logo.svg", h.response("old logo"));
   assert.equal(
     await (await h.dispatch("/logo.svg")).response.text(),
-    "old logo",
+    "fresh",
   );
   assert.equal(h.fetched.length, 1);
   let attempts = 0;
