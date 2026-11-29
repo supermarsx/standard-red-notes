@@ -138,10 +138,9 @@ export const PrefDefaults = {
   // Storage pane measures against the browser quota estimate instead. Any value
   // > 0 is an advisory (soft) cap in bytes; it never blocks saving or syncing.
   [PrefKey.StorageMaxUsageBytes]: 0,
-  // Standard Red Notes: automatic update checks default ON, once a week. The
-  // toggle and the 'never' interval overlap deliberately — either disables
-  // automatic checks. Last-checked time is device-local, not a synced pref.
-  [PrefKey.UpdateCheckAutoEnabled]: true,
+  // Checking the upstream release feed is optional. Deployed browser builds
+  // are detected independently by the app shell.
+  [PrefKey.UpdateCheckAutoEnabled]: false,
   [PrefKey.UpdateCheckInterval]: 'every-week',
   // Standard Red Notes: the "What's New" section in Preferences is hidden by
   // default; users opt in via Preferences → General → Updates. Hiding it also

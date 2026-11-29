@@ -7,9 +7,14 @@ import {
   UPDATE_CHECK_INTERVAL_OPTIONS,
   UPDATE_CHECK_NEVER_MS,
 } from './UpdateCheckService'
+import { PrefDefaults, PrefKey } from '@standardnotes/snjs'
 
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
+
+it('keeps optional upstream release checks off until enabled', () => {
+  expect(PrefDefaults[PrefKey.UpdateCheckAutoEnabled]).toBe(false)
+})
 
 describe('updateCheckIntervalToMs', () => {
   it('maps the sentinels', () => {
