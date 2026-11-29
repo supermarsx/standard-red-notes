@@ -12,7 +12,6 @@ import {
   DEFAULT_MERMAID_EDGE_KIND,
   DEFAULT_MERMAID_NODE_SHAPE,
   MERMAID_DIAGRAM_TYPE_LABELS,
-  MERMAID_EDGE_KIND_LABELS,
   MERMAID_EDGE_KINDS,
   MERMAID_GRAPH_DIRECTIONS,
   MERMAID_NODE_SHAPE_LABELS,
@@ -289,8 +288,8 @@ function GraphicalBuilder({
   const dangling = danglingExtras(model)
 
   return (
-    <div className="w-full min-w-0 p-3 text-sm" data-mermaid-graphical="true">
-      <div className="mb-3 flex min-w-0 flex-wrap items-end gap-2">
+    <div className="w-full min-w-0 p-2 text-xs" data-mermaid-graphical="true">
+      <div className="mb-2 flex min-w-0 flex-wrap items-end gap-1">
         <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs">
           Find nodes or links
           <input
@@ -335,15 +334,18 @@ function GraphicalBuilder({
             No nodes yet.
           </div>
         ) : null}
-        <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex min-w-0 flex-col gap-1">
           {model.nodes
             .map((node, index) => ({ node, index }))
             .filter(({ node }) => !search || `${node.id} ${node.label}`.toLocaleLowerCase().includes(search))
             .map(({ node, index }) => (
-              <fieldset key={index} className="border-border grid min-w-0 grid-cols-2 gap-2 rounded border p-2">
-                <legend className="text-passive-1 px-1 text-xs">Node {index + 1}</legend>
+              <fieldset
+                key={index}
+                className="border-border grid min-w-0 grid-cols-[3.5rem_minmax(0,1fr)_3.5rem] items-center gap-1 rounded border px-1.5 py-1"
+              >
+                <legend className="sr-only">Node {index + 1}</legend>
                 <label className="flex min-w-0 flex-col gap-1 text-xs">
-                  ID
+                  <span className="sr-only">ID</span>
                   <NodeIdField
                     className={inputClass + ' w-full'}
                     id={node.id}
@@ -351,8 +353,8 @@ function GraphicalBuilder({
                     onCommit={(typed) => renameNode(index, typed)}
                   />
                 </label>
-                <label className="flex min-w-0 flex-col gap-1 text-xs">
-                  Label
+                <label className="col-span-2 flex min-w-0 flex-col">
+                  <span className="sr-only">Label</span>
                   <input
                     className={inputClass}
                     value={node.label}
@@ -362,7 +364,7 @@ function GraphicalBuilder({
                   />
                 </label>
                 <label className="col-span-2 flex min-w-0 flex-col gap-1 text-xs">
-                  Shape
+                  <span className="sr-only">Shape</span>
                   {/* The SHAPE, which the builder used to flatten to a box on the
                   first edit — a decision rhombus silently became a rectangle. */}
                   <select
@@ -378,10 +380,11 @@ function GraphicalBuilder({
                     ))}
                   </select>
                 </label>
-                <div className="col-span-2 flex flex-wrap justify-end gap-2">
+                <div className="flex justify-end gap-0.5">
                   <button
                     type="button"
-                    className="border-border hover:bg-contrast rounded border px-2 py-1 text-xs"
+                    className="hover:bg-contrast rounded p-1"
+                    title="Duplicate node"
                     aria-label={`Duplicate node ${index + 1}`}
                     onClick={() => {
                       const next = appendGraphNode(model)
@@ -389,11 +392,11 @@ function GraphicalBuilder({
                       commit({ ...next, nodes: [...model.nodes, { ...node, id: copy.id }] })
                     }}
                   >
-                    Duplicate
+                    <Icon type="copy" size="small" />
                   </button>
                   <button
                     type="button"
-                    className="text-danger hover:bg-contrast flex rounded px-1.5 py-1"
+                    className="text-danger hover:bg-contrast flex rounded p-1"
                     onClick={() => removeNode(index)}
                     aria-label={`Remove node ${index + 1}`}
                     title="Remove node"
@@ -439,17 +442,20 @@ function GraphicalBuilder({
             No links yet.
           </div>
         ) : null}
-        <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex min-w-0 flex-col gap-1">
           {model.edges
             .map((edge, index) => ({ edge, index }))
             .filter(
               ({ edge }) => !search || `${edge.from} ${edge.to} ${edge.label}`.toLocaleLowerCase().includes(search),
             )
             .map(({ edge, index }) => (
-              <fieldset key={index} className="border-border grid min-w-0 grid-cols-2 gap-2 rounded border p-2">
-                <legend className="text-passive-1 px-1 text-xs">Link {index + 1}</legend>
+              <fieldset
+                key={index}
+                className="border-border grid min-w-0 grid-cols-[minmax(0,1fr)_4rem_minmax(0,1fr)] items-center gap-1 rounded border px-1.5 py-1"
+              >
+                <legend className="sr-only">Link {index + 1}</legend>
                 <label className="flex min-w-0 flex-col gap-1 text-xs">
-                  From
+                  <span className="sr-only">From</span>
                   <select
                     className={selectClass}
                     value={edge.from}
@@ -464,7 +470,7 @@ function GraphicalBuilder({
                   </select>
                 </label>
                 <label className="flex min-w-0 flex-col gap-1 text-xs">
-                  Style
+                  <span className="sr-only">Style</span>
                   {/* The link KIND — the half of the connector the builder used to
                   normalize to a plain arrow, turning a dotted or thick link into
                   a solid one on the first edit. */}
@@ -476,13 +482,13 @@ function GraphicalBuilder({
                   >
                     {MERMAID_EDGE_KINDS.map((kind) => (
                       <option key={kind} value={kind}>
-                        {MERMAID_EDGE_KIND_LABELS[kind]}
+                        {kind}
                       </option>
                     ))}
                   </select>
                 </label>
                 <label className="flex min-w-0 flex-col gap-1 text-xs">
-                  To
+                  <span className="sr-only">To</span>
                   <select
                     className={selectClass}
                     value={edge.to}
@@ -496,8 +502,8 @@ function GraphicalBuilder({
                     ))}
                   </select>
                 </label>
-                <label className="flex min-w-0 flex-col gap-1 text-xs">
-                  Label
+                <label className="col-span-2 flex min-w-0 flex-col">
+                  <span className="sr-only">Label</span>
                   <input
                     className={inputClass}
                     value={edge.label}
@@ -506,26 +512,28 @@ function GraphicalBuilder({
                     aria-label={`Edge ${index + 1} label`}
                   />
                 </label>
-                <div className="col-span-2 flex flex-wrap justify-end gap-2">
+                <div className="flex justify-end gap-0.5">
                   <button
                     type="button"
-                    className="border-border hover:bg-contrast rounded border px-2 py-1 text-xs"
+                    className="hover:bg-contrast rounded p-1"
                     aria-label={`Reverse edge ${index + 1}`}
+                    title="Reverse link"
                     onClick={() => updateEdge(index, { from: edge.to, to: edge.from })}
                   >
-                    Reverse
+                    <span aria-hidden="true">⇄</span>
                   </button>
                   <button
                     type="button"
-                    className="border-border hover:bg-contrast rounded border px-2 py-1 text-xs"
+                    className="hover:bg-contrast rounded p-1"
                     aria-label={`Duplicate edge ${index + 1}`}
+                    title="Duplicate link"
                     onClick={() => commit({ ...model, edges: [...model.edges, { ...edge }] })}
                   >
-                    Duplicate
+                    <Icon type="copy" size="small" />
                   </button>
                   <button
                     type="button"
-                    className="text-danger hover:bg-contrast flex rounded px-1.5 py-1"
+                    className="text-danger hover:bg-contrast flex rounded p-1"
                     onClick={() => removeEdge(index)}
                     aria-label={`Remove edge ${index + 1}`}
                     title="Remove edge"
