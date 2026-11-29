@@ -1,3 +1,4 @@
+import DeferredNoteDialogs from './DeferredNoteDialogs'
 import Icon from '@/Components/Icon/Icon'
 import { observer } from 'mobx-react-lite'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
@@ -35,14 +36,6 @@ import AddToVaultMenuOption from '../Vaults/AddToVaultMenuOption'
 import MenuSection from '../Menu/MenuSection'
 import { shareBlobOnMobile } from '@/NativeMobileWeb/ShareBlobOnMobile'
 import { ToastType, addToast } from '@standardnotes/toast'
-import ShareLinkModal from './ShareLinkModal'
-import NarrationModal from './NarrationModal'
-import AudioRecorderModal from '@/Components/AudioRecorder/AudioRecorderModal'
-import SplitNoteModal from './SplitNoteModal'
-import SuggestTagsModal from './SuggestTagsModal'
-import AutoOrganizeModal from './AutoOrganizeModal'
-import PublishToGitHubModal from './PublishToGitHubModal'
-import SetReminderModal from '@/Reminders/SetReminderModal'
 import { noteHasReminder } from '@/Reminders/reminders'
 import { BOOKMARK_SPOT_COMMAND } from '@/Bookmarks/bookmarkCommand'
 import { noteIsTemplate } from '@/Templates/templates'
@@ -324,80 +317,35 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
 
   return (
     <>
-      {notes.length === 1 && (
-        <NarrationModal
-          application={application}
-          filesController={application.filesController}
-          note={notes[0]}
-          isOpen={narrationOpen}
-          close={() => setNarrationOpen(false)}
-        />
-      )}
-      {notes.length === 1 && (
-        <AudioRecorderModal
-          application={application}
-          filesController={application.filesController}
-          note={notes[0]}
-          isOpen={audioRecorderOpen}
-          close={() => setAudioRecorderOpen(false)}
-        />
-      )}
-      {notes.length === 1 && (
-        <ShareLinkModal
-          application={application}
-          note={notes[0]}
-          isOpen={shareLinkOpen}
-          close={() => setShareLinkOpen(false)}
-        />
-      )}
-      {notes.length === 1 && (
-        <SetReminderModal
-          application={application}
-          notesController={notesController}
-          note={notes[0]}
-          isOpen={reminderOpen}
-          close={() => setReminderOpen(false)}
-        />
-      )}
-      {notes.length === 1 && (
-        <SplitNoteModal
-          application={application}
-          note={notes[0]}
-          isOpen={splitOpen}
-          close={() => setSplitOpen(false)}
-        />
-      )}
-      {notes.length === 1 && (
-        <SuggestTagsModal
-          application={application}
-          note={notes[0]}
-          isOpen={suggestTagsOpen}
-          close={() => setSuggestTagsOpen(false)}
-        />
-      )}
-      {notes.length === 1 && (
-        <PublishToGitHubModal
-          application={application}
-          note={notes[0]}
-          isOpen={publishGitHubOpen}
-          close={() => setPublishGitHubOpen(false)}
-        />
-      )}
-      {notes.length === 1 && (
-        <AutoOrganizeModal
-          application={application}
-          note={notes[0]}
-          mode="current-note"
-          isOpen={organizeNoteOpen}
-          close={() => setOrganizeNoteOpen(false)}
-        />
-      )}
-      <AutoOrganizeModal
+      <DeferredNoteDialogs
         application={application}
         note={notes[0]}
-        mode="all-notes"
-        isOpen={organizeAllOpen}
-        close={() => setOrganizeAllOpen(false)}
+        singleNote={notes.length === 1}
+        open={{
+          narration: narrationOpen,
+          audio: audioRecorderOpen,
+          share: shareLinkOpen,
+          reminder: reminderOpen,
+          split: splitOpen,
+          topics: suggestTagsOpen,
+          github: publishGitHubOpen,
+          organize: organizeNoteOpen,
+          organizeAll: organizeAllOpen,
+        }}
+        onClose={(dialog) => {
+          const setters = {
+            narration: setNarrationOpen,
+            audio: setAudioRecorderOpen,
+            share: setShareLinkOpen,
+            reminder: setReminderOpen,
+            split: setSplitOpen,
+            topics: setSuggestTagsOpen,
+            github: setPublishGitHubOpen,
+            organize: setOrganizeNoteOpen,
+            organizeAll: setOrganizeAllOpen,
+          }
+          setters[dialog](false)
+        }}
       />
       {notes.length === 1 && (
         <>
