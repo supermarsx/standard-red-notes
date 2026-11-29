@@ -4,6 +4,7 @@ import type { WebApplication } from '@/Application/WebApplication'
 import {
   browserLanguages,
   changeLanguage,
+  LANGUAGE_STORAGE_KEY,
   readDeviceLanguageChoice,
   resolveInterfaceLanguage,
   setDeviceLanguageChoice,
@@ -34,8 +35,12 @@ export async function refreshInterfaceLanguagePolicy(application: WebApplication
         return
       }
       const value = data?.interfaceLanguage
-      if (value && (value === 'auto' || SUPPORTED_LOCALE_CODES.includes(value))) {
-        policyByApplication.set(application, value)
+      const policy = value && (value === 'auto' || SUPPORTED_LOCALE_CODES.includes(value)) ? value : undefined
+      if (policyByApplication.get(application) === policy) {
+        return
+      }
+      if (policy) {
+        policyByApplication.set(application, policy)
       } else {
         policyByApplication.delete(application)
       }
@@ -63,10 +68,17 @@ export function useInterfaceLanguageChoice(application: WebApplication, launched
         update()
       }
     })
+    const updateDevicePreference = (event: StorageEvent) => {
+      if (event.key === LANGUAGE_STORAGE_KEY || event.key === null) {
+        update()
+      }
+    }
     window.addEventListener(languageSettingsChanged, update)
+    window.addEventListener('storage', updateDevicePreference)
     return () => {
       dispose?.()
       window.removeEventListener(languageSettingsChanged, update)
+      window.removeEventListener('storage', updateDevicePreference)
     }
   }, [application, launched])
 
@@ -82,11 +94,16 @@ export async function saveInterfaceLanguageChoice(application: WebApplication, v
   if (value !== 'auto' && !SUPPORTED_LOCALE_CODES.includes(value)) {
     return
   }
+  if (policyByApplication.has(application)) {
+    return
+  }
   if (application.sessions.getUser()) {
     await application.setPreference(PrefKey.InterfaceLanguage, value)
   } else {
     setDeviceLanguageChoice(value)
   }
+  const language = policyByApplication.get(application) ?? value
+  await changeLanguage(resolveInterfaceLanguage(language, browserLanguages()))
   window.dispatchEvent(new Event(languageSettingsChanged))
 }
 

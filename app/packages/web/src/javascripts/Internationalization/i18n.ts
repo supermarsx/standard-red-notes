@@ -103,8 +103,9 @@ export const initializeI18n = (): I18nInstance => {
 export const changeLanguage = async (language: string): Promise<void> => {
   if (i18n.language !== language) {
     await i18n.changeLanguage(language)
+  } else {
+    applyDocumentLanguage(language)
   }
-  applyDocumentLanguage(language)
 }
 
 export default i18n
