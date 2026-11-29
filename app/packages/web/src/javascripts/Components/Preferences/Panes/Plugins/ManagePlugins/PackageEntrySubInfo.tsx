@@ -3,6 +3,7 @@ import Button from '@/Components/Button/Button'
 import { FunctionComponent, useState, useRef, useEffect } from 'react'
 import { AnyPackageType } from '../AnyPackageType'
 import { ButtonType, ComponentInterface, ComponentMutator } from '@standardnotes/snjs'
+import { builtInReplacement } from '../builtInReplacement'
 
 type Props = {
   plugin: AnyPackageType
@@ -10,6 +11,10 @@ type Props = {
 
 const PluginEntrySubInfo: FunctionComponent<Props> = ({ plugin }) => {
   const application = useApplication()
+  const replacement = builtInReplacement({
+    identifier: 'identifier' in plugin ? plugin.identifier : undefined,
+    content_type: plugin.content_type,
+  })
 
   const isThirdParty = 'identifier' in plugin && application.features.isThirdPartyFeature(plugin.identifier)
 
@@ -80,38 +85,49 @@ const PluginEntrySubInfo: FunctionComponent<Props> = ({ plugin }) => {
   }
 
   return (
-    <div className="align-center my-2.5 flex items-center justify-between md:items-center">
-      <input
-        ref={inputRef}
-        disabled={!isRenaming || !renameable}
-        autoComplete="off"
-        className="no-border bg-default text-text mr-2 flex-grow rounded-sm px-0 py-1 text-sm font-bold"
-        type="text"
-        value={newPluginName}
-        onChange={({ target: input }) => setNewPluginName((input as HTMLInputElement)?.value)}
-      />
-
-      {isRenaming && (
-        <div className="flex gap-1">
-          <Button small className="cursor-pointer" onClick={confirmRename}>
-            Confirm
-          </Button>
-          <Button small className="cursor-pointer" onClick={cancelRename}>
-            Cancel
+    <div className="my-2.5 min-w-0">
+      {replacement && (
+        <div className="border-border bg-contrast mb-2 rounded border p-2 text-xs">
+          <strong>Built-in alternative · Redundant</strong>
+          <p className="my-1">{replacement.description} Your installed plugin and its data remain available.</p>
+          <Button small onClick={() => application.openPreferences(replacement.pane)}>
+            {replacement.action}
           </Button>
         </div>
       )}
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <input
+          ref={inputRef}
+          disabled={!isRenaming || !renameable}
+          autoComplete="off"
+          className="no-border bg-default text-text mr-2 min-w-0 flex-grow rounded-sm px-0 py-1 text-sm font-bold"
+          type="text"
+          value={newPluginName}
+          onChange={({ target: input }) => setNewPluginName((input as HTMLInputElement)?.value)}
+        />
 
-      {!isRenaming && (
-        <div className="flex flex-row flex-wrap justify-end gap-2">
-          {renameable && !isRenaming && (
-            <Button small className="cursor-pointer" onClick={startRenaming}>
-              Rename
+        {isRenaming && (
+          <div className="flex gap-1">
+            <Button small className="cursor-pointer" onClick={confirmRename}>
+              Confirm
             </Button>
-          )}
-          <Button small className="min-w-20" label={'Uninstall'} onClick={uninstall} />
-        </div>
-      )}
+            <Button small className="cursor-pointer" onClick={cancelRename}>
+              Cancel
+            </Button>
+          </div>
+        )}
+
+        {!isRenaming && (
+          <div className="flex flex-row flex-wrap justify-end gap-2">
+            {renameable && !isRenaming && (
+              <Button small className="cursor-pointer" onClick={startRenaming}>
+                Rename
+              </Button>
+            )}
+            <Button small className="min-w-20" label={'Uninstall'} onClick={uninstall} />
+          </div>
+        )}
+      </div>
     </div>
   )
 }
