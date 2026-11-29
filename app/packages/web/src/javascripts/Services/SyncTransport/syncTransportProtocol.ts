@@ -796,9 +796,10 @@ export const SYNC_FALLBACK_REASON_EXPLANATIONS: Record<SyncFallbackReason, strin
   'result-too-large': 'The committed result exceeded the frame limit, so it was collected over HTTP instead.',
   'ack-timeout': 'The gateway did not acknowledge in time.',
   'server-kill': 'The gateway closed the socket deliberately.',
-  'reconnect-gap': 'The socket was gone long enough that the session could not be resumed in place.',
+  'reconnect-gap': 'The sync connection was interrupted and needs to reconnect.',
   backpressure: 'A socket send buffer or gateway queue reached its limit.',
-  'outbox-unavailable': 'The local outbox database could not be opened, so no command can be journaled.',
+  'outbox-unavailable':
+    'The browser could not open or use the local sync journal. Pending saves are kept for recovery.',
   'multi-tab-not-owner': 'Another tab of this account holds the socket. Expected, and not a fault.',
   'worker-error': 'The sync worker itself failed.',
   'operation-unavailable': 'The socket is up but did not negotiate the operation this request needed.',

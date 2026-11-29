@@ -993,16 +993,17 @@ export class SyncTransportWorkerRuntime {
     try {
       record = await this.outbox.oldest(sessionScope)
     } catch (error) {
-      // A store that will not open cannot be read, so STATUS can never be asked
-      // about whatever it may hold and no amount of retrying changes that.
-      // Reporting "recovery required" here wedged every later sync until
-      // sign-out; reporting "nothing to recover" lets the ordinary HTTP sync
-      // proceed, and the record — if there is one — is reconciled by the next
-      // recovery once the store opens again.
-      this.dependencies.postMessage({
-        type: isSyncOutboxUnavailable(error) ? 'RECOVERY_EMPTY' : 'RECOVERY_REQUIRED',
-        clientRequestId,
-      })
+      const unavailable = isSyncOutboxUnavailable(error)
+      // A failed read does not clear a command this worker already observed.
+      if (unavailable && this.outboxRecord?.sessionScope !== sessionScope) {
+        this.dependencies.postMessage({ type: 'RECOVERY_EMPTY', clientRequestId })
+      } else {
+        this.dependencies.postMessage({
+          type: 'RECOVERY_REQUIRED',
+          clientRequestId,
+          ...(unavailable ? { recoveryCause: 'outbox-unavailable' } : {}),
+        })
+      }
       return
     }
     try {
@@ -1166,11 +1167,15 @@ export class SyncTransportWorkerRuntime {
       }
     } catch (error) {
       if (isSyncOutboxUnavailable(error)) {
-        // Nothing was ever written for this command, so there is no durable
-        // owner to reconcile and HTTP is free to take it. Demanding a recovery
-        // that this store can never serve locked the account out of sync
-        // entirely; the store is re-opened on the next attempt.
-        this.postFallback(clientRequestId, normalizedBody, 'outbox-unavailable')
+        if (this.outboxRecord?.sessionScope === sessionScope || context?.socketOnly) {
+          this.dependencies.postMessage({
+            type: 'RECOVERY_REQUIRED',
+            clientRequestId,
+            recoveryCause: 'outbox-unavailable',
+          })
+        } else {
+          this.postFallback(clientRequestId, normalizedBody, 'outbox-unavailable')
+        }
         return
       }
       this.dependencies.postMessage({ type: 'RECOVERY_REQUIRED', clientRequestId })
@@ -4149,6 +4154,8 @@ export class SyncTransportWorkerRuntime {
       await this.fallback('live-sync-disabled', this.outboxRecord, true, true)
       return
     }
+    // Preserve the cause across journal operations, frame preparation and socket writes.
+    let failureReason: SyncFallbackReason = 'worker-error'
     try {
       if (active.mode === 'recover') {
         const record = this.outboxRecord
@@ -4158,6 +4165,7 @@ export class SyncTransportWorkerRuntime {
           this.active = undefined
           return
         }
+        failureReason = 'reconnect-gap'
         await this.sendStatus(record)
         return
       }
@@ -4167,11 +4175,14 @@ export class SyncTransportWorkerRuntime {
         this.outboxRecord.sessionScope === active.sessionScope &&
         this.outboxRecord.revoked !== true
       ) {
+        failureReason = 'reconnect-gap'
         await this.sendStatus(this.outboxRecord)
         return
       }
 
+      failureReason = 'outbox-unavailable'
       const stale = await this.outbox.oldest(active.sessionScope)
+      failureReason = 'worker-error'
       if (!current()) {
         return
       }
@@ -4186,10 +4197,12 @@ export class SyncTransportWorkerRuntime {
       if (!current()) {
         return
       }
+      failureReason = 'reconnect-gap'
       await this.enqueueOutbound(async () => {
         if (!current()) {
           return
         }
+        failureReason = 'worker-error'
         const payload = { command: 'SYNC_ITEMS' as const, body: active.body }
         const operationId = validOperationId(active.context?.operationId) ? active.context.operationId : undefined
         const operationIndex = validOperationIndex(active.context?.operationIndex) ? active.context.operationIndex : 0
@@ -4224,7 +4237,9 @@ export class SyncTransportWorkerRuntime {
           createdAt: this.now(),
           ...(operationId ? { operationId } : {}),
         }
+        failureReason = 'outbox-unavailable'
         await this.persistCommandRecord(record)
+        failureReason = 'worker-error'
         // A committed journal write survives its socket. Keep its exact identity
         // for the replacement's STATUS query; never mint a second command for it.
         if (!this.shuttingDown && this.active === active) {
@@ -4248,6 +4263,7 @@ export class SyncTransportWorkerRuntime {
         // A crash after this write but before the call is conservatively recovered
         // through STATUS; it can never create a duplicate HTTP owner.
         const dispatchingRecord: SyncOutboxRecord = { ...record, dispatchedAt: this.now() }
+        failureReason = 'outbox-unavailable'
         await this.persistCommandRecord(dispatchingRecord)
         if (!this.shuttingDown && this.active === active) {
           this.outboxRecord = dispatchingRecord
@@ -4257,6 +4273,7 @@ export class SyncTransportWorkerRuntime {
         }
         this.commandSent = true
         this.commandFrameRequestId = frame.requestId
+        failureReason = 'reconnect-gap'
         await this.writeFrameWithBackpressure(dispatchingRecord.bytes, current)
         if (current()) {
           this.startAckDeadline(COMMAND_ACK_TIMEOUT_MS)
@@ -4266,14 +4283,7 @@ export class SyncTransportWorkerRuntime {
       if (!current()) {
         return
       }
-      // Two different faults used to arrive here as one. An outbox write that fails
-      // is `outbox-unavailable`; a send buffer that will not drain is the client
-      // outrunning its socket, which is what `'backpressure'` is for and what
-      // nothing in this build was able to report.
-      await this.fallback(
-        error instanceof SyncBackpressureError ? 'backpressure' : 'outbox-unavailable',
-        this.outboxRecord,
-      )
+      await this.fallback(error instanceof SyncBackpressureError ? 'backpressure' : failureReason, this.outboxRecord)
     }
   }
 
@@ -5056,8 +5066,9 @@ export class SyncTransportWorkerRuntime {
     if (this.ownerRenewInterval) {
       this.cancelInterval(this.ownerRenewInterval)
     }
+    let renewing = false
     this.ownerRenewInterval = this.scheduleInterval(() => {
-      if (!this.transportScope || !this.sessionScope) {
+      if (renewing || !this.transportScope || !this.sessionScope) {
         return
       }
       const socket = this.socket
@@ -5070,8 +5081,18 @@ export class SyncTransportWorkerRuntime {
         this.socketGeneration === generation &&
         this.transportScope === transportScope &&
         this.sessionScope === sessionScope
-      void this.outbox
-        .renewOwner(transportScope, sessionScope, this.ownerId, this.now(), OWNER_LEASE_TTL_MS)
+      const renew = () =>
+        this.outbox.renewOwner(transportScope, sessionScope, this.ownerId, this.now(), OWNER_LEASE_TTL_MS)
+      renewing = true
+      void renew()
+        .catch((error: unknown) => {
+          // Renewal is conditional on the same owner and an unexpired lease.
+          // A transient database failure gets one retry on the same connection.
+          if (!stillCurrent()) {
+            throw error
+          }
+          return renew()
+        })
         .then((outcome) => {
           if (!stillCurrent() || outcome === 'renewed') {
             return
@@ -5102,6 +5123,9 @@ export class SyncTransportWorkerRuntime {
           if (stillCurrent()) {
             return this.surrenderOwnership('outbox-unavailable')
           }
+        })
+        .finally(() => {
+          renewing = false
         })
     }, OWNER_RENEW_INTERVAL_MS)
   }

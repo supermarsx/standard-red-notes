@@ -2695,6 +2695,14 @@ describe('WebSocketSyncTransport', () => {
       expect(String(warn.mock.calls[1][0])).toContain('Another tab of this account holds the socket')
     })
 
+    it('reports that a storage outage can hold saves for recovery', async () => {
+      await connectWorker()
+      worker.emit({ type: 'STATE', state: 'DEGRADED', reason: 'outbox-unavailable' })
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(String(warn.mock.calls[0][0])).toContain('Pending saves are kept for recovery.')
+      expect(String(warn.mock.calls[0][0])).toContain('Eligible saves can use POST /v1/items.')
+    })
+
     it('does not assert a cause for a state that arrived without one', async () => {
       await connectWorker()
 

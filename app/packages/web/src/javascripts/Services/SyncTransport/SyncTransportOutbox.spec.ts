@@ -156,6 +156,7 @@ class FakeFactory {
   opens = 0
   failNextOpen = false
   blockNextOpen = false
+  stallNextOpen = false
   closeOnOpen = false
   openFailureName = 'UnknownError'
   rows = new Map<string, Lease>()
@@ -169,6 +170,8 @@ class FakeFactory {
     this.opens += 1
     const failing = this.failNextOpen
     const blocking = this.blockNextOpen
+    const stalling = this.stallNextOpen
+    this.stallNextOpen = false
     this.failNextOpen = false
     this.blockNextOpen = false
     const request = new FakeIdbRequest<FakeDatabase>() as FakeIdbRequest<FakeDatabase> & {
@@ -179,6 +182,9 @@ class FakeFactory {
     request.onupgradeneeded = null
     this.requests.push(request)
     queueMicrotask(() => {
+      if (stalling) {
+        return
+      }
       if (blocking) {
         request.onblocked?.()
         return
@@ -434,11 +440,54 @@ describe('IndexedDbSyncOutbox', () => {
     outbox.close()
   })
 
+  it('shares a blocked open until the browser finishes upgrading and retains the pending save', async () => {
+    const factory = new FakeFactory()
+    const outbox = outboxFor(factory)
+    const pending = { ...command('pending', 1, 1), dispatchedAt: 2 }
+    factory.commands.set(`${SESSION}|pending`, pending)
+    factory.blockNextOpen = true
+    await expect(outbox.oldest(SESSION)).rejects.toThrow('upgrade was blocked')
+    await expect(outbox.oldest(SESSION)).rejects.toThrow('upgrade was blocked')
+    expect(factory.opens).toBe(1)
+
+    const opened = new FakeDatabase(factory.rows, factory.commands)
+    factory.requests[0].result = opened
+    factory.requests[0].onsuccess?.()
+    await expect(outbox.oldest(SESSION)).resolves.toEqual(pending)
+    expect(factory.opens).toBe(1)
+    outbox.close()
+  })
+
+  it('bounds a silent open request and releases its cached failure after the native request errors', async () => {
+    jest.useFakeTimers({ doNotFake: ['queueMicrotask'] })
+    const factory = new FakeFactory()
+    const outbox = outboxFor(factory)
+    try {
+      factory.stallNextOpen = true
+      const timedOut = expect(outbox.oldest(SESSION)).rejects.toThrow('Timed out opening the sync outbox')
+      await jest.advanceTimersByTimeAsync(4_000)
+      await timedOut
+      await expect(outbox.oldest(SESSION)).rejects.toBeInstanceOf(SyncOutboxUnavailableError)
+      expect(factory.opens).toBe(1)
+
+      factory.requests[0].error = { message: 'Could not open database', name: 'UnknownError' }
+      factory.requests[0].onerror?.()
+      const retry = expect(outbox.oldest(SESSION)).resolves.toBeUndefined()
+      await jest.advanceTimersByTimeAsync(0)
+      await retry
+      expect(factory.opens).toBe(2)
+    } finally {
+      outbox.close()
+      jest.useRealTimers()
+    }
+  })
+
   it('closes late success handles from blocked attempts without evicting a newer connection', async () => {
     const factory = new FakeFactory()
     const outbox = outboxFor(factory)
     factory.blockNextOpen = true
     await expect(outbox.oldest(SESSION)).rejects.toBeInstanceOf(SyncOutboxUnavailableError)
+    outbox.close()
     await expect(outbox.oldest(SESSION)).resolves.toBeUndefined()
     const late = new FakeDatabase(factory.rows, factory.commands)
     factory.requests[0].result = late
@@ -447,6 +496,23 @@ describe('IndexedDbSyncOutbox', () => {
     await expect(outbox.oldest(SESSION)).resolves.toBeUndefined()
     expect(factory.opens).toBe(2)
     outbox.close()
+  })
+
+  it('settles a superseded caller even if the browser never calls back', async () => {
+    jest.useFakeTimers({ doNotFake: ['queueMicrotask'] })
+    const factory = new FakeFactory()
+    const outbox = outboxFor(factory)
+    try {
+      factory.stallNextOpen = true
+      const superseded = expect(outbox.oldest(SESSION)).rejects.toThrow('Sync outbox open was superseded')
+      outbox.close()
+      await jest.advanceTimersByTimeAsync(4_000)
+      await superseded
+      expect(factory.opens).toBe(1)
+    } finally {
+      outbox.close()
+      jest.useRealTimers()
+    }
   })
 
   it('settles superseded open callers and keeps the replacement connection cached', async () => {

@@ -2043,6 +2043,13 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
       return
     }
 
+    if (reason === 'outbox-unavailable') {
+      console.warn(
+        `[sync-transport] Account sync storage is unavailable (state ${state}, reason ${reason}).` +
+          ` ${SYNC_FALLBACK_REASON_EXPLANATIONS[reason]} Eligible saves can use POST /v1/items.`,
+      )
+      return
+    }
     console.warn(
       `[sync-transport] Account sync is using HTTP (state ${state}, reason ${reason}).` +
         ` Every save is one POST /v1/items. ${SYNC_FALLBACK_REASON_EXPLANATIONS[reason]}`,

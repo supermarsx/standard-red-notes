@@ -146,6 +146,7 @@ type OwnerLease = {
 
 const DATABASE_NAME = 'standardnotes-sync-transport-v1'
 const DATABASE_VERSION = 2
+const DATABASE_OPEN_TIMEOUT_MS = 4_000
 // Keep the v1 stores untouched. Records without an authenticated session scope
 // are intentionally invisible to v2 and can therefore never cross accounts.
 const COMMAND_STORE = 'commands-v2'
@@ -369,14 +370,9 @@ export class IndexedDbSyncOutbox implements SyncOutboxStore {
     if (this.databasePromise) {
       return this.databasePromise
     }
-    // A rejected open must never be remembered. Caching it turned one blocked
-    // version bump (an older tab still holding the previous version open) into a
-    // permanently unusable store for the life of this worker, and every sync
-    // after it asked for a durable recovery that could never run.
-    //
-    // Guarded by the attempt number rather than by promise identity so a late
-    // handler from a superseded attempt (including one this `close()` dropped)
-    // cannot discard the connection a later attempt opened.
+    // IndexedDB can leave an upgrade queued behind an older connection. Keep
+    // one native open in flight and let callers fail promptly until it can finish.
+    // Retrying open here would enqueue more requests behind the same blocker.
     const attempt = ++this.openAttempt
     const forget = () => {
       if (this.openAttempt === attempt) {
@@ -384,6 +380,7 @@ export class IndexedDbSyncOutbox implements SyncOutboxStore {
         this.activeDatabase = undefined
       }
     }
+    let awaitingNativeOpen = false
     const pending = new Promise<IDBDatabase>((resolve, reject) => {
       let settled = false
       const request = this.factory?.open(DATABASE_NAME, DATABASE_VERSION)
@@ -391,6 +388,29 @@ export class IndexedDbSyncOutbox implements SyncOutboxStore {
         reject(new SyncOutboxUnavailableError('IndexedDB is unavailable'))
         return
       }
+      const fail = (message: string) => {
+        if (!settled) {
+          settled = true
+          clearTimeout(timeout)
+          reject(new SyncOutboxUnavailableError(message))
+        }
+      }
+      const unavailableWhileQueued = (message: string) => {
+        if (settled) {
+          return
+        }
+        if (this.openAttempt !== attempt) {
+          fail('Sync outbox open was superseded')
+        } else {
+          awaitingNativeOpen = true
+          fail(message)
+          this.reportStorageHealth('database-unavailable')
+        }
+      }
+      const timeout = setTimeout(
+        () => unavailableWhileQueued('Timed out opening the sync outbox'),
+        DATABASE_OPEN_TIMEOUT_MS,
+      )
       request.onupgradeneeded = () => {
         const database = request.result
         if (!database.objectStoreNames.contains(COMMAND_STORE)) {
@@ -405,18 +425,12 @@ export class IndexedDbSyncOutbox implements SyncOutboxStore {
       }
       request.onsuccess = () => {
         const database = request.result
-        // A blocked request can later succeed even though its promise was
-        // rejected, or close() can supersede it. Such a handle must not become
-        // an invisible schema-upgrade blocker or evict the newer connection.
-        if (settled || this.openAttempt !== attempt) {
+        if (this.openAttempt !== attempt) {
           database.close()
-          if (!settled) {
-            settled = true
-            reject(new SyncOutboxUnavailableError('Sync outbox open was superseded'))
-          }
+          fail('Sync outbox open was superseded')
           return
         }
-        settled = true
+        clearTimeout(timeout)
         this.activeDatabase = database
         database.onclose = forget
         // Another tab is upgrading the schema. Holding this connection open
@@ -426,20 +440,25 @@ export class IndexedDbSyncOutbox implements SyncOutboxStore {
           database.close()
           forget()
         }
-        resolve(database)
+        if (settled) {
+          this.databasePromise = Promise.resolve(database)
+        } else {
+          settled = true
+          resolve(database)
+        }
       }
       request.onerror = () => {
-        settled = true
-        this.reportStorageFailure(request.error)
-        reject(new SyncOutboxUnavailableError(request.error?.message ?? 'Could not open sync outbox'))
+        if (this.openAttempt === attempt) {
+          this.reportStorageFailure(request.error)
+          forget()
+        }
+        fail(request.error?.message ?? 'Could not open sync outbox')
       }
-      request.onblocked = () => {
-        settled = true
-        this.reportStorageHealth('database-unavailable')
-        reject(new SyncOutboxUnavailableError('Sync outbox upgrade was blocked'))
-      }
+      request.onblocked = () => unavailableWhileQueued('Sync outbox upgrade was blocked')
     }).catch((error: unknown) => {
-      forget()
+      if (!awaitingNativeOpen) {
+        forget()
+      }
       if (!(error instanceof SyncOutboxUnavailableError)) {
         this.reportStorageFailure(error)
       }

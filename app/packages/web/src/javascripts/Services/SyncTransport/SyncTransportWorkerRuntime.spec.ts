@@ -239,6 +239,21 @@ const serverFrame = (
   ...(digest ? { digest } : {}),
 })
 
+const sentFrames = (socket: FakeSocket) =>
+  socket.sent.map(
+    (entry) =>
+      JSON.parse(entry) as {
+        type: string
+        requestId: string
+        commandId: string
+        sequence: number
+        digest?: string
+        payload: Record<string, unknown>
+      },
+  )
+
+const framesOfType = (socket: FakeSocket, type: string) => sentFrames(socket).filter((frame) => frame.type === type)
+
 const flush = async () => {
   // Drain the ordered dispatch queue and its journal/cleanup continuations.
   for (let i = 0; i < 24; i++) await Promise.resolve()
@@ -3198,21 +3213,6 @@ describe('SyncTransportWorkerRuntime', () => {
       stream: false,
     }
 
-    const sentFrames = (socket: FakeSocket) =>
-      socket.sent.map(
-        (entry) =>
-          JSON.parse(entry) as {
-            type: string
-            requestId: string
-            commandId: string
-            sequence: number
-            digest?: string
-            payload: Record<string, unknown>
-          },
-      )
-
-    const framesOfType = (socket: FakeSocket, type: string) => sentFrames(socket).filter((frame) => frame.type === type)
-
     const refreshRequests = (harness: ReturnType<typeof setup>) =>
       harness.messages.filter((message) => message.type === 'NEED_SESSION_REFRESH') as Extract<
         SyncWorkerToMainMessage,
@@ -4524,6 +4524,88 @@ describe('SyncTransportWorkerRuntime', () => {
       expect(jest.getTimerCount()).toBe(0)
     })
 
+    it('keeps an in-flight save on its socket when the next lease renewal succeeds', async () => {
+      const harness = setup()
+      const socket = await authorize(harness)
+      const command = framesOfType(socket, 'COMMAND')[0]
+      const renew = jest.spyOn(harness.outbox, 'renewOwner').mockRejectedValueOnce(new Error('temporary storage error'))
+
+      await jest.advanceTimersByTimeAsync(5_000)
+      await flush()
+
+      expect(renew).toHaveBeenCalledTimes(2)
+      expect(socket.readyState).toBe(1)
+      expect(harness.outbox.records.get(command.commandId)?.dispatchedAt).toBeDefined()
+      expect(harness.messages.some((message) => message.type === 'RECOVERY_REQUIRED')).toBe(false)
+      await harness.runtime.handle({ type: 'SHUTDOWN' })
+    })
+
+    it('retains the dispatched command across an outbox outage and resumes with STATUS', async () => {
+      const harness = setup()
+      const socket = await authorize(harness)
+      const command = framesOfType(socket, 'COMMAND')[0]
+      const renew = jest.spyOn(harness.outbox, 'renewOwner').mockRejectedValue(new Error('storage offline'))
+      harness.outbox.unopenable = true
+
+      await jest.advanceTimersByTimeAsync(5_000)
+      await flush()
+
+      expect(renew).toHaveBeenCalledTimes(2)
+      expect(socket.readyState).toBe(3)
+      await harness.runtime.handle({ type: 'RECOVER', clientRequestId: 'recover', sessionScope: SESSION_A })
+      await harness.runtime.handle({ type: 'EXECUTE', clientRequestId: 'new', body: body(), sessionScope: SESSION_A })
+      expect(harness.messages).toEqual(
+        expect.arrayContaining(
+          ['client-1', 'recover', 'new'].map((clientRequestId) => ({
+            type: 'RECOVERY_REQUIRED',
+            clientRequestId,
+            recoveryCause: 'outbox-unavailable',
+          })),
+        ),
+      )
+      expect(harness.outbox.records.get(command.commandId)?.bytes).toBe(JSON.stringify(command))
+
+      harness.outbox.unopenable = false
+      renew.mockRestore()
+      await harness.runtime.handle({ type: 'RECOVER', clientRequestId: 'retry', sessionScope: SESSION_A })
+      const replacement = await dial(harness, 'retry')
+      expect(replacement).not.toBe(socket)
+      replacement.open()
+      handshake(replacement)
+      await flush()
+      expect(framesOfType(replacement, 'STATUS')).toEqual([
+        expect.objectContaining({ commandId: command.commandId, digest: command.digest }),
+      ])
+      expect(framesOfType(replacement, 'COMMAND')).toHaveLength(0)
+      await harness.runtime.handle({ type: 'SHUTDOWN' })
+    })
+
+    it('keeps the journal when a send throws and reports a connection failure', async () => {
+      const harness = setup()
+      const send = FakeSocket.prototype.send
+      const write = jest.spyOn(FakeSocket.prototype, 'send').mockImplementation(function (this: FakeSocket, frame) {
+        if (JSON.parse(frame).type === 'COMMAND') {
+          throw new Error('Socket closed while writing')
+        }
+        send.call(this, frame)
+      })
+      try {
+        await authorize(harness)
+        expect(harness.messages).toContainEqual({
+          type: 'RECOVERY_REQUIRED',
+          clientRequestId: 'client-1',
+          recoveryCause: 'reconnect-gap',
+        })
+        expect(harness.messages).not.toContainEqual(expect.objectContaining({ reason: 'outbox-unavailable' }))
+        expect([...harness.outbox.records.values()]).toEqual([
+          expect.objectContaining({ dispatchedAt: expect.any(Number) }),
+        ])
+      } finally {
+        write.mockRestore()
+        await harness.runtime.handle({ type: 'SHUTDOWN' })
+      }
+    })
+
     it('does not let a delayed renewal verdict close a replacement socket', async () => {
       const harness = setup()
       const first = await authorize(harness)
@@ -4925,24 +5007,20 @@ describe('SyncTransportWorkerRuntime', () => {
       const socket = await authorize(harness)
       await settleCommand(harness, socket)
 
-      jest.advanceTimersByTime(30_000)
-      await flush()
+      await jest.advanceTimersByTimeAsync(30_000)
       expect(JSON.parse(socket.sent.at(-1) as string).type).toBe('PING')
 
-      jest.advanceTimersByTime(60_000)
-      await flush()
+      await jest.advanceTimersByTimeAsync(60_000)
       expect(socket.readyState).toBe(3)
 
       const answering = setup()
       const liveSocket = await authorize(answering)
       await settleCommand(answering, liveSocket)
-      jest.advanceTimersByTime(30_000)
-      await flush()
+      await jest.advanceTimersByTimeAsync(30_000)
       const ping = JSON.parse(liveSocket.sent.at(-1) as string) as { commandId: string }
       liveSocket.receive(serverFrame('PONG', ping.commandId, {}))
       await flush()
-      jest.advanceTimersByTime(59_000)
-      await flush()
+      await jest.advanceTimersByTimeAsync(59_000)
       expect(liveSocket.readyState).toBe(1)
     })
 
