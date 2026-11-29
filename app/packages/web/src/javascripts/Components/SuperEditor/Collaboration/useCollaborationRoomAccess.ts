@@ -26,6 +26,8 @@ import { createGatewayCollabChannel } from './GatewayCollabChannel'
 import { SUPER_COLLABORATION_TRANSPORT_REASON } from './CollaborationAvailability'
 import { isValidCollaborationRoomEpoch } from './RoomCrypto'
 import { showCollaborationThrottle } from './CollaborationThrottle'
+import { CollaborativeDocumentRegistry, type LiveCollaborativeDocument } from './CollaborativeDocumentRegistry'
+import { readCollaborationRevisionStamp } from './CollaborationRevisionStamp'
 
 /** A gateway `room-denied` as the client read it (contract C1). */
 export type RoomDenial = { reason: RoomDeniedReason; roomEpoch?: string; retryAfterMs?: number }
@@ -88,7 +90,7 @@ export type EditorCollaborationLease = ActiveEditorCollaborationLease & {
   /** True after the exact pre-attachment revision barrier has been consumed. */
   isAttached(): boolean
   /** Provider transport currently owns an established canonical Y.Doc. */
-  setProviderCanonicalOwnership?(active: boolean): void
+  setProviderCanonicalOwnership?(active: boolean, document?: LiveCollaborativeDocument): void
   /** Activate a fresh lease before expiry or after the shared socket reconnects. */
   reactivate(): Promise<ActiveEditorCollaborationLease | LeaseFailure>
   /** Drop back to ordinary encrypted persistence after a fatal transport limit. */
@@ -184,8 +186,13 @@ type CanonicalEditorSnapshot = {
   serverUpdatedAtTimestamp: number
   roomEpoch: string
   initialEditorState: string
+  observeCleanRevision?(note: SNNote): void
   invalidate(): void
 }
+
+type RetainedEditorBase = (
+  note: SNNote,
+) => Pick<CanonicalEditorSnapshot, 'serverUpdatedAtTimestamp' | 'roomEpoch' | 'initialEditorState'> | undefined
 
 function matchesCanonicalEditorSnapshot(
   application: WebApplication,
@@ -229,6 +236,7 @@ export async function prepareSynchronizedEditorAccess(
   application: WebApplication,
   initialNote: SNNote,
   authorizationContext?: CollaborationAuthorizationContext,
+  retainedBase?: RetainedEditorBase,
 ): Promise<SynchronizedEditorAccess> {
   if (isLitePayload(initialNote.payload)) {
     return {
@@ -239,7 +247,11 @@ export async function prepareSynchronizedEditorAccess(
   let candidate = initialNote
   // A vault move changes local key scope before encrypted sync acknowledges it.
   // Do not request a capability for that new scope while the server still owns the old one.
-  if (candidate.dirty === true && (candidate.key_system_identifier || candidate.shared_vault_uuid)) {
+  if (
+    candidate.dirty === true &&
+    (candidate.key_system_identifier || candidate.shared_vault_uuid) &&
+    !retainedBase?.(candidate)
+  ) {
     const source = resolveCollaborationKeySource(application, candidate)
     if (!source.available) {
       return source
@@ -252,7 +264,7 @@ export async function prepareSynchronizedEditorAccess(
     if (!current || current.dirty === true || isLitePayload(current.payload)) {
       return {
         available: false,
-        reason: 'Live collaboration is waiting for the vault move to finish syncing.',
+        reason: 'Live collaboration is waiting for this note’s vault identity and pending changes to finish syncing.',
         recovery: 'transient',
       }
     }
@@ -274,7 +286,7 @@ export async function prepareSynchronizedEditorAccess(
     // cache). Reuse the same live identity/body/revision check as activation;
     // opening a current note must not wait for an unrelated account-wide sync.
     if (authorizationContext?.leaseRequestId) {
-      const currentRevision = confirmCanonicalRevision(application, result)
+      const currentRevision = confirmCanonicalRevision(application, result, retainedBase)
       if (currentRevision.confirmed) {
         return { ...result, initialEditorState: currentRevision.initialEditorState }
       }
@@ -347,7 +359,9 @@ function confirmCanonicalRevision(
     userUuid: string
     sessionUser: object
     serverUpdatedAtTimestamp: number
+    roomEpoch: string
   },
+  retainedBase?: RetainedEditorBase,
 ): ConfirmedCanonicalRevision {
   const current = application.items.findItem<SNNote>(expected.noteUuid)
   if (!current) {
@@ -368,6 +382,16 @@ function confirmCanonicalRevision(
     return {
       confirmed: false,
       reason: source.available ? 'The note encryption key changed while the editor lease was reserved.' : source.reason,
+    }
+  }
+  if (current.dirty === true && current.serverUpdatedAtTimestamp === expected.serverUpdatedAtTimestamp) {
+    const retained = retainedBase?.(current)
+    if (
+      retained &&
+      retained.roomEpoch === expected.roomEpoch &&
+      retained.serverUpdatedAtTimestamp === expected.serverUpdatedAtTimestamp
+    ) {
+      return { confirmed: true, initialEditorState: retained.initialEditorState }
     }
   }
   if (current.dirty === true || current.serverUpdatedAtTimestamp !== expected.serverUpdatedAtTimestamp) {
@@ -660,8 +684,9 @@ async function establishEditorAccess(
   initialNote: SNNote,
   expectedIdentity?: ExpectedEditorIdentity,
   signal?: AbortSignal,
+  retainedBase?: RetainedEditorBase,
 ): Promise<EstablishedEditorAccess | LeaseFailure> {
-  const first = await attemptEditorAccess(application, initialNote, expectedIdentity, signal)
+  const first = await attemptEditorAccess(application, initialNote, expectedIdentity, signal, retainedBase)
   if (!('reason' in first) || first.denial?.reason !== 'epoch-mismatch') {
     return first
   }
@@ -695,16 +720,22 @@ async function attemptEditorAccess(
   initialNote: SNNote,
   expectedIdentity?: ExpectedEditorIdentity,
   signal?: AbortSignal,
+  retainedBase?: RetainedEditorBase,
 ): Promise<EstablishedEditorAccess | LeaseFailure> {
   for (let attempt = 0; attempt < MAX_BOOTSTRAP_REVISION_ATTEMPTS; attempt += 1) {
     if (signal?.aborted) {
       return { reason: 'The editor lease was cancelled.' }
     }
     const requestId = createCollaborationRequestId()
-    const beforeReservation = await prepareSynchronizedEditorAccess(application, initialNote, {
-      leaseRequestId: requestId,
-      expectedRoomEpoch: expectedIdentity?.roomEpoch,
-    })
+    const beforeReservation = await prepareSynchronizedEditorAccess(
+      application,
+      initialNote,
+      {
+        leaseRequestId: requestId,
+        expectedRoomEpoch: expectedIdentity?.roomEpoch,
+      },
+      retainedBase,
+    )
     if (signal?.aborted) {
       return { reason: 'The editor lease was cancelled.' }
     }
@@ -797,14 +828,7 @@ async function attemptEditorAccess(
             : {}),
         }
       }
-      const expectedRevision = {
-        noteUuid: initialNote.uuid,
-        sourceId: activationAccess.sourceId,
-        userUuid: activationAccess.userUuid,
-        sessionUser: activationAccess.sessionUser,
-        serverUpdatedAtTimestamp: activationAccess.serverUpdatedAtTimestamp,
-      }
-      const preActivationRevision = confirmCanonicalRevision(application, expectedRevision)
+      const preActivationRevision = confirmCanonicalRevision(application, activationAccess, retainedBase)
       if (!preActivationRevision.confirmed) {
         transaction.cancel()
         if (!preActivationRevision.staleRevision) {
@@ -832,7 +856,7 @@ async function attemptEditorAccess(
       // check while the active lease is silent; if a durable R+1 landed during activation,
       // release and retry instead of seeding stale text. This one is synchronous by
       // construction (R30): an authorize or a sync here would reopen the window it closes.
-      const postAckRevision = confirmCanonicalRevision(application, expectedRevision)
+      const postAckRevision = confirmCanonicalRevision(application, activationAccess, retainedBase)
       if (!postAckRevision.confirmed) {
         lease.release()
         if (!postAckRevision.staleRevision) {
@@ -968,6 +992,8 @@ export function useCollaborationRoomAccess(
       const current = application.items.findItem<SNNote>(committedNote.current.noteUuid)
       if (current?.trashed) {
         invalidateActiveLease()
+      } else if (current && current.dirty === false) {
+        canonicalEditorSnapshot.current?.observeCleanRevision?.(current)
       }
       refresh()
     })
@@ -1128,6 +1154,7 @@ export function useCollaborationRoomAccess(
     setProviderOwnsCanonicalState(false)
     let rateLimitedRetryTimer: ReturnType<typeof setTimeout> | undefined
     let recoveryTimer: ReturnType<typeof setTimeout> | undefined
+    let unsubscribeSavedPayloads: (() => void) | undefined
 
     if (sourceUnavailableReason) {
       setPrepared({ ...preparedIdentity, result: { available: false, reason: sourceUnavailableReason } })
@@ -1306,6 +1333,39 @@ export function useCollaborationRoomAccess(
           let invalidated = false
           let attached = false
           let providerOwnsCanonicalState = false
+          let establishedDocument: LiveCollaborativeDocument | undefined
+          let durableBase = {
+            serverUpdatedAtTimestamp: result.access.serverUpdatedAtTimestamp,
+            initialEditorState: result.access.initialEditorState,
+            roomEpoch: result.access.roomEpoch,
+          }
+          const ownsRetainedBody = (note: SNNote, content: unknown = note.content): boolean => {
+            if (
+              !attached ||
+              invalidated ||
+              cancelled ||
+              isLitePayload(note.payload) ||
+              canonicalEditorSnapshot.current !== snapshot ||
+              note.key_system_identifier !== currentNote.key_system_identifier ||
+              note.shared_vault_uuid !== currentNote.shared_vault_uuid ||
+              !establishedDocument ||
+              CollaborativeDocumentRegistry.get(note.uuid) !== establishedDocument
+            ) {
+              return false
+            }
+            const source = resolveCollaborationKeySource(application, note)
+            if (
+              !source.available ||
+              source.noteUuid !== snapshot.noteUuid ||
+              source.sourceId !== snapshot.sourceId ||
+              source.userUuid !== snapshot.userUuid ||
+              source.sessionUser !== snapshot.sessionUser
+            ) {
+              return false
+            }
+            const stamp = readCollaborationRevisionStamp(content)
+            return stamp?.epoch === snapshot.roomEpoch && CollaborativeDocumentRegistry.retains(note.uuid, stamp)
+          }
           const snapshot: CanonicalEditorSnapshot = {
             noteUuid,
             sourceId,
@@ -1314,6 +1374,16 @@ export function useCollaborationRoomAccess(
             serverUpdatedAtTimestamp: result.access.serverUpdatedAtTimestamp,
             roomEpoch: result.access.roomEpoch,
             initialEditorState: result.access.initialEditorState,
+            observeCleanRevision: (current) => {
+              const revision = current.serverUpdatedAtTimestamp
+              if (
+                revision !== undefined &&
+                revision > durableBase.serverUpdatedAtTimestamp &&
+                ownsRetainedBody(current)
+              ) {
+                durableBase = { ...durableBase, serverUpdatedAtTimestamp: revision, initialEditorState: current.text }
+              }
+            },
             invalidate: () => {
               if (cancelled || invalidated) {
                 return
@@ -1333,6 +1403,26 @@ export function useCollaborationRoomAccess(
             },
           }
           canonicalEditorSnapshot.current = snapshot
+          // The next keystroke can keep the live item dirty throughout an acknowledgement.
+          // Correlate the exact submitted body with its persisted server receipt.
+          unsubscribeSavedPayloads = application.sync.subscribeSavedPayloads?.(noteUuid, (payload, revision) => {
+            if (
+              revision === undefined ||
+              !Number.isSafeInteger(revision) ||
+              revision <= durableBase.serverUpdatedAtTimestamp ||
+              payload.uuid !== noteUuid ||
+              payload.content_type !== ContentType.TYPES.Note ||
+              payload.key_system_identifier !== currentNote.key_system_identifier ||
+              payload.shared_vault_uuid !== currentNote.shared_vault_uuid
+            ) {
+              return
+            }
+            const current = application.items.findItem<SNNote>(noteUuid)
+            const content = payload.content as { text?: unknown }
+            if (current && typeof content.text === 'string' && ownsRetainedBody(current, content)) {
+              durableBase = { ...durableBase, serverUpdatedAtTimestamp: revision, initialEditorState: content.text }
+            }
+          })
           const editorLease: EditorCollaborationLease = {
             ...initialLease,
             validateAttachment: () => {
@@ -1359,9 +1449,12 @@ export function useCollaborationRoomAccess(
               return valid
             },
             isAttached: () => attached && providerOwnsCanonicalState && !cancelled && !invalidated,
-            setProviderCanonicalOwnership: (active: boolean) => {
+            setProviderCanonicalOwnership: (active, document) => {
               providerOwnsCanonicalState = active && attached && !cancelled && !invalidated
               if (!cancelled && canonicalEditorSnapshot.current === snapshot) {
+                if (providerOwnsCanonicalState) {
+                  establishedDocument = document
+                }
                 setProviderOwnsCanonicalState(providerOwnsCanonicalState)
               }
             },
@@ -1378,6 +1471,19 @@ export function useCollaborationRoomAccess(
                 current,
                 snapshot,
                 preparationController.signal,
+                // A disconnected saver cannot upload until it rejoins. Only this already-attached
+                // document can prove coverage of a pending edit against its last verified server base.
+                // The dirty body is never consumed as a bootstrap seed or marked saved here.
+                (candidate) => {
+                  if (
+                    candidate.dirty === true &&
+                    candidate.serverUpdatedAtTimestamp === durableBase.serverUpdatedAtTimestamp &&
+                    ownsRetainedBody(candidate)
+                  ) {
+                    return durableBase
+                  }
+                  return undefined
+                },
               )
               if ('reason' in reactivated) {
                 // Only the provider can decide whether this result still belongs to
@@ -1432,6 +1538,7 @@ export function useCollaborationRoomAccess(
 
     return () => {
       cancelled = true
+      unsubscribeSavedPayloads?.()
       preparationController.abort()
       if (rateLimitedRetryTimer !== undefined) {
         clearTimeout(rateLimitedRetryTimer)

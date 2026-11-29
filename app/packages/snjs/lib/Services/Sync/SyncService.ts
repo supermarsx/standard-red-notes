@@ -20,7 +20,7 @@ import {
 } from '@standardnotes/utils'
 import { ItemManager } from '@Lib/Services/Items/ItemManager'
 import { RevisionChangeTracker } from './RevisionChangeTracker'
-import { SavedPayloadTracker } from './SavedPayloadTracker'
+import { SavedPayloadTracker, type SavedPayloadListener } from './SavedPayloadTracker'
 import { OfflineSyncOperation } from '@Lib/Services/Sync/Offline/Operation'
 import { PayloadManager } from '../Payloads/PayloadManager'
 import { LegacyApiService } from '../Api/ApiService'
@@ -232,7 +232,7 @@ export class SyncService
   private readonly revisionChanges = new RevisionChangeTracker()
   private readonly savedPayloads = new SavedPayloadTracker()
 
-  public subscribeSavedPayloads(uuid: string, listener: (payload: DecryptedPayloadInterface) => void): () => void {
+  public subscribeSavedPayloads(uuid: string, listener: SavedPayloadListener): () => void {
     return this.savedPayloads.subscribe(uuid, listener)
   }
 

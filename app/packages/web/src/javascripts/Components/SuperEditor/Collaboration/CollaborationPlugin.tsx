@@ -16,7 +16,11 @@ import { MAX_PRESENT_PEERS_PER_ROOM, PresenceRegistry, PresentPeer } from './Pre
 import { getSuperCollaborationAvailability } from './CollaborationAvailability'
 import { showCollaborationPresenceActivity } from './CollaborationPresenceNotification'
 import { PeerActivityTracker } from './PeerActivity'
-import { CollaborativeDocumentRegistry, documentStateOf } from './CollaborativeDocumentRegistry'
+import {
+  CollaborativeDocumentRegistry,
+  documentStateOf,
+  type LiveCollaborativeDocument,
+} from './CollaborativeDocumentRegistry'
 import { trackCollaborationLastEditor } from './CollaborationLastEditor'
 import type { EditorCollaborationLease } from './useCollaborationRoomAccess'
 import { createCollaborationCursorTracking } from './CollaborationCursors'
@@ -202,6 +206,7 @@ const AvailableSuperCollaborationPlugin: FunctionComponent<Props> = ({
         getCollaborationReplayLedger(application, config.room, config.roomEpoch),
       )
 
+      const registration: { document?: LiveCollaborativeDocument } = {}
       const provider = new EncryptedYjsProvider(
         doc,
         config.room,
@@ -218,7 +223,10 @@ const AvailableSuperCollaborationPlugin: FunctionComponent<Props> = ({
           onFatal: config.editorLease.fail,
           onBootstrapRetry: config.editorLease.retryBootstrap,
           ...(config.editorLease.setProviderCanonicalOwnership
-            ? { setCanonicalOwnership: config.editorLease.setProviderCanonicalOwnership }
+            ? {
+                setCanonicalOwnership: (active: boolean) =>
+                  config.editorLease.setProviderCanonicalOwnership?.(active, registration.document),
+              }
             : {}),
           onPresenceActivity: (activity) => showCollaborationPresenceActivity(activity, config.userUuid),
         },
@@ -258,7 +266,7 @@ const AvailableSuperCollaborationPlugin: FunctionComponent<Props> = ({
         : undefined
       providerAuthorDisposerRef.current = authorship?.dispose ?? null
       providerDocumentDisposerRef.current?.()
-      providerDocumentDisposerRef.current = CollaborativeDocumentRegistry.set(config.room, {
+      registration.document = {
         lastEditor: () => authorship?.read(),
         epoch: config.roomEpoch,
         state: () => {
@@ -274,7 +282,8 @@ const AvailableSuperCollaborationPlugin: FunctionComponent<Props> = ({
           sharedDocument.on('update', listener)
           return () => sharedDocument.off('update', listener)
         },
-      })
+      }
+      providerDocumentDisposerRef.current = CollaborativeDocumentRegistry.set(config.room, registration.document)
       providerRef.current = provider
       providerSaverDisposerRef.current?.()
       providerSaverDisposerRef.current = installCollaborationSaver(

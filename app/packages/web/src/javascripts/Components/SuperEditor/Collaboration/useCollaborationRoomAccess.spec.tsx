@@ -4,7 +4,9 @@
 import { webcrypto } from 'node:crypto'
 import { act, createElement, startTransition, StrictMode, Suspense } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { ApplicationEvent, WebSocketsServiceEvent, VaultUserServiceEvent } from '@standardnotes/snjs'
+import { ApplicationEvent, ContentType, WebSocketsServiceEvent, VaultUserServiceEvent } from '@standardnotes/snjs'
+import { CollaborativeDocumentRegistry } from './CollaborativeDocumentRegistry'
+import { createCollaborationRevisionStamp } from './CollaborationRevisionStamp'
 import { prepareCollaborationAccess, resolveCollaborationKeySource } from './CollaborationKeyDerivation'
 import { createGatewayCollabChannel } from './GatewayCollabChannel'
 import type { CollabFrame } from './CollabChannel'
@@ -429,6 +431,185 @@ describe('useCollaborationRoomAccess security transitions', () => {
     expect(sent.filter((frame) => frame.t === 'room-join')).toHaveLength(1)
     expect(sent.filter((frame) => frame.t === 'room-leave')).toHaveLength(0)
   })
+
+  it.each([
+    'account',
+    'vault',
+    'advanced clean base',
+    'acknowledged base',
+    'foreign acknowledged body',
+    'stale grant',
+    'foreign body',
+    'unobserved base',
+    'different document',
+    'changed scope',
+    'lost coverage during activation',
+  ])(
+    'renews a retained provider only for its covered pending edit on the authenticated durable revision: %s',
+    async (scenario) => {
+      const sent: CollabFrame[] = []
+      let beforeJoinAck: (() => void) | undefined
+      mockedCreateChannel.mockImplementation(() => {
+        const { channel } = createAutoLeaseChannel(sent)
+        return {
+          ...channel,
+          send: (frame) => {
+            if (frame.t === 'room-join') {
+              beforeJoinAck?.()
+            }
+            channel.send(frame)
+          },
+        }
+      })
+      const state = { stateVector: new Map([[11, 2]]), deleted: new Map() }
+      const document = {
+        epoch: roomEpoch,
+        state: () => undefined,
+        retainedState: () => state,
+        subscribe: () => () => undefined,
+      }
+      const uuid = 'retained-dirty-room'
+      const unregister = CollaborativeDocumentRegistry.set(uuid, document)
+      const stamped = (text: string, client = 11) => {
+        const stamp = createCollaborationRevisionStamp(
+          roomEpoch,
+          { ...state, stateVector: new Map([[client, 2]]) },
+          text,
+          1000,
+        )!
+        return {
+          text,
+          appData: {
+            'org.standardnotes.sn': { collaborationRevision: stamp, client_updated_at: new Date(1000).toISOString() },
+          },
+        }
+      }
+      let note = {
+        uuid,
+        text: 'Canonical',
+        dirty: false,
+        serverUpdatedAtTimestamp: 100,
+        content: stamped('Canonical'),
+        shared_vault_uuid: scenario === 'vault' ? 'vault' : undefined,
+        key_system_identifier: scenario === 'vault' ? 'scope' : undefined,
+      }
+      let grantedRevision = 100
+      let currentScope = 'root-same-uuid:version-1'
+      const resolve = mockedResolve.getMockImplementation()!
+      mockedResolve.mockImplementation((...args) => ({ ...resolve(...args), sourceId: currentScope }))
+      const prepare = mockedPrepare.getMockImplementation()!
+      mockedPrepare.mockImplementation(async (...args) => ({
+        ...(await prepare(...args)),
+        serverUpdatedAtTimestamp: grantedRevision,
+        sourceId: currentScope,
+      }))
+      let onNoteChanged = () => undefined as void
+      let acknowledgeSave: ((payload: unknown, revision: number) => void) | undefined
+      const sync = jest.fn().mockResolvedValue(undefined)
+      const application = {
+        items: {
+          findItem: () => note,
+          streamItems: (types: string[], observe: () => void) => {
+            if (types.includes(ContentType.TYPES.Note)) {
+              onNoteChanged = observe
+            }
+            return () => undefined
+          },
+        },
+        sync: {
+          sync,
+          subscribeSavedPayloads: (_uuid: string, listener: typeof acknowledgeSave) => {
+            acknowledgeSave = listener
+            return () => {
+              acknowledgeSave = undefined
+            }
+          },
+        },
+        vaultLocks: { addEventObserver: () => jest.fn() },
+        sockets: { addEventObserver: () => jest.fn(), isWebSocketConnectionOpen: () => true },
+        addEventObserver: () => jest.fn(),
+      } as never
+      const View = () => {
+        latestAccess = useCollaborationRoomAccess(application, note as never, true)
+        return null
+      }
+      let unregisterReplacement: (() => void) | undefined
+      try {
+        await act(async () => {
+          root.render(createElement(View))
+          await flushMicrotasks(30)
+        })
+        const lease = latestAccess?.status === 'ready' ? latestAccess.editorLease : undefined
+        expect(lease?.validateAttachment()).toBe(true)
+        await act(async () => lease!.setProviderCanonicalOwnership?.(true, document))
+        if (scenario === 'advanced clean base') {
+          grantedRevision = 101
+          note = {
+            ...note,
+            text: 'New durable body',
+            content: stamped('New durable body'),
+            serverUpdatedAtTimestamp: grantedRevision,
+          }
+          await act(async () => onNoteChanged())
+        }
+        await act(async () => lease!.setProviderCanonicalOwnership?.(false))
+        note = {
+          ...note,
+          dirty: true,
+          text: 'Pending edit',
+          content: stamped('Pending edit', scenario === 'foreign body' ? 55 : 11),
+        }
+        if (scenario === 'acknowledged base' || scenario === 'foreign acknowledged body') {
+          grantedRevision = 103
+          note = { ...note, serverUpdatedAtTimestamp: grantedRevision }
+          const submitted = {
+            uuid,
+            content_type: ContentType.TYPES.Note,
+            content: stamped('Earlier submitted edit', scenario === 'acknowledged base' ? 11 : 55),
+          }
+          acknowledgeSave!(submitted, grantedRevision)
+        }
+        if (scenario === 'stale grant' || scenario === 'unobserved base') {
+          grantedRevision = 102
+        }
+        if (scenario === 'unobserved base') {
+          note = { ...note, serverUpdatedAtTimestamp: grantedRevision }
+        }
+        if (scenario === 'different document') {
+          unregisterReplacement = CollaborativeDocumentRegistry.set(uuid, { ...document })
+        }
+        if (scenario === 'changed scope') {
+          currentScope = 'changed-scope'
+        }
+        if (scenario === 'lost coverage during activation') {
+          beforeJoinAck = () => {
+            note = { ...note, content: stamped('Pending edit', 55) }
+          }
+        }
+        const result = await lease!.reactivate()
+        const accepted = ['account', 'vault', 'advanced clean base', 'acknowledged base'].includes(scenario)
+        if (accepted) {
+          expect(result).toMatchObject({ roomEpoch, shouldBootstrap: true })
+          expect(sync).not.toHaveBeenCalled()
+          expect(mockedPrepare.mock.calls.at(-1)?.[2]).toMatchObject({
+            bootstrapChallenge: expect.any(String),
+            expectedRoomEpoch: roomEpoch,
+          })
+        } else {
+          expect(result).toHaveProperty('reason')
+        }
+        expect(sent.filter((frame) => frame.t === 'room-join')).toHaveLength(accepted || beforeJoinAck ? 2 : 1)
+        if (beforeJoinAck) {
+          const requestId = sent.filter((frame) => frame.t === 'room-join').at(-1)?.requestId
+          expect(sent).toContainEqual(expect.objectContaining({ t: 'room-leave', requestId }))
+        }
+        expect(note).toMatchObject({ dirty: true, text: 'Pending edit' })
+      } finally {
+        unregisterReplacement?.()
+        unregister()
+      }
+    },
+  )
 
   it('remounts before reserving or joining when reconnect authorization rotates the room epoch', async () => {
     const sent: CollabFrame[] = []

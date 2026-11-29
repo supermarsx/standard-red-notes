@@ -275,6 +275,7 @@ describe('Super collaboration security gate', () => {
     const onCanonicalReadyChange = jest.fn()
     const lease = {
       requestId: 'readiness-lease',
+      setProviderCanonicalOwnership: jest.fn(),
       shouldBootstrap: true,
       protocolVersion: 3 as const,
       maxTransferBytes: 4 * 1024 * 1024,
@@ -305,6 +306,11 @@ describe('Super collaboration security gate', () => {
       )
     })
 
+    const registered = CollaborativeDocumentRegistry.get('readiness-note')
+    expect(registered).toBeDefined()
+    const options = jest.mocked(EncryptedYjsProvider).mock.calls.at(-1)?.[6]
+    act(() => options?.setCanonicalOwnership?.(true))
+    expect(lease.setProviderCanonicalOwnership).toHaveBeenCalledWith(true, registered)
     act(() => providerCanonicalReadyListener?.(true))
     expect(onCanonicalReadyChange).toHaveBeenCalledWith(true)
 

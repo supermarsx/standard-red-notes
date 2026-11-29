@@ -1,11 +1,13 @@
 import { DecryptedPayloadInterface } from '@standardnotes/models'
 
+export type SavedPayloadListener = (payload: DecryptedPayloadInterface, acknowledgedServerRevision?: number) => void
+
 /** Correlates server acknowledgements with the exact plaintext submitted, not the newer local item. */
 export class SavedPayloadTracker {
-  private readonly listeners = new Map<string, Set<(payload: DecryptedPayloadInterface) => void>>()
+  private readonly listeners = new Map<string, Set<SavedPayloadListener>>()
   private pending = new WeakMap<object, DecryptedPayloadInterface>()
 
-  public subscribe(uuid: string, listener: (payload: DecryptedPayloadInterface) => void): () => void {
+  public subscribe(uuid: string, listener: SavedPayloadListener): () => void {
     const listeners = this.listeners.get(uuid) ?? new Set()
     listeners.add(listener)
     this.listeners.set(uuid, listeners)
@@ -25,19 +27,19 @@ export class SavedPayloadTracker {
 
   public acknowledge(
     uploads: readonly { uuid: string }[],
-    saved: readonly { uuid: string }[],
+    saved: readonly { uuid: string; updated_at_timestamp: number }[],
     onListenerError: (error: unknown) => void,
   ): void {
-    const savedUuids = new Set(saved.map((payload) => payload.uuid))
+    const savedRevisions = new Map(saved.map((payload) => [payload.uuid, payload.updated_at_timestamp]))
     for (const upload of uploads) {
       const original = this.pending.get(upload)
-      if (!original || !savedUuids.has(upload.uuid)) {
+      if (!original || !savedRevisions.has(upload.uuid)) {
         continue
       }
       this.pending.delete(upload)
       for (const listener of [...(this.listeners.get(upload.uuid) ?? [])]) {
         try {
-          listener(original)
+          listener(original, savedRevisions.get(upload.uuid))
         } catch (error) {
           // An observer must never turn an acknowledged save into a failed sync.
           onListenerError(error)

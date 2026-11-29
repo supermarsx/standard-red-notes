@@ -3019,9 +3019,11 @@ describe('SyncService D4: download-page persist failure must not advance the syn
     await expect(invoke(service, operation, buildResponse(local))).rejects.toThrow('write failed')
     expect(listener).not.toHaveBeenCalled()
     savePayloads.mockResolvedValue(undefined)
-    await invoke(service, operation, buildResponse(local))
+    const receipt = buildResponse(local)
+    receipt.savedPayloads[0].updated_at_timestamp = 7654321
+    await invoke(service, operation, receipt)
     expect(listener).toHaveBeenCalledTimes(1)
-    expect(listener).toHaveBeenCalledWith(local)
+    expect(listener).toHaveBeenCalledWith(local, 7654321)
   })
 
   it('a genuine write failure (QuotaExceeded) REJECTS and does NOT advance the sync/pagination token', async () => {
