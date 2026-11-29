@@ -108,6 +108,18 @@ const auth = {
   authenticationSuccessful: 'Authentication successful!',
   insertSecurityKeyPrompt: 'Insert your hardware security key, then press the button below to authenticate.',
   authenticate: 'Authenticate',
+  protectedOverlay: 'Protected overlay',
+  protectedNoteTitle: 'This note is protected',
+  protectedFileTitle: 'This file is protected',
+  setupPasscodeNote: 'Set up this device’s app passcode in Security settings to view this note.',
+  setupPasscodeFile: 'Set up this device’s app passcode in Security settings to view this file.',
+  enterPasscodeNote: 'Enter this device’s app passcode to view this note.',
+  enterPasscodeFile: 'Enter this device’s app passcode to view this file.',
+  authenticateToViewNote: 'Authenticate to view this note.',
+  addPasscodeToViewNote: 'Add a passcode or create an account to require authentication to view this note.',
+  openSecurity: 'Open Security settings',
+  viewNote: 'View note',
+  protectedItemNotice: 'This item is protected. Please authorize first.',
 }
 
 export default auth

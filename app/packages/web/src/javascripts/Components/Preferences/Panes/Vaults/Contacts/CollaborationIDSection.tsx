@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useCallback, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { QRCodeSVG } from 'qrcode.react'
@@ -23,6 +24,7 @@ import { useApplication } from '@/Components/ApplicationProvider'
  *   wizard rather than hacking a bespoke rotation path.
  */
 const CollaborationIDSection = () => {
+  const { t } = useTranslation('sharing')
   const application = useApplication()
   const contactService = application.contacts
 
@@ -40,39 +42,30 @@ const CollaborationIDSection = () => {
       await navigator.clipboard.writeText(collaborationID)
       addToast({
         type: ToastType.Success,
-        message: 'Copied to clipboard',
+        message: t('copiedToClipboard'),
       })
     } catch (error) {
       addToast({
         type: ToastType.Error,
-        message: 'Failed to copy to clipboard',
+        message: t('failedToCopyToClipboard'),
       })
       console.error(error)
     }
-  }, [collaborationID])
+  }, [collaborationID, t])
 
   const promptToRegenerate = useCallback(async () => {
     const confirmed = await application.alerts.confirmV2({
-      title: 'Regenerate CollaborationID',
-      text:
-        'Your CollaborationID is derived from your account’s encryption and signing keys, so it cannot be' +
-        ' regenerated on its own. These keys are rotated when you change your account password, which produces a' +
-        ' new CollaborationID.' +
-        '<br/><br/><strong>Before you continue, understand the consequences:</strong>' +
-        '<br/>• Contacts who added you with your current CollaborationID still hold your old keys and may see' +
-        ' you as unverified or untrusted until they re-verify you.' +
-        '<br/>• You may need to share your new CollaborationID with them again.' +
-        '<br/>• Pending invites to shared vaults you administer may need to be re-sent.' +
-        '<br/><br/>To proceed, continue to the change-password flow.',
-      confirmButtonText: 'Change Password…',
+      title: t('regenerateTitle'),
+      text: t('regenerateHelp'),
+      confirmButtonText: t('changePassword'),
       confirmButtonType: ButtonType.Danger,
-      cancelButtonText: 'Cancel',
+      cancelButtonText: t('common:cancel'),
     })
 
     if (confirmed) {
       setShouldShowPasswordWizard(true)
     }
-  }, [application.alerts])
+  }, [application.alerts, t])
 
   const dismissPasswordWizard = useCallback(() => {
     setShouldShowPasswordWizard(false)
@@ -82,7 +75,7 @@ const CollaborationIDSection = () => {
     <PreferencesGroup>
       <PreferencesSegment>
         <Title>CollaborationID</Title>
-        <Subtitle>Share your CollaborationID with collaborators to join their vaults.</Subtitle>
+        <Subtitle>{t('collaborationIdHelp')}</Subtitle>
         {isCollaborationEnabled && collaborationID ? (
           <>
             <code className="border-border bg-contrast mt-2.5 overflow-hidden rounded border p-3 break-words whitespace-pre-wrap">
@@ -98,18 +91,18 @@ const CollaborationIDSection = () => {
               </div>
             )}
             <div className="mt-2 flex flex-row flex-wrap gap-3">
-              <Button label="Copy ID" onClick={copyCollaborationID} />
+              <Button label={t('copyId')} onClick={copyCollaborationID} />
               <Button
-                label={isQRVisible ? 'Hide QR Code' : 'Show QR Code'}
+                label={isQRVisible ? t('hideQr') : t('showQr')}
                 onClick={() => setIsQRVisible((visible) => !visible)}
               />
-              <Button label="Regenerate…" onClick={promptToRegenerate} />
+              <Button label={t('regenerate')} onClick={promptToRegenerate} />
             </div>
           </>
         ) : (
           <div className="mt-2.5 flex flex-row">
             <Button
-              label="Enable Vault Sharing"
+              label={t('enableVaultSharing')}
               className="mr-3 text-xs"
               onClick={() => contactService.enableCollaboration()}
             />

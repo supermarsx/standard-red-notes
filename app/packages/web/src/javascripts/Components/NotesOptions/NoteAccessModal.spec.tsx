@@ -5,6 +5,10 @@ import type { WebApplication } from '@/Application/WebApplication'
 import type { SNNote } from '@standardnotes/snjs'
 import NoteAccessModal from './NoteAccessModal'
 
+import { initializeI18n } from '@/Internationalization/i18n'
+
+beforeAll(() => initializeI18n().changeLanguage('en'))
+
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 jest.mock('../Modal/Modal', () => ({
@@ -67,11 +71,20 @@ it('moves only the selected note before offering write invitations and reuses th
   try {
     await act(async () => root.render(<NoteAccessModal application={application} note={note} close={jest.fn()} />))
     expect(getButton(element, 'Invite people')).toBeUndefined()
-    await act(async () => getButton(element, 'Enable sharing')?.click())
+    const enable = getButton(element, 'Enable sharing')
+    await act(async () => {
+      await initializeI18n().changeLanguage('pt-PT')
+    })
+    expect(getButton(element, 'Ativar partilha')).toBe(enable)
+    await act(async () => enable?.click())
     expect(createSharedVault).toHaveBeenCalledTimes(1)
     expect(moveItemToVault).toHaveBeenCalledWith(vault, note)
     expect(element.querySelector('[data-members]')).not.toBeNull()
     expect(element.querySelector('[data-pending-invites]')).not.toBeNull()
+    expect(element.textContent).toContain('O acesso é definido pelo cofre partilhado Draft')
+    await act(async () => {
+      await initializeI18n().changeLanguage('en')
+    })
     await act(async () => getButton(element, 'Invite people')?.click())
     expect(element.querySelector('[data-invite-role="Write"][data-allow-admin="false"]')).not.toBeNull()
     await act(async () =>

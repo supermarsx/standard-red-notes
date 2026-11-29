@@ -41,6 +41,10 @@ jest.mock('@standardnotes/toast', () => ({
 import { VaultModalMembers } from './VaultModalMembers'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
+import { initializeI18n } from '@/Internationalization/i18n'
+
+beforeAll(() => initializeI18n().changeLanguage('en'))
+
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const OWN_UUID = '7eb36f92-0121-4a5f-9696-65c19bb4bab0'
@@ -97,7 +101,6 @@ const makeApplication = (
     vaultUsers: {
       isVaultUserOwner: (user: SharedVaultUserServerHash) => user.user_uuid === (overrides.vaultOwnerUuid ?? OWN_UUID),
       isCurrentUserSharedVaultOwner: () => overrides.isCurrentUserSharedVaultOwner ?? true,
-      getFormattedMemberPermission: (permission: string) => `Permission: ${permission}`,
       removeUserFromSharedVault: overrides.removeUserFromSharedVault ?? jest.fn().mockResolvedValue(okResult),
       changeMemberPermission: overrides.changeMemberPermission ?? jest.fn().mockResolvedValue(okResult),
     },
@@ -191,8 +194,8 @@ describe('VaultModalMembers separates unresolvable from untrusted', () => {
 
     await render(application, [member(OWN_UUID, 'admin'), member(OTHER_UUID, 'read')])
 
-    expect(container.textContent).toContain('Permission: admin')
-    expect(container.textContent).toContain('Permission: read')
+    expect(container.textContent).toContain('Admin')
+    expect(container.textContent).toContain('Read-only')
     expect(container.textContent).not.toContain('Untrusted')
   })
 

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent, useCallback, useMemo, useState } from 'react'
 import PreferencesMenuItem from './PreferencesComponents/MenuItem'
@@ -15,7 +16,9 @@ type Props = {
 }
 
 const PreferencesMenuView: FunctionComponent<Props> = ({ menu, onSelectPane }) => {
-  const { selectPane, menuItems } = menu
+  const { t } = useTranslation('settings')
+  const { selectPane, menuItems: sourceItems } = menu
+  const menuItems = useMemo(() => sourceItems.map((item) => ({ ...item, label: t(item.labelKey) })), [sourceItems, t])
 
   const [query, setQuery] = useState('')
 
@@ -75,7 +78,7 @@ const PreferencesMenuView: FunctionComponent<Props> = ({ menu, onSelectPane }) =
 
         {visibleItems.length === 0 ? (
           <div className="text-passive-1 px-3 py-6 text-center text-sm" role="status">
-            No settings found
+            {t('noSettingsFound')}
           </div>
         ) : (
           visibleItems.map(({ item, matchedKeyword }) => (

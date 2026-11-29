@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent, useCallback, useRef, useState } from 'react'
 import Icon from '@/Components/Icon/Icon'
@@ -26,6 +27,7 @@ const AddTagOption: FunctionComponent<Props> = ({
   iconClassName,
   disabled,
 }) => {
+  const { t } = useTranslation('notes')
   const application = useApplication()
   const menuContainerRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -64,12 +66,12 @@ const AddTagOption: FunctionComponent<Props> = ({
       >
         <div className="flex items-center">
           <Icon type="hashtag" className={iconClassName} />
-          Add topic
+          {t('addTopic')}
         </div>
         <Icon type="chevron-right" className="text-neutral" />
       </MenuItem>
       <Popover
-        title="Add topic"
+        title={t('addTopic')}
         togglePopover={toggleMenu}
         anchorElement={buttonRef}
         open={isOpen}
@@ -78,7 +80,7 @@ const AddTagOption: FunctionComponent<Props> = ({
         className="py-2"
         overrideZIndex="z-modal"
       >
-        <Menu a11yLabel="Topic selection menu" className="!px-0">
+        <Menu a11yLabel={t('selectTopic')} className="!px-0">
           {navigationController.tags.map((tag) => {
             const tagTitlePrefix = getTitleForLinkedTag(tag, application)?.titlePrefix
             return (

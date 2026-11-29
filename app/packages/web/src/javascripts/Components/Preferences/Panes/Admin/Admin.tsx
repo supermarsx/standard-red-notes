@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent, useCallback, useState } from 'react'
 import { VectorIconNameOrEmoji } from '@standardnotes/snjs'
@@ -24,14 +25,14 @@ type Props = {
   application: WebApplication
 }
 
-const ADMIN_TABS: { id: string; title: string; icon: VectorIconNameOrEmoji }[] = [
-  { id: 'users', title: 'Users', icon: 'user' },
-  { id: 'groups', title: 'Groups & roles', icon: 'group' },
-  { id: 'server', title: 'Server', icon: 'server' },
-  { id: 'ai', title: 'AI', icon: 'dashboard' },
-  { id: 'logs', title: 'Logs', icon: 'list-bulleted' },
-  { id: 'security', title: 'Security', icon: 'security' },
-  { id: 'diagnostics', title: 'Diagnostics', icon: 'info' },
+const ADMIN_TABS: { id: string; titleKey: string; icon: VectorIconNameOrEmoji }[] = [
+  { id: 'users', titleKey: 'adminUsers', icon: 'user' },
+  { id: 'groups', titleKey: 'adminGroups', icon: 'group' },
+  { id: 'server', titleKey: 'adminServer', icon: 'server' },
+  { id: 'ai', titleKey: 'adminAi', icon: 'dashboard' },
+  { id: 'logs', titleKey: 'adminLogs', icon: 'list-bulleted' },
+  { id: 'security', titleKey: 'preferences:security', icon: 'security' },
+  { id: 'diagnostics', titleKey: 'adminDiagnostics', icon: 'info' },
 ]
 
 /**
@@ -63,6 +64,7 @@ const Admin: FunctionComponent<Props> = ({ application }: Props) => {
   const [user, setUser] = useState<LookedUpUser | undefined>(undefined)
 
   // The last-selected tab is remembered for as long as the pane stays open.
+  const { t } = useTranslation('settings')
   const tabState = useTabState({ defaultTab: 'users' })
 
   // Back-compat alias for cross-tab jumps: the old top-level `audit` tab was
@@ -82,7 +84,7 @@ const Admin: FunctionComponent<Props> = ({ application }: Props) => {
       <PreferencesPane>
         <PreferencesGroup>
           <PreferencesSegment>
-            <Title>Admin</Title>
+            <Title>{t('admin')}</Title>
             <Text>
               You do not have administrator access. This panel is only available to users with the internal team role.
             </Text>
@@ -107,7 +109,7 @@ const Admin: FunctionComponent<Props> = ({ application }: Props) => {
       )}
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>Administrator</Title>
+          <Title>{t('administrator')}</Title>
           <Text>
             You are signed in with the internal team (admin) role. Use the tools below to manage other users' access to
             AI features and to control whether new signups are allowed. All actions are re-verified against your role on
@@ -124,10 +126,10 @@ const Admin: FunctionComponent<Props> = ({ application }: Props) => {
           the tab content scrolls under it. */}
       <div className="border-border bg-default sticky top-0 z-20 mb-4 overflow-x-auto rounded-md border shadow-sm">
         <TabList state={tabState} className="flex min-w-max">
-          {ADMIN_TABS.map(({ id, title, icon }) => (
+          {ADMIN_TABS.map(({ id, titleKey, icon }) => (
             <Tab key={id} id={id} className="inline-flex items-center gap-1.5 whitespace-nowrap first:rounded-tl-md">
               <Icon type={icon} size="medium" />
-              {title}
+              {t(titleKey)}
             </Tab>
           ))}
         </TabList>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import { FeaturesController } from '@/Controllers/FeaturesController'
 import { NavigationController } from '@/Controllers/Navigation/NavigationController'
@@ -24,6 +25,16 @@ type Props = {
   setEditingSmartView: (smartView: SmartView) => void
 }
 
+const systemViewLabels: Record<SystemViewId, string> = {
+  [SystemViewId.AllNotes]: 'notes',
+  [SystemViewId.Files]: 'files',
+  [SystemViewId.ArchivedNotes]: 'archived',
+  [SystemViewId.TrashedNotes]: 'trash',
+  [SystemViewId.UntaggedNotes]: 'untagged',
+  [SystemViewId.StarredNotes]: 'starred',
+  [SystemViewId.Conflicts]: 'conflicts',
+}
+
 const PADDING_BASE_PX = 14
 const PADDING_PER_LEVEL_PX = 21
 
@@ -37,6 +48,7 @@ const getIconClass = (view: SmartView, isSelected: boolean): string => {
 
 const SmartViewsListItem: FunctionComponent<Props> = ({ view, tagsState, setEditingSmartView }) => {
   const application = useApplication()
+  const { t } = useTranslation('navigation')
 
   const [title, setTitle] = useState(view.title || '')
   const inputRef = useRef<HTMLInputElement>(null)
@@ -109,11 +121,12 @@ const SmartViewsListItem: FunctionComponent<Props> = ({ view, tagsState, setEdit
 
   // Read before the early return below: hooks must run unconditionally.
   const isMini = useNavigationMini()
+  const displayTitle = isSystemView(view) ? t(systemViewLabels[view.uuid as SystemViewId]) : title
   const row = navigationTagRowProjection({
     mini: isMini,
     level,
     indentPx: level * PADDING_PER_LEVEL_PX + PADDING_BASE_PX,
-    label: title,
+    label: view.uuid === SystemViewId.AllNotes ? t('allNotes') : displayTitle,
   })
 
   if (view.uuid === SystemViewId.Conflicts && !conflictsCount) {
@@ -164,7 +177,7 @@ const SmartViewsListItem: FunctionComponent<Props> = ({ view, tagsState, setEdit
               }
               id={`react-tag-${view.uuid}`}
             >
-              {title}
+              {displayTitle}
             </div>
           ))}
         {row.showCount && (

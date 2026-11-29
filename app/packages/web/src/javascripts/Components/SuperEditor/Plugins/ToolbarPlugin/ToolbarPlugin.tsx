@@ -266,7 +266,7 @@ import {
   MultilevelStyleMap,
   ListStylePreset,
 } from './listStyle'
-import { useTranslation } from 'react-i18next'
+import { Translation, useTranslation } from 'react-i18next'
 import BlockStyleGalleryBar from './BlockStyleGallery'
 import InsertSectionsBar from './InsertSectionsBar'
 import InsertImagesButton from './InsertImagesButton'
@@ -2106,10 +2106,10 @@ const ToolbarPlugin = ({
   const popoverDocumentElement = superEditorPortalTarget(editor.getRootElement())
 
   const openCustomizeDialog = useCallback(() => {
-    showModal(t('customizeToolbar'), (onClose) => (
+    showModal(<Translation ns="editor">{(translate) => translate('customizeToolbar')}</Translation>, (onClose) => (
       <CustomizeToolbarDialog config={toolbarConfig} onChange={(next) => setToolbarConfig(next)} onClose={onClose} />
     ))
-  }, [showModal, toolbarConfig, setToolbarConfig, t])
+  }, [showModal, toolbarConfig, setToolbarConfig])
 
   // Declarative render map keyed by stable button id. The toolbar is rendered by
   // iterating the config-resolved group/button order over this map, so adding,
@@ -2363,8 +2363,8 @@ const ToolbarPlugin = ({
     ) : null,
     [ToolbarButtonId.Print]: canShowAllItems ? (
       <ToolbarButton
-        name="Print"
-        aria-label="Print"
+        name={t('ribbonPrint', { defaultValue: 'Print' })}
+        aria-label={t('ribbonPrint', { defaultValue: 'Print' })}
         iconName="print"
         onSelect={() => printActiveNote({ noteUuid: activeNoteUuid })}
       />
@@ -2894,8 +2894,8 @@ const ToolbarPlugin = ({
     ),
     [ToolbarButtonId.IndentChecklistItems]: (
       <ToolbarButton
-        name="Increase checklist level"
-        aria-label="Increase checklist level"
+        name={t('checklistIncreaseLevel', { defaultValue: 'Increase checklist level' })}
+        aria-label={t('checklistIncreaseLevel', { defaultValue: 'Increase checklist level' })}
         iconName={IndentBlock.iconName}
         disabled={!hasChecklistSelection}
         onSelect={() => IndentBlock.onSelect(activeEditor)}
@@ -2904,8 +2904,8 @@ const ToolbarPlugin = ({
     [ToolbarButtonId.ChecklistTotal]: <InsertChecklistTotalButton />,
     [ToolbarButtonId.OutdentChecklistItems]: (
       <ToolbarButton
-        name="Decrease checklist level"
-        aria-label="Decrease checklist level"
+        name={t('checklistDecreaseLevel', { defaultValue: 'Decrease checklist level' })}
+        aria-label={t('checklistDecreaseLevel', { defaultValue: 'Decrease checklist level' })}
         iconName={OutdentBlock.iconName}
         disabled={!hasChecklistSelection}
         onSelect={() => OutdentBlock.onSelect(activeEditor)}
@@ -3068,7 +3068,9 @@ const ToolbarPlugin = ({
       <ToolbarButton name={t('customizeToolbar')} className="w-full justify-center" onSelect={openCustomizeDialog}>
         <div className="flex flex-col items-center justify-center gap-1">
           <Icon type="settings" size="custom" className="h-9 w-9 !text-current md:h-8 md:w-8 [&>path]:!text-current" />
-          <span className="text-center text-[10px] leading-none md:text-xs">Customize toolbar</span>
+          <span className="text-center text-[10px] leading-none md:text-xs">
+            {t('ribbonCustomize', { defaultValue: 'Customize toolbar' })}
+          </span>
         </div>
       </ToolbarButton>
     ),
@@ -3095,6 +3097,13 @@ const ToolbarPlugin = ({
   )
   const fullRibbon = isEditable || retainWhileReadonly
   const resolvedGroups = fullRibbon ? configuredGroups : readonlyToolbarGroups(configuredGroups)
+  const groupLabel = (group: (typeof resolvedGroups)[number]) =>
+    t(`ribbonGroup_${group.id}`, { defaultValue: group.label })
+  const groupCaption = (group: (typeof resolvedGroups)[number]) => {
+    return group.caption && group.caption !== group.label
+      ? t(`ribbonCaption_${group.id}`, { defaultValue: group.caption })
+      : groupLabel(group)
+  }
   const renderCommand = (id: ToolbarButtonId) => (
     <RibbonCommands key={id} disabled={!contentReady || (!isEditable && !READONLY_TOOLBAR_BUTTONS.has(id))}>
       {buttonRenderers[id]}
@@ -3568,7 +3577,12 @@ const ToolbarPlugin = ({
     ...(hasContextualTab && showToolbarControls
       ? [{ id: CONTEXTUAL_TAB_ID, label: effectiveContextualWidget!.label }]
       : []),
-  ]
+  ].map((tab) => {
+    if (tab.id === CONTEXTUAL_TAB_ID) {
+      return tab
+    }
+    return { ...tab, label: t(`ribbonTab_${tab.id}`, { defaultValue: tab.label }) }
+  })
   const effectiveTabId =
     activeTabId && ribbonTabs.some((tab) => tab.id === activeTabId) ? activeTabId : (ribbonTabs[0]?.id ?? null)
   const isContextualActive = effectiveTabId === CONTEXTUAL_TAB_ID
@@ -3901,7 +3915,7 @@ const ToolbarPlugin = ({
                     // two flexible siblings' job.
                     className="super-toolbar-tabs border-border bg-contrast flex max-w-full min-w-0 flex-shrink-0 items-center gap-0 overflow-x-auto rounded-md border p-0.5 @max-4xl/utility-bar:shrink"
                     role="tablist"
-                    aria-label="Formatting groups"
+                    aria-label={t('ribbonFormattingGroups', { defaultValue: 'Formatting groups' })}
                   >
                     {ribbonTabs.map((tab) => {
                       const isActive = tab.id === effectiveTabId
@@ -3989,7 +4003,10 @@ const ToolbarPlugin = ({
                 // blocks instead of one flat run of buttons.
                 className="super-toolbar flex min-w-0 flex-grow flex-nowrap items-start gap-1.5 overflow-x-auto overflow-y-hidden px-1 pt-1 pb-1"
                 store={contextualToolbarStore}
-                aria-label={`${effectiveContextualWidget?.label ?? ''} tools`}
+                aria-label={t('ribbonContextTools', {
+                  name: effectiveContextualWidget?.label ?? '',
+                  defaultValue: '{{name}} tools',
+                })}
               >
                 {contextualSegments.map((segment) => (
                   // Reuse the exact segment container + caption treatment used by
@@ -4056,7 +4073,7 @@ const ToolbarPlugin = ({
                           <div
                             key={group.id}
                             role="group"
-                            aria-label={group.label}
+                            aria-label={groupLabel(group)}
                             className="super-toolbar-group bg-contrast flex min-w-[12rem] flex-grow flex-col rounded-lg px-1 py-0.5"
                             style={{ maxWidth: `min(100%, ${maximumWidth}px)` }}
                           >
@@ -4109,7 +4126,7 @@ const ToolbarPlugin = ({
                               aria-hidden
                               className="text-passive-1 mt-px hidden truncate text-center text-[10px] leading-none font-medium tracking-wide uppercase select-none md:block"
                             >
-                              {group.caption ?? group.label}
+                              {groupCaption(group)}
                             </span>
                           </div>
                         )
@@ -4226,7 +4243,7 @@ const ToolbarPlugin = ({
                         <div
                           key={group.id}
                           role="group"
-                          aria-label={group.label}
+                          aria-label={groupLabel(group)}
                           className="super-toolbar-group bg-contrast flex flex-shrink-0 flex-col rounded-lg px-1 py-0.5"
                         >
                           <div className="super-ribbon-commands flex flex-col items-start justify-center gap-0.5">
@@ -4256,7 +4273,7 @@ const ToolbarPlugin = ({
                             aria-hidden
                             className="text-passive-1 mt-px hidden truncate text-center text-[10px] leading-none font-medium tracking-wide uppercase select-none md:block"
                           >
-                            {group.caption ?? group.label}
+                            {groupCaption(group)}
                           </span>
                         </div>
                       )
@@ -4299,7 +4316,7 @@ const ToolbarPlugin = ({
                       <div
                         key={group.id}
                         role="group"
-                        aria-label={group.label}
+                        aria-label={groupLabel(group)}
                         className="super-toolbar-group bg-contrast flex flex-shrink-0 flex-col rounded-lg px-1 py-0.5"
                       >
                         <div className="super-ribbon-commands flex flex-col items-start justify-center gap-0.5">
@@ -4313,7 +4330,7 @@ const ToolbarPlugin = ({
                           aria-hidden
                           className="text-passive-1 mt-px hidden px-1 text-center text-[10px] leading-none font-medium tracking-wide whitespace-nowrap uppercase select-none md:block"
                         >
-                          {group.caption ?? group.label}
+                          {groupCaption(group)}
                         </span>
                       </div>
                     ))}
@@ -4361,7 +4378,10 @@ const ToolbarPlugin = ({
             <Toolbar
               className="super-toolbar flex flex-1 flex-wrap items-center gap-0.5 gap-y-1"
               store={contextualToolbarStore}
-              aria-label={`${effectiveContextualWidget.label} tools`}
+              aria-label={t('ribbonContextTools', {
+                name: effectiveContextualWidget.label,
+                defaultValue: '{{name}} tools',
+              })}
             >
               {contextualButtons}
             </Toolbar>

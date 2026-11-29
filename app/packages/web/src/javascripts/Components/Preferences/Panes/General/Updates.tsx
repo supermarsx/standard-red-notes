@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { FunctionComponent, useCallback, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { PrefKey, UpdateCheckIntervalValue } from '@standardnotes/snjs'
@@ -31,6 +32,7 @@ import {
  */
 const Updates: FunctionComponent = () => {
   const application = useApplication()
+  const { t, i18n } = useTranslation('settings')
 
   const autoEnabled = usePreference(PrefKey.UpdateCheckAutoEnabled)
   const interval = usePreference(PrefKey.UpdateCheckInterval)
@@ -73,93 +75,93 @@ const Updates: FunctionComponent = () => {
 
   const intervalItems: DropdownItem[] = UPDATE_CHECK_INTERVAL_OPTIONS.map((option) => ({
     value: option.value,
-    label: option.label,
+    label: t(option.value),
   }))
 
   const status = snapshot?.status
 
   const renderResult = () => {
     if (manualCheckFailed) {
-      return <Text className="text-danger">Couldn&apos;t reach your server. Try again later.</Text>
+      return <Text className="text-danger">{t('updateCheckFailed')}</Text>
     }
     if (!snapshot || !status) {
-      return <Text>No update check has run on this device yet.</Text>
+      return <Text>{t('updateNeverChecked')}</Text>
     }
     if (!status.configured) {
-      return <Text>Update checks are not configured on this server (UPDATE_CHECK_URL is unset).</Text>
+      return <Text>{t('updateNotConfigured')}</Text>
     }
-    if (status.error === 'unreachable') {
-      return <Text className="text-danger">The server couldn&apos;t reach the configured update source.</Text>
-    }
-    if (status.error === 'invalid-response') {
-      return <Text className="text-danger">The configured update source returned an unrecognized response.</Text>
+    if (status.error === 'unreachable' || status.error === 'invalid-response') {
+      return (
+        <Text className="text-danger">
+          {t(status.error === 'unreachable' ? 'updateSourceUnreachable' : 'updateSourceInvalid')}
+        </Text>
+      )
     }
     if (status.updateAvailable) {
       return (
         <Text>
-          <span className="font-bold">Update available:</span> version {status.latestVersion}
+          <span className="font-bold">{t('serverReleaseAvailable', { version: status.latestVersion })}</span>
           {status.releaseUrl && (
             <>
               {' — '}
               <a className="underline" href={status.releaseUrl} target="_blank" rel="noopener noreferrer">
-                view release
+                {t('viewRelease')}
               </a>
             </>
           )}
         </Text>
       )
     }
-    return <Text>Up to date.</Text>
+    return <Text>{t('upToDate')}</Text>
   }
 
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Updates</Title>
-        <Subtitle>Check whether a newer release of this self-hosted server is available</Subtitle>
-
+        <Title>{t('webAppUpdates')}</Title>
+        <Text>{t('webAppUpdatesDetail')}</Text>
         <Text className="mt-2">
-          App version <span className="font-bold">{application.version}</span>
-          {status?.currentVersion && (
-            <>
-              {' · '}Server version <span className="font-bold">{status.currentVersion}</span>
-            </>
-          )}
+          {t('appVersion')} <span className="font-bold">{application.version}</span>
         </Text>
+      </PreferencesSegment>
+      <PreferencesSegment>
+        <Title>{t('serverReleaseChecks')}</Title>
+        <Text>{t('serverReleaseChecksDetail')}</Text>
+
+        {status?.currentVersion && (
+          <Text className="mt-2">
+            {t('serverVersion')} <span className="font-bold">{status.currentVersion}</span>
+          </Text>
+        )}
 
         <div className="mt-3">{renderResult()}</div>
         {snapshot && (
           <Text className="text-passive-1 mt-1">
-            Last checked on this device: {new Date(snapshot.checkedAt).toLocaleString()}
+            {t('lastChecked', { date: new Date(snapshot.checkedAt).toLocaleString(i18n.resolvedLanguage) })}
           </Text>
         )}
 
         <div className="mt-3">
-          <Button label={isChecking ? 'Checking…' : 'Check for updates'} onClick={checkNow} disabled={isChecking} />
+          <Button label={t(isChecking ? 'checking' : 'checkForUpdates')} onClick={checkNow} disabled={isChecking} />
         </div>
 
         <HorizontalSeparator classes="my-4" />
 
         <div className="flex justify-between gap-2 md:items-center">
           <div className="flex flex-col">
-            <Subtitle>Check for updates automatically</Subtitle>
-            <Text>
-              Checks on this device on app start and periodically while the app is open, following the schedule below.
-              Turning this off disables all automatic checks regardless of the schedule.
-            </Text>
+            <Subtitle>{t('checkAutomatically')}</Subtitle>
+            <Text>{t('autoCheckDetail')}</Text>
           </div>
-          <Switch onChange={toggleAutoCheck} checked={autoEnabled} />
+          <Switch onChange={toggleAutoCheck} checked={autoEnabled}>
+            <span className="sr-only">{t('checkAutomatically')}</span>
+          </Switch>
         </div>
 
         <div className="mt-3">
-          <Subtitle>Schedule</Subtitle>
-          <Text className="mb-2">
-            How often this device checks automatically. &ldquo;Never&rdquo; has the same effect as turning the toggle
-            off.
-          </Text>
+          <Subtitle>{t('schedule')}</Subtitle>
           <div className="max-w-xs">
             <Dropdown
-              label="Select how often to check for updates automatically"
+              label={t('selectUpdateInterval')}
               items={intervalItems}
               value={interval}
               onChange={changeInterval}
@@ -172,13 +174,12 @@ const Updates: FunctionComponent = () => {
 
         <div className="flex justify-between gap-2 md:items-center">
           <div className="flex flex-col">
-            <Subtitle>Show What&apos;s New in preferences</Subtitle>
-            <Text>
-              Show the What&apos;s New section (release notes) in the preferences menu. When hidden, its unread badge is
-              hidden too.
-            </Text>
+            <Subtitle>{t('showWhatsNew')}</Subtitle>
+            <Text>{t('showWhatsNewDetail')}</Text>
           </div>
-          <Switch onChange={toggleShowWhatsNew} checked={showWhatsNew} />
+          <Switch onChange={toggleShowWhatsNew} checked={showWhatsNew}>
+            <span className="sr-only">{t('showWhatsNew')}</span>
+          </Switch>
         </div>
       </PreferencesSegment>
     </PreferencesGroup>

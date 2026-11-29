@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import { initializeI18n } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 
@@ -29,6 +30,10 @@ jest.mock('../ApplicationProvider', () => ({
 import { FoldersListItem } from './FoldersListItem'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+beforeAll(async () => {
+  await initializeI18n().changeLanguage('en')
+})
 
 describe('FoldersListItem folder submission guard', () => {
   let container: HTMLDivElement

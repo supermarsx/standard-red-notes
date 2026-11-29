@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { FunctionComponent, KeyboardEvent as ReactKeyboardEvent, MouseEvent, useRef, useState, useEffect } from 'react'
 import type { WebApplication } from '@/Application/WebApplication'
 import { useEditorBehavior } from '@/View/editorBehavior'
@@ -5,7 +6,7 @@ import { classNames } from '@standardnotes/utils'
 import Icon from '../Icon/Icon'
 import { NoteViewController } from '../NoteView/Controller/NoteViewController'
 import { FileViewController } from '../NoteView/Controller/FileViewController'
-import { ViewTab } from '@/Controllers/PaneController/ViewTab'
+import { TABBABLE_PANES, ViewTab } from '@/Controllers/PaneController/ViewTab'
 import Popover from '../Popover/Popover'
 import Menu from '../Menu/Menu'
 import MenuItem from '../Menu/MenuItem'
@@ -109,11 +110,6 @@ type Props = {
   onToggleTabLock?: (controller: Controller) => void
 }
 
-const titleForController = (controller: Controller): string => {
-  const title = controller.item?.title?.trim()
-  return title && title.length > 0 ? title : 'Untitled'
-}
-
 const targetsEqual = (a: TabTarget, b: TabTarget): boolean => {
   return a.kind === 'view' && b.kind === 'view'
     ? a.id === b.id
@@ -163,6 +159,8 @@ const NoteTabBar: FunctionComponent<Props> = ({
   onMouseLeave,
   layoutOptions,
 }) => {
+  const { t } = useTranslation('settings')
+  const titleForController = (controller: Controller) => controller.item?.title?.trim() || t('sharing:untitled')
   const { hideSingleTab } = useEditorBehavior(application)
   const [contextMenuOpen, setContextMenuOpen] = useState(false)
   const tabStrip = useRef<HTMLDivElement>(null)
@@ -249,7 +247,7 @@ const NoteTabBar: FunctionComponent<Props> = ({
         )
       : undefined
 
-  const splitLabel = isSplit ? 'Return to single note view' : 'Split: show notes side by side'
+  const splitLabel = t(isSplit ? 'singleNoteView' : 'splitSideBySide')
   // Keep the accessible NAME stable whether or not the button is usable, and use
   // the tooltip to carry the reason it is not.
   const splitTitle = canSplit ? splitLabel : (splitDisabledReason ?? splitLabel)
@@ -266,8 +264,8 @@ const NoteTabBar: FunctionComponent<Props> = ({
         className="text-passive-0 hover:text-text self-end rounded p-1.5"
         onClick={onAddTab}
         disabled={!canAddTab}
-        aria-label="New note tab"
-        title="New note tab"
+        aria-label={t('newNoteTab')}
+        title={t('newNoteTab')}
       >
         <Icon type="add" size="small" />
       </button>
@@ -285,12 +283,14 @@ const NoteTabBar: FunctionComponent<Props> = ({
       <div
         ref={tabStrip}
         role="tablist"
-        aria-label="Open notes"
+        aria-label={t('openNotes')}
         className="note-tab-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto overflow-y-hidden"
         style={{ WebkitOverflowScrolling: 'touch' }}
       >
         {viewTabs.map((tab) => {
           const isActive = tab.id === activeViewTabId
+          const pane = tab.kind === 'pane' ? TABBABLE_PANES.find((item) => item.paneId === tab.paneId) : undefined
+          const title = pane ? t(pane.labelKey) : tab.kind === 'empty' ? t('newTab') : tab.title
           return (
             <div
               key={tab.id}
@@ -323,11 +323,11 @@ const NoteTabBar: FunctionComponent<Props> = ({
                   ? 'border-info bg-default text-text font-semibold'
                   : 'border-border bg-contrast text-passive-0 hover:text-text',
               )}
-              title={tab.title}
+              title={title}
             >
               <Icon type={tab.icon} size="small" className="flex-shrink-0" />
               <span className="max-w-[8rem] truncate md:max-w-[10rem]" data-note-tab-label="">
-                {tab.title}
+                {title}
               </span>
               <button
                 type="button"
@@ -336,9 +336,9 @@ const NoteTabBar: FunctionComponent<Props> = ({
                   event.stopPropagation()
                   onCloseViewTab(tab)
                 }}
-                aria-label={`Close ${tab.title}`}
+                aria-label={t('closeTab', { title })}
                 data-note-tab-action="close"
-                title={`Close ${tab.title}`}
+                title={t('closeTab', { title })}
               >
                 <Icon type="close" size="small" />
               </button>
@@ -392,14 +392,14 @@ const NoteTabBar: FunctionComponent<Props> = ({
                   ? 'border-info bg-default text-text font-semibold'
                   : 'border-border bg-contrast text-passive-0 hover:text-text',
               )}
-              title={isLocked ? `${title} — locked: another note will not replace this tab` : title}
+              title={isLocked ? t('lockedTabName', { title }) : title}
             >
               {isRenaming ? (
                 <input
                   type="text"
                   autoFocus
                   className="border-info bg-default text-text max-w-[8rem] flex-shrink rounded border px-1 text-sm md:max-w-[10rem] md:text-xs"
-                  aria-label="Rename tab"
+                  aria-label={t('renameTab')}
                   value={renameDraft}
                   placeholder={titleForController(controller)}
                   onClick={(event) => event.stopPropagation()}
@@ -422,11 +422,8 @@ const NoteTabBar: FunctionComponent<Props> = ({
                 </span>
               )}
               {pendingControllerRuntimeIds?.has(controller.runtimeId) && (
-                <span
-                  className="text-passive-1 text-[10px] whitespace-nowrap"
-                  title="This editor is retained until the server acknowledges its collaboration changes."
-                >
-                  Pending sync
+                <span className="text-passive-1 text-[10px] whitespace-nowrap" title={t('pendingSyncDetail')}>
+                  {t('pendingSync')}
                 </span>
               )}
               {canToggleLock && (
@@ -448,12 +445,8 @@ const NoteTabBar: FunctionComponent<Props> = ({
                   }}
                   aria-pressed={isLocked}
                   data-note-tab-action="lock"
-                  aria-label={isLocked ? `Unlock ${title}` : `Lock ${title}`}
-                  title={
-                    isLocked
-                      ? 'Unlock this tab so another note can replace it'
-                      : 'Lock this tab so another note cannot replace it'
-                  }
+                  aria-label={t(isLocked ? 'unlockNamedTab' : 'lockNamedTab', { title })}
+                  title={t(isLocked ? 'unlockTabDetail' : 'lockTabDetail')}
                 >
                   <Icon type={isLocked ? 'lock-filled' : 'lock'} size="small" />
                 </button>
@@ -465,9 +458,9 @@ const NoteTabBar: FunctionComponent<Props> = ({
                   event.stopPropagation()
                   onClose(controller)
                 }}
-                aria-label="Close note"
+                aria-label={t('closeNote')}
                 data-note-tab-action="close"
-                title="Close note"
+                title={t('closeNote')}
               >
                 <Icon type="close" size="small" />
               </button>
@@ -475,7 +468,7 @@ const NoteTabBar: FunctionComponent<Props> = ({
           )
         })}
       </div>
-      <div className="note-tab-actions flex shrink-0 items-center gap-1" role="group" aria-label="Tab controls">
+      <div className="note-tab-actions flex shrink-0 items-center gap-1" role="group" aria-label={t('tabControls')}>
         <button
           type="button"
           className={classNames(
@@ -484,8 +477,8 @@ const NoteTabBar: FunctionComponent<Props> = ({
           )}
           onClick={onAddTab}
           disabled={!canAddTab}
-          aria-label="New note tab"
-          title="New note tab"
+          aria-label={t('newNoteTab')}
+          title={t('newNoteTab')}
         >
           <Icon type="add" size="small" />
         </button>
@@ -509,7 +502,7 @@ const NoteTabBar: FunctionComponent<Props> = ({
       </div>
 
       <Popover
-        title="Tab options"
+        title={t('tabOptions')}
         open={contextMenuOpen}
         anchorPoint={contextMenuPosition}
         togglePopover={() => setContextMenuOpen((open) => !open)}
@@ -519,7 +512,7 @@ const NoteTabBar: FunctionComponent<Props> = ({
         // keeps the full-width takeover.
         containerClassName="md:!w-auto md:!min-w-0"
       >
-        <Menu a11yLabel="Tab context menu">
+        <Menu a11yLabel={t('tabContextMenu')}>
           {renameTargetController && (
             <>
               <MenuItem
@@ -528,7 +521,7 @@ const NoteTabBar: FunctionComponent<Props> = ({
                   runAndClose(() => beginRename(renameTargetController))
                 }}
               >
-                Rename
+                {t('common:rename')}
               </MenuItem>
               <MenuItemSeparator />
             </>
@@ -541,7 +534,7 @@ const NoteTabBar: FunctionComponent<Props> = ({
                   runAndClose(() => onToggleTabLock?.(lockTargetController))
                 }}
               >
-                {isControllerLocked(lockTargetController) ? 'Unlock tab' : 'Lock tab'}
+                {t(isControllerLocked(lockTargetController) ? 'unlockTab' : 'lockTab')}
               </MenuItem>
               <MenuItemSeparator />
             </>
@@ -554,7 +547,7 @@ const NoteTabBar: FunctionComponent<Props> = ({
               }
             }}
           >
-            Close
+            {t('common:close')}
           </MenuItem>
           <MenuItem
             icon="close"
@@ -565,7 +558,7 @@ const NoteTabBar: FunctionComponent<Props> = ({
               }
             }}
           >
-            Close others
+            {t('closeOthers')}
           </MenuItem>
           <MenuItem
             icon="close"
@@ -576,7 +569,7 @@ const NoteTabBar: FunctionComponent<Props> = ({
               }
             }}
           >
-            Close to the right
+            {t('closeRight')}
           </MenuItem>
           {showSplitItem && (
             <MenuItem
@@ -585,7 +578,7 @@ const NoteTabBar: FunctionComponent<Props> = ({
                 runAndClose(onToggleSplit)
               }}
             >
-              {isSplit ? 'Unsplit' : 'Split'}
+              {t(isSplit ? 'unsplit' : 'split')}
             </MenuItem>
           )}
           <MenuItemSeparator />
@@ -596,7 +589,7 @@ const NoteTabBar: FunctionComponent<Props> = ({
               runAndClose(onCloseAllTabs)
             }}
           >
-            Close all
+            {t('closeAll')}
           </MenuItem>
         </Menu>
       </Popover>

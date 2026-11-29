@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { SNNote } from '@standardnotes/snjs'
 import { ToastType, addToast } from '@standardnotes/toast'
 import { useCallback } from 'react'
@@ -18,35 +19,36 @@ type Props = {
  * helpers so they are code-split out of the main bundle.
  */
 const SpreadsheetNoteOptions = ({ note, closeMenu }: Props) => {
+  const { t } = useTranslation('notes')
   const exportToExcel = useCallback(() => {
     import('@/Utils/Spreadsheet/exportSpreadsheet')
       .then(({ exportSpreadsheetNoteToXLSX }) => exportSpreadsheetNoteToXLSX(note.text, note.title))
       .catch((error) => {
         console.error(error)
-        addToast({ type: ToastType.Error, message: 'Failed to export spreadsheet to Excel.' })
+        addToast({ type: ToastType.Error, message: t('excelFailed') })
       })
     closeMenu()
-  }, [note.text, note.title, closeMenu])
+  }, [note.text, note.title, closeMenu, t])
 
   const exportToWord = useCallback(() => {
     import('@/Utils/Spreadsheet/exportSpreadsheet')
       .then(({ exportSpreadsheetNoteToDOCX }) => exportSpreadsheetNoteToDOCX(note.text, note.title))
       .catch((error) => {
         console.error(error)
-        addToast({ type: ToastType.Error, message: 'Failed to export spreadsheet to Word.' })
+        addToast({ type: ToastType.Error, message: t('wordFailed') })
       })
     closeMenu()
-  }, [note.text, note.title, closeMenu])
+  }, [note.text, note.title, closeMenu, t])
 
   return (
     <MenuSection>
       <MenuItem onClick={exportToExcel}>
         <Icon type="download" className={iconClass} />
-        Export to Excel (.xlsx)
+        {t('excelExport')}
       </MenuItem>
       <MenuItem onClick={exportToWord}>
         <Icon type="download" className={iconClass} />
-        Export to Word (.docx)
+        {t('wordExport')}
       </MenuItem>
     </MenuSection>
   )

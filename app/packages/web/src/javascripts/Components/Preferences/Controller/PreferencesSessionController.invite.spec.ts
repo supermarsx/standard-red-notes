@@ -50,7 +50,7 @@ describe('PreferencesSessionController — self-serve Invite pane gating', () =>
     expect(listMyInviteLinks).toHaveBeenCalledTimes(1)
     expect(hasInvite(controller)).toBe(true)
     const item = controller.menuItems.find((i) => i.id === 'invite')
-    expect(item?.label).toBe('Invite friends')
+    expect(item?.labelKey).toBe('settings:inviteFriends')
   })
 
   it('does NOT add the entry when invitesPerUser is 0 (self-serve disabled)', async () => {

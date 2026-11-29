@@ -23,6 +23,7 @@ import { NavigationController } from '@/Controllers/Navigation/NavigationControl
  */
 const RevealHiddenButton: FunctionComponent<{ navigationController: NavigationController }> = observer(
   ({ navigationController }) => {
+    const { t } = useTranslation('settings')
     const hiddenCount = navigationController.hiddenFoldersCount + navigationController.hiddenTagsCount
     const isRevealing = navigationController.showHiddenNavigationItems
 
@@ -34,11 +35,7 @@ const RevealHiddenButton: FunctionComponent<{ navigationController: NavigationCo
       <IconButton
         focusable={true}
         icon={isRevealing ? 'eye-off' : 'eye'}
-        title={
-          isRevealing
-            ? 'Stop showing hidden folders and tags'
-            : `Show hidden folders and tags (${hiddenCount}) — hidden only keeps a row out of this list`
-        }
+        title={isRevealing ? t('stopShowingHidden') : t('hiddenFoldersTopics', { count: hiddenCount })}
         className="text-neutral mr-2 p-0"
         onClick={() => navigationController.setShowHiddenNavigationItems(!isRevealing)}
       />
@@ -81,7 +78,7 @@ const TagsSection: FunctionComponent = () => {
               <IconButton
                 focusable={true}
                 icon="list-bulleted"
-                title="Organize folders & tags"
+                title={t('settings:organizeFoldersTopics')}
                 className="text-neutral mr-2 p-0"
                 onClick={() => setIsOrganizeOpen(true)}
               />
@@ -105,7 +102,7 @@ const TagsSection: FunctionComponent = () => {
               <IconButton
                 focusable={true}
                 icon="list-bulleted"
-                title="Organize folders & tags"
+                title={t('settings:organizeFoldersTopics')}
                 className="text-neutral mr-2 p-0"
                 onClick={() => setIsOrganizeOpen(true)}
               />

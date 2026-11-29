@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { WebApplication } from '@/Application/WebApplication'
 import { classNames } from '@standardnotes/snjs'
 import { FunctionComponent, memo } from 'react'
@@ -17,59 +18,49 @@ const DOT_CLASS: Record<ConnectionStatusKind, string> = {
   'local-only': 'bg-neutral',
 }
 
-const LABEL: Record<ConnectionStatusKind, string> = {
-  online: 'Connected',
-  reconnecting: 'Reconnecting',
-  offline: 'Offline',
-  'login-needed': 'Login needed',
-  'local-only': 'Local',
+const labelKeys: Record<ConnectionStatusKind, string> = {
+  online: 'connected',
+  reconnecting: 'reconnecting',
+  offline: 'auth:offline',
+  'login-needed': 'loginNeeded',
+  'local-only': 'localOnly',
 }
 
-const LOGIN_NEEDED_TOOLTIP = "You're signed out — click to sign in and resume syncing."
-
-// The footer labels/tooltips are hardcoded strings (no i18n layer here), so this
-// matches the existing convention rather than introducing an i18n key.
-const LOCAL_ONLY_TOOLTIP =
-  'Working offline — your notes are saved on this device only, with no account or server sync. Sign in to sync across devices.'
-
-function formatRelative(date?: Date): string | undefined {
-  if (!date) {
-    return undefined
-  }
+function formatLastSync(date: Date, locale: string): string {
   const seconds = Math.max(0, Math.round((Date.now() - date.getTime()) / 1000))
+  const formatter = new Intl.RelativeTimeFormat(locale, { style: 'short' })
   if (seconds < 60) {
-    return `${seconds}s ago`
+    return formatter.format(-seconds, 'second')
   }
   const minutes = Math.round(seconds / 60)
-  if (minutes < 60) {
-    return `${minutes}m ago`
-  }
-  const hours = Math.round(minutes / 60)
-  return `${hours}h ago`
+  return minutes < 60 ? formatter.format(-minutes, 'minute') : formatter.format(-Math.round(minutes / 60), 'hour')
 }
 
 const ConnectionStatusIndicator: FunctionComponent<Props> = ({ application }) => {
   const status = useConnectionStatus(application)
-  const lastSynced = formatRelative(status.lastSyncDate)
+  const { t, i18n } = useTranslation('settings')
+  const label = t(labelKeys[status.kind])
 
   let tooltip: string
   switch (status.kind) {
     case 'offline':
-      tooltip = 'Offline — changes are saved locally and will sync when you reconnect.'
+      tooltip = t('statusOffline')
       break
     case 'reconnecting':
-      tooltip = 'Reconnecting — attempting to reach the server.'
+      tooltip = t('statusReconnect')
       break
     case 'login-needed':
-      tooltip = LOGIN_NEEDED_TOOLTIP
+      tooltip = t('statusLoginNeeded')
       break
     case 'local-only':
-      tooltip = LOCAL_ONLY_TOOLTIP
+      tooltip = t('statusLocal')
       break
     default:
       // `online` means signed in AND recently reached the server, so this is a
       // genuine connection (the signed-out case is now `local-only`, above).
-      tooltip = lastSynced ? `Connected — last synced ${lastSynced}.` : 'Connected to the server.'
+      tooltip = status.lastSyncDate
+        ? t('statusLastSynced', { time: formatLastSync(status.lastSyncDate, i18n.resolvedLanguage || 'en') })
+        : t('statusConnected')
       break
   }
 
@@ -93,10 +84,10 @@ const ConnectionStatusIndicator: FunctionComponent<Props> = ({ application }) =>
         title={tooltip}
         onClick={() => application.accountMenuController.openSignIn()}
         className="text-warning flex cursor-pointer items-center text-xs font-bold select-none hover:underline"
-        aria-label={`${LABEL[status.kind]} — ${tooltip}`}
+        aria-label={`${label} — ${tooltip}`}
       >
         {dot}
-        <span className="hidden lg:inline">{LABEL[status.kind]}</span>
+        <span className="hidden lg:inline">{label}</span>
       </button>
     )
   }
@@ -106,10 +97,10 @@ const ConnectionStatusIndicator: FunctionComponent<Props> = ({ application }) =>
       title={tooltip}
       className="text-neutral flex items-center text-xs font-bold select-none"
       role="status"
-      aria-label={`${LABEL[status.kind]} — ${tooltip}`}
+      aria-label={`${label} — ${tooltip}`}
     >
       {dot}
-      <span className="hidden lg:inline">{LABEL[status.kind]}</span>
+      <span className="hidden lg:inline">{label}</span>
     </div>
   )
 }

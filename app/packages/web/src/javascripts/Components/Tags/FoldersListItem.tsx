@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import { FOCUSABLE_BUT_NOT_TABBABLE, TAG_FOLDERS_FEATURE_NAME } from '@/Constants/Constants'
 import { KeyboardKey } from '@standardnotes/ui-services'
@@ -48,6 +49,7 @@ const TYPE: TagListSectionType = 'folders'
 
 export const FoldersListItem: FunctionComponent<Props> = observer(
   ({ folder, folderContents, features, navigationController, level, onContextMenu, linkingController }) => {
+    const { t } = useTranslation('notes')
     const application = useApplication()
 
     const [title, setTitle] = useState(folder.title || '')
@@ -386,8 +388,8 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
               {isFolderHidden && (
                 <span
                   className="text-neutral mr-2 flex items-center"
-                  title="Hidden from the sidebar list. Its notes are still in All Notes and in search."
-                  aria-label="Hidden from the sidebar list"
+                  title={t('hiddenFolderTooltip')}
+                  aria-label={t('hiddenFolderLabel')}
                 >
                   <Icon type="eye-off" />
                 </span>
@@ -415,7 +417,7 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
                   type="button"
                   tabIndex={FOCUSABLE_BUT_NOT_TABBABLE}
                   aria-expanded={showChildren}
-                  aria-label={`${showChildren ? 'Collapse' : 'Expand'} ${title}`}
+                  aria-label={t(showChildren ? 'collapseFolder' : 'expandFolder', { title })}
                   className={`flex items-center justify-center rounded focus:shadow-inner pointer-coarse:min-h-[2rem] pointer-coarse:min-w-[2rem] ${
                     showChildren ? 'cursor-n-resize' : 'cursor-s-resize'
                   } ${showChildren ? 'opened' : 'closed'} `}

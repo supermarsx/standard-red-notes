@@ -6,18 +6,18 @@
  *
  */
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 
 import Modal from '../UI/Modal'
 
 export default function useModal(): [
   React.JSX.Element | null,
-  (title: string, showModal: (onClose: () => void) => React.JSX.Element) => void,
+  (title: ReactNode, showModal: (onClose: () => void) => React.JSX.Element) => void,
 ] {
   const [modalContent, setModalContent] = useState<null | {
     closeOnClickOutside: boolean
     content: React.JSX.Element
-    title: string
+    title: ReactNode
   }>(null)
 
   const onClose = useCallback(() => {
@@ -38,7 +38,7 @@ export default function useModal(): [
 
   const showModal = useCallback(
     (
-      title: string,
+      title: ReactNode,
 
       getContent: (onClose: () => void) => React.JSX.Element,
       closeOnClickOutside = true,

@@ -4,11 +4,7 @@ import { getParagraphCount } from './getParagraphCount'
 export const countNoteAttributes = (text: string) => {
   try {
     JSON.parse(text)
-    return {
-      characters: 'N/A',
-      words: 'N/A',
-      paragraphs: 'N/A',
-    }
+    return { characters: undefined, words: undefined, paragraphs: undefined }
   } catch {
     const characters = text.length
     const words = getWordCount(text)

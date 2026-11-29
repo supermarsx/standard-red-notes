@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import { FunctionComponent } from 'react'
 import { UIFeature, EditorFeatureDescription, IframeComponentFeatureDescription, SNNote } from '@standardnotes/snjs'
@@ -11,6 +12,7 @@ export const SpellcheckOptions: FunctionComponent<{
   note: SNNote
   disabled?: boolean
 }> = ({ editorForNote, notesController, note, disabled }) => {
+  const { t } = useTranslation('notes')
   const spellcheckControllable = editorForNote.featureDescription.spellcheckControl
   const noteSpellcheck = !spellcheckControllable
     ? true
@@ -28,11 +30,9 @@ export const SpellcheckOptions: FunctionComponent<{
         disabled={disabled || !spellcheckControllable}
       >
         <Icon type="notes" className={iconClass} />
-        Spellcheck
+        {t('preferences:spellcheck')}
       </MenuSwitchButtonItem>
-      {!spellcheckControllable && (
-        <p className="px-3 py-1.5 text-xs">Spellcheck cannot be controlled for this editor.</p>
-      )}
+      {!spellcheckControllable && <p className="px-3 py-1.5 text-xs">{t('spellcheckUnavailable')}</p>}
     </div>
   )
 }

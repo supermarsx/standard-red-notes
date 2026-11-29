@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { FunctionComponent, useCallback } from 'react'
 import { observer } from 'mobx-react-lite'
 import { classNames } from '@standardnotes/utils'
@@ -10,8 +11,6 @@ type Props = {
   application: WebApplication
 }
 
-const LABEL = 'Home'
-
 /**
  * Sidebar entry that opens the Home pane. Placed at the very top of the nav so it
  * reads as the landing page. Follows the Dashboard pane pattern exactly: selecting
@@ -19,6 +18,8 @@ const LABEL = 'Home'
  * it. Any open Editor pane is popped first so panes don't accumulate.
  */
 const HomeSectionButton: FunctionComponent<Props> = ({ application }) => {
+  const { t } = useTranslation('settings')
+  const label = t('home')
   const activeViewTab = application.paneController.activeViewTab
   const isOpen = activeViewTab?.kind === 'pane' && activeViewTab.paneId === AppPaneId.Home
 
@@ -27,12 +28,12 @@ const HomeSectionButton: FunctionComponent<Props> = ({ application }) => {
   }, [application])
 
   const isMini = useNavigationMini()
-  const entry = navigationEntryProjection({ mini: isMini, isActive: isOpen, label: LABEL })
+  const entry = navigationEntryProjection({ mini: isMini, isActive: isOpen, label })
 
   return (
     <button className={entry.className} {...entry.labelProps} onClick={handleClick} aria-pressed={isOpen}>
       <Icon type="window" className={classNames('flex-shrink-0', isOpen ? 'text-info' : 'text-neutral')} />
-      {entry.showLabel && <span className={entry.labelClassName}>{LABEL}</span>}
+      {entry.showLabel && <span className={entry.labelClassName}>{label}</span>}
     </button>
   )
 }

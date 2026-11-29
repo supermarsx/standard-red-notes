@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useCallback, useState } from 'react'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { SharedVaultUserPermissionValue, SharedVaultUserServerHash, VaultListingInterface } from '@standardnotes/snjs'
@@ -17,8 +18,8 @@ import DesignateSurvivorModal from './DesignateSurvivorModal'
 const resolutionBadge = (params: { hasContact: boolean; isCurrentUser: boolean }) => {
   if (params.hasContact) {
     return {
-      label: 'Trusted',
-      title: 'You hold a trusted contact record for this member, so their keys can be verified.',
+      label: 'trusted',
+      title: 'trustedHelp',
       icon: 'check-circle' as const,
       className: 'bg-success text-success-contrast',
     }
@@ -26,18 +27,16 @@ const resolutionBadge = (params: { hasContact: boolean; isCurrentUser: boolean }
 
   if (params.isCurrentUser) {
     return {
-      label: 'Not yet identified',
-      title:
-        "This is your own membership, but your account's contact record is not available on this device yet. It is created once syncing completes.",
+      label: 'unidentified',
+      title: 'unidentifiedHelp',
       icon: 'warning' as const,
       className: 'bg-warning text-warning-contrast',
     }
   }
 
   return {
-    label: 'Not in your contacts',
-    title:
-      'This member is not one of your trusted contacts, so their keys cannot be verified on this device. Add them as a contact to verify them.',
+    label: 'notInContacts',
+    title: 'notInContactsHelp',
     icon: 'warning' as const,
     className: 'bg-warning text-warning-contrast',
   }
@@ -76,6 +75,7 @@ export const VaultModalMembers = ({
   isCurrentUserAdmin: boolean
   onChange: () => void
 }) => {
+  const { t } = useTranslation('sharing')
   const application = useApplication()
   const currentUserUuid = application.sessions.getUser()?.uuid
 
@@ -158,17 +158,14 @@ export const VaultModalMembers = ({
 
   return (
     <div>
-      <div className="mb-3 text-lg">Vault Members</div>
+      <div className="mb-3 text-lg">{t('vaultMembers')}</div>
       {vaultHasNoDesignatedSurvivor && members.length > 1 && isCurrentUserAdmin && (
         <div className="bg-danger-faded text-danger mb-3 grid grid-cols-[auto_1fr] gap-x-[0.65rem] gap-y-0.5 overflow-hidden rounded p-2.5">
           <Icon type="warning" className="place-self-center" />
-          <div className="text-base font-semibold">No designated survivor</div>
-          <div className="col-start-2">
-            Vaults that have no designated survivor will be deleted when the owner account is deleted. In order to
-            ensure that no data is lost, please designate a survivor who will be transferred ownership of the vault.
-          </div>
+          <div className="text-base font-semibold">{t('noSurvivor')}</div>
+          <div className="col-start-2">{t('noSurvivorHelp')}</div>
           <Button small className="col-start-2 mt-1.5" onClick={openDesignateSurvivorModal}>
-            Designate survivor
+            {t('designateSurvivor')}
           </Button>
           <ModalOverlay isOpen={isDesignateSurvivorModalOpen} close={closeDesignateSurvivorModal}>
             <DesignateSurvivorModal vault={vault} members={members} closeModal={closeDesignateSurvivorModal} />
@@ -179,12 +176,12 @@ export const VaultModalMembers = ({
         {members.map((member) => {
           const isMemberVaultOwner = application.vaultUsers.isVaultUserOwner(member)
           const contact = application.contacts.findContactForServerUser(member)
-          const permission = application.vaultUsers.getFormattedMemberPermission(member.permission)
+          const permission = t(`permission_${member.permission}`, { defaultValue: t('permission_unknown') })
           const isCurrentUser = currentUserUuid !== undefined && member.user_uuid === currentUserUuid
           const badge = resolutionBadge({ hasContact: contact !== undefined, isCurrentUser })
           // Never fall back to the raw uuid for the signed-in user: it identifies nobody to them and
           // was the whole of symptom "Vault Members / <uuid> / Untrusted / Admin".
-          const displayName = isCurrentUser ? 'You' : contact?.name || member.user_uuid
+          const displayName = isCurrentUser ? t('account:you') : contact?.name || member.user_uuid
 
           return (
             <div
@@ -196,15 +193,15 @@ export const VaultModalMembers = ({
                 <span>{displayName}</span>
                 <div
                   className={`${badge.className} flex items-center gap-1 rounded px-1 py-0.5 pr-1.5 text-xs`}
-                  title={badge.title}
+                  title={t(badge.title)}
                 >
                   <Icon type={badge.icon} size="small" />
-                  {badge.label}
+                  {t(badge.label)}
                 </div>
                 {member.is_designated_survivor && (
                   <div className="bg-info text-success-contrast flex items-center gap-1 rounded px-1 py-0.5 text-xs">
                     <Icon type="security" size="small" />
-                    Designated survivor
+                    {t('designatedSurvivor')}
                   </div>
                 )}
               </div>
@@ -212,7 +209,7 @@ export const VaultModalMembers = ({
               {isCurrentUserAdmin && !isMemberVaultOwner && !isCurrentUser && (
                 <div className="col-start-2 row-start-3 mt-1 flex items-center gap-2">
                   <label className="text-passive-0" htmlFor={`vault-member-permission-${member.user_uuid}`}>
-                    Permission
+                    {t('permission')}
                   </label>
                   <select
                     id={`vault-member-permission-${member.user_uuid}`}
@@ -228,7 +225,7 @@ export const VaultModalMembers = ({
                       isActorVaultOwner: isCurrentUserVaultOwner,
                     }).map((assignable) => (
                       <option key={assignable} value={assignable}>
-                        {application.vaultUsers.getFormattedMemberPermission(assignable)}
+                        {t(`permission_${assignable}`)}
                       </option>
                     ))}
                   </select>
@@ -237,7 +234,7 @@ export const VaultModalMembers = ({
               {isCurrentUserVaultOwner && !isMemberVaultOwner && (
                 <Button
                   className="col-start-2 row-start-4 mt-1"
-                  label="Remove From Vault"
+                  label={t('removeFromVault')}
                   onClick={() => removeMemberFromVault(member)}
                   small
                 />

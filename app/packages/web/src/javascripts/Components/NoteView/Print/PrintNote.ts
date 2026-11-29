@@ -1,3 +1,5 @@
+import i18n from 'i18next'
+import englishMessages from '@/Internationalization/Resources/en/notesAndFolders'
 import { ElementIds } from '@/Constants/ElementIDs'
 import { SuperEditorContentId } from '@/Components/SuperEditor/Constants'
 import { applyPrintLayout, PRINT_BODY_ID, removePrintLayout } from '@/Components/SuperEditor/Layout/applyPrintLayout'
@@ -61,7 +63,9 @@ type ResolvedPrintSource = {
   body: PrintBodySource
 }
 
-const unsupportedPrintReason = 'This editor cannot provide a safe title-and-body print view.'
+function printMessage(key: keyof typeof englishMessages): string {
+  return i18n.isInitialized ? i18n.t('notes:' + key) : englishMessages[key]
+}
 
 const plaintextFallbackNoteTypes = new Set<NoteType>([NoteType.Plain, NoteType.Markdown, NoteType.Code])
 
@@ -601,7 +605,7 @@ export function getActiveNotePrintSupport(
   targetDocument: Document | undefined = typeof document === 'undefined' ? undefined : document,
 ): ActiveNotePrintSupport {
   if (!targetDocument) {
-    return { supported: false, reason: 'Printing is unavailable outside the browser.' }
+    return { supported: false, reason: printMessage('printOutsideBrowser') }
   }
 
   const source = resolvePrintSource(targetDocument, options)
@@ -612,12 +616,12 @@ export function getActiveNotePrintSupport(
   // Two separate questions, and with tiles open they have different answers: is ANY
   // note editor on screen, and is the note we were asked for one of the open ones?
   if (!findLiveTitleInput(targetDocument)) {
-    return { supported: false, reason: 'Open a note or a printable view before printing.' }
+    return { supported: false, reason: printMessage('printOpenNote') }
   }
   if (options.noteUuid && !findLiveTitleInput(targetDocument, options.noteUuid)) {
-    return { supported: false, reason: 'This note needs a complete persisted title and body before it can print.' }
+    return { supported: false, reason: printMessage('printIncomplete') }
   }
-  return { supported: false, reason: unsupportedPrintReason }
+  return { supported: false, reason: printMessage('printUnsafeEditor') }
 }
 
 function cloneCurrentBody(targetDocument: Document, source: PrintBodySource): HTMLElement {
@@ -831,10 +835,10 @@ export function installNativeNotePrinting(
       }
 
       if (!preparePrintSnapshot(options)) {
-        failClosedBeforePrint(unsupportedPrintReason)
+        failClosedBeforePrint(printMessage('printUnsafeEditor'))
       }
     } catch {
-      failClosedBeforePrint('Printing could not safely read the active note.')
+      failClosedBeforePrint(printMessage('printUnreadable'))
     }
   }
 
@@ -864,7 +868,7 @@ export function installNativeNotePrinting(
 
       printActiveNote(options)
     } catch {
-      notifyUnsupported('Printing could not safely read the active note.')
+      notifyUnsupported(printMessage('printUnreadable'))
     }
   }
 

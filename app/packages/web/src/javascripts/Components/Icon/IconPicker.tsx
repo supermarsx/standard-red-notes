@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { classNames } from '@standardnotes/utils'
 import { EmojiString, Platform, VectorIconNameOrEmoji } from '@standardnotes/snjs'
 import { ForwardedRef, forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -61,6 +62,7 @@ const IconPicker = ({
   iconGridClassName,
   autoFocus,
 }: Props) => {
+  const { t } = useTranslation('notes')
   const iconKeys = useMemo(() => Object.keys(IconNameToSvgMapping), [])
 
   const iconOptions = useMemo(
@@ -126,9 +128,9 @@ const IconPicker = ({
   return (
     <div className={`flex h-full flex-grow flex-col ${className}`}>
       <div className="flex">
-        <TabButton label="Icon" type={'icon'} currentType={currentType} selectTab={selectTab} />
-        <TabButton label="Emoji" type={'emoji'} currentType={currentType} selectTab={selectTab} />
-        <TabButton label="Reset" type={'reset'} currentType={currentType} selectTab={selectTab} />
+        <TabButton label={t('iconLabel')} type={'icon'} currentType={currentType} selectTab={selectTab} />
+        <TabButton label={t('emojiTab')} type={'emoji'} currentType={currentType} selectTab={selectTab} />
+        <TabButton label={t('reset')} type={'reset'} currentType={currentType} selectTab={selectTab} />
       </div>
       <div className={classNames('mt-1 h-full min-h-0', currentType === 'icon' && 'overflow-auto')}>
         {currentType === 'icon' &&
@@ -154,7 +156,7 @@ const IconPicker = ({
           ) : (
             <Dropdown
               fullWidth={true}
-              label="Change the icon for a topic"
+              label={t('changeIcon')}
               items={iconOptions}
               value={selectedValue as string}
               onChange={handleIconChange}
@@ -170,19 +172,9 @@ const IconPicker = ({
               value={emojiInputValue as string}
               onChange={(value) => handleEmojiChange(value)}
             />
-            <div className="text-passive-0 mt-2 text-sm lg:text-xs">
-              Use your keyboard to enter or paste in an emoji character.
-            </div>
-            {isMacOS && (
-              <div className="text-passive-0 mt-2 text-sm lg:text-xs">
-                On macOS: ⌘ + ⌃ + Space bar to bring up emoji picker.
-              </div>
-            )}
-            {isWindows && (
-              <div className="text-passive-0 mt-2 text-sm lg:text-xs">
-                On Windows: Windows key + . to bring up emoji picker.
-              </div>
-            )}
+            <div className="text-passive-0 mt-2 text-sm lg:text-xs">{t('emojiTip')}</div>
+            {isMacOS && <div className="text-passive-0 mt-2 text-sm lg:text-xs">{t('emojiMac')}</div>}
+            {isWindows && <div className="text-passive-0 mt-2 text-sm lg:text-xs">{t('emojiWindows')}</div>}
           </>
         )}
       </div>

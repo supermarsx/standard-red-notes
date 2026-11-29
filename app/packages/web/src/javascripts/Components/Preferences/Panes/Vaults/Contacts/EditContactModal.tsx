@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 import Modal, { ModalAction } from '@/Components/Modal/Modal'
 import ModalOverlay from '@/Components/Modal/ModalOverlay'
@@ -17,6 +18,7 @@ type Props = {
 }
 
 const EditContactModal: FunctionComponent<Props> = ({ onCloseDialog, fromInvite, onAddContact, editContactUuid }) => {
+  const { t } = useTranslation('sharing')
   const application = useApplication()
 
   const [name, setName] = useState<string>('')
@@ -41,14 +43,17 @@ const EditContactModal: FunctionComponent<Props> = ({ onCloseDialog, fromInvite,
     }
   }, [])
 
-  const handleScannedCollaborationID = useCallback((scannedID: string) => {
-    setCollaborationID(scannedID)
-    setIsScanModalOpen(false)
-    addToast({
-      type: ToastType.Success,
-      message: 'CollaborationID scanned',
-    })
-  }, [])
+  const handleScannedCollaborationID = useCallback(
+    (scannedID: string) => {
+      setCollaborationID(scannedID)
+      setIsScanModalOpen(false)
+      addToast({
+        type: ToastType.Success,
+        message: t('collaborationIdScanned'),
+      })
+    },
+    [t],
+  )
 
   const handleDialogClose = useCallback(() => {
     onCloseDialog()
@@ -84,7 +89,7 @@ const EditContactModal: FunctionComponent<Props> = ({ onCloseDialog, fromInvite,
           onAddContact?.(contact)
           handleDialogClose()
         } else {
-          void application.alerts.alert('Unable to create contact. Please try again.')
+          void application.alerts.alert(t('contactCreateFailed'))
         }
       } catch (error) {
         if (error instanceof ClientDisplayableError) {
@@ -93,24 +98,33 @@ const EditContactModal: FunctionComponent<Props> = ({ onCloseDialog, fromInvite,
         console.error(error)
       }
     }
-  }, [editingContact, application.contacts, application.alerts, name, collaborationID, handleDialogClose, onAddContact])
+  }, [
+    editingContact,
+    application.contacts,
+    application.alerts,
+    name,
+    collaborationID,
+    handleDialogClose,
+    onAddContact,
+    t,
+  ])
 
   const modalActions = useMemo(
     (): ModalAction[] => [
       {
-        label: editContactUuid ? 'Save Contact' : 'Add Contact',
+        label: editContactUuid ? t('saveContact') : t('addContact'),
         onClick: handleSubmit,
         type: 'primary',
         mobileSlot: 'right',
       },
       {
-        label: 'Cancel',
+        label: t('common:cancel'),
         onClick: handleDialogClose,
         type: 'cancel',
         mobileSlot: 'left',
       },
     ],
-    [editContactUuid, handleDialogClose, handleSubmit],
+    [editContactUuid, handleDialogClose, handleSubmit, t],
   )
 
   const focusInput = useCallback((input: HTMLInputElement | null) => {
@@ -123,13 +137,13 @@ const EditContactModal: FunctionComponent<Props> = ({ onCloseDialog, fromInvite,
 
   return (
     <Modal
-      title={editContactUuid ? 'Edit Contact' : 'Add New Contact'}
+      title={editContactUuid ? t('editContact') : t('addNewContact')}
       close={handleDialogClose}
       actions={modalActions}
     >
       <div className="mb-3 flex w-full flex-col gap-4 px-4.5 pt-4 pb-1.5">
         <label>
-          <div className="mb-1">Contact Name</div>
+          <div className="mb-1">{t('contactName')}</div>
           <DecoratedInput
             id="invite-name-input"
             value={name}
@@ -154,11 +168,11 @@ const EditContactModal: FunctionComponent<Props> = ({ onCloseDialog, fromInvite,
               right={
                 isQRScanAvailable
                   ? [
-                      <StyledTooltip label="Scan QR code">
+                      <StyledTooltip label={t('scanQr')}>
                         <button
                           type="button"
                           className="text-neutral hover:text-info flex cursor-pointer border-0 bg-transparent p-0"
-                          aria-label="Scan QR code"
+                          aria-label={t('scanQr')}
                           onClick={() => setIsScanModalOpen(true)}
                         >
                           <Icon type="camera" size="medium" />
@@ -173,9 +187,7 @@ const EditContactModal: FunctionComponent<Props> = ({ onCloseDialog, fromInvite,
 
         {!editContactUuid && (
           <p>
-            Ask your contact for their Standard Red Notes CollaborationID via secure email or chat. Then, enter it here
-            to add them as a contact.{' '}
-            {isQRScanAvailable && 'You can also scan their CollaborationID QR code using the camera button above.'}
+            {t('addContactHelp')} {isQRScanAvailable && t('scanContactHelp')}
           </p>
         )}
       </div>

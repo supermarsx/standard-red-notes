@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { FocusEvent, useCallback, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import NotesOptions from './NotesOptions'
@@ -15,6 +16,7 @@ type Props = {
 }
 
 const NotesOptionsPanel = ({ notesController, onClick, onClickPreprocessing, onButtonBlur }: Props) => {
+  const { t } = useTranslation('notes')
   const [isOpen, setIsOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
 
@@ -38,21 +40,21 @@ const NotesOptionsPanel = ({ notesController, onClick, onClickPreprocessing, onB
     <>
       <RoundIconButton
         id={ElementIds.NoteOptionsButton}
-        label="Note options menu"
+        label={t('noteOptionsMenu')}
         onClick={toggleMenu}
         onBlur={onButtonBlur}
         ref={buttonRef}
         icon="more"
       />
       <Popover
-        title="Note options"
+        title={t('noteOptions')}
         disableClickOutside={disableClickOutside}
         togglePopover={toggleMenu}
         anchorElement={buttonRef}
         open={isOpen}
         className="select-none"
       >
-        <Menu a11yLabel="Note options menu">
+        <Menu a11yLabel={t('noteOptionsMenu')}>
           <NotesOptions
             notes={notesController.selectedNotes}
             requestDisableClickOutside={handleDisableClickOutsideRequest}

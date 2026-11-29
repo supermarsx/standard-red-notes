@@ -24,9 +24,14 @@ import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { SystemViewId } from '@standardnotes/snjs'
 
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
-}))
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import Language from '../Preferences/Panes/General/Language'
+import PreferencesMenuView from '../Preferences/PreferencesMenuView'
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en')
+})
 
 jest.mock('@/Hooks/useSafeAreaPadding', () => ({
   useAvailableSafeAreaPadding: () => ({ hasBottomInset: false }),
@@ -111,6 +116,7 @@ const eventObservers = new Set<() => Promise<void>>()
 
 const mockApplication = {
   environment: 1,
+  sessions: { getUser: () => undefined },
   hasPasscode: () => false,
   lock: jest.fn(),
   setPreference: jest.fn(),
@@ -254,6 +260,57 @@ describe('Navigation mini mode', () => {
     expect(navigationRoot().getAttribute('data-navigation-mini')).toBe('false')
     expect(entries()[0].textContent).toContain('Home')
     expect(entries()[0].getAttribute('aria-label')).toBeNull()
+  })
+
+  it('updates mounted navigation and preferences when a visitor selects a language', async () => {
+    const menu = {
+      menuItems: [
+        { id: 'general', labelKey: 'preferences:general', icon: 'settings', selected: true },
+        { id: 'security', labelKey: 'preferences:security', icon: 'security', selected: false },
+      ],
+      selectPane: jest.fn(),
+    }
+    try {
+      await act(async () => {
+        root.render(
+          <>
+            <Language />
+            <PreferencesMenuView menu={menu as never} />
+            <Navigation application={mockApplication as never} id="navigation" />
+          </>,
+        )
+      })
+      const home = entries()[0]
+      expect(home.textContent).toContain('Home')
+      expect(container.textContent).toContain('General')
+      const search = container.querySelector<HTMLInputElement>('input[placeholder="Search settings"]')!
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(search, 'segurança')
+        search.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+      expect(container.textContent).toContain('No settings found')
+      await act(async () => {
+        container.querySelector<HTMLElement>('[role="combobox"]')!.click()
+      })
+      const option = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]')).find((item) =>
+        item.textContent?.includes('Português (Portugal)'),
+      )
+      expect(option).toBeDefined()
+      await act(async () => {
+        option!.click()
+      })
+      expect(document.documentElement.lang).toBe('pt-PT')
+      expect(entries()[0]).toBe(home)
+      expect(home.textContent).toContain('Início')
+      expect(container.textContent).toContain('Segurança')
+      expect(container.querySelector('input[placeholder="Pesquisar nas definições"]')).toBe(search)
+      expect(search.value).toBe('segurança')
+    } finally {
+      localStorage.removeItem('sn-language')
+      await act(async () => {
+        await changeLanguage('en')
+      })
+    }
   })
 
   it('switches to the rail when the preference changes while mounted', async () => {

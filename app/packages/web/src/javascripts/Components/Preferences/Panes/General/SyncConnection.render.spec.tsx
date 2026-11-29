@@ -17,6 +17,11 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { initializeI18n } from '@/Internationalization/i18n'
+
+beforeAll(() => {
+  initializeI18n()
+})
 
 import type { SyncNegotiatedOperation, SyncTransportState } from '@/Services/SyncTransport/syncTransportProtocol'
 

@@ -17,11 +17,20 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { initializeI18n } from '@/Internationalization/i18n'
+
+beforeAll(() => {
+  initializeI18n()
+})
 
 const alerts = { confirm: jest.fn(), alert: jest.fn() }
 
+const checkForUpdates = jest.fn()
 const application = {
   alerts,
+  updateCheckService: { check: checkForUpdates },
+  getPreference: (_: unknown, fallback: unknown) => fallback,
+  addEventObserver: () => () => undefined,
   version: '3.201.28',
 } as unknown as import('@/Application/WebApplication').WebApplication
 
@@ -43,7 +52,6 @@ jest.mock('@/Utils/AppCacheReset', () => ({
 jest.mock('./Language', () => ({ __esModule: true, default: () => createElement('div', null, 'LANGUAGE') }))
 jest.mock('./Persistence', () => ({ __esModule: true, default: () => createElement('div', null, 'PERSISTENCE') }))
 jest.mock('./TimezonePreference', () => ({ __esModule: true, default: () => createElement('div', null, 'TIMEZONE') }))
-jest.mock('./Updates', () => ({ __esModule: true, default: () => createElement('div', null, 'UPDATES') }))
 
 import ReloadApp from './ReloadApp'
 import General from './General'
@@ -113,9 +121,34 @@ describe('ReloadApp control renders and is reachable', () => {
     const panel = container.querySelector('[role="tabpanel"]')
     expect(panel).not.toBeNull()
     // The sibling sentinels prove we are looking at the General subtab.
-    expect(panel?.textContent).toContain('UPDATES')
+    expect(findButton('Check for updates')).toBeUndefined()
     expect(panel?.textContent).toContain(BUTTON_LABEL)
     expect(findButton(BUTTON_LABEL)).toBeDefined()
+  })
+
+  it('opens the update checks on their dedicated Updates tab', async () => {
+    checkForUpdates.mockResolvedValueOnce({
+      ok: true,
+      snapshot: {
+        checkedAt: Date.now(),
+        status: { configured: true, updateAvailable: false, currentVersion: '1.2.3' },
+      },
+    })
+    await render(General)
+    const tab = Array.from(container.querySelectorAll<HTMLElement>('[role="tab"]')).find(
+      (item) => item.textContent === 'Updates',
+    )
+    expect(tab).toBeDefined()
+    await act(async () => {
+      tab!.click()
+    })
+    expect(container.querySelector('[role="tabpanel"]')?.textContent).toContain('offers to refresh')
+    await clickButton('Check for updates')
+    expect(checkForUpdates).toHaveBeenCalledWith({ force: true })
+    expect(container.textContent).toContain('Up to date.')
+    expect(container.textContent).toContain('1.2.3')
+    expect(container.textContent).toContain('Schedule')
+    expect(findButton(BUTTON_LABEL)).toBeUndefined()
   })
 
   it('confirms before clearing, and the confirmation states the safety boundary', async () => {

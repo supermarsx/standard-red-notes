@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { $isListNode, ListItemNode } from '@lexical/list'
 import {
@@ -69,16 +70,17 @@ function $formatTask(item: ListItemNode, format: TextFormatType): void {
   }
 }
 
-const FORMATS: [TextFormatType, string][] = [
-  ['bold', 'Bold'],
-  ['italic', 'Italic'],
-  ['underline', 'Underline'],
-  ['strikethrough', 'Strikethrough'],
-  ['highlight', 'Highlight'],
-  ['code', 'Inline code'],
+const FORMATS: [TextFormatType, string, string][] = [
+  ['bold', 'bold', 'Bold'],
+  ['italic', 'italic', 'Italic'],
+  ['underline', 'underline', 'Underline'],
+  ['strikethrough', 'strikethrough', 'Strikethrough'],
+  ['highlight', 'highlight', 'Highlight'],
+  ['code', 'checklistInlineCode', 'Inline code'],
 ]
 
 export default function ChecklistItemMenu({ flushChanges }: { flushChanges?: () => void }) {
+  const { t } = useTranslation('editor')
   const [editor] = useLexicalComposerContext()
   const application = useApplicationOrNull()
   const controls = useEditorControlsState()
@@ -184,14 +186,14 @@ export default function ChecklistItemMenu({ flushChanges }: { flushChanges?: () 
 
   return (
     <Popover
-      title="Checklist item"
+      title={t('checklistItem', { defaultValue: 'Checklist item' })}
       open
       anchorPoint={menu.point}
       togglePopover={() => setMenu(undefined)}
       containerClassName="md:!w-auto md:!min-w-0"
       className="py-1"
     >
-      <Menu a11yLabel="Checklist item actions">
+      <Menu a11yLabel={t('checklistItemActions', { defaultValue: 'Checklist item actions' })}>
         <MenuItem
           disabled={menu.perPerson && !self}
           onClick={() =>
@@ -206,46 +208,59 @@ export default function ChecklistItemMenu({ flushChanges }: { flushChanges?: () 
             })
           }
         >
-          {menu.completed ? 'Reopen item' : 'Complete item'}
+          {menu.completed
+            ? t('checklistItemReopen', { defaultValue: 'Reopen item' })
+            : t('checklistItemComplete', { defaultValue: 'Complete item' })}
         </MenuItem>
         {!menu.summary && (
           <>
-            <MenuItem onClick={showSchedule}>Due date and recurrence…</MenuItem>
+            <MenuItem onClick={showSchedule}>
+              {t('checklistItemSchedule', { defaultValue: 'Due date and recurrence…' })}
+            </MenuItem>
             {menu.recurring && recurringSubtasksEnabled(application) && (
               <MenuItem
                 onClick={() => run((task) => $setChecklistCarriesSubtasks(task, !$checklistCarriesSubtasks(task)))}
               >
-                {menu.carriesSubtasks ? 'Leave subtasks unchanged on repeat' : 'Carry subtasks on repeat'}
+                {menu.carriesSubtasks
+                  ? t('checklistLeaveSubtasks', { defaultValue: 'Leave subtasks unchanged on repeat' })
+                  : t('checklistCarrySubtasks', { defaultValue: 'Carry subtasks on repeat' })}
               </MenuItem>
             )}
             <MenuItem onClick={() => run((task) => $setChecklistPerPerson(task, !$isChecklistPerPerson(task)))}>
-              {menu.perPerson ? 'Use a shared checkbox' : 'Use per-person checkboxes'}
+              {menu.perPerson
+                ? t('checklistSharedCheckbox', { defaultValue: 'Use a shared checkbox' })
+                : t('checklistPersonalCheckboxes', { defaultValue: 'Use per-person checkboxes' })}
             </MenuItem>
           </>
         )}
         <MenuItem onClick={() => run((task) => $setChecklistFlags(task, { pinned: !$getChecklistFlags(task).pinned }))}>
-          {menu.pinned ? 'Unpin item' : 'Pin item'}
+          {menu.pinned
+            ? t('checklistUnpinItem', { defaultValue: 'Unpin item' })
+            : t('checklistPinItem', { defaultValue: 'Pin item' })}
         </MenuItem>
         <MenuItem
           onClick={() =>
             run((task) => controls.openComments({ kind: 'checklist', todoId: $ensureChecklistTodoId(task) }))
           }
         >
-          Item comments
+          {t('checklistItemComments', { defaultValue: 'Item comments' })}
         </MenuItem>
         <MenuItemSeparator />
-        <MenuSubmenu label="Priority">
+        <MenuSubmenu label={t('checklistPriority', { defaultValue: 'Priority' })}>
           {(['high', 'normal', 'low'] as const).map((priority) => (
             <MenuItem
               key={priority}
               disabled={menu.priority === priority}
               onClick={() => run((task) => $setChecklistFlags(task, { priority }))}
             >
-              {priority === 'high' ? 'High priority' : priority === 'low' ? 'Low priority' : 'Normal priority'}
+              {t(`checklistPriority_${priority}`, {
+                defaultValue:
+                  priority === 'high' ? 'High priority' : priority === 'low' ? 'Low priority' : 'Normal priority',
+              })}
             </MenuItem>
           ))}
         </MenuSubmenu>
-        <MenuSubmenu label="Indentation">
+        <MenuSubmenu label={t('checklistIndentation', { defaultValue: 'Indentation' })}>
           <MenuItem
             onClick={() =>
               run((task) => {
@@ -254,7 +269,7 @@ export default function ChecklistItemMenu({ flushChanges }: { flushChanges?: () 
               })
             }
           >
-            Promote (outdent)
+            {t('checklistPromote', { defaultValue: 'Promote (outdent)' })}
           </MenuItem>
           <MenuItem
             onClick={() =>
@@ -264,13 +279,13 @@ export default function ChecklistItemMenu({ flushChanges }: { flushChanges?: () 
               })
             }
           >
-            Demote (indent)
+            {t('checklistDemote', { defaultValue: 'Demote (indent)' })}
           </MenuItem>
         </MenuSubmenu>
-        <MenuSubmenu label="Formatting">
-          {FORMATS.map(([format, label]) => (
+        <MenuSubmenu label={t('checklistFormatting', { defaultValue: 'Formatting' })}>
+          {FORMATS.map(([format, key, label]) => (
             <MenuItem key={format} onClick={() => run((task) => $formatTask(task, format))}>
-              {label}
+              {t(key, { defaultValue: label })}
             </MenuItem>
           ))}
         </MenuSubmenu>

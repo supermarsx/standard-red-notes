@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { useApplication } from '@/Components/ApplicationProvider'
 import Button from '@/Components/Button/Button'
@@ -15,6 +16,7 @@ type DiscoveryStatus = {
 const PATH = '/v1/users/me/contact-discovery'
 
 export default function ContactDiscovery() {
+  const { t } = useTranslation('sharing')
   const application = useApplication()
   const [status, setStatus] = useState<DiscoveryStatus>()
   const [error, setError] = useState('')
@@ -47,21 +49,17 @@ export default function ContactDiscovery() {
     try {
       const response = await application.httpOnlyJsonRequest<DiscoveryStatus>('POST', PATH, body)
       if (!response.ok) {
-        setError(
-          response.status === 429
-            ? 'Daily contact request limit reached.'
-            : 'Could not update contact discovery. Try again.',
-        )
+        setError(response.status === 429 ? 'discoveryLimit' : 'discoveryUpdateFailed')
         return
       }
       if (body.action === 'request') {
-        setNotice('Request saved. Refresh to see any matches or approvals.')
+        setNotice('discoveryRequestSaved')
         setEmail('')
       } else {
         setStatus(response.data)
       }
     } catch {
-      setError('Could not reach contact discovery. Try again.')
+      setError('discoveryUnavailable')
     } finally {
       setBusy(false)
     }
@@ -73,7 +71,7 @@ export default function ContactDiscovery() {
       return
     }
     if (!application.contacts.isCollaborationEnabled()) {
-      setError('Enable collaboration in Vaults first to make your CollaborationID available.')
+      setError('enableCollaborationFirst')
       return
     }
     await run({ action: 'configure', mode, collaborationId: application.contacts.getCollaborationID() })
@@ -81,7 +79,7 @@ export default function ContactDiscovery() {
 
   async function addContact(match: DiscoveryStatus['matches'][number]) {
     if (parseCollaborationIDSafely(match.collaborationId)?.userUuid !== match.uuid) {
-      setError('Could not verify the contact’s CollaborationID.')
+      setError('contactVerificationFailed')
       return
     }
     setBusy(true)
@@ -91,12 +89,12 @@ export default function ContactDiscovery() {
         !application.contacts.findContact(match.uuid) &&
         !(await application.contacts.addTrustedContactFromCollaborationID(match.collaborationId, match.email))
       ) {
-        setError('Could not add this contact.')
+        setError('contactAddFailed')
         return
       }
       setAdded((previous) => new Set([...previous, match.uuid]))
     } catch {
-      setError('Could not add this contact.')
+      setError('contactAddFailed')
     } finally {
       setBusy(false)
     }
@@ -107,18 +105,18 @@ export default function ContactDiscovery() {
   }
   return (
     <div className="border-border mt-4 space-y-3 border-t pt-3">
-      <Subtitle>Contact discovery</Subtitle>
+      <Subtitle>{t('discoveryTitle')}</Subtitle>
       {status.policy === 'off' ? (
         <>
-          <Text>Your administrator has paused contact discovery.</Text>
-          <Button small label="Turn off my discoverability" disabled={busy} onClick={() => void configure('off')} />
-          {error && <p role="alert">{error}</p>}
+          <Text>{t('discoveryPaused')}</Text>
+          <Button small label={t('disableDiscovery')} disabled={busy} onClick={() => void configure('off')} />
+          {error && <p role="alert">{t(error)}</p>}
         </>
       ) : (
         <>
-          <Text>Use an exact account email to request a CollaborationID. Choose who can discover yours.</Text>
+          <Text>{t('discoveryHelp')}</Text>
           <label className="flex items-center gap-2">
-            Who can find me
+            {t('discoveryAudience')}
             <select
               value={status.mode}
               disabled={busy}
@@ -129,9 +127,9 @@ export default function ContactDiscovery() {
                 }
               }}
             >
-              <option value="off">Nobody</option>
-              <option value="mutual">Only people I also add</option>
-              {status.policy === 'approval' && <option value="approval">People I approve</option>}
+              <option value="off">{t('discoveryNobody')}</option>
+              <option value="mutual">{t('discoveryMutual')}</option>
+              {status.policy === 'approval' && <option value="approval">{t('discoveryApproval')}</option>}
             </select>
           </label>
           {status.mode !== 'off' && (
@@ -144,7 +142,7 @@ export default function ContactDiscovery() {
                 }}
               >
                 <label className="flex flex-col gap-1">
-                  Account email
+                  {t('accountEmail')}
                   <input
                     type="email"
                     required
@@ -154,7 +152,7 @@ export default function ContactDiscovery() {
                   />
                 </label>
                 <label className="flex flex-col gap-1">
-                  Workspace (optional)
+                  {t('optionalWorkspace')}
                   <input
                     value={workspace}
                     onChange={(event) => setWorkspace(event.target.value)}
@@ -162,22 +160,27 @@ export default function ContactDiscovery() {
                   />
                 </label>
                 <button type="submit" disabled={busy} className="bg-info text-info-contrast rounded px-3 py-1">
-                  Request contact
+                  {t('requestContact')}
                 </button>
               </form>
-              <Button small label="Refresh requests" disabled={busy} onClick={() => void run({ action: 'status' })} />
+              <Button
+                small
+                label={t('refreshRequests')}
+                disabled={busy}
+                onClick={() => void run({ action: 'status' })}
+              />
               {status.incoming.map((request) => (
                 <div key={request.senderUuid} className="flex flex-wrap items-center gap-2">
                   <span>{request.email}</span>
                   <Button
                     small
-                    label="Approve"
+                    label={t('approve')}
                     disabled={busy}
                     onClick={() => void run({ action: 'approve', senderUuid: request.senderUuid })}
                   />
                   <Button
                     small
-                    label="Decline"
+                    label={t('decline')}
                     disabled={busy}
                     onClick={() => void run({ action: 'decline', senderUuid: request.senderUuid })}
                   />
@@ -190,8 +193,8 @@ export default function ContactDiscovery() {
                     small
                     label={
                       added.has(match.uuid) || application.contacts.findContact(match.uuid)
-                        ? 'Added'
-                        : 'Add to contacts'
+                        ? t('added')
+                        : t('addToContacts')
                     }
                     disabled={busy || added.has(match.uuid) || Boolean(application.contacts.findContact(match.uuid))}
                     onClick={() => void addContact(match)}
@@ -200,8 +203,8 @@ export default function ContactDiscovery() {
               ))}
             </>
           )}
-          {notice && <p role="status">{notice}</p>}
-          {error && <p role="alert">{error}</p>}
+          {notice && <p role="status">{t(notice)}</p>}
+          {error && <p role="alert">{t(error)}</p>}
         </>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Button from '@/Components/Button/Button'
 import Icon from '@/Components/Icon/Icon'
 import ModalOverlay from '@/Components/Modal/ModalOverlay'
@@ -13,6 +14,7 @@ type Props = {
 }
 
 const ContactItem = ({ contact }: Props) => {
+  const { t } = useTranslation('sharing')
   const application = useApplication()
 
   const [isContactModalOpen, setIsContactModalOpen] = useState(false)
@@ -21,7 +23,7 @@ const ContactItem = ({ contact }: Props) => {
   const collaborationID = application.contacts.getCollaborationIDForTrustedContact(contact)
 
   const deleteContact = useCallback(async () => {
-    if (await application.alerts.confirm('Are you sure you want to delete this contact?')) {
+    if (await application.alerts.confirm(t('contactDeleteConfirm'))) {
       const result = await application.contacts.deleteContact(contact)
       if (result.isFailed()) {
         application.alerts
@@ -31,7 +33,7 @@ const ContactItem = ({ contact }: Props) => {
           .catch(console.error)
       }
     }
-  }, [application.alerts, application.contacts, contact])
+  }, [application.alerts, application.contacts, contact, t])
 
   return (
     <>
@@ -55,16 +57,16 @@ const ContactItem = ({ contact }: Props) => {
           </span>
         </div>
         <div className="flex gap-3">
-          <StyledTooltip label="Edit contact">
+          <StyledTooltip label={t('editContactTooltip')}>
             <Button className="!px-2 py-2" onClick={() => setIsContactModalOpen(true)}>
-              <VisuallyHidden>Edit</VisuallyHidden>
+              <VisuallyHidden>{t('common:edit')}</VisuallyHidden>
               <Icon type="pencil-filled" size="medium" />
             </Button>
           </StyledTooltip>
           {!contact.isMe && (
-            <StyledTooltip label="Delete contact">
+            <StyledTooltip label={t('deleteContactTooltip')}>
               <Button className="!px-2 py-2" onClick={deleteContact}>
-                <VisuallyHidden>Delete</VisuallyHidden>
+                <VisuallyHidden>{t('common:delete')}</VisuallyHidden>
                 <Icon type="trash-filled" className="text-danger" size="medium" />
               </Button>
             </StyledTooltip>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Icon from '../Icon/Icon'
 import { KeyboardShortcutIndicator } from '../KeyboardShortcutIndicator/KeyboardShortcutIndicator'
 import MenuItem from '../Menu/MenuItem'
@@ -12,6 +13,7 @@ type Props = {
 }
 
 const SuperNoteOptions = ({ closeMenu }: Props) => {
+  const { t } = useTranslation('notes')
   const keyboardService = useKeyboardService()
 
   const markdownShortcut = useMemo(
@@ -34,12 +36,12 @@ const SuperNoteOptions = ({ closeMenu }: Props) => {
     <MenuSection>
       <MenuItem onClick={findInNote}>
         <Icon type="search" className={iconClass} />
-        Find in note
+        {t('findInNote')}
         {findShortcut && <KeyboardShortcutIndicator className="ml-auto" shortcut={findShortcut} />}
       </MenuItem>
       <MenuItem onClick={enableSuperMarkdownPreview}>
         <Icon type="markdown" className={iconClass} />
-        Show Markdown
+        {t('showMarkdown')}
         {markdownShortcut && <KeyboardShortcutIndicator className="ml-auto" shortcut={markdownShortcut} />}
       </MenuItem>
     </MenuSection>

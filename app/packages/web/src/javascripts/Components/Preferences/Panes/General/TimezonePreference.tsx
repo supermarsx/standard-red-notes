@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import { FunctionComponent, useCallback, useMemo, useState } from 'react'
@@ -24,6 +25,7 @@ type Props = {
  * so the setting tracks OS changes. New clock widgets default to this zone.
  */
 const TimezonePreference: FunctionComponent<Props> = ({ application }: Props) => {
+  const { t } = useTranslation('settings')
   const [settings, setSettings] = useState(() => getTimeZoneSettings(application))
 
   const zones = useMemo(() => getSupportedTimeZones(), [])
@@ -42,16 +44,13 @@ const TimezonePreference: FunctionComponent<Props> = ({ application }: Props) =>
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Timezone</Title>
-        <Subtitle>Your preferred timezone</Subtitle>
-        <Text className="mt-2">
-          Choose the timezone used by date/time widgets such as the clock block. Leave it on "Follow system" to track
-          your device's timezone automatically.
-        </Text>
+        <Title>{t('timezone')}</Title>
+        <Subtitle>{t('preferredTimezone')}</Subtitle>
+        <Text className="mt-2">{t('timezoneDescription')}</Text>
 
         <div className="mt-3 flex flex-col gap-1">
           <label htmlFor="timezone-preference-select" className="text-sm font-medium">
-            Timezone
+            {t('timezone')}
           </label>
           <select
             id="timezone-preference-select"
@@ -59,14 +58,14 @@ const TimezonePreference: FunctionComponent<Props> = ({ application }: Props) =>
             value={settings.timeZone}
             onChange={(event) => onChange(event.target.value)}
           >
-            <option value="">Follow system ({timeZoneDisplayLabel(systemZone)})</option>
+            <option value="">{t('followSystemTimezone', { zone: timeZoneDisplayLabel(systemZone) })}</option>
             {zones.map((zone) => (
               <option key={zone} value={zone}>
                 {timeZoneDisplayLabel(zone)}
               </option>
             ))}
           </select>
-          <Text className="mt-1">Currently using: {timeZoneDisplayLabel(resolvedZone)}</Text>
+          <Text className="mt-1">{t('currentTimezone', { zone: timeZoneDisplayLabel(resolvedZone) })}</Text>
         </div>
       </PreferencesSegment>
     </PreferencesGroup>

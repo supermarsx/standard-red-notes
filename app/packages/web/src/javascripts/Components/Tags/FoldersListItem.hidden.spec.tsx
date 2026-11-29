@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import { initializeI18n } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { observable, runInAction } from 'mobx'
@@ -41,6 +42,10 @@ import { FoldersListItem } from './FoldersListItem'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const HIDDEN_MARKER_LABEL = 'Hidden from the sidebar list'
+
+beforeAll(async () => {
+  await initializeI18n().changeLanguage('en')
+})
 
 describe('FoldersListItem hidden marker', () => {
   let container: HTMLDivElement
@@ -113,6 +118,23 @@ describe('FoldersListItem hidden marker', () => {
     expect(tooltip).toContain('Hidden from the sidebar list')
     expect(tooltip).toContain('All Notes')
     expect(tooltip).not.toMatch(/private|protect|secure|encrypt|lock/i)
+  })
+
+  it('updates the accessible name and tooltip on the same folder row when the language changes', async () => {
+    await renderRow(true)
+    const marker = container.querySelector('[aria-label="Hidden from the sidebar list"]')!
+    try {
+      await act(async () => {
+        await initializeI18n().changeLanguage('pt-PT')
+      })
+      expect(container.querySelector('[aria-label="Oculta na barra lateral"]')).toBe(marker)
+      expect(marker.getAttribute('title')).toContain('Todas as notas')
+      expect(container.querySelector('.tag-info')?.getAttribute('title')).toBe('Receipts')
+    } finally {
+      await act(async () => {
+        await initializeI18n().changeLanguage('en')
+      })
+    }
   })
 
   it('leaves an ordinary folder row unmarked', async () => {

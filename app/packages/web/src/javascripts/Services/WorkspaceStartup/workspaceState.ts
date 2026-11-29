@@ -53,7 +53,7 @@ export function readWorkspaceState(value: unknown, owner: string): WorkspaceStat
     if (view.kind === 'pane') {
       const pane = TABBABLE_PANES.find((entry) => entry.paneId === view.paneId)
       if (pane) {
-        tab = { ...pane, id: pane.paneId, kind: 'pane' }
+        tab = { id: pane.paneId, kind: 'pane', paneId: pane.paneId, title: pane.title, icon: pane.icon }
       }
     } else if (view.kind === 'empty' && /^empty:\d+$/.test(view.id) && Number.isSafeInteger(Number(view.id.slice(6)))) {
       tab = { id: view.id, kind: 'empty', title: 'New tab', icon: 'add' }

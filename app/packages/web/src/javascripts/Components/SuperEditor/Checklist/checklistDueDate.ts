@@ -219,6 +219,12 @@ export function formatChecklistDue(
   checked: boolean,
   now = Date.now(),
   locale?: string,
+  labels = {
+    completed: () => 'Completed',
+    overdue: (duration: string) => `Overdue by ${duration}`,
+    remaining: (duration: string) => `${duration} left`,
+    summary: (date: string, status: string) => `Due ${date}; ${status}`,
+  },
 ): ChecklistDueDisplay | undefined {
   const dueAt = normalizeChecklistDueAt(value)
   if (!dueAt) {
@@ -233,16 +239,16 @@ export function formatChecklistDue(
   let relativeLabel: string
   if (checked) {
     state = 'completed'
-    relativeLabel = 'Completed'
+    relativeLabel = labels.completed()
   } else if (delta <= 0) {
     state = 'overdue'
-    relativeLabel = `Overdue by ${compactDuration(Math.abs(delta))}`
+    relativeLabel = labels.overdue(compactDuration(Math.abs(delta)))
   } else if (delta <= DAY_MS) {
     state = 'due-soon'
-    relativeLabel = `${compactDuration(delta)} left`
+    relativeLabel = labels.remaining(compactDuration(delta))
   } else {
     state = 'upcoming'
-    relativeLabel = `${compactDuration(delta)} left`
+    relativeLabel = labels.remaining(compactDuration(delta))
   }
 
   return {
@@ -250,7 +256,7 @@ export function formatChecklistDue(
     state,
     dateLabel,
     relativeLabel,
-    accessibleLabel: `Due ${dateLabel}; ${relativeLabel}`,
+    accessibleLabel: labels.summary(dateLabel, relativeLabel),
   }
 }
 

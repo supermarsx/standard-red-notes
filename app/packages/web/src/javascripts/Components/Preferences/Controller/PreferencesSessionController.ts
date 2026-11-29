@@ -33,7 +33,7 @@ export class PreferencesSessionController {
       : READY_PREFERENCES_MENU_ITEMS.slice()
 
     if (application.featuresController.isVaultsEnabled()) {
-      menuItems.push({ id: 'vaults', label: 'Vaults', icon: 'safe-square', order: 5 })
+      menuItems.push({ id: 'vaults', labelKey: 'settings:vaults', icon: 'safe-square', order: 5 })
     }
 
     // Standard Red Notes: Sharing pane — "Shared vaults" collaboration overview
@@ -41,7 +41,7 @@ export class PreferencesSessionController {
     // unconditionally (NOT gated on isVaultsEnabled) so the Share Links subtab
     // stays reachable even when vaults are disabled; the Shared-vaults subtab
     // keeps its own sign-in / entitlement / protocol gating internally.
-    menuItems.push({ id: 'sharing', label: 'Sharing', icon: 'user-switch', order: 9, wide: true })
+    menuItems.push({ id: 'sharing', labelKey: 'settings:sharing', icon: 'user-switch', order: 9, wide: true })
 
     // Standard Red Notes: the Admin pane is only added to the menu for users who
     // carry the ADMIN_USER role. Non-admins never see the entry, and the
@@ -49,36 +49,36 @@ export class PreferencesSessionController {
     if (application.featuresController.isAdminUser()) {
       // wide: the Admin pane hosts big tables (users list, audit log, logs) and
       // gets a double-width content column via PreferencesPane.
-      menuItems.push({ id: 'admin', label: 'Admin', icon: 'tune', order: 10, wide: true })
+      menuItems.push({ id: 'admin', labelKey: 'settings:admin', icon: 'tune', order: 10, wide: true })
     }
 
     if (isDesktopApplication()) {
-      menuItems.push({ id: 'home-server', label: 'Home Server', icon: 'server', order: 5 })
+      menuItems.push({ id: 'home-server', labelKey: 'auth:serverHomeServer', icon: 'server', order: 5 })
     }
 
     // Standard Red Notes: survivor switch (dead man's switch) management pane.
-    menuItems.push({ id: 'survivor-switch', label: 'Survivor Switch', icon: 'pencil-off', order: 9 })
+    menuItems.push({ id: 'survivor-switch', labelKey: 'settings:survivorSwitch', icon: 'pencil-off', order: 9 })
 
     // Standard Red Notes: Sync control pane — overview of synced vs. local-only
     // items, the list of what's kept on this device, selective-sync config, and
     // sync conflict review & resolution (merged in from the former "Sync Conflicts"
     // pane so all sync controls live in one section).
-    menuItems.push({ id: 'sync', label: 'Sync', icon: 'sync', order: 9 })
+    menuItems.push({ id: 'sync', labelKey: 'settings:sync', icon: 'sync', order: 9 })
 
     // Standard Red Notes: recently-opened notes history pane.
-    menuItems.push({ id: 'recent-notes', label: 'Recent Notes', icon: 'history', order: 9 })
+    menuItems.push({ id: 'recent-notes', labelKey: 'settings:recentNotes', icon: 'history', order: 9 })
 
     // Standard Red Notes: Search & Indexing pane — background indexer controls
     // (enable/disable, start/stop), scheduler modes (on-change/idle/interval/manual),
     // manual purge, inclusion/exclusion scope, and index limits + search prefs.
-    menuItems.push({ id: 'searchIndexing', label: 'Search & Indexing', icon: 'search', order: 9 })
+    menuItems.push({ id: 'searchIndexing', labelKey: 'settings:searchIndexing', icon: 'search', order: 9 })
 
     // Standard Red Notes: gamified Achievements pane (badges derived from usage).
-    menuItems.push({ id: 'achievements', label: 'Achievements', icon: 'star', order: 9 })
+    menuItems.push({ id: 'achievements', labelKey: 'settings:achievements', icon: 'star', order: 9 })
 
     // Standard Red Notes: Storage pane — where local disk space is going, sized
     // off the main thread by a progressive IndexedDB-scanning worker.
-    menuItems.push({ id: 'storage', label: 'Storage', icon: 'server', order: 9 })
+    menuItems.push({ id: 'storage', labelKey: 'settings:storage', icon: 'server', order: 9 })
 
     this._menu = menuItems.sort((a, b) => a.order - b.order)
 
@@ -192,7 +192,12 @@ export class PreferencesSessionController {
     if (this._menu.some((item) => item.id === 'invite')) {
       return
     }
-    const inviteMenuItem: PreferencesMenuItem = { id: 'invite', label: 'Invite friends', icon: 'user-add', order: 9 }
+    const inviteMenuItem: PreferencesMenuItem = {
+      id: 'invite',
+      labelKey: 'settings:inviteFriends',
+      icon: 'user-add',
+      order: 9,
+    }
     this._menu = [...this._menu, inviteMenuItem].sort((a, b) => a.order - b.order)
   }
 

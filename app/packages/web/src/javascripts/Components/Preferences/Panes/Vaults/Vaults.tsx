@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import PreferencesGroup from '@/Components/Preferences/PreferencesComponents/PreferencesGroup'
@@ -30,6 +31,7 @@ import PreferencesPane from '../../PreferencesComponents/PreferencesPane'
 import AutoVaultRulesPanel from './AutoVaultRulesPanel'
 
 const Vaults = observer(() => {
+  const { t } = useTranslation('sharing')
   const application = useApplication()
 
   const hasAccount = application.hasAccount()
@@ -158,40 +160,32 @@ const Vaults = observer(() => {
       {/* What are vaults? — short, non-intrusive explainer at the top of the pane. */}
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>What are vaults?</Title>
-          <Subtitle>
-            A vault is a private, encrypted collection that groups notes and files under their own separate key — like a
-            safe inside your account.
-          </Subtitle>
+          <Title>{t('whatAreVaults')}</Title>
+          <Subtitle>{t('vaultExplanation')}</Subtitle>
           <div className="border-border bg-contrast mt-2.5 rounded border p-3 text-sm">
             <div className="mb-1.5 flex items-center gap-2 font-semibold">
               <Icon type="info" size="small" />
-              How vaults help
+              {t('howVaultsHelp')}
             </div>
             <ul className="ml-4 list-disc space-y-1">
               <li>
-                Each vault has its <strong>own encryption key</strong>, so its contents stay protected even while the
-                rest of your account is open.
+                <Trans t={t} i18nKey="vaultKeys" components={{ strong: <strong /> }} />
               </li>
               <li>
-                <strong>Lock</strong> a vault to hide its notes and require your vault password (or account) to reopen
-                it.
+                <Trans t={t} i18nKey="vaultLocking" components={{ strong: <strong /> }} />
               </li>
               <li>
-                Turn a vault into a <strong>shared vault</strong> to collaborate: invite a trusted contact and co-edit
-                notes together with end-to-end encryption.
+                <Trans t={t} i18nKey="vaultSharing" components={{ strong: <strong /> }} />
               </li>
             </ul>
-            <Text className="mt-2">
-              Use vaults to wall off sensitive material — finances, journals, credentials — from your everyday notes.
-            </Text>
+            <Text className="mt-2">{t('vaultExamples')}</Text>
           </div>
         </PreferencesSegment>
       </PreferencesGroup>
       {invites.length > 0 && (
         <PreferencesGroup>
           <PreferencesSegment>
-            <Title>Incoming Invites</Title>
+            <Title>{t('incomingInvites')}</Title>
             <div className="my-2 flex flex-col gap-3.5">
               {invites.map((invite) => {
                 return <InviteItem inviteRecord={invite} key={invite.invite.uuid} />
@@ -203,7 +197,7 @@ const Vaults = observer(() => {
       {hasAccount && isSharedVaultsEnabled && (
         <PreferencesGroup>
           <PreferencesSegment>
-            <Title>Contacts</Title>
+            <Title>{t('contacts')}</Title>
             {contacts.length > 0 && (
               <div className="my-2 flex flex-col gap-3.5">
                 {contacts.map((contact) => {
@@ -212,7 +206,7 @@ const Vaults = observer(() => {
               </div>
             )}
             <div className="mt-2.5 flex flex-row">
-              <Button label="Add New Contact" className="mr-3" onClick={createNewContact} />
+              <Button label={t('addNewContact')} className="mr-3" onClick={createNewContact} />
             </div>
             <ContactDiscovery />
           </PreferencesSegment>
@@ -221,7 +215,7 @@ const Vaults = observer(() => {
       {hasAccount && isSharedVaultsEnabled && <CollaborationIDSection />}
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>Vaults</Title>
+          <Title>{t('vaults')}</Title>
           {vaults.length > 0 && (
             <div className="my-2 flex flex-col gap-3.5">
               {vaults.map((vault) => {
@@ -231,9 +225,9 @@ const Vaults = observer(() => {
           )}
           {canCreateMoreVaults && (
             <div className="mt-2.5 flex gap-3">
-              <Button label="Create Vault" onClick={createNewVault} />
+              <Button label={t('createVault')} onClick={createNewVault} />
               {hasAccount && isSharedVaultsEnabled && (
-                <Button label="Create Shared Vault" onClick={createNewSharedVault} />
+                <Button label={t('createSharedVault')} onClick={createNewSharedVault} />
               )}
             </div>
           )}
@@ -244,6 +238,7 @@ const Vaults = observer(() => {
 })
 
 const VaultsWrapper = () => {
+  const { t } = useTranslation('sharing')
   const application = useApplication()
   const hasAccount = application.hasAccount()
   const accountProtocolVersion = application.getUserVersion()
@@ -254,12 +249,10 @@ const VaultsWrapper = () => {
     return (
       <PreferencesPane>
         <PreferencesGroup>
-          <Title>Account update required</Title>
-          <Subtitle>
-            In order to use Vaults, you must update your account to use the latest data encryption version.
-          </Subtitle>
+          <Title>{t('accountUpdateRequired')}</Title>
+          <Subtitle>{t('vaultProtocol')}</Subtitle>
           <Button primary className="mt-3" onClick={() => application.upgradeProtocolVersion().catch(console.error)}>
-            Update Account
+            {t('updateAccount')}
           </Button>
         </PreferencesGroup>
       </PreferencesPane>

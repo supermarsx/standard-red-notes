@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { FunctionComponent, useCallback } from 'react'
 import { observer } from 'mobx-react-lite'
 import { classNames } from '@standardnotes/utils'
@@ -10,14 +11,14 @@ type Props = {
   application: WebApplication
 }
 
-const LABEL = 'Dashboard'
-
 /**
  * Sidebar entry that opens the Dashboard pane. Placed near the smart views so it
  * reads as another way to "view" the account. Selecting it presents the Dashboard
  * pane as the main content area; selecting it again closes it.
  */
 const DashboardSectionButton: FunctionComponent<Props> = ({ application }) => {
+  const { t } = useTranslation('navigation')
+  const label = t('dashboard')
   const activeViewTab = application.paneController.activeViewTab
   const isOpen = activeViewTab?.kind === 'pane' && activeViewTab.paneId === AppPaneId.Dashboard
 
@@ -26,12 +27,12 @@ const DashboardSectionButton: FunctionComponent<Props> = ({ application }) => {
   }, [application])
 
   const isMini = useNavigationMini()
-  const entry = navigationEntryProjection({ mini: isMini, isActive: isOpen, label: LABEL })
+  const entry = navigationEntryProjection({ mini: isMini, isActive: isOpen, label })
 
   return (
     <button className={entry.className} {...entry.labelProps} onClick={handleClick} aria-pressed={isOpen}>
       <Icon type="dashboard" className={classNames('flex-shrink-0', isOpen ? 'text-info' : 'text-neutral')} />
-      {entry.showLabel && <span className={entry.labelClassName}>{LABEL}</span>}
+      {entry.showLabel && <span className={entry.labelClassName}>{label}</span>}
     </button>
   )
 }

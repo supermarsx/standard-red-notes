@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { FunctionComponent, useCallback } from 'react'
 import { observer } from 'mobx-react-lite'
 import { classNames } from '@standardnotes/utils'
@@ -10,13 +11,13 @@ type Props = {
   application: WebApplication
 }
 
-const LABEL = 'Files'
-
 /**
  * Standard Red Notes: sidebar entry that opens the Files gallery as a tab in the
  * editor tab bar (mirrors BookmarksSectionButton).
  */
 const FilesSectionButton: FunctionComponent<Props> = ({ application }) => {
+  const { t } = useTranslation('navigation')
+  const label = t('files')
   const activeViewTab = application.paneController.activeViewTab
   const isOpen = activeViewTab?.kind === 'pane' && activeViewTab.paneId === AppPaneId.Files
 
@@ -25,12 +26,12 @@ const FilesSectionButton: FunctionComponent<Props> = ({ application }) => {
   }, [application])
 
   const isMini = useNavigationMini()
-  const entry = navigationEntryProjection({ mini: isMini, isActive: isOpen, label: LABEL })
+  const entry = navigationEntryProjection({ mini: isMini, isActive: isOpen, label })
 
   return (
     <button className={entry.className} {...entry.labelProps} onClick={handleClick} aria-pressed={isOpen}>
       <Icon type="attachment-file" className={classNames('flex-shrink-0', isOpen ? 'text-info' : 'text-neutral')} />
-      {entry.showLabel && <span className={entry.labelClassName}>{LABEL}</span>}
+      {entry.showLabel && <span className={entry.labelClassName}>{label}</span>}
     </button>
   )
 }

@@ -3,7 +3,10 @@
  * context menus, status indicators, item actions). Source of truth: other
  * locales fall back to these until translated.
  */
+import notesAndFolders from './notesAndFolders'
+
 const notes = {
+  ...notesAndFolders,
   // ContentListView
   notesAndFiles: 'Notes & Files',
   selectAllItems: 'Select all items',

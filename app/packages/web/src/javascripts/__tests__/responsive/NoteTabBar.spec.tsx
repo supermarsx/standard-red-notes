@@ -13,6 +13,7 @@
  * at every target width to prove the structure is width-independent (the tab bar
  * is always present; only Tailwind sizing tokens differ, which jsdom can't see).
  */
+import { initializeI18n } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import NoteTabBar from '@/Components/NoteGroupView/NoteTabBar'
@@ -89,6 +90,10 @@ afterEach(() => {
   })
   container.remove()
   cleanupViewport()
+})
+
+beforeAll(() => {
+  initializeI18n()
 })
 
 describe('NoteTabBar structure', () => {

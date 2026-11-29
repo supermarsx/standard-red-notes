@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Button from '@/Components/Button/Button'
 import MobileItemsListButton from '../NoteGroupView/MobileItemsListButton'
 
@@ -20,23 +21,25 @@ const ProtectedItemOverlay = ({
   hasAppPasscode,
   openSecurity,
 }: Props) => {
+  const { t } = useTranslation('auth')
+  const isNote = itemType === 'note'
   const needsPasscodeSetup = requiresAppPasscode && !hasAppPasscode
   const instructionText = requiresAppPasscode
     ? needsPasscodeSetup
-      ? `Set up this device’s app passcode in Security settings to view this ${itemType}.`
-      : `Enter this device’s app passcode to view this ${itemType}.`
+      ? t(isNote ? 'setupPasscodeNote' : 'setupPasscodeFile')
+      : t(isNote ? 'enterPasscodeNote' : 'enterPasscodeFile')
     : hasProtectionSources
-      ? `Authenticate to view this ${itemType}.`
-      : `Add a passcode or create an account to require authentication to view this ${itemType}.`
+      ? t(isNote ? 'authenticateToViewNote' : 'files:authenticateToView')
+      : t(isNote ? 'addPasscodeToViewNote' : 'files:addPasscodeToView')
 
   return (
-    <div aria-label="Protected overlay" className="section editor sn-component p-5">
+    <div aria-label={t('protectedOverlay')} className="section editor sn-component p-5">
       <div className="flex h-full flex-grow flex-col justify-center md:flex-row md:items-center">
         <div className="mb-auto p-4 md:hidden">
           <MobileItemsListButton />
         </div>
         <div className="mb-auto flex max-w-md flex-col items-center justify-center text-center md:mb-0">
-          <h1 className="m-0 w-full text-2xl font-bold">This {itemType} is protected</h1>
+          <h1 className="m-0 w-full text-2xl font-bold">{t(isNote ? 'protectedNoteTitle' : 'protectedFileTitle')}</h1>
           <p className="mt-2 w-full text-lg">{instructionText}</p>
           <div className="mt-4 flex gap-3">
             {!requiresAppPasscode && !hasProtectionSources && (
@@ -47,16 +50,18 @@ const ProtectedItemOverlay = ({
                   showAccountMenu()
                 }}
               >
-                Open account menu
+                {t('files:openAccountMenu')}
               </Button>
             )}
             {needsPasscodeSetup ? (
               <Button small primary onClick={openSecurity}>
-                Open Security settings
+                {t('openSecurity')}
               </Button>
             ) : (
               <Button small onClick={onViewItem}>
-                {requiresAppPasscode || hasProtectionSources ? 'Authenticate' : `View ${itemType}`}
+                {t(
+                  requiresAppPasscode || hasProtectionSources ? 'authenticate' : isNote ? 'viewNote' : 'files:viewFile',
+                )}
               </Button>
             )}
           </div>

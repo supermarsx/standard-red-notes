@@ -1,8 +1,6 @@
-export const calculateReadTime = (words: number) => {
-  const timeToRead = Math.round(words / 200)
-  if (timeToRead === 0) {
-    return '< 1 minute'
-  } else {
-    return `${timeToRead} ${timeToRead > 1 ? 'minutes' : 'minute'}`
-  }
+import type { TFunction } from 'i18next'
+
+export const calculateReadTime = (words: number, t: TFunction<'notes'>) => {
+  const minutes = Math.round(words / 200)
+  return minutes ? t('minuteCount', { count: minutes }) : t('lessThanMinute')
 }

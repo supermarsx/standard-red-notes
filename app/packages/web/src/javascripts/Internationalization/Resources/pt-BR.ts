@@ -1,4 +1,5 @@
 import type { LocaleResource } from './en'
+import notesAndFolders from './pt-BR/notesAndFolders'
 
 // Português brasileiro (pt-BR). Brazilian vocabulary/spelling
 // (e.g. "arquivos", "cadastrar", "excluir", "senha").
@@ -466,6 +467,7 @@ const ptBR: LocaleResource = {
     ocrFailed: 'Falha no OCR. Pode ter havido falha ao baixar os dados de idioma.',
   },
   notes: {
+    ...notesAndFolders,
     notesAndFiles: 'Notas e arquivos',
     selectAllItems: 'Selecionar todos os itens',
     selectedCount: '{{count}} selecionados',
@@ -668,6 +670,7 @@ const ptBR: LocaleResource = {
     clearAllFilters: 'Limpar todos os filtros',
   },
   sharing: {
+    manageNoteAccessMenu: 'Gerenciar acesso à nota…',
     vaultSelectionMenu: 'Menu de seleção de cofre',
     vaultOptionsMenu: 'Menu de opções do cofre',
     vaultOptions: 'Opções do cofre',

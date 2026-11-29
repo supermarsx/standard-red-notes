@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import AutoVaultRuleControl from './AutoVaultRuleControl'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
@@ -25,6 +26,7 @@ type ContextMenuProps = {
 }
 
 const FolderContextMenu = ({ navigationController, isEntitledToFolders, selectedFolder }: ContextMenuProps) => {
+  const { t, i18n } = useTranslation('notes')
   const application = useApplication()
 
   const premiumModal = usePremiumModal()
@@ -78,8 +80,8 @@ const FolderContextMenu = ({ navigationController, isEntitledToFolders, selected
   }, [navigationController, selectedFolder, folderHasLocalOnlyNotes])
 
   const folderLastModified = useMemo(
-    () => formatDateForContextMenu(selectedFolder.userModifiedDate),
-    [selectedFolder.userModifiedDate],
+    () => formatDateForContextMenu(selectedFolder.userModifiedDate, i18n.resolvedLanguage),
+    [selectedFolder.userModifiedDate, i18n.resolvedLanguage],
   )
 
   const handleIconChange = (value?: VectorIconNameOrEmoji) => {
@@ -91,8 +93,8 @@ const FolderContextMenu = ({ navigationController, isEntitledToFolders, selected
   }
 
   const folderCreatedAt = useMemo(
-    () => formatDateForContextMenu(selectedFolder.created_at),
-    [selectedFolder.created_at],
+    () => formatDateForContextMenu(selectedFolder.created_at, i18n.resolvedLanguage),
+    [selectedFolder.created_at, i18n.resolvedLanguage],
   )
 
   const titleInputRef = useRef<HTMLInputElement>(null)
@@ -124,14 +126,14 @@ const FolderContextMenu = ({ navigationController, isEntitledToFolders, selected
 
   return (
     <Popover
-      title="Folder options"
+      title={t('folderOptions')}
       open={contextMenuOpen}
       anchorPoint={contextMenuClickLocation}
       togglePopover={() => navigationController.setContextMenuOpen(!contextMenuOpen)}
       className="py-2"
     >
       <div className="text-mobile-menu-item md:text-tablet-menu-item lg:text-menu-item flex flex-col gap-1 px-4 py-0.5 md:px-3">
-        <div className="font-semibold">Name</div>
+        <div className="font-semibold">{t('nameLabel')}</div>
         <div className="flex gap-2.5">
           <DecoratedInput
             ref={titleInputRef}
@@ -149,7 +151,7 @@ const FolderContextMenu = ({ navigationController, isEntitledToFolders, selected
             }}
           />
           <button
-            aria-label="Save folder name"
+            aria-label={t('saveFolderName')}
             className="border-border active:bg-default translucent-ui:border-(--popover-border-color) rounded border bg-transparent px-1.5 md:hidden"
             onClick={() => saveTitle(true)}
           >
@@ -158,7 +160,7 @@ const FolderContextMenu = ({ navigationController, isEntitledToFolders, selected
         </div>
       </div>
       <HorizontalSeparator classes="my-2" />
-      <Menu a11yLabel="Folder context menu">
+      <Menu a11yLabel={t('folderContext')}>
         <IconPicker
           key={selectedFolder.uuid}
           onIconChange={handleIconChange}
@@ -176,18 +178,16 @@ const FolderContextMenu = ({ navigationController, isEntitledToFolders, selected
           <MenuItem className={'justify-between py-1.5'} onClick={onClickAddSubfolder}>
             <div className="flex items-center">
               <Icon type="add" className="text-neutral mr-2" />
-              Add subfolder
+              {t('addSubfolder')}
             </div>
             {!isEntitledToFolders && <Icon type={PremiumFeatureIconName} className={PremiumFeatureIconClass} />}
           </MenuItem>
           <MenuItem className={'py-1.5'} onClick={onClickToggleHidden}>
             <Icon type={isFolderHidden ? 'eye' : 'eye-off'} className="text-neutral mr-2" />
             <div className="flex flex-col">
-              <div>{isFolderHidden ? 'Show in sidebar' : 'Hide from sidebar'}</div>
+              <div>{isFolderHidden ? t('showInSidebar') : t('hideFromSidebar')}</div>
               <div className="text-passive-0 mt-0.5 text-xs">
-                {isFolderHidden
-                  ? 'Puts this folder and its subfolders back in the sidebar list.'
-                  : 'Keeps this folder and its subfolders out of the sidebar list. Notes inside stay in All Notes and in search, and everything still syncs — hiding tidies the sidebar, it does not protect anything.'}
+                {isFolderHidden ? t('showFolderDescription') : t('hideFolderDescription')}
               </div>
             </div>
           </MenuItem>
@@ -200,10 +200,8 @@ const FolderContextMenu = ({ navigationController, isEntitledToFolders, selected
           >
             <Icon type="lock" className="text-neutral mr-2" />
             <span>
-              {isPasscodeProtected ? 'Remove PIN protection' : 'PIN protect folder'}
-              <span className="text-passive-0 block text-xs">
-                Uses this device’s app passcode for the folder and its contents.
-              </span>
+              {isPasscodeProtected ? t('removePIN') : t('protectFolderPIN')}
+              <span className="text-passive-0 block text-xs">{t('folderPINDescription')}</span>
             </span>
           </MenuItem>
           <MenuItem
@@ -213,23 +211,19 @@ const FolderContextMenu = ({ navigationController, isEntitledToFolders, selected
           >
             <Icon type="cloud-off" className="text-neutral mr-2" />
             <div className="flex flex-col">
-              <div>
-                {folderHasLocalOnlyNotes
-                  ? "Re-enable sync for this folder's notes"
-                  : "Keep this folder's notes local only"}
-              </div>
+              <div>{folderHasLocalOnlyNotes ? t('enableFolderSync') : t('keepFolderLocal')}</div>
               <div className="text-passive-0 mt-0.5 text-xs">
                 {folderHasLocalOnlyNotes
-                  ? 'Notes will sync to the server again.'
+                  ? t('folderSyncAgain')
                   : canEnableLocalOnly
-                    ? "Available before first sync. Notes won't be backed up or appear on other devices."
-                    : 'Unavailable: at least one note has already synced and has a server copy.'}
+                    ? t('folderLocalAvailable')
+                    : t('folderLocalUnavailable')}
               </div>
             </div>
           </MenuItem>
           <MenuItem className={'py-1.5'} onClick={onClickDelete}>
             <Icon type="trash" className="text-danger mr-2" />
-            <span className="text-danger">Delete</span>
+            <span className="text-danger">{t('common:delete')}</span>
           </MenuItem>
         </MenuSection>
       </Menu>
@@ -237,13 +231,13 @@ const FolderContextMenu = ({ navigationController, isEntitledToFolders, selected
       <HorizontalSeparator classes="my-2" />
       <div className="text-neutral px-4 pt-1 pb-1.5 text-sm font-medium md:px-3 lg:text-xs">
         <div className="mb-1">
-          <span className="font-semibold">Last modified:</span> {folderLastModified}
+          <span className="font-semibold">{t('files:lastModified')}</span> {folderLastModified}
         </div>
         <div className="mb-1">
-          <span className="font-semibold">Created:</span> {folderCreatedAt}
+          <span className="font-semibold">{t('files:created')}</span> {folderCreatedAt}
         </div>
         <div>
-          <span className="font-semibold">Folder ID:</span> {selectedFolder.uuid}
+          <span className="font-semibold">{t('folderIdLabel')}</span> {selectedFolder.uuid}
         </div>
       </div>
     </Popover>

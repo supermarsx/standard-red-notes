@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { FunctionComponent, useCallback } from 'react'
 import { observer } from 'mobx-react-lite'
 import { classNames } from '@standardnotes/utils'
@@ -12,8 +13,6 @@ type Props = {
   application: WebApplication
 }
 
-const LABEL = 'Workflows'
-
 /**
  * Standard Red Notes: sidebar entry that opens the Workflows pane as a tab in
  * the editor tab bar (mirrors FilesSectionButton). Rendered ONLY when the user
@@ -22,6 +21,8 @@ const LABEL = 'Workflows'
  * when the endpoint 404s (server without workflows), or when enabled=false.
  */
 const WorkflowsSectionButton: FunctionComponent<Props> = ({ application }) => {
+  const { t } = useTranslation('settings')
+  const label = t('workflows')
   const { state, signedIn } = useWorkflowsStatus(application)
 
   const activeViewTab = application.paneController.activeViewTab
@@ -33,7 +34,7 @@ const WorkflowsSectionButton: FunctionComponent<Props> = ({ application }) => {
 
   // Read before the early return below: hooks must run unconditionally.
   const isMini = useNavigationMini()
-  const entry = navigationEntryProjection({ mini: isMini, isActive: isOpen, label: LABEL })
+  const entry = navigationEntryProjection({ mini: isMini, isActive: isOpen, label })
 
   if (!shouldShowWorkflowsSection(signedIn, state)) {
     return null
@@ -42,7 +43,7 @@ const WorkflowsSectionButton: FunctionComponent<Props> = ({ application }) => {
   return (
     <button className={entry.className} {...entry.labelProps} onClick={handleClick} aria-pressed={isOpen}>
       <Icon type="tune" className={classNames('flex-shrink-0', isOpen ? 'text-info' : 'text-neutral')} />
-      {entry.showLabel && <span className={entry.labelClassName}>{LABEL}</span>}
+      {entry.showLabel && <span className={entry.labelClassName}>{label}</span>}
     </button>
   )
 }

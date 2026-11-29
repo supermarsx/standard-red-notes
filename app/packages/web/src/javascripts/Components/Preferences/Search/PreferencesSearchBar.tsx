@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { FunctionComponent, KeyboardEventHandler, useCallback, useRef } from 'react'
 import Icon from '@/Components/Icon/Icon'
 import DecoratedInput from '@/Components/Input/DecoratedInput'
@@ -17,6 +18,7 @@ type Props = {
  * the menu view owns the query so it can drive the filtered list.
  */
 const PreferencesSearchBar: FunctionComponent<Props> = ({ query, onQueryChange, onSubmit, onClear }) => {
+  const { t } = useTranslation('settings')
   const inputRef = useRef<HTMLInputElement>(null)
 
   const handleKeyDown: KeyboardEventHandler = useCallback(
@@ -39,7 +41,7 @@ const PreferencesSearchBar: FunctionComponent<Props> = ({ query, onQueryChange, 
       <DecoratedInput
         ref={inputRef}
         value={query}
-        placeholder="Search settings"
+        placeholder={t('searchSettings')}
         type="text"
         autocomplete={false}
         spellcheck={false}
@@ -53,7 +55,7 @@ const PreferencesSearchBar: FunctionComponent<Props> = ({ query, onQueryChange, 
                 <button
                   key="clear-search"
                   type="button"
-                  aria-label="Clear search"
+                  aria-label={t('editor:clearSearch')}
                   className="text-neutral hover:text-info flex cursor-pointer items-center border-0 bg-transparent p-0"
                   onClick={() => {
                     onClear()

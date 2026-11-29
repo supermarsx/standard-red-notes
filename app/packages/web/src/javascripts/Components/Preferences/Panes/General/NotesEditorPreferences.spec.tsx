@@ -19,6 +19,11 @@
 import { ApplicationEvent } from '@standardnotes/snjs'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { initializeI18n } from '@/Internationalization/i18n'
+
+beforeAll(() => {
+  initializeI18n()
+})
 import {
   TODO_HEADING_DESCRIPTIONS_PREF_KEY,
   TODO_HEADING_LEVELS_PREF_KEY,
@@ -327,9 +332,8 @@ describe('Recurring checklist tasks', () => {
 
     const text = container.textContent ?? ''
     expect(text).toContain('summary task')
-    expect(text).toContain('not')
-    expect(text).toContain('reproduced')
-    expect(text).toContain('Jan 31 becomes Feb 28, then Mar 31')
+    expect(text).toContain('copy of the task’s nested subtasks when subtask propagation is enabled')
+    expect(text).toContain('Copies are open and due on the generated occurrence’s date')
     expect(text).toContain('Checklists panel')
   })
 })

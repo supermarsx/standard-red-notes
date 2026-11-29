@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { WebApplication } from '@/Application/WebApplication'
 import { SMART_TAGS_FEATURE_NAME } from '@/Constants/Constants'
 import { FeaturesController } from '@/Controllers/FeaturesController'
@@ -20,6 +21,7 @@ type Props = {
 }
 
 const SmartViewsSection: FunctionComponent<Props> = ({ application, navigationController, featuresController }) => {
+  const { t } = useTranslation('navigation')
   const premiumModal = usePremiumModal()
   const addSmartViewModalController = useMemo(() => new AddSmartViewModalController(application), [application])
   const editSmartViewModalController = useMemo(() => new EditSmartViewModalController(application), [application])
@@ -34,8 +36,8 @@ const SmartViewsSection: FunctionComponent<Props> = ({ application, navigationCo
   }, [addSmartViewModalController, premiumModal, featuresController.hasSmartViews])
 
   useEffect(
-    () => application.commands.add('create-smart-view', 'Create a new smart view', createNewSmartView, 'add'),
-    [application.commands, createNewSmartView],
+    () => application.commands.add('create-smart-view', t('createNewSmartView'), createNewSmartView, 'add'),
+    [application.commands, createNewSmartView, t],
   )
 
   return (
@@ -43,13 +45,13 @@ const SmartViewsSection: FunctionComponent<Props> = ({ application, navigationCo
       <div className={'section-title-bar'}>
         <div className="section-title-bar-header">
           <div className="title text-base md:text-sm">
-            <span className="font-bold">Views</span>
+            <span className="font-bold">{t('views')}</span>
           </div>
           {!navigationController.isSearching && (
             <IconButton
               focusable={true}
               icon="add"
-              title="Create a new smart view"
+              title={t('createNewSmartView')}
               className="text-neutral p-0"
               onClick={createNewSmartView}
             />

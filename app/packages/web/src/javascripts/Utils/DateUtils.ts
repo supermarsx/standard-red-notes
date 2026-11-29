@@ -4,9 +4,13 @@ export const formatLastSyncDate = (lastUpdatedDate: Date) => {
   return dateToLocalizedString(lastUpdatedDate)
 }
 
-export const formatDateForContextMenu = (date: Date | undefined) => {
+export const formatDateForContextMenu = (date: Date | undefined, locale?: string) => {
   if (!date) {
     return
+  }
+
+  if (locale) {
+    return date.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'medium' })
   }
 
   return `${date.toDateString()} ${date.toLocaleTimeString()}`

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { FunctionComponent, useCallback, useEffect, useRef, useState } from 'react'
 import Modal from '@/Components/Modal/Modal'
 import Icon from '@/Components/Icon/Icon'
@@ -31,6 +32,7 @@ type CameraStatus = 'initializing' | 'active' | 'unavailable'
 const DetectIntervalMs = 300
 
 const ScanCollaborationIDModal: FunctionComponent<Props> = ({ onScan, close }) => {
+  const { t } = useTranslation('sharing')
   const [cameraStatus, setCameraStatus] = useState<CameraStatus>('initializing')
   const [errorMessage, setErrorMessage] = useState<string | undefined>(undefined)
 
@@ -51,7 +53,7 @@ const ScanCollaborationIDModal: FunctionComponent<Props> = ({ onScan, close }) =
         }
       }
       if (barcodes.length > 0) {
-        setErrorMessage('The scanned QR code is not a valid CollaborationID.')
+        setErrorMessage('badCollaborationQr')
       }
       return false
     },
@@ -124,12 +126,12 @@ const ScanCollaborationIDModal: FunctionComponent<Props> = ({ onScan, close }) =
         const barcodes = await detector.detect(bitmap)
         bitmap.close()
         if (barcodes.length === 0) {
-          setErrorMessage('No QR code was found in the selected image.')
+          setErrorMessage('noImageQr')
           return
         }
         handleDetectedBarcodes(barcodes)
       } catch {
-        setErrorMessage('Unable to read the selected image.')
+        setErrorMessage('unreadableQrImage')
       }
     },
     [handleDetectedBarcodes],
@@ -137,16 +139,16 @@ const ScanCollaborationIDModal: FunctionComponent<Props> = ({ onScan, close }) =
 
   return (
     <Modal
-      title="Scan CollaborationID QR Code"
+      title={t('scanCollaborationQr')}
       close={close}
       actions={[
         {
-          label: 'Upload Image',
+          label: t('uploadImage'),
           onClick: () => fileInputRef.current?.click(),
           type: 'secondary',
         },
         {
-          label: 'Cancel',
+          label: t('common:cancel'),
           onClick: close,
           type: 'cancel',
           mobileSlot: 'left',
@@ -154,26 +156,24 @@ const ScanCollaborationIDModal: FunctionComponent<Props> = ({ onScan, close }) =
       ]}
     >
       <div className="flex flex-col gap-3 px-4 py-4">
-        <div className="text-sm">
-          Point your camera at a contact's CollaborationID QR code, or upload a saved image of one.
-        </div>
+        <div className="text-sm">{t('scanCameraHint')}</div>
         {cameraStatus !== 'unavailable' ? (
           <div className="bg-contrast relative w-full overflow-hidden rounded-md">
             <video ref={videoRef} className="max-h-80 w-full object-contain" muted playsInline />
             {cameraStatus === 'initializing' && (
               <div className="absolute inset-0 flex items-center justify-center gap-2 text-base">
                 <Icon type="camera" className="text-neutral-300" />
-                Starting camera...
+                {t('cameraStarting')}
               </div>
             )}
           </div>
         ) : (
           <div className="bg-contrast flex items-center gap-2 rounded-md px-3 py-3 text-sm">
             <Icon type="camera" className="flex-shrink-0 text-neutral-300" />
-            Camera is unavailable. You can still upload an image of the QR code below.
+            {t('cameraUnavailable')}
           </div>
         )}
-        {errorMessage && <div className="text-danger text-sm">{errorMessage}</div>}
+        {errorMessage && <div className="text-danger text-sm">{t(errorMessage)}</div>}
         <input
           type="file"
           accept="image/*"

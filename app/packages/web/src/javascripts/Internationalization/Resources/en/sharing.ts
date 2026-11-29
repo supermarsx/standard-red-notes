@@ -3,7 +3,10 @@
  * comments/mentions, permissions). Source of truth: other locales fall back to
  * these until translated.
  */
+import collaboration from './collaboration'
+
 const sharing = {
+  ...collaboration,
   vaultSelectionMenu: 'Vault selection menu',
   vaultOptionsMenu: 'Vault options menu',
   vaultOptions: 'Vault options',

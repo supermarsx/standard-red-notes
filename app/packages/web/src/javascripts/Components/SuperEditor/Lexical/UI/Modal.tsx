@@ -20,7 +20,7 @@ function PortalImpl({
   children: ReactNode
   closeOnClickOutside: boolean
   onClose: () => void
-  title: string
+  title: ReactNode
 }) {
   const modalRef = useRef<HTMLDivElement>(null)
 
@@ -94,7 +94,7 @@ export default function Modal({
   children: ReactNode
   closeOnClickOutside?: boolean
   onClose: () => void
-  title: string
+  title: ReactNode
 }): ReactNode {
   const [containerElement, setContainerElement] = useState<HTMLElement | undefined>()
 

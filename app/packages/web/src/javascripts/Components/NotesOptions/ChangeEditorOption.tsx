@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { CHANGE_EDITOR_COMMAND, KeyboardKey } from '@standardnotes/ui-services'
 import { WebApplication } from '@/Application/WebApplication'
 import { SNNote } from '@standardnotes/snjs'
@@ -21,6 +22,7 @@ const ChangeEditorOption: FunctionComponent<ChangeEditorOptionProps> = ({
   iconClassName,
   disabled,
 }) => {
+  const { t } = useTranslation('notes')
   const [isOpen, setIsOpen] = useState(false)
   const menuContainerRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -49,7 +51,7 @@ const ChangeEditorOption: FunctionComponent<ChangeEditorOptionProps> = ({
       >
         <div className="flex items-center">
           <Icon type="dashboard" className={`${iconClassName} text-neutral mr-2`} />
-          Change note type
+          {t('changeNoteType')}
         </div>
         <div className="flex">
           {shortcut && <KeyboardShortcutIndicator className={'mr-2'} shortcut={shortcut} />}
@@ -57,7 +59,7 @@ const ChangeEditorOption: FunctionComponent<ChangeEditorOptionProps> = ({
         </div>
       </MenuItem>
       <Popover
-        title="Change note type"
+        title={t('changeNoteType')}
         align="start"
         anchorElement={buttonRef}
         className="md:pb-1"

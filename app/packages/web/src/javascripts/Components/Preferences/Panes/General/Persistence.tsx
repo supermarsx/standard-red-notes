@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { WebApplication } from '@/Application/WebApplication'
 import StyledRadioInput from '@/Components/Radio/StyledRadioInput'
 import { useState } from 'react'
@@ -20,6 +21,7 @@ type Props = {
 export const ShouldPersistNoteStateKey = 'ShouldPersistNoteState'
 
 const Persistence = ({ application }: Props) => {
+  const { t } = useTranslation('settings')
   const [behavior, setBehavior] = useState(startupBehavior(application.getValue(STARTUP_BEHAVIOR_KEY)))
   const [view, setView] = useState(startupView(application.getValue(STARTUP_VIEW_KEY)))
 
@@ -32,24 +34,24 @@ const Persistence = ({ application }: Props) => {
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title className="mb-2">When opening the app, show...</Title>
+        <Title className="mb-2">{t('startupBehavior')}</Title>
         {(
           [
-            ['resume', 'Resume my last work with all open tabs'],
-            ['new-note', 'A new note'],
-            ['view', 'A specific view'],
+            ['resume', 'resumeTabs'],
+            ['new-note', 'startupNewNote'],
+            ['view', 'specificView'],
           ] as const
         ).map(([value, label]) => (
           <label key={value} className="mb-2 flex items-center gap-2 text-base font-medium md:text-sm">
             <StyledRadioInput name="state-persistence" checked={behavior === value} onChange={() => choose(value)} />
-            {label}
+            {t(label)}
           </label>
         ))}
         {behavior === 'view' && (
           <label className="flex items-center gap-2">
-            Startup view
+            {t('startupView')}
             <select
-              aria-label="Startup view"
+              aria-label={t('startupView')}
               value={view}
               onChange={(event) => {
                 const next = startupView(event.target.value)
@@ -59,7 +61,7 @@ const Persistence = ({ application }: Props) => {
             >
               {TABBABLE_PANES.map((pane) => (
                 <option key={pane.paneId} value={pane.paneId}>
-                  {pane.title}
+                  {t(pane.labelKey)}
                 </option>
               ))}
             </select>

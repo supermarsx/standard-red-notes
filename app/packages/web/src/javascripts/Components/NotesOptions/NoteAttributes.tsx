@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useMemo, FunctionComponent } from 'react'
 import { SNNote, classNames } from '@standardnotes/snjs'
 import { formatDateForContextMenu } from '@/Utils/DateUtils'
@@ -8,14 +9,24 @@ import { formatSizeToReadableString } from '@standardnotes/filepicker'
 import NoteLastEditor from '../NoteView/NoteLastEditor'
 
 export const useNoteAttributes = (application: WebApplicationInterface, note: SNNote) => {
+  const { t, i18n } = useTranslation('notes')
   const { words, characters, paragraphs } = useMemo(() => countNoteAttributes(note.text), [note.text])
 
-  const readTime = useMemo(() => (typeof words === 'number' ? calculateReadTime(words) : 'N/A'), [words])
+  const readTime = calculateReadTime(typeof words === 'number' ? words : 0, t)
 
-  const userModifiedDate = useMemo(() => formatDateForContextMenu(note.userModifiedDate), [note.userModifiedDate])
-  const serverUpdatedAt = useMemo(() => formatDateForContextMenu(note.serverUpdatedAt), [note.serverUpdatedAt])
+  const userModifiedDate = useMemo(
+    () => formatDateForContextMenu(note.userModifiedDate, i18n.resolvedLanguage),
+    [note.userModifiedDate, i18n.resolvedLanguage],
+  )
+  const serverUpdatedAt = useMemo(
+    () => formatDateForContextMenu(note.serverUpdatedAt, i18n.resolvedLanguage),
+    [note.serverUpdatedAt, i18n.resolvedLanguage],
+  )
 
-  const dateCreated = useMemo(() => formatDateForContextMenu(note.created_at), [note.created_at])
+  const dateCreated = useMemo(
+    () => formatDateForContextMenu(note.created_at, i18n.resolvedLanguage),
+    [note.created_at, i18n.resolvedLanguage],
+  )
 
   const size = useMemo(() => new Blob([note.text]).size, [note.text])
 
@@ -40,6 +51,7 @@ export const NoteAttributes: FunctionComponent<{
   note: SNNote
   className?: string
 }> = ({ application, note, className }) => {
+  const { t } = useTranslation('notes')
   const { size, words, characters, paragraphs, readTime, userModifiedDate, dateCreated, format } = useNoteAttributes(
     application,
     note,
@@ -52,25 +64,26 @@ export const NoteAttributes: FunctionComponent<{
       {canShowWordCount ? (
         <>
           <div className="mb-1">
-            {words} words · {characters} characters · {paragraphs} paragraphs
+            {t('wordCount', { count: words })} · {t('characterCount', { count: characters })} ·{' '}
+            {t('paragraphCount', { count: paragraphs })}
           </div>
           <div className="mb-1">
-            <span className="font-semibold">Read time:</span> {readTime}
+            <span className="font-semibold">{t('readTimeLabel')}</span> {readTime}
           </div>
         </>
       ) : null}
       <div className="mb-1">
-        <span className="font-semibold">Last modified:</span> {userModifiedDate}
+        <span className="font-semibold">{t('files:lastModified')}</span> {userModifiedDate}
         <NoteLastEditor note={note} />
       </div>
       <div className="mb-1">
-        <span className="font-semibold">Created:</span> {dateCreated}
+        <span className="font-semibold">{t('files:created')}</span> {dateCreated}
       </div>
       <div className="mb-1">
-        <span className="font-semibold">Note ID:</span> {note.uuid}
+        <span className="font-semibold">{t('noteIdLabel')}</span> {note.uuid}
       </div>
       <div>
-        <span className="font-semibold">Size:</span> {formatSizeToReadableString(size)}
+        <span className="font-semibold">{t('sizeLabel')}</span> {formatSizeToReadableString(size)}
       </div>
     </div>
   )

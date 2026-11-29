@@ -28,6 +28,11 @@
 import { ApplicationEvent, PrefKey } from '@standardnotes/snjs'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { initializeI18n } from '@/Internationalization/i18n'
+
+beforeAll(() => {
+  initializeI18n()
+})
 import { SUPER_TOOLBAR_AUTO_HIDE_PREF_KEY } from '@/Components/SuperEditor/Plugins/ToolbarPlugin/ToolbarAutoHidePreference'
 
 type Harness = {

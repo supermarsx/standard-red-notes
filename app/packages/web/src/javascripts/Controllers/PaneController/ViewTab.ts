@@ -53,18 +53,18 @@ export const viewTabOwnsCreateShortcut = (tab: ViewTab | undefined): boolean =>
  * The panes that are surfaced as tabs. Each entry's icon matches the icon that
  * pane's sidebar SectionButton already uses.
  */
-export const TABBABLE_PANES: { paneId: AppPaneId; title: string; icon: VectorIconNameOrEmoji }[] = [
-  { paneId: AppPaneId.Assistant, title: 'Assistant', icon: 'assistant' },
-  { paneId: AppPaneId.Home, title: 'Home', icon: 'window' },
-  { paneId: AppPaneId.Dashboard, title: 'Dashboard', icon: 'dashboard' },
-  { paneId: AppPaneId.Reminders, title: 'Reminders', icon: 'clock' },
-  { paneId: AppPaneId.Calendar, title: 'Calendar', icon: 'history' },
-  { paneId: AppPaneId.Todos, title: 'Todos', icon: 'list-check' },
-  { paneId: AppPaneId.Research, title: 'Research', icon: 'toc' },
-  { paneId: AppPaneId.Bookmarks, title: 'Bookmarks', icon: 'pin' },
-  { paneId: AppPaneId.Templates, title: 'Templates', icon: 'copy' },
-  { paneId: AppPaneId.Constellation, title: 'Constellation', icon: 'star-filled' },
-  { paneId: AppPaneId.Notifications, title: 'Notifications', icon: 'info' },
-  { paneId: AppPaneId.Files, title: 'Files', icon: 'attachment-file' },
-  { paneId: AppPaneId.Workflows, title: 'Workflows', icon: 'tune' },
+export const TABBABLE_PANES: { paneId: AppPaneId; title: string; labelKey: string; icon: VectorIconNameOrEmoji }[] = [
+  { paneId: AppPaneId.Assistant, title: 'Assistant', labelKey: 'settings:assistant', icon: 'assistant' },
+  { paneId: AppPaneId.Home, title: 'Home', labelKey: 'settings:home', icon: 'window' },
+  { paneId: AppPaneId.Dashboard, title: 'Dashboard', labelKey: 'navigation:dashboard', icon: 'dashboard' },
+  { paneId: AppPaneId.Reminders, title: 'Reminders', labelKey: 'settings:reminders', icon: 'clock' },
+  { paneId: AppPaneId.Calendar, title: 'Calendar', labelKey: 'settings:calendar', icon: 'history' },
+  { paneId: AppPaneId.Todos, title: 'Todos', labelKey: 'settings:todos', icon: 'list-check' },
+  { paneId: AppPaneId.Research, title: 'Research', labelKey: 'settings:research', icon: 'toc' },
+  { paneId: AppPaneId.Bookmarks, title: 'Bookmarks', labelKey: 'settings:bookmarks', icon: 'pin' },
+  { paneId: AppPaneId.Templates, title: 'Templates', labelKey: 'settings:templates', icon: 'copy' },
+  { paneId: AppPaneId.Constellation, title: 'Constellation', labelKey: 'settings:constellation', icon: 'star-filled' },
+  { paneId: AppPaneId.Notifications, title: 'Notifications', labelKey: 'settings:notifications', icon: 'info' },
+  { paneId: AppPaneId.Files, title: 'Files', labelKey: 'navigation:files', icon: 'attachment-file' },
+  { paneId: AppPaneId.Workflows, title: 'Workflows', labelKey: 'settings:workflows', icon: 'tune' },
 ]

@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import { initializeI18n } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ApplicationEvent, ContentType } from '@standardnotes/snjs'
@@ -12,6 +13,10 @@ jest.mock('../ApplicationProvider', () => ({ useApplication: () => mockApplicati
 
 const mockApplication = {} as Record<string, unknown>
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+beforeAll(async () => {
+  await initializeI18n().changeLanguage('en')
+})
 
 describe('folder tags in the navigation sidebar', () => {
   it('expands direct labels, scopes selection to the folder, and hides locked contents immediately', async () => {

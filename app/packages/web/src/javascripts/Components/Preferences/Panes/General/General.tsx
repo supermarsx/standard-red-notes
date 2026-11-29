@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { FunctionComponent } from 'react'
 import { observer } from 'mobx-react-lite'
 import Tools from './Tools'
@@ -30,12 +31,13 @@ import { useTabState } from '@/Components/Tabs/useTabState'
 
 const General: FunctionComponent = () => {
   const application = useApplication()
+  const { t } = useTranslation('settings')
   const tabState = useTabState({ defaultTab: 'general' })
 
   const tabs: PreferencesSubtab[] = [
     {
       id: 'general',
-      title: 'General',
+      title: t('preferences:general'),
       icon: 'settings',
       content: (
         <>
@@ -43,14 +45,13 @@ const General: FunctionComponent = () => {
           <Persistence application={application} />
           <TimezonePreference application={application} />
           <SyncConnection application={application} />
-          <Updates />
           <ReloadApp />
         </>
       ),
     },
     {
       id: 'editor',
-      title: 'Notes & editor',
+      title: t('notesEditor'),
       icon: 'pencil',
       content: (
         <>
@@ -85,7 +86,7 @@ const General: FunctionComponent = () => {
     },
     {
       id: 'privacy',
-      title: 'Privacy & data',
+      title: t('privacyData'),
       icon: 'eye-off',
       content: (
         <>
@@ -95,8 +96,14 @@ const General: FunctionComponent = () => {
       ),
     },
     {
+      id: 'updates',
+      title: t('updates'),
+      icon: 'sync',
+      content: <Updates />,
+    },
+    {
       id: 'tools',
-      title: 'Tools & labs',
+      title: t('toolsLabs'),
       icon: 'code',
       content: (
         <>

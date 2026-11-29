@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 import Modal, { ModalAction } from '@/Components/Modal/Modal'
 import { useApplication } from '@/Components/ApplicationProvider'
@@ -29,6 +30,7 @@ const ContactInviteModal: FunctionComponent<Props> = ({
   defaultPermission = 'Read',
   allowAdminInvites = true,
 }) => {
+  const { t } = useTranslation('sharing')
   const application = useApplication()
 
   const [selectedContacts, setSelectedContacts] = useState<SelectedContact[]>([])
@@ -75,12 +77,12 @@ const ContactInviteModal: FunctionComponent<Props> = ({
       setSelectedContacts((selectedContacts) =>
         selectedContacts.filter((selectedContact) => !result.sentContactUuids.includes(selectedContact.uuid)),
       )
-      void application.alerts.alert(describeContactInviteFailures(result), 'Could not send invites')
+      void application.alerts.alert(describeContactInviteFailures(result), t('inviteFailed'))
       return
     }
 
     handleDialogClose()
-  }, [handleDialogClose, selectedContacts, contacts, application.vaultInvites, application.alerts, vault])
+  }, [handleDialogClose, selectedContacts, contacts, application.vaultInvites, application.alerts, vault, t])
 
   const toggleContact = useCallback(
     (contact: TrustedContactInterface) => {
@@ -102,7 +104,7 @@ const ContactInviteModal: FunctionComponent<Props> = ({
   const modalActions = useMemo(
     (): ModalAction[] => [
       {
-        label: isInvitingContacts ? <Spinner contrast className="h-5 w-5" /> : 'Invite Selected Contacts',
+        label: isInvitingContacts ? <Spinner contrast className="h-5 w-5" /> : t('inviteSelected'),
         onClick: inviteSelectedContacts,
         type: 'primary',
         mobileSlot: 'right',
@@ -110,27 +112,22 @@ const ContactInviteModal: FunctionComponent<Props> = ({
         hidden: contacts.length === 0,
       },
       {
-        label: 'Cancel',
+        label: t('common:cancel'),
         onClick: handleDialogClose,
         type: 'cancel',
         mobileSlot: 'left',
       },
     ],
-    [contacts.length, handleDialogClose, inviteSelectedContacts, isInvitingContacts],
+    [contacts.length, handleDialogClose, inviteSelectedContacts, isInvitingContacts, t],
   )
 
   return (
-    <Modal title="Add New Contact" close={handleDialogClose} actions={modalActions}>
+    <Modal title={t('addNewContact')} close={handleDialogClose} actions={modalActions}>
       <div className={classNames('flex w-full flex-col gap-3 px-4.5 py-4', isLoadingContacts && 'items-center')}>
         {!isLoadingContacts && contacts.length > 0 && (
           <div className="border-warning bg-warning-faded text-warning rounded border border-solid p-3">
-            <div className="text-base font-semibold">Inviting a contact shares this vault's notes with them</div>
-            <div className="mt-1 text-sm">
-              The contacts you invite will be able to access the notes and files in this shared vault, according to the
-              permission you grant. The server relays the vault's encrypted items and group key material between members
-              so they can decrypt the shared content. Only invite people you trust with this vault, and remove a member
-              to revoke their future access.
-            </div>
+            <div className="text-base font-semibold">{t('inviteNoticeTitle')}</div>
+            <div className="mt-1 text-sm">{t('inviteNotice')}</div>
           </div>
         )}
         {isLoadingContacts ? (
@@ -159,14 +156,14 @@ const ContactInviteModal: FunctionComponent<Props> = ({
                 {isSelected && (
                   <Dropdown
                     showLabel
-                    label={'Permission:'}
+                    label={t('permissionLabel')}
                     classNameOverride={{
                       wrapper: 'col-start-2',
                     }}
                     items={Object.keys(SharedVaultUserPermission.PERMISSIONS)
                       .filter((key) => allowAdminInvites || key !== 'Admin')
                       .map((key) => ({
-                        label: application.vaultUsers.getFormattedMemberPermission(key.toLowerCase()),
+                        label: t(`permission_${key.toLowerCase()}`, { defaultValue: t('permission_unknown') }),
                         value: key,
                       }))}
                     value={selectedContact.permission}
@@ -190,7 +187,7 @@ const ContactInviteModal: FunctionComponent<Props> = ({
             )
           })
         ) : (
-          <div className="text-sm">No contacts available to invite.</div>
+          <div className="text-sm">{t('noInvitableContacts')}</div>
         )}
       </div>
     </Modal>

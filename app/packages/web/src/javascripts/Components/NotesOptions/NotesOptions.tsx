@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import DeferredNoteDialogs from './DeferredNoteDialogs'
 import Icon from '@/Components/Icon/Icon'
 import { observer } from 'mobx-react-lite'
@@ -56,6 +57,7 @@ const iconClassWarning = `text-warning mr-2 ${iconSize}`
 const iconClassSuccess = `text-success mr-2 ${iconSize}`
 
 const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
+  const { t } = useTranslation('notes')
   const application = useApplication()
   const notesController = application.notesController
 
@@ -210,9 +212,9 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
     }
     downloadNoteImagesAsZip(application, note).catch((error) => {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to download images.' })
+      addToast({ type: ToastType.Error, message: t('downloadImagesFailed') })
     })
-  }, [application, notes])
+  }, [application, notes, t])
 
   // Print through the shared isolated-snapshot path used by the Super toolbar.
   // It captures the current unsaved title/body, removes controls from the cloned
@@ -352,21 +354,21 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
       />
       {notes.length === 1 && (
         <>
-          <MenuSubmenu label="View" icon="eye">
+          <MenuSubmenu label={t('view')} icon="eye">
             <MenuItem onClick={openRevisionHistoryModal}>
               <Icon type="history" className={iconClass} />
-              Note history
+              {t('noteHistory')}
               {historyShortcut && <KeyboardShortcutIndicator className="ml-auto" shortcut={historyShortcut} />}
             </MenuItem>
             <MenuItem onClick={toggleLineWidthModal} disabled={areSomeNotesInReadonlySharedVault}>
               <Icon type="line-width" className={iconClass} />
-              Editor width
+              {t('editorWidth')}
               {editorWidthShortcut && <KeyboardShortcutIndicator className="ml-auto" shortcut={editorWidthShortcut} />}
             </MenuItem>
           </MenuSubmenu>
         </>
       )}
-      <MenuSubmenu label="Note settings" icon="tune">
+      <MenuSubmenu label={t('noteSettings')} icon="tune">
         <MenuSwitchButtonItem
           checked={locked}
           onChange={(locked) => {
@@ -375,7 +377,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
           disabled={areSomeNotesInReadonlySharedVault}
         >
           <Icon type="pencil-off" className={iconClass} />
-          Prevent editing
+          {t('preventEditing')}
         </MenuSwitchButtonItem>
         <MenuSwitchButtonItem
           checked={!hidePreviews}
@@ -385,7 +387,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
           disabled={areSomeNotesInReadonlySharedVault}
         >
           <Icon type="rich-text" className={iconClass} />
-          Show preview
+          {t('showPreview')}
         </MenuSwitchButtonItem>
         <MenuSwitchButtonItem
           checked={protect}
@@ -395,7 +397,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
           disabled={areSomeNotesInReadonlySharedVault}
         >
           <Icon type="lock" className={iconClass} />
-          Password protect
+          {t('files:passwordProtect')}
         </MenuSwitchButtonItem>
         {currentPrintNote &&
           currentPrintNote.key_system_identifier === undefined &&
@@ -408,7 +410,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
               }}
             >
               <Icon type="lock" className={iconClass} />
-              PIN protect
+              {t('pinProtect')}
             </MenuSwitchButtonItem>
           )}
         <MenuSwitchButtonItem
@@ -420,11 +422,9 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
         >
           <Icon type="cloud-off" className={iconClass} />
           <div className="flex flex-col">
-            <div>Keep local only — don&apos;t sync to the server</div>
+            <div>{t('localOnly')}</div>
             <div className="text-passive-0 mt-1 text-xs">
-              {canEnableLocalOnly || localOnly
-                ? 'Available only before first sync. Won’t be backed up or appear on your other devices.'
-                : 'Unavailable because this note has already synced; pausing sync would not remove its server copy.'}
+              {canEnableLocalOnly || localOnly ? t('localOnlyAvailable') : t('localOnlyUnavailable')}
             </div>
           </div>
         </MenuSwitchButtonItem>
@@ -440,7 +440,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
         </MenuSection>
       )}
 
-      <MenuSubmenu label="Organize" icon="folder">
+      <MenuSubmenu label={t('organize')} icon="folder">
         {application.featuresController.isVaultsEnabled() && (
           <AddToVaultMenuOption
             iconClassName={iconClass}
@@ -473,7 +473,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
           disabled={areSomeNotesInReadonlySharedVault}
         >
           <Icon type="star" className={iconClass} />
-          {starred ? 'Unstar' : 'Star'}
+          {starred ? t('common:unstar') : t('common:star')}
           {starShortcut && <KeyboardShortcutIndicator className="ml-auto" shortcut={starShortcut} />}
         </MenuItem>
 
@@ -485,7 +485,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
             disabled={areSomeNotesInReadonlySharedVault}
           >
             <Icon type="pin" className={iconClass} />
-            Pin to top
+            {t('pinToTop')}
             {pinShortcut && <KeyboardShortcutIndicator className="ml-auto" shortcut={pinShortcut} />}
           </MenuItem>
         )}
@@ -497,7 +497,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
             disabled={areSomeNotesInReadonlySharedVault}
           >
             <Icon type="unpin" className={iconClass} />
-            Unpin
+            {t('common:unpin')}
             {pinShortcut && <KeyboardShortcutIndicator className="ml-auto" shortcut={pinShortcut} />}
           </MenuItem>
         )}
@@ -509,7 +509,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
             disabled={areSomeNotesInReadonlySharedVault}
           >
             <Icon type="clock" className={iconClass} />
-            {noteHasReminder(notes[0]) ? 'Edit reminder…' : 'Set reminder…'}
+            {noteHasReminder(notes[0]) ? t('editReminder') : t('setReminder')}
           </MenuItem>
         )}
         {notes.length === 1 && (
@@ -522,7 +522,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
             disabled={areSomeNotesInReadonlySharedVault}
           >
             <Icon type="pin" className={iconClass} />
-            Bookmark this spot
+            {t('bookmarkSpot')}
           </MenuItem>
         )}
         {notes.length === 1 && (
@@ -537,12 +537,12 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
             disabled={areSomeNotesInReadonlySharedVault}
           >
             <Icon type="copy" className={iconClass} />
-            {noteIsTemplate(notes[0]) ? 'Remove from templates' : 'Save as template'}
+            {noteIsTemplate(notes[0]) ? t('removeTemplate') : t('saveTemplate')}
           </MenuItem>
         )}
       </MenuSubmenu>
 
-      <MenuSubmenu label="AI & tools" icon="sparkle">
+      <MenuSubmenu label={t('aiTools')} icon="sparkle">
         {notes.length === 1 && (
           <MenuItem
             onClick={() => {
@@ -551,7 +551,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
             disabled={areSomeNotesInReadonlySharedVault || !aiAvailability.available}
           >
             <Icon type="hashtag" className={iconClass} />
-            Suggest topics (AI)
+            {t('suggestTopicsAI')}
           </MenuItem>
         )}
         {notes.length === 1 && (
@@ -562,7 +562,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
             disabled={areSomeNotesInReadonlySharedVault || !aiAvailability.available}
           >
             <Icon type="folder" className={iconClass} />
-            Auto-organize note (AI)
+            {t('organizeNoteAI')}
           </MenuItem>
         )}
         <MenuItem
@@ -572,7 +572,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
           disabled={!aiAvailability.available}
         >
           <Icon type="folder" className={iconClass} />
-          Auto-organize all notes (AI)
+          {t('organizeAllAI')}
         </MenuItem>
         {notes.length === 1 && (
           <MenuItem
@@ -582,12 +582,12 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
             disabled={areSomeNotesInReadonlySharedVault}
           >
             <Icon type="menu-arrow-down" className={iconClass} />
-            Split note…
+            {t('splitNote')}
           </MenuItem>
         )}
       </MenuSubmenu>
 
-      <MenuSubmenu label="Export & print" icon="download">
+      <MenuSubmenu label={t('exportPrint')} icon="download">
         {notes.length === 1 && (notes[0].noteType === NoteType.Super || notes[0].noteType === NoteType.Plain) && (
           <MenuItem
             onClick={() => {
@@ -596,12 +596,12 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
             }}
           >
             <Icon type="file-pdf" className={iconClass} />
-            Quick export to PDF
+            {t('quickPDF')}
           </MenuItem>
         )}
         <MenuItem onClick={notesController.exportSelectedNotes}>
           <Icon type="download" className={iconClass} />
-          Export
+          {t('common:export')}
         </MenuItem>
         {notes.length === 1 && (
           <MenuItem
@@ -610,18 +610,18 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
             title={printSupport.supported ? undefined : printSupport.reason}
           >
             <Icon type="print" className={iconClass} />
-            Print note
+            {t('printNote')}
           </MenuItem>
         )}
         {notes.length === 1 && (
           <MenuItem onClick={downloadImages}>
             <Icon type="image" className={iconClass} />
-            Download images (.zip)
+            {t('downloadImages')}
           </MenuItem>
         )}
       </MenuSubmenu>
 
-      <MenuSubmenu label="Share" icon="share">
+      <MenuSubmenu label={t('shareMenu')} icon="share">
         {notes.length === 1 && (
           <MenuItem
             onClick={() => {
@@ -629,13 +629,13 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
             }}
           >
             <Icon type="link" className={iconClass} />
-            Create share link
+            {t('createShareLink')}
           </MenuItem>
         )}
         {notes.length === 1 && (
           <MenuItem onClick={() => setNoteAccessOpen(true)}>
             <Icon type="user" className={iconClass} />
-            Manage note access…
+            {t('sharing:manageNoteAccessMenu')}
           </MenuItem>
         )}
         {notes.length === 1 && (
@@ -646,18 +646,18 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
             disabled={areSomeNotesInReadonlySharedVault}
           >
             <Icon type="upload" className={iconClass} />
-            Publish to GitHub…
+            {t('publishGitHub')}
           </MenuItem>
         )}
         {application.platform === Platform.Android && (
           <MenuItem onClick={shareSelectedItems}>
             <Icon type="share" className={iconClass} />
-            Share
+            {t('shareMenu')}
           </MenuItem>
         )}
       </MenuSubmenu>
 
-      <MenuSubmenu label="Audio" icon="mic">
+      <MenuSubmenu label={t('audioMenu')} icon="mic">
         {notes.length === 1 && (
           <MenuItem
             onClick={() => {
@@ -665,7 +665,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
             }}
           >
             <Icon type="play" className={iconClass} />
-            Narrate / Listen
+            {t('narrateListen')}
           </MenuItem>
         )}
         {notes.length === 1 && (
@@ -676,15 +676,15 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
             disabled={areSomeNotesInReadonlySharedVault}
           >
             <Icon type="mic" className={iconClass} />
-            Record audio / Transcribe…
+            {t('recordTranscribe')}
           </MenuItem>
         )}
       </MenuSubmenu>
 
-      <MenuSection title="Actions" className={notes.length > 1 ? 'md:!mb-2' : ''}>
+      <MenuSection title={t('actionsMenu')} className={notes.length > 1 ? 'md:!mb-2' : ''}>
         <MenuItem onClick={duplicateSelectedNotes} disabled={areSomeNotesInReadonlySharedVault}>
           <Icon type="copy" className={iconClass} />
-          Duplicate
+          {t('common:duplicate')}
         </MenuItem>
         {unarchived && (
           <MenuItem
@@ -695,7 +695,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
             disabled={areSomeNotesInReadonlySharedVault}
           >
             <Icon type="archive" className={iconClassWarning} />
-            <span className="text-warning">Archive</span>
+            <span className="text-warning">{t('common:archive')}</span>
           </MenuItem>
         )}
         {archived && (
@@ -707,7 +707,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
             disabled={areSomeNotesInReadonlySharedVault}
           >
             <Icon type="unarchive" className={iconClassWarning} />
-            <span className="text-warning">Unarchive</span>
+            <span className="text-warning">{t('common:unarchive')}</span>
           </MenuItem>
         )}
         {notTrashed &&
@@ -720,7 +720,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
               }}
             >
               <Icon type="close" className="text-danger mr-2" />
-              <span className="text-danger">Delete permanently</span>
+              <span className="text-danger">{t('common:deletePermanently')}</span>
             </MenuItem>
           ) : (
             <MenuItem
@@ -731,7 +731,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
               disabled={areSomeNotesInReadonlySharedVault}
             >
               <Icon type="trash" className={iconClassDanger} />
-              <span className="text-danger">Move to trash</span>
+              <span className="text-danger">{t('common:moveToTrash')}</span>
             </MenuItem>
           ))}
         {trashed && (
@@ -744,7 +744,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
               disabled={areSomeNotesInReadonlySharedVault}
             >
               <Icon type="restore" className={iconClassSuccess} />
-              <span className="text-success">Restore</span>
+              <span className="text-success">{t('common:restore')}</span>
             </MenuItem>
             <MenuItem
               disabled={areSomeNotesInReadonlySharedVault}
@@ -754,7 +754,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
               }}
             >
               <Icon type="close" className="text-danger mr-2" />
-              <span className="text-danger">Delete permanently</span>
+              <span className="text-danger">{t('common:deletePermanently')}</span>
             </MenuItem>
             <MenuItem
               onClick={async () => {
@@ -766,8 +766,8 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
               <div className="flex items-start">
                 <Icon type="trash-sweep" className="text-danger mr-2" />
                 <div className="flex-row">
-                  <div className="text-danger">Empty Trash</div>
-                  <div className="text-xs">{notesController.trashedNotesCount} notes in Trash</div>
+                  <div className="text-danger">{t('emptyTrash')}</div>
+                  <div className="text-xs">{t('trashNoteCount', { count: notesController.trashedNotesCount })}</div>
                 </div>
               </div>
             </MenuItem>
@@ -777,7 +777,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
 
       {notes.length === 1 && (
         <>
-          <MenuSubmenu label="Editor options" icon="rich-text">
+          <MenuSubmenu label={t('editorOptions')} icon="rich-text">
             {notes[0].noteType === NoteType.Super && <SuperNoteOptions closeMenu={closeMenu} />}
 
             {notes[0].noteType === NoteType.Spreadsheet && (
@@ -803,7 +803,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
               />
             </MenuSection>
           </MenuSubmenu>
-          <MenuSubmenu label="Note details" icon="info">
+          <MenuSubmenu label={t('noteDetails')} icon="info">
             <NoteAttributes className="mb-2 px-3 py-2" application={application} note={notes[0]} />
             <NoteSizeWarning note={notes[0]} />
           </MenuSubmenu>

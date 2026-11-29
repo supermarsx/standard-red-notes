@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { FunctionComponent, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { classNames } from '@standardnotes/utils'
@@ -10,10 +11,6 @@ type Props = {
   application: WebApplication
 }
 
-const LABEL = 'Notifications'
-
-const describeCount = (count: number): string => `${count} notification${count === 1 ? '' : 's'}`
-
 /**
  * Standard Red Notes: sidebar entry placed directly below "Home" that opens the
  * centralized notifications panel as a popover anchored to the button. Shows a
@@ -21,6 +18,8 @@ const describeCount = (count: number): string => `${count} notification${count =
  * used instead of a full pane because the notification list is lightweight.
  */
 const NotificationsSectionButton: FunctionComponent<Props> = ({ application }) => {
+  const { t } = useTranslation('settings')
+  const label = t('notifications')
   const controller = application.notificationsController
   const count = controller.unreadCount
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -38,8 +37,8 @@ const NotificationsSectionButton: FunctionComponent<Props> = ({ application }) =
   const entry = navigationEntryProjection({
     mini: isMini,
     isActive: open,
-    label: LABEL,
-    accessibleLabel: count > 0 ? `${LABEL}, ${describeCount(count)}` : undefined,
+    label,
+    accessibleLabel: count > 0 ? `${label}, ${t('notificationCount', { count })}` : undefined,
   })
 
   return (
@@ -52,7 +51,7 @@ const NotificationsSectionButton: FunctionComponent<Props> = ({ application }) =
         aria-pressed={open}
       >
         <Icon type="info" className={classNames('flex-shrink-0', open ? 'text-info' : 'text-neutral')} />
-        {entry.showLabel && <span className={entry.labelClassName}>{LABEL}</span>}
+        {entry.showLabel && <span className={entry.labelClassName}>{label}</span>}
         {count > 0 && (
           <span
             className={classNames(
@@ -64,7 +63,7 @@ const NotificationsSectionButton: FunctionComponent<Props> = ({ application }) =
                 : 'h-5 min-w-[1.25rem] px-1.5 text-xs',
             )}
             aria-hidden={isMini || undefined}
-            aria-label={isMini ? undefined : describeCount(count)}
+            aria-label={isMini ? undefined : t('notificationCount', { count })}
           >
             {count > 99 ? '99+' : count}
           </span>

@@ -1,5 +1,6 @@
+import { useTranslation } from 'react-i18next'
 import { classNames } from '@standardnotes/utils'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import AccountMenu, { AccountMenuProps } from '../AccountMenu/AccountMenu'
 import Avatar from '@/Avatar/Avatar'
 import Popover from '../Popover/Popover'
@@ -17,19 +18,20 @@ type Props = AccountMenuProps & {
 
 const AccountMenuButton = ({ hasError, controller, mainApplicationGroup, onClickOutside, toggleMenu, user }: Props) => {
   const application = useApplication()
+  const { t } = useTranslation('auth')
   const buttonRef = useRef<HTMLButtonElement>(null)
   const { show: isOpen } = controller
 
-  const email = useMemo(() => application.sessions.getUser()?.email, [application, user])
+  const email = application.sessions.getUser()?.email
 
   useEffect(
-    () => application.commands.add('open-acc-menu', 'Open account menu', toggleMenu, 'account-circle'),
-    [application.commands, toggleMenu],
+    () => application.commands.add('open-acc-menu', t('openAccountMenu'), toggleMenu, 'account-circle'),
+    [application.commands, toggleMenu, t],
   )
 
   return (
     <>
-      <StyledTooltip label="Open account menu">
+      <StyledTooltip label={t('openAccountMenu')}>
         <button
           ref={buttonRef}
           onClick={toggleMenu}
@@ -46,7 +48,7 @@ const AccountMenuButton = ({ hasError, controller, mainApplicationGroup, onClick
         </button>
       </StyledTooltip>
       <Popover
-        title="Account"
+        title={t('account:account')}
         anchorElement={buttonRef}
         open={isOpen}
         togglePopover={toggleMenu}

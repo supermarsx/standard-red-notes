@@ -42,6 +42,10 @@ jest.mock('@standardnotes/toast', () => ({
 import ContactInviteModal from './ContactInviteModal'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
+import { initializeI18n } from '@/Internationalization/i18n'
+
+beforeAll(() => initializeI18n().changeLanguage('en'))
+
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const vault = {

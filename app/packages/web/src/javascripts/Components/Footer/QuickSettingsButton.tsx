@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { WebApplication } from '@/Application/WebApplication'
 import { UIFeature, GetDarkThemeFeature } from '@standardnotes/snjs'
 import { TOGGLE_DARK_MODE_COMMAND } from '@standardnotes/ui-services'
@@ -18,6 +19,7 @@ type Props = {
 }
 
 const QuickSettingsButton = ({ application, isMobileNavigation = false }: Props) => {
+  const { t } = useTranslation('settings')
   const buttonRef = useRef<HTMLButtonElement>(null)
   const keyboardService = useKeyboardService()
 
@@ -32,22 +34,22 @@ const QuickSettingsButton = ({ application, isMobileNavigation = false }: Props)
     const darkThemeFeature = new UIFeature(GetDarkThemeFeature())
 
     return mergeRegister(
-      application.commands.addWithShortcut(TOGGLE_DARK_MODE_COMMAND, 'General', 'Toggle dark mode', () => {
+      application.commands.addWithShortcut(TOGGLE_DARK_MODE_COMMAND, 'General', t('toggleDarkMode'), () => {
         void selectBuiltInTheme(application, darkThemeFeature, { toggleActive: true })
         return true
       }),
-      application.commands.add('open-quick-settings-menu', 'Open quick settings menu', toggleMenu, 'themes'),
+      application.commands.add('open-quick-settings-menu', t('openQuickSettings'), toggleMenu, 'themes'),
     )
-  }, [application, isMobileNavigation, keyboardService, toggleMenu])
+  }, [application, isMobileNavigation, keyboardService, toggleMenu, t])
 
   return (
     <>
-      <StyledTooltip label="Open quick settings menu">
+      <StyledTooltip label={t('openQuickSettings')}>
         {isMobileNavigation ? (
           <RoundIconButton
             className="bg-default ml-2.5"
             onClick={toggleMenu}
-            label="Go to quick settings menu"
+            label={t('openQuickSettings')}
             icon="themes"
           />
         ) : (
@@ -63,7 +65,7 @@ const QuickSettingsButton = ({ application, isMobileNavigation = false }: Props)
         )}
       </StyledTooltip>
       <Popover
-        title="Quick settings"
+        title={t('quickSettings')}
         togglePopover={toggleMenu}
         anchorElement={buttonRef}
         open={isOpen}

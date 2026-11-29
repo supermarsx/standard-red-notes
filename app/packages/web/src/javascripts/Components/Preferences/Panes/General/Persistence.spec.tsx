@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import { initializeI18n } from '@/Internationalization/i18n'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { WebApplication } from '@/Application/WebApplication'
@@ -7,6 +8,10 @@ import { STARTUP_BEHAVIOR_KEY, STARTUP_VIEW_KEY } from '@/Services/WorkspaceStar
 import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+beforeAll(() => {
+  initializeI18n()
+})
+
 describe('startup choices', () => {
   it('defaults to all open tabs and saves new-note and specific-view choices', async () => {
     const setValue = jest.fn()

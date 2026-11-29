@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { classNames } from '@standardnotes/utils'
 import { FunctionComponent } from 'react'
 import Icon from '@/Components/Icon/Icon'
@@ -10,13 +11,14 @@ type Props = {
 }
 
 const TagColorPicker: FunctionComponent<Props> = ({ selectedColor, onChange, className }) => {
+  const { t } = useTranslation('notes')
   return (
     <div className={classNames('flex flex-col', className)}>
-      <div className="mb-1.5 font-semibold">Color</div>
+      <div className="mb-1.5 font-semibold">{t('colorLabel')}</div>
       <div className="flex flex-wrap items-center gap-2.5">
         <button
-          aria-label="No color"
-          title="None"
+          aria-label={t('noColor')}
+          title={t('noColor')}
           onClick={() => onChange(undefined)}
           className={classNames(
             'border-border flex h-5 w-5 items-center justify-center rounded-full border',
@@ -26,12 +28,13 @@ const TagColorPicker: FunctionComponent<Props> = ({ selectedColor, onChange, cla
           <Icon type="close" size="small" className="text-neutral" />
         </button>
         {TagColorOptions.map((option) => {
+          const label = t('palette' + option.label)
           const isSelected = selectedColor?.toLowerCase() === option.value.toLowerCase()
           return (
             <button
               key={option.value}
-              aria-label={option.label}
-              title={option.label}
+              aria-label={label}
+              title={label}
               onClick={() => onChange(option.value)}
               className={classNames(
                 'h-5 w-5 rounded-full border border-[rgba(0,0,0,0.1)]',

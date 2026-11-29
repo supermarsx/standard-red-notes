@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useCallback } from 'react'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { SharedVaultInviteServerHash } from '@standardnotes/snjs'
@@ -13,6 +14,7 @@ export const VaultModalInvites = ({
   onChange: () => void
   isAdmin: boolean
 }) => {
+  const { t } = useTranslation('sharing')
   const application = useApplication()
 
   const deleteInvite = useCallback(
@@ -25,11 +27,11 @@ export const VaultModalInvites = ({
 
   return (
     <div>
-      <div className="mb-3 text-lg">Pending Invites</div>
+      <div className="mb-3 text-lg">{t('pendingInvites')}</div>
       <div className="space-y-3.5">
         {invites.map((invite) => {
           const contact = application.contacts.findContactForInvite(invite)
-          const permission = application.vaultUsers.getFormattedMemberPermission(invite.permission)
+          const permission = t(`permission_${invite.permission}`, { defaultValue: t('permission_unknown') })
 
           return (
             <div
@@ -42,19 +44,19 @@ export const VaultModalInvites = ({
                 {contact ? (
                   <div className="bg-success text-success-contrast flex items-center gap-1 rounded px-1 py-0.5 text-xs">
                     <Icon type="check-circle" size="small" />
-                    Trusted
+                    {t('trusted')}
                   </div>
                 ) : (
                   <div className="bg-danger text-danger-contrast flex items-center gap-1 rounded px-1 py-0.5 pr-1.5 text-xs">
                     <Icon type="clear-circle-filled" size="small" />
-                    Untrusted
+                    {t('untrusted')}
                   </div>
                 )}
               </div>
               <div className="col-start-2 row-start-2">{permission}</div>
               {isAdmin && (
                 <Button
-                  label="Cancel Invite"
+                  label={t('cancelInvite')}
                   className="col-start-2 row-start-3 mt-1"
                   onClick={() => deleteInvite(invite)}
                   small

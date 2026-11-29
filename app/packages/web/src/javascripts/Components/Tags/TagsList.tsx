@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { SNFolder, SNTag } from '@standardnotes/snjs'
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
@@ -32,6 +33,7 @@ function getAllTagsForType(controller: NavigationController, type: TagListSectio
 
 const TagsList: FunctionComponent<Props> = ({ type }: Props) => {
   const application = useApplication()
+  const { t } = useTranslation('settings')
   const folderTagIndex = useMemo(
     () => (type === 'folders' ? new FolderTagIndex(application) : undefined),
     [application, type],
@@ -76,9 +78,7 @@ const TagsList: FunctionComponent<Props> = ({ type }: Props) => {
     const folderContents = folderTagIndex!.contents.get()
 
     if (folders.length === 0) {
-      const emptyMessage = application.navigationController.isSearching
-        ? 'No folders found. Try a different search.'
-        : 'No folders yet. Create one with the + above.'
+      const emptyMessage = application.navigationController.isSearching ? t('noFoldersFound') : t('emptyFolders')
       return <div className="px-4 text-base opacity-50 lg:text-sm">{emptyMessage}</div>
     }
 
@@ -108,11 +108,11 @@ const TagsList: FunctionComponent<Props> = ({ type }: Props) => {
   if (allTags.length === 0) {
     let emptyMessage: string
     if (application.navigationController.isSearching) {
-      emptyMessage = 'No tags found. Try a different search.'
+      emptyMessage = t('navigation:noTagsFound')
     } else if (type === 'tags') {
-      emptyMessage = 'No tags yet. Create one with the + above.'
+      emptyMessage = t('emptyTopics')
     } else {
-      emptyMessage = 'No tags or folders. Create one using the add button above.'
+      emptyMessage = t('emptyTopicsFolders')
     }
     return <div className="px-4 text-base opacity-50 lg:text-sm">{emptyMessage}</div>
   }

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useApplication } from '@/Components/ApplicationProvider'
 import Modal, { ModalAction } from '@/Components/Modal/Modal'
 import Spinner from '@/Components/Spinner/Spinner'
@@ -13,6 +14,7 @@ const DesignateSurvivorModal = ({
   members: SharedVaultUserServerHash[]
   closeModal: () => void
 }) => {
+  const { t } = useTranslation('sharing')
   const application = useApplication()
   const [selectedSurvivor, setSelectedSurvivor] = useState<SharedVaultUserServerHash | null>(null)
   const [isDesignating, setIsDesignating] = useState(false)
@@ -44,7 +46,7 @@ const DesignateSurvivorModal = ({
   const modalActions = useMemo(
     (): ModalAction[] => [
       {
-        label: isDesignating ? <Spinner contrast className="h-5 w-5" /> : 'Designate survivor',
+        label: isDesignating ? <Spinner contrast className="h-5 w-5" /> : t('designateSurvivor'),
         onClick: designateSelectedSurvivor,
         type: 'primary',
         mobileSlot: 'right',
@@ -52,17 +54,17 @@ const DesignateSurvivorModal = ({
         hidden: members.length === 0,
       },
       {
-        label: 'Cancel',
+        label: t('common:cancel'),
         onClick: closeModal,
         type: 'cancel',
         mobileSlot: 'left',
       },
     ],
-    [closeModal, designateSelectedSurvivor, isDesignating, members.length, selectedSurvivor],
+    [closeModal, designateSelectedSurvivor, isDesignating, members.length, selectedSurvivor, t],
   )
 
   return (
-    <Modal title="Designate survivor" close={closeModal} actions={modalActions} className="px-4.5 py-4">
+    <Modal title={t('designateSurvivor')} close={closeModal} actions={modalActions} className="px-4.5 py-4">
       <div className="flex flex-col gap-3">
         {members.map((member) => {
           const isSelected = selectedSurvivor?.uuid === member.uuid

@@ -1,5 +1,6 @@
 import { syncChecklistItemIndicators } from '../Checklist/ChecklistItemIndicators'
 import { recurringSubtasksEnabled, refreshEditorBehavior } from '@/View/editorBehavior'
+import i18n from '@/Internationalization/i18n'
 import {
   $insertList,
   $isListItemNode,
@@ -737,12 +738,15 @@ export function CheckListPlugin({
       refreshActiveChecklistItem()
     })
     const tick = window.setInterval(refreshDueControls, CHECKLIST_DUE_TICK_MS)
+    const languageChanged = () => refreshDueControls()
+    i18n.on('languageChanged', languageChanged)
 
     return () => {
       rootDisposer()
       updateDisposer()
       editableDisposer()
       window.clearInterval(tick)
+      i18n.off('languageChanged', languageChanged)
     }
   }, [application, editor, flushChanges])
 

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Dropdown from '@/Components/Dropdown/Dropdown'
 import { DropdownItem } from '@/Components/Dropdown/DropdownItem'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
@@ -29,6 +30,7 @@ type Props = {
 }
 
 const Appearance: FunctionComponent<Props> = ({ application }) => {
+  const { t } = useTranslation('settings')
   const [useTranslucentUI, setUseTranslucentUI] = useLocalPreference(LocalPrefKey.UseTranslucentUI)
   const toggleTranslucentUI = () => {
     setUseTranslucentUI(!useTranslucentUI)
@@ -107,13 +109,13 @@ const Appearance: FunctionComponent<Props> = ({ application }) => {
   const tabs: PreferencesSubtab[] = [
     {
       id: 'appearance',
-      title: 'Appearance',
+      title: t('preferences:appearance'),
       icon: 'themes',
       content: appearanceTab,
     },
     {
       id: 'style-profiles',
-      title: 'Style profiles',
+      title: t('styleProfiles'),
       icon: 'tune',
       content: <StyleProfiles />,
     },

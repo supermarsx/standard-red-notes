@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 
+import { initializeI18n } from '@/Internationalization/i18n'
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { ElementIds } from '@/Constants/ElementIDs'
@@ -107,6 +108,10 @@ const createDeferredPayload = () => {
   })
   return { promise, resolve }
 }
+
+beforeAll(async () => {
+  await initializeI18n().changeLanguage('en')
+})
 
 describe('isolated note printing', () => {
   beforeEach(() => {

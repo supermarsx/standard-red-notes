@@ -1,5 +1,7 @@
 import { setDOMUnmanaged } from 'lexical'
 import { CALENDAR_ICON_PATHS, CALENDAR_ICON_VIEW_BOX } from '@/Components/Icon/MediaIcons'
+import i18n from '@/Internationalization/i18n'
+import labels from '@/Internationalization/Resources/en/ribbonAndChecklist'
 import {
   checklistDueAtToLocalInput,
   composeChecklistDueLocalInput,
@@ -52,6 +54,20 @@ const PRINT_EXCLUDE_ATTR = 'data-srn-print-exclude'
 const SVG_NS = 'http://www.w3.org/2000/svg'
 let schedulePanelSequence = 0
 
+type ScheduleLabel = keyof typeof labels
+function scheduleLabel(key: ScheduleLabel, values: Record<string, string> = {}) {
+  return i18n.isInitialized
+    ? i18n.t(key, { ns: 'editor', ...values })
+    : labels[key].replace(/{{(\w+)}}/g, (placeholder, name: string) => values[name] ?? placeholder)
+}
+
+const dueDateLabels = {
+  completed: () => scheduleLabel('scheduleCompleted'),
+  overdue: (duration: string) => scheduleLabel('scheduleOverdue', { duration }),
+  remaining: (duration: string) => scheduleLabel('scheduleRemaining', { duration }),
+  summary: (date: string, status: string) => scheduleLabel('scheduleSummary', { date, status }),
+}
+
 /** Build the app's calendar glyph as imperative DOM (same paths as CalendarIcon). */
 function createCalendarIcon(): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, 'svg')
@@ -86,6 +102,65 @@ function option(value: string, label: string): HTMLOptionElement {
   result.value = value
   result.textContent = label
   return result
+}
+
+function localizeSchedule(shell: HTMLElement): void {
+  const language = i18n.resolvedLanguage || i18n.language
+  if (!language || shell.lang === language) {
+    return
+  }
+  shell.lang = language
+  const setLabel = (selector: string, key: ScheduleLabel, title = false) => {
+    const element = shell.querySelector<HTMLElement>(selector)
+    if (element) {
+      const label = scheduleLabel(key)
+      element.setAttribute('aria-label', label)
+      if (title) {
+        element.title = label
+      }
+    }
+  }
+  const setPrefix = (attribute: string, key: ScheduleLabel) => {
+    const prefix = shell.querySelector(`[${attribute}]`)?.parentElement?.firstChild
+    if (prefix?.nodeType === Node.TEXT_NODE) {
+      prefix.textContent = scheduleLabel(key) + ' '
+    }
+  }
+  setLabel(`[${CHECKLIST_ITEM_MENU_ATTR}]`, 'checklistItemActions', true)
+  setLabel(`[${CHECKLIST_SCHEDULE_PANEL_ATTR}]`, 'scheduleDialog')
+  setLabel(`[${CHECKLIST_DUE_INPUT_ATTR}]`, 'scheduleDueDate')
+  setLabel(`[${CHECKLIST_DUE_TIME_INPUT_ATTR}]`, 'scheduleDueTime')
+  const time = shell.querySelector<HTMLInputElement>(`[${CHECKLIST_DUE_TIME_INPUT_ATTR}]`)
+  if (time) {
+    time.title = scheduleLabel('scheduleTimeHint')
+  }
+  setLabel(`[${CHECKLIST_RECURRENCE_PRESET_ATTR}]`, 'scheduleRecurrence')
+  setLabel(`[${CHECKLIST_RECURRENCE_INTERVAL_ATTR}]`, 'scheduleCustomInterval')
+  setLabel(`[${CHECKLIST_RECURRENCE_UNIT_ATTR}]`, 'scheduleCustomUnit')
+  setPrefix(CHECKLIST_DUE_INPUT_ATTR, 'scheduleDueField')
+  setPrefix(CHECKLIST_DUE_TIME_INPUT_ATTR, 'scheduleTimeField')
+  setPrefix(CHECKLIST_RECURRENCE_PRESET_ATTR, 'scheduleRepeatField')
+  setPrefix(CHECKLIST_RECURRENCE_INTERVAL_ATTR, 'scheduleEveryField')
+  for (const [attribute, keyPrefix] of [
+    [CHECKLIST_RECURRENCE_PRESET_ATTR, 'scheduleRepeat_'],
+    [CHECKLIST_RECURRENCE_UNIT_ATTR, 'scheduleUnit_'],
+  ]) {
+    shell.querySelectorAll<HTMLOptionElement>(`[${attribute}] option`).forEach((element) => {
+      element.label = scheduleLabel(`${keyPrefix}${element.value}` as ScheduleLabel)
+    })
+  }
+  for (const [action, labelKey, textKey] of [
+    ['save-schedule', 'scheduleSaveLabel', 'scheduleSave'],
+    ['cancel-schedule', 'scheduleCancelLabel', 'scheduleCancel'],
+    ['clear-schedule', 'scheduleClearLabel', 'scheduleClear'],
+  ] as const) {
+    const selector = `[${CHECKLIST_DUE_ACTION_ATTR}="${action}"]`
+    setLabel(selector, labelKey)
+    const button = shell.querySelector(selector)
+    if (button) {
+      button.textContent = scheduleLabel(textKey)
+    }
+  }
 }
 
 export function createChecklistDueShell(): HTMLSpanElement {
@@ -229,6 +304,7 @@ export function createChecklistDueShell(): HTMLSpanElement {
 
   controls.appendChild(panel)
   shell.appendChild(controls)
+  localizeSchedule(shell)
   return shell
 }
 
@@ -242,6 +318,7 @@ export function syncChecklistDueShell(
 ): HTMLSpanElement {
   const existing = itemElement.querySelector<HTMLSpanElement>(`:scope > [${CHECKLIST_DUE_SHELL_ATTR}]`)
   const shell = existing ?? createChecklistDueShell()
+  localizeSchedule(shell)
   const label = shell.querySelector<HTMLElement>('[data-checklist-due-label]')
   const controls = shell.querySelector<HTMLElement>(`[${PRINT_EXCLUDE_ATTR}]`)
   const edit = shell.querySelector<HTMLButtonElement>(`[${CHECKLIST_DUE_ACTION_ATTR}="edit-schedule"]`)
@@ -249,13 +326,14 @@ export function syncChecklistDueShell(
   const input = shell.querySelector<HTMLInputElement>(`[${CHECKLIST_DUE_INPUT_ATTR}]`)
   const timeInput = shell.querySelector<HTMLInputElement>(`[${CHECKLIST_DUE_TIME_INPUT_ATTR}]`)
   const clear = shell.querySelector<HTMLButtonElement>(`[${CHECKLIST_DUE_ACTION_ATTR}="clear-schedule"]`)
-  const display = dueAt ? formatChecklistDue(dueAt, checked, now) : undefined
+  const display = dueAt ? formatChecklistDue(dueAt, checked, now, i18n.resolvedLanguage, dueDateLabels) : undefined
   const recurrence = display ? normalizeChecklistRecurrence(recurrenceValue) : undefined
   const recurrenceSummary = recurrence ? checklistRecurrenceSummary(recurrence, true) : undefined
 
   if (label) {
     label.textContent = display
-      ? `Due ${display.dateLabel} · ${display.relativeLabel}${recurrenceSummary ? ` · ${recurrenceSummary}` : ''}`
+      ? scheduleLabel('scheduleBadge', { date: display.dateLabel, status: display.relativeLabel }) +
+        (recurrenceSummary ? ` · ${recurrenceSummary}` : '')
       : ''
     label.hidden = !display
     label.className = `checklist-due-label${display ? ` checklist-due-label--${display.state}` : ''}`
@@ -268,8 +346,10 @@ export function syncChecklistDueShell(
     // Icon-only, so the accessible name and the tooltip carry the whole meaning
     // — including, for an already-scheduled row, what the current schedule is.
     const name = display
-      ? `Edit checklist schedule. ${display.accessibleLabel}${recurrenceSummary ? `; ${recurrenceSummary}` : ''}`
-      : 'Add checklist due date and recurrence'
+      ? scheduleLabel('scheduleEdit', {
+          summary: display.accessibleLabel + (recurrenceSummary ? `; ${recurrenceSummary}` : ''),
+        })
+      : scheduleLabel('scheduleAdd')
     edit.setAttribute('aria-label', name)
     edit.title = name
     // Scheduled rows get an accent (filled) icon variant; the persistent date

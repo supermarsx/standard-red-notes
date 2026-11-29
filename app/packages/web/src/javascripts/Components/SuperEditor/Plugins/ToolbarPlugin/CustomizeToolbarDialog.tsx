@@ -10,6 +10,7 @@
  */
 import Icon from '@/Components/Icon/Icon'
 import { classNames } from '@standardnotes/snjs'
+import { useTranslation } from 'react-i18next'
 import {
   DEFAULT_GROUP_ROWS,
   DEFAULT_SUPER_TOOLBAR_CONFIG,
@@ -75,6 +76,7 @@ const resolveButtonOrder = (config: SuperToolbarConfig, groupId: ToolbarGroupId)
 }
 
 const CustomizeToolbarDialog = ({ config: rawConfig, onChange, onClose }: Props) => {
+  const { t } = useTranslation(['editor', 'common'])
   const config = normalizeToolbarConfig(rawConfig)
   const groupOrder = resolveGroupOrder(config)
   const hidden = new Set<string>(config.hiddenButtonIds)
@@ -137,17 +139,12 @@ const CustomizeToolbarDialog = ({ config: rawConfig, onChange, onClose }: Props)
 
   return (
     <div className="max-h-[min(70vh,32rem)] w-[min(85vw,28rem)] overflow-y-auto">
-      <p className="text-passive-0 mb-3 text-sm">
-        Choose which toolbar buttons are shown, reorder groups and the buttons within them, and pick how many rows each
-        group wraps onto. Changes apply immediately.
-      </p>
+      <p className="text-passive-0 mb-3 text-sm">{t('ribbonCustomizeIntro')}</p>
 
       <label className="border-border mb-3 flex cursor-pointer items-center justify-between gap-3 rounded border px-3 py-2 text-sm">
         <span>
-          <span className="font-semibold">Single-line toolbar (horizontal scroll)</span>
-          <span className="text-passive-1 block text-xs">
-            When off, groups wrap onto multiple lines instead of scrolling sideways.
-          </span>
+          <span className="font-semibold">{t('ribbonSingleLine')}</span>
+          <span className="text-passive-1 block text-xs">{t('ribbonSingleLineDescription')}</span>
         </span>
         <input
           type="checkbox"
@@ -166,15 +163,16 @@ const CustomizeToolbarDialog = ({ config: rawConfig, onChange, onClose }: Props)
           const buttonOrder = resolveButtonOrder(config, groupId)
           const buttonById = new Map(group.buttons.map((b) => [b.id, b]))
           const currentRows = config.groupRows?.[groupId] ?? DEFAULT_GROUP_ROWS
+          const groupName = t(`ribbonGroup_${group.id}`, { defaultValue: group.label })
           return (
             <div key={groupId} className="border-border rounded border">
               <div className="border-border bg-contrast flex items-center justify-between gap-2 border-b px-3 py-2">
-                <span className="text-sm font-semibold">{group.label}</span>
+                <span className="text-sm font-semibold">{groupName}</span>
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
-                    aria-label={`Move ${group.label} up`}
-                    title="Move up"
+                    aria-label={t('ribbonMoveItemUp', { name: groupName })}
+                    title={t('ribbonMoveUp')}
                     className="enabled:hover:bg-passive-3 rounded p-1 disabled:opacity-40"
                     disabled={index === 0}
                     onClick={() => moveGroup(index, -1)}
@@ -183,8 +181,8 @@ const CustomizeToolbarDialog = ({ config: rawConfig, onChange, onClose }: Props)
                   </button>
                   <button
                     type="button"
-                    aria-label={`Move ${group.label} down`}
-                    title="Move down"
+                    aria-label={t('ribbonMoveItemDown', { name: groupName })}
+                    title={t('ribbonMoveDown')}
                     className="enabled:hover:bg-passive-3 rounded p-1 disabled:opacity-40"
                     disabled={index === groupOrder.length - 1}
                     onClick={() => moveGroup(index, 1)}
@@ -195,13 +193,13 @@ const CustomizeToolbarDialog = ({ config: rawConfig, onChange, onClose }: Props)
               </div>
 
               <div className="border-border flex items-center justify-between gap-2 border-b px-3 py-1.5">
-                <span className="text-passive-1 text-xs">Rows</span>
+                <span className="text-passive-1 text-xs">{t('rows')}</span>
                 <div className="flex items-center gap-1">
                   {rowOptions.map((r) => (
                     <button
                       key={r}
                       type="button"
-                      aria-label={`Set ${group.label} to ${r} row${r > 1 ? 's' : ''}`}
+                      aria-label={t('ribbonGroupRows', { count: r, name: groupName })}
                       aria-pressed={currentRows === r}
                       className={classNames(
                         'h-6 w-6 rounded text-xs',
@@ -222,13 +220,14 @@ const CustomizeToolbarDialog = ({ config: rawConfig, onChange, onClose }: Props)
                     return null
                   }
                   const isShown = !hidden.has(button.id)
+                  const buttonName = t(button.id, { defaultValue: button.label })
                   return (
                     <div key={button.id} className="flex items-center justify-between gap-3 py-1.5 text-sm">
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
-                          aria-label={`Move ${button.label} up`}
-                          title="Move up"
+                          aria-label={t('ribbonMoveItemUp', { name: buttonName })}
+                          title={t('ribbonMoveUp')}
                           className="enabled:hover:bg-passive-3 rounded p-0.5 disabled:opacity-40"
                           disabled={buttonIndex === 0}
                           onClick={() => moveButton(groupId, buttonIndex, -1)}
@@ -237,19 +236,19 @@ const CustomizeToolbarDialog = ({ config: rawConfig, onChange, onClose }: Props)
                         </button>
                         <button
                           type="button"
-                          aria-label={`Move ${button.label} down`}
-                          title="Move down"
+                          aria-label={t('ribbonMoveItemDown', { name: buttonName })}
+                          title={t('ribbonMoveDown')}
                           className="enabled:hover:bg-passive-3 rounded p-0.5 disabled:opacity-40"
                           disabled={buttonIndex === buttonOrder.length - 1}
                           onClick={() => moveButton(groupId, buttonIndex, 1)}
                         >
                           <Icon type="chevron-down" size="small" />
                         </button>
-                        <span className={classNames('ml-1', !isShown && 'text-passive-1')}>{button.label}</span>
+                        <span className={classNames('ml-1', !isShown && 'text-passive-1')}>{buttonName}</span>
                       </div>
                       <input
                         type="checkbox"
-                        aria-label={`Show ${button.label}`}
+                        aria-label={t('ribbonShowItem', { name: buttonName })}
                         className="h-4 w-4 cursor-pointer"
                         checked={isShown}
                         onChange={() => toggleButton(button.id)}
@@ -268,14 +267,14 @@ const CustomizeToolbarDialog = ({ config: rawConfig, onChange, onClose }: Props)
           className="border-border hover:bg-contrast rounded border px-3 py-1.5 text-sm"
           onClick={reset}
         >
-          Reset to default
+          {t('ribbonReset')}
         </button>
         <button
           type="button"
           className="bg-info text-info-contrast rounded px-3 py-1.5 text-sm font-semibold hover:brightness-110"
           onClick={onClose}
         >
-          Done
+          {t('common:done')}
         </button>
       </div>
     </div>

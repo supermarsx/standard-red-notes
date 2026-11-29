@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { NavigationController } from '@/Controllers/Navigation/NavigationController'
 import Icon from '../Icon/Icon'
 import DecoratedInput from '../Input/DecoratedInput'
@@ -11,6 +12,7 @@ type Props = {
 }
 
 const TagSearchBar = ({ navigationController }: Props) => {
+  const { t } = useTranslation('navigation')
   const { searchQuery, setSearchQuery } = navigationController
 
   const inputRef = useRef<HTMLInputElement>(null)
@@ -63,7 +65,7 @@ const TagSearchBar = ({ navigationController }: Props) => {
           container: '!bg-default px-1',
           input: 'placeholder:text-passive-0 text-base lg:text-sm',
         }}
-        placeholder={'Search topics...'}
+        placeholder={t('searchTags')}
         value={searchQuery}
         onChange={setSearchQuery}
         left={[<Icon type="search" className="text-passive-1 mr-1 h-4.5 w-4.5 flex-shrink-0" />]}

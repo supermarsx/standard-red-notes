@@ -123,9 +123,9 @@ const Navigation = forwardRef<HTMLDivElement, Props>(({ application, className, 
           <DashboardSectionButton application={application} />
           <AggregateViewSectionButtons
             application={application}
-            remindersLabel="Reminders"
-            calendarLabel="Calendar"
-            todosLabel="Todos"
+            remindersLabel={t('settings:reminders')}
+            calendarLabel={t('settings:calendar')}
+            todosLabel={t('settings:todos')}
           />
           <ResearchSectionButton application={application} />
           <BookmarksSectionButton application={application} />
@@ -167,7 +167,7 @@ const Navigation = forwardRef<HTMLDivElement, Props>(({ application, className, 
           <RoundIconButton
             id="lock-item"
             onClick={() => application.lock()}
-            label="Locks application and wipes unencrypted data from memory."
+            label={t('settings:lockAndClear')}
             className="bg-default ml-2.5"
             icon="lock-filled"
           />
@@ -175,7 +175,7 @@ const Navigation = forwardRef<HTMLDivElement, Props>(({ application, className, 
         <RoundIconButton
           className="bg-default ml-2.5"
           onClick={() => presentPane(AppPaneId.Assistant)}
-          label="Open AI assistant"
+          label={t('settings:openAssistant')}
           icon="assistant"
         />
         <PreferencesButton openPreferences={() => application.preferencesController.openPreferences()} />

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { NativeFeatureIdentifier, FeatureStatus } from '@standardnotes/snjs'
 import { FunctionComponent, useEffect, useState } from 'react'
 
@@ -32,6 +33,7 @@ interface SecurityProps {
 }
 
 const Security: FunctionComponent<SecurityProps> = (props) => {
+  const { t } = useTranslation('settings')
   const isNativeMobileWeb = props.application.isNativeMobileWeb()
   const [is2FAEnabled, setIs2FAEnabled] = useState(false)
   const [canDisable2FA, setCanDisable2FA] = useState(true)
@@ -63,7 +65,7 @@ const Security: FunctionComponent<SecurityProps> = (props) => {
   const tabs: PreferencesSubtab[] = [
     {
       id: 'encryption',
-      title: 'Encryption',
+      title: t('encryption'),
       icon: 'lock',
       content: (
         <>
@@ -75,7 +77,7 @@ const Security: FunctionComponent<SecurityProps> = (props) => {
     },
     {
       id: 'app-lock',
-      title: 'App lock',
+      title: t('appLock'),
       icon: 'password',
       content: (
         <>
@@ -89,7 +91,7 @@ const Security: FunctionComponent<SecurityProps> = (props) => {
     },
     {
       id: 'two-factor',
-      title: 'Two-factor',
+      title: t('twoFactor'),
       icon: 'authenticator',
       content: (
         <>
@@ -107,7 +109,7 @@ const Security: FunctionComponent<SecurityProps> = (props) => {
     },
     {
       id: 'tokens',
-      title: 'Tokens & devices',
+      title: t('tokensDevices'),
       icon: 'safe',
       hidden: !hasUser,
       content: (
@@ -122,7 +124,7 @@ const Security: FunctionComponent<SecurityProps> = (props) => {
     },
     {
       id: 'privacy',
-      title: 'Privacy & recovery',
+      title: t('privacyRecovery'),
       icon: 'restore',
       hidden: !hasUser,
       content: (

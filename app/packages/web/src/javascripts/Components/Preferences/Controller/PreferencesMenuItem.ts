@@ -4,7 +4,7 @@ import { PreferencePaneId } from '@standardnotes/services'
 export interface PreferencesMenuItem {
   readonly id: PreferencePaneId
   readonly icon: Parameters<typeof Icon>[0]['type']
-  readonly label: string
+  readonly labelKey: string
   readonly order: number
   readonly bubbleCount?: number
   readonly hasErrorIndicator?: boolean

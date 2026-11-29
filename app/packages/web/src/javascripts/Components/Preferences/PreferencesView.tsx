@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import RoundIconButton from '@/Components/Button/RoundIconButton'
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 import { observer } from 'mobx-react-lite'
@@ -12,6 +13,7 @@ import { MutuallyExclusiveMediaQueryBreakpoints, useMediaQuery } from '@/Hooks/u
 import Icon from '../Icon/Icon'
 
 const PreferencesView: FunctionComponent<PreferencesProps> = ({ application, closePreferences }) => {
+  const { t } = useTranslation('settings')
   const menu = useMemo(
     () => new PreferencesSessionController(application, application.enableUnfinishedFeatures),
     [application],
@@ -63,7 +65,8 @@ const PreferencesView: FunctionComponent<PreferencesProps> = ({ application, clo
   // On mobile the modal header's left action doubles as a "back" control: from a
   // pane it returns to the menu list; from the menu it closes preferences.
   const mobileBackAction = mobileShowContent ? showMenu : closePreferences
-  const mobileTitle = mobileShowContent ? (menu.selectedMenuItem?.label ?? 'Preferences') : 'Preferences'
+  const mobileTitle =
+    mobileShowContent && menu.selectedMenuItem ? t(menu.selectedMenuItem.labelKey) : t('preferences:title')
 
   const modalActions = useMemo(
     (): ModalAction[] => [
@@ -71,7 +74,7 @@ const PreferencesView: FunctionComponent<PreferencesProps> = ({ application, clo
         label: (
           <span className="flex items-center">
             <Icon type="chevron-left" size="large" />
-            {mobileShowContent ? 'Menu' : 'Back'}
+            {mobileShowContent ? t('menu') : t('common:back')}
           </span>
         ),
         type: 'primary',
@@ -79,7 +82,7 @@ const PreferencesView: FunctionComponent<PreferencesProps> = ({ application, clo
         onClick: mobileBackAction,
       },
     ],
-    [mobileBackAction, mobileShowContent],
+    [mobileBackAction, mobileShowContent, t],
   )
 
   return (
@@ -96,13 +99,13 @@ const PreferencesView: FunctionComponent<PreferencesProps> = ({ application, clo
           data-preferences-header
         >
           <div className="hidden h-8 w-8 md:block" />
-          <h1 className="text-base font-bold md:text-lg">Your preferences for Standard Red Notes</h1>
+          <h1 className="text-base font-bold md:text-lg">{t('preferencesHeader')}</h1>
           <RoundIconButton
             onClick={() => {
               closePreferences()
             }}
             icon="close"
-            label="Close preferences"
+            label={t('closePreferences')}
           />
         </div>
       }

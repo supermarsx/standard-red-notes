@@ -1,5 +1,8 @@
+import { useTranslation } from 'react-i18next'
+
 const ProtectedUnauthorizedLabel = () => {
-  return <div className="text-center">This item is protected. Please authorize first.</div>
+  const { t } = useTranslation('auth')
+  return <div className="text-center">{t('protectedItemNotice')}</div>
 }
 
 export default ProtectedUnauthorizedLabel

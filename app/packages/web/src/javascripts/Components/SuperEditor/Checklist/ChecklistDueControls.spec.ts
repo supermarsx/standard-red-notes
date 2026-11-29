@@ -1,5 +1,6 @@
 import { $createTextNode, $getNodeByKey, $getRoot, $isTextNode, createEditor, isDOMCapturingSelection } from 'lexical'
 import { $createListItemNode, $createListNode, ListItemNode, ListNode } from '@lexical/list'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import {
   createChecklistDueShell,
   readChecklistScheduleControl,
@@ -252,4 +253,28 @@ describe('checklist due controls', () => {
       exactSecondFoldInstant,
     )
   })
+})
+
+it('translates an open checklist schedule without replacing or resetting the controls', async () => {
+  initializeI18n()
+  await changeLanguage('en')
+  const item = document.createElement('li')
+  const shell = syncChecklistDueShell(item, undefined, false, true)
+  const input = shell.querySelector<HTMLInputElement>('[data-checklist-due-input]')!
+  const preset = shell.querySelector<HTMLSelectElement>('[data-checklist-recurrence-preset]')!
+  setChecklistSchedulePanelOpen(shell, true)
+  input.value = '2026-12-12'
+  preset.value = 'weekly'
+  try {
+    await changeLanguage('pt-PT')
+    expect(syncChecklistDueShell(item, undefined, false, true)).toBe(shell)
+    expect(shell.querySelector('[data-checklist-due-input]')).toBe(input)
+    expect(input.getAttribute('aria-label')).toBe('Data do prazo do item')
+    expect(input.value).toBe('2026-12-12')
+    expect(preset.value).toBe('weekly')
+    expect(preset.selectedOptions[0].label).toBe('Semanalmente')
+    expect(shell.querySelector('[data-checklist-due-action="save-schedule"]')?.textContent).toBe('Guardar')
+  } finally {
+    await changeLanguage('en')
+  }
 })

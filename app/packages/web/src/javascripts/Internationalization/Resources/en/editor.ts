@@ -4,7 +4,10 @@
  * locales fall back to these until translated. Keys added here automatically
  * become part of the translatable surface.
  */
+import ribbonAndChecklist from './ribbonAndChecklist'
+
 const editor = {
+  ...ribbonAndChecklist,
   // Clipboard
   cut: 'Cut',
   copy: 'Copy',

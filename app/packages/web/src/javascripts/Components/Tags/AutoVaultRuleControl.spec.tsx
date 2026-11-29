@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import { initializeI18n } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import AutoVaultRuleControl from './AutoVaultRuleControl'
@@ -6,6 +7,10 @@ import type { SNTag } from '@standardnotes/snjs'
 import { useApplication } from '../ApplicationProvider'
 jest.mock('../ApplicationProvider', () => ({ useApplication: jest.fn() }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+beforeAll(async () => {
+  await initializeI18n().changeLanguage('en')
+})
 
 it('requires a deliberate save and explains shared-vault access and blocked conflicts', async () => {
   const setRule = jest.fn().mockResolvedValue(undefined)
@@ -30,7 +35,7 @@ it('requires a deliberate save and explains shared-vault access and blocked conf
     expect(setRule).not.toHaveBeenCalled()
     expect(container.textContent).toContain('Members of this shared vault will be able to access assigned notes')
     expect(container.textContent).toContain('3 existing notes')
-    expect(container.textContent).toContain('1 match conflicting')
+    expect(container.textContent).toContain('1 note matches conflicting')
     await act(async () =>
       Array.from(container.querySelectorAll('button'))
         .find((button) => button.textContent === 'Save and apply rule')!
