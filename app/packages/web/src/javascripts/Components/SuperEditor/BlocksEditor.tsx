@@ -9,6 +9,7 @@ import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary'
 import { HashtagPlugin } from '@lexical/react/LexicalHashtagPlugin'
 import SuperHistoryPlugin from './Plugins/HistoryPlugin/SuperHistoryPlugin'
 import ConfiguredFormattingPlugin from './Plugins/ConfiguredFormattingPlugin'
+import { DocumentPages } from './Layout/DocumentPages'
 import { LinkPlugin } from '@lexical/react/LexicalLinkPlugin'
 import { ListPlugin } from '@lexical/react/LexicalListPlugin'
 import { EditorState, LexicalEditor } from 'lexical'
@@ -363,32 +364,34 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
       <div className="relative flex min-h-0 flex-grow flex-row overflow-hidden">
         <NavigationSidebar noteUuid={noteUuid} />
         <EditorNavigationAids noteUuid={noteUuid}>
-          <RichTextPlugin
-            contentEditable={
-              <div id="blocks-editor" className="editor-scroller h-full min-h-0">
-                <div className="editor z-0 overflow-hidden" ref={onRef}>
-                  <ContentEditable
-                    id={SuperEditorContentId}
-                    data-assistant-note-uuid={noteUuid}
-                    className={classNames(
-                      'ContentEditable__root relative overflow-y-auto p-4 text-(length:--font-size) leading-(--line-height) focus:shadow-none focus:outline-none',
-                      className,
-                    )}
-                    spellCheck={spellcheck}
-                    onFocus={onFocus}
-                    onBlur={handleBlur}
-                  />
-                  <div className="search-highlight-container pointer-events-none absolute top-0 left-0 h-full w-full" />
+          <DocumentPages noteUuid={noteUuid}>
+            <RichTextPlugin
+              contentEditable={
+                <div id="blocks-editor" className="editor-scroller h-full min-h-0">
+                  <div className="editor z-0 overflow-hidden" ref={onRef}>
+                    <ContentEditable
+                      id={SuperEditorContentId}
+                      data-assistant-note-uuid={noteUuid}
+                      className={classNames(
+                        'ContentEditable__root relative overflow-y-auto p-4 text-(length:--font-size) leading-(--line-height) focus:shadow-none focus:outline-none',
+                        className,
+                      )}
+                      spellCheck={spellcheck}
+                      onFocus={onFocus}
+                      onBlur={handleBlur}
+                    />
+                    <div className="search-highlight-container pointer-events-none absolute top-0 left-0 h-full w-full" />
+                  </div>
                 </div>
-              </div>
-            }
-            placeholder={
-              <div className="text-passive-1 pointer-events-none absolute top-4 left-4 text-(length:--font-size)">
-                Type <span className="bg-passive-4-opacity-variant rounded p-0.5">/</span> for commands...
-              </div>
-            }
-            ErrorBoundary={LexicalErrorBoundary}
-          />
+              }
+              placeholder={
+                <div className="text-passive-1 pointer-events-none absolute top-4 left-4 text-(length:--font-size)">
+                  Type <span className="bg-passive-4-opacity-variant rounded p-0.5">/</span> for commands...
+                </div>
+              }
+              ErrorBoundary={LexicalErrorBoundary}
+            />
+          </DocumentPages>
         </EditorNavigationAids>
         {commentNote && <CommentsSidebar note={commentNote} />}
       </div>

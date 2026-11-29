@@ -33,6 +33,7 @@ import ToolbarPlugin from './ToolbarPlugin'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
 import { ToolbarButtonId } from './ToolbarConfig'
+import { loadNoteLayout, resetNoteLayout } from '../../Layout/layoutSettings'
 
 jest.mock('@/Hooks/useMediaQuery', () => ({
   useMediaQuery: () => false,
@@ -63,6 +64,8 @@ const NON_HOME_BUTTON_IDS: string[] = [
   ToolbarButtonId.Dictation,
   ToolbarButtonId.AI,
   ToolbarButtonId.PageSize,
+  ToolbarButtonId.PagedEditing,
+  ToolbarButtonId.PagePreview,
   ToolbarButtonId.PageOrientation,
   ToolbarButtonId.PageMargins,
   ToolbarButtonId.PageColumns,
@@ -129,7 +132,7 @@ const mount = async (toolbarConfig?: unknown) => {
       <ApplicationProvider application={app}>
         <AndroidBackHandlerProvider application={app}>
           <BlocksEditorComposer initialValue={undefined}>
-            <ToolbarPlugin />
+            <ToolbarPlugin noteUuid="ribbon-pages" />
           </BlocksEditorComposer>
         </AndroidBackHandlerProvider>
       </ApplicationProvider>,
@@ -157,6 +160,22 @@ const tabStrip = () => bar().querySelector('[role="tablist"][aria-label="Formatt
 const spacer = () => bar().querySelector('[data-super-toolbar-tabs-spacer]') as HTMLElement
 
 describe('ribbon tab strip is centred on the utility bar', () => {
+  it('toggles page editing and preview independently through the Layout ribbon', async () => {
+    await mount()
+    const button = (text: string) =>
+      Array.from(container.querySelectorAll('button')).find((element) => element.textContent?.trim() === text)!
+    try {
+      await act(async () => button('Layout').click())
+      await act(async () => button('Continuous').click())
+      expect(loadNoteLayout('ribbon-pages').pagedEditing).toBe(true)
+      await act(async () => button('Page preview').click())
+      expect(loadNoteLayout('ribbon-pages')).toMatchObject({ pagedEditing: true, pagePreview: true })
+      await act(async () => button('Pages').click())
+      expect(loadNoteLayout('ribbon-pages')).toMatchObject({ pagedEditing: false, pagePreview: true })
+    } finally {
+      act(() => resetNoteLayout('ribbon-pages'))
+    }
+  })
   it('renders the bar as its own query container, so the fallback can be asked about the BAR width', async () => {
     await mount()
     // Without a container of its own the @max-4xl variant would resolve against
@@ -209,13 +228,16 @@ describe('ribbon tab strip is centred on the utility bar', () => {
     expect(tabStrip().className).toContain('flex-shrink-0')
   })
 
-  it('renders no spacer when there is no tab strip to centre', async () => {
+  it('keeps the View tab and its centering spacer when optional groups are hidden', async () => {
     // One surviving tab means no strip; a spacer rendered outside that condition
     // would still claim half the bar and squeeze the clipboard actions into the
     // other half for no visible reason.
     await mount({ groupOrder: [], hiddenButtonIds: NON_HOME_BUTTON_IDS })
-    expect(tabStrip()).toBeNull()
-    expect(spacer()).toBeNull()
+    expect(Array.from(tabStrip()!.querySelectorAll('[role="tab"]')).map((tab) => tab.textContent)).toEqual([
+      'Home',
+      'View',
+    ])
+    expect(spacer()).not.toBeNull()
     expect(utilityHalf()).not.toBeNull()
   })
 })

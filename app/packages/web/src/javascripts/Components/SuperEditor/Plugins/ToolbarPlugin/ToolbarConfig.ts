@@ -141,6 +141,8 @@ export enum ToolbarButtonId {
   AI = 'ai',
   // Page layout (Standard Red Notes)
   PageSize = 'pageSize',
+  PagedEditing = 'pagedEditing',
+  PagePreview = 'pagePreview',
   PageOrientation = 'pageOrientation',
   PageMargins = 'pageMargins',
   PageColumns = 'pageColumns',
@@ -525,6 +527,8 @@ export const DEFAULT_TOOLBAR_GROUPS: ToolbarGroupDescriptor[] = [
     caption: 'Page',
     buttons: [
       { id: ToolbarButtonId.PageSize, label: 'Page size', group: ToolbarGroupId.Page },
+      { id: ToolbarButtonId.PagedEditing, label: 'Edit on pages', group: ToolbarGroupId.Page },
+      { id: ToolbarButtonId.PagePreview, label: 'Page preview', group: ToolbarGroupId.Page },
       { id: ToolbarButtonId.PageOrientation, label: 'Orientation', group: ToolbarGroupId.Page },
       { id: ToolbarButtonId.PageMargins, label: 'Margins', group: ToolbarGroupId.Page },
       { id: ToolbarButtonId.PageColumns, label: 'Columns', group: ToolbarGroupId.Page },

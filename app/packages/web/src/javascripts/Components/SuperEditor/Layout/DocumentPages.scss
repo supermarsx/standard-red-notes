@@ -1,0 +1,179 @@
+.srn-document-pages {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+.srn-document-page-panes {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.srn-document-edit-viewport {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.srn-document-edit-track {
+  height: 100%;
+  position: relative;
+}
+.srn-page-bar,
+.srn-page-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+}
+.srn-page-bar {
+  justify-content: space-between;
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--sn-stylekit-border-color);
+}
+.srn-page-controls button {
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--sn-stylekit-border-color);
+  border-radius: 0.25rem;
+}
+.srn-page-controls button:disabled {
+  opacity: 0.4;
+}
+.srn-page-bar select {
+  background: var(--sn-stylekit-background-color);
+  border: 1px solid var(--sn-stylekit-border-color);
+}
+.srn-document-pages[data-srn-paged-editing] {
+  .srn-document-edit-viewport {
+    overflow: auto;
+    background: var(--sn-stylekit-contrast-background-color);
+  }
+  .editor-scroller {
+    height: auto !important;
+    overflow: visible !important;
+    padding: calc(24px + var(--srn-page-top)) 0 0 calc(24px + var(--srn-paper-margin));
+    position: relative;
+    z-index: 1;
+  }
+  .editor {
+    overflow: visible !important;
+  }
+  .ContentEditable__root {
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    height: var(--srn-page-body-height) !important;
+    width: var(--srn-page-body-width) !important;
+    column-width: var(--srn-page-body-width);
+    column-gap: var(--srn-page-column-gap);
+    column-fill: auto;
+  }
+}
+.srn-paper-sheets {
+  display: flex;
+  gap: 24px;
+  position: absolute;
+  left: 24px;
+  top: 24px;
+  pointer-events: none;
+}
+.srn-paper-sheet {
+  flex: none;
+  position: relative;
+  width: var(--srn-paper-width);
+  height: var(--srn-paper-height);
+  background: var(--sn-stylekit-background-color);
+  box-shadow: 0 1px 5px #0003;
+}
+.srn-paper-header,
+.srn-paper-footer {
+  position: absolute;
+  left: var(--srn-paper-margin);
+  right: var(--srn-paper-margin);
+  font-size: 9pt;
+  white-space: pre-wrap;
+}
+.srn-paper-header {
+  top: calc(var(--srn-paper-margin) / 3);
+}
+.srn-paper-footer {
+  bottom: calc(var(--srn-paper-margin) / 3);
+}
+.srn-page-preview {
+  flex: 0 1 22rem;
+  min-width: 12rem;
+  overflow: auto;
+  padding: 0.5rem;
+  border-left: 1px solid var(--sn-stylekit-border-color);
+  background: var(--sn-stylekit-contrast-background-color);
+}
+.srn-preview-window {
+  overflow: auto;
+  padding: 0.5rem;
+}
+.srn-preview-paper {
+  width: var(--srn-paper-width);
+  height: var(--srn-paper-height);
+  position: relative;
+}
+.srn-preview-crop {
+  position: absolute;
+  left: var(--srn-paper-margin);
+  top: var(--srn-page-top);
+  width: var(--srn-page-body-width);
+  height: var(--srn-page-body-height);
+  overflow: hidden;
+}
+.srn-page-flow {
+  width: var(--srn-page-body-width) !important;
+  height: var(--srn-page-body-height) !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: visible !important;
+  column-width: var(--srn-page-body-width);
+  column-gap: var(--srn-page-column-gap);
+  column-fill: auto;
+}
+.srn-document-pages[data-srn-paged-editing] .ContentEditable__root,
+.srn-page-flow {
+  .srn-page-break {
+    break-after: column;
+    height: 0;
+    margin: 0;
+    border: 0;
+  }
+  figure,
+  table,
+  [data-lexical-decorator] {
+    break-inside: avoid;
+  }
+  img {
+    max-width: 100%;
+    max-height: var(--srn-page-body-height);
+    object-fit: contain;
+  }
+}
+@media (max-width: 640px) {
+  .srn-document-page-panes {
+    flex-direction: column;
+  }
+  .srn-page-preview {
+    flex-basis: 45%;
+    min-height: 10rem;
+    border-left: 0;
+    border-top: 1px solid var(--sn-stylekit-border-color);
+  }
+}
+@media print {
+  .srn-page-bar,
+  .srn-paper-sheets,
+  .srn-page-preview {
+    display: none !important;
+  }
+}

@@ -253,6 +253,18 @@ export function PageLayoutFields({
     onChange({ [key]: { ...layout[key], ...patch } })
   return (
     <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap gap-3">
+        <Toggle
+          label="Edit on pages"
+          value={layout.pagedEditing}
+          onChange={(pagedEditing) => onChange({ pagedEditing })}
+        />
+        <Toggle
+          label="Page preview beside editor"
+          value={layout.pagePreview}
+          onChange={(pagePreview) => onChange({ pagePreview })}
+        />
+      </div>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Page size">
           <select

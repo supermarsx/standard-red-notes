@@ -152,6 +152,9 @@ export type NavigationSettings = {
 }
 
 export type NoteLayout = {
+  /** Screen-only paper editing and live page preview, independent of export content. */
+  pagedEditing: boolean
+  pagePreview: boolean
   /** Screen-only visual line gutter and document minimap; exports ignore both. */
   lineNumbers: boolean
   minimap: boolean
@@ -186,6 +189,8 @@ export type NoteLayout = {
 }
 
 export const DEFAULT_NOTE_LAYOUT: NoteLayout = {
+  pagedEditing: false,
+  pagePreview: false,
   lineNumbers: false,
   minimap: false,
   pageSizeId: DEFAULT_PAGE_SIZE_ID,
@@ -327,6 +332,8 @@ export function normalizeNoteLayout(raw: unknown): NoteLayout {
   const marginId = isKnownMargin ? (candidate.marginId as string) : DEFAULT_NOTE_LAYOUT.marginId
 
   return {
+    pagedEditing: candidate.pagedEditing === true,
+    pagePreview: candidate.pagePreview === true,
     lineNumbers: candidate.lineNumbers === true,
     minimap: candidate.minimap === true,
     pageSizeId,
@@ -416,6 +423,7 @@ export function saveNoteLayout(noteUuid: string | undefined, layout: NoteLayout)
     const all = loadAllLayouts()
     all[noteUuid] = normalizeNoteLayout(layout)
     localStorage.setItem(STORAGE_KEY, JSON.stringify(all))
+    window.dispatchEvent(new Event(NOTE_LAYOUT_SETTINGS_CHANGED_EVENT))
   } catch {
     /* ignore quota / disabled storage */
   }

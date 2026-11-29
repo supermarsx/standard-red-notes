@@ -781,11 +781,9 @@ const ToolbarPlugin = ({
   }, [activeNoteUuid])
   const updateNoteLayout = useCallback(
     (patch: Partial<NoteLayout>) => {
-      setNoteLayout((prev) => {
-        const next = normalizeNoteLayout({ ...prev, ...patch })
-        saveNoteLayout(activeNoteUuid, next)
-        return next
-      })
+      const next = normalizeNoteLayout({ ...loadNoteLayout(activeNoteUuid), ...patch })
+      saveNoteLayout(activeNoteUuid, next)
+      setNoteLayout(next)
     },
     [activeNoteUuid],
   )
@@ -794,19 +792,15 @@ const ToolbarPlugin = ({
   // un-styled band still exports byte-identically.
   const updateBand = useCallback(
     (band: 'header' | 'footer', patch: Partial<HeaderFooter>) => {
-      setNoteLayout((prev) => {
-        const merged: HeaderFooter = { ...prev[band], ...patch }
-        for (const key of Object.keys(patch) as (keyof HeaderFooter)[]) {
-          if (patch[key] === undefined) {
-            delete merged[key]
-          }
+      const merged: HeaderFooter = { ...loadNoteLayout(activeNoteUuid)[band], ...patch }
+      for (const key of Object.keys(patch) as (keyof HeaderFooter)[]) {
+        if (patch[key] === undefined) {
+          delete merged[key]
         }
-        const next = { ...prev, [band]: merged }
-        saveNoteLayout(activeNoteUuid, next)
-        return next
-      })
+      }
+      updateNoteLayout({ [band]: merged })
     },
-    [activeNoteUuid],
+    [activeNoteUuid, updateNoteLayout],
   )
   // The Navigation subsection is on-screen only (NOT an export band): persist the
   // toggle through updateNoteLayout AND fire the DOM bridge event on the editor
@@ -2954,6 +2948,26 @@ const ToolbarPlugin = ({
         <Icon type="file-doc" className="-mt-px mr-1.5 flex-shrink-0" />
         <span className="text-sm leading-none">{resolvePageSize(noteLayout).label}</span>
         <Icon type="chevron-down" size="custom" className="ml-1 h-4 w-4 md:h-3.5 md:w-3.5" />
+      </ToolbarButton>
+    ),
+    [ToolbarButtonId.PagedEditing]: (
+      <ToolbarButton
+        name="Edit on pages"
+        className={noteLayout.pagedEditing ? 'md:bg-default' : ''}
+        onSelect={() => updateNoteLayout({ pagedEditing: !noteLayout.pagedEditing })}
+      >
+        <Icon type="file-doc" size="small" />
+        <span className="ml-1 text-xs">{noteLayout.pagedEditing ? 'Pages' : 'Continuous'}</span>
+      </ToolbarButton>
+    ),
+    [ToolbarButtonId.PagePreview]: (
+      <ToolbarButton
+        name="Page preview"
+        className={noteLayout.pagePreview ? 'md:bg-default' : ''}
+        onSelect={() => updateNoteLayout({ pagePreview: !noteLayout.pagePreview })}
+      >
+        <Icon type="file-doc" size="small" />
+        <span className="ml-1 text-xs">Page preview</span>
       </ToolbarButton>
     ),
     [ToolbarButtonId.PageOrientation]: (

@@ -11,6 +11,8 @@ export const READONLY_TOOLBAR_BUTTONS: ReadonlySet<ToolbarButtonId> = new Set([
   ToolbarButtonId.SelectAllText,
   ToolbarButtonId.Deselect,
   ToolbarButtonId.FormattingMarks,
+  ToolbarButtonId.PagedEditing,
+  ToolbarButtonId.PagePreview,
 ])
 
 export const readonlyToolbarGroups = (groups: ToolbarGroupDescriptor[]): ToolbarGroupDescriptor[] =>

@@ -269,6 +269,8 @@ describe('Page group includes the Header/footer button (t48)', () => {
     expect(ids).toContain(ToolbarButtonId.PageHeaderFooter)
     expect(ids).toEqual([
       ToolbarButtonId.PageSize,
+      ToolbarButtonId.PagedEditing,
+      ToolbarButtonId.PagePreview,
       ToolbarButtonId.PageOrientation,
       ToolbarButtonId.PageMargins,
       ToolbarButtonId.PageColumns,
