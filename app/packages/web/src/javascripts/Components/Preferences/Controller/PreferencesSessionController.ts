@@ -41,7 +41,7 @@ export class PreferencesSessionController {
     // unconditionally (NOT gated on isVaultsEnabled) so the Share Links subtab
     // stays reachable even when vaults are disabled; the Shared-vaults subtab
     // keeps its own sign-in / entitlement / protocol gating internally.
-    menuItems.push({ id: 'sharing', label: 'Sharing', icon: 'user-switch', order: 9 })
+    menuItems.push({ id: 'sharing', label: 'Sharing', icon: 'user-switch', order: 9, wide: true })
 
     // Standard Red Notes: the Admin pane is only added to the menu for users who
     // carry the ADMIN_USER role. Non-admins never see the entry, and the
