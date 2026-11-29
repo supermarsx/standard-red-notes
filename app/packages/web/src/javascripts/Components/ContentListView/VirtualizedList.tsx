@@ -714,9 +714,10 @@ function VirtualizedListInner<T extends { uuid: string }>(
 
   return (
     <div style={{ position: 'relative' }}>
-      <div style={{ height: topSpacer }} aria-hidden />
+      {/* Spacer heights change during measurement. Only actual rows should anchor the viewport. */}
+      <div style={{ height: topSpacer, overflowAnchor: 'none' }} aria-hidden />
       <div ref={sliceRef}>{visibleItems.map((item, i) => renderItem(item, startIndex + i))}</div>
-      <div style={{ height: bottomSpacer }} aria-hidden />
+      <div style={{ height: bottomSpacer, overflowAnchor: 'none' }} aria-hidden />
     </div>
   )
 }
