@@ -221,6 +221,25 @@ const pressKey = async (element: Element | null, key: string) => {
   })
 }
 
+it('searches without changing source and duplicates nodes and links while preserving styles and reversing a link', async () => {
+  const original = src('flowchart TD', '  A{Choice} -->|Yes| B[Finish]', '  %% keep this', '  linkStyle 0 stroke:red')
+  await mountWith(original)
+  await typeInto(byLabel('Search diagram builder'), 'Finish')
+  expect(byLabel('Node 1 id')).toBeNull()
+  expect(byLabel('Node 2 id')).not.toBeNull()
+  expect(committedSource()).toBe(original)
+  await click(byLabel('Duplicate node 2'))
+  await typeInto(byLabel('Search diagram builder'), '')
+  expect(byLabel('Node 3 label')).toHaveProperty('value', 'Finish')
+  await click(byLabel('Reverse edge 1'))
+  expect(committedSource()).toContain('B -->|Yes| A')
+  await click(byLabel('Duplicate edge 1'))
+  expect(byLabel('Edge 2 from')).toHaveProperty('value', 'B')
+  expect(committedSource()).toContain('linkStyle 0 stroke:red')
+  expect(committedSource()).toContain('%% keep this')
+  expect(committedSource()).toContain('A{"Choice"}')
+})
+
 /** Focus leaving a field. React's `onBlur` listens for `focusout`, which is the one that bubbles. */
 const leave = async (element: Element | null) => {
   expect(element).not.toBeNull()
@@ -685,6 +704,8 @@ describe('the round trip runs both ways', () => {
   it('reflects a source edit made outside the builder', async () => {
     await mountWith(src('graph TD', '  A["Start"]'))
     expect(byLabel('Node 2 id')).toBeNull()
+    await click(buttonSaying('Add node'))
+    const ownSource = committedSource()
 
     await act(async () => {
       editor?.update(
@@ -705,6 +726,19 @@ describe('the round trip runs both ways', () => {
     expect((byLabel('Node 2 shape') as HTMLSelectElement).value).toBe('rhombus')
     expect((byLabel('Edge 1 style') as HTMLSelectElement).value).toBe('dotted')
     expect((byLabel('Edge 1 label') as HTMLInputElement).value).toBe('maybe')
+    // Undo may return to a source previously emitted by the form after an external edit.
+    await act(async () => {
+      editor?.update(
+        () => {
+          const node = $getNodeByKey(mermaidKey)
+          if ($isMermaidNode(node)) {
+            node.setCode(ownSource)
+          }
+        },
+        { discrete: true },
+      )
+    })
+    expect(byLabel('Node 2 id')).toHaveProperty('value', 'B')
   })
 
   it('blocks when a source edit turns the diagram into one it cannot model', async () => {
