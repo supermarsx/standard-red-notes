@@ -4,6 +4,7 @@ import { applyPrintLayout, PRINT_BODY_ID, removePrintLayout } from '@/Components
 import { getPrintableDataTable } from '@/Components/SuperEditor/Lexical/Nodes/PrintableDataTableRegistry'
 import { getPrintableCalendar } from '@/Components/SuperEditor/Lexical/Nodes/PrintableCalendarRegistry'
 import { hasPrintableView, resolvePrintableView } from './PrintableViewRegistry'
+import { projectDiagramsForPrint } from '@/Components/SuperEditor/Layout/diagramPrint'
 import {
   ContentType,
   DecryptedPayloadInterface,
@@ -332,6 +333,7 @@ const replaceWithStaticValue = (control: HTMLInputElement | HTMLTextAreaElement)
  * a toolbar or an "Add" action reappear on paper.
  */
 export function sanitizePrintBody(body: HTMLElement, sourceBody?: HTMLElement): HTMLElement {
+  projectDiagramsForPrint(body)
   // Folding is session-local presentation state, not document content. Restore
   // folded descendants and remove the injected disclosure/ellipsis chrome in
   // the detached clone only; the live editor remains collapsed.

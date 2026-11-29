@@ -288,7 +288,7 @@ function GraphicalBuilder({
   const dangling = danglingExtras(model)
 
   return (
-    <div className="w-full min-w-0 p-2 text-xs" data-mermaid-graphical="true">
+    <div className="w-full min-w-0 p-2 text-xs" data-mermaid-graphical="true" data-srn-print-exclude="true">
       <div className="mb-2 flex min-w-0 flex-wrap items-end gap-1">
         <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs">
           Find nodes or links

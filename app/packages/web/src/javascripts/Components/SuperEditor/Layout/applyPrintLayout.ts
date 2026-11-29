@@ -22,7 +22,7 @@
  * DocxGenerator/OdtGenerator/PDFWorker); steer users there for real running
  * headers/footers and page numbers.
  */
-import { loadNoteLayout, resolveMargin, resolvePageCssSize } from './layoutSettings'
+import { loadNoteLayout, resolveMargin, resolvePageCssSize, resolvePageDimensionsMm } from './layoutSettings'
 
 /** Stable id of the injected <style>, and the class the page-break node carries. */
 export const PRINT_LAYOUT_STYLE_ID = 'srn-print-layout-style'
@@ -47,6 +47,7 @@ function buildPrintLayoutCss(noteUuid: string | undefined): string {
 
   return [
     `@media print { @page { size: ${size}; margin: ${margin}; } }`,
+    `@media print { ${editorContent} img[data-srn-print-diagram] { max-height: calc(${resolvePageDimensionsMm(layout).heightMm}mm - 2 * (${margin})) !important; object-fit: contain !important; } }`,
     columnRule,
     // The page-break node renders a divider on screen; for print/export it must
     // force a hard page break after itself (and never show its own chrome).
