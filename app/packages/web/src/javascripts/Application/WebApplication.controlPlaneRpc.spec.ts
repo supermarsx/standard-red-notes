@@ -97,27 +97,30 @@ describe('WebApplication control-plane websocket RPC lane', () => {
     expect(transport.openAuthenticatedRpcStream.mock.calls[0][0]).not.toHaveProperty('idempotencyKey')
   })
 
-  it('carries a control-plane GET over the socket without issuing an HTTP request', async () => {
-    const transport: TransportMock = {
-      openAuthenticatedRpcStream: jest.fn().mockResolvedValue({
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-        body: { enabled: true },
-        transport: 'websocket',
-      }),
-    }
-    globalThis.fetch = jest.fn()
+  it.each(['/v1/workflows/status', '/v1/admin/editor-policy', '/v1/admin/language-policy'])(
+    'carries GET %s over the socket without issuing an HTTP request',
+    async (path) => {
+      const transport: TransportMock = {
+        openAuthenticatedRpcStream: jest.fn().mockResolvedValue({
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+          body: { enabled: true },
+          transport: 'websocket',
+        }),
+      }
+      globalThis.fetch = jest.fn()
 
-    await expect(get(applicationWith(transport), '/v1/workflows/status')).resolves.toEqual({
-      status: 200,
-      ok: true,
-      data: { enabled: true },
-    })
-    expect(globalThis.fetch).not.toHaveBeenCalled()
-    expect(transport.openAuthenticatedRpcStream).toHaveBeenCalledWith(
-      expect.objectContaining({ method: 'GET', path: '/v1/workflows/status' }),
-    )
-  })
+      await expect(get(applicationWith(transport), path)).resolves.toEqual({
+        status: 200,
+        ok: true,
+        data: { enabled: true },
+      })
+      expect(globalThis.fetch).not.toHaveBeenCalled()
+      expect(transport.openAuthenticatedRpcStream).toHaveBeenCalledWith(
+        expect.objectContaining({ method: 'GET', path }),
+      )
+    },
+  )
 
   it('reports a non-2xx socket response as not ok rather than retrying over HTTP', async () => {
     const transport: TransportMock = {

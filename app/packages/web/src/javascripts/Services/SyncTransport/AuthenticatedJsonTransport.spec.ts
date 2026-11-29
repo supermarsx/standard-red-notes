@@ -42,6 +42,7 @@ function fixture() {
 
 describe('SDK authenticated JSON over the existing socket', () => {
   const originalFetch = globalThis.fetch
+  const singleItemPath = '/v1/items/dc3dd910-2982-47d2-9cf6-6609c0ab75b3'
   afterEach(() => {
     globalThis.fetch = originalFetch
   })
@@ -149,6 +150,21 @@ describe('SDK authenticated JSON over the existing socket', () => {
     const old = rpc.mock.calls.at(-1)![0].idempotencyKey
     await bridge(request, context)
     expect(rpc.mock.calls.at(-1)![0].idempotencyKey).not.toBe(old)
+  })
+
+  it('uses the item GET over RPC and safely retries an old-gateway route refusal or oversized read over HTTP', async () => {
+    const { bridge, rpc } = fixture()
+    const request = signedRequest({ url: host + singleItemPath })
+    rpc.mockResolvedValueOnce({ status: 404, headers: {}, body: { error: 'Item not found' } })
+    expect((await bridge(request, context))?.status).toBe(404)
+    expect(rpc).toHaveBeenCalledWith(expect.objectContaining({ method: 'GET', path: singleItemPath }))
+    rpc.mockRejectedValueOnce(new AuthenticatedRpcError('RPC_PATH_FORBIDDEN', false, false))
+    expect(await bridge(request, context)).toBeUndefined()
+    rpc.mockRejectedValueOnce(new AuthenticatedRpcError('BACKEND_ERROR', true, true))
+    expect(await bridge(request, context)).toBeUndefined()
+    // A forbidden route elsewhere still fails without dispatching another transport.
+    rpc.mockRejectedValueOnce(new AuthenticatedRpcError('RPC_PATH_FORBIDDEN', false, false))
+    expect((await bridge(signedRequest(), context))?.status).toBe(503)
   })
 
   it('keeps the same heartbeat idempotency key across a logical request retry', async () => {

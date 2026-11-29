@@ -17,6 +17,7 @@ describe('LoopbackSyncApiRpcAdapter', () => {
     ['PUT', '/v1/users/user-1/settings'],
     ['GET', '/v1/users/user-1/subscription-settings/file_upload_bytes_used'],
     ['GET', '/v1/sessions'],
+    ['GET', '/v1/items/dc3dd910-2982-47d2-9cf6-6609c0ab75b3'],
   ] as const)(
     'routes reviewed settings %s %s through the existing authenticated HTTP middleware',
     async (method, path) => {

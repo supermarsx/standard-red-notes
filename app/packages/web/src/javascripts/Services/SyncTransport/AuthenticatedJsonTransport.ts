@@ -1,4 +1,4 @@
-import { isSettingsRpcRequest, settingsRpcAllowsConfigSecrets } from './SettingsRpcPolicy'
+import { isSettingsRpcRequest, isSingleItemRpcRead, settingsRpcAllowsConfigSecrets } from './SettingsRpcPolicy'
 import { AuthenticatedJsonTransport, readSharedServerAccessKey } from '@standardnotes/api'
 import { HttpVerb } from '@standardnotes/responses'
 import { AuthenticatedRpcError, WebSocketSyncTransport } from './WebSocketSyncTransport'
@@ -158,7 +158,10 @@ export function createAuthenticatedJsonTransport(options: {
       if (scope !== options.getAccountScope()) {
         throw new AuthenticatedRpcError('ACCOUNT_CHANGED', false, false)
       }
-      if (error instanceof AuthenticatedRpcError && error.safeToFallback) {
+      if (
+        error instanceof AuthenticatedRpcError &&
+        (error.safeToFallback || (error.code === 'RPC_PATH_FORBIDDEN' && isSingleItemRpcRead(request.verb, path)))
+      ) {
         return undefined
       }
       // A sent mutation may have applied. Return an uncertain network failure,

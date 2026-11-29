@@ -1641,10 +1641,8 @@ export class WebApplication extends SNApplication implements WebApplicationInter
    *
    * The socket handshake is excluded explicitly: `/v1/sockets/...` is what
    * *establishes* this transport, so routing it through the transport would be
-   * circular. The gateway also refuses `/v1/items*` on this lane (those belong
-   * to `SYNC_ITEMS`, which owns their idempotency semantics) — such a request
-   * fails path validation client-side with `safeToFallback`, so it degrades to
-   * HTTP here rather than erroring.
+   * circular. The gateway allows reviewed read-only item paths on this lane.
+   * Durable item synchronization uses `SYNC_ITEMS` to preserve command identity.
    */
   private async controlPlaneRpc<T>(
     method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',

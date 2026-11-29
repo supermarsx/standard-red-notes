@@ -15,23 +15,23 @@ const policyByApplication = new WeakMap<WebApplication, string>()
 const pendingPolicy = new WeakMap<WebApplication, Promise<void>>()
 const languageSettingsChanged = 'srn-interface-language-settings-changed'
 
-export async function refreshInterfaceLanguagePolicy(application: WebApplication): Promise<void> {
+export async function refreshInterfaceLanguagePolicy(application: WebApplication, force = false): Promise<void> {
   const pending = pendingPolicy.get(application)
   if (pending) {
-    return pending
+    return force ? pending.then(() => refreshInterfaceLanguagePolicy(application)) : pending
   }
-  if (!application.httpOnlyJsonRequest) {
+  const signedIn = Boolean(application.sessions?.getUser())
+  const path = '/v1/admin/language-policy'
+  const signal = AbortSignal.timeout(3000)
+  const readPolicy = signedIn
+    ? application.serverGetJsonRequest?.<{ interfaceLanguage?: string }>(path, signal)
+    : application.httpOnlyJsonRequest?.<{ interfaceLanguage?: string }>('GET', path, undefined, signal)
+  if (!readPolicy) {
     return
   }
-  const request = application
-    .httpOnlyJsonRequest<{ interfaceLanguage?: string }>(
-      'GET',
-      '/v1/admin/language-policy',
-      undefined,
-      AbortSignal.timeout(3000),
-    )
+  const request = readPolicy
     .then(({ ok, data }) => {
-      if (!ok) {
+      if (!ok || Boolean(application.sessions?.getUser()) !== signedIn) {
         return
       }
       const value = data?.interfaceLanguage
@@ -115,8 +115,16 @@ export function useActiveInterfaceLanguage(application: WebApplication, launched
     }
     const refresh = () => void refreshInterfaceLanguagePolicy(application)
     refresh()
+    const dispose = application.addEventObserver?.(async (event) => {
+      if (event === ApplicationEvent.SignedIn || event === ApplicationEvent.SignedOut) {
+        void refreshInterfaceLanguagePolicy(application, true)
+      }
+    })
     window.addEventListener('focus', refresh)
-    return () => window.removeEventListener('focus', refresh)
+    return () => {
+      dispose?.()
+      window.removeEventListener('focus', refresh)
+    }
   }, [application, launched])
 
   useEffect(() => {

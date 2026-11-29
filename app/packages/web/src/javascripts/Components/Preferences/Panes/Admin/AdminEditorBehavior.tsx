@@ -31,10 +31,10 @@ export default function AdminEditorBehavior({ application }: { application: WebA
         setError(true)
         return
       }
-      await refreshEditorBehavior(application, true)
-      if (editor.interfaceLanguage !== undefined) {
-        await refreshInterfaceLanguagePolicy(application)
-      }
+      await Promise.all([
+        refreshEditorBehavior(application, true),
+        editor.interfaceLanguage !== undefined ? refreshInterfaceLanguagePolicy(application, true) : undefined,
+      ])
     } catch {
       setError(true)
     } finally {

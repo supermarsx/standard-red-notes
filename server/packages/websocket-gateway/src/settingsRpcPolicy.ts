@@ -18,6 +18,13 @@ function settingsPathname(path: string): string | undefined {
 }
 
 const ID = '[a-z0-9][a-z0-9._:@+-]{0,199}'
+const singleItem = /^\/v1\/items\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u
+
+/** The single-item read uses current account visibility. The durable sync and journal paths have their own lane. */
+export function isSingleItemRpcRead(method: string, path: string): boolean {
+  return method === 'GET' && singleItem.test(settingsPathname(path) ?? '')
+}
+
 const routes: ReadonlyArray<readonly [string, RegExp]> = [
   ['GET', new RegExp(`^/v1/users/${ID}/(?:settings|subscription-settings)(?:/${ID})?$`)],
   ['PUT', new RegExp(`^/v1/users/${ID}/(?:settings|subscription-settings)$`)],
@@ -25,6 +32,7 @@ const routes: ReadonlyArray<readonly [string, RegExp]> = [
   ['GET', new RegExp(`^/v1/users/${ID}/(?:subscription|features)$`)],
   ['GET', /^\/v1\/sessions$/u],
   ['GET', /^\/v1\/items\/storage-usage$/u],
+  ['GET', singleItem],
   ['GET', /^\/v1\/users\/me\/invite-links$/u],
   ['POST', /^\/v1\/users\/me\/invite-links$/u],
   ['DELETE', new RegExp(`^/v1/users/me/invite-links/${ID}$`)],
