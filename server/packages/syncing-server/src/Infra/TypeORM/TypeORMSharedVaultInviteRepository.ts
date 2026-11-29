@@ -1,4 +1,5 @@
 import { Repository } from 'typeorm'
+import { readFromPrimary } from './readFromPrimary'
 import { MapperInterface, Uuid } from '@standardnotes/domain-core'
 
 import { TypeORMSharedVaultInvite } from './TypeORMSharedVaultInvite'
@@ -12,17 +13,7 @@ export class TypeORMSharedVaultInviteRepository implements SharedVaultInviteRepo
   ) {}
 
   async findByUserUuidUpdatedAfter(userUuid: Uuid, updatedAtTimestamp: number): Promise<SharedVaultInvite[]> {
-    const persistence = await this.ormRepository
-      .createQueryBuilder('shared_vault_invite')
-      .where('shared_vault_invite.user_uuid = :userUuid', {
-        userUuid: userUuid.value,
-      })
-      .andWhere('shared_vault_invite.updated_at_timestamp > :updatedAtTimestamp', {
-        updatedAtTimestamp,
-      })
-      .getMany()
-
-    return persistence.map((p) => this.mapper.toDomain(p))
+    return this.findByUserUuid(userUuid, updatedAtTimestamp)
   }
 
   async findBySenderUuidAndSharedVaultUuid(dto: {
@@ -53,13 +44,16 @@ export class TypeORMSharedVaultInviteRepository implements SharedVaultInviteRepo
     return persistence.map((p) => this.mapper.toDomain(p))
   }
 
-  async findByUserUuid(userUuid: Uuid): Promise<SharedVaultInvite[]> {
-    const persistence = await this.ormRepository
-      .createQueryBuilder('shared_vault_invite')
-      .where('shared_vault_invite.user_uuid = :userUuid', {
-        userUuid: userUuid.value,
-      })
-      .getMany()
+  async findByUserUuid(userUuid: Uuid, updatedAtTimestamp?: number): Promise<SharedVaultInvite[]> {
+    const persistence = await readFromPrimary(this.ormRepository, (runner) => {
+      const query = this.ormRepository
+        .createQueryBuilder('shared_vault_invite', runner)
+        .where('shared_vault_invite.user_uuid = :userUuid', { userUuid: userUuid.value })
+      if (updatedAtTimestamp !== undefined) {
+        query.andWhere('shared_vault_invite.updated_at_timestamp > :updatedAtTimestamp', { updatedAtTimestamp })
+      }
+      return query.getMany()
+    })
 
     return persistence.map((p) => this.mapper.toDomain(p))
   }

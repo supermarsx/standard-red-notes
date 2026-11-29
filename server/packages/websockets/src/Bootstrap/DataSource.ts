@@ -1,4 +1,5 @@
-import { DataSource, type DataSourceOptions, EntityTarget, LoggerOptions, ObjectLiteral, Repository } from 'typeorm'
+import { DataSource, type DataSourceOptions, EntityTarget, ObjectLiteral, Repository } from 'typeorm'
+import { databaseLogLevels } from '@standardnotes/domain-core'
 import { Env } from './Env'
 import { SQLConnection } from '../Infra/TypeORM/SQLConnection'
 
@@ -37,7 +38,7 @@ export class AppDataSource {
       // SRN_MIGRATIONS_DIR override for the standalone server binary (see auth DataSource).
       migrations: [`${process.env.SRN_MIGRATIONS_DIR ?? __dirname + '/../../migrations'}/mysql/*.js`],
       migrationsRun: this.configuration.runMigrations,
-      logging: (this.configuration.env.get('DB_DEBUG_LEVEL', true) as LoggerOptions) ?? 'info',
+      logging: databaseLogLevels(this.configuration.env.get('DB_DEBUG_LEVEL', true)),
     }
 
     const inReplicaMode = this.configuration.env.get('DB_REPLICA_HOST', true) ? true : false

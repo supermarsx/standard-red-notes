@@ -109,6 +109,7 @@ PY
     CALDAV_DATA_PATH="${scratch}/caldav" \
     REMINDER_DELIVERY_DATA_PATH="${scratch}/reminder-delivery" \
     "${node_bin}" --require "${release}/server/.pnp.cjs" \
+      --experimental-loader "${release}/server/.pnp.loader.mjs" \
       "${release}/server/packages/home-server/dist/bin/server.js" >"${log_file}" 2>&1 &
   pid="$!"
   while [ "${elapsed}" -lt "${timeout}" ]; do

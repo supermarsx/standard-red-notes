@@ -269,6 +269,7 @@ describe('durable sync command transport parity (api-gateway <-> syncing-server)
       syncItems: (
         grpcRequest: SyncRequest,
         metadata: grpc.Metadata,
+        _options: Partial<grpc.CallOptions>,
         callback: (error: grpc.ServiceError | null, response: SyncResponse | null) => void,
       ) => {
         if (stripCanonicalDigestMetadata) {

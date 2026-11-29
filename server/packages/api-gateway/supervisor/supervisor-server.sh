@@ -33,4 +33,4 @@ if [ -r /usr/local/bin/internal-grpc-lane-env.sh ]; then
   echo "# api-gateway service proxy: ${SERVICE_PROXY_TYPE:-http} (${SRN_SERVICE_PROXY_TYPE_DECISION})"
 fi
 
-exec yarn node docker/entrypoint-server.js
+exec sh ../../docker/run-service.sh docker/entrypoint-server.js

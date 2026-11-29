@@ -101,6 +101,19 @@ describe('AuthorizeCollaborationAccess', () => {
     expect(result.getValue()).toEqual({ authorized: false })
   })
 
+  it.each([null, SharedVaultUserPermission.PERMISSIONS.Read])(
+    'denies a writer revoked before the roster used for the room epoch is read (%j)',
+    async (permission) => {
+      itemRepository.findByUuid.mockResolvedValue(fakeItem(OTHER_USER, VAULT))
+      sharedVaultUserRepository.findByUserUuidAndSharedVaultUuid.mockResolvedValue(
+        fakeMembership(SharedVaultUserPermission.PERMISSIONS.Write),
+      )
+      sharedVaultUserRepository.findBySharedVaultUuid.mockResolvedValue(permission ? [fakeMembership(permission)] : [])
+      const result = await createUseCase().execute({ userUuid: USER, itemUuid: ITEM, readOnlyAccess: false })
+      expect(result.getValue()).toEqual({ authorized: false })
+    },
+  )
+
   it('DENIES a shared-note creator after their vault permission is downgraded to read', async () => {
     itemRepository.findByUuid = jest.fn().mockResolvedValue(fakeItem(USER, VAULT))
     sharedVaultUserRepository.findByUserUuidAndSharedVaultUuid = jest

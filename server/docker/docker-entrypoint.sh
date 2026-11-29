@@ -86,7 +86,7 @@ if [ -z "$DB_DATABASE" ]; then
   exit 1
 fi
 if [ -z "$DB_DEBUG_LEVEL" ]; then
-  export DB_DEBUG_LEVEL="all"
+  export DB_DEBUG_LEVEL="error,warn"
 fi
 if [ -z "$DB_TYPE" ]; then
   export DB_TYPE="mysql"

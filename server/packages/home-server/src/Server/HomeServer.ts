@@ -10,6 +10,7 @@ import {
 } from '@standardnotes/domain-core'
 import {
   Service as ApiGatewayService,
+  HttpSyncAdmission,
   configureTrustProxy,
   createSharedServerAccessKeyMiddleware,
   resolveSharedServerAccessKeyConfig,
@@ -20,7 +21,7 @@ import {
   HOME_SERVER_WELCOME_HTML,
   decideCorsOrigin,
   resolveCorsStrictMode,
-  buildDefaultRateLimitRules,
+  createDefaultRateLimitRuleProvider,
   createRateLimitMiddleware,
   parseClientIpHeaderName,
   stampResolvedClientIp,
@@ -28,7 +29,6 @@ import {
   createIpEscalationRecorder,
   IpEscalationWriter,
   IpAccessListStore,
-  RateLimitConfig,
   RateLimitMetricsStore,
   RateLimitRedis,
   RateLimitStore,
@@ -850,7 +850,7 @@ export class HomeServer implements HomeServerInterface {
           ? (container.get(ApiGatewayTypes.ApiGateway_Redis) as RateLimitRedis)
           : undefined
         // Standard Red Notes: same config-driven anti-abuse wiring the standalone
-        // gateway installs — the tiers are resolved PER REQUEST from the persisted
+        // gateway installs — matching requests resolve the tiers from the persisted
         // ServerSettings overlay (admin wins over RATE_LIMIT_* env wins over the
         // safe defaults), and the admin-managed IP allow/block list + throttle
         // telemetry are enforced/recorded when Redis (and thus the stores) is bound.
@@ -900,6 +900,7 @@ export class HomeServer implements HomeServerInterface {
             return container.isBound(symbol) ? container.get<IpEscalationWriter>(symbol) : undefined
           },
         })
+        app.post('/v1/items', container.get<HttpSyncAdmission>(ApiGatewayTypes.ApiGateway_HttpSyncAdmission).ingress())
         app.use(
           createRateLimitMiddleware({
             redis: rateLimitStore,
@@ -907,18 +908,7 @@ export class HomeServer implements HomeServerInterface {
               warn: (message: string, metadata?: Record<string, unknown>) =>
                 winston.loggers.get('home-server').warn(message, metadata),
             },
-            config: async (): Promise<RateLimitConfig> => {
-              const resolved = await rateLimitResolver.resolveRateLimitConfig()
-
-              return {
-                enabled: resolved.enabled,
-                rules: buildDefaultRateLimitRules({
-                  windowSeconds: resolved.windowSeconds,
-                  loginMax: resolved.loginMax,
-                  registrationMax: resolved.registrationMax,
-                }),
-              }
-            },
+            config: createDefaultRateLimitRuleProvider(() => rateLimitResolver.resolveRateLimitConfig()),
             ipAccessList: rateLimitIpAccessList,
             metrics: rateLimitMetrics,
             clientIpHeader,

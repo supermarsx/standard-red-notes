@@ -1,4 +1,4 @@
-import { DataSource, EntityManager } from 'typeorm'
+import { DataSource, EntityManager, ObjectLiteral, QueryRunner, Repository } from 'typeorm'
 import { runSharedSqliteTransaction, sharedSqliteTransactionQueueStatsForTesting } from '@standardnotes/domain-core'
 
 export interface AuthTypeORMTransactionQueueStats {
@@ -20,4 +20,27 @@ export function runAuthTypeORMTransaction<T>(
     return execute()
   }
   return runSharedSqliteTransaction(dataSource, String(dataSource.options.database), execute)
+}
+
+/** Authorization reads must see primary state, including any active transaction. */
+export async function readAuthFromPrimary<Entity extends ObjectLiteral, T>(
+  repository: Repository<Entity>,
+  read: (runner: QueryRunner) => Promise<T>,
+): Promise<T> {
+  if (repository.queryRunner) {
+    return read(repository.queryRunner)
+  }
+  const source = repository.manager.dataSource
+  const execute = async () => {
+    const runner = source.createQueryRunner('master')
+    try {
+      return await read(runner)
+    } finally {
+      await runner.release()
+    }
+  }
+  if (source.options.type === 'better-sqlite3') {
+    return runSharedSqliteTransaction(source, String(source.options.database), execute)
+  }
+  return execute()
 }

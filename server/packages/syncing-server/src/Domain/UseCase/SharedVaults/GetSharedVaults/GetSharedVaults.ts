@@ -39,7 +39,7 @@ export class GetSharedVaults implements UseCaseInterface<{
       })
     }
 
-    const sharedVaults = await this.sharedVaultRepository.findByUuids(sharedVaultUuids, dto.lastSyncTime)
+    const sharedVaults = await this.sharedVaultRepository.findByUuids(sharedVaultUuids, userUuid, dto.lastSyncTime)
 
     const designatedSurvivors = []
     if (dto.includeDesignatedSurvivors) {

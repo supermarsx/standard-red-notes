@@ -29,11 +29,17 @@ export class AuthenticationMethodResolver implements AuthenticationMethodResolve
       secChUa?: string
     }
   }): Promise<AuthenticationMethod | undefined> {
-    let decodedToken: SessionTokenData | undefined = this.sessionTokenDecoder.decodeToken(dto.authTokenFromHeaders)
-    if (decodedToken === undefined) {
-      this.logger.debug('Could not decode token with primary decoder, trying fallback decoder.')
+    const token = dto.authTokenFromHeaders
+    let decodedToken: SessionTokenData | undefined
+    // Header and cookie session credentials begin with a version and a colon.
+    // A compact JWT cannot contain a colon in its encoded header.
+    if (!token.startsWith('1:') && !token.startsWith('2:')) {
+      decodedToken = this.sessionTokenDecoder.decodeToken(token)
+      if (decodedToken === undefined) {
+        this.logger.debug('Could not decode token with primary decoder, trying fallback decoder.')
 
-      decodedToken = this.fallbackSessionTokenDecoder.decodeToken(dto.authTokenFromHeaders)
+        decodedToken = this.fallbackSessionTokenDecoder.decodeToken(token)
+      }
     }
 
     if (decodedToken) {

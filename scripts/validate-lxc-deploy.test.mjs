@@ -1390,6 +1390,16 @@ test("LXC smoke starts from the staged home-server working directory", () => {
   );
 });
 
+test("LXC staging and systemd launch Node with both release-local Yarn PnP hooks", () => {
+  for (const [source, node, release, entrypoint] of [
+    [baseline.installer, '${NODE_BIN}', '${CURRENT_LINK}', "dist/bin/server.js"],
+    [baseline.release, '${node_bin}', '${release}', '"${release}/server/packages/home-server/dist/bin/server.js"'],
+  ]) {
+    const launch = `"${node}" --require "${release}/server/.pnp.cjs" --experimental-loader "${release}/server/.pnp.loader.mjs" ${entrypoint}`;
+    assert.ok(source.replace(/\\\r?\n\s*/g, "").includes(launch), launch);
+  }
+});
+
 test("LXC generated env, launcher, and staged smoke pin the backend to loopback", () => {
   assert.match(
     validate(

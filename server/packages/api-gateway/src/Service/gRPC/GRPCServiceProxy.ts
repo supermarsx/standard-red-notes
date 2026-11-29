@@ -7,6 +7,7 @@ import * as grpc from '@grpc/grpc-js'
 
 import { CrossServiceTokenCacheInterface } from '../Cache/CrossServiceTokenCacheInterface'
 import { ServiceProxyInterface } from '../Proxy/ServiceProxyInterface'
+import { validateSessionOverHttp } from '../Http/validateSessionOverHttp'
 import { GRPCSyncingServerServiceProxy } from './GRPCSyncingServerServiceProxy'
 import { webSocketGatewayAccessService } from '../Sync/SyncWebSocketRuntime'
 import { ResponseLocals } from '../../Controller/ResponseLocals'
@@ -109,6 +110,7 @@ export class GRPCServiceProxy implements ServiceProxyInterface {
         this.authClient.validate(
           request,
           metadata,
+          { deadline: Date.now() + this.httpCallTimeout },
           (error: grpc.ServiceError | null, response: SessionValidationResponse) => {
             if (error) {
               const responseCode = error.metadata.get('x-auth-error-response-code').pop()
@@ -232,7 +234,7 @@ export class GRPCServiceProxy implements ServiceProxyInterface {
     })
 
     try {
-      return await this.validateSessionOverHttp(dto)
+      return await validateSessionOverHttp(this.httpClient, this.authServerUrl, this.httpCallTimeout, dto)
     } catch (fallbackError) {
       this.logger.error('The HTTP fallback for session validation also failed; surfacing the gRPC failure.', {
         ...safeHttpErrorLogMetadata(fallbackError, {
@@ -245,62 +247,6 @@ export class GRPCServiceProxy implements ServiceProxyInterface {
       })
 
       throw grpcError
-    }
-  }
-
-  /**
-   * The HTTP session-validation request, byte-for-byte the one
-   * `HttpServiceProxy.validateSession` makes — same URL, headers, body shape and
-   * `validateStatus` window — because a fallback that validates sessions
-   * DIFFERENTLY from the deployment's own HTTP mode is not a fallback.
-   *
-   * It is a second copy rather than a shared helper because `HttpServiceProxy`
-   * is an `@injectable` whose constructor wants the whole container. The copy is
-   * guarded: `GRPCServiceProxy.spec.ts` drives both proxies against the same
-   * stubbed Axios instance and asserts the two request configurations are equal,
-   * so a change to either side fails that spec instead of drifting.
-   *
-   * Unlike `HttpServiceProxy` this makes exactly ONE attempt. The gRPC leg has
-   * already spent its retry budget, and a second budget here would multiply the
-   * latency of a request that is already late.
-   */
-  private async validateSessionOverHttp(dto: SessionValidationRequest): Promise<SessionValidationResult> {
-    let stringOfCookies = ''
-    for (const cookieName of dto.cookies?.keys() ?? []) {
-      for (const cookieValue of dto.cookies?.get(cookieName) as string[]) {
-        stringOfCookies += `${cookieName}=${cookieValue}; `
-      }
-    }
-
-    const authResponse = await this.httpClient.request({
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        Cookie: stringOfCookies.trim(),
-        'x-snjs-version': dto.requestMetadata.snjs,
-        'x-application-version': dto.requestMetadata.application,
-        'x-origin-user-agent': dto.requestMetadata.userAgent,
-        'x-origin-sec-ch-ua': dto.requestMetadata.secChUa,
-        'x-origin-ip': dto.requestMetadata.ip,
-        'x-origin-url': dto.requestMetadata.url,
-        'x-origin-method': dto.requestMetadata.method,
-      },
-      data: {
-        authTokenFromHeaders: dto.headers.authorization,
-        sharedVaultOwnerContext: dto.headers.sharedVaultOwnerContext,
-      },
-      validateStatus: (status: number) => {
-        return status >= 200 && status < 500
-      },
-      url: `${this.authServerUrl}/sessions/validate`,
-    })
-
-    return {
-      status: authResponse.status,
-      data: authResponse.data,
-      headers: {
-        contentType: authResponse.headers['content-type'] as string,
-      },
     }
   }
 

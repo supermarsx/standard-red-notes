@@ -1,3 +1,4 @@
+import { readFromReadyRedis, RedisReadConnection } from '@standardnotes/domain-core'
 import { DEFAULT_CONTROLLABLE_PROGRAMS, ServiceControlService } from '../ServiceControl/ServiceControlService'
 import { DeploymentIdentity, verifiedDeploymentIdentity } from './DeploymentIdentity'
 import { ReadinessState } from './ReadinessState'
@@ -50,7 +51,7 @@ export type AggregateReadinessReport = {
 export interface AggregateReadinessServiceOptions {
   homeServer: boolean
   state: ReadinessState
-  redis?: { ping(): Promise<string> }
+  redis?: RedisReadConnection & { ping(): Promise<string> }
   serviceProbeUrls?: Record<string, string>
   serviceControlService?: ServiceControlService
   inProcessChecks?: Record<string, () => Promise<unknown>>
@@ -172,11 +173,12 @@ export class AggregateReadinessService {
   }
 
   private async checkRedis(): Promise<boolean> {
-    if (!this.options.redis) {
+    const redis = this.options.redis
+    if (!redis) {
       return true
     }
 
-    return this.promiseSucceeds(this.options.redis.ping())
+    return this.promiseSucceeds(readFromReadyRedis(redis, () => redis.ping(), this.timeoutMs))
   }
 
   private async checkInProcessServices(): Promise<Record<string, boolean>> {

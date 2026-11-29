@@ -1,4 +1,5 @@
 import { Container } from 'inversify'
+import { readFromReadyRedis, RedisReadConnection } from '@standardnotes/domain-core'
 
 import TYPES from '../../Bootstrap/Types'
 
@@ -84,7 +85,7 @@ export type AuthReadinessSources = {
    * binds no `Auth_Redis`, and there is then nothing whose health could be in
    * question.
    */
-  redis?: { ping(): Promise<string> }
+  redis?: RedisReadConnection & { ping(): Promise<string> }
 }
 
 /**
@@ -165,9 +166,10 @@ export async function resolveAuthReadinessReport(
     checks.db = false
   }
 
-  if (sources.redis) {
+  const redis = sources.redis
+  if (redis) {
     try {
-      await withTimeout(sources.redis.ping(), timeoutMs)
+      await withTimeout(readFromReadyRedis(redis, () => redis.ping(), timeoutMs), timeoutMs)
       checks.redis = true
     } catch {
       checks.redis = false

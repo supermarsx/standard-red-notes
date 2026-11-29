@@ -6,11 +6,18 @@ import { ExtendedIntegrityPayload } from './ExtendedIntegrityPayload'
 import { ItemContentSizeDescriptor } from './ItemContentSizeDescriptor'
 import { ItemStorageUsage } from './ItemStorageUsage'
 
+export type ItemDescriptorPage = {
+  descriptors: ItemContentSizeDescriptor[]
+  timestamps: Map<string, number>
+  hasMore: boolean
+}
+
 export interface ItemRepositoryInterface {
   deleteByUserUuidAndNotInSharedVault(userUuid: Uuid): Promise<void>
   deleteByUserUuidInSharedVaults(userUuid: Uuid, sharedVaultUuids: Uuid[]): Promise<void>
   findAll(query: ItemQuery): Promise<Item[]>
   countAll(query: ItemQuery): Promise<number>
+  findContentSizePage(query: ItemQuery & { limit: number }): Promise<ItemDescriptorPage>
   findContentSizeForComputingTransferLimit(query: ItemQuery): Promise<Array<ItemContentSizeDescriptor>>
   sumContentSizeForComputingTransferLimit(query: ItemQuery): Promise<number>
   /**
@@ -47,7 +54,7 @@ export interface ItemRepositoryInterface {
   findDatesForComputingIntegrityHash(userUuid: string): Promise<Array<{ updated_at_timestamp: number }>>
   findItemsForComputingIntegrityPayloads(userUuid: string): Promise<ExtendedIntegrityPayload[]>
   findByUuidAndUserUuid(uuid: string, userUuid: string): Promise<Item | null>
-  findByUuid(uuid: Uuid): Promise<Item | null>
+  findByUuid(uuid: Uuid, options?: Pick<ItemQuery, 'requireCurrentVisibility'>): Promise<Item | null>
   remove(item: Item): Promise<void>
   removeByUuid(uuid: Uuid): Promise<void>
   insert(item: Item): Promise<void>

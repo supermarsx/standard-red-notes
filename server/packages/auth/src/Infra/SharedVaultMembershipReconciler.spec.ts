@@ -69,6 +69,48 @@ describe('SharedVaultMembershipReconciler', () => {
     expect(await db.getRepository(TypeORMSharedVaultUser).count()).toBe(0)
   })
 
+  it.each([user, undefined])('discards a token snapshot overtaken by reconciliation for scope %s', async (scope) => {
+    const writer = new SharedVaultMembershipReconciler(db.getRepository(TypeORMSharedVaultUser), {} as Logger)
+    let started!: () => void
+    const reading = new Promise<void>((resolve) => {
+      started = resolve
+    })
+    let release!: (rows: MembershipSnapshotRow[]) => void
+    const stale = new Promise<MembershipSnapshotRow[]>((resolve) => {
+      release = resolve
+    })
+    const reader = jest
+      .fn()
+      .mockImplementationOnce(() => {
+        started()
+        return stale
+      })
+      .mockResolvedValue([])
+    service.setReader(reader)
+    writer.setReader(async () => [])
+    const tokenRead = service.readForToken(user)
+    await reading
+    await writer.reconcile(scope)
+    release([row])
+    expect(await tokenRead).toEqual([])
+    expect(reader).toHaveBeenCalledTimes(2)
+  })
+
+  it('only grants validated authority rows for the requested user without touching the replica', async () => {
+    service.setReader(async () => [row])
+    expect(await service.readForToken(user)).toEqual([row])
+    expect(await db.getRepository(TypeORMSharedVaultUser).count()).toBe(0)
+    expect(await db.query('SELECT generation FROM auth_shared_vault_replica_lock')).toEqual([{ generation: 0 }])
+    for (const invalid of [
+      [{ ...row, userUuid: row.sharedVaultUuid }],
+      [{ ...row, permission: 'owner' }],
+      [row, { ...row, sharedVaultUuid: row.uuid }],
+    ]) {
+      service.setReader(async () => invalid)
+      await expect(service.readForToken(user)).rejects.toThrow('Malformed membership snapshot')
+    }
+  })
+
   it('handles a burst of same-user validations without retry amplification or sharing stale reads', async () => {
     let reads = 0
     const reader = jest.fn(async () => [{ ...row, updatedAtTimestamp: 2 + reads++ }])

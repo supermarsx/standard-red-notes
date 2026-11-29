@@ -156,7 +156,7 @@ export class AuthServer implements IAuthServer {
         metadata.set('x-auth-error-response-code', authenticateRequestResponse.responseCode.toString())
         return callback(
           {
-            code: Status.PERMISSION_DENIED,
+            code: authenticateRequestResponse.responseCode === 503 ? Status.UNAVAILABLE : Status.PERMISSION_DENIED,
             message: authenticateRequestResponse.errorMessage,
             name: authenticateRequestResponse.errorTag,
             metadata,

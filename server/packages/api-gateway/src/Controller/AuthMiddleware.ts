@@ -144,12 +144,20 @@ export abstract class AuthMiddleware extends BaseMiddleware {
       this.logger.error('Could not validate session on underlying service.', safeError)
       this.logger.debug('Session validation failure summary.', safeError)
 
-      response.status(publicHttpErrorStatus(error)).send(PublicServiceFailure)
+      this.sendValidationError(response, publicHttpErrorStatus(error), PublicServiceFailure)
 
       return
     }
 
     return next()
+  }
+
+  protected sendValidationError(response: Response, status: number, body: unknown): void {
+    if (status === 503) {
+      response.setHeader('Cache-Control', 'no-store')
+      response.setHeader('Retry-After', '1')
+    }
+    response.status(status).send(body)
   }
 
   protected abstract handleSessionValidationResponse(

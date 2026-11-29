@@ -30,5 +30,6 @@ export type ItemQuery = {
   limit?: number
   createdBetween?: Date[]
   includeSharedVaultUuids?: string[]
+  requireCurrentVisibility?: boolean
   exclusiveSharedVaultUuids?: string[]
 }

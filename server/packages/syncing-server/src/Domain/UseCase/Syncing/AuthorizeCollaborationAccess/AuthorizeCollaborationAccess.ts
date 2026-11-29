@@ -50,7 +50,7 @@ export class AuthorizeCollaborationAccess implements UseCaseInterface<Collaborat
     }
     const itemUuid = itemUuidOrError.getValue()
 
-    const item = await this.itemRepository.findByUuid(itemUuid)
+    const item = await this.itemRepository.findByUuid(itemUuid, { requireCurrentVisibility: true })
     if (item === null) {
       // Unknown note: deny. (A brand-new note not yet synced is owned locally and
       // does not need a relay room until it exists server-side.)
@@ -87,20 +87,17 @@ export class AuthorizeCollaborationAccess implements UseCaseInterface<Collaborat
       sharedVaultUuid,
     })
 
-    if (membership === null) {
-      return Result.ok({ authorized: false })
-    }
-
-    const permission = membership.props.permission.value
-
-    const authorized =
-      permission === SharedVaultUserPermission.PERMISSIONS.Write ||
-      permission === SharedVaultUserPermission.PERMISSIONS.Admin
-    if (!authorized) {
+    if (!canWrite(membership?.props.permission.value)) {
       return Result.ok({ authorized: false })
     }
 
     const memberships = await this.sharedVaultUserRepository.findBySharedVaultUuid(sharedVaultUuid)
+    // The grant and epoch must agree even when a revocation commits between the
+    // targeted admission check above and this roster read.
+    const currentMember = memberships.find((member) => member.props.userUuid.equals(userUuid))
+    if (!canWrite(currentMember?.props.permission.value)) {
+      return Result.ok({ authorized: false })
+    }
     const membershipSecurityState = memberships
       .map((member) => ({
         userUuid: member.props.userUuid.toString(),
@@ -135,4 +132,11 @@ export class AuthorizeCollaborationAccess implements UseCaseInterface<Collaborat
  */
 function collaborationSecurityEpoch(state: object): string {
   return createHash('sha256').update(JSON.stringify(state), 'utf8').digest('base64url')
+}
+
+function canWrite(permission: string | undefined): boolean {
+  return (
+    permission === SharedVaultUserPermission.PERMISSIONS.Write ||
+    permission === SharedVaultUserPermission.PERMISSIONS.Admin
+  )
 }

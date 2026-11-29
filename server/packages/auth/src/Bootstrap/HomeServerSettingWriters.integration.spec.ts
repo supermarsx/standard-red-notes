@@ -20,6 +20,7 @@ import * as winston from 'winston'
 
 import { ContainerConfigLoader } from './Container'
 import TYPES from './Types'
+import { InviteEventOutboxDispatcher } from '../Domain/Invite/InviteEventOutboxDispatcher'
 import { CrypterInterface } from '../Domain/Encryption/CrypterInterface'
 import { User } from '../Domain/User/User'
 import { isWritableByItsOwner, settingsWrittenBy, writerOfSetting } from '../Domain/Setting/SettingWriter'
@@ -187,6 +188,7 @@ describe('writing settings through the owner’s endpoint on the all-in-one (hom
   }, 120_000)
 
   afterAll(async () => {
+    await container?.get<InviteEventOutboxDispatcher>(TYPES.Auth_InviteEventOutboxDispatcher).stop()
     await container?.get<Repository<User>>(TYPES.Auth_ORMUserRepository).manager.connection.destroy()
     try {
       rmSync(directory, { recursive: true, force: true })

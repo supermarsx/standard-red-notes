@@ -1,17 +1,20 @@
-import { Repository, SelectQueryBuilder } from 'typeorm'
+import { QueryRunner, Repository, SelectQueryBuilder } from 'typeorm'
 import { safeErrorLogMetadata, MapperInterface, Uuid, StorageComponent } from '@standardnotes/domain-core'
 import { Logger } from 'winston'
 
+import { readFromPrimary } from './readFromPrimary'
 import { inSyncingTransaction } from './InSyncingTransaction'
 import { Item } from '../../Domain/Item/Item'
 import { ItemQuery } from '../../Domain/Item/ItemQuery'
-import { ItemRepositoryInterface } from '../../Domain/Item/ItemRepositoryInterface'
+import { ItemDescriptorPage, ItemRepositoryInterface } from '../../Domain/Item/ItemRepositoryInterface'
 import { ExtendedIntegrityPayload } from '../../Domain/Item/ExtendedIntegrityPayload'
 import { ItemContentSizeDescriptor } from '../../Domain/Item/ItemContentSizeDescriptor'
 import { ItemStorageUsage } from '../../Domain/Item/ItemStorageUsage'
 import { ConcurrentItemUpdateError } from '../../Domain/Item/ConcurrentItemUpdateError'
 import { ITEM_MAPPABILITY_COLUMNS, parseItemProjection } from '../../Mapping/Persistence/SQLItemProjectionParser'
 import { SQLItem } from './SQLItem'
+
+type ContentSizeRow = { uuid: string; contentSize: number | null }
 
 export class SQLItemRepository implements ItemRepositoryInterface {
   constructor(
@@ -160,12 +163,32 @@ export class SQLItemRepository implements ItemRepositoryInterface {
   }
 
   async findContentSizeForComputingTransferLimit(query: ItemQuery): Promise<ItemContentSizeDescriptor[]> {
-    const queryBuilder = this.createFindAllQueryBuilder(query)
-    queryBuilder.select('item.uuid', 'uuid')
-    queryBuilder.addSelect('item.content_size', 'contentSize')
+    return this.toContentSizeDescriptors(await this.contentSizeQuery(query).getRawMany<ContentSizeRow>())
+  }
 
-    const items = await queryBuilder.getRawMany()
+  async findContentSizePage(query: ItemQuery & { limit: number }): Promise<ItemDescriptorPage> {
+    const rows = await readFromPrimary(this.ormRepository, (runner) =>
+      this.contentSizeQuery({ ...query, limit: query.limit + 1 }, runner)
+        .addSelect('item.updated_at_timestamp', 'updatedAtTimestamp')
+        .getRawMany<ContentSizeRow & { updatedAtTimestamp: number | string }>(),
+    )
+    // Decide continuation before mapping. A legacy row with an invalid UUID
+    // still occupies a SQL page slot and must not hide subsequent pages.
+    const hasMore = rows.length > query.limit
+    if (hasMore) {
+      rows.pop()
+    }
+    const timestamps = new Map(rows.map((row) => [row.uuid, Number(row.updatedAtTimestamp)]))
+    return { descriptors: this.toContentSizeDescriptors(rows), timestamps, hasMore }
+  }
 
+  private contentSizeQuery(query: ItemQuery, runner?: QueryRunner): SelectQueryBuilder<SQLItem> {
+    return this.createFindAllQueryBuilder(query, runner)
+      .select('item.uuid', 'uuid')
+      .addSelect('item.content_size', 'contentSize')
+  }
+
+  private toContentSizeDescriptors(items: ContentSizeRow[]): ItemContentSizeDescriptor[] {
     const itemContentSizeDescriptors: ItemContentSizeDescriptor[] = []
     for (const item of items) {
       const ItemContentSizeDescriptorOrError = ItemContentSizeDescriptor.create(item.uuid, item.contentSize)
@@ -356,13 +379,12 @@ export class SQLItemRepository implements ItemRepositoryInterface {
     return typeof parsed === 'number' && Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0
   }
 
-  async findByUuid(uuid: Uuid): Promise<Item | null> {
-    const persistence = await this.ormRepository
-      .createQueryBuilder('item')
-      .where('item.uuid = :uuid', {
-        uuid: uuid.value,
-      })
-      .getOne()
+  async findByUuid(uuid: Uuid, options?: Pick<ItemQuery, 'requireCurrentVisibility'>): Promise<Item | null> {
+    const select = (runner?: QueryRunner) =>
+      this.ormRepository.createQueryBuilder('item', runner).where('item.uuid = :uuid', { uuid: uuid.value }).getOne()
+    const persistence = options?.requireCurrentVisibility
+      ? await readFromPrimary(this.ormRepository, select)
+      : await select()
 
     if (persistence === null) {
       return null
@@ -481,7 +503,7 @@ export class SQLItemRepository implements ItemRepositoryInterface {
   }
 
   async findAll(query: ItemQuery): Promise<Item[]> {
-    const persistence = await this.createFindAllQueryBuilder(query).getMany()
+    const persistence = await this.readItemQuery(query, (builder) => builder.getMany())
 
     const domainItems: Item[] = []
     for (const persistencItem of persistence) {
@@ -499,7 +521,7 @@ export class SQLItemRepository implements ItemRepositoryInterface {
   }
 
   async countAll(query: ItemQuery): Promise<number> {
-    return this.createFindAllQueryBuilder(query).getCount()
+    return this.readItemQuery(query, (builder) => builder.getCount())
   }
 
   /**
@@ -539,8 +561,13 @@ export class SQLItemRepository implements ItemRepositoryInterface {
       .execute()
   }
 
-  protected createFindAllQueryBuilder(query: ItemQuery): SelectQueryBuilder<SQLItem> {
-    const queryBuilder = this.ormRepository.createQueryBuilder('item')
+  private readItemQuery<T>(query: ItemQuery, read: (builder: SelectQueryBuilder<SQLItem>) => Promise<T>): Promise<T> {
+    const select = (runner?: QueryRunner) => read(this.createFindAllQueryBuilder(query, runner))
+    return query.requireCurrentVisibility ? readFromPrimary(this.ormRepository, select) : select()
+  }
+
+  protected createFindAllQueryBuilder(query: ItemQuery, runner?: QueryRunner): SelectQueryBuilder<SQLItem> {
+    const queryBuilder = this.ormRepository.createQueryBuilder('item', runner)
 
     if (query.sortBy !== undefined && query.sortOrder !== undefined) {
       queryBuilder.orderBy(`item.${query.sortBy}`, query.sortOrder)
@@ -573,6 +600,21 @@ export class SQLItemRepository implements ItemRepositoryInterface {
       queryBuilder.where('item.user_uuid = :userUuid', { userUuid: query.userUuid })
     }
 
+    if (query.requireCurrentVisibility) {
+      const personal = '(item.shared_vault_uuid IS NULL AND item.user_uuid = :memberUuid)'
+      const member =
+        'EXISTS (SELECT 1 FROM shared_vault_users m WHERE m.shared_vault_uuid = item.shared_vault_uuid AND m.user_uuid = :memberUuid)'
+      // The creator retains ownership metadata after leaving a vault. Every
+      // vault-bound row still requires a current membership, even its creator's.
+      if (query.includeSharedVaultUuids?.length === 0) {
+        queryBuilder.andWhere(personal, { memberUuid: query.userUuid })
+      } else {
+        queryBuilder.andWhere(query.exclusiveSharedVaultUuids?.length ? member : `(${personal} OR ${member})`, {
+          memberUuid: query.userUuid,
+        })
+      }
+    }
+
     if (query.uuids && query.uuids.length > 0) {
       queryBuilder.andWhere('item.uuid IN (:...uuids)', { uuids: query.uuids })
     }
@@ -603,10 +645,8 @@ export class SQLItemRepository implements ItemRepositoryInterface {
         })
       }
     }
-    // Standard Red Notes (t99): the own-write skip. Applied here so the three
-    // reads that share this builder — the content-size descriptors, the page
-    // itself and the more-items count — agree on exactly one page boundary; a
-    // predicate on only one of them would make the cursor and the page disagree.
+    // Apply the own-write skip before the descriptor limit so both the page
+    // and its lookahead row respect the same boundary.
     // A NULL `updated_with_session` never matches, so a topology that does not
     // populate the column re-delivers instead of withholding.
     if (query.excludeUpdatedWithSession !== undefined && query.excludeUpdatedWithSessionUpToTimestamp !== undefined) {

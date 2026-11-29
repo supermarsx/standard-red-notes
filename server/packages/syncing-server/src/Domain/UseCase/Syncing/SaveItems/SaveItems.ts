@@ -151,7 +151,7 @@ export class SaveItems implements UseCaseInterface<SaveItemsResult> {
       }
       const itemUuid = itemUuidOrError.getValue()
 
-      const existingItem = await this.itemRepository.findByUuid(itemUuid)
+      const existingItem = await this.itemRepository.findByUuid(itemUuid, { requireCurrentVisibility: true })
 
       if (dto.readOnlyAccess) {
         conflicts.push({

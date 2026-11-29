@@ -1,4 +1,5 @@
 import { Repository } from 'typeorm'
+import { readFromPrimary } from './readFromPrimary'
 import { MapperInterface, Uuid } from '@standardnotes/domain-core'
 
 import { MessageRepositoryInterface } from '../../Domain/Message/MessageRepositoryInterface'
@@ -12,26 +13,19 @@ export class TypeORMMessageRepository implements MessageRepositoryInterface {
   ) {}
 
   async findByRecipientUuidUpdatedAfter(uuid: Uuid, updatedAtTimestamp: number): Promise<Message[]> {
-    const persistence = await this.ormRepository
-      .createQueryBuilder('message')
-      .where('message.recipient_uuid = :recipientUuid', {
-        recipientUuid: uuid.value,
-      })
-      .andWhere('message.updated_at_timestamp > :updatedAtTimestamp', {
-        updatedAtTimestamp,
-      })
-      .getMany()
-
-    return persistence.map((p) => this.mapper.toDomain(p))
+    return this.findByRecipientUuid(uuid, updatedAtTimestamp)
   }
 
-  async findByRecipientUuid(uuid: Uuid): Promise<Message[]> {
-    const persistence = await this.ormRepository
-      .createQueryBuilder('message')
-      .where('message.recipient_uuid = :recipientUuid', {
-        recipientUuid: uuid.value,
-      })
-      .getMany()
+  async findByRecipientUuid(uuid: Uuid, updatedAtTimestamp?: number): Promise<Message[]> {
+    const persistence = await readFromPrimary(this.ormRepository, (runner) => {
+      const query = this.ormRepository
+        .createQueryBuilder('message', runner)
+        .where('message.recipient_uuid = :recipientUuid', { recipientUuid: uuid.value })
+      if (updatedAtTimestamp !== undefined) {
+        query.andWhere('message.updated_at_timestamp > :updatedAtTimestamp', { updatedAtTimestamp })
+      }
+      return query.getMany()
+    })
 
     return persistence.map((p) => this.mapper.toDomain(p))
   }

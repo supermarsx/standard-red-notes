@@ -5,7 +5,7 @@ import { ExtendedIntegrityPayload } from '../../Domain/Item/ExtendedIntegrityPay
 import { Item } from '../../Domain/Item/Item'
 import { ItemContentSizeDescriptor } from '../../Domain/Item/ItemContentSizeDescriptor'
 import { ItemQuery } from '../../Domain/Item/ItemQuery'
-import { ItemRepositoryInterface } from '../../Domain/Item/ItemRepositoryInterface'
+import { ItemDescriptorPage, ItemRepositoryInterface } from '../../Domain/Item/ItemRepositoryInterface'
 import { ItemStorageUsage } from '../../Domain/Item/ItemStorageUsage'
 import { SQLItem } from './SQLItem'
 import { SQLItemRepository } from './SQLItemRepository'
@@ -41,6 +41,10 @@ export class TransactionAwareItemRepository implements ItemRepositoryInterface {
     return this.repository.countAll(query)
   }
 
+  findContentSizePage(query: ItemQuery & { limit: number }): Promise<ItemDescriptorPage> {
+    return this.repository.findContentSizePage(query)
+  }
+
   findContentSizeForComputingTransferLimit(query: ItemQuery): Promise<ItemContentSizeDescriptor[]> {
     return this.repository.findContentSizeForComputingTransferLimit(query)
   }
@@ -69,8 +73,8 @@ export class TransactionAwareItemRepository implements ItemRepositoryInterface {
     return this.repository.findByUuidAndUserUuid(uuid, userUuid)
   }
 
-  findByUuid(uuid: Uuid): Promise<Item | null> {
-    return this.repository.findByUuid(uuid)
+  findByUuid(uuid: Uuid, options?: Pick<ItemQuery, 'requireCurrentVisibility'>): Promise<Item | null> {
+    return this.repository.findByUuid(uuid, options)
   }
 
   remove(item: Item): Promise<void> {

@@ -213,6 +213,7 @@ describe('SaveItems', () => {
 
     expect(result.isFailed()).toBeFalsy()
     expect(result.getValue().syncToken).toEqual('MjowLjAwMDEyNA==')
+    expect(itemRepository.findByUuid).toHaveBeenCalledWith(expect.anything(), { requireCurrentVisibility: true })
     expect(saveNewItem.execute).toHaveBeenCalledWith({
       itemHash: itemHash1,
       userUuid: 'user-uuid',

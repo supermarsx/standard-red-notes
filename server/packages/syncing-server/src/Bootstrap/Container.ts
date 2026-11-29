@@ -123,6 +123,7 @@ import { GetSharedVaultUsers } from '../Domain/UseCase/SharedVaults/GetSharedVau
 import { RemoveUserFromSharedVault } from '../Domain/UseCase/SharedVaults/RemoveUserFromSharedVault/RemoveUserFromSharedVault'
 import { AddNotificationForUser } from '../Domain/UseCase/Messaging/AddNotificationForUser/AddNotificationForUser'
 import { TypeORMNotification } from '../Infra/TypeORM/TypeORMNotification'
+import { createSyncRecipientPresenceReader } from '../Infra/TypeORM/readSyncRecipientPresence'
 import { NotificationRepositoryInterface } from '../Domain/Notifications/NotificationRepositoryInterface'
 import { TypeORMNotificationRepository } from '../Infra/TypeORM/TypeORMNotificationRepository'
 import { NotificationPersistenceMapper } from '../Mapping/Persistence/NotificationPersistenceMapper'
@@ -613,15 +614,16 @@ export class ContainerConfigLoader {
           container.get(TYPES.Sync_SharedVaultInvitePersistenceMapper),
         ),
       )
+    const notificationOrmRepository = transactionAwareORMRepository(
+      container.get<Repository<TypeORMNotification>>(TYPES.Sync_ORMNotificationRepository),
+      TypeORMNotification,
+      container.get(TYPES.Sync_SyncCommandTransactionContext),
+    )
     container
       .bind<NotificationRepositoryInterface>(TYPES.Sync_NotificationRepository)
       .toConstantValue(
         new TypeORMNotificationRepository(
-          transactionAwareORMRepository(
-            container.get(TYPES.Sync_ORMNotificationRepository),
-            TypeORMNotification,
-            container.get(TYPES.Sync_SyncCommandTransactionContext),
-          ),
+          notificationOrmRepository,
           container.get(TYPES.Sync_NotificationPersistenceMapper),
         ),
       )
@@ -1039,6 +1041,7 @@ export class ContainerConfigLoader {
           container.get<GetSharedVaultInvitesSentToUser>(TYPES.Sync_GetSharedVaultInvitesSentToUser),
           container.get<GetMessagesSentToUser>(TYPES.Sync_GetMessagesSentToUser),
           container.get<GetUserNotifications>(TYPES.Sync_GetUserNotifications),
+          createSyncRecipientPresenceReader(notificationOrmRepository),
           container.get<Logger>(TYPES.Sync_Logger),
         ),
       )

@@ -25,6 +25,11 @@ export class SyncItems implements UseCaseInterface<SyncItemsResponse> {
     private getSharedVaultInvitesSentToUserUseCase: GetSharedVaultInvitesSentToUser,
     private getMessagesSentToUser: GetMessagesSentToUser,
     private getUserNotifications: GetUserNotifications,
+    private readRecipientPresence: (userUuid: string) => Promise<{
+      invites: boolean
+      messages: boolean
+      notifications: boolean
+    }>,
     private logger: Logger,
   ) {}
 
@@ -84,28 +89,32 @@ export class SyncItems implements UseCaseInterface<SyncItemsResponse> {
       }
       const sharedVaultsResult = sharedVaultsOrError.getValue()
 
-      const sharedVaultInvitesOrError = await this.getSharedVaultInvitesSentToUserUseCase.execute({
-        userUuid: dto.userUuid,
-        lastSyncTime: getItemsResult.lastSyncTime ?? undefined,
-      })
+      const incrementalPull =
+        dto.syncToken && typeof getItemsResult.lastSyncTime === 'number' && dto.itemHashes.length === 0
+      const presence = incrementalPull ? await this.readRecipientPresence(dto.userUuid) : undefined
+      const lastSyncTime = getItemsResult.lastSyncTime ?? undefined
+      const sharedVaultInvitesOrError =
+        presence?.invites === false
+          ? Result.ok([])
+          : await this.getSharedVaultInvitesSentToUserUseCase.execute({ userUuid: dto.userUuid, lastSyncTime })
       if (sharedVaultInvitesOrError.isFailed()) {
         return Result.fail(sharedVaultInvitesOrError.getError())
       }
       const sharedVaultInvites = sharedVaultInvitesOrError.getValue()
 
-      const messagesOrError = await this.getMessagesSentToUser.execute({
-        recipientUuid: dto.userUuid,
-        lastSyncTime: getItemsResult.lastSyncTime ?? undefined,
-      })
+      const messagesOrError =
+        presence?.messages === false
+          ? Result.ok([])
+          : await this.getMessagesSentToUser.execute({ recipientUuid: dto.userUuid, lastSyncTime })
       if (messagesOrError.isFailed()) {
         return Result.fail(messagesOrError.getError())
       }
       const messages = messagesOrError.getValue()
 
-      const notificationsOrError = await this.getUserNotifications.execute({
-        userUuid: dto.userUuid,
-        lastSyncTime: getItemsResult.lastSyncTime ?? undefined,
-      })
+      const notificationsOrError =
+        presence?.notifications === false
+          ? Result.ok([])
+          : await this.getUserNotifications.execute({ userUuid: dto.userUuid, lastSyncTime })
       if (notificationsOrError.isFailed()) {
         return Result.fail(notificationsOrError.getError())
       }
@@ -219,6 +228,7 @@ export class SyncItems implements UseCaseInterface<SyncItemsResponse> {
     retrievedItems: Array<Item>,
   ): Promise<Array<Item>> {
     const highPriorityItems = await this.itemRepository.findAll({
+      requireCurrentVisibility: true,
       userUuid,
       contentType: [ContentType.TYPES.ItemsKey, ContentType.TYPES.UserPrefs, ContentType.TYPES.Theme],
       sortBy: 'updated_at_timestamp',

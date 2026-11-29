@@ -12,11 +12,18 @@ import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'
 
 import { CreateCrossServiceTokenDTO } from './CreateCrossServiceTokenDTO'
 import { GroupRepositoryInterface } from '../../Group/GroupRepositoryInterface'
-import { SharedVaultUserRepositoryInterface } from '../../SharedVault/SharedVaultUserRepositoryInterface'
 import { GetSubscriptionSetting } from '../GetSubscriptionSetting/GetSubscriptionSetting'
 import { GetRegularSubscriptionForUser } from '../GetRegularSubscriptionForUser/GetRegularSubscriptionForUser'
 import { GetActiveSessionsForUser } from '../GetActiveSessionsForUser'
 import { GetSetting } from '../GetSetting/GetSetting'
+
+const positiveQuota = (value: string | null | undefined): number | undefined => {
+  if (!value || !/^[1-9]\d*$/.test(value)) {
+    return undefined
+  }
+  const parsed = Number(value)
+  return Number.isSafeInteger(parsed) ? parsed : undefined
+}
 
 export class CreateCrossServiceToken implements UseCaseInterface<string> {
   constructor(
@@ -28,7 +35,9 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
     private jwtTTL: number,
     private getRegularSubscription: GetRegularSubscriptionForUser,
     private getSubscriptionSettingUseCase: GetSubscriptionSetting,
-    private sharedVaultUserRepository: SharedVaultUserRepositoryInterface,
+    private readMemberships: (
+      userUuid: string,
+    ) => Promise<ReadonlyArray<{ sharedVaultUuid: string; permission: string }>>,
     private getActiveSessions: GetActiveSessionsForUser,
     private applicationVersionThresholdForTokenVersion2: string | undefined,
     private applicationVersionThresholdForTokenVersion3: string | undefined,
@@ -38,84 +47,9 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
     // existing tests that construct this use case with the original arity keep
     // compiling; when absent, tokens carry direct roles only (previous behavior).
     private groupRepository?: GroupRepositoryInterface,
-    private refreshSharedVaultMemberships?: (userUuid: string) => Promise<void>,
     private generation?: AuthSessionGenerationService,
     private inactivity?: SessionInactivityService,
   ) {}
-
-  /**
-   * Standard Red Notes: collaboration + live-sync are per-user gated. Default is
-   * ENABLED when the setting is unset; only the literal value 'false' disables
-   * the feature (opt-in disable). Read directly from the auth settings store at
-   * token-mint time so the booleans ride along in the cross-service token.
-   */
-  private async readGatingFlag(userUuid: string, settingName: string): Promise<boolean> {
-    try {
-      const setting = await this.readDecryptedSetting(userUuid, settingName)
-      if (!setting.found) {
-        return true
-      }
-      return setting.value !== 'false'
-    } catch {
-      // Authorization input that cannot be authenticated/decrypted is not an
-      // absent default. Fail closed so corrupted legacy AI ciphertext cannot
-      // spend an operator credential or restore collaboration/live-sync access.
-      return false
-    }
-  }
-
-  /**
-   * Standard Red Notes: OPT-IN (default-off) per-user gate, the inverse of
-   * readGatingFlag. Returns true ONLY when the setting is literally 'true'.
-   * Used for admin-managed flags that must FAIL CLOSED when never set (e.g.
-   * WORKFLOWS_ENABLED — the n8n workflows feature).
-   */
-  private async readOptInGatingFlag(userUuid: string, settingName: string): Promise<boolean> {
-    try {
-      const setting = await this.readDecryptedSetting(userUuid, settingName)
-      return setting.found && setting.value === 'true'
-    } catch {
-      return false
-    }
-  }
-
-  /**
-   * Standard Red Notes: read a per-user numeric setting (e.g. AI_REQUEST_LIMIT)
-   * at token-mint time. Returns undefined when unset/non-positive/unparseable so
-   * the api-gateway falls back to the global cap.
-   */
-  private async readNumericSetting(userUuid: string, settingName: string): Promise<number | undefined> {
-    let setting: { found: boolean; value: string | null }
-    try {
-      setting = await this.readDecryptedSetting(userUuid, settingName)
-    } catch {
-      return undefined
-    }
-    if (!setting.found || setting.value === null || !/^[1-9]\d*$/.test(setting.value)) {
-      return undefined
-    }
-    const parsed = Number(setting.value)
-    if (!Number.isSafeInteger(parsed)) {
-      return undefined
-    }
-    return parsed
-  }
-
-  private async readDecryptedSetting(
-    userUuid: string,
-    settingName: string,
-  ): Promise<{ found: boolean; value: string | null }> {
-    const result = await this.getSetting.execute({
-      userUuid,
-      settingName,
-      allowSensitiveRetrieval: true,
-      decrypted: true,
-    })
-    if (result.isFailed()) {
-      return { found: false, value: null }
-    }
-    return { found: true, value: result.getValue().decryptedValue ?? null }
-  }
 
   async execute(dto: CreateCrossServiceTokenDTO): Promise<Result<string>> {
     let user: User | undefined | null = dto.user
@@ -140,49 +74,32 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
     // etc.) are unlocked for everyone.
     const hasContentLimit = false
 
-    if (this.refreshSharedVaultMemberships) {
-      try {
-        await this.refreshSharedVaultMemberships(user.uuid)
-      } catch {
-        // Revisions trust this scope. Never mint grants from a stale replica
-        // when the authority cannot confirm the user's current memberships.
-        return Result.fail('Could not verify shared-vault memberships')
-      }
-    }
-
-    const sharedVaultAssociations = await this.sharedVaultUserRepository.findByUserUuid(
-      Uuid.create(user.uuid).getValue(),
-    )
-
     const applicationVersionThresholds = {
       2: this.applicationVersionThresholdForTokenVersion2,
       3: this.applicationVersionThresholdForTokenVersion3,
     }
 
+    const settings = await this.getSetting.readTokenFeatureSettings(user.uuid)
     const authTokenData: CrossServiceTokenData = {
       user: this.projectUser(user),
       roles: this.projectRoles(roles, await this.groupConferredRoleNames(user.uuid)),
       shared_vault_owner_context: undefined,
-      belongs_to_shared_vaults: sharedVaultAssociations.map((association) => ({
-        shared_vault_uuid: association.props.sharedVaultUuid.value,
-        permission: association.props.permission.value,
-      })),
       hasContentLimit: hasContentLimit,
       version: this.determineTokenVersion(applicationVersionThresholds, dto.applicationVersion),
-      collaboration_enabled: await this.readGatingFlag(user.uuid, SettingName.NAMES.CollaborationEnabled),
-      live_sync_enabled: await this.readGatingFlag(user.uuid, SettingName.NAMES.LiveSyncEnabled),
+      collaboration_enabled: settings.get(SettingName.NAMES.CollaborationEnabled) !== 'false',
+      live_sync_enabled: settings.get(SettingName.NAMES.LiveSyncEnabled) !== 'false',
       // Standard Red Notes: per-user AI gating + metering (default-on; an admin
       // disabling AI_ENABLED for an abusive user rides along here so the
       // api-gateway can FAIL CLOSED before spending the provider key).
-      ai_enabled: await this.readGatingFlag(user.uuid, SettingName.NAMES.AiEnabled),
-      ai_request_limit: await this.readNumericSetting(user.uuid, SettingName.NAMES.AiRequestLimit),
+      ai_enabled: settings.get(SettingName.NAMES.AiEnabled) !== 'false',
+      ai_request_limit: positiveQuota(settings.get(SettingName.NAMES.AiRequestLimit)),
     }
 
-    const aiFiveHourTokenLimit = await this.readNumericSetting(user.uuid, SettingName.NAMES.AiFiveHourTokenLimit)
+    const aiFiveHourTokenLimit = positiveQuota(settings.get(SettingName.NAMES.AiFiveHourTokenLimit))
     if (aiFiveHourTokenLimit !== undefined) {
       authTokenData.ai_five_hour_token_limit = aiFiveHourTokenLimit
     }
-    const aiWeeklyTokenLimit = await this.readNumericSetting(user.uuid, SettingName.NAMES.AiWeeklyTokenLimit)
+    const aiWeeklyTokenLimit = positiveQuota(settings.get(SettingName.NAMES.AiWeeklyTokenLimit))
     if (aiWeeklyTokenLimit !== undefined) {
       authTokenData.ai_weekly_token_limit = aiWeeklyTokenLimit
     }
@@ -191,14 +108,14 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
     // emitted ONLY when the admin-managed WorkflowsEnabled setting is literally
     // 'true'. Absent means disabled, so pre-existing tokens (and the spec'd
     // payload shape) stay byte-identical for non-entitled users.
-    if (await this.readOptInGatingFlag(user.uuid, SettingName.NAMES.WorkflowsEnabled)) {
+    if (settings.get(SettingName.NAMES.WorkflowsEnabled) === 'true') {
       authTokenData.workflows_enabled = true
     }
 
     // Standard Red Notes: CalDAV is OPT-IN (default-off). Only a literal 'true'
     // is carried across services; absent keeps older tokens compatible and makes
     // the API gateway fail closed for users who never enabled CalDAV.
-    if (await this.readOptInGatingFlag(user.uuid, SettingName.NAMES.CaldavEnabled)) {
+    if (settings.get(SettingName.NAMES.CaldavEnabled) === 'true') {
       authTokenData.caldav_enabled = true
     }
 
@@ -206,7 +123,7 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
     // administrator-set, same shape as WORKFLOWS above. Only a literal 'true'
     // is carried; absent keeps every pre-existing token byte-identical and makes
     // the api-gateway relay fail closed for users nobody enabled.
-    if (await this.readOptInGatingFlag(user.uuid, SettingName.NAMES.DavBridgeAllowed)) {
+    if (settings.get(SettingName.NAMES.DavBridgeAllowed) === 'true') {
       authTokenData.dav_bridge_allowed = true
     }
 
@@ -215,7 +132,7 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
     // OcrServerAllowed setting is literally 'true'. Absent means not allowed, so
     // the api-gateway OcrController FAILS CLOSED (server OCR is an E2E downgrade)
     // and pre-existing tokens for non-entitled users stay byte-identical.
-    if (await this.readOptInGatingFlag(user.uuid, SettingName.NAMES.OcrServerAllowed)) {
+    if (settings.get(SettingName.NAMES.OcrServerAllowed) === 'true') {
       authTokenData.ocr_server_allowed = true
     }
 
@@ -304,6 +221,18 @@ export class CreateCrossServiceToken implements UseCaseInterface<string> {
       if (mcpScope !== undefined) {
         authTokenData.mcp_scope = mcpScope
       }
+    }
+
+    // Read the caller's current authority after preparing the other claims and
+    // before entering the final local signing fence. A replica cannot grant access.
+    try {
+      const memberships = await this.readMemberships(user.uuid)
+      authTokenData.belongs_to_shared_vaults = memberships.map(({ sharedVaultUuid, permission }) => ({
+        shared_vault_uuid: sharedVaultUuid,
+        permission,
+      }))
+    } catch {
+      return Result.fail('Could not verify shared-vault memberships')
     }
 
     if (this.generation) {

@@ -107,6 +107,7 @@ describe('HttpServiceProxy', () => {
       await buildProxy().validateSession(dto())
 
       expect(sentConfig()).toMatchObject({
+        signal: expect.any(AbortSignal),
         method: 'POST',
         url: 'http://auth/sessions/validate',
         data: { authTokenFromHeaders: 'token', sharedVaultOwnerContext: undefined },
@@ -117,6 +118,23 @@ describe('HttpServiceProxy', () => {
         'x-origin-url': '/items/sync',
         'x-origin-method': 'POST',
       })
+    })
+
+    it('aborts a stalled validation at the deadline and keeps the timeout retry contract', async () => {
+      jest.useFakeTimers()
+      try {
+        ;(httpClient.request as jest.Mock).mockImplementationOnce(
+          ({ signal }: { signal: AbortSignal }) =>
+            new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(new Error('cancelled')))),
+        )
+        const pending = buildProxy().validateSession(dto())
+        await jest.advanceTimersByTimeAsync(1000)
+        await expect(pending).resolves.toMatchObject({ status: 200 })
+        expect(timer.sleep).toHaveBeenCalledTimes(1)
+        expect(httpClient.request).toHaveBeenCalledTimes(2)
+      } finally {
+        jest.useRealTimers()
+      }
     })
 
     it('serializes the cookie map into a single Cookie header, repeating duplicate names', async () => {

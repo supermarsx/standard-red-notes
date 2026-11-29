@@ -28,6 +28,7 @@ describe('SyncItems', () => {
   let getSharedVaultInvitesSentToUserUseCase: GetSharedVaultInvitesSentToUser
   let getMessagesSentToUser: GetMessagesSentToUser
   let getUserNotifications: GetUserNotifications
+  let readRecipientPresence: jest.Mock
   let logger: Logger
 
   const createUseCase = () =>
@@ -39,10 +40,12 @@ describe('SyncItems', () => {
       getSharedVaultInvitesSentToUserUseCase,
       getMessagesSentToUser,
       getUserNotifications,
+      readRecipientPresence,
       logger,
     )
 
   beforeEach(() => {
+    readRecipientPresence = jest.fn().mockResolvedValue({ invites: true, messages: true, notifications: true })
     logger = {} as jest.Mocked<Logger>
     logger.info = jest.fn()
     logger.debug = jest.fn()
@@ -191,6 +194,65 @@ describe('SyncItems', () => {
       sessionUuid: null,
       hasContentLimit: false,
       liveSyncEnabled: true,
+    })
+  })
+
+  describe('incremental recipient data', () => {
+    const pull = (syncToken?: string, itemHashes: ItemHash[] = []) =>
+      createUseCase().execute({
+        userUuid: '00000000-0000-0000-0000-000000000001',
+        itemHashes,
+        computeIntegrityHash: false,
+        syncToken,
+        readOnlyAccess: false,
+        sessionUuid: null,
+        apiVersion: ApiVersion.v20200115,
+        snjsVersion: '1.2.3',
+        isFreeUser: false,
+        hasContentLimit: false,
+        liveSyncEnabled: true,
+      })
+
+    beforeEach(() => {
+      getItemsUseCase.execute = jest.fn().mockResolvedValue(Result.ok({ items: [], lastSyncTime: 42 }))
+    })
+
+    it('returns empty arrays from one request-scoped read and observes new data on the next pull', async () => {
+      readRecipientPresence.mockResolvedValueOnce({ invites: false, messages: false, notifications: false })
+      const empty = (await pull('token')).getValue()
+      expect(empty).toMatchObject({ sharedVaultInvites: [], messages: [], notifications: [] })
+      expect(getSharedVaultsUseCase.execute).toHaveBeenCalledTimes(1)
+      expect(getSharedVaultInvitesSentToUserUseCase.execute).not.toHaveBeenCalled()
+      expect(getMessagesSentToUser.execute).not.toHaveBeenCalled()
+      expect(getUserNotifications.execute).not.toHaveBeenCalled()
+
+      readRecipientPresence.mockResolvedValueOnce({ invites: false, messages: true, notifications: false })
+      const messages = [{ id: 'new' }]
+      getMessagesSentToUser.execute = jest.fn().mockResolvedValue(Result.ok(messages))
+      expect((await pull('token')).getValue().messages).toEqual(messages)
+      expect(getMessagesSentToUser.execute).toHaveBeenCalledWith({
+        recipientUuid: '00000000-0000-0000-0000-000000000001',
+        lastSyncTime: 42,
+      })
+      expect(readRecipientPresence).toHaveBeenCalledTimes(2)
+      expect(getSharedVaultInvitesSentToUserUseCase.execute).not.toHaveBeenCalled()
+      expect(getUserNotifications.execute).not.toHaveBeenCalled()
+    })
+
+    it('uses the full readers for initial pulls and submitted writes', async () => {
+      await pull()
+      await pull('token', [itemHash])
+      expect(readRecipientPresence).not.toHaveBeenCalled()
+      expect(getSharedVaultInvitesSentToUserUseCase.execute).toHaveBeenCalledTimes(2)
+      expect(getMessagesSentToUser.execute).toHaveBeenCalledTimes(2)
+      expect(getUserNotifications.execute).toHaveBeenCalledTimes(2)
+    })
+
+    it('propagates database and domain failures', async () => {
+      readRecipientPresence.mockRejectedValueOnce(new Error('database unavailable'))
+      await expect(pull('token')).rejects.toThrow('database unavailable')
+      getUserNotifications.execute = jest.fn().mockResolvedValue(Result.fail('invalid notification'))
+      expect((await pull('token')).getError()).toEqual('invalid notification')
     })
   })
 

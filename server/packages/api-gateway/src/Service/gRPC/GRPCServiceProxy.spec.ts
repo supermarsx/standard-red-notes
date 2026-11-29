@@ -96,7 +96,7 @@ describe('GRPCServiceProxy', () => {
     timer = { sleep: jest.fn().mockResolvedValue(undefined) }
 
     authClient = {
-      validate: jest.fn((_request, _metadata, callback) => {
+      validate: jest.fn((_request, _metadata, _options, callback) => {
         callback(null, { getCrossServiceToken: () => 'cross-service-token' })
       }),
     } as unknown as IAuthClient
@@ -139,8 +139,12 @@ describe('GRPCServiceProxy', () => {
     const sentMetadata = () => (authClient.validate as jest.Mock).mock.calls[0][1]
 
     it('returns the cross service token issued by the auth service', async () => {
+      const start = Date.now()
       const result = await buildProxy().validateSession(dto())
 
+      const deadline = (authClient.validate as jest.Mock).mock.calls[0][2].deadline
+      expect(deadline).toBeGreaterThanOrEqual(start + 1000)
+      expect(deadline).toBeLessThanOrEqual(Date.now() + 1000)
       expect(result).toEqual({
         status: 200,
         data: { authToken: 'cross-service-token' },
@@ -200,7 +204,7 @@ describe('GRPCServiceProxy', () => {
     })
 
     it('maps an auth error carrying a response code into that HTTP status and body', async () => {
-      ;(authClient.validate as jest.Mock).mockImplementation((_r, _m, callback) => {
+      ;(authClient.validate as jest.Mock).mockImplementation((_r, _m, _options, callback) => {
         callback(
           grpcError({
             'x-auth-error-response-code': ['401'],
@@ -227,7 +231,7 @@ describe('GRPCServiceProxy', () => {
      * the same `AuthenticateRequest` use case and must not be asked again.
      */
     it('rethrows an auth-server fault with no response code metadata, without trying HTTP', async () => {
-      ;(authClient.validate as jest.Mock).mockImplementation((_r, _m, callback) => {
+      ;(authClient.validate as jest.Mock).mockImplementation((_r, _m, _options, callback) => {
         callback(grpcError({}, { code: Status.UNKNOWN, message: 'internal' }), undefined)
       })
 
@@ -237,10 +241,10 @@ describe('GRPCServiceProxy', () => {
 
     it('retries an UNAVAILABLE auth service and succeeds on the retry', async () => {
       ;(authClient.validate as jest.Mock)
-        .mockImplementationOnce((_r, _m, callback) => {
+        .mockImplementationOnce((_r, _m, _options, callback) => {
           callback(grpcError({}, { code: Status.UNAVAILABLE }), undefined)
         })
-        .mockImplementationOnce((_r, _m, callback) => {
+        .mockImplementationOnce((_r, _m, _options, callback) => {
           callback(null, { getCrossServiceToken: () => 'retried-token' })
         })
 
@@ -252,7 +256,7 @@ describe('GRPCServiceProxy', () => {
     })
 
     it('spends exactly 3 retries on a persistently UNAVAILABLE auth service before degrading', async () => {
-      ;(authClient.validate as jest.Mock).mockImplementation((_r, _m, callback) => {
+      ;(authClient.validate as jest.Mock).mockImplementation((_r, _m, _options, callback) => {
         callback(grpcError({}, { code: Status.UNAVAILABLE }), undefined)
       })
 
@@ -265,7 +269,7 @@ describe('GRPCServiceProxy', () => {
     })
 
     it('does NOT retry an error that is not UNAVAILABLE', async () => {
-      ;(authClient.validate as jest.Mock).mockImplementation((_r, _m, callback) => {
+      ;(authClient.validate as jest.Mock).mockImplementation((_r, _m, _options, callback) => {
         callback(grpcError({}, { code: Status.PERMISSION_DENIED }), undefined)
       })
 
@@ -294,7 +298,7 @@ describe('GRPCServiceProxy', () => {
     })
 
     const failValidateWith = (extra: Record<string, unknown>) => {
-      ;(authClient.validate as jest.Mock).mockImplementation((_r, _m, callback) => {
+      ;(authClient.validate as jest.Mock).mockImplementation((_r, _m, _options, callback) => {
         callback(grpcError({}, extra), undefined)
       })
     }
@@ -836,7 +840,7 @@ describe('GRPCServiceProxy', () => {
 
     it('keeps the two lanes counted apart', async () => {
       failSyncWith({ code: Status.UNAVAILABLE })
-      ;(authClient.validate as jest.Mock).mockImplementation((_r, _m, callback) => {
+      ;(authClient.validate as jest.Mock).mockImplementation((_r, _m, _options, callback) => {
         callback(grpcError({}, { code: Status.UNIMPLEMENTED }), undefined)
       })
 

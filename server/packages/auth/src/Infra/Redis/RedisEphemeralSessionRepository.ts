@@ -1,4 +1,5 @@
 import * as IORedis from 'ioredis'
+import { readFromReadyRedis } from '@standardnotes/domain-core'
 
 import { inject, injectable } from 'inversify'
 import TYPES from '../../Bootstrap/Types'
@@ -20,7 +21,11 @@ export class RedisEphemeralSessionRepository implements EphemeralSessionReposito
   ) {}
 
   async findOneByPrivateIdentifier(privateIdentifier: string): Promise<EphemeralSession | null> {
-    const stringifiedSession = await this.redisClient.get(`${this.PREFIX_PRIVATE_ID}:${privateIdentifier}`)
+    return this.readSession(`${this.PREFIX_PRIVATE_ID}:${privateIdentifier}`)
+  }
+
+  private async readSession(key: string): Promise<EphemeralSession | null> {
+    const stringifiedSession = await readFromReadyRedis(this.redisClient, () => this.redisClient.get(key))
     if (!stringifiedSession) {
       return null
     }
@@ -72,13 +77,15 @@ export class RedisEphemeralSessionRepository implements EphemeralSessionReposito
   }
 
   async findAllByUserUuid(userUuid: string): Promise<Array<EphemeralSession>> {
-    const ephemeralSessionUuids = await this.redisClient.smembers(`${this.USER_SESSIONS_PREFIX}:${userUuid}`)
+    const ephemeralSessionUuids = await readFromReadyRedis(this.redisClient, () =>
+      this.redisClient.smembers(`${this.USER_SESSIONS_PREFIX}:${userUuid}`),
+    )
 
     const sessions = []
     for (const ephemeralSessionUuid of ephemeralSessionUuids) {
-      const stringifiedSession = await this.redisClient.get(`${this.PREFIX}:${ephemeralSessionUuid}`)
-      if (stringifiedSession !== null) {
-        sessions.push(JSON.parse(stringifiedSession))
+      const session = await this.findOneByUuid(ephemeralSessionUuid)
+      if (session !== null) {
+        sessions.push(session)
       }
     }
 
@@ -86,21 +93,11 @@ export class RedisEphemeralSessionRepository implements EphemeralSessionReposito
   }
 
   async findOneByUuid(uuid: string): Promise<EphemeralSession | null> {
-    const stringifiedSession = await this.redisClient.get(`${this.PREFIX}:${uuid}`)
-    if (!stringifiedSession) {
-      return null
-    }
-
-    return JSON.parse(stringifiedSession)
+    return this.readSession(`${this.PREFIX}:${uuid}`)
   }
 
   async findOneByUuidAndUserUuid(uuid: string, userUuid: string): Promise<EphemeralSession | null> {
-    const stringifiedSession = await this.redisClient.get(`${this.PREFIX}:${uuid}:${userUuid}`)
-    if (!stringifiedSession) {
-      return null
-    }
-
-    return JSON.parse(stringifiedSession)
+    return this.readSession(`${this.PREFIX}:${uuid}:${userUuid}`)
   }
 
   async insert(ephemeralSession: EphemeralSession): Promise<void> {

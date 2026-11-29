@@ -24,9 +24,12 @@ export class SessionInactivityService {
     private onFailure: () => void = () => undefined,
   ) {}
   async check(session: Session, observe = false): Promise<boolean> {
+    const usesRowLocks = ['mysql', 'mariadb'].includes(this.sessions.manager.connection.options.type)
+    if (usesRowLocks && (await this.checkRecentlyObserved(session, observe))) {
+      return true
+    }
     const active = await runAuthTypeORMTransaction(this.sessions.manager.connection, async (manager) => {
       const now = this.now().getTime()
-      const usesRowLocks = ['mysql', 'mariadb'].includes(this.sessions.manager.connection.options.type)
       if (usesRowLocks) {
         // A duplicate INSERT IGNORE holds a shared lock. Concurrent checks then
         // deadlock upgrading it to FOR UPDATE. This no-op upsert takes the
@@ -117,6 +120,29 @@ export class SessionInactivityService {
       }
     }
     return active
+  }
+
+  /** An existing, recently observed row proves activity without the install-grace
+   * calculation. Check its tombstone on the primary for every request. Missing,
+   * expired and revoked rows still go through the transaction that fences cleanup. */
+  private async checkRecentlyObserved(session: Session, observe: boolean): Promise<boolean> {
+    const now = this.now().getTime()
+    const predicate = 'user_uuid = ? AND session_uuid = ? AND revoked_at IS NULL AND last_seen_at >= ?'
+    const keys = [session.userUuid, session.uuid, now - SESSION_INACTIVITY_MS]
+    if (!observe) {
+      const rows = await this.sessions.manager.query(
+        'SELECT 1 FROM session_activity WHERE ' + predicate + ' FOR UPDATE',
+        keys,
+      )
+      return rows.length === 1
+    }
+    const result = await this.sessions.manager.query(
+      'UPDATE session_activity SET last_seen_at = GREATEST(last_seen_at, ?, COALESCE(' +
+        '(SELECT MAX(d.last_seen_at) FROM session_device_activity d WHERE d.user_uuid = ? AND d.session_uuid = ?), 0)) WHERE ' +
+        predicate,
+      [now, session.userUuid, session.uuid, ...keys],
+    )
+    return result.affectedRows === 1
   }
   async lastSeen(userUuid: string, sessionUuid: string): Promise<number | undefined> {
     const [row] = await this.sessions.manager.query(

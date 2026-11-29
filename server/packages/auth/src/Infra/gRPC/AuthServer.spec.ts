@@ -5,7 +5,12 @@ import { Status } from '@grpc/grpc-js/build/src/constants'
 import { Logger } from 'winston'
 import { Result } from '@standardnotes/domain-core'
 import { ErrorTag } from '@standardnotes/responses'
-import { ConnectionValidationResponse, WebsocketConnectionAuthorizationHeader } from '@standardnotes/grpc'
+import {
+  ConnectionValidationResponse,
+  RequestValidationOptions,
+  SessionValidationResponse,
+  WebsocketConnectionAuthorizationHeader,
+} from '@standardnotes/grpc'
 import { TokenDecoderInterface, WebSocketConnectionTokenData } from '@standardnotes/security'
 
 import { AuthServer } from './AuthServer'
@@ -44,6 +49,28 @@ describe('AuthServer', () => {
     expect(callback.mock.calls[0][0].code).toBe(Status.UNAVAILABLE)
     expect(callback.mock.calls[0][0].metadata.get('x-auth-error-response-code')).toEqual(['503'])
     expect(callback.mock.calls[0][1]).toBeNull()
+  })
+
+  it('preserves a retryable session authority failure across gRPC', async () => {
+    authenticateRequest.execute = jest.fn().mockResolvedValue({
+      success: false,
+      responseCode: 503,
+      errorTag: 'service-unavailable',
+      errorMessage: 'The requested service is temporarily unavailable.',
+    })
+    const request = new RequestValidationOptions()
+    request.setBearerToken('token')
+    const call = { request, metadata: new grpc.Metadata() } as grpc.ServerUnaryCall<
+      RequestValidationOptions,
+      SessionValidationResponse
+    >
+    const callback = jest.fn()
+    await createServer().validate(call, callback)
+    const [error, response] = callback.mock.calls[0]
+    expect(error.code).toBe(Status.UNAVAILABLE)
+    expect(error.metadata.get('x-auth-error-response-code')).toEqual(['503'])
+    expect(response).toBeNull()
+    expect(createCrossServiceToken.execute).not.toHaveBeenCalled()
   })
 
   beforeEach(() => {

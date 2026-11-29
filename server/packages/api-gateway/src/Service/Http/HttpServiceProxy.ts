@@ -6,6 +6,7 @@ import { Logger } from 'winston'
 import { TYPES } from '../../Bootstrap/Types'
 import { CrossServiceTokenCacheInterface } from '../Cache/CrossServiceTokenCacheInterface'
 import { ServiceProxyInterface } from '../Proxy/ServiceProxyInterface'
+import { validateSessionOverHttp } from './validateSessionOverHttp'
 import { TimerInterface } from '@standardnotes/time'
 import { ResponseLocals } from '../../Controller/ResponseLocals'
 import { OfflineResponseLocals } from '../../Controller/OfflineResponseLocals'
@@ -57,43 +58,7 @@ export class HttpServiceProxy implements ServiceProxyInterface {
     }
   }> {
     try {
-      let stringOfCookies = ''
-      for (const cookieName of dto.cookies?.keys() ?? []) {
-        for (const cookieValue of dto.cookies?.get(cookieName) as string[]) {
-          stringOfCookies += `${cookieName}=${cookieValue}; `
-        }
-      }
-
-      const authResponse = await this.httpClient.request({
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          Cookie: stringOfCookies.trim(),
-          'x-snjs-version': dto.requestMetadata.snjs,
-          'x-application-version': dto.requestMetadata.application,
-          'x-origin-user-agent': dto.requestMetadata.userAgent,
-          'x-origin-sec-ch-ua': dto.requestMetadata.secChUa,
-          'x-origin-ip': dto.requestMetadata.ip,
-          'x-origin-url': dto.requestMetadata.url,
-          'x-origin-method': dto.requestMetadata.method,
-        },
-        data: {
-          authTokenFromHeaders: dto.headers.authorization,
-          sharedVaultOwnerContext: dto.headers.sharedVaultOwnerContext,
-        },
-        validateStatus: (status: number) => {
-          return status >= 200 && status < 500
-        },
-        url: `${this.authServerUrl}/sessions/validate`,
-      })
-
-      return {
-        status: authResponse.status,
-        data: authResponse.data,
-        headers: {
-          contentType: authResponse.headers['content-type'] as string,
-        },
-      }
+      return await validateSessionOverHttp(this.httpClient, this.authServerUrl, this.httpCallTimeout, dto)
     } catch (error) {
       const requestDidNotMakeIt = this.requestTimedOutOrDidNotReachDestination(error as Record<string, unknown>)
       const currentAttempt = dto.retryAttempt ?? 0

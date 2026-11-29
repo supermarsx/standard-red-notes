@@ -3179,7 +3179,7 @@ export class ContainerConfigLoader {
         container.get<number>(TYPES.Auth_AUTH_JWT_TTL),
         container.get<GetRegularSubscriptionForUser>(TYPES.Auth_GetRegularSubscriptionForUser),
         container.get<GetSubscriptionSetting>(TYPES.Auth_GetSubscriptionSetting),
-        container.get<SharedVaultUserRepositoryInterface>(TYPES.Auth_SharedVaultUserRepository),
+        (userUuid) => membershipReconciler.readForToken(userUuid),
         container.get<GetActiveSessionsForUser>(TYPES.Auth_GetActiveSessionsForUser),
         crossServiceTokenVersionConfig.version2Threshold,
         crossServiceTokenVersionConfig.version3Threshold,
@@ -3187,7 +3187,6 @@ export class ContainerConfigLoader {
         // Standard Red Notes: RBAC groups — tokens carry group-conferred roles
         // (direct ∪ group) so e.g. admin granted via a group works.
         container.get<GroupRepositoryInterface>(TYPES.Auth_GroupRepository),
-        (userUuid) => container.get(SharedVaultMembershipReconciler).reconcile(userUuid),
         container.get(AuthSessionGenerationService),
         container.get(SessionInactivityService),
       ),

@@ -170,6 +170,7 @@ ARG SRN_DEPLOY_REVISION
 ARG WEBPACK_PARALLELISM=32
 ARG WEBPACK_MINIFY_WORKERS=2
 RUN SRN_DEPLOY_REVISION="${SRN_DEPLOY_REVISION}" WEBPACK_PARALLELISM="${WEBPACK_PARALLELISM}" WEBPACK_MINIFY_WORKERS="${WEBPACK_MINIFY_WORKERS}" yarn workspace @standardnotes/web build
+RUN node packages/web/scripts/PrecompressWebBundles.mjs
 
 # Hardening: run the runtime image as a NON-ROOT user. The unprivileged nginx
 # image is a drop-in for nginx:alpine that runs the master process as the
@@ -178,6 +179,10 @@ RUN SRN_DEPLOY_REVISION="${SRN_DEPLOY_REVISION}" WEBPACK_PARALLELISM="${WEBPACK_
 # templating/entrypoint scripts as the stock image, so the OCR drop-in below
 # still executes at container start.
 FROM nginxinc/nginx-unprivileged:1.30.3-alpine3.23
+
+# Nginx auto counts host CPUs. The image entrypoint also accounts for this
+# container's CPU quota and cpuset when selecting the number of workers.
+ENV NGINX_ENTRYPOINT_WORKER_PROCESSES_AUTOTUNE=1
 
 # COPY --chown owns incoming files, but an existing destination directory can
 # retain its base-image owner. Runtime sed -i needs the html directory writable

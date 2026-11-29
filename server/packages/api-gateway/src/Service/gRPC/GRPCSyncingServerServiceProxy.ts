@@ -21,6 +21,7 @@ import { safeErrorLogMetadata } from '../Logging/SafeLog'
 import { computeSyncCommandDigest, logicalSyncCommandPayload, syncCommandDigestsEqual } from '../Sync/SyncCommandDigest'
 
 export class GRPCSyncingServerServiceProxy {
+  private readonly timeoutMs: number
   private readonly internalGrpcAuth: InternalGrpcServiceAuth
 
   constructor(
@@ -31,7 +32,9 @@ export class GRPCSyncingServerServiceProxy {
     private domainEventFactory: DomainEventFactoryInterface,
     private domainEventPublisher?: DomainEventPublisherInterface,
     internalGrpcAuthSecret = '',
+    timeoutMs = 60_000,
   ) {
+    this.timeoutMs = Number.isSafeInteger(timeoutMs) && timeoutMs > 0 ? timeoutMs : 60_000
     this.internalGrpcAuth = new InternalGrpcServiceAuth(internalGrpcAuthSecret)
   }
 
@@ -184,45 +187,50 @@ export class GRPCSyncingServerServiceProxy {
           })
         }
 
-        this.syncingClient.syncItems(syncRequest, metadata, (error, syncResponse) => {
-          if (error) {
-            const responseCode = error.metadata.get('x-sync-error-response-code').pop()
-            if (responseCode) {
-              return resolve({
-                status: +responseCode,
-                data: {
-                  error: {
-                    message: error.metadata.get('x-sync-error-message').pop(),
-                    code: error.metadata.get('x-sync-error-code').pop() || undefined,
-                    retryable: error.metadata.get('x-sync-error-retryable').pop() === 'true',
+        this.syncingClient.syncItems(
+          syncRequest,
+          metadata,
+          { deadline: Date.now() + this.timeoutMs },
+          (error, syncResponse) => {
+            if (error) {
+              const responseCode = error.metadata.get('x-sync-error-response-code').pop()
+              if (responseCode) {
+                return resolve({
+                  status: +responseCode,
+                  data: {
+                    error: {
+                      message: error.metadata.get('x-sync-error-message').pop(),
+                      code: error.metadata.get('x-sync-error-code').pop() || undefined,
+                      retryable: error.metadata.get('x-sync-error-retryable').pop() === 'true',
+                    },
                   },
-                },
-              })
+                })
+              }
+
+              if (error.code === Status.INTERNAL) {
+                this.logger.error('Internal gRPC error.', {
+                  codeTag: 'GRPCSyncingServerServiceProxy',
+                  userId: locals.user.uuid,
+                  ...safeErrorLogMetadata(error),
+                })
+              }
+
+              if (error.code === Status.RESOURCE_EXHAUSTED && this.domainEventPublisher !== undefined) {
+                void this.domainEventPublisher.publish(
+                  this.domainEventFactory.createContentSizesFixRequestedEvent({ userUuid: locals.user.uuid }),
+                )
+              }
+
+              return reject(error)
             }
 
-            if (error.code === Status.INTERNAL) {
-              this.logger.error('Internal gRPC error.', {
-                codeTag: 'GRPCSyncingServerServiceProxy',
-                userId: locals.user.uuid,
-                ...safeErrorLogMetadata(error),
-              })
-            }
-
-            if (error.code === Status.RESOURCE_EXHAUSTED && this.domainEventPublisher !== undefined) {
-              void this.domainEventPublisher.publish(
-                this.domainEventFactory.createContentSizesFixRequestedEvent({ userUuid: locals.user.uuid }),
-              )
-            }
-
-            return reject(error)
-          }
-
-          return resolve({
-            status: 200,
-            data: this.syncResponseGRPCMapper.toProjection(syncResponse),
-            replayed: syncResponse.hasCommand() ? syncResponse.getCommand()?.getReplayed() === true : undefined,
-          })
-        })
+            return resolve({
+              status: 200,
+              data: this.syncResponseGRPCMapper.toProjection(syncResponse),
+              replayed: syncResponse.hasCommand() ? syncResponse.getCommand()?.getReplayed() === true : undefined,
+            })
+          },
+        )
       } catch (error) {
         const safeError = safeErrorLogMetadata(error)
         if (safeError.errorCode === Status.INTERNAL) {
@@ -278,6 +286,7 @@ export class GRPCSyncingServerServiceProxy {
       this.syncingClient.getSyncCommandStatus(
         commandRequest,
         metadata,
+        { deadline: Date.now() + this.timeoutMs },
         (error: import('@grpc/grpc-js').ServiceError | null, statusResponse: SyncCommandStatusResponse) => {
           if (error) {
             const responseCode = error.metadata.get('x-sync-error-response-code').pop()

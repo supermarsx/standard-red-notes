@@ -4,6 +4,7 @@ import { NextFunction, Request, Response } from 'express'
 import { IpAclDecision } from './IpAccessList'
 import { resolveClientIpFromRequest } from './ClientIp'
 import { safeErrorLogMetadata } from '../Service/Logging/SafeLog'
+import { withSyncIngress } from '../Service/Sync/HttpSyncAdmission'
 
 /**
  * Redis-backed IP rate limiting for the UNAUTHENTICATED, auth-adjacent gateway
@@ -324,7 +325,9 @@ export const realtimeTokenSubject = (request: Request): string | undefined => {
   return `session:${createHash('sha256').update(authorization).digest('hex').slice(0, 32)}`
 }
 
-export const buildDefaultRateLimitRules = (limits: RateLimitLimits): RateLimitRule[] => {
+type DefaultTier = Omit<RateLimitRule, 'limit' | 'windowSeconds'> & { limit(limits: RateLimitLimits): number }
+
+const buildDefaultTiers = (): DefaultTier[] => {
   const postTo =
     (paths: string[]) =>
     (method: string, normalizedPath: string): boolean =>
@@ -337,8 +340,7 @@ export const buildDefaultRateLimitRules = (limits: RateLimitLimits): RateLimitRu
   return [
     {
       bucket: 'auth-login',
-      limit: limits.loginMax,
-      windowSeconds: limits.windowSeconds,
+      limit: (limits) => limits.loginMax,
       match: postTo([
         '/v1/login',
         '/v2/login',
@@ -374,8 +376,7 @@ export const buildDefaultRateLimitRules = (limits: RateLimitLimits): RateLimitRu
        * already do on every other bucket here.
        */
       bucket: 'auth-second-factor',
-      limit: limits.loginMax,
-      windowSeconds: limits.windowSeconds,
+      limit: (limits) => limits.loginMax,
       match: (method: string, normalizedPath: string): boolean => {
         const verb = method.toUpperCase()
 
@@ -410,8 +411,7 @@ export const buildDefaultRateLimitRules = (limits: RateLimitLimits): RateLimitRu
        * already inside.
        */
       bucket: 'auth-session-refresh',
-      limit: sessionRefreshLimit(limits.loginMax),
-      windowSeconds: limits.windowSeconds,
+      limit: (limits) => sessionRefreshLimit(limits.loginMax),
       match: (method: string, normalizedPath: string): boolean => {
         const verb = method.toUpperCase()
 
@@ -420,8 +420,7 @@ export const buildDefaultRateLimitRules = (limits: RateLimitLimits): RateLimitRu
     },
     {
       bucket: 'auth-sensitive',
-      limit: limits.registrationMax,
-      windowSeconds: limits.windowSeconds,
+      limit: (limits) => limits.registrationMax,
       match: postTo([
         '/v1/users',
         '/v1/mcp-tokens/authenticate',
@@ -431,8 +430,7 @@ export const buildDefaultRateLimitRules = (limits: RateLimitLimits): RateLimitRu
     },
     {
       bucket: 'assistant-pairing-callback',
-      limit: limits.loginMax,
-      windowSeconds: limits.windowSeconds,
+      limit: (limits) => limits.loginMax,
       match: getTo(['/v1/assistant/subscription/callback']),
     },
     {
@@ -446,13 +444,42 @@ export const buildDefaultRateLimitRules = (limits: RateLimitLimits): RateLimitRu
       // socket, so the login ceiling is ample" was the wrong reading of a
       // RECOVERY endpoint.
       bucket: 'realtime-tokens',
-      limit: realtimeReconnectLimit(limits.loginMax),
-      windowSeconds: limits.windowSeconds,
+      limit: (limits) => realtimeReconnectLimit(limits.loginMax),
       match: postTo([...REALTIME_TOKEN_PATHS]),
       subject: realtimeTokenSubject,
     },
   ]
 }
+
+const defaultTiers = buildDefaultTiers()
+
+const resolveTier = (tier: DefaultTier, limits: RateLimitLimits): RateLimitRule => ({
+  ...tier,
+  limit: tier.limit(limits),
+  windowSeconds: limits.windowSeconds,
+})
+
+export const buildDefaultRateLimitRules = (limits: RateLimitLimits): RateLimitRule[] =>
+  defaultTiers.map((tier) => resolveTier(tier, limits))
+
+interface RateLimitRuleProvider {
+  resolveRule(method: string, path: string): Promise<RateLimitRule | undefined>
+}
+
+/** The overlay changes ceilings, while route membership is fixed by the gateway. */
+export const createDefaultRateLimitRuleProvider = (
+  readLimits: () => Promise<RateLimitLimits & { enabled: boolean }>,
+): RateLimitRuleProvider => ({
+  async resolveRule(method, path) {
+    const tier = defaultTiers.find((candidate) => candidate.match(method, path))
+    if (!tier) {
+      return undefined
+    }
+
+    const limits = await readLimits()
+    return limits.enabled ? resolveTier(tier, limits) : undefined
+  },
+})
 
 const TOO_MANY_REQUESTS = {
   error: {
@@ -500,7 +527,7 @@ export const createRateLimitMiddleware = (options: {
    * no-Redis arm, `undefined` when neither exists (pass-through).
    */
   redis: RateLimitStore | undefined
-  config: RateLimitConfigProvider
+  config: RateLimitConfigProvider | RateLimitRuleProvider
   logger: RateLimitLogger
   ipAccessList?: IpAccessListLike
   metrics?: RateLimitMetricsLike
@@ -512,7 +539,13 @@ export const createRateLimitMiddleware = (options: {
 }): ((request: Request, response: Response, next: NextFunction) => void) => {
   const { redis, config, logger, ipAccessList, metrics, onThrottle, clientIpHeader } = options
   const now = options.now ?? ((): number => Date.now())
-  const resolveConfig = typeof config === 'function' ? config : async (): Promise<RateLimitConfig> => config
+  const resolveRule = async (method: string, path: string): Promise<RateLimitRule | undefined> => {
+    if (typeof config === 'object' && 'resolveRule' in config) {
+      return config.resolveRule(method, path)
+    }
+    const resolved = typeof config === 'function' ? await config() : config
+    return resolved.enabled ? resolved.rules.find((candidate) => candidate.match(method, path)) : undefined
+  }
 
   if (redis === undefined) {
     return (_request: Request, _response: Response, next: NextFunction): void => {
@@ -520,8 +553,8 @@ export const createRateLimitMiddleware = (options: {
     }
   }
 
-  return (request: Request, response: Response, next: NextFunction): void => {
-    void (async (): Promise<void> => {
+  return (request: Request, response: Response, forward: NextFunction): void => {
+    void withSyncIngress(response, forward, async (next) => {
       const path = normalizeRateLimitPath(request.path)
       const ip = clientIpOf(request, clientIpHeader)
 
@@ -544,9 +577,9 @@ export const createRateLimitMiddleware = (options: {
         }
       }
 
-      let resolved: RateLimitConfig
+      let rule: RateLimitRule | undefined
       try {
-        resolved = await resolveConfig()
+        rule = await resolveRule(request.method, path)
       } catch (error) {
         // A broken overlay must not take the auth surfaces down.
         logger.warn('Rate-limit config resolution failed open.', safeErrorLogMetadata(error))
@@ -554,12 +587,6 @@ export const createRateLimitMiddleware = (options: {
         return
       }
 
-      if (!resolved.enabled || resolved.rules.length === 0) {
-        next()
-        return
-      }
-
-      const rule = resolved.rules.find((candidate) => candidate.match(request.method, path))
       if (rule === undefined) {
         next()
         return
@@ -616,7 +643,7 @@ export const createRateLimitMiddleware = (options: {
         logger.warn('Rate limiter failed open.', safeErrorLogMetadata(error))
         next()
       }
-    })()
+    })
   }
 }
 

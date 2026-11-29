@@ -52,6 +52,9 @@ export class GetItems implements UseCaseInterface<GetItemsResult> {
     const exclusiveSharedVaultUuids = dto.sharedVaultUuids
       ? dto.sharedVaultUuids.filter((sharedVaultUuid) => userSharedVaultUuids.includes(sharedVaultUuid))
       : undefined
+    if (dto.sharedVaultUuids?.length && !exclusiveSharedVaultUuids?.length) {
+      return Result.fail('Requested shared vaults are unavailable')
+    }
     const includeSharedVaultUuids = !dto.sharedVaultUuids ? userSharedVaultUuids : undefined
     const scopeDigest = scopeDigestFor(exclusiveSharedVaultUuids)
 
@@ -87,10 +90,10 @@ export class GetItems implements UseCaseInterface<GetItemsResult> {
     // for one compatibility page. Every response cursor emitted below is v3 and
     // can advance exactly by (timestamp, uuid).
     const syncTimeComparison = isLegacyCursor ? '>=' : '>'
-    const limit = dto.limit === undefined || dto.limit < 1 ? this.DEFAULT_ITEMS_LIMIT : dto.limit
+    const limit = dto.limit === undefined || dto.limit < 1 ? this.DEFAULT_ITEMS_LIMIT : Number(dto.limit)
     const upperBoundLimit = limit < effectiveMaxItemsSyncLimit ? limit : effectiveMaxItemsSyncLimit
 
-    const itemQuery: ItemQuery = {
+    const itemQuery = {
       userUuid: userUuid.value,
       lastSyncTime: lastSyncTime ?? undefined,
       lastSyncUuid,
@@ -104,7 +107,8 @@ export class GetItems implements UseCaseInterface<GetItemsResult> {
       limit: upperBoundLimit,
       includeSharedVaultUuids,
       exclusiveSharedVaultUuids,
-    }
+      requireCurrentVisibility: true,
+    } satisfies ItemQuery
 
     /**
      * Standard Red Notes (t99): THE RETRIEVAL HORIZON, and it must be read
@@ -119,50 +123,60 @@ export class GetItems implements UseCaseInterface<GetItemsResult> {
      */
     const retrievalHorizonMicroseconds = this.timer.getTimestampInMicroseconds()
 
-    const itemContentSizeDescriptors = await this.itemRepository.findContentSizeForComputingTransferLimit(itemQuery)
-    const { uuids, transferLimitBreachedBeforeEndOfItems } = await this.itemTransferCalculator.computeItemUuidsToFetch(
-      itemContentSizeDescriptors,
-      effectiveContentSizeTransferLimit,
-      userUuid,
-    )
-    let items: Array<Item> = []
-    if (uuids.length > 0) {
-      items = await this.itemRepository.findAll({
-        uuids,
-        sortBy: 'updated_at_timestamp',
-        sortOrder: 'ASC',
-      })
+    const page = await this.readPage(itemQuery, effectiveContentSizeTransferLimit, userUuid)
+    if (page.isFailed()) {
+      return Result.fail(page.getError())
     }
-
-    let cursorToken = undefined
-    const thereAreStillMoreItemsToFetch = await this.stillMoreItemsToFetch(itemQuery, upperBoundLimit)
-    // Standard Red Notes: only derive a cursor from the last fetched item when we
-    // actually fetched something. The more-items flag can be set while `items` is
-    // empty (e.g. descriptor rows hard-deleted between the transfer-limit
-    // computation and findAll), and dereferencing items[-1] on an empty array
-    // throws `undefined.props`, failing the entire sync. When empty, return
-    // without a bogus cursor; the client re-syncs from its existing token.
-    if ((transferLimitBreachedBeforeEndOfItems || thereAreStillMoreItemsToFetch) && items.length > 0) {
-      const lastItem = items[items.length - 1]
-      cursorToken = Buffer.from(
-        `${this.CURSOR_TOKEN_VERSION}:${lastItem.props.timestamps.updatedAt}:${lastItem.id.toString()}`,
-        'utf-8',
-      ).toString('base64')
-    }
-
-    return Result.ok({
-      items,
-      cursorToken,
-      lastSyncTime,
-      retrievalHorizonMicroseconds,
-      scopeDigest,
-    })
+    return Result.ok({ ...page.getValue(), lastSyncTime, retrievalHorizonMicroseconds, scopeDigest })
   }
 
-  private async stillMoreItemsToFetch(itemQuery: ItemQuery, upperBoundLimit: number): Promise<boolean> {
-    const totalItemsCount = await this.itemRepository.countAll(itemQuery)
+  private async readPage(
+    query: ItemQuery & { limit: number },
+    transferLimit: number,
+    userUuid: Uuid,
+  ): Promise<Result<{ items: Item[]; cursorToken?: string }>> {
+    // Retry a vanished page from its original position. Continuing from the
+    // current clock here would skip the rows beyond the missing page.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const { descriptors, timestamps, hasMore } = await this.itemRepository.findContentSizePage(query)
+      const { uuids, transferLimitBreachedBeforeEndOfItems } =
+        await this.itemTransferCalculator.computeItemUuidsToFetch(descriptors, transferLimit, userUuid)
+      const items = uuids.length
+        ? await this.itemRepository.findAll({
+            userUuid: query.userUuid,
+            includeSharedVaultUuids: query.includeSharedVaultUuids,
+            exclusiveSharedVaultUuids: query.exclusiveSharedVaultUuids,
+            requireCurrentVisibility: true,
+            uuids,
+            sortBy: 'updated_at_timestamp',
+            sortOrder: 'ASC',
+          })
+        : []
+      if (!hasMore && !transferLimitBreachedBeforeEndOfItems) {
+        return Result.ok({ items, cursorToken: undefined })
+      }
 
-    return totalItemsCount > upperBoundLimit
+      // A concurrent rewrite may have reordered the hydrated rows. Advance
+      // only to a delivered UUID at its position in the descriptor snapshot.
+      const delivered = new Set(items.map((item) => item.id.toString()))
+      let lastUuid: string | undefined
+      for (const uuid of uuids) {
+        if (delivered.has(uuid)) {
+          lastUuid = uuid
+        }
+      }
+      if (lastUuid !== undefined) {
+        const timestamp = timestamps.get(lastUuid)
+        if (!Number.isSafeInteger(timestamp)) {
+          return Result.fail('Sync page contains an invalid timestamp')
+        }
+        return Result.ok({
+          items,
+          cursorToken: Buffer.from(`${this.CURSOR_TOKEN_VERSION}:${timestamp}:${lastUuid}`, 'utf-8').toString('base64'),
+        })
+      }
+    }
+    return Result.fail('Sync page could not be read consistently. Please retry.')
   }
 
   /**
@@ -214,6 +228,7 @@ export class GetItems implements UseCaseInterface<GetItemsResult> {
 
     if (position.lastSyncUuid !== undefined) {
       const visibleRows = await this.itemRepository.countAll({
+        requireCurrentVisibility: true,
         uuids: [position.lastSyncUuid],
         userUuid: visibility.userUuid,
         includeSharedVaultUuids: visibility.includeSharedVaultUuids,

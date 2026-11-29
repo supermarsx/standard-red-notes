@@ -4,6 +4,7 @@ import { Repository } from 'typeorm'
 import { Setting } from '../../Domain/Setting/Setting'
 import { SettingRepositoryInterface } from '../../Domain/Setting/SettingRepositoryInterface'
 import { DeleteSettingDto } from '../../Domain/UseCase/DeleteSetting/DeleteSettingDto'
+import { readAuthFromPrimary } from './AuthTypeORMTransactionCoordinator'
 import { TypeORMSetting } from './TypeORMSetting'
 import { MapperInterface, SettingName } from '@standardnotes/domain-core'
 
@@ -161,6 +162,34 @@ export class TypeORMSettingRepository implements SettingRepositoryInterface {
     }
 
     return this.mapper.toDomain(settings.pop() as TypeORMSetting)
+  }
+
+  async findLatestByNamesAndUserUuid(names: readonly string[], userUuid: string): Promise<Setting[]> {
+    if (names.length === 0) {
+      return []
+    }
+    // One indexed top-one lookup per name, in one round trip. Historical
+    // duplicate settings never increase the number of rows returned.
+    const params: Record<string, string> = { userUuid }
+    const latestIds = names.map((name, index) => {
+      const param = `name${index}`
+      params[param] = name
+      return `SELECT :${param} AS feature_name, (
+        SELECT uuid FROM settings WHERE name = :${param} AND user_uuid = :userUuid ORDER BY updated_at DESC LIMIT 1
+      ) AS setting_id`
+    })
+    const repo = this.ormRepository
+    return readAuthFromPrimary(repo, async (runner) => {
+      const { raw, entities } = await repo
+        .createQueryBuilder('setting', runner)
+        .innerJoin(`(${latestIds.join(' UNION ALL ')})`, 'requested', 'setting.uuid = requested.setting_id', params)
+        .addSelect('requested.feature_name', 'feature_name')
+        .getRawAndEntities<{ setting_uuid: string; feature_name: string }>()
+      // The database collation can match a legacy spelling. Attribute the value
+      // to the requested flag just as an individual lookup by that name would.
+      const requestedNames = new Map(raw.map((row) => [row.setting_uuid, row.feature_name]))
+      return entities.map((row) => this.mapper.toDomain({ ...row, name: requestedNames.get(row.uuid)! }))
+    })
   }
 
   async findAllByUserUuid(userUuid: string): Promise<Setting[]> {

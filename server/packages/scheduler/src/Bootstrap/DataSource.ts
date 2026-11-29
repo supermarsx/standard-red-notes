@@ -1,4 +1,5 @@
-import { DataSource, LoggerOptions } from 'typeorm'
+import { DataSource } from 'typeorm'
+import { databaseLogLevels } from '@standardnotes/domain-core'
 import { Job } from '../Domain/Job/Job'
 import { Predicate } from '../Domain/Predicate/Predicate'
 import { Env } from './Env'
@@ -55,5 +56,5 @@ export const AppDataSource = new DataSource({
   entities: [Job, Predicate],
   migrations: [env.get('DB_MIGRATIONS_PATH', true) ?? 'dist/migrations/*.js'],
   migrationsRun: true,
-  logging: env.get('DB_DEBUG_LEVEL') as LoggerOptions,
+  logging: databaseLogLevels(env.get('DB_DEBUG_LEVEL', true)),
 })

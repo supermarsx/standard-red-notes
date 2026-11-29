@@ -4,24 +4,36 @@ import { BaseHttpController, controller, httpGet, httpPost } from 'inversify-exp
 import { TYPES } from '../../Bootstrap/Types'
 import { ServiceProxyInterface } from '../../Service/Proxy/ServiceProxyInterface'
 import { EndpointResolverInterface } from '../../Service/Resolver/EndpointResolverInterface'
+import { HttpSyncAdmission, rejectHttpSync } from '../../Service/Sync/HttpSyncAdmission'
+import { ResponseLocals } from '../ResponseLocals'
 
 @controller('/v1/items', TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware)
 export class ItemsController extends BaseHttpController {
   constructor(
     @inject(TYPES.ApiGateway_ServiceProxy) private serviceProxy: ServiceProxyInterface,
     @inject(TYPES.ApiGateway_EndpointResolver) private endpointResolver: EndpointResolverInterface,
+    @inject(TYPES.ApiGateway_HttpSyncAdmission) private admission: HttpSyncAdmission,
   ) {
     super()
   }
 
   @httpPost('/')
   async sync(request: Request, response: Response): Promise<void> {
-    await this.serviceProxy.callSyncingServer(
-      request,
-      response,
-      this.endpointResolver.resolveEndpointOrMethodIdentifier('POST', 'items/sync'),
-      request.body,
-    )
+    const slot = this.admission.acquire((response.locals as ResponseLocals).user.uuid)
+    if (typeof slot === 'number') {
+      rejectHttpSync(response, slot)
+      return
+    }
+    try {
+      await this.serviceProxy.callSyncingServer(
+        request,
+        response,
+        this.endpointResolver.resolveEndpointOrMethodIdentifier('POST', 'items/sync'),
+        request.body,
+      )
+    } finally {
+      slot()
+    }
   }
 
   @httpPost('/check-integrity')

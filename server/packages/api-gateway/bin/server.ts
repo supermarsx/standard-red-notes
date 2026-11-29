@@ -61,6 +61,7 @@ import * as winston from 'winston'
 import { InversifyExpressServer, sanitizeRequestUrlForLogging } from 'inversify-express-utils'
 import { ContainerConfigLoader } from '../src/Bootstrap/Container'
 import { TYPES } from '../src/Bootstrap/Types'
+import { HttpSyncAdmission } from '../src/Service/Sync/HttpSyncAdmission'
 import { Env } from '../src/Bootstrap/Env'
 import { ResponseLocals } from '../src/Controller/ResponseLocals'
 import { createFallbackHandler, API_GATEWAY_WELCOME_HTML } from '../src/Controller/FallbackController'
@@ -72,9 +73,8 @@ import { configureTrustProxy } from '../src/Controller/TrustProxy'
 import { parseClientIpHeaderName } from '../src/Controller/ClientIp'
 import { decideCorsOrigin, resolveCorsStrictMode } from '../src/Controller/CorsOriginResolver'
 import {
-  buildDefaultRateLimitRules,
+  createDefaultRateLimitRuleProvider,
   createRateLimitMiddleware,
-  RateLimitConfig,
   RateLimitRedis,
   RateLimitStore,
 } from '../src/Controller/RateLimitMiddleware'
@@ -251,8 +251,8 @@ void container
       const rateLimitRedis = container.isBound(TYPES.ApiGateway_Redis)
         ? (container.get(TYPES.ApiGateway_Redis) as RateLimitRedis)
         : undefined
-      // Standard Red Notes: the effective tier config is now resolved PER REQUEST
-      // from the ServerSettings overlay (admin value wins over RATE_LIMIT_* env wins
+      // Resolve the effective tier config for each matching request from the
+      // ServerSettings overlay (admin value wins over RATE_LIMIT_* env wins
       // over the safe defaults that reproduce the historical hardcoded behavior), so
       // an admin can retune the tiers without a restart. IP allow/block lists +
       // throttle telemetry are wired in when Redis is bound.
@@ -279,24 +279,14 @@ void container
         redis: rateLimitRedis as unknown as
           { set?(key: string, value: string, mode: string, seconds: number): Promise<unknown> } | undefined,
       })
+      app.post('/v1/items', container.get<HttpSyncAdmission>(TYPES.ApiGateway_HttpSyncAdmission).ingress())
       app.use(
         createRateLimitMiddleware({
           redis: rateLimitStore,
           logger: {
             warn: (message: string, metadata?: Record<string, unknown>) => logger.warn(message, metadata),
           },
-          config: async (): Promise<RateLimitConfig> => {
-            const resolved = await rateLimitResolver.resolveRateLimitConfig()
-
-            return {
-              enabled: resolved.enabled,
-              rules: buildDefaultRateLimitRules({
-                windowSeconds: resolved.windowSeconds,
-                loginMax: resolved.loginMax,
-                registrationMax: resolved.registrationMax,
-              }),
-            }
-          },
+          config: createDefaultRateLimitRuleProvider(() => rateLimitResolver.resolveRateLimitConfig()),
           ipAccessList,
           metrics: rateLimitMetrics,
           clientIpHeader,

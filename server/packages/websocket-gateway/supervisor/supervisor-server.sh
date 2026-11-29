@@ -15,7 +15,4 @@ export PORT=3106
 # cache the same way the other server programs wait for their peers.
 sh supervisor/wait-for.sh "${REDIS_HOST:-cache}" "${REDIS_PORT:-6379}"
 
-# `yarn node` loads the workspace's Yarn PnP loader so the ESM entrypoint can
-# resolve its dependencies (ws, ioredis, jsonwebtoken, @aws-sdk/client-sqs),
-# which are NOT present as a node_modules tree under the PnP linker.
-exec yarn node dist/index.js
+exec sh ../../docker/run-service.sh dist/index.js

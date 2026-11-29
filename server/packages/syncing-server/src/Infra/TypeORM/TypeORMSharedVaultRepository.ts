@@ -2,6 +2,7 @@ import { Repository } from 'typeorm'
 import { MapperInterface, Uuid } from '@standardnotes/domain-core'
 
 import { SharedVaultRepositoryInterface } from '../../Domain/SharedVault/SharedVaultRepositoryInterface'
+import { readFromPrimary } from './readFromPrimary'
 import { TypeORMSharedVault } from './TypeORMSharedVault'
 import { SharedVault } from '../../Domain/SharedVault/SharedVault'
 
@@ -33,16 +34,22 @@ export class TypeORMSharedVaultRepository implements SharedVaultRepositoryInterf
     return count
   }
 
-  async findByUuids(uuids: Uuid[], lastSyncTime?: number | undefined): Promise<SharedVault[]> {
-    const queryBuilder = this.ormRepository
-      .createQueryBuilder('shared_vault')
-      .where('shared_vault.uuid IN (:...sharedVaultUuids)', { sharedVaultUuids: uuids.map((uuid) => uuid.value) })
-
-    if (lastSyncTime !== undefined) {
-      queryBuilder.andWhere('shared_vault.updated_at_timestamp > :lastSyncTime', { lastSyncTime })
-    }
-
-    const persistence = await queryBuilder.getMany()
+  async findByUuids(uuids: Uuid[], memberUuid: Uuid, lastSyncTime?: number): Promise<SharedVault[]> {
+    const persistence = await readFromPrimary(this.ormRepository, (runner) => {
+      const query = this.ormRepository
+        .createQueryBuilder('shared_vault', runner)
+        .where('shared_vault.uuid IN (:...sharedVaultUuids)', { sharedVaultUuids: uuids.map((uuid) => uuid.value) })
+        .andWhere(
+          'EXISTS (SELECT 1 FROM shared_vault_users m WHERE m.shared_vault_uuid = shared_vault.uuid AND m.user_uuid = :memberUuid)',
+          {
+            memberUuid: memberUuid.value,
+          },
+        )
+      if (lastSyncTime !== undefined) {
+        query.andWhere('shared_vault.updated_at_timestamp > :lastSyncTime', { lastSyncTime })
+      }
+      return query.getMany()
+    })
 
     return persistence.map((p) => this.mapper.toDomain(p))
   }

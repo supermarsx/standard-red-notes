@@ -270,6 +270,9 @@ class InMemorySettingRepository implements SettingRepositoryInterface {
   async findOneByNameAndUserUuid(): Promise<Setting | null> {
     return unused('findOneByNameAndUserUuid')
   }
+  async findLatestByNamesAndUserUuid(): Promise<Setting[]> {
+    return unused('findLatestByNamesAndUserUuid')
+  }
   async findAllByUserUuid(): Promise<Setting[]> {
     return unused('findAllByUserUuid')
   }

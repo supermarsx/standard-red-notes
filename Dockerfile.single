@@ -112,6 +112,7 @@ RUN --mount=type=cache,target=/opt/app/.yarn/cache,sharing=locked \
 # app/Dockerfile carries the account of it; do not restore the mount here either.
 ARG SRN_DEPLOY_REVISION
 RUN SRN_DEPLOY_REVISION="${SRN_DEPLOY_REVISION}" yarn build:web
+RUN node packages/web/scripts/PrecompressWebBundles.mjs
 
 # -----------------------------------------------------------------------------
 # RUNTIME — node + nginx + supervisord, no compiler toolchain. Runs as `srn`.
@@ -169,6 +170,7 @@ RUN sed -i 's/\r$//' \
       /usr/local/bin/csp-runtime-config.sh \
       /usr/local/bin/srn-entrypoint.sh \
       /usr/local/bin/home-server-run.sh \
+      /opt/server/docker/run-service.sh \
       /usr/local/bin/srn-admin \
       /etc/supervisord.conf \
   && chmod +x \

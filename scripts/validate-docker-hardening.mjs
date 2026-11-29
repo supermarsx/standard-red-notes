@@ -2492,7 +2492,7 @@ export function runDockerHardeningValidation(argv = process.argv.slice(2)) {
     ...validateSingleEntrypointAssistantPropagation(singleEntrypoint),
     ...validatePairingCallbackNginxContract(multiNginx, {
       label: "multi nginx",
-      proxyPass: "http://$srn_api",
+      proxyPass: "http://srn_api",
     }),
     ...validatePairingCallbackNginxContract(singleNginx, {
       label: "single nginx",

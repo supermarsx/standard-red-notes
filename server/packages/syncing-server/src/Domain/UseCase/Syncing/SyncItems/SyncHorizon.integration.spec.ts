@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ContentType, Dates, Result, Timestamps, UniqueEntityId, Uuid } from '@standardnotes/domain-core'
 import { Timer } from '@standardnotes/time'
+import { ConflictType } from '@standardnotes/responses'
 import { DataSource } from 'typeorm'
 import { Logger } from 'winston'
 
@@ -11,11 +12,21 @@ import { ItemSaveValidator } from '../../../Item/SaveValidator/ItemSaveValidator
 import { ContentFilter } from '../../../Item/SaveRule/ContentFilter'
 import { ContentTypeFilter } from '../../../Item/SaveRule/ContentTypeFilter'
 import { OwnershipFilter } from '../../../Item/SaveRule/OwnershipFilter'
+import { SharedVaultFilter } from '../../../Item/SaveRule/SharedVaultFilter'
 import { TimeDifferenceFilter } from '../../../Item/SaveRule/TimeDifferenceFilter'
 import { SharedVaultAssociation } from '../../../SharedVault/SharedVaultAssociation'
+import { AuthorizeCollaborationAccess } from '../AuthorizeCollaborationAccess/AuthorizeCollaborationAccess'
+import { DetermineSharedVaultOperationOnItem } from '../../SharedVaults/DetermineSharedVaultOperationOnItem/DetermineSharedVaultOperationOnItem'
 import { SQLItem } from '../../../../Infra/TypeORM/SQLItem'
+import { inSyncingTransaction } from '../../../../Infra/TypeORM/InSyncingTransaction'
+import { TypeORMSharedVaultRepository } from '../../../../Infra/TypeORM/TypeORMSharedVaultRepository'
+import { TypeORMSharedVaultUserRepository } from '../../../../Infra/TypeORM/TypeORMSharedVaultUserRepository'
+import { TypeORMSharedVault } from '../../../../Infra/TypeORM/TypeORMSharedVault'
+import { TypeORMSharedVaultUser } from '../../../../Infra/TypeORM/TypeORMSharedVaultUser'
 import { SQLItemRepository } from '../../../../Infra/TypeORM/SQLItemRepository'
 import { SQLItemPersistenceMapper } from '../../../../Mapping/Persistence/SQLItemPersistenceMapper'
+import { SharedVaultUserPersistenceMapper } from '../../../../Mapping/Persistence/SharedVaultUserPersistenceMapper'
+import { GetItem } from '../GetItem/GetItem'
 import { GetItems } from '../GetItems/GetItems'
 import { SaveItems } from '../SaveItems/SaveItems'
 import { SaveNewItem } from '../SaveNewItem/SaveNewItem'
@@ -66,7 +77,7 @@ const buildHarness = async (options?: { vaultUuidsForUser?: string[] }): Promise
   const dataSource = new DataSource({
     type: 'better-sqlite3',
     database: ':memory:',
-    entities: [SQLItem],
+    entities: [SQLItem, TypeORMSharedVaultUser, TypeORMSharedVault],
     synchronize: true,
   })
   await dataSource.initialize()
@@ -78,6 +89,15 @@ const buildHarness = async (options?: { vaultUuidsForUser?: string[] }): Promise
   const sharedVaultUsers = (options?.vaultUuidsForUser ?? []).map((vaultUuid) => ({
     props: { sharedVaultUuid: Uuid.create(vaultUuid).getValue() },
   }))
+  for (const membership of sharedVaultUsers) {
+    await dataSource.getRepository(TypeORMSharedVaultUser).insert({
+      userUuid: USER_A,
+      sharedVaultUuid: membership.props.sharedVaultUuid.value,
+      permission: 'write',
+      createdAtTimestamp: 1,
+      updatedAtTimestamp: 1,
+    })
+  }
   const sharedVaultUserRepository = {
     findByUserUuid: jest.fn().mockResolvedValue(sharedVaultUsers),
     findByUserUuidAndSharedVaultUuid: jest.fn().mockResolvedValue(null),
@@ -88,13 +108,13 @@ const buildHarness = async (options?: { vaultUuidsForUser?: string[] }): Promise
   // taken after the read instead of before it, that write would sit below the
   // horizon while being absent from the response — the original defect, smaller.
   const instrumentedRepository = Object.create(repository) as SQLItemRepository
-  instrumentedRepository.findContentSizeForComputingTransferLimit = async (query) => {
-    const descriptors = await repository.findContentSizeForComputingTransferLimit(query)
+  instrumentedRepository.findContentSizePage = async (query) => {
+    const page = await repository.findContentSizePage(query)
     if (harness.onAfterFirstRowRead) {
       await harness.onAfterFirstRowRead()
     }
 
-    return descriptors
+    return page
   }
 
   const getItems = new GetItems(
@@ -196,6 +216,7 @@ const buildHarness = async (options?: { vaultUuidsForUser?: string[] }): Promise
     { execute: jest.fn().mockResolvedValue(Result.ok([])) } as any,
     { execute: jest.fn().mockResolvedValue(Result.ok([])) } as any,
     { execute: jest.fn().mockResolvedValue(Result.ok([])) } as any,
+    async () => ({ invites: true, messages: true, notifications: true }),
     log,
   )
 
@@ -695,9 +716,7 @@ describe('t99 defect 1 — the own-write skip, and the ceiling that keeps it saf
   })
 
   it('keeps the skip off the page boundary as well as off the page', async () => {
-    // The cursor, the page and the more-items count all share one query builder;
-    // a skip applied to only one of them would make the cursor and the page
-    // disagree and strand a row between them.
+    // Both the page and its lookahead must apply the own-write skip.
     const harness = await buildHarness()
     try {
       const uuids: string[] = []
@@ -872,4 +891,260 @@ describe('t99 defect 1 — the two gaps a surviving mutation found', () => {
       await harness.destroy()
     }
   })
+})
+
+describe('sync descriptor and payload consistency', () => {
+  const first = '00000000-0000-0000-0000-000000000901'
+  const next = '00000000-0000-0000-0000-000000000902'
+
+  it('uses a covering index for an incremental personal descriptor page with current visibility', async () => {
+    const harness = await buildHarness()
+    try {
+      const queries = jest.spyOn(harness.dataSource.logger, 'logQuery')
+      await harness.repository.findContentSizePage({
+        userUuid: USER_A,
+        includeSharedVaultUuids: [],
+        requireCurrentVisibility: true,
+        lastSyncTime: 1,
+        syncTimeComparison: '>',
+        sortBy: 'updated_at_timestamp',
+        sortOrder: 'ASC',
+        limit: 150,
+      })
+      const [sql, parameters] = queries.mock.calls.find(([statement]) => statement.startsWith('SELECT'))!
+      const plan = await harness.dataSource.query(`EXPLAIN QUERY PLAN ${sql}`, parameters)
+      expect(plan.map((row: { detail: string }) => row.detail)).toEqual([
+        expect.stringContaining('USING COVERING INDEX items_user_sync_page'),
+      ])
+    } finally {
+      await harness.destroy()
+    }
+  })
+
+  it('waits for an uncommitted SQLite vault grant to roll back before returning a payload', async () => {
+    const fixture = await buildHarness()
+    let finish!: () => void
+    const finishGrant = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    let granted!: () => void
+    const tentativeGrant = new Promise<void>((resolve) => {
+      granted = resolve
+    })
+    try {
+      await seedItem(fixture, first, USER_B, 1000, { sharedVaultUuid: VAULT_V })
+      const transaction = inSyncingTransaction(fixture.dataSource, async (manager) => {
+        await manager.getRepository(TypeORMSharedVaultUser).insert({
+          userUuid: USER_A,
+          sharedVaultUuid: VAULT_V,
+          permission: 'write',
+          createdAtTimestamp: 1,
+          updatedAtTimestamp: 1,
+        })
+        granted()
+        await finishGrant
+        throw new Error('rollback tentative grant')
+      })
+      const rollback = expect(transaction).rejects.toThrow('rollback tentative grant')
+      await tentativeGrant
+      const reading = fixture.repository.findAll({
+        uuids: [first],
+        userUuid: USER_A,
+        includeSharedVaultUuids: [VAULT_V],
+        requireCurrentVisibility: true,
+      })
+      // Give an uncoordinated query time to observe this connection's own write.
+      await new Promise<void>((resolve) => setImmediate(resolve))
+      finish()
+      await rollback
+      expect(await reading).toEqual([])
+    } finally {
+      finish()
+      await fixture.destroy()
+    }
+  })
+
+  it('routes authorization and cursor reads to the primary even when the replica retains a revoked membership', async () => {
+    const primary = await buildHarness({ vaultUuidsForUser: [VAULT_V] })
+    const replica = await buildHarness({ vaultUuidsForUser: [VAULT_V] })
+    try {
+      const source = primary.dataSource
+      for (const fixture of [primary, replica]) {
+        await seedItem(fixture, first, USER_B, 1000, { sharedVaultUuid: VAULT_V })
+        await fixture.dataSource.getRepository(TypeORMSharedVault).insert({
+          uuid: VAULT_V,
+          userUuid: USER_B,
+          fileUploadBytesUsed: 0,
+          createdAtTimestamp: 1,
+          updatedAtTimestamp: 1,
+        })
+      }
+      await source.query('DELETE FROM shared_vault_users WHERE user_uuid = ?', [USER_A])
+      const createRunner = source.createQueryRunner.bind(source)
+      source.driver.isReplicated = true
+      const routes = jest
+        .spyOn(source, 'createQueryRunner')
+        .mockImplementation((mode) => (mode === 'master' ? createRunner(mode) : replica.dataSource.createQueryRunner()))
+      const visibility = { userUuid: USER_A, includeSharedVaultUuids: [VAULT_V], requireCurrentVisibility: true }
+      const user = Uuid.create(USER_A).getValue()
+      const vault = Uuid.create(VAULT_V).getValue()
+      const members = new TypeORMSharedVaultUserRepository(
+        source.getRepository(TypeORMSharedVaultUser),
+        new SharedVaultUserPersistenceMapper(),
+      )
+      const vaults = new TypeORMSharedVaultRepository(source.getRepository(TypeORMSharedVault), {} as never)
+      expect(await members.findByUserUuid(user)).toEqual([])
+      expect(await vaults.findByUuids([vault], user)).toEqual([])
+      expect((await primary.repository.findContentSizePage({ ...visibility, limit: 1 })).descriptors).toEqual([])
+      expect(await primary.repository.findAll({ ...visibility, uuids: [first] })).toEqual([])
+      expect((await primary.syncItems.execute(syncDto({ cursorToken: v3Cursor(1000, first) }))).isFailed()).toBe(true)
+      expect(routes.mock.calls).toEqual(Array(5).fill(['master']))
+      routes.mockClear()
+
+      // The lagging replica still describes a personal note owned by this
+      // caller. The primary has moved it into the vault and revoked membership.
+      await replica.dataSource.query('UPDATE items SET shared_vault_uuid = NULL, user_uuid = ? WHERE uuid = ?', [
+        USER_A,
+        first,
+      ])
+      const acl = new AuthorizeCollaborationAccess(primary.repository, members)
+      expect((await acl.execute({ userUuid: USER_A, itemUuid: first, readOnlyAccess: false })).getValue()).toEqual({
+        authorized: false,
+      })
+      expect(await members.findBySharedVaultUuid(vault)).toEqual([])
+      const existingItem = await primary.repository.findByUuid(Uuid.create(first).getValue(), {
+        requireCurrentVisibility: true,
+      })
+      const legacyWrite = await new SharedVaultFilter(new DetermineSharedVaultOperationOnItem(), members).check({
+        apiVersion: '20200115',
+        snjsVersion: '2.200.0',
+        userUuid: USER_A,
+        existingItem,
+        itemHash: itemHashFor(first, USER_A, 'edited', 2000),
+      })
+      expect(legacyWrite).toMatchObject({ passed: false, conflict: { type: ConflictType.SharedVaultNotMemberError } })
+      expect(routes.mock.calls).toEqual(Array(5).fill(['master']))
+      routes.mockClear()
+
+      const runner = createRunner('master')
+      const release = jest.spyOn(runner, 'release')
+      try {
+        const tx = new SQLItemRepository(
+          runner.manager.getRepository(SQLItem),
+          new SQLItemPersistenceMapper(),
+          makeLogger(),
+        )
+        await tx.findContentSizePage({ ...visibility, limit: 1 })
+        const txMembers = new TypeORMSharedVaultUserRepository(
+          runner.manager.getRepository(TypeORMSharedVaultUser),
+          new SharedVaultUserPersistenceMapper(),
+        )
+        // This command can see its own membership write, while the replica still
+        // contains the original, pre-revocation membership.
+        await runner.startTransaction()
+        await runner.manager.getRepository(TypeORMSharedVaultUser).insert({
+          userUuid: USER_A,
+          sharedVaultUuid: VAULT_V,
+          permission: 'admin',
+          createdAtTimestamp: 2,
+          updatedAtTimestamp: 2,
+        })
+        const included = await new AuthorizeCollaborationAccess(tx, txMembers).execute({
+          userUuid: USER_A,
+          itemUuid: first,
+          readOnlyAccess: false,
+        })
+        expect(included.getValue()).toMatchObject({ authorized: true })
+        await runner.rollbackTransaction()
+        expect(routes).not.toHaveBeenCalled()
+        expect(release).not.toHaveBeenCalled()
+      } finally {
+        await runner.release()
+      }
+    } finally {
+      await primary.destroy()
+      await replica.destroy()
+    }
+  })
+
+  it('keeps the original cursor boundary when a selected row is updated during hydration', async () => {
+    const harness = await buildHarness()
+    try {
+      await seedItem(harness, first, USER_A, 1000)
+      await seedItem(harness, next, USER_A, 2000)
+      harness.onAfterFirstRowRead = async () => {
+        harness.onAfterFirstRowRead = undefined
+        await harness.dataSource.query('UPDATE items SET updated_at_timestamp = 3000 WHERE uuid = ?', [first])
+      }
+      const page = (await harness.syncItems.execute(syncDto({ syncToken: v2Token(0), limit: 1 }))).getValue()
+      expect(page.cursorToken).toBe(v3Cursor(1000, first))
+      const result = (await harness.syncItems.execute(syncDto({ cursorToken: page.cursorToken, limit: 1 }))).getValue()
+      expect(result.retrievedItems.map((item) => item.id.toString())).toEqual([next])
+    } finally {
+      await harness.destroy()
+    }
+  })
+
+  it('withholds later edits from a removed vault item creator and continues syncing their personal notes', async () => {
+    const harness = await buildHarness({ vaultUuidsForUser: [VAULT_V] })
+    try {
+      await seedItem(harness, first, USER_A, 1000, { sharedVaultUuid: VAULT_V })
+      await seedItem(harness, next, USER_A, 2000)
+      const creator = { userUuid: USER_A, requireCurrentVisibility: true }
+      const exclusive = { ...creator, exclusiveSharedVaultUuids: [VAULT_V] }
+      const directRead = new GetItem(harness.repository)
+      expect((await directRead.execute({ userUuid: USER_A, itemUuid: first })).isFailed()).toBe(false)
+      expect((await harness.repository.findAll(exclusive)).map((item) => item.id.toString())).toEqual([first])
+
+      harness.onAfterFirstRowRead = async () => {
+        harness.onAfterFirstRowRead = undefined
+        await harness.dataSource.query('DELETE FROM shared_vault_users WHERE user_uuid = ?', [USER_A])
+        await harness.dataSource.query('UPDATE items SET content = ?, updated_at_timestamp = ? WHERE uuid = ?', [
+          'peer edit after removal',
+          3000,
+          first,
+        ])
+      }
+      const page = (await harness.syncItems.execute(syncDto({ syncToken: v2Token(0), limit: 1 }))).getValue()
+      expect(page.retrievedItems.map((item) => item.id.toString())).toEqual([next])
+      expect(page.cursorToken).toBeUndefined()
+
+      const emptyMemberships = { ...creator, includeSharedVaultUuids: [], limit: 2 }
+      const descriptors = (await harness.repository.findContentSizePage(emptyMemberships)).descriptors
+      expect(descriptors.map((item) => item.props.uuid.value)).toEqual([next])
+      expect(await harness.repository.findAll(exclusive)).toEqual([])
+      expect((await harness.repository.findAll(creator)).map((item) => item.id.toString())).toEqual([next])
+      expect((await directRead.execute({ userUuid: USER_A, itemUuid: first })).isFailed()).toBe(true)
+      expect((await directRead.execute({ userUuid: USER_A, itemUuid: next })).getValue().id.toString()).toBe(next)
+      expect((await harness.syncItems.execute(syncDto({ cursorToken: v3Cursor(1000, first) }))).isFailed()).toBe(true)
+    } finally {
+      await harness.destroy()
+    }
+  })
+
+  it.each(['move', 'revoke', 'remove'])(
+    'reads the next visible row if a %s removes the selected vault row during hydration',
+    async (operation) => {
+      const harness = await buildHarness({ vaultUuidsForUser: [VAULT_V] })
+      try {
+        await seedItem(harness, first, USER_B, 1000, { sharedVaultUuid: VAULT_V })
+        await seedItem(harness, next, USER_A, 2000)
+        harness.onAfterFirstRowRead = async () => {
+          harness.onAfterFirstRowRead = undefined
+          if (operation === 'move') {
+            await harness.dataSource.query('UPDATE items SET shared_vault_uuid = NULL WHERE uuid = ?', [first])
+          } else if (operation === 'revoke') {
+            await harness.dataSource.query('DELETE FROM shared_vault_users WHERE user_uuid = ?', [USER_A])
+          } else {
+            await harness.dataSource.query('DELETE FROM items WHERE uuid = ?', [first])
+          }
+        }
+        const page = (await harness.syncItems.execute(syncDto({ syncToken: v2Token(0), limit: 1 }))).getValue()
+        expect(page.retrievedItems.map((item) => item.id.toString())).toEqual([next])
+        expect(page.cursorToken).toBeUndefined()
+      } finally {
+        await harness.destroy()
+      }
+    },
+  )
 })

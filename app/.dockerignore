@@ -9,9 +9,18 @@ packages/*/dist
 packages/desktop/app/dist
 dist
 build
-coverage
+**/coverage
 *.tsbuildinfo
 .eslintcache
+
+# The image builds the web workspace. Keep the mobile and clipper manifests
+# for Yarn resolution and omit their native projects and packaged artifacts.
+packages/mobile/android
+packages/mobile/ios
+packages/mobile/html/Web.bundle
+packages/clipper/web-ext-artifacts
+packages/filepicker/example/.yarn
+packages/filepicker/example/dist
 
 .yarn/*
 !.yarn/patches

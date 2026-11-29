@@ -39,6 +39,7 @@
  */
 import { WebSocket } from 'ws'
 import { webcrypto as crypto, randomBytes, randomUUID, createHash } from 'node:crypto'
+import { pathToFileURL } from 'node:url'
 import * as Y from 'yjs'
 
 const BASE = (process.env.BASE ?? 'http://localhost:3001').replace(/\/$/, '')
@@ -263,7 +264,8 @@ async function raw(method, path, { body, token, cookie, headers } = {}) {
   }
   const unwrapped = parsed && typeof parsed === 'object' && 'data' in parsed && 'meta' in parsed ? parsed.data : parsed
   const setCookie = typeof response.headers.getSetCookie === 'function' ? response.headers.getSetCookie() : []
-  return { status: response.status, json: unwrapped, raw: parsed, text, setCookie }
+  return { status: response.status, json: unwrapped, raw: parsed, text, setCookie,
+    retryAfterSeconds: Number(response.headers.get('retry-after')) }
 }
 
 function cookieHeaderFrom(setCookie) {
@@ -273,7 +275,7 @@ function cookieHeaderFrom(setCookie) {
   return pairs.length > 0 ? pairs.join('; ') : ''
 }
 
-class Account {
+export class Account {
   constructor(label) {
     this.label = label
     this.email = `collab-${label}-${Date.now()}-${randomBytes(3).toString('hex')}@example.com`
@@ -284,8 +286,8 @@ class Account {
     return { token: this.accessToken, cookie: this.cookie || undefined }
   }
 
-  async register() {
-    const response = await raw('POST', '/v1/users', {
+  async register({ waitForRateLimit = false } = {}) {
+    const register = () => raw('POST', '/v1/users', {
       body: {
         email: this.email,
         password: this.password,
@@ -297,6 +299,12 @@ class Account {
         ephemeral: false,
       },
     })
+    let response = await register()
+    if (waitForRateLimit && response.status === 429 && response.retryAfterSeconds > 0 && response.retryAfterSeconds <= 300) {
+      console.warn(`Waiting ${response.retryAfterSeconds}s for the registration window.`)
+      await sleep(1000 * response.retryAfterSeconds + 250)
+      response = await register()
+    }
     if (response.status !== 200 || typeof response.json?.session?.access_token !== 'string') {
       throw new Error(`register ${this.label} failed: ${response.status} ${response.text.slice(0, 300)}`)
     }
@@ -377,7 +385,7 @@ function openWebSocket(url, { cookie } = {}) {
     })
     ws.on('error', (error) => reject(error instanceof Error ? error : new Error(String(error))))
     ws.once('open', () => resolve(state))
-    setTimeout(() => reject(new Error('websocket open timeout')), 15_000)
+    setTimeout(() => reject(new Error('websocket open timeout')), 15_000).unref()
   })
 }
 
@@ -419,7 +427,7 @@ export function commandDigest(body) {
 }
 
 /** The authenticated sync lane for one account, carrying COLLABORATION_AUTHORIZE. */
-class SyncLane {
+export class SyncLane {
   constructor(account) {
     this.account = account
     this.deviceId = `collab-${account.label}-${randomBytes(4).toString('hex')}`
@@ -1020,7 +1028,7 @@ async function measureOneWay(writer, reader, mutate, expected, timeoutMs = CONVE
 // ---------------------------------------------------------------------------
 // Items
 // ---------------------------------------------------------------------------
-function noteHash({ uuid, content, sharedVaultUuid, keySystemIdentifier, updatedAtTimestamp }) {
+export function noteHash({ uuid, content, sharedVaultUuid, keySystemIdentifier, updatedAtTimestamp }) {
   const now = Date.now() * 1_000
   // `TimeDifferenceFilter` runs BEFORE `SharedVaultFilter` and demands
   // `updated_at_timestamp` equal the server's to the microsecond. A save that
@@ -2183,10 +2191,12 @@ async function promoteToWrite(owner, recipient, sharedVaultUuid) {
   return { permission, requiredRemoval: true, via: 'remove + re-invite', reinviteAttempt: reinvite, patchFailure }
 }
 
-const exitCode = SELF_TEST
-  ? selfTest()
-  : await main().catch((error) => {
-      console.error(`  FAIL - unhandled: ${error?.stack ?? error}`)
-      return 1
-    })
-process.exit(exitCode)
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  const exitCode = SELF_TEST
+    ? selfTest()
+    : await main().catch((error) => {
+        console.error(`  FAIL - unhandled: ${error?.stack ?? error}`)
+        return 1
+      })
+  process.exit(exitCode)
+}

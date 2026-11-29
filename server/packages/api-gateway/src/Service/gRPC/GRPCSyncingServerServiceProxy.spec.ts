@@ -26,6 +26,7 @@ describe('GRPCSyncingServerServiceProxy', () => {
   let logger: jest.Mocked<Logger>
   let domainEventFactory: jest.Mocked<DomainEventFactoryInterface>
   let domainEventPublisher: jest.Mocked<DomainEventPublisherInterface>
+  let capturedDeadline: number
   let capturedMetadata: Metadata | undefined
   let capturedRequest: SyncRequest | undefined
 
@@ -48,7 +49,7 @@ describe('GRPCSyncingServerServiceProxy', () => {
       },
     }) as unknown as Response
 
-  const createProxy = (serviceAuthSecret = internalGrpcAuthSecret) =>
+  const createProxy = (serviceAuthSecret = internalGrpcAuthSecret, timeoutMs = 60_000) =>
     new GRPCSyncingServerServiceProxy(
       syncingClient,
       requestMapper,
@@ -57,13 +58,15 @@ describe('GRPCSyncingServerServiceProxy', () => {
       domainEventFactory,
       domainEventPublisher,
       serviceAuthSecret,
+      timeoutMs,
     )
 
   beforeEach(() => {
     grpcResponse = new SyncResponse()
     capturedMetadata = undefined
     syncingClient = {
-      syncItems: jest.fn((grpcRequest, metadata, callback) => {
+      syncItems: jest.fn((grpcRequest, metadata, options, callback) => {
+        capturedDeadline = options.deadline
         capturedRequest = grpcRequest
         capturedMetadata = metadata
         callback(null, grpcResponse)
@@ -107,6 +110,17 @@ describe('GRPCSyncingServerServiceProxy', () => {
     expect(capturedMetadata?.get('x-has-content-limit')).toEqual(['true'])
     expect(capturedMetadata?.get('x-live-sync-enabled')).toEqual(['false'])
     expect(capturedMetadata?.get('x-shadow-banned')).toEqual(['true'])
+  })
+
+  it.each([
+    [125, 125],
+    [0, 60_000],
+    [NaN, 60_000],
+  ])('bounds a sync RPC with the configured transport timeout (%s ms)', async (timeoutMs, expectedMs) => {
+    const start = Date.now()
+    await createProxy(internalGrpcAuthSecret, timeoutMs).sync(request, responseWith(), { api: '20200115' })
+    expect(capturedDeadline).toBeGreaterThanOrEqual(start + expectedMs)
+    expect(capturedDeadline).toBeLessThanOrEqual(Date.now() + expectedMs)
   })
 
   it('uses compatibility-safe defaults when optional gate locals are absent', async () => {
@@ -357,13 +371,16 @@ describe('GRPCSyncingServerServiceProxy', () => {
     statusResponse.setStatus('committed')
     statusResponse.setDigest('a'.repeat(64))
     statusResponse.setResultJson('{"sync_token":"stored","saved_items":[]}')
-    ;(syncingClient.getSyncCommandStatus as jest.Mock).mockImplementation((statusRequest, metadata, callback) => {
-      capturedMetadata = metadata
-      expect(statusRequest.getId()).toBe('command-1')
-      expect(statusRequest.getDigest()).toBe('a'.repeat(64))
-      callback(null, statusResponse)
-      return {} as never
-    })
+    ;(syncingClient.getSyncCommandStatus as jest.Mock).mockImplementation(
+      (statusRequest, metadata, options, callback) => {
+        capturedMetadata = metadata
+        expect(statusRequest.getId()).toBe('command-1')
+        expect(statusRequest.getDigest()).toBe('a'.repeat(64))
+        expect(options.deadline).toBeGreaterThan(Date.now())
+        callback(null, statusResponse)
+        return {} as never
+      },
+    )
 
     const result = await createProxy().getSyncCommandStatus(
       request,
@@ -388,7 +405,7 @@ describe('GRPCSyncingServerServiceProxy', () => {
       code: Status.INTERNAL,
       metadata: new Metadata(),
     }) as ServiceError
-    syncingClient.syncItems.mockImplementation((_request, metadata, callback) => {
+    syncingClient.syncItems.mockImplementation((_request, metadata, _options, callback) => {
       capturedMetadata = metadata
       callback(error, undefined as never)
       return {} as never

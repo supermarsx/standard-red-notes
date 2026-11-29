@@ -411,7 +411,7 @@ test("gRPC is declined when the durable-command secret or a dial target is missi
 });
 
 // The consumer that matters is a NODE process: `supervisor-server.sh` ends in
-// `exec yarn node docker/entrypoint-server.js`, and `DeploymentDiagnostics`
+// the shared Node launcher, and `DeploymentDiagnostics`
 // reads both tokens out of `process.env` to fill the admin panel's "why is this
 // deployment on HTTP" and "durable-command secret" rows. `env`-based checks
 // prove the export attribute; this proves the thing the export is FOR.
@@ -536,6 +536,6 @@ test("the helper is wired into the image, the entrypoint and the gateway launche
     "sh supervisor/wait-for.sh localhost $SYNCING_SERVER_PORT",
   );
   const resolved = launcher.indexOf("srn_resolve_service_proxy_type");
-  const execed = launcher.indexOf("exec yarn node");
+  const execed = launcher.indexOf("exec sh ../../docker/run-service.sh");
   assert.ok(waited >= 0 && resolved > waited && execed > resolved);
 });

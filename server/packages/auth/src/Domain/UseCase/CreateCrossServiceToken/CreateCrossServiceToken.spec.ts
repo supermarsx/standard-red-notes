@@ -19,12 +19,9 @@ import {
   Result,
   RoleName,
   SettingName,
-  SharedVaultUser,
-  SharedVaultUserPermission,
   Timestamps,
   Uuid,
 } from '@standardnotes/domain-core'
-import { SharedVaultUserRepositoryInterface } from '../../SharedVault/SharedVaultUserRepositoryInterface'
 import { GetSubscriptionSetting } from '../GetSubscriptionSetting/GetSubscriptionSetting'
 import { GetRegularSubscriptionForUser } from '../GetRegularSubscriptionForUser/GetRegularSubscriptionForUser'
 import { UserSubscription } from '../../Subscription/UserSubscription'
@@ -33,6 +30,8 @@ import { EncryptionVersion } from '../../Encryption/EncryptionVersion'
 import { GetActiveSessionsForUser } from '../GetActiveSessionsForUser'
 import { Permission } from '../../Permission/Permission'
 import { SettingRepositoryInterface } from '../../Setting/SettingRepositoryInterface'
+import { Setting } from '../../Setting/Setting'
+import { SettingCrypterInterface } from '../../Setting/SettingCrypterInterface'
 import { GetSetting } from '../GetSetting/GetSetting'
 
 describe('CreateCrossServiceToken', () => {
@@ -43,10 +42,11 @@ describe('CreateCrossServiceToken', () => {
   let userRepository: UserRepositoryInterface
   let getRegularSubscription: GetRegularSubscriptionForUser
   let getSubscriptionSetting: GetSubscriptionSetting
-  let sharedVaultUserRepository: SharedVaultUserRepositoryInterface
+  let readMemberships: (userUuid: string) => Promise<Array<{ sharedVaultUuid: string; permission: string }>>
   let getActiveSessionsForUser: GetActiveSessionsForUser
   let settingRepository: SettingRepositoryInterface
   let getSetting: GetSetting
+  let decrypt: jest.Mock<Promise<string | null>, [Setting, string]>
   const jwtTTL = 60
 
   let session: Session
@@ -57,7 +57,7 @@ describe('CreateCrossServiceToken', () => {
   const createUseCase = (
     applicationVersionThresholdForTokenVersion2?: string,
     applicationVersionThresholdForTokenVersion3?: string,
-    refreshMemberships?: (userUuid: string) => Promise<void>,
+    memberships: typeof readMemberships = readMemberships,
     generation?: AuthSessionGenerationService,
     inactivity?: SessionInactivityService,
   ) =>
@@ -70,13 +70,12 @@ describe('CreateCrossServiceToken', () => {
       jwtTTL,
       getRegularSubscription,
       getSubscriptionSetting,
-      sharedVaultUserRepository,
+      memberships,
       getActiveSessionsForUser,
       applicationVersionThresholdForTokenVersion2,
       applicationVersionThresholdForTokenVersion3,
       getSetting,
       undefined,
-      refreshMemberships,
       generation,
       inactivity,
     )
@@ -107,10 +106,14 @@ describe('CreateCrossServiceToken', () => {
   })
   it('never signs a grant when the inactivity fence rejects its session', async () => {
     const check = jest.fn().mockResolvedValue(false)
-    const result = await createUseCase(undefined, undefined, undefined, undefined, {
-      check,
-    } as unknown as SessionInactivityService).execute({ user, session })
-    expect(result.isFailed()).toBe(true)
+    const run = jest.fn()
+    for (const generation of [undefined, { run } as unknown as AuthSessionGenerationService]) {
+      const result = await createUseCase(undefined, undefined, undefined, generation, {
+        check,
+      } as unknown as SessionInactivityService).execute({ user, session })
+      expect(result.isFailed()).toBe(true)
+    }
+    expect(run).not.toHaveBeenCalled()
     expect(tokenEncoder.encodeExpirableToken).not.toHaveBeenCalled()
   })
 
@@ -171,6 +174,7 @@ describe('CreateCrossServiceToken', () => {
       async () => {
         entered()
         await hold
+        return []
       },
       { run } as unknown as AuthSessionGenerationService,
     ).execute({ user })
@@ -189,10 +193,9 @@ describe('CreateCrossServiceToken', () => {
     expect(result.getError()).toBe('Could not verify shared-vault memberships')
     expect(refresh).toHaveBeenCalledWith(user.uuid)
     expect(tokenEncoder.encodeExpirableToken).not.toHaveBeenCalled()
-    expect(sharedVaultUserRepository.findByUserUuid).not.toHaveBeenCalled()
   })
 
-  it('mints twenty concurrent tokens using twenty serialized fresh membership reads', async () => {
+  it('mints twenty concurrent tokens using fresh membership reads without replica writes', async () => {
     const database = new DataSource({
       type: 'better-sqlite3',
       database: ':memory:',
@@ -209,7 +212,7 @@ describe('CreateCrossServiceToken', () => {
       } as unknown as Logger)
       const reader = jest.fn().mockResolvedValue([])
       reconciler.setReader(reader)
-      const useCase = createUseCase(undefined, undefined, (userUuid) => reconciler.reconcile(userUuid))
+      const useCase = createUseCase(undefined, undefined, (userUuid) => reconciler.readForToken(userUuid))
       const results = await Promise.all(Array.from({ length: 20 }, () => useCase.execute({ user })))
       expect(results.every((result) => !result.isFailed())).toBe(true)
       expect(reader).toHaveBeenCalledTimes(20)
@@ -230,14 +233,18 @@ describe('CreateCrossServiceToken', () => {
 
     settingRepository = {} as jest.Mocked<SettingRepositoryInterface>
     settingRepository.findLastByNameAndUserUuid = jest.fn().mockResolvedValue(null)
-    getSetting = {} as jest.Mocked<GetSetting>
-    getSetting.execute = jest.fn().mockImplementation(async ({ settingName, userUuid }) => {
-      const found = await settingRepository.findLastByNameAndUserUuid(settingName, userUuid)
-      if (found === null) {
-        return Result.fail('not found')
+    settingRepository.findLatestByNamesAndUserUuid = jest.fn(async (names, userUuid) => {
+      const rows: Setting[] = []
+      for (const name of names) {
+        const found = await settingRepository.findLastByNameAndUserUuid(name, userUuid)
+        if (found) {
+          rows.push({ props: { ...found.props, name } } as Setting)
+        }
       }
-      return Result.ok({ setting: found, decryptedValue: found.props.value })
+      return rows
     })
+    decrypt = jest.fn(async (row: Setting, _userUuid: string) => row.props.value)
+    getSetting = new GetSetting(settingRepository, { decryptSettingValue: decrypt } as unknown as SettingCrypterInterface, {} as never)
     getActiveSessionsForUser.execute = jest.fn().mockReturnValue({ sessions: [session] })
 
     role = {
@@ -292,16 +299,10 @@ describe('CreateCrossServiceToken', () => {
     getRegularSubscription = {} as jest.Mocked<GetRegularSubscriptionForUser>
     getRegularSubscription.execute = jest.fn().mockReturnValue(Result.fail('not found'))
 
-    sharedVaultUserRepository = {} as jest.Mocked<SharedVaultUserRepositoryInterface>
-    sharedVaultUserRepository.findByUserUuid = jest.fn().mockReturnValue([
-      SharedVaultUser.create({
-        permission: SharedVaultUserPermission.create('read').getValue(),
-        sharedVaultUuid: Uuid.create('00000000-0000-0000-0000-000000000000').getValue(),
-        timestamps: Timestamps.create(123456789, 123456789).getValue(),
-        userUuid: Uuid.create('00000000-0000-0000-0000-000000000000').getValue(),
-        isDesignatedSurvivor: false,
-      }).getValue(),
-    ])
+    readMemberships = jest.fn().mockResolvedValue([{
+      permission: 'read',
+      sharedVaultUuid: '00000000-0000-0000-0000-000000000000',
+    }])
   })
 
   it('should create a cross service token for user', async () => {
@@ -382,32 +383,24 @@ describe('CreateCrossServiceToken', () => {
   })
 
   it('projects the canonical decrypted value from a legacy encrypted AI row', async () => {
-    getSetting.execute = jest.fn().mockImplementation(({ settingName }) => {
-      if (settingName === SettingName.NAMES.AiEnabled) {
-        return Promise.resolve(Result.ok({ setting: {} as never, decryptedValue: 'false' }))
-      }
-      return Promise.resolve(Result.fail('not found'))
-    })
+    settingRepository.findLatestByNamesAndUserUuid = jest.fn().mockResolvedValue([
+      { props: { name: SettingName.NAMES.AiEnabled, value: 'legacy-encrypted' } },
+    ])
+    decrypt.mockResolvedValue('false')
 
     await createUseCase().execute({ user, session })
 
     const payload = (tokenEncoder.encodeExpirableToken as jest.Mock).mock.calls[0][0] as CrossServiceTokenData
     expect(payload.ai_enabled).toBe(false)
-    expect(getSetting.execute).toHaveBeenCalledWith({
-      userUuid: user.uuid,
-      settingName: SettingName.NAMES.AiEnabled,
-      allowSensitiveRetrieval: true,
-      decrypted: true,
-    })
+    expect(decrypt).toHaveBeenCalledWith(expect.objectContaining({ props: { name: SettingName.NAMES.AiEnabled, value: 'legacy-encrypted' } }), user.uuid)
+    expect(settingRepository.findLatestByNamesAndUserUuid).toHaveBeenCalledTimes(1)
   })
 
   it('fails the AI gate closed when a stored value cannot be decrypted', async () => {
-    getSetting.execute = jest.fn().mockImplementation(({ settingName }) => {
-      if (settingName === SettingName.NAMES.AiEnabled) {
-        return Promise.reject(new Error('corrupt ciphertext'))
-      }
-      return Promise.resolve(Result.fail('not found'))
-    })
+    settingRepository.findLatestByNamesAndUserUuid = jest.fn().mockResolvedValue([
+      { props: { name: SettingName.NAMES.AiEnabled } },
+    ])
+    decrypt.mockRejectedValue(new Error('corrupt ciphertext'))
 
     await createUseCase().execute({ user, session })
 
@@ -415,15 +408,13 @@ describe('CreateCrossServiceToken', () => {
     expect(payload.ai_enabled).toBe(false)
   })
   it('fails optional workflow grants closed and omits unreadable quota overrides when their authority fails', async () => {
-    getSetting.execute = jest.fn().mockImplementation(({ settingName }) => {
-      if ([SettingName.NAMES.WorkflowsEnabled, SettingName.NAMES.AiRequestLimit].includes(settingName)) {
-        return Promise.reject(new Error('setting authority unavailable'))
-      }
-      return Promise.resolve(Result.fail('not found'))
-    })
+    settingRepository.findLatestByNamesAndUserUuid = jest.fn().mockRejectedValue(new Error('setting authority unavailable'))
     await createUseCase().execute({ user, session })
     const payload = (tokenEncoder.encodeExpirableToken as jest.Mock).mock.calls[0][0] as CrossServiceTokenData
     expect(payload.workflows_enabled).toBeUndefined()
+    expect(payload.ai_enabled).toBe(false)
+    expect(payload.collaboration_enabled).toBe(false)
+    expect(payload.live_sync_enabled).toBe(false)
     expect(payload.ai_request_limit).toBeUndefined()
   })
 
@@ -756,7 +747,7 @@ describe('CreateCrossServiceToken', () => {
         jwtTTL,
         getRegularSubscription,
         getSubscriptionSetting,
-        sharedVaultUserRepository,
+        readMemberships,
         getActiveSessionsForUser,
         undefined,
         undefined,
@@ -792,7 +783,7 @@ describe('CreateCrossServiceToken', () => {
         jwtTTL,
         getRegularSubscription,
         getSubscriptionSetting,
-        sharedVaultUserRepository,
+        readMemberships,
         getActiveSessionsForUser,
         undefined,
         undefined,

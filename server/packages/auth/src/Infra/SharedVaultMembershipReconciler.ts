@@ -2,7 +2,7 @@ import { createHmac } from 'crypto'
 import axios from 'axios'
 import { EntityManager, Repository } from 'typeorm'
 import { Logger } from 'winston'
-import { Uuid } from '@standardnotes/domain-core'
+import { runSharedSqliteTransaction, Uuid } from '@standardnotes/domain-core'
 import { TypeORMSharedVaultUser } from './TypeORM/TypeORMSharedVaultUser'
 import { runAuthTypeORMTransaction } from './TypeORM/AuthTypeORMTransactionCoordinator'
 
@@ -35,11 +35,48 @@ export class SharedVaultMembershipReconciler {
     this.reader = reader
   }
 
+  /** A token uses its own validated authority snapshot. Events and scans keep
+   * maintaining the durable replica independently. Discard a delayed response
+   * if another instance has started reconciling this user or the whole replica. */
+  async readForToken(userUuid: string): Promise<MembershipSnapshotRow[]> {
+    if (!this.reader || !userUuid || Uuid.create(userUuid).isFailed()) {
+      throw new Error('Invalid shared-vault membership authority or user')
+    }
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const before = await this.readGeneration(userUuid)
+      const rows = await this.reader(userUuid)
+      this.validate(rows, userUuid)
+      if (before === (await this.readGeneration(userUuid))) {
+        return rows
+      }
+    }
+    throw new Error('Membership snapshot was superseded; retry required')
+  }
+
+  private async readGeneration(userUuid: string): Promise<string> {
+    const source = this.repository.manager.connection
+    const query = () =>
+      source.query(
+        `SELECT replica.full_generation, versions.generation
+       FROM auth_shared_vault_replica_lock replica
+       LEFT JOIN auth_shared_vault_replica_versions versions ON versions.user_uuid = ?
+       WHERE replica.id = 1`,
+        [userUuid],
+      )
+    const rows =
+      source.options.type === 'better-sqlite3'
+        ? await runSharedSqliteTransaction(source, String(source.options.database), query)
+        : await query()
+    if (rows.length !== 1) {
+      throw new Error('Membership replica generation is unavailable')
+    }
+    return `${rows[0].full_generation}:${rows[0].generation ?? 0}`
+  }
+
   async reconcile(userUuid?: string): Promise<void> {
     const key = userUuid ?? '*'
     // Do not coalesce requests: an event queued during a source mutation needs
-    // its own fresh read. Serialize the user's reads to avoid retry storms from
-    // the many concurrent session validations during initial application sync.
+    // its own fresh read. Serialize overlapping replica repairs for that scope.
     const previous = this.userRefreshes.get(key) ?? Promise.resolve()
     const operation = previous.catch(() => undefined).then(() => this.reconcileSnapshot(userUuid))
     this.userRefreshes.set(key, operation)
@@ -146,11 +183,12 @@ export class SharedVaultMembershipReconciler {
       throw new Error('Invalid or oversized membership snapshot')
     }
     const pairs = new Set<string>()
+    const ids = new Set<string>()
     for (const row of rows) {
       if (!row || typeof row !== 'object') {
         throw new Error('Malformed membership snapshot row')
       }
-      const pair = `${row.sharedVaultUuid}:${row.userUuid}`
+      const pair = `${String(row.sharedVaultUuid).toLowerCase()}:${String(row.userUuid).toLowerCase()}`
       if (
         Uuid.create(row.uuid).isFailed() ||
         Uuid.create(row.userUuid).isFailed() ||
@@ -162,10 +200,12 @@ export class SharedVaultMembershipReconciler {
         row.createdAtTimestamp < 0 ||
         row.updatedAtTimestamp < row.createdAtTimestamp ||
         (userUuid !== undefined && row.userUuid !== userUuid) ||
+        ids.has(row.uuid.toLowerCase()) ||
         pairs.has(pair)
       ) {
         throw new Error('Malformed membership snapshot')
       }
+      ids.add(row.uuid.toLowerCase())
       pairs.add(pair)
     }
   }

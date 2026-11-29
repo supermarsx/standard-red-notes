@@ -55,7 +55,7 @@ describe('AuthenticateRequest', () => {
     expect(response.errorTag).toEqual('invalid-auth')
   })
 
-  it('should not authorize if an error occurres', async () => {
+  it('returns a retryable failure when the credential authority is unavailable', async () => {
     authenticateUser.execute = jest.fn().mockImplementation(() => {
       throw new Error('something bad happened')
     })
@@ -66,8 +66,8 @@ describe('AuthenticateRequest', () => {
     })
 
     expect(response.success).toBeFalsy()
-    expect(response.responseCode).toEqual(401)
-    expect(response.errorTag).toEqual('invalid-auth')
+    expect(response.responseCode).toEqual(503)
+    expect(response.errorTag).toEqual('service-unavailable')
   })
 
   it('should not authorize user if authentication fails', async () => {

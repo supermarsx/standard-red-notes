@@ -8,6 +8,7 @@ export interface SettingRepositoryInterface {
   findOneByUuidAndNames(uuid: string, names: SettingName[]): Promise<Setting | null>
   findOneByNameAndUserUuid(name: string, userUuid: string): Promise<Setting | null>
   findLastByNameAndUserUuid(name: string, userUuid: string): Promise<Setting | null>
+  findLatestByNamesAndUserUuid(names: readonly string[], userUuid: string): Promise<Setting[]>
   findAllByUserUuid(userUuid: string): Promise<Setting[]>
   countAllByNameAndValue(dto: { name: SettingName; value: string }): Promise<number>
   countAllByName(name: SettingName): Promise<number>

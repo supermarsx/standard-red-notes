@@ -1,6 +1,7 @@
 import { Repository } from 'typeorm'
 import { MapperInterface, SharedVaultUser, Uuid } from '@standardnotes/domain-core'
 
+import { readFromPrimary } from './readFromPrimary'
 import { TypeORMSharedVaultUser } from './TypeORMSharedVaultUser'
 import { SharedVaultUserRepositoryInterface } from '../../Domain/SharedVault/User/SharedVaultUserRepositoryInterface'
 
@@ -38,23 +39,23 @@ export class TypeORMSharedVaultUserRepository implements SharedVaultUserReposito
   }
 
   async findBySharedVaultUuid(sharedVaultUuid: Uuid): Promise<SharedVaultUser[]> {
-    const persistence = await this.ormRepository
-      .createQueryBuilder('shared_vault_user')
-      .where('shared_vault_user.shared_vault_uuid = :sharedVaultUuid', {
-        sharedVaultUuid: sharedVaultUuid.value,
-      })
-      .getMany()
+    const persistence = await readFromPrimary(this.ormRepository, (runner) =>
+      this.ormRepository
+        .createQueryBuilder('shared_vault_user', runner)
+        .where('shared_vault_user.shared_vault_uuid = :sharedVaultUuid', { sharedVaultUuid: sharedVaultUuid.value })
+        .getMany(),
+    )
 
     return persistence.map((p) => this.mapper.toDomain(p))
   }
 
   async findByUserUuid(userUuid: Uuid): Promise<SharedVaultUser[]> {
-    const persistence = await this.ormRepository
-      .createQueryBuilder('shared_vault_user')
-      .where('shared_vault_user.user_uuid = :userUuid', {
-        userUuid: userUuid.value,
-      })
-      .getMany()
+    const persistence = await readFromPrimary(this.ormRepository, (runner) =>
+      this.ormRepository
+        .createQueryBuilder('shared_vault_user', runner)
+        .where('shared_vault_user.user_uuid = :userUuid', { userUuid: userUuid.value })
+        .getMany(),
+    )
 
     return persistence.map((p) => this.mapper.toDomain(p))
   }
@@ -63,15 +64,15 @@ export class TypeORMSharedVaultUserRepository implements SharedVaultUserReposito
     userUuid: Uuid
     sharedVaultUuid: Uuid
   }): Promise<SharedVaultUser | null> {
-    const persistence = await this.ormRepository
-      .createQueryBuilder('shared_vault_user')
-      .where('shared_vault_user.user_uuid = :userUuid', {
-        userUuid: dto.userUuid.value,
-      })
-      .andWhere('shared_vault_user.shared_vault_uuid = :sharedVaultUuid', {
-        sharedVaultUuid: dto.sharedVaultUuid.value,
-      })
-      .getOne()
+    const persistence = await readFromPrimary(this.ormRepository, (runner) =>
+      this.ormRepository
+        .createQueryBuilder('shared_vault_user', runner)
+        .where('shared_vault_user.user_uuid = :userUuid', { userUuid: dto.userUuid.value })
+        .andWhere('shared_vault_user.shared_vault_uuid = :sharedVaultUuid', {
+          sharedVaultUuid: dto.sharedVaultUuid.value,
+        })
+        .getOne(),
+    )
 
     if (persistence === null) {
       return null

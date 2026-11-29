@@ -146,6 +146,13 @@ describe('resolveAuthReadinessReport', () => {
     expect(report).toEqual({ status: 'unavailable', checks: { db: false, redis: false } })
   })
 
+  it('reports Redis reconnect without queueing a readiness ping', async () => {
+    const redis = { status: 'reconnecting', ping: jest.fn() }
+    const report = await resolveAuthReadinessReport({ database: database(), redis })
+    expect(report).toEqual({ status: 'unavailable', checks: { db: true, redis: false } })
+    expect(redis.ping).not.toHaveBeenCalled()
+  })
+
   it('leaves no pending timer behind when a probe answers inside the budget', async () => {
     // An uncleared deadline timer per probe keeps the event loop alive and, on a
     // route polled every few seconds, accumulates one handle per poll.

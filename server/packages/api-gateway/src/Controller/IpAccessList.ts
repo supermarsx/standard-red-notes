@@ -23,6 +23,8 @@
  * rate limiter.
  */
 
+import { readFromReadyRedis, RedisReadConnection } from '@standardnotes/domain-core'
+
 export const IP_ACL_ALLOW_KEY = 'rl:acl:allow'
 export const IP_ACL_BLOCK_KEY = 'rl:acl:block'
 
@@ -30,7 +32,7 @@ export type IpAclDecision = 'allowed' | 'blocked' | 'none'
 export type IpAclList = 'allow' | 'block'
 
 /** Minimal slice of ioredis this module needs (keeps it unit-testable). */
-export interface IpAccessListRedis {
+export interface IpAccessListRedis extends RedisReadConnection {
   sadd(key: string, member: string): Promise<number>
   srem(key: string, member: string): Promise<number>
   smembers(key: string): Promise<string[]>
@@ -265,6 +267,7 @@ export const classifyIp = (clientIp: string, allow: string[], block: string[]): 
  */
 export class IpAccessListStore {
   private cache: { allow: string[]; block: string[]; expiresAt: number } | undefined
+  private pending: Promise<{ allow: string[]; block: string[] }> | undefined
 
   constructor(
     private readonly redis: IpAccessListRedis,
@@ -282,13 +285,26 @@ export class IpAccessListStore {
     if (cached && cached.expiresAt > this.now()) {
       return { allow: cached.allow, block: cached.block }
     }
-    const [allow, block] = await Promise.all([
-      this.redis.smembers(IP_ACL_ALLOW_KEY),
-      this.redis.smembers(IP_ACL_BLOCK_KEY),
-    ])
-    this.cache = { allow, block, expiresAt: this.now() + this.cacheTtlMs }
-
-    return { allow, block }
+    if (!this.pending) {
+      const refresh: Promise<{ allow: string[]; block: string[] }> = readFromReadyRedis(this.redis, () =>
+        Promise.all([this.redis.smembers(IP_ACL_ALLOW_KEY), this.redis.smembers(IP_ACL_BLOCK_KEY)]),
+      )
+        .then(([allow, block]) => {
+          // A completed mutation invalidates even a read already awaiting Redis.
+          if (this.pending !== refresh) {
+            return this.load()
+          }
+          this.cache = { allow, block, expiresAt: this.now() + this.cacheTtlMs }
+          return { allow, block }
+        })
+        .finally(() => {
+          if (this.pending === refresh) {
+            this.pending = undefined
+          }
+        })
+      this.pending = refresh
+    }
+    return this.pending
   }
 
   /** Classify a client IP; never throws (a Redis error degrades to 'none'). */
@@ -312,6 +328,7 @@ export class IpAccessListStore {
     }
     await this.redis.sadd(this.keyFor(list), validated.value)
     this.cache = undefined
+    this.pending = undefined
 
     return validated
   }
@@ -324,6 +341,7 @@ export class IpAccessListStore {
     }
     await this.redis.srem(this.keyFor(list), validated.value)
     this.cache = undefined
+    this.pending = undefined
 
     return validated
   }

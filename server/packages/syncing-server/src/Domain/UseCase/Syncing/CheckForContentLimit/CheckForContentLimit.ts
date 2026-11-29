@@ -17,10 +17,11 @@ export class CheckForContentLimit implements UseCaseInterface<void> {
     }
     const userUuid = userUuidOrError.getValue()
 
-    // Compute the user's total non-deleted content size with a SQL SUM aggregate
-    // instead of materializing every content-size descriptor row. This keeps the
-    // quota decision identical while turning an unbounded full scan into an O(1)-ish
-    // aggregate for content-limited (free) users.
+    if (dto.itemsBeingModified.length === 0) {
+      return Result.ok()
+    }
+
+    // Check the account-wide sum only when a sync contains writes.
     const totalContentSize = await this.itemRepository.sumContentSizeForComputingTransferLimit({
       userUuid: userUuid.value,
       deleted: false,
@@ -47,10 +48,6 @@ export class CheckForContentLimit implements UseCaseInterface<void> {
   }
 
   private async userModificationsAreIncreasingContentSize(userUuid: Uuid, itemHashes: ItemHash[]): Promise<boolean> {
-    if (itemHashes.length === 0) {
-      return false
-    }
-
     // Only the items actually being modified need their pre-modification size, so
     // fetch descriptors for just those uuids rather than the whole account.
     const contentSizeDescriptors = await this.itemRepository.findContentSizeForComputingTransferLimit({

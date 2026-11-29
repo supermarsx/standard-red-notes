@@ -168,5 +168,51 @@ describe('IpAccessList', () => {
 
       await expect(store.classify('1.2.3.4')).resolves.toBe('none')
     })
+
+    it('preserves a fresh block during Redis reconnect and rechecks it immediately on recovery', async () => {
+      const { redis } = buildRedis()
+      const client = Object.assign(redis, { status: 'ready' })
+      let clock = 0
+      const store = new IpAccessListStore(client, 5_000, () => clock)
+      await store.add('block', '203.0.113.9')
+      expect(await store.classify('203.0.113.9')).toBe('blocked')
+      client.status = 'reconnecting'
+      expect(await store.classify('203.0.113.9')).toBe('blocked')
+      clock = 5_000
+      expect(await store.classify('203.0.113.9')).toBe('none')
+      expect(client.smembers).toHaveBeenCalledTimes(2)
+      client.status = 'ready'
+      expect(await store.classify('203.0.113.9')).toBe('blocked')
+      expect(client.smembers).toHaveBeenCalledTimes(4)
+    })
+
+    it('shares a cold refresh across requests, and retries after a failed refresh', async () => {
+      const { redis } = buildRedis()
+      jest.spyOn(redis, 'smembers').mockRejectedValueOnce(new Error('store offline'))
+      const store = new IpAccessListStore(redis)
+      const burst = () => Promise.all(Array.from({ length: 100 }, () => store.classify('1.2.3.4')))
+      expect(await burst()).toEqual(Array(100).fill('none'))
+      expect(redis.smembers).toHaveBeenCalledTimes(2)
+      await redis.sadd('rl:acl:block', '1.2.3.4')
+      expect(await burst()).toEqual(Array(100).fill('blocked'))
+      expect(redis.smembers).toHaveBeenCalledTimes(4)
+    })
+
+    it('a refresh started before a local edit cannot repopulate the cache with stale rules', async () => {
+      const { redis } = buildRedis()
+      let release!: (members: string[]) => void
+      const stale = new Promise<string[]>((resolve) => {
+        release = resolve
+      })
+      jest.spyOn(redis, 'smembers').mockReturnValueOnce(stale)
+      const store = new IpAccessListStore(redis)
+      const first = store.classify('1.2.3.4')
+      await store.add('block', '1.2.3.4')
+      expect(await store.classify('1.2.3.4')).toBe('blocked')
+      release(['1.2.3.4'])
+      expect(await first).toBe('blocked')
+      expect(await store.classify('1.2.3.4')).toBe('blocked')
+      expect(redis.smembers).toHaveBeenCalledTimes(4)
+    })
   })
 })

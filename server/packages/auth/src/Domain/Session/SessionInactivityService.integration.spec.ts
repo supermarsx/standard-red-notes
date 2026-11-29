@@ -18,6 +18,23 @@ import { GetActiveSessionsForUser } from '../UseCase/GetActiveSessionsForUser'
 import { AccountDeletionRequestedEventHandler } from '../Handler/AccountDeletionRequestedEventHandler'
 const userUuid = '00000000-0000-4000-8000-000000000001'
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+describe('InnoDB session activity fast path', () => {
+  it.each([false, true])('checks the current user/session row without opening a transaction, observe=%s', async (observe) => {
+    const now = new Date('2026-10-15T12:00:00Z')
+    const session = Object.assign(new Session(), { userUuid, uuid: id(2) })
+    const query = jest.fn().mockResolvedValue(observe ? { affectedRows: 1 } : [{ '1': 1 }])
+    const manager = { connection: { options: { type: 'mysql' } }, query }
+    const service = new SessionInactivityService({ manager } as never, {} as never, () => now)
+    expect(await service.check(session, observe)).toBe(true)
+    const keys = [userUuid, session.uuid, now.getTime() - SESSION_INACTIVITY_MS]
+    expect(query).toHaveBeenCalledTimes(1)
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining('user_uuid = ? AND session_uuid = ? AND revoked_at IS NULL AND last_seen_at >= ?'),
+      observe ? [now.getTime(), userUuid, session.uuid, ...keys] : keys,
+    )
+  })
+})
+
 describe('60day inactivity policy with real SQL state', () => {
   it.each([false, true])(
     'purges both observation tables on account deletion, including redelivery=%s, while preserving another account and the installation singleton',

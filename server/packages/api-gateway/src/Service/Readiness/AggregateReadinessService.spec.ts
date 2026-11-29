@@ -33,6 +33,21 @@ describe('AggregateReadinessService', () => {
     okFetch.mockClear()
   })
 
+  it('reports Redis reconnect without queueing a readiness ping', async () => {
+    const redis = { status: 'reconnecting', ping: jest.fn() }
+    const service = new AggregateReadinessService({
+      homeServer: false,
+      state: readyState(),
+      redis,
+      serviceProbeUrls: serviceUrls,
+      serviceControlService: supervisor(),
+      fetchFn: okFetch,
+      cacheTtlMs: 0,
+    })
+    expect((await service.check()).checks.gateway.redis).toBe(false)
+    expect(redis.ping).not.toHaveBeenCalled()
+  })
+
   it('reports ready only when gateway, every backend, and every supervised worker are ready', async () => {
     const service = new AggregateReadinessService({
       homeServer: false,

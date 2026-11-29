@@ -47,6 +47,7 @@ describe('CheckForContentLimit', () => {
     })
 
     expect(result.isFailed()).toBe(false)
+    expect(itemRepository.sumContentSizeForComputingTransferLimit).not.toHaveBeenCalled()
     expect(itemRepository.findContentSizeForComputingTransferLimit).not.toHaveBeenCalled()
   })
 

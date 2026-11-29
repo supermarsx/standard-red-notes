@@ -17,9 +17,11 @@ const dockerProject = process.env.AUTH_INACTIVITY_MYSQL_TEST_DOCKER_PROJECT
 const url = process.env.AUTH_INACTIVITY_MYSQL_TEST_URL
 const mysqlDescribe = dockerProject || url ? describe : describe.skip
 
-function connectionOptions(): DataSourceOptions {
+function connectionOptions(database: string): DataSourceOptions {
   if (url) {
-    return { type: 'mysql', url }
+    const target = new URL(url)
+    target.pathname = '/' + database
+    return { type: 'mysql', url: target.toString() }
   }
   if (dockerProject !== 'srn-ultra-collab') {
     throw new Error('The MariaDB Docker regression requires the isolated acceptance stack')
@@ -33,6 +35,7 @@ function connectionOptions(): DataSourceOptions {
   )
   return {
     type: 'mysql',
+    database,
     host: 'db',
     username: 'root',
     password: env.get('MYSQL_ROOT_PASSWORD'),
@@ -77,12 +80,10 @@ mysqlDescribe('session inactivity concurrency on real InnoDB', () => {
   const now = Date.parse('2026-10-15T12:00:00Z')
   beforeAll(async () => {
     expect(database).toMatch(/^srn_policy_test_[a-f0-9]{16}$/)
-    const options = connectionOptions()
-    admin = await new DataSource({ ...options, database: 'mysql' } as DataSourceOptions).initialize()
+    admin = await new DataSource(connectionOptions('mysql')).initialize()
     await admin.query(`CREATE DATABASE ${database}`)
     db = await new DataSource({
-      ...options,
-      database,
+      ...connectionOptions(database),
       entities: AUTH_TYPEORM_ENTITIES,
       synchronize: true,
     } as DataSourceOptions).initialize()
@@ -193,4 +194,20 @@ mysqlDescribe('session inactivity concurrency on real InnoDB', () => {
     },
     60_000,
   )
+
+  it('checks a recent session without recording validation and preserves a newer device observation', async () => {
+    const session = Object.assign(new Session(), { uuid: '00000000-0000-4000-8000-000000000004', userUuid })
+    await db.query('INSERT INTO session_activity VALUES (?, ?, ?, NULL)', [userUuid, session.uuid, now - 100])
+    await db.query('INSERT INTO session_device_activity VALUES (?, ?, ?, ?)', [
+      userUuid,
+      session.uuid,
+      'device',
+      now + 100,
+    ])
+    const policy = new SessionInactivityService(db.getRepository(Session), {} as never, () => new Date(now))
+    expect(await policy.check(session)).toBe(true)
+    expect(await policy.lastSeen(userUuid, session.uuid)).toBe(now - 100)
+    expect(await policy.check(session, true)).toBe(true)
+    expect(await policy.lastSeen(userUuid, session.uuid)).toBe(now + 100)
+  })
 })

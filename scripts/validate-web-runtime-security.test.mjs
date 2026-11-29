@@ -13,6 +13,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
+import { gunzipSync } from "node:zlib";
 
 import {
   extractLxcNginxSite,
@@ -830,13 +831,13 @@ function serviceWorkerHarness({ online }) {
   return { fetched, respond };
 }
 
-test("the worker makes the HTTP cache revalidate every shell and bundle fetch", async () => {
+test("the worker makes the HTTP cache revalidate the shell and mutable bundles", async () => {
   const { fetched, respond } = serviceWorkerHarness({ online: true });
   for (const url of [
     "https://notes.example.test/app.js",
     "https://notes.example.test/app.css",
     "https://notes.example.test/5632.app.js",
-    "https://notes.example.test/12.0123456789abcdef0123.app.css",
+    "https://notes.example.test/12.app.css",
   ]) {
     const response = await respond(new Request(url));
     assert.equal(await response.text(), "network body", url);
@@ -1386,6 +1387,27 @@ test("production webpack resolves libsodium and invokes the portable-output asse
   );
 });
 
+test("gzip sidecars preserve bundle bytes and exclude the runtime-templated HTML", () => {
+  const directory = mkdtempSync(path.join(root, ".tmp-web-precompress-"));
+  try {
+    const bytes = Buffer.from("a web bundle ".repeat(300));
+    for (const name of ["app.js", "app.css", "example.wasm", "index.html"]) {
+      writeFileSync(path.join(directory, name), bytes);
+    }
+    const result = spawnSync(process.execPath, [
+      path.join(root, "app/packages/web/scripts/PrecompressWebBundles.mjs"),
+      directory,
+    ]);
+    assert.equal(result.status, 0, String(result.stderr));
+    for (const name of ["app.js", "app.css", "example.wasm"]) {
+      assert.deepEqual(gunzipSync(readFileSync(path.join(directory, name + ".gz"))), bytes);
+    }
+    assert.equal(existsSync(path.join(directory, "index.html.gz")), false);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test("portable-output assertion validates script portability and Standard Red CSS", () => {
   const temporaryDirectory = mkdtempSync(
     path.join(root, ".tmp-portable-bundle-"),
@@ -1609,11 +1631,7 @@ test("lazy chunk names carry exactly the content hash nginx marks immutable", ()
   for (const { relativePath, source } of configs) {
     assert.match(source, immutable, relativePath);
   }
-  // The worker branch still recognises the hashed chunks as bundle files.
-  assert.match(
-    serviceWorker,
-    /url\.pathname\.endsWith\('app\.js'\) \|\| url\.pathname\.endsWith\('app\.css'\)/,
-  );
+  // Worker cache behavior is exercised with emitted file names below.
 });
 
 test("the shell cache name is stamped from the build, never a hand-bumped constant", () => {
@@ -2087,14 +2105,29 @@ function assetWorkerHarness({
   const cached = new Map();
   const fetched = [];
   const lifetime = [];
-  const response = (text, status = 200) => {
-    const value = new Response(text, { status });
-    Object.defineProperty(value, "type", { value: "basic" });
-    return value;
+  const response = (text, { mime = "application/javascript", cacheControl = "public, immutable", redirected = false } = {}) => {
+    // Node's constructed Responses are "default". A real same-origin fetch and
+    // its Cache API clones retain their basic response type and redirect flag.
+    const markFetched = (value) => {
+      const clone = value.clone.bind(value);
+      Object.defineProperties(value, {
+        type: { value: "basic" },
+        redirected: { value: redirected },
+        clone: { value: () => markFetched(clone()) },
+      });
+      return value;
+    };
+    return markFetched(new Response(text, {
+      headers: { "Content-Type": mime, "Cache-Control": cacheControl },
+    }));
   };
   const fetchAsset = async (request) => {
     fetched.push(request.url);
-    return fetcher ? fetcher(request) : response("fresh");
+    if (fetcher) return fetcher(request);
+    const pathname = new URL(request.url).pathname;
+    if (pathname.endsWith(".wasm")) return response("fresh", { mime: "application/wasm" });
+    if (pathname.endsWith(".css")) return response("fresh", { mime: "text/css" });
+    return response("fresh");
   };
   const key = (request) =>
     typeof request === "string" ? request : request.url;
@@ -2114,6 +2147,7 @@ function assetWorkerHarness({
           if (failWrite) throw new Error("Quota exceeded");
           cached.set(key(request), value);
         },
+        delete: async (request) => cached.delete(key(request)),
       }),
     },
     self: {
@@ -2121,8 +2155,8 @@ function assetWorkerHarness({
       addEventListener: (type, listener) => listeners.set(type, listener),
     },
   });
-  const dispatch = async (path) => {
-    const request = new Request(new URL(path, "https://notes.example.test"));
+  const dispatch = async (path, init) => {
+    const request = new Request(new URL(path, "https://notes.example.test"), init);
     let result;
     listeners.get("fetch")({
       request,
@@ -2167,14 +2201,88 @@ test("health probes bypass even a previously cached healthy response", async () 
   }
 });
 
-test("a cached content-hashed WASM is reused without a background fetch", async () => {
+test("repeat loads of content-hashed bundles, workers and WASM make no further network requests", async () => {
   const h = assetWorkerHarness();
-  const path = "/libsodium-sumo.29dd7daf12daec2afdf7.wasm";
-  h.cached.set(`https://notes.example.test${path}`, h.response("cached wasm"));
-  for (let i = 0; i < 10; i++) {
-    assert.equal(await (await h.dispatch(path)).response.text(), "cached wasm");
+  const paths = [
+    "/libsodium-sumo.29dd7daf12daec2afdf7.wasm",
+    "/12.0123456789abcdef0123.app.css",
+    "/1340.0d400b48adc7978b35a6.app.js",
+    "/1ee69acc58eb2035f26c.sharedworker.js",
+    "/1556433864c9f4390598.worker.js",
+  ];
+  for (const path of paths) {
+    for (let i = 0; i < 10; i++) {
+      assert.equal(await (await h.dispatch(path)).response.text(), "fresh");
+      await h.settle();
+    }
   }
-  assert.equal(h.fetched.length, 0);
+  assert.deepEqual(h.fetched, paths.map((path) => `https://notes.example.test${path}`));
+});
+
+test("private file routes, authenticated GETs and range reads bypass the shell cache", async () => {
+  const h = assetWorkerHarness();
+  for (const [path, init] of [
+    ["/dav/notes/export.md"],
+    ["/files/download"],
+    ["/1340.0d400b48adc7978b35a6.app.js", { headers: { Range: "bytes=0-5" } }],
+    ["/document", { headers: { Authorization: "Bearer fixture" } }],
+  ]) {
+    assert.equal((await h.dispatch(path, init)).intercepted, false, path);
+  }
+  assert.equal(h.cached.size, 0);
+});
+
+test("immutable chunks reject private, redirected and wrong-type cache entries, then work offline", async () => {
+  const js = "/1340.0d400b48adc7978b35a6.app.js";
+  const css = "/12.0123456789abcdef0123.app.css";
+  const wasm = "/libsodium-sumo.29dd7daf12daec2afdf7.wasm";
+  for (const [path, mime, bad] of [
+    [js, "text/javascript; charset=UTF-8", { mime: "text/html" }],
+    [js, "application/javascript", { redirected: true }],
+    [js, "application/javascript", { cacheControl: 'max-age=60, Private="X-User"' }],
+    [js, "application/javascript", { cacheControl: "NO-STORE" }],
+    [js, "application/javascript", { cacheControl: "no-cache, must-revalidate" }],
+    [css, "text/css", { mime: "application/javascript" }],
+    [wasm, "application/wasm", { mime: "application/octet-stream" }],
+  ]) {
+    let attempts = 0;
+    const h = assetWorkerHarness({
+      fetcher: async () => {
+        if (++attempts === 1) return h.response("proxy response", bad);
+        if (attempts === 2) return h.response("asset", { mime });
+        throw new Error("offline");
+      },
+    });
+    h.cached.set(`https://notes.example.test${path}`, h.response("old proxy response", bad));
+    assert.equal(await (await h.dispatch(path)).response.text(), "proxy response");
+    await h.settle();
+    assert.equal(h.cached.size, 0);
+    assert.equal(await (await h.dispatch(path)).response.text(), "asset");
+    await h.settle();
+    assert.equal(await (await h.dispatch(path)).response.text(), "asset");
+    assert.equal(attempts, 2);
+  }
+});
+
+test("parallel callers receive independent upstream replies for private responses", async () => {
+  const path = "/1340.0d400b48adc7978b35a6.app.js";
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  let attempts = 0;
+  const h = assetWorkerHarness({
+    fetcher: async () => {
+      const id = ++attempts;
+      await gate;
+      return h.response(`private ${id}`, { cacheControl: "private" });
+    },
+  });
+  const pending = [h.dispatch(path), h.dispatch(path)];
+  await new Promise((resolve) => setImmediate(resolve));
+  release();
+  const results = await Promise.all(pending);
+  assert.deepEqual(await Promise.all(results.map(({ response }) => response.text())), ["private 1", "private 2"]);
+  await h.settle();
+  assert.equal(h.cached.size, 0);
 });
 
 test("parallel hashed WASM cache misses share one fetch and have independently readable bodies", async () => {
@@ -2185,7 +2293,7 @@ test("parallel hashed WASM cache misses share one fetch and have independently r
   const h = assetWorkerHarness({
     fetcher: async () => {
       await gate;
-      return h.response("wasm bytes");
+      return h.response("wasm bytes", { mime: "application/wasm" });
     },
   });
   const pending = Array.from({ length: 8 }, () =>
@@ -2223,13 +2331,13 @@ test("unhashed assets use fresh bytes immediately and failed WASM fetches can re
   const failure = assetWorkerHarness({
     fetcher: async () => {
       if (++attempts === 1) throw new Error("Temporary failure");
-      return failure.response("recovered");
+      return failure.response("recovered", { mime: "application/wasm" });
     },
   });
-  await assert.rejects(failure.dispatch("/sodium.29dd7daf12daec2afdf7.wasm"));
+  await assert.rejects(failure.dispatch("/libsodium-sumo.29dd7daf12daec2afdf7.wasm"));
   assert.equal(
     await (
-      await failure.dispatch("/sodium.29dd7daf12daec2afdf7.wasm")
+      await failure.dispatch("/libsodium-sumo.29dd7daf12daec2afdf7.wasm")
     ).response.text(),
     "recovered",
   );

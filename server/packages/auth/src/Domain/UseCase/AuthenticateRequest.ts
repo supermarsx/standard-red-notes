@@ -42,9 +42,9 @@ export class AuthenticateRequest implements UseCaseInterface {
 
       return {
         success: false,
-        responseCode: 401,
-        errorTag: 'invalid-auth',
-        errorMessage: 'Invalid login credentials.',
+        responseCode: 503,
+        errorTag: 'service-unavailable',
+        errorMessage: 'The requested service is temporarily unavailable.',
       }
     }
 

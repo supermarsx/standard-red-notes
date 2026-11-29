@@ -108,6 +108,42 @@ describe('AuthenticationMethodResolver', () => {
     })
   })
 
+  it.each(['1:session-id:access-token', '2:private-identifier'])(
+    'sends the original session credential and cookies directly to session validation (%s)',
+    async (authTokenFromHeaders) => {
+      const dto = {
+        authTokenFromHeaders,
+        authCookies: new Map([['access_token_session-id', ['cookie-token']]]),
+        requestMetadata: { url: '/', method: 'GET' },
+      }
+      getSessionFromToken.execute = jest
+        .fn()
+        .mockResolvedValue(Result.ok({ session, isEphemeral: false, givenTokensWereInCooldown: true }))
+      expect(await createResolver().resolve(dto)).toEqual({
+        type: 'session_token',
+        user,
+        session,
+        givenTokensWereInCooldown: true,
+      })
+      expect(getSessionFromToken.execute).toHaveBeenCalledWith(dto)
+      expect(sessionTokenDecoder.decodeToken).not.toHaveBeenCalled()
+      expect(fallbackTokenDecoder.decodeToken).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each(['eyJhbGciOiJIUzI1NiJ9.payload.signature', '12:other-version', '01:legacy-format'])(
+    'retains primary and fallback JWT resolution for other credentials (%s)',
+    async (authTokenFromHeaders) => {
+      const claims = { user_uuid: session.userUuid }
+      fallbackTokenDecoder.decodeToken = jest.fn().mockReturnValue(claims)
+      const dto = { authTokenFromHeaders, requestMetadata: { url: '/', method: 'GET' } }
+      expect(await createResolver().resolve(dto)).toEqual({ type: 'jwt', user, claims })
+      expect(sessionTokenDecoder.decodeToken).toHaveBeenCalledWith(authTokenFromHeaders)
+      expect(fallbackTokenDecoder.decodeToken).toHaveBeenCalledWith(authTokenFromHeaders)
+      expect(getSessionFromToken.execute).not.toHaveBeenCalled()
+    },
+  )
+
   it('should not resolve jwt authentication method with invalid user uuid', async () => {
     sessionTokenDecoder.decodeToken = jest.fn().mockReturnValue({ user_uuid: 'invalid' })
 
@@ -152,12 +188,12 @@ describe('AuthenticationMethodResolver', () => {
     ).toBeUndefined()
   })
 
-  it('should resolve archvied session authentication method', async () => {
+  it('should resolve a revoked session after active session validation fails', async () => {
     sessionService.getRevokedSessionFromToken = jest.fn().mockReturnValue(revokedSession)
 
     expect(
       await createResolver().resolve({
-        authTokenFromHeaders: 'test',
+        authTokenFromHeaders: '1:session-id:revoked-token',
         requestMetadata: { url: '/foobar', method: 'GET' },
       }),
     ).toEqual({

@@ -137,6 +137,30 @@ test("every transitive web workspace has its complete source copied before the l
   );
 });
 
+test("web image contexts omit native and test artifacts and admit the checked-in editor bundles", () => {
+  for (const [file, prefix] of [
+    ["app/.dockerignore", ""],
+    ["Dockerfile.single.dockerignore", "app/"],
+  ]) {
+    const rules = instructions(read(file)).split("\n");
+    for (const path of ["packages/mobile/android", "packages/mobile/ios", "packages/mobile/html/Web.bundle",
+      "packages/clipper/web-ext-artifacts", "packages/filepicker/example/.yarn"]) {
+      assert.ok(rules.includes(prefix + path), `${file} must omit ${path}`);
+    }
+    assert.ok(rules.includes("**/coverage"));
+    for (const directory of ["dist", "build"]) {
+      const excluded = rules.indexOf("**/" + directory);
+      if (excluded >= 0) {
+        assert.ok(rules.indexOf(`!${prefix}packages/web/src/components/assets/*/${directory}`) > excluded,
+          `${file} must admit the published component ${directory} inputs`);
+        if (directory === "dist") {
+          assert.ok(rules.indexOf(`!${prefix}vendor/*/dist`) > excluded);
+        }
+      }
+    }
+  }
+});
+
 test("web artifacts are copied with their writable runtime owner instead of a recursive chown layer", () => {
   const source = runtime("app/Dockerfile");
   assert.match(

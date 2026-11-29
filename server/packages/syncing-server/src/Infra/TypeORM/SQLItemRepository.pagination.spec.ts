@@ -14,12 +14,42 @@ describe('SQLItemRepository timestamp pagination', () => {
       getRawMany: jest.fn().mockResolvedValue([]),
     }
     const ormRepository = {
+      manager: { dataSource: { driver: { isReplicated: false }, options: { type: 'mysql' } } },
       createQueryBuilder: jest.fn().mockReturnValue(queryBuilder),
     }
-    const repository = new SQLItemRepository(ormRepository as never, {} as never, {} as never)
+    const repository = new SQLItemRepository(ormRepository as never, {} as never, { error: jest.fn() } as never)
 
     return { repository, queryBuilder }
   }
+
+  it('reads one extra raw row for continuation without fetching its payload or counting the full scope', async () => {
+    const { repository, queryBuilder } = createRepository()
+    const uuid = '11111111-1111-1111-1111-111111111111'
+    const nextUuid = '22222222-2222-2222-2222-222222222222'
+    queryBuilder.getRawMany.mockResolvedValue([
+      { uuid: 'invalid', contentSize: 1 },
+      { uuid, contentSize: null },
+      { uuid: nextUuid, contentSize: 7 },
+    ])
+
+    const page = await repository.findContentSizePage({ userUuid: uuid, limit: 2 })
+
+    expect(queryBuilder.take).toHaveBeenCalledWith(3)
+    expect(queryBuilder.getRawMany).toHaveBeenCalledTimes(1)
+    expect(page.hasMore).toBe(true)
+    expect(page.descriptors.map((item) => item.props.uuid.value)).toEqual([uuid])
+  })
+
+  it('finishes on an exactly full final page', async () => {
+    const { repository, queryBuilder } = createRepository()
+    const uuid = '11111111-1111-1111-1111-111111111111'
+    queryBuilder.getRawMany.mockResolvedValue([{ uuid, contentSize: 1 }])
+
+    const page = await repository.findContentSizePage({ userUuid: uuid, limit: 1 })
+
+    expect(page.hasMore).toBe(false)
+    expect(page.descriptors).toHaveLength(1)
+  })
 
   it('orders equal timestamps by UUID and applies an exclusive composite keyset boundary', async () => {
     const { repository, queryBuilder } = createRepository()

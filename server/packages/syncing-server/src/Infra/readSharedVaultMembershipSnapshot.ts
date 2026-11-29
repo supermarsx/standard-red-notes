@@ -27,20 +27,28 @@ export async function readSharedVaultMembershipSnapshot(
 }
 
 async function readSnapshot(repository: Repository<TypeORMSharedVaultUser>, userUuid?: string) {
-  const query = repository
-    .createQueryBuilder('membership')
-    .innerJoin('shared_vaults', 'vault', 'vault.uuid = membership.shared_vault_uuid')
-    .limit(100_001)
-  if (userUuid) {
-    query.where('membership.user_uuid = :userUuid', { userUuid })
+  // Membership revocation is authoritative even when ordinary reads use a replica.
+  const runner = repository.queryRunner ?? repository.manager.dataSource.createQueryRunner('master')
+  try {
+    const query = repository
+      .createQueryBuilder('membership', runner)
+      .innerJoin('shared_vaults', 'vault', 'vault.uuid = membership.shared_vault_uuid')
+      .limit(100_001)
+    if (userUuid) {
+      query.where('membership.user_uuid = :userUuid', { userUuid })
+    }
+    const memberships = await query.getMany()
+    if (memberships.length > 100_000) {
+      throw new Error('Shared-vault membership snapshot exceeds supported size')
+    }
+    return memberships.map((row) => ({
+      ...row,
+      createdAtTimestamp: Number(row.createdAtTimestamp),
+      updatedAtTimestamp: Number(row.updatedAtTimestamp),
+    }))
+  } finally {
+    if (!repository.queryRunner) {
+      await runner.release()
+    }
   }
-  const memberships = await query.getMany()
-  if (memberships.length > 100_000) {
-    throw new Error('Shared-vault membership snapshot exceeds supported size')
-  }
-  return memberships.map((row) => ({
-    ...row,
-    createdAtTimestamp: Number(row.createdAtTimestamp),
-    updatedAtTimestamp: Number(row.updatedAtTimestamp),
-  }))
 }

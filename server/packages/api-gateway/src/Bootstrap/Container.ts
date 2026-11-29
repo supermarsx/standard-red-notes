@@ -39,6 +39,8 @@ import {
 } from '@standardnotes/domain-core'
 import { EndpointResolverInterface } from '../Service/Resolver/EndpointResolverInterface'
 import { EndpointResolver } from '../Service/Resolver/EndpointResolver'
+import { HttpSyncAdmission } from '../Service/Sync/HttpSyncAdmission'
+import { parseOptionalPositiveInteger } from '../Service/Sync/SyncWebSocketConfiguration'
 import { RequiredCrossServiceTokenMiddleware } from '../Controller/RequiredCrossServiceTokenMiddleware'
 import { UserRateLimitMiddleware } from '../Controller/UserRateLimitMiddleware'
 import { OptionalCrossServiceTokenMiddleware } from '../Controller/OptionalCrossServiceTokenMiddleware'
@@ -252,9 +254,12 @@ export class ContainerConfigLoader {
     container
       .bind<number>(TYPES.ApiGateway_COLLABORATION_CAPABILITY_TTL)
       .toConstantValue(parseCollaborationCapabilityTtlSeconds(env.get('COLLABORATION_CAPABILITY_TTL_SECONDS', true)))
-    container
-      .bind(TYPES.ApiGateway_HTTP_CALL_TIMEOUT)
-      .toConstantValue(env.get('HTTP_CALL_TIMEOUT', true) ? +env.get('HTTP_CALL_TIMEOUT', true) : 60_000)
+    const configuredCallTimeout = Number(env.get('HTTP_CALL_TIMEOUT', true))
+    const callTimeout =
+      Number.isSafeInteger(configuredCallTimeout) && configuredCallTimeout > 0 && configuredCallTimeout <= 2_147_483_647
+        ? configuredCallTimeout
+        : 60_000
+    container.bind(TYPES.ApiGateway_HTTP_CALL_TIMEOUT).toConstantValue(callTimeout)
     container.bind(TYPES.ApiGateway_VERSION).toConstantValue(env.get('VERSION', true) ?? 'development')
     container
       .bind(TYPES.ApiGateway_CROSS_SERVICE_TOKEN_CACHE_TTL)
@@ -1247,6 +1252,16 @@ export class ContainerConfigLoader {
     container
       .bind<EndpointResolverInterface>(TYPES.ApiGateway_EndpointResolver)
       .toConstantValue(new EndpointResolver(isConfiguredForHomeServer))
+    const syncConcurrency = (key: string, fallback: number): number =>
+      parseOptionalPositiveInteger(key, env.get(key, true)) ?? fallback
+    container
+      .bind<HttpSyncAdmission>(TYPES.ApiGateway_HttpSyncAdmission)
+      .toConstantValue(
+        new HttpSyncAdmission(
+          syncConcurrency('HTTP_SYNC_MAX_IN_FLIGHT', 128),
+          syncConcurrency('HTTP_SYNC_MAX_IN_FLIGHT_PER_USER', 8),
+        ),
+      )
 
     // Standard Red Notes: recorded, not re-derived. The admin Diagnostics panel
     // must know WHICH proxy branch actually ran, because the remedy for an
@@ -1333,6 +1348,7 @@ export class ContainerConfigLoader {
                 ? undefined
                 : container.get<DomainEventPublisherInterface>(TYPES.ApiGateway_DomainEventPublisher),
               env.get('SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET', true) || '',
+              container.get<number>(TYPES.ApiGateway_HTTP_CALL_TIMEOUT),
             ),
           )
         container

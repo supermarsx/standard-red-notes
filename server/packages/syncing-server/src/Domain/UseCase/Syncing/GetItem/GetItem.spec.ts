@@ -11,7 +11,7 @@ describe('GetItem', () => {
 
   beforeEach(() => {
     itemRepository = {} as jest.Mocked<ItemRepositoryInterface>
-    itemRepository.findByUuidAndUserUuid = jest.fn().mockReturnValue(null)
+    itemRepository.findAll = jest.fn().mockResolvedValue([])
   })
 
   it('should fail if item is not found', async () => {
@@ -25,13 +25,18 @@ describe('GetItem', () => {
 
   it('should succeed if item is found', async () => {
     const item = {} as jest.Mocked<Item>
-    itemRepository.findByUuidAndUserUuid = jest.fn().mockReturnValue(item)
+    itemRepository.findAll = jest.fn().mockResolvedValue([item])
 
     const result = await createUseCase().execute({
       userUuid: '1-2-3',
       itemUuid: '2-3-4',
     })
 
+    expect(itemRepository.findAll).toHaveBeenCalledWith({
+      userUuid: '1-2-3',
+      uuids: ['2-3-4'],
+      requireCurrentVisibility: true,
+    })
     expect(result.getValue()).toEqual(item)
   })
 })

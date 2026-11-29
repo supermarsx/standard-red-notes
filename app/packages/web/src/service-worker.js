@@ -114,26 +114,39 @@ function cacheResponse(request, response, event) {
   event.waitUntil?.(write)
 }
 
-// Content-hashed assets are immutable. Concurrent crypto/worker loads share bytes.
+// Only emitted, root-level content-addressed assets can skip revalidation.
+const immutableAssetPath = /^\/(?:[^/]+\.[0-9a-f]{20}\.app\.(?:js|css)|[0-9a-f]{20}\.(?:shared)?worker\.js|libsodium-sumo\.[0-9a-f]{20}\.wasm)$/
+
+function isCacheableImmutableAsset(path, response) {
+  if (!response || response.status !== 200 || response.type !== 'basic' || response.redirected) return false
+  const cacheControl = response.headers.get('Cache-Control') || ''
+  if (/(?:^|,)\s*(?:private|no-store|no-cache)\s*(?:=|,|$)/i.test(cacheControl)) return false
+  const mime = (response.headers.get('Content-Type') || '').split(';', 1)[0].trim().toLowerCase()
+  if (path.endsWith('.wasm')) return mime === 'application/wasm'
+  if (path.endsWith('.css')) return mime === 'text/css'
+  return /^(?:text|application)\/(?:x-)?(?:java|ecma)script$/.test(mime)
+}
+
+// Coalesce overlapping loads of the same public asset.
 const immutableRequests = new Map()
-function immutableAssetResponse(request, event) {
+async function immutableAssetResponse(request, path, event) {
+  let cache
+  try {
+    cache = await caches.open(CACHE_NAME)
+    const cached = await cache.match(request)
+    if (isCacheableImmutableAsset(path, cached)) return cached
+    if (cached) await cache.delete(request)
+  } catch {
+    // Cache/quota failures must not prevent an online load.
+  }
   const key = request.url
   let pending = immutableRequests.get(key)
+  const sharesFetch = Boolean(pending)
   if (!pending) {
     let cacheWrite = Promise.resolve()
     pending = (async () => {
-      let cache
-      try {
-        cache = await caches.open(CACHE_NAME)
-        const cached = await cache.match(request)
-        if (cached) {
-          return cached
-        }
-      } catch {
-        // Cache/quota failures must not prevent an online crypto initialization.
-      }
       const response = await fetch(request)
-      if (cache && response.status === 200 && response.type === 'basic') {
+      if (cache && isCacheableImmutableAsset(path, response)) {
         cacheWrite = cache.put(request, response.clone()).catch(() => undefined)
       }
       return response
@@ -151,13 +164,18 @@ function immutableAssetResponse(request, event) {
     event.waitUntil(complete)
   }
   // Response bodies are streams; every worker must receive its own readable copy.
-  return pending.then((response) => response.clone())
+  const response = await pending
+  // A reverse proxy can return a private login/error page at an asset URL.
+  // Each overlapping caller must receive its own upstream response in that case.
+  if (sharesFetch && !isCacheableImmutableAsset(path, response)) return fetch(request)
+  return response.clone()
 }
 
 function isApiRequest(url) {
   // Versioned sync-server endpoints and any auth/subscription/websocket paths.
   return (
     /^\/(?:health|healthcheck)(?:\/|$)/.test(url.pathname) ||
+    /^\/(?:dav|files)(?:\/|$)/.test(url.pathname) ||
     /\/v\d+\//.test(url.pathname) ||
     url.pathname.startsWith('/v1') ||
     url.pathname.startsWith('/v2') ||
@@ -171,7 +189,7 @@ self.addEventListener('fetch', (event) => {
   const request = event.request
 
   // Only ever touch GET. POST/PUT/etc. (all sync writes) pass straight through.
-  if (request.method !== 'GET') {
+  if (request.method !== 'GET' || request.headers?.has('Range') || request.headers?.has('Authorization')) {
     return
   }
 
@@ -196,8 +214,8 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  if (/\.[0-9a-f]{16,64}\.wasm$/i.test(url.pathname) || /^\/[0-9a-f]{20}\.worker\.js$/i.test(url.pathname)) {
-    event.respondWith(immutableAssetResponse(request, event))
+  if (immutableAssetPath.test(url.pathname)) {
+    event.respondWith(immutableAssetResponse(request, url.pathname, event))
     return
   }
 
@@ -239,30 +257,7 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // The app bundle (`/app.js`, `/app.css`, AND the lazy chunks
-  // `<id>.<contenthash>.app.js` / `.app.css`) is rebuilt on EVERY deploy. The
-  // entry keeps its name while its content changes, and chunks were unhashed
-  // `<id>.app.js` until recently - a browser may still hold those. Serve all of
-  // them network-first like the HTML: otherwise a fresh, network-first `app.js`
-  // references chunks whose STALE cache-first copies the SW returns -
-  // "Loading chunk N failed" for lazy components (e.g. the Super editor), or a
-  // blank page for the entry. Falls back to the cached copy when offline.
-  // Revalidated for the same reason as navigations: the HTTP cache may hold the
-  // previous build's copy under the same name. (A hashed chunk revalidates
-  // cheaply: nginx marks it immutable, and a 304 carries no body.)
-  if (url.pathname.endsWith('app.js') || url.pathname.endsWith('app.css')) {
-    event.respondWith(
-      fetch(revalidating(request))
-        .then((response) => {
-          cacheResponse(request, response, event)
-          return response
-        })
-        .catch(() => caches.open(CACHE_NAME).then((cache) => cache.match(request))),
-    )
-    return
-  }
-
-  // Mutable same-origin assets (including component scripts, themes and fonts)
+  // Mutable same-origin assets (including app.js, app.css, legacy chunks and components)
   // must be current on THIS load. Serving a stale copy while refreshing in the
   // background made updates visible only after a second refresh.
   event.respondWith(

@@ -53,9 +53,9 @@ describe('GetItems', () => {
     itemRepository = {} as jest.Mocked<ItemRepositoryInterface>
     itemRepository.findAll = jest.fn().mockResolvedValue([item])
     itemRepository.countAll = jest.fn().mockResolvedValue(1)
-    itemRepository.findContentSizeForComputingTransferLimit = jest
+    itemRepository.findContentSizePage = jest
       .fn()
-      .mockResolvedValue([ItemContentSizeDescriptor.create(itemUuid, 20).getValue()])
+      .mockResolvedValue({ descriptors: [ItemContentSizeDescriptor.create(itemUuid, 20).getValue()], hasMore: false })
 
     itemTransferCalculator = {} as jest.Mocked<ItemTransferCalculatorInterface>
     itemTransferCalculator.computeItemUuidsToFetch = jest
@@ -91,7 +91,11 @@ describe('GetItems', () => {
   })
 
   it('should return cursor token if there are more items to fetch', async () => {
-    itemRepository.countAll = jest.fn().mockResolvedValue(101)
+    itemRepository.findContentSizePage = jest.fn().mockResolvedValue({
+      descriptors: [ItemContentSizeDescriptor.create(itemUuid, 20).getValue()],
+      timestamps: new Map([[itemUuid, 123]]),
+      hasMore: true,
+    })
 
     const useCase = createUseCase()
 
@@ -102,6 +106,7 @@ describe('GetItems', () => {
       limit: undefined,
     })
 
+    expect(itemRepository.countAll).not.toHaveBeenCalled()
     expect(result.isFailed()).toBeFalsy()
     expect(result.getValue()).toEqual({
       items: [item],
@@ -112,34 +117,16 @@ describe('GetItems', () => {
     })
   })
 
-  it('does not dereference an empty result set when the more-items flag is set', async () => {
-    // Reachable when descriptor rows are hard-deleted between the transfer-limit
-    // computation and findAll: uuids resolve to nothing, yet countAll still
-    // reports more items. The old code did items[items.length - 1].props and
-    // threw, failing the whole sync. Now it must return no cursor and not throw.
-    itemTransferCalculator.computeItemUuidsToFetch = jest
-      .fn()
-      .mockResolvedValue({ uuids: [], transferLimitBreachedBeforeEndOfItems: true })
+  it('preserves the client position if a nonterminal page repeatedly vanishes during hydration', async () => {
+    itemRepository.findContentSizePage = jest.fn().mockResolvedValue({
+      descriptors: [ItemContentSizeDescriptor.create(itemUuid, 20).getValue()],
+      timestamps: new Map([[itemUuid, 123]]),
+      hasMore: true,
+    })
     itemRepository.findAll = jest.fn().mockResolvedValue([])
-    itemRepository.countAll = jest.fn().mockResolvedValue(101)
-
-    const useCase = createUseCase()
-
-    const result = await useCase.execute({
-      userUuid: '00000000-0000-0000-0000-000000000000',
-      cursorToken: undefined,
-      contentType: undefined,
-      limit: undefined,
-    })
-
-    expect(result.isFailed()).toBeFalsy()
-    expect(result.getValue()).toEqual({
-      items: [],
-      cursorToken: undefined,
-      lastSyncTime: null,
-      retrievalHorizonMicroseconds: 123,
-      scopeDigest: undefined,
-    })
+    const result = await createUseCase().execute({ userUuid: '00000000-0000-0000-0000-000000000000' })
+    expect(result.isFailed()).toBe(true)
+    expect(itemRepository.findContentSizePage).toHaveBeenCalledTimes(2)
   })
 
   it('should return items based on the cursort token passed', async () => {
@@ -160,7 +147,7 @@ describe('GetItems', () => {
       retrievalHorizonMicroseconds: 123,
       scopeDigest: undefined,
     })
-    const itemQuery = (itemRepository.findContentSizeForComputingTransferLimit as jest.Mock).mock.calls[0][0]
+    const itemQuery = (itemRepository.findContentSizePage as jest.Mock).mock.calls[0][0]
     expect(itemQuery.syncTimeComparison).toBe('>=')
     expect(itemQuery.lastSyncUuid).toBeUndefined()
   })
@@ -174,7 +161,7 @@ describe('GetItems', () => {
     })
 
     expect(result.isFailed()).toBeFalsy()
-    const itemQuery = (itemRepository.findContentSizeForComputingTransferLimit as jest.Mock).mock.calls[0][0]
+    const itemQuery = (itemRepository.findContentSizePage as jest.Mock).mock.calls[0][0]
     expect(itemQuery).toEqual(
       expect.objectContaining({
         lastSyncTime: 123,
@@ -198,7 +185,7 @@ describe('GetItems', () => {
 
     expect(result.isFailed()).toBeTruthy()
     expect(result.getError()).toBe('Sync cursor is malformed')
-    expect(itemRepository.findContentSizeForComputingTransferLimit).not.toHaveBeenCalled()
+    expect(itemRepository.findContentSizePage).not.toHaveBeenCalled()
   })
 
   it('terminates and returns every item once when more than 150 items share one timestamp', async () => {
@@ -246,11 +233,13 @@ describe('GetItems', () => {
     }
 
     const boundaryRepository = {
-      findContentSizeForComputingTransferLimit: jest.fn(async (query: ItemQuery) =>
-        matchingItems(query, true).map((candidate) =>
+      findContentSizePage: jest.fn(async (query: ItemQuery & { limit: number }) => ({
+        descriptors: matchingItems(query, true).map((candidate) =>
           ItemContentSizeDescriptor.create(candidate.id.toString(), 1).getValue(),
         ),
-      ),
+        timestamps: new Map(matchingItems(query, true).map((item) => [item.id.toString(), timestamp])),
+        hasMore: matchingItems(query, false).length > query.limit,
+      })),
       findAll: jest.fn(async (query: ItemQuery) => {
         const requested = new Set(query.uuids ?? [])
         return items
@@ -387,7 +376,7 @@ describe('GetItems', () => {
 
     expect(result.isFailed()).toBeFalsy()
     // Page size clamped to the shadow cap (2), not the requested 50.
-    const itemQuery = (itemRepository.findContentSizeForComputingTransferLimit as jest.Mock).mock.calls[0][0]
+    const itemQuery = (itemRepository.findContentSizePage as jest.Mock).mock.calls[0][0]
     expect(itemQuery.limit).toBe(2)
     // Content-transfer allowance clamped to the shadow cap (30), not 100.
     expect((itemTransferCalculator.computeItemUuidsToFetch as jest.Mock).mock.calls[0][1]).toBe(30)
@@ -413,7 +402,7 @@ describe('GetItems', () => {
       shadowBanned: false,
     })
 
-    const itemQuery = (itemRepository.findContentSizeForComputingTransferLimit as jest.Mock).mock.calls[0][0]
+    const itemQuery = (itemRepository.findContentSizePage as jest.Mock).mock.calls[0][0]
     expect(itemQuery.limit).toBe(50)
     expect((itemTransferCalculator.computeItemUuidsToFetch as jest.Mock).mock.calls[0][1]).toBe(100)
   })
@@ -430,6 +419,15 @@ describe('GetItems', () => {
 
     expect(result.isFailed()).toBeTruthy()
     expect(result.getError()).toEqual('User uuid is invalid: Given value is not a valid uuid: invalid')
+  })
+
+  it('rejects an exclusive sync with no visible vault before issuing a global cursor', async () => {
+    const result = await createUseCase().execute({
+      userUuid: '00000000-0000-0000-0000-000000000000',
+      sharedVaultUuids: [itemUuid],
+    })
+    expect(result.isFailed()).toBe(true)
+    expect(itemRepository.findContentSizePage).not.toHaveBeenCalled()
   })
 
   it('should filter shared vault uuids user wants to sync with the ones it has access to', async () => {
@@ -487,7 +485,7 @@ describe('GetItems', () => {
       expect(result.getError()).toEqual('Sync cursor refers to an item this account cannot continue from')
       // Refused BEFORE any retrieval: an unanswerable position must not look
       // like a page of nothing.
-      expect(itemRepository.findContentSizeForComputingTransferLimit).not.toHaveBeenCalled()
+      expect(itemRepository.findContentSizePage).not.toHaveBeenCalled()
     })
 
     it('checks the cursor row against the same visibility the retrieval uses', async () => {
@@ -507,6 +505,7 @@ describe('GetItems', () => {
         userUuid: USER,
         includeSharedVaultUuids: [VAULT],
         exclusiveSharedVaultUuids: undefined,
+        requireCurrentVisibility: true,
       })
     })
 
@@ -614,8 +613,7 @@ describe('GetItems', () => {
         }),
       })
 
-      const itemQuery = (itemRepository.findContentSizeForComputingTransferLimit as jest.Mock).mock
-        .calls[0][0] as ItemQuery
+      const itemQuery = (itemRepository.findContentSizePage as jest.Mock).mock.calls[0][0] as ItemQuery
       expect(itemQuery.excludeUpdatedWithSession).toEqual(SESSION)
       expect(itemQuery.excludeUpdatedWithSessionUpToTimestamp).toEqual(200)
     })
@@ -623,8 +621,7 @@ describe('GetItems', () => {
     it('skips nothing for an ordinary token', async () => {
       await createUseCase().execute({ userUuid: USER, syncToken: encodeSyncToken({ positionMicroseconds: 100 }) })
 
-      const itemQuery = (itemRepository.findContentSizeForComputingTransferLimit as jest.Mock).mock
-        .calls[0][0] as ItemQuery
+      const itemQuery = (itemRepository.findContentSizePage as jest.Mock).mock.calls[0][0] as ItemQuery
       expect(itemQuery.excludeUpdatedWithSession).toBeUndefined()
       expect(itemQuery.excludeUpdatedWithSessionUpToTimestamp).toBeUndefined()
     })

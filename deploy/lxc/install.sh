@@ -54,6 +54,8 @@ REDIS_PORT="${REDIS_PORT:-6379}"
 WEBSOCKET_SYNC_ENABLED="${WEBSOCKET_SYNC_ENABLED:-true}"
 WEBSOCKET_SYNC_ALLOWED_ORIGINS="${WEBSOCKET_SYNC_ALLOWED_ORIGINS:-}"
 WEBSOCKET_SYNC_MAX_SOCKETS_PER_USER="${WEBSOCKET_SYNC_MAX_SOCKETS_PER_USER:-4}"
+HTTP_SYNC_MAX_IN_FLIGHT="${HTTP_SYNC_MAX_IN_FLIGHT:-128}"
+HTTP_SYNC_MAX_IN_FLIGHT_PER_USER="${HTTP_SYNC_MAX_IN_FLIGHT_PER_USER:-8}"
 WEBSOCKET_SYNC_INGRESS_FRAME_BURST="${WEBSOCKET_SYNC_INGRESS_FRAME_BURST:-}"
 WEBSOCKET_SYNC_INGRESS_FRAMES_PER_SECOND="${WEBSOCKET_SYNC_INGRESS_FRAMES_PER_SECOND:-}"
 WEBSOCKET_SYNC_INGRESS_BYTE_BURST="${WEBSOCKET_SYNC_INGRESS_BYTE_BURST:-}"
@@ -333,6 +335,7 @@ log "Building the web app bundle"
   # identity and the admin Diagnostics pane could not say whether a tab was
   # current. DEPLOY_COMMIT is already proven to be a full commit SHA above.
   SRN_DEPLOY_REVISION="${DEPLOY_COMMIT}" CI=true NODE_OPTIONS=--no-deprecation yarn build:web
+  node packages/web/scripts/PrecompressWebBundles.mjs
 )
 
 [ -f "${DEPLOY_ROOT}/app/packages/web/dist/index.html" ] || die "Staged web bundle is missing index.html."
@@ -712,6 +715,8 @@ REDIS_PORT=${REDIS_PORT}
 WEBSOCKET_SYNC_ENABLED=${WEBSOCKET_SYNC_ENABLED}
 WEBSOCKET_SYNC_ALLOWED_ORIGINS=${WEBSOCKET_SYNC_ALLOWED_ORIGINS}
 WEBSOCKET_SYNC_MAX_SOCKETS_PER_USER=${WEBSOCKET_SYNC_MAX_SOCKETS_PER_USER}
+HTTP_SYNC_MAX_IN_FLIGHT=${HTTP_SYNC_MAX_IN_FLIGHT}
+HTTP_SYNC_MAX_IN_FLIGHT_PER_USER=${HTTP_SYNC_MAX_IN_FLIGHT_PER_USER}
 WEBSOCKET_SYNC_INGRESS_FRAME_BURST=${WEBSOCKET_SYNC_INGRESS_FRAME_BURST}
 WEBSOCKET_SYNC_INGRESS_FRAMES_PER_SECOND=${WEBSOCKET_SYNC_INGRESS_FRAMES_PER_SECOND}
 WEBSOCKET_SYNC_INGRESS_BYTE_BURST=${WEBSOCKET_SYNC_INGRESS_BYTE_BURST}
@@ -737,7 +742,7 @@ cat > "${STAGED_LAUNCHER}" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
 cd "${CURRENT_LINK}/server/packages/home-server"
-exec env BIND_ADDRESS=127.0.0.1 "${NODE_BIN}" --require "${CURRENT_LINK}/server/.pnp.cjs" dist/bin/server.js
+exec env BIND_ADDRESS=127.0.0.1 "${NODE_BIN}" --require "${CURRENT_LINK}/server/.pnp.cjs" --experimental-loader "${CURRENT_LINK}/server/.pnp.loader.mjs" dist/bin/server.js
 EOF
 chmod +x "${STAGED_LAUNCHER}"
 
@@ -768,6 +773,8 @@ map \$http_upgrade \$connection_upgrade { default upgrade; '' close; }
 map \$uri \$srn_static_cache_control {
   default                                  "no-cache";
   "~^/[0-9a-f]{20}\.worker\.js\$"           "public, max-age=31536000, immutable";
+  "~^/[0-9a-f]{20}\.sharedworker\.js\$"     "public, max-age=31536000, immutable";
+  "~^/libsodium-sumo\.[0-9a-f]{20}\.wasm\$" "public, max-age=31536000, immutable";
   "~^/[^/]+\.[0-9a-f]{20}\.app\.(js|css)\$" "public, max-age=31536000, immutable";
 }
 map \$uri \$srn_missing_asset {
@@ -859,6 +866,10 @@ server {
   }
 
   location / {
+    # Serve precompressed bundles from disk, including through a shared proxy.
+    gzip_static on;
+    gzip_proxied any;
+    gzip_vary on;
     add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-__CSP_INLINE_SCRIPT_HASH__'; script-src-attr 'none'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' blob: https: http://localhost:* http://127.0.0.1:* ws://\$http_host wss:; frame-src 'self' blob: https:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'" always;
     add_header Cache-Control \$srn_static_cache_control always;
     try_files \$uri \$uri/ @srn_spa_fallback;
@@ -866,6 +877,7 @@ server {
 
   # Shell for client-side routes, 404 for a missing asset.
   location @srn_spa_fallback {
+    add_header Cache-Control "no-store" always;
     if (\$srn_missing_asset) {
       return 404;
     }

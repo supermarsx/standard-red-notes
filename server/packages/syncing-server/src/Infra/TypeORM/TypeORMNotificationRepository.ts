@@ -1,4 +1,5 @@
 import { Repository } from 'typeorm'
+import { readFromPrimary } from './readFromPrimary'
 import { MapperInterface, NotificationType, Uuid } from '@standardnotes/domain-core'
 
 import { NotificationRepositoryInterface } from '../../Domain/Notifications/NotificationRepositoryInterface'
@@ -36,26 +37,19 @@ export class TypeORMNotificationRepository implements NotificationRepositoryInte
   }
 
   async findByUserUuidUpdatedAfter(uuid: Uuid, updatedAtTimestamp: number): Promise<Notification[]> {
-    const persistence = await this.ormRepository
-      .createQueryBuilder('notification')
-      .where('notification.user_uuid = :userUuid', {
-        userUuid: uuid.value,
-      })
-      .andWhere('notification.updated_at_timestamp > :updatedAtTimestamp', {
-        updatedAtTimestamp,
-      })
-      .getMany()
-
-    return persistence.map((p) => this.mapper.toDomain(p))
+    return this.findByUserUuid(uuid, updatedAtTimestamp)
   }
 
-  async findByUserUuid(uuid: Uuid): Promise<Notification[]> {
-    const persistence = await this.ormRepository
-      .createQueryBuilder('notification')
-      .where('notification.user_uuid = :userUuid', {
-        userUuid: uuid.value,
-      })
-      .getMany()
+  async findByUserUuid(uuid: Uuid, updatedAtTimestamp?: number): Promise<Notification[]> {
+    const persistence = await readFromPrimary(this.ormRepository, (runner) => {
+      const query = this.ormRepository
+        .createQueryBuilder('notification', runner)
+        .where('notification.user_uuid = :userUuid', { userUuid: uuid.value })
+      if (updatedAtTimestamp !== undefined) {
+        query.andWhere('notification.updated_at_timestamp > :updatedAtTimestamp', { updatedAtTimestamp })
+      }
+      return query.getMany()
+    })
 
     return persistence.map((p) => this.mapper.toDomain(p))
   }

@@ -236,6 +236,50 @@ test("the LXC installer's nginx site is lifted out of its heredoc unescaped", ()
   assert.equal(extractLxcNginxSite("no heredoc here"), null);
 });
 
+test("multi-container HTTP API routes share reusable, DNS-refreshed upstream connections", () => {
+  const config = parseNginxBlocks(read("app/docker/nginx.conf"));
+  const directives = (block) => block.directives.map(({ text }) => text);
+  const replaysSentMutation = (block) =>
+    directives(block).some(
+      (text) =>
+        /^proxy_next_upstream\s/.test(text) && /\bnon_idempotent\b/.test(text),
+    );
+  assert.equal(replaysSentMutation(config), false);
+  assert.ok(
+    directives(config).some((text) => /^resolver 127\.0\.0\.11\b/.test(text)),
+  );
+  const pool = config.blocks.find(
+    ({ header }) => header === "upstream srn_api",
+  );
+  assert.ok(pool);
+  assert.ok(directives(pool).includes("resolver 127.0.0.11 ipv6=off valid=5s"));
+  assert.ok(directives(pool).includes("resolver_timeout 2s"));
+  assert.ok(
+    directives(pool).some((text) => /^zone srn_api \d+[kKmM]$/.test(text)),
+  );
+  assert.ok(directives(pool).includes("server server:3000 resolve"));
+  assert.ok(directives(pool).some((text) => /^keepalive [1-9]\d*$/.test(text)));
+
+  const edge = config.blocks.find(({ header }) => header === "server");
+  assert.equal(replaysSentMutation(edge), false);
+  for (const selector of [
+    "= /v1/assistant/subscription/callback",
+    "~ ^/dav(/|$)",
+    "~ ^/(v1|v2|auth|subscription|healthcheck)(/|$)",
+  ]) {
+    const route = edge.blocks.find(
+      ({ header }) => header === `location ${selector}`,
+    );
+    assert.ok(route, selector);
+    const values = directives(route);
+    assert.equal(replaysSentMutation(route), false);
+    assert.ok(values.includes("proxy_pass http://srn_api"), selector);
+    assert.ok(values.includes("proxy_http_version 1.1"), selector);
+    assert.ok(values.includes('proxy_set_header Connection ""'), selector);
+    assert.ok(values.includes("proxy_connect_timeout 1s"), selector);
+  }
+});
+
 test("every shipped nginx configuration satisfies the derived forwarding contract", () => {
   for (const relativePath of [
     "app/docker/nginx.conf",
@@ -283,6 +327,11 @@ test("every shipped nginx configuration revalidates unhashed files and 404s a mi
   const cacheMaps = new Set();
   for (const [label, site] of shippedSites()) {
     assert.deepEqual(staticCacheContractErrors(site, { label }), [], label);
+    assert.match(
+      site,
+      /location @srn_spa_fallback\s*\{[^{}]*add_header Cache-Control "no-store" always;/,
+      `${label}: a missing chunk must be retryable across a rolling deployment`,
+    );
     const maps = [
       /map \$uri \$srn_static_cache_control \{[\s\S]*?\n\}/,
       /map \$uri \$srn_missing_asset \{[\s\S]*?\n\}/,

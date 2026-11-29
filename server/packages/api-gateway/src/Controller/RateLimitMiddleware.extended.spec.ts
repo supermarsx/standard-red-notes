@@ -1,7 +1,12 @@
 import { NextFunction, Request, Response } from 'express'
+import { EventEmitter } from 'node:events'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { HttpSyncAdmission } from '../Service/Sync/HttpSyncAdmission'
 
 import {
   buildDefaultRateLimitRules,
+  createDefaultRateLimitRuleProvider,
   createRateLimitMiddleware,
   createUserRateLimitMiddleware,
   RateLimitConfig,
@@ -54,6 +59,103 @@ const limits = { windowSeconds: 60, loginMax: 2, registrationMax: 1 }
 const staticConfig: RateLimitConfig = { enabled: true, rules: buildDefaultRateLimitRules(limits) }
 
 describe('RateLimitMiddleware (config provider + IP lists + headers)', () => {
+  it.each(['bin/server.ts', '../home-server/src/Server/HomeServer.ts'])(
+    'mounts sync ingress before the Redis-backed middleware in %s',
+    (file) => {
+      const source = readFileSync(resolve(__dirname, '../..', file), 'utf8')
+      const ingress = source.indexOf("app.post('/v1/items', container.get<HttpSyncAdmission>")
+      expect(ingress).toBeGreaterThan(-1)
+      expect(ingress).toBeLessThan(source.indexOf('createRateLimitMiddleware({'))
+    },
+  )
+
+  it('retains the ingress lease on disconnect until the asynchronous rate-limit check settles', async () => {
+    const ingress = new HttpSyncAdmission(1, 1).ingress()
+    let allow!: (value: IpAclDecision) => void
+    const classify = jest.fn(
+      () =>
+        new Promise<IpAclDecision>((resolve) => {
+          allow = resolve
+        }),
+    )
+    const middleware = createRateLimitMiddleware({
+      redis: buildRedis(),
+      config: staticConfig,
+      logger: { warn: jest.fn() },
+      ipAccessList: { classify },
+    })
+    const request = buildRequest({ path: '/v1/items' })
+    const admission = () => {
+      const response = Object.assign(new EventEmitter(), buildResponse().response)
+      const next = jest.fn()
+      ingress(request, response, next)
+      return { response, next }
+    }
+    const first = admission()
+    expect(first.next).toHaveBeenCalledTimes(1)
+    const controller = jest.fn()
+    middleware(request, first.response, controller)
+    first.response.emit('close')
+    expect(admission().response.status).toHaveBeenCalledWith(429)
+    allow('allowed')
+    await flush()
+    expect(controller).not.toHaveBeenCalled()
+    expect(admission().next).toHaveBeenCalledTimes(1)
+  })
+  it('checks the IP policy on sync traffic without loading tier settings', async () => {
+    const readLimits = jest.fn(async () => ({ ...limits, enabled: true }))
+    const classify = jest
+      .fn<Promise<IpAclDecision>, [string]>()
+      .mockResolvedValueOnce('blocked')
+      .mockResolvedValue('none')
+    const redis = buildRedis()
+    const middleware = createRateLimitMiddleware({
+      redis,
+      config: createDefaultRateLimitRuleProvider(readLimits),
+      ipAccessList: { classify },
+      logger: { warn: jest.fn() },
+    })
+    const { response, status } = buildResponse()
+    const next = jest.fn()
+    const sync = buildRequest({ path: '/v1/items' })
+    middleware(sync, response, next)
+    await flush()
+    expect(status).toHaveBeenCalledWith(403)
+    expect(next).not.toHaveBeenCalled()
+    middleware(sync, buildResponse().response, next)
+    await flush()
+    expect(classify).toHaveBeenCalledTimes(2)
+    expect(next).toHaveBeenCalledTimes(1)
+    expect(readLimits).not.toHaveBeenCalled()
+    expect(redis.incr).not.toHaveBeenCalled()
+  })
+
+  it('applies live overlay changes to each matching default tier', async () => {
+    const readLimits = jest
+      .fn()
+      .mockResolvedValueOnce({ ...limits, enabled: false })
+      .mockResolvedValueOnce({ ...limits, enabled: true, loginMax: 1 })
+      .mockResolvedValueOnce({ ...limits, enabled: true, loginMax: 3 })
+    const middleware = createRateLimitMiddleware({
+      redis: buildRedis(),
+      config: createDefaultRateLimitRuleProvider(readLimits),
+      logger: { warn: jest.fn() },
+    })
+    const request = buildRequest({ path: '/v1/login/' })
+    const next = jest.fn()
+    const { response, setHeader } = buildResponse()
+    middleware(request, response, next)
+    await flush()
+    expect(setHeader).not.toHaveBeenCalled()
+    middleware(request, response, next)
+    await flush()
+    expect(setHeader).toHaveBeenCalledWith('X-RateLimit-Limit', '1')
+    middleware(request, response, next)
+    await flush()
+    expect(setHeader).toHaveBeenCalledWith('X-RateLimit-Limit', '3')
+    expect(next).toHaveBeenCalledTimes(3)
+  })
+
   it('resolves the config from an async provider per request', async () => {
     const provider = jest.fn(async (): Promise<RateLimitConfig> => staticConfig)
     const next: NextFunction = jest.fn()

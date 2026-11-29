@@ -1,11 +1,12 @@
 import { TimerInterface } from '@standardnotes/time'
-import { NextFunction, Response } from 'express'
+import { NextFunction, Request, Response } from 'express'
 import { inject, injectable, optional } from 'inversify'
 import { Logger } from 'winston'
 
 import { TYPES } from '../Bootstrap/Types'
 import { CrossServiceTokenCacheInterface } from '../Service/Cache/CrossServiceTokenCacheInterface'
 import { ServiceProxyInterface } from '../Service/Proxy/ServiceProxyInterface'
+import { withSyncIngress } from '../Service/Sync/HttpSyncAdmission'
 import { AuthMiddleware } from './AuthMiddleware'
 import { PublicInvalidAuthFailure, safePublicErrorData } from '../Service/Logging/SafeLog'
 
@@ -23,6 +24,10 @@ export class RequiredCrossServiceTokenMiddleware extends AuthMiddleware {
     super(serviceProxy, jwtSecret, crossServiceTokenCacheTTL, crossServiceTokenCache, timer, logger, clientIpHeader)
   }
 
+  override handler(request: Request, response: Response, next: NextFunction): Promise<void> {
+    return withSyncIngress(response, next, (forward) => super.handler(request, response, forward))
+  }
+
   protected override handleSessionValidationResponse(
     authResponse: { status: number; data: unknown; headers: { contentType: string } },
     response: Response,
@@ -34,7 +39,7 @@ export class RequiredCrossServiceTokenMiddleware extends AuthMiddleware {
       if (typeof contentType === 'string' && contentType.trim().length > 0) {
         response.setHeader('content-type', contentType)
       }
-      response.status(status).send(safePublicErrorData(authResponse.data))
+      this.sendValidationError(response, status, safePublicErrorData(authResponse.data))
 
       return false
     }

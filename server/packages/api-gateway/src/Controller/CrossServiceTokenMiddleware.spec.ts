@@ -1,5 +1,7 @@
 import 'reflect-metadata'
 
+import { EventEmitter } from 'events'
+import { HttpSyncAdmission } from '../Service/Sync/HttpSyncAdmission'
 import { AxiosError } from 'axios'
 import { NextFunction, Request, Response } from 'express'
 import { RoleName } from '@standardnotes/domain-core'
@@ -83,6 +85,51 @@ describe('AuthMiddleware (via its Required/Optional subclasses)', () => {
     locals = {}
     response = { locals, status, send, setHeader } as unknown as Response
     next = jest.fn() as unknown as NextFunction
+  })
+
+  it.each(['accepted', 'refused', 'failed'])(
+    'retains a disconnected sync ingress slot until %s authentication settles',
+    async (outcome) => {
+      const ingress = new HttpSyncAdmission(1, 1).ingress()
+      const start = (credential: string) => {
+        const req = makeRequest({ authorization: credential })
+        const res = Object.assign(new EventEmitter(), { locals: {}, setHeader, status, send }) as unknown as Response
+        const admitted = jest.fn()
+        ingress(req, res, admitted)
+        return { req, res, admitted }
+      }
+      let settle!: () => void
+      ;(serviceProxy.validateSession as jest.Mock).mockImplementationOnce(
+        () =>
+          new Promise((resolve, reject) => {
+            settle = () => {
+              if (outcome === 'failed') {
+                reject(new Error('auth unavailable'))
+              } else {
+                resolve({ status: outcome === 'accepted' ? 200 : 401, data: { authToken: 'encoded' }, headers: {} })
+              }
+            }
+          }),
+      )
+      const first = start('Bearer one')
+      const validating = required().handler(first.req, first.res, next)
+      first.res.emit('close')
+      expect(start('Bearer two').admitted).not.toHaveBeenCalled()
+      expect(status).toHaveBeenCalledWith(503)
+      settle()
+      await validating
+      expect(next).not.toHaveBeenCalled()
+      expect(start('Bearer two').admitted).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it('lets a client retry the same credential after an unavailable authority recovers', async () => {
+    ;(serviceProxy.validateSession as jest.Mock).mockResolvedValue({ status: 503, data: {}, headers: {} })
+    await required().handler(makeRequest(), response, next)
+    expect(setHeader).toHaveBeenCalledWith('Cache-Control', 'no-store')
+    expect(setHeader).toHaveBeenCalledWith('Retry-After', '1')
+    expect(status).toHaveBeenCalledWith(503)
+    expect(next).not.toHaveBeenCalled()
   })
 
   describe('missing Authorization header', () => {

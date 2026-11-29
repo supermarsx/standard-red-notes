@@ -4,6 +4,24 @@ import { EphemeralSession } from '../../Domain/Session/EphemeralSession'
 import { AuthGenerationChangedError } from '../../Domain/Session/AuthSessionGenerationService'
 
 describe('atomic Redis ephemeral refresh', () => {
+  it('fails closed on reconnecting session lookups and preserves real misses and sessions after recovery', async () => {
+    const redis = { status: 'reconnecting', get: jest.fn(), smembers: jest.fn() }
+    const repo = new RedisEphemeralSessionRepository(redis as never, 120)
+    for (const lookup of [
+      () => repo.findOneByPrivateIdentifier('p'),
+      () => repo.findOneByUuid('s'),
+      () => repo.findOneByUuidAndUserUuid('s', 'u'),
+      () => repo.findAllByUserUuid('u'),
+    ]) {
+      await expect(lookup()).rejects.toMatchObject({ code: 'ECONNRESET' })
+    }
+    expect(redis.get).not.toHaveBeenCalled()
+    expect(redis.smembers).not.toHaveBeenCalled()
+    redis.status = 'ready'
+    redis.get.mockResolvedValueOnce(null).mockResolvedValueOnce(JSON.stringify({ uuid: 's' }))
+    await expect(repo.findOneByUuid('s')).resolves.toBeNull()
+    await expect(repo.findOneByPrivateIdentifier('p')).resolves.toEqual({ uuid: 's' })
+  })
   it('pages only primary cleanup keys and retains scan overflow without fetching an unbounded session batch', async () => {
     const keys = Array.from({ length: 201 }, (_, index) => `session:id${index}`)
     const redis = {

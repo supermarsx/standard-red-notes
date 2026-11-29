@@ -59,7 +59,9 @@ describe('Membership authority snapshot', () => {
   }
 
   it('returns complete signed snapshots and omits memberships in deleted vaults', async () => {
+    const acquire = jest.spyOn(db, 'createQueryRunner')
     const response = await call(userUuid)
+    expect(acquire).toHaveBeenCalledWith('master')
     expect(response.json).toHaveBeenCalledWith(
       expect.objectContaining({
         complete: true,

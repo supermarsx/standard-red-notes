@@ -1,4 +1,5 @@
-import { DataSource, type DataSourceOptions, EntityTarget, LoggerOptions, ObjectLiteral, Repository } from 'typeorm'
+import { DataSource, type DataSourceOptions, EntityTarget, ObjectLiteral, Repository } from 'typeorm'
+import { databaseLogLevels } from '@standardnotes/domain-core'
 import { Env } from './Env'
 import { TypeORMNotification } from '../Infra/TypeORM/TypeORMNotification'
 import { TypeORMSharedVault } from '../Infra/TypeORM/TypeORMSharedVault'
@@ -76,7 +77,7 @@ export class AppDataSource {
         `${process.env.SRN_MIGRATIONS_DIR ?? __dirname + '/../../migrations'}/${migrationsSourceDirectoryName}/*.js`,
       ],
       migrationsRun: this.configuration.runMigrations,
-      logging: (this.configuration.env.get('DB_DEBUG_LEVEL', true) as LoggerOptions) ?? 'info',
+      logging: databaseLogLevels(this.configuration.env.get('DB_DEBUG_LEVEL', true)),
     }
 
     if (isConfiguredForMySQL) {

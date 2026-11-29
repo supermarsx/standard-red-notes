@@ -5,12 +5,45 @@ import { Setting } from '../../Setting/Setting'
 import { SettingCrypterInterface } from '../../Setting/SettingCrypterInterface'
 import { VerifyUserServerPassword } from '../VerifyUserServerPassword/VerifyUserServerPassword'
 
+const TOKEN_FEATURE_SETTINGS = [
+  SettingName.NAMES.CollaborationEnabled,
+  SettingName.NAMES.LiveSyncEnabled,
+  SettingName.NAMES.AiEnabled,
+  SettingName.NAMES.AiRequestLimit,
+  SettingName.NAMES.AiFiveHourTokenLimit,
+  SettingName.NAMES.AiWeeklyTokenLimit,
+  SettingName.NAMES.WorkflowsEnabled,
+  SettingName.NAMES.CaldavEnabled,
+  SettingName.NAMES.DavBridgeAllowed,
+  SettingName.NAMES.OcrServerAllowed,
+]
+
 export class GetSetting implements UseCaseInterface<{ setting: Setting; decryptedValue?: string | null }> {
   constructor(
     private settingRepository: SettingRepositoryInterface,
     private settingCrypter: SettingCrypterInterface,
     private verifyUserServerPassword: VerifyUserServerPassword,
   ) {}
+
+  /** Fresh, internal-only projection of the fixed feature and quota fields used to mint a token. */
+  async readTokenFeatureSettings(userUuid: string): Promise<Map<string, string | null>> {
+    const values = new Map<string, string | null>()
+    let rows: Setting[]
+    try {
+      rows = await this.settingRepository.findLatestByNamesAndUserUuid(TOKEN_FEATURE_SETTINGS, userUuid)
+    } catch {
+      // An unavailable authority denies grants, including the default-on flags.
+      return new Map(TOKEN_FEATURE_SETTINGS.map((name) => [name, 'false']))
+    }
+    for (const row of rows) {
+      try {
+        values.set(row.props.name, await this.settingCrypter.decryptSettingValue(row, userUuid))
+      } catch {
+        values.set(row.props.name, 'false')
+      }
+    }
+    return values
+  }
 
   async execute(dto: GetSettingDto): Promise<Result<{ setting: Setting; decryptedValue?: string | null }>> {
     const userUuidOrError = Uuid.create(dto.userUuid)
