@@ -13,7 +13,9 @@ import { PAGE_BREAK_CLASS } from '../../Layout/applyPrintLayout'
 export const PAGE_BREAK_KINDS = {
   page: 'Page break',
   column: 'Column break',
+  'text-wrap': 'Text wrapping break',
   'section-next': 'Section break (next page)',
+  'section-column': 'Section break (next column)',
   'section-continuous': 'Section break (continuous)',
   'section-even': 'Section break (even page)',
   'section-odd': 'Section break (odd page)',

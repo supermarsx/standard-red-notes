@@ -360,7 +360,11 @@ export const getPDFDataNodeFromLexicalNode = (
   const parent = node.getParent()
 
   if ($isPageBreakNode(node)) {
-    return node.getKind() === 'section-continuous' ? null : { type: 'View', break: true }
+    const kind = node.getKind()
+    if (kind === 'text-wrap') {
+      return getPDFVerticalSpacer()
+    }
+    return kind === 'section-continuous' ? null : { type: 'View', break: true }
   }
 
   if ($isLineBreakNode(node)) {

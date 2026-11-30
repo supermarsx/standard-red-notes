@@ -60,8 +60,9 @@ function buildPrintLayoutCss(noteUuid: string | undefined): string {
     // force a hard page break after itself (and never show its own chrome).
     `@media print {
       .${PAGE_BREAK_CLASS} { break-after: page !important; height: 0 !important; margin: 0 !important; border: none !important; visibility: hidden !important; }
-      .${PAGE_BREAK_CLASS}[data-break-kind="column"] { break-after: ${layout.columns > 1 ? 'column' : 'page'} !important; }
-      .${PAGE_BREAK_CLASS}[data-break-kind="section-continuous"] { break-after: auto !important; }
+      .${PAGE_BREAK_CLASS}:is([data-break-kind="column"], [data-break-kind="section-column"]) { break-after: ${layout.columns > 1 ? 'column' : 'page'} !important; }
+      .${PAGE_BREAK_CLASS}:is([data-break-kind="section-continuous"], [data-break-kind="text-wrap"]) { break-after: auto !important; }
+      .${PAGE_BREAK_CLASS}[data-break-kind="text-wrap"] { clear: both; }
       .${PAGE_BREAK_CLASS}[data-break-kind="section-even"] { break-after: left !important; }
       .${PAGE_BREAK_CLASS}[data-break-kind="section-odd"] { break-after: right !important; }
     }`,

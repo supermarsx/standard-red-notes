@@ -46,12 +46,17 @@ it('prioritizes paper sizes by region and keeps asymmetric physical margins', ()
 it('writes real column and section breaks to Word exports', async () => {
   const blob = await buildDocxBlob([
     { kind: 'pageBreak', breakKind: 'column' },
+    { kind: 'pageBreak', breakKind: 'text-wrap' },
+    { kind: 'pageBreak', breakKind: 'section-column' },
     { kind: 'pageBreak', breakKind: 'section-odd' },
     { kind: 'pageBreak', breakKind: 'section-continuous' },
     { kind: 'pageBreak' },
   ])
   const document = await xml(blob, 'word/document.xml')
   expect(document).toContain('w:type="column"')
+  expect(document).toContain('w:type="textWrapping"')
+  expect(document).toContain('w:clear="all"')
+  expect(document).toContain('w:val="nextColumn"')
   expect(document).toContain('w:val="oddPage"')
   expect(document).toContain('w:val="continuous"')
   expect(document).toContain('w:type="page"')

@@ -423,6 +423,10 @@ const blockToDocx = (ctx: Ctx, block: DocBlock): (DocxParagraph | DocxTable)[] =
       ]
     }
     case 'pageBreak':
+      if (block.breakKind === 'text-wrap') {
+        const clearFloats = new ctx.docx.ImportedXmlComponent('w:br', { 'w:type': 'textWrapping', 'w:clear': 'all' })
+        return [new Paragraph({ children: [new ctx.docx.TextRun({ children: [clearFloats] })] })]
+      }
       return [
         new Paragraph({ children: [block.breakKind === 'column' ? new ctx.docx.ColumnBreak() : new PageBreak()] }),
       ]
@@ -594,6 +598,7 @@ export const buildDocxBlob = async (blocks: DocBlock[], options?: PageLayoutOpti
 
   const sectionTypes = {
     'section-next': docx.SectionType.NEXT_PAGE,
+    'section-column': docx.SectionType.NEXT_COLUMN,
     'section-continuous': docx.SectionType.CONTINUOUS,
     'section-even': docx.SectionType.EVEN_PAGE,
     'section-odd': docx.SectionType.ODD_PAGE,

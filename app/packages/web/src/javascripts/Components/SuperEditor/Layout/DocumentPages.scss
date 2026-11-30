@@ -148,6 +148,10 @@
   column-gap: var(--srn-page-column-gap);
   column-fill: auto;
 }
+.srn-page-break[data-break-kind="text-wrap"] {
+  clear: both;
+}
+
 .srn-document-pages[data-srn-paged-editing] .ContentEditable__root,
 .srn-page-flow {
   .srn-page-break {
@@ -156,7 +160,7 @@
       --srn-page-break-after: column;
     }
     break-after: var(--srn-page-break-after, auto);
-    &[data-break-kind="section-continuous"] { break-after: auto; }
+    &:is([data-break-kind="section-continuous"], [data-break-kind="text-wrap"]) { break-after: auto; }
     height: 0;
     margin: 0;
     border: 0;

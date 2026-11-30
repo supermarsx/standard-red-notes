@@ -289,9 +289,12 @@ class OdtBuilder {
       case 'hr':
         return '<text:p text:style-name="Horizontal_20_Line"/>'
       case 'pageBreak':
+        if (block.breakKind === 'text-wrap') {
+          return '<text:p/>'
+        }
         return block.breakKind === 'section-continuous'
           ? ''
-          : `<text:p text:style-name="${block.breakKind === 'column' ? 'ColumnBreak' : 'PageBreak'}"/>`
+          : `<text:p text:style-name="${block.breakKind === 'column' || block.breakKind === 'section-column' ? 'ColumnBreak' : 'PageBreak'}"/>`
       default:
         return ''
     }
