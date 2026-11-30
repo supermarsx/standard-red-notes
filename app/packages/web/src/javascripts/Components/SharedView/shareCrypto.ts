@@ -15,6 +15,7 @@
  */
 
 import { SNWebCrypto } from '@standardnotes/sncrypto-web'
+import { stripPrivateReviewMetadata } from './stripPrivateReviewMetadata'
 
 /**
  * Minimal structural subset of `@standardnotes/sncrypto-common`'s
@@ -111,7 +112,14 @@ export async function encryptShare(payloadObj: SharePayload, crypto?: ShareCrypt
 function encryptWith(payloadObj: SharePayload, crypto: ShareCrypto): EncryptShareResult {
   const keyHex = crypto.generateRandomKey(256) // 64 hex chars (32-byte xchacha key) -> URL fragment
   const nonce = crypto.generateRandomKey(192) // 48 hex chars (24-byte xchacha nonce)
-  const ciphertext = crypto.xchacha20Encrypt(JSON.stringify(payloadObj), nonce, keyHex) // base64
+  const snapshot =
+    payloadObj.kind === 'note'
+      ? { ...payloadObj, text: stripPrivateReviewMetadata(payloadObj.text) }
+      : {
+          ...payloadObj,
+          notes: payloadObj.notes.map((note) => ({ ...note, text: stripPrivateReviewMetadata(note.text) })),
+        }
+  const ciphertext = crypto.xchacha20Encrypt(JSON.stringify(snapshot), nonce, keyHex) // base64
 
   const encryptedPayload = JSON.stringify({ v: 1, nonce, ciphertext })
   return { encryptedPayload, keyHex }

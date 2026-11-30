@@ -85,6 +85,54 @@ describe('share link crypto', () => {
     expect(decrypted).toEqual(payload)
   })
 
+  it('keeps removed content and review settings out of both note and tag snapshots', async () => {
+    const body = {
+      type: 'root',
+      version: 1,
+      children: [{ type: 'paragraph', children: [{ type: 'text', text: 'Current wording' }], $: { marker: true } }],
+    }
+    const unrelatedState = { publicSetting: { enabled: true } }
+    const text = JSON.stringify({
+      root: {
+        ...body,
+        $: {
+          ...unrelatedState,
+          'srnReviewEntry:deleted-attachment': {
+            before: [
+              { type: 'snfile', fileUuid: 'private-attachment' },
+              { type: 'text', text: 'Removed wording' },
+            ],
+          },
+          srnReviewPolicy: { locked: true },
+          srnReviewCaptureLimited: true,
+        },
+      },
+    })
+    const note = { title: 'Reviewed note', text, noteType: 'super' }
+    const otherNote = {
+      title: 'Plain note',
+      text: '{ "root": { "type": "sample", "children": [] } }',
+      noteType: 'plain-text',
+    }
+    const expectedNote = { ...note, text: JSON.stringify({ root: { ...body, $: unrelatedState } }) }
+    const single = { kind: 'note' as const, ...note }
+    const bundle = { kind: 'tag' as const, title: 'Reviewed notes', notes: [note, otherNote] }
+
+    const singleShare = await encryptShare(single, crypto)
+    const bundleShare = await encryptShare(bundle, crypto)
+    await expect(decryptShare(singleShare.encryptedPayload, singleShare.keyHex, crypto)).resolves.toEqual({
+      kind: 'note',
+      ...expectedNote,
+    })
+    await expect(decryptShare(bundleShare.encryptedPayload, bundleShare.keyHex, crypto)).resolves.toEqual({
+      kind: 'tag',
+      title: bundle.title,
+      notes: [expectedNote, otherNote],
+    })
+    expect(single.text).toContain('Removed wording')
+    expect(bundle.notes[0].text).toContain('private-attachment')
+  })
+
   it('produces a 64-hex fragment key and an opaque envelope that does not leak plaintext', async () => {
     const payload: SharePayload = { kind: 'note', title: 'Secret', text: 'super-secret-body' }
 

@@ -34,6 +34,7 @@ import { AssistantActionNotAllowedError } from './AssistantActionNotAllowedError
 import { captureAssistantSessionPrincipal, assistantSessionPrincipalMatches } from './assistantSessionPrincipal'
 import { retrieve } from './retrieval'
 import { HeadlessSuperConverter } from '@/Components/SuperEditor/Tools/HeadlessSuperConverter'
+import { stripPrivateReviewMetadata } from '@/Components/SharedView/stripPrivateReviewMetadata'
 import {
   Reminder,
   Recurrence,
@@ -1028,7 +1029,7 @@ export class AssistantTools implements ToolSession {
     const note = this.requireReadableNote(args.uuid)
     return {
       ...noteSummary(note),
-      text: note.text,
+      text: note.noteType === NoteType.Super ? stripPrivateReviewMetadata(note.text) : note.text,
       checklist: checklistForNote(
         projectNoteChecklist(note.text, note.noteType, this.application.sessions.getUser()?.uuid),
       ),
