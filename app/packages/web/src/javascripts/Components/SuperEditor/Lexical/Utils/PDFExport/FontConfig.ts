@@ -1,4 +1,5 @@
 import { Font } from '@react-pdf/renderer'
+import { staticAssetBase } from '@/Constants/StaticAssetBase'
 import { LexicalNode } from 'lexical'
 // @ts-expect-error No typing for this package
 import { unicodeScripts } from 'unicode-script'
@@ -94,7 +95,7 @@ const FONT_VARIANT_TO_FONT_OPTIONS: Record<FontVariant, { fontWeight: FontWeight
 
 export const FALLBACK_FONT_SOURCE = '/noto-sans/NotoSans-Regular.ttf'
 
-export const FONT_ASSETS_BASE_PATH = '/assets/fonts'
+export const FONT_ASSETS_BASE_PATH = staticAssetBase + 'assets/fonts'
 export const FALLBACK_FONT_FAMILY = FontFamily.Helvetica
 export const MONOSPACE_FONT_FAMILY = FontFamily.Courier
 

@@ -76,8 +76,12 @@ export class GetFeatureUrl {
       const baseUrlRequiredForThemesInsideEditors = window.location.href.split('/index.html')[0]
       return `${baseUrlRequiredForThemesInsideEditors}/web-src/components/assets/${identifier}/${index_path}`
     } else {
-      const baseUrlRequiredForThemesInsideEditors = window.location.origin
-      return `${baseUrlRequiredForThemesInsideEditors}/components/assets/${identifier}/${index_path}`
+      const origin = window.location.origin
+      // Native components and their themes may be mounted under a same-origin project path.
+      const base =
+        typeof document !== 'undefined' && document.querySelector('base[href]') ? new URL(document.baseURI) : null
+      const baseUrl = base?.origin === origin ? base.href : origin + '/'
+      return new URL(`components/assets/${identifier}/${index_path}`, baseUrl).href
     }
   }
 

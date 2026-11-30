@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      refresh_coverage:
+        description: Re-run repository-wide coverage before publishing
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -17,6 +22,7 @@ concurrency:
 jobs:
   coverage:
     name: coverage (${{ matrix.shard }})
+    if: github.event_name != 'workflow_dispatch' || inputs.refresh_coverage
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -61,8 +67,44 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  demo:
+    name: Build and test the offline web demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Install Corepack
+        run: npm install --global corepack@0.35.0 && corepack enable
+      - name: Install app dependencies
+        working-directory: app
+        run: yarn install --immutable
+      - name: Build demo dependencies
+        working-directory: app
+        run: yarn workspaces foreach -pt --topological-dev --verbose -R --from @standardnotes/web --exclude @standardnotes/web run build
+      - name: Build the Pages demo
+        working-directory: app
+        run: yarn workspace @standardnotes/web build:demo
+      - name: Install the smoke-test browser
+        run: |
+          npm ci --prefix e2e
+          npm --prefix e2e exec -- playwright install --with-deps chromium
+      - name: Test the demo at its Pages path
+        run: node e2e/run-pages-demo-smoke.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-demo
+          path: app/packages/web/dist-demo/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 1
+
   build:
-    needs: coverage
+    needs: [coverage, demo]
+    if: ${{ !cancelled() && needs.demo.result == 'success' && (needs.coverage.result == 'success' || needs.coverage.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -78,6 +120,7 @@ jobs:
       - name: Install coverage tooling
         run: yarn install --immutable
       - name: Download raw coverage
+        if: needs.coverage.result == 'success'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: coverage-*
@@ -85,6 +128,7 @@ jobs:
       - name: Test coverage tooling
         run: yarn test:coverage-tools
       - name: Generate coverage badge
+        if: needs.coverage.result == 'success'
         run: yarn coverage:report
       - name: Verify app documentation mirror
         run: node scripts/export-app-docs-to-pages.mjs --check
@@ -97,12 +141,22 @@ jobs:
       - name: Test documentation theme and browser controls
         run: yarn docs:ui:test
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+        id: pages
+      - name: Retain the last published coverage value on a demo redeploy
+        if: needs.coverage.result == 'skipped'
+        env:
+          PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: node scripts/retain-pages-coverage.mjs "$PAGES_BASE_URL" docs/assets/coverage.svg
       - uses: actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697 # v1.0.13
         with:
           source: ./docs
           destination: ./_site
-      - name: Verify coverage badge in site
-        run: test -s _site/assets/coverage.svg
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pages-demo
+          path: ./_site/demo
+      - name: Verify docs and demo are in the same Pages artifact
+        run: test -s _site/index.html && test -s _site/assets/coverage.svg && test -s _site/demo/index.html
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

@@ -34,6 +34,36 @@ const makeCaches = (keys: string[]): FakeCacheStorage => {
   } as unknown as FakeCacheStorage
 }
 
+it('clears only the demo cache and registration on a shared Pages origin', async () => {
+  const oldMode = process.env.SRN_DEMO_MODE
+  const oldBase = process.env.SRN_DEMO_BASE_PATH
+  const base = '/standard-red-notes/demo/'
+  process.env.SRN_DEMO_MODE = 'true'
+  process.env.SRN_DEMO_BASE_PATH = base
+  try {
+    await jest.isolateModulesAsync(async () => {
+      const { clearApplicationShellCaches } = await import('./AppCacheReset')
+      const prefix = 'srn-demo-shell-' + encodeURIComponent(base) + '-'
+      const caches = makeCaches([prefix + 'current', 'srn-shell-production', 'srn-demo-shell-other-project'])
+      const scopes = [base, '/', '/another/demo/'].map((path) => ({
+        scope: new URL(path, location.origin).href,
+        unregister: jest.fn().mockResolvedValue(true),
+      }))
+      const result = await clearApplicationShellCaches({
+        caches,
+        serviceWorker: { getRegistrations: async () => scopes } as unknown as ServiceWorkerContainer,
+      })
+      expect(result.deletedCaches).toEqual([prefix + 'current'])
+      expect(scopes.map((registration) => registration.unregister.mock.calls.length)).toEqual([1, 0, 0])
+    })
+  } finally {
+    if (oldMode === undefined) delete process.env.SRN_DEMO_MODE
+    else process.env.SRN_DEMO_MODE = oldMode
+    if (oldBase === undefined) delete process.env.SRN_DEMO_BASE_PATH
+    else process.env.SRN_DEMO_BASE_PATH = oldBase
+  }
+})
+
 const makeServiceWorker = (registrationCount: number) => {
   const unregistered: number[] = []
 

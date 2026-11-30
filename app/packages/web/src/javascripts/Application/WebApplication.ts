@@ -1,3 +1,4 @@
+import { isStaticDemo, staticDemoHost } from './StaticDemo'
 import { isSettingsRpcRequest } from '@/Services/SyncTransport/SettingsRpcPolicy'
 import { WebCrypto } from '@/Application/Crypto'
 import { WebOrDesktopDevice } from '@/Application/Device/WebOrDesktopDevice'
@@ -208,7 +209,7 @@ export class WebApplication extends SNApplication implements WebApplicationInter
       crypto: WebCrypto,
       alertService: new WebAlertService(),
       identifier,
-      defaultHost: defaultSyncServerHost,
+      defaultHost: isStaticDemo ? staticDemoHost : defaultSyncServerHost,
       appVersion: deviceInterface.appVersion,
       webSocketUrl: webSocketUrl,
       /**
@@ -261,7 +262,19 @@ export class WebApplication extends SNApplication implements WebApplicationInter
     this.sessions.setProofOfWorkSolver(this._proofOfWorkSolver)
 
     void this.autoVaultRulesService
-    this.installWebSocketSyncTransport()
+    if (isStaticDemo) {
+      this.disposers.push(
+        this.addEventObserver(async () => {
+          void import('./StaticDemoNotes')
+            .then(({ seedStaticDemoNotes }) => seedStaticDemoNotes(this))
+            .catch(console.error)
+        }, ApplicationEvent.LocalDataLoaded),
+      )
+    } else {
+      this.installWebSocketSyncTransport()
+      void this.updateCheckService
+      void this.pendingMfaApprovalsNotifier
+    }
 
     void this.mobileWebReceiver
     void this.autolockService
@@ -279,12 +292,6 @@ export class WebApplication extends SNApplication implements WebApplicationInter
     // Standard Red Notes: eagerly create the auto-empty-trash service so it
     // subscribes to sync events from app start.
     void this.autoEmptyTrashService
-    // Standard Red Notes: eagerly create the update-check scheduler so the
-    // launch-time auto check observes ApplicationEvent.Launched.
-    void this.updateCheckService
-    // Standard Red Notes: eagerly create the push-MFA approvals notifier so it
-    // observes MFA_APPROVAL_REQUESTED websocket frames from app start.
-    void this.pendingMfaApprovalsNotifier
 
     if (isDev) {
       this.devMode = new DevMode(this)

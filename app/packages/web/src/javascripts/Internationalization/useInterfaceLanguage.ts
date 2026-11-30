@@ -1,3 +1,4 @@
+import { isStaticDemo } from '@/Application/StaticDemo'
 import { useEffect, useState } from 'react'
 import { ApplicationEvent, PrefKey } from '@standardnotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
@@ -16,6 +17,9 @@ const pendingPolicy = new WeakMap<WebApplication, Promise<void>>()
 const languageSettingsChanged = 'srn-interface-language-settings-changed'
 
 export async function refreshInterfaceLanguagePolicy(application: WebApplication, force = false): Promise<void> {
+  if (isStaticDemo) {
+    return
+  }
   const pending = pendingPolicy.get(application)
   if (pending) {
     return force ? pending.then(() => refreshInterfaceLanguagePolicy(application)) : pending

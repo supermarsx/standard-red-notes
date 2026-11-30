@@ -26,7 +26,10 @@
  */
 
 /** Cache-name prefix owned by /service-worker.js. Nothing else may be deleted. */
-export const SHELL_CACHE_PREFIX = 'srn-shell-'
+import { staticAssetBase } from '@/Constants/StaticAssetBase'
+
+export const SHELL_CACHE_PREFIX =
+  process.env.SRN_DEMO_MODE === 'true' ? 'srn-demo-shell-' + encodeURIComponent(staticAssetBase) + '-' : 'srn-shell-'
 
 export type AppCacheResetResult = {
   /** Shell caches actually removed. */
@@ -65,7 +68,11 @@ async function unregisterServiceWorkers(container: ServiceWorkerContainer | unde
     return 0
   }
 
-  const registrations = await container.getRegistrations()
+  const all = await container.getRegistrations()
+  const registrations =
+    process.env.SRN_DEMO_MODE === 'true'
+      ? all.filter((registration) => registration.scope === new URL(staticAssetBase, window.location.origin).href)
+      : all
   const results = await Promise.all(registrations.map((registration) => registration.unregister().catch(() => false)))
 
   return results.filter(Boolean).length

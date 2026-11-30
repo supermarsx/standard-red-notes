@@ -1,3 +1,4 @@
+import { isStaticDemo } from '@/Application/StaticDemo'
 import SmartViewsSection from '@/Components/Tags/SmartViewsSection'
 import TagsSection from '@/Components/Tags/TagsSection'
 import { WebApplication } from '@/Application/WebApplication'
@@ -127,11 +128,11 @@ const Navigation = forwardRef<HTMLDivElement, Props>(({ application, className, 
             calendarLabel={t('settings:calendar')}
             todosLabel={t('settings:todos')}
           />
-          <ResearchSectionButton application={application} />
+          {!isStaticDemo && <ResearchSectionButton application={application} />}
           <BookmarksSectionButton application={application} />
           <TemplatesSectionButton application={application} />
-          <FilesSectionButton application={application} />
-          <WorkflowsSectionButton application={application} />
+          {!isStaticDemo && <FilesSectionButton application={application} />}
+          {!isStaticDemo && <WorkflowsSectionButton application={application} />}
           <SmartViewsSection
             application={application}
             featuresController={application.featuresController}
@@ -155,14 +156,16 @@ const Navigation = forwardRef<HTMLDivElement, Props>(({ application, className, 
           label={t('goToItemsList')}
           icon="chevron-left"
         />
-        <RoundIconButton
-          className="bg-default ms-2.5"
-          onClick={() => {
-            application.accountMenuController.toggleShow()
-          }}
-          label={t('goToAccountMenu')}
-          icon="account-circle"
-        />
+        {!isStaticDemo && (
+          <RoundIconButton
+            className="bg-default ms-2.5"
+            onClick={() => {
+              application.accountMenuController.toggleShow()
+            }}
+            label={t('goToAccountMenu')}
+            icon="account-circle"
+          />
+        )}
         {hasPasscode && (
           <RoundIconButton
             id="lock-item"
@@ -172,15 +175,19 @@ const Navigation = forwardRef<HTMLDivElement, Props>(({ application, className, 
             icon="lock-filled"
           />
         )}
-        <RoundIconButton
-          className="bg-default ms-2.5"
-          onClick={() => presentPane(AppPaneId.Assistant)}
-          label={t('settings:openAssistant')}
-          icon="assistant"
-        />
+        {!isStaticDemo && (
+          <RoundIconButton
+            className="bg-default ms-2.5"
+            onClick={() => presentPane(AppPaneId.Assistant)}
+            label={t('settings:openAssistant')}
+            icon="assistant"
+          />
+        )}
         <PreferencesButton openPreferences={() => application.preferencesController.openPreferences()} />
         <QuickSettingsButton application={application} isMobileNavigation />
-        {application.featuresController.isVaultsEnabled() && <VaultSelectionButton isMobileNavigation />}
+        {!isStaticDemo && application.featuresController.isVaultsEnabled() && (
+          <VaultSelectionButton isMobileNavigation />
+        )}
       </div>
       {children}
     </div>

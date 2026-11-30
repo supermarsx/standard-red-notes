@@ -1,5 +1,8 @@
 //= require_tree ./app
 
+// The Pages guest must select its own storage before any eager module reads preferences or credentials.
+import './Application/StaticDemoEnvironment'
+
 // css
 import '../stylesheets/tailwind.css'
 import '../stylesheets/index.css.scss'

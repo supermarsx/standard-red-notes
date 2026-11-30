@@ -11,6 +11,8 @@ require('dotenv').config()
 
 module.exports = (env) => {
   mergeWithEnvDefaults(env)
+  const staticDemo = env.staticDemo === 'true'
+  const demoBase = '/standard-red-notes/demo/'
 
   const copyPluginPatterns = [
     { from: 'src/favicon', to: 'favicon' },
@@ -25,14 +27,30 @@ module.exports = (env) => {
     { from: 'src/404.html' },
     { from: 'src/422.html' },
     { from: 'src/500.html' },
-    { from: 'src/index.html' },
+    { from: staticDemo ? 'src/static-demo/index.html' : 'src/index.html', to: 'index.html' },
     { from: 'src/sandbox.html' },
-    { from: 'src/manifest.webmanifest' },
+    {
+      from: 'src/manifest.webmanifest',
+      transform: staticDemo
+        ? (content) => {
+            const manifest = JSON.parse(content)
+            return JSON.stringify({
+              ...manifest,
+              id: demoBase,
+              name: 'Standard Red Notes Demo',
+              short_name: 'Red Notes Demo',
+              start_url: demoBase,
+              scope: demoBase,
+            })
+          }
+        : undefined,
+    },
     {
       // App-shell service worker, served from the server root (scope `/`).
       // It's copied verbatim (not part of the webpack graph), so we inline the
       // current web version here to produce a fresh cache name per deploy.
-      from: 'src/service-worker.js',
+      from: staticDemo ? 'src/static-demo/service-worker.js' : 'src/service-worker.js',
+      to: 'service-worker.js',
       transform(content) {
         const version = require('./package.json').version
         // Standard Red Notes: append a per-build fingerprint so the SW cache
@@ -62,6 +80,9 @@ module.exports = (env) => {
   if (process.env.BUILD_TARGET !== 'clipper') {
     copyPluginPatterns.push({ from: 'src/components', to: 'components' })
   }
+  if (staticDemo) {
+    copyPluginPatterns.push({ from: 'src/static-demo/bootstrap.js', to: 'demo-bootstrap.js' })
+  }
 
   return {
     // Standard Red Notes: persistent on-disk build cache, for a developer's own
@@ -75,6 +96,7 @@ module.exports = (env) => {
     // builds in a fresh export every time.
     cache: {
       type: 'filesystem',
+      ...(staticDemo ? { name: 'web-pages-demo' } : {}),
       // Pinned to the workspace-root node_modules/.cache. Without an explicit
       // path webpack resolves the nearest node_modules from the compiler context,
       // which may land in packages/web/node_modules. __dirname is
@@ -90,6 +112,7 @@ module.exports = (env) => {
     // is noise here.
     performance: { hints: false },
     output: {
+      ...(staticDemo ? { path: path.resolve(__dirname, 'dist-demo'), publicPath: demoBase, clean: true } : {}),
       filename: process.env.BUILD_TARGET === 'clipper' ? './[name].bundle.js' : './app.js',
       // Lazy chunks carry a hash of their own content, so a chunk's URL changes
       // whenever its bytes do. With the default (`[id].app.js`) a redeploy kept
@@ -141,6 +164,8 @@ module.exports = (env) => {
         cwd: process.cwd(),
       }),
       new webpack.DefinePlugin({
+        'process.env.SRN_DEMO_MODE': JSON.stringify(staticDemo ? 'true' : 'false'),
+        'process.env.SRN_DEMO_BASE_PATH': JSON.stringify(staticDemo ? demoBase : '/'),
         __WEB_VERSION__: JSON.stringify(require('./package.json').version),
         // The commit this bundle is built from, so a running tab can say which
         // build IT is — the deployment marker only says what the server serves
@@ -333,7 +358,7 @@ module.exports = (env) => {
           use: [
             {
               loader: MiniCssExtractPlugin.loader,
-              options: { publicPath: '../' },
+              options: { publicPath: staticDemo ? demoBase : '../' },
             },
             // Extraction executes this module in Node. CommonJS asset imports
             // avoid evaluating our browser-only import.meta.url replacement.
@@ -350,7 +375,7 @@ module.exports = (env) => {
           use: [
             {
               loader: MiniCssExtractPlugin.loader,
-              options: { publicPath: '../' },
+              options: { publicPath: staticDemo ? demoBase : '../' },
             },
             { loader: 'css-loader', options: { esModule: false } },
             {

@@ -510,7 +510,7 @@ test("sandbox code stays data inside an opaque-origin, offline-capable runner", 
   assert.equal(
     (
       sandboxEditor.match(
-        /src=\{`\/sandbox\.html#\$\{runSession\.nonce\}`\}/g,
+        /src=\{`\$\{staticAssetBase\}sandbox\.html#\$\{runSession\.nonce\}`\}/g,
       ) ?? []
     ).length,
     2,
@@ -518,6 +518,10 @@ test("sandbox code stays data inside an opaque-origin, offline-capable runner", 
   assert.equal(
     (sandboxEditor.match(/sandbox="allow-scripts"/g) ?? []).length,
     2,
+  );
+  assert.match(
+    read("app/packages/web/src/javascripts/Constants/StaticAssetBase.ts"),
+    /process\.env\.SRN_DEMO_MODE === 'true' \? process\.env\.SRN_DEMO_BASE_PATH! : '\/'/,
   );
   assert.doesNotMatch(
     sandboxEditor,
@@ -1696,7 +1700,7 @@ test("the settings cache reset touches shell caches only, never user-data storag
     );
   }
 
-  assert.match(appCacheReset, /export const SHELL_CACHE_PREFIX = 'srn-shell-'/);
+  assert.match(appCacheReset, /export const SHELL_CACHE_PREFIX\s*=\s*process\.env\.SRN_DEMO_MODE === 'true'\s*\? 'srn-demo-shell-' \+ encodeURIComponent\(staticAssetBase\) \+ '-'\s*: 'srn-shell-'/);
   // Deletion is reachable only after the shell-prefix guard: the loop `continue`s
   // for anything else, so an unprefixed cache can never reach the delete call.
   assert.match(

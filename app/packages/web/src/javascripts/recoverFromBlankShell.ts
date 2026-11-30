@@ -51,7 +51,8 @@ export const BLANK_SHELL_GRACE_MS = 10_000
  * One attempt per tab. Without it a page that is genuinely broken — rather than
  * merely served a stale shell — reloads forever.
  */
-export const BLANK_SHELL_RECOVERY_KEY = 'srn-blank-recovery'
+export const BLANK_SHELL_RECOVERY_KEY =
+  process.env.SRN_DEMO_MODE === 'true' ? 'srn-demo-blank-recovery' : 'srn-blank-recovery'
 
 /** Did the application mount anything at all? */
 export function shellMountedContent(doc: Pick<Document, 'getElementById'> = document): boolean {
