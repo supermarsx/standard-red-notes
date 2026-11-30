@@ -21,6 +21,7 @@ export default function AdminEditorBehavior({ application }: { application: WebA
     localMultiCursorEnabled?: boolean
     useSkeletonLoaders?: boolean | null
     contactDiscovery?: ContactDiscoveryMode
+    allowContactDiscoveryAvatars?: boolean
     interfaceLanguage?: string | null
   }) {
     setSaving(true)
@@ -126,6 +127,13 @@ export default function AdminEditorBehavior({ application }: { application: WebA
             <option value="approval">Allow approval requests and mutual adding</option>
           </select>
         </label>
+        <Switch
+          checked={policy.allowContactDiscoveryAvatars === true}
+          disabled={saving || !policy.contactDiscovery || policy.contactDiscovery === 'off'}
+          onChange={(value) => void save({ allowContactDiscoveryAvatars: value })}
+        >
+          {t('sharing:allowContactDiscoveryAvatars')}
+        </Switch>
         {error && <p role="alert">The editor policy could not be saved.</p>}
       </PreferencesSegment>
     </PreferencesGroup>

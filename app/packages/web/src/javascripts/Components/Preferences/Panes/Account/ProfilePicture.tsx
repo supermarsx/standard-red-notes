@@ -82,7 +82,8 @@ const ProfilePicture: FunctionComponent<Props> = ({ application }) => {
         {error && <Text className="text-danger mt-2">{error}</Text>}
 
         <SmallText className="text-passive-0 mt-3">
-          {c('Info').t`Your profile picture is stored locally on this device only and is not synced across devices.`}
+          {c('Info')
+            .t`Your profile picture is stored on this device. To share, update, or remove a shared copy, use Contact discovery.`}
         </SmallText>
 
         <input

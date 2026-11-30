@@ -15,6 +15,7 @@ type EditorPolicy = {
   localMultiCursorEnabled?: boolean
   useSkeletonLoaders?: boolean
   contactDiscovery?: ContactDiscoveryMode
+  allowContactDiscoveryAvatars?: boolean
 }
 const POLICY_FRESH_MS = 30_000
 const policies = new WeakMap<WebApplication, { value: EditorPolicy; userId: string; checkedAt: number }>()

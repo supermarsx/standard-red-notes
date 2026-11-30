@@ -650,7 +650,23 @@ describe('AdminController server-status', () => {
       expect(await resolver.resolveEditorPolicy()).toEqual({})
     })
 
-    it.each(['localMultiCursorEnabled', 'useSkeletonLoaders'])(
+    it('keeps contact discovery pictures disabled until an admin explicitly allows them', async () => {
+      const controller = settingsController()
+      const read = async (allowed: boolean) => {
+        await controller.getEditorPolicy({} as Request, responseWith([{ name: RoleName.NAMES.CoreUser }]))
+        expect(jsonMock).toHaveBeenLastCalledWith(expect.objectContaining({ allowContactDiscoveryAvatars: allowed }))
+      }
+      await read(false)
+      for (const allowContactDiscoveryAvatars of [true, null]) {
+        await controller.setServerSettings(
+          { body: { editor: { allowContactDiscoveryAvatars } } } as Request,
+          responseWith([{ name: RoleName.NAMES.AdminUser }]),
+        )
+        await read(allowContactDiscoveryAvatars === true)
+      }
+    })
+
+    it.each(['localMultiCursorEnabled', 'useSkeletonLoaders', 'allowContactDiscoveryAvatars'])(
       'rejects unauthorized and malformed %s policy changes before persistence',
       async (policy) => {
         const controller = settingsController()

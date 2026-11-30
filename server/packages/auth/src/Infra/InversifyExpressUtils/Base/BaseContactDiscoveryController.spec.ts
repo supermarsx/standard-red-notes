@@ -2,16 +2,21 @@ import 'reflect-metadata'
 import type { Request, Response } from 'express'
 import { DataSource } from 'typeorm'
 import { ContactDiscovery1795996800000 } from '../../../../migrations/sqlite/1795996800000-contact-discovery'
+import { ContactDiscoveryAvatars1795996800001 } from '../../../../migrations/sqlite/1795996800001-contact-discovery-avatars'
 import { ServerSettingsOverlayReader } from '../../FS/ServerSettingsOverlayReader'
 import { BaseContactDiscoveryController } from './BaseContactDiscoveryController'
 
 const alice = '11111111-1111-4111-8111-111111111111'
 const bob = '22222222-2222-4222-8222-222222222222'
 const id = (uuid: string) => Buffer.from(`1:${uuid}:${'a'.repeat(64)}:${'b'.repeat(64)}`).toString('base64')
+const avatar = (width: number) =>
+  'data:image/jpeg;base64,' +
+  Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, 128, 0, width, 1, 1, 0x11, 0, 0xff, 0xd9]).toString('base64')
 
 describe('contact discovery', () => {
   let source: DataSource
   let policy: 'off' | 'mutual' | 'approval'
+  let allowAvatars: boolean
   let controller: BaseContactDiscoveryController
 
   beforeEach(async () => {
@@ -29,10 +34,12 @@ describe('contact discovery', () => {
     ])
     const runner = source.createQueryRunner()
     await new ContactDiscovery1795996800000().up(runner)
+    await new ContactDiscoveryAvatars1795996800001().up(runner)
     await runner.release()
     const settings = new ServerSettingsOverlayReader(undefined)
     policy = 'approval'
-    jest.spyOn(settings, 'contactDiscovery').mockImplementation(async () => policy)
+    allowAvatars = false
+    jest.spyOn(settings, 'contactDiscovery').mockImplementation(async () => ({ mode: policy, allowAvatars }))
     controller = new BaseContactDiscoveryController(source, settings)
   })
 
@@ -83,7 +90,7 @@ describe('contact discovery', () => {
         ])
       const transaction = jest.fn(async (_isolation, execute) => execute({ query }))
       const settings = new ServerSettingsOverlayReader(undefined)
-      jest.spyOn(settings, 'contactDiscovery').mockResolvedValue('mutual')
+      jest.spyOn(settings, 'contactDiscovery').mockResolvedValue({ mode: 'mutual', allowAvatars: false })
       controller = new BaseContactDiscoveryController(
         { options: { type }, transaction } as unknown as DataSource,
         settings,
@@ -112,5 +119,36 @@ describe('contact discovery', () => {
     policy = 'off'
     expect(await status(alice)).toMatchObject({ json: { policy: 'off', matches: [], incoming: [] } })
     expect((await request(bob, 'alice@example.com')).statusCode).toBe(403)
+  })
+
+  it('shares a bounded avatar only for a matched contact after both policy and consent, and allows revocation while paused', async () => {
+    const publish = (data: string | null) => call(bob, { action: 'avatar', avatar: data })
+    const photo = avatar(128)
+    await configure(alice, 'approval')
+    expect((await publish(photo)).statusCode).toBe(403)
+    allowAvatars = true
+    expect((await publish(photo)).statusCode).toBe(403)
+    await configure(bob, 'approval')
+    expect((await publish(avatar(129))).statusCode).toBe(400)
+    expect((await publish('https://example.com/avatar.jpg')).statusCode).toBe(400)
+    expect(await status(bob)).toMatchObject({ json: { avatarPublished: false } })
+    expect(await publish(photo)).toMatchObject({ json: { avatarPublished: true } })
+    await request(alice, 'bob@example.com')
+    expect(await status(alice)).toMatchObject({ json: { matches: [] } })
+    await call(bob, { action: 'approve', senderUuid: alice })
+    expect(await status(alice)).toMatchObject({ json: { matches: [{ uuid: bob, avatar: photo }] } })
+    allowAvatars = false
+    const paused = await status(alice)
+    expect(paused).toMatchObject({ json: { matches: [{ uuid: bob }], avatarAllowed: false } })
+    expect(JSON.stringify(paused)).not.toContain(photo)
+    policy = 'off'
+    expect(await publish(null)).toMatchObject({ json: { avatarPublished: false } })
+    policy = 'approval'
+    allowAvatars = true
+    expect(await status(alice)).toMatchObject({ json: { matches: [{ uuid: bob, avatar: null }] } })
+    await publish(photo)
+    await configure(bob, 'off')
+    await configure(bob, 'approval')
+    expect(await status(bob)).toMatchObject({ json: { avatarPublished: false } })
   })
 })

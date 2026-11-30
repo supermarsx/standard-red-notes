@@ -25,9 +25,12 @@ type Props = {
  * sizing from the `size` prop so it fits both the compact footer button and the
  * larger Account-pane preview.
  */
-const Avatar: FunctionComponent<Props> = ({ email, size = 24, className }) => {
-  const application = useApplication()
-  const avatar = useStoredAvatar(application)
+export const AvatarBadge: FunctionComponent<Props & { image?: string | null }> = ({
+  email,
+  image,
+  size = 24,
+  className,
+}) => {
   const dimension = { width: size, height: size }
 
   const wrapperClasses = classNames(
@@ -35,10 +38,10 @@ const Avatar: FunctionComponent<Props> = ({ email, size = 24, className }) => {
     className,
   )
 
-  if (avatar) {
+  if (image) {
     return (
       <span className={wrapperClasses} style={dimension}>
-        <img src={avatar} alt="Profile picture" className="h-full w-full object-cover" style={dimension} />
+        <img src={image} alt="Profile picture" className="h-full w-full object-cover" style={dimension} />
       </span>
     )
   }
@@ -62,6 +65,12 @@ const Avatar: FunctionComponent<Props> = ({ email, size = 24, className }) => {
       <Icon type="account-circle" size="custom" className="h-full w-full" />
     </span>
   )
+}
+
+const Avatar: FunctionComponent<Props> = (props) => {
+  const application = useApplication()
+  const image = useStoredAvatar(application)
+  return <AvatarBadge {...props} image={image} />
 }
 
 export default Avatar

@@ -34,6 +34,14 @@ const collaboration = {
     'O CollaborationID deriva das chaves de encriptação e assinatura da sua conta. Para gerar um novo CollaborationID, é necessário alterar a palavra-passe da conta. Esta operação substitui as chaves.<br/><br/><strong>Antes de continuar, tenha em conta o seguinte:</strong><br/>• Os contactos que o adicionaram com o CollaborationID atual ainda terão as chaves antigas. Podem ter de voltar a verificar o seu contacto.<br/>• Poderá ter de voltar a partilhar o novo CollaborationID com essas pessoas.<br/>• Poderá ter de reenviar os convites pendentes para os cofres partilhados que administra.<br/><br/>Para continuar, avance para a alteração da palavra-passe.',
   discoveryTitle: 'Descoberta de contactos',
   discoveryPaused: 'O administrador suspendeu a descoberta de contactos.',
+  allowContactDiscoveryAvatars: 'Permitir fotografias de perfil entre contactos confirmados',
+  discoveryProfilePicture: 'Fotografia de perfil para contactos',
+  discoveryProfilePictureHelp:
+    'Partilhe uma cópia da fotografia com contactos confirmados por aprovação ou por pedidos mútuos. Pode deixar de partilhar aqui a qualquer momento.',
+  shareDiscoveryPhoto: 'Partilhar fotografia de perfil',
+  updateDiscoveryPhoto: 'Atualizar fotografia partilhada',
+  removeDiscoveryPhoto: 'Deixar de partilhar fotografia',
+  discoveryPhotoMissing: 'Adicione uma fotografia nas definições da conta para a poder partilhar aqui.',
   disableDiscovery: 'Impedir que me encontrem',
   discoveryHelp:
     'Introduza o endereço de e-mail exato de uma conta para pedir o respetivo CollaborationID. Escolha quem pode encontrar o seu.',

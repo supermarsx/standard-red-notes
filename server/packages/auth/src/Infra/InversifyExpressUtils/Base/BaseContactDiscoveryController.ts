@@ -2,6 +2,7 @@ import { ControllerContainerInterface } from '@standardnotes/domain-core'
 import { Request, Response } from 'express'
 import { BaseHttpController, results } from 'inversify-express-utils'
 import { DataSource, EntityManager } from 'typeorm'
+import { isContactDiscoveryAvatar } from '../../../Domain/ContactDiscovery/ContactDiscoveryAvatar'
 import { ServerSettingsOverlayReader } from '../../FS/ServerSettingsOverlayReader'
 import { runAuthTypeORMTransaction } from '../../TypeORM/AuthTypeORMTransactionCoordinator'
 import { ResponseLocals } from '../ResponseLocals'
@@ -41,26 +42,33 @@ export class BaseContactDiscoveryController extends BaseHttpController {
     if (!uuid || locals.readOnlyAccess || locals.session?.readonly_access) {
       return this.json({ error: { message: 'A full account session is required.' } }, 403)
     }
-    const policy = await this.settings.contactDiscovery()
+    const { mode: policy, allowAvatars } = await this.settings.contactDiscovery()
+    const avatarAllowed = policy !== 'off' && allowAvatars
     const body = request.body as Record<string, unknown> | undefined
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return this.invalid()
     }
-    if (policy === 'off' && body.action !== 'status' && !(body.action === 'configure' && body.mode === 'off')) {
+    const revokingAvatar = body.action === 'avatar' && body.avatar === null
+    if (
+      policy === 'off' &&
+      body.action !== 'status' &&
+      !(body.action === 'configure' && body.mode === 'off') &&
+      !revokingAvatar
+    ) {
       return this.json({ error: { message: 'Contact discovery is disabled by the administrator.' } }, 403)
     }
     const run = async (manager: EntityManager) => {
       if (body.action === 'configure') {
         if (body.mode === 'off') {
           await manager.query(
-            "UPDATE contact_discovery_profiles SET mode = 'off', collaboration_id = '' WHERE user_uuid = ?",
+            "UPDATE contact_discovery_profiles SET mode = 'off', collaboration_id = '', avatar_data = NULL WHERE user_uuid = ?",
             [uuid],
           )
           await manager.query('DELETE FROM contact_discovery_requests WHERE sender_uuid = ? OR recipient_uuid = ?', [
             uuid,
             uuid,
           ])
-          return this.json({ policy, mode: 'off', incoming: [], matches: [] })
+          return this.json({ policy, mode: 'off', avatarAllowed, avatarPublished: false, incoming: [], matches: [] })
         }
         if (
           (body.mode !== 'mutual' && (body.mode !== 'approval' || policy !== 'approval')) ||
@@ -77,19 +85,40 @@ export class BaseContactDiscoveryController extends BaseHttpController {
           [uuid, body.mode, body.collaborationId],
         )
       }
+
+      if (body.action === 'avatar') {
+        if (revokingAvatar) {
+          await manager.query('UPDATE contact_discovery_profiles SET avatar_data = NULL WHERE user_uuid = ?', [uuid])
+        } else {
+          if (!avatarAllowed) {
+            return this.json({ error: { message: 'Contact profile pictures are disabled by the administrator.' } }, 403)
+          }
+          if (!isContactDiscoveryAvatar(body.avatar)) {
+            return this.invalid()
+          }
+          await manager.query(
+            "UPDATE contact_discovery_profiles SET avatar_data = ? WHERE user_uuid = ? AND mode <> 'off'",
+            [body.avatar, uuid],
+          )
+        }
+      }
       const supportsRowLocks = this.source.options.type !== 'better-sqlite3'
       const lock = supportsRowLocks && (body.action === 'approve' || body.action === 'decline') ? ' FOR UPDATE' : ''
       const [profile] = await manager.query(
-        'SELECT mode, attempts, attempt_day FROM contact_discovery_profiles WHERE user_uuid = ?' + lock,
+        'SELECT mode, attempts, attempt_day, avatar_data IS NOT NULL AS avatarPublished FROM contact_discovery_profiles WHERE user_uuid = ?' +
+          lock,
         [uuid],
       )
       const mode = profile?.mode === 'approval' && policy === 'mutual' ? 'mutual' : (profile?.mode ?? 'off')
-      if (body.action === 'status' || body.action === 'configure') {
+      const ownStatus = { policy, mode, avatarAllowed, avatarPublished: Number(profile?.avatarPublished) === 1 }
+      if (body.action === 'avatar' && !revokingAvatar && mode === 'off') {
+        return this.json({ error: { message: 'Enable contact discovery first.' } }, 403)
+      }
+      if (body.action === 'status' || body.action === 'configure' || body.action === 'avatar') {
         const visible = policy !== 'off' && mode !== 'off'
         return this.json({
-          policy,
-          mode,
-          ...(visible ? await this.list(manager, uuid, mode, policy) : { incoming: [], matches: [] }),
+          ...ownStatus,
+          ...(visible ? await this.list(manager, uuid, mode, policy, avatarAllowed) : { incoming: [], matches: [] }),
         })
       }
       if (mode === 'off') {
@@ -148,7 +177,7 @@ export class BaseContactDiscoveryController extends BaseHttpController {
           "UPDATE contact_discovery_requests SET state = ? WHERE sender_uuid = ? AND recipient_uuid = ? AND state = 'pending'",
           [body.action === 'approve' ? 'approved' : 'declined', body.senderUuid, uuid],
         )
-        return this.json({ policy, mode, ...(await this.list(manager, uuid, mode, policy)) })
+        return this.json({ ...ownStatus, ...(await this.list(manager, uuid, mode, policy, avatarAllowed)) })
       }
       return this.invalid()
     }
@@ -160,7 +189,7 @@ export class BaseContactDiscoveryController extends BaseHttpController {
     return runAuthTypeORMTransaction(this.source, run)
   }
 
-  private async list(manager: EntityManager, uuid: string, mode: string, policy: string) {
+  private async list(manager: EntityManager, uuid: string, mode: string, policy: string, avatarAllowed: boolean) {
     const incoming =
       mode === 'approval'
         ? await manager.query(
@@ -171,7 +200,7 @@ export class BaseContactDiscoveryController extends BaseHttpController {
           )
         : []
     const matches = await manager.query(
-      `SELECT DISTINCT u.uuid, u.email, p.collaboration_id AS collaborationId
+      `SELECT DISTINCT u.uuid, u.email, p.collaboration_id AS collaborationId${avatarAllowed ? ', p.avatar_data AS avatar' : ''}
        FROM contact_discovery_requests r
        JOIN users u ON u.uuid = CASE WHEN r.sender_uuid = ? THEN r.recipient_uuid ELSE r.sender_uuid END
        JOIN contact_discovery_profiles p ON p.user_uuid = u.uuid

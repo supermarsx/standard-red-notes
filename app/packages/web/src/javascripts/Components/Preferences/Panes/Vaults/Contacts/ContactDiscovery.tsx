@@ -2,15 +2,20 @@ import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { useApplication } from '@/Components/ApplicationProvider'
 import Button from '@/Components/Button/Button'
+import { AvatarBadge } from '@/Avatar/Avatar'
+import { normalizeStoredAvatar } from '@/Avatar/avatarCore'
+import { useStoredAvatar } from '@/Avatar/useStoredAvatar'
 import { parseCollaborationIDSafely } from '@/Utils/CollaborationIDQR'
-import type { ContactDiscoveryMode } from '@/View/editorBehavior'
+import { type ContactDiscoveryMode, useEditorBehavior } from '@/View/editorBehavior'
 import { Subtitle, Text } from '../../../PreferencesComponents/Content'
 
 type DiscoveryStatus = {
   policy: ContactDiscoveryMode
   mode: ContactDiscoveryMode
+  avatarAllowed?: boolean
+  avatarPublished?: boolean
   incoming: { senderUuid: string; email: string }[]
-  matches: { uuid: string; email: string; collaborationId: string }[]
+  matches: { uuid: string; email: string; collaborationId: string; avatar?: string | null }[]
 }
 
 const PATH = '/v1/users/me/contact-discovery'
@@ -18,6 +23,8 @@ const PATH = '/v1/users/me/contact-discovery'
 export default function ContactDiscovery() {
   const { t } = useTranslation('sharing')
   const application = useApplication()
+  const { policy } = useEditorBehavior(application)
+  const avatar = useStoredAvatar(application)
   const [status, setStatus] = useState<DiscoveryStatus>()
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -103,6 +110,8 @@ export default function ContactDiscovery() {
   if (!status || (status.policy === 'off' && status.mode === 'off')) {
     return null
   }
+  const avatarsAllowed =
+    status.avatarAllowed === true && policy.allowContactDiscoveryAvatars !== false && policy.contactDiscovery !== 'off'
   return (
     <div className="border-border mt-4 space-y-3 border-t pt-3">
       <Subtitle>{t('discoveryTitle')}</Subtitle>
@@ -188,6 +197,10 @@ export default function ContactDiscovery() {
               ))}
               {status.matches.map((match) => (
                 <div key={match.uuid} className="flex items-center gap-2">
+                  <AvatarBadge
+                    email={match.email}
+                    image={avatarsAllowed ? normalizeStoredAvatar(match.avatar) : null}
+                  />
                   <span>{match.email}</span>
                   <Button
                     small
@@ -206,6 +219,35 @@ export default function ContactDiscovery() {
           {notice && <p role="status">{t(notice)}</p>}
           {error && <p role="alert">{t(error)}</p>}
         </>
+      )}
+      {status.mode !== 'off' && (avatarsAllowed || status.avatarPublished) && (
+        <div className="border-border space-y-2 border-t pt-3">
+          <Subtitle>{t('discoveryProfilePicture')}</Subtitle>
+          <Text>{t('discoveryProfilePictureHelp')}</Text>
+          <div className="flex flex-wrap gap-2">
+            {avatarsAllowed && (
+              <Button
+                small
+                disabled={busy || !avatar}
+                label={status.avatarPublished ? t('updateDiscoveryPhoto') : t('shareDiscoveryPhoto')}
+                onClick={() => {
+                  if (avatar) {
+                    void run({ action: 'avatar', avatar })
+                  }
+                }}
+              />
+            )}
+            {status.avatarPublished && (
+              <Button
+                small
+                disabled={busy}
+                label={t('removeDiscoveryPhoto')}
+                onClick={() => void run({ action: 'avatar', avatar: null })}
+              />
+            )}
+          </div>
+          {avatarsAllowed && !avatar && <Text>{t('discoveryPhotoMissing')}</Text>}
+        </div>
       )}
     </div>
   )

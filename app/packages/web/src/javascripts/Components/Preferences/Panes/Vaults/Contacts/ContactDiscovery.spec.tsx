@@ -8,6 +8,49 @@ import ContactDiscovery from './ContactDiscovery'
 jest.mock('@/Components/ApplicationProvider', () => ({ useApplication: jest.fn() }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
+it('only renders shared pictures when allowed and sends the local photo only on an explicit choice', async () => {
+  const i18n = initializeI18n()
+  await i18n.changeLanguage('en')
+  const local = 'data:image/jpeg;base64,c2VsZg=='
+  const peer = 'data:image/jpeg;base64,cGVlcg=='
+  const base = {
+    policy: 'approval',
+    mode: 'approval',
+    incoming: [],
+    matches: [{ uuid: 'peer', email: 'peer@example.com', collaborationId: 'id', avatar: peer }],
+  }
+  const request = jest
+    .fn()
+    .mockResolvedValueOnce({ ok: true, data: { ...base, avatarAllowed: false } })
+    .mockResolvedValueOnce({ ok: true, data: { ...base, avatarAllowed: true } })
+    .mockResolvedValueOnce({ ok: true, data: { ...base, avatarAllowed: true, avatarPublished: true } })
+    .mockResolvedValueOnce({ ok: true, data: { ...base, avatarAllowed: true, avatarPublished: false } })
+  jest.mocked(useApplication).mockReturnValue({
+    httpOnlyJsonRequest: request,
+    getValue: () => local,
+    contacts: { findContact: jest.fn() },
+  } as never)
+  const container = document.createElement('div')
+  const root = createRoot(container)
+  const button = (text: string) =>
+    [...container.querySelectorAll('button')].find((element) => element.textContent === text)
+  try {
+    await act(async () => root.render(<ContactDiscovery />))
+    expect(container.querySelector('img')).toBeNull()
+    expect(button('Share profile picture')).toBeUndefined()
+    await act(async () => button('Refresh requests')!.click())
+    expect(container.querySelector('img')?.getAttribute('src')).toBe(peer)
+    expect(request).toHaveBeenCalledTimes(2)
+    await act(async () => button('Share profile picture')!.click())
+    expect(request.mock.calls[2]?.[2]).toEqual({ action: 'avatar', avatar: local })
+    await act(async () => button('Stop sharing picture')!.click())
+    expect(request.mock.calls[3]?.[2]).toEqual({ action: 'avatar', avatar: null })
+    expect(button('Stop sharing picture')).toBeUndefined()
+  } finally {
+    await act(async () => root.unmount())
+  }
+})
+
 it('updates the open contact form and its existing error on language change without refetching', async () => {
   const i18n = initializeI18n()
   await i18n.changeLanguage('en')
