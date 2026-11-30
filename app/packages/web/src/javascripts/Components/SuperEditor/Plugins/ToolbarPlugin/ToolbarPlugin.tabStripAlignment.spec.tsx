@@ -161,6 +161,29 @@ const tabStrip = () => bar().querySelector('[role="tablist"][aria-label="Formatt
 const spacer = () => bar().querySelector('[data-super-toolbar-tabs-spacer]') as HTMLElement
 
 describe('ribbon tab strip is centred on the utility bar', () => {
+  it('inserts a break and manages it from the Layout ribbon', async () => {
+    await mount()
+    const layout = Array.from(tabStrip().querySelectorAll('button')).find((button) => button.textContent === 'Layout')!
+    await act(async () => layout.click())
+    const selector = container.querySelector<HTMLSelectElement>('select[aria-label="Insert break"]')!
+    const choose = async (select: HTMLSelectElement, value: string) => {
+      await act(async () => {
+        select.value = value
+        select.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+    }
+    await choose(selector, 'section-even')
+    await choose(selector, 'manage')
+    const remove = document.querySelector<HTMLButtonElement>('button[aria-label="Remove break 1"]')!
+    expect(remove).not.toBeNull()
+    const type = remove.closest('li')!.querySelector<HTMLSelectElement>('select')!
+    expect(type.value).toBe('section-even')
+    await choose(type, 'column')
+    expect(type.value).toBe('column')
+    await act(async () => remove.click())
+    expect(document.body.textContent).toContain('This note has no breaks.')
+  })
+
   it('toggles page editing and preview independently through the Layout ribbon', async () => {
     await mount()
     const button = (text: string) =>

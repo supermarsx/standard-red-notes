@@ -136,6 +136,7 @@ import {
 import { $insertNodeToNearestRoot } from '@lexical/utils'
 import { $createPageBreakNode, PAGE_BREAK_KINDS, type PageBreakKind } from '../../Lexical/Nodes/PageBreakNode'
 import { CustomPageMarginFields, CustomPageSizeFields } from '../../Layout/PageLayoutFields'
+import { ManagePageBreaks } from '../../Layout/ManagePageBreaks'
 import { $reorderCheckList } from '../CheckListAutoMovePlugin/reorderCheckList'
 import { $getOwningCheckList, $uncheckAllInList } from '../CheckListAutoMovePlugin/bulkUncheck'
 import {
@@ -3052,12 +3053,21 @@ const ToolbarPlugin = ({
             breakSelection.current = activeEditor.getEditorState().read(() => $getSelection()?.clone() ?? null)
           }}
           onChange={(event) => {
+            if (event.currentTarget.value === 'manage') {
+              breakSelection.current = null
+              showModal('Manage breaks', () => <ManagePageBreaks editor={activeEditor} />)
+              return
+            }
             const kind = event.target.value as PageBreakKind
             if (Object.hasOwn(PAGE_BREAK_KINDS, kind)) {
               const selection = breakSelection.current
               breakSelection.current = null
               activeEditor.update(() => {
-                if ($isRangeSelection(selection) && $getNodeByKey(selection.anchor.key) && $getNodeByKey(selection.focus.key)) {
+                if (
+                  $isRangeSelection(selection) &&
+                  $getNodeByKey(selection.anchor.key) &&
+                  $getNodeByKey(selection.focus.key)
+                ) {
                   $setSelection(selection)
                 }
                 $insertNodeToNearestRoot($createPageBreakNode(kind))
@@ -3074,6 +3084,7 @@ const ToolbarPlugin = ({
               {label}
             </option>
           ))}
+          <option value="manage">Manage breaks…</option>
         </select>
       </label>
     ),
@@ -5005,9 +5016,25 @@ const ToolbarPlugin = ({
             )
           })}
         </Menu>
-        <div className="border-border flex min-w-64 flex-col gap-2 border-t px-3 py-2">
+        <div
+          className="border-border flex min-w-64 flex-col gap-2 border-t px-3 py-2"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.stopPropagation()
+              setIsPageMarginsMenuOpen(false)
+              pageMarginsAnchorRef.current?.focus()
+            }
+          }}
+        >
           <div className="text-sm font-medium">Custom margins</div>
           <CustomPageMarginFields layout={noteLayout} onChange={updateNoteLayout} />
+          <button
+            type="button"
+            className="text-info hover:bg-contrast self-end rounded px-2 py-1 text-sm"
+            onClick={() => setIsPageMarginsMenuOpen(false)}
+          >
+            Done
+          </button>
         </div>
       </Popover>
       {/* Standard Red Notes — Columns dropdown (1 / 2 / 3 / custom). */}
