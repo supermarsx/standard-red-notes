@@ -151,4 +151,17 @@ describe('contact discovery', () => {
     await configure(bob, 'approval')
     expect(await status(bob)).toMatchObject({ json: { avatarPublished: false } })
   })
+
+  it('does not reveal a mutual-only profile after a one-way request is approved', async () => {
+    allowAvatars = true
+    await configure(alice, 'mutual')
+    await configure(bob, 'approval')
+    const photo = avatar(128)
+    await call(alice, { action: 'avatar', avatar: photo })
+    await request(alice, 'bob@example.com')
+    await call(bob, { action: 'approve', senderUuid: alice })
+    expect(await status(bob)).toMatchObject({ json: { matches: [] } })
+    await request(bob, 'alice@example.com')
+    expect(await status(bob)).toMatchObject({ json: { matches: [{ uuid: alice, avatar: photo }] } })
+  })
 })

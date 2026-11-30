@@ -207,7 +207,7 @@ export class BaseContactDiscoveryController extends BaseHttpController {
        LEFT JOIN contact_discovery_requests reverse_request ON reverse_request.sender_uuid = r.recipient_uuid
          AND reverse_request.recipient_uuid = r.sender_uuid
        WHERE (r.sender_uuid = ? OR r.recipient_uuid = ?) AND p.mode <> 'off' AND
-         ((? = 'approval' AND r.state = 'approved') OR
+         ((? = 'approval' AND p.mode = 'approval' AND r.state = 'approved') OR
            (r.state IN ('pending', 'approved') AND reverse_request.state IN ('pending', 'approved')))
        ORDER BY u.email, u.uuid LIMIT 100`,
       [uuid, uuid, uuid, policy],
