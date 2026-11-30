@@ -1,4 +1,9 @@
-import { geometryMargins, validatedPageGeometry, type PageLayoutOptions } from './PageLayoutOptions'
+import {
+  geometryColumnWidths,
+  geometryMargins,
+  validatedPageGeometry,
+  type PageLayoutOptions,
+} from './PageLayoutOptions'
 
 export function documentImageBounds(options?: PageLayoutOptions) {
   const geometry = options?.geometry ? validatedPageGeometry(options.geometry) : undefined
@@ -8,16 +13,7 @@ export function documentImageBounds(options?: PageLayoutOptions) {
     32
   return geometry
     ? {
-        width: Math.max(
-          1,
-          ((geometry.widthMm -
-            geometryMargins(geometry).left -
-            geometryMargins(geometry).right -
-            5 * (geometry.columns - 1)) *
-            96) /
-            25.4 /
-            geometry.columns,
-        ),
+        width: Math.max(1, (Math.min(...geometryColumnWidths(geometry)) * 96) / 25.4),
         height: Math.max(
           1,
           ((geometry.heightMm - geometryMargins(geometry).top - geometryMargins(geometry).bottom) * 96) / 25.4 -

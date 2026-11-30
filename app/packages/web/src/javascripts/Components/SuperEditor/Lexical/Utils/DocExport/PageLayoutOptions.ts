@@ -9,6 +9,11 @@
  * numbering — i.e. the generators emit exactly their pre-t48 baseline output.
  */
 import {
+  columnWidthsMm,
+  DEFAULT_COLUMN_GAP_MM,
+  MAX_COLUMN_GAP_MM,
+  validColumnWeights,
+  type ColumnSizing,
   type HeaderFooterAlign,
   type HeaderFooterFontId,
   type NoteLayout,
@@ -41,7 +46,14 @@ export type HeaderFooterStyle = {
 
 export type PageLayoutOptions = {
   /** Concrete, orientation-resolved physical page geometry. */
-  geometry?: { widthMm: number; heightMm: number; marginMm: number; marginsMm?: PageMargins; columns: number }
+  geometry?: {
+    widthMm: number
+    heightMm: number
+    marginMm: number
+    marginsMm?: PageMargins
+    columns: number
+    columnSizing?: ColumnSizing
+  }
   pageNumber?: {
     format: PageNumberFormat
     align: HeaderFooterAlign
@@ -136,12 +148,28 @@ export function pageGeometryForLayout(layout: NoteLayout) {
     marginMm: top,
     ...(top === right && top === bottom && top === left ? {} : { marginsMm: { top, right, bottom, left } }),
     columns: layout.columns,
+    ...(layout.columns > 1 &&
+    (layout.columnSizing.gapMm !== DEFAULT_COLUMN_GAP_MM ||
+      layout.columnSizing.separator ||
+      layout.columnSizing.weights.length > 0)
+      ? { columnSizing: layout.columnSizing }
+      : {}),
   })
 }
 
 export function geometryMargins(geometry: NonNullable<PageLayoutOptions['geometry']>): PageMargins {
   const { marginMm, marginsMm } = geometry
   return marginsMm ?? { top: marginMm, right: marginMm, bottom: marginMm, left: marginMm }
+}
+
+export function geometryColumnWidths(geometry: NonNullable<PageLayoutOptions['geometry']>) {
+  const { left, right } = geometryMargins(geometry)
+  return columnWidthsMm(
+    geometry.widthMm - left - right,
+    geometry.columns,
+    geometry.columnSizing?.gapMm ?? DEFAULT_COLUMN_GAP_MM,
+    geometry.columnSizing?.weights ?? [],
+  )
 }
 
 export const millimetersToPoints = (value: number): number => (value * 72) / 25.4
@@ -161,6 +189,7 @@ export const marginLengthToMm = (value: string): number => {
 export const validatedPageGeometry = (geometry: NonNullable<PageLayoutOptions['geometry']>) => {
   const { widthMm, heightMm, columns } = geometry
   const margins = geometryMargins(geometry)
+  const columnGap = geometry.columnSizing?.gapMm ?? DEFAULT_COLUMN_GAP_MM
   if (
     ![widthMm, heightMm, ...Object.values(margins)].every(Number.isFinite) ||
     widthMm < 10 ||
@@ -177,7 +206,18 @@ export const validatedPageGeometry = (geometry: NonNullable<PageLayoutOptions['g
   if (margins.left + margins.right >= widthMm || margins.top + margins.bottom >= heightMm) {
     throw new Error('Page margins leave no printable area. Reduce the margins or increase the page dimensions.')
   }
-  if (widthMm - margins.left - margins.right <= (columns - 1) * 5) {
+  if (
+    !Number.isFinite(columnGap) ||
+    columnGap < 0 ||
+    columnGap > MAX_COLUMN_GAP_MM ||
+    (geometry.columnSizing &&
+      (!Array.isArray(geometry.columnSizing.weights) ||
+        (geometry.columnSizing.weights.length > 0 && !validColumnWeights(geometry.columnSizing.weights, columns))))
+  ) {
+    throw new Error('The document column sizing is invalid. Review the Page columns settings.')
+  }
+  const totalTextWidth = widthMm - margins.left - margins.right - (columns - 1) * columnGap
+  if (totalTextWidth <= 0 || (geometry.columnSizing?.weights.length && totalTextWidth < columns * 0.1)) {
     throw new Error('Page columns leave no printable area. Reduce the columns or margins, or increase the page width.')
   }
   return geometry

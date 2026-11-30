@@ -131,6 +131,36 @@ it('writes ODT physical page dimensions, margins and flowing text columns', asyn
   expect(document.getElementsByTagName('style:columns')[0].getAttribute('fo:column-count')).toBe('2')
 })
 
+it('exports uneven columns with a custom gap and a separator in DOCX and ODT', async () => {
+  const sized = { ...geometry, columnSizing: { weights: [1, 2], gapMm: 8, separator: true } }
+  const parser = new DOMParser()
+  const word = parser.parseFromString(
+    await xml(await buildDocxBlob([], { geometry: sized }), 'word/document.xml'),
+    'application/xml',
+  )
+  const cols = word.getElementsByTagName('w:cols')[0]
+  expect(cols.getAttribute('w:equalWidth')).toBe('false')
+  expect(['true', '1']).toContain(cols.getAttribute('w:sep'))
+  const wordColumns = Array.from(cols.getElementsByTagName('w:col'))
+  const [first, second] = wordColumns.map((col) => Number(col.getAttribute('w:w')))
+  expect(second / first).toBeCloseTo(2, 3)
+  expect(Number(wordColumns[0].getAttribute('w:space'))).toBe(454)
+
+  const odt = parser.parseFromString(
+    await xml(await buildOdtBlob([], { geometry: sized }), 'styles.xml'),
+    'application/xml',
+  )
+  expect(odt.querySelector('parsererror')).toBeNull()
+  expect(odt.getElementsByTagName('style:column-sep')).toHaveLength(1)
+  const odtColumns = Array.from(odt.getElementsByTagName('style:column'))
+  expect(odtColumns[0].getAttribute('fo:end-indent')).toBe('4mm')
+  expect(odtColumns[1].getAttribute('fo:start-indent')).toBe('4mm')
+  const [firstBox, secondBox] = odtColumns.map(
+    (col) => (parseInt(col.getAttribute('style:rel-width')!, 10) * 214.6) / 65535,
+  )
+  expect((secondBox - 4) / (firstBox - 4)).toBeCloseTo(2, 3)
+})
+
 it('passes exact physical page dimensions and margins through the PDF worker renderer; rejects unsupported flowing columns', async () => {
   let rendered: ReactElement<{ children: ReactElement<{ size: unknown; style: Record<string, number> }> }> | undefined
   const runtime = {

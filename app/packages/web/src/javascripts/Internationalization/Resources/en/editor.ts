@@ -7,6 +7,21 @@
 import ribbonAndChecklist from './ribbonAndChecklist'
 
 const editor = {
+  columnSettings: 'Columns',
+  columnPreset: 'Column preset',
+  columnCount: 'Column count',
+  columnGapMm: 'Gap (mm)',
+  columnSeparator: 'Separator line',
+  columnWidthWeight: 'Column {{number}} width ratio',
+  columnsDoNotFit: 'The gaps exceed the available page width.',
+  columnExportSupport: 'DOCX and ODT use these widths. Browser print uses equal-width columns.',
+  columnsOne: 'One column',
+  columnsTwo: 'Two equal columns',
+  columnsThree: 'Three equal columns',
+  columnsNarrowStart: 'Narrow first column',
+  columnsNarrowEnd: 'Narrow last column',
+  columnsWideCenter: 'Wide center column',
+  columnsCustom: 'Custom widths',
   ...ribbonAndChecklist,
   // Clipboard
   cut: 'Cut',

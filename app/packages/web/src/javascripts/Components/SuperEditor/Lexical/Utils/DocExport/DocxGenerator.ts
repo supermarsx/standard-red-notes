@@ -17,9 +17,11 @@ import {
   resolveFont,
   validatedPageGeometry,
   type HeaderFooterStyle,
+  geometryColumnWidths,
   geometryMargins,
   type PageLayoutOptions,
 } from './PageLayoutOptions'
+import { DEFAULT_COLUMN_GAP_MM } from '../../../Layout/layoutSettings'
 
 export const DOCX_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
@@ -572,6 +574,36 @@ export const buildDocxBlob = async (blocks: DocBlock[], options?: PageLayoutOpti
       const geometry = options.geometry ? validatedPageGeometry(options.geometry) : undefined
       const twips = (mm: number) => Math.round((mm * 1440) / 25.4)
       const landscape = geometry && geometry.widthMm > geometry.heightMm
+      const sizing = geometry?.columnSizing
+      const space = twips(sizing?.gapMm ?? DEFAULT_COLUMN_GAP_MM)
+      const widths = geometry && sizing?.weights.length ? geometryColumnWidths(geometry) : []
+      const availableTwips = geometry
+        ? twips(geometry.widthMm) -
+          twips(geometryMargins(geometry).left) -
+          twips(geometryMargins(geometry).right) -
+          space * (geometry.columns - 1)
+        : 0
+      let remainingTwips = availableTwips
+      const columns = geometry
+        ? {
+            count: geometry.columns,
+            equalWidth: widths.length === 0,
+            space,
+            ...(sizing?.separator ? { separate: true } : {}),
+            ...(widths.length
+              ? {
+                  children: widths.map((width, index) => {
+                    const columnsAfter = widths.length - 1 - index
+                    const columnWidth = columnsAfter
+                      ? Math.max(1, Math.min(remainingTwips - columnsAfter, twips(width)))
+                      : remainingTwips
+                    remainingTwips -= columnWidth
+                    return new docx.Column({ width: columnWidth, space: columnsAfter ? space : 0 })
+                  }),
+                }
+              : {}),
+          }
+        : undefined
       section.properties = {
         page: {
           ...(options.pageNumber ? { pageNumbers: { start: options.pageNumber.startAt } } : {}),
@@ -591,7 +623,7 @@ export const buildDocxBlob = async (blocks: DocBlock[], options?: PageLayoutOpti
               }
             : {}),
         },
-        ...(geometry ? { column: { count: geometry.columns, equalWidth: true, space: twips(5) } } : {}),
+        ...(columns ? { column: columns } : {}),
       }
     }
   }

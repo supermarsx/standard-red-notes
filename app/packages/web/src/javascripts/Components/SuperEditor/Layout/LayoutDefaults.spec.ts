@@ -81,12 +81,16 @@ it('prints explicit custom dimensions with orientation applied once, without inv
       customPageHeightMm: 180,
       orientation: 'landscape',
       columns: 2,
+      columnSizing: { gapMm: 9.5, separator: true, weights: [1, 2] },
     }),
   )
   const css = applyPrintLayout('custom').textContent!
   expect(css).toContain('size: 180mm 120mm;')
   expect(css).not.toContain('180mm 120mm landscape')
   expect(css).toContain('column-count: 2')
+  expect(css).toContain('column-gap: 9.5mm')
+  expect(css).toContain('column-rule: 1px solid currentColor')
+  expect(loadNoteLayout('custom').columnSizing).toEqual({ gapMm: 9.5, separator: true, weights: [1, 2] })
   expect(resolvePageCssSize(normalizeNoteLayout({ pageSizeId: 'tabloid', orientation: 'landscape' }))).toBe(
     '431.8mm 279.4mm',
   )

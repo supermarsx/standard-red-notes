@@ -128,6 +128,36 @@ export const CUSTOM_MARGIN_ID = 'custom'
 
 export const MIN_COLUMNS = 1
 export const MAX_COLUMNS = 6
+export const DEFAULT_COLUMN_GAP_MM = 5
+export const MAX_COLUMN_GAP_MM = 100
+export const MIN_COLUMN_WEIGHT = 0.01
+export const MAX_COLUMN_WEIGHT = 1000
+
+export type ColumnSizing = {
+  gapMm: number
+  separator: boolean
+  /** Relative text widths in reading order. An empty array means equal widths. */
+  weights: number[]
+}
+
+export function validColumnWeights(weights: unknown, count: number): weights is number[] {
+  return (
+    Array.isArray(weights) &&
+    weights.length === count &&
+    weights.every(
+      (weight: unknown) => typeof weight === 'number' && weight >= MIN_COLUMN_WEIGHT && weight <= MAX_COLUMN_WEIGHT,
+    )
+  )
+}
+
+export function columnWidthsMm(printableWidth: number, count: number, gapMm: number, weights: readonly number[]) {
+  const available = printableWidth - (count - 1) * gapMm
+  if (weights.length === 0) {
+    return Array.from({ length: count }, () => available / count)
+  }
+  const total = weights.reduce((sum, weight) => sum + weight, 0)
+  return weights.map((weight) => (available * weight) / total)
+}
 
 /** Highest start-at page number we accept (guards against absurd persisted values). */
 export const MAX_PAGE_START = 100000
@@ -229,6 +259,7 @@ export type NoteLayout = {
   customMargin: string
   /** Number of text columns the note content flows into (1 == single column). */
   columns: number
+  columnSizing: ColumnSizing
   /**
    * Page numbering / header / footer for the paginated exports (docx/odt/pdf).
    * ALL default OFF, so an un-opted-in note exports byte-identically to before —
@@ -259,6 +290,7 @@ export const DEFAULT_NOTE_LAYOUT: NoteLayout = {
   marginId: DEFAULT_MARGIN_ID,
   customMargin: '1cm',
   columns: 1,
+  columnSizing: { gapMm: DEFAULT_COLUMN_GAP_MM, separator: false, weights: [] },
   pageNumbering: { enabled: false, format: 'page-n', align: 'center', location: 'footer', startAt: 1 },
   header: { enabled: false, text: '', align: 'center' },
   footer: { enabled: false, text: '', align: 'center' },
@@ -389,6 +421,9 @@ export function normalizeNoteLayout(raw: unknown): NoteLayout {
   const isKnownMargin =
     candidate.marginId === CUSTOM_MARGIN_ID || MARGIN_PRESETS.some((preset) => preset.id === candidate.marginId)
   const marginId = isKnownMargin ? (candidate.marginId as string) : DEFAULT_NOTE_LAYOUT.marginId
+  const columns = clampInt(candidate.columns, MIN_COLUMNS, MAX_COLUMNS, DEFAULT_NOTE_LAYOUT.columns)
+  const sizing = candidate.columnSizing
+  const gap = sizing?.gapMm
 
   return {
     pagedEditing: candidate.pagedEditing === true,
@@ -401,7 +436,15 @@ export function normalizeNoteLayout(raw: unknown): NoteLayout {
     orientation,
     marginId,
     customMargin: asString(candidate.customMargin, DEFAULT_NOTE_LAYOUT.customMargin),
-    columns: clampInt(candidate.columns, MIN_COLUMNS, MAX_COLUMNS, DEFAULT_NOTE_LAYOUT.columns),
+    columns,
+    columnSizing: {
+      gapMm:
+        typeof gap === 'number' && Number.isFinite(gap)
+          ? Math.min(MAX_COLUMN_GAP_MM, Math.max(0, gap))
+          : DEFAULT_COLUMN_GAP_MM,
+      separator: sizing?.separator === true,
+      weights: columns > 1 && validColumnWeights(sizing?.weights, columns) ? [...sizing.weights] : [],
+    },
     pageNumbering: normalizePageNumbering(candidate.pageNumbering),
     header: normalizeHeaderFooter(candidate.header, DEFAULT_NOTE_LAYOUT.header),
     footer: normalizeHeaderFooter(candidate.footer, DEFAULT_NOTE_LAYOUT.footer),

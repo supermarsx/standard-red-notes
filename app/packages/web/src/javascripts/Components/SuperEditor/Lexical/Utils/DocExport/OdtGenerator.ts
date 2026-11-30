@@ -18,9 +18,11 @@ import {
   resolveFont,
   validatedPageGeometry,
   type HeaderFooterStyle,
+  geometryColumnWidths,
   geometryMargins,
   type PageLayoutOptions,
 } from './PageLayoutOptions'
+import { DEFAULT_COLUMN_GAP_MM } from '../../../Layout/layoutSettings'
 import { documentImageBounds, portableImageBox } from './imageGeometry'
 
 export const ODT_MIME_TYPE = 'application/vnd.oasis.opendocument.text'
@@ -575,6 +577,29 @@ const odfHeaderFooter = (location: 'header' | 'footer', options: PageLayoutOptio
   return `<style:${location}>${paragraphs.join('')}</style:${location}>`
 }
 
+function buildPageColumns(geometry: NonNullable<PageLayoutOptions['geometry']>) {
+  const sizing = geometry.columnSizing
+  const gap = sizing?.gapMm ?? DEFAULT_COLUMN_GAP_MM
+  const separator = sizing?.separator ? '<style:column-sep style:width="0.2mm" style:style="solid"/>' : ''
+  const { left, right } = geometryMargins(geometry)
+  const printable = geometry.widthMm - left - right
+  const definitions = sizing?.weights.length
+    ? geometryColumnWidths(geometry)
+        .map((width, index) => {
+          const start = index === 0 ? 0 : gap / 2
+          const end = index === geometry.columns - 1 ? 0 : gap / 2
+          // ODF column weights describe the entire column box, including its insets.
+          const boxWidth = Math.max(1, Math.round(((width + start + end) / printable) * 65535))
+          return `<style:column style:rel-width="${boxWidth}*" fo:start-indent="${start}mm" fo:end-indent="${end}mm"/>`
+        })
+        .join('')
+    : ''
+  const attributes = `fo:column-count="${geometry.columns}" fo:column-gap="${gap}mm"`
+  return definitions || separator
+    ? `<style:columns ${attributes}>${separator}${definitions}</style:columns>`
+    : `<style:columns ${attributes}/>`
+}
+
 /**
  * The automatic-styles page-layout + master-styles block appended to styles.xml
  * when page-layout options are present. The master page is named "Standard" (the
@@ -590,7 +615,7 @@ const buildPageStylesInsertion = (options: PageLayoutOptions): string => {
               .map(([side, value]) => `fo:margin-${side}="${value}mm"`)
               .join(' ')
           : `fo:margin="${geometry.marginMm}mm"`
-      } style:print-orientation="${geometry.widthMm > geometry.heightMm ? 'landscape' : 'portrait'}"><style:columns fo:column-count="${geometry.columns}" fo:column-gap="5mm"/></style:page-layout-properties>`
+      } style:print-orientation="${geometry.widthMm > geometry.heightMm ? 'landscape' : 'portrait'}">${buildPageColumns(geometry)}</style:page-layout-properties>`
     : '<style:page-layout-properties/>'
   const pageLayout =
     '<style:page-layout style:name="SRNpm1">' +

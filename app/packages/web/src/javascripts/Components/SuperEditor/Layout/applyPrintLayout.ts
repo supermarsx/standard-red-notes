@@ -49,7 +49,7 @@ function buildPrintLayoutCss(noteUuid: string | undefined): string {
   // single-column notes keep the default flow exactly.
   const columnRule =
     layout.columns > 1
-      ? `@media print { ${editorContent} { column-count: ${layout.columns} !important; column-gap: 1.5rem !important; } }`
+      ? `@media print { ${editorContent} { column-count: ${layout.columns} !important; column-gap: ${layout.columnSizing.gapMm}mm !important;${layout.columnSizing.separator ? ' column-rule: 1px solid currentColor !important;' : ''} } }`
       : ''
 
   return [

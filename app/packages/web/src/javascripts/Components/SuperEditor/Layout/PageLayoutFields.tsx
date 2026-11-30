@@ -1,16 +1,20 @@
 import { useEffect, useState, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
+  columnWidthsMm,
   CUSTOM_MARGIN_ID,
   CUSTOM_PAGE_SIZE_ID,
   HEADER_FOOTER_ALIGNS,
   HEADER_FOOTER_FONTS,
   HeaderFooter,
   MAX_COLUMNS,
+  MAX_COLUMN_GAP_MM,
+  MAX_COLUMN_WEIGHT,
   MAX_HF_FONT_PT,
   MAX_PAGE_DIMENSION_MM,
   MAX_PAGE_START,
   MIN_HF_FONT_PT,
+  MIN_COLUMN_WEIGHT,
   MIN_PAGE_DIMENSION_MM,
   MARGIN_PRESETS,
   NoteLayout,
@@ -20,6 +24,138 @@ import {
   resolveMargin,
   resolvePageDimensionsMm,
 } from './layoutSettings'
+
+const COLUMN_PRESETS = [
+  { id: 'columnsOne', count: 1, weights: [] },
+  { id: 'columnsTwo', count: 2, weights: [] },
+  { id: 'columnsThree', count: 3, weights: [] },
+  { id: 'columnsNarrowStart', count: 2, weights: [1, 2] },
+  { id: 'columnsNarrowEnd', count: 2, weights: [2, 1] },
+  { id: 'columnsWideCenter', count: 3, weights: [1, 2, 1] },
+] as const
+
+export function PageColumnFields({
+  layout,
+  onChange,
+}: {
+  layout: NoteLayout
+  onChange: (patch: Partial<NoteLayout>) => void
+}) {
+  const { t, i18n } = useTranslation('editor')
+  const { columns, columnSizing } = layout
+  const preset = COLUMN_PRESETS.find(
+    (option) =>
+      option.count === columns &&
+      option.weights.length === columnSizing.weights.length &&
+      option.weights.every((weight, index) => weight === columnSizing.weights[index]),
+  )
+  const margins = parsePageMargins(resolveMargin(layout))!
+  const printable = resolvePageDimensionsMm(layout).widthMm - margins.left - margins.right
+  const widths = columnWidthsMm(printable, columns, columnSizing.gapMm, columnSizing.weights)
+  const validWidths = widths.every((width) => width > 0)
+  const format = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 2 })
+  const weights = columnSizing.weights.length ? columnSizing.weights : Array.from({ length: columns }, () => 1)
+  const updateSizing = (patch: Partial<NoteLayout['columnSizing']>) =>
+    onChange({ columnSizing: { ...columnSizing, ...patch } })
+
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      <Field label={t('columnPreset')}>
+        <select
+          className={inputClass}
+          value={preset?.id ?? 'custom'}
+          onChange={(event) => {
+            const selected = COLUMN_PRESETS.find((option) => option.id === event.target.value)
+            if (selected) {
+              onChange({ columns: selected.count, columnSizing: { ...columnSizing, weights: [...selected.weights] } })
+            } else {
+              updateSizing({ weights })
+            }
+          }}
+        >
+          {COLUMN_PRESETS.map((option) => (
+            <option key={option.id} value={option.id}>
+              {t(option.id)}
+            </option>
+          ))}
+          <option value="custom">{t('columnsCustom')}</option>
+        </select>
+      </Field>
+      <div className="grid grid-cols-2 gap-2">
+        <LayoutNumberField
+          label={t('columnCount')}
+          value={columns}
+          min={1}
+          max={MAX_COLUMNS}
+          onChange={(count) => {
+            if (count !== undefined) {
+              const next = Math.round(count)
+              if (next !== columns) onChange({ columns: next, columnSizing: { ...columnSizing, weights: [] } })
+            }
+          }}
+        />
+        {columns > 1 && (
+          <LayoutNumberField
+            label={t('columnGapMm')}
+            value={columnSizing.gapMm}
+            min={0}
+            max={MAX_COLUMN_GAP_MM}
+            onChange={(gapMm) => updateSizing({ gapMm })}
+          />
+        )}
+      </div>
+      {columns > 1 && (
+        <>
+          <Toggle
+            label={t('columnSeparator')}
+            value={columnSizing.separator}
+            onChange={(separator) => updateSizing({ separator })}
+          />
+          {validWidths ? (
+            <div aria-hidden="true" className="bg-contrast border-border flex h-10 overflow-hidden rounded border p-1">
+              {widths.map((width, index) => (
+                <div
+                  key={index}
+                  className="bg-info/30"
+                  style={{
+                    width: `${(width / printable) * 100}%`,
+                    marginInlineEnd: index === columns - 1 ? 0 : `${(columnSizing.gapMm / printable) * 100}%`,
+                  }}
+                />
+              ))}
+            </div>
+          ) : (
+            <p role="alert" className="text-danger text-xs">
+              {t('columnsDoNotFit')}
+            </p>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            {weights.map((weight, index) => (
+              <LayoutNumberField
+                key={index}
+                label={
+                  t('columnWidthWeight', { number: index + 1 }) +
+                  (validWidths ? ` (${format.format(widths[index])} mm)` : '')
+                }
+                value={weight}
+                min={MIN_COLUMN_WEIGHT}
+                max={MAX_COLUMN_WEIGHT}
+                onChange={(next) => {
+                  if (next !== undefined && next !== weight) {
+                    const updated = [...weights]
+                    updated[index] = next
+                    updateSizing({ weights: updated })
+                  }
+                }}
+              />
+            ))}
+          </div>
+          <p className="text-passive-1 text-xs">{t('columnExportSupport')}</p>
+        </>
+      )}
+    </div>
+  )
+}
 
 const inputClass = 'border-border bg-default text-text min-w-0 rounded border px-2 py-1 text-sm'
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -171,7 +307,10 @@ export function CustomPageMarginFields({
     <div className="grid grid-cols-2 gap-2" onMouseDown={(event) => event.stopPropagation()}>
       {edges.map((edge) => {
         const opposite = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' }[edge] as typeof edge
-        const extent = edge === 'left' || edge === 'right' ? size.widthMm - 5 * (layout.columns - 1) : size.heightMm
+        const extent =
+          edge === 'left' || edge === 'right'
+            ? size.widthMm - layout.columnSizing.gapMm * (layout.columns - 1)
+            : size.heightMm
         return (
           <LayoutNumberField
             key={edge}
@@ -288,7 +427,7 @@ export function PageLayoutFields({
   layout: NoteLayout
   onChange: (patch: Partial<NoteLayout>) => void
 }) {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   const sizes = regionalPageSizeOptions(i18n.resolvedLanguage ?? 'en', navigator.language)
   const band = (key: 'header' | 'footer', patch: Partial<HeaderFooter>) =>
     onChange({ [key]: { ...layout[key], ...patch } })
@@ -344,15 +483,12 @@ export function PageLayoutFields({
             <option value={CUSTOM_MARGIN_ID}>Custom</option>
           </select>
         </Field>
-        <LayoutNumberField
-          label="Text columns"
-          value={layout.columns}
-          min={1}
-          max={MAX_COLUMNS}
-          onChange={(columns) => onChange({ columns })}
-        />
       </div>
       {layout.marginId === CUSTOM_MARGIN_ID && <CustomPageMarginFields layout={layout} onChange={onChange} />}
+      <fieldset className="border-border rounded border p-3">
+        <legend className="px-1 text-sm font-semibold">{t('editor:columnSettings')}</legend>
+        <PageColumnFields layout={layout} onChange={onChange} />
+      </fieldset>
       <fieldset className="border-border flex flex-col gap-3 rounded border p-3">
         <legend className="px-1 text-sm font-semibold">Page numbering</legend>
         <Toggle

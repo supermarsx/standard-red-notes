@@ -116,10 +116,8 @@ import {
   HeaderFooterAlign,
   HeaderFooterFontId,
   MARGIN_PRESETS,
-  MAX_COLUMNS,
   MAX_HF_FONT_PT,
   MAX_PAGE_START,
-  MIN_COLUMNS,
   MIN_HF_FONT_PT,
   NavigationSettings,
   NoteLayout,
@@ -135,7 +133,7 @@ import {
 } from '../../Layout/layoutSettings'
 import { $insertNodeToNearestRoot } from '@lexical/utils'
 import { $createPageBreakNode, PAGE_BREAK_KINDS, type PageBreakKind } from '../../Lexical/Nodes/PageBreakNode'
-import { CustomPageMarginFields, CustomPageSizeFields } from '../../Layout/PageLayoutFields'
+import { CustomPageMarginFields, CustomPageSizeFields, PageColumnFields } from '../../Layout/PageLayoutFields'
 import { ManagePageBreaks } from '../../Layout/ManagePageBreaks'
 import { $reorderCheckList } from '../CheckListAutoMovePlugin/reorderCheckList'
 import { $getOwningCheckList, $uncheckAllInList } from '../CheckListAutoMovePlugin/bulkUncheck'
@@ -3090,7 +3088,7 @@ const ToolbarPlugin = ({
     ),
     [ToolbarButtonId.PageColumns]: (
       <ToolbarButton
-        name="Columns"
+        name={t('columnSettings')}
         onSelect={() => setIsPageColumnsMenuOpen(!isPageColumnsMenuOpen)}
         ref={pageColumnsAnchorRef}
         className={isPageColumnsMenuOpen ? 'md:bg-default' : ''}
@@ -5037,9 +5035,8 @@ const ToolbarPlugin = ({
           </button>
         </div>
       </Popover>
-      {/* Standard Red Notes — Columns dropdown (1 / 2 / 3 / custom). */}
       <Popover
-        title="Columns"
+        title={t('columnSettings')}
         anchorElement={pageColumnsAnchorRef}
         open={isEditable && isPageColumnsMenuOpen}
         togglePopover={() => setIsPageColumnsMenuOpen(!isPageColumnsMenuOpen)}
@@ -5052,47 +5049,13 @@ const ToolbarPlugin = ({
         portal={false}
         documentElement={popoverDocumentElement}
       >
-        <Menu a11yLabel="Columns">
-          {[1, 2, 3].map((count) => {
-            const isActive = noteLayout.columns === count
-            return (
-              <MenuItem
-                key={count}
-                className={classNames('md:py-1.5', isActive ? '!bg-info !text-info-contrast' : 'hover:bg-contrast')}
-                onClick={() => {
-                  updateNoteLayout({ columns: count })
-                  setIsPageColumnsMenuOpen(false)
-                }}
-                onMouseDown={(e) => e.preventDefault()}
-              >
-                <span className="text-sm">{count === 1 ? '1 column' : `${count} columns`}</span>
-                {isActive && <Icon type="check" className="ms-auto" />}
-              </MenuItem>
-            )
-          })}
-        </Menu>
-        <div className="border-border border-t px-3 py-2">
-          <label className="text-passive-1 mb-1 block text-xs">Custom…</label>
-          <input
-            type="number"
-            min={MIN_COLUMNS}
-            max={MAX_COLUMNS}
-            aria-label="Custom column count"
-            value={noteLayout.columns}
-            onChange={(event) => {
-              const next = parseInt(event.target.value, 10)
-              if (!Number.isNaN(next)) {
-                updateNoteLayout({ columns: Math.min(MAX_COLUMNS, Math.max(MIN_COLUMNS, next)) })
-              }
-            }}
-            onKeyDown={(event) => {
-              event.stopPropagation()
-              if (event.key === 'Enter') {
-                setIsPageColumnsMenuOpen(false)
-              }
-            }}
-            className="border-border bg-default focus:border-info h-8 w-full rounded-md border px-2 text-sm focus:outline-none"
-          />
+        <div
+          className="max-h-[min(65vh,32rem)] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto px-3 py-2"
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') event.stopPropagation()
+          }}
+        >
+          <PageColumnFields layout={noteLayout} onChange={updateNoteLayout} />
         </div>
       </Popover>
       {/* Standard Red Notes — combined page numbering + header + footer control.
