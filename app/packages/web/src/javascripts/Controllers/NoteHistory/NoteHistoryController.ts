@@ -39,6 +39,8 @@ import { ItemListController } from '../ItemList/ItemListController'
 export class NoteHistoryController {
   private deallocated = false
   private lifecycleGeneration = 0
+  private revisionSelection = 0
+  private comparisonRequest = 0
 
   remoteHistory: RemoteHistory = []
   isFetchingRemoteHistory = false
@@ -52,6 +54,7 @@ export class NoteHistoryController {
   isComparing = false
   /** What the selected revision is diffed against in compare mode. */
   compareTarget: 'current' | 'previous' = 'current'
+  isLoadingComparison = false
 
   contentState = RevisionContentState.Idle
 
@@ -71,8 +74,10 @@ export class NoteHistoryController {
     private _deleteRevision: DeleteRevision,
     private _changeAndSaveItem: ChangeAndSaveItem,
     private protections?: ProtectionsClientInterface,
+    private readonly startComparing = false,
   ) {
-    makeObservable(this, {
+    this.isComparing = startComparing
+    makeObservable<this, 'setIsLoadingComparison'>(this, {
       selectedRevision: observable,
       setSelectedRevision: action,
 
@@ -85,6 +90,8 @@ export class NoteHistoryController {
       setCompareTarget: action,
       comparisonContent: observable,
       setComparisonContent: action,
+      isLoadingComparison: observable,
+      setIsLoadingComparison: action,
 
       remoteHistory: observable,
       setRemoteHistory: action,
@@ -125,6 +132,7 @@ export class NoteHistoryController {
     this.selectedEntry = undefined
     this.comparisonContent = undefined
     this.isComparing = false
+    this.isLoadingComparison = false
     this.compareTarget = 'current'
     this.contentState = RevisionContentState.Idle
     this.isFetchingRemoteHistory = false
@@ -165,6 +173,12 @@ export class NoteHistoryController {
     this.comparisonContent = content
   }
 
+  private setIsLoadingComparison = (loading: boolean) => {
+    if (!this.deallocated) {
+      this.isLoadingComparison = loading
+    }
+  }
+
   setIsComparing = (value: boolean) => {
     if (this.deallocated) {
       return
@@ -173,6 +187,8 @@ export class NoteHistoryController {
     if (value) {
       void this.refreshComparisonContent()
     } else {
+      this.comparisonRequest++
+      this.setIsLoadingComparison(false)
       this.setComparisonContent(undefined)
     }
   }
@@ -209,27 +225,34 @@ export class NoteHistoryController {
     if (this.deallocated) {
       return
     }
-    if (this.compareTarget === 'current') {
-      this.setComparisonContent(this.currentNoteContent)
+    const request = ++this.comparisonRequest
+    const generation = this.lifecycleGeneration
+    const tab = this.currentTab
+    if (this.compareTarget === 'current' || !this.note || !this.selectedRevision || !this.selectedEntry) {
+      this.setIsLoadingComparison(false)
+      this.setComparisonContent(this.compareTarget === 'current' ? this.currentNoteContent : undefined)
       return
     }
 
     this.setComparisonContent(undefined)
 
-    if (!this.note || !this.selectedEntry) {
-      return
-    }
-
-    switch (this.currentTab) {
-      case RevisionType.Remote:
-        await this.refreshRemotePreviousComparison()
-        break
-      case RevisionType.Session:
-        this.refreshSessionPreviousComparison()
-        break
-      case RevisionType.Legacy:
-        await this.refreshLegacyPreviousComparison()
-        break
+    this.setIsLoadingComparison(tab !== RevisionType.Session)
+    try {
+      const content =
+        tab === RevisionType.Remote
+          ? await this.getRemotePreviousContent()
+          : tab === RevisionType.Legacy
+            ? await this.getLegacyPreviousContent()
+            : this.getSessionPreviousContent()
+      if (this.isLifecycleCurrent(generation) && this.comparisonRequest === request) {
+        this.setComparisonContent(content)
+      }
+    } catch (error) {
+      console.error(error)
+    } finally {
+      if (this.comparisonRequest === request) {
+        this.setIsLoadingComparison(false)
+      }
     }
   }
 
@@ -238,8 +261,7 @@ export class NoteHistoryController {
    * content lives on the server, so the previous entry (next-older = index + 1 in
    * the newest-first list) is fetched on demand.
    */
-  private refreshRemotePreviousComparison = async () => {
-    const generation = this.lifecycleGeneration
+  private getRemotePreviousContent = async () => {
     const note = this.note
     if (!note) {
       return
@@ -259,22 +281,14 @@ export class NoteHistoryController {
       return
     }
 
-    try {
-      const previousRevisionOrError = await this._getRevision.execute({
-        itemUuid: note.uuid,
-        revisionUuid: previousEntry.uuid,
-      })
-      if (!this.isLifecycleCurrent(generation)) {
-        return
-      }
-      if (previousRevisionOrError.isFailed()) {
-        throw new Error(previousRevisionOrError.getError())
-      }
-      this.setComparisonContent(previousRevisionOrError.getValue().payload.content as NoteContent)
-    } catch (err) {
-      console.error(err)
-      this.setComparisonContent(undefined)
+    const previousRevisionOrError = await this._getRevision.execute({
+      itemUuid: note.uuid,
+      revisionUuid: previousEntry.uuid,
+    })
+    if (previousRevisionOrError.isFailed()) {
+      throw new Error(previousRevisionOrError.getError())
     }
+    return previousRevisionOrError.getValue().payload.content as NoteContent
   }
 
   /**
@@ -282,7 +296,7 @@ export class NoteHistoryController {
    * in-memory (`payload.content`), so the previous entry (index + 1 in the
    * newest-first list) is resolved synchronously with no fetch.
    */
-  private refreshSessionPreviousComparison = () => {
+  private getSessionPreviousContent = () => {
     const entries = this.flattenedSessionHistory
     const currentIndex = entries.findIndex((entry) => entry === this.selectedEntry)
     if (currentIndex === -1) {
@@ -294,7 +308,7 @@ export class NoteHistoryController {
       return
     }
 
-    this.setComparisonContent(previousEntry.payload.content as NoteContent)
+    return previousEntry.payload.content as NoteContent
   }
 
   /**
@@ -302,8 +316,7 @@ export class NoteHistoryController {
    * content must be fetched by running the action (as when a legacy revision is
    * selected). The previous entry is index + 1 in the list.
    */
-  private refreshLegacyPreviousComparison = async () => {
-    const generation = this.lifecycleGeneration
+  private getLegacyPreviousContent = async () => {
     const note = this.note
     if (!note) {
       return
@@ -323,26 +336,15 @@ export class NoteHistoryController {
       return
     }
 
-    try {
-      const response = await this.actions.runAction(previousEntry.subactions[0], note)
-      if (!this.isLifecycleCurrent(generation)) {
-        return
-      }
-      if (!response) {
-        return
-      }
-      const content = (response.item as unknown as HistoryEntry | undefined)?.payload?.content
-      this.setComparisonContent((content as NoteContent | undefined) ?? undefined)
-    } catch (err) {
-      console.error(err)
-      this.setComparisonContent(undefined)
-    }
+    const response = await this.actions.runAction(previousEntry.subactions[0], note)
+    return (response?.item as unknown as HistoryEntry | undefined)?.payload?.content as NoteContent | undefined
   }
 
   clearSelection = () => {
     if (this.deallocated) {
       return
     }
+    this.revisionSelection++
     this.setSelectedEntry(undefined)
     this.setSelectedRevision(undefined)
   }
@@ -379,6 +381,8 @@ export class NoteHistoryController {
     this.setContentState(RevisionContentState.Loading)
     this.clearSelection()
     const generation = this.lifecycleGeneration
+    const selection = this.revisionSelection
+    const isCurrent = () => this.isLifecycleCurrent(generation) && this.revisionSelection === selection
 
     try {
       this.setSelectedEntry(entry)
@@ -386,7 +390,7 @@ export class NoteHistoryController {
         itemUuid: this.note.uuid,
         revisionUuid: entry.uuid,
       })
-      if (!this.isLifecycleCurrent(generation)) {
+      if (!isCurrent()) {
         return
       }
       if (remoteRevisionOrError.isFailed()) {
@@ -395,10 +399,14 @@ export class NoteHistoryController {
       const remoteRevision = remoteRevisionOrError.getValue()
       this.setSelectedRevision(remoteRevision)
     } catch (err) {
-      this.clearSelection()
+      if (isCurrent()) {
+        this.setSelectedEntry(undefined)
+      }
       console.error(err)
     } finally {
-      this.setContentState(RevisionContentState.Loaded)
+      if (isCurrent()) {
+        this.setContentState(RevisionContentState.Loaded)
+      }
     }
   }
 
@@ -409,6 +417,8 @@ export class NoteHistoryController {
     this.clearSelection()
     this.setContentState(RevisionContentState.Loading)
     const generation = this.lifecycleGeneration
+    const selection = this.revisionSelection
+    const isCurrent = () => this.isLifecycleCurrent(generation) && this.revisionSelection === selection
 
     if (!this.note) {
       return
@@ -422,7 +432,7 @@ export class NoteHistoryController {
       this.setSelectedEntry(entry)
 
       const response = await this.actions.runAction(entry.subactions[0], this.note)
-      if (!this.isLifecycleCurrent(generation)) {
+      if (!isCurrent()) {
         return
       }
 
@@ -433,9 +443,13 @@ export class NoteHistoryController {
       this.setSelectedRevision(response.item as unknown as HistoryEntry)
     } catch (error) {
       console.error(error)
-      this.setSelectedRevision(undefined)
+      if (isCurrent()) {
+        this.setSelectedEntry(undefined)
+      }
     } finally {
-      this.setContentState(RevisionContentState.Loaded)
+      if (isCurrent()) {
+        this.setContentState(RevisionContentState.Loaded)
+      }
     }
   }
 
@@ -605,6 +619,20 @@ export class NoteHistoryController {
       return
     }
 
+    if (this.selectedEntry) {
+      return
+    }
+    if (this.startComparing && this.isComparing && this.currentTab === RevisionType.Remote) {
+      const savedCount = this.flattenedRemoteHistory.length
+      const sessionCount = this.flattenedSessionHistory.length
+      if ((savedCount || sessionCount) > 1) {
+        this.setCompareTarget('previous')
+      }
+      if (savedCount === 0 && sessionCount > 0) {
+        this.selectTab(RevisionType.Session)
+        return
+      }
+    }
     this.selectFirstRevision()
   }
 

@@ -7,6 +7,7 @@ import { CommandService } from '../../Components/CommandPalette/CommandService'
 
 export class HistoryModalController extends AbstractViewController {
   note?: SNNote = undefined
+  startComparing = false
 
   override deinit(): void {
     super.deinit()
@@ -22,7 +23,9 @@ export class HistoryModalController extends AbstractViewController {
 
     makeObservable(this, {
       note: observable,
-      setNote: action,
+      startComparing: observable,
+      openModal: action,
+      dismissModal: action,
     })
 
     this.disposers.push(
@@ -33,15 +36,12 @@ export class HistoryModalController extends AbstractViewController {
     )
   }
 
-  setNote = (note: SNNote | undefined) => {
+  openModal = (note: SNNote | undefined, startComparing = false) => {
+    this.startComparing = startComparing
     this.note = note
   }
 
-  openModal = (note: SNNote | undefined) => {
-    this.setNote(note)
-  }
-
   dismissModal = () => {
-    this.setNote(undefined)
+    this.note = undefined
   }
 }

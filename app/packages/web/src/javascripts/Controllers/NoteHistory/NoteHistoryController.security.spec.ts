@@ -2,6 +2,38 @@ import { Deferred, Result, RevisionMetadata, SNNote } from '@standardnotes/snjs'
 import { NoteHistoryController } from './NoteHistoryController'
 
 describe('NoteHistoryController security teardown', () => {
+  it('keeps a newer selection after an older revision request completes late', async () => {
+    const older = Deferred<Result<unknown>>()
+    const note = { uuid: 'note', content: { title: 'Current', text: 'Latest body' } } as SNNote
+    const getRevision = {
+      execute: jest
+        .fn()
+        .mockReturnValueOnce(older.promise)
+        .mockResolvedValueOnce(Result.ok({ payload: { uuid: 'note', content: { text: 'Newer selection' } } })),
+    }
+    const controller = new NoteHistoryController(
+      note,
+      {} as never,
+      { findItem: () => note } as never,
+      {} as never,
+      {} as never,
+      { getExtensions: () => [] } as never,
+      { sessionHistoryForItem: () => [] } as never,
+      {} as never,
+      getRevision as never,
+      { execute: jest.fn().mockResolvedValue(Result.ok([])) } as never,
+      {} as never,
+      {} as never,
+    )
+    const pending = controller.selectRemoteRevision({ uuid: 'older' } as RevisionMetadata)
+    await controller.selectRemoteRevision({ uuid: 'newer' } as RevisionMetadata)
+    older.resolve(Result.ok({ payload: { uuid: 'note', content: { text: 'Older selection' } } }))
+    await pending
+    expect(controller.selectedEntry).toMatchObject({ uuid: 'newer' })
+    expect(controller.selectedRevision?.payload.content).toMatchObject({ text: 'Newer selection' })
+    controller.deinit()
+  })
+
   it('loads and compares existing revisions carrying legacy premium-role metadata', async () => {
     const note = { uuid: 'owned-note', content: { title: 'Today', text: 'Current body' } } as SNNote
     const revision = { payload: { uuid: note.uuid, content: { title: 'Earlier', text: 'Saved body' } } }

@@ -110,6 +110,43 @@ const splitLines = (text: string): string[] => {
   return text.replace(/\r\n/g, '\n').split('\n')
 }
 
+/** Use unique common lines as anchors when the full LCS would be too large. */
+function orderedCommonLines(oldLines: string[], newLines: string[], start: number, oldEnd: number, newEnd: number) {
+  const uniqueIndices = (lines: string[], end: number) => {
+    const indices = new Map<string, number>()
+    for (let index = start; index < end; index++) {
+      const line = lines[index]
+      indices.set(line, indices.has(line) ? -1 : index)
+    }
+    return indices
+  }
+  const newIndices = uniqueIndices(newLines, newEnd)
+  type Anchor = { old: number; next: number; previous?: Anchor }
+  const tails: Anchor[] = []
+  for (const [line, old] of uniqueIndices(oldLines, oldEnd)) {
+    const next = newIndices.get(line)
+    if (old === -1 || next === undefined || next === -1) {
+      continue
+    }
+    let low = 0
+    let high = tails.length
+    while (low < high) {
+      const middle = (low + high) >>> 1
+      if (tails[middle].next < next) {
+        low = middle + 1
+      } else {
+        high = middle
+      }
+    }
+    tails[low] = { old, next, previous: tails[low - 1] }
+  }
+  const anchors: [number, number][] = []
+  for (let anchor = tails.at(-1); anchor; anchor = anchor.previous) {
+    anchors.push([anchor.old, anchor.next])
+  }
+  return anchors.reverse()
+}
+
 /**
  * Computes a line-based diff between two strings using a Longest Common
  * Subsequence (LCS) dynamic-programming algorithm. Returns an ordered list of
@@ -120,60 +157,120 @@ const splitLines = (text: string): string[] => {
 export const computeLineDiff = (oldText: string, newText: string): DiffLine[] => {
   const oldLines = splitLines(oldText)
   const newLines = splitLines(newText)
-
-  const oldCount = oldLines.length
-  const newCount = newLines.length
-
-  // LCS length table.
-  const lcs: number[][] = Array.from({ length: oldCount + 1 }, () => new Array(newCount + 1).fill(0))
-
-  for (let i = oldCount - 1; i >= 0; i--) {
-    for (let j = newCount - 1; j >= 0; j--) {
-      if (oldLines[i] === newLines[j]) {
-        lcs[i][j] = lcs[i + 1][j + 1] + 1
-      } else {
-        lcs[i][j] = Math.max(lcs[i + 1][j], lcs[i][j + 1])
-      }
-    }
-  }
-
   const result: DiffLine[] = []
   let i = 0
   let j = 0
-  let oldNumber = 1
-  let newNumber = 1
-
-  while (i < oldCount && j < newCount) {
-    if (oldLines[i] === newLines[j]) {
-      result.push({ type: 'context', oldNumber, newNumber, text: oldLines[i] })
-      i++
-      j++
-      oldNumber++
-      newNumber++
-    } else if (lcs[i + 1][j] >= lcs[i][j + 1]) {
-      result.push({ type: 'removed', oldNumber, newNumber: null, text: oldLines[i] })
-      i++
-      oldNumber++
-    } else {
-      result.push({ type: 'added', oldNumber: null, newNumber, text: newLines[j] })
-      j++
-      newNumber++
+  const context = (oldIndex: number, newIndex: number) => {
+    result.push({ type: 'context', oldNumber: oldIndex + 1, newNumber: newIndex + 1, text: oldLines[oldIndex] })
+  }
+  const removeLine = (index: number) => {
+    result.push({ type: 'removed', oldNumber: index + 1, newNumber: null, text: oldLines[index] })
+  }
+  const addLine = (index: number) => {
+    result.push({ type: 'added', oldNumber: null, newNumber: index + 1, text: newLines[index] })
+  }
+  const replaceUntil = (oldIndex: number, newIndex: number) => {
+    while (i < oldIndex) {
+      removeLine(i++)
+    }
+    while (j < newIndex) {
+      addLine(j++)
     }
   }
 
-  while (i < oldCount) {
-    result.push({ type: 'removed', oldNumber, newNumber: null, text: oldLines[i] })
-    i++
-    oldNumber++
+  while (i < oldLines.length && j < newLines.length && oldLines[i] === newLines[j]) {
+    context(i++, j++)
+  }
+  let oldEnd = oldLines.length
+  let newEnd = newLines.length
+  while (oldEnd > i && newEnd > j && oldLines[oldEnd - 1] === newLines[newEnd - 1]) {
+    oldEnd--
+    newEnd--
   }
 
-  while (j < newCount) {
-    result.push({ type: 'added', oldNumber: null, newNumber, text: newLines[j] })
-    j++
-    newNumber++
+  const offset = i
+  const oldCount = oldEnd - offset
+  const newCount = newEnd - offset
+  const stride = newCount + 1
+  // Cap the quadratic middle. A large replacement still shows both sides, while
+  // a small edit in a long note only allocates a table for the changed region.
+  if (oldCount > 0 && newCount > 0 && (oldCount + 1) * stride <= 1_000_000) {
+    const lcs = new Uint32Array((oldCount + 1) * stride)
+    for (let row = oldCount - 1; row >= 0; row--) {
+      for (let column = newCount - 1; column >= 0; column--) {
+        const index = row * stride + column
+        lcs[index] =
+          oldLines[offset + row] === newLines[offset + column]
+            ? lcs[index + stride + 1] + 1
+            : Math.max(lcs[index + stride], lcs[index + 1])
+      }
+    }
+
+    while (i < oldEnd && j < newEnd) {
+      const index = (i - offset) * stride + j - offset
+      if (oldLines[i] === newLines[j]) {
+        context(i++, j++)
+      } else if (lcs[index + stride] >= lcs[index + 1]) {
+        removeLine(i++)
+      } else {
+        addLine(j++)
+      }
+    }
+  } else if (oldCount > 0 && newCount > 0) {
+    for (const [old, next] of orderedCommonLines(oldLines, newLines, offset, oldEnd, newEnd)) {
+      replaceUntil(old, next)
+      context(i++, j++)
+    }
+  }
+  replaceUntil(oldEnd, newEnd)
+  while (i < oldLines.length) {
+    context(i++, j++)
   }
 
   return result
+}
+
+export function buildDiffHunks(lines: DiffLine[]): DiffLine[][] {
+  const ranges: { start: number; end: number }[] = []
+  lines.forEach((line, index) => {
+    if (line.type === 'context') {
+      return
+    }
+    const start = Math.max(0, index - 3)
+    const end = Math.min(lines.length, index + 4)
+    const previous = ranges[ranges.length - 1]
+    if (previous && previous.end >= start) {
+      previous.end = end
+    } else {
+      ranges.push({ start, end })
+    }
+  })
+  return ranges.map(({ start, end }) => lines.slice(start, end))
+}
+
+/** The edited span within a replacement line, keeping Unicode code points whole. */
+export function changedTextRange(text: string, other: string): [start: number, end: number] | undefined {
+  if (text.length > 4096 || other.length > 4096) {
+    return undefined
+  }
+  const chars = Array.from(text)
+  const otherChars = Array.from(other)
+  let prefix = 0
+  let suffix = 0
+  while (prefix < chars.length && prefix < otherChars.length && chars[prefix] === otherChars[prefix]) {
+    prefix++
+  }
+  while (
+    suffix < chars.length - prefix &&
+    suffix < otherChars.length - prefix &&
+    chars[chars.length - suffix - 1] === otherChars[otherChars.length - suffix - 1]
+  ) {
+    suffix++
+  }
+  if (prefix === 0 && suffix === 0) {
+    return undefined
+  }
+  return [chars.slice(0, prefix).join('').length, text.length - chars.slice(chars.length - suffix).join('').length]
 }
 
 export type SplitDiffRow = {

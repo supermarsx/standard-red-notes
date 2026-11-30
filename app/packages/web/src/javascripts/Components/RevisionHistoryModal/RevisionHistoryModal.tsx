@@ -49,10 +49,11 @@ const RevisionHistoryModal: FunctionComponent<RevisionHistoryModalProps> = ({ ap
     <HistoryModalDialog onDismiss={application.historyModalController.dismissModal} ref={setElement}>
       {isAuthorized && note && (
         <HistoryModalDialogContent
-          key={note.uuid}
+          key={`${note.uuid}:${Boolean(application.historyModalController.startComparing)}`}
           application={application}
           dismissModal={application.historyModalController.dismissModal}
           note={note}
+          startComparing={application.historyModalController.startComparing}
         />
       )}
     </HistoryModalDialog>

@@ -59,6 +59,16 @@ export function ReviewTools({ note, editable = true }: { note: SNNote; editable?
     }
   }
   const currentNote = application.items.findItem<SNNote>(note.uuid)
+  const revisionsLabel = t('revisionsGroup', { defaultValue: 'Revisions' })
+  const historyLabel = t('openRevisionHistory', { defaultValue: 'Revision history' })
+  const compareLabel = t('compareNoteChanges', { defaultValue: 'Compare changes' })
+  const canReview = Boolean(currentNote && application.isAuthorizedToRenderItem(currentNote))
+  const openRevisions = (startComparing: boolean) => {
+    const current = application.items.findItem<SNNote>(note.uuid)
+    if (current && application.isAuthorizedToRenderItem(current)) {
+      application.historyModalController.openModal(current, startComparing)
+    }
+  }
   const sharingLabel = t('shareMenu', { defaultValue: 'Share' })
   const accessLabel = t('sharing:manageNoteAccessMenu', { defaultValue: 'Manage note access…' })
   const linkLabel = t('createShareLink', { defaultValue: 'Create share link' })
@@ -113,6 +123,29 @@ export function ReviewTools({ note, editable = true }: { note: SNNote; editable?
     'text-passive-1 mt-px hidden whitespace-nowrap px-1 text-center text-[10px] leading-none font-medium tracking-wide uppercase select-none md:block'
   return (
     <>
+      <div role="group" aria-label={revisionsLabel} className={group}>
+        <div className="super-ribbon-commands grid grid-cols-1 items-start justify-items-start gap-x-1.5 gap-y-0.5">
+          <ToolbarButton
+            name={historyLabel}
+            aria-label={historyLabel}
+            disabled={!canReview}
+            onSelect={() => openRevisions(false)}
+          >
+            <ReviewActionLabel icon="clock" label={historyLabel} />
+          </ToolbarButton>
+          <ToolbarButton
+            name={compareLabel}
+            aria-label={compareLabel}
+            disabled={!canReview}
+            onSelect={() => openRevisions(true)}
+          >
+            <ReviewActionLabel icon="list-bulleted" label={compareLabel} />
+          </ToolbarButton>
+        </div>
+        <span aria-hidden className={caption}>
+          {revisionsLabel}
+        </span>
+      </div>
       <div role="group" aria-label="Comment tools" className={group}>
         <div className="super-ribbon-commands grid grid-cols-1 items-start justify-items-start gap-x-1.5 gap-y-0.5 sm:grid-flow-col sm:grid-cols-none sm:grid-rows-3">
           <ToolbarButton name="Show comments" aria-label="Show comments" onSelect={() => controls.openComments()}>

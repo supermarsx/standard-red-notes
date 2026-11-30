@@ -22,6 +22,7 @@ const mockApplication = {
   alerts: { confirm: jest.fn() },
   setPreference: jest.fn(),
   notesController: { purgeNoteComments: jest.fn() },
+  historyModalController: { openModal: jest.fn() },
 }
 jest.mock('@/Components/ApplicationProvider', () => ({ useApplication: () => mockApplication }))
 jest.mock('@/Components/NotesOptions/DeferredNoteDialogs', () => ({
@@ -159,6 +160,25 @@ it('opens both sharing dialogs for the note in Review', async () => {
     await view.click('Close sharing')
     await view.click('Create share link')
     expect(view.element.textContent).toContain('note:share')
+  } finally {
+    await view.close()
+  }
+})
+
+it('opens note history and compare mode from the Revisions group and rechecks access on click', async () => {
+  const view = await mount()
+  try {
+    const group = view.element.querySelector('[role="group"][aria-label="Revisions"]')
+    expect(group?.querySelectorAll('button')).toHaveLength(2)
+    await view.click('Revision history')
+    await view.click('Compare changes')
+    expect(mockApplication.historyModalController.openModal.mock.calls).toEqual([
+      [mockNote, false],
+      [mockNote, true],
+    ])
+    mockAuthorized = false
+    await view.click('Compare changes')
+    expect(mockApplication.historyModalController.openModal).toHaveBeenCalledTimes(2)
   } finally {
     await view.close()
   }

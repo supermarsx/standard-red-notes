@@ -1,5 +1,13 @@
 import { NoteContent, NoteType } from '@standardnotes/snjs'
-import { buildSplitRows, computeDiffStats, computeLineDiff, DiffLine, getDiffableTextFromContent } from './RevisionDiff'
+import {
+  buildDiffHunks,
+  buildSplitRows,
+  changedTextRange,
+  computeDiffStats,
+  computeLineDiff,
+  DiffLine,
+  getDiffableTextFromContent,
+} from './RevisionDiff'
 
 const noteContent = (overrides: Partial<NoteContent>): NoteContent => {
   return {
@@ -11,6 +19,43 @@ const noteContent = (overrides: Partial<NoteContent>): NoteContent => {
 }
 
 const textsOf = (lines: DiffLine[]) => lines.map((line) => `${line.type}:${line.text}`)
+
+it('keeps distant changes in separate hunks without changing their original line numbers', () => {
+  const before = Array.from({ length: 40 }, (_, index) => `line ${index + 1}`)
+  const after = [...before]
+  after[5] = 'first edit'
+  after[30] = 'second edit'
+  const hunks = buildDiffHunks(computeLineDiff(before.join('\n'), after.join('\n')))
+  expect(hunks).toHaveLength(2)
+  expect(hunks.map((hunk) => hunk[0].oldNumber)).toEqual([3, 28])
+  expect(hunks.map((hunk) => computeDiffStats(hunk))).toEqual([
+    { added: 1, removed: 1 },
+    { added: 1, removed: 1 },
+  ])
+})
+
+it('bounds the line diff on large inputs and preserves an isolated edit in a long note', () => {
+  const before = Array.from({ length: 20_000 }, (_, index) => `first ${index}`)
+  const oneChange = [...before]
+  oneChange[10_000] = 'edit'
+  expect(computeDiffStats(computeLineDiff(before.join('\n'), oneChange.join('\n')))).toEqual({ added: 1, removed: 1 })
+  oneChange[19_000] = 'another edit'
+  expect(computeDiffStats(computeLineDiff(before.join('\n'), oneChange.join('\n')))).toEqual({ added: 2, removed: 2 })
+  const replacement = before.map((line) => `new ${line}`)
+  expect(computeDiffStats(computeLineDiff(before.join('\n'), replacement.join('\n')))).toEqual({
+    added: 20_000,
+    removed: 20_000,
+  })
+})
+
+it('highlights just the changed span and preserves complete Unicode code points', () => {
+  const before = 'Next review: Monday 😀'
+  const after = 'Next review: Friday 😀'
+  expect(before.slice(...changedTextRange(before, after)!)).toBe('Mon')
+  expect(after.slice(...changedTextRange(after, before)!)).toBe('Fri')
+  const withEmoji = 'Status: 😀 ready'
+  expect(withEmoji.slice(...changedTextRange(withEmoji, 'Status: 🙂 ready')!)).toBe('😀')
+})
 
 describe('computeLineDiff', () => {
   it('produces no added/removed lines for identical inputs', () => {

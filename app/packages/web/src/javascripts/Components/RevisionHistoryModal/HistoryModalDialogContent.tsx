@@ -14,7 +14,11 @@ import MobileModalHeader from '../Modal/MobileModalHeader'
 import { useApplication } from '../ApplicationProvider'
 import { useItemVaultInfo } from '@/Hooks/useItemVaultInfo'
 
-const HistoryModalDialogContent = ({ dismissModal, note }: RevisionHistoryModalContentProps) => {
+const HistoryModalDialogContent = ({
+  dismissModal,
+  note,
+  startComparing = false,
+}: RevisionHistoryModalContentProps) => {
   const application = useApplication()
 
   const [noteHistoryController] = useState(
@@ -33,10 +37,11 @@ const HistoryModalDialogContent = ({ dismissModal, note }: RevisionHistoryModalC
         application.deleteRevision,
         application.changeAndSaveItem,
         application.protections,
+        startComparing,
       ),
   )
 
-  const [selectedMobileTab, setSelectedMobileTab] = useState<HistoryModalMobileTab>('List')
+  const [selectedMobileTab, setSelectedMobileTab] = useState<HistoryModalMobileTab>(startComparing ? 'Content' : 'List')
 
   useEffect(() => {
     return () => noteHistoryController.deinit()
@@ -46,7 +51,9 @@ const HistoryModalDialogContent = ({ dismissModal, note }: RevisionHistoryModalC
   const toggleTabMenu = () => setShowTabMenu((show) => !show)
 
   const { vault } = useItemVaultInfo(note)
-  const isReadonly = vault ? application.vaultUsers.isCurrentUserReadonlyVaultMember(vault) : false
+  const isReadonly =
+    application.sessions.isCurrentSessionReadOnly() ||
+    Boolean(vault && application.vaultUsers.isCurrentUserReadonlyVaultMember(vault))
 
   return (
     <>
