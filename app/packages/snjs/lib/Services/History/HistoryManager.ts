@@ -1,4 +1,3 @@
-import { removeFromArray } from '@standardnotes/utils'
 import { ItemManager } from '@Lib/Services/Items/ItemManager'
 import { DiskStorageService } from '@Lib/Services/Storage/DiskStorageService'
 import { UuidString } from '../../Types/UuidString'
@@ -20,6 +19,8 @@ const DefaultItemRevisionsThreshold = 20
  * constitute a keepable entry after optimization.
  */
 const LargeEntryDeltaThreshold = 25
+const MinimumCheckpointInterval = 30_000
+const MaximumCheckpointInterval = 10 * 60_000
 
 /**
  * The history manager is responsible for:
@@ -43,6 +44,8 @@ export class HistoryManager extends AbstractService implements HistoryServiceInt
    * lifecycles (created, local saved, presyncsave, etc)
    */
   private historyStaging: Partial<Record<UuidString, Models.HistoryEntry>> = {}
+  private beforeDestructiveChange = new WeakSet<Models.HistoryEntry>()
+  private lastCheckpointAt: Partial<Record<UuidString, number>> = {}
   private history: Models.HistoryMap = {}
   private itemRevisionThreshold = DefaultItemRevisionsThreshold
 
@@ -76,32 +79,57 @@ export class HistoryManager extends AbstractService implements HistoryServiceInt
       const historyPayload = new Models.DecryptedPayload<Models.NoteContent>(item.payload)
 
       const currentValueEntry = Models.CreateHistoryEntryForPayload(historyPayload, latestEntry)
-      if (currentValueEntry.isDiscardable()) {
-        continue
-      }
-
-      /**
-       * For every change that comes in, first add it to the staging area.
-       * Then, only on the next subsequent change do we add this previously
-       * staged entry
-       */
       const stagedEntry = this.historyStaging[item.uuid]
+      const beforeWipe =
+        stagedEntry && stagedEntry.payload.content.text !== currentValueEntry.payload.content.text
+          ? Models.isDestructiveNoteChange(
+              Models.noteRevisionText(stagedEntry.payload.content.text ?? ''),
+              Models.noteRevisionText(currentValueEntry.payload.content.text ?? ''),
+            )
+          : false
 
-      /** Add prospective to staging, and consider now adding previously staged as new revision */
-      this.historyStaging[item.uuid] = currentValueEntry
-
-      if (!stagedEntry) {
+      if (currentValueEntry.isDiscardable()) {
+        if (!beforeWipe) {
+          continue
+        }
+        delete this.historyStaging[item.uuid]
+      } else {
+        this.historyStaging[item.uuid] = currentValueEntry
+      }
+      if (!stagedEntry || stagedEntry.isSameAsEntry(currentValueEntry)) {
         continue
       }
 
-      if (stagedEntry.isSameAsEntry(currentValueEntry)) {
-        continue
+      const now = Date.now()
+      if (latestEntry) {
+        const staged = stagedEntry.payload.content
+        const latest = latestEntry.payload.content
+        if (staged.text === latest.text && staged.title === latest.title) {
+          if (beforeWipe) {
+            this.beforeDestructiveChange.add(latestEntry)
+          }
+          continue
+        }
+        const elapsed = now - (this.lastCheckpointAt[item.uuid] ?? now)
+        if (!beforeWipe && elapsed < MaximumCheckpointInterval) {
+          if (elapsed < MinimumCheckpointInterval) {
+            continue
+          }
+          const significant =
+            Models.noteRevisionChangeSize(
+              Models.noteRevisionText(latest.text ?? ''),
+              Models.noteRevisionText(staged.text ?? ''),
+            ) >= 48
+          if (!significant && staged.title === latest.title) {
+            continue
+          }
+        }
       }
 
-      if (latestEntry && stagedEntry.isSameAsEntry(latestEntry)) {
-        continue
+      this.lastCheckpointAt[item.uuid] = now
+      if (beforeWipe) {
+        this.beforeDestructiveChange.add(stagedEntry)
       }
-
       itemHistory.unshift(stagedEntry)
       this.history[item.uuid] = itemHistory
 
@@ -144,34 +172,16 @@ export class HistoryManager extends AbstractService implements HistoryServiceInt
     const isEntrySignificant = (entry: Models.HistoryEntry) => {
       return entry.deltaSize() > LargeEntryDeltaThreshold
     }
-    const keepEntries: Models.HistoryEntry[] = []
-    const processEntry = (entry: Models.HistoryEntry, index: number, keep: boolean) => {
-      /**
-       * Entries may be processed retrospectively, meaning it can be
-       * decided to be deleted, then an upcoming processing can change that.
-       */
-      if (keep) {
-        keepEntries.unshift(entry)
-        if (isEntrySignificant(entry) && entry.operationVector() === -1) {
-          /** This is a large negative change. Hang on to the previous entry. */
-          const previousEntry = entries[index + 1]
-          if (previousEntry) {
-            keepEntries.unshift(previousEntry)
-          }
-        }
-      } else {
-        /** Don't keep, remove if in keep */
-        removeFromArray(keepEntries, entry)
+    const keepEntries = new Set([entries[0], entries[entries.length - 1]])
+    entries.forEach((entry, index) => {
+      const significant = isEntrySignificant(entry)
+      if (this.beforeDestructiveChange.has(entry) || significant) {
+        keepEntries.add(entry)
       }
-    }
-    for (let index = entries.length - 1; index >= 0; index--) {
-      const entry = entries[index]
-      const isSignificant = index === 0 || index === entries.length - 1 || isEntrySignificant(entry)
-      processEntry(entry, index, isSignificant)
-    }
-    const filtered = entries.filter((entry) => {
-      return keepEntries.includes(entry)
+      if (significant && entry.operationVector() === -1 && entries[index + 1]) {
+        keepEntries.add(entries[index + 1])
+      }
     })
-    this.history[uuid] = filtered
+    this.history[uuid] = entries.filter((entry) => keepEntries.has(entry))
   }
 }

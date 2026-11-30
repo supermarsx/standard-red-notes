@@ -7,8 +7,8 @@ export const REVISION_POLICY_DEFAULTS = {
   maxBytesPerUser: 0,
   maxCountTotal: 0,
   maxBytesTotal: 0,
-  debounceSeconds: 30,
-  checkpointSeconds: 300,
+  debounceSeconds: 120,
+  checkpointSeconds: 900,
 } as const
 
 export type RevisionPolicyLimits = { -readonly [K in keyof typeof REVISION_POLICY_DEFAULTS]: number }

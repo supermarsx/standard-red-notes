@@ -1,5 +1,6 @@
 export * from './Generator'
 export * from './HistoryEntry'
+export * from './NoteChange'
 export * from './HistoryMap'
 export * from './NoteHistoryEntry'
 export * from './HistoryEntryInterface'

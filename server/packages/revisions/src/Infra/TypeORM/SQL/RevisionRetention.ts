@@ -162,8 +162,15 @@ export class RevisionRetention {
       }
       const age = row.updatedAt.getTime() - latest.createdAt.getTime()
       const gap = row.updatedAt.getTime() - latest.updatedAt.getTime()
+      // Encrypted contents are opaque. A substantial size change after a pause
+      // is a useful checkpoint signal using only lengths already stored here.
+      const sizeChange = Math.abs(row.content.length - latest.content.length)
+      const substantialChange =
+        (gap >= 30_000 && sizeChange >= Math.max(4096, latest.content.length * 0.25)) ||
+        (latest.content.length >= 2048 && row.content.length <= latest.content.length * 0.35)
       if (
         sameContext &&
+        !substantialChange &&
         latest.editedByUuid === row.editedByUuid &&
         policy.debounceSeconds > 0 &&
         gap >= 0 &&

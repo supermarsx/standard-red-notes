@@ -149,13 +149,15 @@ the environment/default or inherited server value. Total count/storage caps
 default to unlimited; the per-note 200/900 defaults still bound each note.
 
 Updated clients mark title/body/comment changes separately from changes to
-preview text, timestamps and collaboration bookkeeping. Only an advisory
+preview text, timestamps and collaboration bookkeeping. During active editing,
+small body changes can accumulate before requesting another checkpoint. Only an advisory
 `automatic` or `metadata` marker is sent; comparisons stay on the device, and
-no plaintext or content fingerprint is disclosed. Unknown or oversized content
+no plaintext or content fingerprint is disclosed. The metadata marker also
+serves as a request to skip a checkpoint for these small saves. Unknown or oversized content
 is conservatively treated as a content change. Older clients remain supported.
 
-Automatic saves within **30 seconds** of the previous save are combined into
-the latest checkpoint, up to **5 minutes** of continuous editing. A longer idle
+Automatic saves within **2 minutes** of the previous save are combined into
+the latest checkpoint, up to **15 minutes** of continuous editing. A longer idle
 gap starts a new checkpoint. Author and encryption-context changes remain
 separate. Combined entries are labelled **Automatic checkpoint** with the
 number of saves combined. The latest checkpoint can continue updating during
@@ -176,8 +178,8 @@ Lowering limits permanently removes excess history.
 Environment baselines are `REVISIONS_MAX_COUNT_PER_ITEM=200`,
 `REVISIONS_RETENTION_DAYS=900`, `REVISIONS_MAX_COUNT_PER_USER=0`,
 `REVISIONS_MAX_BYTES_PER_USER=0`, `REVISIONS_MAX_COUNT_TOTAL=0`,
-`REVISIONS_MAX_BYTES_TOTAL=0`, `REVISIONS_DEBOUNCE_SECONDS=30`, and
-`REVISIONS_CHECKPOINT_SECONDS=300`. Admin overrides are persisted under
+`REVISIONS_MAX_BYTES_TOTAL=0`, `REVISIONS_DEBOUNCE_SECONDS=120`, and
+`REVISIONS_CHECKPOINT_SECONDS=900`. Admin overrides are persisted under
 `revisions` in the shared `SERVER_SETTINGS_PATH` and apply without a restart.
 Both bundled Compose deployments expose these variables. Deploy the revisions
 service migration before starting its workers when services are managed

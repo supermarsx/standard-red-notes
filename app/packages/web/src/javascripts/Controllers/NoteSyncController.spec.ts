@@ -44,6 +44,7 @@ describe('NoteSyncController save cancellation', () => {
     } as unknown as jest.Mocked<SyncServiceInterface>
     alerts = {
       alert: jest.fn().mockResolvedValue(undefined),
+      confirm: jest.fn().mockResolvedValue(false),
     } as unknown as jest.Mocked<AlertService>
     isNativeMobileWeb = {
       execute: jest.fn().mockReturnValue(Result.ok(false)),
@@ -55,6 +56,23 @@ describe('NoteSyncController save cancellation', () => {
   afterEach(() => {
     controller.deinit()
     jest.useRealTimers()
+  })
+
+  it('keeps the saved note when a complete wipe is cancelled', async () => {
+    const completion = controller.saveAndAwaitLocalPropagation({ text: '', isUserModified: true })
+    await jest.runAllTimersAsync()
+    await completion
+    expect(alerts.confirm).toHaveBeenCalledTimes(1)
+    expect(mutator.changeItem).not.toHaveBeenCalled()
+  })
+
+  it('saves a cleared note when the user confirms', async () => {
+    alerts.confirm.mockResolvedValue(true)
+    const completion = controller.saveAndAwaitLocalPropagation({ text: '', isUserModified: true })
+    await jest.runAllTimersAsync()
+    await completion
+    expect(alerts.confirm).toHaveBeenCalledTimes(1)
+    expect(mutator.changeItem).toHaveBeenCalledTimes(1)
   })
 
   it('settles the actual queued save promise on security teardown without mutation or propagation callback', async () => {

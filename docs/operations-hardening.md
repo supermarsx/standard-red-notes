@@ -137,7 +137,7 @@ each protects a different failure mode.
 | Revision retention                          | 200 per note / 900 days | `REVISIONS_RETENTION_DAYS`, `REVISIONS_MAX_COUNT_PER_ITEM`                 |
 | Total revision counts                       |           unlimited | `REVISIONS_MAX_COUNT_PER_USER`, `REVISIONS_MAX_COUNT_TOTAL`                |
 | Encrypted revision storage                  |           unlimited | `REVISIONS_MAX_BYTES_PER_USER`, `REVISIONS_MAX_BYTES_TOTAL`                |
-| Revision autosave coalescing                 | 30 seconds / 5 minutes | `REVISIONS_DEBOUNCE_SECONDS`, `REVISIONS_CHECKPOINT_SECONDS`               |
+| Revision autosave coalescing                 | 2 minutes / 15 minutes | `REVISIONS_DEBOUNCE_SECONDS`, `REVISIONS_CHECKPOINT_SECONDS`               |
 
 Unauthenticated rate limits are Redis-backed and fail open if Redis is down, so a
 cache outage cannot lock legitimate users out of their notes. The tradeoff is

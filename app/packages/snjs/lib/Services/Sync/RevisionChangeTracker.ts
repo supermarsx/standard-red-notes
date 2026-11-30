@@ -1,4 +1,10 @@
-import { AppDataField, DefaultAppDomain } from '@standardnotes/models'
+import {
+  AppDataField,
+  DefaultAppDomain,
+  isDestructiveNoteChange,
+  noteRevisionChangeSize,
+  noteRevisionText,
+} from '@standardnotes/models'
 
 type Payload = {
   uuid: string
@@ -7,7 +13,18 @@ type Payload = {
   deleted?: boolean
   updated_at_timestamp?: number
 }
-type Snapshot = { value: string; timestamp: number }
+type Snapshot = {
+  value: string
+  timestamp: number
+  lastUpload?: number
+  checkpoint?: { body: string; otherContent: string; at: number }
+}
+type Candidate = { value: string; checkpoint?: NonNullable<Snapshot['checkpoint']> }
+
+function splitSnapshot(value: string) {
+  const { text, ...other } = JSON.parse(value) as { text?: string }
+  return { body: noteRevisionText(typeof text === 'string' ? text : ''), otherContent: JSON.stringify(other) }
+}
 
 /** Local-only comparisons: no plaintext or content fingerprint leaves this device. */
 function snapshot(payload: Payload): string | undefined {
@@ -59,11 +76,16 @@ function snapshot(payload: Payload): string | undefined {
 
 export class RevisionChangeTracker {
   private readonly baselines = new Map<string, Snapshot>()
-  private pending = new WeakMap<object, string>()
+  private pending = new WeakMap<object, Candidate>()
   observe(payload: Payload): void {
     const value = snapshot(payload)
     if (value !== undefined) {
-      this.remember(payload.uuid, value, payload.updated_at_timestamp ?? 0)
+      const known = this.baselines.get(payload.uuid)
+      if (known?.value === value) {
+        this.remember(payload.uuid, { ...known, timestamp: payload.updated_at_timestamp ?? 0 })
+      } else {
+        this.remember(payload.uuid, { value, timestamp: payload.updated_at_timestamp ?? 0 })
+      }
     } else if (payload.deleted) {
       this.baselines.delete(payload.uuid)
     }
@@ -76,25 +98,51 @@ export class RevisionChangeTracker {
     if (value === undefined) {
       return 'automatic'
     }
-    this.pending.set(upload, value)
-    return this.baselines.get(payload.uuid)?.value === value ? 'metadata' : 'automatic'
+    const known = this.baselines.get(payload.uuid)
+    if (known?.value === value) {
+      this.pending.set(upload, { value })
+      return 'metadata'
+    }
+    const now = Date.now()
+    const next = splitSnapshot(value)
+    const checkpoint = known?.checkpoint
+    if (
+      known?.lastUpload !== undefined &&
+      checkpoint &&
+      checkpoint.body.length >= 64 &&
+      checkpoint.otherContent === next.otherContent &&
+      now - known.lastUpload < 120_000 &&
+      now - checkpoint.at < 900_000 &&
+      !isDestructiveNoteChange(splitSnapshot(known.value).body, next.body) &&
+      noteRevisionChangeSize(checkpoint.body, next.body) < 48
+    ) {
+      this.pending.set(upload, { value })
+      return 'metadata'
+    }
+    this.pending.set(upload, { value, checkpoint: { ...next, at: now } })
+    return 'automatic'
   }
   acknowledge(uploads: Array<Payload & object>, saved: Array<{ uuid: string; updated_at_timestamp?: number }>): void {
     const timestamps = new Map(saved.map((payload) => [payload.uuid, payload.updated_at_timestamp ?? 0]))
     for (const upload of uploads) {
-      const value = this.pending.get(upload)
-      if (value !== undefined && timestamps.has(upload.uuid)) {
-        this.remember(upload.uuid, value, timestamps.get(upload.uuid)!)
+      const candidate = this.pending.get(upload)
+      if (candidate !== undefined && timestamps.has(upload.uuid)) {
+        this.remember(upload.uuid, {
+          value: candidate.value,
+          timestamp: timestamps.get(upload.uuid)!,
+          checkpoint: candidate.checkpoint ?? this.baselines.get(upload.uuid)?.checkpoint,
+          lastUpload: Date.now(),
+        })
         this.pending.delete(upload)
       }
     }
   }
-  private remember(uuid: string, value: string, timestamp: number): void {
-    if ((this.baselines.get(uuid)?.timestamp ?? -1) > timestamp) {
+  private remember(uuid: string, snapshot: Snapshot): void {
+    if ((this.baselines.get(uuid)?.timestamp ?? -1) > snapshot.timestamp) {
       return
     }
     this.baselines.delete(uuid)
-    this.baselines.set(uuid, { value, timestamp })
+    this.baselines.set(uuid, snapshot)
     if (this.baselines.size > 128) {
       this.baselines.delete(this.baselines.keys().next().value!)
     }

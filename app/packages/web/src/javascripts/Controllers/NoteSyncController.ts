@@ -1,6 +1,7 @@
-import { MutationType, NoteMutator, SNNote } from '@standardnotes/models'
+import { isDestructiveNoteChange, MutationType, NoteMutator, noteRevisionText, SNNote } from '@standardnotes/models'
 import {
   AlertService,
+  ButtonType,
   ContentType,
   InfoStrings,
   ItemManagerInterface,
@@ -72,6 +73,8 @@ export class NoteSyncController {
   private largeNoteSyncTimeout?: ReturnType<typeof setTimeout>
   private statusChangeTimeout?: ReturnType<typeof setTimeout>
   private deallocated = false
+  private saveSequence = 0
+  private destructiveChange?: { from: string; to: string; approved: Promise<boolean> }
   /**
    * Standard Red Notes (work-preservation): set once `undebouncedMutateAndSync` discovers this
    * controller's item has been discarded from the item store (a server-asserted deletion was
@@ -183,6 +186,7 @@ export class NoteSyncController {
     this.lastStrictLocalPropagationPromise = Promise.resolve()
     this.localSaveDrainFailed = false
     this.localSaveDrainError = undefined
+    this.destructiveChange = undefined
     this.largeNoteSyncTimeout = undefined
     this.status = undefined
     this.statusChangeTimeout = undefined
@@ -259,6 +263,7 @@ export class NoteSyncController {
       return
     }
 
+    const sequence = ++this.saveSequence
     const supersededOperation = this.queuedSaveOperation
     const operation: SaveOperation = { completion: Deferred<void>() }
     if (!this.savingLocallyPromise) {
@@ -307,16 +312,19 @@ export class NoteSyncController {
         return
       }
 
-      void this.undebouncedMutateAndSync({
-        ...params,
-        localOnly: isLargeNote,
-        onLocalPropagationComplete: () => {
-          if (!this.deallocated) {
-            params.onLocalPropagationComplete?.()
-          }
-          this.settleSaveOperation(operation)
+      void this.undebouncedMutateAndSync(
+        {
+          ...params,
+          localOnly: isLargeNote,
+          onLocalPropagationComplete: () => {
+            if (!this.deallocated) {
+              params.onLocalPropagationComplete?.()
+            }
+            this.settleSaveOperation(operation)
+          },
         },
-      }).catch((error) => {
+        sequence,
+      ).catch((error) => {
         console.error(error)
         this.settleSaveOperation(operation, { error })
       })
@@ -461,12 +469,16 @@ export class NoteSyncController {
     void this.sync.sync()
   }
 
-  private async undebouncedMutateAndSync(params: NoteSaveFunctionParams & { localOnly: boolean }): Promise<void> {
+  private async undebouncedMutateAndSync(
+    params: NoteSaveFunctionParams & { localOnly: boolean },
+    sequence: number,
+  ): Promise<void> {
     if (!this.maySave(params)) {
       params.onLocalPropagationComplete?.()
       return
     }
-    if (!this.items.findItem(this.item.uuid)) {
+    const current = this.items.findItem<SNNote>(this.item.uuid)
+    if (!current) {
       this.handleNoteDiscoveredGone()
       /**
        * Standard Red Notes (hang fix): resolve the save promise before bailing.
@@ -476,6 +488,54 @@ export class NoteSyncController {
        */
       params.onLocalPropagationComplete?.()
       return
+    }
+
+    // A live-room saver may be persisting another person's edit. Prompting
+    // that device would stall the room and ask the wrong person to approve it.
+    if (params.isUserModified && params.text !== undefined && params.changeAuthor === undefined) {
+      const from = current.text
+      const to = params.text
+      if (from !== to && isDestructiveNoteChange(noteRevisionText(from), noteRevisionText(to))) {
+        let decision = this.destructiveChange
+        if (!decision || decision.from !== from || decision.to !== to) {
+          decision = {
+            from,
+            to,
+            approved: this.alerts.confirm(
+              'This edit removes all or nearly all of the note. Save the change?',
+              'Confirm clearing the note',
+              'Save anyway',
+              ButtonType.Danger,
+              'Keep saved version',
+            ),
+          }
+          this.destructiveChange = decision
+        }
+        const approved = await decision.approved
+        if (
+          this.deallocated ||
+          this.saveSequence !== sequence ||
+          !this.maySave(params) ||
+          this.items.findItem<SNNote>(current.uuid)?.text !== from
+        ) {
+          params.onLocalPropagationComplete?.()
+          return
+        }
+        if (!approved) {
+          this.setStatus(
+            {
+              type: 'waiting',
+              message: 'Clearing was not saved',
+              description: 'The saved version is still available.',
+            },
+            false,
+          )
+          params.onLocalPropagationComplete?.()
+          return
+        }
+      } else {
+        this.destructiveChange = undefined
+      }
     }
 
     await this.mutator.changeItem(

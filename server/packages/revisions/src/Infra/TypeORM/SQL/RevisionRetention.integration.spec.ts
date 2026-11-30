@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { DataSource, Repository } from 'typeorm'
-import { RevisionPolicyResolver, RevisionPolicySettings } from '@standardnotes/domain-core'
+import { REVISION_POLICY_DEFAULTS, RevisionPolicyResolver, RevisionPolicySettings } from '@standardnotes/domain-core'
 import { SQLRevision } from './SQLRevision'
 import { RevisionRetention } from './RevisionRetention'
 
@@ -67,14 +67,22 @@ describe('atomic revision retention and automatic checkpoints', () => {
     await retention.store([row({ content: 'latest' })], true)
     expect(await repository.count()).toBe(1)
     expect(await repository.findOneBy({ uuid: first.uuid })).toMatchObject({ content: 'latest', coalescedChanges: 2 })
-    now += 31_000
+    now += (REVISION_POLICY_DEFAULTS.debounceSeconds + 1) * 1000
     await retention.store([row()], true)
     expect(await repository.count()).toBe(2)
-    for (let n = 0; n < 31; n++) {
-      now += 10_000
+    for (let elapsed = 60; elapsed <= REVISION_POLICY_DEFAULTS.checkpointSeconds; elapsed += 60) {
+      now += 60_000
       await retention.store([row()], true)
     }
     expect(await repository.count()).toBe(3)
+  })
+  it('keeps the prior snapshot on a drastic body-size reduction during active editing', async () => {
+    const before = row({ content: 'x'.repeat(6000) })
+    await retention.store([before], true)
+    now += 1000
+    await retention.store([row({ content: 'short encrypted body' })], true)
+    expect(await repository.count()).toBe(2)
+    expect(await repository.findOneBy({ uuid: before.uuid })).toMatchObject({ content: before.content })
   })
   it('ignores redelivered and out-of-order dumps without replacing newer history', async () => {
     const first = row({ content: 'first' })

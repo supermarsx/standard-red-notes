@@ -15,7 +15,8 @@ describe('revision policy', () => {
     expect(revisionPolicyBaseline(() => undefined)).toMatchObject({
       maxCountPerItem: 200,
       retentionDays: 900,
-      debounceSeconds: 30,
+      debounceSeconds: 120,
+      checkpointSeconds: 900,
     })
     expect(
       revisionPolicyBaseline((name) => (name === 'REVISIONS_RETENTION_DAYS' ? '0' : undefined)).retentionDays,

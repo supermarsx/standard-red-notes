@@ -12,6 +12,19 @@ const note = (text = 'body', timestamp = 1) => ({
 })
 const upload = () => ({ uuid: 'note', content_type: 'Note', content: 'ciphertext' })
 describe('revision significance without plaintext server metadata', () => {
+  it('accumulates small edits across acknowledged saves and keeps a wipe as a checkpoint candidate', () => {
+    const tracker = new RevisionChangeTracker()
+    const body = 'An existing paragraph with enough content to establish a durable revision checkpoint.'
+    const initial = upload()
+    expect(tracker.prepare(note(body), initial)).toBe('automatic')
+    tracker.acknowledge([initial], [{ uuid: 'note', updated_at_timestamp: 2 }])
+
+    const minor = upload()
+    expect(tracker.prepare(note(body + ' small'), minor)).toBe('metadata')
+    tracker.acknowledge([minor], [{ uuid: 'note', updated_at_timestamp: 3 }])
+    expect(tracker.prepare(note(body + ' small' + ' new work'.repeat(8)), upload())).toBe('automatic')
+    expect(tracker.prepare(note(''), upload())).toBe('automatic')
+  })
   it('marks metadata-only changes but preserves body, title, and collaborative comment changes', () => {
     const tracker = new RevisionChangeTracker()
     tracker.observe(note())
