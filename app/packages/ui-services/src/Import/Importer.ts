@@ -16,6 +16,7 @@ import { assertImportFileWithinSizeLimit, MaxImportFileSizeBytes } from './Impor
 import { readFileAsText } from './Utils'
 import {
   DecryptedItemInterface,
+  FileContent,
   FileItem,
   ItemContent,
   NoteContent,
@@ -40,6 +41,16 @@ const NoteSizeThreshold = 3 * BytesInOneMegabyte
 
 /** Import-type id for a native Standard Notes backup file (decrypted or encrypted). */
 export const StandardNotesBackupImportType = 'standard-notes-backup'
+
+export type BackupImportPreview = {
+  entryCount: number
+  existingCount: number
+  hasEncryption: boolean
+}
+
+export type ConversionPreview = ConversionResult & {
+  links: { item: DecryptedItemInterface; target: DecryptedItemInterface }[]
+}
 
 /** True if the text content is a native Standard Notes backup file (has an items array). */
 export function isStandardNotesBackupContent(content: string): boolean {
@@ -155,7 +166,7 @@ export class Importer {
     return null
   }
 
-  insertNote: InsertNoteFn = async ({
+  private buildNote({
     createdAt,
     updatedAt,
     title,
@@ -166,7 +177,7 @@ export class Importer {
     archived = false,
     pinned = false,
     useSuperIfPossible,
-  }) => {
+  }: Parameters<InsertNoteFn>[0]): SNNote {
     if (noteType === NoteType.Super && !this.canUseSuper()) {
       noteType = undefined
     }
@@ -187,7 +198,7 @@ export class Importer {
       throw new Error('Note is too large to import')
     }
 
-    const note = this.items.createTemplateItem<NoteContent, SNNote>(
+    return this.items.createTemplateItem<NoteContent, SNNote>(
       ContentType.TYPES.Note,
       {
         title,
@@ -204,12 +215,12 @@ export class Importer {
         updated_at: updatedAt,
       },
     )
-
-    return await this.mutator.insertItem(note)
   }
 
-  insertTag: InsertTagFn = async ({ createdAt, updatedAt, title, references }) => {
-    const tag = this.items.createTemplateItem<TagContent, SNTag>(
+  insertNote: InsertNoteFn = (options) => this.mutator.insertItem(this.buildNote(options))
+
+  private buildTag({ createdAt, updatedAt, title, references }: Parameters<InsertTagFn>[0]): SNTag {
+    return this.items.createTemplateItem<TagContent, SNTag>(
       ContentType.TYPES.Tag,
       {
         title,
@@ -222,9 +233,9 @@ export class Importer {
         updated_at: updatedAt,
       },
     )
-
-    return await this.mutator.insertItem(tag)
   }
+
+  insertTag: InsertTagFn = (options) => this.mutator.insertItem(this.buildTag(options))
 
   canUploadFiles = (): boolean => {
     const status = this.features.getFeatureStatus(
@@ -286,9 +297,64 @@ export class Importer {
     return this.superConverterService.convertOtherFormatToSuperString(markdown, 'md')
   }
 
-  async importFromFile(file: File, type: string): Promise<ConversionResult> {
-    const canUseSuper = this.canUseSuper()
+  async previewBackup(file: File): Promise<BackupImportPreview> {
+    assertImportFileWithinSizeLimit(file)
+    const text = await readFileAsText(file)
+    if (!isStandardNotesBackupContent(text)) throw new Error('Content is not a Standard Red Notes backup')
+    const data = JSON.parse(text) as {
+      items: { uuid?: unknown; content?: unknown }[]
+      keyParams?: unknown
+      auth_params?: unknown
+    }
+    const known = new Set(this.items.allTrackedItems().map((item) => item.uuid))
+    return {
+      entryCount: data.items.length,
+      existingCount: data.items.filter((item) => typeof item?.uuid === 'string' && known.has(item.uuid)).length,
+      hasEncryption: Boolean(
+        data.keyParams || data.auth_params || data.items.some((item) => typeof item?.content === 'string'),
+      ),
+    }
+  }
 
+  /** Run the same converters with detached placeholders and no file writes. */
+  async previewFromFile(file: File, type: string): Promise<ConversionPreview> {
+    const links: ConversionPreview['links'] = []
+    const result = await this.convertFromFile(file, type, {
+      insertNote: async (options) => this.buildNote(options),
+      insertTag: async (options) => this.buildTag(options),
+      uploadFile: async (attachment) =>
+        this.items.createTemplateItem<FileContent, FileItem>(ContentType.TYPES.File, {
+          name: attachment.name,
+          mimeType: attachment.type,
+          decryptedSize: attachment.size,
+          encryptedChunkSizes: [],
+          remoteIdentifier: '',
+          key: '',
+          encryptionHeader: '',
+          references: [],
+        }),
+      linkItems: async (item, target) => {
+        links.push({ item, target })
+      },
+      cleanupItems: async () => {},
+    })
+    const successful = new Set(result.successful.map(({ uuid }) => uuid))
+    return {
+      ...result,
+      links: links.filter(({ item, target }) => successful.has(item.uuid) && successful.has(target.uuid)),
+    }
+  }
+
+  async importFromFile(
+    file: File,
+    type: string,
+    onCreated?: (item: DecryptedItemInterface) => void,
+    canWrite = () => true,
+  ): Promise<ConversionResult> {
+    const assertCanWrite = () => {
+      if (!canWrite()) throw new Error('Import session changed')
+    }
+    assertCanWrite()
     if (type === StandardNotesBackupImportType) {
       if (!this.importStandardNotesBackup) {
         throw new Error('Standard Notes backup import is not available')
@@ -296,6 +362,45 @@ export class Importer {
       assertImportFileWithinSizeLimit(file)
       return this.importStandardNotesBackup(file)
     }
+
+    return this.convertFromFile(file, type, {
+      insertNote: async (options) => {
+        assertCanWrite()
+        const note = await this.insertNote(options)
+        onCreated?.(note)
+        return note
+      },
+      insertTag: async (options) => {
+        assertCanWrite()
+        const tag = await this.insertTag(options)
+        onCreated?.(tag)
+        return tag
+      },
+      uploadFile: async (attachment) => {
+        assertCanWrite()
+        const file = await this.uploadFile(attachment)
+        if (file) onCreated?.(file)
+        return file
+      },
+      linkItems: async (item, target) => {
+        assertCanWrite()
+        await this.linkItems(item, target)
+      },
+      cleanupItems: async (items) => {
+        if (canWrite()) await this.cleanupItems(items)
+      },
+    })
+  }
+
+  private async convertFromFile(
+    file: File,
+    type: string,
+    writes: Pick<
+      Parameters<Converter['convert']>[1],
+      'insertNote' | 'insertTag' | 'uploadFile' | 'linkItems' | 'cleanupItems'
+    >,
+  ): Promise<ConversionResult> {
+    const canUseSuper = this.canUseSuper()
 
     if (type === 'super' && !canUseSuper) {
       throw new Error('Importing Super notes requires a subscription')
@@ -320,16 +425,12 @@ export class Importer {
       }
 
       const result = await converter.convert(file, {
-        insertNote: this.insertNote,
-        insertTag: this.insertTag,
         canUploadFiles: this.canUploadFiles(),
-        uploadFile: this.uploadFile,
         canUseSuper,
         convertHTMLToSuper: this.convertHTMLToSuper,
         convertMarkdownToSuper: this.convertMarkdownToSuper,
         readFileAsText,
-        linkItems: this.linkItems,
-        cleanupItems: this.cleanupItems,
+        ...writes,
       })
 
       successful.push(...result.successful)

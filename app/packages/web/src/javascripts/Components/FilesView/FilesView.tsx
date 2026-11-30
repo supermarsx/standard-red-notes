@@ -37,6 +37,7 @@ import VideoCaptureModal from '@/Components/CameraCaptureModal/VideoCaptureModal
 import { PhotoRecorder } from '@/Controllers/Moments/PhotoRecorder'
 import { readPersistedFilesSort, writePersistedFilesSort } from './filesViewSortPreference'
 import { fileMatchesQuery } from './filesViewSearch'
+import AttachmentContentsSearchDialog from './AttachmentContentsSearchDialog'
 
 type Props = {
   application: WebApplication
@@ -114,12 +115,13 @@ const FileNameCell: FunctionComponent<{
  * sort/selection state, file-specific actions, upload and drag-and-drop behavior.
  */
 const FilesView: FunctionComponent<Props> = observer(({ application, className, id }) => {
-  const { t } = useTranslation('notes')
+  const { t } = useTranslation(['notes', 'files'])
   const { itemListController } = application
   const [files, setFiles] = useState<FileItem[]>(() => application.items.getDisplayableFiles())
   const [bulkMenuVisible, setBulkMenuVisible] = useState(false)
   const [uploadMenuVisible, setUploadMenuVisible] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+  const [searchContents, setSearchContents] = useState(false)
   /**
    * Camera capture was reachable ONLY from the Files smart view's add-item menu,
    * so it has to live here now or the consolidation would quietly remove the
@@ -192,10 +194,14 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
    * list rather than `files`, so a selection can never span files the user
    * cannot currently see and a bulk delete can only ever hit visible rows.
    */
-  const visibleFiles = useMemo(() => {
-    const inFolder = filterItemsByFolder(files, folderFilter, navigationController) as FileItem[]
-    return searchQuery.trim() ? inFolder.filter((file) => fileMatchesQuery(file, searchQuery)) : inFolder
-  }, [files, folderFilter, navigationController, navigationController.folders, searchQuery])
+  const folderFiles = useMemo(
+    () => filterItemsByFolder(files, folderFilter, navigationController) as FileItem[],
+    [files, folderFilter, navigationController, navigationController.folders],
+  )
+  const visibleFiles = useMemo(
+    () => (searchQuery.trim() ? folderFiles.filter((file) => fileMatchesQuery(file, searchQuery)) : folderFiles),
+    [folderFiles, searchQuery],
+  )
 
   // Drop any selection entries whose file no longer exists OR is filtered out.
   useEffect(() => {
@@ -462,6 +468,14 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
             aria-label="Search files"
             className="border-border bg-default text-text w-40 rounded border px-2 py-1 text-sm lg:w-56"
           />
+          <button
+            type="button"
+            className="border-border hover:bg-contrast flex items-center gap-1 rounded border px-2 py-1 text-sm"
+            onClick={() => setSearchContents(true)}
+            aria-haspopup="dialog"
+          >
+            {t('files:searchAttachmentContents')}
+          </button>
           <label className="text-passive-1 flex items-center gap-1 text-xs">
             Sort
             <select
@@ -638,6 +652,14 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
       </div>
       {rowMenu && (
         <ItemOptionsMenu items={[rowMenu.file]} open={true} anchorPoint={rowMenu.position} closeMenu={closeRowMenu} />
+      )}
+      {searchContents && (
+        <AttachmentContentsSearchDialog
+          application={application}
+          files={folderFiles}
+          initialQuery={searchQuery}
+          close={() => setSearchContents(false)}
+        />
       )}
       <ModalOverlay isOpen={captureType === 'photo'} close={() => setCaptureType(undefined)}>
         <PhotoCaptureModal filesController={application.filesController} close={() => setCaptureType(undefined)} />

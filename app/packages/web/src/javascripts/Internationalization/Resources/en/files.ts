@@ -4,6 +4,22 @@
  * these until translated.
  */
 const files = {
+  searchAttachmentContents: 'Search file contents',
+  attachmentSearchQuery: 'Text to find',
+  attachmentSearchScope: 'Search text files and PDFs in this folder, including available PDF OCR text.',
+  attachmentSearchSubmit: 'Search contents',
+  attachmentSearchStop: 'Stop search',
+  attachmentSearchStarting: 'Preparing the search…',
+  attachmentSearchProgress: 'Checked {{completed}} of {{total}} files…',
+  attachmentSearchSummary_one: '{{count}} match across {{searched}} searched files',
+  attachmentSearchSummary_other: '{{count}} matches across {{searched}} searched files',
+  attachmentSearchNoMatches: 'No matches in {{searched}} searched files.',
+  attachmentSearchLimits:
+    'Some files or pages were skipped because they could not be read or the search reached its limits.',
+  attachmentSearchResults: 'File content matches',
+  attachmentSearchPage: 'Page {{page}}',
+  attachmentSearchUnavailable: 'This file is no longer available to preview.',
+
   // FileViewWithoutProtection
   dropToUploadTooltip: 'Drop your files to upload and link them to the current file',
   fileAriaLabel: 'File',

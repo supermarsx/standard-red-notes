@@ -2,6 +2,9 @@ import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
 import { TABBABLE_PANES, ViewTab } from '@/Controllers/PaneController/ViewTab'
 
 export const WORKSPACE_STATE_KEY = 'WorkspaceStartupState'
+export const NAMED_WORKSPACES_KEY = 'NamedWorkspaceSnapshots'
+export const OPEN_NAMED_WORKSPACES_EVENT = 'srn:show-named-workspaces'
+export const MAX_NAMED_WORKSPACES = 30
 export const STARTUP_BEHAVIOR_KEY = 'WorkspaceStartupBehavior'
 export const STARTUP_VIEW_KEY = 'WorkspaceStartupView'
 export type StartupBehavior = 'resume' | 'new-note' | 'view'
@@ -13,6 +16,28 @@ export type WorkspaceState = {
   views: ViewTab[]
   activeItemUuid?: string
   activeViewId?: string
+}
+
+export type NamedWorkspace = { id: string; name: string; state: WorkspaceState }
+
+export function readNamedWorkspaces(value: unknown, owner: string): NamedWorkspace[] {
+  if (!Array.isArray(value)) return []
+  const seen = new Set<string>()
+  return value.slice(0, MAX_NAMED_WORKSPACES).flatMap((record) => {
+    if (
+      !record ||
+      typeof record.id !== 'string' ||
+      record.id.length > 128 ||
+      typeof record.name !== 'string' ||
+      !record.name.trim() ||
+      seen.has(record.id)
+    )
+      return []
+    const state = readWorkspaceState(record.state, owner)
+    if (!state) return []
+    seen.add(record.id)
+    return [{ id: record.id, name: record.name.trim().slice(0, 100), state }]
+  })
 }
 
 export function startupBehavior(value: unknown): StartupBehavior {

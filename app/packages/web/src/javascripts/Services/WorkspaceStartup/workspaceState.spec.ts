@@ -1,6 +1,7 @@
 import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
 import {
   readWorkspaceState,
+  readNamedWorkspaces,
   serializeWorkspaceState,
   startupBehavior,
   startupView,
@@ -17,6 +18,24 @@ describe('workspace resume metadata', () => {
   it('rejects another account and malformed versions', () => {
     expect(readWorkspaceState({ version: 1, owner: 'other', items: [], views: [] }, 'me')).toBeUndefined()
     expect(readWorkspaceState({ version: 2, owner: 'me', items: [], views: [] }, 'me')).toBeUndefined()
+  })
+  it('only loads bounded named snapshots belonging to the current account', () => {
+    const state = { version: 1, owner: 'me', items: [{ uuid: 'first', kind: 'note', text: 'private' }], views: [] }
+    const snapshots = readNamedWorkspaces(
+      [
+        { id: 'foreign', name: 'Other', state: { ...state, owner: 'other' } },
+        { id: 'mine', name: ' Desk ', state },
+        { id: 'mine', name: 'Duplicate', state },
+      ],
+      'me',
+    )
+    expect(snapshots).toHaveLength(1)
+    expect(snapshots[0]).toMatchObject({
+      id: 'mine',
+      name: 'Desk',
+      state: { items: [{ uuid: 'first', kind: 'note' }] },
+    })
+    expect(JSON.stringify(snapshots)).not.toContain('private')
   })
   it('keeps Settings session-local and restores the selected note after relaunch', () => {
     const state: WorkspaceState = {

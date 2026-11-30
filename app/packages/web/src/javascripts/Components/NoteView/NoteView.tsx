@@ -340,6 +340,7 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
       const saveError = syncStatus?.type === 'error'
       const statusChanged =
         syncStatus?.type !== this.state.noteStatus?.type ||
+        syncStatus?.localFailure !== this.state.noteStatus?.localFailure ||
         syncStatus?.message !== this.state.noteStatus?.message ||
         syncStatus?.description !== this.state.noteStatus?.description
       if (
@@ -609,6 +610,7 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
       case ApplicationEvent.LocalDatabaseWriteError:
         this.controller.showErrorSyncStatus({
           type: 'error',
+          localFailure: true,
           message: 'Offline Saving Issue',
           description: 'Changes not saved',
         })
@@ -1534,6 +1536,7 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
                 </div>
                 <NoteStatusCluster
                   note={this.note}
+                  controller={this.controller}
                   status={this.state.noteStatus}
                   syncTakingTooLong={this.state.syncTakingTooLong}
                   updateSavingIndicator={this.state.updateSavingIndicator}

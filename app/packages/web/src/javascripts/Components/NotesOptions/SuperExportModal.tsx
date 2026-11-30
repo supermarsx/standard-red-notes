@@ -1,23 +1,68 @@
-import { PrefKey, PrefValue } from '@standardnotes/snjs'
+import { NoteType, PrefKey, PrefValue } from '@standardnotes/snjs'
 import { useApplication } from '../ApplicationProvider'
 import Modal from '../Modal/Modal'
 import usePreference from '@/Hooks/usePreference'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Switch from '../Switch/Switch'
 import { noteHasEmbeddedFiles } from '@/Utils/NoteExportUtils'
 import Dropdown from '../Dropdown/Dropdown'
 import ModalOverlay from '../Modal/ModalOverlay'
 import { observer } from 'mobx-react-lite'
+import { exportPreflight } from '@/Utils/exportPreflight'
+import { getFullNoteText, isLiteNote } from '@/Utils/Items/rehydrateLazyDecryptedNote'
+import { loadNoteLayout } from '../SuperEditor/Layout/layoutSettings'
 
 const ModalContent = observer(() => {
   const application = useApplication()
   const notesController = application.notesController
   const notes = notesController.selectedNotes
+  const { t } = useTranslation('editor')
 
   const superNoteExportFormat = usePreference(PrefKey.SuperNoteExportFormat)
   const superNoteExportEmbedBehavior = usePreference(PrefKey.SuperNoteExportEmbedBehavior)
   const superNoteExportUseMDFrontmatter = usePreference(PrefKey.SuperNoteExportUseMDFrontmatter)
   const superNoteExportPDFPageSize = usePreference(PrefKey.SuperNoteExportPDFPageSize)
+  const [check, setCheck] = useState<{
+    notes: typeof notes
+    format: string
+    result: ReturnType<typeof exportPreflight>
+  }>()
+  const report = check?.notes === notes && check.format === superNoteExportFormat ? check.result : undefined
+
+  useEffect(() => {
+    let active = true
+    const inspect = async () => {
+      const result: ReturnType<typeof exportPreflight> = { warnings: [], blockers: [], preserved: [] }
+      for (const note of notes) {
+        if (!active) return
+        if (note.noteType !== NoteType.Super) continue
+        if (!application.isAuthorizedToRenderItem(note)) {
+          result.blockers.push('exportPreflightAccess')
+          continue
+        }
+        try {
+          const text = await getFullNoteText(application.sync, note)
+          if (!application.isAuthorizedToRenderItem(note)) {
+            result.blockers.push('exportPreflightAccess')
+            continue
+          }
+          if (!text && isLiteNote(note)) result.blockers.push('exportPreflightBodyUnavailable')
+          const noteReport = exportPreflight(text, loadNoteLayout(note.uuid), superNoteExportFormat)
+          result.warnings.push(...noteReport.warnings)
+          result.blockers.push(...noteReport.blockers)
+          result.preserved.push(...noteReport.preserved)
+        } catch {
+          result.blockers.push('exportPreflightBodyUnavailable')
+        }
+      }
+      if (active) setCheck({ notes, format: superNoteExportFormat, result })
+    }
+    void inspect()
+    return () => {
+      active = false
+    }
+  }, [application, notes, superNoteExportFormat])
 
   useEffect(() => {
     if (superNoteExportFormat === 'json' && superNoteExportEmbedBehavior === 'separate') {
@@ -58,7 +103,9 @@ const ModalContent = observer(() => {
         {
           label: 'Export',
           type: 'primary',
+          disabled: !report || report.blockers.length > 0,
           onClick: () => {
+            if (!report || report.blockers.length) return
             void notesController.downloadSelectedNotes()
             notesController.closeSuperExportModal()
           },
@@ -119,6 +166,30 @@ const ModalContent = observer(() => {
           </div>
         )}
       </div>
+      <section aria-label={t('exportPreflight')} className="border-border mt-3 rounded border p-3 text-sm">
+        <h3 className="font-semibold">{t('exportPreflight')}</h3>
+        {!report && <p role="status">{t('exportPreflightChecking')}</p>}
+        {report && (
+          <div className="mt-1 space-y-1">
+            {[...new Set(report.blockers)].map((key) => (
+              <p key={key} role="alert" className="text-danger">
+                {t(key)}
+              </p>
+            ))}
+            {[...new Set(report.warnings)].map((key) => (
+              <p key={key} className="text-warning">
+                {t(key)}
+              </p>
+            ))}
+            {[...new Set(report.preserved)].map((key) => (
+              <p key={key}>{t(key)}</p>
+            ))}
+            {!report.warnings.length && !report.blockers.length && !report.preserved.length && (
+              <p>{t('exportPreflightClear')}</p>
+            )}
+          </div>
+        )}
+      </section>
       {superNoteExportFormat === 'pdf' && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
           <div className="text-base">Page size</div>
@@ -196,7 +267,7 @@ const SuperExportModal = () => {
     <ModalOverlay
       isOpen={notesController.shouldShowSuperExportModal}
       close={notesController.closeSuperExportModal}
-      className="md:max-w-[25vw]"
+      className="md:max-w-xl"
     >
       <ModalContent />
     </ModalOverlay>

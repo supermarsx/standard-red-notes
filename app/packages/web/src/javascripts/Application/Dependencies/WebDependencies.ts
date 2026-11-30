@@ -442,6 +442,7 @@ export class WebDependencies extends DependencyContainer {
         this.get<LinkingController>(Web_TYPES.LinkingController),
         application.preferences,
         application.events,
+        application,
       )
     })
 

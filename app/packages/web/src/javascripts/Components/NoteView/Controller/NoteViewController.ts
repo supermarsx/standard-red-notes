@@ -29,6 +29,7 @@ import { NoteSaveFunctionParams, NoteSyncController } from '../../../Controllers
 import { IsNativeMobileWeb } from '@standardnotes/ui-services'
 import { NoteStatus } from '../NoteStatusIndicator'
 import { CollaborationSaverRegistry } from '@/Components/SuperEditor/Collaboration/CollaborationSaverElection'
+import { observable, runInAction } from 'mobx'
 
 export type EditorValues = {
   title: string
@@ -48,6 +49,46 @@ export class NoteViewController implements ItemViewControllerInterface {
   private defaultTag?: SNTag
 
   private syncController!: NoteSyncController
+  private readonly saveReceiptState = observable({ serializing: false, writing: false, failed: false })
+
+  public setReceiptSerializing(pending: boolean) {
+    if (!this.dealloced)
+      runInAction(() => {
+        this.saveReceiptState.serializing = pending
+      })
+  }
+
+  public get saveReceiptStateForView(): 'writing' | 'failed' | 'idle' {
+    if (
+      this.saveReceiptState.serializing ||
+      this.saveReceiptState.writing ||
+      this.syncController.receiptWriting ||
+      this.syncController.receiptDevicePending
+    )
+      return 'writing'
+    if (
+      this.saveReceiptState.failed ||
+      this.syncController.receiptLocalFailure ||
+      this.syncController.receiptDeviceFailure
+    )
+      return 'failed'
+    return 'idle'
+  }
+
+  public async retrySaveReceipt() {
+    if (this.saveReceiptState.failed && this.latestSaveAttempt && !this.inFlightSavePromise) {
+      await this.saveAndAwaitLocalPropagation({ ...this.latestSaveAttempt.params, bypassDebouncer: true })
+    }
+    try {
+      await this.flushAndAwaitPendingSaveStrict()
+    } catch (error) {
+      if (!this.strictLocalPersistenceFailure || this.dealloced) throw error
+      await this.flushAndAwaitPendingSaveStrict()
+    }
+    await this.syncController.retryDeviceReceipt()
+    if (!this.dealloced && !this.sessions.isSignedOut() && !this.item.localOnly)
+      await this.sync.sync({ isUserInitiated: true })
+  }
 
   /**
    * Standard Red Notes (last-edit-loss fix): the Super editor debounces its 350ms
@@ -439,13 +480,29 @@ export class NoteViewController implements ItemViewControllerInterface {
       },
     }
     this.latestSaveAttempt = attempt
+    runInAction(() => {
+      this.saveReceiptState.writing = true
+    })
     const promise = this.performSaveAndAwaitLocalPropagation(attempt.params)
     this.inFlightSavePromise = promise
     try {
       await promise
+      if (this.inFlightSavePromise === promise)
+        runInAction(() => {
+          this.saveReceiptState.failed = false
+        })
+    } catch (error) {
+      if (this.inFlightSavePromise === promise)
+        runInAction(() => {
+          this.saveReceiptState.failed = true
+        })
+      throw error
     } finally {
       if (this.inFlightSavePromise === promise) {
         this.inFlightSavePromise = null
+        runInAction(() => {
+          this.saveReceiptState.writing = false
+        })
       }
     }
   }

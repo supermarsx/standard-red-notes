@@ -8,6 +8,7 @@ import {
   MutatorClientInterface,
   SessionsClientInterface,
   SyncMode,
+  SyncQueueStrategy,
   SyncServiceInterface,
 } from '@standardnotes/snjs'
 import { Deferred } from '@standardnotes/utils'
@@ -85,6 +86,10 @@ export class NoteSyncController {
   private noteIsGone = false
 
   status: NoteStatus | undefined = undefined
+  receiptLocalFailure = false
+  receiptWriting = false
+  receiptDevicePending = false
+  receiptDeviceFailure = false
 
   constructor(
     private item: SNNote,
@@ -97,6 +102,10 @@ export class NoteSyncController {
   ) {
     makeObservable(this, {
       status: observable,
+      receiptLocalFailure: observable,
+      receiptWriting: observable,
+      receiptDevicePending: observable,
+      receiptDeviceFailure: observable,
       setStatus: action,
     })
   }
@@ -182,6 +191,12 @@ export class NoteSyncController {
       this.settleSaveOperation(operation)
     }
     this.savingLocallyPromise = null
+    runInAction(() => {
+      this.receiptLocalFailure = false
+      this.receiptWriting = false
+      this.receiptDevicePending = false
+      this.receiptDeviceFailure = false
+    })
     this.strictSavingLocallyPromise = null
     this.lastStrictLocalPropagationPromise = Promise.resolve()
     this.localSaveDrainFailed = false
@@ -211,6 +226,10 @@ export class NoteSyncController {
       this.queuedSaveOperation = undefined
     }
     if (this.saveOperations.size === 0 && this.savingLocallyPromise) {
+      runInAction(() => {
+        this.receiptLocalFailure = this.localSaveDrainFailed
+        this.receiptWriting = false
+      })
       this.savingLocallyPromise.resolve()
       this.savingLocallyPromise = null
       const strictDrain = this.strictSavingLocallyPromise
@@ -271,6 +290,9 @@ export class NoteSyncController {
       // operations. Ordinary controller teardown waits on it, so a newer save
       // cannot make an older in-flight mutation invisible to the lifecycle.
       this.savingLocallyPromise = Deferred<void>()
+      runInAction(() => {
+        this.receiptWriting = true
+      })
       this.strictSavingLocallyPromise = createStrictSaveDrain()
       this.lastStrictLocalPropagationPromise = this.strictSavingLocallyPromise.promise
       // The strict channel is consumed only by explicit durability boundaries.
@@ -604,7 +626,7 @@ export class NoteSyncController {
       return
     }
 
-    void this.sync.sync({ mode: params.localOnly ? SyncMode.LocalOnly : undefined })
+    void this.syncWithDeviceReceipt(sequence, params.localOnly)
 
     this.queueLargeNoteSyncIfNeeded()
 
@@ -617,6 +639,56 @@ export class NoteSyncController {
     }
     const saver = CollaborationSaverRegistry.get(this.item.uuid)
     return !saver || (saver.isSaver && !saver.paused)
+  }
+
+  /** The item-manager emit is not a disk acknowledgement. Observe the actual pre-sync checkpoint. */
+  private async syncWithDeviceReceipt(sequence: number, localOnly = false) {
+    const current = () => !this.deallocated && !this.noteIsGone && sequence === this.saveSequence
+    let acknowledged = false
+    const onPresyncSave = () => {
+      acknowledged = true
+      if (current())
+        runInAction(() => {
+          this.receiptDevicePending = false
+          this.receiptDeviceFailure = false
+        })
+    }
+    if (current())
+      runInAction(() => {
+        this.receiptDevicePending = true
+      })
+    try {
+      await this.sync.sync({
+        mode: localOnly ? SyncMode.LocalOnly : undefined,
+        onPresyncSave,
+      })
+      if (current() && !acknowledged) {
+        // Piggybacked, manual-mode and transport recovery paths can return without
+        // running this callback. Checkpoint locally with an independently owned request.
+        await this.sync.sync({
+          mode: SyncMode.LocalOnly,
+          isUserInitiated: true,
+          queueStrategy: SyncQueueStrategy.ForceSpawnNew,
+          awaitAll: false,
+          onPresyncSave,
+        })
+      }
+    } catch (error) {
+      console.error(error)
+    } finally {
+      if (current() && !acknowledged)
+        runInAction(() => {
+          this.receiptDevicePending = false
+          this.receiptDeviceFailure = true
+        })
+    }
+  }
+
+  public async retryDeviceReceipt(): Promise<void> {
+    if (this.receiptDeviceFailure) {
+      await this.syncWithDeviceReceipt(this.saveSequence, true)
+      if (this.receiptDeviceFailure) throw new Error('The local save could not be confirmed.')
+    }
   }
 
   public syncOnlyIfLargeNote(): void {

@@ -24,6 +24,8 @@ import EmptyTabView from './EmptyTabView'
 import PreferencesView from '../Preferences/PreferencesView'
 import { PANE_VIEW_TAB_ROUTES } from './PaneViewTabRoutes'
 import { loadTabCustomNames, saveTabCustomNames, setTabCustomName, TabCustomNames } from '@/Tabs/tabCustomNames'
+import { NamedWorkspaceDialog } from '../Preferences/Panes/General/NamedWorkspaces'
+import { OPEN_NAMED_WORKSPACES_EVENT } from '@/Services/WorkspaceStartup/workspaceState'
 
 /**
  * Standard Red Notes: the editor tile layout defaults to Single (one note shown
@@ -95,6 +97,7 @@ type State = {
    * open logic can never disagree about what is locked.
    */
   lockedTabUuids: ReadonlySet<string>
+  showNamedWorkspaces?: boolean
 }
 
 type Props = {
@@ -103,6 +106,10 @@ type Props = {
 }
 
 class NoteGroupView extends AbstractComponent<Props, State> {
+  private showNamedWorkspaces = () => this.setState({ showNamedWorkspaces: true })
+  private onOpenNamedWorkspaces = (event: Event) => {
+    if ((event as CustomEvent<unknown>).detail === this.application.identifier) this.showNamedWorkspaces()
+  }
   private removeChangeObserver!: () => void
   private removeOpeningObserver?: () => void
   private narrowTilingMediaQuery?: MediaQueryList
@@ -171,6 +178,7 @@ class NoteGroupView extends AbstractComponent<Props, State> {
 
   override componentDidMount(): void {
     super.componentDidMount()
+    window.addEventListener(OPEN_NAMED_WORKSPACES_EVENT, this.onOpenNamedWorkspaces)
 
     const lgMediaQuery = window.matchMedia(MediaQueryBreakpoints.lg)
     this.narrowTilingMediaQuery = lgMediaQuery
@@ -280,6 +288,7 @@ class NoteGroupView extends AbstractComponent<Props, State> {
     readEditorView(this.application.itemControllerGroup.activeItemViewController?.item, this.application).compactTabs
 
   override componentWillUnmount(): void {
+    window.removeEventListener(OPEN_NAMED_WORKSPACES_EVENT, this.onOpenNamedWorkspaces)
     this.tabsChrome.dispose()
     super.componentWillUnmount()
   }
@@ -299,6 +308,7 @@ class NoteGroupView extends AbstractComponent<Props, State> {
   }
 
   private closeTile = (controller: NoteViewController | FileViewController) => {
+    this.application.workspaceStartupService?.recordClosedItem(controller.item)
     this.application.itemControllerGroup.closeItemController(controller)
   }
 
@@ -316,7 +326,7 @@ class NoteGroupView extends AbstractComponent<Props, State> {
         (controller) => controller.runtimeId === target.runtimeId,
       )
       if (controller) {
-        this.application.itemControllerGroup.closeItemController(controller)
+        this.closeTile(controller)
       }
     }
   }
@@ -337,7 +347,7 @@ class NoteGroupView extends AbstractComponent<Props, State> {
     })
     controllers.forEach((controller) => {
       if (!(target.kind === 'controller' && controller.runtimeId === target.runtimeId)) {
-        this.application.itemControllerGroup.closeItemController(controller)
+        this.closeTile(controller)
       }
     })
   }
@@ -375,7 +385,7 @@ class NoteGroupView extends AbstractComponent<Props, State> {
     const controllers = this.application.itemControllerGroup.itemControllers.slice()
 
     viewTabs.forEach((tab) => this.application.paneController.closeViewTab(tab.id))
-    controllers.forEach((controller) => this.application.itemControllerGroup.closeItemController(controller))
+    controllers.forEach(this.closeTile)
   }
 
   /**
@@ -525,6 +535,12 @@ class NoteGroupView extends AbstractComponent<Props, State> {
 
     return (
       <>
+        {this.state.showNamedWorkspaces && (
+          <NamedWorkspaceDialog
+            service={this.application.workspaceStartupService}
+            close={() => this.setState({ showNamedWorkspaces: false })}
+          />
+        )}
         {showMultipleSelection && this.state.showMultipleSelectedNotes && (
           <MultipleSelectedNotes application={this.application} />
         )}
@@ -593,6 +609,7 @@ class NoteGroupView extends AbstractComponent<Props, State> {
               onCloseOtherTabs={this.closeOtherTabs}
               onCloseTabsToRight={this.closeTabsToRight}
               onCloseAllTabs={this.closeAllTabs}
+              onManageWorkspaces={this.showNamedWorkspaces}
               customNames={this.state.tabCustomNames}
               onRenameTab={this.renameTab}
               lockedTabUuids={this.state.lockedTabUuids}

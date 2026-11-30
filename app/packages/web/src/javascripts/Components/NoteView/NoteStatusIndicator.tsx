@@ -1,6 +1,7 @@
 import Spinner from '@/Components/Spinner/Spinner'
 import { classNames } from '@standardnotes/utils'
-import { ReactNode, useCallback, useRef, useState } from 'react'
+import { ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { IconType, PrefKey, PrefDefaults, SNNote } from '@standardnotes/snjs'
 import Icon from '../Icon/Icon'
 import { useApplication } from '../ApplicationProvider'
@@ -11,11 +12,15 @@ import Popover from '../Popover/Popover'
 import { getRelativeTimeString } from '@/Utils/GetRelativeTimeString'
 import { useCollaborationStatus } from '../SuperEditor/Collaboration/useCollaborationStatus'
 import { useCollaborationActivity } from './useCollaborationActivity'
+import type { NoteViewController } from './Controller/NoteViewController'
+import { CollaborationSaverRegistry } from '../SuperEditor/Collaboration/CollaborationSaverElection'
+import { noteSaveReceiptKey } from './noteSaveReceipt'
 
 export type NoteStatus = {
   type: 'saving' | 'saved' | 'error' | 'waiting'
   message: string
   description?: ReactNode
+  localFailure?: boolean
 }
 
 const IndicatorWithTooltip = ({
@@ -27,6 +32,7 @@ const IndicatorWithTooltip = ({
   children,
   animateIcon = false,
   activity,
+  label = 'Note sync status',
 }: {
   className: string
   onClick: () => void
@@ -36,6 +42,7 @@ const IndicatorWithTooltip = ({
   children: ReactNode
   animateIcon?: boolean
   activity?: boolean
+  label?: string
 }) => {
   const buttonRef = useRef<HTMLButtonElement>(null)
 
@@ -60,7 +67,7 @@ const IndicatorWithTooltip = ({
         ) : (
           <Icon type={icon} size="small" />
         )}
-        <VisuallyHidden>Note sync status</VisuallyHidden>
+        <VisuallyHidden>{label}</VisuallyHidden>
       </button>
       <Popover
         title="Note sync status"
@@ -86,6 +93,7 @@ type Props = {
   status: NoteStatus | undefined
   syncTakingTooLong: boolean
   updateSavingIndicator?: boolean
+  controller?: NoteViewController
 }
 
 const NoteStatusIndicator = ({
@@ -93,12 +101,27 @@ const NoteStatusIndicator = ({
   status,
   syncTakingTooLong,
   updateSavingIndicator = PrefDefaults[PrefKey.UpdateSavingStatusIndicator],
+  controller,
 }: Props) => {
   const application = useApplication()
+  const { t } = useTranslation('editor')
   const collaboration = useCollaborationStatus(note.uuid)
   const collaborationActive = collaboration?.status.kind === 'active'
   const collaborationActivity = useCollaborationActivity(note.uuid, collaborationActive)
   const [isTooltipVisible, setIsTooltipVisible] = useState(false)
+  const [, refreshReceipt] = useState(0)
+  const [retrying, setRetrying] = useState(false)
+  const [retryFailed, setRetryFailed] = useState(false)
+  useEffect(() => {
+    if (!controller) return
+    const refresh = () => refreshReceipt((revision) => revision + 1)
+    const stopNote = controller.addNoteInnerValueChangeObserver(refresh)
+    const stopRoom = CollaborationSaverRegistry.subscribe(note.uuid, refresh)
+    return () => {
+      stopNote()
+      stopRoom()
+    }
+  }, [controller, note.uuid])
 
   const toggleTooltip = useCallback(() => {
     setIsTooltipVisible((visible) => !visible)
@@ -107,6 +130,69 @@ const NoteStatusIndicator = ({
   const toggleShowPreference = useCallback(() => {
     void application.setPreference(PrefKey.UpdateSavingStatusIndicator, !updateSavingIndicator)
   }, [application, updateSavingIndicator])
+
+  if (controller && updateSavingIndicator && !controller.dealloced) {
+    const current = controller.item ?? note
+    const localState = controller.saveReceiptStateForView
+    const deviceOnly = !!current.localOnly || application.sessions.isSignedOut()
+    const pendingRoom = collaborationActive && !CollaborationSaverRegistry.isDurabilityConfirmed(note.uuid)
+    const key = noteSaveReceiptKey({
+      localState,
+      localError: status?.localFailure === true,
+      syncError: status?.type === 'error',
+      syncTakingTooLong,
+      pendingRoom,
+      draft: controller.isTemplateNote,
+      deviceOnly,
+      dirty: !!current.dirty,
+      neverSynced: current.neverSynced,
+    })
+    const isFailure = key === 'saveReceiptFailed' || key === 'saveReceiptDelayed'
+    const isWorking = key === 'saveReceiptWriting'
+    return (
+      <IndicatorWithTooltip
+        className={isFailure ? 'bg-danger text-danger-contrast' : 'bg-contrast text-info'}
+        onClick={toggleTooltip}
+        icon={isFailure ? 'warning' : key === 'saveReceiptQueued' || pendingRoom ? 'clock' : 'check'}
+        animateIcon={isWorking}
+        activity={collaborationActive && !isFailure && !isWorking ? collaborationActivity : undefined}
+        label={t(key)}
+        isTooltipVisible={isTooltipVisible}
+        setIsTooltipVisible={setIsTooltipVisible}
+      >
+        <div className="text-sm font-bold">{t(key)}</div>
+        {key === 'saveReceiptSynced' && current.lastSyncEnd && (
+          <div className="mt-1 text-xs">{current.lastSyncEnd.toLocaleString()}</div>
+        )}
+        {isFailure && status?.description && <div className="mt-1 text-xs">{status.description}</div>}
+        {retryFailed && (
+          <p role="alert" className="text-danger mt-1 text-xs">
+            {t('saveReceiptRetryFailed')}
+          </p>
+        )}
+        {(isFailure || pendingRoom || key === 'saveReceiptQueued') && application.items.findItem(note.uuid) && (
+          <Button
+            small
+            className="mt-1"
+            disabled={retrying}
+            onClick={async () => {
+              setRetrying(true)
+              setRetryFailed(false)
+              try {
+                await controller.retrySaveReceipt()
+              } catch {
+                setRetryFailed(true)
+              } finally {
+                setRetrying(false)
+              }
+            }}
+          >
+            {t('saveReceiptRetry')}
+          </Button>
+        )}
+      </IndicatorWithTooltip>
+    )
+  }
 
   if (updateSavingIndicator && !status && !collaborationActive) {
     return null

@@ -353,7 +353,14 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
         await this.renameFile(file, action.payload.name)
         break
       case FileItemActionType.PreviewFile:
-        this.filePreviewModalController.activate(file, action.payload.otherFiles)
+        if (action.payload.pdfTarget) {
+          if (file.remoteIdentifier !== action.payload.file.remoteIdentifier) {
+            return { didHandleAction: false }
+          }
+          this.filePreviewModalController.activate(file, action.payload.otherFiles, action.payload.pdfTarget)
+        } else {
+          this.filePreviewModalController.activate(file, action.payload.otherFiles)
+        }
         this.recents.add(file.uuid)
         break
     }

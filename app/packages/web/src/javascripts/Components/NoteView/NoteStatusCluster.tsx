@@ -2,12 +2,14 @@ import { FunctionComponent } from 'react'
 import { SNNote } from '@standardnotes/snjs'
 import CollaborationStatusIndicator from './CollaborationStatusIndicator'
 import NoteStatusIndicator, { NoteStatus } from './NoteStatusIndicator'
+import type { NoteViewController } from './Controller/NoteViewController'
 
 type Props = {
   note: SNNote
   status: NoteStatus | undefined
   syncTakingTooLong: boolean
   updateSavingIndicator?: boolean
+  controller?: NoteViewController
 }
 
 /**
@@ -19,7 +21,13 @@ type Props = {
  * render. Both children hide themselves when they have nothing to say, so on the
  * ordinary path this contributes no markup at all.
  */
-const NoteStatusCluster: FunctionComponent<Props> = ({ note, status, syncTakingTooLong, updateSavingIndicator }) => {
+const NoteStatusCluster: FunctionComponent<Props> = ({
+  note,
+  status,
+  syncTakingTooLong,
+  updateSavingIndicator,
+  controller,
+}) => {
   return (
     <div className="flex flex-shrink-0 items-center">
       <CollaborationStatusIndicator note={note} />
@@ -28,6 +36,7 @@ const NoteStatusCluster: FunctionComponent<Props> = ({ note, status, syncTakingT
         status={status}
         syncTakingTooLong={syncTakingTooLong}
         updateSavingIndicator={updateSavingIndicator}
+        controller={controller}
       />
     </div>
   )

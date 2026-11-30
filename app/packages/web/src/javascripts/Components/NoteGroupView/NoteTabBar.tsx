@@ -79,6 +79,7 @@ type Props = {
   onCloseOtherTabs: (target: TabTarget) => void
   onCloseTabsToRight: (target: TabTarget) => void
   onCloseAllTabs: () => void
+  onManageWorkspaces?: () => void
   /**
    * Standard Red Notes: per-tab custom names, keyed by the note/file `item.uuid`.
    * When a controller's item has a non-empty entry here its tab label shows the
@@ -145,6 +146,7 @@ const NoteTabBar: FunctionComponent<Props> = ({
   onCloseOtherTabs,
   onCloseTabsToRight,
   onCloseAllTabs,
+  onManageWorkspaces,
   customNames,
   onRenameTab,
   lockedTabUuids,
@@ -480,6 +482,17 @@ const NoteTabBar: FunctionComponent<Props> = ({
           <Icon type="open-in" size="small" />
         </button>
         {layoutOptions && <PaneLayoutMenu {...layoutOptions} canSplit={canSplit} />}
+        {onManageWorkspaces && (
+          <button
+            type="button"
+            className="border-border bg-contrast text-passive-0 hover:text-text flex h-9 w-9 shrink-0 items-center justify-center rounded border md:h-auto md:w-auto md:p-1"
+            onClick={onManageWorkspaces}
+            aria-label={t('editor:workspaceNamed')}
+            title={t('editor:workspaceNamed')}
+          >
+            <Icon type="folder" size="small" />
+          </button>
+        )}
       </div>
 
       <Popover

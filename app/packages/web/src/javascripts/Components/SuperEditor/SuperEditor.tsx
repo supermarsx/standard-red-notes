@@ -12,8 +12,8 @@ import {
   NoteContent,
   NoteMutator,
   SNNote,
-  PayloadEmitSource,
 } from '@standardnotes/snjs'
+import { PayloadEmitSource } from '@standardnotes/models'
 import {
   CSSProperties,
   FocusEvent,
@@ -753,6 +753,10 @@ export const SuperEditor: FunctionComponent<Props> = ({
     },
     [controller],
   )
+  const onSerializePendingChange = useCallback(
+    (pending: boolean) => controller.setReceiptSerializing(pending),
+    [controller],
+  )
 
   const handleEditorReferenceChanges = useCallback(
     (changes: EditorReferenceChanges) => {
@@ -809,7 +813,10 @@ export const SuperEditor: FunctionComponent<Props> = ({
         throw Error('Editor received changes for non-current note')
       }
 
-      if (source === PayloadEmitSource.AssistantChanged && updatedNote.text !== note.current.text) {
+      if (
+        (source === PayloadEmitSource.AssistantChanged || source === PayloadEmitSource.NoteBodyReplaced) &&
+        updatedNote.text !== note.current.text
+      ) {
         const applied = changeEditorFunction.current
           ? applyRetrievedEditorContent({
               text: updatedNote.text,
@@ -1218,6 +1225,7 @@ export const SuperEditor: FunctionComponent<Props> = ({
                     application={application}
                     collaboration={collaboration}
                     registerDebounceControl={registerDebounceControl}
+                    onSerializePendingChange={onSerializePendingChange}
                     checklistOwnerLeaseId={effectiveChecklistOwnerLeaseId}
                     persistChanges={() => controller.flushAndAwaitPendingSaveStrict()}
                     backgroundOwner={backgroundOwner}

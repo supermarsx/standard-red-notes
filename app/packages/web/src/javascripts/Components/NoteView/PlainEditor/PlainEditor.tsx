@@ -15,8 +15,8 @@ import {
   PrefDefaults,
   LocalPrefKey,
   sanitizeHtmlString,
-  PayloadEmitSource,
 } from '@standardnotes/snjs'
+import { PayloadEmitSource } from '@standardnotes/models'
 import { markdownToHtml } from '@/Utils/markdownToHtml'
 import { TAB_COMMAND } from '@standardnotes/ui-services'
 import {
@@ -108,11 +108,12 @@ export const PlainEditor = forwardRef<PlainEditorInterface, Props>(
           throw Error('Editor received changes for non-current note')
         }
 
-        const isAssistantReplacement = source === PayloadEmitSource.AssistantChanged
-        if (isAssistantReplacement || !isPendingLocalPropagation) {
+        const isLocalReplacement =
+          source === PayloadEmitSource.AssistantChanged || source === PayloadEmitSource.NoteBodyReplaced
+        if (isLocalReplacement || !isPendingLocalPropagation) {
           if (
             isPayloadSourceRetrieved(source) ||
-            isAssistantReplacement ||
+            isLocalReplacement ||
             editorText == undefined ||
             updatedNote.editorIdentifier !== note.current.editorIdentifier ||
             updatedNote.noteType !== note.current.noteType

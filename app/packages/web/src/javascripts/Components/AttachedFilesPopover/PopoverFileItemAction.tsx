@@ -1,4 +1,5 @@
 import { FileItem } from '@standardnotes/snjs'
+import type { PdfDeepLinkTarget } from '../FilePreview/PdfDeepLink'
 
 export enum FileItemActionType {
   AttachFileToNote,
@@ -40,5 +41,6 @@ export type FileItemAction =
       payload: {
         file: FileItem
         otherFiles?: FileItem[]
+        pdfTarget?: PdfDeepLinkTarget
       }
     }

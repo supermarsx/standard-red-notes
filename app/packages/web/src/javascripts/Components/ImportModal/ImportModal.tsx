@@ -14,9 +14,12 @@ import { ContentType, SNTag } from '@standardnotes/snjs'
 import Button from '../Button/Button'
 import { ClassicFileReader } from '@standardnotes/filepicker'
 import { c } from 'ttag'
+import { useTranslation } from 'react-i18next'
+import { ImportPreview } from './ImportPreview'
 
 const ImportModal = ({ importModalController }: { importModalController: ImportModalController }) => {
   const application = useApplication()
+  const { t } = useTranslation('settings')
 
   const {
     files,
@@ -31,39 +34,69 @@ const ImportModal = ({ importModalController }: { importModalController: ImportM
     updateFile,
     removeFile,
     parseAndImport,
+    preparePreview,
+    resetPreview,
+    preview,
+    previewUnavailable,
+    receipt,
+    undoStatus,
+    undoLastImport,
+    operation,
     isVisible,
     close,
   } = importModalController
 
   const isReadyToImport = files.length > 0 && files.every((file) => file.status === 'pending' && file.service)
+  const busy = operation !== 'idle'
+  const hasImportableFiles = preview?.some((file) => file.backup || file.entries.length > 0)
+  const destination = addImportsToTag
+    ? shouldCreateTag
+      ? t('importPlanNewTopic')
+      : existingTagForImports?.title
+    : undefined
   const importSuccessOrError =
     files.length > 0 && files.every((file) => file.status === 'finished' || file.status === 'error')
 
   const modalActions: ModalAction[] = useMemo(
     () => [
       {
-        label: c('Action').t`Import`,
+        label: preview ? c('Action').t`Import` : t('importPlanPreviewButton'),
         type: 'primary',
-        onClick: parseAndImport,
+        onClick: preview ? parseAndImport : preparePreview,
         hidden: !isReadyToImport,
         mobileSlot: 'right',
-        disabled: !isReadyToImport || (addImportsToTag && !shouldCreateTag && !existingTagForImports),
+        disabled:
+          busy ||
+          !isReadyToImport ||
+          (preview !== undefined && !hasImportableFiles) ||
+          (addImportsToTag && !shouldCreateTag && !existingTagForImports),
       },
       {
-        label: importSuccessOrError ? c('Action').t`Close` : c('Action').t`Cancel`,
+        label: preview
+          ? t('importPlanBackButton')
+          : importSuccessOrError
+            ? c('Action').t`Close`
+            : c('Action').t`Cancel`,
         type: 'cancel',
-        onClick: close,
+        onClick: preview ? resetPreview : close,
+        disabled: busy,
         mobileSlot: 'left',
       },
     ],
     [
       addImportsToTag,
+      busy,
       close,
       existingTagForImports,
+      hasImportableFiles,
       importSuccessOrError,
       isReadyToImport,
       parseAndImport,
+      preparePreview,
+      preview,
+      resetPreview,
       shouldCreateTag,
+      t,
     ],
   )
 
@@ -77,13 +110,59 @@ const ImportModal = ({ importModalController }: { importModalController: ImportM
   )
 
   return (
-    <ModalOverlay isOpen={isVisible} close={close}>
+    <ModalOverlay isOpen={isVisible} close={close} aria-label={c('Title').t`Import`}>
       <Modal title={c('Title').t`Import`} close={close} actions={modalActions} className="flex flex-col">
         <div className="min-h-0 flex-grow overflow-y-auto px-4 py-4">
-          {!files.length && <ImportModalInitialPage setFiles={setFiles} selectFiles={selectFiles} />}
-          {files.length > 0 && (
+          {busy && (
+            <p className="mb-3 text-sm" role="status">
+              {t(
+                operation === 'preview'
+                  ? 'importPlanReading'
+                  : operation === 'undo'
+                    ? 'importPlanUndoWorking'
+                    : 'importPlanApplying',
+              )}
+            </p>
+          )}
+          {previewUnavailable && (
+            <p className="text-danger mb-3 text-sm" role="alert">
+              {t('importPlanUnavailable')}
+            </p>
+          )}
+          {undoStatus && (
+            <p className="mb-3 text-sm" role={undoStatus === 'undone' ? 'status' : 'alert'}>
+              {t(
+                undoStatus === 'undone'
+                  ? 'importPlanUndoDone'
+                  : undoStatus === 'failed'
+                    ? 'importPlanUndoFailure'
+                    : 'importPlanUndoBlocked',
+              )}
+            </p>
+          )}
+          {receipt && (!files.length || importSuccessOrError) && (
+            <div className="border-border mb-4 flex flex-wrap items-center justify-between gap-2 rounded border p-3">
+              <span className="text-sm">
+                {t('importPlanReceipt', { id: receipt.id.slice(0, 8), count: receipt.items.length })}
+              </span>
+              <Button
+                disabled={busy}
+                small
+                onClick={async () => {
+                  if (await application.alerts.confirm(t('importPlanUndoConfirm'), t('importPlanUndoButton'))) {
+                    await undoLastImport()
+                  }
+                }}
+              >
+                {t('importPlanUndoButton')}
+              </Button>
+            </div>
+          )}
+          {preview && <ImportPreview files={preview} topic={destination} />}
+          {!preview && !files.length && <ImportModalInitialPage setFiles={setFiles} selectFiles={selectFiles} />}
+          {!preview && files.length > 0 && (
             <>
-              <div className="divide-border divide-y">
+              <fieldset disabled={busy} className="divide-border divide-y">
                 {files.map((file) => (
                   <ImportModalFileItem
                     file={file}
@@ -93,8 +172,8 @@ const ImportModal = ({ importModalController }: { importModalController: ImportM
                     importer={application.importer}
                   />
                 ))}
-              </div>
-              {!importSuccessOrError && (
+              </fieldset>
+              {!busy && !importSuccessOrError && (
                 <Button
                   className="mt-4"
                   onClick={() => {
@@ -108,7 +187,7 @@ const ImportModal = ({ importModalController }: { importModalController: ImportM
             </>
           )}
         </div>
-        {files.length > 0 && (
+        {!busy && !preview && !importSuccessOrError && files.length > 0 && (
           <div className="border-border flex flex-col gap-3 border-t px-4 py-4 md:gap-2 md:py-3">
             <Switch className="flex items-center gap-2" checked={addImportsToTag} onChange={setAddImportsToTag}>
               <span className="text-sm">{c('Label').t`Add all imported notes to topic`}</span>

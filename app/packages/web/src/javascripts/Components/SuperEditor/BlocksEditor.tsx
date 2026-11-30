@@ -79,6 +79,7 @@ type BlocksEditorProps = {
    * persisted immediately. Normal typing omits it (preserves the typing-freeze fix).
    */
   onChange?: (value: string, preview: string, bypassDebounce?: boolean) => void
+  onSerializePendingChange?: (pending: boolean) => void
   className?: string
   children?: React.ReactNode
   previewLength?: number
@@ -110,6 +111,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
   noteUuid,
   commentNote,
   onChange,
+  onSerializePendingChange,
   className,
   children,
   previewLength,
@@ -174,6 +176,8 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
   // Refs keep the debounced serialize stable across renders while always reading
   // the current onChange/previewLength.
   const onChangeRef = useRef(onChange)
+  const serializeStatus = useRef(onSerializePendingChange)
+  serializeStatus.current = onSerializePendingChange
   const previewLengthRef = useRef(previewLength)
   onChangeRef.current = onChange
   previewLengthRef.current = previewLength
@@ -196,6 +200,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
             onChangeRef.current?.(value, previewText, bypass)
           })
         })
+        serializeStatus.current?.(false)
       },
       SerializeDebounceMs,
       () => (collaborationRef.current ? SerializeDebounceMs : undefined),
@@ -258,6 +263,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
 
       // Always remember the latest state; the trailing flush serializes it.
       debouncedSerializeRef.current(editorState)
+      serializeStatus.current?.(debouncedSerializeRef.current.hasPending())
     },
     [collaborationCanonicalReady, ignoreFirstChange, didIgnoreFirstChange],
   )

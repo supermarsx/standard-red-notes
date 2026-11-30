@@ -15,6 +15,7 @@ import { achievements, METRICS } from '@/Achievements'
 import { openOrFocusConstellationWindow } from '../Constellation/constellationWindow'
 import { openOrCreateDiaryEntry } from '@/Diary/diaryService'
 import { AppPaneId } from '../Panes/AppPaneMetadata'
+import { OPEN_NAMED_WORKSPACES_EVENT } from '@/Services/WorkspaceStartup/workspaceState'
 
 /**
  * A single command exposed in the command palette that is available globally
@@ -58,6 +59,22 @@ function openAppPaneTab(pane: AppPaneId): (application: WebApplication) => void 
 }
 
 export const GLOBAL_COMMANDS: GlobalCommand[] = [
+  {
+    id: 'global-named-workspaces',
+    title: 'Manage named workspaces',
+    keywords: ['tabs', 'snapshot', 'restore', 'workspace'],
+    icon: 'folder',
+    run: (application) =>
+      window.dispatchEvent(new CustomEvent(OPEN_NAMED_WORKSPACES_EVENT, { detail: application.identifier })),
+  },
+  {
+    id: 'global-reopen-closed-tab',
+    title: 'Reopen recently closed tab',
+    keywords: ['workspace', 'undo', 'tab'],
+    icon: 'clock',
+    isAvailable: (application) => application.workspaceStartupService?.canReopenClosedItem() === true,
+    run: (application) => void application.workspaceStartupService.reopenClosedItem().catch(console.error),
+  },
   // --- Creation -----------------------------------------------------------
   {
     id: 'global-create-note',

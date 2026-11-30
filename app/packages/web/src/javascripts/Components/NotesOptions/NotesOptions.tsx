@@ -44,6 +44,7 @@ import { noteIsTemplate } from '@/Templates/templates'
 import { getSelectionAIAvailability } from '@/Assistant/selectionActions'
 import { downloadNoteImagesAsZip } from '@/Utils/NoteImagesUtils'
 import { canForkNote, forkNote } from '../SuperEditor/Review/noteFork'
+import { ForkManager } from '../SuperEditor/Review/ForkManager'
 import {
   createPersistedPrintOptions,
   getActiveNotePrintSupport,
@@ -58,13 +59,14 @@ const iconClassDanger = `text-danger mr-2 ${iconSize}`
 const iconClassWarning = `text-warning mr-2 ${iconSize}`
 const iconClassSuccess = `text-success mr-2 ${iconSize}`
 
-const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
+const NotesOptions = ({ notes, closeMenu, requestDisableClickOutside }: NotesOptionsProps) => {
   const { t } = useTranslation(['notes', 'editor'])
   const application = useApplication()
   const notesController = application.notesController
 
   const [altKeyDown, setAltKeyDown] = useState(false)
   const [forking, setForking] = useState(false)
+  const [managedForkUuid, setManagedForkUuid] = useState<string>()
   const [shareLinkOpen, setShareLinkOpen] = useState(false)
   const [noteAccessOpen, setNoteAccessOpen] = useState(false)
   const [narrationOpen, setNarrationOpen] = useState(false)
@@ -82,6 +84,13 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
   const { toggleAppPane } = useResponsiveAppPane()
 
   const selectedPrintNote = notes.length === 1 ? notes[0] : undefined
+  const managedFork = selectedPrintNote?.uuid === managedForkUuid ? selectedPrintNote : undefined
+  const isManagingFork = Boolean(managedFork)
+  useEffect(() => {
+    if (!isManagingFork) return
+    requestDisableClickOutside?.(true)
+    return () => requestDisableClickOutside?.(false)
+  }, [isManagingFork, requestDisableClickOutside])
   const selectedPrintNoteUuidRef = useRef<string | undefined>(undefined)
   selectedPrintNoteUuidRef.current = selectedPrintNote?.uuid
   const currentPrintNote = selectedPrintNote ? application.items.findItem<SNNote>(selectedPrintNote.uuid) : undefined
@@ -323,6 +332,7 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
 
   return (
     <>
+      {managedFork && <ForkManager note={managedFork} close={() => setManagedForkUuid(undefined)} />}
       <DeferredNoteDialogs
         application={application}
         note={notes[0]}
@@ -712,6 +722,12 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
           >
             <Icon type="copy" className={iconClass} />
             {t('editor:forkNote')}
+          </MenuItem>
+        )}
+        {notes.length === 1 && !notes[0].trashed && application.isAuthorizedToRenderItem(notes[0]) && (
+          <MenuItem onClick={() => setManagedForkUuid(notes[0].uuid)}>
+            <Icon type="copy" className={iconClass} />
+            {t('editor:forkManage')}
           </MenuItem>
         )}
         {unarchived && (

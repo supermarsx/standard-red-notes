@@ -32,6 +32,8 @@ export enum PayloadEmitSource {
 
   /** A local note mutation initiated by the first-party AI assistant. */
   AssistantChanged,
+  /** A confirmed local replacement of the note body from the fork comparison. */
+  NoteBodyReplaced,
 }
 
 /**

@@ -461,10 +461,12 @@ const PdfPreview: FunctionComponent<Props> = ({ application, bytes, fileUuid, fi
       }
       const found = findMatchesAcrossPages(pageTexts, query, matchCase)
       if (!cancelled) {
+        const preferredPage = query === target?.quote?.trim() ? target?.page : undefined
+        const preferredMatch = preferredPage ? found.findIndex((match) => match.pageNumber === preferredPage) : 0
         setMatches(found)
-        setActiveMatchIndex(0)
-        if (found[0]) {
-          scrollToPage(found[0].pageNumber)
+        setActiveMatchIndex(Math.max(0, preferredMatch))
+        if (found[preferredMatch]) {
+          scrollToPage(found[preferredMatch].pageNumber)
         }
       }
     }
@@ -473,7 +475,7 @@ const PdfPreview: FunctionComponent<Props> = ({ application, bytes, fileUuid, fi
     return () => {
       cancelled = true
     }
-  }, [committedQuery, matchCase, pages, scrollToPage, extractedPages])
+  }, [committedQuery, matchCase, pages, scrollToPage, extractedPages, target?.page, target?.quote])
 
   // Load any cached OCR result for this file as soon as the file key is known,
   // so reopening a previously-OCR'd file is instant (never re-OCR unchanged

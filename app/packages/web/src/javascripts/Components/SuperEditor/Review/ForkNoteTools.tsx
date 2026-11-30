@@ -4,12 +4,14 @@ import type { SNNote } from '@standardnotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
 import ToolbarButton from '../Plugins/ToolbarPlugin/ToolbarButton'
 import { canForkNote, forkNote, noteForkSource } from './noteFork'
+import { ForkManager } from './ForkManager'
 
 export function ForkNoteTools({ note }: { note: SNNote }) {
   const application = useApplication()
   const { t } = useTranslation('editor')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
+  const [managerOpen, setManagerOpen] = useState(false)
   const source = noteForkSource(note)
   async function createFork() {
     if (busy) return
@@ -42,6 +44,9 @@ export function ForkNoteTools({ note }: { note: SNNote }) {
       >
         <span className="px-1 text-xs">{t('forkNote')}</span>
       </ToolbarButton>
+      <ToolbarButton name={t('forkManage')} onSelect={() => setManagerOpen(true)}>
+        <span className="px-1 text-xs">{t('forkManage')}</span>
+      </ToolbarButton>
       {source && application.items.findItem<SNNote>(source) && (
         <ToolbarButton
           name={t('forkNoteOpenSource')}
@@ -60,6 +65,7 @@ export function ForkNoteTools({ note }: { note: SNNote }) {
           {t('forkNoteFailed')}
         </span>
       )}
+      {managerOpen && <ForkManager key={note.uuid} note={note} close={() => setManagerOpen(false)} />}
     </div>
   )
 }

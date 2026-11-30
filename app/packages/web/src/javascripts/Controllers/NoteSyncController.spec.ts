@@ -75,6 +75,28 @@ describe('NoteSyncController save cancellation', () => {
     expect(mutator.changeItem).toHaveBeenCalledTimes(1)
   })
 
+  it('only confirms the device save after the durable pre-sync callback', async () => {
+    let acknowledge: (() => void) | undefined
+    let release: (() => void) | undefined
+    sync.sync.mockImplementation(async (options) => {
+      acknowledge = options?.onPresyncSave
+      await new Promise<void>((done) => {
+        release = done
+      })
+    })
+    const completion = controller.saveAndAwaitLocalPropagation({
+      text: 'Updated retained plaintext',
+      isUserModified: true,
+    })
+    await jest.runAllTimersAsync()
+    await completion
+    expect(controller.receiptDevicePending).toBe(true)
+    acknowledge?.()
+    expect(controller.receiptDevicePending).toBe(false)
+    expect(controller.receiptDeviceFailure).toBe(false)
+    release?.()
+  })
+
   it('settles the actual queued save promise on security teardown without mutation or propagation callback', async () => {
     const onLocalPropagationComplete = jest.fn()
     const save = controller.saveAndAwaitLocalPropagation({

@@ -13,6 +13,7 @@ import {
   StartupBehavior,
 } from '@/Services/WorkspaceStartup/workspaceState'
 import { TABBABLE_PANES } from '@/Controllers/PaneController/ViewTab'
+import { NamedWorkspaces } from './NamedWorkspaces'
 
 type Props = {
   application: WebApplication
@@ -67,6 +68,7 @@ const Persistence = ({ application }: Props) => {
             </select>
           </label>
         )}
+        {application.workspaceStartupService && <NamedWorkspaces service={application.workspaceStartupService} />}
       </PreferencesSegment>
     </PreferencesGroup>
   )

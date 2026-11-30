@@ -40,6 +40,10 @@ import { BulkNoteMutationResult, NotesControllerInterface } from './NotesControl
 import { CrossControllerEvent } from '../CrossControllerEvent'
 import { addToast, dismissToast, ToastType } from '@standardnotes/toast'
 import { createNoteExport, createQuickPdfExport } from '../../Utils/NoteExportUtils'
+import { getFullNoteText, isLiteNote } from '../../Utils/Items/rehydrateLazyDecryptedNote'
+import { exportPreflight } from '../../Utils/exportPreflight'
+import { loadNoteLayout } from '../../Components/SuperEditor/Layout/layoutSettings'
+import i18n from '../../Internationalization/i18n'
 import { rehydrateNoteForEditing } from '../../Utils/Items/rehydrateLazyDecryptedNote'
 import { NoteCustomBackgroundColorKey, NoteCustomTextColorKey } from '../../Utils/NoteAppearance'
 import {
@@ -2085,9 +2089,39 @@ export class NotesController
 
   downloadSelectedNotes = () => this.downloadNotes(this.selectedNotes)
 
-  quickExportPdf = (note: SNNote) => this.downloadNotes([note], true)
+  quickExportPdf = async (note: SNNote) => {
+    if (note.noteType !== NoteType.Super) return this.downloadNotes([note], true)
+    if (!this.application.isAuthorizedToRenderItem(note)) return
+    const t = i18n.getFixedT(null, 'editor')
+    try {
+      const text = await getFullNoteText(this.application.sync, note)
+      const stillCurrent = () =>
+        this.application.items.findItem(note.uuid) === note && this.application.isAuthorizedToRenderItem(note)
+      if (!stillCurrent()) return
+      const layout = loadNoteLayout(note.uuid)
+      const result = exportPreflight(text, layout, 'pdf')
+      if (!text && isLiteNote(note)) result.blockers.push('exportPreflightBodyUnavailable')
+      if (result.blockers.length) {
+        await this.application.alerts.alert(result.blockers.map((key) => t(key)).join('\n'), t('exportPreflight'))
+        return
+      }
+      if (
+        result.warnings.length &&
+        !(await this.application.alerts.confirm(result.warnings.map((key) => t(key)).join('\n'), t('exportPreflight')))
+      )
+        return
+      if (!stillCurrent()) {
+        await this.application.alerts.alert(t('exportPreflightRetry'), t('exportPreflight'))
+        return
+      }
+      await this.downloadNotes([note], true, text)
+    } catch (error) {
+      console.error(error)
+      addToast({ type: ToastType.Error, message: t('exportPreflightBodyUnavailable') })
+    }
+  }
 
-  private async downloadNotes(notes: SNNote[], quickPdf = false): Promise<void> {
+  private async downloadNotes(notes: SNNote[], quickPdf = false, editorSnapshot?: string): Promise<void> {
     if (notes.length === 0) {
       return
     }
@@ -2097,7 +2131,7 @@ export class NotesController
     })
     try {
       const result = quickPdf
-        ? await createQuickPdfExport(this.application, notes[0])
+        ? await createQuickPdfExport(this.application, notes[0], editorSnapshot)
         : await createNoteExport(this.application, notes)
       if (!result) {
         return
