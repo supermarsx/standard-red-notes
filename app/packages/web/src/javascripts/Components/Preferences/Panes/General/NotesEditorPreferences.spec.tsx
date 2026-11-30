@@ -98,7 +98,7 @@ jest.mock('./SmartViews/SmartViews', () => ({
 import ChecklistRecurrence from './ChecklistRecurrence'
 import General from './General'
 import EditorBehavior from './EditorBehavior'
-import LoadingPreferences from './LoadingPreferences'
+import LoadingPreferences from '../Appearance/LoadingPreferences'
 import TodoHeadings from './TodoHeadings'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

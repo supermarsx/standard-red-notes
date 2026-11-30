@@ -18,6 +18,7 @@ import StyleProfiles from './Appearance/StyleProfiles/StyleProfiles'
 import NoteCovers from './Appearance/NoteCovers'
 import SidebarMini from './Appearance/SidebarMini'
 import InterfaceScale from './Appearance/InterfaceScale'
+import LoadingPreferences from './Appearance/LoadingPreferences'
 import { useTabState } from '@/Components/Tabs/useTabState'
 import { useLocalPreference } from '@/Hooks/usePreference'
 import { achievements, METRICS } from '@/Achievements'
@@ -58,6 +59,7 @@ const Appearance: FunctionComponent<Props> = ({ application }) => {
       </PreferencesGroup>
       <div className="grid grid-cols-1 items-start gap-x-6 xl:grid-cols-2">
         <InterfaceScale />
+        <LoadingPreferences />
         <NoteCovers application={application} />
         <SidebarMini />
       </div>

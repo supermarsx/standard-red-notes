@@ -26,7 +26,6 @@ import CommentsPreferences from './CommentsPreferences'
 import PageLayoutDefaults from './PageLayoutDefaults'
 import EditorViewDefaults from './EditorViewDefaults'
 import EditorBehavior from './EditorBehavior'
-import LoadingPreferences from './LoadingPreferences'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { useTabState } from '@/Components/Tabs/useTabState'
 
@@ -43,7 +42,6 @@ const General: FunctionComponent = () => {
       content: (
         <>
           <Language />
-          <LoadingPreferences />
           <Persistence application={application} />
           <TimezonePreference application={application} />
           <SyncConnection application={application} />
