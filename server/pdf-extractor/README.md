@@ -12,4 +12,4 @@ Scanned PDFs without a text layer return `scannedOrNoText: true`; OCR is not pro
 
 Tests: create an isolated Python 3.12 virtual environment, install `requirements.txt`, then run `python -m unittest discover -s server/pdf-extractor -v`. The suite generates a real tiny PDF, exercises PDFium in a subprocess and over HTTP, and checks bounds and timeout wiring.
 
-References: [PDFium Python API](https://pypdfium2.readthedocs.io/en/stable/python_api.html), [pypdfium2 installation and threading notes](https://pypdfium2.readthedocs.io/en/stable/python_api.html#thread-incompatibility), [pinned package](https://pypi.org/project/pypdfium2/5.14.0/).
+References: [PDFium Python API](https://pypdfium2.readthedocs.io/en/stable/python_api.html), [pypdfium2 installation and threading notes](https://pypdfium2.readthedocs.io/en/stable/python_api.html#thread-incompatibility), [pinned package](https://pypi.org/project/pypdfium2/5.15.2/).

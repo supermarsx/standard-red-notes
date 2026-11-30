@@ -2,6 +2,8 @@
 
 Run this Vegeta probe from a load generator against a disposable deployment. Select a built, content-hashed JavaScript chunk and its matching precompressed `.gz` artifact. The URL names the JavaScript file. The hash and size come from the gzip file.
 
+The probe requires Go 1.26 or later.
+
 ```sh
 cd e2e/capacity/vegeta
 gz=/path/to/web/dist/101.562f71658c46d2497014.app.js.gz
