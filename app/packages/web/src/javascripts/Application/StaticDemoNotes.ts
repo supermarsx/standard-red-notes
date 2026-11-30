@@ -37,7 +37,9 @@ const welcome = JSON.stringify({
 
 export async function seedStaticDemoNotes(app: WebApplication): Promise<void> {
   const seed = async () => {
-    if (localStorage.getItem(seededKey)) return
+    if (localStorage.getItem(seededKey)) {
+      return
+    }
     // Stable IDs also prevent duplicate samples in browsers without Web Locks.
     for (const [uuid, content] of [
       [scratchId, { title: 'Scratchpad', text: 'A small idea to try today:\n', noteType: NoteType.Plain }],
@@ -51,7 +53,9 @@ export async function seedStaticDemoNotes(app: WebApplication): Promise<void> {
         },
       ],
     ] as const) {
-      if (app.items.findItem(uuid)) continue
+      if (app.items.findItem(uuid)) {
+        continue
+      }
       const note = app.items.createTemplateItem<NoteContent, SNNote>(
         ContentType.TYPES.Note,
         { ...content, references: [] },
@@ -62,8 +66,13 @@ export async function seedStaticDemoNotes(app: WebApplication): Promise<void> {
     // Guest sync persists the items to IndexedDB. Only mark first run complete after that succeeds.
     await app.sync.sync()
     localStorage.setItem(seededKey, '1')
-    if (!app.itemListController.hasExplicitSelectionIntent) await app.itemListController.selectItem(welcomeId, true)
+    if (!app.itemListController.hasExplicitSelectionIntent) {
+      await app.itemListController.selectItem(welcomeId, true)
+    }
   }
-  if (navigator.locks) await navigator.locks.request('pages-demo-standard-red-notes:first-run', seed)
-  else await seed()
+  if (navigator.locks) {
+    await navigator.locks.request('pages-demo-standard-red-notes:first-run', seed)
+  } else {
+    await seed()
+  }
 }

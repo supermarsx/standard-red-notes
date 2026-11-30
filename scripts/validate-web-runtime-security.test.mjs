@@ -510,7 +510,7 @@ test("sandbox code stays data inside an opaque-origin, offline-capable runner", 
   assert.equal(
     (
       sandboxEditor.match(
-        /src=\{`\/sandbox\.html#\$\{runSession\.nonce\}`\}/g,
+        /src=\{`\$\{staticAssetBase\}sandbox\.html#\$\{runSession\.nonce\}`\}/g,
       ) ?? []
     ).length,
     2,
@@ -518,6 +518,10 @@ test("sandbox code stays data inside an opaque-origin, offline-capable runner", 
   assert.equal(
     (sandboxEditor.match(/sandbox="allow-scripts"/g) ?? []).length,
     2,
+  );
+  assert.match(
+    read("app/packages/web/src/javascripts/Constants/StaticAssetBase.ts"),
+    /process\.env\.SRN_DEMO_MODE === 'true' \? process\.env\.SRN_DEMO_BASE_PATH! : '\/'/,
   );
   assert.doesNotMatch(
     sandboxEditor,

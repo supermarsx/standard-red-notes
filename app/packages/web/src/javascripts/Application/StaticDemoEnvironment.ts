@@ -43,8 +43,12 @@ export function scopedDemoDatabases(factory: IDBFactory): IDBFactory {
 }
 
 export function allowsDemoRequest(method: string, url: URL, base: URL): boolean {
-  if (!['GET', 'HEAD'].includes(method.toUpperCase())) return false
-  if (url.protocol === 'data:' || (url.protocol === 'blob:' && url.origin === base.origin)) return true
+  if (!['GET', 'HEAD'].includes(method.toUpperCase())) {
+    return false
+  }
+  if (url.protocol === 'data:' || (url.protocol === 'blob:' && url.origin === base.origin)) {
+    return true
+  }
   return url.origin === base.origin && url.pathname.startsWith(base.pathname) && !url.username && !url.password
 }
 
@@ -62,16 +66,19 @@ function installStaticDemoEnvironment() {
   window.addEventListener(
     'storage',
     (event) => {
-      if (!event.isTrusted) return
+      if (!event.isTrusted) {
+        return
+      }
       event.stopImmediatePropagation()
-      if (event.key !== null && !event.key.startsWith(demoStoragePrefix)) return
+      if (event.key !== null && !event.key.startsWith(demoStoragePrefix)) {
+        return
+      }
       window.dispatchEvent(
         new StorageEvent('storage', {
           key: event.key?.slice(demoStoragePrefix.length) ?? null,
           newValue: event.newValue,
           oldValue: event.oldValue,
           url: event.url,
-          storageArea: event.storageArea,
         }),
       )
     },
@@ -98,14 +105,19 @@ function installStaticDemoEnvironment() {
   }
   window.XMLHttpRequest = class extends XMLHttpRequest {
     override open(method: string, url: string | URL, async = true, username?: string | null, password?: string | null) {
-      if (!allowed(method, url) || username || password)
+      if (!allowed(method, url) || username || password) {
         throw new DOMException('Local demo request blocked', 'SecurityError')
+      }
       super.open(method, url, async)
     }
   }
   // Public invite, share, sign-in and session-token routes require a backend.
   // Never hand such a URL to the installed app's route and session handlers.
-  if (window.location.search || window.location.hash) window.history.replaceState(null, '', window.location.pathname)
+  if (window.location.search || window.location.hash) {
+    window.history.replaceState(null, '', window.location.pathname)
+  }
 }
 
-if (isStaticDemo) installStaticDemoEnvironment()
+if (isStaticDemo) {
+  installStaticDemoEnvironment()
+}

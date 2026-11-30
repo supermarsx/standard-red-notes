@@ -117,7 +117,9 @@ export class AccountMenuController extends AbstractViewController implements Int
   }
 
   setShow = (show: boolean): void => {
-    if (isStaticDemo) return
+    if (isStaticDemo) {
+      return
+    }
     this.show = show
     if (show) {
       this.setCurrentPane(AccountMenuPane.GeneralMenu)

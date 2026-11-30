@@ -98,7 +98,9 @@ export class PreferencesSessionController {
       PrefDefaults[PrefKey.ShowWhatsNewSection],
     )
 
-    if (!isStaticDemo) this.loadLatestVersions()
+    if (!isStaticDemo) {
+      this.loadLatestVersions()
+    }
 
     // Standard Red Notes: the user-facing self-serve Invite pane is added to the
     // menu only when the server enables referral invites (registration.
@@ -106,7 +108,9 @@ export class PreferencesSessionController {
     // so probe the user's own invite links once (the same call the pane makes)
     // and add the menu entry when the feature is available. Async, like
     // loadLatestVersions — the entry appears as soon as the probe resolves.
-    if (!isStaticDemo) this.loadSelfServeInvites()
+    if (!isStaticDemo) {
+      this.loadSelfServeInvites()
+    }
 
     makeAutoObservable<
       PreferencesSessionController,

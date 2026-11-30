@@ -37,39 +37,44 @@ test('edits a local demo note, persists across reloads, and leaves other origin 
   })
   page.on('websocket', (socket) => unexpected.push(`WebSocket ${new URL(socket.url()).origin}`))
   await page.goto(base.href + '?invite=demo-route-must-remain-local')
-  const welcome = page.locator('.content-list-item').filter({ hasText: 'Welcome to Standard Red Notes' })
-  const scratch = page.locator('.content-list-item').filter({ hasText: 'Scratchpad' })
+  const welcome = page.locator('.content-list-item').getByText('Welcome to Standard Red Notes', { exact: true })
+  const scratch = page.locator('.content-list-item').getByText('Scratchpad', { exact: true })
   await expect(welcome).toHaveCount(1, { timeout: 60_000 })
   await expect(scratch).toHaveCount(1)
   await welcome.click()
   await expect(page.getByText('Your browser is your workspace', { exact: true }).last()).toBeVisible()
   await scratch.click()
   const editor = page.locator('textarea#note-text-editor:visible')
+  // Guest notes are encrypted in IndexedDB. Observe an actual persisted change
+  // without calling a save helper, then verify its exact plaintext after reload.
+  const savedScratchContent = () =>
+    sentinel.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const open = indexedDB.open('pages-demo-standard-red-notes:standardnotes')
+        open.onsuccess = () => resolve(open.result)
+        open.onerror = () => reject(open.error)
+      })
+      try {
+        return await new Promise<string | null>((resolve, reject) => {
+          const read = db.transaction('items').objectStore('items').get('7aff18e3-5dc4-4768-acf1-6723b490c17a')
+          read.onsuccess = () => resolve(read.result ? JSON.stringify(read.result.content) : null)
+          read.onerror = () => reject(read.error)
+        })
+      } finally {
+        db.close()
+      }
+    })
+  await expect.poll(savedScratchContent, { timeout: 20_000 }).not.toBeNull()
+  const before = await savedScratchContent()
   const edited = 'A demo edit that survives reload.'
   await editor.fill(edited)
   await welcome.click()
-
-  // Observe actual IndexedDB durability from the sibling document. The test never
-  // calls a save/sync helper or otherwise changes the application's write timing.
   await expect
     .poll(
-      () =>
-        sentinel.evaluate(async (text) => {
-          const db = await new Promise<IDBDatabase>((resolve, reject) => {
-            const open = indexedDB.open('pages-demo-standard-red-notes:standardnotes')
-            open.onsuccess = () => resolve(open.result)
-            open.onerror = () => reject(open.error)
-          })
-          try {
-            return await new Promise<boolean>((resolve, reject) => {
-              const read = db.transaction('items').objectStore('items').get('7aff18e3-5dc4-4768-acf1-6723b490c17a')
-              read.onsuccess = () => resolve(JSON.stringify(read.result ?? '').includes(text))
-              read.onerror = () => reject(read.error)
-            })
-          } finally {
-            db.close()
-          }
-        }, edited),
+      async () => {
+        const current = await savedScratchContent()
+        return current !== null && current !== before
+      },
       { timeout: 20_000 },
     )
     .toBe(true)
