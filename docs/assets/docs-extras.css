@@ -332,6 +332,16 @@
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
+.docs-button--demo {
+  gap: 0.65em;
+  padding-inline: 1rem;
+}
+
+.docs-button--demo > [aria-hidden="true"] {
+  font-size: 1.15em;
+  line-height: 1;
+}
+
 .docs-button--secondary {
   border-color: var(--field-border);
   background: var(--panel-raised);

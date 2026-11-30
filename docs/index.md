@@ -16,7 +16,9 @@ down to its verification gates.
 </p>
 
 <div class="docs-hero__actions">
-  <a class="docs-button" href="https://supermarsx.github.io/standard-red-notes/demo/">Try the browser demo</a>
+  <a class="docs-button docs-button--demo" href="https://supermarsx.github.io/standard-red-notes/demo/">
+    <span>Try the browser demo</span><span aria-hidden="true">→</span>
+  </a>
   <a class="docs-button docs-button--secondary" href="onboarding.html">Start using the app</a>
   <a class="docs-button docs-button--secondary" href="self-hosting.html">Deploy a server</a>
 </div>
