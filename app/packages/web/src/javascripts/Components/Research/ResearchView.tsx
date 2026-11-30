@@ -1,4 +1,5 @@
-import { forwardRef, ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
+import { forwardRef, ReactNode, useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { ApplicationEvent, ContentType, SNNote } from '@standardnotes/snjs'
 import { classNames } from '@standardnotes/utils'
@@ -7,8 +8,11 @@ import Icon from '@/Components/Icon/Icon'
 import { useResponsiveAppPane } from '../Panes/ResponsivePaneProvider'
 import { AppPaneId } from '../Panes/AppPaneMetadata'
 import {
+  REFERENCE_DETAIL_FIELDS,
   REFERENCE_KINDS,
+  referenceDetailKeys,
   REFERENCE_KIND_LABELS,
+  ReferenceDetailField,
   ReferenceFilter,
   ReferenceItem,
   ReferenceKind,
@@ -19,7 +23,6 @@ import {
   availableTags,
   availableYears,
   buildReferenceLibrary,
-  citationString,
   filterReferences,
   noteIsReference,
   referencesToBibTeX,
@@ -27,6 +30,19 @@ import {
   sortReferences,
   writeNoteReference,
 } from '@/References/references'
+import { citationStyles, defaultCitationStyle, type CitationStyleId } from '@/References/citationStyles'
+import CitationPanel from './CitationPanel'
+
+const citationStyleKey = 'srn-research-citation-style'
+
+function readCitationStyle(): CitationStyleId {
+  try {
+    const stored = localStorage.getItem(citationStyleKey)
+    return citationStyles.find(({ id }) => id === stored)?.id ?? defaultCitationStyle
+  } catch {
+    return defaultCitationStyle
+  }
+}
 
 type Props = {
   application: WebApplication
@@ -67,6 +83,7 @@ type FormState = {
   publisher: string
   tags: string
   notes: string
+  details: Partial<Record<ReferenceDetailField, string>>
 }
 
 const emptyForm = (): FormState => ({
@@ -77,16 +94,18 @@ const emptyForm = (): FormState => ({
   publisher: '',
   tags: '',
   notes: '',
+  details: {},
 })
 
 const formFromMetadata = (metadata: ReferenceMetadata): FormState => ({
   kind: metadata.kind ?? 'other',
-  authors: (metadata.authors ?? []).join(', '),
+  authors: (metadata.authors ?? []).join('\n'),
   year: metadata.year !== undefined ? String(metadata.year) : '',
   url: metadata.url ?? '',
   publisher: metadata.publisher ?? '',
   tags: (metadata.tags ?? []).join(', '),
   notes: metadata.notes ?? '',
+  details: Object.fromEntries(referenceDetailKeys.map((key) => [key, metadata[key]])),
 })
 
 const splitList = (value: string): string[] =>
@@ -97,7 +116,10 @@ const splitList = (value: string): string[] =>
 
 const metadataFromForm = (form: FormState): ReferenceMetadata => {
   const metadata: ReferenceMetadata = { isReference: true, kind: form.kind }
-  const authors = splitList(form.authors)
+  const authors = form.authors
+    .split(/[;\r\n]+/u)
+    .map((author) => author.trim())
+    .filter(Boolean)
   if (authors.length > 0) {
     metadata.authors = authors
   }
@@ -117,6 +139,10 @@ const metadataFromForm = (form: FormState): ReferenceMetadata => {
   }
   if (form.notes.trim()) {
     metadata.notes = form.notes.trim()
+  }
+  for (const key of referenceDetailKeys) {
+    const value = form.details[key]?.trim()
+    if (value) metadata[key] = value
   }
   return metadata
 }
@@ -142,6 +168,7 @@ const ReferenceForm = ({
   onCancel: () => void
   submitLabel: string
 }) => {
+  const fieldId = useId()
   const update = (patch: Partial<FormState>) => setForm({ ...form, ...patch })
   return (
     <div className="border-border bg-default rounded-md border p-4">
@@ -149,9 +176,12 @@ const ReferenceForm = ({
       {notePicker}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label className={labelClass}>Type</label>
+          <label className={labelClass} htmlFor={fieldId + '-kind'}>
+            Type
+          </label>
           <select
             className={fieldClass}
+            id={fieldId + '-kind'}
             value={form.kind}
             onChange={(e) => update({ kind: e.target.value as ReferenceKind })}
           >
@@ -163,9 +193,12 @@ const ReferenceForm = ({
           </select>
         </div>
         <div>
-          <label className={labelClass}>Year</label>
+          <label className={labelClass} htmlFor={fieldId + '-year'}>
+            Year
+          </label>
           <input
             className={fieldClass}
+            id={fieldId + '-year'}
             value={form.year}
             inputMode="numeric"
             onChange={(e) => update({ year: e.target.value })}
@@ -173,44 +206,92 @@ const ReferenceForm = ({
           />
         </div>
         <div className="sm:col-span-2">
-          <label className={labelClass}>Authors (comma-separated)</label>
-          <input
-            className={fieldClass}
-            value={form.authors}
-            onChange={(e) => update({ authors: e.target.value })}
-            placeholder="Knuth, D., Lamport, L."
-          />
+          <label className={labelClass}>
+            Authors (one per line)
+            <textarea
+              rows={3}
+              className={classNames(fieldClass, 'mt-1 normal-case')}
+              value={form.authors}
+              onChange={(e) => update({ authors: e.target.value })}
+              placeholder={'Knuth, Donald E.\nLamport, Leslie'}
+            />
+          </label>
+          <p className="text-passive-1 text-xs">
+            Use Family, Given for personal names. Wrap an organization in braces, such as{' '}
+            {'{World Health Organization}'}.
+          </p>
         </div>
         <div>
-          <label className={labelClass}>Publisher</label>
+          <label className={labelClass} htmlFor={fieldId + '-publisher'}>
+            Publisher
+          </label>
           <input
             className={fieldClass}
+            id={fieldId + '-publisher'}
             value={form.publisher}
             onChange={(e) => update({ publisher: e.target.value })}
           />
         </div>
         <div>
-          <label className={labelClass}>URL</label>
-          <input className={fieldClass} value={form.url} onChange={(e) => update({ url: e.target.value })} />
-        </div>
-        <div className="sm:col-span-2">
-          <label className={labelClass}>Keywords / tags (comma-separated)</label>
+          <label className={labelClass} htmlFor={fieldId + '-url'}>
+            URL
+          </label>
           <input
             className={fieldClass}
+            id={fieldId + '-url'}
+            value={form.url}
+            onChange={(e) => update({ url: e.target.value })}
+          />
+        </div>
+        <div className="sm:col-span-2">
+          <label className={labelClass} htmlFor={fieldId + '-tags'}>
+            Keywords / tags (comma-separated)
+          </label>
+          <input
+            className={fieldClass}
+            id={fieldId + '-tags'}
             value={form.tags}
             onChange={(e) => update({ tags: e.target.value })}
             placeholder="algorithms, ml"
           />
         </div>
         <div className="sm:col-span-2">
-          <label className={labelClass}>Notes</label>
+          <label className={labelClass} htmlFor={fieldId + '-notes'}>
+            Notes or bibliography annotation
+          </label>
           <textarea
             className={classNames(fieldClass, 'min-h-[60px] resize-y')}
+            id={fieldId + '-notes'}
             value={form.notes}
             onChange={(e) => update({ notes: e.target.value })}
           />
         </div>
       </div>
+      <details className="mt-3">
+        <summary className="cursor-pointer text-sm font-semibold">Publication details</summary>
+        <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {referenceDetailKeys.map((key) => (
+            <label key={key} className="flex flex-col gap-1 text-xs">
+              {REFERENCE_DETAIL_FIELDS[key]}
+              {key === 'editors' ? (
+                <textarea
+                  className={fieldClass}
+                  rows={2}
+                  value={form.details[key] ?? ''}
+                  onChange={(event) => update({ details: { ...form.details, [key]: event.currentTarget.value } })}
+                />
+              ) : (
+                <input
+                  className={fieldClass}
+                  type={key.endsWith('Date') ? 'date' : 'text'}
+                  value={form.details[key] ?? ''}
+                  onChange={(event) => update({ details: { ...form.details, [key]: event.currentTarget.value } })}
+                />
+              )}
+            </label>
+          ))}
+        </div>
+      </details>
       <div className="mt-3 flex items-center justify-end gap-2">
         <button className="text-neutral hover:bg-contrast rounded px-3 py-1 text-sm" onClick={onCancel}>
           Cancel
@@ -243,6 +324,17 @@ const ResearchView = forwardRef<HTMLDivElement, Props>(({ application, className
 
   // Filters / sort / search state.
   const [query, setQuery] = useState('')
+  const { t } = useTranslation('notes')
+  const [citationStyle, setCitationStyle] = useState<CitationStyleId>(readCitationStyle)
+  const [showBibliography, setShowBibliography] = useState(false)
+  const chooseCitationStyle = (value: CitationStyleId) => {
+    setCitationStyle(value)
+    try {
+      localStorage.setItem(citationStyleKey, value)
+    } catch {
+      // A private browser session can keep the choice in memory.
+    }
+  }
   const [kindFilter, setKindFilter] = useState<ReferenceKind | ''>('')
   const [tagFilter, setTagFilter] = useState('')
   const [yearFilter, setYearFilter] = useState('')
@@ -314,6 +406,7 @@ const ResearchView = forwardRef<HTMLDivElement, Props>(({ application, className
   }, [library, query, kindFilter, tagFilter, yearFilter, sortKey, sortDir])
 
   const selected = useMemo(() => library.find((item) => item.uuid === selectedUuid), [library, selectedUuid])
+  const showDetails = mode.type !== 'browse' || selected !== undefined
 
   // Notes not yet marked as references — candidates for "Add reference".
   const candidateNotes = useMemo(
@@ -399,13 +492,6 @@ const ResearchView = forwardRef<HTMLDivElement, Props>(({ application, className
     [application, readNotes],
   )
 
-  const copyCitation = useCallback((item: ReferenceItem) => {
-    const text = citationString(item)
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(text).catch(console.error)
-    }
-  }, [])
-
   const exportBibTeX = () => {
     if (filteredSorted.length === 0) {
       return
@@ -432,15 +518,18 @@ const ResearchView = forwardRef<HTMLDivElement, Props>(({ application, className
     <div
       id={id}
       ref={ref}
-      className={classNames(className, 'border-border bg-default flex h-full flex-col overflow-hidden border-l')}
+      className={classNames(
+        className,
+        'border-border bg-default @container/research flex h-full min-w-0 flex-col overflow-hidden border-l',
+      )}
     >
-      <div className="border-border bg-contrast flex items-center justify-between border-b px-4 py-3">
+      <div className="border-border bg-contrast flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">
           <Icon type="toc" className="text-info flex-shrink-0" />
           <span className="text-base font-bold">Research</span>
           <span className="text-passive-1 text-xs">({library.length})</span>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           <button
             className="text-info hover:bg-default flex items-center gap-1 rounded px-2 py-1 text-xs font-semibold"
             onClick={startAdd}
@@ -449,6 +538,15 @@ const ResearchView = forwardRef<HTMLDivElement, Props>(({ application, className
           >
             <Icon type="add" size="small" />
             Add reference
+          </button>
+          <button
+            className="text-info hover:bg-default rounded px-2 py-1 text-xs font-semibold disabled:opacity-40"
+            type="button"
+            aria-expanded={showBibliography}
+            onClick={() => setShowBibliography((open) => !open)}
+            disabled={!showBibliography && filteredSorted.length === 0}
+          >
+            {t('researchBibliography')}
           </button>
           <button
             className="hover:bg-default rounded p-1 disabled:opacity-40"
@@ -481,9 +579,26 @@ const ResearchView = forwardRef<HTMLDivElement, Props>(({ application, className
         </div>
       </div>
 
+      {showBibliography && (
+        <div className="max-h-[55vh] shrink-0 overflow-auto px-4 pb-3">
+          <CitationPanel
+            items={filteredSorted}
+            style={citationStyle}
+            setStyle={chooseCitationStyle}
+            bibliography
+            onDownload={downloadText}
+          />
+        </div>
+      )}
+
       <div className="flex min-h-0 flex-grow overflow-hidden">
         {/* Library column */}
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <div
+          className={classNames(
+            'min-w-0 flex-1 flex-col overflow-hidden',
+            showDetails ? 'hidden @min-[42rem]/research:flex' : 'flex',
+          )}
+        >
           {/* Search + filters */}
           <div className="border-border flex flex-wrap items-center gap-2 border-b px-4 py-2">
             <div className="relative flex min-w-[160px] flex-1 items-center">
@@ -610,14 +725,38 @@ const ResearchView = forwardRef<HTMLDivElement, Props>(({ application, className
         </div>
 
         {/* Detail / form column */}
-        <div className="border-border hidden w-[340px] flex-shrink-0 flex-col overflow-y-auto border-l p-4 md:flex">
+        <div
+          className={classNames(
+            'border-border w-full shrink-0 flex-col overflow-y-auto border-s p-4 @min-[42rem]/research:flex @min-[42rem]/research:w-[340px]',
+            showDetails ? 'flex' : 'hidden',
+          )}
+        >
+          {showDetails && (
+            <button
+              type="button"
+              className="text-info mb-2 self-start rounded px-1 py-1 text-sm @min-[42rem]/research:hidden"
+              onClick={() => {
+                setMode({ type: 'browse' })
+                setSelectedUuid(undefined)
+              }}
+            >
+              {t('common:back')}
+            </button>
+          )}
           {mode.type === 'add' ? (
             <ReferenceForm
               title="Add reference"
               notePicker={
                 <div className="mb-3">
-                  <label className={labelClass}>Note</label>
-                  <select className={fieldClass} value={pickUuid} onChange={(e) => setPickUuid(e.target.value)}>
+                  <label className={labelClass} htmlFor={id + '-reference-note'}>
+                    Note
+                  </label>
+                  <select
+                    id={id + '-reference-note'}
+                    className={fieldClass}
+                    value={pickUuid}
+                    onChange={(e) => setPickUuid(e.target.value)}
+                  >
                     <option value="">Select an existing note…</option>
                     {candidateNotes.map((note) => (
                       <option key={note.uuid} value={note.uuid}>
@@ -672,25 +811,22 @@ const ResearchView = forwardRef<HTMLDivElement, Props>(({ application, className
                     </dd>
                   </div>
                 )}
+                {referenceDetailKeys.map(
+                  (key) =>
+                    selected.metadata[key] && (
+                      <Detail key={key} label={REFERENCE_DETAIL_FIELDS[key]} value={selected.metadata[key]!} />
+                    ),
+                )}
                 {selected.metadata.tags && <Detail label="Tags" value={selected.metadata.tags.join(', ')} />}
                 {selected.metadata.notes && <Detail label="Notes" value={selected.metadata.notes} />}
               </dl>
 
-              <div className="border-border bg-contrast mt-4 rounded border p-2">
-                <div className="mb-1 flex items-center justify-between">
-                  <span className={labelClass}>Citation</span>
-                  <button
-                    className="text-info hover:bg-default flex items-center gap-1 rounded px-1.5 py-0.5 text-xs"
-                    onClick={() => copyCitation(selected)}
-                    title="Copy citation"
-                    data-localize-tooltip=""
-                  >
-                    <Icon type="copy" size="small" />
-                    Copy
-                  </button>
-                </div>
-                <p className="text-text text-sm">{citationString(selected)}</p>
-              </div>
+              <CitationPanel
+                key={selected.uuid}
+                items={[selected]}
+                style={citationStyle}
+                setStyle={chooseCitationStyle}
+              />
 
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <button

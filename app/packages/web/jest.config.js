@@ -120,6 +120,7 @@ module.exports = {
     __SRN_BUILD_REVISION__: '',
   },
   transform: {
+    '[/\\\\]References[/\\\\]csl[/\\\\].*\\.(csl|xml)$': '<rootDir>/scripts/citation-style-transform.cjs',
     '^.+\\.(ts|tsx)$': 'ts-jest',
     '^.+\\.(js|jsx)$': '<rootDir>/../../jest.javascript-transformer.cjs',
     '\\.svg$': 'svg-jest',

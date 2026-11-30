@@ -296,6 +296,11 @@ module.exports = (env) => {
           },
         },
         {
+          test: /\.(csl|xml)$/,
+          include: /References[\\/]csl[\\/]/,
+          type: 'asset/source',
+        },
+        {
           // PDF.js main library is a prebuilt ES module; let webpack consume it as
           // a normal module without running it through babel/ts-loader.
           test: /pdfjs-dist[\\/].*\.mjs$/,

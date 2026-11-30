@@ -30,19 +30,64 @@ import { WebApplication } from '@/Application/WebApplication'
 export const NoteReferenceKey = 'reference' as unknown as AppDataField
 
 /** Kinds of reference, kept permissive so old/unknown values normalize to 'other'. */
-export type ReferenceKind = 'article' | 'book' | 'web' | 'report' | 'thesis' | 'conference' | 'other'
+export const REFERENCE_KINDS = [
+  'article',
+  'book',
+  'chapter',
+  'web',
+  'report',
+  'thesis',
+  'conference',
+  'newspaper',
+  'magazine',
+  'dataset',
+  'software',
+  'preprint',
+  'patent',
+  'case',
+  'legislation',
+  'other',
+] as const
+export type ReferenceKind = (typeof REFERENCE_KINDS)[number]
 
-export const REFERENCE_KINDS: ReferenceKind[] = ['article', 'book', 'web', 'report', 'thesis', 'conference', 'other']
+export const REFERENCE_DETAIL_FIELDS = {
+  containerTitle: 'Journal, book, or website title',
+  edition: 'Edition',
+  volume: 'Volume',
+  issue: 'Issue',
+  pages: 'Pages',
+  doi: 'DOI',
+  isbn: 'ISBN',
+  publisherPlace: 'Place of publication',
+  editors: 'Editors (one per line or semicolon-separated)',
+  version: 'Version',
+  number: 'Report, patent, or docket number',
+  authority: 'Court or issuing authority',
+  jurisdiction: 'Jurisdiction',
+  publicationDate: 'Publication date',
+  accessedDate: 'Accessed date',
+} as const
+export type ReferenceDetailField = keyof typeof REFERENCE_DETAIL_FIELDS
+export const referenceDetailKeys = Object.keys(REFERENCE_DETAIL_FIELDS) as ReferenceDetailField[]
 
 const REFERENCE_KIND_SET = new Set<string>(REFERENCE_KINDS)
 
 export const REFERENCE_KIND_LABELS: Record<ReferenceKind, string> = {
   article: 'Article',
   book: 'Book',
+  chapter: 'Book chapter',
   web: 'Web page',
   report: 'Report',
   thesis: 'Thesis',
   conference: 'Conference paper',
+  newspaper: 'Newspaper article',
+  magazine: 'Magazine article',
+  dataset: 'Dataset',
+  software: 'Software',
+  preprint: 'Preprint',
+  patent: 'Patent',
+  case: 'Court case',
+  legislation: 'Legislation',
   other: 'Other',
 }
 
@@ -64,7 +109,7 @@ export type ReferenceMetadata = {
   tags?: string[]
   /** Free-text notes/annotation about the source. */
   notes?: string
-}
+} & Partial<Record<ReferenceDetailField, string>>
 
 /** A library row: a note paired with its normalized reference metadata. */
 export type ReferenceItem = {
@@ -161,6 +206,12 @@ export function normalizeReferenceMetadata(raw: unknown): ReferenceMetadata | un
   const notes = normalizeString(candidate.notes)
   if (notes) {
     metadata.notes = notes
+  }
+  for (const key of referenceDetailKeys) {
+    const value = normalizeString(candidate[key])
+    if (value) {
+      metadata[key] = value
+    }
   }
   return metadata
 }
@@ -360,6 +411,11 @@ function bibtexEntryType(kind?: ReferenceKind): string {
       return 'article'
     case 'book':
       return 'book'
+    case 'chapter':
+      return 'incollection'
+    case 'newspaper':
+    case 'magazine':
+      return 'article'
     case 'report':
       return 'techreport'
     case 'thesis':
@@ -422,6 +478,26 @@ export function referencesToBibTeX(items: ReferenceItem[]): string {
     if (item.metadata.notes) {
       lines.push(bibtexField('note', item.metadata.notes))
     }
+    const entryType = bibtexEntryType(item.metadata.kind)
+    const details = {
+      [entryType === 'article' ? 'journal' : 'booktitle']: item.metadata.containerTitle,
+      edition: item.metadata.edition,
+      volume: item.metadata.volume,
+      number: item.metadata.issue,
+      pages: item.metadata.pages,
+      doi: item.metadata.doi,
+      isbn: item.metadata.isbn,
+      address: item.metadata.publisherPlace,
+      editor: item.metadata.editors?.split(/[;\r\n]+/u).join(' and '),
+      version: item.metadata.version,
+      date: item.metadata.publicationDate,
+      urldate: item.metadata.accessedDate,
+    }
+    for (const [field, value] of Object.entries(details)) {
+      if (value) {
+        lines.push(bibtexField(field, value))
+      }
+    }
     lines.push('}')
     return lines.join('\n')
   })
@@ -454,7 +530,10 @@ const csvEscape = (value: string): string => {
 
 /** Export the library as CSV. Pure. */
 export function referencesToCSV(items: ReferenceItem[]): string {
-  const rows: string[] = [CSV_COLUMNS.join(',')]
+  const detailColumns = referenceDetailKeys.filter((key) => items.some((item) => item.metadata[key]))
+  const rows: string[] = [
+    [...CSV_COLUMNS, ...detailColumns.map((key) => REFERENCE_DETAIL_FIELDS[key])].map(csvEscape).join(','),
+  ]
   for (const item of items) {
     const cells = [
       item.title,
@@ -465,6 +544,7 @@ export function referencesToCSV(items: ReferenceItem[]): string {
       item.metadata.url ?? '',
       (item.metadata.tags ?? []).join('; '),
       item.metadata.notes ?? '',
+      ...detailColumns.map((key) => item.metadata[key] ?? ''),
     ]
     rows.push(cells.map((cell) => csvEscape(cell)).join(','))
   }

@@ -11683,6 +11683,7 @@ __metadata:
     abcjs: "npm:^6.7.2"
     autoprefixer: "npm:^10.6.1"
     circular-dependency-plugin: "npm:^5.2.2"
+    citeproc: "npm:2.4.63"
     comlink: "npm:^4.4.2"
     copy-webpack-plugin: "npm:^14.0.0"
     css-loader: "npm:^7.1.5"
@@ -15887,6 +15888,13 @@ __metadata:
   peerDependencies:
     webpack: ">=4.0.1"
   checksum: 10/d1a51e7f86e72d9e7a08c47234511cc7a5c3050781c2d6dcc77c0b22214f94f272702488c952e59b2af589c67944160ad1c9c0b7b3e0d4f89222f2a27ebf085e
+  languageName: node
+  linkType: hard
+
+"citeproc@npm:2.4.63":
+  version: 2.4.63
+  resolution: "citeproc@npm:2.4.63"
+  checksum: 10/719d7a1d2aa8c12583270ed9663180d53dfd4f51259644732547f5bb38f9c451183c080d126967e78771fc5eb86b03eece497012baba87102da20d128be87f2d
   languageName: node
   linkType: hard
 
