@@ -20,7 +20,9 @@ import { $createParagraphNode, $createTextNode, $getRoot } from 'lexical'
 import { $createTableNodeWithDimensions, $isTableRowNode, TableCellNode, TableNode } from '@lexical/table'
 import BlocksEditorTheme from '../Lexical/Theme/Theme'
 import { SuperExportNodes } from '../Lexical/Nodes/AllNodes'
+import { TABLE } from '../MarkdownTransformers'
 import {
+  $getTableWidthSetting,
   $setTableColumnWidthPolicy,
   $setTableHeadersDifferentiated,
   $setTableWidthMethod,
@@ -65,10 +67,73 @@ const buildSuperString = (apply?: (table: TableNode) => void): string => {
 const exportHtml = async (apply?: (table: TableNode) => void): Promise<string> =>
   new HeadlessSuperConverter().convertSuperStringToOtherFormat(buildSuperString(apply), 'html')
 
+it.each([
+  [false, 'full'],
+  [true, 'content'],
+] as const)(
+  'applies the insertion width to a typed Markdown table and preserves unsized imports (isImport %s)',
+  (isImport, expected) => {
+    const editor = createHeadlessEditor({
+      nodes: SuperExportNodes,
+      onError: (error) => {
+        throw error
+      },
+    })
+    editor.update(
+      () => {
+        const paragraph = $createParagraphNode()
+        $getRoot().append(paragraph)
+        TABLE.replace(paragraph, [], ['|A|B|'], isImport)
+        const table = $getRoot().getFirstChildOrThrow<TableNode>()
+        expect($getTableWidthSetting(table).method).toBe(expected)
+      },
+      { discrete: true },
+    )
+  },
+)
+
 describe('standalone HTML export carries the table layout policy', () => {
+  const roundTrip = async (html: string): Promise<HTMLTableElement> => {
+    const converter = new HeadlessSuperConverter()
+    const note = converter.convertOtherFormatToSuperString(html, 'html')
+    const exported = await converter.convertSuperStringToOtherFormat(note, 'html')
+    return new DOMParser().parseFromString(exported, 'text/html').querySelector('table')!
+  }
+
+  it.each([
+    ['style="width: 100%"', 'full'],
+    ['width="100%"', 'full'],
+    ['style="inline-size: 100%"', 'full'],
+    ['style="width: 100%; max-width: 500px"', 'content'],
+    ['data-super-table-width="content" style="width: 100%"', 'content'],
+    ['data-super-table-width="equal"', 'equal'],
+    ['', 'content'],
+  ])('honours an imported table width (%s → %s)', async (attrs, method) => {
+    const table = await roundTrip(`<table ${attrs}><tr><td>Hello</td></tr></table>`)
+    expect(table.getAttribute('data-super-table-width')).toBe(method)
+    expect(table.textContent).toContain('Hello')
+  })
+
+  it('round-trips fixed column widths, plain headers and merged cells', async () => {
+    const table = await roundTrip(
+      '<table data-super-table-width="fixed" data-super-table-headers="plain">' +
+        '<colgroup><col width="150"><col style="width: 35%"></colgroup>' +
+        '<tr><th colspan="2">Title</th></tr><tr><td>A</td><td>B</td></tr></table>',
+    )
+    expect(table.getAttribute('data-super-table-width')).toBe('fixed')
+    expect(table.getAttribute('data-super-table-headers')).toBe('plain')
+    expect(table.querySelector<HTMLElement>('th')?.getAttribute('colspan')).toBe('2')
+    expect(Array.from(table.querySelectorAll('col'), (col) => col.style.width)).toEqual(['150px', '35%'])
+  })
+
   it('marks the width method on the exported table', async () => {
     const html = await exportHtml((table) => $setTableWidthMethod(table, 'full'))
-    expect(html).toContain('data-super-table-width="full"')
+    const exported = new DOMParser().parseFromString(html, 'text/html')
+    expect(
+      exported.querySelector(
+        '.Lexical__tableScrollableWrapper[data-super-table-width="full"] > table[data-super-table-width="full"]',
+      ),
+    ).not.toBeNull()
   })
 
   it('marks undifferentiated headers, and only when they are undifferentiated', async () => {

@@ -2,6 +2,7 @@ import { FunctionComponent } from 'react'
 import { LexicalComposer, InitialEditorStateType } from '@lexical/react/LexicalComposer'
 import BlocksEditorTheme from './Lexical/Theme/Theme'
 import { BlockEditorNodes } from './Lexical/Nodes/AllNodes'
+import { tableLayoutHtmlImport } from './Lexical/Nodes/TableLayoutPolicy'
 import { Klass, LexicalNode } from 'lexical'
 
 type BlocksEditorComposerProps = {
@@ -29,6 +30,7 @@ export const BlocksEditorComposer: FunctionComponent<BlocksEditorComposerProps> 
       initialConfig={{
         namespace: 'BlocksEditor',
         theme: BlocksEditorTheme,
+        html: { import: tableLayoutHtmlImport },
         // A collaboration composer starts with an intentionally empty Y.Doc.
         // Keep Lexical itself non-editable until the encrypted provider proves
         // that canonical state was seeded or received; a DOM-only readonly flag

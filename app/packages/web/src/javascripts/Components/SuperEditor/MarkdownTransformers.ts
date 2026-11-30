@@ -35,6 +35,7 @@ import {
 } from './Plugins/RemoteImagePlugin/RemoteImageNode'
 import { $createInlineFileNode, $isInlineFileNode, InlineFileNode } from './Plugins/InlineFilePlugin/InlineFileNode'
 import { $createMermaidNode, $isMermaidNode, MermaidNode } from './Lexical/Nodes/MermaidNode'
+import { $setTableWidthMethod } from './Lexical/Nodes/TableLayoutPolicy'
 
 // Serializes a Mermaid diagram node to a ```mermaid fenced code block and
 // imports such fences back into a live diagram. Placed before the generic code
@@ -177,7 +178,7 @@ export const TABLE: ElementTransformer = {
     return output.join('\n')
   },
   regExp: TABLE_ROW_REG_EXP,
-  replace: (parentNode, _1, match) => {
+  replace: (parentNode, _1, match, isImport) => {
     // Header row
     if (TABLE_ROW_DIVIDER_REG_EXP.test(match[0])) {
       const table = parentNode.getPreviousSibling()
@@ -258,6 +259,9 @@ export const TABLE: ElementTransformer = {
       previousSibling.append(...table.getChildren())
       parentNode.remove()
     } else {
+      if (!isImport) {
+        $setTableWidthMethod(table, 'full')
+      }
       parentNode.replace(table)
     }
 

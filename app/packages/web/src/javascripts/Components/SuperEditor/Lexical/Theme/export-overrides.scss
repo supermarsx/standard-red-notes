@@ -3,7 +3,8 @@
   min-height: 18px;
   margin-bottom: 4px;
 }
-.Lexical__table {
+/* Tables carrying a saved layout use the same screen sizing rules as the editor. */
+.Lexical__table:not([data-super-table-width]) {
   inline-size: 100%;
   min-inline-size: 0;
   max-inline-size: 100%;
@@ -11,7 +12,7 @@
   table-layout: fixed;
 }
 
-.Lexical__tableScrollableWrapper {
+.Lexical__tableScrollableWrapper:not([data-super-table-width]) {
   inline-size: 100%;
   max-inline-size: 100%;
   overflow-x: auto;

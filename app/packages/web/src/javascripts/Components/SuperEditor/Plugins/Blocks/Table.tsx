@@ -1,6 +1,6 @@
 import { BlockPickerOption } from '../BlockPickerPlugin/BlockPickerOption'
 import { LexicalEditor } from 'lexical'
-import { INSERT_TABLE_COMMAND } from '@lexical/table'
+import { insertFullWidthNoteTable } from '../../Lexical/Nodes/TableLayoutPolicy'
 import { LexicalIconName } from '@/Components/Icon/LexicalIcons'
 import { MAX_TABLE_COLUMNS, MAX_TABLE_ROWS, MIN_TABLE_COLUMNS, MIN_TABLE_ROWS } from '../TablePlugin'
 import { achievements, METRICS } from '@/Achievements'
@@ -46,7 +46,7 @@ export function GetDynamicTableBlocks(editor: LexicalEditor, queryString: string
           keywords: ['table'],
           onSelect: () => {
             achievements.increment(METRICS.customTablesCreated)
-            editor.dispatchCommand(INSERT_TABLE_COMMAND, { columns: String(columns), rows: String(rows) })
+            insertFullWidthNoteTable(editor, rows, columns)
           },
         }),
       )
@@ -65,7 +65,7 @@ export function GetDynamicTableBlocks(editor: LexicalEditor, queryString: string
                 keywords: ['table'],
                 onSelect: () => {
                   achievements.increment(METRICS.customTablesCreated)
-                  editor.dispatchCommand(INSERT_TABLE_COMMAND, { columns: String(columns), rows: String(rows) })
+                  insertFullWidthNoteTable(editor, rows, columns)
                 },
               }),
           ),

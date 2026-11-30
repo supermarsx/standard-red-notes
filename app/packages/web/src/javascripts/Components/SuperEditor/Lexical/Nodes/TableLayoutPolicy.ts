@@ -36,14 +36,24 @@
  */
 import {
   $getState,
+  $getSelection,
+  $isRangeSelection,
   $setState,
   createState,
+  DOMConversionMap,
   DOMExportOutput,
   LexicalEditor,
   LexicalNode,
   setDOMUnmanaged,
 } from 'lexical'
-import { $computeTableMapSkipCellCheck, $isTableNode, TableCellNode, TableNode } from '@lexical/table'
+import {
+  $computeTableMapSkipCellCheck,
+  $findTableNode,
+  $isTableNode,
+  INSERT_TABLE_COMMAND,
+  TableCellNode,
+  TableNode,
+} from '@lexical/table'
 
 /* ------------------------------------------------------------- width methods */
 
@@ -265,6 +275,20 @@ export const $getTableWidthSetting = (table: TableNode): TableWidthSetting => $g
 
 export const $setTableWidthMethod = (table: TableNode, method: TableWidthMethod): void => {
   $setState(table, tableWidthState, { method, unrecognised: false })
+}
+
+/** New note tables fill the writing area. Older tables without a saved width keep their original fit. */
+export function insertFullWidthNoteTable(editor: LexicalEditor, rows: number, columns: number): void {
+  editor.update(() => {
+    if (editor.dispatchCommand(INSERT_TABLE_COMMAND, { rows: String(rows), columns: String(columns) })) {
+      // Lexical selects the first cell when its insert succeeds, including when invoked from a dialog.
+      const selection = $getSelection()
+      const table = $isRangeSelection(selection) ? $findTableNode(selection.anchor.getNode()) : null
+      if (table) {
+        $setTableWidthMethod(table, 'full')
+      }
+    }
+  })
 }
 
 export const $getTableHeaderSetting = (table: TableNode): TableHeaderSetting => $getState(table, tableHeaderState)
@@ -558,8 +582,7 @@ export const TABLE_FIT_ATTRIBUTE = 'data-super-table-fit'
  *
  * It DOES travel into the standalone HTML export, whose `<style>` is
  * `_colors.scss` + `editor.scss` + `export-overrides.scss` (NoteExportUtils.ts),
- * and the fit rule's `table.Lexical__table[…][…]` outranks that sheet's
- * `.Lexical__table { inline-size: 100% }`. Measured in Chrome on a 900px page: the
+ * and marked tables keep their layout rules on screen. Measured in Chrome on a 900px page: the
  * exported table is 601px with 200/200/200 columns — the same as on screen —
  * while the same table without the attribute fills the page at 900px with
  * 299.66px columns. That is deliberate: exact columns should be exact in both
@@ -571,6 +594,71 @@ export const TABLE_FIT_ATTRIBUTE = 'data-super-table-fit'
  * and never CSS at all.
  */
 export const TABLE_FIT_WIDTH_PROPERTY = '--super-table-fit-width'
+
+function $importColumnWidths(table: TableNode, cols: NodeListOf<HTMLTableColElement>): void {
+  const { cellsByColumn } = $collectColumnCells(table)
+  let start = 0
+  for (const col of cols) {
+    const end = Math.min(start + Math.max(1, col.span), cellsByColumn.length)
+    const width = col.style.width || col.getAttribute('width') || ''
+    const match = /^(\d+(?:\.\d+)?)(px|%)?$/.exec(width.trim())
+    if (match) {
+      const policy = makeColumnWidthPolicy(match[2] === '%' ? 'percent' : 'fixed', Number(match[1]))
+      // An out-of-range native pixel width can still be preserved by Lexical's stock importer.
+      if (!policy.clamped) {
+        for (let column = start; column < end; column++) {
+          for (const cell of cellsByColumn[column]) {
+            $setState(cell, columnWidthState, policy)
+          }
+        }
+      }
+    }
+    start = end
+  }
+}
+
+/** Keep the existing Lexical import of rows, merges, headers, direction, and native resize widths. */
+export const tableLayoutHtmlImport: DOMConversionMap = {
+  table: (element) => {
+    const marked = element.getAttribute(TABLE_WIDTH_ATTRIBUTE)
+    const width = element.style.inlineSize || element.style.width || element.getAttribute('width')
+    const maxWidth = element.style.maxInlineSize || element.style.maxWidth
+    const full =
+      /^100(?:\.0+)?%$/.test(width?.trim() ?? '') && (!maxWidth || maxWidth === '100%' || maxWidth === 'none')
+    const method = isTableWidthMethod(marked) ? marked : full ? 'full' : undefined
+    const original = TableNode.prototype.$config().table?.importDOM.table()
+    if (!original || !method) {
+      return null
+    }
+    return {
+      priority: 2,
+      conversion: (dom) => {
+        const output = original.conversion(dom)
+        const table = output.node
+        if (Array.isArray(table) || !$isTableNode(table)) {
+          return output
+        }
+        $setTableWidthMethod(table, method)
+        if (dom.getAttribute(TABLE_HEADERS_ATTRIBUTE) === 'plain') {
+          $setTableHeadersDifferentiated(table, false)
+        }
+        const cols = dom.querySelectorAll<HTMLTableColElement>(':scope > colgroup > col')
+        if (!cols.length) {
+          return output
+        }
+        return {
+          ...output,
+          after: (children) => {
+            // The stock converter unwraps tbody/thead here. Attach its rows before mapping merged cells.
+            table.append(...(output.after?.(children) ?? children))
+            $importColumnWidths(table, cols)
+            return []
+          },
+        }
+      },
+    }
+  },
+}
 
 const columnWidthOverrides = new WeakMap<HTMLElement, string>()
 
@@ -682,7 +770,19 @@ export const $exportTableDomWithLayout = (editor: LexicalEditor, target: Lexical
   const decorate = (
     element: HTMLElement | DocumentFragment | Text | null | undefined,
   ): HTMLElement | DocumentFragment | Text | null | undefined => {
-    if (element instanceof HTMLElement) {
+    if (element instanceof HTMLTableElement && editor._config.theme.tableScrollableWrapper) {
+      // Lexical exports a bare table. Give a wide exported table the same local scroll port as the editor.
+      const wrapper = element.ownerDocument.createElement('div')
+      wrapper.className = editor._config.theme.tableScrollableWrapper
+      // Lexical replaces element with our return value. Keep it outside that value.
+      const exportedTable = element.cloneNode(false) as HTMLTableElement
+      while (element.firstChild) {
+        exportedTable.append(element.firstChild)
+      }
+      wrapper.append(exportedTable)
+      applyResolvedTableLayoutToDom(wrapper, layout)
+      return wrapper
+    } else if (element instanceof HTMLElement) {
       applyResolvedTableLayoutToDom(element, layout)
     } else if (element != null && 'querySelector' in element) {
       const tableElement = element.querySelector('table')

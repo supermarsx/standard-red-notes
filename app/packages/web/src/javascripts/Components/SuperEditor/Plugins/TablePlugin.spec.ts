@@ -1,11 +1,13 @@
 import {
   $createTableNodeWithDimensions,
+  registerTablePlugin,
   setScrollableTablesActive,
   TableCellNode,
   TableNode,
   TableRowNode,
 } from '@lexical/table'
-import { $getRoot, createEditor } from 'lexical'
+import { $createParagraphNode, $getRoot, createEditor } from 'lexical'
+import { $getTableWidthSetting, insertFullWidthNoteTable } from '../Lexical/Nodes/TableLayoutPolicy'
 import {
   clampTableDimension,
   MAX_TABLE_COLUMNS,
@@ -16,6 +18,41 @@ import {
   markTableWidgetLayout,
   SUPER_WIDGET_LAYOUT_ATTRIBUTE,
 } from './TablePlugin'
+
+it('inserts a note-width table, preserving an existing content-fit table when nested insertion is refused', async () => {
+  const editor = createEditor({
+    namespace: 'note-table-insert',
+    nodes: [TableNode, TableRowNode, TableCellNode],
+    onError: (error) => {
+      throw error
+    },
+  })
+  const unregister = registerTablePlugin(editor)
+  try {
+    editor.update(
+      () => {
+        const existing = $createTableNodeWithDimensions(1, 1)
+        $getRoot().append(existing, $createParagraphNode())
+        existing.selectStart()
+      },
+      { discrete: true },
+    )
+    insertFullWidthNoteTable(editor, 2, 3)
+    await Promise.resolve()
+    editor.update(() => $getRoot().getLastChildOrThrow().selectEnd(), { discrete: true })
+    insertFullWidthNoteTable(editor, 2, 3)
+    await Promise.resolve()
+    editor.getEditorState().read(() => {
+      const tables = $getRoot()
+        .getChildren()
+        .filter((node): node is TableNode => node instanceof TableNode)
+      expect(tables.map((table) => $getTableWidthSetting(table).method)).toEqual(['content', 'full'])
+      expect(tables[1].getColumnCount()).toBe(3)
+    })
+  } finally {
+    unregister()
+  }
+})
 
 describe('table widget layout marker', () => {
   it('marks only the supplied Lexical table wrapper as a data widget', () => {

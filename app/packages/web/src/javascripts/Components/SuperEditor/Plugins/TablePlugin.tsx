@@ -6,7 +6,7 @@
  *
  */
 
-import { $isTableNode, INSERT_TABLE_COMMAND, TableNode, TableRowNode } from '@lexical/table'
+import { $isTableNode, TableNode, TableRowNode } from '@lexical/table'
 import { $createParagraphNode, $getNodeByKey, LexicalEditor } from 'lexical'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
@@ -14,7 +14,11 @@ import { mergeRegister } from '@lexical/utils'
 import DecoratedInput from '@/Components/Input/DecoratedInput'
 import Button from '@/Components/Button/Button'
 import { isMobileScreen } from '../../../Utils'
-import { $resolveTableLayout, applyResolvedTableLayoutToDom } from '../Lexical/Nodes/TableLayoutPolicy'
+import {
+  $resolveTableLayout,
+  applyResolvedTableLayoutToDom,
+  insertFullWidthNoteTable,
+} from '../Lexical/Nodes/TableLayoutPolicy'
 
 /**
  * Table sizing limits, modeled after Microsoft Word's "Insert Table" dialog
@@ -126,10 +130,7 @@ export function InsertTableDialog({
     (numRows: number, numColumns: number) => {
       const clampedRows = clampTableDimension(numRows, MIN_TABLE_ROWS, MAX_TABLE_ROWS)
       const clampedColumns = clampTableDimension(numColumns, MIN_TABLE_COLUMNS, MAX_TABLE_COLUMNS)
-      activeEditor.dispatchCommand(INSERT_TABLE_COMMAND, {
-        columns: String(clampedColumns),
-        rows: String(clampedRows),
-      })
+      insertFullWidthNoteTable(activeEditor, clampedRows, clampedColumns)
       onClose()
     },
     [activeEditor, onClose],
