@@ -358,13 +358,28 @@ export interface PersistedDavBridgeSettings {
   maxAccountsPerUser?: number
 }
 
+export const USER_EDITOR_POLICY_KEYS = [
+  'hideSingleTab',
+  'useSkeletonLoaders',
+  'showLegacyNoteTypes',
+  'showMissingSurvivorAlert',
+] as const
+
+type UserEditorPolicyKey = (typeof USER_EDITOR_POLICY_KEYS)[number]
+export type UserEditorPolicy = Partial<Record<UserEditorPolicyKey, boolean>>
+export type UserEditorPolicyPatch = Partial<Record<UserEditorPolicyKey, boolean | null>>
+
+export const isEditorPolicyUserId = (id: string): boolean => /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/u.test(id)
+
 export interface PersistedServerSettings {
+  userEditorPolicies?: Record<string, UserEditorPolicy>
   editor?: {
     hideSingleTab?: boolean
     allowRecurringSubtasks?: boolean
     localMultiCursorEnabled?: boolean
     useSkeletonLoaders?: boolean
     showLegacyNoteTypes?: boolean
+    showMissingSurvivorAlert?: boolean
     allowContactDiscoveryAvatars?: boolean
     contactDiscovery?: 'off' | 'mutual' | 'approval'
     interfaceLanguage?: string
@@ -662,6 +677,8 @@ function matchesFields(value: unknown, validators: Record<string, FieldValidator
   )
 }
 
+const userEditorPolicyValidators = Object.fromEntries(USER_EDITOR_POLICY_KEYS.map((key) => [key, isBoolean]))
+
 function hasValidAiReferences(ai: PersistedAiSettings | undefined): boolean {
   if (!ai) {
     return true
@@ -848,6 +865,11 @@ function isPersistedServerSettings(value: unknown): value is PersistedServerSett
             ),
         }),
       revisions: (candidate) => validRevisionPolicy(candidate),
+      userEditorPolicies: (candidate) =>
+        isJsonObject(candidate) &&
+        Object.entries(candidate).every(
+          ([id, policy]) => isEditorPolicyUserId(id) && matchesFields(policy, userEditorPolicyValidators),
+        ),
       editor: (candidate) =>
         matchesFields(candidate, {
           hideSingleTab: isBoolean,
@@ -855,6 +877,7 @@ function isPersistedServerSettings(value: unknown): value is PersistedServerSett
           localMultiCursorEnabled: isBoolean,
           useSkeletonLoaders: isBoolean,
           showLegacyNoteTypes: isBoolean,
+          showMissingSurvivorAlert: isBoolean,
           allowContactDiscoveryAvatars: isBoolean,
           contactDiscovery: (value) => value === 'off' || value === 'mutual' || value === 'approval',
           interfaceLanguage: isInterfaceLanguagePolicy,
@@ -946,6 +969,7 @@ export interface ServerSettingsPatch {
     localMultiCursorEnabled?: boolean | null
     useSkeletonLoaders?: boolean | null
     showLegacyNoteTypes?: boolean | null
+    showMissingSurvivorAlert?: boolean | null
     allowContactDiscoveryAvatars?: boolean | null
     contactDiscovery?: 'off' | 'mutual' | 'approval' | null
     interfaceLanguage?: string | null
@@ -1130,6 +1154,7 @@ export class ServerSettingsStore {
         this.applyKey(data.editor, 'localMultiCursorEnabled', patch.editor.localMultiCursorEnabled)
         this.applyKey(data.editor, 'useSkeletonLoaders', patch.editor.useSkeletonLoaders)
         this.applyKey(data.editor, 'showLegacyNoteTypes', patch.editor.showLegacyNoteTypes)
+        this.applyKey(data.editor, 'showMissingSurvivorAlert', patch.editor.showMissingSurvivorAlert)
         this.applyKey(data.editor, 'allowContactDiscoveryAvatars', patch.editor.allowContactDiscoveryAvatars)
         this.applyKey(data.editor, 'contactDiscovery', patch.editor.contactDiscovery)
         this.applyKey(data.editor, 'interfaceLanguage', patch.editor.interfaceLanguage)
@@ -1342,6 +1367,29 @@ export class ServerSettingsStore {
     })
 
     return result
+  }
+
+  async updateUserEditorPolicy(userId: string, patch: UserEditorPolicyPatch): Promise<UserEditorPolicy> {
+    if (!isEditorPolicyUserId(userId)) {
+      throw new Error('Invalid editor policy user ID.')
+    }
+    let policy: UserEditorPolicy = {}
+    await this.mutate((data) => {
+      const users = (data.userEditorPolicies ??= {})
+      policy = { ...users[userId] }
+      for (const key of USER_EDITOR_POLICY_KEYS) {
+        this.applyKey(policy, key, patch[key])
+      }
+      if (Object.keys(policy).length) {
+        users[userId] = policy
+      } else {
+        delete users[userId]
+      }
+      if (!Object.keys(users).length) {
+        delete data.userEditorPolicies
+      }
+    })
+    return policy
   }
 
   private applyKey<T extends object, K extends keyof T>(section: T, key: K, value: T[K] | null | undefined): void {

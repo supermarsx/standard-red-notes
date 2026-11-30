@@ -26,7 +26,14 @@ import {
   REGISTRATION_ASSIGNABLE_ROLES,
   ServerSettingsResolver,
 } from '../../Service/ServerSettings/ServerSettingsResolver'
-import { isInterfaceLanguagePolicy, SERVER_SETTINGS_BOUNDS, ServerSettingsPatch } from '../../Service/ServerSettings/ServerSettingsStore'
+import {
+  isEditorPolicyUserId,
+  isInterfaceLanguagePolicy,
+  SERVER_SETTINGS_BOUNDS,
+  ServerSettingsPatch,
+  USER_EDITOR_POLICY_KEYS,
+  UserEditorPolicyPatch,
+} from '../../Service/ServerSettings/ServerSettingsStore'
 import {
   PersistedAiProfile,
   PersistedBackendProfile,
@@ -1564,26 +1571,86 @@ export class AdminController extends BaseHttpController {
     }
   }
 
-  /**
-   * Standard Red Notes: runtime server settings (admin pane). Returns the MASKED
-   * view — secrets (API keys) are NEVER returned, only `configured` booleans —
-   * plus a per-setting source map ('persisted' | 'env' | 'default').
-   * PRECEDENCE: persisted (admin-set) wins over env; env is the fallback.
-   * Admin-gated HARD (403 for non-admins), like server-status.
-   */
+  /** Effective application policy for the signed-in account. */
   @httpGet('/editor-policy', TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware)
   async getEditorPolicy(_request: Request, response: Response): Promise<void> {
-    const policy = await this.serverSettingsResolver?.resolveEditorPolicy()
+    const userId = (response.locals as { user?: { uuid?: string } }).user?.uuid?.toLowerCase()
+    const { server = {}, override = {} } = (await this.serverSettingsResolver?.readUserEditorPolicy(userId)) ?? {}
+    const policy = { ...server, ...override }
     response.setHeader('Cache-Control', 'no-store')
     response.json({
-      hideSingleTab: policy?.hideSingleTab,
-      allowRecurringSubtasks: policy?.allowRecurringSubtasks,
-      localMultiCursorEnabled: policy?.localMultiCursorEnabled ?? true,
-      useSkeletonLoaders: policy?.useSkeletonLoaders,
-      showLegacyNoteTypes: policy?.showLegacyNoteTypes,
-      contactDiscovery: policy?.contactDiscovery,
-      allowContactDiscoveryAvatars: policy?.allowContactDiscoveryAvatars ?? false,
+      ...(this.requestorIsAdmin(response)
+        ? {
+            instanceAppearance: {
+              hideSingleTab: server.hideSingleTab,
+              useSkeletonLoaders: server.useSkeletonLoaders,
+              showLegacyNoteTypes: server.showLegacyNoteTypes,
+              showMissingSurvivorAlert: server.showMissingSurvivorAlert,
+            },
+          }
+        : {}),
+      hideSingleTab: policy.hideSingleTab,
+      allowRecurringSubtasks: policy.allowRecurringSubtasks,
+      localMultiCursorEnabled: policy.localMultiCursorEnabled ?? true,
+      useSkeletonLoaders: policy.useSkeletonLoaders,
+      showLegacyNoteTypes: policy.showLegacyNoteTypes,
+      showMissingSurvivorAlert: policy.showMissingSurvivorAlert,
+      contactDiscovery: policy.contactDiscovery,
+      allowContactDiscoveryAvatars: policy.allowContactDiscoveryAvatars ?? false,
     })
+  }
+
+  @httpGet('/users/:userUuid/editor-policy', TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware)
+  async getUserEditorPolicy(request: Request, response: Response): Promise<void> {
+    await this.handleUserEditorPolicy(request, response, false)
+  }
+
+  @httpPut('/users/:userUuid/editor-policy', TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware)
+  async setUserEditorPolicy(request: Request, response: Response): Promise<void> {
+    await this.handleUserEditorPolicy(request, response, true)
+  }
+
+  private async handleUserEditorPolicy(request: Request, response: Response, update: boolean): Promise<void> {
+    if (!this.requestorIsAdmin(response)) {
+      response.status(403).json({ error: { message: 'Admin role required.' } })
+      return
+    }
+    const userId = String(request.params.userUuid).toLowerCase()
+    if (!isEditorPolicyUserId(userId)) {
+      response.status(400).json({ error: { message: 'Invalid user ID.' } })
+      return
+    }
+    if (!this.serverSettingsResolver) {
+      response.status(503).json({ error: { message: 'Server settings are not available on this deployment.' } })
+      return
+    }
+    response.setHeader('Cache-Control', 'no-store')
+    if (!update) {
+      response.json((await this.serverSettingsResolver.readUserEditorPolicy(userId, true)).override)
+      return
+    }
+    const body: unknown = request.body
+    if (!body || typeof body !== 'object' || Array.isArray(body) || !Object.keys(body).length) {
+      response.status(400).json({ error: { message: 'Provide at least one account policy.' } })
+      return
+    }
+    const patch: UserEditorPolicyPatch = {}
+    for (const [name, value] of Object.entries(body)) {
+      const key = USER_EDITOR_POLICY_KEYS.find((candidate) => candidate === name)
+      if (!key || (value !== null && typeof value !== 'boolean')) {
+        response.status(400).json({ error: { message: 'Invalid account policy.' } })
+        return
+      }
+      patch[key] = value
+    }
+    const policy = await this.serverSettingsResolver.setUserEditorPolicy(userId, patch)
+    this.logger?.info('admin account editor policy updated', {
+      audit: 'admin.user-editor-policy.update',
+      adminUuid: (response.locals as { user?: { uuid?: string } }).user?.uuid,
+      userUuid: userId,
+      changedSettings: Object.keys(patch),
+    })
+    response.json(policy)
   }
 
   @httpGet('/language-policy')
@@ -1593,6 +1660,7 @@ export class AdminController extends BaseHttpController {
     response.json({ interfaceLanguage: policy?.interfaceLanguage })
   }
 
+  /** Masked runtime settings and their sources, available to instance administrators. */
   @httpGet('/server-settings', TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware)
   async getServerSettings(_request: Request, response: Response): Promise<void> {
     if (!this.requestorIsAdmin(response)) {
@@ -1833,6 +1901,7 @@ export class AdminController extends BaseHttpController {
         'localMultiCursorEnabled',
         'useSkeletonLoaders',
         'showLegacyNoteTypes',
+        'showMissingSurvivorAlert',
         'allowContactDiscoveryAvatars',
       ] as const) {
         const value = editor[key]

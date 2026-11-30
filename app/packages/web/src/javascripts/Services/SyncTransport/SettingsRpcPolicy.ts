@@ -37,7 +37,8 @@ const routes: ReadonlyArray<readonly [string, RegExp]> = [
   ['POST', /^\/v1\/users\/me\/invite-links$/u],
   ['DELETE', new RegExp(`^/v1/users/me/invite-links/${ID}$`)],
   ['PUT', /^\/v1\/admin\/(?:server-settings|registration|email-delivery\/relays)$/u],
-  ['PUT', new RegExp(`^/v1/admin/users/${ID}/(?:feature-flags|ban-status|suspension|admin-role)$`)],
+  ['GET', new RegExp(`^/v1/admin/users/${ID}/editor-policy$`)],
+  ['PUT', new RegExp(`^/v1/admin/users/${ID}/(?:feature-flags|ban-status|suspension|admin-role|editor-policy)$`)],
   [
     'POST',
     /^\/v1\/admin\/(?:invite-links|item-storage-usage|roles|roles\/resolve-permissions|groups|email-delivery\/test)$/u,

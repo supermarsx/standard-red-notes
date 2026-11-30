@@ -109,6 +109,10 @@ const collaboration = {
   notInContacts: 'Não consta dos seus contactos',
   notInContactsHelp:
     'Este membro não consta dos seus contactos de confiança, pelo que não é possível verificar as respetivas chaves neste dispositivo. Adicione-o aos contactos para o verificar.',
+  showMissingSurvivorAlert: 'Mostrar aviso de sucessor em falta',
+  showMissingSurvivorAlertHelp: 'Avisa quando um cofre partilhado que administra não tem sucessor designado.',
+  survivorAlertManaged: 'Esta definição é gerida pelo seu administrador.',
+  survivorAlertSaveError: 'Não foi possível guardar a preferência do aviso de sucessor.',
   noSurvivor: 'Sem sucessor designado',
   noSurvivorHelp:
     'Os cofres sem sucessor designado são eliminados quando a conta do proprietário é eliminada. Para evitar a perda de dados, designe um sucessor que passe a ser o proprietário do cofre.',

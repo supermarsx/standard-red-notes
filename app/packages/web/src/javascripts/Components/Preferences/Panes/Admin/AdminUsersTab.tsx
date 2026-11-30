@@ -30,6 +30,7 @@ import {
 } from './adminUserUsage'
 import AdminPagination from './AdminPagination'
 import AdminUserSessions from './AdminUserSessions'
+import AdminUserEditorPolicies from './AdminUserEditorPolicies'
 import AdminUserMfa from './AdminUserMfa'
 import StorageUsagePanel from '@/Components/StorageUsage/StorageUsagePanel'
 import { AdminUserRevisionPolicy } from './AdminRevisionPolicy'
@@ -2117,6 +2118,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
           <Subtitle>
             Editing: {user.email} ({user.uuid})
           </Subtitle>
+          <AdminUserEditorPolicies key={user.uuid} application={application} userUuid={user.uuid} />
           <AdminUserSessions
             application={application}
             userUuid={user.uuid}

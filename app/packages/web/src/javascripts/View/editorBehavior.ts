@@ -7,15 +7,20 @@ export const HIDE_SINGLE_TAB = PrefKey.HideSingleWorkspaceTab
 export const RECURRING_SUBTASKS = PrefKey.PropagateRecurringChecklistSubtasks
 export const LOCAL_MULTI_CURSOR = PrefKey.LocalMultiCursorEnabled
 export const SKELETON_LOADERS = PrefKey.UseSkeletonLoaders
+export const MISSING_SURVIVOR_ALERT = PrefKey.ShowMissingSurvivorAlert
 export const LEGACY_NOTE_TYPES = PrefKey.ShowLegacyNoteTypes
 
 export type ContactDiscoveryMode = 'off' | 'mutual' | 'approval'
-type EditorPolicy = {
+export type UserEditorPolicy = {
   hideSingleTab?: boolean
-  allowRecurringSubtasks?: boolean
-  localMultiCursorEnabled?: boolean
   useSkeletonLoaders?: boolean
   showLegacyNoteTypes?: boolean
+  showMissingSurvivorAlert?: boolean
+}
+type EditorPolicy = UserEditorPolicy & {
+  instanceAppearance?: UserEditorPolicy
+  allowRecurringSubtasks?: boolean
+  localMultiCursorEnabled?: boolean
   contactDiscovery?: ContactDiscoveryMode
   allowContactDiscoveryAvatars?: boolean
 }
@@ -47,6 +52,8 @@ export function refreshEditorBehavior(application: WebApplication, force = false
             typeof data.localMultiCursorEnabled === 'boolean' ? data.localMultiCursorEnabled : undefined,
           useSkeletonLoaders: typeof data.useSkeletonLoaders === 'boolean' ? data.useSkeletonLoaders : undefined,
           showLegacyNoteTypes: typeof data.showLegacyNoteTypes === 'boolean' ? data.showLegacyNoteTypes : undefined,
+          showMissingSurvivorAlert:
+            typeof data.showMissingSurvivorAlert === 'boolean' ? data.showMissingSurvivorAlert : undefined,
         }
         policies.set(application, { value, userId, checkedAt: Date.now() })
         window.dispatchEvent(new Event(POLICY_CHANGED))
@@ -120,5 +127,7 @@ export function useEditorBehavior(application?: WebApplication | null) {
       policy.localMultiCursorEnabled !== false && application?.getPreference?.(LOCAL_MULTI_CURSOR) !== false,
     useSkeletonLoaders: policy.useSkeletonLoaders ?? application?.getPreference?.(SKELETON_LOADERS) !== false,
     showLegacyNoteTypes: legacyNoteTypesVisible(application),
+    showMissingSurvivorAlert:
+      policy.showMissingSurvivorAlert ?? application?.getPreference?.(MISSING_SURVIVOR_ALERT) === true,
   }
 }

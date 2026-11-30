@@ -180,6 +180,7 @@ export const PrefDefaults = {
   [PrefKey.PropagateRecurringChecklistSubtasks]: true,
   [PrefKey.LocalMultiCursorEnabled]: true,
   [PrefKey.UseSkeletonLoaders]: true,
+  [PrefKey.ShowMissingSurvivorAlert]: false,
   [PrefKey.ShowLegacyNoteTypes]: false,
   [PrefKey.InterfaceLanguage]: 'auto',
 } satisfies {

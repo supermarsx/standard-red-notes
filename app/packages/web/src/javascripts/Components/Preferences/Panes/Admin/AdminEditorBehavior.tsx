@@ -11,6 +11,7 @@ import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 
 export default function AdminEditorBehavior({ application }: { application: WebApplication }) {
   const { policy } = useEditorBehavior(application)
+  const appearance = policy.instanceAppearance ?? policy
   const { policy: languagePolicy } = useInterfaceLanguageChoice(application)
   const { t } = useTranslation('settings')
   const [saving, setSaving] = useState(false)
@@ -21,6 +22,7 @@ export default function AdminEditorBehavior({ application }: { application: WebA
     localMultiCursorEnabled?: boolean
     useSkeletonLoaders?: boolean | null
     showLegacyNoteTypes?: boolean | null
+    showMissingSurvivorAlert?: boolean | null
     contactDiscovery?: ContactDiscoveryMode
     allowContactDiscoveryAvatars?: boolean
     interfaceLanguage?: string | null
@@ -48,12 +50,38 @@ export default function AdminEditorBehavior({ application }: { application: WebA
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Editor policy</Title>
+        <Title>{t('applicationPolicies')}</Title>
+        <label className="my-3 flex items-center gap-2">
+          {t('sharing:showMissingSurvivorAlert')}
+          <select
+            disabled={saving}
+            value={
+              appearance.showMissingSurvivorAlert === undefined
+                ? 'account'
+                : appearance.showMissingSurvivorAlert
+                  ? 'show'
+                  : 'hide'
+            }
+            onChange={({ currentTarget: { value } }) =>
+              void save({ showMissingSurvivorAlert: value === 'account' ? null : value === 'show' })
+            }
+          >
+            <option value="account">{t('loadingAppearanceUserChoice')}</option>
+            <option value="hide">{t('hideLegacyNoteTypesForEveryone')}</option>
+            <option value="show">{t('showLegacyNoteTypesForEveryone')}</option>
+          </select>
+        </label>
         <label className="my-3 flex items-center gap-2">
           {t('showLegacyNoteTypes')}
           <select
             disabled={saving}
-            value={policy.showLegacyNoteTypes === undefined ? 'account' : policy.showLegacyNoteTypes ? 'show' : 'hide'}
+            value={
+              appearance.showLegacyNoteTypes === undefined
+                ? 'account'
+                : appearance.showLegacyNoteTypes
+                  ? 'show'
+                  : 'hide'
+            }
             onChange={({ currentTarget: { value } }) =>
               void save({ showLegacyNoteTypes: value === 'account' ? null : value === 'show' })
             }
@@ -67,7 +95,7 @@ export default function AdminEditorBehavior({ application }: { application: WebA
           Single-tab bar
           <select
             disabled={saving}
-            value={policy.hideSingleTab === undefined ? 'account' : policy.hideSingleTab ? 'hide' : 'show'}
+            value={appearance.hideSingleTab === undefined ? 'account' : appearance.hideSingleTab ? 'hide' : 'show'}
             onChange={({ currentTarget: { value } }) =>
               void save({ hideSingleTab: value === 'account' ? null : value === 'hide' })
             }
@@ -82,7 +110,11 @@ export default function AdminEditorBehavior({ application }: { application: WebA
           <select
             disabled={saving}
             value={
-              policy.useSkeletonLoaders === undefined ? 'account' : policy.useSkeletonLoaders ? 'skeleton' : 'spinner'
+              appearance.useSkeletonLoaders === undefined
+                ? 'account'
+                : appearance.useSkeletonLoaders
+                  ? 'skeleton'
+                  : 'spinner'
             }
             onChange={({ currentTarget: { value } }) =>
               void save({ useSkeletonLoaders: value === 'account' ? null : value === 'skeleton' })

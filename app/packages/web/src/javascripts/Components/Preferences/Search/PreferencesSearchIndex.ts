@@ -176,7 +176,16 @@ export const PREFERENCES_SEARCH_KEYWORDS: Partial<Record<PreferencePaneId, strin
 
   'help-feedback': ['documentation', 'docs', 'help', 'support', 'feedback', 'faq'],
 
-  vaults: ['vault', 'vaults', 'shared vaults', 'contacts', 'invites', 'collaboration', 'members'],
+  vaults: [
+    'vault',
+    'vaults',
+    'shared vaults',
+    'contacts',
+    'invites',
+    'collaboration',
+    'members',
+    'missing survivor alert',
+  ],
 
   admin: ['administration', 'server admin', 'users', 'roles', 'management'],
 

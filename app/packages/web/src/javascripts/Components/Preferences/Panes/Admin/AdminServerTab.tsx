@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { FunctionComponent, ReactNode, useCallback, useEffect, useState } from 'react'
 import { buildHealthReport } from './healthReport'
@@ -196,6 +197,7 @@ const SourceChip: FunctionComponent<{ sources: Record<string, string> | null; ke
 const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) => {
   // Second-level tabs inside the Server pane (§2 IA): split the long single
   // scroll into General / Registration / Health / Integrations / Email / Logging.
+  const { t: settingsText } = useTranslation('settings')
   const subTab = useTabState({ defaultTab: 'general' })
 
   // Instance-wide switches. Loaded lazily: this component only mounts when the
@@ -1213,6 +1215,9 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
             <Tab id="logging" className="inline-flex items-center gap-1.5 !text-xs">
               <Icon type="list-bulleted" size="medium" />
               Logging
+            </Tab>
+            <Tab id="app-policies" className="inline-flex items-center gap-1.5 !text-xs">
+              {settingsText('applicationPolicies')}
             </Tab>
             <Tab id="revisions" className="inline-flex items-center gap-1.5 !text-xs">
               Revision history
@@ -2688,8 +2693,10 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         <PreferencesSegment>
           <Title>Revision history</Title>
           <AdminRevisionPolicy application={application} noteIfForbidden={noteIfForbidden} />
-          <AdminEditorBehavior application={application} />
         </PreferencesSegment>
+      </TabPanel>
+      <TabPanel state={subTab} id="app-policies">
+        <AdminEditorBehavior application={application} />
       </TabPanel>
       <TabPanel state={subTab} id="logging">
         <PreferencesSegment>

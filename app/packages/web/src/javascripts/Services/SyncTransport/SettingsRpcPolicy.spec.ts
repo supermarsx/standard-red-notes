@@ -7,6 +7,8 @@ it.each([
   ['PUT', '/v1/admin/server-settings'],
   ['PUT', '/v1/admin/registration'],
   ['PUT', '/v1/admin/users/user-1/feature-flags'],
+  ['GET', '/v1/admin/users/dc3dd910-2982-47d2-9cf6-6609c0ab75b3/editor-policy'],
+  ['PUT', '/v1/admin/users/dc3dd910-2982-47d2-9cf6-6609c0ab75b3/editor-policy'],
   ['POST', '/v1/admin/anti-abuse/ip-block'],
   ['POST', '/v1/admin/invite-links'],
   ['DELETE', '/v1/admin/invite-links/link-1'],

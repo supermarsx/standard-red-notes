@@ -1185,6 +1185,18 @@ export class ContainerConfigLoader {
             purge: (userUuid) => container.get<CaldavService>(TYPES.ApiGateway_CaldavService).forgetUser(userUuid),
           },
           {
+            name: 'account-editor-policy',
+            purge: async (userUuid) => {
+              await serverSettingsStore.updateUserEditorPolicy(userUuid.toLowerCase(), {
+                hideSingleTab: null,
+                useSkeletonLoaders: null,
+                showLegacyNoteTypes: null,
+                showMissingSurvivorAlert: null,
+              })
+              return 0
+            },
+          },
+          {
             name: 'reminder-delivery',
             purge: async (userUuid) => {
               await reminderDeliveryService.optOut(userUuid)

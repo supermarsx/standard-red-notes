@@ -616,6 +616,54 @@ describe('AdminController server-status', () => {
     const settingsController = (adminEmailDeliveryService?: AdminEmailDeliveryService) =>
       makeController({ serverSettingsResolver: resolver, logger, workflowsService, adminEmailDeliveryService })
 
+    it('applies and clears survivor policies at server and account scope without exposing the overrides', async () => {
+      const controller = settingsController()
+      const userUuid = '92baf048-f44a-462c-902b-07440aec0344'
+      const admin = () => responseWith([{ name: RoleName.NAMES.AdminUser }])
+      const account = (uuid: string) => {
+        const response = responseWith([{ name: RoleName.NAMES.CoreUser }])
+        response.locals.user = { uuid }
+        return response
+      }
+      const request = (body?: unknown) => ({ params: { userUuid }, body }) as Request
+      await controller.getEditorPolicy({} as Request, account(userUuid))
+      expect(jsonMock).toHaveBeenCalledWith(expect.objectContaining({ showMissingSurvivorAlert: undefined }))
+
+      await controller.setUserEditorPolicy(request({ showMissingSurvivorAlert: true }), account(userUuid))
+      expect(statusMock).toHaveBeenCalledWith(403)
+      await controller.getUserEditorPolicy(request(), account(userUuid))
+      expect(statusMock).toHaveBeenCalledWith(403)
+      await controller.setUserEditorPolicy(request({ contactDiscovery: true }), admin())
+      expect(statusMock).toHaveBeenCalledWith(400)
+
+      await controller.setServerSettings({ body: { editor: { showMissingSurvivorAlert: false } } } as Request, admin())
+      await controller.setUserEditorPolicy(request({ showMissingSurvivorAlert: true, hideSingleTab: false }), admin())
+      expect(jsonMock).toHaveBeenCalledWith({ showMissingSurvivorAlert: true, hideSingleTab: false })
+      await controller.getUserEditorPolicy(request(), admin())
+      expect(jsonMock).toHaveBeenCalledWith({ showMissingSurvivorAlert: true, hideSingleTab: false })
+
+      await controller.getEditorPolicy({} as Request, account(userUuid))
+      expect(jsonMock).toHaveBeenCalledWith(expect.objectContaining({ showMissingSurvivorAlert: true }))
+      expect(jsonMock.mock.calls[0][0]).not.toHaveProperty('instanceAppearance')
+      await controller.getEditorPolicy({} as Request, account('another-account'))
+      expect(jsonMock).toHaveBeenCalledWith(expect.objectContaining({ showMissingSurvivorAlert: false }))
+
+      const adminWithOverride = admin()
+      adminWithOverride.locals.user = { uuid: userUuid }
+      await controller.getEditorPolicy({} as Request, adminWithOverride)
+      expect(jsonMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          showMissingSurvivorAlert: true,
+          instanceAppearance: expect.objectContaining({ showMissingSurvivorAlert: false }),
+        }),
+      )
+
+      await controller.setUserEditorPolicy(request({ showMissingSurvivorAlert: null }), admin())
+      expect(jsonMock).toHaveBeenCalledWith({ hideSingleTab: false })
+      await controller.getEditorPolicy({} as Request, account(userUuid))
+      expect(jsonMock).toHaveBeenCalledWith(expect.objectContaining({ showMissingSurvivorAlert: false }))
+    })
+
     it('serves the current multi-cursor policy to accounts, including the default after an admin clears it', async () => {
       const controller = settingsController()
       const read = async (expected: boolean) => {

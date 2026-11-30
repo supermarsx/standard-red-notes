@@ -33,12 +33,15 @@ import {
   selectActiveProfile,
 } from '../Assistant/profiles'
 import {
+  isEditorPolicyUserId,
   PERSISTED_LOG_LEVELS,
   PERSISTED_REGISTRATION_ASSIGNABLE_ROLES,
   PersistedServerSettings,
   SERVER_SETTINGS_BOUNDS,
   ServerSettingsPatch,
   ServerSettingsStore,
+  UserEditorPolicy,
+  UserEditorPolicyPatch,
 } from './ServerSettingsStore'
 import { validateWorkflowsPublicUrl } from '../Workflows/WorkflowsPublicUrl'
 import {
@@ -595,6 +598,16 @@ export class ServerSettingsResolver {
 
   async resolveEditorPolicy(): Promise<NonNullable<PersistedServerSettings['editor']>> {
     return (await this.safeRead()).editor ?? {}
+  }
+
+  async readUserEditorPolicy(userId?: string, strict = false) {
+    const data = strict ? await this.store.read() : await this.safeRead()
+    const override = userId && isEditorPolicyUserId(userId) ? data.userEditorPolicies?.[userId] : undefined
+    return { server: data.editor ?? {}, override: override ?? {} }
+  }
+
+  async setUserEditorPolicy(userId: string, patch: UserEditorPolicyPatch): Promise<UserEditorPolicy> {
+    return this.store.updateUserEditorPolicy(userId, patch)
   }
 
   /**

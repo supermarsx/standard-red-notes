@@ -29,10 +29,14 @@ import InviteItem from './Invites/InviteItem'
 import EditVaultModal from './Vaults/VaultModal/EditVaultModal'
 import PreferencesPane from '../../PreferencesComponents/PreferencesPane'
 import AutoVaultRulesPanel from './AutoVaultRulesPanel'
+import Switch from '@/Components/Switch/Switch'
+import { MISSING_SURVIVOR_ALERT, useEditorBehavior } from '@/View/editorBehavior'
 
 const Vaults = observer(() => {
   const { t } = useTranslation('sharing')
   const application = useApplication()
+  const { policy, showMissingSurvivorAlert } = useEditorBehavior(application)
+  const [alertSettingError, setAlertSettingError] = useState(false)
 
   const hasAccount = application.hasAccount()
   const isSharedVaultsEnabled = application.featuresController.isEntitledToSharedVaults()
@@ -216,6 +220,25 @@ const Vaults = observer(() => {
       <PreferencesGroup>
         <PreferencesSegment>
           <Title>{t('vaults')}</Title>
+          {hasAccount && isSharedVaultsEnabled && (
+            <div className="mt-3">
+              <Switch
+                checked={showMissingSurvivorAlert}
+                disabled={policy.showMissingSurvivorAlert !== undefined}
+                onChange={(checked) =>
+                  void application.setPreference(MISSING_SURVIVOR_ALERT, checked).then(
+                    () => setAlertSettingError(false),
+                    () => setAlertSettingError(true),
+                  )
+                }
+              >
+                {t('showMissingSurvivorAlert')}
+              </Switch>
+              <Text>{t('showMissingSurvivorAlertHelp')}</Text>
+              {policy.showMissingSurvivorAlert !== undefined && <Text>{t('survivorAlertManaged')}</Text>}
+              {alertSettingError && <p role="alert">{t('survivorAlertSaveError')}</p>}
+            </div>
+          )}
           {vaults.length > 0 && (
             <div className="my-2 flex flex-col gap-3.5">
               {vaults.map((vault) => {

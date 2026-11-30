@@ -41,6 +41,7 @@ jest.mock('@standardnotes/toast', () => ({
 import { VaultModalMembers } from './VaultModalMembers'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
+import { refreshEditorBehavior } from '@/View/editorBehavior'
 import { initializeI18n } from '@/Internationalization/i18n'
 
 beforeAll(() => initializeI18n().changeLanguage('en'))
@@ -125,7 +126,7 @@ afterEach(() => {
 const render = async (
   application: import('@/Application/WebApplication').WebApplication,
   members: SharedVaultUserServerHash[],
-  options: { isCurrentUserAdmin?: boolean; onChange?: () => void } = {},
+  options: { isCurrentUserAdmin?: boolean; onChange?: () => void; vault?: VaultListingInterface } = {},
 ) => {
   await act(async () => {
     root.render(
@@ -135,7 +136,7 @@ const render = async (
           application,
           children: createElement(VaultModalMembers, {
             members,
-            vault,
+            vault: options.vault ?? vault,
             isCurrentUserAdmin: options.isCurrentUserAdmin ?? true,
             onChange: options.onChange ?? (() => undefined),
           }),
@@ -144,6 +145,34 @@ const render = async (
     )
   })
 }
+
+describe('VaultModalMembers survivor warning', () => {
+  const missingSurvivorVault = {
+    ...vault,
+    sharing: { sharedVaultUuid: 'shared-1', designatedSurvivor: undefined },
+  } as unknown as VaultListingInterface
+  const members = [member(OWN_UUID), member(OTHER_UUID, 'write')]
+
+  it('keeps the designation action available with the warning off by default', async () => {
+    await render(makeApplication({}), members, { vault: missingSurvivorVault })
+    expect(container.textContent).not.toContain('No designated survivor')
+    expect([...container.querySelectorAll('button')].map((button) => button.textContent)).toContain(
+      'Designate survivor',
+    )
+  })
+
+  it('shows the warning after opting in and hides it if the server enforces off', async () => {
+    const application = Object.assign(makeApplication({}), {
+      getPreference: jest.fn().mockReturnValue(true),
+      serverGetJsonRequest: jest.fn().mockResolvedValueOnce({ ok: false }),
+    })
+    await render(application, members, { vault: missingSurvivorVault })
+    expect(container.textContent).toContain('No designated survivor')
+    application.serverGetJsonRequest.mockResolvedValue({ ok: true, data: { showMissingSurvivorAlert: false } })
+    await act(() => refreshEditorBehavior(application, true))
+    expect(container.textContent).not.toContain('No designated survivor')
+  })
+})
 
 describe('VaultModalMembers separates unresolvable from untrusted', () => {
   it('(a) labels a member it could resolve as Trusted', async () => {

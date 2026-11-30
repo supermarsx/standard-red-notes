@@ -102,6 +102,10 @@ const collaboration = {
   notInContacts: 'Not in your contacts',
   notInContactsHelp:
     'This member is not one of your trusted contacts, so their keys cannot be verified on this device. Add them as a contact to verify them.',
+  showMissingSurvivorAlert: 'Show missing survivor alert',
+  showMissingSurvivorAlertHelp: 'Warn when a shared vault you administer has no designated survivor.',
+  survivorAlertManaged: 'Your administrator manages this setting.',
+  survivorAlertSaveError: 'Could not save the survivor alert preference.',
   noSurvivor: 'No designated survivor',
   noSurvivorHelp:
     'Vaults that have no designated survivor will be deleted when the owner account is deleted. In order to ensure that no data is lost, please designate a survivor who will be transferred ownership of the vault.',

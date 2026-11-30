@@ -5,6 +5,7 @@ import { SharedVaultUserPermissionValue, SharedVaultUserServerHash, VaultListing
 import Icon from '@/Components/Icon/Icon'
 import Button from '@/Components/Button/Button'
 import ModalOverlay from '@/Components/Modal/ModalOverlay'
+import { useEditorBehavior } from '@/View/editorBehavior'
 import DesignateSurvivorModal from './DesignateSurvivorModal'
 
 /**
@@ -77,6 +78,7 @@ export const VaultModalMembers = ({
 }) => {
   const { t } = useTranslation('sharing')
   const application = useApplication()
+  const { showMissingSurvivorAlert } = useEditorBehavior(application)
   const currentUserUuid = application.sessions.getUser()?.uuid
 
   /**
@@ -151,15 +153,23 @@ export const VaultModalMembers = ({
     [application.alerts, application.vaultUsers, vault, onChange],
   )
 
-  const vaultHasNoDesignatedSurvivor = vault.isSharedVaultListing() && !vault.sharing.designatedSurvivor
+  const canDesignateSurvivor =
+    isCurrentUserAdmin && members.length > 1 && vault.isSharedVaultListing() && !vault.sharing.designatedSurvivor
   const [isDesignateSurvivorModalOpen, setIsDesignateSurvivorModalOpen] = useState(false)
   const openDesignateSurvivorModal = () => setIsDesignateSurvivorModalOpen(true)
   const closeDesignateSurvivorModal = () => setIsDesignateSurvivorModalOpen(false)
 
   return (
     <div>
-      <div className="mb-3 text-lg">{t('vaultMembers')}</div>
-      {vaultHasNoDesignatedSurvivor && members.length > 1 && isCurrentUserAdmin && (
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="text-lg">{t('vaultMembers')}</div>
+        {canDesignateSurvivor && !showMissingSurvivorAlert && (
+          <Button small onClick={openDesignateSurvivorModal}>
+            {t('designateSurvivor')}
+          </Button>
+        )}
+      </div>
+      {canDesignateSurvivor && showMissingSurvivorAlert && (
         <div className="bg-danger-faded text-danger mb-3 grid grid-cols-[auto_1fr] gap-x-[0.65rem] gap-y-0.5 overflow-hidden rounded p-2.5">
           <Icon type="warning" className="place-self-center" />
           <div className="text-base font-semibold">{t('noSurvivor')}</div>
@@ -167,11 +177,11 @@ export const VaultModalMembers = ({
           <Button small className="col-start-2 mt-1.5" onClick={openDesignateSurvivorModal}>
             {t('designateSurvivor')}
           </Button>
-          <ModalOverlay isOpen={isDesignateSurvivorModalOpen} close={closeDesignateSurvivorModal}>
-            <DesignateSurvivorModal vault={vault} members={members} closeModal={closeDesignateSurvivorModal} />
-          </ModalOverlay>
         </div>
       )}
+      <ModalOverlay isOpen={canDesignateSurvivor && isDesignateSurvivorModalOpen} close={closeDesignateSurvivorModal}>
+        <DesignateSurvivorModal vault={vault} members={members} closeModal={closeDesignateSurvivorModal} />
+      </ModalOverlay>
       <div className="space-y-3.5">
         {members.map((member) => {
           const isMemberVaultOwner = application.vaultUsers.isVaultUserOwner(member)

@@ -291,6 +291,16 @@ const ptPT: LocaleResource = {
     carryRecurringSubtasksHelp:
       'Pode alterar esta opção para cada tarefa recorrente na barra de ferramentas da lista de verificação.',
     editorControlsManaged: 'As definições desativadas são geridas pelo administrador.',
+    hideForAccount: 'Ocultar',
+    showForAccount: 'Mostrar',
+    applicationPolicies: 'Políticas da aplicação',
+    accountEditorPolicies: 'Políticas de edição e apresentação da conta',
+    inheritServerPolicy: 'Usar a política do servidor',
+    accountEditorPoliciesHelp:
+      'As políticas da conta têm prioridade sobre as definições de apresentação do servidor para este utilizador.',
+    accountEditorPoliciesLoadError: 'Não foi possível carregar as políticas da conta.',
+    accountEditorPoliciesSaveError: 'Não foi possível guardar as políticas da conta.',
+    singleTabBar: 'Barra com um único separador',
     showLegacyNoteTypes: 'Mostrar tipos de notas antigos',
     showLegacyNoteTypesHelp:
       'Inclui os editores antigos de Markdown, listas de tarefas e código na seleção do tipo de nota. As notas existentes mantêm o respetivo editor.',
