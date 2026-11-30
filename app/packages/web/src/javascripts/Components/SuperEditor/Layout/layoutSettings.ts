@@ -25,20 +25,79 @@ export type PageSizeOption = {
   cssSize: string
 }
 
-/**
- * ISO A-series + US page sizes. CSS `@page` understands the A-series and the
- * common US keywords (`letter`, `legal`), so we use the keyword where possible;
- * `tabloid` is not a CSS keyword, so we give explicit inches.
- */
-export const PAGE_SIZE_OPTIONS: PageSizeOption[] = [
-  { id: 'a3', label: 'A3', cssSize: 'A3' },
-  { id: 'a4', label: 'A4', cssSize: 'A4' },
-  { id: 'a5', label: 'A5', cssSize: 'A5' },
-  { id: 'a6', label: 'A6', cssSize: 'A6' },
-  { id: 'letter', label: 'Letter', cssSize: 'letter' },
-  { id: 'legal', label: 'Legal', cssSize: 'legal' },
-  { id: 'tabloid', label: 'Tabloid', cssSize: '11in 17in' },
-]
+/** Portrait dimensions in millimetres, shared by editing and exports. */
+const paperDimensions: Record<string, [number, number]> = {
+  a4: [210, 297],
+  a3: [297, 420],
+  a5: [148, 210],
+  a6: [105, 148],
+  a2: [420, 594],
+  a1: [594, 841],
+  a0: [841, 1189],
+  b4: [250, 353],
+  b5: [176, 250],
+  'jis-b4': [257, 364],
+  'jis-b5': [182, 257],
+  letter: [215.9, 279.4],
+  legal: [215.9, 355.6],
+  tabloid: [279.4, 431.8],
+  statement: [139.7, 215.9],
+  executive: [184.15, 266.7],
+  folio: [215.9, 330.2],
+  quarto: [215, 275],
+  'envelope-dl': [110, 220],
+  'envelope-c5': [162, 229],
+  'envelope-c6': [114, 162],
+}
+
+const paperLabels: Record<string, string> = {
+  b4: 'ISO B4',
+  b5: 'ISO B5',
+  'jis-b4': 'JIS B4',
+  'jis-b5': 'JIS B5',
+  'envelope-dl': 'DL envelope',
+  'envelope-c5': 'C5 envelope',
+  'envelope-c6': 'C6 envelope',
+}
+const namedPaperSizes: Record<string, string> = {
+  a3: 'A3',
+  a4: 'A4',
+  a5: 'A5',
+  a6: 'A6',
+  letter: 'letter',
+  legal: 'legal',
+}
+
+export const PAGE_SIZE_OPTIONS: PageSizeOption[] = Object.entries(paperDimensions).map(([id, [width, height]]) => ({
+  id,
+  label: paperLabels[id] ?? (/^a\d$/u.test(id) ? id.toUpperCase() : id[0].toUpperCase() + id.slice(1)),
+  cssSize: namedPaperSizes[id] ?? `${width}mm ${height}mm`,
+}))
+
+export function regionalPageSizeOptions(interfaceLocale: string, browserLocale?: string): PageSizeOption[] {
+  let region: string | undefined
+  try {
+    const locale = new Intl.Locale(interfaceLocale)
+    // A language-only selection such as English should respect a matching device region.
+    const deviceLocale = browserLocale ? new Intl.Locale(browserLocale) : locale
+    region =
+      locale.region ??
+      (deviceLocale.language === locale.language ? deviceLocale.region : undefined) ??
+      locale.maximize().region
+  } catch {
+    // Unexpected locale strings use the international sizes.
+  }
+  const preferred =
+    region === 'JP'
+      ? ['a4', 'jis-b5', 'jis-b4', 'a3', 'a5']
+      : region && ['US', 'CA', 'MX', 'PH'].includes(region)
+        ? ['letter', 'legal', 'tabloid', 'statement', 'executive', 'a4']
+        : ['a4', 'a3', 'a5', 'a6', 'b5']
+  const rank = new Map(preferred.map((id, index) => [id, index]))
+  return [...PAGE_SIZE_OPTIONS].sort(
+    (left, right) => (rank.get(left.id) ?? preferred.length) - (rank.get(right.id) ?? preferred.length),
+  )
+}
 
 export const DEFAULT_PAGE_SIZE_ID = 'a4'
 export const CUSTOM_PAGE_SIZE_ID = 'custom'
@@ -439,7 +498,7 @@ export function resolvePageSize(layout: NoteLayout): PageSizeOption {
       cssSize: `${normalized.customPageWidthMm}mm ${normalized.customPageHeightMm}mm`,
     }
   }
-  return PAGE_SIZE_OPTIONS.find((option) => option.id === layout.pageSizeId) ?? PAGE_SIZE_OPTIONS[1]
+  return PAGE_SIZE_OPTIONS.find((option) => option.id === layout.pageSizeId) ?? PAGE_SIZE_OPTIONS[0]
 }
 
 function normalizePageDimension(value: unknown, fallback: number): number {
@@ -450,38 +509,52 @@ function normalizePageDimension(value: unknown, fallback: number): number {
 
 /** Concrete oriented dimensions shared by print and paginated exports. */
 export function resolvePageDimensionsMm(layout: NoteLayout): { widthMm: number; heightMm: number } {
-  const sizes: Record<string, [number, number]> = {
-    a3: [297, 420],
-    a4: [210, 297],
-    a5: [148, 210],
-    a6: [105, 148],
-    letter: [215.9, 279.4],
-    legal: [215.9, 355.6],
-    tabloid: [279.4, 431.8],
-  }
   const normalized = normalizeNoteLayout(layout)
   const [width, height] =
     normalized.pageSizeId === CUSTOM_PAGE_SIZE_ID
       ? [normalized.customPageWidthMm, normalized.customPageHeightMm]
-      : (sizes[normalized.pageSizeId] ?? sizes.a4)
+      : (paperDimensions[normalized.pageSizeId] ?? paperDimensions.a4)
   return normalized.orientation === 'landscape'
     ? { widthMm: height, heightMm: width }
     : { widthMm: width, heightMm: height }
 }
 
 export function resolvePageCssSize(layout: NoteLayout): string {
-  if (layout.pageSizeId === CUSTOM_PAGE_SIZE_ID || layout.pageSizeId === 'tabloid') {
+  if (!namedPaperSizes[layout.pageSizeId]) {
     const { widthMm, heightMm } = resolvePageDimensionsMm(layout)
     return `${widthMm}mm ${heightMm}mm`
   }
   return `${resolvePageSize(layout).cssSize} ${layout.orientation}`
 }
 
-/** The CSS length applied as the page margin (preset value or custom text). */
+export type PageMargins = { top: number; right: number; bottom: number; left: number }
+
+/** Physical lengths and CSS's standard one-to-four-value margin shorthand. */
+export function parsePageMargins(value: string): PageMargins | undefined {
+  const values = value.trim().split(/\s+/u)
+  if (values.length > 4) {
+    return undefined
+  }
+  const factors: Record<string, number> = { mm: 1, cm: 10, in: 25.4, pt: 25.4 / 72, pc: 25.4 / 6, px: 25.4 / 96 }
+  const millimetres = values.map((entry) => {
+    const match = /^(\d+(?:\.\d+)?|\.\d+)(mm|cm|in|pt|pc|px)?$/iu.exec(entry)
+    if (!match || (!match[2] && Number(match[1]) !== 0)) {
+      return NaN
+    }
+    return Number(match[1]) * (factors[match[2]?.toLowerCase()] ?? 1)
+  })
+  if (millimetres.some((entry) => !Number.isFinite(entry))) {
+    return undefined
+  }
+  const [top, right = top, bottom = top, left = right] = millimetres
+  return { top, right, bottom, left }
+}
+
+/** Resolve only validated physical lengths before interpolating the print stylesheet. */
 export function resolveMargin(layout: NoteLayout): string {
   if (layout.marginId === CUSTOM_MARGIN_ID) {
     const trimmed = layout.customMargin.trim()
-    return trimmed.length > 0 ? trimmed : DEFAULT_NOTE_LAYOUT.customMargin
+    return parsePageMargins(trimmed) ? trimmed : DEFAULT_NOTE_LAYOUT.customMargin
   }
   const preset = MARGIN_PRESETS.find((item) => item.id === layout.marginId)
   return preset ? preset.value : '1.5cm'

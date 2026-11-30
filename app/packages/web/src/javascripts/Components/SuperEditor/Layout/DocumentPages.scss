@@ -55,7 +55,7 @@
     overflow: visible !important;
     padding: 0;
     padding-block-start: calc(24px + var(--srn-page-top));
-    padding-inline-start: calc(24px + var(--srn-paper-margin));
+    padding-inline-start: calc(24px + var(--srn-page-inline-start));
     position: relative;
     z-index: 1;
   }
@@ -94,15 +94,16 @@
 .srn-paper-header,
 .srn-paper-footer {
   position: absolute;
-  inset-inline: var(--srn-paper-margin);
+  left: var(--srn-page-left);
+  right: var(--srn-page-right);
   font-size: 9pt;
   white-space: pre-wrap;
 }
 .srn-paper-header {
-  top: calc(var(--srn-paper-margin) / 3);
+  top: calc(var(--srn-page-top) / 3);
 }
 .srn-paper-footer {
-  bottom: calc(var(--srn-paper-margin) / 3);
+  bottom: calc(var(--srn-page-bottom) / 3);
 }
 .srn-page-preview {
   flex: 0 1 22rem;
@@ -123,7 +124,7 @@
 }
 .srn-preview-crop {
   position: absolute;
-  inset-inline-start: var(--srn-paper-margin);
+  inset-inline-start: var(--srn-page-inline-start);
   top: var(--srn-page-top);
   width: var(--srn-page-body-width);
   height: var(--srn-page-body-height);
@@ -155,6 +156,7 @@
       --srn-page-break-after: column;
     }
     break-after: var(--srn-page-break-after, auto);
+    &[data-break-kind="section-continuous"] { break-after: auto; }
     height: 0;
     margin: 0;
     border: 0;
@@ -187,4 +189,9 @@
   .srn-page-preview {
     display: none !important;
   }
+}
+
+.srn-document-pages {
+  --srn-page-inline-start: var(--srn-page-left);
+  &:dir(rtl) { --srn-page-inline-start: var(--srn-page-right); }
 }

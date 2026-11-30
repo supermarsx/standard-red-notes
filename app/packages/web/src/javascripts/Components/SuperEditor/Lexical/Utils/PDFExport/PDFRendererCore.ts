@@ -17,6 +17,7 @@ import {
   millimetersToPoints,
   validatedPageGeometry,
   type HeaderFooterStyle,
+  geometryMargins,
   type PageLayoutOptions,
 } from '../DocExport/PageLayoutOptions'
 import { formatPdfPageNumber, substitutePageTokens } from './pageLayoutRender'
@@ -26,6 +27,19 @@ const PDF_HEADER_FOOTER_FONT_SIZE = 9
 const PDF_HEADER_FOOTER_COLOR = '#555555'
 /** Extra top/bottom padding reserved for a header/footer band so it never overlaps content. */
 const PDF_HEADER_FOOTER_RESERVE = 22
+
+function pdfPageMargins(geometry: PageLayoutOptions['geometry']) {
+  if (!geometry) {
+    return { top: PDF_PAGE_PADDING, bottom: PDF_PAGE_PADDING, left: PDF_PAGE_PADDING, right: PDF_PAGE_PADDING }
+  }
+  const { top, bottom, left, right } = geometryMargins(geometry)
+  return {
+    top: millimetersToPoints(top),
+    bottom: millimetersToPoints(bottom),
+    left: millimetersToPoints(left),
+    right: millimetersToPoints(right),
+  }
+}
 
 export type PDFDataNode =
   | ((
@@ -141,8 +155,8 @@ const renderHeaderFooterBand = (
   const section = location === 'header' ? options.header : options.footer
   const pageNumber = options.pageNumber && options.pageNumber.location === location ? options.pageNumber : undefined
   const offset = pageStartOffset(options)
-  const padding = options.geometry ? millimetersToPoints(options.geometry.marginMm) : PDF_PAGE_PADDING
-  const edge = location === 'header' ? { top: padding / 2 } : { bottom: padding / 2 }
+  const padding = pdfPageMargins(options.geometry)
+  const edge = location === 'header' ? { top: padding.top / 2 } : { bottom: padding.bottom / 2 }
   const children: ReactNode[] = []
 
   if (section) {
@@ -172,8 +186,8 @@ const renderHeaderFooterBand = (
       fixed: true,
       style: {
         position: 'absolute',
-        left: padding,
-        right: padding,
+        left: padding.left,
+        right: padding.right,
         ...edge,
         fontSize: PDF_HEADER_FOOTER_FONT_SIZE,
         color: PDF_HEADER_FOOTER_COLOR,
@@ -196,13 +210,13 @@ const createPDFDocument = (
       'PDF export does not support flowing text columns. Use DOCX, ODT or browser Print for a multi-column layout, or set Page columns to one.',
     )
   }
-  const padding = geometry ? millimetersToPoints(geometry.marginMm) : PDF_PAGE_PADDING
+  const padding = pdfPageMargins(geometry)
   const hasHeader = options != null && hasBandAt(options, 'header')
   const hasFooter = options != null && hasBandAt(options, 'footer')
   if (
     geometry &&
     millimetersToPoints(geometry.heightMm) <=
-      2 * padding + (Number(hasHeader) + Number(hasFooter)) * PDF_HEADER_FOOTER_RESERVE
+      padding.top + padding.bottom + (Number(hasHeader) + Number(hasFooter)) * PDF_HEADER_FOOTER_RESERVE
   ) {
     throw new Error(
       'The page is too short for its margins and header/footer. Increase the page height or reduce the margins.',
@@ -226,9 +240,11 @@ const createPDFDocument = (
           ? { width: millimetersToPoints(geometry.widthMm), height: millimetersToPoints(geometry.heightMm) }
           : pageSize,
         style: {
-          paddingTop: padding + (hasHeader ? PDF_HEADER_FOOTER_RESERVE : 0),
-          paddingBottom: padding + (hasFooter ? PDF_HEADER_FOOTER_RESERVE : 0),
-          paddingHorizontal: padding,
+          paddingTop: padding.top + (hasHeader ? PDF_HEADER_FOOTER_RESERVE : 0),
+          paddingBottom: padding.bottom + (hasFooter ? PDF_HEADER_FOOTER_RESERVE : 0),
+          ...(padding.left === padding.right
+            ? { paddingHorizontal: padding.left }
+            : { paddingLeft: padding.left, paddingRight: padding.right }),
           fontSize: PDF_BASE_FONT_SIZE,
           gap: PDF_BLOCK_GAP,
         },

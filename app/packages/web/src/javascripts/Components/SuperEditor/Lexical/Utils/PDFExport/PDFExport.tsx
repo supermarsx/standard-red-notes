@@ -1,3 +1,4 @@
+import { $isPageBreakNode } from '../../Nodes/PageBreakNode'
 import { StyleSheet } from '@react-pdf/renderer'
 import { $exportTextAlignment, $exportTextDirection, type TextDirection } from '../exportTextDirection'
 import {
@@ -42,7 +43,12 @@ import {
   getFontFamiliesFromLexicalNode,
 } from './FontConfig'
 import { getPDFColorForCodeHighlight } from './CodeHighlightColors'
-import { millimetersToPoints, validatedPageGeometry, type PageLayoutOptions } from '../DocExport/PageLayoutOptions'
+import {
+  geometryMargins,
+  millimetersToPoints,
+  validatedPageGeometry,
+  type PageLayoutOptions,
+} from '../DocExport/PageLayoutOptions'
 import {
   PDF_BASE_FONT_SIZE,
   PDF_BLOCK_GAP,
@@ -352,6 +358,10 @@ export const getPDFDataNodeFromLexicalNode = (
   now: number = Date.now(),
 ): PDFDataNode => {
   const parent = node.getParent()
+
+  if ($isPageBreakNode(node)) {
+    return node.getKind() === 'section-continuous' ? null : { type: 'View', break: true }
+  }
 
   if ($isLineBreakNode(node)) {
     return {
@@ -817,14 +827,16 @@ export function $generatePDFFromNodes(
           const fontFamilies: FontFamily[] = []
           const geometry = options?.geometry ? validatedPageGeometry(options.geometry) : undefined
           const contentWidth = geometry
-            ? millimetersToPoints(geometry.widthMm - 2 * geometry.marginMm)
+            ? millimetersToPoints(geometry.widthMm - geometryMargins(geometry).left - geometryMargins(geometry).right)
             : getPDFContentWidth(pageSize)
           const bandReserve =
             (options?.header || options?.pageNumber?.location === 'header' ? 22 : 0) +
             (options?.footer || options?.pageNumber?.location === 'footer' ? 22 : 0)
           const contentHeight =
             (geometry
-              ? millimetersToPoints(geometry.heightMm - 2 * geometry.marginMm)
+              ? millimetersToPoints(
+                  geometry.heightMm - geometryMargins(geometry).top - geometryMargins(geometry).bottom,
+                )
               : PDF_PAGE_HEIGHTS_PT[pageSize] - 2 * PDF_PAGE_PADDING) -
             bandReserve -
             PDF_BLOCK_GAP

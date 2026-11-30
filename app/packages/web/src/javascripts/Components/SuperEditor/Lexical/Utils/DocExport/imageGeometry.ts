@@ -1,4 +1,4 @@
-import { validatedPageGeometry, type PageLayoutOptions } from './PageLayoutOptions'
+import { geometryMargins, validatedPageGeometry, type PageLayoutOptions } from './PageLayoutOptions'
 
 export function documentImageBounds(options?: PageLayoutOptions) {
   const geometry = options?.geometry ? validatedPageGeometry(options.geometry) : undefined
@@ -10,9 +10,20 @@ export function documentImageBounds(options?: PageLayoutOptions) {
     ? {
         width: Math.max(
           1,
-          ((geometry.widthMm - 2 * geometry.marginMm - 5 * (geometry.columns - 1)) * 96) / 25.4 / geometry.columns,
+          ((geometry.widthMm -
+            geometryMargins(geometry).left -
+            geometryMargins(geometry).right -
+            5 * (geometry.columns - 1)) *
+            96) /
+            25.4 /
+            geometry.columns,
         ),
-        height: Math.max(1, ((geometry.heightMm - 2 * geometry.marginMm) * 96) / 25.4 - band - 12),
+        height: Math.max(
+          1,
+          ((geometry.heightMm - geometryMargins(geometry).top - geometryMargins(geometry).bottom) * 96) / 25.4 -
+            band -
+            12,
+        ),
       }
     : { width: 400, height: 700 }
 }

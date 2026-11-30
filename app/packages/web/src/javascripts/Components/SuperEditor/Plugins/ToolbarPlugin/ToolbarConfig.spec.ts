@@ -273,6 +273,7 @@ describe('Page group includes the Header/footer button (t48)', () => {
       ToolbarButtonId.PagePreview,
       ToolbarButtonId.PageOrientation,
       ToolbarButtonId.PageMargins,
+      ToolbarButtonId.PageBreaks,
       ToolbarButtonId.PageColumns,
       ToolbarButtonId.PageHeaderFooter,
     ])

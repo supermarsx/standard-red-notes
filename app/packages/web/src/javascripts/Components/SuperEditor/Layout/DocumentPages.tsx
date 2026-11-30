@@ -1,36 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { sanitizePrintBody } from '@/Components/NoteView/Print/PrintNote'
-import {
-  loadNoteLayout,
-  NOTE_LAYOUT_SETTINGS_CHANGED_EVENT,
-  resolvePageDimensionsMm,
-  resolveMargin,
-  type NoteLayout,
-} from './layoutSettings'
-import { marginLengthToMm, validatedPageGeometry } from '../Lexical/Utils/DocExport/PageLayoutOptions'
+import { loadNoteLayout, NOTE_LAYOUT_SETTINGS_CHANGED_EVENT, type NoteLayout } from './layoutSettings'
+import { geometryMargins, pageGeometryForLayout } from '../Lexical/Utils/DocExport/PageLayoutOptions'
 import './DocumentPages.scss'
 import { formatPdfPageNumber, substitutePageTokens } from '../Lexical/Utils/PDFExport/pageLayoutRender'
 
 const PX_PER_MM = 96 / 25.4
 const GAP = 24
 export function screenPageGeometry(layout: NoteLayout) {
-  const geometry = validatedPageGeometry({
-    ...resolvePageDimensionsMm(layout),
-    marginMm: marginLengthToMm(resolveMargin(layout)),
-    columns: 1,
-  })
+  const geometry = pageGeometryForLayout({ ...layout, columns: 1 })
+  const margins = geometryMargins(geometry)
   return {
     width: geometry.widthMm * PX_PER_MM,
     height: geometry.heightMm * PX_PER_MM,
-    margin: geometry.marginMm * PX_PER_MM,
+    left: margins.left * PX_PER_MM,
+    right: margins.right * PX_PER_MM,
     top:
-      geometry.marginMm * PX_PER_MM +
+      margins.top * PX_PER_MM +
       (layout.header.enabled || (layout.pageNumbering.enabled && layout.pageNumbering.location === 'header')
         ? (22 * 96) / 72
         : 0),
     bottom:
-      geometry.marginMm * PX_PER_MM +
+      margins.bottom * PX_PER_MM +
       (layout.footer.enabled || (layout.pageNumbering.enabled && layout.pageNumbering.location === 'footer')
         ? (22 * 96) / 72
         : 0),
@@ -122,8 +114,8 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
         }
         const count = pageCountForWidth(
           measured.scrollWidth,
-          geometry.width - 2 * geometry.margin,
-          2 * geometry.margin + GAP,
+          geometry.width - geometry.left - geometry.right,
+          geometry.left + geometry.right + GAP,
         )
         setPages(count)
         setPage((value) => Math.min(value, count - 1))
@@ -158,7 +150,8 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
   }, [editor, enabled, paged, preview, geometry, noteUuid])
   const width = geometry?.width ?? 794,
     height = geometry?.height ?? 1123,
-    margin = geometry?.margin ?? 57
+    left = geometry?.left ?? 57,
+    right = geometry?.right ?? 57
   const step = width + GAP
   const actualScale = scale || (availableWidth > 0 ? Math.min(1, availableWidth / (width + 48)) : 0.75)
   const scrollToPage = useCallback(
@@ -188,16 +181,18 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
     })
     return () => direction.disconnect()
   }, [page, paged, scrollToPage])
-  const top = geometry?.top ?? margin,
-    bottom = geometry?.bottom ?? margin
+  const top = geometry?.top ?? 57,
+    bottom = geometry?.bottom ?? 57
   const variables = {
     '--srn-paper-width': `${width}px`,
     '--srn-paper-height': `${height}px`,
-    '--srn-paper-margin': `${margin}px`,
-    '--srn-page-body-width': `${width - 2 * margin}px`,
+    '--srn-page-left': `${left}px`,
+    '--srn-page-right': `${right}px`,
+    '--srn-page-body-width': `${width - left - right}px`,
     '--srn-page-body-height': `${Math.max(1, height - top - bottom)}px`,
     '--srn-page-top': `${top}px`,
-    '--srn-page-column-gap': `${2 * margin + GAP}px`,
+    '--srn-page-bottom': `${bottom}px`,
+    '--srn-page-column-gap': `${left + right + GAP}px`,
   } as CSSProperties
   const controls = (current: number, onChange: (index: number) => void, label: string) => (
     <div className="srn-page-controls" role="group" aria-label={label}>

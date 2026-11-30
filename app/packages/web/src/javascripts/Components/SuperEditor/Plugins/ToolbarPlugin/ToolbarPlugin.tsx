@@ -123,7 +123,7 @@ import {
   MIN_HF_FONT_PT,
   NavigationSettings,
   NoteLayout,
-  PAGE_SIZE_OPTIONS,
+  regionalPageSizeOptions,
   PageNumberFormat,
   loadNoteLayout,
   CUSTOM_PAGE_SIZE_ID,
@@ -133,7 +133,9 @@ import {
   resolvePageSize,
   saveNoteLayout,
 } from '../../Layout/layoutSettings'
-import { CustomPageSizeFields } from '../../Layout/PageLayoutFields'
+import { $insertNodeToNearestRoot } from '@lexical/utils'
+import { $createPageBreakNode, PAGE_BREAK_KINDS, type PageBreakKind } from '../../Lexical/Nodes/PageBreakNode'
+import { CustomPageMarginFields, CustomPageSizeFields } from '../../Layout/PageLayoutFields'
 import { $reorderCheckList } from '../CheckListAutoMovePlugin/reorderCheckList'
 import { $getOwningCheckList, $uncheckAllInList } from '../CheckListAutoMovePlugin/bulkUncheck'
 import {
@@ -844,6 +846,7 @@ const ToolbarPlugin = ({
   )
   const [isPageSizeMenuOpen, setIsPageSizeMenuOpen] = useState(false)
   const pageSizeAnchorRef = useRef<HTMLButtonElement>(null)
+  const breakSelection = useRef<BaseSelection | null>(null)
   const [isPageMarginsMenuOpen, setIsPageMarginsMenuOpen] = useState(false)
   const pageMarginsAnchorRef = useRef<HTMLButtonElement>(null)
   const [isPageColumnsMenuOpen, setIsPageColumnsMenuOpen] = useState(false)
@@ -3005,18 +3008,21 @@ const ToolbarPlugin = ({
       </ToolbarButton>
     ),
     [ToolbarButtonId.PageOrientation]: (
-      <ToolbarButton
-        name={noteLayout.orientation === 'portrait' ? 'Orientation: Portrait' : 'Orientation: Landscape'}
-        onSelect={() =>
-          updateNoteLayout({ orientation: noteLayout.orientation === 'portrait' ? 'landscape' : 'portrait' })
-        }
-      >
-        <Icon
-          type={noteLayout.orientation === 'portrait' ? 'arrows-vertical' : 'line-width'}
-          className="me-1.5 -mt-px flex-shrink-0"
-        />
-        <span className="text-sm leading-none capitalize">{noteLayout.orientation}</span>
-      </ToolbarButton>
+      <label className="flex shrink-0 items-center gap-1 px-1 text-sm">
+        <Icon type="arrows-vertical" size="small" aria-hidden="true" />
+        <select
+          aria-label="Page orientation"
+          className="border-border bg-default text-text rounded border px-1 py-0.5 text-xs"
+          value={noteLayout.orientation}
+          disabled={!isEditable}
+          onChange={(event) =>
+            updateNoteLayout({ orientation: event.target.value === 'landscape' ? 'landscape' : 'portrait' })
+          }
+        >
+          <option value="portrait">Portrait</option>
+          <option value="landscape">Landscape</option>
+        </select>
+      </label>
     ),
     [ToolbarButtonId.PageMargins]: (
       <ToolbarButton
@@ -3033,6 +3039,43 @@ const ToolbarPlugin = ({
         </span>
         <Icon type="chevron-down" size="custom" className="ms-1 h-4 w-4 md:h-3.5 md:w-3.5" />
       </ToolbarButton>
+    ),
+    [ToolbarButtonId.PageBreaks]: (
+      <label className="flex shrink-0 items-center gap-1 px-1 text-sm">
+        <Icon type="file-doc" size="small" aria-hidden="true" />
+        <select
+          aria-label="Insert break"
+          className="border-border bg-default text-text rounded border px-1 py-0.5 text-xs"
+          value=""
+          disabled={!isEditable}
+          onPointerDown={() => {
+            breakSelection.current = activeEditor.getEditorState().read(() => $getSelection()?.clone() ?? null)
+          }}
+          onChange={(event) => {
+            const kind = event.target.value as PageBreakKind
+            if (Object.hasOwn(PAGE_BREAK_KINDS, kind)) {
+              const selection = breakSelection.current
+              breakSelection.current = null
+              activeEditor.update(() => {
+                if ($isRangeSelection(selection) && $getNodeByKey(selection.anchor.key) && $getNodeByKey(selection.focus.key)) {
+                  $setSelection(selection)
+                }
+                $insertNodeToNearestRoot($createPageBreakNode(kind))
+              })
+              activeEditor.focus()
+            }
+          }}
+        >
+          <option value="" disabled>
+            Breaks
+          </option>
+          {Object.entries(PAGE_BREAK_KINDS).map(([kind, label]) => (
+            <option key={kind} value={kind}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
     ),
     [ToolbarButtonId.PageColumns]: (
       <ToolbarButton
@@ -4882,8 +4925,12 @@ const ToolbarPlugin = ({
         portal={false}
         documentElement={popoverDocumentElement}
       >
-        <Menu a11yLabel="Page size" className="!px-0" onClick={() => setIsPageSizeMenuOpen(false)}>
-          {PAGE_SIZE_OPTIONS.map((option) => {
+        <Menu
+          a11yLabel="Page size"
+          className="max-h-[45vh] overflow-y-auto !px-0"
+          onClick={() => setIsPageSizeMenuOpen(false)}
+        >
+          {regionalPageSizeOptions(document.documentElement.lang || 'en', navigator.language).map((option) => {
             const isActive = noteLayout.pageSizeId === option.id
             return (
               <MenuItem
@@ -4958,22 +5005,9 @@ const ToolbarPlugin = ({
             )
           })}
         </Menu>
-        <div className="border-border border-t px-3 py-2">
-          <label className="text-passive-1 mb-1 block text-xs">Custom…</label>
-          <input
-            type="text"
-            aria-label="Custom margin"
-            placeholder="e.g. 1cm, 0.5in"
-            value={noteLayout.marginId === CUSTOM_MARGIN_ID ? noteLayout.customMargin : ''}
-            onChange={(event) => updateNoteLayout({ marginId: CUSTOM_MARGIN_ID, customMargin: event.target.value })}
-            onKeyDown={(event) => {
-              event.stopPropagation()
-              if (event.key === 'Enter') {
-                setIsPageMarginsMenuOpen(false)
-              }
-            }}
-            className="border-border bg-default focus:border-info h-8 w-full rounded-md border px-2 text-sm focus:outline-none"
-          />
+        <div className="border-border flex min-w-64 flex-col gap-2 border-t px-3 py-2">
+          <div className="text-sm font-medium">Custom margins</div>
+          <CustomPageMarginFields layout={noteLayout} onChange={updateNoteLayout} />
         </div>
       </Popover>
       {/* Standard Red Notes — Columns dropdown (1 / 2 / 3 / custom). */}

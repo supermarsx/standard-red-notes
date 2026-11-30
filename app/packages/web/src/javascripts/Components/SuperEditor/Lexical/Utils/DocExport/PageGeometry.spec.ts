@@ -9,7 +9,7 @@ import {
   noteLayoutToPageLayoutOptions,
   validatedPageGeometry,
 } from './PageLayoutOptions'
-import { normalizeNoteLayout } from '../../../Layout/layoutSettings'
+import { normalizeNoteLayout, regionalPageSizeOptions } from '../../../Layout/layoutSettings'
 import { renderPDFWithRuntime, PDFRendererRuntime } from '../PDFExport/PDFRendererCore'
 import { PDF_PAGE_PADDING } from '../PDFExport/PDFLayoutConstants'
 
@@ -25,6 +25,37 @@ const xml = async (blob: Blob, filename: string) => {
   await reader.close()
   return value
 }
+
+it('prioritizes paper sizes by region and keeps asymmetric physical margins', () => {
+  expect(regionalPageSizeOptions('pt-PT', 'en-US')[0].id).toBe('a4')
+  expect(regionalPageSizeOptions('en', 'en-US')[0].id).toBe('letter')
+  expect(regionalPageSizeOptions('ja-JP')[1].id).toBe('jis-b5')
+  const layout = normalizeNoteLayout({
+    pageSizeId: 'jis-b5',
+    orientation: 'landscape',
+    marginId: 'custom',
+    customMargin: '9mm 12mm 18mm 22mm',
+  })
+  expect(noteLayoutToPageLayoutOptions(layout, true)?.geometry).toMatchObject({
+    widthMm: 257,
+    heightMm: 182,
+    marginsMm: { top: 9, right: 12, bottom: 18, left: 22 },
+  })
+})
+
+it('writes real column and section breaks to Word exports', async () => {
+  const blob = await buildDocxBlob([
+    { kind: 'pageBreak', breakKind: 'column' },
+    { kind: 'pageBreak', breakKind: 'section-odd' },
+    { kind: 'pageBreak', breakKind: 'section-continuous' },
+    { kind: 'pageBreak' },
+  ])
+  const document = await xml(blob, 'word/document.xml')
+  expect(document).toContain('w:type="column"')
+  expect(document).toContain('w:val="oddPage"')
+  expect(document).toContain('w:val="continuous"')
+  expect(document).toContain('w:type="page"')
+})
 
 it('maps custom and named page dimensions after orientation with physical margins and columns', () => {
   const layout = normalizeNoteLayout({

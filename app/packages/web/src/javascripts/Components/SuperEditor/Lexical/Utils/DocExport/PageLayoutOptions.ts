@@ -12,6 +12,8 @@ import {
   type HeaderFooterAlign,
   type HeaderFooterFontId,
   type NoteLayout,
+  type PageMargins,
+  parsePageMargins,
   type PageNumberFormat,
   resolveMargin,
   resolvePageDimensionsMm,
@@ -39,7 +41,7 @@ export type HeaderFooterStyle = {
 
 export type PageLayoutOptions = {
   /** Concrete, orientation-resolved physical page geometry. */
-  geometry?: { widthMm: number; heightMm: number; marginMm: number; columns: number }
+  geometry?: { widthMm: number; heightMm: number; marginMm: number; marginsMm?: PageMargins; columns: number }
   pageNumber?: {
     format: PageNumberFormat
     align: HeaderFooterAlign
@@ -108,11 +110,7 @@ export const noteLayoutToPageLayoutOptions = (
 ): PageLayoutOptions | undefined => {
   const options: PageLayoutOptions = {}
   if (includeGeometry) {
-    options.geometry = validatedPageGeometry({
-      ...resolvePageDimensionsMm(layout),
-      marginMm: marginLengthToMm(resolveMargin(layout)),
-      columns: layout.columns,
-    })
+    options.geometry = pageGeometryForLayout(layout)
   }
   if (layout.pageNumbering.enabled) {
     options.pageNumber = {
@@ -131,6 +129,21 @@ export const noteLayoutToPageLayoutOptions = (
   return options.geometry || options.pageNumber || options.header || options.footer ? options : undefined
 }
 
+export function pageGeometryForLayout(layout: NoteLayout) {
+  const { top, right, bottom, left } = parsePageMargins(resolveMargin(layout))!
+  return validatedPageGeometry({
+    ...resolvePageDimensionsMm(layout),
+    marginMm: top,
+    ...(top === right && top === bottom && top === left ? {} : { marginsMm: { top, right, bottom, left } }),
+    columns: layout.columns,
+  })
+}
+
+export function geometryMargins(geometry: NonNullable<PageLayoutOptions['geometry']>): PageMargins {
+  const { marginMm, marginsMm } = geometry
+  return marginsMm ?? { top: marginMm, right: marginMm, bottom: marginMm, left: marginMm }
+}
+
 export const millimetersToPoints = (value: number): number => (value * 72) / 25.4
 
 /** Physical exports cannot resolve relative CSS lengths or margin shorthands. */
@@ -146,24 +159,25 @@ export const marginLengthToMm = (value: string): number => {
 }
 
 export const validatedPageGeometry = (geometry: NonNullable<PageLayoutOptions['geometry']>) => {
-  const { widthMm, heightMm, marginMm, columns } = geometry
+  const { widthMm, heightMm, columns } = geometry
+  const margins = geometryMargins(geometry)
   if (
-    ![widthMm, heightMm, marginMm].every(Number.isFinite) ||
+    ![widthMm, heightMm, ...Object.values(margins)].every(Number.isFinite) ||
     widthMm < 10 ||
     heightMm < 10 ||
     widthMm > 2000 ||
     heightMm > 2000 ||
-    marginMm < 0 ||
+    Object.values(margins).some((margin) => margin < 0) ||
     !Number.isInteger(columns) ||
     columns < 1 ||
     columns > 6
   ) {
     throw new Error('The document page geometry is invalid. Review the Page layout settings.')
   }
-  if (marginMm * 2 >= Math.min(widthMm, heightMm)) {
+  if (margins.left + margins.right >= widthMm || margins.top + margins.bottom >= heightMm) {
     throw new Error('Page margins leave no printable area. Reduce the margins or increase the page dimensions.')
   }
-  if (widthMm - marginMm * 2 <= (columns - 1) * 5) {
+  if (widthMm - margins.left - margins.right <= (columns - 1) * 5) {
     throw new Error('Page columns leave no printable area. Reduce the columns or margins, or increase the page width.')
   }
   return geometry

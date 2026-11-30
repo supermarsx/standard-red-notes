@@ -1,4 +1,5 @@
 import { useEffect, useState, ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   CUSTOM_MARGIN_ID,
   CUSTOM_PAGE_SIZE_ID,
@@ -14,7 +15,10 @@ import {
   MARGIN_PRESETS,
   NoteLayout,
   PAGE_NUMBER_FORMATS,
-  PAGE_SIZE_OPTIONS,
+  regionalPageSizeOptions,
+  parsePageMargins,
+  resolveMargin,
+  resolvePageDimensionsMm,
 } from './layoutSettings'
 
 const inputClass = 'border-border bg-default text-text min-w-0 rounded border px-2 py-1 text-sm'
@@ -153,6 +157,41 @@ export function CustomPageSizeFields({
   )
 }
 
+export function CustomPageMarginFields({
+  layout,
+  onChange,
+}: {
+  layout: NoteLayout
+  onChange: (patch: Partial<NoteLayout>) => void
+}) {
+  const edges = ['top', 'right', 'bottom', 'left'] as const
+  const margins = parsePageMargins(resolveMargin(layout))!
+  const size = resolvePageDimensionsMm(layout)
+  return (
+    <div className="grid grid-cols-2 gap-2" onMouseDown={(event) => event.stopPropagation()}>
+      {edges.map((edge) => {
+        const opposite = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' }[edge] as typeof edge
+        const extent = edge === 'left' || edge === 'right' ? size.widthMm - 5 * (layout.columns - 1) : size.heightMm
+        return (
+          <LayoutNumberField
+            key={edge}
+            label={`${edge[0].toUpperCase()}${edge.slice(1)} margin (mm)`}
+            value={Math.round(margins[edge] * 100) / 100}
+            min={0}
+            max={Math.max(0, Math.floor((extent - margins[opposite] - 1) * 100) / 100)}
+            onChange={(value) => {
+              if (value !== undefined) {
+                const next = { ...margins, [edge]: value }
+                onChange({ marginId: CUSTOM_MARGIN_ID, customMargin: edges.map((side) => `${next[side]}mm`).join(' ') })
+              }
+            }}
+          />
+        )
+      })}
+    </div>
+  )
+}
+
 function BandFields({
   label,
   value,
@@ -249,6 +288,8 @@ export function PageLayoutFields({
   layout: NoteLayout
   onChange: (patch: Partial<NoteLayout>) => void
 }) {
+  const { i18n } = useTranslation()
+  const sizes = regionalPageSizeOptions(i18n.resolvedLanguage ?? 'en', navigator.language)
   const band = (key: 'header' | 'footer', patch: Partial<HeaderFooter>) =>
     onChange({ [key]: { ...layout[key], ...patch } })
   return (
@@ -272,7 +313,7 @@ export function PageLayoutFields({
             value={layout.pageSizeId}
             onChange={(event) => onChange({ pageSizeId: event.target.value })}
           >
-            {PAGE_SIZE_OPTIONS.map((option) => (
+            {sizes.map((option) => (
               <option key={option.id} value={option.id}>
                 {option.label}
               </option>
@@ -311,15 +352,7 @@ export function PageLayoutFields({
           onChange={(columns) => onChange({ columns })}
         />
       </div>
-      {layout.marginId === CUSTOM_MARGIN_ID && (
-        <Field label="Custom margin (CSS length, e.g. 15mm)">
-          <input
-            className={inputClass}
-            value={layout.customMargin}
-            onChange={(event) => onChange({ customMargin: event.target.value })}
-          />
-        </Field>
-      )}
+      {layout.marginId === CUSTOM_MARGIN_ID && <CustomPageMarginFields layout={layout} onChange={onChange} />}
       <fieldset className="border-border flex flex-col gap-3 rounded border p-3">
         <legend className="px-1 text-sm font-semibold">Page numbering</legend>
         <Toggle

@@ -18,6 +18,7 @@ import {
   resolveFont,
   validatedPageGeometry,
   type HeaderFooterStyle,
+  geometryMargins,
   type PageLayoutOptions,
 } from './PageLayoutOptions'
 import { documentImageBounds, portableImageBox } from './imageGeometry'
@@ -288,7 +289,9 @@ class OdtBuilder {
       case 'hr':
         return '<text:p text:style-name="Horizontal_20_Line"/>'
       case 'pageBreak':
-        return '<text:p text:style-name="PageBreak"/>'
+        return block.breakKind === 'section-continuous'
+          ? ''
+          : `<text:p text:style-name="${block.breakKind === 'column' ? 'ColumnBreak' : 'PageBreak'}"/>`
       default:
         return ''
     }
@@ -423,6 +426,7 @@ const STYLES_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <style:style style:name="Quotation" style:display-name="Quotation" style:family="paragraph" style:parent-style-name="Standard"><style:paragraph-properties fo:margin-left="1cm" fo:margin-right="1cm"/><style:text-properties fo:font-style="italic"/></style:style>
 <style:style style:name="Preformatted_20_Text" style:display-name="Preformatted Text" style:family="paragraph" style:parent-style-name="Standard"><style:text-properties style:font-name="Courier New" fo:font-family="&apos;Courier New&apos;"/></style:style>
 <style:style style:name="Horizontal_20_Line" style:display-name="Horizontal Line" style:family="paragraph" style:parent-style-name="Standard"><style:paragraph-properties fo:border-bottom="0.5pt solid #999999" fo:padding-bottom="0.05cm" fo:margin-top="0.1cm" fo:margin-bottom="0.1cm"/></style:style>
+<style:style style:name="ColumnBreak" style:family="paragraph" style:parent-style-name="Standard"><style:paragraph-properties fo:break-before="column"/></style:style>
 <style:style style:name="PageBreak" style:family="paragraph" style:parent-style-name="Standard"><style:paragraph-properties fo:break-before="page"/></style:style>
 </office:styles>
 </office:document-styles>`
@@ -577,7 +581,13 @@ const odfHeaderFooter = (location: 'header' | 'footer', options: PageLayoutOptio
 const buildPageStylesInsertion = (options: PageLayoutOptions): string => {
   const geometry = options.geometry ? validatedPageGeometry(options.geometry) : undefined
   const properties = geometry
-    ? `<style:page-layout-properties fo:page-width="${geometry.widthMm}mm" fo:page-height="${geometry.heightMm}mm" fo:margin="${geometry.marginMm}mm" style:print-orientation="${geometry.widthMm > geometry.heightMm ? 'landscape' : 'portrait'}"><style:columns fo:column-count="${geometry.columns}" fo:column-gap="5mm"/></style:page-layout-properties>`
+    ? `<style:page-layout-properties fo:page-width="${geometry.widthMm}mm" fo:page-height="${geometry.heightMm}mm" ${
+        geometry.marginsMm
+          ? Object.entries(geometryMargins(geometry))
+              .map(([side, value]) => `fo:margin-${side}="${value}mm"`)
+              .join(' ')
+          : `fo:margin="${geometry.marginMm}mm"`
+      } style:print-orientation="${geometry.widthMm > geometry.heightMm ? 'landscape' : 'portrait'}"><style:columns fo:column-count="${geometry.columns}" fo:column-gap="5mm"/></style:page-layout-properties>`
     : '<style:page-layout-properties/>'
   const pageLayout =
     '<style:page-layout style:name="SRNpm1">' +

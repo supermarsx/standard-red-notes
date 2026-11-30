@@ -22,7 +22,13 @@
  * DocxGenerator/OdtGenerator/PDFWorker); steer users there for real running
  * headers/footers and page numbers.
  */
-import { loadNoteLayout, resolveMargin, resolvePageCssSize, resolvePageDimensionsMm } from './layoutSettings'
+import {
+  loadNoteLayout,
+  parsePageMargins,
+  resolveMargin,
+  resolvePageCssSize,
+  resolvePageDimensionsMm,
+} from './layoutSettings'
 
 /** Stable id of the injected <style>, and the class the page-break node carries. */
 export const PRINT_LAYOUT_STYLE_ID = 'srn-print-layout-style'
@@ -33,6 +39,7 @@ function buildPrintLayoutCss(noteUuid: string | undefined): string {
   const layout = loadNoteLayout(noteUuid)
   const size = resolvePageCssSize(layout)
   const margin = resolveMargin(layout)
+  const { top, bottom } = parsePageMargins(margin)!
   // `printActiveNote` renders an isolated, sanitized snapshot. Target that
   // snapshot rather than the live editor tree so layout settings cannot depend
   // on app chrome remaining visible during printing.
@@ -47,11 +54,17 @@ function buildPrintLayoutCss(noteUuid: string | undefined): string {
 
   return [
     `@media print { @page { size: ${size}; margin: ${margin}; } }`,
-    `@media print { ${editorContent} img[data-srn-print-diagram] { max-height: calc(${resolvePageDimensionsMm(layout).heightMm}mm - 2 * (${margin})) !important; object-fit: contain !important; } }`,
+    `@media print { ${editorContent} img[data-srn-print-diagram] { max-height: calc(${resolvePageDimensionsMm(layout).heightMm}mm - ${top + bottom}mm) !important; object-fit: contain !important; } }`,
     columnRule,
     // The page-break node renders a divider on screen; for print/export it must
     // force a hard page break after itself (and never show its own chrome).
-    `@media print { .${PAGE_BREAK_CLASS} { break-after: page !important; page-break-after: always !important; height: 0 !important; margin: 0 !important; border: none !important; visibility: hidden !important; } }`,
+    `@media print {
+      .${PAGE_BREAK_CLASS} { break-after: page !important; height: 0 !important; margin: 0 !important; border: none !important; visibility: hidden !important; }
+      .${PAGE_BREAK_CLASS}[data-break-kind="column"] { break-after: ${layout.columns > 1 ? 'column' : 'page'} !important; }
+      .${PAGE_BREAK_CLASS}[data-break-kind="section-continuous"] { break-after: auto !important; }
+      .${PAGE_BREAK_CLASS}[data-break-kind="section-even"] { break-after: left !important; }
+      .${PAGE_BREAK_CLASS}[data-break-kind="section-odd"] { break-after: right !important; }
+    }`,
   ]
     .filter(Boolean)
     .join('\n')

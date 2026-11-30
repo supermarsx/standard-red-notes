@@ -68,6 +68,7 @@ const NON_HOME_BUTTON_IDS: string[] = [
   ToolbarButtonId.PagePreview,
   ToolbarButtonId.PageOrientation,
   ToolbarButtonId.PageMargins,
+  ToolbarButtonId.PageBreaks,
   ToolbarButtonId.PageColumns,
   ToolbarButtonId.PageHeaderFooter,
   ToolbarButtonId.Search,

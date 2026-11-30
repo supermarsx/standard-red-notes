@@ -1,3 +1,4 @@
+import { $isPageBreakNode, type PageBreakKind } from '../../Nodes/PageBreakNode'
 /**
  * Shared intermediate document model for structured note export.
  *
@@ -167,7 +168,7 @@ export type DocBlock =
   | { kind: 'table'; direction?: TextDirection; rows: DocBlock[][][]; layout?: DocTableLayout }
   | { kind: 'image'; dataB64?: string; mime?: string; src?: string; alt?: string }
   | { kind: 'hr' }
-  | { kind: 'pageBreak' }
+  | { kind: 'pageBreak'; breakKind?: PageBreakKind }
 
 export interface DocModelConfig {
   renderDiagrams?: boolean
@@ -619,8 +620,8 @@ const nodeToBlocks = (node: LexicalNode, now: number, depth = 0): DocBlock[] => 
   if ($isHorizontalRuleNode(node)) {
     return [{ kind: 'hr' }]
   }
-  if (node.getType() === 'page-break') {
-    return [{ kind: 'pageBreak' }]
+  if ($isPageBreakNode(node)) {
+    return [{ kind: 'pageBreak', breakKind: node.getKind() }]
   }
   if ($isInlineFileNode(node)) {
     const src = (node as unknown as { __src: string }).__src

@@ -17,6 +17,7 @@ import {
   resolveFont,
   validatedPageGeometry,
   type HeaderFooterStyle,
+  geometryMargins,
   type PageLayoutOptions,
 } from './PageLayoutOptions'
 
@@ -422,7 +423,9 @@ const blockToDocx = (ctx: Ctx, block: DocBlock): (DocxParagraph | DocxTable)[] =
       ]
     }
     case 'pageBreak':
-      return [new Paragraph({ children: [new PageBreak()] })]
+      return [
+        new Paragraph({ children: [block.breakKind === 'column' ? new ctx.docx.ColumnBreak() : new PageBreak()] }),
+      ]
     default:
       return []
   }
@@ -551,11 +554,7 @@ export const buildDocxBlob = async (blocks: DocBlock[], options?: PageLayoutOpti
   const docx = await import('docx')
   const ctx: Ctx = { docx, numberingConfigs: [], orderedRefCount: 0, imageBounds: documentImageBounds(options) }
 
-  const children = blocks.flatMap((block) => blockToDocx(ctx, block))
-  const docChildren =
-    children.length > 0 ? children : [new docx.Paragraph({ children: [new docx.TextRun({ text: '' })] })]
-
-  const section: Record<string, unknown> = { children: docChildren }
+  const section: Record<string, unknown> = {}
   if (options) {
     const headerParagraphs = headerFooterParagraphs(docx, 'header', options)
     const footerParagraphs = headerFooterParagraphs(docx, 'footer', options)
@@ -580,10 +579,10 @@ export const buildDocxBlob = async (blocks: DocBlock[], options?: PageLayoutOpti
                   orientation: landscape ? docx.PageOrientation.LANDSCAPE : docx.PageOrientation.PORTRAIT,
                 },
                 margin: {
-                  top: twips(geometry.marginMm),
-                  bottom: twips(geometry.marginMm),
-                  left: twips(geometry.marginMm),
-                  right: twips(geometry.marginMm),
+                  top: twips(geometryMargins(geometry).top),
+                  bottom: twips(geometryMargins(geometry).bottom),
+                  left: twips(geometryMargins(geometry).left),
+                  right: twips(geometryMargins(geometry).right),
                 },
               }
             : {}),
@@ -593,9 +592,34 @@ export const buildDocxBlob = async (blocks: DocBlock[], options?: PageLayoutOpti
     }
   }
 
+  const sectionTypes = {
+    'section-next': docx.SectionType.NEXT_PAGE,
+    'section-continuous': docx.SectionType.CONTINUOUS,
+    'section-even': docx.SectionType.EVEN_PAGE,
+    'section-odd': docx.SectionType.ODD_PAGE,
+  } as const
+  const groups: { blocks: DocBlock[]; type?: (typeof sectionTypes)[keyof typeof sectionTypes] }[] = [{ blocks: [] }]
+  for (const block of blocks) {
+    if (block.kind === 'pageBreak' && block.breakKind && Object.hasOwn(sectionTypes, block.breakKind)) {
+      groups.push({ blocks: [], type: sectionTypes[block.breakKind as keyof typeof sectionTypes] })
+    } else {
+      groups[groups.length - 1].blocks.push(block)
+    }
+  }
+  const sections = groups.map(({ blocks: group, type }) => {
+    const children = group.flatMap((block) => blockToDocx(ctx, block))
+    const properties = section.properties as { page?: { pageNumbers?: { start: number } } } | undefined
+    const page =
+      type && properties?.page?.pageNumbers ? { ...properties.page, pageNumbers: undefined } : properties?.page
+    return {
+      ...section,
+      ...(type ? { properties: { ...properties, page, type } } : {}),
+      children: children.length ? children : [new docx.Paragraph({ children: [new docx.TextRun({ text: '' })] })],
+    }
+  })
   const doc = new docx.Document({
     numbering: ctx.numberingConfigs.length > 0 ? { config: ctx.numberingConfigs } : undefined,
-    sections: [section],
+    sections,
   } as unknown as ConstructorParameters<Docx['Document']>[0])
 
   return docx.Packer.toBlob(doc)
