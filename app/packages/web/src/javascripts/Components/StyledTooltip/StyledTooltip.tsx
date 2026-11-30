@@ -15,6 +15,7 @@ const StyledTooltip = ({
   children,
   className,
   label,
+  localizeLabel = true,
   showOnMobile = false,
   showOnHover = true,
   interactive = false,
@@ -27,6 +28,7 @@ const StyledTooltip = ({
 }: {
   children: ReactNode
   label: NonNullable<ReactNode>
+  localizeLabel?: boolean
   className?: string
   showOnMobile?: boolean
   showOnHover?: boolean
@@ -38,7 +40,7 @@ const StyledTooltip = ({
 } & Partial<TooltipOptions>) => {
   const [forceOpen, setForceOpen] = useState<boolean | undefined>()
   const { i18n } = useTranslation()
-  const translatedLabel = typeof label === 'string' ? translateTooltip(label, i18n) : label
+  const translatedLabel = localizeLabel && typeof label === 'string' ? translateTooltip(label, i18n) : label
   const labelId = useId()
   const childProps = isValidElement<{ 'aria-label'?: string; 'aria-labelledby'?: string }>(children)
     ? children.props

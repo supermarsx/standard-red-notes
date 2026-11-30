@@ -252,4 +252,11 @@ export const portugueseTooltips: Record<string, string> = {
   'unresolved link (raw value)': 'Ligação por resolver (valor em bruto)',
   untitled: 'Sem título',
   'which way the flowchart runs': 'Direção do fluxograma',
+  'a plus or pro plan is required to enable tag folders.':
+    'É necessário um plano Plus ou Pro para ativar as pastas de etiquetas.',
+  'wrap text: off': 'Disposição do texto: desativada',
+  'wrap text: float left': 'Dispor o texto à direita da imagem',
+  'wrap text: float right': 'Dispor o texto à esquerda da imagem',
+  'pin note': 'Fixar nota',
+  'unpin note': 'Desafixar nota',
 }

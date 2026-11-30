@@ -21,12 +21,7 @@ function indexEnglishStrings() {
 }
 
 /** Reuses existing interface translations for built-in tooltip text. */
-export function translateTooltip(text: string, instance: i18n): string {
-  const language = instance.resolvedLanguage || instance.language
-  if (!language || language === DEFAULT_LOCALE) {
-    return text
-  }
-
+function lookupTooltip(text: string, instance: i18n, language: string): string | undefined {
   if (keysByText.size === 0) {
     indexEnglishStrings()
   }
@@ -41,6 +36,23 @@ export function translateTooltip(text: string, instance: i18n): string {
     if (typeof translated === 'string' && normalize(translated) !== normalized) {
       return translated
     }
+  }
+  return undefined
+}
+
+export function translateTooltip(text: string, instance: i18n): string {
+  const language = instance.resolvedLanguage || instance.language
+  if (!language || language === DEFAULT_LOCALE) {
+    return text
+  }
+  const translated = lookupTooltip(text, instance, language)
+  if (translated) {
+    return translated
+  }
+  // Keyboard shortcuts are locale-independent. Only translate the action name.
+  const shortcut = /^(.*?)( \((?:Ctrl|Alt|Shift|Meta|Cmd|Fn|Esc|Enter|⌘|⌥|⇧|⌃)[^()]*\))$/u.exec(text)
+  if (shortcut) {
+    return `${lookupTooltip(shortcut[1], instance, language) ?? shortcut[1]}${shortcut[2]}`
   }
   return text
 }

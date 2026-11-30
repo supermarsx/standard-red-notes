@@ -54,7 +54,7 @@ const QuickActionsBar = ({ application }: Props) => {
             const icon =
               (action.icon as VectorIconNameOrEmoji) || (defaultIconForAction(action) as VectorIconNameOrEmoji)
             return (
-              <StyledTooltip key={action.id} label={label} showOnHover showOnMobile>
+              <StyledTooltip key={action.id} label={label} localizeLabel={!action.label} showOnHover showOnMobile>
                 <button
                   className={classNames(
                     'border-border flex flex-shrink-0 items-center gap-1.5 rounded border px-2 py-1',
