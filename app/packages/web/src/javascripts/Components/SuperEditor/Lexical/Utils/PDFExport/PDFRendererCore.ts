@@ -55,14 +55,35 @@ const createRuntimeElement = (component: unknown, props: unknown, children?: Rea
  * and artifact tests. Keeping the React-PDF runtime injectable lets Jest load
  * its ESM-only build natively without replacing the production layout logic.
  */
-const renderDataNode = (runtime: PDFRendererRuntime, node: PDFDataNode, key: number): ReactNode => {
+const renderDataNode = (
+  runtime: PDFRendererRuntime,
+  node: PDFDataNode,
+  key: number,
+  parentDirection?: 'ltr' | 'rtl',
+): ReactNode => {
   if (!node) {
     return null
   }
 
   const { type, children, ...props } = node
+  // React-PDF inherits text alignment but silently resets direction to LTR on each nested
+  // Text/Link run. Textkit takes the paragraph embedding level from its very first run.
+  let direction = parentDirection
+  if (node.type === 'Text' || node.type === 'Link') {
+    const styles = node.style ? (Array.isArray(node.style) ? node.style : [node.style]) : []
+    for (const style of styles) {
+      if (style && 'direction' in style && (style.direction === 'rtl' || style.direction === 'ltr')) {
+        direction = style.direction
+      }
+    }
+    if (parentDirection && direction === parentDirection) {
+      props.style = [{ direction }, ...styles]
+    }
+  }
   const renderedChildren =
-    typeof children === 'string' ? children : children?.map((child, index) => renderDataNode(runtime, child, index))
+    typeof children === 'string'
+      ? children
+      : children?.map((child, index) => renderDataNode(runtime, child, index, direction))
 
   switch (type) {
     case 'View':

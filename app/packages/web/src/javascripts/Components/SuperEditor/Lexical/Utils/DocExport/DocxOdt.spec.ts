@@ -614,6 +614,50 @@ describe('DocModel export bounds (t74-e1 F6)', () => {
 })
 
 describe('buildPlainTextDocModel', () => {
+  it('keeps Arabic and Latin paragraph direction and resolves logical alignment per block', async () => {
+    const editor = createHeadlessEditor({
+      namespace: 'mixed',
+      nodes: SuperExportNodes,
+      onError: (error) => {
+        throw error
+      },
+    })
+    editor.update(
+      () => {
+        $getRoot().append(
+          $createHeadingNode('h2').setDirection('rtl').setFormat('center').append($createTextNode('التقرير 2026')),
+          $createParagraphNode().setFormat('end').setIndent(1).append($createTextNode('مرحبا ID-42')),
+          $createParagraphNode().setFormat('start').append($createTextNode('ID-42 مرحبا')),
+        )
+      },
+      { discrete: true },
+    )
+    const model = await superStringToDocModel(JSON.stringify(editor.getEditorState()))
+    expect(model).toMatchObject([
+      { direction: 'rtl', align: 'center' },
+      { direction: 'rtl', align: 'left' },
+      { direction: 'ltr', align: 'left' },
+    ])
+    expect(buildPlainTextDocModel('42 مرحبا\nInvoice 42')).toMatchObject([{ direction: 'rtl' }, { direction: 'ltr' }])
+
+    const [word, odt] = await Promise.all([buildDocxBlob(model).then(unzip), buildOdtBlob(model).then(unzip)])
+    const wordXml = assertWellFormedXml(await word['word/document.xml'].text())
+    const paragraphs = Array.from(wordXml.getElementsByTagName('w:p'))
+    expect(paragraphs.map((p) => p.getElementsByTagName('w:bidi').length)).toEqual([1, 1, 0])
+    expect(paragraphs[1].getElementsByTagName('w:ind')[0].getAttribute('w:right')).toBe('720')
+    const odtXml = assertWellFormedXml(await odt['content.xml'].text())
+    const body = Array.from(odtXml.getElementsByTagName('office:text')[0].children)
+    const styles = Array.from(odtXml.getElementsByTagName('style:style'))
+    const props = body.map(
+      (el) =>
+        styles
+          .find((style) => style.getAttribute('style:name') === el.getAttribute('text:style-name'))
+          ?.getElementsByTagName('style:paragraph-properties')[0],
+    )
+    expect(props.map((p) => p?.getAttribute('style:writing-mode'))).toEqual(['rl-tb', 'rl-tb', null])
+    expect(props.map((p) => p?.getAttribute('fo:text-align'))).toEqual(['center', 'left', 'left'])
+  })
+
   it('turns a plain note into one paragraph per line', async () => {
     const model = buildPlainTextDocModel('line one\nline two')
     expect(model).toHaveLength(2)

@@ -1,4 +1,5 @@
 import { StyleSheet } from '@react-pdf/renderer'
+import { $exportTextAlignment, $exportTextDirection, type TextDirection } from '../exportTextDirection'
 import {
   $getRoot,
   $isElementNode,
@@ -8,7 +9,6 @@ import {
   $isTextNode,
   LexicalEditor,
   LexicalNode,
-  ElementNode,
   TextNode,
 } from 'lexical'
 import { $isLinkNode } from '@lexical/link'
@@ -106,17 +106,19 @@ const getListItemNode = ({
   value,
   listType,
   checked,
+  direction,
 }: {
   children: PDFDataNode[] | undefined
   value: number
   listType: ListType
   checked?: boolean
+  direction: TextDirection
 }): PDFDataNode => {
   const marker = listType === 'bullet' ? '\u2022' : `${value}.`
 
   return {
     type: 'View',
-    style: styles.row,
+    style: direction === 'rtl' ? { flexDirection: 'row-reverse' } : styles.row,
     children: [
       listType === 'check'
         ? {
@@ -128,7 +130,7 @@ const getListItemNode = ({
               borderWidth: 1,
               borderColor: checked ? '#086dd6' : '#000',
               backgroundColor: checked ? '#086dd6' : 'transparent',
-              marginRight: 6,
+              [direction === 'rtl' ? 'marginLeft' : 'marginRight']: 6,
             },
             children: checked
               ? [
@@ -148,7 +150,7 @@ const getListItemNode = ({
           }
         : {
             type: 'View',
-            style: styles.listMarker,
+            style: direction === 'rtl' ? [styles.listMarker, { marginRight: 0, marginLeft: 2 }] : styles.listMarker,
             children: [
               {
                 type: 'Text',
@@ -160,6 +162,8 @@ const getListItemNode = ({
         type: 'Text',
         style: {
           flex: 1,
+          direction,
+          textAlign: direction === 'rtl' ? 'right' : 'left',
           lineHeight: PDF_BASE_FONT_SIZE * PDF_LINE_HEIGHT_MULTIPLIER,
         },
         children,
@@ -336,35 +340,6 @@ const getPDFTextDataNodeFromLexicalTextNode = (
   }
 }
 
-const getNodeTextAlignment = (node: ElementNode) => {
-  const direction = node.getDirection()
-
-  if (direction === 'rtl') {
-    return 'right'
-  }
-
-  const formatType = node.getFormatType()
-
-  if (!formatType) {
-    return 'left'
-  }
-
-  if (formatType === 'start') {
-    return 'left'
-  }
-
-  if (formatType === 'end') {
-    return 'right'
-  }
-
-  return formatType
-}
-
-const getNodeDirection = (node: ElementNode) => {
-  const direction = node.getDirection()
-  return direction ?? 'ltr'
-}
-
 const getPDFVerticalSpacer = (height: number = PDF_BASE_FONT_SIZE * PDF_LINE_HEIGHT_MULTIPLIER): PDFDataNode => ({
   type: 'View',
   style: { height },
@@ -472,6 +447,8 @@ export const getPDFDataNodeFromLexicalNode = (
     }
 
     const listType = parent.getListType()
+    const direction = $exportTextDirection(node) ?? 'ltr'
+    const nestedMargin = direction === 'rtl' ? { marginRight: 20 } : { marginLeft: 20 }
 
     const sourceChildren = node.getChildren()
     const labelChildren = (children ?? []).filter((_, index) => !$isListNode(sourceChildren[index]))
@@ -503,7 +480,7 @@ export const getPDFDataNodeFromLexicalNode = (
     if (labelChildren.length === 0 && nestedListChildren.length > 0) {
       return {
         type: 'View',
-        style: [styles.column, { marginLeft: 20 }],
+        style: [styles.column, nestedMargin],
         children: nestedListChildren,
       }
     }
@@ -513,6 +490,7 @@ export const getPDFDataNodeFromLexicalNode = (
       listType,
       value: node.getValue(),
       checked: node.getChecked(),
+      direction,
     })
 
     if (nestedListChildren.length > 0) {
@@ -523,7 +501,7 @@ export const getPDFDataNodeFromLexicalNode = (
           parentRow,
           {
             type: 'View',
-            style: { marginLeft: 20 },
+            style: nestedMargin,
             children: nestedListChildren,
           },
         ],
@@ -601,7 +579,7 @@ export const getPDFDataNodeFromLexicalNode = (
   if ($isTableRowNode(node)) {
     return {
       type: 'View',
-      style: styles.row,
+      style: $isTableNode(parent) && parent.getDirection() === 'rtl' ? { flexDirection: 'row-reverse' } : styles.row,
       children,
     }
   }
@@ -626,6 +604,7 @@ export const getPDFDataNodeFromLexicalNode = (
   }
 
   if ($isElementNode(node)) {
+    const direction = $exportTextDirection(node) ?? 'ltr'
     return {
       type: 'View',
       style: [
@@ -637,13 +616,17 @@ export const getPDFDataNodeFromLexicalNode = (
         },
         $isCollapsibleTitleNode(node) ? styles.collapsibleTitle : {},
         $isQuoteNode(node) ? styles.quote : {},
+        $isQuoteNode(node) && direction === 'rtl'
+          ? { borderLeftWidth: 0, paddingLeft: 0, borderRightWidth: 4, borderRightColor: '#72767e', paddingRight: 12 }
+          : {},
       ],
       children: [
         {
           type: 'Text',
           style: {
-            textAlign: getNodeTextAlignment(node),
-            direction: getNodeDirection(node),
+            width: '100%',
+            textAlign: $exportTextAlignment(node, direction) ?? (direction === 'rtl' ? 'right' : 'left'),
+            direction,
           },
           children,
         },

@@ -4,6 +4,16 @@ import { buildSpreadsheetXlsx } from './exportSpreadsheet'
 const spreadsheetNote = (sheets: unknown): string => JSON.stringify({ sheets })
 
 describe('buildSpreadsheetXlsx', () => {
+  it('opens an Arabic workbook right-to-left and preserves the original cell addresses and types', async () => {
+    const note = spreadsheetNote([
+      { name: 'مبيعات', rows: [{ cells: [{ value: 'السعر 42' }, { value: 42 }, { value: 'Item A' }] }] },
+    ])
+    const book = XLSX.read(await buildSpreadsheetXlsx(note, true), { type: 'array' })
+    expect(book.Workbook?.Views?.[0]?.RTL).toBe(true)
+    const sheet = book.Sheets['مبيعات']
+    expect([sheet.A1.v, sheet.B1.v, sheet.C1.v]).toEqual(['السعر 42', 42, 'Item A'])
+  })
+
   it('round-trips multiple sheets and preserves scalar cell types', async () => {
     const output = await buildSpreadsheetXlsx(
       spreadsheetNote([

@@ -3,6 +3,7 @@ import { act, type ReactElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { FeatureStatus, type ComponentViewerInterface } from '@standardnotes/snjs'
 import IframeFeatureView from './IframeFeatureView'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 jest.mock('../ApplicationProvider', () => {
   const application = {
@@ -16,11 +17,15 @@ jest.mock('./pluginsSameOrigin', () => ({
   rewriteComponentUrlForSameOrigin: (url: string) => url,
 }))
 
-const viewer = () =>
+const viewer = (featureIdentifier = 'org.standardnotes.standard-sheets') =>
   ({
     identifier: 'sheet-viewer',
     url: '/sheets/index.html',
-    getComponentOrFeatureItem: () => ({ displayName: 'Spreadsheet', uniqueIdentifier: { value: 'sheet' } }),
+    getComponentOrFeatureItem: () => ({
+      displayName: 'Spreadsheet',
+      uniqueIdentifier: { value: 'sheet' },
+      featureIdentifier,
+    }),
     getFeatureStatus: () => FeatureStatus.Entitled,
     getError: () => undefined,
     shouldRender: () => true,
@@ -45,10 +50,32 @@ function unmount() {
 beforeEach(() => {
   jest.useFakeTimers()
 })
+beforeAll(() => {
+  initializeI18n()
+})
 afterEach(() => {
   unmount()
   document.body.replaceChildren()
   jest.useRealTimers()
+})
+
+it('sends the active writing direction to the same loaded spreadsheet as the interface language changes', async () => {
+  const container = mount(<IframeFeatureView componentViewer={viewer()} />)
+  const iframe = container.querySelector('iframe')!
+  const send = jest.spyOn(iframe.contentWindow!, 'postMessage')
+  try {
+    act(() => {
+      iframe.dispatchEvent(new Event('load'))
+    })
+    await act(() => changeLanguage('ar'))
+    expect(send).toHaveBeenLastCalledWith({ type: 'sn-sheets-direction', language: 'ar', direction: 'rtl' }, '*')
+    await act(() => changeLanguage('en'))
+    expect(send).toHaveBeenLastCalledWith({ type: 'sn-sheets-direction', language: 'en', direction: 'ltr' }, '*')
+    expect(container.querySelector('iframe')).toBe(iframe)
+  } finally {
+    send.mockRestore()
+    await act(() => changeLanguage('en'))
+  }
 })
 
 it('lets a slow frame finish and keeps an explicit retry available while it loads', () => {

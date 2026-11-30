@@ -47,6 +47,52 @@ async function insertImage(editor: FrameLocator) {
   await editor.getByRole('button', { name: 'OK', exact: true }).click()
 }
 
+test('switches sheet chrome direction live while keeping Arabic and Latin cells at their original addresses', async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'sheet-note',
+      JSON.stringify({
+        sheets: [
+          {
+            name: 'مبيعات',
+            rows: [{ cells: [{ value: 'السعر 42' }, { value: 'ID 42' }] }],
+          },
+        ],
+        rows: 75,
+        columns: 26,
+      }),
+    ),
+  )
+  await page.goto('/spreadsheet-image-test-host')
+  const sheet = page.frameLocator('#editor')
+  const arabic = sheet.locator('.k-spreadsheet-cell > div', {
+    hasText: 'السعر 42',
+  })
+  const english = sheet.locator('.k-spreadsheet-cell > div', {
+    hasText: 'ID 42',
+  })
+  await expect(arabic).toBeVisible()
+  for (const [language, direction] of [
+    ['ar', 'rtl'],
+    ['en', 'ltr'],
+  ]) {
+    await page
+      .locator('#editor')
+      .evaluate((iframe, data) => (iframe as HTMLIFrameElement).contentWindow!.postMessage(data, '*'), {
+        type: 'sn-sheets-direction',
+        language,
+        direction,
+      })
+    await expect(sheet.locator('html')).toHaveAttribute('dir', direction)
+    await expect(sheet.locator('html')).toHaveAttribute('lang', language)
+    await expect(arabic).toHaveCSS('unicode-bidi', 'plaintext')
+    await english.click()
+    await expect(sheet.getByRole('combobox', { name: 'Name Box' })).toHaveValue('B1')
+  }
+})
+
 test('a spreadsheet image survives rebuilding and reopening the sheet and its removal is saved', async ({ page }) => {
   await page.goto('/spreadsheet-image-test-host')
   const editor = page.frameLocator('#editor')

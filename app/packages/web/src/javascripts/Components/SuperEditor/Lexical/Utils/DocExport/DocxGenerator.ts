@@ -217,15 +217,22 @@ const emitList = (ctx: Ctx, list: ListModel, level: number, inheritedOrderedRef?
       continue
     }
     const runs = inlinesToRuns(ctx, item.inlines)
+    const rtl = item.direction === 'rtl'
     if (list.check) {
       const box = item.checked ? '☑ ' : '☐ '
       paragraphs.push(
-        new Paragraph({ children: [new TextRun({ text: box }), ...runs], indent: { left: (level + 1) * 360 } }),
+        new Paragraph({
+          children: [new TextRun({ text: box }), ...runs],
+          bidirectional: rtl || undefined,
+          indent: { [rtl ? 'right' : 'left']: (level + 1) * 360 },
+        }),
       )
     } else if (list.ordered && ref) {
-      paragraphs.push(new Paragraph({ children: runs, numbering: { reference: ref, level } }))
+      paragraphs.push(
+        new Paragraph({ children: runs, bidirectional: rtl || undefined, numbering: { reference: ref, level } }),
+      )
     } else {
-      paragraphs.push(new Paragraph({ children: runs, bullet: { level } }))
+      paragraphs.push(new Paragraph({ children: runs, bidirectional: rtl || undefined, bullet: { level } }))
     }
     if (item.children) {
       paragraphs.push(...emitList(ctx, item.children, level + 1, list.ordered ? ref : undefined))
@@ -287,13 +294,16 @@ const blockToDocx = (ctx: Ctx, block: DocBlock): (DocxParagraph | DocxTable)[] =
         color: block.style?.color,
         fontSizePt: block.style?.fontSizePt,
       }
-      const opts: Record<string, unknown> = { children: inlinesToRuns(ctx, block.inlines, inherited) }
+      const opts: Record<string, unknown> = {
+        children: inlinesToRuns(ctx, block.inlines, inherited),
+        bidirectional: block.direction === 'rtl' || undefined,
+      }
       const alignment = alignmentOf(block.align)
       if (alignment) {
         opts.alignment = alignment
       }
       if (block.indent) {
-        opts.indent = { left: block.indent * 720 }
+        opts.indent = { [block.direction === 'rtl' ? 'right' : 'left']: block.indent * 720 }
       }
       if (block.style?.spaceBeforeTwips != null || block.style?.spaceAfterTwips != null) {
         opts.spacing = { before: block.style?.spaceBeforeTwips ?? 0, after: block.style?.spaceAfterTwips ?? 0 }
@@ -313,6 +323,7 @@ const blockToDocx = (ctx: Ctx, block: DocBlock): (DocxParagraph | DocxTable)[] =
       const inherited: InheritedRunStyle = { color: block.style?.color }
       const opts: Record<string, unknown> = {
         heading: headingMap[level - 1],
+        bidirectional: block.direction === 'rtl' || undefined,
         children: inlinesToRuns(ctx, block.inlines, inherited),
       }
       const alignment = alignmentOf(block.align)
@@ -322,11 +333,14 @@ const blockToDocx = (ctx: Ctx, block: DocBlock): (DocxParagraph | DocxTable)[] =
       return [new Paragraph(opts)]
     }
     case 'quote': {
+      const side = block.direction === 'rtl' ? 'right' : 'left'
       return [
         new Paragraph({
           children: inlinesToRuns(ctx, block.inlines, { italic: true }),
-          indent: { left: 720 },
-          border: { left: { style: BorderStyle.SINGLE, size: 12, space: 12, color: 'CCCCCC' } },
+          bidirectional: block.direction === 'rtl' || undefined,
+          alignment: alignmentOf(block.align),
+          indent: { [side]: 720 },
+          border: { [side]: { style: BorderStyle.SINGLE, size: 12, space: 12, color: 'CCCCCC' } },
         }),
       ]
     }
@@ -372,6 +386,7 @@ const blockToDocx = (ctx: Ctx, block: DocBlock): (DocxParagraph | DocxTable)[] =
       }
       return [
         new Table({
+          visuallyRightToLeft: block.direction === 'rtl' || undefined,
           // `content` shrink-wraps, every other method fills the measure — the
           // same distinction the editor makes.
           width:

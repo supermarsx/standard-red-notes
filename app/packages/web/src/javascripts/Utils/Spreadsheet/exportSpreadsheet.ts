@@ -1,4 +1,5 @@
 import { sanitizeFileName } from '@standardnotes/utils'
+import { getTextDirection } from 'lexical'
 import { gridToAOA, gridToStringRows, parseSpreadsheetGrids, SpreadsheetGrid } from './spreadsheetGrid'
 
 /**
@@ -36,11 +37,14 @@ const gridsOrEmpty = (noteText: string): SpreadsheetGrid[] => {
  * sheet becomes a worksheet; numeric/boolean cell values keep their type.
  * Empty sheets export as a valid workbook with empty worksheets.
  */
-export const buildSpreadsheetXlsx = async (noteText: string): Promise<ArrayBuffer> => {
+export const buildSpreadsheetXlsx = async (noteText: string, rtl = false): Promise<ArrayBuffer> => {
   const XLSX = await import('xlsx')
   const grids = gridsOrEmpty(noteText)
 
   const workbook = XLSX.utils.book_new()
+  if (rtl) {
+    workbook.Workbook = { Views: [{ RTL: true }] }
+  }
   const usedNames = new Set<string>()
 
   grids.forEach((grid, index) => {
@@ -63,8 +67,8 @@ export const buildSpreadsheetXlsx = async (noteText: string): Promise<ArrayBuffe
   return XLSX.write(workbook, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer
 }
 
-export const exportSpreadsheetNoteToXLSX = async (noteText: string, noteTitle: string): Promise<void> => {
-  const arrayBuffer = await buildSpreadsheetXlsx(noteText)
+export const exportSpreadsheetNoteToXLSX = async (noteText: string, noteTitle: string, rtl = false): Promise<void> => {
+  const arrayBuffer = await buildSpreadsheetXlsx(noteText, rtl)
   const blob = new Blob([arrayBuffer], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   })
@@ -77,7 +81,7 @@ export const exportSpreadsheetNoteToXLSX = async (noteText: string, noteTitle: s
  * sheet is rendered as a bordered Word table. Empty sheets export a document
  * with a "(empty sheet)" note so the file is always valid.
  */
-export const exportSpreadsheetNoteToDOCX = async (noteText: string, noteTitle: string): Promise<void> => {
+export const exportSpreadsheetNoteToDOCX = async (noteText: string, noteTitle: string, rtl = false): Promise<void> => {
   const docx = await import('docx')
   const { Document, Packer, Table, TableRow, TableCell, Paragraph, TextRun, HeadingLevel, WidthType, BorderStyle } =
     docx
@@ -101,6 +105,7 @@ export const exportSpreadsheetNoteToDOCX = async (noteText: string, noteTitle: s
       docChildren.push(
         new Paragraph({
           heading: HeadingLevel.HEADING_2,
+          bidirectional: getTextDirection(grid.name) === 'rtl' || undefined,
           children: [new TextRun({ text: grid.name || `Sheet${index + 1}` })],
         }),
       )
@@ -121,7 +126,12 @@ export const exportSpreadsheetNoteToDOCX = async (noteText: string, noteTitle: s
           children: Array.from({ length: width }, (_unused, colIndex) => {
             const text = row[colIndex] ?? ''
             return new TableCell({
-              children: [new Paragraph({ children: [new TextRun({ text })] })],
+              children: [
+                new Paragraph({
+                  bidirectional: getTextDirection(text) === 'rtl' || undefined,
+                  children: [new TextRun({ text })],
+                }),
+              ],
             })
           }),
         }),
@@ -129,6 +139,7 @@ export const exportSpreadsheetNoteToDOCX = async (noteText: string, noteTitle: s
 
     docChildren.push(
       new Table({
+        visuallyRightToLeft: rtl || undefined,
         width: { size: 100, type: WidthType.PERCENTAGE },
         borders: tableBorders,
         rows: tableRows,

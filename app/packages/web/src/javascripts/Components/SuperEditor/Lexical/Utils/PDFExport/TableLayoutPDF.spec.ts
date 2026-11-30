@@ -27,6 +27,68 @@ jest.mock('comlink', () => ({ wrap: jest.fn(() => ({ renderPDF: jest.fn() })) })
 jest.mock('unicode-script', () => ({ unicodeScripts: () => [] }))
 
 import { getPDFDataNodeFromLexicalNode } from './PDFExport'
+import { renderPDFWithRuntime, type PDFRendererRuntime } from './PDFRendererCore'
+
+it('supplies paragraph direction to nested PDF text and hyperlink runs', async () => {
+  type PDFElement = { props: { children: PDFElement[] | PDFElement; style?: object[] } }
+  const childrenOf = ({ props }: PDFElement) => (Array.isArray(props.children) ? props.children : [props.children])
+  const pdf = jest.fn((_doc: PDFElement) => ({ toBlob: () => Promise.resolve(new Blob()) }))
+  const runtime = {
+    Document: 'Document',
+    Page: 'Page',
+    Text: 'Text',
+    Link: 'Link',
+    pdf,
+  } as unknown as PDFRendererRuntime
+  await renderPDFWithRuntime(
+    runtime,
+    [
+      {
+        type: 'Text',
+        style: { direction: 'rtl' },
+        children: [
+          { type: 'Text', children: 'مرحبا ' },
+          { type: 'Link', src: 'https://example.com', children: [{ type: 'Text', children: 'ID-42' }] },
+        ],
+      },
+    ],
+    'A4',
+    [],
+  )
+  const page = childrenOf(pdf.mock.calls[0][0])[0]
+  const [text, link] = childrenOf(childrenOf(page)[0])
+  expect(text.props.style).toContainEqual({ direction: 'rtl' })
+  expect(link.props.style).toContainEqual({ direction: 'rtl' })
+  expect(childrenOf(link)[0].props.style).toContainEqual({ direction: 'rtl' })
+})
+
+it('preserves physical and logical alignments in mixed-direction PDF paragraphs', () => {
+  const editor = createEditor({
+    onError: (error) => {
+      throw error
+    },
+  })
+  editor.update(
+    () => {
+      const paragraphs = [
+        $createParagraphNode().setFormat('center').append($createTextNode('التقرير 2026')),
+        $createParagraphNode().setFormat('end').append($createTextNode('مرحبا ID-42')),
+        $createParagraphNode().setFormat('start').append($createTextNode('ID-42 مرحبا')),
+      ]
+      $getRoot().append(...paragraphs)
+      const textStyles = paragraphs.map((p) => {
+        const result = getPDFDataNodeFromLexicalNode(p, [], false)
+        return result && Array.isArray(result.children) && result.children[0]?.style
+      })
+      expect(textStyles).toMatchObject([
+        { direction: 'rtl', textAlign: 'center', width: '100%' },
+        { direction: 'rtl', textAlign: 'left' },
+        { direction: 'ltr', textAlign: 'left' },
+      ])
+    },
+    { discrete: true },
+  )
+})
 
 type Style = Record<string, unknown>
 

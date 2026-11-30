@@ -19,26 +19,27 @@ type Props = {
  * helpers so they are code-split out of the main bundle.
  */
 const SpreadsheetNoteOptions = ({ note, closeMenu }: Props) => {
-  const { t } = useTranslation('notes')
+  const { t, i18n } = useTranslation('notes')
+  const rtl = i18n.dir() === 'rtl'
   const exportToExcel = useCallback(() => {
     import('@/Utils/Spreadsheet/exportSpreadsheet')
-      .then(({ exportSpreadsheetNoteToXLSX }) => exportSpreadsheetNoteToXLSX(note.text, note.title))
+      .then(({ exportSpreadsheetNoteToXLSX }) => exportSpreadsheetNoteToXLSX(note.text, note.title, rtl))
       .catch((error) => {
         console.error(error)
         addToast({ type: ToastType.Error, message: t('excelFailed') })
       })
     closeMenu()
-  }, [note.text, note.title, closeMenu, t])
+  }, [note.text, note.title, closeMenu, t, rtl])
 
   const exportToWord = useCallback(() => {
     import('@/Utils/Spreadsheet/exportSpreadsheet')
-      .then(({ exportSpreadsheetNoteToDOCX }) => exportSpreadsheetNoteToDOCX(note.text, note.title))
+      .then(({ exportSpreadsheetNoteToDOCX }) => exportSpreadsheetNoteToDOCX(note.text, note.title, rtl))
       .catch((error) => {
         console.error(error)
         addToast({ type: ToastType.Error, message: t('wordFailed') })
       })
     closeMenu()
-  }, [note.text, note.title, closeMenu, t])
+  }, [note.text, note.title, closeMenu, t, rtl])
 
   return (
     <MenuSection>

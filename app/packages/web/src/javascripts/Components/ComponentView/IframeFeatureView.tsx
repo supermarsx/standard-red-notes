@@ -5,10 +5,12 @@ import {
   ComponentViewerEvent,
   ComponentViewerError,
   ComponentInterface,
+  NativeFeatureIdentifier,
   SubscriptionManagerEvent,
 } from '@standardnotes/snjs'
 import { FunctionComponent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
+import { useTranslation } from 'react-i18next'
 import OfflineRestricted from '@/Components/ComponentView/OfflineRestricted'
 import UrlMissing from '@/Components/ComponentView/UrlMissing'
 import IsDeprecated from '@/Components/ComponentView/IsDeprecated'
@@ -53,6 +55,18 @@ const IframeFeatureView: FunctionComponent<Props> = ({
   const [isDeprecationMessageDismissed, setIsDeprecationMessageDismissed] = useState(false)
 
   const uiFeature = componentViewer.getComponentOrFeatureItem()
+  const { i18n } = useTranslation()
+  const language = i18n.resolvedLanguage ?? i18n.language
+  const sendSheetDirection = useCallback(() => {
+    if (uiFeature.featureIdentifier === NativeFeatureIdentifier.TYPES.SheetsEditor && language) {
+      // A sandboxed sheet has an opaque origin. Send display settings only to this iframe.
+      iframeRef.current?.contentWindow?.postMessage(
+        { type: 'sn-sheets-direction', language, direction: i18n.dir(language) },
+        '*',
+      )
+    }
+  }, [uiFeature.featureIdentifier, language, i18n])
+  useEffect(sendSheetDirection, [sendSheetDirection])
 
   /**
    * Standard Red Notes: when the admin has opted into same-origin plugin rendering
@@ -123,6 +137,7 @@ const IframeFeatureView: FunctionComponent<Props> = ({
 
     try {
       componentViewer.setWindow(contentWindow)
+      sendSheetDirection()
     } catch (error) {
       console.error(error)
     }
@@ -132,7 +147,7 @@ const IframeFeatureView: FunctionComponent<Props> = ({
       setHasIssueLoading(false)
       onLoad?.()
     }, MSToWaitAfterIframeLoadToAvoidFlicker)
-  }, [componentViewer, onLoad])
+  }, [componentViewer, onLoad, sendSheetDirection])
 
   useEffect(() => {
     const removeFeaturesChangedObserver = componentViewer.addEventObserver((event) => {

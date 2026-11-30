@@ -143,14 +143,20 @@ class OdtBuilder {
     return name
   }
 
-  private registerParagraphStyle(block: Extract<DocBlock, { kind: 'paragraph' }>): string {
+  private registerParagraphStyle(
+    block: Pick<Extract<DocBlock, { kind: 'paragraph' }>, 'style' | 'align' | 'direction' | 'indent'>,
+    parent = 'Standard',
+  ): string {
     const paraProps: string[] = []
     const textProps: string[] = []
+    if (block.direction === 'rtl') {
+      paraProps.push('style:writing-mode="rl-tb"')
+    }
     if (block.align) {
       paraProps.push(`fo:text-align="${block.align === 'justify' ? 'justify' : block.align}"`)
     }
     if (block.indent) {
-      paraProps.push(`fo:margin-left="${(block.indent * 0.6).toFixed(2)}cm"`)
+      paraProps.push(`fo:margin-${block.direction === 'rtl' ? 'right' : 'left'}="${(block.indent * 0.6).toFixed(2)}cm"`)
     }
     if (block.style?.spaceBeforeTwips != null) {
       paraProps.push(`fo:margin-top="${(block.style.spaceBeforeTwips / 20).toFixed(1)}pt"`)
@@ -171,9 +177,9 @@ class OdtBuilder {
       textProps.push(`fo:color="#${block.style.color}"`)
     }
     if (paraProps.length === 0 && textProps.length === 0) {
-      return ''
+      return parent === 'Standard' ? '' : parent
     }
-    const signature = `p:${paraProps.join(' ')}|t:${textProps.join(' ')}`
+    const signature = `${parent}:p:${paraProps.join(' ')}|t:${textProps.join(' ')}`
     const existing = this.paraStyles.get(signature)
     if (existing) {
       return existing
@@ -183,7 +189,7 @@ class OdtBuilder {
     const paraPart = paraProps.length > 0 ? `<style:paragraph-properties ${paraProps.join(' ')}/>` : ''
     const textPart = textProps.length > 0 ? `<style:text-properties ${textProps.join(' ')}/>` : ''
     this.paraStyleXml.push(
-      `<style:style style:name="${name}" style:family="paragraph" style:parent-style-name="Standard">${paraPart}${textPart}</style:style>`,
+      `<style:style style:name="${name}" style:family="paragraph" style:parent-style-name="${parent}">${paraPart}${textPart}</style:style>`,
     )
     return name
   }
@@ -249,7 +255,8 @@ class OdtBuilder {
           return sub ? `<text:list-item>${sub}</text:list-item>` : ''
         }
         const box = list.check ? (item.checked ? '☑ ' : '☐ ') : ''
-        const para = `<text:p>${xmlEscape(box)}${this.inlinesToXml(item.inlines)}</text:p>`
+        const style = this.registerParagraphStyle(item)
+        const para = `<text:p${style ? ` text:style-name="${style}"` : ''}>${xmlEscape(box)}${this.inlinesToXml(item.inlines)}</text:p>`
         return `<text:list-item>${para}${sub}</text:list-item>`
       })
       .join('')
@@ -264,9 +271,9 @@ class OdtBuilder {
         return `<text:p${attr}>${this.inlinesToXml(block.inlines)}</text:p>`
       }
       case 'heading':
-        return `<text:h text:style-name="Heading_20_${block.level}" text:outline-level="${block.level}">${this.inlinesToXml(block.inlines)}</text:h>`
+        return `<text:h text:style-name="${this.registerParagraphStyle(block, `Heading_20_${block.level}`)}" text:outline-level="${block.level}">${this.inlinesToXml(block.inlines)}</text:h>`
       case 'quote':
-        return `<text:p text:style-name="Quotation">${this.inlinesToXml(block.inlines)}</text:p>`
+        return `<text:p text:style-name="${this.registerParagraphStyle(block, 'Quotation')}">${this.inlinesToXml(block.inlines)}</text:p>`
       case 'list':
         return this.listToXml(block.list)
       case 'code':
@@ -275,7 +282,7 @@ class OdtBuilder {
           .map((line) => `<text:p text:style-name="Preformatted_20_Text">${xmlEscape(line)}</text:p>`)
           .join('')
       case 'table':
-        return this.tableToXml(block.rows, block.layout)
+        return this.tableToXml(block.rows, block.layout, block.direction === 'rtl')
       case 'image':
         return `<text:p>${this.imageXml(block)}</text:p>`
       case 'hr':
@@ -287,7 +294,7 @@ class OdtBuilder {
     }
   }
 
-  private tableToXml(rows: DocBlock[][][], layout?: DocTableLayout): string {
+  private tableToXml(rows: DocBlock[][][], layout?: DocTableLayout, rtl = false): string {
     const colCount = rows.reduce((max, row) => Math.max(max, row.length), 0)
     const columns = this.tableColumnsXml(Math.max(1, colCount), layout)
     const headerRowCount = layout?.headerRowCount ?? 0
@@ -316,7 +323,7 @@ class OdtBuilder {
       .join('')
     const wrappedHeaderRows =
       headerRowsXml === '' ? '' : `<table:table-header-rows>${headerRowsXml}</table:table-header-rows>`
-    return `<table:table table:style-name="Tbl">${columns}${wrappedHeaderRows}${bodyRowsXml}</table:table>`
+    return `<table:table table:style-name="${rtl ? 'TblRTL' : 'Tbl'}">${columns}${wrappedHeaderRows}${bodyRowsXml}</table:table>`
   }
 
   /**
@@ -365,8 +372,11 @@ class OdtBuilder {
   /** Automatic styles block for content.xml (text/paragraph styles + list styles). */
   automaticStylesXml(): string {
     const listStyles = this.needsLists ? this.listStyleDefinitions() : ''
+    const tableProperties =
+      'table:border-model="collapsing" style:width="17cm" fo:margin-top="0.1cm" fo:margin-bottom="0.1cm"'
     const tableStyle =
-      '<style:style style:name="Tbl" style:family="table"><style:table-properties table:border-model="collapsing" style:width="17cm" fo:margin-top="0.1cm" fo:margin-bottom="0.1cm"/></style:style>'
+      `<style:style style:name="Tbl" style:family="table"><style:table-properties ${tableProperties}/></style:style>` +
+      `<style:style style:name="TblRTL" style:family="table"><style:table-properties ${tableProperties} style:writing-mode="rl-tb"/></style:style>`
     return `<office:automatic-styles>${this.textStyleXml.join('')}${this.paraStyleXml.join('')}${tableStyle}${this.colStyleXml.join('')}${this.cellStyleXml.join('')}${listStyles}</office:automatic-styles>`
   }
 

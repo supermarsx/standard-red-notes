@@ -22,6 +22,37 @@
       This runs synchronously (document.write) so the culture is registered and
       activated before dist.js boots the spreadsheet below.
     -->
+    <style>
+      /* The virtualized grid computes cell addresses from physical pixel offsets. Its
+         scrolling, selections and formula coordinates keep one coordinate system. */
+      .k-spreadsheet-view, .k-spreadsheet-name-editor { direction: ltr; }
+      .k-spreadsheet-cell > div, .k-spreadsheet-formula-input { unicode-bidi: plaintext; }
+    </style>
+    <script>
+      (function () {
+        var root = document.documentElement
+        function display(language, direction) {
+          root.lang = language
+          root.dir = direction
+          root.classList.toggle('k-rtl', direction === 'rtl')
+        }
+        var language = navigator.language || 'en'
+        display(language, /^(ar|he|fa|ur)(-|$)/i.test(language) ? 'rtl' : 'ltr')
+        window.addEventListener('message', function (event) {
+          var data = event.data
+          if (event.source === window.parent && data && data.type === 'sn-sheets-direction' &&
+              typeof data.language === 'string' && /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(data.language) &&
+              (data.direction === 'rtl' || data.direction === 'ltr')) {
+            display(data.language, data.direction)
+          }
+        })
+        document.addEventListener('focusin', function (event) {
+          if (event.target instanceof HTMLElement && event.target.matches('.k-spreadsheet-formula-input')) {
+            event.target.dir = 'auto'
+          }
+        })
+      })()
+    </script>
     <script>
       (function () {
         try {

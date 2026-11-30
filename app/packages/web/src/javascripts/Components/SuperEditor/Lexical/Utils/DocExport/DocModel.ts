@@ -26,6 +26,7 @@ import {
   $isParagraphNode,
   $isTextNode,
   ElementNode,
+  getTextDirection,
   LexicalNode,
 } from 'lexical'
 import { PrefKey, PrefValue, FileItem } from '@standardnotes/snjs'
@@ -33,6 +34,7 @@ import { $isHeadingNode, $isQuoteNode } from '@lexical/rich-text'
 import { $isListNode, $isListItemNode, ListNode, ListItemNode } from '@lexical/list'
 import { $isCodeNode } from '@lexical/code'
 import { $isLinkNode } from '@lexical/link'
+import { $exportTextAlignment, $exportTextDirection, type TextDirection } from '../exportTextDirection'
 import { $isTableNode, $isTableRowNode, $isTableCellNode, TableCellHeaderStates, TableNode } from '@lexical/table'
 import {
   $getTableColumnWidthPolicies,
@@ -90,6 +92,7 @@ export type Inline =
 
 export interface ListItemModel {
   inlines: Inline[]
+  direction?: TextDirection
   checked?: boolean
   children?: ListModel
   /**
@@ -142,12 +145,26 @@ export type DocTableLayout = {
 }
 
 export type DocBlock =
-  | { kind: 'paragraph'; style?: BlockStyle; align?: Align; indent?: number; inlines: Inline[] }
-  | { kind: 'heading'; level: 1 | 2 | 3 | 4 | 5 | 6; align?: Align; style?: BlockStyle; inlines: Inline[] }
-  | { kind: 'quote'; inlines: Inline[] }
+  | {
+      kind: 'paragraph'
+      direction?: TextDirection
+      style?: BlockStyle
+      align?: Align
+      indent?: number
+      inlines: Inline[]
+    }
+  | {
+      kind: 'heading'
+      direction?: TextDirection
+      level: 1 | 2 | 3 | 4 | 5 | 6
+      align?: Align
+      style?: BlockStyle
+      inlines: Inline[]
+    }
+  | { kind: 'quote'; direction?: TextDirection; align?: Align; inlines: Inline[] }
   | { kind: 'list'; list: ListModel }
   | { kind: 'code'; language?: string; text: string }
-  | { kind: 'table'; rows: DocBlock[][][]; layout?: DocTableLayout }
+  | { kind: 'table'; direction?: TextDirection; rows: DocBlock[][][]; layout?: DocTableLayout }
   | { kind: 'image'; dataB64?: string; mime?: string; src?: string; alt?: string }
   | { kind: 'hr' }
   | { kind: 'pageBreak' }
@@ -270,22 +287,9 @@ const deriveBlockStyle = (styleString: string | undefined): BlockStyle | undefin
   return Object.keys(style).length > 0 ? style : undefined
 }
 
-const readAlign = (node: ElementNode): Align | undefined => {
-  const format = node.getFormatType()
-  switch (format) {
-    case 'center':
-      return 'center'
-    case 'right':
-    case 'end':
-      return 'right'
-    case 'justify':
-      return 'justify'
-    case 'left':
-    case 'start':
-      return 'left'
-    default:
-      return undefined
-  }
+const readBlockDirection = (node: ElementNode) => {
+  const direction = $exportTextDirection(node)
+  return { direction, align: $exportTextAlignment(node, direction) }
 }
 
 /* --------------------------------------------------------------- inline walk */
@@ -545,7 +549,7 @@ const listNodeToModel = (listNode: ListNode, now: number, depth = 0): ListModel 
         })
       }
     }
-    const itemModel: ListItemModel = { inlines }
+    const itemModel: ListItemModel = { inlines, direction: $exportTextDirection(item) }
     if (checked != null) {
       itemModel.checked = checked
     }
@@ -574,14 +578,14 @@ const nodeToBlocks = (node: LexicalNode, now: number, depth = 0): DocBlock[] => 
       {
         kind: 'heading',
         level: headingLevel(node.getTag()),
-        align: readAlign(node),
+        ...readBlockDirection(node),
         style: deriveBlockStyle(node.getStyle()),
         inlines: collectInlines(node, depth),
       },
     ]
   }
   if ($isQuoteNode(node)) {
-    return [{ kind: 'quote', inlines: collectInlines(node, depth) }]
+    return [{ kind: 'quote', ...readBlockDirection(node), inlines: collectInlines(node, depth) }]
   }
   if ($isListNode(node)) {
     return [{ kind: 'list', list: listNodeToModel(node, now, depth) }]
@@ -610,7 +614,7 @@ const nodeToBlocks = (node: LexicalNode, now: number, depth = 0): DocBlock[] => 
       }
       rows.push(row)
     }
-    return [{ kind: 'table', rows, layout: $tableLayoutForExport(node) }]
+    return [{ kind: 'table', rows, direction: node.getDirection() ?? undefined, layout: $tableLayoutForExport(node) }]
   }
   if ($isHorizontalRuleNode(node)) {
     return [{ kind: 'hr' }]
@@ -648,7 +652,7 @@ const nodeToBlocks = (node: LexicalNode, now: number, depth = 0): DocBlock[] => 
       {
         kind: 'paragraph',
         style: deriveBlockStyle(node.getStyle()),
-        align: readAlign(node),
+        ...readBlockDirection(node),
         indent: node.getIndent() || undefined,
         inlines: collectInlines(node, depth),
       },
@@ -858,6 +862,7 @@ export const buildPlainTextDocModel = (text: string): DocBlock[] => {
   const lines = text.split(/\r?\n/)
   return lines.map((line) => ({
     kind: 'paragraph',
+    direction: getTextDirection(line) ?? undefined,
     inlines: line.length > 0 ? [{ kind: 'text', text: line }] : [],
   }))
 }

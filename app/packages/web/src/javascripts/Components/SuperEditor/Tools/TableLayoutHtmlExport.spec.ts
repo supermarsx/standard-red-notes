@@ -93,6 +93,25 @@ it.each([
 )
 
 describe('standalone HTML export carries the table layout policy', () => {
+  it('gives paragraphs automatic text direction and preserves explicit mixed-direction markup', async () => {
+    const converter = new HeadlessSuperConverter()
+    const note = converter.convertOtherFormatToSuperString(
+      '<p>مرحبا ID-42</p><p dir="ltr">مرحبا</p><p>English 42</p>',
+      'html',
+    )
+    const output = await converter.convertSuperStringToOtherFormat(note, 'html')
+    const paragraphs = new DOMParser().parseFromString(output, 'text/html').querySelectorAll('p')
+    expect(
+      Array.from(paragraphs)
+        .filter((p) => p.textContent)
+        .map((p) => [p.textContent, p.dir]),
+    ).toEqual([
+      ['مرحبا ID-42', 'auto'],
+      ['مرحبا', 'ltr'],
+      ['English 42', 'auto'],
+    ])
+  })
+
   const roundTrip = async (html: string): Promise<HTMLTableElement> => {
     const converter = new HeadlessSuperConverter()
     const note = converter.convertOtherFormatToSuperString(html, 'html')

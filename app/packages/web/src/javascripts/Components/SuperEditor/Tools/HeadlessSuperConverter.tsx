@@ -4,7 +4,7 @@ import { $createParagraphNode, $getNodeByKey, $getRoot, $insertNodes, LexicalEdi
 import BlocksEditorTheme from '../Lexical/Theme/Theme'
 import { BlockEditorNodes, SuperExportNodes } from '../Lexical/Nodes/AllNodes'
 import { MarkdownTransformers } from '../MarkdownTransformers'
-import { $generateHtmlFromNodes, $generateNodesFromDOM } from '@lexical/html'
+import { $generateDOMFromNodes, $generateNodesFromDOM } from '@lexical/html'
 import { TableNode } from '@lexical/table'
 import { $exportTableDomWithLayout, tableLayoutHtmlImport } from '../Lexical/Nodes/TableLayoutPolicy'
 import { $createFileExportNode } from '../Lexical/Nodes/FileExportNode'
@@ -248,10 +248,19 @@ export class HeadlessSuperConverter implements SuperConverterServiceInterface {
             resolve()
             break
           }
-          case 'html':
-            content = $generateHtmlFromNodes(exportEditor)
+          case 'html': {
+            const container = $generateDOMFromNodes(document.createElement('div'), null, exportEditor)
+            for (const block of container.querySelectorAll<HTMLElement>(
+              'p, h1, h2, h3, h4, h5, h6, blockquote, li, th, td',
+            )) {
+              if (!block.hasAttribute('dir') && !block.closest('[dir="rtl"], [dir="ltr"]')) {
+                block.dir = 'auto'
+              }
+            }
+            content = container.innerHTML
             resolve()
             break
+          }
           case 'json':
           default:
             content = superString
