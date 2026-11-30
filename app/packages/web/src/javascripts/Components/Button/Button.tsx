@@ -1,4 +1,5 @@
 import { Ref, forwardRef, ReactNode, ComponentPropsWithoutRef } from 'react'
+import Spinner from '../Spinner/Spinner'
 
 export type ButtonStyle = 'default' | 'contrast' | 'neutral' | 'info' | 'warning' | 'danger' | 'success'
 
@@ -81,6 +82,7 @@ interface ButtonProps extends ComponentPropsWithoutRef<'button'> {
   small?: boolean
   rounded?: boolean
   disabledReason?: string
+  loading?: boolean
 }
 
 const Button = forwardRef(
@@ -92,6 +94,7 @@ const Button = forwardRef(
       colorStyle = primary ? 'info' : 'default',
       disabled = false,
       disabledReason,
+      loading = false,
       children,
       fullWidth,
       small,
@@ -112,12 +115,20 @@ const Button = forwardRef(
         className={`${getClassName(primary, colorStyle, disabled, fullWidth, small, rounded)} ${className}`}
         disabled={disabled && !showReason}
         aria-disabled={showReason || undefined}
+        aria-busy={loading || undefined}
         title={showReason ? disabledReason : title}
         onClick={showReason ? (e) => e.preventDefault() : onClick}
         ref={ref}
         {...props}
       >
-        {label ?? children}
+        {loading ? (
+          <span className="inline-flex items-center gap-2">
+            <Spinner contrast={primary} className="h-3 w-3" />
+            {label ?? children}
+          </span>
+        ) : (
+          (label ?? children)
+        )}
       </button>
     )
   },

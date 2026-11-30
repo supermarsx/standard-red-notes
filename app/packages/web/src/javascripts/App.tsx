@@ -56,6 +56,9 @@ import { ElementIds } from './Constants/ElementIDs'
 import { setDefaultMonospaceFont } from './setDefaultMonospaceFont'
 import { RouteParser, RouteType } from '@standardnotes/ui-services'
 import U2FAuthIframe from './Components/U2FAuthIframe/U2FAuthIframe'
+import { SkeletonList } from './Components/Skeleton/Skeleton'
+
+const applicationLoading = <SkeletonList className="mx-auto max-w-3xl px-4 py-8" rowClassName="even:w-4/5" />
 
 /*
  * Standard Red Notes: the four screens this entry can mount are DYNAMIC
@@ -124,7 +127,7 @@ const startApplication: StartApplication = async function startApplication(
     // ApplicationGroupView, mirroring the U2F standalone-screen branch above.
     if (route.type === RouteType.Shared) {
       root.render(
-        <Suspense fallback={null}>
+        <Suspense fallback={applicationLoading}>
           <SharedView shareId={route.sharedParams.shareId} />
         </Suspense>,
       )
@@ -136,7 +139,7 @@ const startApplication: StartApplication = async function startApplication(
     // before the authed ApplicationGroupView.
     if (route.type === RouteType.EmailConfirmation) {
       root.render(
-        <Suspense fallback={null}>
+        <Suspense fallback={applicationLoading}>
           <EmailConfirmationView token={route.emailConfirmationParams.token} />
         </Suspense>,
       )
@@ -144,7 +147,7 @@ const startApplication: StartApplication = async function startApplication(
     }
 
     root.render(
-      <Suspense fallback={null}>
+      <Suspense fallback={applicationLoading}>
         <ApplicationGroupView
           key={getKey()}
           server={defaultSyncServerHost}

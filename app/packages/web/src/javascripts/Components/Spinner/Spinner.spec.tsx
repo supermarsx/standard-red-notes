@@ -9,6 +9,7 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import Spinner from '@/Components/Spinner/Spinner'
+import { LoadingAppearance } from '@/Components/Skeleton/LoadingAppearance'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -28,15 +29,23 @@ afterEach(() => {
   container.remove()
 })
 
-const renderSpinner = (props: { className?: string; contrast?: boolean } = {}): HTMLElement => {
+const renderSpinner = (props: { className?: string; contrast?: boolean } = {}, skeleton = false): HTMLElement => {
   act(() => {
-    root.render(createElement(Spinner, props))
+    root.render(createElement(LoadingAppearance.Provider, { value: skeleton }, createElement(Spinner, props)))
   })
   return container.firstElementChild as HTMLElement
 }
 
 describe('Spinner', () => {
-  it('always carries animate-spin (the class the reduced-motion allowlist keeps looping)', () => {
+  it('uses a skeleton by default and updates existing indicators when the policy changes', () => {
+    act(() => root.render(createElement(Spinner)))
+    expect(container.querySelector('.animate-pulse')).not.toBeNull()
+    expect(container.querySelector('.animate-spin')).toBeNull()
+    expect(renderSpinner({}, false).className).toContain('animate-spin')
+    expect(renderSpinner({}, true).className).toContain('animate-pulse')
+  })
+
+  it('carries animate-spin when spinners are selected', () => {
     const el = renderSpinner()
     expect(el.className).toContain('animate-spin')
   })

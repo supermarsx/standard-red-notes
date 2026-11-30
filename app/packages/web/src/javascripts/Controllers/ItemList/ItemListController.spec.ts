@@ -93,6 +93,33 @@ describe('item list controller', () => {
     controller?.deinit()
   })
 
+  it('keeps search pending until the latest filter reload completes', async () => {
+    jest.spyOn(controller, 'reloadNotesDisplayOptions').mockImplementation(() => undefined)
+    let finishFirst!: () => void
+    let finishLatest!: () => void
+    const first = new Promise<void>((resolve) => (finishFirst = resolve))
+    const latest = new Promise<void>((resolve) => (finishLatest = resolve))
+    const reload = jest
+      .spyOn(controller as unknown as { performReloadItems: () => Promise<void> }, 'performReloadItems')
+      .mockReturnValueOnce(first)
+      .mockReturnValueOnce(latest)
+
+    runInAction(() => {
+      controller.noteFilterText = 'first query'
+      controller.handleFilterTextChanged()
+      controller.noteFilterText = 'latest query'
+      controller.handleFilterTextChanged()
+    })
+    expect(controller.noteSearchPending).toBe(true)
+    finishFirst()
+    await new Promise<void>((resolve) => setTimeout(resolve, 0))
+    expect(reload).toHaveBeenCalledTimes(2)
+    expect(controller.noteSearchPending).toBe(true)
+    finishLatest()
+    await new Promise<void>((resolve) => setTimeout(resolve, 0))
+    expect(controller.noteSearchPending).toBe(false)
+  })
+
   describe('stale checklist editor opens', () => {
     const note = {
       uuid: 'checklist-note',

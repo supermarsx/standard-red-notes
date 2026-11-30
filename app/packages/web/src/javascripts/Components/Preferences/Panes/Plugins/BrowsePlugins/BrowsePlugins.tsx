@@ -1,3 +1,4 @@
+import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import PreferencesSegment from '../../../PreferencesComponents/PreferencesSegment'
@@ -35,11 +36,7 @@ const BrowsePlugins: FunctionComponent = () => {
           functionality found in plugins.
         </Text>
 
-        {!plugins && (
-          <div className="mt-5 mb-3 flex h-full w-full items-center">
-            <span className="w-full font-bold">Loading...</span>
-          </div>
-        )}
+        {!plugins && <SkeletonList className="my-4" rowClassName="h-12" />}
 
         <div className="mt-2">
           {plugins?.map((plugin, index) => {

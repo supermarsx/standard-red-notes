@@ -363,6 +363,7 @@ export interface PersistedServerSettings {
     hideSingleTab?: boolean
     allowRecurringSubtasks?: boolean
     localMultiCursorEnabled?: boolean
+    useSkeletonLoaders?: boolean
     contactDiscovery?: 'off' | 'mutual' | 'approval'
     interfaceLanguage?: string
   }
@@ -850,6 +851,7 @@ function isPersistedServerSettings(value: unknown): value is PersistedServerSett
           hideSingleTab: isBoolean,
           allowRecurringSubtasks: isBoolean,
           localMultiCursorEnabled: isBoolean,
+          useSkeletonLoaders: isBoolean,
           contactDiscovery: (value) => value === 'off' || value === 'mutual' || value === 'approval',
           interfaceLanguage: isInterfaceLanguagePolicy,
         }),
@@ -938,6 +940,7 @@ export interface ServerSettingsPatch {
     hideSingleTab?: boolean | null
     allowRecurringSubtasks?: boolean | null
     localMultiCursorEnabled?: boolean | null
+    useSkeletonLoaders?: boolean | null
     contactDiscovery?: 'off' | 'mutual' | 'approval' | null
     interfaceLanguage?: string | null
   }
@@ -1119,6 +1122,7 @@ export class ServerSettingsStore {
         this.applyKey(data.editor, 'hideSingleTab', patch.editor.hideSingleTab)
         this.applyKey(data.editor, 'allowRecurringSubtasks', patch.editor.allowRecurringSubtasks)
         this.applyKey(data.editor, 'localMultiCursorEnabled', patch.editor.localMultiCursorEnabled)
+        this.applyKey(data.editor, 'useSkeletonLoaders', patch.editor.useSkeletonLoaders)
         this.applyKey(data.editor, 'contactDiscovery', patch.editor.contactDiscovery)
         this.applyKey(data.editor, 'interfaceLanguage', patch.editor.interfaceLanguage)
       }

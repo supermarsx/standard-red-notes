@@ -1,3 +1,4 @@
+import Spinner from '@/Components/Spinner/Spinner'
 import { AssistantPresence } from '@/Assistant/assistantPresence'
 import {
   AssistantChatStorageError,
@@ -2587,7 +2588,8 @@ function ConversationPanelImpl({
                   {parseAssistantDirectivePrompt(preparingPrompt.text)?.instruction ?? preparingPrompt.text}
                 </div>
               </div>
-              <div className="text-passive-1 mt-0.5 text-right text-xs" role="status">
+              <div className="text-passive-1 mt-0.5 flex items-center justify-end gap-1 text-xs" role="status">
+                <Spinner className="h-3 w-3" />
                 {isStopping ? 'Stopping…' : 'Preparing…'}
               </div>
             </div>

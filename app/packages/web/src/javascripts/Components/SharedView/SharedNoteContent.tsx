@@ -1,3 +1,4 @@
+import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { lazy, Suspense } from 'react'
 import { sanitizeHtmlString } from '@standardnotes/snjs'
 import { markdownToHtml } from '@/Utils/markdownToHtml'
@@ -49,7 +50,7 @@ const SharedNoteBody = ({
   switch (format) {
     case 'super':
       return (
-        <Suspense fallback={<div className="text-passive-0 py-4">…</div>}>
+        <Suspense fallback={<SkeletonList className="py-4" rowClassName="even:w-4/5" />}>
           <SharedSuperContent text={text} onBlockedMutation={onBlockedMutation} />
         </Suspense>
       )

@@ -15,6 +15,7 @@ import OfflineRestricted from '@/Components/ComponentView/OfflineRestricted'
 import UrlMissing from '@/Components/ComponentView/UrlMissing'
 import IsDeprecated from '@/Components/ComponentView/IsDeprecated'
 import IssueOnLoading from '@/Components/ComponentView/IssueOnLoading'
+import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { useApplication } from '../ApplicationProvider'
 import { rewriteComponentUrlForSameOrigin, usePluginsSameOriginConfig } from './pluginsSameOrigin'
 
@@ -259,7 +260,11 @@ const IframeFeatureView: FunctionComponent<Props> = ({
           Loading
         </iframe>
       )}
-      {isLoading && <div className={'loading-overlay'} />}
+      {isLoading && (
+        <div className="loading-overlay">
+          <SkeletonList className="p-4" label={`Loading ${uiFeature.displayName}…`} rowClassName="even:w-4/5" />
+        </div>
+      )}
     </>
   )
 }

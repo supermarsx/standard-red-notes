@@ -1,3 +1,4 @@
+import Spinner from '@/Components/Spinner/Spinner'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { SNNote } from '@standardnotes/snjs'
@@ -346,7 +347,13 @@ const NarrationModalContent = observer(({ application, filesController, note, cl
               Stop
             </button>
             <span className="text-passive-0 ml-auto text-xs">
-              {ttsState === 'loading' ? 'Loading audio…' : activeBackend === 'model' ? 'Model voice' : 'Device voice'}
+              {ttsState === 'loading' ? (
+                <Spinner label="Loading audio" className="h-3 w-3" />
+              ) : activeBackend === 'model' ? (
+                'Model voice'
+              ) : (
+                'Device voice'
+              )}
             </span>
           </div>
 

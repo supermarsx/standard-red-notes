@@ -67,7 +67,7 @@ const render = async () => {
 }
 
 const text = () => container.textContent ?? ''
-const spinner = () => container.querySelector('.animate-spin')
+const spinner = () => container.querySelector('.animate-pulse, .animate-spin')
 const findButton = (label: string) =>
   Array.from(container.querySelectorAll('button')).find((button) => (button.textContent ?? '').includes(label))
 

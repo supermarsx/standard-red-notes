@@ -1,3 +1,4 @@
+import Spinner from '@/Components/Spinner/Spinner'
 import { observer } from 'mobx-react-lite'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -97,6 +98,7 @@ const AiContextualSearch = ({ application, itemListController }: Props) => {
             role="button"
             aria-label={t('aiSearchWithAi')}
             aria-pressed={isActive}
+            aria-busy={itemListController.aiContextualLoading || undefined}
             disabled={disabled}
             className={
               'flex items-center gap-1 rounded-full border px-2 py-1 text-sm transition disabled:cursor-not-allowed disabled:opacity-50 ' +
@@ -104,7 +106,11 @@ const AiContextualSearch = ({ application, itemListController }: Props) => {
             }
             onClick={() => void runAiSearch()}
           >
-            <Icon type={itemListController.aiContextualLoading ? 'restore' : 'dashboard'} size="small" />
+            {itemListController.aiContextualLoading ? (
+              <Spinner className="h-4 w-4" />
+            ) : (
+              <Icon type="dashboard" size="small" />
+            )}
             <span>{itemListController.aiContextualLoading ? t('aiRanking') : t('aiSearchWithAi')}</span>
           </button>
         </StyledTooltip>

@@ -6,12 +6,14 @@ import type { WebApplication } from '@/Application/WebApplication'
 export const HIDE_SINGLE_TAB = PrefKey.HideSingleWorkspaceTab
 export const RECURRING_SUBTASKS = PrefKey.PropagateRecurringChecklistSubtasks
 export const LOCAL_MULTI_CURSOR = PrefKey.LocalMultiCursorEnabled
+export const SKELETON_LOADERS = PrefKey.UseSkeletonLoaders
 
 export type ContactDiscoveryMode = 'off' | 'mutual' | 'approval'
 type EditorPolicy = {
   hideSingleTab?: boolean
   allowRecurringSubtasks?: boolean
   localMultiCursorEnabled?: boolean
+  useSkeletonLoaders?: boolean
   contactDiscovery?: ContactDiscoveryMode
 }
 const POLICY_FRESH_MS = 30_000
@@ -40,6 +42,7 @@ export function refreshEditorBehavior(application: WebApplication, force = false
           ...data,
           localMultiCursorEnabled:
             typeof data.localMultiCursorEnabled === 'boolean' ? data.localMultiCursorEnabled : undefined,
+          useSkeletonLoaders: typeof data.useSkeletonLoaders === 'boolean' ? data.useSkeletonLoaders : undefined,
         }
         policies.set(application, { value, userId, checkedAt: Date.now() })
         window.dispatchEvent(new Event(POLICY_CHANGED))
@@ -107,5 +110,6 @@ export function useEditorBehavior(application?: WebApplication | null) {
     propagateSubtasks: recurringSubtasksEnabled(application),
     localMultiCursorEnabled:
       policy.localMultiCursorEnabled !== false && application?.getPreference?.(LOCAL_MULTI_CURSOR) !== false,
+    useSkeletonLoaders: policy.useSkeletonLoaders ?? application?.getPreference?.(SKELETON_LOADERS) !== false,
   }
 }

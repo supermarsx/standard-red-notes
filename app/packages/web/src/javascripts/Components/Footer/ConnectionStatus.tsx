@@ -1,3 +1,4 @@
+import Spinner from '@/Components/Spinner/Spinner'
 import { useTranslation } from 'react-i18next'
 import { WebApplication } from '@/Application/WebApplication'
 import { classNames } from '@standardnotes/snjs'
@@ -64,15 +65,12 @@ const ConnectionStatusIndicator: FunctionComponent<Props> = ({ application }) =>
       break
   }
 
-  const dot = (
-    <span
-      className={classNames(
-        'mr-1.5 inline-block h-2 w-2 flex-shrink-0 rounded-full',
-        DOT_CLASS[status.kind],
-        status.kind === 'reconnecting' && 'animate-pulse',
-      )}
-    />
-  )
+  const dot =
+    status.kind === 'reconnecting' ? (
+      <Spinner className="mr-1.5 h-2 w-2" />
+    ) : (
+      <span className={classNames('mr-1.5 inline-block h-2 w-2 flex-shrink-0 rounded-full', DOT_CLASS[status.kind])} />
+    )
 
   // When the session needs re-authentication, the indicator becomes an
   // actionable button that reopens the sign-in window (instead of the app

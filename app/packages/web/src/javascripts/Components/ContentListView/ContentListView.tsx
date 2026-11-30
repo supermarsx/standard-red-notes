@@ -15,6 +15,7 @@ import { forwardRef, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import ContentList from '@/Components/ContentListView/ContentList'
 import Spinner from '@/Components/Spinner/Spinner'
+import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { ElementIds } from '@/Constants/ElementIDs'
 import ContentListHeader from './Header/ContentListHeader'
 import { AppPaneId } from '../Panes/AppPaneMetadata'
@@ -372,15 +373,24 @@ const ContentListView = forwardRef<HTMLDivElement, Props>(
             onSelect={handleDailyListSelection}
           />
         )}
-        {!dailyMode && completedFullSync && !filteredItems.length ? (
-          <p className="empty-items-list opacity-50">{t('noItems')}</p>
+        {!dailyMode && !filteredItems.length ? (
+          itemListController.noteSearchPending || !completedFullSync ? (
+            <SkeletonList
+              count={5}
+              className="px-4 py-3"
+              rowClassName="h-9"
+              label={itemListController.noteSearchPending ? t('searchingNotes') : t('loading')}
+            />
+          ) : (
+            <p className="empty-items-list opacity-50">{t('noItems')}</p>
+          )
         ) : null}
-        {!dailyMode && !completedFullSync && !filteredItems.length ? (
-          <div className="empty-items-list gap-2 opacity-50" role="status" aria-busy="true" aria-live="polite">
-            <Spinner className="h-5 w-5" />
-            <span>{t('loading')}</span>
+        {!dailyMode && filteredItems.length > 0 && itemListController.noteSearchPending && (
+          <div className="flex items-center gap-2 px-4 py-1 text-sm" role="status" aria-busy="true">
+            <Spinner className="h-3 w-3" />
+            <span>{t('searchingNotes')}</span>
           </div>
-        ) : null}
+        )}
         {!dailyMode && filteredItems.length ? (
           shouldUseTableView ? (
             <ContentTableView items={filteredItems} application={application} />

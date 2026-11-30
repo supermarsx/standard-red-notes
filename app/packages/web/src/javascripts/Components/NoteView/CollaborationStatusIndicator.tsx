@@ -1,3 +1,4 @@
+import Spinner from '@/Components/Spinner/Spinner'
 import { AssistantPresence } from '@/Assistant/assistantPresence'
 import { FunctionComponent, KeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { classNames } from '@standardnotes/utils'
@@ -487,7 +488,7 @@ const CollaborationStatusIndicator: FunctionComponent<Props> = ({ note }) => {
             )}
             data-collaboration-status-dot={session.tone}
           >
-            <Icon className={session.animateIcon ? 'animate-spin' : ''} type={session.icon} size="small" />
+            {session.animateIcon ? <Spinner className="h-3 w-3" /> : <Icon type={session.icon} size="small" />}
             {showCount && (
               <span className="text-[0.65rem] leading-none font-bold" data-collaborator-count>
                 {present.length}

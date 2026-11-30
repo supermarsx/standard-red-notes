@@ -1,4 +1,6 @@
 import { CSSProperties, FunctionComponent, HTMLAttributes } from 'react'
+import Spinner from '../Spinner/Spinner'
+import { useSkeletonLoaders } from './LoadingAppearance'
 
 /**
  * Reusable loading-skeleton primitives.
@@ -100,11 +102,23 @@ export const SkeletonList: FunctionComponent<SkeletonListProps> = ({
   className,
   rowClassName,
   label = 'Loading',
-}) => (
-  <div className={cx('flex flex-col gap-3', className)} role="status" aria-busy="true" aria-live="polite">
-    {Array.from({ length: count }, (_, index) => (
-      <SkeletonLine key={index} className={cx('w-full', rowClassName)} data-testid="skeleton-row" />
-    ))}
-    <span className="sr-only">{label}</span>
-  </div>
-)
+}) => {
+  const skeleton = useSkeletonLoaders()
+  return (
+    <div className={cx('flex flex-col gap-3', className)} role="status" aria-busy="true" aria-live="polite">
+      {skeleton ? (
+        Array.from({ length: count }, (_, index) => (
+          <SkeletonLine
+            key={index}
+            className={cx('w-full', rowClassName)}
+            aria-hidden="true"
+            data-testid="skeleton-row"
+          />
+        ))
+      ) : (
+        <Spinner className="h-5 w-5" />
+      )}
+      <span className={skeleton ? 'sr-only' : 'text-passive-1 text-sm'}>{label}</span>
+    </div>
+  )
+}

@@ -1,3 +1,4 @@
+import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import PreferencesPane from '../../PreferencesComponents/PreferencesPane'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import { WebApplication } from '@/Application/WebApplication'
@@ -42,11 +43,7 @@ const WhatsNew = ({ application }: { application: WebApplication }) => {
   }, [changelog, application])
 
   if (!changelog) {
-    return (
-      <div className="flex h-full w-full items-center text-center">
-        <span className="w-full font-bold">Loading...</span>
-      </div>
-    )
+    return <SkeletonList className="p-4" rowClassName="even:w-4/5" />
   }
 
   const firstValidVersionIndex = changelog.versions.findIndex(

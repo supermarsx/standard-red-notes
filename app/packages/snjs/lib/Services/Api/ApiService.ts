@@ -1418,6 +1418,7 @@ export class LegacyApiService
       hideSingleTab?: boolean | null
       allowRecurringSubtasks?: boolean | null
       localMultiCursorEnabled?: boolean | null
+      useSkeletonLoaders?: boolean | null
       interfaceLanguage?: string | null
       contactDiscovery?: 'off' | 'mutual' | 'approval' | null
     }

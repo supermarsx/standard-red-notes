@@ -1,3 +1,4 @@
+import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import type { WebApplication } from '@/Application/WebApplication'
 import type { SessionListEntry } from '@standardnotes/responses'
 import { isErrorResponse } from '@standardnotes/snjs'
@@ -86,7 +87,7 @@ const AdminUserSessions = ({
       <p className="text-passive-1 mt-1 text-xs">
         Open sessions are unexpired sign-ins. Activity is authenticated contact within two minutes.
       </p>
-      {loading && <p role="status">Loading sessions…</p>}
+      {loading && <SkeletonList count={4} label="Loading sessions…" />}
       {error && (
         <p role="alert" className="text-danger">
           {error}

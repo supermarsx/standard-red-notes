@@ -635,20 +635,38 @@ describe('AdminController server-status', () => {
       expect(await resolver.resolveEditorPolicy()).toEqual({})
     })
 
-    it('rejects unauthorized and malformed multi-cursor changes before persistence', async () => {
+    it('lets the admin force either loading style and clear the override for accounts', async () => {
       const controller = settingsController()
-      await controller.setServerSettings(
-        { body: { editor: { localMultiCursorEnabled: false } } } as Request,
-        responseWith([{ name: RoleName.NAMES.CoreUser }]),
-      )
-      expect(statusMock).toHaveBeenCalledWith(403)
-      await controller.setServerSettings(
-        { body: { editor: { localMultiCursorEnabled: 'false' } } } as Request,
-        responseWith([{ name: RoleName.NAMES.AdminUser }]),
-      )
-      expect(statusMock).toHaveBeenCalledWith(400)
+      for (const useSkeletonLoaders of [false, true, null]) {
+        await controller.setServerSettings(
+          { body: { editor: { useSkeletonLoaders } } } as Request,
+          responseWith([{ name: RoleName.NAMES.AdminUser }]),
+        )
+        await controller.getEditorPolicy({} as Request, responseWith([{ name: RoleName.NAMES.CoreUser }]))
+        expect(jsonMock).toHaveBeenLastCalledWith(
+          expect.objectContaining({ useSkeletonLoaders: useSkeletonLoaders ?? undefined }),
+        )
+      }
       expect(await resolver.resolveEditorPolicy()).toEqual({})
     })
+
+    it.each(['localMultiCursorEnabled', 'useSkeletonLoaders'])(
+      'rejects unauthorized and malformed %s policy changes before persistence',
+      async (policy) => {
+        const controller = settingsController()
+        await controller.setServerSettings(
+          { body: { editor: { [policy]: false } } } as Request,
+          responseWith([{ name: RoleName.NAMES.CoreUser }]),
+        )
+        expect(statusMock).toHaveBeenCalledWith(403)
+        await controller.setServerSettings(
+          { body: { editor: { [policy]: 'false' } } } as Request,
+          responseWith([{ name: RoleName.NAMES.AdminUser }]),
+        )
+        expect(statusMock).toHaveBeenCalledWith(400)
+        expect(await resolver.resolveEditorPolicy()).toEqual({})
+      },
+    )
 
     it('persists revision caps and scoped user overrides through the admin route', async () => {
       const user = '00000000-0000-4000-8000-000000000001'

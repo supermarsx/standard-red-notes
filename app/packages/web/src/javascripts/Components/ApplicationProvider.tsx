@@ -2,6 +2,8 @@ import { ReactNode, createContext, useContext, memo } from 'react'
 
 import { observer } from 'mobx-react-lite'
 import { WebApplication } from '@/Application/WebApplication'
+import { useEditorBehavior } from '@/View/editorBehavior'
+import { LoadingAppearance } from './Skeleton/LoadingAppearance'
 
 const ApplicationContext = createContext<WebApplication | undefined>(undefined)
 
@@ -42,9 +44,12 @@ type ProviderProps = {
 const MemoizedChildren = memo(({ children }: ChildrenProps) => <>{children}</>)
 
 const ApplicationProvider = ({ application, children }: ProviderProps) => {
+  const { useSkeletonLoaders } = useEditorBehavior(application)
   return (
     <ApplicationContext.Provider value={application}>
-      <MemoizedChildren children={children} />
+      <LoadingAppearance.Provider value={useSkeletonLoaders}>
+        <MemoizedChildren children={children} />
+      </LoadingAppearance.Provider>
     </ApplicationContext.Provider>
   )
 }

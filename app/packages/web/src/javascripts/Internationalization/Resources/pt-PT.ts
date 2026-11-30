@@ -291,6 +291,14 @@ const ptPT: LocaleResource = {
     carryRecurringSubtasksHelp:
       'Pode alterar esta opção para cada tarefa recorrente na barra de ferramentas da lista de verificação.',
     editorControlsManaged: 'As definições desativadas são geridas pelo administrador.',
+    loadingAppearance: 'Indicadores de carregamento',
+    useSkeletonLoaders: 'Mostrar pré-visualizações de carregamento',
+    useSkeletonLoadersHelp:
+      'Mostra a estrutura do conteúdo enquanto carrega. Desative para usar indicadores circulares.',
+    loadingPreferenceSaveFailed: 'Não foi possível guardar a preferência de carregamento.',
+    loadingAppearanceUserChoice: 'Deixar cada utilizador escolher',
+    loadingAppearanceSkeletons: 'Usar pré-visualizações para todos',
+    loadingAppearanceSpinners: 'Usar indicadores circulares para todos',
     editorPreferenceSaveFailed: 'Não foi possível guardar a preferência do editor.',
   },
   editor: {
@@ -788,6 +796,7 @@ const ptPT: LocaleResource = {
     cancelMultipleSelection: 'Cancelar seleção múltipla',
     noFilesInFolder: 'Nenhum ficheiro nesta pasta.',
     noItems: 'Nenhum item.',
+    searchingNotes: 'A pesquisar notas…',
     loading: 'A carregar...',
     uploadFileWithShortcut: 'Carregar ficheiro {{shortcut}}',
     createNoteInTopicWithShortcut: 'Criar uma nova nota no tópico selecionado {{shortcut}}',

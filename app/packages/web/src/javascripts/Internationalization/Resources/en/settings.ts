@@ -156,6 +156,13 @@ const settings = {
   interfaceLanguageUserChoice: 'Let users choose',
   interfaceLanguageAutoForEveryone: 'Detect automatically for everyone',
   editingBehavior: 'Editing behavior',
+  loadingAppearance: 'Loading indicators',
+  useSkeletonLoaders: 'Use skeleton placeholders',
+  useSkeletonLoadersHelp: 'Show placeholders while content loads. Turn this off to use spinners.',
+  loadingPreferenceSaveFailed: 'Could not save the loading indicator preference.',
+  loadingAppearanceUserChoice: 'Let users choose',
+  loadingAppearanceSkeletons: 'Use skeletons for everyone',
+  loadingAppearanceSpinners: 'Use spinners for everyone',
   localMultiCursor: 'Edit with multiple cursors',
   localMultiCursorHelp:
     'In a Super note, Alt-click or click the middle mouse button to add a cursor. Type to edit at every cursor.',

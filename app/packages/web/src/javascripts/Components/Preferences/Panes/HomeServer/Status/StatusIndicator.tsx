@@ -1,3 +1,4 @@
+import Spinner from '@/Components/Spinner/Spinner'
 import { classNames } from '@standardnotes/utils'
 
 import Icon from '@/Components/Icon/Icon'
@@ -79,7 +80,7 @@ const StatusIndicator = ({ status, className, homeServerService }: Props) => {
             )}
             aria-describedby={ElementIds.NoteStatusTooltip}
           >
-            <Icon className={status?.state === 'restarting' ? 'animate-spin' : ''} type={icon} size="small" />
+            {status?.state === 'restarting' ? <Spinner className="h-3 w-3" /> : <Icon type={icon} size="small" />}
           </div>
         </div>
         <div>

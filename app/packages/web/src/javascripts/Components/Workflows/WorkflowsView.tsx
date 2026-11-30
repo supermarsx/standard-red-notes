@@ -7,6 +7,7 @@ import { confirmDialog } from '@standardnotes/ui-services'
 import { WebApplication } from '@/Application/WebApplication'
 import Icon from '@/Components/Icon/Icon'
 import Button from '@/Components/Button/Button'
+import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { ErrorBoundary } from '@/Utils/ErrorBoundary'
 import { AppPaneId } from '../Panes/AppPaneMetadata'
 import { useWorkflowsStatus } from './useWorkflowsStatus'
@@ -24,15 +25,6 @@ const EXPLAINER =
 
 const NOT_ENABLED_EXPLAINER =
   'Workflows discovery is not enabled for this server/account. An operator controls the server switch and an administrator controls the per-user flag.'
-
-const LoadingSkeleton = () => (
-  <div className="flex flex-col gap-3 p-4" aria-label="Loading workflows status" role="status">
-    <div className="bg-contrast h-5 w-48 animate-pulse rounded" />
-    <div className="bg-contrast h-4 w-full animate-pulse rounded" />
-    <div className="bg-contrast h-4 w-5/6 animate-pulse rounded" />
-    <div className="bg-contrast h-24 w-full animate-pulse rounded" />
-  </div>
-)
 
 const AvailabilityChip = ({ available }: { available: boolean }) => (
   <span
@@ -76,7 +68,14 @@ const WorkflowsView = forwardRef<HTMLDivElement, Props>(({ application, classNam
       return <div className="text-passive-1 px-4 py-10 text-center text-sm">Sign in to a server to use Workflows.</div>
     }
     if (state.kind === 'unknown' || state.kind === 'loading') {
-      return <LoadingSkeleton />
+      return (
+        <SkeletonList
+          count={4}
+          className="p-4"
+          rowClassName="first:h-5 first:w-48 last-of-type:h-24"
+          label="Loading workflows status"
+        />
+      )
     }
     if (state.kind === 'unavailable') {
       return (

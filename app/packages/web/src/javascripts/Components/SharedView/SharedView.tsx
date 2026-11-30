@@ -1,3 +1,4 @@
+import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { decryptShare, SharePayload, ShareDecryptFailureReason } from './shareCrypto'
@@ -380,7 +381,9 @@ const SharedView = ({ shareId }: Props) => {
       onContextMenu={blockContextMenu}
     >
       <div className="w-full max-w-2xl">
-        {state.status === 'loading' && <div className="text-passive-0 text-center">{t('common:loading')}</div>}
+        {state.status === 'loading' && (
+          <SkeletonList className="w-full" rowClassName="even:w-4/5" label={t('common:loading')} />
+        )}
 
         {state.status === 'gone' && (
           <div className="border-border rounded border border-solid p-6 text-center">

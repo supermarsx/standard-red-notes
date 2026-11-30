@@ -1,3 +1,4 @@
+import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import TelegramBridgeSetting from './TelegramBridgeSetting'
 import AssistantWebAccessSetting from './AssistantWebAccessSetting'
 import DeepResearchLimitsSetting from '@/Components/Assistant/DeepResearchLimitsSetting'
@@ -305,7 +306,7 @@ const SubscriptionPairing = ({
 
         <Subtitle>Status</Subtitle>
         {loading && !status ? (
-          <Text>Loading pairing status…</Text>
+          <SkeletonList count={3} label="Loading pairing status…" />
         ) : paired ? (
           <>
             <Text>Paired{accountSuffix}.</Text>
@@ -1026,6 +1027,7 @@ const Assistant = ({ application }: { application: WebApplication }) => {
                   onChange={(event) => handleModelChange(event.target.value)}
                 />
                 <Button
+                  loading={fetchingModels}
                   label={fetchingModels ? 'Loading…' : 'Fetch models'}
                   onClick={() => void handleFetchModels()}
                   disabled={!baseURL || fetchingModels}

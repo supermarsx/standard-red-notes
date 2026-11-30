@@ -1579,6 +1579,7 @@ export class AdminController extends BaseHttpController {
       hideSingleTab: policy?.hideSingleTab,
       allowRecurringSubtasks: policy?.allowRecurringSubtasks,
       localMultiCursorEnabled: policy?.localMultiCursorEnabled ?? true,
+      useSkeletonLoaders: policy?.useSkeletonLoaders,
       contactDiscovery: policy?.contactDiscovery,
     })
   }
@@ -1824,7 +1825,12 @@ export class AdminController extends BaseHttpController {
       }
       const editor = root.editor as Record<string, unknown>
       patch.editor = {}
-      for (const key of ['hideSingleTab', 'allowRecurringSubtasks', 'localMultiCursorEnabled'] as const) {
+      for (const key of [
+        'hideSingleTab',
+        'allowRecurringSubtasks',
+        'localMultiCursorEnabled',
+        'useSkeletonLoaders',
+      ] as const) {
         const value = editor[key]
         if (value !== undefined) {
           if (value !== null && typeof value !== 'boolean') {

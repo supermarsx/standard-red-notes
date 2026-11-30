@@ -1,3 +1,4 @@
+import Spinner from '@/Components/Spinner/Spinner'
 import { observer } from 'mobx-react-lite'
 import Icon from '../Icon/Icon'
 import { narrationPlayerStore } from './NarrationPlayerStore'
@@ -47,7 +48,7 @@ const FloatingNarrationPlayer = () => {
           </div>
           <div className="text-passive-0 text-xs">
             {store.meta.backend === 'model' ? 'Model voice' : 'Device voice'}
-            {isLoading ? ' · loading…' : ''}
+            {isLoading && <Spinner className="ms-1 h-2.5 w-2.5 align-middle" label="Loading audio" />}
           </div>
         </div>
         <button

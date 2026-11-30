@@ -975,15 +975,15 @@ describe('a shared note whose live collaboration is not running', () => {
     await render()
 
     expect(dot()?.dataset.collaborationStatusDot).toBe('quiet')
-    expect(dot()?.querySelector('.animate-spin')).toBeNull()
+    expect(dot()?.querySelector('.animate-pulse, .animate-spin')).toBeNull()
 
     await advance(PREPARING_QUIET_PERIOD_MS)
     expect(dot()?.dataset.collaborationStatusDot).toBe('busy')
-    expect(dot()?.querySelector('.animate-spin')).toBeInstanceOf(Element)
+    expect(dot()?.querySelector('.animate-pulse, .animate-spin')).toBeInstanceOf(Element)
 
     await advance(PREPARING_STAND_DOWN_MS)
     expect(dot()?.dataset.collaborationStatusDot).toBe('quiet')
-    expect(dot()?.querySelector('.animate-spin')).toBeNull()
+    expect(dot()?.querySelector('.animate-pulse, .animate-spin')).toBeNull()
     expect(label()).toContain('Live collaboration paused.')
   })
 
@@ -1214,7 +1214,7 @@ describe('bounded presentation grace for established rooms', () => {
     await advance(RECOVERY_QUIET_PERIOD_MS)
     expect(label()).toContain('Reconnecting')
     expect(dot()?.dataset.collaborationStatusDot).toBe('busy')
-    expect(dot()?.querySelector('.animate-spin')).toBeNull()
+    expect(dot()?.querySelector('.animate-pulse, .animate-spin')).toBeNull()
     // A retry phase change does not restart the continuous recovery grace.
     await act(async () => CollaborationStatusRegistry.setStatus(ROOM, { kind: 'preparing', readonly: true }))
     await advance(RECOVERY_PAUSED_PERIOD_MS - RECOVERY_QUIET_PERIOD_MS)
@@ -1334,7 +1334,7 @@ describe('AI activity separate from human collaboration', () => {
       await act(async () => activity.update(ROOM, 'editing'))
       expect(badge()?.textContent).toContain('AI editing')
       expect(badge()?.getAttribute('aria-label')).toBe('AI Assistant editing · You')
-      expect(container.querySelector('.animate-spin')).toBeNull()
+      expect(container.querySelector('.animate-pulse, .animate-spin')).toBeNull()
       await act(async () => activity.dispose())
       expect(badge()).toBeNull()
     } finally {

@@ -196,7 +196,8 @@ const AdminAuditTab: FunctionComponent<Props> = ({ application, noteIfForbidden 
           </Text>
         )}
         <div className="ml-auto flex items-center gap-2">
-          <Text className="text-passive-1 text-xs">Show friendly names{namesLoading ? ' (loading…)' : ''}</Text>
+          <Text className="text-passive-1 text-xs">Show friendly names</Text>
+          {namesLoading && <Spinner className="h-3 w-3" label="Loading friendly names" />}
           <Switch checked={showFriendlyNames} onChange={setShowFriendlyNames} />
         </div>
       </div>

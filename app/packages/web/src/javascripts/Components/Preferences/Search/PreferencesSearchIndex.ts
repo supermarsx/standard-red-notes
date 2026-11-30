@@ -41,6 +41,9 @@ export const PREFERENCES_SEARCH_KEYWORDS: Partial<Record<PreferencePaneId, strin
   ],
 
   general: [
+    'loading indicators',
+    'skeleton placeholders',
+    'spinners',
     'tools',
     'defaults',
     'new note defaults',

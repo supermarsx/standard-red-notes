@@ -1,3 +1,4 @@
+import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import type { WebApplication } from '@/Application/WebApplication'
 import { isErrorResponse, type AdminUserMfaStatus } from '@standardnotes/snjs'
 import { confirmDialog } from '@standardnotes/ui-services'
@@ -116,7 +117,7 @@ const AdminUserMfa = ({
           onClick={() => setRevision((value) => value + 1)}
         />
       </div>
-      {loading && <p role="status">Loading sign-in factors…</p>}
+      {loading && <SkeletonList count={3} label="Loading sign-in factors…" />}
       {error && (
         <p role="alert" className="text-danger">
           {error}

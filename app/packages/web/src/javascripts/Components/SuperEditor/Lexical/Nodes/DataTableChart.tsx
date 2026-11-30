@@ -1,3 +1,4 @@
+import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { ReactElement, useEffect, useRef, useState } from 'react'
 import type { EChartsType } from 'echarts'
 import { ColumnType, numericValue } from './DataTableCellTypes'
@@ -124,8 +125,8 @@ export default function DataTableChart({ columns, rows, types, config }: Props):
   return (
     <div className="relative w-full">
       {!lib && (
-        <div className="text-passive-1 p-3 text-sm" data-srn-print-exclude="true">
-          Loading chart…
+        <div data-srn-print-exclude="true">
+          <SkeletonList count={3} className="p-3" rowClassName="h-9" label="Loading chart…" />
         </div>
       )}
       <div ref={containerRef} className="text-text h-80 w-full" />

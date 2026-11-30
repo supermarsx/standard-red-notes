@@ -10,6 +10,7 @@ import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/P
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import Button from '@/Components/Button/Button'
 import Icon from '@/Components/Icon/Icon'
+import Spinner from '@/Components/Spinner/Spinner'
 import Switch from '@/Components/Switch/Switch'
 import Dropdown from '@/Components/Dropdown/Dropdown'
 import { DropdownItem } from '@/Components/Dropdown/DropdownItem'
@@ -54,10 +55,8 @@ const statusLabel = (status: RunnerStatus): string => {
 }
 
 /** Icon + tint that visually mirrors the current runner status. */
-const statusIcon = (status: RunnerStatus): { type: IconType; className: string } => {
+const statusIcon = (status: Exclude<RunnerStatus, 'indexing'>): { type: IconType; className: string } => {
   switch (status) {
-    case 'indexing':
-      return { type: 'sync', className: 'animate-spin text-info' }
     case 'idle':
       return { type: 'check-circle', className: 'text-success' }
     case 'stopped':
@@ -211,7 +210,11 @@ const SearchIndexing: FunctionComponent<Props> = ({ application }: Props) => {
           </div>
 
           <Text className="mt-1 flex items-center gap-1.5">
-            <Icon type={statusIcon(status).type} size="small" className={statusIcon(status).className} />
+            {status === 'indexing' ? (
+              <Spinner className="h-4 w-4" />
+            ) : (
+              <Icon type={statusIcon(status).type} size="small" className={statusIcon(status).className} />
+            )}
             State: <span className="font-bold">{statusLabel(status)}</span>
             {isRunning ? ' · running' : ' · stopped'}
             {isWorkerKilled
@@ -235,7 +238,7 @@ const SearchIndexing: FunctionComponent<Props> = ({ application }: Props) => {
           {/* Live "current job": what the indexer is chewing through right now. */}
           {isIndexing && currentJob && (
             <Text className="mt-1 flex items-center gap-1.5">
-              <Icon type="sync" size="small" className="text-info animate-spin" />
+              <Spinner className="h-4 w-4" />
               Current job:{' '}
               <span className="font-bold">
                 indexing {currentJob.processed.toLocaleString()} / {currentJob.total.toLocaleString()} notes
@@ -267,7 +270,7 @@ const SearchIndexing: FunctionComponent<Props> = ({ application }: Props) => {
             </Button>
             <Button primary onClick={handleRebuild} disabled={!settings.enabled || isIndexing || isWorkerKilled}>
               <span className="flex items-center gap-1.5">
-                <Icon type="sync" size="small" className={isIndexing ? 'animate-spin' : ''} />
+                {isIndexing ? <Spinner contrast className="h-4 w-4" /> : <Icon type="sync" size="small" />}
                 {isIndexing ? 'Rebuilding…' : 'Rebuild now'}
               </span>
             </Button>

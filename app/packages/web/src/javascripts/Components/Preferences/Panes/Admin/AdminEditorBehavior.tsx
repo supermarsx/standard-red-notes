@@ -19,6 +19,7 @@ export default function AdminEditorBehavior({ application }: { application: WebA
     hideSingleTab?: boolean | null
     allowRecurringSubtasks?: boolean
     localMultiCursorEnabled?: boolean
+    useSkeletonLoaders?: boolean | null
     contactDiscovery?: ContactDiscoveryMode
     interfaceLanguage?: string | null
   }) {
@@ -58,6 +59,22 @@ export default function AdminEditorBehavior({ application }: { application: WebA
             <option value="account">Let users choose</option>
             <option value="hide">Hide for everyone</option>
             <option value="show">Show for everyone</option>
+          </select>
+        </label>
+        <label className="my-3 flex items-center gap-2">
+          {t('loadingAppearance')}
+          <select
+            disabled={saving}
+            value={
+              policy.useSkeletonLoaders === undefined ? 'account' : policy.useSkeletonLoaders ? 'skeleton' : 'spinner'
+            }
+            onChange={({ currentTarget: { value } }) =>
+              void save({ useSkeletonLoaders: value === 'account' ? null : value === 'skeleton' })
+            }
+          >
+            <option value="account">{t('loadingAppearanceUserChoice')}</option>
+            <option value="skeleton">{t('loadingAppearanceSkeletons')}</option>
+            <option value="spinner">{t('loadingAppearanceSpinners')}</option>
           </select>
         </label>
         <label className="my-3 flex items-center gap-2">

@@ -126,7 +126,7 @@ it('pulses actual local and remote changes, including deletion, without spinning
   const activity = container.querySelector('[data-collaboration-activity]')
   expect(activity).toBeInstanceOf(Element)
   expect(activity?.getAttribute('data-collaboration-activity')).toBe('idle')
-  expect(container.querySelector('.animate-spin')).toBeNull()
+  expect(container.querySelector('.animate-pulse, .animate-spin')).toBeNull()
 
   await renderCluster({ type: 'saving', message: 'Saving changes' })
   expect(activity?.getAttribute('data-collaboration-activity')).toBe('idle')
@@ -174,7 +174,7 @@ it('retains errors, delayed saves and offline collaboration states', async () =>
   act(() => CollaborationStatusRegistry.setStatus(ROOM, { kind: 'unavailable', reason: 'Socket unavailable' }))
   await renderCluster({ type: 'saving', message: 'Saving changes' })
   expect(container.querySelector('[data-collaboration-activity]')).toBeNull()
-  expect(container.querySelector('.animate-spin')).toBeInstanceOf(Element)
+  expect(container.querySelector('.animate-pulse, .animate-spin')).toBeInstanceOf(Element)
 })
 
 it('renders the collaboration icon immediately before the sync status', async () => {

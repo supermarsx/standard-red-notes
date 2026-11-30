@@ -179,6 +179,7 @@ export const PrefDefaults = {
   [PrefKey.HideSingleWorkspaceTab]: true,
   [PrefKey.PropagateRecurringChecklistSubtasks]: true,
   [PrefKey.LocalMultiCursorEnabled]: true,
+  [PrefKey.UseSkeletonLoaders]: true,
   [PrefKey.InterfaceLanguage]: 'auto',
 } satisfies {
   [key in PrefKey]: PrefValue[key]

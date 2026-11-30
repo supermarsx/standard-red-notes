@@ -1,3 +1,4 @@
+import Spinner from '@/Components/Spinner/Spinner'
 import { classNames } from '@standardnotes/utils'
 import { ReactNode, useCallback, useRef, useState } from 'react'
 import { IconType, PrefKey, PrefDefaults, SNNote } from '@standardnotes/snjs'
@@ -54,8 +55,10 @@ const IndicatorWithTooltip = ({
               activity ? 'scale-125 opacity-100' : 'scale-75 opacity-40',
             )}
           />
+        ) : animateIcon ? (
+          <Spinner className="h-3 w-3" />
         ) : (
-          <Icon className={animateIcon ? 'animate-spin' : ''} type={icon} size="small" />
+          <Icon type={icon} size="small" />
         )}
         <VisuallyHidden>Note sync status</VisuallyHidden>
       </button>

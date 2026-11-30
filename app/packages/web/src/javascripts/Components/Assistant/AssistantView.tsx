@@ -1,3 +1,4 @@
+import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { addToast, ToastType } from '@standardnotes/toast'
 import { assistantDirectiveContextMatches, AssistantChatContextSnapshot } from '@/Assistant/assistantDirectiveContext'
 import { forwardRef, ReactNode, useCallback, useEffect, useRef, useState } from 'react'
@@ -1571,7 +1572,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
 
       <div className={classNames('min-h-0 flex-1', historyOpen && activeTabId === historyTabId && 'hidden')}>
         {loadedChatAccountScope !== chatAccountScope ? (
-          <div className="text-passive-0 p-4 text-sm">Loading conversations…</div>
+          <SkeletonList className="p-4" rowClassName="h-8" label="Loading conversations…" />
         ) : (
           tabs
             .filter((tab) => mountedTabIds.includes(tab.id))

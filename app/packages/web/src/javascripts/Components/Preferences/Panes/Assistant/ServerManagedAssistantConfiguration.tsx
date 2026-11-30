@@ -1,3 +1,4 @@
+import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 import { Subtitle, Text } from '../../PreferencesComponents/Content'
@@ -23,7 +24,7 @@ export const ServerManagedAssistantConfiguration = ({
             <Text className="mt-2">Sign in again or ask an administrator to verify your AI profile assignment.</Text>
           </>
         ) : config === null ? (
-          <Text>Loading your server-assigned assistant…</Text>
+          <SkeletonList count={3} label="Loading your server-assigned assistant…" />
         ) : !provider ? (
           <Text>
             No assistant profile is assigned and no legacy server provider is configured. Ask an administrator to

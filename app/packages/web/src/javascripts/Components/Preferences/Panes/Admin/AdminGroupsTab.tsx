@@ -864,6 +864,7 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 onEnter={() => void testUser()}
               />
               <Button
+                loading={testLoading}
                 label={testLoading ? 'Testing…' : 'Test user'}
                 disabled={testLoading}
                 onClick={() => void testUser()}

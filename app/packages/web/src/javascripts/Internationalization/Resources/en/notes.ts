@@ -14,6 +14,7 @@ const notes = {
   cancelMultipleSelection: 'Cancel multiple selection',
   noFilesInFolder: 'No files in this folder.',
   noItems: 'No items.',
+  searchingNotes: 'Searching notes…',
   loading: 'Loading...',
   uploadFileWithShortcut: 'Upload file {{shortcut}}',
   createNoteInTopicWithShortcut: 'Create a new note in the selected topic {{shortcut}}',

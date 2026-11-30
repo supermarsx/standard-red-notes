@@ -1,3 +1,4 @@
+import Spinner from '@/Components/Spinner/Spinner'
 import { forwardRef } from 'react'
 import { classNames } from '@standardnotes/utils'
 import Button from '../Button/Button'
@@ -93,7 +94,7 @@ const CollaboratorsPopover = forwardRef<HTMLDivElement, Props>(
                 SESSION_TONE_CLASS[session.tone],
               )}
             >
-              <Icon className={session.animateIcon ? 'animate-spin' : ''} type={session.icon} size="small" />
+              {session.animateIcon ? <Spinner className="h-3 w-3" /> : <Icon type={session.icon} size="small" />}
             </span>
             <div className="min-w-0">
               <div className="text-sm font-bold">{session.heading}</div>

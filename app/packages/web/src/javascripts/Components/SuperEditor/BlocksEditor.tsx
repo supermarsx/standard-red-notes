@@ -1,3 +1,4 @@
+import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { FocusEvent, FunctionComponent, useCallback, useEffect, useRef, useState } from 'react'
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin'
 import { ContentEditable } from '@lexical/react/LexicalContentEditable'
@@ -320,9 +321,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
     return (
       <>
         {!isMobile && toolbar}
-        <div className="text-passive-1 flex flex-grow items-center justify-center text-sm" role="status">
-          Loading encrypted note…
-        </div>
+        <SkeletonList className="flex-grow p-4" rowClassName="even:w-4/5" label="Loading encrypted note…" />
         {isMobile && toolbar}
       </>
     )

@@ -32,7 +32,7 @@ import { FunctionComponent, useCallback, useEffect, useMemo, useState, Suspense,
 import { useActiveInterfaceLanguage } from '@/Internationalization/useInterfaceLanguage'
 import { lazyWithRetry } from '@/Utils/lazyWithRetry'
 import ComponentErrorBoundary from '@/Components/ComponentErrorBoundary/ComponentErrorBoundary'
-import Spinner from '@/Components/Spinner/Spinner'
+import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import RevisionHistoryModal from '@/Components/RevisionHistoryModal/RevisionHistoryModal'
 import ConfirmSignoutContainer from '@/Components/ConfirmSignoutModal/ConfirmSignoutModal'
 import { addToast, ToastContainer, ToastType } from '@standardnotes/toast'
@@ -88,11 +88,7 @@ const LazyLoadedClipperView = lazyWithRetry(() => import('../ClipperView/Clipper
 const LazyLoadedAssistantView = lazyWithRetry(() => import('../Assistant/AssistantView'))
 const LazyLoadedConstellationView = lazyWithRetry(() => import('../Constellation/ConstellationView'))
 
-const LazyViewLoadingFallback = (
-  <div className="flex h-full w-full items-center justify-center">
-    <Spinner className="h-6 w-6" />
-  </div>
-)
+const LazyViewLoadingFallback = <SkeletonList className="p-4" rowClassName="even:w-4/5" />
 
 /**
  * Identifies the "your session became invalid, please re-enter your email and

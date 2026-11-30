@@ -1,3 +1,4 @@
+import Spinner from '@/Components/Spinner/Spinner'
 import { isStaticDemo } from '@/Application/StaticDemo'
 import { WebApplication } from '@/Application/WebApplication'
 import { WebApplicationGroup } from '@/Application/WebApplicationGroup'
@@ -570,7 +571,7 @@ class Footer extends AbstractComponent<Props, State> {
                     className="text-warning hover:bg-contrast flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-bold disabled:opacity-60"
                     aria-label="Sync now (manual sync mode is on)"
                   >
-                    <Icon type="sync" size="small" className={this.state.syncingNow ? 'animate-spin' : ''} />
+                    {this.state.syncingNow ? <Spinner className="h-4 w-4" /> : <Icon type="sync" size="small" />}
                     {this.state.syncingNow ? 'Syncing…' : 'Sync now'}
                   </button>
                 </StyledTooltip>

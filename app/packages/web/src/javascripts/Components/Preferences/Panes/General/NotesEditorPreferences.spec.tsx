@@ -98,6 +98,7 @@ jest.mock('./SmartViews/SmartViews', () => ({
 import ChecklistRecurrence from './ChecklistRecurrence'
 import General from './General'
 import EditorBehavior from './EditorBehavior'
+import LoadingPreferences from './LoadingPreferences'
 import TodoHeadings from './TodoHeadings'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -151,6 +152,31 @@ const clickCheckbox = async (index: number) => {
   })
   await act(async () => {})
 }
+
+it('defaults to skeletons and restores the user choice after an admin clears either override', async () => {
+  const { application, setPreference } = buildHarness()
+  const serverGetJsonRequest = jest.fn().mockResolvedValue({ ok: true, data: {} })
+  Object.assign(application, { sessions: { getUser: () => ({ uuid: 'account' }) }, serverGetJsonRequest })
+  const admin = async (useSkeletonLoaders?: boolean) => {
+    serverGetJsonRequest.mockResolvedValue({ ok: true, data: { useSkeletonLoaders } })
+    await act(() => refreshEditorBehavior(application, true))
+  }
+
+  await renderCard(LoadingPreferences)
+  expect(checkboxes()[0]?.checked).toBe(true)
+  await clickCheckbox(0)
+  expect(setPreference).toHaveBeenCalledWith(PrefKey.UseSkeletonLoaders, false)
+  expect(checkboxes()[0]?.checked).toBe(false)
+  await admin(true)
+  expect(checkboxes()[0]?.checked).toBe(true)
+  expect(checkboxes()[0]?.disabled).toBe(true)
+  await admin(false)
+  expect(checkboxes()[0]?.checked).toBe(false)
+  expect(checkboxes()[0]?.disabled).toBe(true)
+  await admin()
+  expect(checkboxes()[0]?.checked).toBe(false)
+  expect(checkboxes()[0]?.disabled).toBe(false)
+})
 
 it('updates the multi-cursor preference live, honours admin denial, and restores the account choice', async () => {
   const { application, setPreference } = buildHarness()

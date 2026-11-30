@@ -1170,6 +1170,7 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
                 {queuePages[queueFilter].nextCursor ? (
                   <Button
                     className="mt-3"
+                    loading={queueAction === 'load-more'}
                     label={queueAction === 'load-more' ? 'Loading…' : 'Load more'}
                     small
                     onClick={() => void loadMoreQueue()}
@@ -1309,6 +1310,7 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
                 {logs.nextCursor ? (
                   <Button
                     className="mt-3"
+                    loading={logsState === 'loading'}
                     label={logsState === 'loading' ? 'Loading…' : 'Load more'}
                     small
                     onClick={() => void loadLogs(logs.nextCursor, true)}

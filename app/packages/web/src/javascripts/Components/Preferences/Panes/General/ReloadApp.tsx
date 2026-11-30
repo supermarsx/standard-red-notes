@@ -105,6 +105,7 @@ const ReloadApp: FunctionComponent = () => {
 
         <div className="mt-3">
           <Button
+            loading={isReloading}
             label={isReloading ? 'Reloading…' : 'Reload app and clear cached files'}
             disabled={isReloading}
             onClick={reload}

@@ -299,6 +299,7 @@ export enum PrefKey {
   HideSingleWorkspaceTab = 'hideSingleWorkspaceTab',
   PropagateRecurringChecklistSubtasks = 'propagateRecurringChecklistSubtasks',
   LocalMultiCursorEnabled = 'localMultiCursorEnabled',
+  UseSkeletonLoaders = 'useSkeletonLoaders',
   InterfaceLanguage = 'interfaceLanguage',
   DEPRECATED_ActiveThemes = 'activeThemes',
   DEPRECATED_UseSystemColorScheme = 'useSystemColorScheme',
@@ -567,5 +568,6 @@ export type PrefValue = {
   [PrefKey.HideSingleWorkspaceTab]: boolean
   [PrefKey.PropagateRecurringChecklistSubtasks]: boolean
   [PrefKey.LocalMultiCursorEnabled]: boolean
+  [PrefKey.UseSkeletonLoaders]: boolean
   [PrefKey.InterfaceLanguage]: string
 }

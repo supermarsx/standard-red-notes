@@ -1,3 +1,4 @@
+import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { FunctionComponent, ReactNode, useCallback, useEffect, useState } from 'react'
 import { buildHealthReport } from './healthReport'
 import { isErrorResponse } from '@standardnotes/snjs'
@@ -2430,11 +2431,13 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         {settingsLoading || settingsNotAvailable || settingsError || !serverSettings ? (
           <PreferencesSegment>
             <Title>Integrations</Title>
-            <Text className="text-passive-1 mt-3">
-              {settingsLoading
-                ? 'Loading integration settings…'
-                : 'Integration settings (OCR, Workflows) are unavailable until this server reports editable settings.'}
-            </Text>
+            {settingsLoading ? (
+              <SkeletonList count={3} className="mt-3" label="Loading integration settings…" />
+            ) : (
+              <Text className="text-passive-1 mt-3">
+                Integration settings (OCR, Workflows) are unavailable until this server reports editable settings.
+              </Text>
+            )}
           </PreferencesSegment>
         ) : (
           <>

@@ -1,3 +1,4 @@
+import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import Dropdown from '@/Components/Dropdown/Dropdown'
 import { useLexicalEditable } from '@lexical/react/useLexicalEditable'
 import { useNoteViewPreferences } from './View/useNoteViewPreferences'
@@ -280,7 +281,7 @@ export function CommentsSidebar({ note }: { note: SNNote }) {
           <p className="text-sm">This task is no longer in the note.</p>
         ) : (
           <CommentsBoundary key={note.uuid}>
-            <Suspense fallback={<p role="status">Loading comments…</p>}>
+            <Suspense fallback={<SkeletonList count={3} label="Loading comments…" />}>
               <CommentsPanel
                 key={note.uuid}
                 note={note}

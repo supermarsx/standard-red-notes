@@ -116,6 +116,8 @@ export class ItemListController
 {
   completedFullSync = false
   noteFilterText = ''
+  noteSearchPending = false
+  private noteSearchGeneration = 0
   notes: SNNote[] = []
   items: ListableContentItem[] = []
   panelTitle = 'Notes'
@@ -385,6 +387,7 @@ export class ItemListController
       displayOptions: observableStruct,
       webDisplayOptions: observableStruct,
       noteFilterText: observable,
+      noteSearchPending: observable,
       notes: observable,
       panelTitle: observable,
       items: observable,
@@ -2520,7 +2523,17 @@ export class ItemListController
 
     this.reloadNotesDisplayOptions()
 
+    const generation = ++this.noteSearchGeneration
+    this.noteSearchPending = this.isFiltering
     void this.reloadItems(ItemsReloadSource.FilterTextChange)
+      .catch(console.error)
+      .finally(() => {
+        if (this.noteSearchGeneration === generation) {
+          runInAction(() => {
+            this.noteSearchPending = false
+          })
+        }
+      })
   }
 
   clearFilterText = () => {

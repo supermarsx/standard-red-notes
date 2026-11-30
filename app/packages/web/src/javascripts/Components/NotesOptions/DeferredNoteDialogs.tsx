@@ -1,3 +1,4 @@
+import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { lazy, Suspense } from 'react'
 import type { WebApplication } from '@/Application/WebApplication'
 import type { SNNote } from '@standardnotes/snjs'
@@ -42,13 +43,7 @@ export default function DeferredNoteDialogs({
     return null
   }
   return (
-    <Suspense
-      fallback={
-        <div role="status" className="text-passive-1 px-3 py-2 text-sm">
-          Opening…
-        </div>
-      }
-    >
+    <Suspense fallback={<SkeletonList count={2} className="px-3 py-2" label="Opening…" />}>
       {singleNote && (
         <>
           {open.narration && (
