@@ -92,6 +92,42 @@ describe('DocxConverter', () => {
     await expect(converter.convert(file, { ...deps, canUseSuper: false })).rejects.toThrow(/Super/)
   })
 
+  it('exports editable inline and display Office Math and imports both as Super equations', async () => {
+    const blob = await buildDocxBlob([
+      {
+        kind: 'paragraph',
+        inlines: [
+          { kind: 'text', text: 'Before ' },
+          { kind: 'text', text: '$x^2$', equation: 'x^2' },
+          { kind: 'text', text: ' after' },
+        ],
+      },
+      { kind: 'code', text: '\\frac{a}{b}', equation: '\\frac{a}{b}' },
+    ])
+    const { BlobReader, TextWriter, ZipReader } = await import('@zip.js/zip.js')
+    const zip = new ZipReader(new BlobReader(blob))
+    try {
+      const main = (await zip.getEntries()).find((entry) => entry.filename === 'word/document.xml')
+      if (!main || main.directory) throw new Error('Missing document.xml')
+      const xml = await main.getData(new TextWriter())
+      expect(xml).toContain('<m:oMath><m:sSup>')
+      expect(xml).toContain('<m:oMathPara><m:oMath><m:f>')
+    } finally {
+      await zip.close()
+    }
+
+    const superConverter = new HeadlessSuperConverter()
+    const { deps, getInserted } = makeConvertDeps((html) =>
+      superConverter.convertOtherFormatToSuperString(html, 'html', {}),
+    )
+    await converter.convert(await fileFromBlob(blob, 'equations.docx', DOCX_IMPORT_MIME_TYPE), deps)
+    const tree = JSON.parse(getInserted().text)
+    expect(collectByType(tree, 'inline-math')).toEqual([expect.objectContaining({ equation: '{x}^{2}' })])
+    expect(collectByType(tree, 'math')).toEqual([expect.objectContaining({ equation: '\\frac{a}{b}' })])
+    expect(allText(tree)).toContain('Before ')
+    expect(allText(tree)).toContain(' after')
+  })
+
   describe('round-trips a real .docx into Super', () => {
     let tree: Record<string, unknown>
 

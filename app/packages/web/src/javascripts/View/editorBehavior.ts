@@ -9,12 +9,14 @@ export const LOCAL_MULTI_CURSOR = PrefKey.LocalMultiCursorEnabled
 export const SKELETON_LOADERS = PrefKey.UseSkeletonLoaders
 export const MISSING_SURVIVOR_ALERT = PrefKey.ShowMissingSurvivorAlert
 export const LEGACY_NOTE_TYPES = PrefKey.ShowLegacyNoteTypes
+export const FORM_BUILDER = PrefKey.FormBuilderEnabled
 
 export type ContactDiscoveryMode = 'off' | 'mutual' | 'approval'
 export type UserEditorPolicy = {
   hideSingleTab?: boolean
   useSkeletonLoaders?: boolean
   showLegacyNoteTypes?: boolean
+  formBuilderEnabled?: boolean
   showMissingSurvivorAlert?: boolean
 }
 type EditorPolicy = UserEditorPolicy & {
@@ -52,6 +54,7 @@ export function refreshEditorBehavior(application: WebApplication, force = false
             typeof data.localMultiCursorEnabled === 'boolean' ? data.localMultiCursorEnabled : undefined,
           useSkeletonLoaders: typeof data.useSkeletonLoaders === 'boolean' ? data.useSkeletonLoaders : undefined,
           showLegacyNoteTypes: typeof data.showLegacyNoteTypes === 'boolean' ? data.showLegacyNoteTypes : undefined,
+          formBuilderEnabled: typeof data.formBuilderEnabled === 'boolean' ? data.formBuilderEnabled : undefined,
           showMissingSurvivorAlert:
             typeof data.showMissingSurvivorAlert === 'boolean' ? data.showMissingSurvivorAlert : undefined,
         }
@@ -127,6 +130,7 @@ export function useEditorBehavior(application?: WebApplication | null) {
       policy.localMultiCursorEnabled !== false && application?.getPreference?.(LOCAL_MULTI_CURSOR) !== false,
     useSkeletonLoaders: policy.useSkeletonLoaders ?? application?.getPreference?.(SKELETON_LOADERS) !== false,
     showLegacyNoteTypes: legacyNoteTypesVisible(application),
+    formBuilderEnabled: policy.formBuilderEnabled ?? application?.getPreference?.(FORM_BUILDER) === true,
     showMissingSurvivorAlert:
       policy.showMissingSurvivorAlert ?? application?.getPreference?.(MISSING_SURVIVOR_ALERT) === true,
   }

@@ -484,26 +484,30 @@ export function PageBandFields({
 export function PageLayoutFields({
   layout,
   onChange,
+  section = false,
 }: {
   layout: NoteLayout
   onChange: (patch: Partial<NoteLayout>) => void
+  section?: boolean
 }) {
   const { t, i18n } = useTranslation()
   const sizes = regionalPageSizeOptions(i18n.resolvedLanguage ?? 'en', navigator.language)
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-3">
-        <Toggle
-          label="Edit on pages"
-          value={layout.pagedEditing}
-          onChange={(pagedEditing) => onChange({ pagedEditing })}
-        />
-        <Toggle
-          label="Page preview beside editor"
-          value={layout.pagePreview}
-          onChange={(pagePreview) => onChange({ pagePreview })}
-        />
-      </div>
+      {!section && (
+        <div className="flex flex-wrap gap-3">
+          <Toggle
+            label="Edit on pages"
+            value={layout.pagedEditing}
+            onChange={(pagedEditing) => onChange({ pagedEditing })}
+          />
+          <Toggle
+            label="Page preview beside editor"
+            value={layout.pagePreview}
+            onChange={(pagePreview) => onChange({ pagePreview })}
+          />
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3">
         <Field label="Page size">
           <select
@@ -551,29 +555,33 @@ export function PageLayoutFields({
         <PageColumnFields layout={layout} onChange={onChange} />
       </fieldset>
       <PageBandFields layout={layout} onChange={onChange} />
-      <fieldset className="border-border rounded border p-3">
-        <legend className="px-1 text-sm font-semibold">{t('editor:watermark')}</legend>
-        <WatermarkFields layout={layout} onChange={onChange} />
-      </fieldset>
-      <fieldset className="border-border flex flex-col gap-2 rounded border p-3">
-        <legend className="px-1 text-sm font-semibold">On-screen navigation</legend>
-        <Toggle
-          label="Show line numbers"
-          value={layout.lineNumbers}
-          onChange={(lineNumbers) => onChange({ lineNumbers })}
-        />
-        <Toggle label="Show minimap" value={layout.minimap} onChange={(minimap) => onChange({ minimap })} />
-        <Toggle
-          label="Show document outline"
-          value={layout.navigation.visible}
-          onChange={(visible) => onChange({ navigation: { ...layout.navigation, visible } })}
-        />
-        <Toggle
-          label="Show bookmarks in outline"
-          value={layout.navigation.showBookmarks}
-          onChange={(showBookmarks) => onChange({ navigation: { ...layout.navigation, showBookmarks } })}
-        />
-      </fieldset>
+      {!section && (
+        <>
+          <fieldset className="border-border rounded border p-3">
+            <legend className="px-1 text-sm font-semibold">{t('editor:watermark')}</legend>
+            <WatermarkFields layout={layout} onChange={onChange} />
+          </fieldset>
+          <fieldset className="border-border flex flex-col gap-2 rounded border p-3">
+            <legend className="px-1 text-sm font-semibold">On-screen navigation</legend>
+            <Toggle
+              label="Show line numbers"
+              value={layout.lineNumbers}
+              onChange={(lineNumbers) => onChange({ lineNumbers })}
+            />
+            <Toggle label="Show minimap" value={layout.minimap} onChange={(minimap) => onChange({ minimap })} />
+            <Toggle
+              label="Show document outline"
+              value={layout.navigation.visible}
+              onChange={(visible) => onChange({ navigation: { ...layout.navigation, visible } })}
+            />
+            <Toggle
+              label="Show bookmarks in outline"
+              value={layout.navigation.showBookmarks}
+              onChange={(showBookmarks) => onChange({ navigation: { ...layout.navigation, showBookmarks } })}
+            />
+          </fieldset>
+        </>
+      )}
     </div>
   )
 }

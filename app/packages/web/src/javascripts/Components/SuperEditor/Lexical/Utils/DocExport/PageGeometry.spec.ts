@@ -10,6 +10,7 @@ import {
   validatedPageGeometry,
 } from './PageLayoutOptions'
 import { normalizeNoteLayout, regionalPageSizeOptions } from '../../../Layout/layoutSettings'
+import { normalizeSectionLayout } from '../../../Layout/sectionLayout'
 import { renderPDFWithRuntime, PDFRendererRuntime } from '../PDFExport/PDFRendererCore'
 import { PDF_PAGE_PADDING } from '../PDFExport/PDFLayoutConstants'
 
@@ -60,6 +61,37 @@ it('writes real column and section breaks to Word exports', async () => {
   expect(document).toContain('w:val="oddPage"')
   expect(document).toContain('w:val="continuous"')
   expect(document).toContain('w:type="page"')
+})
+
+it('exports independent section geometry, bands and number restarts without leaking settings into later sections', async () => {
+  const sectionLayout = normalizeSectionLayout({
+    pageSizeId: 'letter',
+    orientation: 'landscape',
+    marginId: 'custom',
+    customMargin: '12mm 15mm 16mm 18mm',
+    columns: 2,
+    header: { enabled: true, text: 'Appendix', align: 'right' },
+    pageNumbering: { enabled: true, location: 'footer', format: 'n', align: 'center', startAt: 20 },
+  })
+  const blob = await buildDocxBlob(
+    [
+      { kind: 'pageBreak', breakKind: 'section-next', sectionLayout },
+      { kind: 'pageBreak', breakKind: 'section-odd' },
+    ],
+    noteLayoutToPageLayoutOptions(normalizeNoteLayout({ pageSizeId: 'a4' }), true),
+  )
+  const doc = new DOMParser().parseFromString(await xml(blob, 'word/document.xml'), 'application/xml')
+  const [base, appendix, later] = Array.from(doc.getElementsByTagName('w:sectPr'))
+  expect(doc.querySelector('parsererror')).toBeNull()
+  const orient = (section: Element) => section.getElementsByTagName('w:pgSz')[0].getAttribute('w:orient')
+  expect([orient(base), orient(appendix), orient(later)]).toEqual(['portrait', 'landscape', 'portrait'])
+  expect(appendix.getElementsByTagName('w:cols')[0].getAttribute('w:num')).toBe('2')
+  expect(later.getElementsByTagName('w:cols')[0].getAttribute('w:num')).toBe('1')
+  expect(appendix.getElementsByTagName('w:pgMar')[0].getAttribute('w:left')).toBe('1020')
+  expect(appendix.getElementsByTagName('w:pgNumType')[0].getAttribute('w:start')).toBe('20')
+  expect(later.getElementsByTagName('w:pgNumType')[0]?.hasAttribute('w:start')).not.toBe(true)
+  expect(await xml(blob, 'word/header2.xml')).toContain('Appendix')
+  expect(await xml(blob, 'word/header3.xml')).not.toContain('Appendix')
 })
 
 it('maps custom and named page dimensions after orientation with physical margins and columns', () => {

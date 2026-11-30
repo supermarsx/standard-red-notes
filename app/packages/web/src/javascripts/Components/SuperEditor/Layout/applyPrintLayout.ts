@@ -30,6 +30,7 @@ import {
   resolvePageDimensionsMm,
 } from './layoutSettings'
 import { watermarkTextStyle } from './WatermarkLayer'
+import { preparePrintSectionStyles } from './applyPrintSections'
 
 /** Stable id of the injected <style>, and the class the page-break node carries. */
 export const PRINT_LAYOUT_STYLE_ID = 'srn-print-layout-style'
@@ -37,7 +38,7 @@ export const PAGE_BREAK_CLASS = 'srn-page-break'
 export const PRINT_BODY_ID = 'srn-print-body'
 export const PRINT_WATERMARK_ID = 'srn-print-watermark'
 
-function buildPrintLayoutCss(layout: ReturnType<typeof loadNoteLayout>): string {
+function buildPrintLayoutCss(layout: ReturnType<typeof loadNoteLayout>, sectionCss?: string): string {
   const size = resolvePageCssSize(layout)
   const margin = resolveMargin(layout)
   const { top, bottom } = parsePageMargins(margin)!
@@ -49,7 +50,7 @@ function buildPrintLayoutCss(layout: ReturnType<typeof loadNoteLayout>): string 
   // Only emit the column rule when the user actually wants multiple columns so
   // single-column notes keep the default flow exactly.
   const columnRule =
-    layout.columns > 1
+    layout.columns > 1 && !sectionCss
       ? `@media print { ${editorContent} { column-count: ${layout.columns} !important; column-gap: ${layout.columnSizing.gapMm}mm !important;${layout.columnSizing.separator ? ' column-rule: 1px solid currentColor !important;' : ''} } }`
       : ''
 
@@ -68,6 +69,7 @@ function buildPrintLayoutCss(layout: ReturnType<typeof loadNoteLayout>): string 
       .${PAGE_BREAK_CLASS}[data-break-kind="section-even"] { break-after: left !important; }
       .${PAGE_BREAK_CLASS}[data-break-kind="section-odd"] { break-after: right !important; }
     }`,
+    sectionCss ? `@media print { ${sectionCss} }` : '',
   ]
     .filter(Boolean)
     .join('\n')
@@ -80,12 +82,13 @@ function buildPrintLayoutCss(layout: ReturnType<typeof loadNoteLayout>): string 
 export function applyPrintLayout(noteUuid: string | undefined): HTMLStyleElement {
   removePrintLayout()
   const layout = loadNoteLayout(noteUuid)
+  const body = document.getElementById(PRINT_BODY_ID)
+  const sectionCss = body ? preparePrintSectionStyles(body, layout) : undefined
   const style = document.createElement('style')
   style.id = PRINT_LAYOUT_STYLE_ID
-  style.textContent = buildPrintLayoutCss(layout)
+  style.textContent = buildPrintLayoutCss(layout, sectionCss)
   document.head.appendChild(style)
   const { watermark } = layout
-  const body = document.getElementById(PRINT_BODY_ID)
   if (body && watermark.enabled && watermark.showInPrint && watermark.text.trim()) {
     const { widthMm, heightMm } = resolvePageDimensionsMm(layout)
     const { left, top } = parsePageMargins(resolveMargin(layout))!

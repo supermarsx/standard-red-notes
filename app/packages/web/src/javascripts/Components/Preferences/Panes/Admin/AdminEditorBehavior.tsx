@@ -22,6 +22,7 @@ export default function AdminEditorBehavior({ application }: { application: WebA
     localMultiCursorEnabled?: boolean
     useSkeletonLoaders?: boolean | null
     showLegacyNoteTypes?: boolean | null
+    formBuilderEnabled?: boolean | null
     showMissingSurvivorAlert?: boolean | null
     contactDiscovery?: ContactDiscoveryMode
     allowContactDiscoveryAvatars?: boolean
@@ -89,6 +90,20 @@ export default function AdminEditorBehavior({ application }: { application: WebA
             <option value="account">{t('loadingAppearanceUserChoice')}</option>
             <option value="hide">{t('hideLegacyNoteTypesForEveryone')}</option>
             <option value="show">{t('showLegacyNoteTypesForEveryone')}</option>
+          </select>
+        </label>
+        <label className="my-3 flex items-center gap-2">
+          {t('formBuilder')}
+          <select
+            disabled={saving}
+            value={appearance.formBuilderEnabled === undefined ? 'account' : String(appearance.formBuilderEnabled)}
+            onChange={({ currentTarget: { value } }) =>
+              void save({ formBuilderEnabled: value === 'account' ? null : value === 'true' })
+            }
+          >
+            <option value="account">{t('loadingAppearanceUserChoice')}</option>
+            <option value="false">{t('formBuilderDisableForEveryone')}</option>
+            <option value="true">{t('formBuilderEnableForEveryone')}</option>
           </select>
         </label>
         <label className="my-3 flex items-center gap-2">

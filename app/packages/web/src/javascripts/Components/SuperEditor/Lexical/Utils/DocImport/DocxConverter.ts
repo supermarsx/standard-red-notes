@@ -14,6 +14,7 @@
  */
 import { parseFileName } from '@standardnotes/utils'
 import { Converter } from '@standardnotes/ui-services'
+import { prepareDocxEquations } from './docxEquationImport'
 
 export const DOCX_IMPORT_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
@@ -43,13 +44,13 @@ export class DocxConverter implements Converter {
       throw new Error('Importing a Word (.docx) document requires the Super editor')
     }
 
-    const arrayBuffer = await file.arrayBuffer()
+    const { arrayBuffer, restore } = await prepareDocxEquations(await file.arrayBuffer())
 
     const mammoth = (await import('mammoth')).default
     // `images.dataUri` inlines embedded images as `<img src="data:…base64">`,
     // which the HTML→Super path maps to image nodes.
     const result = await mammoth.convertToHtml({ arrayBuffer }, { convertImage: mammoth.images.dataUri })
-    const html = result.value
+    const html = restore(result.value)
 
     const text = convertHTMLToSuper(html)
 

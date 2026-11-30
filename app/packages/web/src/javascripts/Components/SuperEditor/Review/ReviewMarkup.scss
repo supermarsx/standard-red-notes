@@ -1,0 +1,23 @@
+@media screen {
+  .ContentEditable__root [data-srn-review-markup] {
+    outline: 1px solid var(--sn-stylekit-info-color);
+    outline-offset: 2px;
+  }
+
+  .ContentEditable__root [data-srn-review-removed]::after {
+    content: attr(data-srn-review-removed) / '';
+    display: block;
+    margin-block-start: 0.125rem;
+    color: var(--sn-stylekit-danger-color);
+    font-size: 0.8em;
+    text-decoration: line-through;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  ::highlight(srn-review-inserted) {
+    background-color: color-mix(in srgb, var(--sn-stylekit-info-color) 25%, transparent);
+    text-decoration: underline;
+  }
+}

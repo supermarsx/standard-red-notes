@@ -17,7 +17,7 @@ import { $isInlineFileNode } from '../Plugins/InlineFilePlugin/InlineFileNode'
 import { $isRemoteImageNode } from '../Plugins/RemoteImagePlugin/RemoteImageNode'
 
 export type CaptionKind = 'figure' | 'table' | 'equation'
-export type CaptionRow = { key: NodeKey; kind: CaptionKind; label: string; caption: string }
+export type CaptionRow = { key: NodeKey; kind: CaptionKind; label: string; caption: string; id: string }
 export type CaptionLabels = Record<CaptionKind, string>
 
 const targetId = createState('srnCaptionTarget', {
@@ -50,12 +50,14 @@ function $captionParagraph(id: string) {
     : undefined
 }
 
-export function $readCaptionRows(): CaptionRow[] {
+export function $readCaptionRows(
+  readText: (node: LexicalNode) => string = (node) => node.getTextContent(),
+): CaptionRow[] {
   const rows: CaptionRow[] = []
   const stored = new Map<string, string>()
   for (const node of $getRoot().getChildren()) {
     const id = $isParagraphNode(node) && $getState(node, captionFor)
-    if (id && !stored.has(id)) stored.set(id, node.getTextContent())
+    if (id && !stored.has(id)) stored.set(id, readText(node))
   }
   const visit = (node: LexicalNode) => {
     const kind = $captionKind(node)
@@ -63,6 +65,7 @@ export function $readCaptionRows(): CaptionRow[] {
       const json = node.exportJSON() as { caption?: string; altText?: string }
       rows.push({
         key: node.getKey(),
+        id: $getState(node, targetId),
         kind,
         label: json.altText?.trim().slice(0, 90) ?? '',
         caption: $isCaptionedFile(node) ? (json.caption ?? '') : (stored.get($getState(node, targetId)) ?? ''),
@@ -79,6 +82,7 @@ export function $setFigureCaption(key: NodeKey, value: string): boolean {
   if (!node || !$captionKind(node)) return false
   const text = value.trim().slice(0, 1000)
   if (node instanceof FileNode || $isRemoteImageNode(node) || $isInlineFileNode(node)) {
+    if (text) $identifyCaption(key)
     node.setCaption(text || undefined)
     return true
   }
@@ -100,6 +104,16 @@ export function $setFigureCaption(key: NodeKey, value: string): boolean {
   $setState(caption, captionFor, identity)
   anchor.insertAfter(caption)
   return true
+}
+
+export function $identifyCaption(key: NodeKey): string {
+  const node = $getNodeByKey(key)
+  if (!node || !$captionKind(node)) return ''
+  const existing = $getState(node, targetId)
+  if (existing) return existing
+  const id = crypto.randomUUID()
+  $setState(node, targetId, id)
+  return id
 }
 
 export function $buildCaptionIndex(kinds: readonly CaptionKind[], labels: CaptionLabels): boolean {

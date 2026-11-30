@@ -15,6 +15,7 @@ import { UuidGenerator } from '@standardnotes/utils'
 // Yjs, renaming and section moves; it is assigned only when an order is edited.
 const headingIdentity = createState('srnTocHeadingId', {
   parse: (value: unknown): string => (typeof value === 'string' && value.length <= 128 ? value : ''),
+  resetOnCopyNode: true,
 })
 export type TocHeading = { key: string; id: string; text: string; level: number }
 export type MoveDirection = -1 | 1
@@ -38,6 +39,16 @@ export function $readTocHeadings(includeBlank = false): TocHeading[] {
   }
   visit($getRoot())
   return entries
+}
+
+export function $identifyHeading(key: string): string {
+  const node = $getNodeByKey(key)
+  if (!$isHeadingNode(node)) return ''
+  const existing = $getState(node, headingIdentity)
+  if (existing && $readTocHeadings().find((heading) => heading.id === existing)?.key === key) return existing
+  const id = UuidGenerator.GenerateUuid()
+  $setState(node, headingIdentity, id)
+  return id
 }
 
 /** Copying a heading can copy its state: keep identities unique when saving an order. */

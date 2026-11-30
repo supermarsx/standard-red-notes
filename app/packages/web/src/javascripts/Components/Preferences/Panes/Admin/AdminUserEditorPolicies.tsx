@@ -63,6 +63,7 @@ export default function AdminUserEditorPolicies({
   const fields = [
     ['showMissingSurvivorAlert', t('sharing:showMissingSurvivorAlert'), t('hideForAccount'), t('showForAccount')],
     ['showLegacyNoteTypes', t('showLegacyNoteTypes'), t('hideForAccount'), t('showForAccount')],
+    ['formBuilderEnabled', t('formBuilder'), t('hideForAccount'), t('showForAccount')],
     ['hideSingleTab', t('singleTabBar'), t('showForAccount'), t('hideForAccount')],
     ['useSkeletonLoaders', t('loadingAppearance'), t('loadingAppearanceSpinners'), t('loadingAppearanceSkeletons')],
   ] as const

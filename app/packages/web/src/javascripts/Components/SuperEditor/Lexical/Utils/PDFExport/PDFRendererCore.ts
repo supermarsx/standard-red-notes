@@ -21,6 +21,7 @@ import {
   type PageLayoutOptions,
 } from '../DocExport/PageLayoutOptions'
 import { formatPdfPageNumber, substitutePageTokens } from './pageLayoutRender'
+import { MAX_FORM_VALUE_LENGTH, type FormField } from '../../../Form/formField'
 
 /** Fixed-position font styling for the running header/footer bands. */
 const PDF_HEADER_FOOTER_FONT_SIZE = 9
@@ -49,6 +50,7 @@ export type PDFDataNode =
       | ({ type: 'Image' } & Omit<ImageWithSrcProp, 'children'>)
       | ({ type: 'Svg' } & Omit<SVGProps, 'children'>)
       | ({ type: 'Path' } & Omit<PathProps, 'children'>)
+      | { type: 'FormField'; field: FormField; style?: undefined }
     ) & {
       children?: PDFDataNode[] | string
     })
@@ -58,11 +60,55 @@ type ReactPDFModule = typeof import('@react-pdf/renderer')
 
 export type PDFRendererRuntime = Pick<
   ReactPDFModule,
-  'Document' | 'Page' | 'View' | 'Text' | 'Link' | 'Image' | 'Svg' | 'Path' | 'pdf'
+  | 'Document'
+  | 'Page'
+  | 'View'
+  | 'Text'
+  | 'Link'
+  | 'Image'
+  | 'Svg'
+  | 'Path'
+  | 'TextInput'
+  | 'Select'
+  | 'Checkbox'
+  | 'pdf'
 >
 
 const createRuntimeElement = (component: unknown, props: unknown, children?: ReactNode): ReactNode =>
   createElement(component as ComponentType<Record<string, unknown>>, props as Record<string, unknown>, children)
+
+function renderFormField(runtime: PDFRendererRuntime, field: FormField, key: number, names: Set<string>) {
+  const base = (field.name || field.label || 'Field').replace(/[.\u0000-\u001f\u007f]+/gu, '-')
+  let name = base
+  for (let occurrence = 2; names.has(name); occurrence++) name = `${base}-${occurrence}`
+  names.add(name)
+  const label = `${field.label || name}${field.required ? ' *' : ''}${field.kind === 'date' ? ' (YYYY-MM-DD)' : ''}`
+  const style = {
+    height: field.kind === 'multiline' ? 42 : 20,
+    width: field.kind === 'checkbox' ? 20 : '100%',
+    borderWidth: 0.6,
+    borderColor: '#777777',
+  }
+  const common = { name, required: field.required, style }
+  const value = { value: field.value, defaultValue: field.value }
+  const input =
+    field.kind === 'checkbox'
+      ? createRuntimeElement(runtime.Checkbox, { ...common, checked: field.value === 'true', xMark: true })
+      : field.kind === 'dropdown'
+        ? createRuntimeElement(runtime.Select, { ...common, ...value, select: ['', ...field.choices], edit: false })
+        : createRuntimeElement(runtime.TextInput, {
+            ...common,
+            ...value,
+            multiline: field.kind === 'multiline',
+            maxLength: field.kind === 'date' ? 10 : MAX_FORM_VALUE_LENGTH,
+          })
+  return createElement(
+    runtime.View,
+    { key, wrap: false, style: { gap: 3, maxWidth: 300, marginVertical: 3 } },
+    createElement(runtime.Text, { style: { fontSize: 10 } }, label),
+    input,
+  )
+}
 
 /**
  * The renderer-independent document builder is shared by the production worker
@@ -73,11 +119,13 @@ const renderDataNode = (
   runtime: PDFRendererRuntime,
   node: PDFDataNode,
   key: number,
+  formNames: Set<string>,
   parentDirection?: 'ltr' | 'rtl',
 ): ReactNode => {
   if (!node) {
     return null
   }
+  if (node.type === 'FormField') return renderFormField(runtime, node.field, key, formNames)
 
   const { type, children, ...props } = node
   // React-PDF inherits text alignment but silently resets direction to LTR on each nested
@@ -97,7 +145,7 @@ const renderDataNode = (
   const renderedChildren =
     typeof children === 'string'
       ? children
-      : children?.map((child, index) => renderDataNode(runtime, child, index, direction))
+      : children?.map((child, index) => renderDataNode(runtime, child, index, formNames, direction))
 
   switch (type) {
     case 'View':
@@ -228,7 +276,8 @@ const createPDFDocument = (
     pageChildren.push(renderHeaderFooterBand(runtime, 'header', options))
     pageChildren.push(renderHeaderFooterBand(runtime, 'footer', options))
   }
-  pageChildren.push(...nodes.map((node, index) => renderDataNode(runtime, node, index)))
+  const formNames = new Set<string>()
+  pageChildren.push(...nodes.map((node, index) => renderDataNode(runtime, node, index, formNames)))
 
   return createElement(
     runtime.Document,

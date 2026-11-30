@@ -43,6 +43,7 @@ import { BOOKMARK_SPOT_COMMAND } from '@/Bookmarks/bookmarkCommand'
 import { noteIsTemplate } from '@/Templates/templates'
 import { getSelectionAIAvailability } from '@/Assistant/selectionActions'
 import { downloadNoteImagesAsZip } from '@/Utils/NoteImagesUtils'
+import { canForkNote, forkNote } from '../SuperEditor/Review/noteFork'
 import {
   createPersistedPrintOptions,
   getActiveNotePrintSupport,
@@ -58,11 +59,12 @@ const iconClassWarning = `text-warning mr-2 ${iconSize}`
 const iconClassSuccess = `text-success mr-2 ${iconSize}`
 
 const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
-  const { t } = useTranslation('notes')
+  const { t } = useTranslation(['notes', 'editor'])
   const application = useApplication()
   const notesController = application.notesController
 
   const [altKeyDown, setAltKeyDown] = useState(false)
+  const [forking, setForking] = useState(false)
   const [shareLinkOpen, setShareLinkOpen] = useState(false)
   const [noteAccessOpen, setNoteAccessOpen] = useState(false)
   const [narrationOpen, setNarrationOpen] = useState(false)
@@ -688,6 +690,30 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
           <Icon type="copy" className={iconClass} />
           {t('common:duplicate')}
         </MenuItem>
+        {notes.length === 1 && canForkNote(application, notes[0]) && (
+          <MenuItem
+            disabled={forking}
+            onClick={async () => {
+              if (forking) return
+              setForking(true)
+              try {
+                const fork = await forkNote(application, notes[0], (source) =>
+                  t('editor:forkNoteTitle', { title: source.title }),
+                )
+                if (!fork) throw new Error(t('editor:forkNoteFailed'))
+                await application.itemListController.selectItem(fork.uuid, true)
+                closeMenu()
+              } catch {
+                addToast({ type: ToastType.Error, message: t('editor:forkNoteFailed') })
+              } finally {
+                setForking(false)
+              }
+            }}
+          >
+            <Icon type="copy" className={iconClass} />
+            {t('editor:forkNote')}
+          </MenuItem>
+        )}
         {unarchived && (
           <MenuItem
             onClick={async () => {

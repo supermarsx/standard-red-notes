@@ -22,6 +22,7 @@ import {
   type ReviewPolicy,
 } from './reviewEditor'
 import type { ReviewChange } from './trackedChanges'
+import { useReviewMarkup } from './useReviewMarkup'
 
 function readTracking(key: string | undefined) {
   try {
@@ -65,6 +66,10 @@ export function useTrackedChanges({
   const [error, setError] = useState<string>()
   const [state, setState] = useState(() => editor.getEditorState().read($readReview, { editor }))
   const isReady = Boolean(application && note && ready)
+  const markupKey = key ? key + ':markup' : undefined
+  const [markupSetting, setMarkupSetting] = useState(() => ({ key: markupKey, enabled: readTracking(markupKey) }))
+  const markup = markupSetting.key === markupKey ? markupSetting.enabled : readTracking(markupKey)
+  useReviewMarkup(editor, isReady && markup)
 
   useEffect(() => {
     if (!isReady) return
@@ -160,6 +165,16 @@ export function useTrackedChanges({
 
   return {
     open: open && isReady,
+    markup,
+    onToggleMarkup: () => {
+      if (!markupKey || !isReady) return
+      setMarkupSetting({ key: markupKey, enabled: !markup })
+      try {
+        localStorage.setItem(markupKey, markup ? '0' : '1')
+      } catch {
+        // The current editor can still show markup with storage unavailable.
+      }
+    },
     setOpen,
     locked: state.policy.locked,
     tracking: (state.policy.locked || enabled) && !state.policy.excludedAuthorIds.includes(authorId),

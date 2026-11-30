@@ -319,7 +319,7 @@ const addEmbeddedFilesToFolder = async (
   }
 }
 
-export const createQuickPdfExport = async (application: WebApplication, note: SNNote) => {
+export const createQuickPdfExport = async (application: WebApplication, note: SNNote, editorSnapshot?: string) => {
   if (!isItemExportable(note) || (note.noteType !== NoteType.Super && note.noteType !== NoteType.Plain)) {
     return undefined
   }
@@ -327,7 +327,7 @@ export const createQuickPdfExport = async (application: WebApplication, note: SN
   if (!canExport()) {
     return undefined
   }
-  const noteText = await getFullNoteText(application.sync, note)
+  const noteText = editorSnapshot ?? (await getFullNoteText(application.sync, note))
   const blob = await getNoteBlob(application, note, 'inline', noteText, Date.now(), true)
   return canExport() ? { blob, fileName: `${sanitizeFileName(note.title)}.pdf` } : undefined
 }

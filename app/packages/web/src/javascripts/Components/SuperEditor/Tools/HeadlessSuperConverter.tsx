@@ -20,6 +20,7 @@ import { $projectChecklistDueDatesForPortableExport } from '../Checklist/Checkli
 import { $generatePlainTextFromRoot } from '../Lexical/Utils/PlainTextExport'
 import { normalizeMarkdownListIndentation } from '../Lexical/Utils/MarkdownListIndent'
 import { withExportTimeout } from '../Lexical/Utils/PDFExport/exportTimeout'
+import type { PDFWorkerInterface } from '../Lexical/Utils/PDFExport/PDFWorker.worker'
 
 type SuperConversionConfig = {
   embedBehavior?: PrefValue[PrefKey.SuperNoteExportEmbedBehavior]
@@ -189,6 +190,15 @@ export class HeadlessSuperConverter implements SuperConverterServiceInterface {
 
   /** Generate a valid PDF Blob without an object-URL/fetch round trip. */
   async convertSuperStringToPDFBlob(superString: string, config?: SuperConversionConfig): Promise<Blob> {
+    return this.withSuperPDFProjection(superString, config)
+  }
+
+  /** Prepare one editor snapshot and reuse its PDF data for a batch of variants. */
+  async withSuperPDFProjection(
+    superString: string,
+    config?: SuperConversionConfig,
+    project?: (signal: AbortSignal, ...args: Parameters<PDFWorkerInterface['renderPDF']>) => Promise<Blob>,
+  ): Promise<Blob> {
     const controller = new AbortController()
     return withExportTimeout(
       (async () => {
@@ -200,9 +210,10 @@ export class HeadlessSuperConverter implements SuperConverterServiceInterface {
           config?.pdf?.pageSize || 'A4',
           config?.pdf?.pageLayout,
           config?.now ?? Date.now(),
+          project ? (...args) => project(controller.signal, ...args) : undefined,
         )
       })(),
-      90_000,
+      project ? 180_000 : 90_000,
       'PDF export',
       () => controller.abort(),
     )

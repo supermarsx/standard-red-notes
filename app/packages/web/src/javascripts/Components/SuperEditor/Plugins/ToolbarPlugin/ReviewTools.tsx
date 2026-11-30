@@ -14,7 +14,10 @@ import { resolveNoteEncryptionIdentity } from '../../Collaboration/Collaboration
 import Icon from '@/Components/Icon/Icon'
 import DeferredNoteDialogs from '@/Components/NotesOptions/DeferredNoteDialogs'
 import type { TrackedChangesControls } from '../../Review/useTrackedChanges'
+import { ForkNoteTools } from '../../Review/ForkNoteTools'
+import { ProofreadingTools } from '../../Review/ProofreadingTools'
 import { CaptionManager } from '../../Captions/CaptionManager'
+import { CrossReferenceTools } from '../../References/CrossReferenceTools'
 
 type SharingDialog = 'noteAccess' | 'share'
 
@@ -170,6 +173,14 @@ export function ReviewTools({
                 />
               </ToolbarButton>
             )}
+            <ToolbarButton
+              name={t('editor:trackedChangesMarkup')}
+              aria-pressed={trackedChanges.markup}
+              active={trackedChanges.markup}
+              onSelect={trackedChanges.onToggleMarkup}
+            >
+              <ReviewActionLabel icon="eye" label={t('editor:trackedChangesMarkup')} />
+            </ToolbarButton>
           </div>
           <span aria-hidden className={caption}>
             {t('editor:trackedChanges')}
@@ -177,6 +188,7 @@ export function ReviewTools({
         </div>
       )}
       <CaptionManager editable={editable} />
+      <CrossReferenceTools note={note} editable={editable} />
       <div role="group" aria-label={revisionsLabel} className={group}>
         <div className="super-ribbon-commands grid grid-cols-1 items-start justify-items-start gap-x-1.5 gap-y-0.5">
           <ToolbarButton
@@ -200,6 +212,8 @@ export function ReviewTools({
           {revisionsLabel}
         </span>
       </div>
+      <ForkNoteTools note={note} />
+      <ProofreadingTools />
       <div role="group" aria-label="Comment tools" className={group}>
         <div className="super-ribbon-commands grid grid-cols-1 items-start justify-items-start gap-x-1.5 gap-y-0.5 sm:grid-flow-col sm:grid-cols-none sm:grid-rows-3">
           <ToolbarButton name="Show comments" aria-label="Show comments" onSelect={() => controls.openComments()}>

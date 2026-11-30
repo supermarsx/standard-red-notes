@@ -5,6 +5,7 @@ import './Ribbon.scss'
 import TableOfContentsFormatButton from './TableOfContentsFormatButton'
 import TableOfContentsRibbon from './TableOfContentsRibbon'
 import ViewRibbon from '../../View/ViewRibbon'
+import { FormRibbon } from '../../Form/FormRibbon'
 import { useSelectedTableOfContents } from './useSelectedTableOfContents'
 import { ReviewTools } from './ReviewTools'
 import type { TrackedChangesControls } from '../../Review/useTrackedChanges'
@@ -618,6 +619,7 @@ const ToolbarPlugin = ({
   readonly = false,
   contentReady = true,
   trackedChanges,
+  formBuilderEnabled = false,
 }: {
   noteUuid?: string
   note?: SNNote
@@ -627,6 +629,7 @@ const ToolbarPlugin = ({
   readonly?: boolean
   contentReady?: boolean
   trackedChanges?: TrackedChangesControls
+  formBuilderEnabled?: boolean
 }) => {
   const { t } = useTranslation('editor')
   const application = useApplication()
@@ -3083,7 +3086,7 @@ const ToolbarPlugin = ({
           onChange={(event) => {
             if (event.currentTarget.value === 'manage') {
               breakSelection.current = null
-              showModal('Manage breaks', () => <ManagePageBreaks editor={activeEditor} />)
+              showModal('Manage breaks', () => <ManagePageBreaks editor={activeEditor} noteUuid={noteUuid} />)
               return
             }
             const kind = event.target.value as PageBreakKind
@@ -3702,6 +3705,7 @@ const ToolbarPlugin = ({
       .filter((tab) => showToolbarControls && tab.id === 'checklistTab')
       .map((tab) => ({ id: tab.id as string, label: tab.label })),
     ...(showToolbarControls ? [{ id: 'view', label: 'View' }] : []),
+    ...(formBuilderEnabled && fullRibbon && note && showToolbarControls ? [{ id: 'form', label: 'Form' }] : []),
     ...(hasContextualTab && showToolbarControls
       ? [{ id: CONTEXTUAL_TAB_ID, label: effectiveContextualWidget!.label }]
       : []),
@@ -3715,10 +3719,11 @@ const ToolbarPlugin = ({
     activeTabId && ribbonTabs.some((tab) => tab.id === activeTabId) ? activeTabId : (ribbonTabs[0]?.id ?? null)
   const isContextualActive = effectiveTabId === CONTEXTUAL_TAB_ID
   const isViewActive = effectiveTabId === 'view'
+  const isFormActive = effectiveTabId === 'form'
   const isReviewActive = fullRibbon && effectiveTabId === 'review'
   const reviewGroups = superGroupTabs.find((tab) => tab.id === 'review')?.groups ?? []
   const activeGroups =
-    isContextualActive || isReviewActive || isViewActive
+    isContextualActive || isReviewActive || isViewActive || isFormActive
       ? []
       : (superGroupTabs.find((tab) => tab.id === effectiveTabId)?.groups ?? resolvedGroups)
   const activeRibbonGroups = activeGroups.filter((group) => !fullRibbon || !TOOLBAR_UTILITY_GROUP_IDS.has(group.id))
@@ -4124,6 +4129,10 @@ const ToolbarPlugin = ({
             {isReviewActive || !showToolbarControls ? null : isViewActive ? (
               <RibbonCommands disabled={!contentReady}>
                 <ViewRibbon noteUuid={activeNoteUuid} />
+              </RibbonCommands>
+            ) : isFormActive && note ? (
+              <RibbonCommands disabled={!contentReady}>
+                <FormRibbon note={note} editable={isEditable} flushChanges={flushChanges} />
               </RibbonCommands>
             ) : isContextualActive && tocSelection ? (
               <TableOfContentsRibbon key={tocSelection} nodeKey={tocSelection} />

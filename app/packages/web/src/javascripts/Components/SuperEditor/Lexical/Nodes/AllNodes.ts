@@ -47,6 +47,7 @@ import { BookmarkAnchorNode } from './BookmarkAnchorNode'
 import { TableOfContentsNode } from './TableOfContentsNode'
 import { PageBreakNode } from './PageBreakNode'
 import { ShipmentTrackingNode } from './ShipmentTrackingNode'
+import { FormFieldNode } from '../../Form/FormFieldNode'
 // Standard Red Notes: the inert image/placeholder node a public share link uses.
 // Registered here because a share link is parsed by the SAME node registry the
 // editor uses, and Lexical refuses to parse an unregistered node type.
@@ -105,6 +106,7 @@ const CommonNodes = [
   TableOfContentsNode,
   PageBreakNode,
   ShipmentTrackingNode,
+  FormFieldNode,
   SharedImageNode,
 ]
 

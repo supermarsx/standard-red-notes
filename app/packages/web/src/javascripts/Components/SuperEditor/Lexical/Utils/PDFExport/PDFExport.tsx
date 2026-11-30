@@ -1,4 +1,5 @@
 import { $isPageBreakNode } from '../../Nodes/PageBreakNode'
+import { $isFormFieldNode } from '../../../Form/FormFieldNode'
 import { StyleSheet } from '@react-pdf/renderer'
 import { $exportTextAlignment, $exportTextDirection, type TextDirection } from '../exportTextDirection'
 import {
@@ -358,6 +359,10 @@ export const getPDFDataNodeFromLexicalNode = (
   now: number = Date.now(),
 ): PDFDataNode => {
   const parent = node.getParent()
+
+  if ($isFormFieldNode(node)) {
+    return { type: 'FormField', field: node.getField() }
+  }
 
   if ($isPageBreakNode(node)) {
     const kind = node.getKind()

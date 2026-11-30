@@ -56,6 +56,7 @@ type KendoSheet = {
 type KendoSpreadsheetJSON = {
   sheets?: KendoSheet[]
 }
+type GridLimits = { rows: number; columns: number; sheets: number }
 
 const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 
@@ -82,7 +83,7 @@ const coerceCellValue = (value: unknown): string | number | boolean | null => {
  * sheet). Returns an empty array when the JSON is missing, invalid, or has no
  * sheets — callers should handle that as "empty sheet".
  */
-export const parseSpreadsheetGrids = (noteText: string): SpreadsheetGrid[] => {
+export const parseSpreadsheetGrids = (noteText: string, limits?: GridLimits): SpreadsheetGrid[] => {
   let parsed: KendoSpreadsheetJSON
   try {
     parsed = JSON.parse(noteText) as KendoSpreadsheetJSON
@@ -94,10 +95,11 @@ export const parseSpreadsheetGrids = (noteText: string): SpreadsheetGrid[] => {
     return []
   }
 
-  return parsed.sheets.map((sheet, sheetIndex) => kendoSheetToGrid(sheet, sheetIndex))
+  if (limits && parsed.sheets.length > limits.sheets) throw new Error('Spreadsheet has too many worksheets')
+  return parsed.sheets.map((sheet, sheetIndex) => kendoSheetToGrid(sheet, sheetIndex, limits))
 }
 
-const kendoSheetToGrid = (sheet: KendoSheet, sheetIndex: number): SpreadsheetGrid => {
+const kendoSheetToGrid = (sheet: KendoSheet, sheetIndex: number, limits?: GridLimits): SpreadsheetGrid => {
   const name = typeof sheet.name === 'string' && sheet.name.length > 0 ? sheet.name : `Sheet${sheetIndex + 1}`
 
   const kendoRows = Array.isArray(sheet.rows) ? sheet.rows : []
@@ -129,6 +131,12 @@ const kendoSheetToGrid = (sheet: KendoSheet, sheetIndex: number): SpreadsheetGri
   }
 
   const width = maxColIndex + 1
+  if (
+    limits &&
+    (!Number.isInteger(maxRowIndex) || !Number.isInteger(width) || maxRowIndex >= limits.rows || width > limits.columns)
+  ) {
+    throw new Error('Spreadsheet exceeds the supported data range')
+  }
   const rows: SpreadsheetGrid['rows'] = Array.from({ length: maxRowIndex + 1 }, () =>
     Array.from({ length: width }, () => null as string | number | boolean | null),
   )

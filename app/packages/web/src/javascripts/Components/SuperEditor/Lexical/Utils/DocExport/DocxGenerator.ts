@@ -10,6 +10,7 @@
  */
 import { DocBlock, DocTableColumnWidth, Inline, ListModel } from './DocModel'
 import { documentImageBounds, portableImageBox } from './imageGeometry'
+import { blockHasEquation, makeDocxEquation } from './docxEquations'
 import type { HeaderFooterAlign, PageNumberFormat } from '../../../Layout/layoutSettings'
 import {
   PAGE_TOKEN,
@@ -19,9 +20,11 @@ import {
   type HeaderFooterStyle,
   geometryColumnWidths,
   geometryMargins,
+  noteLayoutToPageLayoutOptions,
   type PageLayoutOptions,
 } from './PageLayoutOptions'
 import { DEFAULT_COLUMN_GAP_MM } from '../../../Layout/layoutSettings'
+import { sectionLayoutForFields, type SectionLayout } from '../../../Layout/sectionLayout'
 
 export const DOCX_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
@@ -38,7 +41,10 @@ type Docx = typeof import('docx')
 type DocxParagraph = InstanceType<Docx['Paragraph']>
 type DocxTable = InstanceType<Docx['Table']>
 type DocxRunChild =
-  InstanceType<Docx['TextRun']> | InstanceType<Docx['ExternalHyperlink']> | InstanceType<Docx['ImageRun']>
+  | InstanceType<Docx['TextRun']>
+  | InstanceType<Docx['ExternalHyperlink']>
+  | InstanceType<Docx['ImageRun']>
+  | InstanceType<Docx['Math']>
 
 interface NumberingLevel {
   level: number
@@ -51,6 +57,7 @@ interface NumberingLevel {
 interface Ctx {
   imageBounds: ReturnType<typeof documentImageBounds>
   docx: Docx
+  katex?: typeof import('katex').default
   numberingConfigs: { reference: string; levels: NumberingLevel[] }[]
   orderedRefCount: number
 }
@@ -179,9 +186,14 @@ const inlinesToRuns = (ctx: Ctx, inlines: Inline[], inherited?: InheritedRunStyl
   const runs: DocxRunChild[] = []
   for (const inline of inlines) {
     switch (inline.kind) {
-      case 'text':
-        runs.push(makeTextRun(ctx, inline, inherited))
+      case 'text': {
+        const equation =
+          inline.equation !== undefined && ctx.katex
+            ? makeDocxEquation(ctx.docx, ctx.katex, inline.equation, false)
+            : undefined
+        runs.push(equation ?? makeTextRun(ctx, inline, inherited))
         break
+      }
       case 'link':
         runs.push(
           new ExternalHyperlink({
@@ -350,6 +362,12 @@ const blockToDocx = (ctx: Ctx, block: DocBlock): (DocxParagraph | DocxTable)[] =
     case 'list':
       return emitList(ctx, block.list, 0)
     case 'code': {
+      if (block.equation !== undefined && ctx.katex) {
+        const equation = makeDocxEquation(ctx.docx, ctx.katex, block.equation, true)
+        if (equation) {
+          return [new Paragraph({ children: [equation], alignment: ctx.docx.AlignmentType.CENTER })]
+        }
+      }
       const lines = block.text.split(/\r?\n/)
       return lines.map(
         (line) =>
@@ -550,26 +568,27 @@ const headerFooterParagraphs = (
   return paragraphs
 }
 
-/**
- * Build a real .docx (OOXML) Blob from the shared DocModel. `options` is additive
- * and optional: when omitted the section is exactly `{ children }` (byte-identical
- * to the pre-t48 baseline); when present it adds a running header/footer and/or a
- * page-number field, plus the section's starting page number.
- */
-export const buildDocxBlob = async (blocks: DocBlock[], options?: PageLayoutOptions): Promise<Blob> => {
-  const docx = await import('docx')
-  const ctx: Ctx = { docx, numberingConfigs: [], orderedRefCount: 0, imageBounds: documentImageBounds(options) }
-
+function docxSectionSettings(
+  docx: Docx,
+  options: PageLayoutOptions | undefined,
+  restartPageNumbering: boolean,
+  separateBands: boolean,
+) {
   const section: Record<string, unknown> = {}
+  const headerParagraphs = options ? headerFooterParagraphs(docx, 'header', options) : []
+  const footerParagraphs = options ? headerFooterParagraphs(docx, 'footer', options) : []
+  // Word otherwise inherits a missing band from the preceding section.
+  if (headerParagraphs.length || separateBands) {
+    section.headers = {
+      default: new docx.Header({ children: headerParagraphs.length ? headerParagraphs : [new docx.Paragraph('')] }),
+    }
+  }
+  if (footerParagraphs.length || separateBands) {
+    section.footers = {
+      default: new docx.Footer({ children: footerParagraphs.length ? footerParagraphs : [new docx.Paragraph('')] }),
+    }
+  }
   if (options) {
-    const headerParagraphs = headerFooterParagraphs(docx, 'header', options)
-    const footerParagraphs = headerFooterParagraphs(docx, 'footer', options)
-    if (headerParagraphs.length > 0) {
-      section.headers = { default: new docx.Header({ children: headerParagraphs }) }
-    }
-    if (footerParagraphs.length > 0) {
-      section.footers = { default: new docx.Footer({ children: footerParagraphs }) }
-    }
     if (options.pageNumber || options.geometry) {
       const geometry = options.geometry ? validatedPageGeometry(options.geometry) : undefined
       const twips = (mm: number) => Math.round((mm * 1440) / 25.4)
@@ -606,7 +625,7 @@ export const buildDocxBlob = async (blocks: DocBlock[], options?: PageLayoutOpti
         : undefined
       section.properties = {
         page: {
-          ...(options.pageNumber ? { pageNumbers: { start: options.pageNumber.startAt } } : {}),
+          ...(options.pageNumber && restartPageNumbering ? { pageNumbers: { start: options.pageNumber.startAt } } : {}),
           ...(geometry
             ? {
                 size: {
@@ -627,7 +646,16 @@ export const buildDocxBlob = async (blocks: DocBlock[], options?: PageLayoutOpti
       }
     }
   }
+  return section
+}
 
+/** Build a real .docx (OOXML) Blob, preserving independent section geometry. */
+export const buildDocxBlob = async (blocks: DocBlock[], options?: PageLayoutOptions): Promise<Blob> => {
+  const [docx, katex] = await Promise.all([
+    import('docx'),
+    blocks.some(blockHasEquation) ? import('katex').then((module) => module.default) : undefined,
+  ])
+  const ctx: Ctx = { docx, katex, numberingConfigs: [], orderedRefCount: 0, imageBounds: documentImageBounds(options) }
   const sectionTypes = {
     'section-next': docx.SectionType.NEXT_PAGE,
     'section-column': docx.SectionType.NEXT_COLUMN,
@@ -635,22 +663,31 @@ export const buildDocxBlob = async (blocks: DocBlock[], options?: PageLayoutOpti
     'section-even': docx.SectionType.EVEN_PAGE,
     'section-odd': docx.SectionType.ODD_PAGE,
   } as const
-  const groups: { blocks: DocBlock[]; type?: (typeof sectionTypes)[keyof typeof sectionTypes] }[] = [{ blocks: [] }]
+  const groups: {
+    blocks: DocBlock[]
+    type?: (typeof sectionTypes)[keyof typeof sectionTypes]
+    layout?: SectionLayout
+  }[] = [{ blocks: [] }]
   for (const block of blocks) {
     if (block.kind === 'pageBreak' && block.breakKind && Object.hasOwn(sectionTypes, block.breakKind)) {
-      groups.push({ blocks: [], type: sectionTypes[block.breakKind as keyof typeof sectionTypes] })
+      groups.push({
+        blocks: [],
+        type: sectionTypes[block.breakKind as keyof typeof sectionTypes],
+        layout: block.sectionLayout,
+      })
     } else {
       groups[groups.length - 1].blocks.push(block)
     }
   }
-  const sections = groups.map(({ blocks: group, type }) => {
+  const independentSections = groups.some(({ layout }) => layout !== undefined)
+  const sections = groups.map(({ blocks: group, type, layout }, index) => {
+    const sectionOptions = layout ? noteLayoutToPageLayoutOptions(sectionLayoutForFields(layout), true) : options
+    const section = docxSectionSettings(docx, sectionOptions, index === 0 || Boolean(layout), independentSections)
+    ctx.imageBounds = documentImageBounds(sectionOptions)
     const children = group.flatMap((block) => blockToDocx(ctx, block))
-    const properties = section.properties as { page?: { pageNumbers?: { start: number } } } | undefined
-    const page =
-      type && properties?.page?.pageNumbers ? { ...properties.page, pageNumbers: undefined } : properties?.page
     return {
       ...section,
-      ...(type ? { properties: { ...properties, page, type } } : {}),
+      ...(type ? { properties: { ...(section.properties as object | undefined), type } } : {}),
       children: children.length ? children : [new docx.Paragraph({ children: [new docx.TextRun({ text: '' })] })],
     }
   })

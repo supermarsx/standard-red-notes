@@ -1,4 +1,5 @@
 import { $isPageBreakNode, type PageBreakKind } from '../../Nodes/PageBreakNode'
+import type { SectionLayout } from '../../../Layout/sectionLayout'
 /**
  * Shared intermediate document model for structured note export.
  *
@@ -55,6 +56,8 @@ import { parseFileName } from '@standardnotes/utils'
 import { $getChecklistDueAt, $getChecklistRecurrence, $isChecklistItemNode } from '../../Nodes/ChecklistItemNode'
 import { checklistDueExportText } from '../../../Checklist/checklistDueDate'
 import { checklistRecurrenceSummary } from '../../../Checklist/checklistRecurrence'
+import { $isMathNode } from '../../Nodes/MathNode'
+import { $isInlineMathNode } from '../../Nodes/InlineMathNode'
 
 /* ---------------------------------------------------------------- model types */
 
@@ -75,6 +78,7 @@ export type Inline =
   | {
       kind: 'text'
       text: string
+      equation?: string
       bold?: boolean
       italic?: boolean
       underline?: boolean
@@ -164,11 +168,11 @@ export type DocBlock =
     }
   | { kind: 'quote'; direction?: TextDirection; align?: Align; inlines: Inline[] }
   | { kind: 'list'; list: ListModel }
-  | { kind: 'code'; language?: string; text: string }
+  | { kind: 'code'; language?: string; text: string; equation?: string }
   | { kind: 'table'; direction?: TextDirection; rows: DocBlock[][][]; layout?: DocTableLayout }
   | { kind: 'image'; dataB64?: string; mime?: string; src?: string; alt?: string }
   | { kind: 'hr' }
-  | { kind: 'pageBreak'; breakKind?: PageBreakKind }
+  | { kind: 'pageBreak'; breakKind?: PageBreakKind; sectionLayout?: SectionLayout }
 
 export interface DocModelConfig {
   renderDiagrams?: boolean
@@ -376,7 +380,7 @@ const pruneSerializedDepth = (state: unknown): unknown => {
  */
 const MAX_EMBEDDED_IMAGE_BYTES = 32 * 1024 * 1024
 
-const CODE_ISH_TYPES = new Set(['mermaid', 'sql-query', 'math', 'inline-math', 'gantt-chart', 'timing-diagram'])
+const CODE_ISH_TYPES = new Set(['mermaid', 'sql-query', 'gantt-chart', 'timing-diagram'])
 
 const textInline = (node: LexicalNode): Inline => {
   // node is a TextNode here (guarded by caller)
@@ -444,6 +448,9 @@ const dataUriToImageInline = (src: string, alt?: string): Inline => {
 
 /** Turn a single (possibly inline) node into zero or more Inline items. */
 const nodeToInlines = (node: LexicalNode, depth = 0): Inline[] => {
+  if ($isInlineMathNode(node)) {
+    return [{ kind: 'text', text: node.getTextContent(), equation: node.getEquation() }]
+  }
   if ($isTextNode(node)) {
     const text = node.getTextContent()
     return text.length > 0 ? [textInline(node)] : []
@@ -621,7 +628,8 @@ const nodeToBlocks = (node: LexicalNode, now: number, depth = 0): DocBlock[] => 
     return [{ kind: 'hr' }]
   }
   if ($isPageBreakNode(node)) {
-    return [{ kind: 'pageBreak', breakKind: node.getKind() }]
+    const sectionLayout = node.getSectionLayout()
+    return [{ kind: 'pageBreak', breakKind: node.getKind(), ...(sectionLayout ? { sectionLayout } : {}) }]
   }
   if ($isInlineFileNode(node)) {
     const src = (node as unknown as { __src: string }).__src
@@ -660,7 +668,11 @@ const nodeToBlocks = (node: LexicalNode, now: number, depth = 0): DocBlock[] => 
     ]
   }
 
-  // Code-ish exotic leaf nodes (mermaid / sql / math / diagrams): keep their
+  if ($isMathNode(node) || $isInlineMathNode(node)) {
+    return [{ kind: 'code', text: node.getTextContent(), equation: node.getEquation() }]
+  }
+
+  // Code-ish exotic leaf nodes (mermaid / sql / diagrams): keep their
   // source as a code block so nothing is lost.
   if (CODE_ISH_TYPES.has(node.getType())) {
     return [{ kind: 'code', text: node.getTextContent() }]

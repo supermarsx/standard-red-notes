@@ -12,6 +12,7 @@ import SuperHistoryPlugin from './Plugins/HistoryPlugin/SuperHistoryPlugin'
 import ConfiguredFormattingPlugin from './Plugins/ConfiguredFormattingPlugin'
 import { DocumentPages } from './Layout/DocumentPages'
 import { LinkPlugin } from '@lexical/react/LexicalLinkPlugin'
+import { CrossReferencesPlugin } from './References/CrossReferencesPlugin'
 import { ListPlugin } from '@lexical/react/LexicalListPlugin'
 import { EditorState, LexicalEditor } from 'lexical'
 import { SNNote } from '@standardnotes/snjs'
@@ -129,7 +130,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
   onChecklistOwnerReady,
 }) => {
   const interactiveOwner = isInteractiveChecklistEditorOwner(backgroundOwner)
-  const { localMultiCursorEnabled } = useEditorBehavior(interactiveOwner ? application : undefined)
+  const { localMultiCursorEnabled, formBuilderEnabled } = useEditorBehavior(interactiveOwner ? application : undefined)
   const [didIgnoreFirstChange, setDidIgnoreFirstChange] = useState(false)
   const collaborationLifetimeKey = collaboration
     ? `${collaboration.room}:${collaboration.editorLease.requestId}`
@@ -322,6 +323,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
       readonly={readonly}
       contentReady={!preparingRoom && collaborationCanonicalReady}
       trackedChanges={interactiveOwner ? trackedChanges : undefined}
+      formBuilderEnabled={interactiveOwner && formBuilderEnabled}
     />
   )
   if (preparingRoom) {
@@ -472,6 +474,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
       <EditorElementContextMenu flushChanges={flushWithBypass} />
       {application && interactiveOwner && <ConfiguredFormattingPlugin keyboardService={application.keyboardService} />}
       <LinkPlugin />
+      <CrossReferencesPlugin noteUuid={noteUuid} />
       <HashtagPlugin />
       <CollapsiblePlugin />
       <FootnotePlugin />
