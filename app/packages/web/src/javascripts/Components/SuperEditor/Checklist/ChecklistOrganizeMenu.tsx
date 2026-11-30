@@ -77,7 +77,7 @@ export function ChecklistOrganizeMenu({ flushChanges }: { flushChanges?: () => v
           onSelect={() => organize(action)}
         >
           <Icon type={icon} size="custom" className="super-toolbar-icon !text-current" />
-          <span className="ml-1.5 text-xs whitespace-nowrap">{label}</span>
+          <span className="ms-1.5 text-xs whitespace-nowrap">{label}</span>
         </ToolbarButton>
       ))}
     </div>

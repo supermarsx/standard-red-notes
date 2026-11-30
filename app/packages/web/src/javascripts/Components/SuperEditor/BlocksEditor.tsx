@@ -411,7 +411,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
                 </div>
               }
               placeholder={
-                <div className="text-passive-1 pointer-events-none absolute top-4 left-4 text-(length:--font-size)">
+                <div className="text-passive-1 pointer-events-none absolute start-4 top-4 text-(length:--font-size)">
                   Type <span className="bg-passive-4-opacity-variant rounded p-0.5">/</span> for commands...
                 </div>
               }

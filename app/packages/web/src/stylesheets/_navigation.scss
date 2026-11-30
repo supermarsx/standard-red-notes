@@ -9,7 +9,7 @@ $content-horizontal-padding: 16px;
   flex-direction: column;
 
   @media screen and (min-width: 768px) {
-    border-right: 1px solid var(--items-column-border-right-color);
+    border-inline-end: 1px solid var(--items-column-border-right-color);
   }
 
   &,
@@ -21,8 +21,8 @@ $content-horizontal-padding: 16px;
     color: var(--navigation-section-title-color);
     padding-top: 0.8125rem;
     padding-bottom: 8px;
-    padding-left: $content-horizontal-padding;
-    padding-right: $content-horizontal-padding;
+    padding-inline-start: $content-horizontal-padding;
+    padding-inline-end: $content-horizontal-padding;
     font-size: 0.75rem;
   }
 
@@ -67,8 +67,8 @@ $content-horizontal-padding: 16px;
       // Keep the section's action button (add smart view, organize folders) —
       // dropping it would make those unreachable without leaving mini — but the
       // section's prose title has nowhere to go at rail width.
-      padding-left: 0;
-      padding-right: 0;
+      padding-inline-start: 0;
+      padding-inline-end: 0;
 
       .section-title-bar-header {
         justify-content: center;
@@ -84,8 +84,8 @@ $content-horizontal-padding: 16px;
     }
 
     .root-drop {
-      padding-left: 0;
-      padding-right: 0;
+      padding-inline-start: 0;
+      padding-inline-end: 0;
     }
 
     .tag > .tag-info {
@@ -174,12 +174,12 @@ $content-horizontal-padding: 16px;
       }
 
       .count {
-        padding-right: 4px;
+        padding-inline-end: 4px;
         padding-top: 1px;
         font-weight: 400;
         color: var(--navigation-item-count-color);
         min-width: 15px;
-        text-align: right;
+        text-align: end;
       }
     }
 
@@ -188,7 +188,7 @@ $content-horizontal-padding: 16px;
         font-size: 0.6875rem;
 
         > .item {
-          margin-right: 4px;
+          margin-inline-end: 4px;
         }
 
         opacity: 0.5;

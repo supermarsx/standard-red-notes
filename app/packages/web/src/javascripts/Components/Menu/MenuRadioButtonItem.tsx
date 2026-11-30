@@ -46,7 +46,7 @@ const Tooltip = ({ text }: { text: string }) => {
         title="Info"
         anchorElement={anchorElement}
         disableMobileFullscreenTakeover
-        className="z-modal bg-default px-3 py-1.5 text-left"
+        className="z-modal bg-default px-3 py-1.5 text-start"
         containerClassName="w-60"
       >
         {text}
@@ -74,7 +74,7 @@ const MenuRadioButtonItem = forwardRef(
           role="menuitemradio"
           tabIndex={typeof tabIndex === 'number' ? tabIndex : FOCUSABLE_BUT_NOT_TABBABLE}
           className={classNames(
-            'flex w-full cursor-pointer gap-2 border-0 bg-transparent px-3 py-2.5 text-left md:py-1.5',
+            'flex w-full cursor-pointer gap-2 border-0 bg-transparent px-3 py-2.5 text-start md:py-1.5',
             'text-mobile-menu-item text-text hover:bg-passive-3 hover:text-foreground',
             'focus:bg-info-backdrop md:text-tablet-menu-item lg:text-menu-item focus:shadow-none',
             className,
@@ -84,7 +84,7 @@ const MenuRadioButtonItem = forwardRef(
           disabled={disabled}
           {...props}
         >
-          {shortcut && <KeyboardShortcutIndicator className="mr-2" shortcut={shortcut} />}
+          {shortcut && <KeyboardShortcutIndicator className="me-2" shortcut={shortcut} />}
           <RadioIndicator disabled={disabled} checked={checked} className="flex-shrink-0" />
           {children}
           {info && <Tooltip text={info} />}

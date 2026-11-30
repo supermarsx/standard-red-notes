@@ -124,14 +124,14 @@ export type NavigationEntryProjection = {
  * The full-column class list, unchanged from what every sidebar entry shipped
  * before mini mode existed, so turning mini off is byte-for-byte the old entry.
  */
-const ENTRY_FULL_CLASS = 'flex w-full items-center gap-3 px-3.5 py-2 text-left text-base lg:text-sm'
+const ENTRY_FULL_CLASS = 'flex w-full items-center gap-3 px-3.5 py-2 text-start text-base lg:text-sm'
 
 /**
  * The rail class list: no `gap-3` (there is nothing to sit beside the glyph) and
  * no `px-3.5` (14px a side would leave 20px for a 20px glyph), with the glyph
  * centred instead of leading.
  */
-const ENTRY_MINI_CLASS = 'flex w-full items-center justify-center px-0 py-2 text-left text-base lg:text-sm'
+const ENTRY_MINI_CLASS = 'flex w-full items-center justify-center px-0 py-2 text-start text-base lg:text-sm'
 
 const ENTRY_INTERACTION_CLASS = 'hover:bg-contrast focus:bg-contrast focus:shadow-none focus:outline-none'
 
@@ -177,7 +177,7 @@ export type NavigationTagRowProjection = {
   /** Horizontal padding utilities for the row, which differ per mode. */
   paddingClassName: string
   /** Inline indent for the row's nesting level. */
-  style: { paddingLeft: string }
+  style: { paddingInlineStart: string }
   /** Where the row's title lives when it is not rendered as text. */
   labelProps: NavigationEntryLabelProps
   /** Whether the title element renders. */
@@ -228,7 +228,7 @@ export const navigationTagRowProjection = ({
 
   return {
     paddingClassName: mini ? 'px-0' : 'px-3.5',
-    style: { paddingLeft: `${mini ? navigationMiniIndentPx(level) : indentPx}px` },
+    style: { paddingInlineStart: `${mini ? navigationMiniIndentPx(level) : indentPx}px` },
     labelProps: mini && accessibleName.length > 0 ? { title: accessibleName, 'aria-label': accessibleName } : {},
     showTitle: !mini,
     showCount: !mini,

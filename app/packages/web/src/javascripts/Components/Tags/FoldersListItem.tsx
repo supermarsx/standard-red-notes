@@ -1,3 +1,4 @@
+import { inlineArrow } from '@/Hooks/useInterfaceRTL'
 import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import { FOCUSABLE_BUT_NOT_TABBABLE, TAG_FOLDERS_FEATURE_NAME } from '@/Constants/Constants'
@@ -322,15 +323,14 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
             }
             if (event.key === KeyboardKey.Enter || event.key === KeyboardKey.Space) {
               selectCurrentFolder().catch(console.error)
-            } else if (event.key === KeyboardKey.Left) {
-              setFolderExpanded(false)
-            } else if (event.key === KeyboardKey.Right) {
-              setFolderExpanded(true)
+            } else if (event.key === KeyboardKey.Left || event.key === KeyboardKey.Right) {
+              event.preventDefault()
+              setFolderExpanded(inlineArrow(event.key) === 'end')
             }
           }}
           ref={folderRef}
           style={{
-            paddingLeft: `${indentPx(level)}px`,
+            paddingInlineStart: `${indentPx(level)}px`,
           }}
           onContextMenu={(e) => {
             e.preventDefault()
@@ -346,13 +346,13 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
         >
           {folder.color && (
             <div
-              className="absolute top-0 bottom-0 left-0 w-1 rounded-r"
+              className="absolute start-0 top-0 bottom-0 w-1 rounded-e"
               style={{ backgroundColor: folder.color }}
               aria-hidden="true"
             />
           )}
           <div className="tag-info" title={title}>
-            <div className={'tag-icon draggable mr-2'} style={folder.color ? { color: folder.color } : undefined}>
+            <div className={'tag-icon draggable me-2'} style={folder.color ? { color: folder.color } : undefined}>
               <Icon
                 type={displayIconType}
                 className={classNames(
@@ -364,6 +364,7 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
 
             {isEditing && (
               <input
+                dir="auto"
                 className="title editing text-mobile-navigation-list-item lg:text-navigation-list-item min-w-0 overflow-hidden focus:shadow-none focus:outline-none"
                 id={`react-folder-${folder.uuid}`}
                 onBlur={onBlur}
@@ -377,7 +378,8 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
 
             {!isEditing && (
               <div
-                className="title text-mobile-navigation-list-item lg:text-navigation-list-item overflow-hidden text-left focus:shadow-none focus:outline-none"
+                dir="auto"
+                className="title text-mobile-navigation-list-item lg:text-navigation-list-item overflow-hidden text-start focus:shadow-none focus:outline-none"
                 id={`react-folder-${folder.uuid}`}
               >
                 {title}
@@ -387,7 +389,7 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
             <div className="flex items-center">
               {isFolderHidden && (
                 <span
-                  className="text-neutral mr-2 flex items-center"
+                  className="text-neutral me-2 flex items-center"
                   title={t('hiddenFolderTooltip')}
                   aria-label={t('hiddenFolderLabel')}
                 >
@@ -399,7 +401,7 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
                 <a
                   role="button"
                   className={
-                    'hover:bg-contrast mr-2 flex cursor-pointer items-center justify-center rounded border-0 bg-transparent focus:shadow-inner pointer-coarse:min-h-[2rem] pointer-coarse:min-w-[2rem]'
+                    'hover:bg-contrast me-2 flex cursor-pointer items-center justify-center rounded border-0 bg-transparent focus:shadow-inner pointer-coarse:min-h-[2rem] pointer-coarse:min-w-[2rem]'
                   }
                   onClick={toggleContextMenu}
                   onMouseDown={(e) => {
@@ -424,7 +426,7 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
                   onClick={toggleChildren}
                 >
                   <Icon
-                    className={'text-neutral'}
+                    className={classNames('text-neutral', !showChildren && 'rtl:-scale-x-100')}
                     size="large"
                     type={showChildren ? 'menu-arrow-down-alt' : 'menu-arrow-right'}
                   />
@@ -445,15 +447,16 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
           <div
             className="tag overflow-hidden"
             style={{
-              paddingLeft: `${indentPx(level + 1)}px`,
+              paddingInlineStart: `${indentPx(level + 1)}px`,
             }}
           >
             <div className="tag-info">
               <div className="flex h-full min-w-[22px] items-center border-0 bg-transparent p-0" />
-              <div className="tag-icon mr-1">
-                <Icon type="folder" className="text-neutral mr-1" />
+              <div className="tag-icon me-1">
+                <Icon type="folder" className="text-neutral me-1" />
               </div>
               <input
+                dir="auto"
                 className="title text-mobile-navigation-list-item lg:text-navigation-list-item w-full focus:shadow-none focus:outline-none"
                 type="text"
                 ref={subfolderInputRef}
@@ -490,12 +493,15 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
                   tabIndex={FOCUSABLE_BUT_NOT_TABBABLE}
                   aria-pressed={active}
                   className={classNames('tag group w-full px-3.5 py-0.5 md:py-0', active && 'selected')}
-                  style={{ paddingLeft: `${indentPx(level + 1)}px` }}
+                  style={{ paddingInlineStart: `${indentPx(level + 1)}px` }}
                   onClick={() => void navigationController.setSelectedFolder(folder, { userTriggered: true, tag })}
                 >
                   <span className="tag-info" title={tag.title}>
-                    <Icon type={tag.iconString || DefaultTagIconName} className="text-neutral mr-2" />
-                    <span className="title text-mobile-navigation-list-item lg:text-navigation-list-item truncate text-left">
+                    <Icon type={tag.iconString || DefaultTagIconName} className="text-neutral me-2" />
+                    <span
+                      dir="auto"
+                      className="title text-mobile-navigation-list-item lg:text-navigation-list-item truncate text-start"
+                    >
                       {tag.title}
                     </span>
                   </span>

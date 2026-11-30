@@ -34,7 +34,11 @@ import Modal from '@/Components/Modal/Modal'
 import ModalOverlay from '@/Components/Modal/ModalOverlay'
 import Dropdown from '@/Components/Dropdown/Dropdown'
 import { DropdownItem } from '@/Components/Dropdown/DropdownItem'
-import { blockStyleToInlineStyle, resolveActiveTypographyProfile } from '@/Utils/typographyProfiles'
+import {
+  blockStyleToInlineStyle,
+  getProfileBlockStyle,
+  resolveActiveTypographyProfile,
+} from '@/Utils/typographyProfiles'
 import { sanitizeBlockStyle, setProfileBlocks } from '@/Utils/typographyProfileEditor'
 import { BlockStylePreview } from './BlockStyleGallery'
 import { GALLERY_BLOCKS, moveGalleryKeyTo, orderGalleryBlocks, reorderGalleryKeys } from './typographyGallery'
@@ -43,13 +47,13 @@ import { INDENT_STEP, LINE_HEIGHT_PRESETS, SPACING_PRESETS } from './blockFormat
 type DraftBlocks = Partial<Record<BlockTypeKey, BlockStyle>>
 
 /** Deep-copy a profile's block map so editing never mutates the pref object. */
-const cloneBlocks = (blocks: DraftBlocks | undefined): DraftBlocks => {
+const cloneBlocks = (profile: TypographyProfile | null): DraftBlocks => {
   const clone: DraftBlocks = {}
-  if (!blocks) {
+  if (!profile) {
     return clone
   }
-  for (const key of Object.keys(blocks) as BlockTypeKey[]) {
-    const style = blocks[key]
+  for (const key of Object.keys(profile.blocks) as BlockTypeKey[]) {
+    const style = getProfileBlockStyle(profile, key)
     if (style) {
       clone[key] = { ...style }
     }
@@ -214,6 +218,8 @@ const BORDER_STYLE_ITEMS = inheritFirst([
 ])
 const BORDER_SIDE_ITEMS: DropdownItem[] = [
   { label: 'All sides', value: 'all' },
+  { label: 'Start (writing direction)', value: 'inline-start' },
+  { label: 'End (writing direction)', value: 'inline-end' },
   { label: 'Left', value: 'left' },
   { label: 'Right', value: 'right' },
   { label: 'Top', value: 'top' },
@@ -293,7 +299,7 @@ const ModalContent = ({ close, profileId }: { close: () => void; profileId?: str
     [profiles, activeId, profileId],
   )
 
-  const [draftBlocks, setDraftBlocks] = useState<DraftBlocks>(() => cloneBlocks(targetProfile?.blocks))
+  const [draftBlocks, setDraftBlocks] = useState<DraftBlocks>(() => cloneBlocks(targetProfile))
   const [selectedKey, setSelectedKey] = useState<BlockTypeKey>('paragraph')
 
   const selectedDescriptor = GALLERY_BLOCKS.find((descriptor) => descriptor.key === selectedKey) ?? GALLERY_BLOCKS[0]
@@ -601,6 +607,18 @@ const ModalContent = ({ close, profileId }: { close: () => void; profileId?: str
               </Field>
               <Field label="Margin right">
                 <TextControl value={get('marginRight')} onChange={(v) => setField('marginRight', v)} />
+              </Field>
+              <Field label="Indent start">
+                <TextControl value={get('paddingInlineStart')} onChange={(v) => setField('paddingInlineStart', v)} />
+              </Field>
+              <Field label="Indent end">
+                <TextControl value={get('paddingInlineEnd')} onChange={(v) => setField('paddingInlineEnd', v)} />
+              </Field>
+              <Field label="Margin start">
+                <TextControl value={get('marginInlineStart')} onChange={(v) => setField('marginInlineStart', v)} />
+              </Field>
+              <Field label="Margin end">
+                <TextControl value={get('marginInlineEnd')} onChange={(v) => setField('marginInlineEnd', v)} />
               </Field>
             </Group>
 

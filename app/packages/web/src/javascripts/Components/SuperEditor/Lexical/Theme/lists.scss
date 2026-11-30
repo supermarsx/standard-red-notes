@@ -19,13 +19,8 @@
   .Lexical__ol#{$i} {
     padding: 0;
     margin: 0;
-    margin-left: var(--lexical-list-left-margin);
+    margin-inline-start: var(--lexical-list-left-margin);
     list-style-position: outside;
-
-    &.Lexical__rtl {
-      margin-left: 0;
-      margin-right: var(--lexical-list-left-margin);
-    }
   }
 }
 .Lexical__ol2 {
@@ -43,18 +38,13 @@
 .Lexical__ul {
   padding: 0;
   margin: 0;
-  margin-left: var(--lexical-list-left-margin);
+  margin-inline-start: var(--lexical-list-left-margin);
   list-style-position: outside;
-
-  &.Lexical__rtl {
-    margin-left: 0;
-    margin-right: var(--lexical-list-left-margin);
-  }
 }
 .Lexical__checkList {
-  margin-left: 0;
+  margin-inline-start: 0;
   .Lexical__nestedListItem & {
-    margin-left: 16px;
+    margin-inline-start: 16px;
   }
 }
 .Lexical__listItem {
@@ -67,8 +57,7 @@
 .Lexical__listItemChecked,
 .Lexical__listItemUnchecked {
   position: relative;
-  padding-left: calc(var(--checkbox-size) + 0.5rem);
-  padding-right: calc(var(--checkbox-size) + 0.5rem);
+  padding-inline: calc(var(--checkbox-size) + 0.5rem);
   list-style-type: none;
   outline: none;
   vertical-align: middle;
@@ -97,17 +86,12 @@
   content: '';
   width: var(--checkbox-size);
   height: var(--checkbox-size);
-  left: 0;
+  inset-inline-start: 0;
   top: calc(var(--line-height) / 2);
   transform: translateY(-50%);
   cursor: pointer;
   background-size: cover;
   position: absolute;
-}
-.Lexical__listItemUnchecked[dir='rtl']:before,
-.Lexical__listItemChecked[dir='rtl']:before {
-  left: auto;
-  right: 0;
 }
 .Lexical__listItemUnchecked:before {
   border: 1px solid var(--sn-stylekit-passive-color-1);
@@ -126,7 +110,7 @@
   background-image: url('data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22white%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpath%20d%3D%22M17.5001%205.83345L7.50008%2015.8334L2.91675%2011.2501L4.09175%2010.0751L7.50008%2013.4751L16.3251%204.65845L17.5001%205.83345Z%22%2F%3E%3C%2Fsvg%3E%0A');
   background-repeat: no-repeat;
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   --top: calc(var(--line-height) / 2);
   top: var(--top);
   transform: translateY(-50%);
@@ -137,7 +121,7 @@
 .Lexical__nestedListItem {
   list-style-type: none;
   &.Lexical__listItemUnchecked {
-    padding-left: 0;
+    padding-inline-start: 0;
   }
 }
 .Lexical__nestedListItem:before,
@@ -383,8 +367,8 @@ li:focus-within > .checklist-due-shell > .checklist-due-controls {
   }
   & > li::before {
     position: absolute;
-    left: -1.6em;
-    text-align: right;
+    inset-inline-start: -1.6em;
+    text-align: end;
     width: 1.4em;
   }
 }

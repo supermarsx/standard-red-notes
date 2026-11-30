@@ -311,12 +311,12 @@ const NoteTabBar: FunctionComponent<Props> = ({
               title={title}
             >
               <Icon type={tab.icon} size="small" className="flex-shrink-0" />
-              <span className="max-w-[8rem] truncate md:max-w-[10rem]" data-note-tab-label="">
+              <span dir="auto" className="max-w-[8rem] truncate md:max-w-[10rem]" data-note-tab-label="">
                 {title}
               </span>
               <button
                 type="button"
-                className="hover:bg-contrast -mr-1 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded md:h-auto md:w-auto md:p-0.5"
+                className="hover:bg-contrast -me-1 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded md:h-auto md:w-auto md:p-0.5"
                 onClick={(event) => {
                   event.stopPropagation()
                   onCloseViewTab(tab)
@@ -402,7 +402,7 @@ const NoteTabBar: FunctionComponent<Props> = ({
                   }}
                 />
               ) : (
-                <span className="max-w-[8rem] truncate md:max-w-[10rem]" data-note-tab-label="">
+                <span dir="auto" className="max-w-[8rem] truncate md:max-w-[10rem]" data-note-tab-label="">
                   {title}
                 </span>
               )}
@@ -438,7 +438,7 @@ const NoteTabBar: FunctionComponent<Props> = ({
               )}
               <button
                 type="button"
-                className="hover:bg-contrast -mr-1 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded md:h-auto md:w-auto md:p-0.5"
+                className="hover:bg-contrast -me-1 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded md:h-auto md:w-auto md:p-0.5"
                 onClick={(event) => {
                   event.stopPropagation()
                   onClose(controller)

@@ -41,7 +41,7 @@ export type BlockTypeKey =
   | 'emphasis'
 
 /** Which edge(s) a block's border declarations apply to. */
-export type BlockBorderSide = 'all' | 'left' | 'right' | 'top' | 'bottom'
+export type BlockBorderSide = 'all' | 'left' | 'right' | 'top' | 'bottom' | 'inline-start' | 'inline-end'
 
 /**
  * A flat, fully-optional bag of curated CSS-ish properties for a single block
@@ -67,10 +67,14 @@ export type BlockStyle = {
   marginLeft?: string
   /** margin-right. */
   marginRight?: string
+  marginInlineStart?: string
+  marginInlineEnd?: string
   /** padding-left (left indent). */
   paddingLeft?: string
   /** padding-right (right indent). */
   paddingRight?: string
+  paddingInlineStart?: string
+  paddingInlineEnd?: string
   /** text-indent (first-line indent). */
   textIndent?: string
 
@@ -207,17 +211,17 @@ export const DEFAULT_TYPOGRAPHY_PROFILE: TypographyProfile = {
       marginTop: '0',
       marginBottom: '0',
     },
-    // .Lexical__quote { margin:0 0 10px 20px; color: passive-1; border-left: 4px solid passive-1; padding-left: 16px }
+    // The quote indent and rule follow the block's own writing direction.
     quote: {
       marginTop: '0',
       marginBottom: '10px',
-      marginLeft: '20px',
+      marginInlineStart: '20px',
       color: 'var(--sn-stylekit-passive-color-1)',
-      borderSide: 'left',
+      borderSide: 'inline-start',
       borderColor: 'var(--sn-stylekit-passive-color-1)',
       borderWidth: '4px',
       borderStyle: 'solid',
-      paddingLeft: '16px',
+      paddingInlineStart: '16px',
     },
     // .Lexical__code { background: contrast-bg; margin: 0.5rem 0; padding: 1.25rem 1.35rem; border-radius: 0.25rem }
     code: {

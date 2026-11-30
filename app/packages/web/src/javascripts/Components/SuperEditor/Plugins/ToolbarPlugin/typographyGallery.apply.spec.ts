@@ -50,6 +50,30 @@ const apply = async (editor: ReturnType<typeof makeEditor>, key: string, profile
   editor.update(() => undefined, { discrete: true })
 }
 
+it('applies the default quote with a single logical rule, and clears explicit edges for the theme fallback', async () => {
+  const editor = makeEditor()
+  editor.update(
+    () => {
+      const text = $createTextNode('تقرير')
+      $getRoot().append($createParagraphNode().append(text))
+      text.select(1, 1)
+    },
+    { discrete: true },
+  )
+  const quoteStyles = () =>
+    editor.getEditorState().read(() => {
+      const quote = $getRoot().getFirstChild()
+      expect(quote).toBeInstanceOf(QuoteNode)
+      return $isElementNode(quote) ? parseStyleString($readBlockStyle(quote)) : new Map<string, string>()
+    })
+  await apply(editor, 'quote', DEFAULT_TYPOGRAPHY_PROFILE)
+  expect(quoteStyles().get('border-inline-start-width')).toBe('4px')
+  expect(quoteStyles().get('margin-inline-start')).toBe('20px')
+  expect(quoteStyles().has('border-left-width')).toBe(false)
+  await apply(editor, 'quote')
+  expect(quoteStyles().size).toBe(0)
+})
+
 it('replaces the entire prior paragraph style, inline formatting, alignment and indent with the chosen style', async () => {
   const editor = makeEditor()
   editor.update(

@@ -114,3 +114,66 @@ it('switches pages and preview independently without replacing the editor or cha
     jest.useRealTimers()
   }
 })
+
+it.each(['ltr', 'rtl'])('moves through fragmented pages in %s using native scroll offsets', async (direction) => {
+  jest.useFakeTimers()
+  const host = document.createElement('div')
+  host.dir = direction
+  document.body.append(host)
+  const root = createRoot(host)
+  const width = jest.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(1950)
+  const note = 'direction-' + direction
+  const previousDirection = document.documentElement.dir
+  try {
+    saveNoteLayout(note, { ...DEFAULT_NOTE_LAYOUT, pagedEditing: true, pagePreview: true })
+    await act(async () =>
+      root.render(
+        <LexicalComposer
+          initialConfig={{
+            namespace: note,
+            onError: (error) => {
+              throw error
+            },
+          }}
+        >
+          <DocumentPages noteUuid={note}>
+            <ContentEditable className="ContentEditable__root" />
+          </DocumentPages>
+          <Seed />
+        </LexicalComposer>,
+      ),
+    )
+    await act(async () => jest.advanceTimersByTimeAsync(160))
+    const viewport = host.querySelector<HTMLElement>('.srn-document-edit-viewport')!
+    viewport.style.direction = direction
+    const scrollTo = jest.fn()
+    viewport.scrollTo = scrollTo
+    const buttons = (label: string) => host.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!
+    const step = screenPageGeometry(DEFAULT_NOTE_LAYOUT).width + 24
+    const stride = step * 0.75 * (direction === 'rtl' ? -1 : 1)
+    act(() => buttons('Next editing page').click())
+    expect(scrollTo).toHaveBeenCalledWith({ left: stride, behavior: 'auto' })
+    viewport.scrollLeft = stride * 2
+    act(() => {
+      viewport.dispatchEvent(new Event('scroll'))
+    })
+    expect(host.querySelector('[aria-label="editing page"]')?.textContent).toContain('Page 3 of 3')
+    expect(buttons('Next editing page').disabled).toBe(true)
+    act(() => buttons('Next preview page').click())
+    expect(
+      host.querySelector<HTMLElement>('.srn-preview-flow-host')!.style.getPropertyValue('--srn-preview-offset'),
+    ).toBe(`${step}px`)
+    expect(host.querySelector('[aria-label="preview page"]')?.textContent).toContain('Page 2 of 3')
+    viewport.style.direction = direction === 'ltr' ? 'rtl' : 'ltr'
+    await act(async () => {
+      document.documentElement.dir = viewport.style.direction
+    })
+    expect(scrollTo).toHaveBeenLastCalledWith({ left: -2 * stride, behavior: 'auto' })
+  } finally {
+    act(() => root.unmount())
+    document.documentElement.dir = previousDirection
+    width.mockRestore()
+    host.remove()
+    jest.useRealTimers()
+  }
+})

@@ -103,6 +103,15 @@ describe('folder tags in the navigation sidebar', () => {
       expect(labels().map((node) => node.textContent)).toEqual(['Invoice', 'Work'])
       act(() => childRow.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })))
       expect(labels().map((node) => node.textContent)).toEqual(['Work'])
+      document.documentElement.dir = 'rtl'
+      try {
+        act(() => childRow.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })))
+        expect(labels().map((node) => node.textContent)).toEqual(['Invoice', 'Work'])
+        act(() => childRow.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })))
+        expect(labels().map((node) => node.textContent)).toEqual(['Work'])
+      } finally {
+        document.documentElement.dir = 'ltr'
+      }
       await act(async () => {
         locked.add('parent')
         await notifyProtection(ApplicationEvent.UnprotectedSessionExpired)

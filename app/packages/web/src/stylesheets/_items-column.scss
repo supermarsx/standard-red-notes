@@ -6,7 +6,7 @@
   user-select: none;
 
   @media screen and (min-width: 768px) {
-    border-right: 1px solid var(--items-column-border-right-color);
+    border-inline-end: 1px solid var(--items-column-border-right-color);
   }
 
   -moz-user-select: none;
@@ -40,11 +40,11 @@
   }
 
   #notes-options-menu {
-    margin-left: 10px;
+    margin-inline-start: 10px;
   }
 
   .filter-section {
-    clear: left;
+    clear: inline-start;
     max-height: 80px;
     margin-top: 10px;
     position: relative;
@@ -95,7 +95,7 @@
       position: absolute;
       top: 20%;
       transform: translateY(-50%);
-      right: 10px;
+      inset-inline-end: 10px;
       cursor: pointer;
 
       transition: background-color 0.15s linear;

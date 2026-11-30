@@ -10,6 +10,7 @@ import {
   blockStyleToDeclarations,
   blockStyleToInlineStyle,
   blockStyleToStyleEntries,
+  getProfileBlockStyle,
   isSafeCssValue,
   resolveActiveTypographyProfile,
 } from './typographyProfiles'
@@ -201,13 +202,39 @@ describe('typographyProfiles', () => {
         expect(css).toContain('color: var(--sn-stylekit-editor-foreground-color)')
       })
 
-      it('reproduces the quote left border and colour', () => {
+      it('draws one quote rule on the writing-direction start edge', () => {
         expect(css).toContain(`${TYPOGRAPHY_SCOPE_SELECTOR} .Lexical__quote {`)
-        expect(css).toContain('border-left-color: var(--sn-stylekit-passive-color-1)')
-        expect(css).toContain('border-left-width: 4px')
-        expect(css).toContain('border-left-style: solid')
-        expect(css).toContain('padding-left: 16px')
-        expect(css).toContain('margin-left: 20px')
+        expect(css).toContain('border-inline-start-color: var(--sn-stylekit-passive-color-1)')
+        expect(css).toContain('border-inline-start-width: 4px')
+        expect(css).toContain('border-inline-start-style: solid')
+        expect(css).toContain('padding-inline-start: 16px')
+        expect(css).toContain('margin-inline-start: 20px')
+        expect(css).not.toContain('border-left')
+      })
+
+      it('upgrades only an unchanged legacy built-in quote for both the editor and the gallery', () => {
+        const quote = {
+          marginTop: '0',
+          marginBottom: '10px',
+          marginLeft: '20px',
+          paddingLeft: '16px',
+          color: 'var(--sn-stylekit-passive-color-1)',
+          borderColor: 'var(--sn-stylekit-passive-color-1)',
+          borderSide: 'left' as const,
+          borderWidth: '4px',
+          borderStyle: 'solid',
+        }
+        const saved = { ...DEFAULT_TYPOGRAPHY_PROFILE, blocks: { ...DEFAULT_TYPOGRAPHY_PROFILE.blocks, quote } }
+        expect(blockStyleToCss(saved)).toBe(css)
+        expect(blockStyleToInlineStyle(getProfileBlockStyle(saved, 'quote')!)).toMatchObject({
+          marginInlineStart: '20px',
+          paddingInlineStart: '16px',
+          borderInlineStartWidth: '4px',
+        })
+        expect(saved.blocks.quote).toBe(quote)
+        expect(getProfileBlockStyle({ ...saved, id: 'custom' }, 'quote')).toBe(quote)
+        const custom = { ...quote, marginLeft: '3em' }
+        expect(getProfileBlockStyle({ ...saved, blocks: { quote: custom } }, 'quote')).toBe(custom)
       })
 
       it('reproduces the code block box', () => {

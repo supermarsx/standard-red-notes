@@ -12,6 +12,7 @@ import { KeyboardKey } from '@standardnotes/ui-services'
 import { getAdjustedStylesForNonPortalPopover } from './Utils/getAdjustedStylesForNonPortal'
 import { DialogWithClose } from '@/Utils/CloseOpenModalsAndPopovers'
 import { mergeRefs } from '@/Hooks/mergeRefs'
+import { useInterfaceRTL } from '@/Hooks/useInterfaceRTL'
 
 const PositionedPopoverContent = ({
   align = 'end',
@@ -36,6 +37,7 @@ const PositionedPopoverContent = ({
   containerClassName,
   documentElement,
 }: PopoverContentProps) => {
+  const rtl = useInterfaceRTL()
   const [popoverElement, setPopoverElement] = useState<HTMLDivElement | null>(null)
   const popoverRect = useAutoElementRect(popoverElement)
   const resolvedAnchorElement = anchorElement && 'current' in anchorElement ? anchorElement.current : anchorElement
@@ -56,6 +58,7 @@ const PositionedPopoverContent = ({
     documentRect: documentElement?.getBoundingClientRect() ?? _documentRect,
     popoverRect: popoverRect ?? popoverElement?.getBoundingClientRect(),
     side,
+    rtl,
     disableMobileFullscreenTakeover,
     disableFlip,
     disableApplyingMobileWidth,

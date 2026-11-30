@@ -51,8 +51,12 @@ const CSS_VALUE_KEYS: Array<Exclude<keyof BlockStyle, 'fontFamily' | 'borderSide
   'marginBottom',
   'marginLeft',
   'marginRight',
+  'marginInlineStart',
+  'marginInlineEnd',
   'paddingLeft',
   'paddingRight',
+  'paddingInlineStart',
+  'paddingInlineEnd',
   'textIndent',
   'fontSize',
   'fontWeight',
@@ -72,7 +76,7 @@ const CSS_VALUE_KEYS: Array<Exclude<keyof BlockStyle, 'fontFamily' | 'borderSide
 ]
 
 /** The allowed `borderSide` enum values (anything else is dropped). */
-const BORDER_SIDES: readonly BlockBorderSide[] = ['all', 'left', 'right', 'top', 'bottom']
+const BORDER_SIDES: readonly BlockBorderSide[] = ['all', 'left', 'right', 'top', 'bottom', 'inline-start', 'inline-end']
 
 /**
  * Produce a clean `BlockStyle` containing only safe, non-empty values. Unsafe

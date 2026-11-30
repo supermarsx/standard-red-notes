@@ -292,7 +292,7 @@ const ContentListView = forwardRef<HTMLDivElement, Props>(
       }
     }, [selectedUuids, innerRef, isCurrentNoteTemplate, filteredItems, panes])
 
-    const [setElement] = usePaneSwipeGesture('right', () => setPaneLayout(PaneLayout.TagSelection), {
+    const [setElement] = usePaneSwipeGesture('inline-end', () => setPaneLayout(PaneLayout.TagSelection), {
       requiresStartFromEdge: application.platform !== Platform.Android,
     })
 
@@ -334,11 +334,11 @@ const ContentListView = forwardRef<HTMLDivElement, Props>(
         </div>
         {!itemListController.isMultipleSelectionMode && <QuickActionsBar application={application} />}
         {itemListController.isMultipleSelectionMode && (
-          <div className="border-border flex items-center border-b border-l-2 border-l-transparent py-2.5 pr-4">
+          <div className="border-border flex items-center border-s-2 border-b border-s-transparent py-2.5 pe-4">
             <div className="px-4">
               <StyledTooltip label={t('selectAllItems')} showOnHover showOnMobile>
                 <button
-                  className="border-border hover:bg-contrast ml-auto rounded border p-1"
+                  className="border-border hover:bg-contrast ms-auto rounded border p-1"
                   onClick={() => {
                     itemListController.selectAll()
                   }}
@@ -352,7 +352,7 @@ const ContentListView = forwardRef<HTMLDivElement, Props>(
             </div>
             <StyledTooltip label={t('cancelMultipleSelection')} showOnHover showOnMobile>
               <button
-                className="border-border hover:bg-contrast ml-auto rounded border p-1"
+                className="border-border hover:bg-contrast ms-auto rounded border p-1"
                 onClick={() => {
                   itemListController.cancelMultipleSelection()
                 }}

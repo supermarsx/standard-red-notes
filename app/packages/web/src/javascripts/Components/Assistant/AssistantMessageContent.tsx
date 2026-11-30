@@ -8,7 +8,7 @@ export const ASSISTANT_STREAM_MARKDOWN_INTERVAL_MS = 200
 /** Reuse note-preview Markdown, with no automatic remote resource loads. */
 export function assistantMarkdownHtml(text: string): string {
   const template = document.createElement('template')
-  template.innerHTML = sanitizeHtmlString(markdownToHtml(text))
+  template.innerHTML = sanitizeHtmlString(markdownToHtml(text, { autoDirection: true }))
   for (const element of template.content.querySelectorAll('[style]')) {
     element.removeAttribute('style')
   }

@@ -3,8 +3,8 @@ import { log, LoggingDomain } from '@/Logging'
 const ENTRANCE_DURATION = 200
 const EXIT_DURATION = 200
 
-export async function animatePaneEntranceTransitionFromOffscreenToTheRight(elementId: string): Promise<void> {
-  log(LoggingDomain.Panes, 'Animating pane entrance transition from offscreen to the right', elementId)
+export async function animatePaneEntrance(elementId: string): Promise<void> {
+  log(LoggingDomain.Panes, 'Animating pane entrance transition from offscreen at the inline end', elementId)
   const element = document.getElementById(elementId)
   if (!element) {
     return
@@ -13,7 +13,7 @@ export async function animatePaneEntranceTransitionFromOffscreenToTheRight(eleme
   const animation = element.animate(
     [
       {
-        transform: 'translateX(100%)',
+        transform: 'translateX(var(--sn-pane-offscreen-x, 100%))',
       },
       {
         transform: 'translateX(0)',
@@ -31,8 +31,8 @@ export async function animatePaneEntranceTransitionFromOffscreenToTheRight(eleme
   performSafariAnimationFix(element)
 }
 
-export async function animatePaneExitTransitionOffscreenToTheRight(elementId: string): Promise<void> {
-  log(LoggingDomain.Panes, 'Animating pane exit transition offscreen to the right', elementId)
+export async function animatePaneExit(elementId: string): Promise<void> {
+  log(LoggingDomain.Panes, 'Animating pane exit transition offscreen at the inline end', elementId)
   const element = document.getElementById(elementId)
   if (!element) {
     return
@@ -41,7 +41,7 @@ export async function animatePaneExitTransitionOffscreenToTheRight(elementId: st
   const animation = element.animate(
     [
       {
-        transform: 'translateX(100%)',
+        transform: 'translateX(var(--sn-pane-offscreen-x, 100%))',
       },
     ],
     {

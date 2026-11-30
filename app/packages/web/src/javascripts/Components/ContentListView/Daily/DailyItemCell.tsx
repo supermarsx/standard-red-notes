@@ -18,7 +18,7 @@ type DaySquareProps = {
 
 const DaySquare: FunctionComponent<DaySquareProps> = ({ day, hasActivity, weekday }) => {
   return (
-    <div className="mr-5">
+    <div className="me-5">
       <div
         className={`${
           hasActivity ? 'bg-danger text-danger-contrast' : 'bg-neutral text-neutral-contrast'
@@ -52,7 +52,7 @@ export const DailyItemCell = forwardRef(
         ref={ref}
         onClick={onClick}
         className={`content-list-item text-text flex w-full cursor-pointer items-stretch ${
-          selected && 'selected border-danger border-l-2 border-solid'
+          selected && 'selected border-danger border-s-2 border-solid'
         }`}
         id={section.id}
       >
@@ -71,7 +71,7 @@ export const DailyItemCell = forwardRef(
               )}
               {!item && (
                 <div className="w-full">
-                  <div className="break-word mr-2 font-semibold">{formatDateAndTimeForNote(section.date, false)}</div>
+                  <div className="break-word me-2 font-semibold">{formatDateAndTimeForNote(section.date, false)}</div>
                   <EmptyPlaceholderBars rows={1} />
                 </div>
               )}

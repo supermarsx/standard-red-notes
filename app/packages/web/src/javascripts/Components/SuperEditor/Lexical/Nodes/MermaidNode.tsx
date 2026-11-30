@@ -533,7 +533,7 @@ function MermaidComponent({
           <div
             className={
               'border-border flex min-w-0 flex-col border-b md:border-b-0 ' +
-              (isTwoPane ? 'md:w-1/2 md:border-r' : 'w-full')
+              (isTwoPane ? 'md:w-1/2 md:border-e' : 'w-full')
             }
           >
             <React.Suspense
@@ -549,7 +549,7 @@ function MermaidComponent({
         ) : null}
 
         {showCode ? (
-          <div className={'flex min-w-0 flex-col ' + (isTwoPane ? 'md:border-border md:w-1/2 md:border-r' : 'w-full')}>
+          <div className={'flex min-w-0 flex-col ' + (isTwoPane ? 'md:border-border md:w-1/2 md:border-e' : 'w-full')}>
             {/*
               The same `<textarea>` this pane has always been, now with an
               optional highlighted `<pre>` underlay behind it. MermaidCodePane

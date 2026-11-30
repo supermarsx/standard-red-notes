@@ -21,13 +21,11 @@ import { AppPaneId, AppPaneIdToDivId } from './AppPaneMetadata'
 import { useResponsiveAppPane } from './ResponsivePaneProvider'
 import Navigation from '../Tags/Navigation'
 import { useApplication } from '../ApplicationProvider'
-import {
-  animatePaneEntranceTransitionFromOffscreenToTheRight,
-  animatePaneExitTransitionOffscreenToTheRight,
-} from '@/Components/Panes/PaneAnimator'
+import { animatePaneEntrance, animatePaneExit } from '@/Components/Panes/PaneAnimator'
 import { isPanesChangeLeafDismiss, isPanesChangePush } from '@/Controllers/PaneController/panesForLayout'
 import { log, LoggingDomain } from '@/Logging'
 import { useMediaQuery } from '@/Hooks/useMediaQuery'
+import { isInterfaceRTL } from '@/Hooks/useInterfaceRTL'
 import EditorPane from '../NoteGroupView/EditorPane'
 import PersistentAssistantPane from './PersistentAssistantPane'
 import ConstellationView from '../Constellation/ConstellationView'
@@ -164,6 +162,7 @@ const PanesSystemComponent = () => {
       event.preventDefault()
       assistantResizeCleanupRef.current?.()
       const startX = event.clientX
+      const sign = isInterfaceRTL() ? -1 : 1
       const startWidth = assistantPanelWidth
       let latest = startWidth
       let cleaned = false
@@ -186,9 +185,7 @@ const PanesSystemComponent = () => {
 
       const onMove = (moveEvent: PointerEvent) => {
         try {
-          // The assistant is the rightmost pane, so dragging its left edge LEFT
-          // (clientX decreases) should widen it.
-          const delta = startX - moveEvent.clientX
+          const delta = (startX - moveEvent.clientX) * sign
           latest = clampAssistantPanelWidth(startWidth + delta, window.innerWidth, occupiedAssistantSidePaneWidth)
           setAssistantPanelWidth(latest)
         } catch (error) {
@@ -237,10 +234,9 @@ const PanesSystemComponent = () => {
       const step = event.shiftKey ? ASSISTANT_RESIZE_KEYBOARD_LARGE_STEP : ASSISTANT_RESIZE_KEYBOARD_STEP
       let nextWidth: number | undefined
 
-      if (event.key === 'ArrowLeft') {
-        nextWidth = assistantPanelWidth + step
-      } else if (event.key === 'ArrowRight') {
-        nextWidth = assistantPanelWidth - step
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        const grows = (event.key === 'ArrowLeft') !== isInterfaceRTL()
+        nextWidth = assistantPanelWidth + (grows ? step : -step)
       } else if (event.key === 'Home') {
         nextWidth = ASSISTANT_PANEL_MIN_WIDTH
       } else if (event.key === 'End') {
@@ -356,7 +352,7 @@ const PanesSystemComponent = () => {
       return
     }
 
-    void animatePaneEntranceTransitionFromOffscreenToTheRight(AppPaneIdToDivId[panesPendingEntrance[0]]).then(() => {
+    void animatePaneEntrance(AppPaneIdToDivId[panesPendingEntrance[0]]).then(() => {
       setPanesPendingEntrance([])
     })
   }, [panesPendingEntrance])
@@ -371,7 +367,7 @@ const PanesSystemComponent = () => {
       return
     }
 
-    void animatePaneExitTransitionOffscreenToTheRight(AppPaneIdToDivId[panesPendingExit[0]]).then(() => {
+    void animatePaneExit(AppPaneIdToDivId[panesPendingExit[0]]).then(() => {
       setPanesPendingExit([])
     })
   }, [panesPendingExit])
@@ -527,7 +523,7 @@ const PanesSystemComponent = () => {
 
     if (isMobile) {
       return `absolute top-0 left-0 w-full flex flex-col ${common} ${
-        isPendingEntrance ? 'translate-x-[100%]' : 'translate-x-0 '
+        isPendingEntrance ? 'translate-x-full rtl:-translate-x-full' : 'translate-x-0 '
       }`
     } else {
       return `flex flex-col relative overflow-hidden ${common}`
@@ -596,7 +592,7 @@ const PanesSystemComponent = () => {
                     modifyElementWidth={false}
                     panel={navigationRef}
                     resizeFinishCallback={navigationPanelResizeFinishCallback}
-                    side={PanelSide.Right}
+                    side={PanelSide.InlineEnd}
                     type={PanelResizeType.WidthOnly}
                     width={navigationPanelWidth}
                     widthEventCallback={navigationPanelResizeWidthChangeCallback}
@@ -633,7 +629,7 @@ const PanesSystemComponent = () => {
                     modifyElementWidth={false}
                     panel={listRef}
                     resizeFinishCallback={itemsPanelResizeFinishCallback}
-                    side={PanelSide.Right}
+                    side={PanelSide.InlineEnd}
                     type={PanelResizeType.WidthOnly}
                     width={itemsPanelWidth}
                     widthEventCallback={itemsPanelResizeWidthChangeCallback}
@@ -668,7 +664,7 @@ const PanesSystemComponent = () => {
                     tabIndex={0}
                     onPointerDown={startAssistantResize}
                     onKeyDown={onAssistantResizeKeyDown}
-                    className="z-panel-resizer absolute top-0 left-0 hidden h-full w-[7px] cursor-col-resize touch-none bg-[color:var(--panel-resizer-background-color)] opacity-60 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none md:block"
+                    className="z-panel-resizer absolute start-0 top-0 hidden h-full w-[7px] cursor-col-resize touch-none bg-[color:var(--panel-resizer-background-color)] opacity-60 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none md:block"
                   />
                 )}
               </PersistentAssistantPane>

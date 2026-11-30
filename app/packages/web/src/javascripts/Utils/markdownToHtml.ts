@@ -124,7 +124,7 @@ function matchBlockMath(lines: string[], start: number): { tex: string; endIndex
   return null
 }
 
-export function markdownToHtml(source: string): string {
+export function markdownToHtml(source: string, { autoDirection = false } = {}): string {
   // Native math works out of the box: make sure the lazy KaTeX hydrator is
   // installed so any math placeholders this render produces get rendered once
   // they are inserted into the DOM. No-op outside the browser / after first call.
@@ -132,6 +132,8 @@ export function markdownToHtml(source: string): string {
 
   const lines = source.replace(/\r\n/g, '\n').split('\n')
   const out: string[] = []
+  const blockDirection = autoDirection ? ' dir="auto"' : ''
+  const codeDirection = autoDirection ? ' dir="ltr"' : ''
   let inCode = false
   let codeBuffer: string[] = []
   let listType: 'ul' | 'ol' | null = null
@@ -149,7 +151,7 @@ export function markdownToHtml(source: string): string {
     const fence = line.match(/^```/)
     if (fence) {
       if (inCode) {
-        out.push(`<pre><code>${escapeHtml(codeBuffer.join('\n'))}</code></pre>`)
+        out.push(`<pre${codeDirection}><code>${escapeHtml(codeBuffer.join('\n'))}</code></pre>`)
         codeBuffer = []
         inCode = false
       } else {
@@ -184,7 +186,7 @@ export function markdownToHtml(source: string): string {
     if (heading) {
       closeList()
       const level = heading[1].length
-      out.push(`<h${level}>${renderInline(heading[2])}</h${level}>`)
+      out.push(`<h${level}${blockDirection}>${renderInline(heading[2])}</h${level}>`)
       continue
     }
 
@@ -197,7 +199,7 @@ export function markdownToHtml(source: string): string {
     const quote = line.match(/^>\s?(.*)$/)
     if (quote) {
       closeList()
-      out.push(`<blockquote>${renderInline(quote[1])}</blockquote>`)
+      out.push(`<blockquote${blockDirection}>${renderInline(quote[1])}</blockquote>`)
       continue
     }
 
@@ -224,7 +226,7 @@ export function markdownToHtml(source: string): string {
         `<tr>${header.cells
           .map(
             (_, column) =>
-              `<${tag}${alignments[column] ? ` align="${alignments[column]}"` : ''}>${renderInline(cells[column] ?? '')}</${tag}>`,
+              `<${tag}${blockDirection}${alignments[column] ? ` align="${alignments[column]}"` : ''}>${renderInline(cells[column] ?? '')}</${tag}>`,
           )
           .join('')}</tr>`
       out.push(`<table><thead>${row(header.cells, 'th')}</thead><tbody>`)
@@ -249,7 +251,7 @@ export function markdownToHtml(source: string): string {
         listType = 'ul'
       }
       const checked = task[1].toLowerCase() === 'x' ? ' checked' : ''
-      out.push(`<li><input type="checkbox" disabled${checked} /> ${renderInline(task[2])}</li>`)
+      out.push(`<li${blockDirection}><input type="checkbox" disabled${checked} /> ${renderInline(task[2])}</li>`)
       continue
     }
 
@@ -260,7 +262,7 @@ export function markdownToHtml(source: string): string {
         out.push('<ul>')
         listType = 'ul'
       }
-      out.push(`<li>${renderInline(unordered[1])}</li>`)
+      out.push(`<li${blockDirection}>${renderInline(unordered[1])}</li>`)
       continue
     }
 
@@ -271,17 +273,17 @@ export function markdownToHtml(source: string): string {
         out.push('<ol>')
         listType = 'ol'
       }
-      out.push(`<li>${renderInline(ordered[1])}</li>`)
+      out.push(`<li${blockDirection}>${renderInline(ordered[1])}</li>`)
       continue
     }
 
     closeList()
-    out.push(`<p>${renderInline(line)}</p>`)
+    out.push(`<p${blockDirection}>${renderInline(line)}</p>`)
   }
 
   closeList()
   if (inCode) {
-    out.push(`<pre><code>${escapeHtml(codeBuffer.join('\n'))}</code></pre>`)
+    out.push(`<pre${codeDirection}><code>${escapeHtml(codeBuffer.join('\n'))}</code></pre>`)
   }
   return out.join('\n')
 }

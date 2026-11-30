@@ -413,7 +413,9 @@ export const PlainEditor = forwardRef<PlainEditorInterface, Props>(
           <div
             className={classNames('markdown-preview font-editor flex-grow overflow-auto p-4', responsiveFontSize)}
             style={surfaceStyle}
-            dangerouslySetInnerHTML={{ __html: sanitizeHtmlString(markdownToHtml(editorText ?? '')) }}
+            dangerouslySetInnerHTML={{
+              __html: sanitizeHtmlString(markdownToHtml(editorText ?? '', { autoDirection: true })),
+            }}
           />
         ) : (
           <textarea

@@ -69,7 +69,7 @@ const Navigation = forwardRef<HTMLDivElement, Props>(({ application, className, 
   }, [application])
 
   const [setElement] = usePaneSwipeGesture(
-    'left',
+    'inline-start',
     (element) => {
       setPaneLayout(PaneLayout.ItemSelection)
       element.style.left = '0'
@@ -148,7 +148,7 @@ const Navigation = forwardRef<HTMLDivElement, Props>(({ application, className, 
         )}
       >
         <RoundIconButton
-          className="bg-default mr-auto"
+          className="bg-default me-auto"
           onClick={() => {
             setPaneLayout(PaneLayout.ItemSelection)
           }}
@@ -156,7 +156,7 @@ const Navigation = forwardRef<HTMLDivElement, Props>(({ application, className, 
           icon="chevron-left"
         />
         <RoundIconButton
-          className="bg-default ml-2.5"
+          className="bg-default ms-2.5"
           onClick={() => {
             application.accountMenuController.toggleShow()
           }}
@@ -168,12 +168,12 @@ const Navigation = forwardRef<HTMLDivElement, Props>(({ application, className, 
             id="lock-item"
             onClick={() => application.lock()}
             label={t('settings:lockAndClear')}
-            className="bg-default ml-2.5"
+            className="bg-default ms-2.5"
             icon="lock-filled"
           />
         )}
         <RoundIconButton
-          className="bg-default ml-2.5"
+          className="bg-default ms-2.5"
           onClick={() => presentPane(AppPaneId.Assistant)}
           label={t('settings:openAssistant')}
           icon="assistant"

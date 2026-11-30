@@ -311,6 +311,7 @@ export default function MermaidCodePane({
   return (
     <div
       className={'MermaidCode bg-default relative min-w-0' + (highlight ? ' MermaidCode--highlighted' : '')}
+      dir="ltr"
       {...{ [MERMAID_CODE_PANE_ATTRIBUTE]: 'true' }}
     >
       {highlight && children ? (

@@ -55,7 +55,7 @@ const PaneCollapseButton = ({ onClick, label, icon, expanded, unavailable, class
           className,
         )}
       >
-        <Icon type={icon} size="medium" />
+        <Icon type={icon} size="medium" className="rtl:-scale-x-100" />
       </button>
     </StyledTooltip>
   )

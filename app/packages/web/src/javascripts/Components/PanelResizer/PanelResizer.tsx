@@ -2,6 +2,7 @@ import { Component, createRef, MouseEvent as ReactMouseEvent, MouseEventHandler 
 import { debounce } from '@/Utils'
 import { classNames } from '@standardnotes/utils'
 import Icon from '@/Components/Icon/Icon'
+import { isInterfaceRTL } from '@/Hooks/useInterfaceRTL'
 
 const DEFAULT_EXPAND_WIDTH = 250
 
@@ -53,6 +54,7 @@ export type ResizeFinishCallback = (
 export enum PanelSide {
   Right = 'right',
   Left = 'left',
+  InlineEnd = 'inline-end',
 }
 
 export enum PanelResizeType {
@@ -308,7 +310,11 @@ class PanelResizer extends Component<Props, State> {
 
     const appFrame = this.appFrame
     if (appFrame) {
-      const maxWidth = appFrame.width - this.props.panel.getBoundingClientRect().x
+      const panel = this.props.panel.getBoundingClientRect()
+      const maxWidth =
+        this.props.side === PanelSide.InlineEnd && isInterfaceRTL()
+          ? panel.right - appFrame.left
+          : appFrame.right - panel.left
       if (width > maxWidth) {
         width = maxWidth
       }
@@ -406,7 +412,7 @@ class PanelResizer extends Component<Props, State> {
       x = 0
       this.lastDownX = 0
     }
-    const deltaX = x - this.lastDownX
+    const deltaX = (x - this.lastDownX) * (this.props.side === PanelSide.InlineEnd && isInterfaceRTL() ? -1 : 1)
     const newWidth = this.startWidth + deltaX
     const adjustedWidth = this.setWidth(newWidth, false)
 
@@ -521,6 +527,7 @@ class PanelResizer extends Component<Props, State> {
 
   override render() {
     const isLeftSide = this.props.side === PanelSide.Left
+    const isInlineEnd = this.props.side === PanelSide.InlineEnd
     const showExpandButton = this.props.collapsable && this.state.collapsed
 
     return (
@@ -528,11 +535,11 @@ class PanelResizer extends Component<Props, State> {
         <div
           className={classNames(
             'panel-resizer',
-            'z-panel-resizer absolute top-0 right-0',
+            'z-panel-resizer absolute top-0',
+            isInlineEnd ? 'end-0' : isLeftSide ? 'left-0' : 'right-0',
             'hidden h-full w-[4px] cursor-col-resize border-y-0 bg-[color:var(--panel-resizer-background-color)] md:block',
             this.props.alwaysVisible || this.state.collapsed || this.state.pressed ? 'opacity-100' : 'opacity-0',
             this.props.hoverable && 'hover:opacity-100',
-            isLeftSide && 'right-auto left-0',
           )}
           onMouseDown={this.onMouseDown}
           ref={this.resizerElementRef}
@@ -552,12 +559,20 @@ class PanelResizer extends Component<Props, State> {
               // ~5px sliver. The chevron points the direction the panel opens:
               // a right-edge resizer (PanelSide.Right) grows the panel
               // rightward; a left-edge one (PanelSide.Left) grows it leftward.
-              isLeftSide ? 'left-0 -translate-x-1/2' : 'right-0 translate-x-1/2',
+              isInlineEnd
+                ? 'end-0 translate-x-1/2 rtl:-translate-x-1/2'
+                : isLeftSide
+                  ? 'left-0 -translate-x-1/2'
+                  : 'right-0 translate-x-1/2',
             )}
             onClick={this.onExpandButtonClick}
             onMouseDown={this.onExpandButtonMouseDown}
           >
-            <Icon type={isLeftSide ? 'chevron-left' : 'chevron-right'} size="small" />
+            <Icon
+              type={isLeftSide ? 'chevron-left' : 'chevron-right'}
+              size="small"
+              className={isInlineEnd ? 'rtl:-scale-x-100' : undefined}
+            />
           </button>
         )}
       </>

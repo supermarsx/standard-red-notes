@@ -155,12 +155,13 @@ const SmartViewsListItem: FunctionComponent<Props> = ({ view, tagsState, setEdit
       style={row.style}
     >
       <div className="tag-info">
-        <div className={classNames('tag-icon', !isMini && 'mr-2')}>
+        <div className={classNames('tag-icon', !isMini && 'me-2')}>
           <Icon type={view.iconString} className={classNames(iconClass, 'group-hover:text-text')} />
         </div>
         {row.showTitle &&
           (isEditing ? (
             <input
+              dir="auto"
               className={'title editing text-mobile-navigation-list-item lg:text-navigation-list-item'}
               id={`react-tag-${view.uuid}`}
               onBlur={onBlur}
@@ -172,8 +173,9 @@ const SmartViewsListItem: FunctionComponent<Props> = ({ view, tagsState, setEdit
             />
           ) : (
             <div
+              dir="auto"
               className={
-                'title text-mobile-navigation-list-item lg:text-navigation-list-item overflow-hidden text-left'
+                'title text-mobile-navigation-list-item lg:text-navigation-list-item overflow-hidden text-start'
               }
               id={`react-tag-${view.uuid}`}
             >

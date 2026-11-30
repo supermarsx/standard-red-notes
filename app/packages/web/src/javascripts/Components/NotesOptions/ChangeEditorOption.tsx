@@ -50,12 +50,12 @@ const ChangeEditorOption: FunctionComponent<ChangeEditorOptionProps> = ({
         ref={buttonRef}
       >
         <div className="flex items-center">
-          <Icon type="dashboard" className={`${iconClassName} text-neutral mr-2`} />
+          <Icon type="dashboard" className={`${iconClassName} text-neutral me-2`} />
           {t('changeNoteType')}
         </div>
         <div className="flex">
-          {shortcut && <KeyboardShortcutIndicator className={'mr-2'} shortcut={shortcut} />}
-          <Icon type="chevron-right" className="text-neutral" />
+          {shortcut && <KeyboardShortcutIndicator className={'me-2'} shortcut={shortcut} />}
+          <Icon type="chevron-right" className="text-neutral rtl:-scale-x-100" />
         </div>
       </MenuItem>
       <Popover
@@ -64,7 +64,7 @@ const ChangeEditorOption: FunctionComponent<ChangeEditorOptionProps> = ({
         anchorElement={buttonRef}
         className="md:pb-1"
         open={isOpen}
-        side="right"
+        side="inline-end"
         togglePopover={toggleMenu}
       >
         <ChangeEditorMenu

@@ -109,7 +109,7 @@ const NotificationsPanel: FunctionComponent<Props> = ({ controller, open, anchor
       open={open}
       anchorElement={anchorElement}
       togglePopover={togglePopover}
-      side="right"
+      side="inline-end"
       align="start"
       className="w-[18rem] max-w-[90vw]"
     >
@@ -144,7 +144,7 @@ const NotificationsPanel: FunctionComponent<Props> = ({ controller, open, anchor
         onClick={openTab}
       >
         View all notifications
-        <Icon type="chevron-right" size="small" />
+        <Icon type="chevron-right" size="small" className="rtl:-scale-x-100" />
       </button>
     </Popover>
   )

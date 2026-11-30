@@ -25,7 +25,7 @@ import { resolveSharedNoteFormat, type SharedNoteFormat } from './SharedNoteForm
  */
 const SharedSuperContent = lazy(() => import('./SharedSuperContent'))
 
-const markdownHtml = (text: string): string => sanitizeHtmlString(markdownToHtml(text ?? ''))
+const markdownHtml = (text: string): string => sanitizeHtmlString(markdownToHtml(text ?? '', { autoDirection: true }))
 
 /**
  * Legacy rich-text notes. `sanitizeHtmlString` is the same sanitizer that

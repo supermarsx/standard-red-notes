@@ -124,6 +124,13 @@ const $patchBlockStyle = (selection: RangeSelection, property: string, value: st
 
 /* --------------------------------------------------------------- public API */
 
+/** Persist direction independently of alignment and leave null blocks on first-strong detection. */
+export function $setBlockDirection(selection: RangeSelection, direction: 'rtl' | 'ltr' | null): void {
+  for (const block of $collectFormatBlocks(selection)) {
+    block.setDirection(direction)
+  }
+}
+
 /** Set `line-height` on each spanned block. Empty string clears it. */
 export const $setLineHeight = (selection: RangeSelection, value: string): number =>
   $patchBlockStyle(selection, 'line-height', value)

@@ -3,6 +3,7 @@ import Menu from './Menu'
 import MenuItem from './MenuItem'
 import Popover from '../Popover/Popover'
 import Icon from '../Icon/Icon'
+import { inlineArrow } from '@/Hooks/useInterfaceRTL'
 
 /** Utility groups stay keyboard-accessible without extending the parent context menu. */
 export default function MenuSubmenu({
@@ -34,23 +35,23 @@ export default function MenuSubmenu({
         className="md:!py-1"
         onClick={() => setOpen(!open)}
         onKeyDown={(event) => {
-          if (event.key === 'ArrowRight') {
+          if (inlineArrow(event.key) === 'end') {
             event.preventDefault()
             event.stopPropagation()
             setOpen(true)
           }
         }}
       >
-        <Icon type={icon} className="text-neutral mr-2 h-5 w-5 shrink-0" />
+        <Icon type={icon} className="text-neutral me-2 h-5 w-5 shrink-0" />
         <span>{label}</span>
-        <Icon type="chevron-right" className="text-neutral ml-auto h-4 w-4" />
+        <Icon type="chevron-right" className="text-neutral ms-auto h-4 w-4 rtl:-scale-x-100" />
       </MenuItem>
       <Popover
         title={label}
         open={open}
         togglePopover={close}
         anchorElement={anchor}
-        side="right"
+        side="inline-end"
         align="start"
         className="py-1"
         overrideZIndex="z-modal"
@@ -75,7 +76,7 @@ export default function MenuSubmenu({
             }
           }}
           onKeyDown={(event) => {
-            if (event.key === 'ArrowLeft' || event.key === 'Escape') {
+            if (inlineArrow(event.key) === 'start' || event.key === 'Escape') {
               event.preventDefault()
               event.stopPropagation()
               close()

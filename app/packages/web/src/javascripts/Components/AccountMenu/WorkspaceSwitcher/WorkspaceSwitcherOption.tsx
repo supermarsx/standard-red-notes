@@ -26,10 +26,10 @@ const WorkspaceSwitcherOption: FunctionComponent<Props> = ({ mainApplicationGrou
     <>
       <MenuItem tabIndex={FOCUSABLE_BUT_NOT_TABBABLE} ref={buttonRef} onClick={toggleMenu} className="justify-between">
         <div className="flex items-center">
-          <Icon type="user-switch" className={`text-neutral mr-2 ${MenuItemIconSize}`} />
+          <Icon type="user-switch" className={`text-neutral me-2 ${MenuItemIconSize}`} />
           {t('switchWorkspace')}
         </div>
-        <Icon type="chevron-right" className={`text-neutral ${MenuItemIconSize}`} />
+        <Icon type="chevron-right" className={`text-neutral rtl:-scale-x-100 ${MenuItemIconSize}`} />
       </MenuItem>
       <Popover
         title={t('switchWorkspace')}
@@ -37,7 +37,7 @@ const WorkspaceSwitcherOption: FunctionComponent<Props> = ({ mainApplicationGrou
         anchorElement={buttonRef}
         className="pb-2"
         open={isOpen}
-        side="right"
+        side="inline-end"
         togglePopover={toggleMenu}
       >
         <WorkspaceSwitcherMenu mainApplicationGroup={mainApplicationGroup} />

@@ -16,6 +16,16 @@ import { markdownToHtml } from './markdownToHtml'
 
 const render = (markdown: string): string => sanitizeHtmlString(markdownToHtml(markdown))
 
+it('preserves automatic bidi direction on generated Markdown blocks and isolates fenced code', () => {
+  const html = sanitizeHtmlString(
+    markdownToHtml('# تقرير Q4\n\nHello العالم\n\n> ملاحظة\n\n```\nvalue = 42\n```', { autoDirection: true }),
+  )
+  expect(html).toContain('<h1 dir="auto">تقرير Q4</h1>')
+  expect(html).toContain('<p dir="auto">Hello العالم</p>')
+  expect(html).toContain('<blockquote dir="auto">ملاحظة</blockquote>')
+  expect(html).toContain('<pre dir="ltr"><code>value = 42</code></pre>')
+})
+
 const liveSurface = (html: string) => {
   const container = document.createElement('div')
   container.innerHTML = html

@@ -5,6 +5,7 @@ export type PopoverState = 'closed' | 'positioning' | 'open'
 export type PopoverElement = HTMLDivElement | HTMLMenuElement
 
 export type PopoverSide = 'top' | 'left' | 'bottom' | 'right'
+export type PopoverPlacement = PopoverSide | 'inline-start' | 'inline-end'
 
 export type PopoverAlignment = 'start' | 'center' | 'end'
 
@@ -35,7 +36,7 @@ type PopoverAnchorPointProps = {
 type CommonPopoverProps = {
   align?: PopoverAlignment
   children: ReactNode
-  side?: PopoverSide
+  side?: PopoverPlacement
   overrideZIndex?: string
   className?: string
   containerClassName?: string

@@ -84,17 +84,17 @@ const MoveToFolderOption: FunctionComponent<Props> = ({ navigationController, no
           <Icon type="folder" className={iconClassName} />
           <span className="overflow-hidden overflow-ellipsis whitespace-nowrap">
             {t('files:moveToFolder')}
-            {currentFolder && <span className="text-neutral ml-1">({currentFolder.title})</span>}
+            {currentFolder && <span className="text-neutral ms-1">({currentFolder.title})</span>}
           </span>
         </div>
-        <Icon type="chevron-right" className="text-neutral" />
+        <Icon type="chevron-right" className="text-neutral rtl:-scale-x-100" />
       </MenuItem>
       <Popover
         title={t('files:moveToFolder')}
         togglePopover={toggleMenu}
         anchorElement={buttonRef}
         open={isOpen}
-        side="right"
+        side="inline-end"
         align="start"
         className="py-2"
         overrideZIndex="z-modal"
@@ -125,7 +125,7 @@ const MoveToFolderOption: FunctionComponent<Props> = ({ navigationController, no
                 >
                   {folder.title}
                 </span>
-                {isCurrent && <Icon type="check" className="text-info ml-auto" />}
+                {isCurrent && <Icon type="check" className="text-info ms-auto" />}
               </MenuItem>
             )
           })}

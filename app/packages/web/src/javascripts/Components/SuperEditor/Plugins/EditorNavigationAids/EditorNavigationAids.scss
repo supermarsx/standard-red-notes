@@ -13,7 +13,7 @@
   overflow: hidden;
   user-select: none;
   pointer-events: none;
-  border-right: 1px solid var(--sn-stylekit-border-color);
+  border-inline-end: 1px solid var(--sn-stylekit-border-color);
   color: var(--sn-stylekit-foreground-color);
   opacity: 0.55;
   font:
@@ -22,7 +22,7 @@
 }
 .srn-line-gutter > span {
   position: absolute;
-  right: 0.5rem;
+  inset-inline-end: 0.5rem;
   display: flex;
   align-items: center;
 }
@@ -34,7 +34,7 @@
   padding: 0;
   overflow: hidden;
   border: 0;
-  border-left: 1px solid var(--sn-stylekit-border-color);
+  border-inline-start: 1px solid var(--sn-stylekit-border-color);
   background: var(--sn-stylekit-background-color);
   color: var(--sn-stylekit-foreground-color);
   cursor: pointer;
@@ -49,8 +49,7 @@
 }
 .srn-note-minimap-viewport {
   position: absolute;
-  left: 0;
-  right: 0;
+  inset-inline: 0;
   min-height: 3px;
   border: 1px solid currentColor;
   background: currentColor;

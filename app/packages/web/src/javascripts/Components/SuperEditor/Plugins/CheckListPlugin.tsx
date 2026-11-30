@@ -10,7 +10,7 @@ import {
   ListNode,
 } from '@lexical/list'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
-import { calculateZoomLevel, isHTMLElement, mergeRegister } from '@lexical/utils'
+import { isHTMLElement, mergeRegister } from '@lexical/utils'
 import {
   $getNearestNodeFromDOMNode,
   $getNodeByKey,
@@ -826,21 +826,18 @@ export function CheckListPlugin({
           const rect = target.getBoundingClientRect()
 
           const listItemElementStyles = getComputedStyle(target)
-          const paddingLeft = parseFloat(listItemElementStyles.paddingLeft) || 0
-          const paddingRight = parseFloat(listItemElementStyles.paddingRight) || 0
+          const rtl = listItemElementStyles.direction === 'rtl'
+          const padding = parseFloat(listItemElementStyles.paddingInlineStart) || 0
           const lineHeight = parseFloat(listItemElementStyles.lineHeight) || 0
 
           const checkStyles = getComputedStyle(target, ':before')
           const checkWidth = parseFloat(checkStyles.width) || 0
 
-          const pageX = event.pageX / calculateZoomLevel(target)
-
+          const zoom = target.offsetWidth ? rect.width / target.offsetWidth : 1
+          const distanceFromStart = rtl ? rect.right - event.clientX : event.clientX - rect.left
           const isWithinHorizontalThreshold =
-            target.dir === 'rtl'
-              ? pageX < rect.right && pageX > rect.right - paddingRight
-              : pageX > rect.left && pageX < rect.left + (checkWidth || paddingLeft)
-
-          const isWithinVerticalThreshold = event.clientY > rect.top && event.clientY < rect.top + lineHeight
+            distanceFromStart >= 0 && distanceFromStart < (checkWidth || padding) * zoom
+          const isWithinVerticalThreshold = event.clientY >= rect.top && event.clientY < rect.top + lineHeight * zoom
 
           if (isWithinHorizontalThreshold && isWithinVerticalThreshold) {
             callback()

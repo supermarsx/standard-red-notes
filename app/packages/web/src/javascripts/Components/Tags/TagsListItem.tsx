@@ -1,3 +1,4 @@
+import { inlineArrow } from '@/Hooks/useInterfaceRTL'
 import Icon from '@/Components/Icon/Icon'
 import { FOCUSABLE_BUT_NOT_TABBABLE, TAG_FOLDERS_FEATURE_NAME } from '@/Constants/Constants'
 import { KeyboardKey } from '@standardnotes/ui-services'
@@ -392,10 +393,9 @@ export const TagsListItem: FunctionComponent<Props> = observer(
           onKeyDown={(event) => {
             if (event.key === KeyboardKey.Enter || event.key === KeyboardKey.Space) {
               selectCurrentTag().catch(console.error)
-            } else if (event.key === KeyboardKey.Left) {
-              setTagExpanded(false)
-            } else if (event.key === KeyboardKey.Right) {
-              setTagExpanded(true)
+            } else if (event.key === KeyboardKey.Left || event.key === KeyboardKey.Right) {
+              event.preventDefault()
+              setTagExpanded(inlineArrow(event.key) === 'end')
             }
           }}
           ref={mergeRefs([
@@ -425,7 +425,7 @@ export const TagsListItem: FunctionComponent<Props> = observer(
         >
           {tag.color && (
             <div
-              className="absolute top-0 bottom-0 left-0 w-1 rounded-r"
+              className="absolute start-0 top-0 bottom-0 w-1 rounded-e"
               style={{ backgroundColor: tag.color }}
               aria-hidden="true"
             />
@@ -433,7 +433,7 @@ export const TagsListItem: FunctionComponent<Props> = observer(
           <div className="tag-info" title={title}>
             <div
               onClick={selectCurrentTag}
-              className={classNames('tag-icon draggable', !isMini && 'mr-2')}
+              className={classNames('tag-icon draggable', !isMini && 'me-2')}
               style={tag.color ? { color: tag.color } : undefined}
             >
               <Icon
@@ -447,6 +447,7 @@ export const TagsListItem: FunctionComponent<Props> = observer(
 
             {row.showTitle && isEditing && (
               <input
+                dir="auto"
                 className="title editing text-mobile-navigation-list-item lg:text-navigation-list-item min-w-0 overflow-hidden focus:shadow-none focus:outline-none"
                 id={`react-tag-${tag.uuid}-${type}`}
                 onBlur={onBlur}
@@ -461,7 +462,8 @@ export const TagsListItem: FunctionComponent<Props> = observer(
             {row.showTitle && !isEditing && (
               <>
                 <div
-                  className="title text-mobile-navigation-list-item lg:text-navigation-list-item overflow-hidden text-left focus:shadow-none focus:outline-none"
+                  dir="auto"
+                  className="title text-mobile-navigation-list-item lg:text-navigation-list-item overflow-hidden text-start focus:shadow-none focus:outline-none"
                   id={`react-tag-${tag.uuid}-${type}`}
                 >
                   {tagHierarchyPrefix && <span className="opacity-50">{tagHierarchyPrefix}</span>}
@@ -473,7 +475,7 @@ export const TagsListItem: FunctionComponent<Props> = observer(
             <div className="flex items-center">
               {row.showHiddenMarker && isTagHidden && (
                 <span
-                  className="text-neutral mr-2 flex items-center"
+                  className="text-neutral me-2 flex items-center"
                   title={HIDDEN_TAG_EXPLANATION}
                   aria-label={HIDDEN_TAG_NAME}
                 >
@@ -485,7 +487,7 @@ export const TagsListItem: FunctionComponent<Props> = observer(
                 <a
                   role="button"
                   className={
-                    'hover:bg-contrast mr-2 flex cursor-pointer items-center justify-center rounded border-0 bg-transparent focus:shadow-inner pointer-coarse:min-h-[2rem] pointer-coarse:min-w-[2rem]'
+                    'hover:bg-contrast me-2 flex cursor-pointer items-center justify-center rounded border-0 bg-transparent focus:shadow-inner pointer-coarse:min-h-[2rem] pointer-coarse:min-w-[2rem]'
                   }
                   onClick={toggleContextMenu}
                   onMouseDown={(e) => {
@@ -507,7 +509,7 @@ export const TagsListItem: FunctionComponent<Props> = observer(
                   onClick={toggleChildren}
                 >
                   <Icon
-                    className={'text-neutral'}
+                    className={classNames('text-neutral', !showChildren && 'rtl:-scale-x-100')}
                     size="large"
                     type={showChildren ? 'menu-arrow-down-alt' : 'menu-arrow-right'}
                   />
@@ -532,15 +534,16 @@ export const TagsListItem: FunctionComponent<Props> = observer(
           <div
             className="tag overflow-hidden"
             style={{
-              paddingLeft: `${indentPx(level + 1)}px`,
+              paddingInlineStart: `${indentPx(level + 1)}px`,
             }}
           >
             <div className="tag-info">
               <div className="flex h-full min-w-[22px] items-center border-0 bg-transparent p-0" />
-              <div className="tag-icon mr-1">
-                <Icon type="hashtag" className="text-neutral mr-1" />
+              <div className="tag-icon me-1">
+                <Icon type="hashtag" className="text-neutral me-1" />
               </div>
               <input
+                dir="auto"
                 className="title text-mobile-navigation-list-item lg:text-navigation-list-item w-full focus:shadow-none focus:outline-none"
                 type="text"
                 ref={subtagInputRef}

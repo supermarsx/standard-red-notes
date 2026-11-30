@@ -15,7 +15,7 @@ type Props = {
 const EditorPane = forwardRef(({ application, className, id }: Props, ref: ForwardedRef<HTMLDivElement>) => {
   const { setPaneLayout } = useResponsiveAppPane()
 
-  const [setElement] = usePaneSwipeGesture('right', () => {
+  const [setElement] = usePaneSwipeGesture('inline-end', () => {
     setPaneLayout(PaneLayout.ItemSelection)
   })
 

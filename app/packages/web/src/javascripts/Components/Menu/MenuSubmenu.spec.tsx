@@ -10,7 +10,9 @@ jest.mock('../Popover/Popover', () => ({
   default: ({ open, children }: { open: boolean; children: React.ReactNode }) => (open ? <div>{children}</div> : null),
 }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-it('keeps utility actions in a compact submenu and supports arrows, activation and focus restoration', () => {
+afterEach(() => document.documentElement.removeAttribute('dir'))
+it.each(['ltr', 'rtl'])('applies %s menu arrows and restores focus after activation', (dir) => {
+  document.documentElement.dir = dir
   const container = document.createElement('div')
   document.body.append(container)
   const root = createRoot(container),
@@ -28,7 +30,11 @@ it('keeps utility actions in a compact submenu and supports arrows, activation a
   expect(container.textContent).not.toContain('Print note')
   expect(container.textContent).not.toContain('Empty')
   const button = container.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]')!
-  act(() => button.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })))
+  const openKey = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
+  const closeKey = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
+  act(() => button.dispatchEvent(new KeyboardEvent('keydown', { key: closeKey, bubbles: true })))
+  expect(button.getAttribute('aria-expanded')).toBe('false')
+  act(() => button.dispatchEvent(new KeyboardEvent('keydown', { key: openKey, bubbles: true })))
   const submenu = container.querySelector<HTMLElement>('[role="menu"]')!
   expect(button.getAttribute('aria-expanded')).toBe('true')
   act(() => submenu.querySelector<HTMLButtonElement>('button')!.click())
@@ -37,7 +43,7 @@ it('keeps utility actions in a compact submenu and supports arrows, activation a
   expect(document.activeElement).toBe(button)
   act(() => button.click())
   const reopened = container.querySelector<HTMLElement>('[role="menu"]')!
-  act(() => reopened.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })))
+  act(() => reopened.dispatchEvent(new KeyboardEvent('keydown', { key: closeKey, bubbles: true })))
   expect(button.getAttribute('aria-expanded')).toBe('false')
   act(() => root.unmount())
   container.remove()

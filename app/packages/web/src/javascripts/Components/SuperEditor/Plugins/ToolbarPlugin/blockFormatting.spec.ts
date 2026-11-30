@@ -27,6 +27,7 @@ import {
   $setIndent,
   $setIndentRight,
   $setLineHeight,
+  $setBlockDirection,
   $setSpaceAfter,
   $setSpaceBefore,
   $setTextShading,
@@ -174,6 +175,21 @@ describe('$collectFormatBlocks', () => {
 })
 
 describe('block-style apply helpers', () => {
+  it('changes direction on the selected paragraphs and can restore automatic direction', () => {
+    const editor = makeEditor()
+    seedThreeParagraphsSelectFirstTwo(editor)
+    const directions = () =>
+      editor.getEditorState().read(() =>
+        $getRoot()
+          .getChildren()
+          .map((block) => (block as ElementNode).getDirection()),
+      )
+    runOnSelection(editor, (selection) => $setBlockDirection(selection, 'rtl'))
+    expect(directions()).toEqual(['rtl', 'rtl', null])
+    runOnSelection(editor, (selection) => $setBlockDirection(selection, null))
+    expect(directions()).toEqual([null, null, null])
+  })
+
   it('$setLineHeight sets line-height on each spanned block only', () => {
     const editor = makeEditor()
     seedThreeParagraphsSelectFirstTwo(editor)

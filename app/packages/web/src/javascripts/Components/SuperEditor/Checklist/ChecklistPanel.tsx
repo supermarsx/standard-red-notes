@@ -224,7 +224,7 @@ export function ChecklistPanel({
                 aria-pressed={row.checked}
               >
                 <Icon type="list-check" size="small" />
-                <span className="ml-1.5 text-xs">Completed</span>
+                <span className="ms-1.5 text-xs">Completed</span>
               </ToolbarButton>
               <ToolbarButton
                 name={row.pinned ? 'Unpin item' : 'Pin item'}

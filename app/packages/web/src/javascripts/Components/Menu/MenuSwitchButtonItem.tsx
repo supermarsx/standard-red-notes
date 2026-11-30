@@ -37,7 +37,7 @@ const MenuSwitchButtonItem = forwardRef(
           ref={ref}
           className={classNames(
             'flex w-full cursor-pointer items-center border-0 bg-transparent px-3 py-2 md:py-1.5',
-            'text-text focus:bg-info-backdrop enabled:hover:bg-passive-3 enabled:hover:text-foreground text-left focus:shadow-none',
+            'text-text focus:bg-info-backdrop enabled:hover:bg-passive-3 enabled:hover:text-foreground text-start focus:shadow-none',
             'text-mobile-menu-item md:text-tablet-menu-item lg:text-menu-item',
             'disabled:cursor-not-allowed disabled:opacity-60',
             className,
@@ -53,7 +53,7 @@ const MenuSwitchButtonItem = forwardRef(
         >
           <span className="flex flex-grow items-center">{children}</span>
           <div className="flex items-center">
-            {shortcut && <KeyboardShortcutIndicator className="mr-2" shortcut={shortcut} />}
+            {shortcut && <KeyboardShortcutIndicator className="me-2" shortcut={shortcut} />}
             <Switch
               disabled={disabled}
               className="pointer-events-none flex px-0"

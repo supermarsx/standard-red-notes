@@ -483,7 +483,7 @@ describe('Navigation mini mode — smart view and tag rows', () => {
     const row = container.querySelector('.tag') as HTMLElement
 
     expect(row.className).toContain('px-3.5')
-    expect(row.style.paddingLeft).toBe('14px')
+    expect(row.style.paddingInlineStart).toBe('14px')
     expect(row.querySelector(`#react-tag-${tag.uuid}-tags`)?.textContent).toBe('Work')
     expect(row.querySelector('.count')).not.toBeNull()
   })
@@ -498,11 +498,11 @@ describe('Navigation mini mode — smart view and tag rows', () => {
     expect(parent.querySelector(`#react-tag-${tag.uuid}-tags`)).toBeNull()
     expect(parent.querySelector('.count')).toBeNull()
     expect(parent.getAttribute('aria-label')).toBe('Work')
-    expect(parent.style.paddingLeft).toBe('0px')
+    expect(parent.style.paddingInlineStart).toBe('0px')
 
     // A sub-tag must not render flush with its parent and claim to be a root.
     expect(child.getAttribute('aria-label')).toBe('Invoices')
-    expect(child.style.paddingLeft).toBe('4px')
+    expect(child.style.paddingInlineStart).toBe('4px')
   })
 
   it('keeps the expand control on the rail, so a collapsed sub-tree stays reachable', async () => {

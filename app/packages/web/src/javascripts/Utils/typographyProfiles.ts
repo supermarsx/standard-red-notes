@@ -22,7 +22,12 @@
  * through the same vetted `google:` grammar as the editor-font feature.
  */
 
-import type { BlockStyle, BlockTypeKey, TypographyProfile } from '@standardnotes/models'
+import {
+  DEFAULT_TYPOGRAPHY_PROFILE_ID,
+  type BlockStyle,
+  type BlockTypeKey,
+  type TypographyProfile,
+} from '@standardnotes/models'
 import { resolveEditorFontFamily } from './editorFont'
 
 /** Id of the single injected <style> element. */
@@ -56,6 +61,37 @@ const BLOCK_SELECTORS: Partial<Record<BlockTypeKey, string[]>> = {
   bulletList: ['.Lexical__ul'],
   numberedList: ['.Lexical__ol1', '.Lexical__ol2', '.Lexical__ol3', '.Lexical__ol4', '.Lexical__ol5'],
   checkList: ['.Lexical__checkList'],
+}
+
+// Exact quote shipped with earlier built-in profiles. A different or extended quote is user styling.
+const legacyDefaultQuote: BlockStyle = {
+  marginTop: '0',
+  marginBottom: '10px',
+  marginLeft: '20px',
+  paddingLeft: '16px',
+  color: 'var(--sn-stylekit-passive-color-1)',
+  borderColor: 'var(--sn-stylekit-passive-color-1)',
+  borderSide: 'left',
+  borderWidth: '4px',
+  borderStyle: 'solid',
+}
+
+export function getProfileBlockStyle(profile: TypographyProfile | null | undefined, key: BlockTypeKey) {
+  const style = profile?.blocks?.[key]
+  if (key !== 'quote' || profile?.id !== DEFAULT_TYPOGRAPHY_PROFILE_ID || !style || style.borderSide !== 'left') {
+    return style
+  }
+  const keys = Object.keys(legacyDefaultQuote) as (keyof BlockStyle)[]
+  if (Object.keys(style).length !== keys.length || !keys.every((field) => style[field] === legacyDefaultQuote[field])) {
+    return style
+  }
+  const { marginLeft, paddingLeft, ...quote } = style
+  return {
+    ...quote,
+    marginInlineStart: marginLeft,
+    paddingInlineStart: paddingLeft,
+    borderSide: 'inline-start',
+  } satisfies BlockStyle
 }
 
 /**
@@ -101,8 +137,12 @@ export const blockStyleToStyleEntries = (style: BlockStyle): Array<[string, stri
   push('margin-bottom', style.marginBottom)
   push('margin-left', style.marginLeft)
   push('margin-right', style.marginRight)
+  push('margin-inline-start', style.marginInlineStart)
+  push('margin-inline-end', style.marginInlineEnd)
   push('padding-left', style.paddingLeft)
   push('padding-right', style.paddingRight)
+  push('padding-inline-start', style.paddingInlineStart)
+  push('padding-inline-end', style.paddingInlineEnd)
   push('text-indent', style.textIndent)
 
   // Typography.
@@ -173,7 +213,7 @@ export const blockStyleToCss = (profile: TypographyProfile): string => {
 
   const blockKeys = Object.keys(BLOCK_SELECTORS) as BlockTypeKey[]
   for (const blockKey of blockKeys) {
-    const style = profile.blocks[blockKey]
+    const style = getProfileBlockStyle(profile, blockKey)
     if (!style) {
       continue
     }

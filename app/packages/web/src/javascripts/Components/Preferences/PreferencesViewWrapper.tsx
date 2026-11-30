@@ -57,11 +57,11 @@ const PreferencesViewWrapper: FunctionComponent<PreferencesViewWrapperProps> = (
     )
   }, [application.commands, application.preferencesController])
 
-  const [setElement] = usePaneSwipeGesture('right', async (element) => {
+  const [setElement] = usePaneSwipeGesture('inline-end', async (element) => {
     const animation = element.animate(
       [
         {
-          transform: 'translateX(100%)',
+          transform: 'translateX(var(--sn-pane-offscreen-x, 100%))',
           opacity: 0,
         },
       ],

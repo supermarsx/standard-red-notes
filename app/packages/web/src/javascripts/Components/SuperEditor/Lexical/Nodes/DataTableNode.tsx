@@ -305,7 +305,7 @@ function LinkCell({
     return (
       <button
         type="button"
-        className="text-passive-2 hover:bg-contrast block w-full px-2 py-1 text-left outline-none"
+        className="text-passive-2 hover:bg-contrast block w-full px-2 py-1 text-start outline-none"
         onClick={onStartEdit}
       >
         {' '}
@@ -316,7 +316,7 @@ function LinkCell({
   return (
     <button
       type="button"
-      className="hover:bg-contrast flex w-full items-center gap-1 px-2 py-1 text-left outline-none"
+      className="hover:bg-contrast flex w-full items-center gap-1 px-2 py-1 text-start outline-none"
       onClick={onStartEdit}
       onDoubleClick={() => resolution.matched && onScrollToTable(config.targetTableId)}
       title={resolution.matched ? 'Linked row — double-click to open target table' : 'Unresolved link (raw value)'}
@@ -329,10 +329,12 @@ function LinkCell({
            * glyph as well would only repeat them.
            */}
           <Icon type="link" size="small" className="flex-shrink-0" />
-          {resolution.display}
+          <bdi>{resolution.display}</bdi>
         </span>
       ) : (
-        <span className="text-foreground decoration-passive-2 underline decoration-dotted">{resolution.display}</span>
+        <span className="text-foreground decoration-passive-2 underline decoration-dotted" dir="auto">
+          {resolution.display}
+        </span>
       )}
     </button>
   )
@@ -604,7 +606,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
       data-super-widget-layout="data"
     >
       <div className="border-border text-passive-1 flex flex-wrap items-center gap-1 border-b px-2 py-1 text-xs">
-        <span className="mr-1 font-semibold">Data table</span>
+        <span className="me-1 font-semibold">Data table</span>
         <input
           className="border-border bg-default text-foreground focus:border-info min-w-0 flex-grow rounded border px-2 py-0.5 outline-none"
           placeholder="Search…"
@@ -635,7 +637,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
           + Row
         </button>
         {linkedIds.length > 0 && (
-          <span className="text-info ml-auto flex items-center gap-1" title="Tables this base links to">
+          <span className="text-info ms-auto flex items-center gap-1" title="Tables this base links to">
             {/*
              * Decorative: the linked table names are rendered as buttons right
              * beside it and the span's own title names the group.
@@ -665,7 +667,8 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                   <div className="flex flex-col">
                     <div className="flex items-center">
                       <input
-                        className="text-text min-w-0 flex-grow bg-transparent px-2 py-1 text-left font-semibold outline-none"
+                        className="text-text min-w-0 flex-grow bg-transparent px-2 py-1 text-start font-semibold outline-none"
+                        dir="auto"
                         defaultValue={col}
                         key={`hi-${c}-${col}`}
                         onBlur={(e) => setHeader(c, e.target.value)}
@@ -862,6 +865,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                           data-srn-datatable-column-index={c}
                           data-srn-datatable-row-index={idx}
                           className="bg-contrast text-foreground w-full px-2 py-1 outline-none"
+                          dir="auto"
                           defaultValue={raw}
                           onBlur={(e) => {
                             setCell(idx, c, e.target.value)
@@ -879,8 +883,9 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                       ) : (
                         <button
                           type="button"
-                          className={`hover:bg-contrast block w-full px-2 py-1 text-left outline-none ${
-                            type === 'number' || type === 'currency' ? 'text-right tabular-nums' : ''
+                          dir="auto"
+                          className={`hover:bg-contrast block w-full px-2 py-1 outline-none ${
+                            type === 'number' || type === 'currency' ? 'text-end tabular-nums' : 'text-start'
                           } ${raw.trim().length === 0 ? 'text-passive-2' : 'text-foreground'}`}
                           onClick={() => setEditing({ row: idx, col: c })}
                         >
@@ -919,7 +924,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
           {sortedRows.length} {sortedRows.length === 1 ? 'row' : 'rows'}
           {sortedRows.length !== rows.length ? ` (of ${rows.length})` : ''}
         </span>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ms-auto flex items-center gap-2">
           <label className="flex items-center gap-1">
             Rows
             <select

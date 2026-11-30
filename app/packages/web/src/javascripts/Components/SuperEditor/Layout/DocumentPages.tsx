@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { sanitizePrintBody } from '@/Components/NoteView/Print/PrintNote'
 import {
@@ -161,6 +161,33 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
     margin = geometry?.margin ?? 57
   const step = width + GAP
   const actualScale = scale || (availableWidth > 0 ? Math.min(1, availableWidth / (width + 48)) : 0.75)
+  const scrollToPage = useCallback(
+    (index: number) => {
+      const element = viewport.current
+      if (element) {
+        const sign = getComputedStyle(element).direction === 'rtl' ? -1 : 1
+        element.scrollTo({ left: sign * index * step * actualScale, behavior: 'auto' })
+      }
+    },
+    [actualScale, step],
+  )
+  useEffect(() => {
+    if (!paged || !viewport.current) {
+      return
+    }
+    // Changing <html dir> resets native scrollLeft; Firefox can do so without a scroll event.
+    const direction = new MutationObserver(([change]) => {
+      if (change.oldValue !== (change.target as HTMLElement).dir) {
+        scrollToPage(page)
+      }
+    })
+    direction.observe(viewport.current.ownerDocument.documentElement, {
+      attributes: true,
+      attributeFilter: ['dir'],
+      attributeOldValue: true,
+    })
+    return () => direction.disconnect()
+  }, [page, paged, scrollToPage])
   const top = geometry?.top ?? margin,
     bottom = geometry?.bottom ?? margin
   const variables = {
@@ -245,7 +272,7 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
             page,
             (index) => {
               setPage(index)
-              viewport.current?.scrollTo({ left: index * step * actualScale, behavior: 'auto' })
+              scrollToPage(index)
             },
             'editing page',
           )}
@@ -272,7 +299,9 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
           className="srn-document-edit-viewport"
           onScroll={(event) => {
             if (paged) {
-              setPage(Math.min(pages - 1, Math.round(event.currentTarget.scrollLeft / (step * actualScale))))
+              const element = event.currentTarget
+              const offset = getComputedStyle(element).direction === 'rtl' ? -element.scrollLeft : element.scrollLeft
+              setPage(Math.max(0, Math.min(pages - 1, Math.round(offset / (step * actualScale)))))
             }
           }}
         >
@@ -296,7 +325,7 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
                   <div
                     ref={previewContent}
                     className="srn-preview-flow-host"
-                    style={{ transform: `translateX(${-previewPage * step}px)` }}
+                    style={{ '--srn-preview-offset': `${previewPage * step}px` } as CSSProperties}
                   />
                 </div>
               </div>

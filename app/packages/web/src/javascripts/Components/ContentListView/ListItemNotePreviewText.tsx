@@ -27,6 +27,7 @@ const ListItemNotePreviewText: FunctionComponent<Props> = ({ item, hidePreview, 
 
   return (
     <div
+      dir="auto"
       className={classNames('overflow-hidden text-sm overflow-ellipsis lg:text-xs', item.archived ? 'opacity-60' : '')}
     >
       {item.preview_html && sanitizedPreviewHtml !== undefined && (

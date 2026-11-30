@@ -28,13 +28,13 @@ const Animations = {
     enter: {
       keyframes: [
         {
-          transform: 'translateX(100%)',
+          transform: 'translateX(var(--sn-pane-offscreen-x, 100%))',
         },
         {
           transform: 'translateX(0)',
         },
       ],
-      transformOrigin: 'right',
+      transformOrigin: 'var(--sn-pane-inline-end, right)',
     },
     exit: {
       keyframes: [
@@ -42,10 +42,10 @@ const Animations = {
           transform: 'translateX(0)',
         },
         {
-          transform: 'translateX(100%)',
+          transform: 'translateX(var(--sn-pane-offscreen-x, 100%))',
         },
       ],
-      transformOrigin: 'right',
+      transformOrigin: 'var(--sn-pane-inline-end, right)',
     },
   },
   nonMobile: {

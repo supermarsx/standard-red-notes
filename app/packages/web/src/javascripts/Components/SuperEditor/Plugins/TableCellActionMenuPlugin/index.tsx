@@ -27,7 +27,6 @@ import {
   $getTableColumnIndexFromTableCellNode,
   $getTableNodeFromLexicalNodeOrThrow,
   $getTableRowIndexFromTableCellNode,
-  $insertTableColumnAtSelection,
   $insertTableRowAtSelection,
   $isTableCellNode,
   $isTableRowNode,
@@ -49,6 +48,7 @@ import MenuItem from '@/Components/Menu/MenuItem'
 import MenuItemSeparator from '@/Components/Menu/MenuItemSeparator'
 import { registerRafCoalescedScrollListener } from './registerRafCoalescedScrollListener'
 import { TableActionSubmenu } from './TableActionSubmenu'
+import { $insertTableColumnOnPhysicalSide, tableCellMenuPosition } from './tableDirection'
 import { TableLayoutMenuSection } from './TableLayoutMenuSection'
 import TableFilterMenuSection from '../TableFilterPlugin/TableFilterMenuSection'
 
@@ -261,10 +261,10 @@ function TableActionMenu({ onClose, tableCellNode: _tableCellNode, cellMerge }: 
   )
 
   const insertTableColumnAtSelection = useCallback(
-    (shouldInsertAfter: boolean) => {
+    (toRight: boolean) => {
       editor.update(() => {
         for (let i = 0; i < selectionCounts.columns; i++) {
-          $insertTableColumnAtSelection(shouldInsertAfter)
+          $insertTableColumnOnPhysicalSide(editor, toRight ? 'right' : 'left')
         }
         onClose()
       })
@@ -531,12 +531,7 @@ function TableCellActionMenuContainer({
       const tableCellNodeDOM = editor.getElementByKey(tableCellNode.getKey())
 
       if (tableCellNodeDOM != null) {
-        const tableCellRect = tableCellNodeDOM.getBoundingClientRect()
-        const menuButtonRect = menuButtonDOM.getBoundingClientRect()
-        const anchorRect = anchorElem.getBoundingClientRect()
-
-        const top = tableCellRect.top - anchorRect.top + menuButtonRect.height / 2 - 2
-        const left = tableCellRect.right - menuButtonRect.width - 8 - anchorRect.left
+        const { top, left } = tableCellMenuPosition(tableCellNodeDOM, anchorElem, menuButtonDOM)
 
         menuButtonDOM.style.opacity = '1'
         menuButtonDOM.style.transform = `translate(${left}px, ${top}px)`
@@ -562,10 +557,13 @@ function TableCellActionMenuContainer({
     }
 
     window.addEventListener('resize', update)
+    const direction = new MutationObserver(update)
+    direction.observe(anchorElem.ownerDocument.documentElement, { attributes: true, attributeFilter: ['dir'] })
     const unregisterScrollListener = scrollerElem ? registerRafCoalescedScrollListener(scrollerElem, update) : undefined
 
     return () => {
       window.removeEventListener('resize', update)
+      direction.disconnect()
       unregisterScrollListener?.()
     }
   }, [editor, anchorElem, setMenuButtonPosition])

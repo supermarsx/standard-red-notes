@@ -78,7 +78,7 @@ export const VaultMenu = observer(
               void removeItemsFromVault()
             }}
           >
-            <Icon type="close" className="text-neutral mr-2" />
+            <Icon type="close" className="text-neutral me-2" />
             {t('moveOutOfVault', { name: singleItemVault ? singleItemVault.name : t('vaultsFallbackName') })}
           </MenuItem>
         )}
@@ -108,13 +108,13 @@ export const VaultMenu = observer(
                 type={vault.iconString}
                 size="custom"
                 className={classNames(
-                  'text-neutral mr-2 h-6 w-6 md:h-5 md:w-5',
+                  'text-neutral me-2 h-6 w-6 md:h-5 md:w-5',
                   doesVaultContainItems(vault) ? 'text-info' : '',
                 )}
               />
               <div className="flex w-full items-center">
                 {vault.name}
-                {application.vaultLocks.isVaultLocked(vault) && <Icon className="ml-1" type="lock" size={'small'} />}
+                {application.vaultLocks.isVaultLocked(vault) && <Icon className="ms-1" type="lock" size={'small'} />}
               </div>
             </MenuItem>
           )
@@ -165,14 +165,14 @@ const AddToVaultMenuOption = ({
           <Icon type="safe-square" className={iconClassName} />
           {t('moveToVault')}
         </div>
-        <Icon type="chevron-right" className="text-neutral" />
+        <Icon type="chevron-right" className="text-neutral rtl:-scale-x-100" />
       </MenuItem>
       <Popover
         title={t('moveToVault')}
         togglePopover={toggleSubMenu}
         anchorElement={buttonRef}
         open={isSubMenuOpen}
-        side="right"
+        side="inline-end"
         align="start"
         className="py-2"
         overrideZIndex="z-modal"

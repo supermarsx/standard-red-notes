@@ -74,6 +74,21 @@ const toggle = (): HTMLButtonElement => {
 
 const labels = () => Array.from(menuElement().querySelectorAll('button')).map((button) => button.textContent ?? '')
 
+it('opens with Left in RTL and closes with Right, restoring focus from a child', async () => {
+  await mount()
+  const button = toggle()
+  button.style.direction = 'rtl'
+  await pressOn(button, 'ArrowLeft')
+  expect(button.getAttribute('aria-expanded')).toBe('true')
+  const content = document.getElementById(button.getAttribute('aria-controls')!)!
+  content.style.direction = 'rtl'
+  const first = content.querySelector('button')!
+  first.focus()
+  await pressOn(first, 'ArrowRight')
+  expect(button.getAttribute('aria-expanded')).toBe('false')
+  expect(document.activeElement).toBe(button)
+})
+
 const pressOn = async (element: Element, key: string) => {
   await act(async () => {
     element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))

@@ -29,7 +29,7 @@ import { isHTMLElement } from '../../Lexical/Utils/guard'
 import { Point } from '../../Lexical/Utils/point'
 import { ContainsPointReturn, Rect } from '../../Lexical/Utils/rect'
 
-const DRAGGABLE_BLOCK_MENU_LEFT_SPACE = -2
+const DRAGGABLE_BLOCK_MENU_START_SPACE = -2
 const TARGET_LINE_HALF_HEIGHT = 2
 const DRAGGABLE_BLOCK_MENU_CLASSNAME = 'draggable-block-menu'
 const DRAG_DATA_FORMAT = 'application/x-lexical-drag-block'
@@ -161,9 +161,10 @@ function setMenuPosition(targetElem: HTMLElement | null, floatingElem: HTMLEleme
   // Headings keep their text flush and put their fold control in the existing
   // gutter. Place the reorder handle beside it rather than over its hit area.
   const headingToggle = targetElem.querySelector<HTMLElement>(':scope > .Lexical__foldToggle--heading')
-  const foldClearance =
-    headingToggle && targetStyle.direction !== 'rtl' ? headingToggle.getBoundingClientRect().width : 0
-  const left = DRAGGABLE_BLOCK_MENU_LEFT_SPACE - foldClearance
+  const foldClearance = headingToggle?.getBoundingClientRect().width ?? 0
+  const rtl = getComputedStyle(anchorElem).direction === 'rtl'
+  const offset = DRAGGABLE_BLOCK_MENU_START_SPACE - foldClearance
+  const left = rtl ? -offset : offset
 
   floatingElem.style.opacity = '1'
   floatingElem.style.transform = `translate(${left}px, ${top}px)`
@@ -200,10 +201,10 @@ function setTargetLine(
   }
 
   const top = lineTop - anchorTop - TARGET_LINE_HALF_HEIGHT
-  const left = TEXT_BOX_HORIZONTAL_PADDING - DRAGGABLE_BLOCK_MENU_LEFT_SPACE
+  const left = TEXT_BOX_HORIZONTAL_PADDING - DRAGGABLE_BLOCK_MENU_START_SPACE
 
   targetLineElem.style.transform = `translate(${left}px, ${top}px)`
-  targetLineElem.style.width = `${anchorWidth - (TEXT_BOX_HORIZONTAL_PADDING - DRAGGABLE_BLOCK_MENU_LEFT_SPACE) * 2}px`
+  targetLineElem.style.width = `${anchorWidth - (TEXT_BOX_HORIZONTAL_PADDING - DRAGGABLE_BLOCK_MENU_START_SPACE) * 2}px`
   targetLineElem.style.opacity = '.6'
 }
 

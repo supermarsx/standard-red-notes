@@ -1,5 +1,6 @@
 import ToolbarButton from './ToolbarButton'
 import { recurringSubtasksEnabled } from '@/View/editorBehavior'
+import { $insertTableColumnOnPhysicalSide } from '../TableCellActionMenuPlugin/tableDirection'
 import './Ribbon.scss'
 import TableOfContentsFormatButton from './TableOfContentsFormatButton'
 import TableOfContentsRibbon from './TableOfContentsRibbon'
@@ -202,7 +203,6 @@ import {
   $getTableColumnIndexFromTableCellNode,
   $getTableNodeFromLexicalNodeOrThrow,
   $getTableRowIndexFromTableCellNode,
-  $insertTableColumnAtSelection,
   $insertTableRowAtSelection,
   $isTableCellNode,
   $isTableNode,
@@ -245,6 +245,7 @@ import {
   INDENT_STEP,
   TEXT_SHADING_PRESETS,
   $setLineHeight,
+  $setBlockDirection,
   $setSpaceBefore,
   $setSpaceAfter,
   $setIndent,
@@ -513,9 +514,9 @@ const ToolbarMenuItem = ({ name, iconName, active, onClick, ...props }: ToolbarM
       onMouseDown={(e) => e.preventDefault()}
       {...props}
     >
-      <Icon type={iconName} className="-mt-px mr-2.5 flex-shrink-0" />
+      <Icon type={iconName} className="me-2.5 -mt-px flex-shrink-0" />
       <span className="overflow-hidden text-ellipsis whitespace-nowrap">{name}</span>
-      {active && <Icon type="check" className="ml-auto" />}
+      {active && <Icon type="check" className="ms-auto" />}
     </MenuItem>
   )
 }
@@ -2379,7 +2380,7 @@ const ToolbarPlugin = ({
         className={isTextStyleMenuOpen ? 'md:bg-default' : ''}
       >
         <Icon type={blockTypeToIconName[blockType]} size="custom" className="super-toolbar-icon" />
-        <Icon type="chevron-down" size="custom" className="ml-2 h-4 w-4 md:h-3.5 md:w-3.5" />
+        <Icon type="chevron-down" size="custom" className="ms-2 h-4 w-4 md:h-3.5 md:w-3.5" />
       </ToolbarButton>
     ),
     [ToolbarButtonId.Bold]: (
@@ -2512,7 +2513,7 @@ const ToolbarPlugin = ({
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => setIsOutlineMenuOpen(!isOutlineMenuOpen)}
           className={classNames(
-            'border-border hover:bg-contrast flex h-full items-center border-l px-0.5',
+            'border-border hover:bg-contrast flex h-full items-center border-s px-0.5',
             isOutlineMenuOpen ? 'bg-contrast' : '',
           )}
         >
@@ -2538,7 +2539,7 @@ const ToolbarPlugin = ({
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => setIsKerningMenuOpen(!isKerningMenuOpen)}
           className={classNames(
-            'border-border hover:bg-contrast flex h-full items-center border-l px-0.5',
+            'border-border hover:bg-contrast flex h-full items-center border-s px-0.5',
             isKerningMenuOpen ? 'bg-contrast' : '',
           )}
         >
@@ -2564,7 +2565,7 @@ const ToolbarPlugin = ({
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => setIsWordSpacingMenuOpen(!isWordSpacingMenuOpen)}
           className={classNames(
-            'border-border hover:bg-contrast flex h-full items-center border-l px-0.5',
+            'border-border hover:bg-contrast flex h-full items-center border-s px-0.5',
             isWordSpacingMenuOpen ? 'bg-contrast' : '',
           )}
         >
@@ -2636,7 +2637,7 @@ const ToolbarPlugin = ({
           }}
           onClick={() => setIsFontSizeMenuOpen(!isFontSizeMenuOpen)}
           className={classNames(
-            'border-border hover:bg-contrast flex h-full items-center border-l px-0.5',
+            'border-border hover:bg-contrast flex h-full items-center border-s px-0.5',
             isFontSizeMenuOpen ? 'bg-contrast' : '',
           )}
         >
@@ -2669,7 +2670,7 @@ const ToolbarPlugin = ({
         >
           {findFontByCss(currentFontFamily).name}
         </span>
-        <Icon type="chevron-down" size="custom" className="ml-1 h-4 w-4 md:h-3.5 md:w-3.5" />
+        <Icon type="chevron-down" size="custom" className="ms-1 h-4 w-4 md:h-3.5 md:w-3.5" />
       </ToolbarButton>
     ),
     [ToolbarButtonId.FontWeight]: (
@@ -2683,7 +2684,7 @@ const ToolbarPlugin = ({
           {findFontByCss(currentFontFamily).weights.find((wt) => String(wt.value) === currentFontWeight)?.label ??
             'Regular'}
         </span>
-        <Icon type="chevron-down" size="custom" className="ml-1 h-4 w-4 md:h-3.5 md:w-3.5" />
+        <Icon type="chevron-down" size="custom" className="ms-1 h-4 w-4 md:h-3.5 md:w-3.5" />
       </ToolbarButton>
     ),
     [ToolbarButtonId.BulletedList]: (
@@ -2705,7 +2706,7 @@ const ToolbarPlugin = ({
           onMouseDown={(event) => event.preventDefault()}
           onClick={toggleBulletStyleMenu}
           className={classNames(
-            'border-border hover:bg-contrast flex h-full items-center border-l px-0.5',
+            'border-border hover:bg-contrast flex h-full items-center border-s px-0.5',
             isBulletStyleMenuOpen ? 'bg-contrast' : '',
           )}
         >
@@ -2732,7 +2733,7 @@ const ToolbarPlugin = ({
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => setIsNumberStyleMenuOpen(!isNumberStyleMenuOpen)}
           className={classNames(
-            'border-border hover:bg-contrast flex h-full items-center border-l px-0.5',
+            'border-border hover:bg-contrast flex h-full items-center border-s px-0.5',
             isNumberStyleMenuOpen ? 'bg-contrast' : '',
           )}
         >
@@ -2749,7 +2750,7 @@ const ToolbarPlugin = ({
       >
         <Icon type="list-numbered" size="custom" className="super-toolbar-icon" />
         <span className="-ml-0.5 text-[0.6rem] leading-none font-bold">+</span>
-        <Icon type="chevron-down" size="custom" className="ml-1 h-4 w-4 md:h-3.5 md:w-3.5" />
+        <Icon type="chevron-down" size="custom" className="ms-1 h-4 w-4 md:h-3.5 md:w-3.5" />
       </ToolbarButton>
     ),
     [ToolbarButtonId.Quote]: (
@@ -2771,7 +2772,7 @@ const ToolbarPlugin = ({
         className={isCaseMenuOpen ? 'md:bg-default' : ''}
       >
         <span className="text-xs leading-none font-semibold">aA</span>
-        <Icon type="chevron-down" size="custom" className="ml-1 h-4 w-4 md:h-3.5 md:w-3.5" />
+        <Icon type="chevron-down" size="custom" className="ms-1 h-4 w-4 md:h-3.5 md:w-3.5" />
       </ToolbarButton>
     ),
     [ToolbarButtonId.SortLines]: (
@@ -2782,7 +2783,7 @@ const ToolbarPlugin = ({
         className={isSortMenuOpen ? 'md:bg-default' : ''}
       >
         <Icon type="sort-descending" size="custom" className="super-toolbar-icon" />
-        <Icon type="chevron-down" size="custom" className="ml-1 h-4 w-4 md:h-3.5 md:w-3.5" />
+        <Icon type="chevron-down" size="custom" className="ms-1 h-4 w-4 md:h-3.5 md:w-3.5" />
       </ToolbarButton>
     ),
     [ToolbarButtonId.AlignLeft]: (
@@ -2839,7 +2840,7 @@ const ToolbarPlugin = ({
         className={isParagraphLayoutMenuOpen ? 'md:bg-default' : ''}
       >
         <Icon type="paragraph" size="custom" className="super-toolbar-icon" />
-        <Icon type="chevron-down" size="custom" className="ml-1 h-4 w-4 md:h-3.5 md:w-3.5" />
+        <Icon type="chevron-down" size="custom" className="ms-1 h-4 w-4 md:h-3.5 md:w-3.5" />
       </ToolbarButton>
     ),
     [ToolbarButtonId.ListStyle]: (
@@ -2850,7 +2851,7 @@ const ToolbarPlugin = ({
         className={isListStyleMenuOpen ? 'md:bg-default' : ''}
       >
         <Icon type="list-bulleted" size="custom" className="super-toolbar-icon" />
-        <Icon type="chevron-down" size="custom" className="ml-1 h-4 w-4 md:h-3.5 md:w-3.5" />
+        <Icon type="chevron-down" size="custom" className="ms-1 h-4 w-4 md:h-3.5 md:w-3.5" />
       </ToolbarButton>
     ),
     [ToolbarButtonId.FormattingMarks]: (
@@ -2978,9 +2979,9 @@ const ToolbarPlugin = ({
         ref={pageSizeAnchorRef}
         className={isPageSizeMenuOpen ? 'md:bg-default' : ''}
       >
-        <Icon type="file-doc" className="-mt-px mr-1.5 flex-shrink-0" />
+        <Icon type="file-doc" className="me-1.5 -mt-px flex-shrink-0" />
         <span className="text-sm leading-none">{resolvePageSize(noteLayout).label}</span>
-        <Icon type="chevron-down" size="custom" className="ml-1 h-4 w-4 md:h-3.5 md:w-3.5" />
+        <Icon type="chevron-down" size="custom" className="ms-1 h-4 w-4 md:h-3.5 md:w-3.5" />
       </ToolbarButton>
     ),
     [ToolbarButtonId.PagedEditing]: (
@@ -3012,7 +3013,7 @@ const ToolbarPlugin = ({
       >
         <Icon
           type={noteLayout.orientation === 'portrait' ? 'arrows-vertical' : 'line-width'}
-          className="-mt-px mr-1.5 flex-shrink-0"
+          className="me-1.5 -mt-px flex-shrink-0"
         />
         <span className="text-sm leading-none capitalize">{noteLayout.orientation}</span>
       </ToolbarButton>
@@ -3024,13 +3025,13 @@ const ToolbarPlugin = ({
         ref={pageMarginsAnchorRef}
         className={isPageMarginsMenuOpen ? 'md:bg-default' : ''}
       >
-        <Icon type="line-width" className="-mt-px mr-1.5 flex-shrink-0" />
+        <Icon type="line-width" className="me-1.5 -mt-px flex-shrink-0" />
         <span className="text-sm leading-none">
           {noteLayout.marginId === CUSTOM_MARGIN_ID
             ? 'Custom'
             : (MARGIN_PRESETS.find((preset) => preset.id === noteLayout.marginId)?.label ?? 'Normal')}
         </span>
-        <Icon type="chevron-down" size="custom" className="ml-1 h-4 w-4 md:h-3.5 md:w-3.5" />
+        <Icon type="chevron-down" size="custom" className="ms-1 h-4 w-4 md:h-3.5 md:w-3.5" />
       </ToolbarButton>
     ),
     [ToolbarButtonId.PageColumns]: (
@@ -3040,9 +3041,9 @@ const ToolbarPlugin = ({
         ref={pageColumnsAnchorRef}
         className={isPageColumnsMenuOpen ? 'md:bg-default' : ''}
       >
-        <Icon type="format-align-justify" className="-mt-px mr-1.5 flex-shrink-0" />
+        <Icon type="format-align-justify" className="me-1.5 -mt-px flex-shrink-0" />
         <span className="text-sm leading-none">{`${noteLayout.columns} col${noteLayout.columns > 1 ? 's' : ''}`}</span>
-        <Icon type="chevron-down" size="custom" className="ml-1 h-4 w-4 md:h-3.5 md:w-3.5" />
+        <Icon type="chevron-down" size="custom" className="ms-1 h-4 w-4 md:h-3.5 md:w-3.5" />
       </ToolbarButton>
     ),
     // Combined page numbering + header + footer popover. These are honored in the
@@ -3055,12 +3056,12 @@ const ToolbarPlugin = ({
         ref={pageHeaderFooterAnchorRef}
         className={isPageHeaderFooterMenuOpen ? 'md:bg-default' : ''}
       >
-        <Icon type="hashtag" className="-mt-px mr-1.5 flex-shrink-0" />
+        <Icon type="hashtag" className="me-1.5 -mt-px flex-shrink-0" />
         <span className="text-sm leading-none">Header/Footer</span>
         {(noteLayout.pageNumbering.enabled || noteLayout.header.enabled || noteLayout.footer.enabled) && (
-          <span className="bg-info ml-1 h-1.5 w-1.5 flex-shrink-0 rounded-full" aria-hidden="true" />
+          <span className="bg-info ms-1 h-1.5 w-1.5 flex-shrink-0 rounded-full" aria-hidden="true" />
         )}
-        <Icon type="chevron-down" size="custom" className="ml-1 h-4 w-4 md:h-3.5 md:w-3.5" />
+        <Icon type="chevron-down" size="custom" className="ms-1 h-4 w-4 md:h-3.5 md:w-3.5" />
       </ToolbarButton>
     ),
     // Standalone group: opens the Customize Toolbar dialog directly from the bar.
@@ -3301,13 +3302,13 @@ const ToolbarPlugin = ({
                 key="ctx-col-left"
                 name={t('insertColumnLeft')}
                 iconName="arrow-left"
-                onSelect={() => activeEditor.update(() => $insertTableColumnAtSelection(false))}
+                onSelect={() => activeEditor.update(() => $insertTableColumnOnPhysicalSide(activeEditor, 'left'))}
               />,
               <ToolbarButton
                 key="ctx-col-right"
                 name={t('insertColumnRight')}
                 iconName="arrow-right"
-                onSelect={() => activeEditor.update(() => $insertTableColumnAtSelection(true))}
+                onSelect={() => activeEditor.update(() => $insertTableColumnOnPhysicalSide(activeEditor, 'right'))}
               />,
               <ToolbarButton
                 key="ctx-del-col"
@@ -3365,13 +3366,13 @@ const ToolbarPlugin = ({
             key="ctx-col-left"
             name={t('insertColumnLeft')}
             iconName="arrow-left"
-            onSelect={() => activeEditor.update(() => $insertTableColumnAtSelection(false))}
+            onSelect={() => activeEditor.update(() => $insertTableColumnOnPhysicalSide(activeEditor, 'left'))}
           />,
           <ToolbarButton
             key="ctx-col-right"
             name={t('insertColumnRight')}
             iconName="arrow-right"
-            onSelect={() => activeEditor.update(() => $insertTableColumnAtSelection(true))}
+            onSelect={() => activeEditor.update(() => $insertTableColumnOnPhysicalSide(activeEditor, 'right'))}
           />,
           <ToolbarButton
             key="ctx-del-row"
@@ -3693,7 +3694,7 @@ const ToolbarPlugin = ({
         className={isTextStyleMenuOpen ? 'md:bg-default' : ''}
       >
         <Icon type={blockTypeToIconName[blockType]} size="custom" className="super-toolbar-icon" />
-        <Icon type="chevron-down" size="custom" className="ml-1 h-4 w-4 md:h-3.5 md:w-3.5" />
+        <Icon type="chevron-down" size="custom" className="ms-1 h-4 w-4 md:h-3.5 md:w-3.5" />
       </ToolbarButton>
       <ToolbarSeparator />
 
@@ -3805,7 +3806,7 @@ const ToolbarPlugin = ({
           size="custom"
           className="super-toolbar-icon"
         />
-        <Icon type="chevron-down" size="custom" className="ml-1 h-4 w-4 md:h-3.5 md:w-3.5" />
+        <Icon type="chevron-down" size="custom" className="ms-1 h-4 w-4 md:h-3.5 md:w-3.5" />
       </ToolbarButton>
 
       {/* Link toggle. */}
@@ -3909,7 +3910,7 @@ const ToolbarPlugin = ({
                     // panes; on narrow panes let tabs shrink and scroll while AI
                     // actions stay at the right edge.
                     //
-                    // Deliberately NO ml-auto: an auto margin consumes all the free
+                    // Deliberately NO ms-auto: an auto margin consumes all the free
                     // space before flex-grow runs, which would starve the trailing
                     // spacer and pin the strip to the right again. Position is the
                     // two flexible siblings' job.
@@ -3969,7 +3970,7 @@ const ToolbarPlugin = ({
               // when it comes and goes. It keeps the bar's own side padding, so
               // every command is at the x it has when the ribbon is expanded.
               isAutoHideActive &&
-                'border-border bg-default shadow-main z-tooltip absolute top-full left-0 border-b px-1 pb-1',
+                'border-border bg-default shadow-main z-tooltip absolute start-0 top-full border-b px-1 pb-1',
               // HIDDEN is what these classes say on their own: not visible, taking
               // no pointer events. So the panel is hidden from its very first
               // paint, and stays hidden if the state attribute were ever missing.
@@ -4260,7 +4261,7 @@ const ToolbarPlugin = ({
                                           key={`divider-${buttonIndex}`}
                                           aria-hidden
                                           role="separator"
-                                          className="border-border mx-1 h-6 w-px flex-shrink-0 self-center border-l"
+                                          className="border-border mx-1 h-6 w-px flex-shrink-0 self-center border-s"
                                         />
                                       ) : (
                                         renderCommand(button.id)
@@ -4295,7 +4296,7 @@ const ToolbarPlugin = ({
             )}
             {isMobile && (
               <button
-                className="border-border flex flex-shrink-0 items-center justify-center rounded border-l px-3 py-3"
+                className="border-border flex flex-shrink-0 items-center justify-center rounded border-s px-3 py-3"
                 aria-label={t('dismissKeyboard')}
                 ref={dismissButtonRef}
               >
@@ -4441,7 +4442,7 @@ const ToolbarPlugin = ({
                         paddingLeft: `${(level - 1) * remToPx(1) + remToPx(0.75)}px`,
                       }}
                     >
-                      <Icon type={tag} className="-mt-px mr-2.5 flex-shrink-0" />
+                      <Icon type={tag} className="me-2.5 -mt-px flex-shrink-0" />
                       <span className="overflow-hidden text-ellipsis whitespace-nowrap">{text}</span>
                     </MenuItem>
                   )
@@ -4618,7 +4619,7 @@ const ToolbarPlugin = ({
         <div className="max-h-64 min-w-[10rem] overflow-y-auto" onMouseDown={(e) => e.preventDefault()}>
           <button
             type="button"
-            className="text-text hover:bg-contrast flex w-full touch-manipulation items-center gap-2.5 rounded px-2 py-1.5 text-left text-sm"
+            className="text-text hover:bg-contrast flex w-full touch-manipulation items-center gap-2.5 rounded px-2 py-1.5 text-start text-sm"
             onClick={() => {
               applyStyleText({ color: null })
               setIsTextColorMenuOpen(false)
@@ -4636,7 +4637,7 @@ const ToolbarPlugin = ({
               key={value}
               type="button"
               aria-label={t('textColorSwatch', { color: label })}
-              className="text-text hover:bg-contrast flex w-full touch-manipulation items-center gap-2.5 rounded px-2 py-1.5 text-left text-sm"
+              className="text-text hover:bg-contrast flex w-full touch-manipulation items-center gap-2.5 rounded px-2 py-1.5 text-start text-sm"
               onClick={() => {
                 applyStyleText({ color: value })
                 setIsTextColorMenuOpen(false)
@@ -4705,7 +4706,7 @@ const ToolbarPlugin = ({
           </label>
           <button
             type="button"
-            className="hover:bg-contrast ml-auto rounded px-2 py-1 text-sm"
+            className="hover:bg-contrast ms-auto rounded px-2 py-1 text-sm"
             onClick={() => {
               applyStyleText({ 'background-color': null })
               setIsBgColorMenuOpen(false)
@@ -4772,7 +4773,7 @@ const ToolbarPlugin = ({
                     key={font.name}
                     type="button"
                     className={classNames(
-                      'flex w-full items-center overflow-hidden px-3 py-2 text-left',
+                      'flex w-full items-center overflow-hidden px-3 py-2 text-start',
                       isActive ? '!bg-info !text-info-contrast' : 'hover:bg-contrast',
                     )}
                     onMouseDown={(e) => e.preventDefault()}
@@ -4788,7 +4789,7 @@ const ToolbarPlugin = ({
                     >
                       {font.name}
                     </span>
-                    {isActive && <Icon type="check" className="ml-auto" />}
+                    {isActive && <Icon type="check" className="ms-auto" />}
                   </button>
                 )
               })}
@@ -4826,7 +4827,7 @@ const ToolbarPlugin = ({
                 <span className="overflow-hidden text-ellipsis whitespace-nowrap" style={{ fontWeight: wt.value }}>
                   {wt.label}
                 </span>
-                {isActive && <Icon type="check" className="ml-auto" />}
+                {isActive && <Icon type="check" className="ms-auto" />}
               </MenuItem>
             )
           })}
@@ -4860,7 +4861,7 @@ const ToolbarPlugin = ({
                 onMouseDown={(e) => e.preventDefault()}
               >
                 <span className="text-sm">{size}</span>
-                {isActive && <Icon type="check" className="ml-auto" />}
+                {isActive && <Icon type="check" className="ms-auto" />}
               </MenuItem>
             )
           })}
@@ -4892,7 +4893,7 @@ const ToolbarPlugin = ({
                 onMouseDown={(e) => e.preventDefault()}
               >
                 <span className="text-sm">{option.label}</span>
-                {isActive && <Icon type="check" className="ml-auto" />}
+                {isActive && <Icon type="check" className="ms-auto" />}
               </MenuItem>
             )
           })}
@@ -4904,7 +4905,7 @@ const ToolbarPlugin = ({
           <button
             type="button"
             aria-pressed={noteLayout.pageSizeId === CUSTOM_PAGE_SIZE_ID}
-            className="hover:bg-contrast rounded px-2 py-1 text-left text-sm"
+            className="hover:bg-contrast rounded px-2 py-1 text-start text-sm"
             onClick={() => updateNoteLayout({ pageSizeId: CUSTOM_PAGE_SIZE_ID })}
           >
             Custom page size
@@ -4914,7 +4915,7 @@ const ToolbarPlugin = ({
           )}
           <button
             type="button"
-            className="text-info rounded px-2 py-1 text-left text-xs"
+            className="text-info rounded px-2 py-1 text-start text-xs"
             disabled={!activeNoteUuid}
             onClick={() => resetNoteLayout(activeNoteUuid)}
           >
@@ -4951,7 +4952,7 @@ const ToolbarPlugin = ({
                 onMouseDown={(e) => e.preventDefault()}
               >
                 <span className="text-sm">{preset.label}</span>
-                <span className="text-passive-1 ml-auto text-xs">{preset.value}</span>
+                <span className="text-passive-1 ms-auto text-xs">{preset.value}</span>
                 {isActive && <Icon type="check" className="ml-2" />}
               </MenuItem>
             )
@@ -5004,7 +5005,7 @@ const ToolbarPlugin = ({
                 onMouseDown={(e) => e.preventDefault()}
               >
                 <span className="text-sm">{count === 1 ? '1 column' : `${count} columns`}</span>
-                {isActive && <Icon type="check" className="ml-auto" />}
+                {isActive && <Icon type="check" className="ms-auto" />}
               </MenuItem>
             )
           })}
@@ -5545,7 +5546,7 @@ const ToolbarPlugin = ({
             <button
               key={preset.label}
               type="button"
-              className="hover:bg-contrast flex items-center px-3 py-2 text-left"
+              className="hover:bg-contrast flex items-center px-3 py-2 text-start"
               onClick={() => applyStyleText({ '-webkit-text-stroke': preset.value })}
             >
               <span>{preset.label}</span>
@@ -5554,7 +5555,7 @@ const ToolbarPlugin = ({
           <div className="bg-border mx-3 my-1 h-px" />
           <button
             type="button"
-            className="text-danger hover:bg-contrast flex items-center gap-2.5 px-3 py-2 text-left"
+            className="text-danger hover:bg-contrast flex items-center gap-2.5 px-3 py-2 text-start"
             onClick={() => applyStyleText({ '-webkit-text-stroke': null })}
           >
             <Icon type="trash-sweep" size="custom" className="h-4 w-4 flex-shrink-0" />
@@ -5587,7 +5588,7 @@ const ToolbarPlugin = ({
             <button
               key={preset.label}
               type="button"
-              className="hover:bg-contrast flex items-center px-3 py-2 text-left"
+              className="hover:bg-contrast flex items-center px-3 py-2 text-start"
               onClick={() => applyStyleText({ 'letter-spacing': preset.value })}
             >
               <span>{preset.label}</span>
@@ -5619,7 +5620,7 @@ const ToolbarPlugin = ({
             <button
               key={preset.label}
               type="button"
-              className="hover:bg-contrast flex items-center px-3 py-2 text-left"
+              className="hover:bg-contrast flex items-center px-3 py-2 text-start"
               onClick={() => applyStyleText({ 'word-spacing': preset.value })}
             >
               <span>{preset.label}</span>
@@ -5649,7 +5650,7 @@ const ToolbarPlugin = ({
               onClick={() => historyStore.undo(index + 1)}
               onMouseDown={(e) => e.preventDefault()}
             >
-              <span className="text-passive-1 w-7 flex-shrink-0 text-right text-xs">{index + 1}</span>
+              <span className="text-passive-1 w-7 flex-shrink-0 text-end text-xs">{index + 1}</span>
               <span className="overflow-hidden text-ellipsis whitespace-nowrap">
                 {preview || t('emptyHistoryPreview')}
               </span>
@@ -5679,7 +5680,7 @@ const ToolbarPlugin = ({
               onClick={() => historyStore.redo(index + 1)}
               onMouseDown={(e) => e.preventDefault()}
             >
-              <span className="text-passive-1 w-7 flex-shrink-0 text-right text-xs">{index + 1}</span>
+              <span className="text-passive-1 w-7 flex-shrink-0 text-end text-xs">{index + 1}</span>
               <span className="overflow-hidden text-ellipsis whitespace-nowrap">
                 {preview || t('emptyHistoryPreview')}
               </span>
@@ -5798,6 +5799,25 @@ const ToolbarPlugin = ({
         documentElement={popoverDocumentElement}
       >
         <div className="flex flex-col gap-1 p-1 text-sm" onMouseDown={(e) => e.preventDefault()}>
+          <div className="text-passive-0 px-3 pt-1 text-xs font-semibold uppercase">{t('textDirection')}</div>
+          <div role="group" aria-label={t('textDirection')} className="flex flex-wrap gap-1 px-2">
+            {(
+              [
+                [null, 'automaticTextDirection'],
+                ['ltr', 'leftToRightTextDirection'],
+                ['rtl', 'rightToLeftTextDirection'],
+              ] as const
+            ).map(([direction, label]) => (
+              <button
+                key={label}
+                type="button"
+                className="border-border hover:bg-contrast rounded border px-2 py-0.5 text-xs"
+                onClick={() => runBlockFormat((selection) => $setBlockDirection(selection, direction))}
+              >
+                {t(label)}
+              </button>
+            ))}
+          </div>
           <div className="text-passive-0 px-3 pt-1 text-xs font-semibold uppercase">{t('lineSpacing')}</div>
           <div className="flex flex-wrap gap-1 px-2">
             {LINE_HEIGHT_PRESETS.map((value) => (
@@ -6189,7 +6209,7 @@ const ToolbarPlugin = ({
             <div className="max-h-56 overflow-y-auto">
               <button
                 type="button"
-                className="text-text hover:bg-contrast flex w-full touch-manipulation items-center gap-2 rounded px-1.5 py-1 text-left text-xs"
+                className="text-text hover:bg-contrast flex w-full touch-manipulation items-center gap-2 rounded px-1.5 py-1 text-start text-xs"
                 onClick={() => applyStyleText({ color: null })}
               >
                 <span
@@ -6204,7 +6224,7 @@ const ToolbarPlugin = ({
                   key={`fg-${value}`}
                   type="button"
                   aria-label={t('textColorSwatch', { color: label })}
-                  className="text-text hover:bg-contrast flex w-full touch-manipulation items-center gap-2 rounded px-1.5 py-1 text-left text-xs"
+                  className="text-text hover:bg-contrast flex w-full touch-manipulation items-center gap-2 rounded px-1.5 py-1 text-start text-xs"
                   onClick={() => applyStyleText({ color: value })}
                 >
                   <span

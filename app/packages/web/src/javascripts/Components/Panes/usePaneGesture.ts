@@ -5,9 +5,10 @@ import { useApplication } from '../ApplicationProvider'
 import { ApplicationEvent, PrefKey, PrefDefaults } from '@standardnotes/snjs'
 import { getScrollParent } from '@/Utils'
 import { SupportsPassiveListeners } from '@/Constants/Constants'
+import { isInterfaceRTL } from '@/Hooks/useInterfaceRTL'
 
 export const usePaneSwipeGesture = (
-  direction: 'left' | 'right',
+  inlineDirection: 'inline-start' | 'inline-end',
   onSwipeEnd: (element: HTMLElement) => void,
   options?: {
     gesture?: 'swipe' | 'pan'
@@ -60,8 +61,8 @@ export const usePaneSwipeGesture = (
     let canceled = false
 
     const TouchMoveThreshold = requiresStartFromEdge ? 25 : 45
-    const TouchStartThreshold = direction === 'right' ? 25 : window.innerWidth - 25
-    const SwipeFinishThreshold = window.innerWidth / 2.5
+    let direction: 'left' | 'right' = 'right'
+    let touchStartThreshold = 0
 
     const scrollListener = (event: Event) => {
       canceled = true
@@ -83,12 +84,14 @@ export const usePaneSwipeGesture = (
       canceled = false
 
       const touch = event.touches[0]
+      direction = (inlineDirection === 'inline-end') !== isInterfaceRTL() ? 'right' : 'left'
+      touchStartThreshold = direction === 'right' ? 25 : window.innerWidth - 25
       startX = touch.clientX
       clientX = touch.clientX
 
       const isStartOutOfThreshold =
-        (direction === 'right' && startX > TouchStartThreshold) ||
-        (direction === 'left' && startX < TouchStartThreshold)
+        (direction === 'right' && startX > touchStartThreshold) ||
+        (direction === 'left' && startX < touchStartThreshold)
 
       if (isStartOutOfThreshold && requiresStartFromEdge) {
         canceled = true
@@ -182,12 +185,13 @@ export const usePaneSwipeGesture = (
 
       const deltaX = clientX - startX
 
-      if (deltaX < TouchMoveThreshold) {
+      if ((direction === 'right' ? deltaX : -deltaX) < TouchMoveThreshold) {
         return
       }
 
       const timestampDelta = moveTimestamp - startTimestamp
-      const canDisableScroll = requiresStartFromEdge || (timestampDelta > 150 && clientX > TouchStartThreshold)
+      const movedAwayFromEdge = direction === 'right' ? clientX > touchStartThreshold : clientX < touchStartThreshold
+      const canDisableScroll = requiresStartFromEdge || (timestampDelta > 150 && movedAwayFromEdge)
 
       if (closestScrollContainer && closestScrollContainer.style.overflowY !== 'hidden' && canDisableScroll) {
         closestScrollContainer.style.overflowY = 'hidden'
@@ -245,10 +249,7 @@ export const usePaneSwipeGesture = (
 
       element.style.willChange = ''
 
-      if (
-        (direction === 'right' && deltaX > SwipeFinishThreshold) ||
-        (direction === 'left' && deltaX < -SwipeFinishThreshold)
-      ) {
+      if ((direction === 'right' ? deltaX : -deltaX) > window.innerWidth / 2.5) {
         onSwipeEndRef.current(element)
       } else {
         updateElement(0)
@@ -267,7 +268,7 @@ export const usePaneSwipeGesture = (
       element.removeEventListener('touchend', touchEndListener)
       disposeUnderlay()
     }
-  }, [direction, element, isMobileScreen, onSwipeEndRef, isEnabled, adjustedGesture, requiresStartFromEdge])
+  }, [inlineDirection, element, isMobileScreen, onSwipeEndRef, isEnabled, adjustedGesture, requiresStartFromEdge])
 
   return [setElement] as const
 }

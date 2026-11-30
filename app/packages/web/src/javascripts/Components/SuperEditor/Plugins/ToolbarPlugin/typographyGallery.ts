@@ -14,7 +14,7 @@
 import { $getSelection, $isRangeSelection, HISTORY_PUSH_TAG, LexicalEditor } from 'lexical'
 import { $isListItemNode, $isListNode } from '@lexical/list'
 import type { BlockStyle, BlockTypeKey, TypographyProfile } from '@standardnotes/models'
-import { blockStyleToStyleEntries, isSafeCssValue } from '@/Utils/typographyProfiles'
+import { blockStyleToStyleEntries, getProfileBlockStyle, isSafeCssValue } from '@/Utils/typographyProfiles'
 import { $collectFormatBlocks, parseStyleString, serializeStyleMap } from './blockFormatting'
 import { $writeBlockStyle } from './persistedBlockStyle'
 import { $replaceListMarkerStyle } from './listStyle'
@@ -297,11 +297,7 @@ export const moveGalleryKeyTo = (
   return next
 }
 
-/** Resolve the active profile's style for a block type (undefined when unstyled). */
-export const getProfileBlockStyle = (
-  profile: TypographyProfile | null | undefined,
-  key: BlockTypeKey,
-): BlockStyle | undefined => profile?.blocks?.[key]
+export { getProfileBlockStyle }
 
 /* -------------------------------------------------- active-style resolution */
 

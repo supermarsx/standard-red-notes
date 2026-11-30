@@ -1506,6 +1506,7 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
                   <input
                     ref={this.titleInputRef}
                     className="input text-lg"
+                    dir="auto"
                     data-srn-note-uuid={this.note.uuid}
                     disabled={this.state.noteLocked || this.state.readonly || this.state.collaborationTitleReadonly}
                     title={

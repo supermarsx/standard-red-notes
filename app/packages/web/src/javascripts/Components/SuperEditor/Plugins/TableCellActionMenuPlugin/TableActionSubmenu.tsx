@@ -11,7 +11,7 @@
  * preference: a floating submenu here would have been a keyboard regression.
  *
  * It is a plain disclosure, so Enter and Space toggle it as a native button, and
- * ArrowRight / ArrowLeft open and close it per the usual menu convention.
+ * The inline-forward arrow opens it and the inline-backward arrow closes it.
  */
 import { KeyboardEvent, ReactNode, useCallback, useId, useRef, useState } from 'react'
 import Icon from '@/Components/Icon/Icon'
@@ -33,21 +33,21 @@ export function TableActionSubmenu({
   const contentId = useId()
 
   const onKeyDown = useCallback((event: KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key === 'ArrowRight') {
-      event.stopPropagation()
-      setOpen(true)
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
       return
     }
-    if (event.key === 'ArrowLeft') {
-      event.stopPropagation()
-      setOpen(false)
-    }
+    const rtl = getComputedStyle(event.currentTarget).direction === 'rtl'
+    event.preventDefault()
+    event.stopPropagation()
+    setOpen(event.key === (rtl ? 'ArrowLeft' : 'ArrowRight'))
   }, [])
 
   const onContentKeyDown = useCallback((event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'ArrowLeft') {
+    const rtl = getComputedStyle(event.currentTarget).direction === 'rtl'
+    if (event.key !== (rtl ? 'ArrowRight' : 'ArrowLeft')) {
       return
     }
+    event.preventDefault()
     event.stopPropagation()
     setOpen(false)
     toggleRef.current?.focus()
@@ -66,14 +66,14 @@ export function TableActionSubmenu({
           onClick={() => setOpen((current) => !current)}
           onKeyDown={onKeyDown}
           className={classNames(
-            'flex w-full cursor-pointer items-center border-0 bg-transparent px-3 py-2.5 text-left select-none md:py-1.5',
+            'flex w-full cursor-pointer items-center border-0 bg-transparent px-3 py-2.5 text-start select-none md:py-1.5',
             'text-mobile-menu-item text-text enabled:hover:bg-passive-3 enabled:hover:text-foreground',
             'focus:bg-info-backdrop md:text-tablet-menu-item lg:text-menu-item focus:shadow-none',
           )}
         >
           <Icon
             type={open ? 'chevron-down' : 'chevron-right'}
-            className="text-neutral mr-2 h-5 w-5 flex-shrink-0"
+            className={classNames('text-neutral me-2 h-5 w-5 flex-shrink-0', !open && 'rtl:rotate-180')}
             size="small"
           />
           {label}
@@ -82,7 +82,7 @@ export function TableActionSubmenu({
       {/* Rendered inside the same <menu>, so the list keyboard navigation picks
           these up as soon as they appear. Unmounted when collapsed, so it skips
           them again. */}
-      <div id={contentId} hidden={!open} onKeyDown={onContentKeyDown} className="pl-4">
+      <div id={contentId} hidden={!open} onKeyDown={onContentKeyDown} className="ps-4">
         {open ? children : null}
       </div>
     </>

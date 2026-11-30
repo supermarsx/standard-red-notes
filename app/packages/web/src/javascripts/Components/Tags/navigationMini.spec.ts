@@ -29,11 +29,11 @@ import {
 } from './navigationMini'
 
 const FULL_ENTRY_CLASS =
-  'flex w-full items-center gap-3 px-3.5 py-2 text-left text-base lg:text-sm ' +
+  'flex w-full items-center gap-3 px-3.5 py-2 text-start text-base lg:text-sm ' +
   'hover:bg-contrast focus:bg-contrast focus:shadow-none focus:outline-none'
 
 const MINI_ENTRY_CLASS =
-  'flex w-full items-center justify-center px-0 py-2 text-left text-base lg:text-sm ' +
+  'flex w-full items-center justify-center px-0 py-2 text-start text-base lg:text-sm ' +
   'hover:bg-contrast focus:bg-contrast focus:shadow-none focus:outline-none'
 
 describe('navigationMini — constants', () => {
@@ -203,7 +203,7 @@ describe('navigationMini — smart view and tag rows', () => {
     const row = navigationTagRowProjection({ mini: false, level: 2, indentPx: 56, label: 'Work' })
 
     expect(row.paddingClassName).toBe('px-3.5')
-    expect(row.style).toEqual({ paddingLeft: '56px' })
+    expect(row.style).toEqual({ paddingInlineStart: '56px' })
     expect(row.showTitle).toBe(true)
     expect(row.showCount).toBe(true)
     expect(row.showMenu).toBe(true)
@@ -215,7 +215,7 @@ describe('navigationMini — smart view and tag rows', () => {
     const row = navigationTagRowProjection({ mini: true, level: 2, indentPx: 56, label: 'Work' })
 
     expect(row.paddingClassName).toBe('px-0')
-    expect(row.style).toEqual({ paddingLeft: `${navigationMiniIndentPx(2)}px` })
+    expect(row.style).toEqual({ paddingInlineStart: `${navigationMiniIndentPx(2)}px` })
     expect(row.showTitle).toBe(false)
     // The count is dropped rather than truncated: a clipped "1…" would be a
     // wrong number, which is worse than a missing one.

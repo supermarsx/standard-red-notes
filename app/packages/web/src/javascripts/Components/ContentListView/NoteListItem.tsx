@@ -206,7 +206,7 @@ const NoteListItem: FunctionComponent<DisplayableListItemProps<SNNote>> = ({
       ref={listItemRef}
       role="button"
       className={classNames(
-        'content-list-item text-text flex w-full cursor-pointer items-stretch border-l-2',
+        'content-list-item text-text flex w-full cursor-pointer items-stretch border-s-2',
         selected
           ? `selected ${
               application.itemListController.isMultipleSelectionMode ? 'border-info' : `border-accessory-tint-${tint}`
@@ -242,11 +242,11 @@ const NoteListItem: FunctionComponent<DisplayableListItemProps<SNNote>> = ({
       onDrop={onReorderDrop}
     >
       {application.itemListController.isMultipleSelectionMode ? (
-        <div className="mr-0 flex flex-col items-center justify-between gap-2 p-3 pr-4">
+        <div className="me-0 flex flex-col items-center justify-between gap-2 p-3 pe-4">
           <CheckIndicator className="md:!h-5 md:!w-5" checked={selected} />
         </div>
       ) : !hideIcon ? (
-        <div className="mr-0 flex flex-col items-center justify-between gap-2 p-3 pr-4">
+        <div className="me-0 flex flex-col items-center justify-between gap-2 p-3 pe-4">
           <Icon type={icon} className={`text-accessory-tint-${tint}`} />
         </div>
       ) : (

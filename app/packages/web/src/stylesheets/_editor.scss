@@ -75,9 +75,8 @@ $heading-height: 75px;
      beats any `pt-*` / `pb-*` utility on the same element — change the density
      here, not in the JSX. */
   padding-top: 8px;
-  padding-left: 14px;
-  padding-bottom: 6px;
-  padding-right: 14px;
+  padding-block-end: 6px;
+  padding-inline: 14px;
 
   border-bottom: 1px solid var(--editor-title-bar-border-bottom-color);
   height: auto;
@@ -86,10 +85,10 @@ $heading-height: 75px;
     font-size: var(--sn-stylekit-font-size-h1);
     font-weight: bold;
     padding-top: 0px;
-    padding-right: 20px; /* make room for save status */
+    padding-inline-end: 20px; /* make room for save status */
 
     > .input {
-      float: left;
+      display: block;
       text-overflow: ellipsis;
       width: 100%;
       font-weight: bold;
@@ -120,7 +119,7 @@ $heading-height: 75px;
     font-weight: normal;
 
     @media screen and (min-width: 768px) {
-      text-align: right;
+      text-align: end;
     }
 
     .desc,
@@ -130,7 +129,7 @@ $heading-height: 75px;
   }
 
   .editor-tags {
-    clear: left;
+    clear: inline-start;
     width: 100%;
     overflow: visible;
     position: relative;
@@ -169,7 +168,7 @@ $heading-height: 75px;
     }
 
     .title {
-      padding-right: 6px;
+      padding-inline-end: 6px;
 
       > .input {
         font-size: var(--sn-stylekit-font-size-p);
@@ -370,7 +369,7 @@ $heading-height: 75px;
   ul,
   ol {
     margin: 0.5em 0;
-    padding-left: 1.5em;
+    padding-inline-start: 1.5em;
   }
   ul {
     list-style: disc;
@@ -406,9 +405,9 @@ $heading-height: 75px;
     }
   }
   blockquote {
-    border-left: 3px solid var(--sn-stylekit-border-color);
+    border-inline-start: 3px solid var(--sn-stylekit-border-color);
     margin: 0.75em 0;
-    padding-left: 1em;
+    padding-inline-start: 1em;
     color: var(--sn-stylekit-neutral-color);
   }
   hr {
@@ -420,6 +419,6 @@ $heading-height: 75px;
     max-width: 100%;
   }
   input[type='checkbox'] {
-    margin-right: 0.4em;
+    margin-inline-end: 0.4em;
   }
 }

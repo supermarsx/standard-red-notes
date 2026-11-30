@@ -148,7 +148,7 @@ function mountHarness(
           minWidth,
           modifyElementWidth: false,
           panel,
-          side: PanelSide.Right,
+          side: PanelSide.InlineEnd,
           type: PanelResizeType.WidthOnly,
           width: nextWidth,
           widthEventCallback: (reported: number) => {
@@ -193,8 +193,23 @@ describe('PanelResizer — "List unavailable" at the narrowest width', () => {
   let harness: Harness | undefined
 
   afterEach(() => {
+    document.documentElement.removeAttribute('dir')
     harness?.teardown()
     harness = undefined
+  })
+
+  it('widens an RTL sidebar by dragging left and clamps at the left app edge', () => {
+    document.documentElement.dir = 'rtl'
+    harness = mountHarness({ width: 300, panelX: 900, appWidth: 1200 })
+    act(() => harness!.resizer().dispatchEvent(mouseEvent('mousedown', 900)))
+    act(() => document.dispatchEvent(mouseEvent('mousemove', 760)))
+    expect(harness.widths.at(-1)).toBe(440)
+    act(() => document.dispatchEvent(mouseEvent('mouseup', 760)))
+    harness.teardown()
+    harness = mountHarness({ width: 200, panelX: 50, appWidth: 1200 })
+    act(() => harness!.resizer().dispatchEvent(mouseEvent('mousedown', 50)))
+    act(() => document.dispatchEvent(mouseEvent('mousemove', -150)))
+    expect(harness.widths.at(-1)).toBe(250)
   })
 
   it("does not blow React's nested-update limit when dragged below its minimum", () => {

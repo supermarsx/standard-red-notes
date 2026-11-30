@@ -32,6 +32,11 @@
    framework. */
 
 @layer base {
+  :root[dir='rtl'] {
+    --sn-pane-offscreen-x: -100%;
+    --sn-pane-inline-end: left;
+  }
+
   ul,
   ol {
     list-style-type: revert;

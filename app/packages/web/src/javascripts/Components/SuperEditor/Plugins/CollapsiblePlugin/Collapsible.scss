@@ -27,7 +27,8 @@
 
 .Collapsible__title {
   cursor: pointer;
-  padding: 5px 5px 5px 20px;
+  padding: 5px;
+  padding-inline-start: 20px;
   position: relative;
   font-weight: bold;
   list-style: none;
@@ -43,11 +44,11 @@
   border-style: solid;
   border-color: transparent;
   border-width: 4px 6px 4px 6px;
-  border-left-color: var(--sn-stylekit-contrast-color);
+  border-inline-start-color: var(--sn-stylekit-contrast-color);
   display: block;
   content: '';
   position: absolute;
-  left: 7px;
+  inset-inline-start: 7px;
   top: 50%;
   transform: translateY(-50%);
 }
@@ -59,7 +60,8 @@
 }
 
 .Collapsible__content {
-  padding: 0 5px 5px 20px;
+  padding: 0 5px 5px;
+  padding-inline-start: 20px;
 }
 
 .Collapsible__collapsed .Collapsible__content {

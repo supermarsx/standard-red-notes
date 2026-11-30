@@ -1,7 +1,8 @@
 import { MediaQueryBreakpoints } from '@/Hooks/useMediaQuery'
+import { isInterfaceRTL } from '@/Hooks/useInterfaceRTL'
 import { isMobileScreen } from '@/Utils'
 import { CSSProperties } from 'react'
-import { PopoverAlignment, PopoverSide } from './Types'
+import { PopoverAlignment, PopoverPlacement, PopoverSide } from './Types'
 import { OppositeSide, checkCollisions, getNonCollidingAlignment } from './Utils/Collisions'
 import { getPopoverMaxHeight, getPositionedPopoverRect } from './Utils/Rect'
 
@@ -100,7 +101,8 @@ type Options = {
   anchorRect?: DOMRect
   documentRect: DOMRect
   popoverRect?: DOMRect
-  side: PopoverSide
+  side: PopoverPlacement
+  rtl?: boolean
   disableMobileFullscreenTakeover?: boolean
   disableApplyingMobileWidth?: boolean
   disableFlip?: boolean
@@ -109,11 +111,12 @@ type Options = {
 }
 
 export const getPositionedPopoverStyles = ({
-  align,
+  align: logicalAlign,
   anchorRect,
   documentRect,
   popoverRect,
-  side,
+  side: placement,
+  rtl = isInterfaceRTL(),
   disableMobileFullscreenTakeover,
   disableApplyingMobileWidth,
   disableFlip,
@@ -130,6 +133,18 @@ export const getPositionedPopoverStyles = ({
     return null
   }
 
+  let side: PopoverSide
+  if (placement === 'inline-start') {
+    side = rtl ? 'right' : 'left'
+  } else if (placement === 'inline-end') {
+    side = rtl ? 'left' : 'right'
+  } else {
+    side = placement
+  }
+  let align = logicalAlign
+  if (rtl && (side === 'top' || side === 'bottom') && align !== 'center') {
+    align = align === 'start' ? 'end' : 'start'
+  }
   const rectForPreferredSide = getPositionedPopoverRect(popoverRect, anchorRect, side, align)
   const preferredSideRectCollisions = checkCollisions(rectForPreferredSide, documentRect)
 

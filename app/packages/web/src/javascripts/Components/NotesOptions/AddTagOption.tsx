@@ -68,14 +68,14 @@ const AddTagOption: FunctionComponent<Props> = ({
           <Icon type="hashtag" className={iconClassName} />
           {t('addTopic')}
         </div>
-        <Icon type="chevron-right" className="text-neutral" />
+        <Icon type="chevron-right" className="text-neutral rtl:-scale-x-100" />
       </MenuItem>
       <Popover
         title={t('addTopic')}
         togglePopover={toggleMenu}
         anchorElement={buttonRef}
         open={isOpen}
-        side="right"
+        side="inline-end"
         align="start"
         className="py-2"
         overrideZIndex="z-modal"
@@ -98,7 +98,7 @@ const AddTagOption: FunctionComponent<Props> = ({
                   <Icon
                     type={tag.iconString as IconType}
                     size={'custom'}
-                    className={'text-neutral mr-1.5 ml-0.5 h-7 w-7 text-2xl lg:h-6 lg:w-6 lg:text-lg'}
+                    className={'text-neutral ms-0.5 me-1.5 h-7 w-7 text-2xl lg:h-6 lg:w-6 lg:text-lg'}
                   />
                 )}
                 <div>

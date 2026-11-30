@@ -21,7 +21,7 @@ const LockscreenWorkspaceSwitcher: FunctionComponent<Props> = ({ mainApplication
   return (
     <div ref={containerRef}>
       <Button ref={buttonRef} onClick={toggleMenu} className="mt-2 flex min-w-76 items-center justify-center">
-        <Icon type="user-switch" className="text-neutral mr-2" />
+        <Icon type="user-switch" className="text-neutral me-2" />
         Switch workspace
       </Button>
       <Popover
@@ -30,7 +30,7 @@ const LockscreenWorkspaceSwitcher: FunctionComponent<Props> = ({ mainApplication
         anchorElement={buttonRef}
         open={isOpen}
         overrideZIndex="z-modal"
-        side="right"
+        side="inline-end"
         togglePopover={toggleMenu}
       >
         <WorkspaceSwitcherMenu mainApplicationGroup={mainApplicationGroup} hideWorkspaceOptions={true} />

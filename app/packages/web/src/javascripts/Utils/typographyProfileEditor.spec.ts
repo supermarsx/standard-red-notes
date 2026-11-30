@@ -72,6 +72,13 @@ describe('typographyProfileEditor', () => {
     })
 
     it('whitelists borderSide to the allowed enum', () => {
+      expect(
+        sanitizeBlockStyle({ borderSide: 'inline-start', marginInlineStart: '20px', paddingInlineStart: '16px' }),
+      ).toEqual({
+        borderSide: 'inline-start',
+        marginInlineStart: '20px',
+        paddingInlineStart: '16px',
+      })
       expect(sanitizeBlockStyle({ borderSide: 'left' })).toEqual({ borderSide: 'left' })
       // An out-of-enum value is dropped.
       expect(sanitizeBlockStyle({ borderSide: 'diagonal' as never })).toEqual({})

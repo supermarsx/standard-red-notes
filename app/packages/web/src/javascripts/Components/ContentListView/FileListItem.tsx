@@ -85,13 +85,13 @@ const FileListItemCard: FunctionComponent<DisplayableListItemProps<FileItem>> = 
       role="button"
       className={classNames(
         'content-list-item text-text flex w-full cursor-pointer items-stretch',
-        selected && 'selected border-l-2px border-info border-solid',
+        selected && 'selected border-info border-s-2 border-solid',
       )}
       id={file.uuid}
       onClick={onClick}
     >
       {!hideIcon ? (
-        <div className="mr-0 flex flex-col items-center justify-between p-4.5 pr-3">
+        <div className="me-0 flex flex-col items-center justify-between p-4.5 pe-3">
           <IconComponent />
         </div>
       ) : (
@@ -99,7 +99,7 @@ const FileListItemCard: FunctionComponent<DisplayableListItemProps<FileItem>> = 
       )}
       <div className="border-border min-w-0 flex-grow border-b border-solid px-0 py-4">
         <div className="flex items-start justify-between overflow-hidden text-base leading-[1.3] font-semibold">
-          <div className="break-word mr-2">{file.title}</div>
+          <div className="break-word me-2">{file.title}</div>
         </div>
         <ListItemMetadata item={file} hideDate={hideDate} sortBy={sortBy} />
         <ListItemTags hideTags={hideTags} tags={tags} />
