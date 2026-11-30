@@ -13,6 +13,8 @@ import ToolbarButton from './ToolbarButton'
 import { resolveNoteEncryptionIdentity } from '../../Collaboration/CollaborationKeyDerivation'
 import Icon from '@/Components/Icon/Icon'
 import DeferredNoteDialogs from '@/Components/NotesOptions/DeferredNoteDialogs'
+import type { TrackedChangesControls } from '../../Review/useTrackedChanges'
+import { CaptionManager } from '../../Captions/CaptionManager'
 
 type SharingDialog = 'noteAccess' | 'share'
 
@@ -26,9 +28,17 @@ function ReviewActionLabel({ icon, label }: { icon: ComponentProps<typeof Icon>[
 }
 
 /** Review actions use the same compact, labelled groups as the rest of the ribbon. */
-export function ReviewTools({ note, editable = true }: { note: SNNote; editable?: boolean }) {
+export function ReviewTools({
+  note,
+  editable = true,
+  trackedChanges,
+}: {
+  note: SNNote
+  editable?: boolean
+  trackedChanges?: TrackedChangesControls
+}) {
   const application = useApplication()
-  const { t } = useTranslation(['notes', 'sharing'])
+  const { t } = useTranslation(['notes', 'sharing', 'editor'])
   const [editor] = useLexicalComposerContext()
   const controls = useEditorControlsState()
   const indicators = showCommentIndicators(usePreference(COMMENT_INDICATORS_PREF_KEY))
@@ -123,6 +133,50 @@ export function ReviewTools({ note, editable = true }: { note: SNNote; editable?
     'text-passive-1 mt-px hidden whitespace-nowrap px-1 text-center text-[10px] leading-none font-medium tracking-wide uppercase select-none md:block'
   return (
     <>
+      {trackedChanges && (
+        <div role="group" aria-label={t('editor:trackedChanges')} className={group}>
+          <div className="super-ribbon-commands grid grid-cols-1 items-start justify-items-start gap-y-0.5">
+            <ToolbarButton
+              name={t('editor:trackedChangesOpen')}
+              aria-label={t('editor:trackedChangesOpen')}
+              aria-pressed={trackedChanges.open}
+              active={trackedChanges.open}
+              onSelect={() => trackedChanges.setOpen(!trackedChanges.open)}
+            >
+              <ReviewActionLabel icon="list-bulleted" label={t('editor:trackedChanges')} />
+            </ToolbarButton>
+            <ToolbarButton
+              name={t(trackedChanges.tracking ? 'editor:trackedChangesOn' : 'editor:trackedChangesOff')}
+              aria-pressed={trackedChanges.tracking}
+              active={trackedChanges.tracking}
+              disabled={!trackedChanges.editable || trackedChanges.locked || trackedChanges.excluded}
+              onSelect={trackedChanges.onToggleTracking}
+            >
+              <ReviewActionLabel
+                icon="pencil-filled"
+                label={t(trackedChanges.tracking ? 'editor:trackedChangesOn' : 'editor:trackedChangesOff')}
+              />
+            </ToolbarButton>
+            {trackedChanges.canLock && (
+              <ToolbarButton
+                name={t(trackedChanges.locked ? 'editor:trackedChangesUnlock' : 'editor:trackedChangesLock')}
+                aria-pressed={trackedChanges.locked}
+                active={trackedChanges.locked}
+                onSelect={trackedChanges.onToggleLock}
+              >
+                <ReviewActionLabel
+                  icon="lock"
+                  label={t(trackedChanges.locked ? 'editor:trackedChangesUnlock' : 'editor:trackedChangesLock')}
+                />
+              </ToolbarButton>
+            )}
+          </div>
+          <span aria-hidden className={caption}>
+            {t('editor:trackedChanges')}
+          </span>
+        </div>
+      )}
+      <CaptionManager editable={editable} />
       <div role="group" aria-label={revisionsLabel} className={group}>
         <div className="super-ribbon-commands grid grid-cols-1 items-start justify-items-start gap-x-1.5 gap-y-0.5">
           <ToolbarButton

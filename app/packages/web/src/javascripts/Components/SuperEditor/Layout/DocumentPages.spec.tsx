@@ -9,6 +9,7 @@ import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary'
 import { $createParagraphNode, $createTextNode, $getRoot, type LexicalEditor } from 'lexical'
 import { DocumentPages, pageCountForWidth, screenPageGeometry } from './DocumentPages'
 import { DEFAULT_NOTE_LAYOUT, loadNoteLayout, saveNoteLayout } from './layoutSettings'
+import { scrollDocumentTarget } from './pageViewNavigation'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 let editor: LexicalEditor
@@ -172,6 +173,70 @@ it.each(['ltr', 'rtl'])('moves through fragmented pages in %s using native scrol
   } finally {
     act(() => root.unmount())
     document.documentElement.dir = previousDirection
+    width.mockRestore()
+    host.remove()
+    jest.useRealTimers()
+  }
+})
+
+it('shows stacked reading pages and sends heading and bookmark jumps to the vertical viewport', async () => {
+  jest.useFakeTimers()
+  const host = document.createElement('div')
+  document.body.append(host)
+  const root = createRoot(host)
+  const width = jest.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(1950)
+  const note = 'vertical-pages'
+  try {
+    saveNoteLayout(note, {
+      ...DEFAULT_NOTE_LAYOUT,
+      pagedEditing: true,
+      pageMovement: 'vertical',
+      showRuler: true,
+      showGridlines: true,
+      header: { enabled: true, text: 'Header {page}', align: 'left' },
+      footer: { enabled: true, text: 'Footer', align: 'center' },
+    })
+    await act(async () =>
+      root.render(
+        <LexicalComposer
+          initialConfig={{
+            namespace: note,
+            onError: (error) => {
+              throw error
+            },
+          }}
+        >
+          <DocumentPages noteUuid={note}>
+            <ContentEditable className="ContentEditable__root" />
+          </DocumentPages>
+          <Seed />
+        </LexicalComposer>,
+      ),
+    )
+    await act(async () => jest.advanceTimersByTimeAsync(160))
+    expect(host.querySelector('.srn-document-pages')?.getAttribute('data-srn-page-movement')).toBe('vertical')
+    expect(host.querySelector('.srn-document-pages')?.getAttribute('data-srn-gridlines')).toBe('true')
+    expect(host.querySelector('[role="img"]')).not.toBeNull()
+    expect(host.querySelectorAll('.srn-vertical-page-slot')).toHaveLength(3)
+    expect(host.querySelector('.srn-vertical-page-slot')?.textContent).toContain('Header 1')
+    expect(host.querySelector('.srn-vertical-page-slot')?.textContent).toContain('Paged editing')
+    const liveRoot = editor.getRootElement()!
+    const target = liveRoot.firstElementChild as HTMLElement
+    const viewport = host.querySelector<HTMLElement>('.srn-document-edit-viewport')!
+    viewport.scrollTo = jest.fn()
+    const geometry = screenPageGeometry(loadNoteLayout(note))
+    // An anchor near the right edge of page two must still navigate to page two.
+    target.getBoundingClientRect = () => ({ ...liveRoot.getBoundingClientRect(), left: geometry.width + 400 })
+    act(() => scrollDocumentTarget(target, { behavior: 'smooth' }))
+    expect(viewport.scrollTo).toHaveBeenLastCalledWith({ top: (geometry.height + 24) * 0.75, behavior: 'auto' })
+    expect(host.querySelector('[aria-label="reading page"]')?.textContent).toContain('Page 2 of 3')
+
+    act(() => saveNoteLayout(note, { ...loadNoteLayout(note), pageMovement: 'horizontal' }))
+    expect(host.querySelector('.srn-vertical-page-track')).toBeNull()
+    expect(editor.getRootElement()).toBe(liveRoot)
+    expect(host.querySelectorAll('[contenteditable="true"]')).toHaveLength(1)
+  } finally {
+    await act(async () => root.unmount())
     width.mockRestore()
     host.remove()
     jest.useRealTimers()

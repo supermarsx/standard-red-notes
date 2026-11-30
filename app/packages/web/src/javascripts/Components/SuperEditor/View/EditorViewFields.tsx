@@ -26,6 +26,7 @@ export function EditorViewFields({
     <label className={ribbon ? 'flex items-center justify-between gap-2 text-xs' : 'flex flex-col gap-1 text-sm'}>
       {ribbon ? 'Placement' : 'Contents placement'}
       <select
+        aria-label="Contents panel placement"
         className="border-border bg-default text-text rounded border px-2 py-1"
         value={value.tocMode}
         onChange={(event) => onChange({ tocMode: event.target.value as EditorViewPreferences['tocMode'] })}

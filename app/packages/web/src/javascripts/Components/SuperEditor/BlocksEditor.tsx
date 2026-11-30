@@ -64,6 +64,8 @@ import { CommentsSidebar } from './CommentsSidebar'
 import { NoteViewPreferencesBridge } from './View/ViewRibbon'
 import { EditorNavigationAids } from './Plugins/EditorNavigationAids/EditorNavigationAids'
 import { useEditorBehavior } from '@/View/editorBehavior'
+import { useTrackedChanges } from './Review/useTrackedChanges'
+import { TrackedChangesDock } from './Review/TrackedChangesDock'
 
 type BlocksEditorProps = {
   /** Exact note lifetime owned by this composer; required for aggregate todo mutations. */
@@ -135,6 +137,13 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
   const [readyCollaborationLifetime, setReadyCollaborationLifetime] = useState<string | undefined>()
   const collaborationCanonicalReady =
     collaborationLifetimeKey === undefined || readyCollaborationLifetime === collaborationLifetimeKey
+  const trackedChanges = useTrackedChanges({
+    application,
+    note: interactiveOwner ? commentNote : undefined,
+    ready: !preparingRoom && collaborationCanonicalReady,
+    readonly,
+    name: collaboration?.username,
+  })
 
   const handleCanonicalReadyChange = useCallback(
     (ready: boolean) => {
@@ -312,6 +321,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
       retainWhileReadonly={retainToolbar}
       readonly={readonly}
       contentReady={!preparingRoom && collaborationCanonicalReady}
+      trackedChanges={interactiveOwner ? trackedChanges : undefined}
     />
   )
   if (preparingRoom) {
@@ -419,6 +429,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
           </DocumentPages>
         </EditorNavigationAids>
         {commentNote && <CommentsSidebar note={commentNote} />}
+        {commentNote && trackedChanges.open && <TrackedChangesDock note={commentNote} controls={trackedChanges} />}
       </div>
       {noteUuid && <NoteViewPreferencesBridge noteUuid={noteUuid} />}
       {isMobile && toolbar}

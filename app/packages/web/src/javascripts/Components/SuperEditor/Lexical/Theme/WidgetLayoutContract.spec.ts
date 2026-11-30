@@ -34,7 +34,7 @@ describe('Super widget layout contract', () => {
     ['Lexical/Nodes/CalloutNode.tsx', 'content'],
     ['Lexical/Nodes/CommentNode.tsx', 'content'],
     ['Lexical/Nodes/QrCodeNode.tsx', 'content'],
-    ['Lexical/Nodes/MathNode.tsx', 'content'],
+    ['Lexical/Nodes/EquationView.tsx', 'content'],
     ['Lexical/Nodes/DataTableNode.tsx', 'data'],
     ['Lexical/Nodes/CalendarNode.tsx', 'data'],
     ['Lexical/Nodes/KanbanNode.tsx', 'data'],

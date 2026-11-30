@@ -3,6 +3,7 @@ import { $insertNodeToNearestRoot } from '@lexical/utils'
 import { BlockPickerOption } from '../BlockPickerPlugin/BlockPickerOption'
 import { LexicalIconName } from '@/Components/Icon/LexicalIcons'
 import { $createMathNode } from '../../Lexical/Nodes/MathNode'
+import { $selectEquation } from '../../Lexical/Nodes/EquationView'
 
 export const MathBlock = {
   name: 'Equation',
@@ -10,7 +11,8 @@ export const MathBlock = {
   keywords: ['math', 'equation', 'formula', 'latex', 'katex', 'tex', 'block math'],
   onSelect: (editor: LexicalEditor) =>
     editor.update(() => {
-      $insertNodeToNearestRoot($createMathNode())
+      const equation = $insertNodeToNearestRoot($createMathNode())
+      $selectEquation(equation.getKey())
     }),
 }
 

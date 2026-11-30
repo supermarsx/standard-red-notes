@@ -11,7 +11,7 @@ import {
   saveLayoutDefaults,
   saveNoteLayout,
 } from './layoutSettings'
-import { applyPrintLayout, removePrintLayout } from './applyPrintLayout'
+import { applyPrintLayout, PRINT_BODY_ID, PRINT_WATERMARK_ID, removePrintLayout } from './applyPrintLayout'
 
 beforeEach(() => localStorage.clear())
 afterEach(removePrintLayout)
@@ -105,4 +105,65 @@ it('keeps screen navigation off by default, strictly validates persisted toggles
   const on = applyPrintLayout('screen-tools').textContent
   const off = applyPrintLayout('no-tools').textContent
   expect(on).toEqual(off)
+})
+
+it('persists watermark appearance and bounds malformed style settings', () => {
+  expect(loadNoteLayout('legacy-note').watermark.enabled).toBe(false)
+  const layout = normalizeNoteLayout({
+    watermark: { enabled: true, text: 'Draft', color: '#AB12EF', font: 'unsafe', opacityPercent: 110, rotation: -999 },
+  })
+  saveNoteLayout('draft-note', layout)
+  expect(loadNoteLayout('draft-note').watermark).toMatchObject({
+    enabled: true,
+    text: 'Draft',
+    color: '#ab12ef',
+    font: 'sans',
+    opacityPercent: 100,
+    rotation: -180,
+    showOnScreen: true,
+    showInPrint: true,
+  })
+  expect(loadNoteLayout('legacy-note').watermark.enabled).toBe(false)
+})
+
+it('places a fixed plain-text watermark in the isolated print snapshot and removes it when print is disabled', () => {
+  const layout = normalizeNoteLayout({
+    pageSizeId: 'custom',
+    customPageWidthMm: 180,
+    customPageHeightMm: 120,
+    marginId: 'custom',
+    customMargin: '9mm 8mm 7mm 12mm',
+    watermark: {
+      enabled: true,
+      text: '<img src=x>\nDraft',
+      opacityPercent: 23,
+      fontSizePt: 32,
+      rotation: -25,
+      positionX: 75,
+      positionY: 30,
+    },
+  })
+  saveNoteLayout('print-watermark', layout)
+  const snapshot = document.createElement('article')
+  const body = document.createElement('div')
+  body.id = PRINT_BODY_ID
+  snapshot.appendChild(body)
+  document.body.appendChild(snapshot)
+  try {
+    applyPrintLayout('print-watermark')
+    const mark = snapshot.querySelector<HTMLElement>(`#${PRINT_WATERMARK_ID}`)!
+    expect(mark.textContent).toBe('<img src=x>\nDraft')
+    expect(mark.childElementCount).toBe(0)
+    expect(mark.style.position).toBe('fixed')
+    expect(mark.style.left).toBe('123mm')
+    expect(mark.style.top).toBe('27mm')
+    expect(mark.style.opacity).toBe('0.23')
+    expect(mark.style.fontSize).toBe('32pt')
+    expect(mark.style.transform).toContain('rotate(-25deg)')
+    saveNoteLayout('print-watermark', { ...layout, watermark: { ...layout.watermark, showInPrint: false } })
+    applyPrintLayout('print-watermark')
+    expect(snapshot.querySelector(`#${PRINT_WATERMARK_ID}`)).toBeNull()
+  } finally {
+    snapshot.remove()
+  }
 })

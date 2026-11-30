@@ -535,7 +535,7 @@ describe('collapsed', () => {
 
     it('takes the panel out of the flow, under the tab row, so opening it cannot push the note down', async () => {
       const tile = await mountTile()
-      expect(classes(panel(tile))).toEqual(expect.arrayContaining(['absolute', 'top-full', 'left-0']))
+      expect(classes(panel(tile))).toEqual(expect.arrayContaining(['absolute', 'top-full', 'start-0']))
       // The bar is what it is positioned against, and stays in the flow itself.
       expect(classes(bar(tile))).toContain('relative')
       expect(classes(bar(tile))).not.toContain('absolute')

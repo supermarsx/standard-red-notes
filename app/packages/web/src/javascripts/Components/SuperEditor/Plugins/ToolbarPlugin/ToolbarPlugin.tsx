@@ -7,6 +7,7 @@ import TableOfContentsRibbon from './TableOfContentsRibbon'
 import ViewRibbon from '../../View/ViewRibbon'
 import { useSelectedTableOfContents } from './useSelectedTableOfContents'
 import { ReviewTools } from './ReviewTools'
+import type { TrackedChangesControls } from '../../Review/useTrackedChanges'
 import { TableOfContentsBlock } from '../Blocks/TableOfContents'
 import Icon from '@/Components/Icon/Icon'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
@@ -22,6 +23,7 @@ import {
   COMMAND_PRIORITY_CRITICAL,
   COMMAND_PRIORITY_NORMAL,
   FORMAT_TEXT_COMMAND,
+  HISTORY_PUSH_TAG,
   KEY_MODIFIER_COMMAND,
   REDO_COMMAND,
   SELECTION_CHANGE_COMMAND,
@@ -76,6 +78,9 @@ import {
 import { useApplication } from '@/Components/ApplicationProvider'
 import { InsertRemoteImageDialog } from '../RemoteImagePlugin/RemoteImagePlugin'
 import SymbolPickerDialog from '../SymbolPicker/SymbolPickerDialog'
+import { copyTextToClipboard } from '@/Utils/copyTextToClipboard'
+import { OPEN_EQUATION_EDITOR_COMMAND } from '../../Lexical/Nodes/EquationView'
+import { $convertEquation, EquationEditorDialog, readEquation, useSelectedEquation } from './EquationTools'
 import StyledTooltip from '@/Components/StyledTooltip/StyledTooltip'
 import { Toolbar, useToolbarStore } from '@ariakit/react'
 import { URL_REGEX } from '@/Constants/Constants'
@@ -612,6 +617,7 @@ const ToolbarPlugin = ({
   retainWhileReadonly = false,
   readonly = false,
   contentReady = true,
+  trackedChanges,
 }: {
   noteUuid?: string
   note?: SNNote
@@ -620,6 +626,7 @@ const ToolbarPlugin = ({
   retainWhileReadonly?: boolean
   readonly?: boolean
   contentReady?: boolean
+  trackedChanges?: TrackedChangesControls
 }) => {
   const { t } = useTranslation('editor')
   const application = useApplication()
@@ -664,6 +671,29 @@ const ToolbarPlugin = ({
   // of the active top-level block, used to zoom into it.
   const [contextualWidget, setContextualWidget] = useState<ContextualWidget | null>(null)
   const tocSelection = useSelectedTableOfContents(editor)
+  const equationSelection = useSelectedEquation(activeEditor)
+  const openEquationEditor = useCallback(
+    (key: string, owner: typeof editor) => {
+      if (!isEditable || !owner.isEditable()) return false
+      const equation = readEquation(owner, key)
+      if (!equation) return false
+      showModal(t('equationEdit'), (onClose) => (
+        <EquationEditorDialog
+          editor={owner}
+          nodeKey={key}
+          original={equation.source}
+          display={equation.display}
+          onClose={onClose}
+        />
+      ))
+      return true
+    },
+    [isEditable, showModal, t],
+  )
+  useEffect(
+    () => editor.registerCommand(OPEN_EQUATION_EDITOR_COMMAND, openEquationEditor, COMMAND_PRIORITY_LOW),
+    [editor, openEquationEditor],
+  )
   /**
    * Standard Red Notes — the selected Mermaid diagram, which gates the dedicated
    * "Mermaid" section.
@@ -3317,7 +3347,9 @@ const ToolbarPlugin = ({
     ? { kind: ContextualWidgetKind.TableOfContents, label: 'Table of contents' }
     : mermaidSelection
       ? { kind: ContextualWidgetKind.Mermaid, label: 'Mermaid' }
-      : contextualWidget
+      : equationSelection
+        ? { kind: ContextualWidgetKind.Equation, label: t('blockEquation') }
+        : contextualWidget
   if (effectiveContextualWidget && effectiveContextualWidget.kind !== ContextualWidgetKind.TableOfContents) {
     switch (effectiveContextualWidget.kind) {
       case ContextualWidgetKind.Table:
@@ -3529,6 +3561,49 @@ const ToolbarPlugin = ({
         )
         break
       }
+      case ContextualWidgetKind.Equation: {
+        if (!equationSelection) break
+        const { key, display, canConvert } = equationSelection
+        const actions = [
+          <ToolbarButton
+            key="ctx-equation-edit"
+            name={t('equationEdit')}
+            aria-label={t('equationEdit')}
+            iconName="pencil"
+            disabled={!isEditable}
+            onSelect={() => openEquationEditor(key, activeEditor)}
+          />,
+          <ToolbarButton
+            key="ctx-equation-copy"
+            name={t('equationCopy')}
+            aria-label={t('equationCopy')}
+            iconName="copy"
+            onSelect={() => {
+              const equation = readEquation(activeEditor, key)
+              if (equation) copyTextToClipboard(equation.source, t('equationCopied'))
+            }}
+          />,
+        ]
+        const convertLabel = display ? t('equationMakeInline') : t('equationMakeDisplay')
+        const convert = (
+          <ToolbarButton
+            key="ctx-equation-convert"
+            name={canConvert ? convertLabel : t('equationCannotConvert')}
+            aria-label={convertLabel}
+            iconName={display ? 'code-tags' : 'align-center'}
+            disabled={!isEditable || !canConvert}
+            onSelect={() => {
+              if (activeEditor.isEditable()) activeEditor.update(() => $convertEquation(key), { tag: HISTORY_PUSH_TAG })
+            }}
+          />
+        )
+        contextualSegments.push(
+          { key: 'ctx-equation-source', caption: t('equationSourceGroup'), buttons: actions },
+          { key: 'ctx-equation-format', caption: t('equationLayoutGroup'), buttons: [convert] },
+        )
+        contextualButtons.push(...actions, convert)
+        break
+      }
       case ContextualWidgetKind.Image:
         contextualButtons.push(
           <ToolbarButton
@@ -3583,7 +3658,7 @@ const ToolbarPlugin = ({
         onSelect={enterZoom}
       />
     )
-    contextualButtons.push(zoomButton)
+    if (effectiveContextualWidget.kind !== ContextualWidgetKind.Equation) contextualButtons.push(zoomButton)
 
     // Segmented (ribbon) rendering: widgets that did not declare their own
     // captioned segments above (image/link/code/block) fall back to a single
@@ -3600,7 +3675,7 @@ const ToolbarPlugin = ({
     }
     if (effectiveContextualWidget.kind === ContextualWidgetKind.Mermaid) {
       contextualSegments[contextualSegments.length - 1].buttons.push(zoomButton)
-    } else {
+    } else if (effectiveContextualWidget.kind !== ContextualWidgetKind.Equation) {
       contextualSegments.push({ key: 'ctx-block', caption: t('block'), buttons: [zoomButton] })
     }
   }
@@ -3680,7 +3755,9 @@ const ToolbarPlugin = ({
       ? `toc:${tocSelection}`
       : mermaidSelection
         ? `mermaid:${mermaidSelection.nodeKey}`
-        : null
+        : equationSelection
+          ? `equation:${equationSelection.key}`
+          : null
     : null
   useEffect(() => {
     if (autoActivateContextualKey) {
@@ -4363,7 +4440,7 @@ const ToolbarPlugin = ({
                     store={toolbarStore}
                   >
                     <RibbonCommands disabled={!contentReady}>
-                      <ReviewTools note={note} editable={isEditable} />
+                      <ReviewTools note={note} editable={isEditable} trackedChanges={trackedChanges} />
                     </RibbonCommands>
                     {reviewGroups.map((group) => (
                       <div

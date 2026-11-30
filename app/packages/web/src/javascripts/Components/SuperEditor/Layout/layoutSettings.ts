@@ -186,6 +186,43 @@ export const HEADER_FOOTER_FONT_IDS: HeaderFooterFontId[] = HEADER_FOOTER_FONTS.
 export const MIN_HF_FONT_PT = 6
 export const MAX_HF_FONT_PT = 72
 
+export const WATERMARK_TEXT_MAX = 160
+export const WATERMARK_FONT_MIN_PT = 8
+export const WATERMARK_FONT_MAX_PT = 144
+export const WATERMARK_FONTS = ['sans', 'serif', 'mono'] as const
+
+export type WatermarkSettings = {
+  enabled: boolean
+  text: string
+  font: (typeof WATERMARK_FONTS)[number]
+  fontSizePt: number
+  bold: boolean
+  italic: boolean
+  color?: string
+  opacityPercent: number
+  rotation: number
+  /** Physical horizontal and vertical percentages of the complete sheet. */
+  positionX: number
+  positionY: number
+  showOnScreen: boolean
+  showInPrint: boolean
+}
+
+export const DEFAULT_WATERMARK: WatermarkSettings = {
+  enabled: false,
+  text: '',
+  font: 'sans',
+  fontSizePt: 48,
+  bold: true,
+  italic: false,
+  opacityPercent: 16,
+  rotation: -35,
+  positionX: 50,
+  positionY: 50,
+  showOnScreen: true,
+  showInPrint: true,
+}
+
 /** Page numbering config carried in the paginated output (default OFF). */
 export type PageNumbering = {
   enabled: boolean
@@ -241,6 +278,11 @@ export type NavigationSettings = {
 }
 
 export type NoteLayout = {
+  /** Screen-only guides and positioning. */
+  showRuler: boolean
+  showGridlines: boolean
+  pageMovement: 'horizontal' | 'vertical'
+  pageZoom: number
   /** Screen-only paper editing and live page preview, independent of export content. */
   pagedEditing: boolean
   pagePreview: boolean
@@ -270,6 +312,7 @@ export type NoteLayout = {
   pageNumbering: PageNumbering
   header: HeaderFooter
   footer: HeaderFooter
+  watermark: WatermarkSettings
   /**
    * On-screen navigation sidebar (outline of headings + bookmarks). Defaults to
    * hidden. This is NOT an export band — the export mapper ignores it entirely.
@@ -278,7 +321,13 @@ export type NoteLayout = {
   navigation: NavigationSettings
 }
 
+export const PAGE_ZOOM_PRESETS = [0, 0.5, 0.75, 1, 1.25, 1.5]
+
 export const DEFAULT_NOTE_LAYOUT: NoteLayout = {
+  showRuler: false,
+  showGridlines: false,
+  pageMovement: 'horizontal',
+  pageZoom: 0,
   pagedEditing: false,
   pagePreview: false,
   lineNumbers: false,
@@ -294,6 +343,7 @@ export const DEFAULT_NOTE_LAYOUT: NoteLayout = {
   pageNumbering: { enabled: false, format: 'page-n', align: 'center', location: 'footer', startAt: 1 },
   header: { enabled: false, text: '', align: 'center' },
   footer: { enabled: false, text: '', align: 'center' },
+  watermark: DEFAULT_WATERMARK,
   navigation: { visible: false, showBookmarks: true },
 }
 
@@ -403,6 +453,28 @@ function normalizeNavigation(raw: unknown): NavigationSettings {
   }
 }
 
+function normalizeWatermark(raw: unknown): WatermarkSettings {
+  const c = (raw && typeof raw === 'object' ? raw : {}) as Partial<WatermarkSettings>
+  const color = normalizeHexColor(c.color)
+  const number = (value: unknown, min: number, max: number, fallback: number) =>
+    typeof value === 'number' ? clampInt(value, min, max, fallback) : fallback
+  return {
+    enabled: c.enabled === true,
+    text: asString(c.text, DEFAULT_WATERMARK.text).slice(0, WATERMARK_TEXT_MAX),
+    font: asEnum(c.font, WATERMARK_FONTS, DEFAULT_WATERMARK.font),
+    fontSizePt: number(c.fontSizePt, WATERMARK_FONT_MIN_PT, WATERMARK_FONT_MAX_PT, DEFAULT_WATERMARK.fontSizePt),
+    bold: c.bold !== false,
+    italic: c.italic === true,
+    ...(color ? { color } : {}),
+    opacityPercent: number(c.opacityPercent, 0, 100, DEFAULT_WATERMARK.opacityPercent),
+    rotation: number(c.rotation, -180, 180, DEFAULT_WATERMARK.rotation),
+    positionX: number(c.positionX, 0, 100, DEFAULT_WATERMARK.positionX),
+    positionY: number(c.positionY, 0, 100, DEFAULT_WATERMARK.positionY),
+    showOnScreen: c.showOnScreen !== false,
+    showInPrint: c.showInPrint !== false,
+  }
+}
+
 /** Coerce an arbitrary persisted value into a safe NoteLayout. Never throws. */
 export function normalizeNoteLayout(raw: unknown): NoteLayout {
   if (!raw || typeof raw !== 'object') {
@@ -428,6 +500,11 @@ export function normalizeNoteLayout(raw: unknown): NoteLayout {
   return {
     pagedEditing: candidate.pagedEditing === true,
     pagePreview: candidate.pagePreview === true,
+    showRuler: candidate.showRuler === true,
+    showGridlines: candidate.showGridlines === true,
+    pageMovement: candidate.pageMovement === 'vertical' ? 'vertical' : 'horizontal',
+    pageZoom:
+      typeof candidate.pageZoom === 'number' && PAGE_ZOOM_PRESETS.includes(candidate.pageZoom) ? candidate.pageZoom : 0,
     lineNumbers: candidate.lineNumbers === true,
     minimap: candidate.minimap === true,
     pageSizeId,
@@ -448,6 +525,7 @@ export function normalizeNoteLayout(raw: unknown): NoteLayout {
     pageNumbering: normalizePageNumbering(candidate.pageNumbering),
     header: normalizeHeaderFooter(candidate.header, DEFAULT_NOTE_LAYOUT.header),
     footer: normalizeHeaderFooter(candidate.footer, DEFAULT_NOTE_LAYOUT.footer),
+    watermark: normalizeWatermark(candidate.watermark),
     navigation: normalizeNavigation(candidate.navigation),
   }
 }

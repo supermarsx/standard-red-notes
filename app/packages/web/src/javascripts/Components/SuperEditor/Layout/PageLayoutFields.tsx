@@ -24,6 +24,7 @@ import {
   resolveMargin,
   resolvePageDimensionsMm,
 } from './layoutSettings'
+import { WatermarkFields } from './WatermarkFields'
 
 const COLUMN_PRESETS = [
   { id: 'columnsOne', count: 1, weights: [] },
@@ -419,6 +420,66 @@ function BandFields({
   )
 }
 
+export function PageBandFields({
+  layout,
+  onChange,
+}: {
+  layout: NoteLayout
+  onChange: (patch: Partial<NoteLayout>) => void
+}) {
+  const band = (key: 'header' | 'footer', patch: Partial<HeaderFooter>) =>
+    onChange({ [key]: { ...layout[key], ...patch } })
+  return (
+    <>
+      <fieldset className="border-border flex flex-col gap-3 rounded border p-3">
+        <legend className="px-1 text-sm font-semibold">Page numbering</legend>
+        <Toggle
+          label="Enable page numbering"
+          value={layout.pageNumbering.enabled}
+          onChange={(enabled) => onChange({ pageNumbering: { ...layout.pageNumbering, enabled } })}
+        />
+        <div className="grid grid-cols-2 gap-3">
+          <Choice
+            label="Number format"
+            value={layout.pageNumbering.format}
+            options={PAGE_NUMBER_FORMATS}
+            onChange={(format) =>
+              onChange({
+                pageNumbering: { ...layout.pageNumbering, format: format as NoteLayout['pageNumbering']['format'] },
+              })
+            }
+          />
+          <Choice
+            label="Number location"
+            value={layout.pageNumbering.location}
+            options={['header', 'footer']}
+            onChange={(location) =>
+              onChange({ pageNumbering: { ...layout.pageNumbering, location: location as 'header' | 'footer' } })
+            }
+          />
+          <Choice
+            label="Number alignment"
+            value={layout.pageNumbering.align}
+            options={HEADER_FOOTER_ALIGNS}
+            onChange={(align) =>
+              onChange({ pageNumbering: { ...layout.pageNumbering, align: align as HeaderFooter['align'] } })
+            }
+          />
+          <LayoutNumberField
+            label="Start at page"
+            value={layout.pageNumbering.startAt}
+            min={1}
+            max={MAX_PAGE_START}
+            onChange={(startAt) => onChange({ pageNumbering: { ...layout.pageNumbering, startAt: startAt ?? 1 } })}
+          />
+        </div>
+      </fieldset>
+      <BandFields label="Header" value={layout.header} onChange={(patch) => band('header', patch)} />
+      <BandFields label="Footer" value={layout.footer} onChange={(patch) => band('footer', patch)} />
+    </>
+  )
+}
+
 /** The complete local layout contract, shared by the discoverable defaults UI. */
 export function PageLayoutFields({
   layout,
@@ -429,8 +490,6 @@ export function PageLayoutFields({
 }) {
   const { t, i18n } = useTranslation()
   const sizes = regionalPageSizeOptions(i18n.resolvedLanguage ?? 'en', navigator.language)
-  const band = (key: 'header' | 'footer', patch: Partial<HeaderFooter>) =>
-    onChange({ [key]: { ...layout[key], ...patch } })
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-3">
@@ -486,54 +545,16 @@ export function PageLayoutFields({
       </div>
       {layout.marginId === CUSTOM_MARGIN_ID && <CustomPageMarginFields layout={layout} onChange={onChange} />}
       <fieldset className="border-border rounded border p-3">
-        <legend className="px-1 text-sm font-semibold">{t('editor:columnSettings')}</legend>
+        <legend className="px-1 text-sm font-semibold">
+          {t('editor:pageLayoutTextColumns', { defaultValue: 'Text columns' })}
+        </legend>
         <PageColumnFields layout={layout} onChange={onChange} />
       </fieldset>
-      <fieldset className="border-border flex flex-col gap-3 rounded border p-3">
-        <legend className="px-1 text-sm font-semibold">Page numbering</legend>
-        <Toggle
-          label="Enable page numbering"
-          value={layout.pageNumbering.enabled}
-          onChange={(enabled) => onChange({ pageNumbering: { ...layout.pageNumbering, enabled } })}
-        />
-        <div className="grid grid-cols-2 gap-3">
-          <Choice
-            label="Number format"
-            value={layout.pageNumbering.format}
-            options={PAGE_NUMBER_FORMATS}
-            onChange={(format) =>
-              onChange({
-                pageNumbering: { ...layout.pageNumbering, format: format as NoteLayout['pageNumbering']['format'] },
-              })
-            }
-          />
-          <Choice
-            label="Number location"
-            value={layout.pageNumbering.location}
-            options={['header', 'footer']}
-            onChange={(location) =>
-              onChange({ pageNumbering: { ...layout.pageNumbering, location: location as 'header' | 'footer' } })
-            }
-          />
-          <Choice
-            label="Number alignment"
-            value={layout.pageNumbering.align}
-            options={HEADER_FOOTER_ALIGNS}
-            onChange={(align) =>
-              onChange({ pageNumbering: { ...layout.pageNumbering, align: align as HeaderFooter['align'] } })
-            }
-          />
-          <LayoutNumberField
-            label="Start at page"
-            value={layout.pageNumbering.startAt}
-            min={1}
-            max={MAX_PAGE_START}
-            onChange={(startAt) => onChange({ pageNumbering: { ...layout.pageNumbering, startAt: startAt ?? 1 } })}
-          />
-        </div>
+      <PageBandFields layout={layout} onChange={onChange} />
+      <fieldset className="border-border rounded border p-3">
+        <legend className="px-1 text-sm font-semibold">{t('editor:watermark')}</legend>
+        <WatermarkFields layout={layout} onChange={onChange} />
       </fieldset>
-      <BandFields label="Header" value={layout.header} onChange={(patch) => band('header', patch)} />
-      <BandFields label="Footer" value={layout.footer} onChange={(patch) => band('footer', patch)} />
       <fieldset className="border-border flex flex-col gap-2 rounded border p-3">
         <legend className="px-1 text-sm font-semibold">On-screen navigation</legend>
         <Toggle

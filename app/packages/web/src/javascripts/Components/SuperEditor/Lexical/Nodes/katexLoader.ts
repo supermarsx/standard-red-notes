@@ -24,7 +24,9 @@ export async function renderLatexToString(equation: string, displayMode: boolean
   const katex = await loadKatex()
   return katex.renderToString(equation, {
     throwOnError: false,
+    trust: false,
+    maxSize: 40,
     displayMode,
-    output: 'html',
+    output: 'htmlAndMathml',
   })
 }

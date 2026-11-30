@@ -10,6 +10,7 @@ import { HeadingNode, $createHeadingNode } from '@lexical/rich-text'
 import { $createListNode, $createListItemNode, ListNode, ListItemNode } from '@lexical/list'
 import { $getRoot, $createTextNode, LexicalEditor, TextNode } from 'lexical'
 import ApplicationProvider from '@/Components/ApplicationProvider'
+import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
 import { EditorControlsProvider, useEditorControlsState } from '../EditorControlsContext'
 import NavigationSidebar from '../Plugins/NavigationSidebarPlugin/NavigationSidebarPlugin'
 import { EditorNavigationAids } from '../Plugins/EditorNavigationAids/EditorNavigationAids'
@@ -50,6 +51,8 @@ const savePatch = async (note: typeof notes.first, value: Partial<EditorViewPref
 const patch = jest.fn(savePatch)
 const app = {
   getPreference: (_key: unknown, fallback: unknown) => fallback,
+  setAndroidBackHandlerFallbackListener: jest.fn(),
+  addAndroidBackHandlerEventListener: () => () => undefined,
   addEventObserver: () => () => undefined,
   itemListController: { activeControllerItem: { uuid: 'second' } },
   notesController: { patchNoteViewPreferences: patch },
@@ -107,8 +110,10 @@ const render = async () =>
   act(async () =>
     root.render(
       <ApplicationProvider application={app}>
-        <Note id="first" />
-        <Note id="second" />
+        <AndroidBackHandlerProvider application={app}>
+          <Note id="first" />
+          <Note id="second" />
+        </AndroidBackHandlerProvider>
       </ApplicationProvider>,
     ),
   )

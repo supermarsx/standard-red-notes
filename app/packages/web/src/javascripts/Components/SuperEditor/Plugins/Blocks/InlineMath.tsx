@@ -2,6 +2,7 @@ import { $insertNodes, LexicalEditor } from 'lexical'
 import { BlockPickerOption } from '../BlockPickerPlugin/BlockPickerOption'
 import { LexicalIconName } from '@/Components/Icon/LexicalIcons'
 import { $createInlineMathNode } from '../../Lexical/Nodes/InlineMathNode'
+import { $selectEquation } from '../../Lexical/Nodes/EquationView'
 
 export const InlineMathBlock = {
   name: 'Inline Equation',
@@ -9,7 +10,9 @@ export const InlineMathBlock = {
   keywords: ['inline math', 'inline equation', 'inline formula', 'latex', 'katex', 'tex'],
   onSelect: (editor: LexicalEditor) =>
     editor.update(() => {
-      $insertNodes([$createInlineMathNode()])
+      const equation = $createInlineMathNode()
+      $insertNodes([equation])
+      if (equation.isAttached()) $selectEquation(equation.getKey())
     }),
 }
 

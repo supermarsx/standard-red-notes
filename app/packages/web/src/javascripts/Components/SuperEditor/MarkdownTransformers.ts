@@ -36,6 +36,7 @@ import {
 import { $createInlineFileNode, $isInlineFileNode, InlineFileNode } from './Plugins/InlineFilePlugin/InlineFileNode'
 import { $createMermaidNode, $isMermaidNode, MermaidNode } from './Lexical/Nodes/MermaidNode'
 import { $setTableWidthMethod } from './Lexical/Nodes/TableLayoutPolicy'
+import { BRACKET_DISPLAY_EQUATION, DOLLAR_DISPLAY_EQUATION, INLINE_EQUATION } from './MarkdownEquationTransformers'
 
 // Serializes a Mermaid diagram node to a ```mermaid fenced code block and
 // imports such fences back into a live diagram. Placed before the generic code
@@ -275,6 +276,9 @@ export const MarkdownTransformers = [
   CHECK_LIST,
   IMAGE,
   INLINE_FILE,
+  INLINE_EQUATION,
+  DOLLAR_DISPLAY_EQUATION,
+  BRACKET_DISPLAY_EQUATION,
   MERMAID,
   ...ELEMENT_TRANSFORMERS,
   ...MULTILINE_ELEMENT_TRANSFORMERS,

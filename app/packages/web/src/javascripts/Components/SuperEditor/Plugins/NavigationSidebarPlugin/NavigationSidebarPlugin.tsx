@@ -11,6 +11,7 @@ import { useMediaQuery, MutuallyExclusiveMediaQueryBreakpoints } from '@/Hooks/u
 import { DEFAULT_BOOKMARK_ICON, getNoteBookmarks } from '@/Bookmarks/bookmarks'
 import { NavigationSettings, loadNoteLayout, saveNoteLayout } from '../../Layout/layoutSettings'
 import { bookmarkAnchorDomId } from '../../Lexical/Nodes/BookmarkAnchorNode'
+import { scrollDocumentTarget } from '../../Layout/pageViewNavigation'
 import { $buildDocumentOutline, DocumentOutline } from './outline'
 
 /**
@@ -140,7 +141,10 @@ const NavigationSidebar = ({ noteUuid }: { noteUuid?: string }) => {
 
   const jumpToHeading = useCallback(
     (nodeKey: string) => {
-      editor.getElementByKey(nodeKey)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      const target = editor.getElementByKey(nodeKey)
+      if (target) {
+        scrollDocumentTarget(target, { behavior: 'smooth', block: 'start' })
+      }
     },
     [editor],
   )
@@ -149,12 +153,17 @@ const NavigationSidebar = ({ noteUuid }: { noteUuid?: string }) => {
     (nodeKey: string, bookmarkId: string) => {
       const byKey = editor.getElementByKey(nodeKey)
       if (byKey) {
-        byKey.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        scrollDocumentTarget(byKey, { behavior: 'smooth', block: 'center' })
         return
       }
       // Fallback: the stable DOM id on the rendered anchor (t60's proven target).
-      const doc = editor.getRootElement()?.ownerDocument ?? document
-      doc.getElementById(bookmarkAnchorDomId(bookmarkId))?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      const domId = bookmarkAnchorDomId(bookmarkId)
+      const byId = [...(editor.getRootElement()?.querySelectorAll<HTMLElement>('[id^="bookmark-anchor-"]') ?? [])].find(
+        (candidate) => candidate.id === domId,
+      )
+      if (byId) {
+        scrollDocumentTarget(byId, { behavior: 'smooth', block: 'center' })
+      }
     },
     [editor],
   )

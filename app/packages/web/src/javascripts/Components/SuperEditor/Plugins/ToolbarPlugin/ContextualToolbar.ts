@@ -29,6 +29,7 @@ export enum ContextualWidgetKind {
    * segment idiom as Table rather than the generic decorator-block bucket.
    */
   Mermaid = 'mermaid',
+  Equation = 'equation',
   TableOfContents = 'table-of-contents',
   Image = 'image',
   Link = 'link',
@@ -92,6 +93,7 @@ export type ContextualWidget = {
 const KIND_LABELS: Record<ContextualWidgetKind, string> = {
   [ContextualWidgetKind.Table]: 'Table',
   [ContextualWidgetKind.Mermaid]: 'Mermaid',
+  [ContextualWidgetKind.Equation]: 'Equation',
   [ContextualWidgetKind.TableOfContents]: 'Table of contents',
   [ContextualWidgetKind.Image]: 'Image',
   [ContextualWidgetKind.Link]: 'Link',

@@ -1,8 +1,7 @@
 import * as React from 'react'
-import { useCallback, useEffect, useState } from 'react'
 import {
-  $getNodeByKey,
   DecoratorNode,
+  DOMConversionMap,
   DOMExportOutput,
   EditorConfig,
   LexicalEditor,
@@ -11,90 +10,9 @@ import {
   SerializedLexicalNode,
   Spread,
 } from 'lexical'
-import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
-import { renderLatexToString } from './katexLoader'
+import { EquationView } from './EquationView'
 
 const DEFAULT_EQUATION = '\\sum_{i=1}^{n} i = \\frac{n(n+1)}{2}'
-
-function MathComponent({ equation, nodeKey }: { equation: string; nodeKey: NodeKey }): React.JSX.Element {
-  const [editor] = useLexicalComposerContext()
-  const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(equation)
-  const [html, setHtml] = useState<string>('')
-
-  useEffect(() => {
-    setDraft(equation)
-  }, [equation])
-
-  const render = useCallback(async (source: string) => {
-    const trimmed = source.trim()
-    if (!trimmed) {
-      setHtml('')
-      return
-    }
-    // KaTeX with throwOnError:false never throws; invalid LaTeX produces inline
-    // error markup which we render as-is rather than crashing the editor.
-    const rendered = await renderLatexToString(trimmed, true)
-    setHtml(rendered)
-  }, [])
-
-  useEffect(() => {
-    void render(equation)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [equation])
-
-  const commit = useCallback(() => {
-    setEditing(false)
-    editor.update(() => {
-      const node = $getNodeByKey(nodeKey)
-      if ($isMathNode(node)) {
-        node.setEquation(draft)
-      }
-    })
-    void render(draft)
-  }, [draft, editor, nodeKey, render])
-
-  return (
-    <div
-      className="border-border bg-default my-2 rounded border"
-      data-math-block="true"
-      data-super-widget-layout="content"
-    >
-      <div className="border-border text-passive-1 flex items-center justify-between border-b px-2 py-1 text-xs">
-        <span className="font-semibold">Equation</span>
-        <button
-          className="hover:bg-contrast rounded px-2 py-0.5"
-          onClick={() => (editing ? commit() : setEditing(true))}
-          type="button"
-        >
-          {editing ? 'Done' : 'Edit'}
-        </button>
-      </div>
-
-      {editing ? (
-        <textarea
-          className="bg-default text-foreground w-full resize-y p-2 font-mono text-sm outline-none"
-          rows={Math.max(2, draft.split('\n').length + 1)}
-          value={draft}
-          spellCheck={false}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={commit}
-          autoFocus
-        />
-      ) : null}
-
-      <div className="overflow-x-auto p-2 text-center">
-        {html ? (
-          <div dangerouslySetInnerHTML={{ __html: html }} />
-        ) : (
-          <div className="text-passive-1 text-sm" data-srn-print-exclude="true">
-            Empty equation
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
 
 export type SerializedMathNode = Spread<{ equation: string }, SerializedLexicalNode>
 
@@ -126,6 +44,17 @@ export class MathNode extends DecoratorNode<React.JSX.Element> {
     }
   }
 
+  static importDOM(): DOMConversionMap {
+    return {
+      div: (element) =>
+        element.getAttribute('data-lexical-math') === 'true' && element.getAttribute('data-display-mode') === 'true'
+          ? {
+              conversion: (element) => ({ node: $createMathNode(element.textContent ?? ''), after: () => [] }),
+              priority: 3,
+            }
+          : null,
+    }
+  }
   exportDOM(): DOMExportOutput {
     const element = document.createElement('div')
     element.setAttribute('data-lexical-math', 'true')
@@ -161,7 +90,7 @@ export class MathNode extends DecoratorNode<React.JSX.Element> {
   }
 
   decorate(_editor: LexicalEditor, _config: EditorConfig): React.JSX.Element {
-    return <MathComponent equation={this.__equation} nodeKey={this.getKey()} />
+    return <EquationView equation={this.__equation} nodeKey={this.getKey()} display />
   }
 }
 

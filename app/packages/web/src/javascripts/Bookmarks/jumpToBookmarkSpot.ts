@@ -1,6 +1,7 @@
 import { ElementIds } from '@/Constants/ElementIDs'
 import { SuperEditorContentId } from '@/Components/SuperEditor/Constants'
 import { bookmarkAnchorDomId } from '@/Components/SuperEditor/Lexical/Nodes/BookmarkAnchorNode'
+import { scrollDocumentTarget } from '@/Components/SuperEditor/Layout/pageViewNavigation'
 import { PRINT_NOTE_VIEW_ATTRIBUTE } from '@/Components/NoteView/Print/PrintNote'
 import { BookmarkAnchor, relocateBySnippet } from './bookmarks'
 
@@ -51,9 +52,12 @@ export function jumpToBookmarkSpot(
     }
 
     if (anchor.kind === 'super') {
-      const element = tile.querySelector<HTMLElement>(`[id="${bookmarkAnchorDomId(anchor.bookmarkId)}"]`)
+      const domId = bookmarkAnchorDomId(anchor.bookmarkId)
+      const element = [...tile.querySelectorAll<HTMLElement>('[id^="bookmark-anchor-"]')].find(
+        (candidate) => candidate.id === domId,
+      )
       if (element) {
-        element.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        scrollDocumentTarget(element, { behavior: 'smooth', block: 'center' })
         return
       }
       // Fall back to the coarse scroll position once we give up finding the anchor.

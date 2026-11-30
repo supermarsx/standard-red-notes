@@ -29,14 +29,15 @@ import {
   resolvePageCssSize,
   resolvePageDimensionsMm,
 } from './layoutSettings'
+import { watermarkTextStyle } from './WatermarkLayer'
 
 /** Stable id of the injected <style>, and the class the page-break node carries. */
 export const PRINT_LAYOUT_STYLE_ID = 'srn-print-layout-style'
 export const PAGE_BREAK_CLASS = 'srn-page-break'
 export const PRINT_BODY_ID = 'srn-print-body'
+export const PRINT_WATERMARK_ID = 'srn-print-watermark'
 
-function buildPrintLayoutCss(noteUuid: string | undefined): string {
-  const layout = loadNoteLayout(noteUuid)
+function buildPrintLayoutCss(layout: ReturnType<typeof loadNoteLayout>): string {
   const size = resolvePageCssSize(layout)
   const margin = resolveMargin(layout)
   const { top, bottom } = parsePageMargins(margin)!
@@ -56,6 +57,7 @@ function buildPrintLayoutCss(noteUuid: string | undefined): string {
     `@media print { @page { size: ${size}; margin: ${margin}; } }`,
     `@media print { ${editorContent} img[data-srn-print-diagram] { max-height: calc(${resolvePageDimensionsMm(layout).heightMm}mm - ${top + bottom}mm) !important; object-fit: contain !important; } }`,
     columnRule,
+    `@media print { #${PRINT_WATERMARK_ID} { display: block !important; } }`,
     // The page-break node renders a divider on screen; for print/export it must
     // force a hard page break after itself (and never show its own chrome).
     `@media print {
@@ -77,17 +79,40 @@ function buildPrintLayoutCss(noteUuid: string | undefined): string {
  */
 export function applyPrintLayout(noteUuid: string | undefined): HTMLStyleElement {
   removePrintLayout()
+  const layout = loadNoteLayout(noteUuid)
   const style = document.createElement('style')
   style.id = PRINT_LAYOUT_STYLE_ID
-  style.textContent = buildPrintLayoutCss(noteUuid)
+  style.textContent = buildPrintLayoutCss(layout)
   document.head.appendChild(style)
+  const { watermark } = layout
+  const body = document.getElementById(PRINT_BODY_ID)
+  if (body && watermark.enabled && watermark.showInPrint && watermark.text.trim()) {
+    const { widthMm, heightMm } = resolvePageDimensionsMm(layout)
+    const { left, top } = parsePageMargins(resolveMargin(layout))!
+    const mark = document.createElement('div')
+    mark.id = PRINT_WATERMARK_ID
+    mark.dir = 'auto'
+    mark.setAttribute('aria-hidden', 'true')
+    // A fixed box is repeated on each browser-printed sheet. Its containing
+    // block is the printable area, so compensate for the page margins.
+    Object.assign(mark.style, watermarkTextStyle(watermark), {
+      display: 'none',
+      position: 'fixed',
+      zIndex: '1',
+      left: `${(widthMm * watermark.positionX) / 100 - left}mm`,
+      top: `${(heightMm * watermark.positionY) / 100 - top}mm`,
+      maxWidth: `${widthMm * 0.9}mm`,
+      printColorAdjust: 'exact',
+    })
+    mark.style.setProperty('-webkit-print-color-adjust', 'exact')
+    mark.textContent = watermark.text
+    body.after(mark)
+  }
   return style
 }
 
-/** Remove the dynamic print-layout `<style>` if present. */
+/** Remove the dynamic print layout and its repeating watermark. */
 export function removePrintLayout(): void {
-  const existing = document.getElementById(PRINT_LAYOUT_STYLE_ID)
-  if (existing) {
-    existing.remove()
-  }
+  document.getElementById(PRINT_LAYOUT_STYLE_ID)?.remove()
+  document.getElementById(PRINT_WATERMARK_ID)?.remove()
 }

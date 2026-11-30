@@ -3,8 +3,8 @@ import { useLexicalEditable } from '@lexical/react/useLexicalEditable'
 import { EditorViewFields } from './EditorViewFields'
 import { useNoteViewPreferences } from './useNoteViewPreferences'
 import { useEditorControlsState } from '../EditorControlsContext'
-import { loadNoteLayout, saveNoteLayout, NOTE_LAYOUT_SETTINGS_CHANGED_EVENT } from '../Layout/layoutSettings'
-import { RibbonGroup } from '../Plugins/ToolbarPlugin/RibbonGroup'
+import { ViewPageTools } from './ViewPageTools'
+import { ViewBookmarks } from './ViewBookmarks'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { EDITOR_VIEW_DEFAULTS_KEY } from '@/View/editorViewPreferences'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
@@ -38,13 +38,14 @@ export default function ViewRibbon({ noteUuid }: { noteUuid?: string }) {
   const { settings, update, error } = useNoteViewPreferences(noteUuid, editable)
   const controls = useEditorControlsState()
   const state = useSyncExternalStore(controls.subscribe, controls.getSnapshot)
-  const layout = loadNoteLayout(noteUuid)
   return (
     <div
       role="toolbar"
       aria-label="View tools"
       className="super-toolbar flex w-full min-w-0 flex-none flex-nowrap items-start gap-1.5 overflow-x-auto overflow-y-hidden px-1 py-1"
     >
+      <ViewPageTools noteUuid={noteUuid} />
+      <ViewBookmarks key={noteUuid} noteUuid={noteUuid} editable={editable} />
       <EditorViewFields
         ribbon
         value={{ ...settings, commentsVisible: state.commentsOpen }}
@@ -55,21 +56,6 @@ export default function ViewRibbon({ noteUuid }: { noteUuid?: string }) {
           update(patch)
         }}
       />
-      <RibbonGroup label="Reading aids">
-        {(['lineNumbers', 'minimap'] as const).map((key) => (
-          <label key={key} className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={layout[key]}
-              onChange={(event) => {
-                saveNoteLayout(noteUuid, { ...loadNoteLayout(noteUuid), [key]: event.target.checked })
-                window.dispatchEvent(new Event(NOTE_LAYOUT_SETTINGS_CHANGED_EVENT))
-              }}
-            />
-            {key === 'lineNumbers' ? 'Line numbers' : 'Document minimap'}
-          </label>
-        ))}
-      </RibbonGroup>
       {!editable && <p className="text-passive-1 w-full text-xs">View changes apply to this open read-only note.</p>}
       {error && (
         <p role="alert" className="text-danger w-full text-xs">
