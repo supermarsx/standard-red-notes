@@ -11,24 +11,26 @@ import { WidePaneContext } from './PreferencesComponents/WidePaneContext'
 type Props = PreferencesProps & {
   menu: PreferencesSessionController
   /**
-   * Phone-only flag. When false the single-column menu list is shown; when true
-   * the selected pane's content is shown (with a back affordance in the header).
-   * Ignored from md up, where both columns are always visible side-by-side.
+   * In a narrow settings tab, switch between the menu and the selected pane.
+   * Wider tabs show both columns.
    */
   mobileShowContent: boolean
   onSelectPane: () => void
 }
 
 const PreferencesCanvas: FunctionComponent<Props> = (props) => (
-  <div className="flex min-h-0 flex-grow flex-col md:flex-row md:justify-between">
+  <div className="flex min-h-0 flex-grow flex-col @min-[44rem]/settings:flex-row">
     <div
-      className={classNames('min-h-0 flex-grow md:flex md:flex-grow-0', props.mobileShowContent ? 'hidden' : 'flex')}
+      className={classNames(
+        'min-h-0 flex-grow overflow-auto @min-[44rem]/settings:flex @min-[44rem]/settings:flex-none',
+        props.mobileShowContent ? 'hidden' : 'flex',
+      )}
     >
       <PreferencesMenuView menu={props.menu} onSelectPane={props.onSelectPane} />
     </div>
     <div
       className={classNames(
-        'min-h-0 flex-grow overflow-auto bg-(--preferences-background-color) md:block',
+        'min-h-0 min-w-0 flex-grow overflow-auto bg-(--preferences-background-color) @min-[44rem]/settings:block',
         props.mobileShowContent ? 'block' : 'hidden',
       )}
       tabIndex={FOCUSABLE_BUT_NOT_TABBABLE}

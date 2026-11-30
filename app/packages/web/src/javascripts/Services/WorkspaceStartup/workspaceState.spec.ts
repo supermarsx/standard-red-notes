@@ -1,5 +1,12 @@
 import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
-import { readWorkspaceState, serializeWorkspaceState, startupBehavior, startupView } from './workspaceState'
+import {
+  readWorkspaceState,
+  serializeWorkspaceState,
+  startupBehavior,
+  startupView,
+  type WorkspaceState,
+} from './workspaceState'
+import { SETTINGS_TAB_ID } from '@/Controllers/PaneController/ViewTab'
 
 describe('workspace resume metadata', () => {
   it('defaults to all-tab resume and a valid startup view', () => {
@@ -10,6 +17,21 @@ describe('workspace resume metadata', () => {
   it('rejects another account and malformed versions', () => {
     expect(readWorkspaceState({ version: 1, owner: 'other', items: [], views: [] }, 'me')).toBeUndefined()
     expect(readWorkspaceState({ version: 2, owner: 'me', items: [], views: [] }, 'me')).toBeUndefined()
+  })
+  it('keeps Settings session-local and restores the selected note after relaunch', () => {
+    const state: WorkspaceState = {
+      version: 1,
+      owner: 'me',
+      items: [{ uuid: 'note', kind: 'note' }],
+      views: [{ id: SETTINGS_TAB_ID, kind: 'settings', title: 'Settings', icon: 'tune' }],
+      activeItemUuid: 'note',
+      activeViewId: SETTINGS_TAB_ID,
+    }
+    expect(readWorkspaceState(serializeWorkspaceState(state), 'me')).toMatchObject({
+      activeItemUuid: 'note',
+      activeViewId: undefined,
+      views: [],
+    })
   })
   it('preserves ordered notes, files, view and empty tabs without storing titles or text', () => {
     const state = readWorkspaceState(

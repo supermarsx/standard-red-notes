@@ -67,13 +67,8 @@ const PreferencesMenuView: FunctionComponent<Props> = ({ menu, onSelectPane }) =
   const clearSearch = useCallback(() => setQuery(''), [])
 
   return (
-    <div className="border-border bg-default md:border-0 md:bg-(--preferences-background-color)">
-      {/*
-        Desktop (>= md): narrow fixed sidebar shown alongside the content column.
-        Mobile (< md): full-width tappable menu list; selecting an item tells the
-        parent to switch to the content view (single-column flow).
-      */}
-      <div className="flex min-w-55 flex-col overflow-y-auto px-3 py-3 md:py-6">
+    <div className="border-border bg-default w-full @min-[44rem]/settings:w-52 @min-[44rem]/settings:border-e">
+      <div className="flex min-w-0 flex-col gap-0.5 px-3 py-3">
         <PreferencesSearchBar query={query} onQueryChange={setQuery} onSubmit={openTopMatch} onClear={clearSearch} />
 
         {visibleItems.length === 0 ? (

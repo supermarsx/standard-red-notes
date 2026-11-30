@@ -7,7 +7,15 @@ import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
  * instead of taking over the whole window as a column. The `id` is the pane id
  * string so a given pane can only have a single tab open at once.
  */
+export const SETTINGS_TAB_ID = 'workspace-settings'
+
 export type ViewTab =
+  | {
+      id: typeof SETTINGS_TAB_ID
+      kind: 'settings'
+      title: string
+      icon: VectorIconNameOrEmoji
+    }
   | {
       id: string
       kind: 'pane'

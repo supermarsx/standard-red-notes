@@ -86,12 +86,17 @@ export function readWorkspaceState(value: unknown, owner: string): WorkspaceStat
 export function serializeWorkspaceState(state: WorkspaceState): object {
   return {
     ...state,
-    views: state.views.map((view) => {
-      return view.kind === 'pane'
-        ? { kind: view.kind, paneId: view.paneId }
-        : view.kind === 'conflict'
-          ? { kind: view.kind, noteUuid: view.noteUuid }
-          : { kind: view.kind, id: view.id }
-    }),
+    activeViewId: state.views.some((view) => view.id === state.activeViewId && view.kind !== 'settings')
+      ? state.activeViewId
+      : undefined,
+    views: state.views
+      .filter((view) => view.kind !== 'settings')
+      .map((view) => {
+        return view.kind === 'pane'
+          ? { kind: view.kind, paneId: view.paneId }
+          : view.kind === 'conflict'
+            ? { kind: view.kind, noteUuid: view.noteUuid }
+            : { kind: view.kind, id: view.id }
+      }),
   }
 }

@@ -1,49 +1,58 @@
 import { InternalEventBusInterface } from '@standardnotes/snjs'
-import { action, computed, makeObservable, observable } from 'mobx'
+import { action, makeObservable, observable, reaction } from 'mobx'
 import { RootQueryParam, RouteServiceInterface } from '@standardnotes/ui-services'
 import { AbstractViewController } from './Abstract/AbstractViewController'
 import { PreferencePaneId } from '@standardnotes/services'
+import type { PaneController } from './PaneController/PaneController'
+import { SETTINGS_TAB_ID } from './PaneController/ViewTab'
 
 const DEFAULT_PANE: PreferencePaneId = 'account'
 
 export class PreferencesController extends AbstractViewController {
-  private _open = false
   currentPane: PreferencePaneId = DEFAULT_PANE
+  paneRequest = 0
 
   constructor(
     private routeService: RouteServiceInterface,
     eventBus: InternalEventBusInterface,
+    private paneController: PaneController,
   ) {
     super(eventBus)
 
-    makeObservable<PreferencesController, '_open'>(this, {
-      _open: observable,
+    makeObservable(this, {
       currentPane: observable,
+      paneRequest: observable,
       openPreferences: action,
-      closePreferences: action,
       setCurrentPane: action,
-      isOpen: computed,
     })
+
+    this.disposers.push(
+      reaction(
+        () => paneController.viewTabs.some((tab) => tab.id === SETTINGS_TAB_ID),
+        (open) => {
+          if (!open) {
+            this.currentPane = DEFAULT_PANE
+            this.paneRequest = 0
+            this.routeService.removeQueryParameterFromURL(RootQueryParam.Settings)
+          }
+        },
+      ),
+    )
   }
 
   setCurrentPane = (prefId: PreferencePaneId): void => {
     this.currentPane = prefId
+    this.paneRequest += 1
   }
 
   openPreferences = (prefId?: PreferencePaneId): void => {
     if (prefId) {
-      this.currentPane = prefId
+      this.setCurrentPane(prefId)
     }
-    this._open = true
+    this.paneController.openSettingsTab()
   }
 
   closePreferences = (): void => {
-    this._open = false
-    this.currentPane = DEFAULT_PANE
-    this.routeService.removeQueryParameterFromURL(RootQueryParam.Settings)
-  }
-
-  get isOpen(): boolean {
-    return this._open
+    this.paneController.closeViewTab(SETTINGS_TAB_ID)
   }
 }

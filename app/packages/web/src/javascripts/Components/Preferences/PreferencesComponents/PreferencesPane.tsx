@@ -15,17 +15,11 @@ const PreferencesPane: FunctionComponent<{ children?: ReactNode }> = ({ children
 
   return (
     <div className="text-foreground flex min-h-0 flex-grow flex-col overflow-y-auto md:flex-row">
-      <div className={classNames('flex flex-grow flex-col items-center px-3 py-6', isWide ? 'md:px-6' : 'md:px-0')}>
-        <div
-          className={classNames(
-            'flex max-w-full flex-col',
-            isWide ? 'md:w-[62.5rem] md:max-w-full' : 'md:w-125 md:max-w-125',
-          )}
-        >
+      <div className={classNames('flex min-w-0 flex-grow flex-col items-center px-3 py-6', isWide && 'md:px-6')}>
+        <div className={classNames('flex w-full min-w-0 flex-col', isWide ? 'max-w-[62.5rem]' : 'max-w-125')}>
           {children != undefined && Array.isArray(children) ? children.filter((child) => child != undefined) : children}
         </div>
       </div>
-      {!isWide && <div className="hidden flex-shrink basis-[13.75rem] md:block" />}
     </div>
   )
 }

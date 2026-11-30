@@ -19,12 +19,11 @@ import {
   handleCustomThemeApplicationEvent,
   removeCustomThemeOverride,
 } from '@/Components/Preferences/Panes/Appearance/CustomThemes/CustomThemeManager'
-import { alertDialog, isIOS, RootQueryParam, RouteType } from '@standardnotes/ui-services'
+import { alertDialog, isIOS, OPEN_PREFERENCES_COMMAND, RootQueryParam, RouteType } from '@standardnotes/ui-services'
 import InviteLanding from '../AccountMenu/InviteLanding'
 import { WebApplication } from '@/Application/WebApplication'
 import Footer from '@/Components/Footer/Footer'
 import SessionsModal from '@/Components/SessionsModal/SessionsModal'
-import PreferencesViewWrapper from '@/Components/Preferences/PreferencesViewWrapper'
 import ChallengeModal from '@/Components/ChallengeModal/ChallengeModal'
 import NotesContextMenu from '@/Components/NotesContextMenu/NotesContextMenu'
 import PurchaseFlowWrapper from '@/Components/PurchaseFlow/PurchaseFlowWrapper'
@@ -216,6 +215,16 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
   // App-wide watcher: show a single debounced "Settings saved and synced" toast
   // when the user changes a preference and that change reaches the server.
   usePreferenceSyncToast(application)
+
+  useEffect(() => {
+    return application.commands.addWithShortcut(
+      OPEN_PREFERENCES_COMMAND,
+      'General',
+      'Open preferences',
+      () => application.preferencesController.openPreferences(),
+      'tune',
+    )
+  }, [application.commands, application.preferencesController])
 
   // App-wide guard: prompt the browser's native "Leave site?" confirmation if
   // the user closes/reloads the tab while there are un-synced/dirty changes or a
@@ -724,7 +733,6 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
                 <>
                   <Footer application={application} applicationGroup={mainApplicationGroup} />
                   <SessionsModal application={application} />
-                  <PreferencesViewWrapper application={application} />
                   <RevisionHistoryModal application={application} />
                 </>
                 {renderChallenges()}

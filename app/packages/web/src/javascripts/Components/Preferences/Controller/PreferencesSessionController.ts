@@ -136,8 +136,10 @@ export class PreferencesSessionController {
       updateMenuBubbleCounts: action,
       updateShowWhatsNew: action,
     })
+  }
 
-    this.application.status.addEventObserver((event) => {
+  observe = () => {
+    const unobserveStatus = this.application.status.addEventObserver((event) => {
       if (event === StatusServiceEvent.PreferencesBubbleCountChanged) {
         this.updateMenuBubbleCounts()
       }
@@ -146,9 +148,13 @@ export class PreferencesSessionController {
     // React to the ShowWhatsNewSection pref changing while Preferences is open
     // (the toggle lives inside General → Updates), so the menu entry appears or
     // disappears without a reload.
-    this.application.addEventObserver(async () => {
+    const unobservePreferences = this.application.addEventObserver(async () => {
       this.updateShowWhatsNew()
     }, ApplicationEvent.PreferencesChanged)
+    return () => {
+      unobserveStatus()
+      unobservePreferences()
+    }
   }
 
   private updateShowWhatsNew(): void {

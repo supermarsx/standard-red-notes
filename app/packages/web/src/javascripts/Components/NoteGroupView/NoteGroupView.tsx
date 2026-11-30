@@ -18,9 +18,10 @@ import NoteTabBar, { TabTarget } from './NoteTabBar'
 import { getTileGridStyle, TileLayout } from './TileLayout'
 import { decisionForConflictTab } from './conflictTabDecision'
 import { MediaQueryBreakpoints } from '@/Hooks/useMediaQuery'
-import { ViewTab } from '@/Controllers/PaneController/ViewTab'
+import { SETTINGS_TAB_ID, ViewTab } from '@/Controllers/PaneController/ViewTab'
 import NoteConflictResolutionView from '../NoteView/NoteConflictResolutionModal/NoteConflictResolutionView'
 import EmptyTabView from './EmptyTabView'
+import PreferencesView from '../Preferences/PreferencesView'
 import { PANE_VIEW_TAB_ROUTES } from './PaneViewTabRoutes'
 import { loadTabCustomNames, saveTabCustomNames, setTabCustomName, TabCustomNames } from '@/Tabs/tabCustomNames'
 
@@ -477,13 +478,18 @@ class NoteGroupView extends AbstractComponent<Props, State> {
       )
     }
 
+    if (tab.kind !== 'pane') {
+      return null
+    }
     const PaneView = PANE_VIEW_TAB_ROUTES[tab.paneId]
     return PaneView ? <PaneView application={this.application} className={viewClassName} id={tab.id} /> : null
   }
 
   override render() {
-    const shouldNotShowMultipleSelectedItems =
-      !this.state.showMultipleSelectedNotes && !this.state.showMultipleSelectedFiles
+    const settingsTabOpen = this.state.viewTabs.some((tab) => tab.id === SETTINGS_TAB_ID)
+    const settingsActive = this.state.activeViewTabId === SETTINGS_TAB_ID
+    const showMultipleSelection =
+      !settingsActive && (this.state.showMultipleSelectedNotes || this.state.showMultipleSelectedFiles)
 
     const controllers = this.state.controllers
     const hasControllers = controllers.length > 0
@@ -519,8 +525,10 @@ class NoteGroupView extends AbstractComponent<Props, State> {
 
     return (
       <>
-        {this.state.showMultipleSelectedNotes && <MultipleSelectedNotes application={this.application} />}
-        {this.state.showMultipleSelectedFiles && (
+        {showMultipleSelection && this.state.showMultipleSelectedNotes && (
+          <MultipleSelectedNotes application={this.application} />
+        )}
+        {showMultipleSelection && this.state.showMultipleSelectedFiles && (
           <MultipleSelectedFiles itemListController={this.application.itemListController} />
         )}
         {/**
@@ -529,9 +537,10 @@ class NoteGroupView extends AbstractComponent<Props, State> {
          * the last tab removed the only in-pane way to open another one — a dead end
          * wherever the notes list is not on screen (mobile, collapsed list).
          */}
-        {shouldNotShowMultipleSelectedItems && (
+        {(!showMultipleSelection || settingsTabOpen) && (
           <div
-            className="flex h-full w-full flex-col"
+            hidden={showMultipleSelection}
+            className={classNames('h-full w-full flex-col', !showMultipleSelection && 'flex')}
             onFocusCapture={this.onWorkspaceFocus}
             onInputCapture={this.onWorkspaceFocus}
             onBlurCapture={(event) => {
@@ -542,8 +551,8 @@ class NoteGroupView extends AbstractComponent<Props, State> {
           >
             <NoteTabBar
               application={this.application}
-              compact={this.state.compactTabs}
-              density={this.state.tabDensity}
+              compact={!settingsActive && this.state.compactTabs}
+              density={settingsActive ? 'full' : this.state.tabDensity}
               onMouseEnter={() => {
                 if (this.canCompactTabs()) {
                   this.tabsChrome.hoverStart()
@@ -591,6 +600,14 @@ class NoteGroupView extends AbstractComponent<Props, State> {
             />
 
             {activeViewTab && this.renderActiveViewTab(activeViewTab)}
+            {settingsTabOpen && (
+              <PreferencesView
+                application={this.application}
+                active={settingsActive}
+                onlyTab={controllers.length === 0 && this.state.viewTabs.length === 1}
+                closePreferences={this.application.preferencesController.closePreferences}
+              />
+            )}
 
             {/* Keep every retained editor mounted in the same keyed parent. Hiding a
                 pending room must not destroy its Y.Doc or its server save fence. */}

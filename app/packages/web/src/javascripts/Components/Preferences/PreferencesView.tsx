@@ -1,126 +1,103 @@
 import { useTranslation } from 'react-i18next'
-import RoundIconButton from '@/Components/Button/RoundIconButton'
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { PreferencesSessionController } from './Controller/PreferencesSessionController'
 import PreferencesCanvas from './PreferencesCanvas'
 import { PreferencesProps } from './PreferencesProps'
 import { useAndroidBackHandler } from '@/NativeMobileWeb/useAndroidBackHandler'
-import Modal, { ModalAction } from '../Modal/Modal'
 import { classNames } from '@standardnotes/snjs'
-import { useAvailableSafeAreaPadding } from '@/Hooks/useSafeAreaPadding'
 import { MutuallyExclusiveMediaQueryBreakpoints, useMediaQuery } from '@/Hooks/useMediaQuery'
 import Icon from '../Icon/Icon'
+import RoundIconButton from '../Button/RoundIconButton'
+import { useEditorBehavior } from '@/View/editorBehavior'
 
-const PreferencesView: FunctionComponent<PreferencesProps> = ({ application, closePreferences }) => {
+const PreferencesView: FunctionComponent<PreferencesProps & { active: boolean; onlyTab: boolean }> = ({
+  application,
+  closePreferences,
+  active,
+  onlyTab,
+}) => {
   const { t } = useTranslation('settings')
+  const { hideSingleTab } = useEditorBehavior(onlyTab ? application : undefined)
+  const { currentPane, paneRequest } = application.preferencesController
   const menu = useMemo(
     () => new PreferencesSessionController(application, application.enableUnfinishedFeatures),
     [application],
   )
+  const [showPane, setShowPane] = useState(false)
+  const showContent = useCallback(() => setShowPane(true), [])
+  const showMenu = useCallback(() => setShowPane(false), [])
+
+  useEffect(() => menu.observe(), [menu])
 
   useEffect(() => {
-    menu.selectPane(application.preferencesController.currentPane)
-  }, [menu, application.preferencesController.currentPane])
+    menu.selectPane(currentPane)
+    if (paneRequest > 0) {
+      showContent()
+    }
+  }, [menu, currentPane, paneRequest, showContent])
 
   const isMobileScreen = useMediaQuery(MutuallyExclusiveMediaQueryBreakpoints.sm)
-
-  // Phone-only single-column flow: false shows the menu list, true shows the
-  // selected pane's content. The desktop two-column layout ignores this entirely.
-  const [mobileShowContent, setMobileShowContent] = useState(false)
-
-  // Returning to the menu list resets the drill-in state. When not on a phone
-  // this is effectively a no-op since both columns are always visible.
-  useEffect(() => {
-    if (!isMobileScreen) {
-      setMobileShowContent(false)
-    }
-  }, [isMobileScreen])
-
-  const showContent = useCallback(() => setMobileShowContent(true), [])
-  const showMenu = useCallback(() => setMobileShowContent(false), [])
-
   const addAndroidBackHandler = useAndroidBackHandler()
 
   useEffect(() => {
-    const removeListener = addAndroidBackHandler(() => {
-      // On a phone, the hardware back button first returns from a pane's content
-      // to the menu list before closing the whole preferences view.
-      if (isMobileScreen && mobileShowContent) {
-        setMobileShowContent(false)
-        return true
-      }
-      closePreferences()
-      return true
-    })
-    return () => {
-      if (removeListener) {
-        removeListener()
-      }
+    if (!active) {
+      return
     }
-  }, [addAndroidBackHandler, closePreferences, isMobileScreen, mobileShowContent])
+    return (
+      addAndroidBackHandler(() => {
+        if (isMobileScreen && showPane) {
+          showMenu()
+        } else {
+          closePreferences()
+        }
+        return true
+      }) ?? undefined
+    )
+  }, [active, addAndroidBackHandler, closePreferences, isMobileScreen, showMenu, showPane])
 
-  const { hasTopInset } = useAvailableSafeAreaPadding()
-
-  // On mobile the modal header's left action doubles as a "back" control: from a
-  // pane it returns to the menu list; from the menu it closes preferences.
-  const mobileBackAction = mobileShowContent ? showMenu : closePreferences
-  const mobileTitle =
-    mobileShowContent && menu.selectedMenuItem ? t(menu.selectedMenuItem.labelKey) : t('preferences:title')
-
-  const modalActions = useMemo(
-    (): ModalAction[] => [
-      {
-        label: (
-          <span className="flex items-center">
-            <Icon type="chevron-left" size="large" />
-            {mobileShowContent ? t('menu') : t('common:back')}
-          </span>
-        ),
-        type: 'primary',
-        mobileSlot: 'left',
-        onClick: mobileBackAction,
-      },
-    ],
-    [mobileBackAction, mobileShowContent, t],
-  )
+  const title = t('preferences:title')
 
   return (
-    <Modal
-      close={closePreferences}
-      title={mobileTitle}
-      className="flex flex-col"
-      customHeader={
-        <div
-          className={classNames(
-            'border-border bg-default flex w-full flex-row items-center justify-between border-b border-solid px-3 pb-2 md:p-3',
-            hasTopInset ? 'pt-safe-top' : 'pt-2',
-          )}
-          data-preferences-header
-        >
-          <div className="hidden h-8 w-8 md:block" />
-          <h1 className="text-base font-bold md:text-lg">{t('preferencesHeader')}</h1>
+    <section
+      id="workspace-settings-panel"
+      role="tabpanel"
+      aria-label={title}
+      hidden={!active}
+      className={classNames(
+        'bg-default @container/settings min-h-0 min-w-0 flex-1 flex-col overflow-hidden',
+        active && 'flex',
+      )}
+    >
+      <header className="border-border flex shrink-0 items-center gap-2 border-b px-3 py-2">
+        <div className="@min-[44rem]/settings:hidden">
+          <button
+            type="button"
+            onClick={showPane ? showMenu : closePreferences}
+            className="hover:bg-contrast text-passive-0 hover:text-text flex items-center gap-1 rounded px-2 py-1"
+          >
+            <Icon type="chevron-left" size="small" className="rtl:rotate-180" />
+            {showPane ? t('menu') : t('common:back')}
+          </button>
+        </div>
+        <h1 className="text-sm font-semibold">{title}</h1>
+        {onlyTab && hideSingleTab && (
           <RoundIconButton
-            onClick={() => {
-              closePreferences()
-            }}
+            className="ms-auto hidden @min-[44rem]/settings:flex"
             icon="close"
             label={t('closePreferences')}
+            onClick={closePreferences}
           />
-        </div>
-      }
-      disableCustomHeader={isMobileScreen}
-      actions={modalActions}
-      customFooter={<></>}
-    >
+        )}
+      </header>
       <PreferencesCanvas
         menu={menu}
         application={application}
         closePreferences={closePreferences}
-        mobileShowContent={mobileShowContent}
+        mobileShowContent={showPane}
         onSelectPane={showContent}
       />
-    </Modal>
+    </section>
   )
 }
 

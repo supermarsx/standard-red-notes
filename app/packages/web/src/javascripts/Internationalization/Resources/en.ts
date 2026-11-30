@@ -124,7 +124,7 @@ const en = {
     helpAndFeedback: 'Help & feedback',
   },
   preferences: {
-    title: 'Preferences',
+    title: 'Settings',
     general: 'General',
     account: 'Account',
     security: 'Security',

@@ -275,11 +275,19 @@ const NoteTabBar: FunctionComponent<Props> = ({
         {viewTabs.map((tab) => {
           const isActive = tab.id === activeViewTabId
           const pane = tab.kind === 'pane' ? TABBABLE_PANES.find((item) => item.paneId === tab.paneId) : undefined
-          const title = pane ? t(pane.labelKey) : tab.kind === 'empty' ? t('newTab') : tab.title
+          const title = pane
+            ? t(pane.labelKey)
+            : tab.kind === 'empty'
+              ? t('newTab')
+              : tab.kind === 'settings'
+                ? t('preferences:title')
+                : tab.title
           return (
             <div
               key={tab.id}
               role="tab"
+              aria-controls={tab.kind === 'settings' ? 'workspace-settings-panel' : undefined}
+              aria-label={title}
               aria-selected={isActive}
               tabIndex={0}
               onClick={() => onSelectViewTab(tab)}

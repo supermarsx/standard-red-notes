@@ -29,7 +29,7 @@ import { log, LoggingDomain } from '@/Logging'
 import { PaneLayout } from './PaneLayout'
 import { IsTabletOrMobileScreen } from '@/Application/UseCase/IsTabletOrMobileScreen'
 import { CommandService } from '../../Components/CommandPalette/CommandService'
-import { TABBABLE_PANES, ViewTab } from './ViewTab'
+import { SETTINGS_TAB_ID, TABBABLE_PANES, ViewTab } from './ViewTab'
 import {
   dockAssistantPaneToRight,
   insertPaneBeforeDockedAssistant,
@@ -191,6 +191,7 @@ export class PaneController extends AbstractViewController implements InternalEv
       openConflictTab: action,
       openEmptyTab: action,
       closeViewTab: action,
+      openSettingsTab: action,
       setActiveViewTab: action,
 
       setIsInMobileView: action,
@@ -544,6 +545,13 @@ export class PaneController extends AbstractViewController implements InternalEv
 
     this.activeViewTabId = id
     this.presentPane(AppPaneId.Editor)
+  }
+
+  openSettingsTab = () => {
+    if (!this.viewTabs.some((tab) => tab.id === SETTINGS_TAB_ID)) {
+      this.viewTabs = [...this.viewTabs, { id: SETTINGS_TAB_ID, kind: 'settings', title: 'Settings', icon: 'tune' }]
+    }
+    this.setActiveViewTab(SETTINGS_TAB_ID)
   }
 
   closeViewTab = (id: string) => {

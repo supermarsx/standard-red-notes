@@ -257,7 +257,11 @@ export class WebDependencies extends DependencyContainer {
     })
 
     this.bind(Web_TYPES.PreferencesController, () => {
-      return new PreferencesController(this.get<RouteService>(Web_TYPES.RouteService), application.events)
+      return new PreferencesController(
+        this.get<RouteService>(Web_TYPES.RouteService),
+        application.events,
+        this.get<PaneController>(Web_TYPES.PaneController),
+      )
     })
 
     this.bind(Web_TYPES.FeaturesController, () => {
