@@ -48,10 +48,17 @@ export class ActionsController extends BaseHttpController {
 
   @httpGet('/unsubscribe/:token')
   async emailUnsubscribe(request: Request, response: Response): Promise<void> {
+    const token = request.params.token
+    // Express has already decoded this segment. URL construction also treats a
+    // standalone dot segment as navigation, even after encodeURIComponent.
+    if (typeof token !== 'string' || token.length === 0 || token === '.' || token === '..') {
+      response.status(400).json({ error: { message: 'Invalid unsubscribe token.' } })
+      return
+    }
     await this.serviceProxy.callEmailServer(
       request,
       response,
-      `subscriptions/actions/unsubscribe/${request.params.token}`,
+      `subscriptions/actions/unsubscribe/${encodeURIComponent(token)}`,
       request.body,
     )
   }
