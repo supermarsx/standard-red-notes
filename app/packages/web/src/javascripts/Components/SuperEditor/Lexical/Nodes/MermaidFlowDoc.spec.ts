@@ -325,13 +325,14 @@ describe('where a box is written', () => {
     }
   })
 
-  it('keeps the class and the shape data that follow a box with that box', () => {
-    const document = read(src('flowchart LR', '  A[One]:::hot --> B@{ shape: cyl }', '  classDef hot fill:#f96'))
+  it.each(['', ' '])('keeps the class and shape data with their box when the separator is %j', (separator) => {
+    const target = `B${separator}@{ shape: cyl }`
+    const document = read(src('flowchart LR', `  A[One]:::hot --> ${target}`, '  classDef hot fill:#f96'))
     const [a, b] = vertexStatement(document, 0).groups.map((group) => group[0])
     expect(a.classes.map((entry) => [entry.name, cut(document, entry.span)])).toEqual([['hot', ':::hot']])
     expect(cut(document, a.full)).toBe('A[One]:::hot')
     expect(b.shapeData && cut(document, b.shapeData)).toBe('@{ shape: cyl }')
-    expect(cut(document, b.full)).toBe('B@{ shape: cyl }')
+    expect(cut(document, b.full)).toBe(target)
     // What `@{…}` says is YAML this module does not read: the box is marked,
     // and its shape is left for mermaid to say.
     expect(document.reading?.nodes[1]).toMatchObject({ id: 'B', shapeData: true })

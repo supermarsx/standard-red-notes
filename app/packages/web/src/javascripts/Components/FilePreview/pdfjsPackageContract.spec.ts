@@ -1,7 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 
-const FIXED_PDFJS_VERSION = '6.4.299'
+const FIXED_PDFJS_VERSION = '6.5.438'
 const PDFJS_RUNTIME_IMPORT = 'pdfjs-dist/legacy/build/pdf.mjs'
 const PDFJS_WORKER_IMPORT = 'pdfjs-dist/legacy/build/pdf.worker.min.mjs'
 const pdfjsPackageRoot = path.dirname(require.resolve('pdfjs-dist/package.json'))

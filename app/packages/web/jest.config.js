@@ -69,13 +69,13 @@ module.exports = {
       lines: 80.86,
     },
   },
-  // These build contracts use node:test, not Jest. Both are mandatory lint
-  // steps; exclude only their exact paths so every application suite stays here.
+  // The mandatory lint steps run these build contracts with node:test.
   testPathIgnorePatterns: [
     '/node_modules/',
     '<rootDir>/scripts/GuardTextSizeAdjust\\.test\\.cjs$',
     '<rootDir>/scripts/WebpackBuildLimits\\.test\\.cjs$',
     '<rootDir>/scripts/CssAssetExtraction\\.test\\.cjs$',
+    '<rootDir>/scripts/standard-sheets-patch/cleanThemeCss\\.test\\.mjs$',
   ],
   restoreMocks: true,
   clearMocks: true,

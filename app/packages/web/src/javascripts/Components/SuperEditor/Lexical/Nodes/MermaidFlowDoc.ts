@@ -941,6 +941,23 @@ const subgraph =
     return reader.statement('group', kids, null, id, details, inside.drafts)
   }
 
+const startVertexStatement: Handler = (kids): VertexStatementValue => {
+  const node = kids[0].value as NodeValue
+  return { stmt: node, nodes: node.ids, groups: [node], links: [] }
+}
+
+const linkVertexStatement: Handler = (kids, reader): VertexStatementValue => {
+  const statement = kids[0].value as VertexStatementValue
+  reader.link(statement, kids[1], kids[2].value as NodeValue)
+  return statement
+}
+
+const appendGroupedVertex: Handler = (kids): NodeValue => {
+  const node = kids[0].value as NodeValue
+  const vertex = kids[4].value as { id: string; mention: MermaidFlowMention }
+  return { ids: node.ids.concat(vertex.id), mentions: node.mentions.concat(vertex.mention) }
+}
+
 /**
  * One handler per production that means something, keyed by the production's
  * shape. Each does what mermaid's own action for that production does — the
@@ -1009,52 +1026,31 @@ const HANDLERS: Record<string, Handler> = {
 
   'shapeData: shapeData SHAPE_DATA': concatenate,
 
-  'vertexStatement: vertexStatement link node shapeData': (kids, reader) => {
-    const statement = kids[0].value as VertexStatementValue
-    const target = kids[2].value as NodeValue
-    reader.shapeData(target, kids[3])
-    reader.link(statement, kids[1], target)
-    return statement
-  },
-  'vertexStatement: vertexStatement link node': (kids, reader) => {
-    const statement = kids[0].value as VertexStatementValue
-    reader.link(statement, kids[1], kids[2].value as NodeValue)
-    return statement
-  },
-  'vertexStatement: vertexStatement link node spaceList': (kids, reader) => {
-    const statement = kids[0].value as VertexStatementValue
-    reader.link(statement, kids[1], kids[2].value as NodeValue)
-    return statement
-  },
-  'vertexStatement: node spaceList': (kids): VertexStatementValue => {
-    const node = kids[0].value as NodeValue
-    return { stmt: node, nodes: node.ids, groups: [node], links: [] }
-  },
-  'vertexStatement: node shapeData': (kids, reader): VertexStatementValue => {
+  'withShape: node shapeData': (kids, reader): NodeValue => {
     const node = kids[0].value as NodeValue
     reader.shapeData(node, kids[1])
-    return { stmt: node, nodes: node.ids, groups: [node], links: [] }
+    return node
   },
-  'vertexStatement: node': (kids): VertexStatementValue => {
+  'withShape: node SPACE shapeData': (kids, reader): NodeValue => {
     const node = kids[0].value as NodeValue
-    return { stmt: node, nodes: node.ids, groups: [node], links: [] }
+    reader.shapeData(node, kids[2])
+    return node
   },
+  'vertexStatement: vertexStatement link node': linkVertexStatement,
+  'vertexStatement: vertexStatement link node spaceList': linkVertexStatement,
+  'vertexStatement: vertexStatement link withShape': linkVertexStatement,
+  'vertexStatement: vertexStatement link withShape spaceList': linkVertexStatement,
+  'vertexStatement: node': startVertexStatement,
+  'vertexStatement: node spaceList': startVertexStatement,
+  'vertexStatement: withShape': startVertexStatement,
+  'vertexStatement: withShape spaceList': startVertexStatement,
 
   'node: styledVertex': (kids): NodeValue => {
     const vertex = kids[0].value as { id: string; mention: MermaidFlowMention }
     return { ids: [vertex.id], mentions: [vertex.mention] }
   },
-  'node: node shapeData spaceList AMP spaceList styledVertex': (kids, reader): NodeValue => {
-    const node = kids[0].value as NodeValue
-    const vertex = kids[5].value as { id: string; mention: MermaidFlowMention }
-    reader.shapeData(node, kids[1])
-    return { ids: node.ids.concat(vertex.id), mentions: node.mentions.concat(vertex.mention) }
-  },
-  'node: node spaceList AMP spaceList styledVertex': (kids): NodeValue => {
-    const node = kids[0].value as NodeValue
-    const vertex = kids[4].value as { id: string; mention: MermaidFlowMention }
-    return { ids: node.ids.concat(vertex.id), mentions: node.mentions.concat(vertex.mention) }
-  },
+  'node: node spaceList AMP spaceList styledVertex': appendGroupedVertex,
+  'node: withShape spaceList AMP spaceList styledVertex': appendGroupedVertex,
 
   'styledVertex: vertex STYLE_SEPARATOR idString': (kids, reader) => {
     const vertex = kids[0].value as { id: string; mention: MermaidFlowMention }
