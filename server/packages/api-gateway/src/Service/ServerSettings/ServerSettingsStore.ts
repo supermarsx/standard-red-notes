@@ -362,6 +362,7 @@ export interface PersistedServerSettings {
   editor?: {
     hideSingleTab?: boolean
     allowRecurringSubtasks?: boolean
+    localMultiCursorEnabled?: boolean
     contactDiscovery?: 'off' | 'mutual' | 'approval'
     interfaceLanguage?: string
   }
@@ -848,6 +849,7 @@ function isPersistedServerSettings(value: unknown): value is PersistedServerSett
         matchesFields(candidate, {
           hideSingleTab: isBoolean,
           allowRecurringSubtasks: isBoolean,
+          localMultiCursorEnabled: isBoolean,
           contactDiscovery: (value) => value === 'off' || value === 'mutual' || value === 'approval',
           interfaceLanguage: isInterfaceLanguagePolicy,
         }),
@@ -935,6 +937,7 @@ export interface ServerSettingsPatch {
   editor?: {
     hideSingleTab?: boolean | null
     allowRecurringSubtasks?: boolean | null
+    localMultiCursorEnabled?: boolean | null
     contactDiscovery?: 'off' | 'mutual' | 'approval' | null
     interfaceLanguage?: string | null
   }
@@ -1115,6 +1118,7 @@ export class ServerSettingsStore {
         data.editor ??= {}
         this.applyKey(data.editor, 'hideSingleTab', patch.editor.hideSingleTab)
         this.applyKey(data.editor, 'allowRecurringSubtasks', patch.editor.allowRecurringSubtasks)
+        this.applyKey(data.editor, 'localMultiCursorEnabled', patch.editor.localMultiCursorEnabled)
         this.applyKey(data.editor, 'contactDiscovery', patch.editor.contactDiscovery)
         this.applyKey(data.editor, 'interfaceLanguage', patch.editor.interfaceLanguage)
       }

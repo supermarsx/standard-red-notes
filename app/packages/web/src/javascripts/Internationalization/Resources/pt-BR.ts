@@ -121,6 +121,21 @@ const ptBR: LocaleResource = {
     spellcheck: 'Verificação ortográfica',
     labs: 'Laboratórios',
   },
+  settings: {
+    editingBehavior: 'Comportamento do editor',
+    localMultiCursor: 'Editar com vários cursores',
+    localMultiCursorHelp:
+      'Em uma nota Super, clique com a tecla Alt pressionada ou use o botão do meio do mouse para adicionar um cursor. Ao digitar, o texto é inserido em todos os cursores.',
+    allowLocalMultiCursor: 'Permitir a edição com vários cursores',
+    localCursorStatus: 'Um cursor.',
+    localCursorStatusMultiple: '{{count}} cursores. Pressione Esc para voltar a um só cursor.',
+    hideSingleTabBar: 'Ocultar a barra de abas quando houver apenas uma aba aberta',
+    carryRecurringSubtasks: 'Incluir as subtarefas nas próximas ocorrências',
+    carryRecurringSubtasksHelp:
+      'Você pode alterar essa opção para cada tarefa recorrente na barra de ferramentas da lista de verificação.',
+    editorControlsManaged: 'O administrador gerencia as configurações desativadas.',
+    editorPreferenceSaveFailed: 'Não foi possível salvar a preferência do editor.',
+  },
   editor: {
     cut: 'Recortar',
     copy: 'Copiar',

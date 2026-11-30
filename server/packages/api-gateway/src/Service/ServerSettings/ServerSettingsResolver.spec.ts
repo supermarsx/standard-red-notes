@@ -65,19 +65,22 @@ describe('ServerSettingsStore + ServerSettingsResolver', () => {
     await resolver.applyPatch({ editor: {
       hideSingleTab: false,
       allowRecurringSubtasks: false,
+      localMultiCursorEnabled: false,
       interfaceLanguage: 'pt-PT',
     } })
     expect(await makeResolver().resolveEditorPolicy()).toEqual({
       hideSingleTab: false,
       allowRecurringSubtasks: false,
+      localMultiCursorEnabled: false,
       interfaceLanguage: 'pt-PT',
     })
     await resolver.applyPatch({ editor: { hideSingleTab: null } })
     expect(await makeResolver().resolveEditorPolicy()).toEqual({
       allowRecurringSubtasks: false,
+      localMultiCursorEnabled: false,
       interfaceLanguage: 'pt-PT',
     })
-    await resolver.applyPatch({ editor: { interfaceLanguage: null } })
+    await resolver.applyPatch({ editor: { interfaceLanguage: null, localMultiCursorEnabled: null } })
     expect(await makeResolver().resolveEditorPolicy()).toEqual({ allowRecurringSubtasks: false })
   })
 

@@ -279,6 +279,19 @@ const ptPT: LocaleResource = {
     interfaceLanguagePolicy: 'Idioma da interface',
     interfaceLanguageUserChoice: 'Permitir que cada utilizador escolha',
     interfaceLanguageAutoForEveryone: 'Detetar automaticamente para todos',
+    editingBehavior: 'Comportamento do editor',
+    localMultiCursor: 'Editar com vários cursores',
+    localMultiCursorHelp:
+      'Numa nota Super, clique enquanto prime Alt ou use o botão do meio do rato para adicionar um cursor. Ao escrever, o texto é inserido em todos os cursores.',
+    allowLocalMultiCursor: 'Permitir a edição com vários cursores',
+    localCursorStatus: 'Um cursor.',
+    localCursorStatusMultiple: '{{count}} cursores. Prima Esc para voltar a um só cursor.',
+    hideSingleTabBar: 'Ocultar a barra de separadores quando só há um separador aberto',
+    carryRecurringSubtasks: 'Incluir as subtarefas nas ocorrências seguintes',
+    carryRecurringSubtasksHelp:
+      'Pode alterar esta opção para cada tarefa recorrente na barra de ferramentas da lista de verificação.',
+    editorControlsManaged: 'As definições desativadas são geridas pelo administrador.',
+    editorPreferenceSaveFailed: 'Não foi possível guardar a preferência do editor.',
   },
   editor: {
     ...ribbonAndChecklist,

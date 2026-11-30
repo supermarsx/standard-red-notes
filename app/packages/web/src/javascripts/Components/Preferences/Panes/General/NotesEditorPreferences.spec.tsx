@@ -19,7 +19,9 @@
 import { ApplicationEvent } from '@standardnotes/snjs'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { PrefDefaults, PrefKey } from '@standardnotes/models'
+import { refreshEditorBehavior } from '@/View/editorBehavior'
 
 beforeAll(() => {
   initializeI18n()
@@ -43,23 +45,23 @@ let harness: Harness
 
 const buildHarness = (initial: [string, unknown][] = []) => {
   const prefs = new Map<string, unknown>(initial)
-  const observers: (() => Promise<void>)[] = []
+  const observers = new Set<(event: ApplicationEvent) => Promise<void>>()
 
   const setPreference = jest.fn(async (key: string, value: unknown) => {
     prefs.set(key, value)
     for (const observer of observers) {
-      await observer()
+      await observer(ApplicationEvent.PreferencesChanged)
     }
   })
 
   const application = {
     getPreference: (key: string, defaultValue?: unknown) => (prefs.has(key) ? prefs.get(key) : defaultValue),
     setPreference,
-    addEventObserver: (callback: () => Promise<void>, event: ApplicationEvent) => {
-      if (event === ApplicationEvent.PreferencesChanged) {
-        observers.push(callback)
+    addEventObserver: (callback: (event: ApplicationEvent) => Promise<void>, event?: ApplicationEvent) => {
+      if (event === undefined || event === ApplicationEvent.PreferencesChanged) {
+        observers.add(callback)
       }
-      return () => undefined
+      return () => observers.delete(callback)
     },
     platform: 99,
     getValue: () => undefined,
@@ -95,6 +97,7 @@ jest.mock('./SmartViews/SmartViews', () => ({
 
 import ChecklistRecurrence from './ChecklistRecurrence'
 import General from './General'
+import EditorBehavior from './EditorBehavior'
 import TodoHeadings from './TodoHeadings'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -148,6 +151,54 @@ const clickCheckbox = async (index: number) => {
   })
   await act(async () => {})
 }
+
+it('updates the multi-cursor preference live, honours admin denial, and restores the account choice', async () => {
+  const { application, setPreference } = buildHarness()
+  const serverGetJsonRequest = jest.fn().mockResolvedValue({ ok: true, data: {} })
+  Object.assign(application, { sessions: { getUser: () => ({ uuid: 'account' }) }, serverGetJsonRequest })
+  const cursorSwitch = () =>
+    Array.from(container.querySelectorAll('label'))
+      .find(
+        (label) =>
+          label.textContent?.includes('Edit with multiple cursors') ||
+          label.textContent?.includes('Editar com vários cursores'),
+      )
+      ?.querySelector('input')
+  const admin = async (allowed: boolean) => {
+    serverGetJsonRequest.mockResolvedValue({ ok: true, data: { localMultiCursorEnabled: allowed } })
+    await act(() => refreshEditorBehavior(application, true))
+  }
+
+  await renderCard(EditorBehavior)
+  expect(PrefDefaults[PrefKey.LocalMultiCursorEnabled]).toBe(true)
+  expect(cursorSwitch()?.checked).toBe(true)
+  expect(container.textContent).toMatch(/Alt-click.*middle mouse button/)
+  await act(async () => cursorSwitch()?.click())
+  expect(setPreference).toHaveBeenCalledWith('localMultiCursorEnabled', false)
+  expect(cursorSwitch()?.checked).toBe(false)
+
+  await admin(false)
+  expect(cursorSwitch()?.disabled).toBe(true)
+  await act(async () => cursorSwitch()?.click())
+  expect(setPreference).toHaveBeenCalledTimes(1)
+  await admin(true)
+  expect(cursorSwitch()?.disabled).toBe(false)
+  expect(cursorSwitch()?.checked).toBe(false)
+  await act(async () => cursorSwitch()?.click())
+  expect(cursorSwitch()?.checked).toBe(true)
+  await admin(false)
+  expect(cursorSwitch()?.checked).toBe(false)
+  try {
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.textContent).toContain('Editar com vários cursores')
+    expect(container.textContent).toContain('botão do meio do rato')
+    expect(cursorSwitch()?.disabled).toBe(true)
+  } finally {
+    await act(() => changeLanguage('en'))
+  }
+  await admin(true)
+  expect(cursorSwitch()?.checked).toBe(true)
+})
 
 // React installs its own `value` setter on HTMLInputElement to remember the last
 // value it saw, and SUPPRESSES the change event when an `input` event arrives
@@ -362,6 +413,7 @@ describe('vanish guard: both cards are reachable in the REAL General pane', () =
     expect(panel).not.toBeNull()
     // Sentinels prove we are looking at the editor subtab and not somewhere else.
     expect(panel?.textContent).toContain('SPELLCHECK')
+    expect(panel?.textContent).toContain('Edit with multiple cursors')
     expect(panel?.querySelector('[data-test="todo-heading-settings"]')).not.toBeNull()
     expect(panel?.querySelector('[data-test="checklist-recurrence-settings"]')).not.toBeNull()
     expect(panel?.textContent).toContain('Headings create todo sublevels')

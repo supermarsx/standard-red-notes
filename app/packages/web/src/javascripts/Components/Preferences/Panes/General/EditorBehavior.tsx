@@ -1,17 +1,22 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useApplication } from '@/Components/ApplicationProvider'
 import Switch from '@/Components/Switch/Switch'
-import { HIDE_SINGLE_TAB, RECURRING_SUBTASKS, useEditorBehavior } from '@/View/editorBehavior'
+import { HIDE_SINGLE_TAB, LOCAL_MULTI_CURSOR, RECURRING_SUBTASKS, useEditorBehavior } from '@/View/editorBehavior'
 import { Title, Text } from '../../PreferencesComponents/Content'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 
 export default function EditorBehavior() {
   const application = useApplication()
-  const { policy, hideSingleTab, propagateSubtasks } = useEditorBehavior(application)
+  const { t } = useTranslation('settings')
+  const { policy, hideSingleTab, propagateSubtasks, localMultiCursorEnabled } = useEditorBehavior(application)
   const [error, setError] = useState(false)
-  const save = (key: typeof HIDE_SINGLE_TAB, checked: boolean) => {
-    void Promise.resolve(application.setPreference(key, checked as never)).then(
+  const save = (
+    key: typeof HIDE_SINGLE_TAB | typeof RECURRING_SUBTASKS | typeof LOCAL_MULTI_CURSOR,
+    checked: boolean,
+  ) => {
+    void application.setPreference(key, checked).then(
       () => setError(false),
       () => setError(true),
     )
@@ -20,27 +25,35 @@ export default function EditorBehavior() {
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Tabs and recurring tasks</Title>
+        <Title>{t('editingBehavior')}</Title>
         <div className="mt-2 flex flex-col gap-3">
+          <Switch
+            checked={localMultiCursorEnabled}
+            disabled={policy.localMultiCursorEnabled === false}
+            onChange={(value) => save(LOCAL_MULTI_CURSOR, value)}
+          >
+            {t('localMultiCursor')}
+          </Switch>
+          <Text>{t('localMultiCursorHelp')}</Text>
           <Switch
             checked={hideSingleTab}
             disabled={policy.hideSingleTab !== undefined}
             onChange={(value) => save(HIDE_SINGLE_TAB, value)}
           >
-            Hide the tab bar when only one tab is open
+            {t('hideSingleTabBar')}
           </Switch>
           <Switch
             checked={propagateSubtasks}
             disabled={policy.allowRecurringSubtasks === false}
             onChange={(value) => save(RECURRING_SUBTASKS, value)}
           >
-            Carry subtasks into recurring occurrences
+            {t('carryRecurringSubtasks')}
           </Switch>
-          <Text>Each recurring task can turn off its own subtask propagation in the Checklist ribbon.</Text>
-          {(policy.hideSingleTab !== undefined || policy.allowRecurringSubtasks === false) && (
-            <Text>Disabled controls are managed by your administrator.</Text>
-          )}
-          {error && <p role="alert">Your editor preference could not be saved.</p>}
+          <Text>{t('carryRecurringSubtasksHelp')}</Text>
+          {(policy.hideSingleTab !== undefined ||
+            policy.allowRecurringSubtasks === false ||
+            policy.localMultiCursorEnabled === false) && <Text>{t('editorControlsManaged')}</Text>}
+          {error && <p role="alert">{t('editorPreferenceSaveFailed')}</p>}
         </div>
       </PreferencesSegment>
     </PreferencesGroup>

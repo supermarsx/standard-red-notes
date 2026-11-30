@@ -298,6 +298,7 @@ export enum PrefKey {
   ChecklistGenerateCap = 'checklistGenerateCap',
   HideSingleWorkspaceTab = 'hideSingleWorkspaceTab',
   PropagateRecurringChecklistSubtasks = 'propagateRecurringChecklistSubtasks',
+  LocalMultiCursorEnabled = 'localMultiCursorEnabled',
   InterfaceLanguage = 'interfaceLanguage',
   DEPRECATED_ActiveThemes = 'activeThemes',
   DEPRECATED_UseSystemColorScheme = 'useSystemColorScheme',
@@ -565,5 +566,6 @@ export type PrefValue = {
   [PrefKey.ChecklistGenerateCap]: number
   [PrefKey.HideSingleWorkspaceTab]: boolean
   [PrefKey.PropagateRecurringChecklistSubtasks]: boolean
+  [PrefKey.LocalMultiCursorEnabled]: boolean
   [PrefKey.InterfaceLanguage]: string
 }

@@ -14,16 +14,14 @@ import {
   TextNode,
 } from 'lexical'
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
+import { registerLocalMultiCursor } from './localMultiCursor'
 
 /**
  * MultiCursorPlugin
  *
- * Lexical's core selection model is a single `RangeSelection` with one anchor
- * and one focus point. It does NOT support multiple simultaneous carets, so a
- * faithful VS Code / Sublime multi-caret experience (independent typing at N
- * locations at once) cannot be rendered. This plugin delivers the practical
- * subset of multi-cursor editing that IS achievable on top of a single-range
- * model:
+ * The optional local multi-cursor layer mirrors edits at visual carets. These
+ * original occurrence shortcuts remain available when that layer is disabled:
  *
  *  - Cmd/Ctrl+D            "Select next occurrence" — moves the selection to the
  *                          next occurrence of the currently selected text
@@ -201,8 +199,16 @@ function $replaceAllOccurrences(term: string, replacement: string): number {
   return count
 }
 
-export default function MultiCursorPlugin(): null {
+export default function MultiCursorPlugin({ enabled = false }: { enabled?: boolean } = {}): null {
   const [editor] = useLexicalComposerContext()
+  const { i18n } = useTranslation('settings')
+  useEffect(() => {
+    if (enabled) {
+      return registerLocalMultiCursor(editor, (count) =>
+        i18n.t(count === 1 ? 'settings:localCursorStatus' : 'settings:localCursorStatusMultiple', { count }),
+      )
+    }
+  }, [editor, enabled, i18n])
 
   useEffect(() => {
     return mergeRegister(
@@ -212,7 +218,7 @@ export default function MultiCursorPlugin(): null {
           const { code, ctrlKey, metaKey, shiftKey } = event
           const primaryModifier = ctrlKey || metaKey
 
-          if (!primaryModifier) {
+          if (!primaryModifier || !editor.isEditable()) {
             return false
           }
 
@@ -254,7 +260,9 @@ export default function MultiCursorPlugin(): null {
             }
             const searchTerm = term
             editor.update(() => {
-              $replaceAllOccurrences(searchTerm, replacement)
+              if (editor.isEditable()) {
+                $replaceAllOccurrences(searchTerm, replacement)
+              }
             })
             return true
           }

@@ -616,6 +616,40 @@ describe('AdminController server-status', () => {
     const settingsController = (adminEmailDeliveryService?: AdminEmailDeliveryService) =>
       makeController({ serverSettingsResolver: resolver, logger, workflowsService, adminEmailDeliveryService })
 
+    it('serves the current multi-cursor policy to accounts, including the default after an admin clears it', async () => {
+      const controller = settingsController()
+      const read = async (expected: boolean) => {
+        const response = responseWith([{ name: RoleName.NAMES.CoreUser }])
+        await controller.getEditorPolicy({} as Request, response)
+        expect(response.setHeader).toHaveBeenCalledWith('Cache-Control', 'no-store')
+        expect(jsonMock).toHaveBeenCalledWith(expect.objectContaining({ localMultiCursorEnabled: expected }))
+      }
+      await read(true)
+      for (const value of [false, true, false, null]) {
+        await controller.setServerSettings(
+          { body: { editor: { localMultiCursorEnabled: value } } } as Request,
+          responseWith([{ name: RoleName.NAMES.AdminUser }]),
+        )
+        await read(value ?? true)
+      }
+      expect(await resolver.resolveEditorPolicy()).toEqual({})
+    })
+
+    it('rejects unauthorized and malformed multi-cursor changes before persistence', async () => {
+      const controller = settingsController()
+      await controller.setServerSettings(
+        { body: { editor: { localMultiCursorEnabled: false } } } as Request,
+        responseWith([{ name: RoleName.NAMES.CoreUser }]),
+      )
+      expect(statusMock).toHaveBeenCalledWith(403)
+      await controller.setServerSettings(
+        { body: { editor: { localMultiCursorEnabled: 'false' } } } as Request,
+        responseWith([{ name: RoleName.NAMES.AdminUser }]),
+      )
+      expect(statusMock).toHaveBeenCalledWith(400)
+      expect(await resolver.resolveEditorPolicy()).toEqual({})
+    })
+
     it('persists revision caps and scoped user overrides through the admin route', async () => {
       const user = '00000000-0000-4000-8000-000000000001'
       await settingsController().setServerSettings(

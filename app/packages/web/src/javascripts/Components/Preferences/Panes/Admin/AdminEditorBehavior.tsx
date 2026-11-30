@@ -18,6 +18,7 @@ export default function AdminEditorBehavior({ application }: { application: WebA
   async function save(editor: {
     hideSingleTab?: boolean | null
     allowRecurringSubtasks?: boolean
+    localMultiCursorEnabled?: boolean
     contactDiscovery?: ContactDiscoveryMode
     interfaceLanguage?: string | null
   }) {
@@ -77,6 +78,13 @@ export default function AdminEditorBehavior({ application }: { application: WebA
             ))}
           </select>
         </label>
+        <Switch
+          checked={policy.localMultiCursorEnabled !== false}
+          disabled={saving}
+          onChange={(value) => void save({ localMultiCursorEnabled: value })}
+        >
+          {t('allowLocalMultiCursor')}
+        </Switch>
         <Switch
           checked={policy.allowRecurringSubtasks !== false}
           disabled={saving}

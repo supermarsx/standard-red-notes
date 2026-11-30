@@ -1417,6 +1417,7 @@ export class LegacyApiService
     editor?: {
       hideSingleTab?: boolean | null
       allowRecurringSubtasks?: boolean | null
+      localMultiCursorEnabled?: boolean | null
       interfaceLanguage?: string | null
       contactDiscovery?: 'off' | 'mutual' | 'approval' | null
     }

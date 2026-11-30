@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react'
-import { ApplicationEvent, type PrefKey } from '@standardnotes/snjs'
+import { ApplicationEvent } from '@standardnotes/snjs'
+import { PrefKey } from '@standardnotes/models'
 import type { WebApplication } from '@/Application/WebApplication'
 
-export const HIDE_SINGLE_TAB = 'hideSingleWorkspaceTab' as unknown as PrefKey
-export const RECURRING_SUBTASKS = 'propagateRecurringChecklistSubtasks' as unknown as PrefKey
+export const HIDE_SINGLE_TAB = PrefKey.HideSingleWorkspaceTab
+export const RECURRING_SUBTASKS = PrefKey.PropagateRecurringChecklistSubtasks
+export const LOCAL_MULTI_CURSOR = PrefKey.LocalMultiCursorEnabled
 
 export type ContactDiscoveryMode = 'off' | 'mutual' | 'approval'
 type EditorPolicy = {
   hideSingleTab?: boolean
   allowRecurringSubtasks?: boolean
+  localMultiCursorEnabled?: boolean
   contactDiscovery?: ContactDiscoveryMode
 }
 const POLICY_FRESH_MS = 30_000
@@ -33,7 +36,12 @@ export function refreshEditorBehavior(application: WebApplication, force = false
     .serverGetJsonRequest<EditorPolicy>('/v1/admin/editor-policy', AbortSignal.timeout(3000))
     .then(({ ok, data }) => {
       if (ok && data && typeof data === 'object' && application.sessions.getUser()?.uuid === userId) {
-        policies.set(application, { value: data, userId, checkedAt: Date.now() })
+        const value = {
+          ...data,
+          localMultiCursorEnabled:
+            typeof data.localMultiCursorEnabled === 'boolean' ? data.localMultiCursorEnabled : undefined,
+        }
+        policies.set(application, { value, userId, checkedAt: Date.now() })
         window.dispatchEvent(new Event(POLICY_CHANGED))
       }
     })
@@ -97,5 +105,7 @@ export function useEditorBehavior(application?: WebApplication | null) {
     policy,
     hideSingleTab: policy.hideSingleTab ?? application?.getPreference?.(HIDE_SINGLE_TAB) !== false,
     propagateSubtasks: recurringSubtasksEnabled(application),
+    localMultiCursorEnabled:
+      policy.localMultiCursorEnabled !== false && application?.getPreference?.(LOCAL_MULTI_CURSOR) !== false,
   }
 }

@@ -62,6 +62,7 @@ import { editorResumeStorageKey } from './Plugins/EditorResume/EditorResumeStora
 import { CommentsSidebar } from './CommentsSidebar'
 import { NoteViewPreferencesBridge } from './View/ViewRibbon'
 import { EditorNavigationAids } from './Plugins/EditorNavigationAids/EditorNavigationAids'
+import { useEditorBehavior } from '@/View/editorBehavior'
 
 type BlocksEditorProps = {
   /** Exact note lifetime owned by this composer; required for aggregate todo mutations. */
@@ -125,6 +126,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
   onChecklistOwnerReady,
 }) => {
   const interactiveOwner = isInteractiveChecklistEditorOwner(backgroundOwner)
+  const { localMultiCursorEnabled } = useEditorBehavior(interactiveOwner ? application : undefined)
   const [didIgnoreFirstChange, setDidIgnoreFirstChange] = useState(false)
   const collaborationLifetimeKey = collaboration
     ? `${collaboration.room}:${collaboration.editorLease.requestId}`
@@ -483,7 +485,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
       <PasswordPlugin />
       <AutoLinkPlugin />
       <GoogleDocsPastePlugin />
-      <MultiCursorPlugin />
+      <MultiCursorPlugin enabled={localMultiCursorEnabled && !readonly && collaborationCanonicalReady} />
       <AutoPairPlugin />
       <FormattingMarksPlugin />
       <FormatPainterPlugin />

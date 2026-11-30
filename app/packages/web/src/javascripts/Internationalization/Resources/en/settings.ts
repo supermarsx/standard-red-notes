@@ -155,6 +155,18 @@ const settings = {
   interfaceLanguagePolicy: 'Interface language',
   interfaceLanguageUserChoice: 'Let users choose',
   interfaceLanguageAutoForEveryone: 'Detect automatically for everyone',
+  editingBehavior: 'Editing behavior',
+  localMultiCursor: 'Edit with multiple cursors',
+  localMultiCursorHelp:
+    'In a Super note, Alt-click or click the middle mouse button to add a cursor. Type to edit at every cursor.',
+  allowLocalMultiCursor: 'Allow multi-cursor editing',
+  localCursorStatus: 'One cursor.',
+  localCursorStatusMultiple: '{{count}} cursors. Press Escape to return to one cursor.',
+  hideSingleTabBar: 'Hide the tab bar when only one tab is open',
+  carryRecurringSubtasks: 'Carry subtasks into recurring occurrences',
+  carryRecurringSubtasksHelp: 'You can change this for individual recurring tasks in the Checklist ribbon.',
+  editorControlsManaged: 'Your administrator manages the disabled settings.',
+  editorPreferenceSaveFailed: 'Your editor preference could not be saved.',
 }
 
 export default settings
