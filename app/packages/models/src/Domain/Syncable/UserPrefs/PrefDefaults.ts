@@ -182,6 +182,7 @@ export const PrefDefaults = {
   [PrefKey.UseSkeletonLoaders]: true,
   [PrefKey.ShowMissingSurvivorAlert]: false,
   [PrefKey.ShowLegacyNoteTypes]: false,
+  [PrefKey.FormBuilderEnabled]: false,
   [PrefKey.InterfaceLanguage]: 'auto',
 } satisfies {
   [key in PrefKey]: PrefValue[key]

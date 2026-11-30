@@ -1420,6 +1420,7 @@ export class LegacyApiService
       localMultiCursorEnabled?: boolean | null
       useSkeletonLoaders?: boolean | null
       showLegacyNoteTypes?: boolean | null
+      formBuilderEnabled?: boolean | null
       showMissingSurvivorAlert?: boolean | null
       allowContactDiscoveryAvatars?: boolean | null
       interfaceLanguage?: string | null

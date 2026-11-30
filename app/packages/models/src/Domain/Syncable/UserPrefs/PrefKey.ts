@@ -302,6 +302,7 @@ export enum PrefKey {
   UseSkeletonLoaders = 'useSkeletonLoaders',
   ShowMissingSurvivorAlert = 'showMissingSurvivorAlert',
   ShowLegacyNoteTypes = 'showLegacyNoteTypes',
+  FormBuilderEnabled = 'formBuilderEnabled',
   InterfaceLanguage = 'interfaceLanguage',
   DEPRECATED_ActiveThemes = 'activeThemes',
   DEPRECATED_UseSystemColorScheme = 'useSystemColorScheme',
@@ -573,5 +574,6 @@ export type PrefValue = {
   [PrefKey.UseSkeletonLoaders]: boolean
   [PrefKey.ShowMissingSurvivorAlert]: boolean
   [PrefKey.ShowLegacyNoteTypes]: boolean
+  [PrefKey.FormBuilderEnabled]: boolean
   [PrefKey.InterfaceLanguage]: string
 }

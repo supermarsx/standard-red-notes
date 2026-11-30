@@ -1585,6 +1585,7 @@ export class AdminController extends BaseHttpController {
               hideSingleTab: server.hideSingleTab,
               useSkeletonLoaders: server.useSkeletonLoaders,
               showLegacyNoteTypes: server.showLegacyNoteTypes,
+              formBuilderEnabled: server.formBuilderEnabled,
               showMissingSurvivorAlert: server.showMissingSurvivorAlert,
             },
           }
@@ -1594,6 +1595,7 @@ export class AdminController extends BaseHttpController {
       localMultiCursorEnabled: policy.localMultiCursorEnabled ?? true,
       useSkeletonLoaders: policy.useSkeletonLoaders,
       showLegacyNoteTypes: policy.showLegacyNoteTypes,
+      formBuilderEnabled: policy.formBuilderEnabled,
       showMissingSurvivorAlert: policy.showMissingSurvivorAlert,
       contactDiscovery: policy.contactDiscovery,
       allowContactDiscoveryAvatars: policy.allowContactDiscoveryAvatars ?? false,
@@ -1901,6 +1903,7 @@ export class AdminController extends BaseHttpController {
         'localMultiCursorEnabled',
         'useSkeletonLoaders',
         'showLegacyNoteTypes',
+        'formBuilderEnabled',
         'showMissingSurvivorAlert',
         'allowContactDiscoveryAvatars',
       ] as const) {

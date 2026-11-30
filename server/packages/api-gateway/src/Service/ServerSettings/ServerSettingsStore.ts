@@ -362,6 +362,7 @@ export const USER_EDITOR_POLICY_KEYS = [
   'hideSingleTab',
   'useSkeletonLoaders',
   'showLegacyNoteTypes',
+  'formBuilderEnabled',
   'showMissingSurvivorAlert',
 ] as const
 
@@ -379,6 +380,7 @@ export interface PersistedServerSettings {
     localMultiCursorEnabled?: boolean
     useSkeletonLoaders?: boolean
     showLegacyNoteTypes?: boolean
+    formBuilderEnabled?: boolean
     showMissingSurvivorAlert?: boolean
     allowContactDiscoveryAvatars?: boolean
     contactDiscovery?: 'off' | 'mutual' | 'approval'
@@ -877,6 +879,7 @@ function isPersistedServerSettings(value: unknown): value is PersistedServerSett
           localMultiCursorEnabled: isBoolean,
           useSkeletonLoaders: isBoolean,
           showLegacyNoteTypes: isBoolean,
+          formBuilderEnabled: isBoolean,
           showMissingSurvivorAlert: isBoolean,
           allowContactDiscoveryAvatars: isBoolean,
           contactDiscovery: (value) => value === 'off' || value === 'mutual' || value === 'approval',
@@ -969,6 +972,7 @@ export interface ServerSettingsPatch {
     localMultiCursorEnabled?: boolean | null
     useSkeletonLoaders?: boolean | null
     showLegacyNoteTypes?: boolean | null
+    formBuilderEnabled?: boolean | null
     showMissingSurvivorAlert?: boolean | null
     allowContactDiscoveryAvatars?: boolean | null
     contactDiscovery?: 'off' | 'mutual' | 'approval' | null
@@ -1154,6 +1158,7 @@ export class ServerSettingsStore {
         this.applyKey(data.editor, 'localMultiCursorEnabled', patch.editor.localMultiCursorEnabled)
         this.applyKey(data.editor, 'useSkeletonLoaders', patch.editor.useSkeletonLoaders)
         this.applyKey(data.editor, 'showLegacyNoteTypes', patch.editor.showLegacyNoteTypes)
+        this.applyKey(data.editor, 'formBuilderEnabled', patch.editor.formBuilderEnabled)
         this.applyKey(data.editor, 'showMissingSurvivorAlert', patch.editor.showMissingSurvivorAlert)
         this.applyKey(data.editor, 'allowContactDiscoveryAvatars', patch.editor.allowContactDiscoveryAvatars)
         this.applyKey(data.editor, 'contactDiscovery', patch.editor.contactDiscovery)
