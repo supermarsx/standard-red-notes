@@ -136,6 +136,7 @@ const RemindersButton = ({ application }: Props) => {
                       className="text-text truncate text-left text-sm font-semibold hover:underline"
                       onClick={() => openNote(note)}
                       title={note.title || 'Untitled'}
+                      data-localize-tooltip=""
                     >
                       {note.title?.trim() || 'Untitled'}
                     </button>

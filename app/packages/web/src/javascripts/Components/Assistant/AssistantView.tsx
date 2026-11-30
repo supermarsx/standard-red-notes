@@ -1276,6 +1276,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
                   ? 'Open the current conversation alongside note tabs'
                   : 'Sign in to open a synced conversation alongside note tabs'
               }
+              data-localize-tooltip=""
               disabled={
                 workspaceLocked ||
                 workspacePersistence === 'pending' ||
@@ -1298,6 +1299,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
             aria-label="Chat history"
             aria-pressed={activeTabId === historyTabId}
             title="Open chat history"
+            data-localize-tooltip=""
             disabled={workspaceLocked || workspacePersistence === 'pending'}
           >
             <Icon type="history" />
@@ -1308,6 +1310,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
               onClick={handlePopOut}
               aria-label="Open a separate assistant window"
               title="Open a separate assistant workspace in a new window"
+              data-localize-tooltip=""
               disabled={workspaceLocked || workspacePersistence === 'pending'}
             >
               <Icon type="open-in" />
@@ -1325,6 +1328,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
               }}
               aria-label="Close assistant"
               title="Close assistant"
+              data-localize-tooltip=""
             >
               <Icon type="close" />
             </button>
@@ -1460,6 +1464,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
                   aria-label="Chat options"
                   aria-haspopup="menu"
                   title="Chat options"
+                  data-localize-tooltip=""
                 >
                   <Icon type="chevron-down" size="small" />
                 </button>
@@ -1473,6 +1478,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
                   }}
                   aria-label={isHistory ? 'Close history' : 'Close chat'}
                   title="Hide chat; running work continues in the background"
+                  data-localize-tooltip=""
                 >
                   <Icon type="close" size="small" />
                 </button>
@@ -1486,6 +1492,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
           disabled={visibleTabs.length >= MAX_CHAT_TABS}
           aria-label="New chat"
           title={visibleTabs.length >= MAX_CHAT_TABS ? `Up to ${MAX_CHAT_TABS} chats can stay open` : 'New chat'}
+          data-localize-tooltip=""
         >
           <Icon type="add" size="small" />
         </button>
@@ -1495,6 +1502,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
             onClick={restoreLastClosedTab}
             aria-label="Restore closed chat"
             title="Restore the most recently closed chat"
+            data-localize-tooltip=""
           >
             <Icon type="history" size="small" />
             Restore ({closedTabIds.length})

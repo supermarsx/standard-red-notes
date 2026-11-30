@@ -175,6 +175,7 @@ const NavigationSidebar = ({ noteUuid }: { noteUuid?: string }) => {
         type="button"
         aria-label="Show table of contents"
         title="Table of contents"
+        data-localize-tooltip=""
         className="border-border bg-default text-info absolute top-2 right-2 z-20 flex h-8 w-8 items-center justify-center rounded-md border shadow-sm"
         onClick={() => persistNavigation({ visible: true })}
       >
@@ -241,6 +242,7 @@ const NavigationSidebar = ({ noteUuid }: { noteUuid?: string }) => {
           onClick={() => persistNavigation({ visible: false })}
           aria-label="Hide navigation sidebar"
           title="Hide"
+          data-localize-tooltip=""
         >
           <Icon type="close" size="small" />
         </button>
@@ -295,6 +297,7 @@ const NavigationSidebar = ({ noteUuid }: { noteUuid?: string }) => {
                       )}
                       onClick={() => jumpToBookmark(bookmark.nodeKey, bookmark.bookmarkId)}
                       title={meta?.label ?? 'Bookmark'}
+                      data-localize-tooltip=""
                     >
                       <span className="flex-shrink-0" style={meta?.color ? { color: meta.color } : undefined}>
                         <Icon

@@ -68,6 +68,7 @@ import SuperExportModal from '../NotesOptions/SuperExportModal'
 import { useConflictWarnings } from '@/Hooks/useConflictWarnings'
 import { useUnsavedChangesWarning } from '@/Hooks/useUnsavedChangesWarning'
 import { usePreferenceSyncToast } from '@/Hooks/usePreferenceSyncToast'
+import { useNativeTooltips } from '@/Components/StyledTooltip/useNativeTooltips'
 import { useReminderChecker } from '@/Reminders/useReminderChecker'
 import { useDiaryScheduler } from '@/Diary/useDiaryScheduler'
 import RemindersButton from '@/Reminders/RemindersButton'
@@ -215,6 +216,7 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
   // App-wide watcher: show a single debounced "Settings saved and synced" toast
   // when the user changes a preference and that change reaches the server.
   usePreferenceSyncToast(application)
+  useNativeTooltips()
 
   useEffect(() => {
     return application.commands.addWithShortcut(

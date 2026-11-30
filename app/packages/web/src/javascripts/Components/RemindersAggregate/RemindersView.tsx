@@ -50,6 +50,7 @@ const ReminderRow = ({
         className="hover:bg-contrast flex w-full flex-col items-start gap-0.5 px-4 py-3 text-left"
         onClick={() => onOpen(note.uuid)}
         title="Open source note"
+        data-localize-tooltip=""
       >
         <div className="flex w-full items-center justify-between gap-2">
           <span className="text-text truncate text-sm font-semibold">{note.title?.trim() || 'Untitled'}</span>
@@ -163,6 +164,7 @@ const RemindersView = forwardRef<HTMLDivElement, Props>(({ application, classNam
             )}
             onClick={() => setShowCombined((value) => !value)}
             title="Toggle a single combined read-only page of all reminders"
+            data-localize-tooltip=""
           >
             {showCombined ? 'List view' : 'Combined page'}
           </button>
@@ -172,6 +174,7 @@ const RemindersView = forwardRef<HTMLDivElement, Props>(({ application, classNam
             disabled={reminders.length === 0}
             aria-label="Export reminders to .ics"
             title="Export all reminders to .ics"
+            data-localize-tooltip=""
           >
             <Icon type="download" size="small" />
           </button>
@@ -180,6 +183,7 @@ const RemindersView = forwardRef<HTMLDivElement, Props>(({ application, classNam
             onClick={() => application.paneController.closeViewTab(AppPaneId.Reminders)}
             aria-label="Close reminders"
             title="Close"
+            data-localize-tooltip=""
           >
             <Icon type="close" />
           </button>

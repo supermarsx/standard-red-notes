@@ -230,6 +230,7 @@ function WebEmbedComponent({ data, nodeKey }: { data: WebEmbedData; nodeKey: Nod
               rel="noopener noreferrer"
               className="hover:bg-contrast flex items-center rounded px-2 py-0.5"
               title="Open in a new tab"
+              data-localize-tooltip=""
             >
               <Icon type="open-in" className="mr-1" />
               Open

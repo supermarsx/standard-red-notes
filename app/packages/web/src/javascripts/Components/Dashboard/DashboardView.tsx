@@ -220,6 +220,7 @@ const DashboardView = forwardRef<HTMLDivElement, Props>(({ application, classNam
           onClick={() => application.paneController.closeViewTab(AppPaneId.Dashboard)}
           aria-label="Close dashboard"
           title="Close"
+          data-localize-tooltip=""
         >
           <Icon type="close" />
         </button>

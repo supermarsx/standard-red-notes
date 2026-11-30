@@ -295,6 +295,7 @@ export const KanbanEditor: FunctionComponent<Props> = ({
             onClick={addColumn}
             disabled={isReadonly}
             title="Add column"
+            data-localize-tooltip=""
           >
             <Icon type="add" size="small" />
             <span className="hidden sm:inline">Column</span>
@@ -366,6 +367,7 @@ export const KanbanEditor: FunctionComponent<Props> = ({
                     disabled={isReadonly || columnIndex === 0}
                     onClick={() => moveColumn(column.id, -1)}
                     title="Move column left"
+                    data-localize-tooltip=""
                     aria-label="Move column left"
                   >
                     <Icon type="chevron-left" size="small" />
@@ -375,6 +377,7 @@ export const KanbanEditor: FunctionComponent<Props> = ({
                     disabled={isReadonly || columnIndex === document.columns.length - 1}
                     onClick={() => moveColumn(column.id, 1)}
                     title="Move column right"
+                    data-localize-tooltip=""
                     aria-label="Move column right"
                   >
                     <Icon type="chevron-right" size="small" />
@@ -384,6 +387,7 @@ export const KanbanEditor: FunctionComponent<Props> = ({
                     disabled={isReadonly}
                     onClick={() => deleteColumn(column.id)}
                     title="Delete column"
+                    data-localize-tooltip=""
                     aria-label="Delete column"
                   >
                     <Icon type="trash" size="small" />
@@ -402,6 +406,7 @@ export const KanbanEditor: FunctionComponent<Props> = ({
                         )}
                         style={{ backgroundColor: color }}
                         title="Set column color"
+                        data-localize-tooltip=""
                         aria-label={`Set column color ${color}`}
                         onClick={() => setColumnColor(column.id, column.color === color ? undefined : color)}
                       />
@@ -437,6 +442,7 @@ export const KanbanEditor: FunctionComponent<Props> = ({
                             disabled={columnIndex === 0}
                             onClick={() => moveCardToColumn(card.id, column.id, -1)}
                             title="Move card to previous column"
+                            data-localize-tooltip=""
                             aria-label="Move card to previous column"
                           >
                             <Icon type="arrow-left" size="small" />
@@ -446,6 +452,7 @@ export const KanbanEditor: FunctionComponent<Props> = ({
                             disabled={columnIndex === document.columns.length - 1}
                             onClick={() => moveCardToColumn(card.id, column.id, 1)}
                             title="Move card to next column"
+                            data-localize-tooltip=""
                             aria-label="Move card to next column"
                           >
                             <Icon type="arrow-right" size="small" />
@@ -454,6 +461,7 @@ export const KanbanEditor: FunctionComponent<Props> = ({
                             className="text-danger hover:bg-default rounded p-1"
                             onClick={() => deleteCard(column.id, card.id)}
                             title="Delete card"
+                            data-localize-tooltip=""
                             aria-label="Delete card"
                           >
                             <Icon type="trash" size="small" />

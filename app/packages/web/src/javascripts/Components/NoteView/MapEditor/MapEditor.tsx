@@ -363,6 +363,7 @@ export const MapEditor: FunctionComponent<Props> = ({
             className="hover:bg-default rounded p-1"
             onClick={() => setZoom((z) => Math.max(0.3, +(z - 0.1).toFixed(2)))}
             title="Zoom out"
+            data-localize-tooltip=""
             aria-label="Zoom out"
           >
             <Icon type="subtract" size="small" />
@@ -372,6 +373,7 @@ export const MapEditor: FunctionComponent<Props> = ({
             className="hover:bg-default rounded p-1"
             onClick={() => setZoom((z) => Math.min(2.5, +(z + 0.1).toFixed(2)))}
             title="Zoom in"
+            data-localize-tooltip=""
             aria-label="Zoom in"
           >
             <Icon type="add" size="small" />
@@ -383,6 +385,7 @@ export const MapEditor: FunctionComponent<Props> = ({
               setPan({ x: 0, y: 0 })
             }}
             title="Reset view"
+            data-localize-tooltip=""
             aria-label="Reset view"
           >
             <Icon type="restore" size="small" />
@@ -394,6 +397,7 @@ export const MapEditor: FunctionComponent<Props> = ({
                 onClick={handleAutoArrange}
                 disabled={isEmpty}
                 title="Auto-arrange as tree"
+                data-localize-tooltip=""
                 aria-label="Auto-arrange as tree"
               >
                 <Icon type="menu-arrow-down-alt" size="small" />
@@ -402,6 +406,7 @@ export const MapEditor: FunctionComponent<Props> = ({
                 className="hover:bg-default flex items-center gap-1 rounded px-2 py-1 text-sm"
                 onClick={handleAddNode}
                 title="Add node"
+                data-localize-tooltip=""
               >
                 <Icon type="add" size="small" />
                 <span className="hidden sm:inline">Node</span>
@@ -605,6 +610,7 @@ const MapNodeBox: FunctionComponent<MapNodeBoxProps> = ({
             className="hover:bg-default rounded p-1"
             onClick={onStartEditing}
             title="Edit label"
+            data-localize-tooltip=""
             aria-label="Edit label"
           >
             <Icon type="pencil" size="small" />
@@ -613,6 +619,7 @@ const MapNodeBox: FunctionComponent<MapNodeBoxProps> = ({
             className="hover:bg-default rounded p-1"
             onClick={onAddChild}
             title="Add child"
+            data-localize-tooltip=""
             aria-label="Add child"
           >
             <Icon type="add" size="small" />
@@ -621,6 +628,7 @@ const MapNodeBox: FunctionComponent<MapNodeBoxProps> = ({
             className={classNames('hover:bg-default rounded p-1', connectSource && 'bg-info text-info-contrast')}
             onClick={onConnect}
             title="Connect to another node"
+            data-localize-tooltip=""
             aria-label="Connect to another node"
           >
             <Icon type="link" size="small" />
@@ -636,6 +644,7 @@ const MapNodeBox: FunctionComponent<MapNodeBoxProps> = ({
                 style={{ backgroundColor: color }}
                 onClick={() => onSetColor(node.color === color ? undefined : color)}
                 title="Set color"
+                data-localize-tooltip=""
                 aria-label={`Set color ${color}`}
               />
             ))}
@@ -644,6 +653,7 @@ const MapNodeBox: FunctionComponent<MapNodeBoxProps> = ({
             className="text-danger hover:bg-default rounded p-1"
             onClick={onDelete}
             title="Delete node"
+            data-localize-tooltip=""
             aria-label="Delete node"
           >
             <Icon type="trash" size="small" />

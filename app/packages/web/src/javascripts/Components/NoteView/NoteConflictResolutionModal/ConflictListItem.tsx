@@ -1,5 +1,6 @@
 import { SNNote, classNames } from '@standardnotes/snjs'
 import { MouseEventHandler } from 'react'
+import { useTranslation } from 'react-i18next'
 import { FOCUSABLE_BUT_NOT_TABBABLE } from '@/Constants/Constants'
 import { useApplication } from '../../ApplicationProvider'
 import { useNoteAttributes } from '../../NotesOptions/NoteAttributes'
@@ -22,6 +23,7 @@ export const ConflictListItem = ({
   note: SNNote
 }) => {
   const application = useApplication()
+  const { t } = useTranslation('notes')
   const { words, characters, paragraphs, serverUpdatedAt, dateCreated, format } = useNoteAttributes(application, note)
 
   return (
@@ -70,19 +72,19 @@ export const ConflictListItem = ({
         </div>
         {typeof words === 'number' && (format === 'txt' || format === 'md') ? (
           <div className="flex items-center gap-2">
-            <StyledTooltip gutter={8} label={`${words} words`} className="!z-modal">
+            <StyledTooltip gutter={8} label={t('wordCount', { count: words })} className="!z-modal">
               <div className="flex items-center gap-1">
                 <Icon type="line-width" size="medium" />
                 {words}
               </div>
             </StyledTooltip>
-            <StyledTooltip gutter={8} label={`${characters} characters`} className="!z-modal">
+            <StyledTooltip gutter={8} label={t('characterCount', { count: characters })} className="!z-modal">
               <div className="flex items-center gap-1">
                 <Icon type="bold" size="small" />
                 <span>{characters}</span>
               </div>
             </StyledTooltip>
-            <StyledTooltip gutter={8} label={`${paragraphs} paragraphs`} className="!z-modal">
+            <StyledTooltip gutter={8} label={t('paragraphCount', { count: paragraphs })} className="!z-modal">
               <div className="flex items-center gap-1">
                 <Icon type="paragraph" size="medium" />
                 <span>{paragraphs}</span>

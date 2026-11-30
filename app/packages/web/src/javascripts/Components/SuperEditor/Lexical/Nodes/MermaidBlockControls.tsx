@@ -175,6 +175,7 @@ export function MermaidWidthSection({
         onMouseDown={(event) => event.preventDefault()}
         disabled={width === undefined && height === undefined}
         title="Clear the stored size and fit the container again"
+        data-localize-tooltip=""
       >
         Fit to container
       </button>

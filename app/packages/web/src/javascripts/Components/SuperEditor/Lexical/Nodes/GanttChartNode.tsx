@@ -317,6 +317,7 @@ export function GanttChartComponent({ data, nodeKey }: { data: GanttChartData; n
                   type="button"
                   className="text-danger hover:bg-contrast flex rounded px-2 py-1"
                   title="Remove task"
+                  data-localize-tooltip=""
                   aria-label={`Remove task ${index + 1}`}
                   onClick={() => removeTask(index)}
                 >

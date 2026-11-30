@@ -274,6 +274,7 @@ export const SandboxEditor: FunctionComponent<Props> = ({
           <span
             className="text-passive-1 hidden items-center gap-1 text-xs sm:flex"
             title="Your code runs in an isolated sandboxed iframe in your browser. It cannot reach this app, your cookies, or storage."
+            data-localize-tooltip=""
           >
             <Icon type="lock" size="small" />
             Isolated sandbox
@@ -282,6 +283,7 @@ export const SandboxEditor: FunctionComponent<Props> = ({
             className="bg-info text-info-contrast flex items-center gap-1 rounded px-3 py-1 text-sm font-semibold hover:opacity-90"
             onClick={run}
             title="Run code"
+            data-localize-tooltip=""
           >
             <Icon type="arrow-right" size="small" />
             Run
@@ -291,6 +293,7 @@ export const SandboxEditor: FunctionComponent<Props> = ({
               className="border-border text-text rounded border px-3 py-1 text-sm font-semibold hover:opacity-90"
               onClick={stop}
               title="Stop and reset sandbox"
+              data-localize-tooltip=""
             >
               Stop
             </button>

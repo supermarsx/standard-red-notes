@@ -90,12 +90,20 @@ const CommentRow: FunctionComponent<{
           <span className="text-text truncate text-xs font-semibold">{isSelf ? 'You' : comment.displayAuthorName}</span>
           <span className="text-passive-2 text-xs">{formatTime(comment.createdAt)}</span>
           {comment.authorshipStatus === 'legacy' && (
-            <span className="bg-contrast text-passive-1 rounded px-1 text-[0.6rem]" title="Author not verified">
+            <span
+              className="bg-contrast text-passive-1 rounded px-1 text-[0.6rem]"
+              title="Author not verified"
+              data-localize-tooltip=""
+            >
               legacy
             </span>
           )}
           {comment.anchor?.kind === 'super' && (
-            <span className="bg-contrast text-passive-1 rounded px-1 text-[0.6rem]" title="Inline comment">
+            <span
+              className="bg-contrast text-passive-1 rounded px-1 text-[0.6rem]"
+              title="Inline comment"
+              data-localize-tooltip=""
+            >
               inline
             </span>
           )}

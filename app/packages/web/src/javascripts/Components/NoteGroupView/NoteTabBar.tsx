@@ -473,6 +473,7 @@ const NoteTabBar: FunctionComponent<Props> = ({
           onClick={onToggleSplit}
           disabled={!canSplit}
           aria-label={splitLabel}
+          data-localize-tooltip=""
           aria-pressed={isSplit}
           title={splitTitle}
         >

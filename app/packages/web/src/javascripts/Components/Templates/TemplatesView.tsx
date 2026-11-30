@@ -114,6 +114,7 @@ const TemplatesView = forwardRef<HTMLDivElement, Props>(({ application, classNam
           onClick={() => application.paneController.closeViewTab(AppPaneId.Templates)}
           aria-label="Close templates"
           title="Close"
+          data-localize-tooltip=""
         >
           <Icon type="close" />
         </button>
@@ -153,6 +154,7 @@ const TemplatesView = forwardRef<HTMLDivElement, Props>(({ application, classNam
                     className="flex min-w-0 flex-grow flex-col text-left"
                     onClick={() => openTemplate(entry)}
                     title="Open this template to edit it"
+                    data-localize-tooltip=""
                   >
                     <span className="text-text truncate text-sm font-semibold">{entry.title}</span>
                     {entry.preview && <span className="text-passive-1 truncate text-xs">{entry.preview}</span>}
@@ -161,6 +163,7 @@ const TemplatesView = forwardRef<HTMLDivElement, Props>(({ application, classNam
                     className="bg-info text-info-contrast flex flex-shrink-0 items-center gap-1 rounded px-2.5 py-1 text-xs font-semibold hover:brightness-110"
                     onClick={() => newFromTemplate(entry)}
                     title="Create a new note from this template"
+                    data-localize-tooltip=""
                   >
                     <Icon type="add" size="small" />
                     New note

@@ -445,6 +445,7 @@ const ResearchView = forwardRef<HTMLDivElement, Props>(({ application, className
             className="text-info hover:bg-default flex items-center gap-1 rounded px-2 py-1 text-xs font-semibold"
             onClick={startAdd}
             title="Add an existing note as a reference"
+            data-localize-tooltip=""
           >
             <Icon type="add" size="small" />
             Add reference
@@ -455,6 +456,7 @@ const ResearchView = forwardRef<HTMLDivElement, Props>(({ application, className
             disabled={filteredSorted.length === 0}
             aria-label="Export as BibTeX"
             title="Export current list as BibTeX"
+            data-localize-tooltip=""
           >
             <Icon type="download" size="small" />
           </button>
@@ -463,6 +465,7 @@ const ResearchView = forwardRef<HTMLDivElement, Props>(({ application, className
             onClick={exportCSV}
             disabled={filteredSorted.length === 0}
             title="Export current list as CSV"
+            data-localize-tooltip=""
           >
             CSV
           </button>
@@ -471,6 +474,7 @@ const ResearchView = forwardRef<HTMLDivElement, Props>(({ application, className
             onClick={() => application.paneController.closeViewTab(AppPaneId.Research)}
             aria-label="Close research"
             title="Close"
+            data-localize-tooltip=""
           >
             <Icon type="close" />
           </button>
@@ -679,6 +683,7 @@ const ResearchView = forwardRef<HTMLDivElement, Props>(({ application, className
                     className="text-info hover:bg-default flex items-center gap-1 rounded px-1.5 py-0.5 text-xs"
                     onClick={() => copyCitation(selected)}
                     title="Copy citation"
+                    data-localize-tooltip=""
                   >
                     <Icon type="copy" size="small" />
                     Copy
@@ -706,6 +711,7 @@ const ResearchView = forwardRef<HTMLDivElement, Props>(({ application, className
                   className="text-danger hover:bg-contrast flex items-center gap-1 rounded px-3 py-1 text-sm"
                   onClick={() => removeReference(selected)}
                   title="Remove reference metadata (the note itself is kept)"
+                  data-localize-tooltip=""
                 >
                   <Icon type="trash" size="small" />
                   Remove

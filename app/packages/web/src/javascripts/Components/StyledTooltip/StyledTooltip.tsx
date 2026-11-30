@@ -8,6 +8,8 @@ import { getAdjustedStylesForNonPortalPopover } from '../Popover/Utils/getAdjust
 import { useLongPressEvent } from '@/Hooks/useLongPress'
 import { PopoverSide } from '../Popover/Types'
 import { getScrollParent } from '@/Utils'
+import { useTranslation } from 'react-i18next'
+import { translateTooltip } from './translateTooltip'
 
 const StyledTooltip = ({
   children,
@@ -35,6 +37,8 @@ const StyledTooltip = ({
   closeOnClick?: boolean
 } & Partial<TooltipOptions>) => {
   const [forceOpen, setForceOpen] = useState<boolean | undefined>()
+  const { i18n } = useTranslation()
+  const translatedLabel = typeof label === 'string' ? translateTooltip(label, i18n) : label
   const labelId = useId()
   const childProps = isValidElement<{ 'aria-label'?: string; 'aria-labelledby'?: string }>(children)
     ? children.props
@@ -111,11 +115,12 @@ const StyledTooltip = ({
     <>
       {providesLabel && (
         <div id={labelId} hidden>
-          {label}
+          {translatedLabel}
         </div>
       )}
       <TooltipAnchor
         {...clickProps}
+        data-styled-tooltip-anchor=""
         aria-labelledby={providesLabel ? labelId : undefined}
         onBlur={() => setForceOpen(undefined)}
         store={tooltip}
@@ -129,7 +134,7 @@ const StyledTooltip = ({
         autoFocusOnShow={!showOnHover}
         store={tooltip}
         className={classNames(
-          'z-tooltip border-border bg-contrast text-foreground translucent-ui:border-(--popover-border-color) translucent-ui:bg-(--popover-background-color) max-w-max rounded border px-3 py-1.5 text-sm shadow [backdrop-filter:var(--popover-backdrop-filter)]',
+          'srn-tooltip-surface z-tooltip',
           'opacity-60 transition-opacity duration-75 [&[data-enter]]:opacity-100 [&[data-leave]]:opacity-60',
           'focus-visible:shadow-none focus-visible:outline-none',
           className,
@@ -182,7 +187,7 @@ const StyledTooltip = ({
         }}
         {...props}
       >
-        {label}
+        {translatedLabel}
       </Tooltip>
     </>
   )

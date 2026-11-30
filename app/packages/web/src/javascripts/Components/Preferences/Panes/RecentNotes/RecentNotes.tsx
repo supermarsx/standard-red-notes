@@ -64,6 +64,7 @@ const RecentNoteRow: FunctionComponent<{
       onClick={handleOpen}
       disabled={!isAvailable}
       title={isAvailable ? 'Open this note' : 'This note is no longer available'}
+      data-localize-tooltip=""
     >
       <span className={`min-w-0 flex-grow truncate ${isAvailable ? 'text-text' : 'text-passive-1 italic'}`}>
         {title}

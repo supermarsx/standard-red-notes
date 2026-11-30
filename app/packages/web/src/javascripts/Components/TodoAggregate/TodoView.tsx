@@ -350,6 +350,7 @@ export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoS
               disabled={busy}
               aria-label="Due time (optional, defaults to 00:00)"
               title="Optional — leave blank for 00:00"
+              data-localize-tooltip=""
               onChange={(event) => {
                 const time = event.currentTarget.value
                 setDueDraft((draft) => ({ ...draft, time }))
@@ -1429,6 +1430,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
               aria-expanded={expanded}
               aria-label={expanded ? `Collapse ${label}` : `Expand ${label}`}
               title={expanded ? 'Collapse' : 'Expand'}
+              data-localize-tooltip=""
               data-todo-disclosure={expanded ? 'expanded' : 'collapsed'}
               onClick={() => toggleRowCollapsed(row.id)}
             >
@@ -1610,6 +1612,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
               type="button"
               className="hover:text-info min-w-0 truncate text-left text-sm"
               title="Open source note"
+              data-localize-tooltip=""
               onClick={() => openNote(row.group.note.uuid)}
             >
               {row.noteTitle}
@@ -1707,7 +1710,13 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
             </span>
           )}
         </div>
-        <button className="hover:bg-default rounded p-1" onClick={closeTodos} aria-label="Close todos" title="Close">
+        <button
+          className="hover:bg-default rounded p-1"
+          onClick={closeTodos}
+          aria-label="Close todos"
+          title="Close"
+          data-localize-tooltip=""
+        >
           <Icon type="close" />
         </button>
       </div>

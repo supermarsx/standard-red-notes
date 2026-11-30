@@ -177,6 +177,7 @@ export const MermaidCustomiseButton: React.FunctionComponent<{
     data-mermaid-customise-button="true"
     aria-label="Customise the diagram"
     title="Presets, themes, the hand-drawn look, text size, spacing and line style"
+    data-localize-tooltip=""
     onMouseDown={keepEditorFocus}
     onClick={(event) => onToggle(event.currentTarget)}
   >
@@ -394,6 +395,7 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
           data-mermaid-customise-reset="true"
           disabled={!mermaidCustomisationCanReset(code, themeMode)}
           title="Take every option this panel manages out of the diagram’s text, and follow the app’s theme"
+          data-localize-tooltip=""
           onMouseDown={keepEditorFocus}
           onClick={() => commit(resetMermaidCustomisation(code))}
         >
@@ -533,6 +535,7 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
                   type="button"
                   className="border-border hover:bg-contrast rounded border px-1.5 py-0.5"
                   title="Draw the same diagram with different strokes"
+                  data-localize-tooltip=""
                   onMouseDown={keepEditorFocus}
                   onClick={() => commit(reshuffleMermaidSketch(code, themeMode))}
                 >

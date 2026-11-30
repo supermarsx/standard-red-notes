@@ -725,6 +725,7 @@ const ConstellationView = forwardRef<HTMLDivElement, Props>(
                 onClick={openOrFocusConstellationWindow}
                 aria-label="Open in new window"
                 title="Open in new window"
+                data-localize-tooltip=""
               >
                 <Icon type="open-in" />
               </button>
@@ -734,6 +735,7 @@ const ConstellationView = forwardRef<HTMLDivElement, Props>(
               onClick={recenter}
               aria-label="Recenter graph"
               title="Recenter"
+              data-localize-tooltip=""
             >
               <Icon type="fullscreen-exit" />
             </button>
@@ -810,6 +812,7 @@ const ConstellationView = forwardRef<HTMLDivElement, Props>(
                 onClick={() => zoomStep(1.25)}
                 aria-label="Zoom in"
                 title="Zoom in"
+                data-localize-tooltip=""
               >
                 <Icon type="add" size="small" />
               </button>
@@ -818,6 +821,7 @@ const ConstellationView = forwardRef<HTMLDivElement, Props>(
                 onClick={() => zoomStep(1 / 1.25)}
                 aria-label="Zoom out"
                 title="Zoom out"
+                data-localize-tooltip=""
               >
                 <Icon type="subtract" size="small" />
               </button>
@@ -826,6 +830,7 @@ const ConstellationView = forwardRef<HTMLDivElement, Props>(
                 onClick={recenter}
                 aria-label="Fit graph to view"
                 title="Reset zoom"
+                data-localize-tooltip=""
               >
                 <Icon type="restore" size="small" />
               </button>
@@ -872,6 +877,7 @@ const ConstellationView = forwardRef<HTMLDivElement, Props>(
                   onClick={() => setSelected(null)}
                   aria-label="Close"
                   title="Close"
+                  data-localize-tooltip=""
                 >
                   ×
                 </button>

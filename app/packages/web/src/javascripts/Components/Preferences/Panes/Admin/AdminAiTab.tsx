@@ -49,6 +49,7 @@ const SourceChip: FunctionComponent<{ sources: Record<string, string> | null; ke
   return (
     <span
       title="A saved override wins over the server environment; 'Default' means neither is set."
+      data-localize-tooltip=""
       className={`inline-block rounded px-2 py-0.5 text-xs font-bold whitespace-nowrap ${settingSourceChipClass(source)}`}
     >
       {settingSourceLabel(source)}

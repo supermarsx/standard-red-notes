@@ -16,8 +16,11 @@ import { KeyboardShortcutIndicator } from '../KeyboardShortcutIndicator/Keyboard
 import RadioIndicator from '../Radio/RadioIndicator'
 import MenuListItem from './MenuListItem'
 import Popover from '../Popover/Popover'
+import { useTranslation } from 'react-i18next'
+import { translateTooltip } from '../StyledTooltip/translateTooltip'
 
 const Tooltip = ({ text }: { text: string }) => {
+  const { i18n, t } = useTranslation('common')
   const [visible, setVisible] = useState(false)
   const onClickMobile: MouseEventHandler<HTMLDivElement> = useCallback(
     (event) => {
@@ -43,13 +46,13 @@ const Tooltip = ({ text }: { text: string }) => {
       </div>
       <Popover
         open={visible}
-        title="Info"
+        title={t('info', { defaultValue: 'Info' })}
         anchorElement={anchorElement}
         disableMobileFullscreenTakeover
-        className="z-modal bg-default px-3 py-1.5 text-start"
+        className="srn-tooltip-surface z-modal"
         containerClassName="w-60"
       >
-        {text}
+        {translateTooltip(text, i18n)}
       </Popover>
     </div>
   )

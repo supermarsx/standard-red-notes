@@ -162,6 +162,7 @@ export default function AssistantMessageActions({ message, children, onRemoveMes
         className="text-passive-1 hover:bg-contrast focus:bg-contrast flex flex-shrink-0 rounded p-1 focus:outline-none"
         aria-label="Message options"
         title="Message options"
+        data-localize-tooltip=""
         onClick={toggleOptionsMenu}
       >
         <Icon type="more" size="small" />

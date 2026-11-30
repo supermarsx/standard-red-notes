@@ -445,6 +445,7 @@ function MermaidComponent({
                   ? 'Close the builder and go back to the diagram’s text'
                   : 'Build this diagram from boxes and links instead of typing its text'
               }
+              data-localize-tooltip=""
             >
               <Icon type="draw" size="small" />
               Build
@@ -477,6 +478,7 @@ function MermaidComponent({
             className="hover:bg-contrast rounded px-2 py-0.5"
             onClick={reload}
             title="Re-render the diagram"
+            data-localize-tooltip=""
           >
             Reload
           </button>

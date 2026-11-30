@@ -74,6 +74,7 @@ const FileNameCell: FunctionComponent<{
           <span
             className="bg-default text-success absolute right-1 bottom-1 translate-x-1/2 translate-y-1/2 rounded-full"
             title="File is backed up locally"
+            data-localize-tooltip=""
           >
             <Icon size="small" type="check-circle-filled" />
           </span>
@@ -96,7 +97,7 @@ const FileNameCell: FunctionComponent<{
       </button>
       <ListItemVaultInfo item={file} />
       {file.protected && (
-        <span className="flex items-center" title="File is protected">
+        <span className="flex items-center" title="File is protected" data-localize-tooltip="">
           <Icon ariaLabel="File is protected" type="lock-filled" className="text-passive-1 h-3.5 w-3.5" size="custom" />
         </span>
       )}
@@ -372,6 +373,7 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
               file.description ? 'text-text' : 'text-passive-2 italic',
             )}
             title={file.description || 'No description'}
+            data-localize-tooltip=""
           >
             {file.description || 'No description'}
           </span>
@@ -475,6 +477,7 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
           <button
             className="border-border hover:bg-contrast rounded border p-1"
             title={sortDirection === 'asc' ? 'Ascending' : 'Descending'}
+            data-localize-tooltip=""
             onClick={toggleSortDirection}
           >
             <Icon type={sortDirection === 'asc' ? 'arrows-sort-up' : 'arrows-sort-down'} size="medium" />
@@ -484,6 +487,7 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
             className="border-border hover:bg-contrast flex items-center gap-1 rounded border px-2 py-1 text-sm"
             onClick={() => setUploadMenuVisible((visible) => !visible)}
             title="Upload files or a folder"
+            data-localize-tooltip=""
             aria-haspopup="menu"
           >
             <Icon type="upload" size="medium" />

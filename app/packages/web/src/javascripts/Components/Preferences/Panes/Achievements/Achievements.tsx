@@ -74,6 +74,7 @@ const AchievementTile: FunctionComponent<{
         unlocked ? 'border-info/40 bg-default shadow-sm' : 'border-border bg-contrast'
       } ${individuallyEnabled ? '' : 'opacity-60'}`}
       title={isMystery ? 'Hidden achievement' : `${def.name} — ${def.description}`}
+      data-localize-tooltip=""
     >
       <div className="flex items-center gap-2">
         <Icon

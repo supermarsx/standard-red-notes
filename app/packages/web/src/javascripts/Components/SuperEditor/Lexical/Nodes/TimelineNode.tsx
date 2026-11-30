@@ -363,6 +363,7 @@ export function TimelineComponent({ data, nodeKey }: { data: TimelineData; nodeK
                 className="border-border relative h-5 w-5 flex-shrink-0 cursor-pointer rounded-full border"
                 style={{ backgroundColor: item.color ?? 'transparent' }}
                 title="Pick a custom bar color"
+                data-localize-tooltip=""
               >
                 <input
                   key={`color-${item.id}`}
@@ -391,6 +392,7 @@ export function TimelineComponent({ data, nodeKey }: { data: TimelineData; nodeK
                 disabled={!item.color}
                 onClick={() => setColor(item.id, undefined)}
                 title="Clear bar color"
+                data-localize-tooltip=""
               >
                 Clear
               </button>
@@ -403,6 +405,7 @@ export function TimelineComponent({ data, nodeKey }: { data: TimelineData; nodeK
                 className="text-passive-1 hover:bg-default hover:text-danger flex items-center rounded px-1"
                 onClick={() => removeItem(item.id)}
                 title="Delete item"
+                data-localize-tooltip=""
                 type="button"
               >
                 <Icon type="close" size="small" />

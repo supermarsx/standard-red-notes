@@ -151,11 +151,17 @@ const CalendarAggregateView = forwardRef<HTMLDivElement, Props>(({ application, 
             className="hover:bg-default rounded p-1"
             onClick={() => goToMonth(-1)}
             title="Previous month"
+            data-localize-tooltip=""
             aria-label="Previous month"
           >
             <Icon type="chevron-left" size="small" />
           </button>
-          <button className="hover:bg-default rounded px-2 py-1 text-sm" onClick={goToToday} title="Go to today">
+          <button
+            className="hover:bg-default rounded px-2 py-1 text-sm"
+            onClick={goToToday}
+            title="Go to today"
+            data-localize-tooltip=""
+          >
             Today
           </button>
           <button
@@ -163,6 +169,7 @@ const CalendarAggregateView = forwardRef<HTMLDivElement, Props>(({ application, 
             onClick={exportICS}
             disabled={events.length === 0}
             title="Export all calendar events to .ics"
+            data-localize-tooltip=""
             aria-label="Export to .ics"
           >
             <Icon type="download" size="small" />
@@ -171,6 +178,7 @@ const CalendarAggregateView = forwardRef<HTMLDivElement, Props>(({ application, 
             className="hover:bg-default rounded p-1"
             onClick={() => goToMonth(1)}
             title="Next month"
+            data-localize-tooltip=""
             aria-label="Next month"
           >
             <Icon type="chevron-right" size="small" />
@@ -180,6 +188,7 @@ const CalendarAggregateView = forwardRef<HTMLDivElement, Props>(({ application, 
             onClick={() => application.paneController.closeViewTab(AppPaneId.Calendar)}
             aria-label="Close calendar"
             title="Close"
+            data-localize-tooltip=""
           >
             <Icon type="menu-close" />
           </button>
@@ -255,6 +264,7 @@ const CalendarAggregateView = forwardRef<HTMLDivElement, Props>(({ application, 
               onClick={() => setSelectedDate(null)}
               aria-label="Close day"
               title="Close"
+              data-localize-tooltip=""
             >
               <Icon type="close" size="small" />
             </button>
@@ -269,6 +279,7 @@ const CalendarAggregateView = forwardRef<HTMLDivElement, Props>(({ application, 
                     className="hover:bg-contrast flex w-full items-center gap-2 rounded px-2 py-1.5 text-left"
                     onClick={() => openNote(aggregated.note.uuid)}
                     title="Open source calendar note"
+                    data-localize-tooltip=""
                   >
                     <span
                       className="h-3 w-3 flex-shrink-0 rounded-full"

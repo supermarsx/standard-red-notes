@@ -104,6 +104,7 @@ const ShortcutRow: FunctionComponent<{
               onClick={handleReset}
               aria-label={`Reset ${row.label} to default`}
               title="Reset to default"
+              data-localize-tooltip=""
             >
               <Icon type="restore" size="medium" />
             </button>

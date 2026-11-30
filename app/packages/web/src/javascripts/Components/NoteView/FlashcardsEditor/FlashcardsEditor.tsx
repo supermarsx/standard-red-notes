@@ -206,6 +206,7 @@ export const FlashcardsEditor: FunctionComponent<Props> = ({
               onClick={addCard}
               disabled={isReadonly}
               title="Add card"
+              data-localize-tooltip=""
             >
               <Icon type="add" size="small" />
               <span className="hidden sm:inline">Card</span>
@@ -297,6 +298,7 @@ const EditMode: FunctionComponent<EditModeProps> = ({
                 disabled={isReadonly || index === 0}
                 onClick={() => onMoveCard(card.id, -1)}
                 title="Move card up"
+                data-localize-tooltip=""
                 aria-label="Move card up"
               >
                 <Icon type="arrow-up" size="small" />
@@ -306,6 +308,7 @@ const EditMode: FunctionComponent<EditModeProps> = ({
                 disabled={isReadonly || index === document.cards.length - 1}
                 onClick={() => onMoveCard(card.id, 1)}
                 title="Move card down"
+                data-localize-tooltip=""
                 aria-label="Move card down"
               >
                 <Icon type="arrow-down" size="small" />
@@ -315,6 +318,7 @@ const EditMode: FunctionComponent<EditModeProps> = ({
                 disabled={isReadonly}
                 onClick={() => onDeleteCard(card.id)}
                 title="Delete card"
+                data-localize-tooltip=""
                 aria-label="Delete card"
               >
                 <Icon type="trash" size="small" />

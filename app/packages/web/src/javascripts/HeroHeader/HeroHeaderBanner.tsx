@@ -264,6 +264,7 @@ const HeroHeaderBanner: FunctionComponent<Props> = ({
             onClick={openPicker}
             disabled={busy}
             title="Change cover"
+            data-localize-tooltip=""
             className="bg-default/90 text-text hover:bg-default flex items-center gap-1 rounded px-2 py-1 text-xs shadow"
           >
             <Icon type="pencil" size="small" />
@@ -273,6 +274,7 @@ const HeroHeaderBanner: FunctionComponent<Props> = ({
             type="button"
             onClick={() => setAdjusting((value) => !value)}
             title="Adjust cover"
+            data-localize-tooltip=""
             className="bg-default/90 text-text hover:bg-default flex items-center gap-1 rounded px-2 py-1 text-xs shadow"
           >
             <Icon type="more" size="small" />
@@ -282,6 +284,7 @@ const HeroHeaderBanner: FunctionComponent<Props> = ({
             type="button"
             onClick={removeCover}
             title="Remove cover"
+            data-localize-tooltip=""
             className="bg-default/90 text-danger hover:bg-default flex items-center gap-1 rounded px-2 py-1 text-xs shadow"
           >
             <Icon type="trash" size="small" />

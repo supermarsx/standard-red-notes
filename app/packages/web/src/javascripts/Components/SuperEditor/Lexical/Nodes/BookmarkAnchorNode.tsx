@@ -44,6 +44,7 @@ function BookmarkAnchorComponent({ bookmarkId }: { bookmarkId: string }): React.
       data-bookmark-id={bookmarkId}
       aria-hidden="true"
       title="Bookmarked spot"
+      data-localize-tooltip=""
       className="inline-block align-middle"
       style={{ width: '0.55em', userSelect: 'none' }}
     >

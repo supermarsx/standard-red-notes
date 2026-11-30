@@ -283,6 +283,7 @@ export const MermaidBackgroundSelect: React.FunctionComponent<{
     value={background}
     aria-label="Diagram background"
     title="Paint a surface behind the diagram — automatically when its theme disagrees with the app's, always, or never"
+    data-localize-tooltip=""
     onChange={(event) => onChange(event.target.value as MermaidBackground)}
   >
     {MERMAID_BACKGROUNDS.map((candidate) => (
@@ -309,6 +310,7 @@ export const MermaidZoomPanToggle: React.FunctionComponent<{
     onMouseDown={keepFocus}
     onClick={() => onChange(!zoomPan)}
     title="Wheel-zoom, drag-pan and the zoom controls over the diagram"
+    data-localize-tooltip=""
   >
     {zoomPan ? 'On' : 'Off'}
   </button>
@@ -369,6 +371,7 @@ export const MermaidBuildActions: React.FunctionComponent<{
         }}
         disabled={disabled}
         title={blockedReason ?? 'Add a node to the diagram'}
+        data-localize-tooltip=""
         aria-label="Add a diagram node"
       >
         <span className="flex items-center gap-1">
@@ -389,6 +392,7 @@ export const MermaidBuildActions: React.FunctionComponent<{
         }}
         disabled={disabled || !reading?.nodes.length}
         title={blockedReason ?? 'Link the two most recent nodes'}
+        data-localize-tooltip=""
         aria-label="Add a diagram link"
       >
         <span className="flex items-center gap-1">
@@ -402,6 +406,7 @@ export const MermaidBuildActions: React.FunctionComponent<{
         disabled={disabled}
         aria-label="Diagram flow direction"
         title={blockedReason ?? 'Which way the flowchart runs'}
+        data-localize-tooltip=""
         onChange={(event) => {
           const direction = event.target.value as MermaidFlowDirection
           void apply(setMermaidFlowDirection(direction))

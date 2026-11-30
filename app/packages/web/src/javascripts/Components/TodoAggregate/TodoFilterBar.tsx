@@ -314,6 +314,7 @@ export default function TodoFilterBar({
           className="border-border hover:bg-contrast rounded border px-2 py-1 text-sm"
           aria-label={filters.sortReverse ? 'Sort ascending' : 'Sort descending'}
           title={filters.sortReverse ? 'Descending — click for ascending' : 'Ascending — click for descending'}
+          data-localize-tooltip=""
           onClick={() => patch({ sortReverse: !filters.sortReverse })}
         >
           <Icon type={filters.sortReverse ? 'arrows-sort-down' : 'arrows-sort-up'} size="small" />
@@ -322,7 +323,11 @@ export default function TodoFilterBar({
 
       {hierarchy && (
         <div className="text-passive-1 flex flex-wrap items-center gap-4 text-xs" data-todo-hierarchy-settings="">
-          <label className="flex items-center gap-1.5" title="Headings in a note become sublevels, up to six deep.">
+          <label
+            className="flex items-center gap-1.5"
+            title="Headings in a note become sublevels, up to six deep."
+            data-localize-tooltip=""
+          >
             <input
               type="checkbox"
               checked={hierarchy.options.headingLevels}
@@ -344,6 +349,7 @@ export default function TodoFilterBar({
                 ? 'Text written under a heading is shown as that section’s description.'
                 : 'Turn Heading sublevels on first — a description belongs to a heading section.'
             }
+            data-localize-tooltip=""
           >
             <input
               type="checkbox"

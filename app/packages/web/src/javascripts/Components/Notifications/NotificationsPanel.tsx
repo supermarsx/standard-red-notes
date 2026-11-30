@@ -75,6 +75,7 @@ const CompactRow: FunctionComponent<{
         onClick={() => onDismiss(notification.id)}
         aria-label="Dismiss notification"
         title="Dismiss"
+        data-localize-tooltip=""
       >
         <Icon type="close" size="small" />
       </button>
@@ -120,6 +121,7 @@ const NotificationsPanel: FunctionComponent<Props> = ({ controller, open, anchor
           onClick={togglePopover}
           aria-label="Close notifications"
           title="Close"
+          data-localize-tooltip=""
         >
           <Icon type="close" size="small" />
         </button>

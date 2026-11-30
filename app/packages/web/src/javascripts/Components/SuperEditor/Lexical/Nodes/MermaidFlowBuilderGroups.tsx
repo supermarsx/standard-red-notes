@@ -59,6 +59,7 @@ function GroupItem({ group, title, parent, depth, disabled, edit }: GroupRow & P
               className={iconClass}
               aria-label={`Rename group ${group.id}`}
               title="Rename group"
+              data-localize-tooltip=""
               disabled={disabled}
               onClick={() => setDraft(title || group.id)}
             >
@@ -99,6 +100,7 @@ function GroupItem({ group, title, parent, depth, disabled, edit }: GroupRow & P
           className={iconClass}
           aria-label={`Remove group ${group.id}`}
           title="Remove group and keep its contents"
+          data-localize-tooltip=""
           disabled={disabled}
           onClick={() => edit(removeMermaidFlowGroup(group.id))}
         >

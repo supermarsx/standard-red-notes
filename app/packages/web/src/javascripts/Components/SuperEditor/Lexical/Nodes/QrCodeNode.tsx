@@ -255,6 +255,7 @@ function QrCodeComponent({ data, nodeKey }: { data: QrCodeData; nodeKey: NodeKey
               disabled={!trimmed}
               onClick={downloadPng}
               title="Download the QR code as a PNG image"
+              data-localize-tooltip=""
             >
               Download PNG
             </button>

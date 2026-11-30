@@ -196,6 +196,7 @@ export function KanbanComponent({ data, nodeKey }: { data: KanbanData; nodeKey: 
                   className="text-passive-1 hover:bg-default hover:text-danger flex items-center rounded px-1"
                   onClick={() => removeColumn(col.id)}
                   title="Delete column"
+                  data-localize-tooltip=""
                   type="button"
                 >
                   <Icon type="close" size="small" />
@@ -206,6 +207,7 @@ export function KanbanComponent({ data, nodeKey }: { data: KanbanData; nodeKey: 
                   className="border-border relative h-4 w-4 flex-shrink-0 cursor-pointer rounded-full border"
                   style={{ backgroundColor: col.color ?? 'transparent' }}
                   title="Pick a custom column color"
+                  data-localize-tooltip=""
                 >
                   <input
                     key={`color-${col.id}`}
@@ -234,6 +236,7 @@ export function KanbanComponent({ data, nodeKey }: { data: KanbanData; nodeKey: 
                   disabled={!col.color}
                   onClick={() => setColumnColor(col.id, undefined)}
                   title="Clear column color"
+                  data-localize-tooltip=""
                 >
                   Clear
                 </button>
@@ -265,6 +268,7 @@ export function KanbanComponent({ data, nodeKey }: { data: KanbanData; nodeKey: 
                         disabled={colIndex === 0}
                         onClick={() => moveCard(col.id, card.id, -1)}
                         title="Move left"
+                        data-localize-tooltip=""
                         type="button"
                       >
                         <Icon type="chevron-left" size="small" />
@@ -275,6 +279,7 @@ export function KanbanComponent({ data, nodeKey }: { data: KanbanData; nodeKey: 
                         disabled={colIndex === data.columns.length - 1}
                         onClick={() => moveCard(col.id, card.id, 1)}
                         title="Move right"
+                        data-localize-tooltip=""
                         type="button"
                       >
                         <Icon type="chevron-right" size="small" />
@@ -284,6 +289,7 @@ export function KanbanComponent({ data, nodeKey }: { data: KanbanData; nodeKey: 
                         className="hover:bg-contrast hover:text-danger flex items-center rounded px-1"
                         onClick={() => removeCard(col.id, card.id)}
                         title="Delete card"
+                        data-localize-tooltip=""
                         type="button"
                       >
                         <Icon type="close" size="small" />

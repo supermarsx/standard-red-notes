@@ -497,6 +497,7 @@ export function SearchPlugin() {
               }
             }}
             title="Find — click to expand, drag to move"
+            data-localize-tooltip=""
             className="border-border bg-default flex cursor-grab items-center gap-2 rounded-full border px-3 py-2 shadow-lg active:cursor-grabbing"
           >
             <Icon type="search" size="medium" className="text-info" />
@@ -538,6 +539,7 @@ export function SearchPlugin() {
                 className="hover:bg-contrast flex items-center rounded p-1"
                 onClick={() => setIsMinimized(true)}
                 title="Minimize to bubble"
+                data-localize-tooltip=""
               >
                 <span className="block h-0.5 w-3.5 rounded bg-current" />
               </button>
@@ -620,6 +622,7 @@ export function SearchPlugin() {
                     isWholeWord ? 'border-info bg-info text-info-contrast' : 'border-border hover:bg-contrast',
                   )}
                   title="Whole word"
+                  data-localize-tooltip=""
                 >
                   <input
                     type="checkbox"
@@ -636,6 +639,7 @@ export function SearchPlugin() {
                     isRegex ? 'border-info bg-info text-info-contrast' : 'border-border hover:bg-contrast',
                   )}
                   title="Use regular expression"
+                  data-localize-tooltip=""
                 >
                   <input
                     type="checkbox"
@@ -651,6 +655,7 @@ export function SearchPlugin() {
                   onClick={goToPrevResult}
                   disabled={results.length < 1}
                   title="Previous result (Shift + Enter)"
+                  data-localize-tooltip=""
                 >
                   <ArrowUpIcon className="text-text h-4 w-4 fill-current" />
                 </button>
@@ -659,6 +664,7 @@ export function SearchPlugin() {
                   onClick={goToNextResult}
                   disabled={results.length < 1}
                   title="Next result (Enter)"
+                  data-localize-tooltip=""
                 >
                   <ArrowDownIcon className="text-text h-4 w-4 fill-current" />
                 </button>

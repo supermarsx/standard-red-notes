@@ -549,6 +549,7 @@ class PanelResizer extends Component<Props, State> {
             type="button"
             aria-label="Expand panel"
             title="Expand panel"
+            data-localize-tooltip=""
             className={classNames(
               'z-panel-resizer absolute top-1/2 -translate-y-1/2',
               'hidden h-12 w-4 cursor-pointer items-center justify-center md:flex',

@@ -737,6 +737,7 @@ const MermaidSvgViewport: FunctionComponent<Props> = ({
             onClick={resetToActualSize}
             aria-label="Reset to actual size"
             title="Reset to 100%"
+            data-localize-tooltip=""
           >
             {percent}%
           </button>

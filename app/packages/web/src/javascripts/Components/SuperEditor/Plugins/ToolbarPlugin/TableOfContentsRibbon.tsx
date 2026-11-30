@@ -273,6 +273,7 @@ export default function TableOfContentsRibbon({ nodeKey }: { nodeKey: string }) 
                 type="button"
                 aria-label={`Move contents entry ${direction < 0 ? 'up' : 'down'}`}
                 title="Move this entry and its nested entries in this contents block."
+                data-localize-tooltip=""
                 className={`${buttonClass} w-8`}
                 disabled={!editable || !selected || !tocSibling(headings, selected.key, direction)}
                 onClick={() => selected && moveContentsEntry(editor, nodeKey, selected.key, direction)}
@@ -291,6 +292,7 @@ export default function TableOfContentsRibbon({ nodeKey }: { nodeKey: string }) 
                 type="button"
                 aria-label={`Move note section ${direction < 0 ? 'up' : 'down'}`}
                 title="Move this heading, its body, and nested subsections in the note."
+                data-localize-tooltip=""
                 className={`${buttonClass} w-8`}
                 disabled={!editable || !selected || !sectionMoves[selected.key]?.[index]}
                 onClick={() => selected && moveContentsNoteSection(editor, nodeKey, selected.key, direction)}

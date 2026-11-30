@@ -455,6 +455,7 @@ const BulkOrganizeModal = ({ isOpen, close }: Props) => {
                           ? 'Hidden from the sidebar list. Click to show it there again.'
                           : 'Shown in the sidebar list. Click to keep it out of that list.'
                       }
+                      data-localize-tooltip=""
                       onClick={() => void setRowsHidden([row.uuid], !row.hidden)}
                     >
                       {row.hidden ? 'Hidden' : 'Shown'}
@@ -465,6 +466,7 @@ const BulkOrganizeModal = ({ isOpen, close }: Props) => {
                     <button
                       type="button"
                       title="Delete"
+                      data-localize-tooltip=""
                       className="text-danger flex items-center"
                       onClick={() => void deleteSingle(row.uuid)}
                     >

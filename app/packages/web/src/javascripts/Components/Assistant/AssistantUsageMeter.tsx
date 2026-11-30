@@ -91,14 +91,23 @@ const AssistantUsageMeter: FunctionComponent<Props> = ({ fiveHour, weekly, chat,
           className="text-passive-1 flex min-w-0 flex-wrap gap-x-3 gap-y-0.5 text-[11px] tabular-nums"
           aria-label="Chat token usage"
         >
-          <span title="Provider-reported token counts for the last completed model call, including tool or delegated calls.">
+          <span
+            title="Provider-reported token counts for the last completed model call, including tool or delegated calls."
+            data-localize-tooltip=""
+          >
             Last call · In {count(chat.last?.input)} · Out {count(chat.last?.output)}
           </span>
-          <span title="Provider-reported totals since this chat panel opened. Missing reports are not counted; these are not billing totals or restored history totals.">
+          <span
+            title="Provider-reported totals since this chat panel opened. Missing reports are not counted; these are not billing totals or restored history totals."
+            data-localize-tooltip=""
+          >
             This open chat · In {count(chat.input)} · Out {count(chat.output)}
             {chat.calls > 0 && ` · ${chat.reportedCalls}/${chat.calls} calls reported`}
           </span>
-          <span title="Input tokens sent in the last model call, including system prompt, conversation and tool context. The model window is shown only when supplied by the provider or configured AI profile; output tokens are separate.">
+          <span
+            title="Input tokens sent in the last model call, including system prompt, conversation and tool context. The model window is shown only when supplied by the provider or configured AI profile; output tokens are separate."
+            data-localize-tooltip=""
+          >
             Input context · {count(input)}
             {limit
               ? ` / ${formatTokens(limit)}${percent !== undefined ? ` (${percent}%)` : ''}`

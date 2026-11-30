@@ -627,6 +627,7 @@ class Footer extends AbstractComponent<Props, State> {
                   id="lock-item"
                   onClick={this.lockClickHandler}
                   title="Locks application and wipes unencrypted data from memory."
+                  data-localize-tooltip=""
                   className="z-footer-bar-item border-border hover:text-info relative ml-3 flex cursor-pointer items-center border-l border-solid pl-2 select-none"
                 >
                   <Icon type="lock-filled" size="custom" className="h-4.5 w-4.5" />

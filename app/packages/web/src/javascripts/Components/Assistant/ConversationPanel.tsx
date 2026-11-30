@@ -2440,6 +2440,7 @@ function ConversationPanelImpl({
             type="button"
             aria-label="Stop current assistant request"
             title="Stop this response and clear queued messages"
+            data-localize-tooltip=""
             disabled={isStopping}
             onClick={handleStop}
             className="text-text hover:bg-contrast focus-visible:ring-info inline-flex shrink-0 items-center gap-1.5 rounded px-2 py-1 text-xs outline-none focus-visible:ring-2 disabled:cursor-wait disabled:opacity-50"
@@ -2513,6 +2514,7 @@ function ConversationPanelImpl({
                 onClick={() => setNoticeDismissalOpen(true)}
                 aria-label="Dismiss notice"
                 title="Dismiss"
+                data-localize-tooltip=""
               >
                 <Icon type="close" size="small" />
               </button>
@@ -2725,6 +2727,7 @@ function ConversationPanelImpl({
                   onClick={() => removeQueued(index)}
                   aria-label="Remove from queue"
                   title="Remove from queue"
+                  data-localize-tooltip=""
                 >
                   <Icon type="close" size="small" />
                 </button>

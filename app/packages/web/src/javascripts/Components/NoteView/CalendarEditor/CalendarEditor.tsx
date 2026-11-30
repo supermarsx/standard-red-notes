@@ -350,17 +350,24 @@ export const CalendarEditor: FunctionComponent<Props> = ({
             className="hover:bg-default rounded p-1"
             onClick={() => goToMonth(-1)}
             title="Previous month"
+            data-localize-tooltip=""
             aria-label="Previous month"
           >
             <Icon type="chevron-left" size="small" />
           </button>
-          <button className="hover:bg-default rounded px-2 py-1 text-sm" onClick={goToToday} title="Go to today">
+          <button
+            className="hover:bg-default rounded px-2 py-1 text-sm"
+            onClick={goToToday}
+            title="Go to today"
+            data-localize-tooltip=""
+          >
             Today
           </button>
           <button
             className="hover:bg-default rounded p-1"
             onClick={() => goToMonth(1)}
             title="Next month"
+            data-localize-tooltip=""
             aria-label="Next month"
           >
             <Icon type="chevron-right" size="small" />
@@ -370,6 +377,7 @@ export const CalendarEditor: FunctionComponent<Props> = ({
             onClick={exportICS}
             disabled={document.events.length === 0}
             title="Export this calendar's events to .ics"
+            data-localize-tooltip=""
             aria-label="Export to .ics"
           >
             <Icon type="download" size="small" />
@@ -414,6 +422,7 @@ export const CalendarEditor: FunctionComponent<Props> = ({
                   'hover:border-info',
                 )}
                 title={cell.inMonth ? 'Click to view, double-click to add an event' : undefined}
+                data-localize-tooltip=""
               >
                 <span
                   className={classNames(
@@ -433,6 +442,7 @@ export const CalendarEditor: FunctionComponent<Props> = ({
                         color: '#ffffff',
                       }}
                       title={occ.event.recurrence ? 'Recurring event' : undefined}
+                      data-localize-tooltip=""
                     >
                       {occ.time ? `${occ.time} ` : ''}
                       {occ.event.title || 'Untitled'}
@@ -468,6 +478,7 @@ export const CalendarEditor: FunctionComponent<Props> = ({
                 onClick={() => setSelectedDate(null)}
                 aria-label="Close day"
                 title="Close"
+                data-localize-tooltip=""
               >
                 <Icon type="close" size="small" />
               </button>
@@ -495,6 +506,7 @@ export const CalendarEditor: FunctionComponent<Props> = ({
                         disabled={isReadonly}
                         onClick={() => deleteEvent(event.id)}
                         title="Delete event"
+                        data-localize-tooltip=""
                         aria-label="Delete event"
                       >
                         <Icon type="trash" size="small" />
@@ -581,6 +593,7 @@ export const CalendarEditor: FunctionComponent<Props> = ({
                             style={{ backgroundColor: color }}
                             disabled={isReadonly}
                             title="Set color"
+                            data-localize-tooltip=""
                             aria-label={`Set color ${color}`}
                             onClick={() => updateEvent(event.id, { color: event.color === color ? undefined : color })}
                           />

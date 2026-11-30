@@ -179,6 +179,7 @@ export const TimelineEditor: FunctionComponent<Props> = ({
             onClick={addItem}
             disabled={isReadonly}
             title="Add item"
+            data-localize-tooltip=""
           >
             <Icon type="add" size="small" />
             <span className="hidden sm:inline">Item</span>
@@ -286,6 +287,7 @@ export const TimelineEditor: FunctionComponent<Props> = ({
                           style={{ backgroundColor: color }}
                           disabled={isReadonly}
                           title="Set color"
+                          data-localize-tooltip=""
                           aria-label={`Set color ${color}`}
                           onClick={() => updateItem(item.id, { color: item.color === color ? undefined : color })}
                         />
@@ -296,6 +298,7 @@ export const TimelineEditor: FunctionComponent<Props> = ({
                       disabled={isReadonly}
                       onClick={() => deleteItem(item.id)}
                       title="Delete item"
+                      data-localize-tooltip=""
                       aria-label="Delete item"
                     >
                       <Icon type="trash" size="small" />

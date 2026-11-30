@@ -48,6 +48,7 @@ const TilesToolbar: FunctionComponent<Props> = ({ layout, onLayoutChange, tileCo
       <button
         type="button"
         title="Open highlighted note in a new tile"
+        data-localize-tooltip=""
         onClick={onAddTile}
         disabled={!canAddTile}
         className={classNames(

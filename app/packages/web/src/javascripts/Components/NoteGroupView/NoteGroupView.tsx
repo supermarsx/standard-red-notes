@@ -649,6 +649,7 @@ class NoteGroupView extends AbstractComponent<Props, State> {
                       <button
                         type="button"
                         title="Close tile"
+                        data-localize-tooltip=""
                         onClick={(event) => {
                           event.stopPropagation()
                           this.closeTile(controller)

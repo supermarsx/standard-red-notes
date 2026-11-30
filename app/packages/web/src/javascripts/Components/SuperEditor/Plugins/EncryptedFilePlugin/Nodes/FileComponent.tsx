@@ -239,6 +239,7 @@ function FileComponent({
               className="text-neutral hover:bg-contrast flex flex-shrink-0 items-center justify-center rounded p-1"
               aria-label="Expand file preview"
               title="Expand file preview"
+              data-localize-tooltip=""
               onClick={() => changeCollapsed(false)}
             >
               <Icon type="chevron-right" size="medium" />
@@ -264,12 +265,14 @@ function FileComponent({
         ref={setBlockWrapper}
         onDoubleClick={isImage ? openInLightbox : undefined}
         title={isImage ? 'Double-click to open zoomable preview' : undefined}
+        data-localize-tooltip=""
       >
         <div className="mb-1 flex items-center gap-2">
           <button
             className="text-neutral hover:bg-contrast flex items-center justify-center rounded p-1"
             aria-label="Collapse file"
             title="Collapse file"
+            data-localize-tooltip=""
             onClick={() => changeCollapsed(true)}
           >
             <Icon type="chevron-down" size="medium" />

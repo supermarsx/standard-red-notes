@@ -54,6 +54,7 @@ const FloatingNarrationPlayer = () => {
         <button
           className="text-passive-0 hover:bg-passive-3 hover:text-text shrink-0 rounded p-1"
           title="Stop narration"
+          data-localize-tooltip=""
           aria-label="Stop narration"
           onClick={() => store.dismiss()}
         >
@@ -65,6 +66,7 @@ const FloatingNarrationPlayer = () => {
         <button
           className="bg-info text-info-contrast flex h-8 w-8 shrink-0 items-center justify-center rounded-full disabled:opacity-50"
           title={isPaused ? 'Resume' : 'Pause'}
+          data-localize-tooltip=""
           aria-label={isPaused ? 'Resume narration' : 'Pause narration'}
           onClick={() => (isPaused ? store.resume() : store.pause())}
           disabled={isLoading || (!isPlaying && !isPaused)}

@@ -367,6 +367,7 @@ export const BaseEditor: FunctionComponent<Props> = ({
             )}
             onClick={() => setShowConfig((value) => !value)}
             title="Configure base"
+            data-localize-tooltip=""
           >
             <Icon type="tune" size="small" />
             <span className="hidden sm:inline">{showConfig ? 'Done' : 'Configure'}</span>
@@ -447,6 +448,7 @@ export const BaseEditor: FunctionComponent<Props> = ({
                         className="hover:text-info flex items-center gap-1"
                         onClick={() => toggleSortForColumn(column)}
                         title="Sort by this column"
+                        data-localize-tooltip=""
                         disabled={isReadonly}
                       >
                         <span className="truncate">{columnLabel(column)}</span>
@@ -602,6 +604,7 @@ const BaseConfigPanel: FunctionComponent<ConfigProps> = ({
                 disabled={isReadonly || index === 0}
                 onClick={() => onMoveColumn(column.id, -1)}
                 title="Move up"
+                data-localize-tooltip=""
                 aria-label="Move column up"
               >
                 <Icon type="arrow-up" size="small" />
@@ -611,6 +614,7 @@ const BaseConfigPanel: FunctionComponent<ConfigProps> = ({
                 disabled={isReadonly || index === document.columns.length - 1}
                 onClick={() => onMoveColumn(column.id, 1)}
                 title="Move down"
+                data-localize-tooltip=""
                 aria-label="Move column down"
               >
                 <Icon type="arrow-down" size="small" />
@@ -620,6 +624,7 @@ const BaseConfigPanel: FunctionComponent<ConfigProps> = ({
                 disabled={isReadonly}
                 onClick={() => onRemoveColumn(column.id)}
                 title="Remove column"
+                data-localize-tooltip=""
                 aria-label="Remove column"
               >
                 <Icon type="trash" size="small" />
@@ -723,6 +728,7 @@ const BaseConfigPanel: FunctionComponent<ConfigProps> = ({
                   disabled={isReadonly}
                   onClick={() => onRemoveFilter(filter.id)}
                   title="Remove filter"
+                  data-localize-tooltip=""
                   aria-label="Remove filter"
                 >
                   <Icon type="trash" size="small" />

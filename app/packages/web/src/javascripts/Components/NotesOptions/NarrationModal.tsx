@@ -286,6 +286,7 @@ const NarrationModalContent = observer(({ application, filesController, note, cl
             onClick={() => speak(rawText)}
             disabled={!rawText.trim()}
             title="Skip the AI rewrite and read the note text as-is"
+            data-localize-tooltip=""
           >
             <Icon type="file-music" size="small" />
             Read raw note

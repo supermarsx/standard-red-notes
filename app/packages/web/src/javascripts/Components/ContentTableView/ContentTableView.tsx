@@ -151,6 +151,7 @@ const ItemNameCell = ({ item, hideIcon }: { item: DecryptedItemInterface; hideIc
           <div
             className="bg-default text-success absolute right-1 bottom-1 translate-x-1/2 translate-y-1/2 rounded-full"
             title="File is backed up locally"
+            data-localize-tooltip=""
           >
             <Icon size="small" type="check-circle-filled" />
           </div>
@@ -159,7 +160,7 @@ const ItemNameCell = ({ item, hideIcon }: { item: DecryptedItemInterface; hideIc
       <span className="overflow-hidden text-sm font-medium text-ellipsis whitespace-nowrap">{item.title}</span>
       <ListItemVaultInfo item={item} />
       {item.protected && (
-        <span className="flex items-center" title="File is protected">
+        <span className="flex items-center" title="File is protected" data-localize-tooltip="">
           <Icon ariaLabel="File is protected" type="lock-filled" className="text-passive-1 h-3.5 w-3.5" size="custom" />
         </span>
       )}

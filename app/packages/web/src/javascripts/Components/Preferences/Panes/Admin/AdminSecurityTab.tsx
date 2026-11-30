@@ -980,6 +980,7 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
                       <button
                         className="font-bold"
                         title="Unblock"
+                        data-localize-tooltip=""
                         onClick={() => void mutateIp('block', 'remove', entry)}
                         disabled={ipBusy}
                       >
@@ -1022,6 +1023,7 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
                       <button
                         className="font-bold"
                         title="Remove"
+                        data-localize-tooltip=""
                         onClick={() => void mutateIp('allow', 'remove', entry)}
                         disabled={ipBusy}
                       >

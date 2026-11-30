@@ -167,6 +167,7 @@ export default function MermaidFlowBuilderClasses({ classes, disabled, query, ed
                     disabled={busy || !!draft}
                     aria-label={`Edit style ${definition.id}`}
                     title="Edit style"
+                    data-localize-tooltip=""
                     onClick={() => open(definition)}
                   >
                     <Icon type="pencil" size="small" />

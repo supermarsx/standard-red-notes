@@ -322,6 +322,7 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
                       className={iconButton}
                       aria-label={`Duplicate node ${index + 1}`}
                       title="Duplicate node"
+                      data-localize-tooltip=""
                       onClick={() => void edit(duplicateMermaidFlowNode(node.id))}
                     >
                       <Icon type="copy" size="small" />
@@ -331,6 +332,7 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
                       className={iconButton}
                       aria-label={`Remove node ${index + 1}`}
                       title="Remove node"
+                      data-localize-tooltip=""
                       onClick={() => void edit(deleteMermaidFlowNode(node.id))}
                     >
                       <Icon type="close" size="small" />
@@ -464,6 +466,7 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
                     className={iconButton}
                     aria-label={`Reverse edge ${index + 1}`}
                     title="Reverse link"
+                    data-localize-tooltip=""
                     onClick={() => void edit(retargetMermaidFlowLink(index, { from: edge.end, to: edge.start }))}
                   >
                     ⇄
@@ -473,6 +476,7 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
                     className={iconButton}
                     aria-label={`Duplicate edge ${index + 1}`}
                     title="Duplicate link"
+                    data-localize-tooltip=""
                     disabled={!look}
                     onClick={() =>
                       void edit(addMermaidFlowLink(edge.start, edge.end, { label, look: look ?? undefined }))
@@ -485,6 +489,7 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
                     className={iconButton}
                     aria-label={`Remove edge ${index + 1}`}
                     title="Remove link"
+                    data-localize-tooltip=""
                     onClick={() => void edit(removeMermaidFlowLink(index))}
                   >
                     <Icon type="close" size="small" />

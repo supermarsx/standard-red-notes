@@ -15,12 +15,19 @@ export default function NoteLastEditor({ note, badge = false }: { note: SNNote; 
   const uuid = recorded?.userUuid ?? (recorded === null ? undefined : note.last_edited_by_uuid)
   const self = application.sessions.getUser()?.uuid
   const contact =
-    recorded === null ? undefined : recorded ? application.contacts.findContact(recorded.userUuid) : uuid ? lastEditedByContact : undefined
+    recorded === null
+      ? undefined
+      : recorded
+        ? application.contacts.findContact(recorded.userUuid)
+        : uuid
+          ? lastEditedByContact
+          : undefined
   const name = uuid && uuid === self ? 'You' : contact?.name || recorded?.name || 'Unknown collaborator'
   return (
     <span
       data-note-last-editor=""
       title="Author of the latest change"
+      data-localize-tooltip=""
       className={
         badge
           ? 'bg-info text-info-contrast inline-flex h-5 max-w-48 items-center truncate rounded px-1 text-[11px]'

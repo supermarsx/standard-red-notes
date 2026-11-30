@@ -255,6 +255,7 @@ export function AssistantHistoryPanel({
                     disabled={busy}
                     aria-label={`Rename ${tab.title}`}
                     title="Rename chat"
+                    data-localize-tooltip=""
                     onClick={() => setEditing({ id: tab.id, title: tab.title })}
                   >
                     <Icon type="pencil-filled" size="small" />
@@ -266,6 +267,7 @@ export function AssistantHistoryPanel({
                   disabled={busy}
                   aria-label={`${showTrash ? 'Permanently delete' : trashedTabs ? 'Move to trash:' : 'Delete'} ${tab.title}`}
                   title={showTrash ? 'Permanently delete chat' : trashedTabs ? 'Move chat to trash' : 'Delete chat'}
+                  data-localize-tooltip=""
                   onClick={() => void remove([tab.id])}
                 >
                   <Icon type="trash" size="small" />

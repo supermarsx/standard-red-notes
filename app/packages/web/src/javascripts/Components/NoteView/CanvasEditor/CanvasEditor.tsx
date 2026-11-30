@@ -525,6 +525,7 @@ export const CanvasEditor: FunctionComponent<Props> = ({
           onClick={addNodeAtCenter}
           disabled={isReadonly}
           title="Add card"
+          data-localize-tooltip=""
         >
           <Icon type="add" size="small" />
           <span className="hidden sm:inline">Card</span>
@@ -534,6 +535,7 @@ export const CanvasEditor: FunctionComponent<Props> = ({
           onClick={deleteSelection}
           disabled={isReadonly || !selection}
           title="Delete selected"
+          data-localize-tooltip=""
         >
           <Icon type="trash" size="small" />
         </button>
@@ -542,6 +544,7 @@ export const CanvasEditor: FunctionComponent<Props> = ({
           className="hover:bg-contrast flex items-center gap-1 rounded px-2 py-1 text-sm"
           onClick={fitToContent}
           title="Fit to content"
+          data-localize-tooltip=""
         >
           <Icon type="menu-arrow-down-alt" size="small" />
           <span className="hidden sm:inline">Fit</span>
@@ -686,6 +689,7 @@ export const CanvasEditor: FunctionComponent<Props> = ({
                           onPointerDown={(e) => e.stopPropagation()}
                           onClick={() => setNodeColor(node.id, node.color === color ? undefined : color)}
                           title="Set color"
+                          data-localize-tooltip=""
                         />
                       ))}
                     </div>

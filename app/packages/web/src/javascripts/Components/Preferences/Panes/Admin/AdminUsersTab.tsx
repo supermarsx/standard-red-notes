@@ -2011,7 +2011,10 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                       Banned
                     </th>
                     <th className="border-border bg-contrast sticky top-0 z-10 border-b px-3 py-2 font-semibold">
-                      <span title="Authenticator app (TOTP) only; open the user details to inspect all sign-in factors.">
+                      <span
+                        title="Authenticator app (TOTP) only; open the user details to inspect all sign-in factors."
+                        data-localize-tooltip=""
+                      >
                         Authenticator
                       </span>
                     </th>

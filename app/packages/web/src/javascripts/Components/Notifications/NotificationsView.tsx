@@ -75,6 +75,7 @@ const FullNotificationRow: FunctionComponent<{
         onClick={() => onDismiss(notification.id)}
         aria-label="Dismiss notification"
         title="Dismiss"
+        data-localize-tooltip=""
       >
         <Icon type="close" size="small" />
       </button>

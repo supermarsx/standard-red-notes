@@ -164,6 +164,7 @@ function DeepResearchPanelImpl({ application, onClose, onTopicChange }: Props) {
           onClick={onClose}
           aria-label="Back to chat"
           title="Back to chat"
+          data-localize-tooltip=""
         >
           <Icon type="close" size="small" />
         </button>
@@ -247,6 +248,7 @@ function DeepResearchPanelImpl({ application, onClose, onTopicChange }: Props) {
                         className="text-info text-left hover:underline"
                         onClick={() => openNote(source.uuid)}
                         title="Open this note"
+                        data-localize-tooltip=""
                       >
                         {source.title}
                       </button>

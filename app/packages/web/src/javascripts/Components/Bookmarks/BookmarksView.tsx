@@ -166,6 +166,7 @@ const BookmarksView = forwardRef<HTMLDivElement, Props>(({ application, classNam
           onClick={() => application.paneController.closeViewTab(AppPaneId.Bookmarks)}
           aria-label="Close bookmarks"
           title="Close"
+          data-localize-tooltip=""
         >
           <Icon type="close" />
         </button>
@@ -211,6 +212,7 @@ const BookmarksView = forwardRef<HTMLDivElement, Props>(({ application, classNam
                       onClick={() => setSelectedId(entry.bookmark.id)}
                       onDoubleClick={() => openAndJump(entry)}
                       title="Click to manage, double-click to jump"
+                      data-localize-tooltip=""
                     >
                       <span
                         className="flex-shrink-0"

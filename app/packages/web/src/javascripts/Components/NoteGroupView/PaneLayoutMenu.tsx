@@ -42,6 +42,7 @@ export default function PaneLayoutMenu({
         ref={anchor}
         aria-label="Tab and tile layouts"
         title="Tab and tile layouts"
+        data-localize-tooltip=""
         aria-haspopup="menu"
         aria-expanded={open}
         className="border-border bg-contrast text-passive-0 hover:text-text flex h-9 w-7 flex-shrink-0 touch-manipulation items-center justify-center rounded border md:h-auto md:w-auto md:p-1"

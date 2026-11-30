@@ -62,6 +62,7 @@ function FootnoteReferenceComponent({ footnoteId }: { footnoteId: string }): Rea
       data-footnote-reference="true"
       data-footnote-id={footnoteId}
       title="Go to footnote"
+      data-localize-tooltip=""
       onClick={onActivate}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {

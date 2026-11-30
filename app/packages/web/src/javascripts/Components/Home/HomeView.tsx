@@ -239,6 +239,7 @@ const HomeView = forwardRef<HTMLDivElement, Props>(({ application, className, id
               className="hover:bg-default flex items-center gap-1.5 rounded px-2 py-1 text-sm"
               onClick={() => setIsEditing(true)}
               title="Customize home"
+              data-localize-tooltip=""
             >
               <Icon type="tune" size="small" />
               Customize
@@ -249,6 +250,7 @@ const HomeView = forwardRef<HTMLDivElement, Props>(({ application, className, id
             onClick={() => application.paneController.closeViewTab(AppPaneId.Home)}
             aria-label="Close home"
             title="Close"
+            data-localize-tooltip=""
           >
             <Icon type="close" />
           </button>

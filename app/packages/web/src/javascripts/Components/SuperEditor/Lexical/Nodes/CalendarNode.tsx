@@ -157,6 +157,7 @@ export function CalendarComponent({ data, nodeKey }: { data: CalendarData; nodeK
           className="hover:bg-contrast flex items-center rounded px-2 py-0.5"
           onClick={() => shiftMonth(-1)}
           title="Previous month"
+          data-localize-tooltip=""
           type="button"
         >
           <Icon type="chevron-left" size="small" />
@@ -169,6 +170,7 @@ export function CalendarComponent({ data, nodeKey }: { data: CalendarData; nodeK
           className="hover:bg-contrast flex items-center rounded px-2 py-0.5"
           onClick={() => shiftMonth(1)}
           title="Next month"
+          data-localize-tooltip=""
           type="button"
         >
           <Icon type="chevron-right" size="small" />
@@ -223,6 +225,7 @@ export function CalendarComponent({ data, nodeKey }: { data: CalendarData; nodeK
                   className="text-passive-1 hover:text-danger flex flex-shrink-0 items-center"
                   onClick={() => removeEvent(selected, index)}
                   title="Delete event"
+                  data-localize-tooltip=""
                   type="button"
                 >
                   <Icon type="close" size="small" />

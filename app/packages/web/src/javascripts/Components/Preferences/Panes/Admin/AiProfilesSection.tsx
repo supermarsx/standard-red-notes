@@ -247,6 +247,7 @@ const AiProfilesSection: FunctionComponent<Props> = ({
                     setDirty(true)
                   }}
                   title="Use as the default profile"
+                  data-localize-tooltip=""
                 />
                 <Subtitle>{row.name.trim() === '' ? 'Untitled profile' : row.name}</Subtitle>
                 {defaultId === row.id && (

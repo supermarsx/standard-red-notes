@@ -250,6 +250,7 @@ const LinkedItemBubblesContainer = ({ item, linkingController, readonly = false,
                 role="button"
                 aria-label="Remove from folder"
                 title="Remove from folder"
+                data-localize-tooltip=""
                 data-remove-from-folder
                 className="-mr-1 ml-2 flex cursor-pointer border-0 bg-transparent p-0"
                 onClick={removeFromFolder}
@@ -261,7 +262,11 @@ const LinkedItemBubblesContainer = ({ item, linkingController, readonly = false,
         )}
 
         {(outgoingLinks.length > 0 || !readonly) && (
-          <span className="flex flex-shrink-0 items-center gap-1" title="Items this note links to">
+          <span
+            className="flex flex-shrink-0 items-center gap-1"
+            title="Items this note links to"
+            data-localize-tooltip=""
+          >
             <Icon type="link" className="text-passive-1 flex-shrink-0" size="small" />
             <span className={groupLabelClassName}>
               Links{outgoingLinks.length > 0 ? ` (${outgoingLinks.length})` : ''}
@@ -285,6 +290,7 @@ const LinkedItemBubblesContainer = ({ item, linkingController, readonly = false,
           <span
             className="border-border ml-1 flex flex-shrink-0 items-center gap-1 border-l pl-2"
             title="Notes and files that link to this note"
+            data-localize-tooltip=""
           >
             <Icon type="link-off" className="text-passive-1 flex-shrink-0" size="small" />
             <span className={groupLabelClassName}>Linked By ({backlinks.length})</span>

@@ -320,6 +320,7 @@ function LinkCell({
       onClick={onStartEdit}
       onDoubleClick={() => resolution.matched && onScrollToTable(config.targetTableId)}
       title={resolution.matched ? 'Linked row — double-click to open target table' : 'Unresolved link (raw value)'}
+      data-localize-tooltip=""
     >
       {resolution.matched ? (
         <span className="bg-info-backdrop text-info inline-flex items-center gap-1 rounded px-1.5 py-px">
@@ -637,7 +638,11 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
           + Row
         </button>
         {linkedIds.length > 0 && (
-          <span className="text-info ms-auto flex items-center gap-1" title="Tables this base links to">
+          <span
+            className="text-info ms-auto flex items-center gap-1"
+            title="Tables this base links to"
+            data-localize-tooltip=""
+          >
             {/*
              * Decorative: the linked table names are rendered as buttons right
              * beside it and the span's own title names the group.
@@ -678,6 +683,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                         className="text-passive-1 hover:text-info flex items-center px-1"
                         onClick={() => toggleSort(c)}
                         title="Sort by this column"
+                        data-localize-tooltip=""
                         type="button"
                       >
                         <SortIndicatorIcon direction={sortDirectionFor(c)} />
@@ -690,6 +696,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                         }`}
                         onClick={() => setKeyColumn(c)}
                         title={keyColumn === c ? 'Primary/label column' : 'Set as primary/label column'}
+                        data-localize-tooltip=""
                         type="button"
                       >
                         {/*
@@ -709,6 +716,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                         }`}
                         onClick={() => setLinkConfigCol((v) => (v === c ? null : c))}
                         title="Configure link (foreign key) to another table"
+                        data-localize-tooltip=""
                         type="button"
                       >
                         <Icon type="link" size="small" />
@@ -718,6 +726,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                         className="text-passive-1 hover:text-danger flex items-center px-1"
                         onClick={() => removeColumn(c)}
                         title="Delete column"
+                        data-localize-tooltip=""
                         type="button"
                       >
                         <Icon type="close" size="small" />
@@ -729,6 +738,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                         value={typeSettingAt(data, c)}
                         onChange={(e) => setColumnType(c, e.target.value as ColumnTypeSetting)}
                         title={isLinkColumn(c) ? 'Type ignored for link columns' : 'Column type'}
+                        data-localize-tooltip=""
                         disabled={isLinkColumn(c)}
                       >
                         <option value="auto">Auto · {TYPE_LABEL[effectiveTypes[c] ?? 'text']}</option>
@@ -901,6 +911,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                     className="text-passive-1 hover:text-danger flex w-full items-center justify-center px-1"
                     onClick={() => removeRow(idx)}
                     title="Delete row"
+                    data-localize-tooltip=""
                     type="button"
                   >
                     <Icon type="close" size="small" />

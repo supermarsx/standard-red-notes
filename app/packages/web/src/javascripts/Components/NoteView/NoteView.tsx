@@ -1516,6 +1516,7 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
                           ? this.state.editorTitle
                           : undefined
                     }
+                    data-localize-tooltip=""
                     id={ElementIds.NoteTitleEditor}
                     onChange={this.onTitleChange}
                     onFocus={this.onTitleFocus}

@@ -96,10 +96,14 @@ const StatRow: FunctionComponent<StatRowProps> = ({ icon, label, synced, localOn
       <span className="text-text text-sm font-medium">{label}</span>
     </div>
     <div className="flex items-center gap-4 text-sm">
-      <span className="text-success" title="Synced to your account">
+      <span className="text-success" title="Synced to your account" data-localize-tooltip="">
         {synced} synced
       </span>
-      <span className={localOnly > 0 ? 'text-warning' : 'text-passive-1'} title="Kept on this device only">
+      <span
+        className={localOnly > 0 ? 'text-warning' : 'text-passive-1'}
+        title="Kept on this device only"
+        data-localize-tooltip=""
+      >
         {localOnly} local-only
       </span>
     </div>

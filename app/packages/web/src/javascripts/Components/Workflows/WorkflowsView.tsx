@@ -164,6 +164,7 @@ const WorkflowsView = forwardRef<HTMLDivElement, Props>(({ application, classNam
           onClick={() => application.paneController.closeViewTab(AppPaneId.Workflows)}
           aria-label="Close workflows"
           title="Close"
+          data-localize-tooltip=""
         >
           <Icon type="close" />
         </button>
