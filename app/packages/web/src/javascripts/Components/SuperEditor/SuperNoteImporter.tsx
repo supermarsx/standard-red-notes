@@ -134,9 +134,9 @@ export const SuperNoteImporter: FunctionComponent<Props> = ({ note, application,
   }
 
   return (
-    <Modal title="Convert to Super note" close={closeDialog} actions={modalActions}>
+    <Modal title="Convert to Red Note" close={closeDialog} actions={modalActions}>
       <div className="border-border text-neutral border-b px-4 py-4 text-sm font-normal md:py-3">
-        The following is a preview of how your note will look when converted to Super. Super notes use a custom format
+        This preview shows how your note will look as a Red Note. Red Notes use a custom format
         under the hood. Converting your note will transition it from plaintext to the custom Super format.
       </div>
       <div

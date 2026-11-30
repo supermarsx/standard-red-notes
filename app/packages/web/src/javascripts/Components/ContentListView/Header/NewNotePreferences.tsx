@@ -1,3 +1,6 @@
+import { isStructuredNoteEditor } from '@/Constants/StructuredNoteEditors'
+import { visibleDefaultEditor } from '@/Utils/noteTypeVisibility'
+import { useEditorBehavior } from '@/View/editorBehavior'
 import {
   NativeFeatureIdentifier,
   NewNoteTitleFormat,
@@ -50,6 +53,7 @@ const NewNotePreferences: FunctionComponent<Props> = ({
 }: Props) => {
   const { t } = useTranslation('notes')
   const premiumModal = usePremiumModal()
+  const { showLegacyNoteTypes } = useEditorBehavior(application)
 
   const isSystemTag = isSmartView(selectedTag) && isSystemView(selectedTag)
   const selectedTagPreferences = isSystemTag
@@ -65,17 +69,15 @@ const NewNotePreferences: FunctionComponent<Props> = ({
   )
   const [customNoteTitleFormat, setCustomNoteTitleFormat] = useState('')
 
-  const getGlobalEditorDefaultIdentifier = useCallback((): string => {
-    return application.componentManager.getDefaultEditorIdentifier()
-  }, [application])
-
   const reloadPreferences = useCallback(() => {
-    if (mode === 'tag' && selectedTagPreferences?.editorIdentifier) {
-      setDefaultEditorIdentifier(selectedTagPreferences?.editorIdentifier)
-    } else {
-      const globalDefault = getGlobalEditorDefaultIdentifier()
-      setDefaultEditorIdentifier(globalDefault)
-    }
+    setDefaultEditorIdentifier(
+      visibleDefaultEditor(
+        application,
+        undefined,
+        mode === 'tag' ? selectedTagPreferences?.editorIdentifier : undefined,
+        showLegacyNoteTypes,
+      ),
+    )
 
     if (mode === 'tag' && selectedTagPreferences?.newNoteTitleFormat) {
       setNewNoteTitleFormat(selectedTagPreferences?.newNoteTitleFormat)
@@ -88,7 +90,7 @@ const NewNotePreferences: FunctionComponent<Props> = ({
     mode,
     selectedTagPreferences?.editorIdentifier,
     selectedTagPreferences?.newNoteTitleFormat,
-    getGlobalEditorDefaultIdentifier,
+    showLegacyNoteTypes,
     application,
   ])
 
@@ -116,28 +118,32 @@ const NewNotePreferences: FunctionComponent<Props> = ({
   }
 
   useEffect(() => {
-    setEditorItems(getDropdownItemsForAllEditors(application))
-  }, [application])
+    setEditorItems(getDropdownItemsForAllEditors(application, showLegacyNoteTypes))
+  }, [application, showLegacyNoteTypes])
 
   const selectEditorForNewNoteDefault = useCallback(
     (value: EditorOption['value']) => {
+      if (!editorItems.some((item) => item.value === value)) {
+        return
+      }
+      const structured = isStructuredNoteEditor(value)
       let identifier: NativeFeatureIdentifier | Uuid | undefined = undefined
 
       const feature = NativeFeatureIdentifier.create(value)
       if (!feature.isFailed()) {
         identifier = feature.getValue()
-      } else {
+      } else if (!structured) {
         const thirdPartyEditor = application.componentManager.findComponentWithPackageIdentifier(value)
         if (thirdPartyEditor) {
           identifier = Uuid.create(thirdPartyEditor.uuid).getValue()
         }
       }
 
-      if (!identifier) {
+      if (!identifier && !structured) {
         return
       }
 
-      if (application.features.getFeatureStatus(identifier) !== FeatureStatus.Entitled) {
+      if (identifier && application.features.getFeatureStatus(identifier) !== FeatureStatus.Entitled) {
         const editorItem = editorItems.find((item) => item.value === value)
         if (editorItem) {
           premiumModal.activate(editorItem.label)

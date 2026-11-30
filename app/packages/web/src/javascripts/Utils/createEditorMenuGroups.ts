@@ -14,17 +14,22 @@ import { EditorMenuGroup } from '@/Components/NotesOptions/EditorMenuGroup'
 import { EditorMenuItem } from '@/Components/NotesOptions/EditorMenuItem'
 import { SuperEditorMetadata } from '@/Constants/Constants'
 import { WebApplicationInterface } from '@standardnotes/ui-services'
+import { isLegacyNoteEditor } from './noteTypeVisibility'
 
 type NoteTypeToEditorRowsMap = Record<NoteType, EditorMenuItem[]>
 
-const insertNativeEditorsInMap = (map: NoteTypeToEditorRowsMap, application: WebApplicationInterface): void => {
+const insertNativeEditorsInMap = (
+  map: NoteTypeToEditorRowsMap,
+  application: WebApplicationInterface,
+  showLegacy: boolean,
+): void => {
   for (const editorFeature of GetIframeAndNativeEditors()) {
     const isExperimental = application.features.isExperimentalFeature(editorFeature.identifier)
     if (isExperimental) {
       continue
     }
 
-    if (editorFeature.deprecated) {
+    if (editorFeature.deprecated || (!showLegacy && isLegacyNoteEditor(editorFeature.identifier))) {
       continue
     }
 
@@ -38,7 +43,11 @@ const insertNativeEditorsInMap = (map: NoteTypeToEditorRowsMap, application: Web
   }
 }
 
-const insertInstalledComponentsInMap = (map: NoteTypeToEditorRowsMap, application: WebApplicationInterface) => {
+const insertInstalledComponentsInMap = (
+  map: NoteTypeToEditorRowsMap,
+  application: WebApplicationInterface,
+  showLegacy: boolean,
+) => {
   const thirdPartyOrInstalledEditors = application.componentManager
     .thirdPartyComponentsForArea(ComponentArea.Editor)
     .sort((a, b) => {
@@ -46,9 +55,15 @@ const insertInstalledComponentsInMap = (map: NoteTypeToEditorRowsMap, applicatio
     })
 
   for (const editor of thirdPartyOrInstalledEditors) {
+    if (!showLegacy && isLegacyNoteEditor(editor.identifier)) {
+      continue
+    }
     const nativeFeature = FindNativeFeature(editor.identifier) as IframeComponentFeatureDescription
 
     if (nativeFeature) {
+      if (map[nativeFeature.note_type].some((item) => item.uiFeature.featureIdentifier === editor.identifier)) {
+        continue
+      }
       map[nativeFeature.note_type].push({
         isEntitled:
           application.features.getFeatureStatus(NativeFeatureIdentifier.create(nativeFeature.identifier).getValue()) ===
@@ -149,12 +164,12 @@ const createBaselineMap = (): NoteTypeToEditorRowsMap => {
   return map
 }
 
-export const createEditorMenuGroups = (application: WebApplicationInterface): EditorMenuGroup[] => {
+export const createEditorMenuGroups = (application: WebApplicationInterface, showLegacy = false): EditorMenuGroup[] => {
   const map = createBaselineMap()
 
-  insertNativeEditorsInMap(map, application)
+  insertNativeEditorsInMap(map, application, showLegacy)
 
-  insertInstalledComponentsInMap(map, application)
+  insertInstalledComponentsInMap(map, application, showLegacy)
 
   return createGroupsFromMap(map)
 }

@@ -1,3 +1,4 @@
+import { visibleDefaultEditor } from '@/Utils/noteTypeVisibility'
 import {
   ArchiveManager,
   AutolockService,
@@ -143,6 +144,7 @@ export class WebDependencies extends DependencyContainer {
         application.componentManager,
         application.alerts,
         this.get<IsNativeMobileWeb>(Web_TYPES.IsNativeMobileWeb),
+        (tag) => visibleDefaultEditor(application, tag),
       )
     })
 

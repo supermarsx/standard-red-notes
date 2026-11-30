@@ -17,7 +17,7 @@ import {
 } from './TimelineDocument'
 
 /** Identifier stored in `note.editorIdentifier` to mark a note as a Timeline note. */
-export const TimelineEditorIdentifier = 'org.standardnotes.timeline'
+export { TimelineEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 
 const ITEM_COLORS = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899']
 

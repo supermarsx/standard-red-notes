@@ -9,34 +9,40 @@ import { getIconAndTintForNoteType } from './Items/Icons/getIconAndTintForNoteTy
 import { DropdownItem } from '@/Components/Dropdown/DropdownItem'
 import { WebApplicationInterface } from '@standardnotes/ui-services'
 import { classNames } from '@standardnotes/snjs'
+import { isStructuredNoteEditor, structuredNoteEditors } from '@/Constants/StructuredNoteEditors'
+import { isLegacyNoteEditor } from './noteTypeVisibility'
 
 export type EditorOption = DropdownItem & {
   value: string
-  isLabs?: boolean
 }
 
-export function getDropdownItemsForAllEditors(application: WebApplicationInterface): EditorOption[] {
+export function getDropdownItemsForAllEditors(
+  application: WebApplicationInterface,
+  showLegacy = false,
+): EditorOption[] {
   const options: EditorOption[] = []
 
   options.push(
-    ...GetIframeAndNativeEditors().map((editor) => {
-      const [iconType, tint] = getIconAndTintForNoteType(editor.note_type)
+    ...GetIframeAndNativeEditors()
+      .filter((editor) => showLegacy || !isLegacyNoteEditor(editor.identifier))
+      .map((editor) => {
+        const [iconType, tint] = getIconAndTintForNoteType(editor.note_type)
 
-      return {
-        label: editor.name,
-        value: editor.identifier,
-        id: NativeFeatureIdentifier.create(editor.identifier).getValue(),
-        ...(iconType ? { icon: iconType } : null),
-        ...(tint
-          ? {
-              iconClassName: classNames(
-                `text-accessory-tint-${tint}`,
-                editor.note_type === NoteType.Plain && 'group-hover:text-info-contrast',
-              ),
-            }
-          : null),
-      }
-    }),
+        return {
+          label: editor.name,
+          value: editor.identifier,
+          id: NativeFeatureIdentifier.create(editor.identifier).getValue(),
+          ...(iconType ? { icon: iconType } : null),
+          ...(tint
+            ? {
+                iconClassName: classNames(
+                  `text-accessory-tint-${tint}`,
+                  editor.note_type === NoteType.Plain && 'group-hover:text-info-contrast',
+                ),
+              }
+            : null),
+        }
+      }),
   )
 
   options.push(
@@ -44,7 +50,11 @@ export function getDropdownItemsForAllEditors(application: WebApplicationInterfa
       .thirdPartyComponentsForArea(ComponentArea.Editor)
       .filter((component) => {
         const nativeFeature = FindNativeFeature(component.identifier)
-        return !nativeFeature || nativeFeature.deprecated
+        return (
+          !isStructuredNoteEditor(component.identifier) &&
+          (showLegacy || !isLegacyNoteEditor(component.identifier)) &&
+          (!nativeFeature || nativeFeature.deprecated)
+        )
       })
       .map((editor): EditorOption => {
         const [iconType, tint] = getIconAndTintForNoteType(editor.noteType)
@@ -57,6 +67,8 @@ export function getDropdownItemsForAllEditors(application: WebApplicationInterfa
         }
       }),
   )
+
+  options.push(...structuredNoteEditors.map(({ identifier, label, icon }) => ({ label, value: identifier, icon })))
 
   options.sort((a, b) => {
     return a.label.toLowerCase() < b.label.toLowerCase() ? -1 : 1

@@ -32,7 +32,7 @@ import {
 } from './MapDocument'
 
 /** Identifier stored in `note.editorIdentifier` to mark a note as a Map. */
-export const MapEditorIdentifier = 'org.standardnotes.map'
+export { MapEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 
 const NODE_WIDTH = 140
 const NODE_HEIGHT = 56

@@ -1419,6 +1419,7 @@ export class LegacyApiService
       allowRecurringSubtasks?: boolean | null
       localMultiCursorEnabled?: boolean | null
       useSkeletonLoaders?: boolean | null
+      showLegacyNoteTypes?: boolean | null
       allowContactDiscoveryAvatars?: boolean | null
       interfaceLanguage?: string | null
       contactDiscovery?: 'off' | 'mutual' | 'approval' | null

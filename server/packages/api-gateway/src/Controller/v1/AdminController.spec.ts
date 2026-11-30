@@ -666,7 +666,21 @@ describe('AdminController server-status', () => {
       }
     })
 
-    it.each(['localMultiCursorEnabled', 'useSkeletonLoaders', 'allowContactDiscoveryAvatars'])(
+    it('lets administrators show legacy note types, hide them, or defer to the user', async () => {
+      const controller = settingsController()
+      for (const showLegacyNoteTypes of [true, false, null]) {
+        await controller.setServerSettings(
+          { body: { editor: { showLegacyNoteTypes } } } as Request,
+          responseWith([{ name: RoleName.NAMES.AdminUser }]),
+        )
+        await controller.getEditorPolicy({} as Request, responseWith([{ name: RoleName.NAMES.CoreUser }]))
+        expect(jsonMock).toHaveBeenLastCalledWith(
+          expect.objectContaining({ showLegacyNoteTypes: showLegacyNoteTypes ?? undefined }),
+        )
+      }
+    })
+
+    it.each(['localMultiCursorEnabled', 'useSkeletonLoaders', 'allowContactDiscoveryAvatars', 'showLegacyNoteTypes'])(
       'rejects unauthorized and malformed %s policy changes before persistence',
       async (policy) => {
         const controller = settingsController()

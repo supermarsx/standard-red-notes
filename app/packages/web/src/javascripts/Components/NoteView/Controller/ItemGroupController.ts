@@ -1,3 +1,4 @@
+import type { SNTag } from '@standardnotes/models'
 import { preloadSuperEditor } from '../../SuperEditor/loadSuperEditor'
 import { removeFromArray } from '@standardnotes/utils'
 import { ContentType } from '@standardnotes/domain-core'
@@ -154,6 +155,7 @@ export class ItemGroupController {
     private components: ComponentManagerInterface,
     private alerts: AlertService,
     private _isNativeMobileWeb: IsNativeMobileWeb,
+    private resolveDefaultEditor?: (tag?: SNTag) => string,
   ) {
     /**
      * Standard Red Notes (t97): a note/file can be removed from the local item store out
@@ -429,6 +431,7 @@ export class ItemGroupController {
         this.alerts,
         this._isNativeMobileWeb,
         context.templateOptions,
+        this.resolveDefaultEditor,
       )
     } else {
       throw Error('Invalid input to createItemController')

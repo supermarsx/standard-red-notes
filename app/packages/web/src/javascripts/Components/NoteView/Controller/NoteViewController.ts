@@ -100,6 +100,7 @@ export class NoteViewController implements ItemViewControllerInterface {
     private alerts: AlertService,
     private _isNativeMobileWeb: IsNativeMobileWeb,
     public templateNoteOptions?: TemplateNoteViewControllerOptions,
+    private resolveDefaultEditor?: (tag?: SNTag) => string,
   ) {
     if (item) {
       this.item = item
@@ -207,7 +208,8 @@ export class NoteViewController implements ItemViewControllerInterface {
     if (!this.item) {
       log(LoggingDomain.NoteView, 'Initializing as template note')
 
-      const editorIdentifier = this.components.getDefaultEditorIdentifier(this.defaultTag)
+      const editorIdentifier =
+        this.resolveDefaultEditor?.(this.defaultTag) ?? this.components.getDefaultEditorIdentifier(this.defaultTag)
 
       const noteType = noteTypeForEditorIdentifier(editorIdentifier)
 

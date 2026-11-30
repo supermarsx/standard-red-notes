@@ -412,11 +412,11 @@ Every note type and editor, and when to use each.
 
 Switch any note between editors to match the content.
 
-Each note has a type, set from the note options menu. All types are available to every account.
+Red Note is the default type. Use the note options menu to change it. Older Markdown, checklist, and code editors appear when Show legacy note types is enabled under Preferences → General → Notes & editor.
 
 | Topic | Details |
 | --- | --- |
-| Super | A modern block editor with rich blocks, tables, checklists, and embedded diagrams. |
+| Red Note | A modern block editor with rich blocks, tables, checklists, and embedded diagrams. |
 | Rich text | Classic formatted text (bold, lists, links, images). |
 | Markdown | Plain Markdown with a live preview. |
 | Code | Syntax-highlighted code with language selection. |
@@ -424,7 +424,7 @@ Each note has a type, set from the note options menu. All types are available to
 | Spreadsheet | A grid for tabular data and simple calculations. |
 | Checklist / tasks | Lists of items you can check off. |
 
-> **Tip.** Set your most-used type as the default under Preferences → General so new notes start in the right editor.
+> **Tip.** Set your most-used type as the default under Preferences → General → Notes & editor so new notes start in the right editor.
 
 Related: [editors/super](#editors-super), [editors/markdown](#editors-markdown), [editors/code](#editors-code), [editors/spreadsheet](#editors-spreadsheet)
 

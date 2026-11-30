@@ -300,6 +300,7 @@ export enum PrefKey {
   PropagateRecurringChecklistSubtasks = 'propagateRecurringChecklistSubtasks',
   LocalMultiCursorEnabled = 'localMultiCursorEnabled',
   UseSkeletonLoaders = 'useSkeletonLoaders',
+  ShowLegacyNoteTypes = 'showLegacyNoteTypes',
   InterfaceLanguage = 'interfaceLanguage',
   DEPRECATED_ActiveThemes = 'activeThemes',
   DEPRECATED_UseSystemColorScheme = 'useSystemColorScheme',
@@ -569,5 +570,6 @@ export type PrefValue = {
   [PrefKey.PropagateRecurringChecklistSubtasks]: boolean
   [PrefKey.LocalMultiCursorEnabled]: boolean
   [PrefKey.UseSkeletonLoaders]: boolean
+  [PrefKey.ShowLegacyNoteTypes]: boolean
   [PrefKey.InterfaceLanguage]: string
 }

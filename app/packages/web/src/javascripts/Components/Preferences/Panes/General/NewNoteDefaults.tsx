@@ -1,3 +1,6 @@
+import { isStructuredNoteEditor } from '@/Constants/StructuredNoteEditors'
+import { visibleDefaultEditor } from '@/Utils/noteTypeVisibility'
+import { useEditorBehavior } from '@/View/editorBehavior'
 import Dropdown from '@/Components/Dropdown/Dropdown'
 import { Subtitle, Title } from '../../PreferencesComponents/Content'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
@@ -27,11 +30,12 @@ const HelpPageUrl = 'https://day.js.org/docs/en/display/format#list-of-all-avail
 const NewNoteDefaults = () => {
   const application = useApplication()
   const premiumModal = usePremiumModal()
+  const { showLegacyNoteTypes } = useEditorBehavior(application)
 
   const [editorItems, setEditorItems] = useState<DropdownItem[]>([])
   useEffect(() => {
-    setEditorItems(getDropdownItemsForAllEditors(application))
-  }, [application])
+    setEditorItems(getDropdownItemsForAllEditors(application, showLegacyNoteTypes))
+  }, [application, showLegacyNoteTypes])
 
   const [defaultEditorIdentifier, setDefaultEditorIdentifier] = useState<string>(
     NativeFeatureIdentifier.TYPES.PlainEditor,
@@ -42,7 +46,7 @@ const NewNoteDefaults = () => {
   const [customNoteTitleFormat, setCustomNoteTitleFormat] = useState('')
 
   const reloadPreferences = useCallback(() => {
-    const globalDefault = application.componentManager.getDefaultEditorIdentifier()
+    const globalDefault = visibleDefaultEditor(application, undefined, undefined, showLegacyNoteTypes)
     setDefaultEditorIdentifier(globalDefault)
 
     setNewNoteTitleFormat(
@@ -52,7 +56,7 @@ const NewNoteDefaults = () => {
     setCustomNoteTitleFormat(
       application.getPreference(PrefKey.CustomNoteTitleFormat, PrefDefaults[PrefKey.CustomNoteTitleFormat]),
     )
-  }, [application])
+  }, [application, showLegacyNoteTypes])
 
   useEffect(() => {
     void reloadPreferences()
@@ -60,24 +64,28 @@ const NewNoteDefaults = () => {
 
   const selectEditorForNewNoteDefault = useCallback(
     (value: EditorOption['value']) => {
+      if (!editorItems.some((item) => item.value === value)) {
+        return
+      }
+      const structured = isStructuredNoteEditor(value)
       let identifier: NativeFeatureIdentifier | Uuid | undefined = undefined
 
       const feature = NativeFeatureIdentifier.create(value)
       if (!feature.isFailed()) {
         identifier = feature.getValue()
-      } else {
+      } else if (!structured) {
         const thirdPartyEditor = application.componentManager.findComponentWithPackageIdentifier(value)
         if (thirdPartyEditor) {
           identifier = Uuid.create(thirdPartyEditor.uuid).getValue()
         }
       }
 
-      if (!identifier) {
+      if (!identifier && !structured) {
         return
       }
 
-      if (application.features.getFeatureStatus(identifier) !== FeatureStatus.Entitled) {
-        if (feature.getValue().value === NativeFeatureIdentifier.TYPES.SuperEditor) {
+      if (identifier && application.features.getFeatureStatus(identifier) !== FeatureStatus.Entitled) {
+        if (value === NativeFeatureIdentifier.TYPES.SuperEditor) {
           premiumModal.showSuperDemo()
           return
         }

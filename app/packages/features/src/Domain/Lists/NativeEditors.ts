@@ -7,7 +7,7 @@ import { PermissionName } from '../Permission/PermissionName'
 export function nativeEditors(): EditorFeatureDescription[] {
   return [
     {
-      name: 'Super',
+      name: 'Red Note',
       note_type: NoteType.Super,
       identifier: NativeFeatureIdentifier.TYPES.SuperEditor,
       spellcheckControl: true,

@@ -12,7 +12,8 @@ type Props = {
 const PredicateValue = ({ keypath, value, setValue }: Props) => {
   const application = useApplication()
   const type = PredicateKeypathTypes[keypath]
-  const editorItems = getDropdownItemsForAllEditors(application)
+  // Filters can still find notes stored with any legacy editor.
+  const editorItems = getDropdownItemsForAllEditors(application, true)
 
   return type === 'noteType' ? (
     <select

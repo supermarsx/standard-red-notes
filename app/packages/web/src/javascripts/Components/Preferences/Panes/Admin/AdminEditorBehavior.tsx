@@ -20,6 +20,7 @@ export default function AdminEditorBehavior({ application }: { application: WebA
     allowRecurringSubtasks?: boolean
     localMultiCursorEnabled?: boolean
     useSkeletonLoaders?: boolean | null
+    showLegacyNoteTypes?: boolean | null
     contactDiscovery?: ContactDiscoveryMode
     allowContactDiscoveryAvatars?: boolean
     interfaceLanguage?: string | null
@@ -48,6 +49,20 @@ export default function AdminEditorBehavior({ application }: { application: WebA
     <PreferencesGroup>
       <PreferencesSegment>
         <Title>Editor policy</Title>
+        <label className="my-3 flex items-center gap-2">
+          {t('showLegacyNoteTypes')}
+          <select
+            disabled={saving}
+            value={policy.showLegacyNoteTypes === undefined ? 'account' : policy.showLegacyNoteTypes ? 'show' : 'hide'}
+            onChange={({ currentTarget: { value } }) =>
+              void save({ showLegacyNoteTypes: value === 'account' ? null : value === 'show' })
+            }
+          >
+            <option value="account">{t('loadingAppearanceUserChoice')}</option>
+            <option value="hide">{t('hideLegacyNoteTypesForEveryone')}</option>
+            <option value="show">{t('showLegacyNoteTypesForEveryone')}</option>
+          </select>
+        </label>
         <label className="my-3 flex items-center gap-2">
           Single-tab bar
           <select

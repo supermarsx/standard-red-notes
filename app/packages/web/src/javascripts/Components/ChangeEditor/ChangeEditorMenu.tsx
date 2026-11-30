@@ -1,3 +1,7 @@
+import { isStructuredNoteEditor } from '@/Constants/StructuredNoteEditors'
+import { useTranslation } from 'react-i18next'
+import { useEditorBehavior } from '@/View/editorBehavior'
+import { isLegacyNoteEditor } from '@/Utils/noteTypeVisibility'
 import Icon from '@/Components/Icon/Icon'
 import Menu from '@/Components/Menu/Menu'
 import { usePremiumModal } from '@/Hooks/usePremiumModal'
@@ -86,14 +90,20 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
   onSelect,
   setDisableClickOutside,
 }) => {
+  const { showLegacyNoteTypes } = useEditorBehavior(application)
+  const { t } = useTranslation('notes')
   const [groups, setGroups] = useState<EditorMenuGroup[]>([])
   const [unableToFindEditor, setUnableToFindEditor] = useState(false)
 
   const reloadGroups = useCallback(() => {
-    const groups = createEditorMenuGroups(application)
+    const groups = createEditorMenuGroups(application, showLegacyNoteTypes)
     setGroups(groups)
 
-    if (note && note.editorIdentifier) {
+    if (
+      note?.editorIdentifier &&
+      !isStructuredNoteEditor(note.editorIdentifier) &&
+      (showLegacyNoteTypes || !isLegacyNoteEditor(note.editorIdentifier))
+    ) {
       let didFindEditor = false
       for (const group of groups) {
         for (const item of group.items) {
@@ -105,11 +115,13 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
       }
 
       setUnableToFindEditor(!didFindEditor)
+    } else {
+      setUnableToFindEditor(false)
     }
-  }, [application, note])
+  }, [application, note, showLegacyNoteTypes])
 
   useEffect(() => {
-    application.items.streamItems([ContentType.TYPES.Component], reloadGroups)
+    return application.items.streamItems([ContentType.TYPES.Component], reloadGroups)
   }, [application, reloadGroups])
 
   useEffect(() => {
@@ -140,18 +152,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
 
   const isSelected = useCallback(
     (item: EditorMenuItem) => {
-      // Canvas, Base, Sandbox, Calendar, Kanban, and Timeline editors are
-      // selected via editorIdentifier and are not part of the native feature
-      // groups; when active, no native/group item should appear chosen.
-      if (
-        note?.editorIdentifier === CanvasEditorIdentifier ||
-        note?.editorIdentifier === BaseEditorIdentifier ||
-        note?.editorIdentifier === JsSandboxEditorIdentifier ||
-        note?.editorIdentifier === WebSandboxEditorIdentifier ||
-        note?.editorIdentifier === CalendarEditorIdentifier ||
-        note?.editorIdentifier === KanbanEditorIdentifier ||
-        note?.editorIdentifier === TimelineEditorIdentifier
-      ) {
+      if (isStructuredNoteEditor(note?.editorIdentifier)) {
         return false
       }
 
@@ -690,9 +691,9 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
                         <div className={`flex items-center ${group.featured ? 'font-bold' : ''}`}>
                           {group.icon && <Icon type={group.icon} className={`mr-2 ${group.iconClassName}`} />}
                           {menuItem.uiFeature.displayName}
-                          {menuItem.isLabs && (
-                            <Pill className="px-1.5 py-0.5" style="success">
-                              Labs
+                          {isLegacyNoteEditor(menuItem.uiFeature.featureIdentifier) && (
+                            <Pill className="ms-1.5 px-1.5 py-0.5" style="info">
+                              {t('legacyEditorBadge')}
                             </Pill>
                           )}
                           {menuItem.uiFeature.featureIdentifier === NativeFeatureIdentifier.TYPES.SuperEditor &&
@@ -724,9 +725,6 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
               <div className="flex items-center">
                 <Icon type="editor" className="text-neutral mr-2" />
                 Canvas
-                <Pill className="px-1.5 py-0.5" style="success">
-                  Labs
-                </Pill>
               </div>
             </div>
           </MenuRadioButtonItem>
@@ -742,9 +740,6 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
               <div className="flex items-center">
                 <Icon type="hashtag" className="text-neutral mr-2" />
                 Base
-                <Pill className="px-1.5 py-0.5" style="success">
-                  Labs
-                </Pill>
               </div>
             </div>
           </MenuRadioButtonItem>
@@ -760,9 +755,6 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
               <div className="flex items-center">
                 <Icon type="code" className="text-neutral mr-2" />
                 JS Sandbox
-                <Pill className="px-1.5 py-0.5" style="success">
-                  Labs
-                </Pill>
               </div>
             </div>
           </MenuRadioButtonItem>
@@ -778,9 +770,6 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
               <div className="flex items-center">
                 <Icon type="code" className="text-neutral mr-2" />
                 Web App Sandbox
-                <Pill className="px-1.5 py-0.5" style="success">
-                  Labs
-                </Pill>
               </div>
             </div>
           </MenuRadioButtonItem>
@@ -796,9 +785,6 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
               <div className="flex items-center">
                 <Icon type="clock" className="text-neutral mr-2" />
                 Calendar
-                <Pill className="px-1.5 py-0.5" style="success">
-                  Labs
-                </Pill>
               </div>
             </div>
           </MenuRadioButtonItem>
@@ -814,9 +800,6 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
               <div className="flex items-center">
                 <Icon type="dashboard" className="text-neutral mr-2" />
                 Kanban Board
-                <Pill className="px-1.5 py-0.5" style="success">
-                  Labs
-                </Pill>
               </div>
             </div>
           </MenuRadioButtonItem>
@@ -832,9 +815,6 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
               <div className="flex items-center">
                 <Icon type="history" className="text-neutral mr-2" />
                 Timeline
-                <Pill className="px-1.5 py-0.5" style="success">
-                  Labs
-                </Pill>
               </div>
             </div>
           </MenuRadioButtonItem>
@@ -850,9 +830,6 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
               <div className="flex items-center">
                 <Icon type="copy" className="text-neutral mr-2" />
                 Flashcards
-                <Pill className="px-1.5 py-0.5" style="success">
-                  Labs
-                </Pill>
               </div>
             </div>
           </MenuRadioButtonItem>
@@ -868,9 +845,6 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
               <div className="flex items-center">
                 <Icon type="share" className="text-neutral mr-2" />
                 Map
-                <Pill className="px-1.5 py-0.5" style="success">
-                  Labs
-                </Pill>
               </div>
             </div>
           </MenuRadioButtonItem>

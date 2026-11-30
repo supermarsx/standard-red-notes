@@ -26,7 +26,7 @@ const welcome = JSON.stringify({
       paragraph(
         'Edit this note, create another with the + button, or use search to find a phrase. Your changes stay in this browser and survive a reload.',
       ),
-      paragraph('Try the Super editor', true),
+      paragraph('Try the Red Note editor', true),
       paragraph(
         'Select a few words and change their formatting. On a new line, type / to insert a checklist, table, or heading.',
       ),

@@ -156,6 +156,11 @@ const settings = {
   interfaceLanguageUserChoice: 'Let users choose',
   interfaceLanguageAutoForEveryone: 'Detect automatically for everyone',
   editingBehavior: 'Editing behavior',
+  showLegacyNoteTypes: 'Show legacy note types',
+  showLegacyNoteTypesHelp:
+    'Offer the older Markdown, checklist, and code editors when choosing a note type. Existing notes keep their editor.',
+  hideLegacyNoteTypesForEveryone: 'Hide for everyone',
+  showLegacyNoteTypesForEveryone: 'Show for everyone',
   loadingAppearance: 'Loading indicators',
   useSkeletonLoaders: 'Use skeleton placeholders',
   useSkeletonLoadersHelp: 'Show placeholders while content loads. Turn this off to use spinners.',

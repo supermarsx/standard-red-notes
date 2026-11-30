@@ -1580,6 +1580,7 @@ export class AdminController extends BaseHttpController {
       allowRecurringSubtasks: policy?.allowRecurringSubtasks,
       localMultiCursorEnabled: policy?.localMultiCursorEnabled ?? true,
       useSkeletonLoaders: policy?.useSkeletonLoaders,
+      showLegacyNoteTypes: policy?.showLegacyNoteTypes,
       contactDiscovery: policy?.contactDiscovery,
       allowContactDiscoveryAvatars: policy?.allowContactDiscoveryAvatars ?? false,
     })
@@ -1831,6 +1832,7 @@ export class AdminController extends BaseHttpController {
         'allowRecurringSubtasks',
         'localMultiCursorEnabled',
         'useSkeletonLoaders',
+        'showLegacyNoteTypes',
         'allowContactDiscoveryAvatars',
       ] as const) {
         const value = editor[key]

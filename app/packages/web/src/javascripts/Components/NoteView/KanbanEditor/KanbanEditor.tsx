@@ -26,7 +26,7 @@ import {
 } from './KanbanDocument'
 
 /** Identifier stored in `note.editorIdentifier` to mark a note as a Kanban board. */
-export const KanbanEditorIdentifier = 'org.standardnotes.kanban-board'
+export { KanbanEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 
 const COLUMN_COLORS = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899']
 

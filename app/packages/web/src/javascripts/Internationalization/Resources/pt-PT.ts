@@ -291,6 +291,11 @@ const ptPT: LocaleResource = {
     carryRecurringSubtasksHelp:
       'Pode alterar esta opção para cada tarefa recorrente na barra de ferramentas da lista de verificação.',
     editorControlsManaged: 'As definições desativadas são geridas pelo administrador.',
+    showLegacyNoteTypes: 'Mostrar tipos de notas antigos',
+    showLegacyNoteTypesHelp:
+      'Inclui os editores antigos de Markdown, listas de tarefas e código na seleção do tipo de nota. As notas existentes mantêm o respetivo editor.',
+    hideLegacyNoteTypesForEveryone: 'Ocultar para todos',
+    showLegacyNoteTypesForEveryone: 'Mostrar para todos',
     loadingAppearance: 'Indicadores de carregamento',
     useSkeletonLoaders: 'Mostrar pré-visualizações de carregamento',
     useSkeletonLoadersHelp:
@@ -796,6 +801,7 @@ const ptPT: LocaleResource = {
     cancelMultipleSelection: 'Cancelar seleção múltipla',
     noFilesInFolder: 'Nenhum ficheiro nesta pasta.',
     noItems: 'Nenhum item.',
+    legacyEditorBadge: 'Antigo',
     searchingNotes: 'A pesquisar notas…',
     revisionsGroup: 'Revisões',
     openRevisionHistory: 'Histórico de revisões',

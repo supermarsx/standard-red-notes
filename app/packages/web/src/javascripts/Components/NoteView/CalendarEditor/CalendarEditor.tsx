@@ -25,7 +25,7 @@ import { downloadICS } from '@/Utils/ICS/downloadICS'
 import { calendarEventToICS } from '@/Utils/ICS/icsAdapters'
 
 /** Identifier stored in `note.editorIdentifier` to mark a note as a Calendar note. */
-export const CalendarEditorIdentifier = 'org.standardnotes.calendar'
+export { CalendarEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 
 const EVENT_COLORS = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899']
 

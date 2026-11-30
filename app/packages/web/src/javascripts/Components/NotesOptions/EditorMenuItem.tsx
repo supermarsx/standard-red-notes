@@ -3,5 +3,4 @@ import { UIFeature, EditorFeatureDescription, IframeComponentFeatureDescription 
 export type EditorMenuItem = {
   uiFeature: UIFeature<EditorFeatureDescription | IframeComponentFeatureDescription>
   isEntitled: boolean
-  isLabs?: boolean
 }

@@ -1,3 +1,4 @@
+import { JsSandboxEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 import { WebApplication } from '@/Application/WebApplication'
 import { staticAssetBase } from '@/Constants/StaticAssetBase'
 import { isPayloadSourceRetrieved } from '@standardnotes/snjs'
@@ -35,9 +36,9 @@ import {
 } from './SandboxDocument'
 
 /** Identifier stored in `note.editorIdentifier` to mark a note as a JS Sandbox. */
-export const JsSandboxEditorIdentifier = 'org.standardnotes.js-sandbox'
+export { JsSandboxEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 /** Identifier stored in `note.editorIdentifier` to mark a note as a Web App Sandbox. */
-export const WebSandboxEditorIdentifier = 'org.standardnotes.web-sandbox'
+export { WebSandboxEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 
 export type SandboxMode = 'js' | 'web'
 

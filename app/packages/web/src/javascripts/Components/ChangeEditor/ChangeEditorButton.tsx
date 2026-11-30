@@ -7,7 +7,8 @@ import { getIconAndTintForNoteType } from '@/Utils/Items/Icons/getIconAndTintFor
 import { CHANGE_EDITOR_COMMAND, keyboardStringForShortcut } from '@standardnotes/ui-services'
 import { useApplication } from '../ApplicationProvider'
 import { NoteViewController } from '../NoteView/Controller/NoteViewController'
-import { NoteType, noteTypeForEditorIdentifier } from '@standardnotes/snjs'
+import { NoteType } from '@standardnotes/snjs'
+import { structuredNoteEditors } from '@/Constants/StructuredNoteEditors'
 
 type Props = {
   noteViewController?: NoteViewController
@@ -27,13 +28,7 @@ const ChangeEditorButton: FunctionComponent<Props> = ({ noteViewController, onCl
   })
 
   const noteType = noteViewController?.isTemplateNote
-    ? noteTypeForEditorIdentifier(
-        application.componentManager.getDefaultEditorIdentifier(
-          noteViewController.templateNoteOptions?.tag
-            ? application.items.findItem(noteViewController.templateNoteOptions.tag)
-            : undefined,
-        ),
-      )
+    ? (noteViewController.item?.noteType ?? NoteType.Unknown)
     : note && note.noteType != NoteType.Unknown
       ? note.noteType
       : selectedEditor
@@ -41,6 +36,9 @@ const ChangeEditorButton: FunctionComponent<Props> = ({ noteViewController, onCl
         : NoteType.Unknown
 
   const [selectedEditorIcon, selectedEditorIconTint] = getIconAndTintForNoteType(noteType, true)
+  const structuredEditor = structuredNoteEditors.find(
+    ({ identifier }) => identifier === (noteViewController?.item?.editorIdentifier ?? note?.editorIdentifier),
+  )
   const [isClickOutsideDisabled, setIsClickOutsideDisabled] = useState(false)
 
   const toggleMenu = useCallback(async () => {
@@ -77,7 +75,7 @@ const ChangeEditorButton: FunctionComponent<Props> = ({ noteViewController, onCl
         label={`Change note type (${shortcut && keyboardStringForShortcut(shortcut)})`}
         onClick={toggleMenu}
         ref={buttonRef}
-        icon={selectedEditorIcon}
+        icon={structuredEditor?.icon ?? selectedEditorIcon}
         iconClassName={`text-accessory-tint-${selectedEditorIconTint}`}
       />
       <Popover

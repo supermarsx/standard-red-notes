@@ -36,7 +36,7 @@ import {
 } from './BaseRows'
 
 /** Identifier stored in `note.editorIdentifier` to mark a note as a Base note. */
-export const BaseEditorIdentifier = 'org.standardnotes.base'
+export { BaseEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 
 const FOLDER_CONTENT_TYPE = 'Folder'
 

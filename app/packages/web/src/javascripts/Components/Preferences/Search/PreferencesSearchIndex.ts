@@ -41,6 +41,8 @@ export const PREFERENCES_SEARCH_KEYWORDS: Partial<Record<PreferencePaneId, strin
   ],
 
   general: [
+    'legacy note types',
+    'old editors',
     'tools',
     'defaults',
     'new note defaults',

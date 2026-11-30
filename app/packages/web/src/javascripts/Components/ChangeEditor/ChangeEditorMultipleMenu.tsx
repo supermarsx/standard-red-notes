@@ -1,3 +1,6 @@
+import { useTranslation } from 'react-i18next'
+import { useEditorBehavior } from '@/View/editorBehavior'
+import { isLegacyNoteEditor } from '@/Utils/noteTypeVisibility'
 import { WebApplication } from '@/Application/WebApplication'
 import { STRING_EDIT_LOCKED_ATTEMPT } from '@/Constants/Strings'
 import { usePremiumModal } from '@/Hooks/usePremiumModal'
@@ -31,6 +34,8 @@ type Props = {
 }
 
 const ChangeEditorMultipleMenu = ({ application, notes, setDisableClickOutside }: Props) => {
+  const { showLegacyNoteTypes } = useEditorBehavior(application)
+  const { t } = useTranslation('notes')
   const premiumModal = usePremiumModal()
 
   const [itemToBeSelected, setItemToBeSelected] = useState<EditorMenuItem | undefined>()
@@ -38,7 +43,10 @@ const ChangeEditorMultipleMenu = ({ application, notes, setDisableClickOutside }
 
   const hasSelectedLockedNotes = useMemo(() => notes.some((note) => note.locked), [notes])
 
-  const groups = useMemo(() => createEditorMenuGroups(application), [application])
+  const groups = useMemo(
+    () => createEditorMenuGroups(application, showLegacyNoteTypes),
+    [application, showLegacyNoteTypes],
+  )
 
   const selectComponent = useCallback(
     async (uiFeature: UIFeature<EditorFeatureDescription | IframeComponentFeatureDescription>, note: SNNote) => {
@@ -154,9 +162,9 @@ const ChangeEditorMultipleMenu = ({ application, notes, setDisableClickOutside }
                     <div className={'flex items-center'}>
                       {group.icon && <Icon type={group.icon} className={`mr-2 ${group.iconClassName}`} />}
                       {item.uiFeature.displayName}
-                      {item.isLabs && (
-                        <Pill className="px-1.5 py-0.5" style="success">
-                          Labs
+                      {isLegacyNoteEditor(item.uiFeature.featureIdentifier) && (
+                        <Pill className="ms-1.5 px-1.5 py-0.5" style="info">
+                          {t('legacyEditorBadge')}
                         </Pill>
                       )}
                     </div>

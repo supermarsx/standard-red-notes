@@ -26,7 +26,7 @@ import {
 } from './CanvasDocument'
 
 /** Identifier stored in `note.editorIdentifier` to mark a note as a Canvas note. */
-export const CanvasEditorIdentifier = 'org.standardnotes.canvas'
+export { CanvasEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 
 const MIN_NODE_WIDTH = 120
 const MIN_NODE_HEIGHT = 60

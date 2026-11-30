@@ -14,6 +14,7 @@ const notes = {
   cancelMultipleSelection: 'Cancel multiple selection',
   noFilesInFolder: 'No files in this folder.',
   noItems: 'No items.',
+  legacyEditorBadge: 'Legacy',
   searchingNotes: 'Searching notes…',
   revisionsGroup: 'Revisions',
   openRevisionHistory: 'Revision history',

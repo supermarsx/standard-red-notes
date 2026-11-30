@@ -18,7 +18,7 @@ import {
 } from './FlashcardsDocument'
 
 /** Identifier stored in `note.editorIdentifier` to mark a note as Flashcards. */
-export const FlashcardsEditorIdentifier = 'org.standardnotes.flashcards'
+export { FlashcardsEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 
 type Props = {
   application: WebApplication

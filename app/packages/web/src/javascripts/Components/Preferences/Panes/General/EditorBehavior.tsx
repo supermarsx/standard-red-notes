@@ -2,7 +2,13 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useApplication } from '@/Components/ApplicationProvider'
 import Switch from '@/Components/Switch/Switch'
-import { HIDE_SINGLE_TAB, LOCAL_MULTI_CURSOR, RECURRING_SUBTASKS, useEditorBehavior } from '@/View/editorBehavior'
+import {
+  HIDE_SINGLE_TAB,
+  LEGACY_NOTE_TYPES,
+  LOCAL_MULTI_CURSOR,
+  RECURRING_SUBTASKS,
+  useEditorBehavior,
+} from '@/View/editorBehavior'
 import { Title, Text } from '../../PreferencesComponents/Content'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
@@ -10,10 +16,11 @@ import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 export default function EditorBehavior() {
   const application = useApplication()
   const { t } = useTranslation('settings')
-  const { policy, hideSingleTab, propagateSubtasks, localMultiCursorEnabled } = useEditorBehavior(application)
+  const { policy, hideSingleTab, propagateSubtasks, localMultiCursorEnabled, showLegacyNoteTypes } =
+    useEditorBehavior(application)
   const [error, setError] = useState(false)
   const save = (
-    key: typeof HIDE_SINGLE_TAB | typeof RECURRING_SUBTASKS | typeof LOCAL_MULTI_CURSOR,
+    key: typeof HIDE_SINGLE_TAB | typeof RECURRING_SUBTASKS | typeof LOCAL_MULTI_CURSOR | typeof LEGACY_NOTE_TYPES,
     checked: boolean,
   ) => {
     void application.setPreference(key, checked).then(
@@ -27,6 +34,14 @@ export default function EditorBehavior() {
       <PreferencesSegment>
         <Title>{t('editingBehavior')}</Title>
         <div className="mt-2 flex flex-col gap-3">
+          <Switch
+            checked={showLegacyNoteTypes}
+            disabled={policy.showLegacyNoteTypes !== undefined}
+            onChange={(value) => save(LEGACY_NOTE_TYPES, value)}
+          >
+            {t('showLegacyNoteTypes')}
+          </Switch>
+          <Text>{t('showLegacyNoteTypesHelp')}</Text>
           <Switch
             checked={localMultiCursorEnabled}
             disabled={policy.localMultiCursorEnabled === false}
@@ -50,7 +65,8 @@ export default function EditorBehavior() {
             {t('carryRecurringSubtasks')}
           </Switch>
           <Text>{t('carryRecurringSubtasksHelp')}</Text>
-          {(policy.hideSingleTab !== undefined ||
+          {(policy.showLegacyNoteTypes !== undefined ||
+            policy.hideSingleTab !== undefined ||
             policy.allowRecurringSubtasks === false ||
             policy.localMultiCursorEnabled === false) && <Text>{t('editorControlsManaged')}</Text>}
           {error && <p role="alert">{t('editorPreferenceSaveFailed')}</p>}

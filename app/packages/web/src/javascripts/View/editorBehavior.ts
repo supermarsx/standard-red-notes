@@ -7,6 +7,7 @@ export const HIDE_SINGLE_TAB = PrefKey.HideSingleWorkspaceTab
 export const RECURRING_SUBTASKS = PrefKey.PropagateRecurringChecklistSubtasks
 export const LOCAL_MULTI_CURSOR = PrefKey.LocalMultiCursorEnabled
 export const SKELETON_LOADERS = PrefKey.UseSkeletonLoaders
+export const LEGACY_NOTE_TYPES = PrefKey.ShowLegacyNoteTypes
 
 export type ContactDiscoveryMode = 'off' | 'mutual' | 'approval'
 type EditorPolicy = {
@@ -14,6 +15,7 @@ type EditorPolicy = {
   allowRecurringSubtasks?: boolean
   localMultiCursorEnabled?: boolean
   useSkeletonLoaders?: boolean
+  showLegacyNoteTypes?: boolean
   contactDiscovery?: ContactDiscoveryMode
   allowContactDiscoveryAvatars?: boolean
 }
@@ -44,6 +46,7 @@ export function refreshEditorBehavior(application: WebApplication, force = false
           localMultiCursorEnabled:
             typeof data.localMultiCursorEnabled === 'boolean' ? data.localMultiCursorEnabled : undefined,
           useSkeletonLoaders: typeof data.useSkeletonLoaders === 'boolean' ? data.useSkeletonLoaders : undefined,
+          showLegacyNoteTypes: typeof data.showLegacyNoteTypes === 'boolean' ? data.showLegacyNoteTypes : undefined,
         }
         policies.set(application, { value, userId, checkedAt: Date.now() })
         window.dispatchEvent(new Event(POLICY_CHANGED))
@@ -73,6 +76,10 @@ export function recurringSubtasksEnabled(application?: WebApplication | null): b
     (policyFor(application)?.allowRecurringSubtasks !== false &&
       application.getPreference?.(RECURRING_SUBTASKS) !== false)
   )
+}
+
+export function legacyNoteTypesVisible(application?: WebApplication | null): boolean {
+  return policyFor(application)?.showLegacyNoteTypes ?? application?.getPreference?.(LEGACY_NOTE_TYPES) === true
 }
 
 export function useEditorBehavior(application?: WebApplication | null) {
@@ -112,5 +119,6 @@ export function useEditorBehavior(application?: WebApplication | null) {
     localMultiCursorEnabled:
       policy.localMultiCursorEnabled !== false && application?.getPreference?.(LOCAL_MULTI_CURSOR) !== false,
     useSkeletonLoaders: policy.useSkeletonLoaders ?? application?.getPreference?.(SKELETON_LOADERS) !== false,
+    showLegacyNoteTypes: legacyNoteTypesVisible(application),
   }
 }
