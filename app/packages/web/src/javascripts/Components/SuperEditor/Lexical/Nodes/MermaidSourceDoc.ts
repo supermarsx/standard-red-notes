@@ -1004,6 +1004,11 @@ const BASIC_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quo
  * is the only question the builder asks of a label.
  */
 export function plainMermaidLabel(value: string): string {
+  return decodeMermaidLabel(value, '<br/>').replace(/\s+/g, ' ').trim()
+}
+
+/** Decode Mermaid's label representation without collapsing the spaces or line breaks an author edits. */
+export function decodeMermaidLabel(value: string, lineBreak: '\n' | '<br/>'): string {
   // What mermaid's `encodeEntities` does to a typed `#name;` (nothing, to text
   // mermaid already holds), then what its `decodeEntities` does on the way to
   // the screen.
@@ -1012,17 +1017,13 @@ export function plainMermaidLabel(value: string): string {
     (_whole, inner: string) => (/^\+?\d+$/.test(inner) ? 'ﬂ°°' : 'ﬂ°') + inner + '¶ß',
   )
   const decoded = encoded.replace(/ﬂ°°/g, '&#').replace(/ﬂ°/g, '&').replace(/¶ß/g, ';')
-  return decoded
-    .replace(/<br\s*\/?>/gi, '<br/>')
-    .replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (whole, inner: string) => {
-      if (inner[0] === '#') {
-        const code = inner[1].toLowerCase() === 'x' ? parseInt(inner.slice(2), 16) : parseInt(inner.slice(1), 10)
-        return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole
-      }
-      return BASIC_ENTITIES[inner.toLowerCase()] ?? whole
-    })
-    .replace(/\s+/g, ' ')
-    .trim()
+  return decoded.replace(/<br\s*\/?>/gi, lineBreak).replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (whole, inner: string) => {
+    if (inner[0] === '#') {
+      const code = inner[1].toLowerCase() === 'x' ? parseInt(inner.slice(2), 16) : parseInt(inner.slice(1), 10)
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole
+    }
+    return BASIC_ENTITIES[inner.toLowerCase()] ?? whole
+  })
 }
 
 // ---------------------------------------------------------------------------

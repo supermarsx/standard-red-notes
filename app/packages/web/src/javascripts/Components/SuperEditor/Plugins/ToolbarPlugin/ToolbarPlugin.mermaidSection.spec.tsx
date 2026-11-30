@@ -63,6 +63,10 @@ import { MERMAID_SLIDER_COMMIT_DELAY_MS } from '../../Lexical/Nodes/MermaidCusto
  * number of times the 5,900-line component re-rendered — which is what a
  * slider in the Customise panel must not cause on every tick.
  */
+jest.mock('../../Lexical/Nodes/MermaidOracle', () =>
+  jest.requireActual('../../Lexical/Nodes/MermaidOracle.fixture').createMermaidOracleMock(),
+)
+
 jest.mock('../../Lexical/Nodes/MermaidSettingsPanel', () => {
   const actual = jest.requireActual('../../Lexical/Nodes/MermaidSettingsPanel')
   // A plain counter, not a jest.fn: this package resets every mock before each
@@ -732,7 +736,7 @@ describe('the Mermaid section can BUILD the diagram, not only configure it', () 
     expect(readNode((node) => node.getCode())).toBe('graph TD' + String.fromCharCode(10) + '  A --> B')
     await clickButton(buildButton('Add a diagram node'))
     const code = readNode((node) => node.getCode())
-    expect(code).toContain('C["C"]')
+    expect(code).toContain('C[C]')
     expect(code).toContain('A --> B')
   })
 

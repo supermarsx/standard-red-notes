@@ -173,7 +173,13 @@ export type MermaidFlowLinkStyleStatement = StatementCommon & {
 }
 
 export type MermaidFlowOtherStatement = StatementCommon & {
-  kind: 'classDef' | 'direction' | 'accessibility'
+  kind: 'direction' | 'accessibility'
+}
+
+export type MermaidFlowClassDefinitionStatement = StatementCommon & {
+  kind: 'classDef'
+  ids: string[]
+  declarations: MermaidSourceSpan
 }
 
 export type MermaidFlowStatement =
@@ -181,6 +187,7 @@ export type MermaidFlowStatement =
   | MermaidFlowGroupStatement
   | MermaidFlowStyleStatement
   | MermaidFlowClassStatement
+  | MermaidFlowClassDefinitionStatement
   | MermaidFlowClickStatement
   | MermaidFlowLinkStyleStatement
   | MermaidFlowOtherStatement
@@ -983,7 +990,8 @@ const HANDLERS: Record<string, Handler> = {
     reader.statement('style', [kids[0]], kids[1], [], kids[0].value as Record<string, unknown>),
   'statement: linkStyleStatement separator': (kids, reader) =>
     reader.statement('linkStyle', [kids[0]], kids[1], [], kids[0].value as Record<string, unknown>),
-  'statement: classDefStatement separator': (kids, reader) => reader.statement('classDef', [kids[0]], kids[1], []),
+  'statement: classDefStatement separator': (kids, reader) =>
+    reader.statement('classDef', [kids[0]], kids[1], [], kids[0].value as Record<string, unknown>),
   'statement: classStatement separator': (kids, reader) =>
     reader.statement('class', [kids[0]], kids[1], [], kids[0].value as Record<string, unknown>),
   'statement: clickStatement separator': (kids, reader) =>
@@ -1146,7 +1154,7 @@ const HANDLERS: Record<string, Handler> = {
 
   'classDefStatement: CLASSDEF SPACE idString SPACE stylesOpt': (kids, reader) => {
     reader.db.addClass(kids[2].value as string, kids[4].value as string[])
-    return {}
+    return { ids: (kids[2].value as string).split(','), declarations: reader.trimmed(kids[4]) }
   },
   'classStatement: CLASS SPACE idString SPACE idString': (kids, reader) => {
     reader.db.setClass(kids[2].value as string, kids[4].value as string)

@@ -25,11 +25,13 @@ import {
   addMermaidFlowLink,
   addMermaidFlowNode,
   deleteMermaidFlowNode,
+  duplicateMermaidFlowNode,
   isMermaidFlowBracketShape,
   isMermaidFlowUndrawnShape,
   MERMAID_FLOW_BRACKET_SHAPES,
   MERMAID_FLOW_UNDRAWN_SHAPES,
   mermaidFlowArrow,
+  mermaidFlowLabelForEditing,
   type MermaidFlowBracketShape,
   mermaidFlowIdProblem,
   type MermaidFlowLinkEnds,
@@ -45,7 +47,10 @@ import {
   restyleMermaidFlowLink,
   retargetMermaidFlowLink,
   retitleMermaidFlowGroup,
+  setMermaidFlowClassDefinition,
   setMermaidFlowDirection,
+  setMermaidFlowGroupDirection,
+  setMermaidFlowNodeClasses,
 } from './MermaidFlowEdits'
 import {
   applyMermaidFlowEdit,
@@ -99,6 +104,164 @@ const refusal = async (
 
 const STARTER = src('graph TD', '  A[Start] --> B{Decision}', '  B -->|Yes| C[OK]', '  B -->|No| D[Rethink]')
 
+describe('local group direction', () => {
+  const nested = [
+    'flowchart TB',
+    '  subgraph Org',
+    '    direction TB',
+    '    subgraph Board',
+    '      direction   LR %% keep',
+    '      A',
+    '    end',
+    '    direction RL',
+    '  end',
+    '  %% footer',
+  ].join('\r\n')
+
+  it('changes the effective local override without touching indentation, CRLF, nested directives or comments', async () => {
+    expect(await edited(nested, setMermaidFlowGroupDirection('Board', 'TD'))).toBe(nested.replace('   LR', '   TD'))
+    expect(await edited(nested, setMermaidFlowGroupDirection('Org', 'BT'))).toBe(
+      nested.replace('direction RL', 'direction BT'),
+    )
+    expect(await edited(nested, setMermaidFlowGroupDirection('Org', null))).toBe(
+      nested.replace('    direction TB\r\n', '').replace('    direction RL\r\n', ''),
+    )
+    expect(await edited(nested, setMermaidFlowGroupDirection('Board', null))).toBe(
+      nested.replace('direction   LR ', ''),
+    )
+  })
+
+  it('inserts an override into an empty group and refuses ambiguous direction-like text', async () => {
+    const empty = src('flowchart LR', '  subgraph G', '  end')
+    expect(await edited(empty, setMermaidFlowGroupDirection('G', 'LR'))).toBe(
+      empty.replace('  end', '    direction LR\n  end'),
+    )
+    expect(await edited(empty, setMermaidFlowGroupDirection('G', null))).toBe(empty)
+    const ambiguous = empty.replace('  end', '    A[go in direction TB] --> B\n  end')
+    expect((await refusal(ambiguous, setMermaidFlowGroupDirection('G', null))).line).toBe(2)
+  })
+})
+
+describe('node class membership', () => {
+  const styles = src('  classDef red fill:red', '  classDef blue fill:blue', '  classDef green fill:green')
+  it('replaces a shorthand style where it was written', async () => {
+    const chart = src('flowchart TB', '  A["Director<br/>Nominee"]:::red --> B', styles)
+    expect(await edited(chart, setMermaidFlowNodeClasses('A', ['blue']))).toBe(chart.replace(':::red', ':::blue'))
+  })
+  const source = src(
+    'flowchart LR',
+    '  A["alpha"]:::red --> B:::blue',
+    styles,
+    '  class A,B red',
+    '  class A external',
+    '  click A href "https://example.org/"',
+    '  %% trailing',
+  )
+  it('removes inline and shared assignments for only the target and preserves click and external classes', async () => {
+    const result = await edited(source, setMermaidFlowNodeClasses('A', ['green', 'blue', 'green']))
+    expect(result).toBe(
+      source
+        .replace(':::red -->', ' -->')
+        .replace('A,B red', 'B red')
+        .replace('  %% trailing', '  class A green\n  class A blue\n  %% trailing'),
+    )
+    expect(readingOf(result).nodes[0].classes).toEqual(['external', 'clickable', 'green', 'blue'])
+    expect(await edited(source, setMermaidFlowNodeClasses('A', ['red']))).toBe(source)
+    expect(await edited(source, setMermaidFlowNodeClasses('A', ['red', 'external', 'clickable']))).toBe(source)
+    expect((await refusal(source, setMermaidFlowNodeClasses('A', ['typo']))).reason).toContain('no classDef')
+  })
+
+  it('clears consecutive assignments at EOF without disturbing the class definitions', async () => {
+    const prefix = src('flowchart TB', '  A', styles)
+    expect(await edited(src(prefix, '  class A red', '  class A blue'), setMermaidFlowNodeClasses('A', []))).toBe(
+      prefix + '\n',
+    )
+  })
+})
+
+describe('named style definitions', () => {
+  const chart = src(
+    'flowchart LR',
+    '  A:::board --> B',
+    '  classDef board   fill:blue,stroke:#333;',
+    '  classDef other color:red',
+    '  %% keep',
+  )
+  it('replaces only the declaration bytes, preserving its semicolon, neighboring definitions and assignments', async () => {
+    const styles = 'fill:#fff,stroke-width:3px,color:#222'
+    const result = await edited(chart, setMermaidFlowClassDefinition('board', styles))
+    expect(result).toBe(chart.replace('fill:blue,stroke:#333', styles))
+    expect(readingOf(result).classes[0]).toEqual({
+      id: 'board',
+      styles: ['fill:#fff', 'stroke-width:3px', 'color:#222'],
+      textStyles: ['color:#222'],
+    })
+  })
+  it('adds a named style before trailing comments and accepts escaped commas inside values', async () => {
+    const style = 'stroke-dasharray:5\\,3'
+    const result = await edited(chart, setMermaidFlowClassDefinition('new-style', style))
+    expect(result).toBe(chart.replace('  %% keep', '  classDef new-style ' + style + '\n  %% keep'))
+    expect(readingOf(result).classes.at(-1)?.styles).toEqual(['stroke-dasharray:5,3'])
+  })
+  it('refuses additional statements, missing values, and shared or repeated definitions', async () => {
+    for (const input of [
+      'fill:red; A --> B',
+      'fill:red\n  class Foo other',
+      'color:',
+      'not-a-declaration',
+      'fill:blue %% discard',
+    ]) {
+      expect((await refusal(chart, setMermaidFlowClassDefinition('board', input))).reason).toMatch(/declarations/)
+    }
+    const split = src('flowchart TB', '  classDef blue,green fill:red', '  classDef green font-size:12px')
+    for (const name of ['blue', 'green']) {
+      expect((await refusal(split, setMermaidFlowClassDefinition(name, 'fill:#222'))).reason).toContain(
+        'shared or defined in several places',
+      )
+    }
+  })
+})
+
+describe('nested group creation and node duplication', () => {
+  const source = src(
+    'flowchart TB',
+    '  subgraph Org',
+    '    One(["CEO<br/>Chair"]):::boss --> Two',
+    '  end',
+    '  classDef boss fill:red',
+    '  style One fill:blue,stroke:#333',
+    '  class One other',
+    '  click One href "https://example.org/"',
+  )
+
+  it('adds a nested empty group under an explicitly chosen parent and validates member scope', async () => {
+    const edit = addMermaidFlowGroup({ id: 'Board', title: 'Board', members: [], parent: 'Org' })
+    const result = await edited(source, edit)
+    expect(result).toBe(source.replace('  end', '    subgraph Board[Board]\n    end\n  end'))
+    expect(readingOf(result).groups.find((group) => group.id === 'Org')?.nodes).toContain('Board')
+    expect(
+      (await refusal(source, addMermaidFlowGroup({ title: 'Misplaced', members: ['One'], parent: null }))).reason,
+    ).toContain('parent')
+  })
+
+  it('duplicates a node in its group with the original shape, label, classes and explicit style', async () => {
+    const result = await edited(source, duplicateMermaidFlowNode('One'))
+    expect(result).toBe(
+      source.replace(
+        '  end',
+        '    A(["CEO<br/>Chair"])\n    style A fill:blue,stroke:#333\n    class A boss\n    class A other\n  end',
+      ),
+    )
+    const after = readingOf(result)
+    expect(after.nodes.find((node) => node.id === 'A')).toMatchObject({
+      type: 'stadium',
+      classes: ['boss', 'other'],
+      styles: ['fill:blue', 'stroke:#333'],
+    })
+    expect(after.edges).toHaveLength(1)
+  })
+})
+
 // ---------------------------------------------------------------------------
 // Boxes
 // ---------------------------------------------------------------------------
@@ -107,6 +270,25 @@ describe('giving a box other text', () => {
     expect(await edited(STARTER, relabelMermaidFlowNode('A', 'Begin'))).toBe(
       src('graph TD', '  A[Begin] --> B{Decision}', '  B -->|Yes| C[OK]', '  B -->|No| D[Rethink]'),
     )
+  })
+
+  it('round-trips multiline node and edge labels through textarea text, keeping comparisons, quotes, and surrounding source', async () => {
+    const source = src(
+      'flowchart TD',
+      '  SH1[Majority<br/>>50%]:::shareholder -->|<50% votes| SH2[Minority]',
+      '  %% untouched',
+    )
+    expect(mermaidFlowLabelForEditing('Majority<br>&gt;50%')).toBe('Majority\n>50%')
+    expect(mermaidFlowLabelForEditing('A  &amp;  B<BR />ﬂ°quot¶ßyesﬂ°quot¶ß')).toBe('A  &  B\n"yes"')
+    const node = await edited(source, relabelMermaidFlowNode('SH1', 'Majority\r\n>55% "votes"'))
+    expect(node).toBe(source.replace('Majority<br/>>50%', '"Majority<br/>>55% #quot;votes#quot;"'))
+    const edge = await edited(node, restyleMermaidFlowLink(0, { label: '<50% votes\nBoard &  directors' }))
+    expect(edge).toBe(node.replace('|<50% votes|', '|"<50% votes<br/>Board &  directors"|'))
+    const reading = readingOf(edge)
+    expect(mermaidFlowLabelForEditing(reading.nodes.find((candidate) => candidate.id === 'SH1')!.text)).toBe(
+      'Majority\n>55% "votes"',
+    )
+    expect(mermaidFlowLabelForEditing(reading.edges[0].text)).toBe('<50% votes\nBoard &  directors')
   })
 
   it('leaves plain text unquoted, and quotes text that would not survive unquoted', async () => {

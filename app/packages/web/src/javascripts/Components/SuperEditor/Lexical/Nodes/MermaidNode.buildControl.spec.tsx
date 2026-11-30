@@ -44,6 +44,8 @@ const DIAGRAM_SVG =
 
 const mermaidRender = jest.fn(async () => ({ svg: DIAGRAM_SVG }))
 
+jest.mock('./MermaidOracle', () => jest.requireActual('./MermaidOracle.fixture').createMermaidOracleMock())
+
 jest.mock('mermaid', () => ({
   __esModule: true,
   default: {

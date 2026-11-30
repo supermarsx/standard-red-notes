@@ -10,14 +10,16 @@ import {
 } from './MermaidControlStyles'
 import { MermaidCustomiseButton, MermaidEffectiveThemeSelect, type MermaidStyleEdit } from './MermaidCustomisePanel'
 import {
-  analyzeMermaidSource,
-  appendGraphEdge,
-  appendGraphNode,
-  buildFlowchartSource,
-  MERMAID_DIAGRAM_TYPE_LABELS,
-  MERMAID_GRAPH_DIRECTIONS,
-  MermaidGraphDirection,
-} from './MermaidGraphBuilder'
+  addMermaidFlowLink,
+  addMermaidFlowNode,
+  MERMAID_FLOW_DIRECTIONS,
+  nextMermaidFlowId,
+  setMermaidFlowDirection,
+  type MermaidFlowDirection,
+} from './MermaidFlowEdits'
+import { detectMermaidDiagramType, MERMAID_DIAGRAM_TYPE_LABELS } from './MermaidGraphBuilder'
+import type { MermaidFlowEdit } from './MermaidOracle'
+import { useMermaidFlowBuilder } from './useMermaidFlowBuilder'
 import {
   MERMAID_ALIGNMENT_LABELS,
   MERMAID_ALIGNMENTS,
@@ -335,33 +337,21 @@ export const MermaidBuildActions: React.FunctionComponent<{
   viewMode: MermaidViewMode
   onViewModeChange: (next: MermaidViewMode) => void
 }> = ({ code, onCodeChange, viewMode, onViewModeChange, compact }) => {
-  const analysis = React.useMemo(() => analyzeMermaidSource(code), [code])
-  const model = analysis.model
+  const { inspection, editing, error, edit } = useMermaidFlowBuilder(code, onCodeChange)
+  const reading = inspection?.reading
+  const disabled = editing || !inspection?.ok
+  const diagramType = detectMermaidDiagramType(code)
   const blockedReason =
-    model == null
-      ? `The visual builder models flowcharts. This is a ${
-          MERMAID_DIAGRAM_TYPE_LABELS[analysis.type] ?? 'diagram'
-        } — edit it in the code pane.`
-      : null
-
-  /** One write path: mutate the parsed model, regenerate, hand the source back. */
-  const apply = useCallback(
-    (mutate: (current: NonNullable<typeof model>) => NonNullable<typeof model>) => {
-      if (!model) {
-        return
-      }
-      onCodeChange(buildFlowchartSource(mutate(model)))
-      // Building is only meaningful where the result is visible, and the builder
-      // pane is the surface that shows both halves. Switching for the user is
-      // the difference between "the button did nothing" and "the button built
-      // something", since an un-opened builder shows neither the new node nor
-      // the diagram beside it.
-      if (viewMode !== 'graphical') {
-        onViewModeChange('graphical')
-      }
-    },
-    [model, onCodeChange, viewMode, onViewModeChange],
-  )
+    inspection?.ok === false
+      ? diagramType === 'flowchart'
+        ? inspection.reason
+        : `Open this ${MERMAID_DIAGRAM_TYPE_LABELS[diagramType] ?? 'diagram'} in the source editor.`
+      : undefined
+  const apply = async (operation: MermaidFlowEdit) => {
+    if ((await edit(operation)) && viewMode !== 'graphical') {
+      onViewModeChange('graphical')
+    }
+  }
 
   return (
     <div
@@ -372,8 +362,12 @@ export const MermaidBuildActions: React.FunctionComponent<{
         type="button"
         className="border-border hover:bg-contrast rounded border px-1.5 py-0.5 text-xs disabled:opacity-50"
         onMouseDown={keepFocus}
-        onClick={() => apply(appendGraphNode)}
-        disabled={blockedReason !== null}
+        onClick={() => {
+          if (reading) {
+            void apply(addMermaidFlowNode({ label: nextMermaidFlowId(reading) }))
+          }
+        }}
+        disabled={disabled}
         title={blockedReason ?? 'Add a node to the diagram'}
         aria-label="Add a diagram node"
       >
@@ -386,8 +380,14 @@ export const MermaidBuildActions: React.FunctionComponent<{
         type="button"
         className="border-border hover:bg-contrast rounded border px-1.5 py-0.5 text-xs disabled:opacity-50"
         onMouseDown={keepFocus}
-        onClick={() => apply(appendGraphEdge)}
-        disabled={blockedReason !== null || (model?.nodes.length ?? 0) === 0}
+        onClick={() => {
+          const nodes = reading?.nodes ?? []
+          const last = nodes[nodes.length - 1]
+          if (last) {
+            void apply(addMermaidFlowLink((nodes[nodes.length - 2] ?? last).id, last.id))
+          }
+        }}
+        disabled={disabled || !reading?.nodes.length}
         title={blockedReason ?? 'Link the two most recent nodes'}
         aria-label="Add a diagram link"
       >
@@ -398,21 +398,26 @@ export const MermaidBuildActions: React.FunctionComponent<{
       </button>
       <select
         className={SELECT_CLASS}
-        value={model?.direction ?? MERMAID_GRAPH_DIRECTIONS[0]}
-        disabled={blockedReason !== null}
+        value={reading?.direction ?? 'TD'}
+        disabled={disabled}
         aria-label="Diagram flow direction"
         title={blockedReason ?? 'Which way the flowchart runs'}
         onChange={(event) => {
-          const direction = event.target.value as MermaidGraphDirection
-          apply((current) => ({ ...current, direction }))
+          const direction = event.target.value as MermaidFlowDirection
+          void apply(setMermaidFlowDirection(direction))
         }}
       >
-        {MERMAID_GRAPH_DIRECTIONS.map((direction) => (
+        {MERMAID_FLOW_DIRECTIONS.map((direction) => (
           <option key={direction} value={direction}>
             {direction}
           </option>
         ))}
       </select>
+      {error && (
+        <span role="alert" className="text-danger text-xs">
+          {error}
+        </span>
+      )}
     </div>
   )
 }

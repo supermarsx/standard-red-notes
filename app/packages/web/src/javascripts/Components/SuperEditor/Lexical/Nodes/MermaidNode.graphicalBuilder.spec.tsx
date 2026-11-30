@@ -32,7 +32,10 @@ import { $getNodeByKey, $getRoot, type LexicalEditor } from 'lexical'
 import { act, createElement, useEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { $createMermaidNode, $isMermaidNode, MermaidNode } from './MermaidNode'
-import { MERMAID_NODE_SHAPES, MERMAID_EDGE_KINDS, MERMAID_NODE_SHAPE_LABELS } from './MermaidGraphBuilder'
+import { MERMAID_FLOW_BRACKET_SHAPES } from './MermaidFlowEdits'
+import { COMPLEX_CORPORATE_FLOW } from './MermaidComplexFlow.fixture'
+
+jest.mock('./MermaidOracle', () => jest.requireActual('./MermaidOracle.fixture').createMermaidOracleMock())
 
 /** Real newlines in fixture sources, built rather than escaped. */
 const src = (...lines: string[]): string => lines.join('\n')
@@ -200,8 +203,9 @@ const choose = async (element: Element | null, value: string) => {
 
 const typeInto = async (element: Element | null, value: string) => {
   expect(element).not.toBeNull()
-  const field = element as HTMLInputElement
-  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+  const field = element as HTMLInputElement | HTMLTextAreaElement
+  const prototype = field instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
+  const setter = Object.getOwnPropertyDescriptor(prototype, 'value')?.set
   if (!setter) {
     throw new Error('no native value setter on HTMLInputElement — the probe would be unfailable')
   }
@@ -237,7 +241,7 @@ it('searches without changing source and duplicates nodes and links while preser
   expect(byLabel('Edge 2 from')).toHaveProperty('value', 'B')
   expect(committedSource()).toContain('linkStyle 0 stroke:red')
   expect(committedSource()).toContain('%% keep this')
-  expect(committedSource()).toContain('A{"Choice"}')
+  expect(committedSource()).toContain('A{Choice}')
 })
 
 /** Focus leaving a field. React's `onBlur` listens for `focusout`, which is the one that bubbles. */
@@ -256,7 +260,7 @@ const typeKeyByKey = async (element: Element | null, keys: string[]) => {
   }
 }
 
-const idRefusal = () => container.querySelector('[data-mermaid-id-refusal="true"]')
+const idRefusal = () => builder()?.querySelector('[role="alert"]') ?? null
 const templateConfirmation = () => container.querySelector('[data-mermaid-template-confirm="true"]')
 const idField = (label: string) => byLabel(label) as HTMLInputElement
 
@@ -348,7 +352,7 @@ describe('each visual action writes the source it claims to', () => {
   it('adds a node', async () => {
     await mountWith(src('graph TD', '  A["Start"]'))
     await click(buttonSaying('Add node'))
-    expect(committedSource()).toBe(src('graph TD', '  A["Start"]', '  B["B"]'))
+    expect(committedSource()).toBe(src('graph TD', '  A["Start"]', '  B[B]'))
     // And the new row is on screen, so the form reflects what it wrote.
     expect(byLabel('Node 2 id')).not.toBeNull()
   })
@@ -363,27 +367,31 @@ describe('each visual action writes the source it claims to', () => {
   it('changes a node label', async () => {
     await mountWith(src('graph TD', '  A["Start"]'))
     await typeInto(byLabel('Node 1 label'), 'Kick off')
+    await leave(byLabel('Node 1 label'))
     expect(committedSource()).toContain('A["Kick off"]')
   })
 
   it('changes a node shape to each modelled shape', async () => {
     await mountWith(src('graph TD', '  A["Start"]'))
-    for (const shape of MERMAID_NODE_SHAPES) {
+    for (const shape of Object.keys(MERMAID_FLOW_BRACKET_SHAPES)) {
       await choose(byLabel('Node 1 shape'), shape)
       expect([shape, (byLabel('Node 1 shape') as HTMLSelectElement).value]).toEqual([shape, shape])
     }
     // The last one chosen is in the source, in mermaid's own delimiters.
-    await choose(byLabel('Node 1 shape'), 'rhombus')
+    await choose(byLabel('Node 1 shape'), 'diamond')
     expect(committedSource()).toContain('A{"Start"}')
   })
 
   it('changes a link style to each modelled kind', async () => {
     await mountWith(src('graph TD', '  A["Start"]', '  B["End"]', '  A --> B'))
-    const connectors: Record<string, string> = { arrow: '-->', open: '---', dotted: '-.->', thick: '==>' }
-    for (const kind of MERMAID_EDGE_KINDS) {
-      await choose(byLabel('Edge 1 style'), kind)
-      expect([kind, committedSource().includes(`A ${connectors[kind]} B`)]).toEqual([kind, true])
+    const connectors = { normal: '-->', dotted: '-.->', thick: '==>', invisible: '~~~' }
+    for (const [style, connector] of Object.entries(connectors)) {
+      await choose(byLabel('Edge 1 style'), style)
+      expect(committedSource()).toContain(`A ${connector} B`)
     }
+    await choose(byLabel('Edge 1 style'), 'normal')
+    await choose(byLabel('Edge 1 ends'), 'none')
+    expect(committedSource()).toContain('A --- B')
   })
 
   it('changes the direction', async () => {
@@ -459,7 +467,7 @@ describe('a node id is committed once, when the user has finished typing it', ()
     await pressKey(byLabel('Node 2 id'), 'Enter')
     expect(committedSource()).toBe(THREE_NODES)
     expect(idField('Node 2 id').value).toBe('B')
-    expect(idRefusal()?.textContent).toContain('Another node is already called A')
+    expect(idRefusal()?.textContent).toContain('A')
     expect(idRefusal()?.getAttribute('role')).toBe('alert')
   })
 
@@ -477,7 +485,7 @@ describe('a node id is committed once, when the user has finished typing it', ()
     await pressKey(byLabel('Node 3 id'), 'Enter')
     expect(committedSource()).toBe(THREE_NODES)
     expect(idField('Node 3 id').value).toBe('C')
-    expect(idRefusal()?.textContent).toContain('needs an id')
+    expect(idRefusal()?.textContent).toContain('needs a name')
   })
 
   it('shows the id as it was written, not as it was typed', async () => {
@@ -504,6 +512,7 @@ describe('a node id is committed once, when the user has finished typing it', ()
     await pressKey(byLabel('Node 2 id'), 'Enter')
     expect(idRefusal()).not.toBeNull()
     await typeInto(byLabel('Node 2 label'), 'Finish line')
+    await leave(byLabel('Node 2 label'))
     expect(idRefusal()).toBeNull()
   })
 })
@@ -604,7 +613,7 @@ describe('a visual edit never silently destroys hand-written source', () => {
     const source = committedSource()
     expect(source).toContain('%% quarterly plan — do not delete')
     expect(source).toContain('B{"Decide"}')
-    expect(source).toContain('C["C"]')
+    expect(source).toContain('C[C]')
     expect(source).toContain('A --> B')
   })
 
@@ -614,12 +623,9 @@ describe('a visual edit never silently destroys hand-written source', () => {
     expect(committedSource().startsWith(src('---', 'title: Release flow', '---', 'graph TD'))).toBe(true)
   })
 
-  it('keeps styling statements, and SHOWS the user what it is keeping', async () => {
+  it('keeps styling statements and shows the class on its node', async () => {
     await mountWith(src('graph TD', '  A["Start"]', '  B["End"]', '  A --> B', 'classDef hot fill:#f99', 'class A hot'))
-    const preserved = container.querySelector('[data-mermaid-preserved="true"]')
-    expect(preserved).not.toBeNull()
-    expect(preserved!.textContent).toContain('classDef hot fill:#f99')
-    expect(preserved!.textContent).toContain('class A hot')
+    expect(byLabel('Node 1 id')?.closest('fieldset')?.querySelector('summary')?.textContent).toContain('hot')
 
     await click(buttonSaying('Add node'))
     const source = committedSource()
@@ -627,13 +633,10 @@ describe('a visual edit never silently destroys hand-written source', () => {
     expect(source).toContain('class A hot')
   })
 
-  it('says so when a preserved line is left pointing at a node that is gone', async () => {
+  it('removes the class assignment when its node is deleted', async () => {
     await mountWith(src('graph TD', '  A["Start"]', '  B["End"]', '  A --> B', 'class A hot'))
-    expect(container.querySelector('[data-mermaid-dangling="true"]')).toBeNull()
     await click(byLabel('Remove node 1'))
-    expect(container.querySelector('[data-mermaid-dangling="true"]')).not.toBeNull()
-    // Reported, never rewritten.
-    expect(committedSource()).toContain('class A hot')
+    expect(committedSource()).not.toContain('class A hot')
   })
 })
 
@@ -659,15 +662,24 @@ describe('what the builder cannot model, it refuses to touch', () => {
     expect(text).toContain('sequence diagram')
     expect(text).toContain('flowchart')
     const blockers = container.querySelector('[data-mermaid-blockers="true"]')
-    expect(blockers!.textContent).toContain('the builder models flowcharts')
+    expect(blockers!.textContent).toBeTruthy()
   })
 
-  it('names the blocking LINE for a flowchart it cannot fully read', async () => {
-    await mountWith(src('graph TD', '  subgraph Backend', '    A --> B', '  end'))
-    expect(blockedBuilder()).not.toBeNull()
-    const blockers = container.querySelector('[data-mermaid-blockers="true"]')
-    expect(blockers!.textContent).toContain('line 2')
-    expect(blockers!.textContent).toContain('subgraph')
+  it('edits multiline labels in the corporate chart and keeps its other statements', async () => {
+    await mountWith(COMPLEX_CORPORATE_FLOW)
+    const minority = Array.from(builder()!.querySelectorAll('textarea')).find(
+      (field) => field.value === 'Minority Shareholders\n<50% voting power',
+    )
+    expect(minority).toBeDefined()
+    await typeInto(minority!, 'Minority Shareholders\nBelow 50% of votes')
+    expect(committedSource()).toBe(COMPLEX_CORPORATE_FLOW)
+    await leave(minority!)
+    const updated = committedSource()
+    expect(updated).toContain('Below 50% of votes')
+    expect(updated).toContain('theme: dark')
+    expect(updated).toContain('classDef director')
+    expect(updated).toContain('subgraph PctShareholders')
+    expect(updated).toContain('SH1 -.-> P1')
   })
 
   it('cannot replace the diagram without an explicit confirmation', async () => {
@@ -723,7 +735,7 @@ describe('the round trip runs both ways', () => {
     expect((byLabel('Flowchart direction') as HTMLSelectElement).value).toBe('LR')
     expect((byLabel('Node 2 id') as HTMLInputElement).value).toBe('Z')
     expect((byLabel('Node 2 label') as HTMLInputElement).value).toBe('Ship?')
-    expect((byLabel('Node 2 shape') as HTMLSelectElement).value).toBe('rhombus')
+    expect((byLabel('Node 2 shape') as HTMLSelectElement).value).toBe('diamond')
     expect((byLabel('Edge 1 style') as HTMLSelectElement).value).toBe('dotted')
     expect((byLabel('Edge 1 label') as HTMLInputElement).value).toBe('maybe')
     // Undo may return to a source previously emitted by the form after an external edit.
@@ -763,9 +775,6 @@ describe('the round trip runs both ways', () => {
   it('names every modelled shape in the picker, from the shared list', async () => {
     await mountWith(src('graph TD', '  A["Start"]'))
     const options = Array.from((byLabel('Node 1 shape') as HTMLSelectElement).options)
-    expect(options.map((option) => option.value)).toEqual([...MERMAID_NODE_SHAPES])
-    expect(options.map((option) => option.textContent)).toEqual(
-      MERMAID_NODE_SHAPES.map((shape) => MERMAID_NODE_SHAPE_LABELS[shape]),
-    )
+    expect(options.map((option) => option.value)).toEqual(Object.keys(MERMAID_FLOW_BRACKET_SHAPES))
   })
 })

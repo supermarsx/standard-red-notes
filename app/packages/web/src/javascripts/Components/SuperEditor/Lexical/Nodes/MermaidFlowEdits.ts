@@ -38,6 +38,7 @@ import {
   type MermaidFlowExpectation,
 } from './MermaidOracle'
 import {
+  type MermaidFlowClassDefinitionStatement,
   type MermaidFlowDocument,
   type MermaidFlowEdgeReading,
   type MermaidFlowGroupStatement,
@@ -51,6 +52,7 @@ import {
 } from './MermaidFlowDoc'
 import {
   applyMermaidSourceSplices,
+  decodeMermaidLabel,
   MermaidEditRefusal,
   MermaidSourceBench,
   type MermaidSourceSplice,
@@ -294,6 +296,11 @@ const PLAIN_LABEL = /^[\p{L}\p{N}](?:[\p{L}\p{N} _.,!?'-]*[\p{L}\p{N}.!?])?$/u
 const PLAIN_INLINE_LABEL = /^[\p{L}\p{N}](?:[\p{L}\p{N} _,!?']*[\p{L}\p{N}!?])?$/u
 
 type WrittenLabel = { source: string; type: MermaidFlowLabelType; text: string }
+
+/** The text for a builder textarea, from either the source parser or Mermaid's sanitized reading. */
+export function mermaidFlowLabelForEditing(value: string): string {
+  return decodeMermaidLabel(value, '\n')
+}
 
 /**
  * A typed label as mermaid source. `form` is how the label it replaces was
@@ -888,6 +895,177 @@ const requireNode = (reading: MermaidFlowReading, id: string): void => {
     refuse(`There is no box called "${id}".`)
   }
 }
+
+/** Edit named style membership. Keep unlisted styles and the implicit class produced by click actions. */
+export const setMermaidFlowNodeClasses = (id: string, classes: string[]): MermaidFlowEdit =>
+  operation((bench, reading) => {
+    const node = reading.nodes.find((candidate) => candidate.id === id)
+    if (!node) {
+      return refuse(`There is no box called "${id}".`)
+    }
+    const available = new Set(reading.classes.map((entry) => entry.id))
+    const wanted = new Set(classes)
+    for (const name of wanted) {
+      if (!available.has(name) && !node.classes.includes(name)) {
+        return refuse(`There is no classDef called "${name}".`)
+      }
+    }
+    const removed = new Set(node.classes.filter((name) => available.has(name) && !wanted.has(name)))
+    const added = [...wanted].filter((name) => !node.classes.includes(name))
+    const toAppend = [...added]
+    const splices: Splice[] = []
+    for (const mention of bench.mentionsOf(id)) {
+      for (const assignment of mention.classes) {
+        if (removed.has(assignment.name)) {
+          bench.requireClean(assignment.span, 'This inline class')
+          // Keep a node's shorthand when replacing its only class. Later additions
+          // use separate class statements because Mermaid rejects A:::one:::two.
+          if (node.classes.length === 1 && toAppend.length && bench.cut(assignment.span) === `:::${assignment.name}`) {
+            splices.push({ start: assignment.span.start + 3, end: assignment.span.end, text: toAppend.shift()! })
+          } else {
+            splices.push({ ...assignment.span, text: '' })
+          }
+        }
+      }
+    }
+
+    let previousRemoval: Splice | undefined
+    for (const statement of bench.document.statements) {
+      if (
+        statement.kind !== 'class' ||
+        !removed.has(statement.className) ||
+        !statement.targets.some((t) => t.id === id)
+      ) {
+        continue
+      }
+      bench.requireClean(statement.span, 'This class assignment')
+      const kept = statement.targets.filter((target) => target.id !== id)
+      if (kept.length) {
+        splices.push({ ...statement.targetsSpan, text: kept.map((target) => bench.cut(target.span)).join(',') })
+      } else {
+        const removal = bench.replaceStatement(statement, [])
+        // Adjacent assignments at EOF can share the same terminating newline.
+        if (previousRemoval && previousRemoval.end > removal.start) {
+          previousRemoval.end = Math.max(previousRemoval.end, removal.end)
+        } else {
+          splices.push(removal)
+          previousRemoval = removal
+        }
+      }
+    }
+    if (toAppend.length) {
+      // Apply after all declarations and click directives so retained class precedence is untouched.
+      const last = bench.document.statements.filter((statement) => statement.parent === null).at(-1)
+      if (!last) {
+        return refuse(`There is no declaration for "${id}".`)
+      }
+      splices.push(
+        bench.linesAfter(
+          last.endLine,
+          bench.indentOfLine(last.line),
+          toAppend.map((name) => `class ${id} ${name}`),
+        ),
+      )
+    }
+    return spliced(bench, splices, (before) => {
+      const target = before.nodes.find((candidate) => candidate.id === id)!
+      target.classes = [...target.classes.filter((name) => !removed.has(name)), ...added]
+      return expectation(before)
+    })
+  })
+
+/** Create or replace one named style while preserving other definitions and the surrounding source. */
+export const setMermaidFlowClassDefinition = (id: string, declarations: string): MermaidFlowEdit =>
+  operation((bench) => {
+    if (!/^[A-Za-z_][A-Za-z0-9_-]*$/.test(id)) {
+      return refuse(
+        'Use a class name starting with a letter or underscore, followed by letters, digits, dashes or underscores.',
+      )
+    }
+    const styles = declarations.trim()
+    if (!styles || /[;\r\n{}<>\u2028\u2029]|%%/.test(declarations)) {
+      return refuse('Write comma-separated style declarations on one line.')
+    }
+    const line = `classDef ${id} ${styles}`
+    const isolated = parseMermaidFlowSource('flowchart TB\n' + line)
+    const proposed = isolated.reading?.classes[0]
+    if (
+      !proposed ||
+      proposed.id !== id ||
+      isolated.reading?.classes.length !== 1 ||
+      isolated.statements.length !== 1 ||
+      isolated.statements[0].kind !== 'classDef' ||
+      proposed.styles.some((style) => !/^[\w-]+\s*:\s*\S/.test(style.trim()))
+    ) {
+      return refuse('Use Mermaid style declarations such as fill:#fff,stroke:#333.')
+    }
+    const definitions = bench.document.statements.filter(
+      (s): s is MermaidFlowClassDefinitionStatement => s.kind === 'classDef' && s.ids.includes(id),
+    )
+    const original = definitions[0]
+    if (definitions.length > 1 || (original && original.ids.length !== 1)) {
+      return refuse(
+        'This style is shared or defined in several places; edit its declarations in the code.',
+        original.line,
+      )
+    }
+    let change: Splice
+    if (original) {
+      bench.requireClean(original.declarations, 'This class definition')
+      change = { ...original.declarations, text: styles }
+    } else {
+      const top = bench.document.statements.filter((s) => s.parent === null).at(-1)
+      const place = top ? { line: top.endLine, indent: bench.indentOfLine(top.line) } : bench.endOfBlock(null)
+      change = bench.linesAfter(place.line, place.indent, [line])
+    }
+    return spliced(bench, [change], (before) => {
+      const position = before.classes.findIndex((entry) => entry.id === id)
+      if (position === -1) {
+        before.classes.push(proposed)
+      } else {
+        before.classes[position] = proposed
+      }
+      return expectation(before)
+    })
+  })
+
+/** Duplicate the box's visual declaration in its group, without copying links, click actions or tooltips. */
+export const duplicateMermaidFlowNode = (id: string): MermaidFlowEdit =>
+  operation((bench, reading) => {
+    const node = reading.nodes.find((entry) => entry.id === id)
+    if (!node || reading.groups.some((group) => group.id === id)) {
+      return refuse(`"${id}" is not a standalone box to duplicate.`)
+    }
+    refuseShapeData(bench, id, 'duplicate it')
+    const newId = nextMermaidFlowId(reading)
+    const shape = bench
+      .mentionsOf(id)
+      .filter((mention) => mention.shape)
+      .at(-1)
+    const hasClick = bench.document.statements.some(
+      (s) => s.kind === 'click' && s.targets.some((target) => target.id === id),
+    )
+    const classes = node.classes.filter((name) => !hasClick || name !== 'clickable')
+    const lines = [newId + (shape ? bench.source.slice(shape.idSpan.end, shape.span.end) : '')]
+    for (const statement of bench.document.statements) {
+      if (statement.kind === 'style' && statement.target === id) {
+        lines.push(
+          bench.source.slice(statement.span.start, statement.targetSpan.start) +
+            newId +
+            bench.source.slice(statement.targetSpan.end, statement.span.end),
+        )
+      }
+    }
+    lines.push(...classes.map((name) => `class ${newId} ${name}`))
+    const block = bench.blockOfNode(id, reading)
+    const place = bench.endOfBlock(block)
+    return spliced(bench, [bench.linesAfter(place.line, place.indent, lines)], (before) => {
+      const original = before.nodes.find((entry) => entry.id === id)!
+      before.nodes.push({ ...original, id: newId, text: shape ? original.text : newId, classes, extra: undefined })
+      before.groups.find((group) => group.nodes.includes(id))?.nodes.push(newId)
+      return expectation(before, { created: [{ kind: 'node', id: newId }], reordered: [newId] })
+    })
+  })
 
 /** A box whose text or shape may come from `@{ … }` cannot have either set by the builder. */
 const refuseShapeData = (bench: Workbench, id: string, what: string): void => {
@@ -1520,6 +1698,8 @@ export type MermaidFlowNewGroup = {
   title: string
   /** The boxes to put in it. They must all be in the same group now, or in none. */
   members: string[]
+  /** Omit to infer the parent from the members. Null explicitly means the diagram root. */
+  parent?: string | null
   id?: string
 }
 
@@ -1539,7 +1719,16 @@ export const addMermaidFlowGroup = (options: MermaidFlowNewGroup): MermaidFlowEd
     if (blocks.length > 1) {
       return refuse('These boxes are in different groups; a new group can only hold boxes that are together now.')
     }
-    const block = blocks.length === 1 ? blocks[0] : null
+    const inferred = blocks[0] ?? null
+    const block =
+      options.parent === undefined
+        ? inferred
+        : options.parent === null
+          ? null
+          : bench.groupStatement(options.parent).index
+    if (members.length > 0 && block !== inferred) {
+      return refuse('The selected boxes must be directly inside the parent chosen for the new group.')
+    }
     const parentId = block === null ? null : (bench.document.statements[block] as MermaidFlowGroupStatement).id
     const place = bench.endOfBlock(block)
     const title = writeLabel(options.title, 'text')
@@ -1612,6 +1801,42 @@ export const removeMermaidFlowGroup = (id: string): MermaidFlowEdit =>
         parent.nodes = [...parent.nodes.filter((member) => member !== id), ...removed.nodes]
       }
       mapTooltips(before, (key) => (key === id ? null : key))
+      return expectation(before)
+    })
+  })
+
+/** Set the group's local direction, or let Mermaid choose it when no local direction is written. */
+export const setMermaidFlowGroupDirection = (id: string, direction: MermaidFlowDirection | null): MermaidFlowEdit =>
+  operation((bench) => {
+    const group = bench.groupStatement(id)
+    if (direction !== null && !MERMAID_FLOW_DIRECTIONS.includes(direction)) {
+      return refuse('Choose a supported flowchart direction.', group.line)
+    }
+    const overrides = group.body.map((index) => bench.document.statements[index]).filter((s) => s.kind === 'direction')
+    const splices: Splice[] = []
+    // Mermaid uses the last local directive. Inherit must remove every local override.
+    for (const statement of direction === null ? overrides : overrides.slice(-1)) {
+      // The upstream direction token can swallow arbitrary text on either side, including a node declaration.
+      const match = /^(direction[ \t]+)(TB|TD|BT|LR|RL)([ \t]*;?[ \t]*)(%%[^\r\n]*)?$/i.exec(bench.cut(statement.span))
+      if (!match) {
+        return refuse('This direction shares its line with other content; edit it in the code.', statement.line)
+      }
+      const start = statement.span.start + match[1].length
+      const end = start + match[2].length
+      if (direction !== null) {
+        splices.push({ start, end, text: direction })
+      } else if (match[4]) {
+        splices.push({ start: statement.span.start, end: end + match[3].length, text: '' })
+      } else {
+        splices.push(bench.replaceStatement(statement, []))
+      }
+    }
+    if (direction !== null && overrides.length === 0) {
+      const place = bench.endOfBlock(group.index)
+      splices.push(bench.linesAfter(place.line, place.indent, [`direction ${direction}`]))
+    }
+    return spliced(bench, splices, (before) => {
+      before.groups.find((candidate) => candidate.id === id)!.dir = direction ?? undefined
       return expectation(before)
     })
   })

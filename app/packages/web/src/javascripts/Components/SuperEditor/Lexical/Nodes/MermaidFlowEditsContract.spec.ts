@@ -42,6 +42,7 @@ const EXPECTED_CHECKS = [
   'a text with configuration the app does not honour comes through every operation with those lines untouched',
   'every shape the builder can give a box is one mermaid draws, in the classic and the hand-drawn look',
   'the defect is real in this mermaid: it reads an ellipse and cannot draw it',
+  'the corporate ownership chart supports source-preserving visual edits and multiline labels',
 ]
 
 let status: number | null = null

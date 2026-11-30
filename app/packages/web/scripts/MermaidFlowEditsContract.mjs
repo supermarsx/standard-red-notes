@@ -1163,4 +1163,76 @@ await check('the defect is real in this mermaid: it reads an ellipse and cannot 
   return said[0]
 })
 
+await check('the corporate ownership chart supports source-preserving visual edits and multiline labels', async () => {
+  const { COMPLEX_CORPORATE_FLOW } = await import(`${NODES}/MermaidComplexFlow.fixture.ts`)
+  const inspection = await Oracle.inspectMermaidFlowchart(COMPLEX_CORPORATE_FLOW)
+  assert(inspection.ok, `${inspection.reason}: ${inspection.details?.join(', ')}`)
+  assert(inspection.reading.groups.length === 2, 'expected two groups')
+  assert(inspection.reading.edges.length === 19, 'expected 19 edges')
+  const node = inspection.reading.nodes.find(({ id }) => id === 'SH2')
+  assert(Edits.mermaidFlowLabelForEditing(node.text) === 'Minority Shareholders\n<50% voting power', 'multiline input')
+  const label = 'Minority Shareholders\nBelow 50% voting power'
+  const outcome = await Oracle.applyMermaidFlowEdit(
+    COMPLEX_CORPORATE_FLOW,
+    Edits.relabelMermaidFlowNode('SH2', label),
+    undefined,
+    inspection,
+  )
+  assert(outcome.ok, `${outcome.reason}: ${outcome.details?.join(', ')}`)
+  assert(
+    outcome.text ===
+      COMPLEX_CORPORATE_FLOW.replace(
+        '[Minority Shareholders<br/><50% voting power]',
+        '["Minority Shareholders<br/>Below 50% voting power"]',
+      ),
+    'unrelated lines are byte-for-byte identical',
+  )
+  assert((await drawingProblem(outcome.text, LOOKS[0][1])) === null, 'edited corporate chart failed to render')
+  const changed = async (edit, find, replace) => {
+    const edited = await Oracle.applyMermaidFlowEdit(COMPLEX_CORPORATE_FLOW, edit, undefined, inspection)
+    assert(edited.ok, `${edited.reason}: ${edited.details?.join(', ')}`)
+    assert(edited.text === COMPLEX_CORPORATE_FLOW.replace(find, replace), `unexpected source changes around ${find}`)
+    return edited.reading
+  }
+  const p1 = 'P1[>50% Majority<br/>controls]:::pct'
+  const restyled = await changed(
+    Edits.setMermaidFlowClassDefinition('board', 'fill:#123456,stroke-width:3px,color:#fff'),
+    'classDef board fill:#f3e5f5,stroke:#6a1b9a,stroke-width:2px,color:#4a148c',
+    'classDef board fill:#123456,stroke-width:3px,color:#fff',
+  )
+  assert(same(restyled.classes.find((entry) => entry.id === 'board').textStyles, ['color:#fff']), 'style definition')
+  const styled = await changed(Edits.setMermaidFlowNodeClasses('P1', ['board']), p1, p1.replace(':::pct', ':::board'))
+  assert(same(styled.nodes.find((node) => node.id === 'P1').classes, ['board']), 'class change')
+  const groupLine = '    subgraph PctBoard [📊 Typical Board Composition %]'
+  const local = groupLine + '\n        direction LR'
+  const directed = await changed(
+    Edits.setMermaidFlowGroupDirection('PctBoard', 'TD'),
+    local,
+    local.replace('direction LR', 'direction TD'),
+  )
+  assert(directed.groups.find((group) => group.id === 'PctBoard').dir === 'TD', 'local direction')
+  const inherited = await changed(Edits.setMermaidFlowGroupDirection('PctBoard', null), local, groupLine)
+  assert(inherited.groups.find((group) => group.id === 'PctBoard').dir === undefined, 'inherited direction')
+  const lastPct = '        P4[<10% Small]:::pct'
+  const duplicated = await changed(
+    Edits.duplicateMermaidFlowNode('P1'),
+    lastPct,
+    lastPct + '\n        A[>50% Majority<br/>controls]\n        class A pct',
+  )
+  const original = duplicated.nodes.find((node) => node.id === 'P1')
+  const copy = duplicated.nodes.find((node) => node.id === 'A')
+  assert(
+    copy?.text === original.text && copy.type === original.type && same(copy.classes, original.classes),
+    'duplicate appearance',
+  )
+  assert(duplicated.groups.find((group) => group.id === 'PctShareholders').nodes.includes('A'), 'duplicate membership')
+  const nested = await changed(
+    Edits.addMermaidFlowGroup({ id: 'Nested', title: 'Nested', members: [], parent: 'PctShareholders' }),
+    lastPct,
+    lastPct + '\n        subgraph Nested[Nested]\n        end',
+  )
+  assert(nested.groups.find((group) => group.id === 'PctShareholders').nodes.includes('Nested'), 'nested group')
+  return 'source-preserving multiline, class, group direction, duplicate and nested group edits'
+})
+
 finish({ everything })

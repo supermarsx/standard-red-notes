@@ -50,6 +50,8 @@ const DIAGRAM_SVG =
   `viewBox="0 0 ${NATURAL_WIDTH} ${NATURAL_HEIGHT}" xmlns="http://www.w3.org/2000/svg">` +
   '<g><rect width="10" height="10"/></g></svg>'
 
+jest.mock('./MermaidOracle', () => jest.requireActual('./MermaidOracle.fixture').createMermaidOracleMock())
+
 jest.mock('mermaid', () => ({
   __esModule: true,
   default: {
@@ -284,13 +286,13 @@ describe('a mermaid block never sizes the note column from its own contents', ()
       expect(row.className).toContain('flex-wrap')
     }
 
-    // ...and so do the "Nodes"/"Links" headings beside their Add button. Without
+    // ...and so do section headings beside their Add button. Without
     // it Chrome squeezes the heading below its min-content and breaks the word
     // itself — measured: "Nodes" rendered as "Node s" in a 149px pane.
-    const headings = Array.from(builder.querySelectorAll('span.font-semibold')).map(
-      (span) => span.parentElement as HTMLElement,
+    const headings = Array.from(builder.querySelectorAll('h3.font-semibold')).map(
+      (heading) => heading.parentElement as HTMLElement,
     )
-    expect(headings.map((heading) => heading.textContent?.slice(0, 5))).toEqual(['Nodes', 'Links'])
+    expect(headings.map((heading) => heading.textContent?.slice(0, 5))).toEqual(['Group', 'Nodes', 'Links'])
     for (const heading of headings) {
       expect(heading.className).toContain('flex-wrap')
     }
