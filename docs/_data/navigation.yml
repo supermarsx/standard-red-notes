@@ -461,6 +461,20 @@
           url: /sharing-and-collaboration.html#survivor-designation-and-removal
         - title: Operational controls
           url: /sharing-and-collaboration.html#operational-controls
+        - title: Collaboration reconnect investigation
+          items:
+            - title: Investigation overview
+              url: /collaboration-reconnect-conflicts-2026-11-26.html
+            - title: Lease renewal and presence
+              url: /collaboration-reconnect-conflicts-2026-11-26.html#reproduced-lease-renewal-looked-like-an-editor-leaving-and-returning
+            - title: Same-account sessions
+              url: /collaboration-reconnect-conflicts-2026-11-26.html#reproduced-another-session-on-this-account-was-announced-as-a-collaborator
+            - title: Own-save conflicts
+              url: /collaboration-reconnect-conflicts-2026-11-26.html#reproduced-an-acknowledged-own-save-manufactured-a-sync-conflict
+            - title: Actual disconnects
+              url: /collaboration-reconnect-conflicts-2026-11-26.html#actual-connection-loss-is-a-separate-event
+            - title: Regression coverage
+              url: /collaboration-reconnect-conflicts-2026-11-26.html#regression-coverage
     - title: Backups and recovery
       items:
         - title: Backup overview

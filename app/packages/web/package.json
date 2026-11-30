@@ -10,6 +10,7 @@
   ],
   "scripts": {
     "build": "yarn clean && yarn copy:components && webpack --config web.webpack.prod.js && node scripts/AssertPortableBundle.mjs",
+    "build:demo": "yarn copy:components && webpack --config web.webpack.prod.js --env staticDemo=true && node scripts/AssertPortableBundle.mjs dist-demo && node scripts/AssertStaticDemo.mjs",
     "clean": "rm -fr dist",
     "format": "prettier --write src/javascripts",
     "lint": "eslint src/javascripts && yarn lint:css-vars && yarn lint:css-compat && yarn lint:build-config && yarn lint:scss",

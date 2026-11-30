@@ -1,0 +1,10 @@
+window.defaultSyncServer = ''
+window.defaultFilesHost = ''
+window.websocketUrl = ''
+window.enabledUnfinishedFeatures = false
+window.ocrEnabled = false
+window.ocrDefaultLanguage = 'eng'
+window.EXCALIDRAW_ASSET_PATH = new URL('excalidraw/', document.baseURI).href
+window.purchaseUrl = 'about:blank'
+window.plansUrl = 'about:blank'
+window.dashboardUrl = 'about:blank'

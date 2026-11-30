@@ -1,3 +1,4 @@
+import { isStaticDemo } from '@/Application/StaticDemo'
 import { action, makeAutoObservable, observable, observableRef } from 'mobx'
 import { WebApplication } from '@/Application/WebApplication'
 import { PackageProvider } from '../Panes/Plugins/PackageProvider'
@@ -15,7 +16,7 @@ import { parseSelfServeInviteState } from '../Panes/Invite/inviteLinks'
  * Preferences menu. It is created and destroyed each time the menu is opened and closed.
  */
 export class PreferencesSessionController {
-  private _selectedPane: PreferencePaneId = 'account'
+  private _selectedPane: PreferencePaneId = isStaticDemo ? 'appearance' : 'account'
   private _menu: PreferencesMenuItem[]
   private _extensionLatestVersions: PackageProvider = new PackageProvider(new Map())
 
@@ -80,14 +81,24 @@ export class PreferencesSessionController {
     // off the main thread by a progressive IndexedDB-scanning worker.
     menuItems.push({ id: 'storage', labelKey: 'settings:storage', icon: 'server', order: 9 })
 
-    this._menu = menuItems.sort((a, b) => a.order - b.order)
+    const localPanes: PreferencePaneId[] = [
+      'appearance',
+      'shortcuts',
+      'accessibility',
+      'recent-notes',
+      'achievements',
+      'searchIndexing',
+    ]
+    this._menu = (isStaticDemo ? menuItems.filter((item) => localPanes.includes(item.id)) : menuItems).sort(
+      (a, b) => a.order - b.order,
+    )
 
     this._showWhatsNew = application.getPreference(
       PrefKey.ShowWhatsNewSection,
       PrefDefaults[PrefKey.ShowWhatsNewSection],
     )
 
-    this.loadLatestVersions()
+    if (!isStaticDemo) this.loadLatestVersions()
 
     // Standard Red Notes: the user-facing self-serve Invite pane is added to the
     // menu only when the server enables referral invites (registration.
@@ -95,7 +106,7 @@ export class PreferencesSessionController {
     // so probe the user's own invite links once (the same call the pane makes)
     // and add the menu entry when the feature is available. Async, like
     // loadLatestVersions — the entry appears as soon as the probe resolves.
-    this.loadSelfServeInvites()
+    if (!isStaticDemo) this.loadSelfServeInvites()
 
     makeAutoObservable<
       PreferencesSessionController,
@@ -231,7 +242,7 @@ export class PreferencesSessionController {
       return this.selectedMenuItem.id
     }
 
-    return 'account'
+    return isStaticDemo ? 'appearance' : 'account'
   }
 
   /** True when the currently selected pane requested a double-width content column. */

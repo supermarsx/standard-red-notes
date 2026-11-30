@@ -1,3 +1,4 @@
+import { isStaticDemo } from '@/Application/StaticDemo'
 import { storage, StorageKey } from '@standardnotes/ui-services'
 import {
   ApplicationEvent,
@@ -18,7 +19,7 @@ export class NoAccountWarningController extends AbstractViewController implement
   ) {
     super(eventBus)
 
-    this.show = sessions.isSignedIn() ? false : (storage.get(StorageKey.ShowNoAccountWarning) ?? true)
+    this.show = isStaticDemo || sessions.isSignedIn() ? false : (storage.get(StorageKey.ShowNoAccountWarning) ?? true)
 
     eventBus.addEventHandler(this, ApplicationEvent.SignedIn)
     eventBus.addEventHandler(this, ApplicationEvent.Started)

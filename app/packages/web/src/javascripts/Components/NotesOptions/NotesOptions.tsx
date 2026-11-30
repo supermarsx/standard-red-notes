@@ -1,3 +1,4 @@
+import { isStaticDemo } from '@/Application/StaticDemo'
 import { useTranslation } from 'react-i18next'
 import DeferredNoteDialogs from './DeferredNoteDialogs'
 import Icon from '@/Components/Icon/Icon'
@@ -621,42 +622,43 @@ const NotesOptions = ({ notes, closeMenu }: NotesOptionsProps) => {
         )}
       </MenuSubmenu>
 
-      <MenuSubmenu label={t('shareMenu')} icon="share">
-        {notes.length === 1 && (
-          <MenuItem
-            onClick={() => {
-              setShareLinkOpen(true)
-            }}
-          >
-            <Icon type="link" className={iconClass} />
-            {t('createShareLink')}
-          </MenuItem>
-        )}
-        {notes.length === 1 && (
-          <MenuItem onClick={() => setNoteAccessOpen(true)}>
-            <Icon type="user" className={iconClass} />
-            {t('sharing:manageNoteAccessMenu')}
-          </MenuItem>
-        )}
-        {notes.length === 1 && (
-          <MenuItem
-            onClick={() => {
-              setPublishGitHubOpen(true)
-            }}
-            disabled={areSomeNotesInReadonlySharedVault}
-          >
-            <Icon type="upload" className={iconClass} />
-            {t('publishGitHub')}
-          </MenuItem>
-        )}
-        {application.platform === Platform.Android && (
-          <MenuItem onClick={shareSelectedItems}>
-            <Icon type="share" className={iconClass} />
-            {t('shareMenu')}
-          </MenuItem>
-        )}
-      </MenuSubmenu>
-
+      {!isStaticDemo && (
+        <MenuSubmenu label={t('shareMenu')} icon="share">
+          {notes.length === 1 && (
+            <MenuItem
+              onClick={() => {
+                setShareLinkOpen(true)
+              }}
+            >
+              <Icon type="link" className={iconClass} />
+              {t('createShareLink')}
+            </MenuItem>
+          )}
+          {notes.length === 1 && (
+            <MenuItem onClick={() => setNoteAccessOpen(true)}>
+              <Icon type="user" className={iconClass} />
+              {t('sharing:manageNoteAccessMenu')}
+            </MenuItem>
+          )}
+          {notes.length === 1 && (
+            <MenuItem
+              onClick={() => {
+                setPublishGitHubOpen(true)
+              }}
+              disabled={areSomeNotesInReadonlySharedVault}
+            >
+              <Icon type="upload" className={iconClass} />
+              {t('publishGitHub')}
+            </MenuItem>
+          )}
+          {application.platform === Platform.Android && (
+            <MenuItem onClick={shareSelectedItems}>
+              <Icon type="share" className={iconClass} />
+              {t('shareMenu')}
+            </MenuItem>
+          )}
+        </MenuSubmenu>
+      )}
       <MenuSubmenu label={t('audioMenu')} icon="mic">
         {notes.length === 1 && (
           <MenuItem

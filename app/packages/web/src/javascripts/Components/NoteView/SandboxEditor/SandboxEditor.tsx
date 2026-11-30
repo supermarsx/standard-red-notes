@@ -1,4 +1,5 @@
 import { WebApplication } from '@/Application/WebApplication'
+import { staticAssetBase } from '@/Constants/StaticAssetBase'
 import { isPayloadSourceRetrieved } from '@standardnotes/snjs'
 import { classNames } from '@standardnotes/utils'
 import {
@@ -394,7 +395,7 @@ export const SandboxEditor: FunctionComponent<Props> = ({
                     title="Web App Sandbox preview"
                     className="h-full w-full border-0"
                     sandbox="allow-scripts"
-                    src={`/sandbox.html#${runSession.nonce}`}
+                    src={`${staticAssetBase}sandbox.html#${runSession.nonce}`}
                     onLoad={sendRunPayload}
                   />
                 ) : (
@@ -414,7 +415,7 @@ export const SandboxEditor: FunctionComponent<Props> = ({
               title="JS Sandbox runner"
               className="h-0 w-0"
               sandbox="allow-scripts"
-              src={`/sandbox.html#${runSession.nonce}`}
+              src={`${staticAssetBase}sandbox.html#${runSession.nonce}`}
               onLoad={sendRunPayload}
               aria-hidden
             />

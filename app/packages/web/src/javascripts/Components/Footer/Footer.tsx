@@ -1,3 +1,4 @@
+import { isStaticDemo } from '@/Application/StaticDemo'
 import { WebApplication } from '@/Application/WebApplication'
 import { WebApplicationGroup } from '@/Application/WebApplicationGroup'
 import { AbstractComponent } from '@/Components/Abstract/PureComponent'
@@ -474,14 +475,18 @@ class Footer extends AbstractComponent<Props, State> {
         >
           <div className="left flex h-full flex-shrink-0">
             <div className="sk-app-bar-item z-footer-bar-item relative ml-0 select-none">
-              <AccountMenuButton
-                hasError={this.state.hasError}
-                controller={this.application.accountMenuController}
-                mainApplicationGroup={this.props.applicationGroup}
-                onClickOutside={this.clickOutsideAccountMenu}
-                toggleMenu={this.accountMenuClickHandler}
-                user={this.user}
-              />
+              {isStaticDemo ? (
+                <span className="flex h-full items-center text-sm font-semibold">Local demo</span>
+              ) : (
+                <AccountMenuButton
+                  hasError={this.state.hasError}
+                  controller={this.application.accountMenuController}
+                  mainApplicationGroup={this.props.applicationGroup}
+                  onClickOutside={this.clickOutsideAccountMenu}
+                  toggleMenu={this.accountMenuClickHandler}
+                  user={this.user}
+                />
+              )}
             </div>
 
             <div className="z-footer-bar-item relative select-none">
@@ -493,7 +498,7 @@ class Footer extends AbstractComponent<Props, State> {
             </div>
 
             <div className="z-footer-bar-item relative select-none">
-              <AssistantButton application={this.application} />
+              {!isStaticDemo && <AssistantButton application={this.application} />}
             </div>
 
             <div className="z-footer-bar-item relative select-none">
@@ -501,7 +506,7 @@ class Footer extends AbstractComponent<Props, State> {
             </div>
 
             <div className="z-footer-bar-item relative ml-1.5 select-none">
-              <VaultSelectionButton />
+              {!isStaticDemo && <VaultSelectionButton />}
             </div>
             {/*
               Standard Red Notes: the topics/notes panel collapse-expand toggles.
@@ -554,7 +559,7 @@ class Footer extends AbstractComponent<Props, State> {
               Like NoteStats it is lg+ only to avoid crowding tablet footer widths.
             */}
             <div className="z-footer-bar-item relative mr-3 hidden flex-shrink-0 items-center select-none lg:flex">
-              <AssistantUsage application={this.application} />
+              {!isStaticDemo && <AssistantUsage application={this.application} />}
             </div>
             {this.state.manualSyncMode && (
               <div className="z-footer-bar-item relative mr-3 flex flex-shrink-0 items-center select-none">

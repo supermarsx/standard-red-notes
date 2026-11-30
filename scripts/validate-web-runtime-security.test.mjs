@@ -1696,7 +1696,7 @@ test("the settings cache reset touches shell caches only, never user-data storag
     );
   }
 
-  assert.match(appCacheReset, /export const SHELL_CACHE_PREFIX = 'srn-shell-'/);
+  assert.match(appCacheReset, /export const SHELL_CACHE_PREFIX\s*=\s*process\.env\.SRN_DEMO_MODE === 'true'\s*\? 'srn-demo-shell-' \+ encodeURIComponent\(staticAssetBase\) \+ '-'\s*: 'srn-shell-'/);
   // Deletion is reachable only after the shell-prefix guard: the loop `continue`s
   // for anything else, so an unprefixed cache can never reach the delete call.
   assert.match(

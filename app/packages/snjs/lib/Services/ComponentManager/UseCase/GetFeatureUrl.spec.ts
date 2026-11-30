@@ -133,6 +133,28 @@ describe('GetFeatureUrl', () => {
       )
     })
 
+    it.each([
+      ['http://localhost/standard-red-notes/demo/', '/standard-red-notes/demo/'],
+      ['https://another.example/demo/', '/'],
+    ])('resolves bundled assets against a same-origin document base %s', (baseURI, prefix) => {
+      const previous = Object.getOwnPropertyDescriptor(globalThis, 'document')
+      Object.defineProperty(globalThis, 'document', {
+        configurable: true,
+        value: { querySelector: () => ({}), baseURI },
+      })
+      try {
+        const feature = nativeFeatureAsUIFeature<IframeComponentFeatureDescription>(
+          NativeFeatureIdentifier.TYPES.DeprecatedMarkdownProEditor,
+        )
+        expect(usecase.execute(feature)).toBe(
+          `http://localhost${prefix}components/assets/${feature.featureIdentifier}/${feature.asFeatureDescription.index_path}`,
+        )
+      } finally {
+        if (previous) Object.defineProperty(globalThis, 'document', previous)
+        else Reflect.deleteProperty(globalThis, 'document')
+      }
+    })
+
     it('returns hosted path for third party component', () => {
       const feature = thirdPartyFeature()
       const url = usecase.execute(feature)

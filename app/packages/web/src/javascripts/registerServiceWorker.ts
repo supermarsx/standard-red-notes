@@ -1,4 +1,5 @@
 import { requestServedBuildCheck, watchServedBuild } from './Services/UpdateCheck/ServedBuildWatcher'
+import { staticAssetBase } from './Constants/StaticAssetBase'
 
 /**
  * Registers the app-shell service worker (see /service-worker.js) so the app
@@ -10,6 +11,17 @@ import { requestServedBuildCheck, watchServedBuild } from './Services/UpdateChec
  * freshly updated tab to refresh again.
  */
 export function registerServiceWorker(): void {
+  if (process.env.SRN_DEMO_MODE === 'true') {
+    if (window.isSecureContext && 'serviceWorker' in navigator) {
+      void navigator.serviceWorker
+        .register(staticAssetBase + 'service-worker.js', {
+          scope: staticAssetBase,
+          updateViaCache: 'none',
+        })
+        .catch(console.warn)
+    }
+    return
+  }
   watchServedBuild()
   if (!('serviceWorker' in navigator)) {
     return
