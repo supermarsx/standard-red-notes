@@ -165,7 +165,7 @@ jobs:
           path: ./_site
 
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     permissions:
       pages: write
       id-token: write
