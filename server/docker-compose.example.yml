@@ -45,7 +45,7 @@ services:
           - localstack
 
   db:
-    image: mysql:9.7.1
+    image: mysql:9.7.4
     container_name: db_self_hosted
     environment:
       - MYSQL_DATABASE=standard_notes_db
@@ -62,7 +62,7 @@ services:
       - standardnotes_self_hosted
 
   cache:
-    image: redis:8.8.0-alpine
+    image: redis:8.12.0-alpine
     container_name: cache_self_hosted
     volumes:
       - ./data/redis/:/data

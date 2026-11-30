@@ -2397,7 +2397,7 @@ test("server developer runtime stays aligned with app, engine, Docker, and CI", 
   const staleNvmrc = withFileChanged("server/.nvmrc", () => "20.10.0\n");
   assert.match(
     validateCiContract(staleNvmrc).join("\n"),
-    /server\/\.nvmrc: Node 20\.10\.0 must match app\/\.nvmrc Node 26\.5\.0/,
+    /server\/\.nvmrc: Node 20\.10\.0 must match app\/\.nvmrc Node 26\.13\.1/,
   );
 
   const staleEngine = withFileChanged("server/package.json", (content) => {
@@ -2412,13 +2412,13 @@ test("server developer runtime stays aligned with app, engine, Docker, and CI", 
 
   const staleDocker = withFileChanged("server/Dockerfile", (content) =>
     content.replace(
-      "FROM node:26.5.0-alpine AS runtime",
+      "FROM node:26.13.1-alpine AS runtime",
       "FROM node:20.10.0-alpine AS runtime",
     ),
   );
   assert.match(
     validateCiContract(staleDocker).join("\n"),
-    /server\/Dockerfile: runtime stage must use node:26\.5\.0-alpine/,
+    /server\/Dockerfile: runtime stage must use node:26\.13\.1-alpine/,
   );
 
   const staleCi = withFileChanged(".github/workflows/ci.yml", (content) =>

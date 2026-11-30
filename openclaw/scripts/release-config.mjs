@@ -1,6 +1,6 @@
 export const TOOL_NAME = "srn-openclaw";
 export const PACKAGE_NAME = "@standard-red-notes/openclaw";
-export const PACKAGE_MANAGER = "yarn@4.17.1";
+export const PACKAGE_MANAGER = "yarn@4.19.0";
 export const NODE_RANGE = ">=26.0.0";
 export const SOURCE_REPOSITORY =
   "https://github.com/supermarsx/standard-red-notes";

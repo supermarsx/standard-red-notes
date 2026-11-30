@@ -232,11 +232,9 @@ it('sizes checklist boxes to each item font and saves configurable fixed sizing 
   await act(async () =>
     editor.update(
       () =>
-        $getRoot()
-          .getLastChild<ListNode>()!
-          .getLastChild<ListItemNode>()!
-          .getFirstChild<TextNode>()!
-          .setStyle('font-size: 48px'),
+        ((($getRoot().getLastChild() as ListNode).getLastChild() as ListItemNode).getFirstChild() as TextNode).setStyle(
+          'font-size: 48px',
+        ),
       { discrete: true },
     ),
   )

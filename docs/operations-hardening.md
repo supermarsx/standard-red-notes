@@ -314,10 +314,10 @@ where the current images support it safely.
 Compose supports image override variables for production pinning:
 
 ```dotenv
-MARIADB_IMAGE=mariadb:12.3.2
-REDIS_IMAGE=redis:8.8.0-alpine
-FLOCI_IMAGE=floci/floci:1.5.33-compat
-N8N_IMAGE=n8nio/n8n:2.32.6
+MARIADB_IMAGE=mariadb:12.3.4
+REDIS_IMAGE=redis:8.12.0-alpine
+FLOCI_IMAGE=floci/floci:1.5.34-compat
+N8N_IMAGE=n8nio/n8n:2.32.7
 DOCKER_SOCKET_PROXY_IMAGE=tecnativa/docker-socket-proxy:v0.4.2
 ```
 

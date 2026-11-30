@@ -303,7 +303,7 @@ it('opens total settings from the ribbon and inserts a configured live document 
   )!
   await act(async () => insert.click())
   editor.getEditorState().read(() => {
-    const field = $getRoot().getLastChildOrThrow<ListNode>().getFirstChildOrThrow()
+    const field = ($getRoot().getLastChildOrThrow() as ListNode).getFirstChildOrThrow()
     expect(field.exportJSON()).toMatchObject({
       type: 'checklist-total',
       config: { scope: 'document', display: 'done', parentheses: true, currency: true, separated: true },
@@ -325,7 +325,7 @@ it('turns a total keyword into a saved live field', async () => {
     }),
   )
   editor.getEditorState().read(() =>
-    expect($getRoot().getLastChildOrThrow<ListNode>().getFirstChildOrThrow().exportJSON()).toMatchObject({
+    expect(($getRoot().getLastChildOrThrow() as ListNode).getFirstChildOrThrow().exportJSON()).toMatchObject({
       type: 'checklist-total',
       config: { scope: 'section', display: 'open' },
     }),

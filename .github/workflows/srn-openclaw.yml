@@ -72,9 +72,9 @@ concurrency:
 
 env:
   TOOL: srn-openclaw
-  NODE_VERSION: "26.5.0"
-  YARN_VERSION: "4.17.1"
-  COREPACK_VERSION: "0.35.0"
+  NODE_VERSION: "26.13.1"
+  YARN_VERSION: "4.19.0"
+  COREPACK_VERSION: "0.36.0"
 
 jobs:
   impact:
@@ -427,7 +427,7 @@ jobs:
           architecture: x64
           package-manager-cache: false
 
-      - name: Enable Yarn 4.17.1
+      - name: Enable Yarn 4.19.0
         run: |
           npm install --global "corepack@${COREPACK_VERSION}"
           corepack enable
@@ -480,7 +480,7 @@ jobs:
           architecture: x64
           package-manager-cache: false
 
-      - name: Enable Yarn 4.17.1
+      - name: Enable Yarn 4.19.0
         run: |
           npm install --global "corepack@${COREPACK_VERSION}"
           corepack enable

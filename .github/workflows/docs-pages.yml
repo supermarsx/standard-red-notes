@@ -41,7 +41,7 @@ jobs:
           node-version: 26
           package-manager-cache: false
       - name: Install Corepack
-        run: npm install --global corepack@0.35.0 && corepack enable
+        run: npm install --global corepack@0.36.0 && corepack enable
       - name: Install coverage tooling
         run: yarn install --immutable
       - name: Install ${{ matrix.workspace_root }} dependencies
@@ -78,7 +78,7 @@ jobs:
           node-version: 26
           package-manager-cache: false
       - name: Install Corepack
-        run: npm install --global corepack@0.35.0 && corepack enable
+        run: npm install --global corepack@0.36.0 && corepack enable
       - name: Install app dependencies
         working-directory: app
         run: yarn install --immutable
@@ -116,7 +116,7 @@ jobs:
           node-version: 26
           package-manager-cache: false
       - name: Install Corepack
-        run: npm install --global corepack@0.35.0 && corepack enable
+        run: npm install --global corepack@0.36.0 && corepack enable
       - name: Install coverage tooling
         run: yarn install --immutable
       - name: Download raw coverage

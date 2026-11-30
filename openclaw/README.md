@@ -172,7 +172,7 @@ openclaw chat
 
 ## Build and test from source
 
-From the repository root, with Node 26 and Yarn 4.17.1:
+From the repository root, with Node 26 and Yarn 4.19.0:
 
 ```bash
 yarn install --immutable

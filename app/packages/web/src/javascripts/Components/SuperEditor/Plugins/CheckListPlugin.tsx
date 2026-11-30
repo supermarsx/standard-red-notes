@@ -161,7 +161,7 @@ export function CheckListPlugin({
       editor.update(
         () => {
           for (const key of keys) {
-            const item = $getNodeByKey<ListItemNode>(key)
+            const item = $getNodeByKey(key)
             if ($isChecklistItemNode(item)) {
               changed = $activateChecklistRecurringSchedule(item) || changed
             }
@@ -181,7 +181,7 @@ export function CheckListPlugin({
       editorState.read(
         () => {
           for (const key of dirtyElements.keys()) {
-            const item = $getNodeByKey<ListItemNode>(key)
+            const item = $getNodeByKey(key)
             if ($isChecklistItemNode(item) && item.getChecked() && $getChecklistRecurrence(item)) {
               pendingRecurringActivationKeys.add(key)
             }
@@ -865,7 +865,8 @@ export function CheckListPlugin({
               editor.update(
                 () => {
                   const item = $getNearestNodeFromDOMNode(itemElement)
-                  if (!$isListItemNode(item) || item.getParent<ListNode>()?.getListType() !== 'check') {
+                  const list = item?.getParent()
+                  if (!$isListItemNode(item) || !$isListNode(list) || list.getListType() !== 'check') {
                     return
                   }
                   const nestedList = item.getChildren().findIndex($isListNode)
@@ -968,7 +969,8 @@ export function CheckListPlugin({
           const focusNode = selection.focus.getNode()
           const parent = focusNode.getParent()
           const node = $isListItemNode(parent) ? parent : focusNode
-          if (!$isListItemNode(node) || node.getParent<ListNode>()?.getListType() !== 'check') {
+          const list = node.getParent()
+          if (!$isListItemNode(node) || !$isListNode(list) || list.getListType() !== 'check') {
             return false
           }
           $ensureChecklistTodoId(node)

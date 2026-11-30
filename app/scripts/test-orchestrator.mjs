@@ -256,7 +256,7 @@ function aggregateCounts(results, key) {
 async function main() {
   const scriptPath = fileURLToPath(import.meta.url)
   const rootDirectory = path.resolve(path.dirname(scriptPath), '..')
-  const yarnPath = path.join(rootDirectory, '.yarn', 'releases', 'yarn-4.17.1.cjs')
+  const yarnPath = path.join(rootDirectory, '.yarn', 'releases', 'yarn-4.19.0.cjs')
   const policy = resolvePolicy()
   const workspaceEntries = listWorkspaceEntries(rootDirectory, yarnPath)
   const workspaces = discoverTestWorkspaces(rootDirectory, workspaceEntries)

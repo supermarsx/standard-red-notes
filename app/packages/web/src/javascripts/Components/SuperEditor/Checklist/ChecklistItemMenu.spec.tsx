@@ -100,8 +100,8 @@ it('targets the right-clicked task, applies priority and formatting, and leaves 
     await action('Bold')
     await action('Duplicate item')
     editor.getEditorState().read(() => {
-      const first = $getNodeByKey<ListItemNode>(keys[0])!
-      const second = $getNodeByKey<ListItemNode>(keys[1])!
+      const first = $getNodeByKey(keys[0]) as ListItemNode
+      const second = $getNodeByKey(keys[1]) as ListItemNode
       expect($getChecklistFlags(first).priority).toBe('normal')
       expect($getChecklistFlags(second).priority).toBe('high')
       expect(second.getNextSibling()?.getTextContent()).toBe('Second task')
@@ -175,7 +175,7 @@ it('shares editing actions across list and heading menus and keeps plain paragra
     expect((await rightClick(keys.heading)).defaultPrevented).toBe(true)
     expectEditingActions()
     await choose('Heading 3')
-    editor.getEditorState().read(() => expect($getNodeByKey<HeadingNode>(keys.heading)?.getTag()).toBe('h3'))
+    editor.getEditorState().read(() => expect(($getNodeByKey(keys.heading) as HeadingNode | null)?.getTag()).toBe('h3'))
 
     await act(async () => {
       editor.update(() => $getNodeByKey(keys.row)?.selectStart(), { discrete: true })

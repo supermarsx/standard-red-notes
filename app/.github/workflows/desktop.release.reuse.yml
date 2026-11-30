@@ -52,7 +52,7 @@ jobs:
           fi
       - name: Enable Corepack
         run: |
-          npm install --global corepack@0.35.0
+          npm install --global corepack@0.36.0
           corepack enable
           yarn --version
       - name: Cache Yarn
@@ -63,7 +63,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-yarn-
       - name: Setup Python
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.10'
       - run: yarn install --immutable
@@ -220,7 +220,7 @@ jobs:
           }
       - name: Enable Corepack
         run: |
-          npm install --global corepack@0.35.0
+          npm install --global corepack@0.36.0
           corepack enable
           yarn --version
       - name: Cache Yarn
@@ -231,7 +231,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-yarn-
       - name: Setup Python
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.10'
       - run: yarn install --immutable
@@ -375,7 +375,7 @@ jobs:
           node-version-file: '.nvmrc'
       - name: Enable Corepack
         run: |
-          npm install --global corepack@0.35.0
+          npm install --global corepack@0.36.0
           corepack enable
           yarn --version
       - name: Cache Yarn
@@ -386,7 +386,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-yarn-
       - name: Setup Python
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.10'
       - name: Install FPM
@@ -446,7 +446,7 @@ jobs:
           node-version-file: '.nvmrc'
       - name: Enable Corepack
         run: |
-          npm install --global corepack@0.35.0
+          npm install --global corepack@0.36.0
           corepack enable
           yarn --version
       - name: Cache Yarn
@@ -457,7 +457,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-yarn-
       - name: Setup Python
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.10'
       - name: Install FPM
@@ -517,7 +517,7 @@ jobs:
           node-version-file: '.nvmrc'
       - name: Enable Corepack
         run: |
-          npm install --global corepack@0.35.0
+          npm install --global corepack@0.36.0
           corepack enable
           yarn --version
       - name: Cache Yarn
@@ -528,7 +528,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-yarn-
       - name: Setup Python
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.10'
       - name: Install FPM
@@ -564,7 +564,7 @@ jobs:
           node-version-file: '.nvmrc'
       - name: Enable Corepack
         run: |
-          npm install --global corepack@0.35.0
+          npm install --global corepack@0.36.0
           corepack enable
           yarn --version
       - name: Cache Yarn
@@ -575,7 +575,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-yarn-
       - name: Setup Python
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.10'
       - name: Install FPM
@@ -646,7 +646,7 @@ jobs:
           node-version-file: '.nvmrc'
       - name: Enable Corepack
         run: |
-          npm install --global corepack@0.35.0
+          npm install --global corepack@0.36.0
           corepack enable
           yarn --version
       - name: Cache Yarn
@@ -657,7 +657,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-yarn-
       - name: Setup Python
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.10'
       - name: Install FPM

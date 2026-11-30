@@ -47,7 +47,7 @@ RUN set -eu; \
   printf '{"revision":"%s","version":"%s"}\n' "${revision}" "${version}" > /srn-deployment/deployment.json; \
   chmod 0444 /srn-deployment/deployment.json
 
-FROM node:26.5.0-bookworm-slim AS build
+FROM node:26.13.1-bookworm-slim AS build
 
 WORKDIR /opt/standard-red-notes/app
 
@@ -61,7 +61,7 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates git python3 make g++ \
   && rm -rf /var/lib/apt/lists/*
 
-RUN npm install --global corepack@0.35.0 \
+RUN npm install --global corepack@0.36.0 \
   && corepack enable
 
 # --- Dependency layer ---------------------------------------------------------

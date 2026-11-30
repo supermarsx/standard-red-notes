@@ -339,7 +339,7 @@ export class WebSocketsService extends AbstractService<
    */
   private connecting = false
 
-  private webSocket?: WebSocket
+  private webSocket?: InstanceType<typeof WebSocket>
   private webSocketHeartbeatInterval?: ReturnType<typeof setInterval>
   private collaborationFrameHandlers = new Set<(frame: CollaborationFrame) => void>()
   private syncSessionRevocationHandlers = new Set<() => void | Promise<void>>()

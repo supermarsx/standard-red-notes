@@ -96,7 +96,7 @@ describe('heading context actions', () => {
       { discrete: true },
     )
     const run = (apply: (heading: HeadingNode) => void) =>
-      editor.update(() => apply($getNodeByKey<HeadingNode>(headingKey)!), { discrete: true })
+      editor.update(() => apply($getNodeByKey(headingKey) as HeadingNode), { discrete: true })
     await act(async () => root.render(<HeadingContextActions headingTag={tag} run={run} />))
     return headingKey
   }
@@ -154,7 +154,7 @@ describe('heading context actions', () => {
       { discrete: true },
     )
     editor.getEditorState().read(() => {
-      const next = $getNodeByKey<HeadingNode>(nextKey)
+      const next = $getNodeByKey(nextKey) as HeadingNode | null
       expect(next?.getTextContent()).toBe('Outside')
       expect(next?.getTag()).toBe('h1')
       expect(
@@ -182,11 +182,11 @@ describe('heading context actions', () => {
     ])
     await click('Heading 6')
     editor.getEditorState().read(() => {
-      const original = $getNodeByKey<HeadingNode>(key)!
+      const original = $getNodeByKey(key) as HeadingNode
       expect(original.getTag()).toBe('h6')
       const text = original.getFirstChild()
       expect($isTextNode(text) && text.hasFormat('italic')).toBe(true)
-      expect(original.getNextSibling<HeadingNode>()?.getTag()).toBe('h2')
+      expect((original.getNextSibling() as HeadingNode | null)?.getTag()).toBe('h2')
     })
   })
 

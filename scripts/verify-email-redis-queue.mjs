@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const SCRIPT_PATH = fileURLToPath(import.meta.url);
 const REPOSITORY_ROOT = resolve(dirname(SCRIPT_PATH), "..");
 const SERVER_ROOT = join(REPOSITORY_ROOT, "server");
-const REDIS_IMAGE = "redis:8.8.0-alpine";
+const REDIS_IMAGE = "redis:8.12.0-alpine";
 const COMPOSE_SERVER_WORKDIR = "/opt/server/packages/api-gateway";
 const DEFAULT_REDIS_PORT = 6379;
 const STARTUP_TIMEOUT_MS = 30_000;

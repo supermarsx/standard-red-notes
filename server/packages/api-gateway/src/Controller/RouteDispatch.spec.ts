@@ -299,6 +299,7 @@ describe('versioned route controllers', () => {
       'UsersController.verifyEmailConfirmation (/email-confirmation/verify)',
       // Public, unauthenticated reads.
       'ActionsController.serverMetadata (/meta)',
+      'AdminController.getLanguagePolicy (/language-policy)',
       // Fixed facade revision/version only, already public at the static
       // /.well-known/srn-deployment.json marker. No request-selected target,
       // account state, configuration values, or credentials are returned.
@@ -368,8 +369,12 @@ describe('versioned route controllers', () => {
       expect(noLongerUnauthenticated).toEqual([])
     })
 
-    it('guards the whole admin surface', () => {
-      const adminRoutes = routes.filter((route) => route.controllerName === 'AdminController')
+    it('guards the admin surface except the public interface language policy', () => {
+      const adminRoutes = routes.filter(
+        (route) =>
+          route.controllerName === 'AdminController' &&
+          routeLabel(route) !== 'AdminController.getLanguagePolicy (/language-policy)',
+      )
 
       expect(adminRoutes.length).toBeGreaterThan(0)
       for (const route of adminRoutes) {

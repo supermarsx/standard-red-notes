@@ -114,27 +114,27 @@ test("owned security manifests preserve supported direct dependency floors", () 
   for (const [file, current, vulnerable, expectedError] of [
     [
       "mcp/package.json",
-      '"@modelcontextprotocol/sdk": "^1.32.1"',
+      '"@modelcontextprotocol/sdk": "^1.32.2"',
       '"@modelcontextprotocol/sdk": "^1.29.0"',
-      /dependencies\.@modelcontextprotocol\/sdk must remain \^1\.32\.1/,
+      /dependencies\.@modelcontextprotocol\/sdk must remain \^1\.32\.2/,
     ],
     [
       "openclaw/package.json",
-      '"@modelcontextprotocol/sdk": "^1.32.1"',
+      '"@modelcontextprotocol/sdk": "^1.32.2"',
       '"@modelcontextprotocol/sdk": "^1.29.0"',
-      /dependencies\.@modelcontextprotocol\/sdk must remain \^1\.32\.1/,
+      /dependencies\.@modelcontextprotocol\/sdk must remain \^1\.32\.2/,
     ],
     [
       "app/packages/utils/package.json",
-      '"dompurify": "^3.4.17"',
+      '"dompurify": "^3.5.0"',
       '"dompurify": "^3.4.12"',
-      /dependencies\.dompurify must remain \^3\.4\.17/,
+      /dependencies\.dompurify must remain \^3\.5\.0/,
     ],
     [
       "app/packages/web/package.json",
-      '"mermaid": "^12.2.0"',
+      '"mermaid": "^12.4.0"',
       '"mermaid": "^11.16.0"',
-      /dependencies\.mermaid must remain \^12\.2\.0/,
+      /dependencies\.mermaid must remain \^12\.4\.0/,
     ],
     [
       "app/packages/filepicker/example/package.json",
@@ -144,9 +144,9 @@ test("owned security manifests preserve supported direct dependency floors", () 
     ],
     [
       "server/package.json",
-      '"dompurify": "npm:3.4.17"',
+      '"dompurify": "npm:3.5.0"',
       '"dompurify": "npm:3.4.12"',
-      /resolutions\.dompurify must remain npm:3\.4\.17/,
+      /resolutions\.dompurify must remain npm:3\.5\.0/,
     ],
   ]) {
     const mutatedText = securityManifests[file].replace(current, vulnerable);
@@ -353,22 +353,22 @@ test("the app security graph preserves the patched dependency graph", () => {
       appPackage,
       appLock.replace(/"fast-xml-parser@npm:\^5\.3\.6":[\s\S]*?\n\n/u, ""),
     ).join("\n"),
-    /fast-xml-parser must resolve exactly to patched graph 5\.8\.0/,
+    /fast-xml-parser must resolve exactly to patched graph 5\.12\.1/,
   );
   assert.match(
     validateAppSecurityGraph(
       appPackage,
       appLock.replace(
-        /^"axios@npm:[^\n]+\n  version: 1\.20\.0/m,
-        '"axios@npm:1.20.0":\n  version: 1.19.0',
+        /^"axios@npm:[^\n]+\n  version: 1\.21\.1/m,
+        '"axios@npm:1.21.1":\n  version: 1.19.0',
       ),
     ).join("\n"),
-    /axios must resolve exactly to patched graph 1\.20\.0/,
+    /axios must resolve exactly to patched graph 1\.21\.1/,
   );
   for (const [descriptor, safeVersion, vulnerableVersion, packageName] of [
     ['"ajv@npm:^6.12.5, ajv@npm:^6.14.0":', "6.15.0", "6.13.0", "ajv"],
-    ['"fast-xml-parser@npm:^5.3.6":', "5.8.0", "5.6.9", "fast-xml-parser"],
-    ['"follow-redirects@npm:1.16.1":', "1.16.1", "1.16.0", "follow-redirects"],
+    ['"fast-xml-parser@npm:^5.3.6":', "5.12.1", "5.6.9", "fast-xml-parser"],
+    ['"follow-redirects@npm:1.16.1":', "1.16.3", "1.16.0", "follow-redirects"],
     [
       '"micromatch@npm:^4.0.2, micromatch@npm:^4.0.4, micromatch@npm:^4.0.8":',
       "4.0.8",
@@ -546,7 +546,7 @@ test("every Yarn domain keeps security-sensitive packages on patched floors", ()
     [
       "app/yarn.lock",
       "express",
-      '"express@npm:4.22.2, express@npm:^4.17.1, express@npm:^4.18.2":',
+      '"express@npm:4.22.2, express@npm:^4.19.0, express@npm:^4.18.2":',
       "4.22.2",
       "4.19.2",
     ],

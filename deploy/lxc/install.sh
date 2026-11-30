@@ -197,7 +197,7 @@ apt-get install -y --no-install-recommends \
   ca-certificates curl gnupg git nginx openssl python3 make g++
 
 # -----------------------------------------------------------------------------
-log "Installing Node.js ${NODE_MAJOR}.x + Yarn (Corepack 0.35.0)"
+log "Installing Node.js ${NODE_MAJOR}.x + Yarn (Corepack 0.36.0)"
 if ! command -v node >/dev/null 2>&1 || [ "$(node -v | sed 's/v\([0-9]*\).*/\1/')" != "${NODE_MAJOR}" ]; then
   key_file="$(mktemp)"
   curl --proto '=https' --tlsv1.2 -fsSL \
@@ -212,7 +212,7 @@ if ! command -v node >/dev/null 2>&1 || [ "$(node -v | sed 's/v\([0-9]*\).*/\1/'
   apt-get update -y
   apt-get install -y --no-install-recommends nodejs
 fi
-npm install --global corepack@0.35.0
+npm install --global corepack@0.36.0
 corepack enable
 NODE_BIN="$(command -v node)"
 log "Using $(node -v) at ${NODE_BIN}"
@@ -750,7 +750,7 @@ cat > "${STAGED_ADMIN_LAUNCHER}" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
 cd "${CURRENT_LINK}/server/packages/home-server"
-exec runuser -u "${APP_USER}" -- "${NODE_BIN}" "${CURRENT_LINK}/server/.yarn/releases/yarn-4.17.1.cjs" node \
+exec runuser -u "${APP_USER}" -- "${NODE_BIN}" "${CURRENT_LINK}/server/.yarn/releases/yarn-4.19.0.cjs" node \
   "${CURRENT_LINK}/server/packages/auth/dist/bin/srn_admin.js" "\$@"
 EOF
 chmod +x "${STAGED_ADMIN_LAUNCHER}"

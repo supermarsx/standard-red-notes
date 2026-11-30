@@ -146,8 +146,8 @@ jobs:
           # cache probing runs before Corepack is enabled and sees global Yarn 1.x.
           package-manager-cache: false
 
-      - name: Install Corepack (Yarn 4.17.1)
-        run: npm install --global corepack@0.35.0 && corepack enable
+      - name: Install Corepack (Yarn 4.19.0)
+        run: npm install --global corepack@0.36.0 && corepack enable
 
       # better-sqlite3 is still a dependency (SQLite support in source) and is
       # built/unplugged during install even though the binary doesn't use it.

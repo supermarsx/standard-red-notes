@@ -1122,7 +1122,7 @@ test("srn-admin wrapper uses the generated home-server env directory without sou
     assert.deepEqual(
       readFileSync(join(resultDir, "args"), "utf8").trim().split("\n"),
       [
-        `${shellFixtureRoot}/.yarn/releases/yarn-4.17.1.cjs`,
+        `${shellFixtureRoot}/.yarn/releases/yarn-4.19.0.cjs`,
         "node",
         `${shellAuthDir}/dist/bin/srn_admin.js`,
         "roles",

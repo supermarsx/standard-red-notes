@@ -230,7 +230,7 @@ before running the coordinated build or check commands:
 ```bash
 git clone https://github.com/supermarsx/standard-red-notes.git
 cd standard-red-notes
-npm install --global corepack@0.35.0
+npm install --global corepack@0.36.0
 corepack enable
 yarn install --immutable
 cd app

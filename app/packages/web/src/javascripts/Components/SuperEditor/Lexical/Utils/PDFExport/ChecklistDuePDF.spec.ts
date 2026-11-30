@@ -199,18 +199,12 @@ const loadArtifactRenderer = (): Promise<ArtifactRenderer> => {
       loader: 'ts',
     },
     bundle: true,
-    platform: 'node',
+    // Exercise the same browser runtime bundled into the web worker.
+    platform: 'browser',
     format: 'cjs',
     write: false,
     logLevel: 'silent',
-    // The bundle is executed as CommonJS inside a vm wrapper, where `import.meta`
-    // does not exist; esbuild therefore shims it to an empty object. The PDF
-    // runtime resolves its PDF/A ICC profile eagerly at module load with
-    // `new URL('./data/...', import.meta.url)`, which throws `TypeError: Invalid
-    // URL` against that empty shim. Give the bundle the artifact's own file URL so
-    // the expression has a real base. The resulting path is never dereferenced
-    // here: the profile is only read when PDF/A output is requested, and these
-    // tests render plain PDFs.
+    // The browser runtime resolves its ICC profile URL even when rendering plain PDFs.
     define: {
       'import.meta.url': JSON.stringify(pathToFileURL(ARTIFACT_FILENAME).href),
     },
@@ -256,8 +250,8 @@ describe('checklist due date PDF projection', () => {
     const editor = createNestedChecklistEditor()
 
     const projected = editor.getEditorState().read(() => {
-      const list = $getRoot().getFirstChildOrThrow<ListNodeType>()
-      const parent = list.getFirstChildOrThrow<ListItemNodeType>()
+      const list = $getRoot().getFirstChildOrThrow() as ListNodeType
+      const parent = list.getFirstChildOrThrow() as ListItemNodeType
       return getPDFDataNodeFromLexicalNode(parent, [], false, EXPORT_NOW)
     })
 
@@ -285,8 +279,8 @@ describe('checklist due date PDF projection', () => {
     const editor = createSingleChecklistEditor('Nested task', true)
 
     const projected = editor.getEditorState().read(() => {
-      const list = $getRoot().getFirstChildOrThrow<ListNodeType>()
-      const wrapper = list.getFirstChildOrThrow<ListItemNodeType>()
+      const list = $getRoot().getFirstChildOrThrow() as ListNodeType
+      const wrapper = list.getFirstChildOrThrow() as ListItemNodeType
       return getPDFDataNodeFromLexicalNode(wrapper, [], false, EXPORT_NOW)
     })
 

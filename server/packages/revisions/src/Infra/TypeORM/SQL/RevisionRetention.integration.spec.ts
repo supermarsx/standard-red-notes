@@ -84,6 +84,14 @@ describe('atomic revision retention and automatic checkpoints', () => {
     expect(await repository.count()).toBe(2)
     expect(await repository.findOneBy({ uuid: before.uuid })).toMatchObject({ content: before.content })
   })
+
+  it('can checkpoint a note whose existing revision has no encrypted body', async () => {
+    await repository.insert(row({ content: null }))
+    now += 1000
+    await retention.store([row({ content: 'restored' })], true)
+
+    expect(await repository.count()).toBe(2)
+  })
   it('ignores redelivered and out-of-order dumps without replacing newer history', async () => {
     const first = row({ content: 'first' })
     await retention.store([first], true)

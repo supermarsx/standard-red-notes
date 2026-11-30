@@ -97,7 +97,8 @@ describe('live checklist scopes and persistence', () => {
           BigInt(1370),
         )
         subtask.setChecked(true)
-        subtask.getFirstChildOrThrow<TextNode>().setTextContent('Bread (£1.30)')
+        const subtaskText = subtask.getFirstChildOrThrow() as TextNode
+        subtaskText.setTextContent('Bread (£1.30)')
         expect(calculate().currencies[0]).toEqual({
           currency: 'GBP',
           all: BigInt(380),

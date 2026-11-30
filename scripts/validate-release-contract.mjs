@@ -2313,7 +2313,7 @@ export function validateReleaseContract(files) {
       "supported release-policy parser loader",
     ],
     ['name: "@babel/parser"', "pinned public semantic parser"],
-    ['version: "8.0.7"', "exact semantic parser version"],
+    ['version: "8.1.3"', "exact semantic parser version"],
     ["parseNativeExecutorAst(source)", "module-aware native AST parser"],
     ["canonicalNativeAst(value)", "canonical semantic AST normalizer"],
     [
@@ -3695,9 +3695,9 @@ export function validateReleaseContract(files) {
   const rootDesktopEntitlements = files.get(rootDesktopEntitlementsFile) ?? "";
   try {
     const rootDesktopManifest = JSON.parse(rootDesktopPackage);
-    if (rootDesktopManifest.devDependencies?.["@electron/asar"] !== "4.3.1") {
+    if (rootDesktopManifest.devDependencies?.["@electron/asar"] !== "4.3.4") {
       errors.push(
-        `${rootDesktopPackageFile}: missing exact direct @electron/asar 4.3.1 devDependency`,
+        `${rootDesktopPackageFile}: missing exact direct @electron/asar 4.3.4 devDependency`,
       );
     }
     if (rootDesktopManifest.build?.nsis?.buildUniversalInstaller !== false) {
@@ -7531,22 +7531,22 @@ export function validateReleaseContract(files) {
   if (
     scriptRuntimePackage.private !== true ||
     JSON.stringify(scriptRuntimePackage.dependencies) !==
-      JSON.stringify({ "@babel/parser": "8.0.7" })
+      JSON.stringify({ "@babel/parser": "8.1.3" })
   ) {
     errors.push(
-      "scripts/package.json: release-policy runtime must contain only exact @babel/parser@8.0.7",
+      "scripts/package.json: release-policy runtime must contain only exact @babel/parser@8.1.3",
     );
   }
   if (
     scriptRuntimeLock.lockfileVersion !== 3 ||
     scriptRuntimeLock.packages?.[""]?.dependencies?.["@babel/parser"] !==
-      "8.0.7" ||
+      "8.1.3" ||
     scriptRuntimeLock.packages?.["node_modules/@babel/parser"]?.version !==
-      "8.0.7" ||
+      "8.1.3" ||
     !scriptRuntimeLock.packages?.["node_modules/@babel/parser"]?.integrity
   ) {
     errors.push(
-      "scripts/package-lock.json: exact @babel/parser@8.0.7 resolution and integrity are required",
+      "scripts/package-lock.json: exact @babel/parser@8.1.3 resolution and integrity are required",
     );
   }
 

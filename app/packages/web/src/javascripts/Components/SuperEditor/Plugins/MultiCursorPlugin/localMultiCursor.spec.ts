@@ -46,7 +46,7 @@ function setup(lines: string[], start: number, end = start) {
         $getRoot().append($createParagraphNode().append(text))
         keys.push(text.getKey())
       }
-      $getNodeByKey<TextNode>(keys[0])!.select(start, end)
+      ;($getNodeByKey(keys[0]) as TextNode).select(start, end)
     },
     { discrete: true },
   )
@@ -132,7 +132,7 @@ it('deletes whole graphemes and clears on a remote edit or readonly transition',
   expect(u.text()).toEqual(['ab', 'zt'])
   u.editor.update(
     () => {
-      $getNodeByKey<TextNode>(u.keys[1])!.setTextContent('remote')
+      ;($getNodeByKey(u.keys[1]) as TextNode).setTextContent('remote')
     },
     { discrete: true, tag: COLLABORATION_TAG },
   )

@@ -1,10 +1,10 @@
-FROM node:26.5.0-alpine
+FROM node:26.13.1-alpine
 
 RUN apk add --no-cache curl
 
 ENV NODE_ENV production
 
-RUN npm install -g corepack@0.35.0 && corepack enable
+RUN npm install -g corepack@0.36.0 && corepack enable
 
 COPY ./ /workspace
 

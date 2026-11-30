@@ -41,9 +41,9 @@ describe('SavedPayloadTracker', () => {
     const upload = { uuid: 'note' }
     const original = payload('later page')
     tracker.prepare(original, upload)
-    tracker.acknowledge([upload], [{ uuid: 'other' }], jest.fn())
-    tracker.acknowledge([upload], [{ uuid: 'note' }], jest.fn())
-    expect(listener).toHaveBeenCalledWith(original)
+    tracker.acknowledge([upload], [{ uuid: 'other', updated_at_timestamp: 41 }], jest.fn())
+    tracker.acknowledge([upload], [{ uuid: 'note', updated_at_timestamp: 42 }], jest.fn())
+    expect(listener).toHaveBeenCalledWith(original, 42)
   })
 
   it('isolates observers and clears pending plaintext on teardown', () => {

@@ -24,24 +24,24 @@
     "lint": "eslint ."
   },
   "devDependencies": {
-    "@babel/core": "^8.0.7",
-    "@babel/preset-env": "^8.0.7",
+    "@babel/core": "^8.1.4",
+    "@babel/preset-env": "^8.1.4",
     "@babel/preset-typescript": "^8.0.7",
-    "@types/node": "^26.6.5",
+    "@types/node": "^26.6.11",
     "@types/wicg-file-system-access": "^2023.10.7",
     "babel-loader": "^10.1.1",
-    "eslint": "^10.13.0",
+    "eslint": "^10.16.0",
     "html-webpack-plugin": "^5.6.8",
     "ts-loader": "^9.6.2",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.72.0",
-    "webpack": "^5.112.0",
-    "webpack-cli": "^7.2.3",
+    "typescript-eslint": "8.74.0",
+    "webpack": "^5.113.0",
+    "webpack-cli": "^7.3.1",
     "webpack-dev-server": "^6.1.0"
   },
   "dependencies": {
     "@standardnotes/sncrypto-web": "^1.14.11",
-    "@standardnotes/snjs": "^2.212.4",
+    "@standardnotes/snjs": "^2.212.11",
     "regenerator-runtime": "^0.14.1"
   }
 }

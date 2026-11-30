@@ -53,6 +53,8 @@ describe('AdminController auth-server pass-through routes', () => {
     'getLogs',
     'getServerSettings',
     'getEditorPolicy',
+    'getUserEditorPolicy',
+    'setUserEditorPolicy',
     'getLanguagePolicy',
     'setServerSettings',
     'testEmailDelivery',

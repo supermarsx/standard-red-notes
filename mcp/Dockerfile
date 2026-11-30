@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1.25.0
 
-FROM node:26.12.0-alpine3.23 AS build
+FROM node:26.13.1-alpine3.23 AS build
 
 WORKDIR /opt/standard-red-notes
 
-RUN npm install -g corepack@0.35.0 && corepack enable
+RUN npm install -g corepack@0.36.0 && corepack enable
 
 COPY package.json yarn.lock .yarnrc.yml ./
 COPY mcp/package.json ./mcp/
@@ -20,7 +20,7 @@ COPY mcp/src ./mcp/src
 # globals shimmed via the esbuild banner / libsodium sumo alias).
 RUN yarn workspace @standard-red-notes/mcp build
 
-FROM node:26.12.0-alpine3.23
+FROM node:26.13.1-alpine3.23
 
 WORKDIR /opt/standard-red-notes
 

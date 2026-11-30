@@ -84,7 +84,7 @@ it.each([
         const paragraph = $createParagraphNode()
         $getRoot().append(paragraph)
         TABLE.replace(paragraph, [], ['|A|B|'], isImport)
-        const table = $getRoot().getFirstChildOrThrow<TableNode>()
+        const table = $getRoot().getFirstChildOrThrow() as TableNode
         expect($getTableWidthSetting(table).method).toBe(expected)
       },
       { discrete: true },

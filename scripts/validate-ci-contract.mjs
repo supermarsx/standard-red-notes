@@ -155,8 +155,8 @@ export const CI_PAGES_ACTIONS = Object.freeze({
   }),
   loginRegistry: Object.freeze({
     action: "docker/login-action",
-    sha: "dbcb813823bdd20940b903addbd779551569679f",
-    version: "v4.6.0",
+    sha: "8aa5831fb8d48d8f76594c7ddde61ae58019f550",
+    version: "v4.8.0",
   }),
   setupBuildx: Object.freeze({
     action: "docker/setup-buildx-action",
@@ -685,8 +685,8 @@ export function validateMcpReleaseDependencyContract(workflow) {
   const file = ".github/workflows/srn-mcp.yml";
 
   for (const [fragment, description] of [
-    ['COREPACK_VERSION: "0.35.0"', "pinned Corepack version"],
-    ['YARN_VERSION: "4.17.1"', "root Yarn version"],
+    ['COREPACK_VERSION: "0.36.0"', "pinned Corepack version"],
+    ['YARN_VERSION: "4.19.0"', "root Yarn version"],
   ]) {
     requireFragment(errors, file, workflow, fragment, description);
   }

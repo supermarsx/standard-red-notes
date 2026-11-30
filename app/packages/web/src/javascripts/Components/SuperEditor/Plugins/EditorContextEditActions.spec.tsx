@@ -199,7 +199,9 @@ it('retains a row updated while its cut permission prompt was open', async () =>
   const ui = await setup()
   await ui.click('Cut')
   await act(async () =>
-    ui.editor.update(() => $getNodeByKey<TextNode>(ui.textKey)?.setTextContent('Changed remotely'), { discrete: true }),
+    ui.editor.update(() => ($getNodeByKey(ui.textKey) as TextNode | null)?.setTextContent('Changed remotely'), {
+      discrete: true,
+    }),
   )
   await act(async () => finish())
   expect(ui.text()).toEqual(['Other row', 'Changed remotely'])
@@ -317,7 +319,7 @@ it('round-trips selected rich text through the clipboard and the normal Lexical 
     const destination = await setup()
     destination.editor.update(
       () => {
-        $getNodeByKey<TextNode>(destination.textKey)?.setFormat(0)
+        ;($getNodeByKey(destination.textKey) as TextNode | null)?.setFormat(0)
       },
       { discrete: true },
     )
@@ -327,7 +329,9 @@ it('round-trips selected rich text through the clipboard and the normal Lexical 
       await pasted
     })
     expect(destination.text()).toEqual(['Other row', 'Some bold textbold'])
-    expect(destination.editor.read(() => $getRoot().getLastDescendant<TextNode>()?.hasFormat('bold'))).toBe(true)
+    expect(destination.editor.read(() => ($getRoot().getLastDescendant() as TextNode | null)?.hasFormat('bold'))).toBe(
+      true,
+    )
   } finally {
     for (const [key, descriptor] of previous) {
       if (descriptor) {

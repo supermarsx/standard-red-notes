@@ -91,10 +91,10 @@ async function selectBlocks() {
   await act(async () =>
     editor.update(
       () => {
-        const first = $getRoot().getChildAtIndex<ParagraphNode>(1)!
-        const last = $getRoot().getChildAtIndex<ParagraphNode>(3)!
+        const first = $getRoot().getChildAtIndex(1) as ParagraphNode
+        const last = $getRoot().getChildAtIndex(3) as ParagraphNode
         const selection = first.selectStart()
-        selection.focus.set(last.getFirstChild<TextNode>()!.getKey(), 0, 'text')
+        selection.focus.set((last.getFirstChild() as TextNode).getKey(), 0, 'text')
       },
       { discrete: true },
     ),
@@ -148,9 +148,10 @@ it('includes a partially selected last block when the selection ends at the star
   await act(async () =>
     editor.update(
       () => {
-        const first = $getRoot().getChildAtIndex<ParagraphNode>(1)!
-        const last = $getRoot().getChildAtIndex<ParagraphNode>(3)!
-        last.getFirstChild<TextNode>()!.setTextContent('Selected prefix ')
+        const first = $getRoot().getChildAtIndex(1) as ParagraphNode
+        const last = $getRoot().getChildAtIndex(3) as ParagraphNode
+        const lastText = last.getFirstChild() as TextNode
+        lastText.setTextContent('Selected prefix ')
         const tail = $createTextNode('remaining text').setStyle('font-weight: bold')
         last.append(tail)
         const selection = first.selectStart()

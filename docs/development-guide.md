@@ -35,7 +35,7 @@ systems. The root scripts compose those systems into repository-wide gates.
 
 ## Toolchain
 
-Repository-wide development uses Node.js 26 and Yarn 4.17.1. Some standalone
+Repository-wide development uses Node.js 26 and Yarn 4.19.0. Some standalone
 CLI packages declare Node 24+, but use the root toolchain when changing multiple
 components. Docker with the Compose plugin is required for live server and
 cross-service tests.

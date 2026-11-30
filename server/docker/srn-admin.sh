@@ -25,7 +25,7 @@ server_root="${SRN_SERVER_ROOT:-/opt/server}"
 auth_dir="${server_root}/packages/auth"
 home_server_dir="${server_root}/packages/home-server"
 node_bin="${SRN_ADMIN_NODE_BIN:-node}"
-yarn_cli="${SRN_ADMIN_YARN_CLI:-${server_root}/.yarn/releases/yarn-4.17.1.cjs}"
+yarn_cli="${SRN_ADMIN_YARN_CLI:-${server_root}/.yarn/releases/yarn-4.19.0.cjs}"
 
 if [ -f "${home_server_dir}/.env" ]; then
   cd "${home_server_dir}"

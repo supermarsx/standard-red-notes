@@ -54,7 +54,7 @@ RUN set -eu; \
 # surface of the network-facing container (no in-container compiler for an
 # attacker to abuse).
 # =============================================================================
-FROM node:26.5.0-alpine AS build
+FROM node:26.13.1-alpine AS build
 
 ENV NODE_ENV=production
 
@@ -65,7 +65,7 @@ RUN apk add --update --no-cache \
   py3-pip \
   python3
 
-RUN npm install -g corepack@0.35.0 && corepack enable
+RUN npm install -g corepack@0.36.0 && corepack enable
 
 WORKDIR /opt/server
 
@@ -110,9 +110,9 @@ RUN CI=true yarn build
 # runtime) + the few CLI tools the entrypoint / healthcheck need, plus the fully
 # built, PnP-installed workspace copied from the build stage. The native addons
 # compiled in the build stage (under .yarn/unplugged) are ABI-compatible because
-# both stages share the same node:26.5.0-alpine base. Runs as an unprivileged user.
+# both stages share the same node:26.13.1-alpine base. Runs as an unprivileged user.
 # =============================================================================
-FROM node:26.5.0-alpine AS runtime
+FROM node:26.13.1-alpine AS runtime
 
 ENV NODE_ENV=production
 
@@ -125,7 +125,7 @@ RUN apk add --update --no-cache \
   python3 \
   && pip install --no-cache-dir --upgrade --break-system-packages supervisor==4.3.0
 
-RUN npm install -g corepack@0.35.0 && corepack enable
+RUN npm install -g corepack@0.36.0 && corepack enable
 
 WORKDIR /opt/server
 

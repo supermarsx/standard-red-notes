@@ -1264,11 +1264,11 @@ test("release-policy dependencies install exactly before every parser-backed gat
   );
 
   files = withFileChanged("scripts/package.json", (content) =>
-    content.replace('"@babel/parser": "8.0.7"', '"@babel/parser": "^8.0.7"'),
+    content.replace('"@babel/parser": "8.1.3"', '"@babel/parser": "^8.1.3"'),
   );
   assert.match(
     validateReleaseContract(files).join("\n"),
-    /must contain only exact @babel\/parser@8\.0\.7/,
+    /must contain only exact @babel\/parser@8\.1\.3/,
   );
 
   files = withFileChanged(
@@ -2191,7 +2191,7 @@ test("desktop action inventories reject SHA, label, and owner drift", () => {
   ]) {
     let files = withFileChanged(file, (content) =>
       content.replace(
-        "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0",
+        "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0",
         "actions/setup-python@1111111111111111111111111111111111111111 # v6.3.0",
       ),
     );
@@ -2202,13 +2202,13 @@ test("desktop action inventories reject SHA, label, and owner drift", () => {
 
     files = withFileChanged(file, (content) =>
       content.replace(
-        "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0",
-        "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v6.2.0",
+        "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0",
+        "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v6.2.0",
       ),
     );
     assert.match(
       validateReleaseContract(files).join("\n"),
-      /incorrect human version label for actions\/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97; expected v7\.0\.0/,
+      /incorrect human version label for actions\/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0; expected v7\.1\.0/,
     );
   }
 });
@@ -2547,12 +2547,12 @@ const desktopPackageFile = "app/packages/desktop/package.json";
 
 test("desktop runtime fingerprinting declares its ASAR tool directly", () => {
   const files = withFileChanged(desktopPackageFile, (content) =>
-    content.replace('    "@electron/asar": "4.3.1",\n', ""),
+    content.replace('    "@electron/asar": "4.3.4",\n', ""),
   );
 
   assert.match(
     validateReleaseContract(files).join("\n"),
-    /missing exact direct @electron\/asar 4\.3\.1 devDependency/,
+    /missing exact direct @electron\/asar 4\.3\.4 devDependency/,
   );
 });
 
@@ -3155,7 +3155,7 @@ test("desktop packaging fingerprints bind lock, patches, config, toolchain, and 
         "",
       )
       .replace(
-        "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0",
+        "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0",
         "actions/setup-python@1111111111111111111111111111111111111111 # v6.3.0",
       )
       .replace(
@@ -3209,11 +3209,11 @@ test("mobile packaging fingerprints bind dependency locks and native toolchains"
         "",
       )
       .replaceAll(
-        "actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad",
+        "actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880",
         "actions/setup-java@1111111111111111111111111111111111111111",
       )
       .replaceAll(
-        "ruby/setup-ruby@824c0e29fdfc7d689c191c27acc969d2d04b7dd8",
+        "ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4",
         "ruby/setup-ruby@2222222222222222222222222222222222222222",
       )
       .replaceAll(

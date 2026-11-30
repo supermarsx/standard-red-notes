@@ -58,8 +58,8 @@ env:
   TOOL: srn-mcp
   TOOL_DIR: mcp
   NODE_VERSION: "26"
-  COREPACK_VERSION: "0.35.0"
-  YARN_VERSION: "4.17.1"
+  COREPACK_VERSION: "0.36.0"
+  YARN_VERSION: "4.19.0"
 
 jobs:
   impact:

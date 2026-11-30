@@ -91,18 +91,20 @@ it('duplicates rich checklist rows, formatting and nested wrappers with independ
     $getRoot().append(list)
 
     $duplicateListItem(original)
-    const [, , copy, copiedWrapper, next] = list.getChildren<ListItemNode>()
+    const [, , copy, copiedWrapper, next] = list.getChildren() as ListItemNode[]
     expect(next.getTextContent()).toBe('Next')
     expect(copy.getKey()).not.toBe(original.getKey())
     expect($getChecklistFlags(copy)).toEqual($getChecklistFlags(original))
     expect($getChecklistDueAt(copy)).toBe(due)
     expect($getChecklistRecurrence(copy)).toBeUndefined()
     expect($getChecklistRecurrence(original)?.frequency).toBe('daily')
-    const copiedLink = copy.getLastChildOrThrow<LinkNode>()
+    const copiedLink = copy.getLastChildOrThrow() as LinkNode
     expect(copiedLink.getURL()).toBe(link.getURL())
     expect(copiedLink.getFirstChildOrThrow().exportJSON()).toEqual(link.getFirstChildOrThrow().exportJSON())
     expect(copiedLink.getFirstChildOrThrow().is(link.getFirstChildOrThrow())).toBe(false)
-    const [copiedChild, copiedSummary] = copiedWrapper.getFirstChildOrThrow<ListNode>().getChildren<ListItemNode>()
+    const [copiedChild, copiedSummary] = (
+      copiedWrapper.getFirstChildOrThrow() as ListNode
+    ).getChildren() as ListItemNode[]
     expect(new Set([original, child, copy, copiedChild].map($getChecklistTodoId)).size).toBe(4)
     expect($isChecklistPerPerson(copiedChild)).toBe(true)
     expect($getChecklistPersonalTicks(copiedChild)).toEqual([])
@@ -126,8 +128,8 @@ it('retains footnote contents across a duplicated row and its nested subtasks wi
     ])
     $getRoot().append(list, notes)
     $duplicateListItem(original)
-    const [, , copied, copiedWrapper] = list.getChildren<ListItemNode>()
-    const copiedChild = copiedWrapper.getFirstChildOrThrow<ListNode>().getFirstChildOrThrow<ListItemNode>()
+    const [, , copied, copiedWrapper] = list.getChildren() as ListItemNode[]
+    const copiedChild = (copiedWrapper.getFirstChildOrThrow() as ListNode).getFirstChildOrThrow() as ListItemNode
     const ids = [original, child, copied, copiedChild].map((item) =>
       item.getChildren().find($isFootnoteReferenceNode)!.getFootnoteId(),
     )
@@ -193,7 +195,7 @@ it('sorts only direct logical siblings, preserving ties, leading and owned wrapp
     $sortListItems(a, 'priority')
     expectOrder(list, leading, c, b, a, nested)
     expect(sublist.getChildren().map((node) => node.getTextContent())).toEqual(['z', 'a'])
-    $sortListItems(sublist.getFirstChildOrThrow<ListItemNode>(), 'alphabetical')
+    $sortListItems(sublist.getFirstChildOrThrow() as ListItemNode, 'alphabetical')
     expect(sublist.getChildren().map((node) => node.getTextContent())).toEqual(['a', 'z'])
     expectOrder(list, leading, c, b, a, nested)
   }))
@@ -212,7 +214,7 @@ it('orders checklist siblings by earliest deadline, keeping equal and undated ro
     $setChecklistSchedule(later, '2027-03-02T12:00:00Z')
     $setChecklistSchedule(early, '2027-03-01T10:30:00Z')
     $setChecklistSchedule(equal, '2027-03-01T10:30:00Z')
-    $setChecklistSchedule(sublist.getLastChildOrThrow<ListItemNode>(), '2027-02-01T06:00:00Z')
+    $setChecklistSchedule(sublist.getLastChildOrThrow() as ListItemNode, '2027-02-01T06:00:00Z')
     $sortListItems(undated, 'due-date')
     expectOrder(list, early, children, equal, later, undated, alsoUndated)
     expect(sublist.getChildren().map((node) => node.getTextContent())).toEqual(['First child', 'Second child'])
@@ -235,7 +237,9 @@ it('remaps internal total references across copied blocks and preserves referenc
     const newId = $ensureChecklistTotalId(copy as ListNode)
     expect(newId).not.toBe(id)
     expect(
-      (copyPara as typeof para).getChildren<ChecklistTotalNode>().map((node) => node.exportJSON().config.checklistId),
+      ((copyPara as typeof para).getChildren() as ChecklistTotalNode[]).map(
+        (node) => node.exportJSON().config.checklistId,
+      ),
     ).toEqual([newId, 'external-scope'])
-    expect(para.getFirstChildOrThrow<ChecklistTotalNode>().exportJSON().config.checklistId).toBe(id)
+    expect((para.getFirstChildOrThrow() as ChecklistTotalNode).exportJSON().config.checklistId).toBe(id)
   }))

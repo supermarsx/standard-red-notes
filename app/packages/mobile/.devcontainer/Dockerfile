@@ -1,6 +1,6 @@
-FROM node:26.5.0-bookworm
+FROM node:26.13.1-bookworm
 
-RUN npm install --global corepack@0.35.0 \
+RUN npm install --global corepack@0.36.0 \
     && corepack enable
 
 # [Optional] Uncomment this section to install additional OS packages.

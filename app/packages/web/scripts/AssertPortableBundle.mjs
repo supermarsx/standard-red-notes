@@ -1,6 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { Script } from 'node:vm'
 import postcss from 'postcss'
 
 const bundleDirectory = process.argv[2]
@@ -82,9 +83,12 @@ for (const file of await javascriptFiles(bundleDirectory)) {
     }
   }
 
-  if (path.extname(file).toLowerCase() === '.js') {
-    for (const match of source.matchAll(/\bimport\.meta\b/g)) {
-      leaks.push(`${relativePath}: raw import.meta at byte ${match.index}`)
+  if (path.extname(file).toLowerCase() === '.js' && /\bimport\s*\.\s*meta\b/.test(source)) {
+    try {
+      // Parse without evaluating. A dependency may mention import.meta in an error message.
+      new Script(source, { filename: relativePath })
+    } catch (error) {
+      leaks.push(`${relativePath}: invalid classic script (${error.message})`)
     }
   }
 }

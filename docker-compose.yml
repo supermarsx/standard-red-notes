@@ -436,7 +436,7 @@ services:
   # (and app/root credential reuse) without ever writing secret values to logs.
   # The setup scripts generate independent 32-byte random values automatically.
   db-credential-preflight:
-    image: ${MARIADB_IMAGE:-mariadb:12.3.2}
+    image: ${MARIADB_IMAGE:-mariadb:12.3.4}
     restart: "no"
     user: "65534:65534"
     read_only: true
@@ -482,7 +482,7 @@ services:
   # Both volumes are read-only here: MySQL and MariaDB datadirs must be moved
   # with a documented logical dump/restore, never copied between engines.
   db-volume-preflight:
-    image: ${MARIADB_IMAGE:-mariadb:12.3.2}
+    image: ${MARIADB_IMAGE:-mariadb:12.3.4}
     restart: "no"
     user: "999:999"
     read_only: true
@@ -802,7 +802,7 @@ services:
   n8n:
     profiles:
       - workflows
-    image: ${N8N_IMAGE:-n8nio/n8n:2.32.6}
+    image: ${N8N_IMAGE:-n8nio/n8n:2.32.7}
     restart: unless-stopped
     # Hardening: the image runs as the unprivileged `node` user (uid 1000) and
     # only serves HTTP on 5678 internally — no capabilities needed.
@@ -866,7 +866,7 @@ services:
     #   - "traefik.http.services.n8n.loadbalancer.server.port=5678"
 
   db:
-    image: ${MARIADB_IMAGE:-mariadb:12.3.2}
+    image: ${MARIADB_IMAGE:-mariadb:12.3.4}
     restart: unless-stopped
     # Hardening: internal-only (no host port published). Block privilege
     # escalation and drop all caps, then add back only what the official mariadb
@@ -920,7 +920,7 @@ services:
       - standard-red-notes
 
   cache:
-    image: ${REDIS_IMAGE:-redis:8.8.0-alpine}
+    image: ${REDIS_IMAGE:-redis:8.12.0-alpine}
     restart: unless-stopped
     # Hardening: internal-only (no host port published). Block privilege
     # escalation and drop all caps, adding back only SETGID/SETUID, which the
@@ -980,7 +980,7 @@ services:
     # The -compat image variant ships bash and curl, which the bootstrap init
     # script and the health check use, plus the AWS CLI + awslocal for manual
     # inspection (e.g. `docker compose exec floci awslocal sqs list-queues`).
-    image: ${FLOCI_IMAGE:-floci/floci:1.5.33-compat}
+    image: ${FLOCI_IMAGE:-floci/floci:1.5.34-compat}
     restart: unless-stopped
     # Hardening: internal-only (no host port published) and no privilege
     # escalation. Note floci's SNS/SQS state is in-memory: the ready.d bootstrap

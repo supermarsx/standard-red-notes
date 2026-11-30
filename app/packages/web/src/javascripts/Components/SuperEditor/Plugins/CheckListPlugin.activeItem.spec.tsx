@@ -93,7 +93,7 @@ const placeCaretInRow = (label: string) => {
   act(() => {
     ;(editor as LexicalEditor).update(
       () => {
-        const list = $getRoot().getFirstChild<ListNode>() as ListNode
+        const list = $getRoot().getFirstChild() as ListNode
         const row = list.getChildren().find((child) => child.getTextContent() === label) as ListItemNode
         row.getFirstChild()!.selectEnd()
       },
@@ -149,8 +149,8 @@ describe('the schedule affordance follows the caret through the real plugin', ()
     act(() =>
       editor!.update(
         () => {
-          const list = $getRoot().getFirstChild<ListNode>()!
-          const first = list.getFirstChild<ListItemNode>()!
+          const list = $getRoot().getFirstChild() as ListNode
+          const first = list.getFirstChild() as ListItemNode
           const second = list.getChildren()[1] as ListItemNode
           $setChecklistFlags(first, { priority: 'high', pinned: true })
           $setChecklistFlags(second, { priority: 'low' })
@@ -171,7 +171,7 @@ describe('the schedule affordance follows the caret through the real plugin', ()
     act(() =>
       editor!.update(
         () => {
-          const first = $getRoot().getFirstChild<ListNode>()!.getFirstChild<ListItemNode>()!
+          const first = ($getRoot().getFirstChild() as ListNode).getFirstChild() as ListItemNode
           $setChecklistFlags(first, { priority: 'normal', pinned: false })
           $setChecklistPerPerson(first, false)
           expect(first.getTextContent()).toBe('first task')
@@ -191,7 +191,7 @@ describe('the schedule affordance follows the caret through the real plugin', ()
       act(() =>
         editor!.update(
           () => {
-            const row = $getRoot().getFirstChild<ListNode>()!.getFirstChild<ListItemNode>()!
+            const row = ($getRoot().getFirstChild() as ListNode).getFirstChild() as ListItemNode
             $setChecklistPerPerson(row, true)
             $setChecklistPersonalTick(row, 'bob', true)
           },
@@ -225,7 +225,7 @@ describe('the schedule affordance follows the caret through the real plugin', ()
           row.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: start, clientY: 5 }))
         })
         editor!.getEditorState().read(() => {
-          const task = $getRoot().getFirstChild<ListNode>()!.getFirstChild<ListItemNode>()!
+          const task = ($getRoot().getFirstChild() as ListNode).getFirstChild() as ListItemNode
           expect($getChecklistPersonalTicks(task)).toEqual(['alice', 'bob'])
           expect(task.getChecked()).toBe(false)
         })
@@ -239,7 +239,7 @@ describe('the schedule affordance follows the caret through the real plugin', ()
           .getEditorState()
           .read(() =>
             expect(
-              $getChecklistPersonalTicks($getRoot().getFirstChild<ListNode>()!.getFirstChild<ListItemNode>()!),
+              $getChecklistPersonalTicks(($getRoot().getFirstChild() as ListNode).getFirstChild() as ListItemNode),
             ).toEqual(['bob']),
           )
       } finally {
@@ -262,7 +262,7 @@ describe('the schedule affordance follows the caret through the real plugin', ()
     act(() =>
       editor!.update(
         () => {
-          const row = $getRoot().getFirstChild<ListNode>()!.getChildren<ListItemNode>()[1]
+          const row = (($getRoot().getFirstChild() as ListNode).getChildren() as ListItemNode[])[1]
           row
             .clear()
             .append(
