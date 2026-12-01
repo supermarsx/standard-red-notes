@@ -483,7 +483,9 @@ export class SNApplication implements ApplicationInterface, AppGroupManagedAppli
       })
       .catch((error) => {
         void this.notifyEvent(ApplicationEvent.LocalDatabaseReadError, error)
-        throw error
+        if (awaitDatabaseLoad) {
+          throw error
+        }
       })
     if (awaitDatabaseLoad) {
       await loadPromise

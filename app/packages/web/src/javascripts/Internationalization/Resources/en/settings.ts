@@ -5,6 +5,8 @@
  * truth: other locales fall back to these until translated.
  */
 const settings = {
+  localDatabaseLoadFailed:
+    'This browser could not load your locally stored notes. Close any other tabs for this app and reload this page. Keep site data to preserve any unsynced notes.',
   importPlanTitle: 'Review import',
   importPlanNote: 'Note',
   importPlanTopic: 'Topic',

@@ -124,6 +124,8 @@ const ptPT: LocaleResource = {
     labs: 'Laboratórios',
   },
   settings: {
+    localDatabaseLoadFailed:
+      'O navegador não conseguiu carregar as notas guardadas neste dispositivo. Feche os outros separadores da aplicação e recarregue esta página. Mantenha os dados do site para preservar as notas ainda por sincronizar.',
     importPlanTitle: 'Rever importação',
     importPlanNote: 'Nota',
     importPlanTopic: 'Tópico',

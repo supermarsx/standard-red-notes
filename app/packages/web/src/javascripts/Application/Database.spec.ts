@@ -167,6 +167,94 @@ describe('local storage quota warnings', () => {
   })
 })
 
+describe('IndexedDB stalls', () => {
+  const original = Object.getOwnPropertyDescriptor(window, 'indexedDB')
+  const deadline = 15_000
+
+  beforeEach(() => jest.useFakeTimers())
+  afterEach(() => {
+    jest.useRealTimers()
+    if (original) Object.defineProperty(window, 'indexedDB', original)
+    else delete (window as { indexedDB?: IDBFactory }).indexedDB
+  })
+
+  function openRequests() {
+    const requests: MockRequest[] = []
+    Object.defineProperty(window, 'indexedDB', {
+      configurable: true,
+      value: {
+        open: () => {
+          const request = new MockRequest()
+          requests.push(request)
+          return request
+        },
+      },
+    })
+    const database = new Database('stall-test')
+    database.unlock()
+    return { database, requests }
+  }
+
+  function succeedOpen(request: MockRequest, connection: unknown) {
+    request.result = connection
+    request.onsuccess?.({ target: request })
+  }
+
+  it('retries an unresponsive open and closes a late connection', async () => {
+    const { database, requests } = openRequests()
+    const opening = database.openDatabase()
+    await jest.advanceTimersByTimeAsync(deadline)
+
+    const freshConnection = { close: jest.fn() }
+    succeedOpen(requests[1], freshConnection)
+    await expect(opening).resolves.toBe(freshConnection)
+
+    const lateConnection = { close: jest.fn() }
+    succeedOpen(requests[0], lateConnection)
+    expect(lateConnection.close).toHaveBeenCalledTimes(1)
+    await expect(database.openDatabase()).resolves.toBe(freshConnection)
+  })
+
+  it('reopens the database and retries a stalled read without returning a partial snapshot', async () => {
+    const { database, requests } = openRequests()
+    const reading = database.getAllPayloads()
+    const stalledCursor = new MockRequest()
+    const stalledTransaction = {
+      abort: jest.fn(),
+      objectStore: () => ({ openCursor: () => stalledCursor }),
+    }
+    const oldConnection = { close: jest.fn(), transaction: () => stalledTransaction }
+    succeedOpen(requests[0], oldConnection)
+    await flushMicrotasks()
+
+    await jest.advanceTimersByTimeAsync(deadline - 1)
+    stalledCursor.onsuccess?.({ target: { result: { value: { uuid: 'partial' }, continue: jest.fn() } } })
+    await jest.advanceTimersByTimeAsync(deadline - 1)
+    expect(stalledTransaction.abort).not.toHaveBeenCalled()
+    await jest.advanceTimersByTimeAsync(1)
+    expect(stalledTransaction.abort).toHaveBeenCalledTimes(1)
+    expect(oldConnection.close).toHaveBeenCalledTimes(1)
+
+    const recoveredCursor = new MockRequest()
+    succeedOpen(requests[1], {
+      transaction: () => ({ objectStore: () => ({ openCursor: () => recoveredCursor }) }),
+    })
+    await flushMicrotasks()
+    recoveredCursor.onsuccess?.({ target: { result: { value: { uuid: 'complete' }, continue: jest.fn() } } })
+    recoveredCursor.onsuccess?.({ target: { result: null } })
+    await expect(reading).resolves.toEqual([{ uuid: 'complete' }])
+    expect(jest.getTimerCount()).toBe(0)
+  })
+
+  it('reports a persistent open stall instead of treating it as an empty database', async () => {
+    const { database, requests } = openRequests()
+    const result = expect(database.openDatabase()).rejects.toThrow('IndexedDB items open stopped responding')
+    await jest.advanceTimersByTimeAsync(deadline * 2)
+    await result
+    expect(requests).toHaveLength(2)
+  })
+})
+
 describe('Database silent-data-loss fixes', () => {
   describe('FIX 1: savePayloads rejects when a put fails', () => {
     it('rejects when an individual put fires onerror', async () => {

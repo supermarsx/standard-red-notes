@@ -11,6 +11,13 @@ const DB_DELETION_BLOCKED =
   'If the issue persists, please manually delete app data to sign out.'
 
 const QUOTE_EXCEEDED_ERROR = 'QuotaExceededError'
+const ITEM_DATABASE_STALL_MS = 15_000
+
+class ItemDatabaseStalledError extends Error {
+  constructor(operation: string) {
+    super(`IndexedDB items ${operation} stopped responding`)
+  }
+}
 
 /**
  * Standard Red Notes: cross-tab hooks injected into the Database so the low-level store
@@ -28,6 +35,7 @@ export interface DatabaseCrossTabHooks {
 export class Database {
   private locked = true
   private db?: IDBDatabase
+  private newDatabasePending = false
   private crossTabHooks?: DatabaseCrossTabHooks
 
   constructor(
@@ -129,12 +137,45 @@ export class Database {
     if (this.locked) {
       throw Error('Attempting to open locked database')
     }
-    if (this.db) {
-      return this.db
+    let db = this.db
+    if (!db) {
+      try {
+        db = await this.openDatabaseConnection()
+      } catch (error) {
+        if (!(error instanceof ItemDatabaseStalledError)) throw error
+        db = this.db ?? (await this.openDatabaseConnection())
+      }
     }
+    if (this.newDatabasePending && onNewDatabase) {
+      this.newDatabasePending = false
+      onNewDatabase()
+    }
+    return db
+  }
+
+  private openDatabaseConnection(): Promise<IDBDatabase> {
     const request = window.indexedDB.open(this.databaseName, 1)
     return new Promise((resolve, reject) => {
+      let settled = false
+      const finish = () => {
+        settled = true
+        clearTimeout(timeout)
+      }
+      const fail = (error: Error) => {
+        finish()
+        reject(error)
+      }
+      const timeout = setTimeout(() => {
+        fail(new ItemDatabaseStalledError('open'))
+        try {
+          request.transaction?.abort()
+        } catch {
+          // The upgrade may already have completed.
+        }
+      }, ITEM_DATABASE_STALL_MS)
+
       request.onerror = (event) => {
+        if (settled) return
         const target = event.target as any
         if ((target.error ?? request.error)?.name === QUOTE_EXCEEDED_ERROR) {
           reportLocalStorageHealth('quota-exceeded', 'items')
@@ -143,14 +184,19 @@ export class Database {
         } else {
           this.displayOfflineAlert()
         }
-        reject(new Error('Unable to open db'))
+        fail(new Error('Unable to open db'))
       }
       request.onblocked = (_event) => {
-        reject(Error('IndexedDB open request blocked'))
+        if (!settled) fail(Error('IndexedDB open request blocked'))
       }
       request.onsuccess = (event) => {
         const target = event.target as IDBOpenDBRequest
         const db = target.result
+        if (settled) {
+          db.close()
+          return
+        }
+        finish()
         /**
          * MULTI-TAB: another tab deleting or upgrading this database closes our handle.
          * Forgetting the cached reference is the load-bearing half — without it
@@ -177,6 +223,10 @@ export class Database {
       }
       request.onupgradeneeded = (event) => {
         const target = event.target as IDBOpenDBRequest
+        if (settled) {
+          target.transaction?.abort()
+          return
+        }
         const db = target.result
         db.onversionchange = () => {
           db.close()
@@ -187,10 +237,7 @@ export class Database {
         })
         objectStore.createIndex('uuid', 'uuid', { unique: true })
         objectStore.transaction.oncomplete = () => {
-          /* Ready to store values in the newly created objectStore. */
-          if (db.version === 1 && onNewDatabase) {
-            onNewDatabase()
-          }
+          this.newDatabasePending = true
         }
       }
     })
@@ -203,25 +250,68 @@ export class Database {
    * hangs forever with an empty, still-"loading" item list. A rejection is handled: the
    * loader isolates the failed chunk and its completeness check reports the shortfall.
    */
-  private rejectReadOnTransactionFailure(
-    transaction: IDBTransaction,
-    settleReject: (error: any) => void,
+  private async readItems<T>(
     label: string,
-  ): void {
-    const fail = (event: any) => {
-      const target = event?.target as any
-      settleReject(target?.error ?? transaction.error ?? new Error(`IndexedDB ${label} transaction failed`))
+    read: (
+      store: IDBObjectStore,
+      resolve: (value: T) => void,
+      reject: (error: unknown) => void,
+      progress: () => void,
+    ) => void,
+  ): Promise<T> {
+    const attempt = async (db: IDBDatabase) => {
+      const transaction = db.transaction(STORE_NAME)
+      let timer: ReturnType<typeof setTimeout> | undefined
+      try {
+        return await new Promise<T>((resolve, reject) => {
+          let lastProgress = Date.now()
+          const progress = () => {
+            lastProgress = Date.now()
+          }
+          const checkForStall = () => {
+            const remaining = ITEM_DATABASE_STALL_MS - (Date.now() - lastProgress)
+            if (remaining > 0) {
+              timer = setTimeout(checkForStall, remaining)
+              return
+            }
+            reject(new ItemDatabaseStalledError(label))
+            try {
+              transaction.abort()
+            } catch {
+              // A finished or disconnected transaction cannot be aborted.
+            }
+          }
+          const fail = (event: Event) => {
+            const target = event.target as IDBRequest | null
+            reject(target?.error ?? transaction.error ?? new Error(`IndexedDB ${label} transaction failed`))
+          }
+          transaction.onerror = fail
+          transaction.onabort = fail
+          timer = setTimeout(checkForStall, ITEM_DATABASE_STALL_MS)
+          read(transaction.objectStore(STORE_NAME), resolve, reject, progress)
+        })
+      } catch (error) {
+        if (error instanceof ItemDatabaseStalledError && this.db === db) {
+          this.db = undefined
+          db.close()
+        }
+        throw error
+      } finally {
+        clearTimeout(timer)
+      }
     }
-    transaction.onerror = fail
-    transaction.onabort = fail
+
+    const db = (await this.openDatabase()) as IDBDatabase
+    try {
+      return await attempt(db)
+    } catch (error) {
+      if (!(error instanceof ItemDatabaseStalledError)) throw error
+      return attempt((await this.openDatabase()) as IDBDatabase)
+    }
   }
 
   public async getAllPayloads(): Promise<any[]> {
-    const db = (await this.openDatabase()) as IDBDatabase
-    return new Promise((resolve, reject) => {
-      const transaction = db.transaction(STORE_NAME)
-      const objectStore = transaction.objectStore(STORE_NAME)
-      this.rejectReadOnTransactionFailure(transaction, reject, 'getAllPayloads')
+    return this.readItems('getAllPayloads', (objectStore, resolve, reject, progress) => {
       const payloads: any = []
       const cursorRequest = objectStore.openCursor()
       cursorRequest.onerror = () => {
@@ -231,6 +321,7 @@ export class Database {
         const target = event.target as any
         const cursor = target.result
         if (cursor) {
+          progress()
           payloads.push(cursor.value)
           cursor.continue()
         } else {
@@ -249,11 +340,7 @@ export class Database {
    * before decryption; this keeps peak metadata memory tiny (a few fields/item).
    */
   public async getAllMetadata(): Promise<{ uuid: string; content_type: string; updated_at: Date }[]> {
-    const db = (await this.openDatabase()) as IDBDatabase
-    return new Promise((resolve, reject) => {
-      const transaction = db.transaction(STORE_NAME)
-      const objectStore = transaction.objectStore(STORE_NAME)
-      this.rejectReadOnTransactionFailure(transaction, reject, 'getAllMetadata')
+    return this.readItems('getAllMetadata', (objectStore, resolve, reject, progress) => {
       const metadata: { uuid: string; content_type: string; updated_at: Date }[] = []
       const skippedUuids: string[] = []
       const cursorRequest = objectStore.openCursor()
@@ -264,6 +351,7 @@ export class Database {
         const target = event.target as any
         const cursor = target.result
         if (cursor) {
+          progress()
           const value = cursor.value
           /**
            * An item with a missing/empty content_type would flow as an undefined type
@@ -296,11 +384,7 @@ export class Database {
     if (keys.length === 0) {
       return []
     }
-    const db = (await this.openDatabase()) as IDBDatabase
-    return new Promise((resolve, reject) => {
-      const transaction = db.transaction(STORE_NAME)
-      const objectStore = transaction.objectStore(STORE_NAME)
-      this.rejectReadOnTransactionFailure(transaction, reject, 'getPayloadsForKeys')
+    return this.readItems('getPayloadsForKeys', (objectStore, resolve, _reject, progress) => {
       const payloads: any = []
       /**
        * A key snapshot can outlive rows deleted by sync or another tab. An
@@ -312,6 +396,7 @@ export class Database {
       let missingCount = 0
       let numComplete = 0
       const finishIfDone = () => {
+        progress()
         if (numComplete === keys.length) {
           if (missingCount > 0) {
             // eslint-disable-next-line no-console -- A successful absent-row read is informational, not a database failure.
@@ -350,12 +435,7 @@ export class Database {
   }
 
   public async getAllKeys(): Promise<string[]> {
-    const db = (await this.openDatabase()) as IDBDatabase
-
-    return new Promise((resolve, reject) => {
-      const transaction = db.transaction(STORE_NAME)
-      const objectStore = transaction.objectStore(STORE_NAME)
-      this.rejectReadOnTransactionFailure(transaction, reject, 'getAllKeys')
+    return this.readItems('getAllKeys', (objectStore, resolve, reject) => {
       const getAllKeysRequest = objectStore.getAllKeys()
       getAllKeysRequest.onerror = () => {
         reject(getAllKeysRequest.error ?? new Error('IndexedDB getAllKeys request failed'))

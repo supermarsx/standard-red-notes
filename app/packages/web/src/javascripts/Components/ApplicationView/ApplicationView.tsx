@@ -29,6 +29,7 @@ import NotesContextMenu from '@/Components/NotesContextMenu/NotesContextMenu'
 import PurchaseFlowWrapper from '@/Components/PurchaseFlow/PurchaseFlowWrapper'
 import { FunctionComponent, useCallback, useEffect, useMemo, useState, Suspense, useRef } from 'react'
 import { useActiveInterfaceLanguage } from '@/Internationalization/useInterfaceLanguage'
+import i18n from 'i18next'
 import { lazyWithRetry } from '@/Utils/lazyWithRetry'
 import ComponentErrorBoundary from '@/Components/ComponentErrorBoundary/ComponentErrorBoundary'
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
@@ -388,13 +389,13 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
           onAppLaunch()
         } else if (eventName === ApplicationEvent.LocalDatabaseReadError) {
           if (!currentLoadErrorDialog.current) {
-            alertDialog({
-              text: 'Unable to load local database. Please restart the app and try again.',
+            currentLoadErrorDialog.current = alertDialog({
+              text: i18n.t('settings:localDatabaseLoadFailed'),
             })
-              .then(() => {
+              .catch(console.error)
+              .finally(() => {
                 currentLoadErrorDialog.current = null
               })
-              .catch(console.error)
           }
         } else if (eventName === ApplicationEvent.LocalDatabaseWriteError) {
           if (!currentWriteErrorDialog.current) {
