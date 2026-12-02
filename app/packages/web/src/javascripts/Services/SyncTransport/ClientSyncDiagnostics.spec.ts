@@ -90,6 +90,8 @@ it('makes a report even with a stalled startup and no worker', () => {
   } as unknown as WebApplication
   const report = readClientSyncReport(application)
   expect(report).toMatchObject({
+    capturedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+    traceStartedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
     startup: { prepared: false, unlocked: false, localDatabaseLoaded: false },
     transport: { state: 'not-installed', worker: { state: 'not-installed' } },
   })

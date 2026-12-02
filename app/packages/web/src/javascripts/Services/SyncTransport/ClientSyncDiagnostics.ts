@@ -110,6 +110,7 @@ type RequestEntry = Pick<SyncRequestObservation, 'route' | 'method' | 'carrier'>
 /** Per-workspace, in-memory only. Read raw failures through an allowlist before retaining anything. */
 export class ClientSyncDiagnostics {
   private readonly start = performance.now()
+  private readonly startedAt = new Date().toISOString()
   private entries: Entry[] = []
   private dropped = 0
   private requests: RequestEntry[] = []
@@ -188,6 +189,7 @@ export class ClientSyncDiagnostics {
 
   snapshot() {
     return {
+      traceStartedAt: this.startedAt,
       events: [...this.entries],
       eventsDropped: this.dropped,
       requests: [...this.requests],
@@ -218,6 +220,7 @@ export function readClientSyncReport(application: WebApplication) {
   const version = application.version
   return {
     reportVersion: 2,
+    capturedAt: new Date().toISOString(),
     app: {
       version: /^\d{1,5}\.\d{1,5}\.\d{1,5}(?:-(?:dev|alpha|beta|rc)(?:[.-]\d{1,5})?)?$/.test(version)
         ? version
