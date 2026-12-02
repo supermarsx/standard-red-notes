@@ -1,3 +1,4 @@
+import { useAssistantCopy } from './useAssistantCopy'
 import Spinner from '@/Components/Spinner/Spinner'
 import { AssistantPresence } from '@/Assistant/assistantPresence'
 import {
@@ -323,6 +324,7 @@ function ConversationPanelImpl({
   conversationMode = 'agent',
   onModeChange,
 }: Props) {
+  const copy = useAssistantCopy()
   const { presentPane } = useResponsiveAppPane()
 
   const [initialHistoryRead] = useState(() => {
@@ -2434,27 +2436,31 @@ function ConversationPanelImpl({
       {isRunning && (
         <div className="border-border bg-default flex shrink-0 items-center justify-between gap-2 border-b px-3 py-1.5">
           <span className="text-passive-1 text-xs" role="status">
-            {isStopping ? 'Stopping…' : preparingPrompt ? 'Preparing request…' : 'Current request'}
+            {isStopping
+              ? copy('assistantStopping')
+              : preparingPrompt
+                ? copy('assistantPreparingRequest')
+                : copy('assistantCurrentRequest')}
           </span>
           <button
             type="button"
-            aria-label="Stop current assistant request"
-            title="Stop this response and clear queued messages"
+            aria-label={copy('assistantStopCurrentRequest')}
+            title={copy('assistantStopHelp')}
             data-localize-tooltip=""
             disabled={isStopping}
             onClick={handleStop}
             className="text-text hover:bg-contrast focus-visible:ring-info inline-flex shrink-0 items-center gap-1.5 rounded px-2 py-1 text-xs outline-none focus-visible:ring-2 disabled:cursor-wait disabled:opacity-50"
           >
             <span aria-hidden className="h-2 w-2 rounded-sm bg-current" />
-            {isStopping ? 'Stopping…' : 'Stop'}
+            {isStopping ? copy('assistantStopping') : copy('assistantStop')}
           </button>
         </div>
       )}
       {historyFailure && (
         <div role="alert" className="border-warning bg-warning-faded text-text border-b px-3 py-2 text-xs">
           {historyFailure === 'read'
-            ? 'Saved chat history could not be read safely. This conversation is temporarily in-memory and will not overwrite the saved copy.'
-            : `Chat history could not be saved. ${historyFailureDetail?.message ?? 'Retry when storage is available.'} Your current messages remain in this tab.`}
+            ? copy('assistantChatReadFailed')
+            : `Chat history could not be saved. ${historyFailureDetail?.message ?? copy('assistantRetryStorage')} Your current messages remain in this tab.`}
           {historyFailureDetail && (
             <span>
               {' '}
@@ -2466,7 +2472,9 @@ function ConversationPanelImpl({
       )}
       {todos.length > 0 && (
         <div className="border-border bg-default border-b px-4 py-2">
-          <div className="text-passive-1 mb-1 text-xs font-semibold tracking-wide uppercase">Plan</div>
+          <div className="text-passive-1 mb-1 text-xs font-semibold tracking-wide uppercase">
+            {copy('assistantPlan')}
+          </div>
           <ul className="flex flex-col gap-1">
             {todos.map((todo, index) => (
               <li key={index} className="flex items-start gap-2 text-sm">
@@ -2506,43 +2514,33 @@ function ConversationPanelImpl({
         {!noticeDismissed && (
           <div className="border-warning bg-warning-faded mb-4 rounded border border-solid p-3">
             <div className="flex items-start justify-between gap-2">
-              <div className="text-warning text-sm font-semibold">
-                Your messages and note content are sent to an AI provider
-              </div>
+              <div className="text-warning text-sm font-semibold">{copy('assistantPrivacyNoticeTitle')}</div>
               <button
                 className="text-warning hover:bg-warning-faded -mt-1 -mr-1 flex-shrink-0 rounded p-1"
                 onClick={() => setNoticeDismissalOpen(true)}
-                aria-label="Dismiss notice"
-                title="Dismiss"
+                aria-label={copy('assistantDismissNotice')}
+                title={copy('assistantDismiss')}
                 data-localize-tooltip=""
               >
                 <Icon type="close" size="small" />
               </button>
             </div>
-            <div className="text-warning mt-1 text-sm">
-              Tools run locally in your browser, but model calls do not. Whatever you type and any note content the
-              assistant reads is sent to your configured AI provider, which may expose information you did not intend to
-              share — especially with cloud providers. Web search and fetch also send the approved query or URL through
-              your server to its configured search service.
-            </div>
+            <div className="text-warning mt-1 text-sm">{copy('assistantPrivacyNoticeExplanation')}</div>
             <div className="text-warning mt-2 text-sm font-semibold">{contextSummary}</div>
           </div>
         )}
         {!isConfigured && (
           <div className="border-border bg-contrast text-neutral mb-4 rounded border p-3 text-sm">
-            {assistantAvailability.reason ||
-              'The assistant is not configured yet. Open Preferences → Assistant to choose a connection.'}
+            {assistantAvailability.reason || copy('assistantNotConfigured')}
             <div className="mt-2">
               <Button small onClick={() => application.preferencesController.openPreferences('assistant')}>
-                Open Assistant settings
+                {copy('assistantOpenSettings')}
               </Button>
             </div>
           </div>
         )}
         {messages.length === 0 && !preparingPrompt && isConfigured && (
-          <div className="text-passive-0 text-sm">
-            Ask the assistant to find, summarize, create, or organize your notes.
-          </div>
+          <div className="text-passive-0 text-sm">{copy('assistantEmptyChat')}</div>
         )}
         <div className="flex flex-col gap-2.5">
           {messages.map((message) => (
@@ -2556,10 +2554,10 @@ function ConversationPanelImpl({
           {isRunning && researchProgress && (
             <div role="status" className="text-passive-1 text-xs">
               {researchProgress.kind === 'researching-web'
-                ? `${researchProgress.phase === 'searching' ? 'Searching and reading' : researchProgress.phase === 'summarizing' ? 'Summarizing evidence' : 'Planning the next search'} · ${researchProgress.sourceCount}/${researchProgress.maxSources} sources · ${Math.floor(researchProgress.elapsedMs / 60_000)} min`
+                ? `${researchProgress.phase === 'searching' ? copy('assistantSearchingReading') : researchProgress.phase === 'summarizing' ? copy('assistantSummarizingEvidence') : copy('assistantPlanningSearch')} · ${researchProgress.sourceCount}/${researchProgress.maxSources} sources · ${Math.floor(researchProgress.elapsedMs / 60_000)} min`
                 : researchProgress.kind === 'synthesizing'
-                  ? 'Writing the research report…'
-                  : 'Researching…'}
+                  ? copy('assistantWritingResearch')
+                  : copy('assistantResearching')}
             </div>
           )}
           {!isRunning &&
@@ -2569,8 +2567,7 @@ function ConversationPanelImpl({
                 <div key={`${accountScope}:${researchReport.id}`}>
                   {researchRetentionWarnings.includes(researchReport.id) && (
                     <p role="alert" className="text-warning text-xs">
-                      Full findings remain in this tab because they exceed chat storage limits. Save them to a note
-                      before closing this tab.
+                      {copy('assistantResearchRetentionWarning')}
                     </p>
                   )}
                   <SaveResearchReport
@@ -2581,7 +2578,7 @@ function ConversationPanelImpl({
                 </div>
               ))}
           {preparingPrompt && (
-            <div className="max-w-[85%] min-w-0 self-end" aria-label="Preparing assistant message">
+            <div className="max-w-[85%] min-w-0 self-end" aria-label={copy('assistantPreparingMessage')}>
               <div className="bg-info text-info-contrast rounded-lg px-2.5 py-1.5 text-sm leading-5">
                 {preparingPrompt.attachments?.length ? (
                   <AttachmentPreview attachments={preparingPrompt.attachments} />
@@ -2592,7 +2589,7 @@ function ConversationPanelImpl({
               </div>
               <div className="text-passive-1 mt-0.5 flex items-center justify-end gap-1 text-xs" role="status">
                 <Spinner className="h-3 w-3" />
-                {isStopping ? 'Stopping…' : 'Preparing…'}
+                {isStopping ? copy('assistantStopping') : copy('assistantPreparing')}
               </div>
             </div>
           )}
@@ -2688,23 +2685,21 @@ function ConversationPanelImpl({
         </div>
         {Boolean(composerSync.error) && (
           <div role="alert" className="text-warning mb-2 text-xs">
-            Draft and chat settings could not be synced. Your changes remain in this tab.
+            {copy('assistantDraftSyncError')}
             <button type="button" className="ml-1 underline" onClick={() => void composerSync.flush()}>
-              Retry
+              {copy('assistantRetry')}
             </button>
           </div>
         )}
         {!noticeDismissed && (
           <div className="text-warning mb-2 flex items-start gap-2 text-xs">
             <div className="min-w-0 flex-1">
-              Messages and note content the assistant reads are sent to your configured AI provider. Web requests use
-              your server&rsquo;s configured service and follow your Allow, Safe or Strict web access setting.{' '}
-              {contextSummary}
+              {copy('assistantPrivacyReminder')} {contextSummary}
             </div>
             <button
               type="button"
               className="hover:bg-warning-faded shrink-0 rounded p-0.5 focus-visible:outline focus-visible:outline-2"
-              aria-label="Hide AI privacy reminder"
+              aria-label={copy('assistantHidePrivacyReminder')}
               onClick={() => setNoticeDismissalOpen(true)}
             >
               <Icon type="close" size="small" />
@@ -2719,14 +2714,14 @@ function ConversationPanelImpl({
                 className="border-border bg-default text-passive-0 flex items-center justify-between gap-2 rounded border px-2 py-1 text-xs"
               >
                 <span className="truncate">
-                  <span className="text-neutral mr-1 font-semibold">Queued:</span>
+                  <span className="text-neutral mr-1 font-semibold">{copy('assistantQueued')}</span>
                   {parseAssistantDirectivePrompt(item.providerPrompt)?.instruction ?? item.providerPrompt}
                 </span>
                 <button
                   className="hover:bg-contrast rounded p-0.5"
                   onClick={() => removeQueued(index)}
-                  aria-label="Remove from queue"
-                  title="Remove from queue"
+                  aria-label={copy('assistantRemoveFromQueue')}
+                  title={copy('assistantRemoveFromQueue')}
                   data-localize-tooltip=""
                 >
                   <Icon type="close" size="small" />
@@ -2787,6 +2782,7 @@ export const MessageBubble = memo(function MessageBubble({
   onApplyNoteChange: (toolId: string, direction: AssistantNoteChangeDirection) => void
   onRemoveMessage: (messageId: string) => void | Promise<void>
 }) {
+  const copy = useAssistantCopy()
   if (message.kind === 'user') {
     const directive = parseAssistantDirectivePrompt(message.text)
     return (
@@ -2794,14 +2790,18 @@ export const MessageBubble = memo(function MessageBubble({
         {(messageTextRef) => (
           <div className="bg-info text-info-contrast min-w-0 rounded-lg px-2.5 py-1.5 text-sm leading-5">
             {message.attachments?.length ? <AttachmentPreview attachments={message.attachments} /> : null}
-            {message.steered && <div className="mb-0.5 text-xs font-semibold opacity-80">↳ Steer</div>}
+            {message.steered && (
+              <div className="mb-0.5 text-xs font-semibold opacity-80">{copy('assistantSteeredMessage')}</div>
+            )}
             {directive ? (
               <div ref={messageTextRef} className="flex flex-col gap-2">
                 <div className="font-medium whitespace-pre-wrap">{directive.instruction}</div>
                 <div className="border-info-contrast/30 bg-info-contrast/10 max-h-48 overflow-y-auto rounded border px-2 py-1.5 text-xs whitespace-pre-wrap">
-                  <div className="mb-1 font-semibold opacity-80">Selected text</div>
+                  <div className="mb-1 font-semibold opacity-80">{copy('assistantSelectedText')}</div>
                   {directive.selectedText}
-                  {directive.selectionTruncated && <div className="mt-1 italic opacity-80">Selection truncated.</div>}
+                  {directive.selectionTruncated && (
+                    <div className="mt-1 italic opacity-80">{copy('assistantSelectionTruncated')}</div>
+                  )}
                 </div>
               </div>
             ) : (
@@ -2852,7 +2852,7 @@ export const MessageBubble = memo(function MessageBubble({
                 progressText && (
                   <div
                     ref={!answerText ? messageTextRef : undefined}
-                    aria-label="Activity updates"
+                    aria-label={copy('assistantActivityUpdates')}
                     className="text-passive-1 whitespace-pre-wrap"
                   >
                     {progressText}
@@ -2881,31 +2881,32 @@ export const ToolActivity = memo(function ToolActivity({
   tool: ToolEntry
   onApplyNoteChange: (toolId: string, direction: AssistantNoteChangeDirection) => void
 }) {
+  const copy = useAssistantCopy()
   const presentation = tool.persistedLabel
     ? { label: tool.persistedLabel }
     : describeAssistantTool(tool.name, tool.args)
   const state =
     tool.outcome === undefined
-      ? 'Working…'
+      ? copy('assistantWorking')
       : tool.outcome === 'succeeded'
-        ? 'Completed'
+        ? copy('assistantCompleted')
         : tool.outcome === 'denied'
-          ? 'Denied'
+          ? copy('assistantDenied')
           : tool.outcome === 'interrupted'
-            ? 'Interrupted'
-            : 'Needs attention'
+            ? copy('assistantInterrupted')
+            : copy('assistantNeedsAttention')
   const authorization = tool.authorization
     ? tool.authorization.decision === 'deny'
       ? tool.authorization.source === 'user-chat'
-        ? 'Denied for this chat'
-        : 'Denied once'
+        ? copy('assistantDeniedForChat')
+        : copy('assistantDeniedOnce')
       : tool.authorization.source === 'safety-review'
-        ? 'Safety review allowed'
+        ? copy('assistantSafetyReviewAllowed')
         : tool.authorization.source === 'user-chat'
-          ? 'Allowed and enabled safety review'
+          ? copy('assistantAllowedSafetyReviewEnabled')
           : tool.authorization.source === 'user-once'
-            ? 'Allowed once'
-            : 'Allowed by permissions'
+            ? copy('assistantAllowedOnce')
+            : copy('assistantAllowedByPermissions')
     : undefined
   return (
     <details className="border-border bg-contrast text-neutral group rounded border px-2 py-1 text-[11px] leading-4">
@@ -2945,7 +2946,7 @@ export const ToolActivity = memo(function ToolActivity({
                 disabled={tool.noteChangePending || tool.noteChangePosition === 'before'}
                 onClick={() => onApplyNoteChange(tool.id, 'undo')}
               >
-                Undo
+                {copy('assistantUndo')}
               </button>
               <button
                 type="button"
@@ -2953,12 +2954,12 @@ export const ToolActivity = memo(function ToolActivity({
                 disabled={tool.noteChangePending || tool.noteChangePosition !== 'before'}
                 onClick={() => onApplyNoteChange(tool.id, 'redo')}
               >
-                Redo
+                {copy('assistantRedo')}
               </button>
             </div>
           </div>
           <AssistantChangeDiff patch={tool.noteChange.patch} noteTitle={tool.noteChange.noteTitle} />
-          {tool.noteChangePending && <div className="text-passive-1 mt-1">Applying…</div>}
+          {tool.noteChangePending && <div className="text-passive-1 mt-1">{copy('assistantApplying')}</div>}
           {tool.noteChangeError && (
             <div className="text-danger mt-1" role="alert">
               {tool.noteChangeError}
@@ -2980,43 +2981,46 @@ const InlineAssistantConfirmation = ({
   irreversible: boolean
   canAllowAll: boolean
   onResolve: (approved: boolean, rememberForThisChat?: boolean) => void
-}) => (
-  <section
-    className="border-warning bg-warning-faded max-w-[85%] self-start rounded border p-3 text-sm"
-    aria-label="Assistant action approval"
-  >
-    <div className="text-warning font-semibold">{confirmation.label}</div>
-    <p className="text-text mt-1">{confirmation.detail || 'The assistant is ready to make this change.'}</p>
-    {confirmation.fields.length > 0 && (
-      <dl className="border-warning/30 bg-default/40 mt-3 space-y-1.5 rounded border p-2 text-xs">
-        {confirmation.fields.map((field) => (
-          <div key={field.label} className="grid grid-cols-[6rem_minmax(0,1fr)] gap-2">
-            <dt className="text-passive-1 font-semibold">{field.label}</dt>
-            <dd className="text-text break-words whitespace-pre-wrap">{field.value}</dd>
-          </div>
-        ))}
-      </dl>
-    )}
-    {confirmation.reviewIncomplete && (
-      <p className="text-warning mt-2 text-xs font-semibold">
-        Some action details were shortened or omitted. This action cannot be auto-approved.
+}) => {
+  const copy = useAssistantCopy()
+  return (
+    <section
+      className="border-warning bg-warning-faded max-w-[85%] self-start rounded border p-3 text-sm"
+      aria-label={copy('assistantActionApproval')}
+    >
+      <div className="text-warning font-semibold">{confirmation.label}</div>
+      <p className="text-text mt-1">{confirmation.detail || copy('assistantReadyForChange')}</p>
+      {confirmation.fields.length > 0 && (
+        <dl className="border-warning/30 bg-default/40 mt-3 space-y-1.5 rounded border p-2 text-xs">
+          {confirmation.fields.map((field) => (
+            <div key={field.label} className="grid grid-cols-[6rem_minmax(0,1fr)] gap-2">
+              <dt className="text-passive-1 font-semibold">{field.label}</dt>
+              <dd className="text-text break-words whitespace-pre-wrap">{field.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {confirmation.reviewIncomplete && (
+        <p className="text-warning mt-2 text-xs font-semibold">{copy('assistantReviewIncomplete')}</p>
+      )}
+      <p className="text-passive-0 mt-3 text-xs">
+        {irreversible
+          ? copy('assistantIrreversible')
+          : canAllowAll
+            ? copy('assistantSafetyReviewedModeHelp')
+            : copy('assistantExplicitDecisionHelp')}
       </p>
-    )}
-    <p className="text-passive-0 mt-3 text-xs">
-      {irreversible
-        ? 'This is irreversible. It will always ask again before another destructive change.'
-        : canAllowAll
-          ? '“Allow all” selects the synced safety-reviewed mode; each later eligible change is reviewed independently. “Deny all” blocks this action type in this chat.'
-          : 'This action always needs an explicit decision. “Deny all” blocks this action type in this chat.'}
-    </p>
-    <div className="mt-3 flex flex-wrap gap-2">
-      <Button primary small label="Allow once" onClick={() => onResolve(true)} />
-      {canAllowAll && <Button primary small label="Allow all" onClick={() => onResolve(true, true)} />}
-      <Button small label="Deny once" onClick={() => onResolve(false)} />
-      <Button small colorStyle="danger" label="Deny all" onClick={() => onResolve(false, true)} />
-    </div>
-  </section>
-)
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button primary small label={copy('assistantAllowOnce')} onClick={() => onResolve(true)} />
+        {canAllowAll && (
+          <Button primary small label={copy('assistantAllowAll')} onClick={() => onResolve(true, true)} />
+        )}
+        <Button small label={copy('assistantDenyOnce')} onClick={() => onResolve(false)} />
+        <Button small colorStyle="danger" label={copy('assistantDenyAll')} onClick={() => onResolve(false, true)} />
+      </div>
+    </section>
+  )
+}
 
 const ConversationPanelObserved = observer(ConversationPanelImpl)
 

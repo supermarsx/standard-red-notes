@@ -20,9 +20,8 @@ export type { LocaleResource }
 
 /**
  * The namespaces exposed by the app. `common` is the default namespace. The
- * first four are fully translated in every locale; the surface namespaces that
- * follow are filled incrementally and fall back to English when a locale has
- * not translated them yet.
+ * first four are available immediately in every locale. Additional translations
+ * for the active locale are loaded by loadLocaleTranslations.
  */
 export const NAMESPACES = [
   'common',
@@ -39,13 +38,13 @@ export const NAMESPACES = [
   'settings',
   'errors',
   'onboarding',
+  'tooltips',
 ] as const
 export const DEFAULT_NAMESPACE = 'common'
 
 /**
- * All locales keyed by BCP-47 code. Each locale is a `LocaleResource`, so the
- * objects are structurally identical to the English base, which keeps the
- * translation surface honest and lets `tsc` catch missing/misspelled keys.
+ * Built-in locale resources keyed by BCP-47 code. Surface namespaces can be
+ * supplemented at runtime.
  */
 export const LOCALE_RESOURCES: Record<string, LocaleResource> = {
   en,
@@ -76,8 +75,7 @@ export const buildI18nResources = (): Resource => {
   for (const [code, resource] of Object.entries(LOCALE_RESOURCES)) {
     resources[code] = {}
     for (const namespace of NAMESPACES) {
-      // Surface namespaces are optional per locale; only register the ones a
-      // locale actually provides so i18next falls back to English for the rest.
+      // The English fallback is available while supplemental messages load.
       const value = (resource as Record<string, unknown>)[namespace]
       if (value !== undefined) {
         resources[code][namespace] = value as Resource[string][string]

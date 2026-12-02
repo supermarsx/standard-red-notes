@@ -1,6 +1,13 @@
+import { useAssistantCopy } from './useAssistantCopy'
 import { useState, type ReactNode } from 'react'
 import Icon from '@/Components/Icon/Icon'
 import type { AssistantActivityOmittedCounts } from '@/Assistant/assistantChatHistory'
+
+const activityOutcomeLabels = {
+  failed: 'assistantFailedActions',
+  denied: 'assistantDeniedActions',
+  interrupted: 'assistantInterruptedActions',
+} as const
 
 export type AssistantActivitySummary = {
   label: string
@@ -22,6 +29,7 @@ export default function AssistantActivityGroup({
   streaming?: boolean
   omittedCounts?: AssistantActivityOmittedCounts
 }) {
+  const copy = useAssistantCopy()
   const [expanded, setExpanded] = useState(false)
   if (!tools.length && !Object.values(omittedCounts ?? {}).some((count) => count > 0)) {
     return null
@@ -44,20 +52,22 @@ export default function AssistantActivityGroup({
           className="shrink-0 transition-transform group-open/activity:rotate-90"
         />
         <span className="min-w-0 truncate" title={pending?.label}>
-          {pending ? pending.label : `${succeeded} completed`}
+          {pending ? pending.label : copy('assistantCompletedActions', { count: succeeded })}
         </span>
         {(pending || streaming) && (
-          <span className="shrink-0" aria-label={streaming ? 'Generating response' : undefined}>
-            · Working…
+          <span className="shrink-0" aria-label={streaming ? copy('assistantGeneratingResponse') : undefined}>
+            · {copy('assistantWorking')}
           </span>
         )}
-        {pending && succeeded > 0 && <span className="shrink-0">· {succeeded} completed</span>}
+        {pending && succeeded > 0 && (
+          <span className="shrink-0">· {copy('assistantCompletedActions', { count: succeeded })}</span>
+        )}
         {issues.map(({ outcome, count }) => (
           <span key={outcome} className={outcome === 'interrupted' ? 'shrink-0' : 'text-danger shrink-0'}>
-            · {count} {outcome}
+            · {copy(activityOutcomeLabels[outcome], { count })}
           </span>
         ))}
-        {changed > 0 && <span className="shrink-0">· {changed} changed</span>}
+        {changed > 0 && <span className="shrink-0">· {copy('assistantChangedActions', { count: changed })}</span>}
       </summary>
       {/* Keep message text addressable for Select all; native details hides it until opened. */}
       <div className="mt-1 flex max-h-80 min-w-0 flex-col gap-1 overflow-y-auto">
@@ -65,7 +75,7 @@ export default function AssistantActivityGroup({
         {expanded && (
           <>
             {Object.values(omittedCounts ?? {}).some((count) => count > 0) && (
-              <p className="text-passive-1">Counts include earlier actions. Only recent action details are retained.</p>
+              <p className="text-passive-1">{copy('assistantEarlierActivity')}</p>
             )}
             {children}
           </>

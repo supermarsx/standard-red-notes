@@ -1,3 +1,4 @@
+import { useAssistantCopy } from './useAssistantCopy'
 import { useState } from 'react'
 import {
   loadDeepResearchSettings,
@@ -6,6 +7,7 @@ import {
 } from '@/Assistant/deepResearchSettings'
 
 export default function DeepResearchLimitsSetting() {
+  const copy = useAssistantCopy()
   const [limits, setLimits] = useState(() => normalizeDeepResearchWebLimits(loadDeepResearchSettings()))
   const update = (key: 'maxSources' | 'timeBudgetMinutes', value: number) => {
     const next = normalizeDeepResearchWebLimits({ ...limits, [key]: value })
@@ -14,12 +16,12 @@ export default function DeepResearchLimitsSetting() {
   }
   return (
     <fieldset className="mt-3">
-      <legend className="text-sm font-semibold">Deep Research budget</legend>
+      <legend className="text-sm font-semibold">{copy('assistantDeepResearchBudget')}</legend>
       <div className="mt-2 flex flex-wrap gap-3 text-sm">
         <label className="flex items-center gap-2">
-          Maximum sources
+          {copy('assistantMaximumSources')}
           <input
-            aria-label="Deep Research maximum sources"
+            aria-label={copy('assistantDeepResearchMaximumSources')}
             type="number"
             min={1}
             max={600}
@@ -29,9 +31,9 @@ export default function DeepResearchLimitsSetting() {
           />
         </label>
         <label className="flex items-center gap-2">
-          Minutes
+          {copy('assistantMinutes')}
           <input
-            aria-label="Deep Research time budget in minutes"
+            aria-label={copy('assistantDeepResearchTimeBudget')}
             type="number"
             min={1}
             max={120}
@@ -41,10 +43,7 @@ export default function DeepResearchLimitsSetting() {
           />
         </label>
       </div>
-      <p className="text-passive-1 mt-2 text-xs">
-        Defaults: 600 sources and 90 minutes. Research may finish earlier when evidence is sufficient. Keep the tab
-        open; Stop ends the run. These budgets apply to new runs on this browser. Provider usage limits still apply.
-      </p>
+      <p className="text-passive-1 mt-2 text-xs">{copy('assistantResearchBudgetDefaults')}</p>
     </fieldset>
   )
 }

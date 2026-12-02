@@ -1,3 +1,4 @@
+import { useAssistantCopy } from './useAssistantCopy'
 import { useState } from 'react'
 import {
   MAX_ASSISTANT_USER_ANSWER_LENGTH,
@@ -12,12 +13,13 @@ export default function AssistantQuestionCard({
   question: AssistantUserQuestion
   onAnswer: (answer: AssistantUserAnswer | null) => void
 }) {
+  const copy = useAssistantCopy()
   const [custom, setCustom] = useState('')
   const buttonClass =
     'border-border bg-default text-text hover:bg-contrast focus-visible:ring-info min-w-0 max-w-full break-words rounded border px-2 py-1 text-xs focus-visible:ring-2 disabled:opacity-50'
   return (
     <fieldset className="border-border bg-contrast min-w-0 rounded border p-2 text-xs">
-      <legend className="text-text px-1 font-medium">A quick question</legend>
+      <legend className="text-text px-1 font-medium">{copy('assistantQuickQuestion')}</legend>
       <p className="text-text mb-2 whitespace-pre-wrap">{question.question}</p>
       <div className="flex flex-wrap gap-1">
         {question.options.map((option, optionIndex) => (
@@ -32,9 +34,9 @@ export default function AssistantQuestionCard({
         ))}
       </div>
       <label className="text-text mt-2 block">
-        Your own answer
+        {copy('assistantYourOwnAnswer')}
         <textarea
-          aria-label="Your own answer"
+          aria-label={copy('assistantYourOwnAnswer')}
           rows={2}
           maxLength={MAX_ASSISTANT_USER_ANSWER_LENGTH}
           value={custom}
@@ -44,7 +46,7 @@ export default function AssistantQuestionCard({
       </label>
       <div className="mt-1 flex justify-end gap-1">
         <button type="button" className={buttonClass} onClick={() => onAnswer(null)}>
-          Cancel
+          {copy('assistantCancel')}
         </button>
         <button
           type="button"
@@ -52,7 +54,7 @@ export default function AssistantQuestionCard({
           disabled={!custom.trim()}
           onClick={() => onAnswer({ answer: custom.trim() })}
         >
-          Send answer
+          {copy('assistantSendAnswer')}
         </button>
       </div>
     </fieldset>

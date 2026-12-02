@@ -26,7 +26,6 @@ import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import Icon from '@/Components/Icon/Icon'
 import Button from '@/Components/Button/Button'
 import Switch from '@/Components/Switch/Switch'
-import { formatDateAndTimeForNote } from '@/Utils/DateUtils'
 import { useConnectionStatus } from '@/Hooks/useConnectionStatus'
 import { useTabState } from '@/Components/Tabs/useTabState'
 import { getManualSyncModeEnabled, setManualSyncModeEnabled, subscribeManualSyncMode } from '@/Utils/ManualSyncSetting'
@@ -91,29 +90,34 @@ type StatRowProps = {
   localOnly: number
 }
 
-const StatRow: FunctionComponent<StatRowProps> = ({ icon, label, synced, localOnly }) => (
-  <div className="border-border flex items-center justify-between gap-2 border-b py-2 last:border-b-0">
-    <div className="flex items-center gap-2">
-      <Icon type={icon} className="text-neutral flex-shrink-0" size="small" />
-      <span className="text-text text-sm font-medium">{label}</span>
+const StatRow: FunctionComponent<StatRowProps> = ({ icon, label, synced, localOnly }) => {
+  const { t } = useTranslation('settings')
+  return (
+    <div className="border-border flex items-center justify-between gap-2 border-b py-2 last:border-b-0">
+      <div className="flex items-center gap-2">
+        <Icon type={icon} className="text-neutral flex-shrink-0" size="small" />
+        <span className="text-text text-sm font-medium">{label}</span>
+      </div>
+      <div className="flex items-center gap-4 text-sm">
+        <span className="text-success" title={t('syncAccountTooltip')} data-localize-tooltip="">
+          {t('syncSyncedCount', { count: synced })}
+        </span>
+        <span
+          className={localOnly > 0 ? 'text-warning' : 'text-passive-1'}
+          title={t('syncLocalOnlyTitle')}
+          data-localize-tooltip=""
+        >
+          {t('syncLocalCount', { count: localOnly })}
+        </span>
+      </div>
     </div>
-    <div className="flex items-center gap-4 text-sm">
-      <span className="text-success" title="Synced to your account" data-localize-tooltip="">
-        {synced} synced
-      </span>
-      <span
-        className={localOnly > 0 ? 'text-warning' : 'text-passive-1'}
-        title="Kept on this device only"
-        data-localize-tooltip=""
-      >
-        {localOnly} local-only
-      </span>
-    </div>
-  </div>
-)
+  )
+}
 
 const Sync: FunctionComponent<Props> = ({ application }: Props) => {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
+  const locale = i18n.resolvedLanguage
+  const untitled = t('syncUntitledItem')
   const connection = useConnectionStatus(application)
 
   // Account-status card, last-sync line, and count gating all derive from one
@@ -128,8 +132,8 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
   // (which flips `hasAccount`) without needing to re-scan every item.
   const [items, setItems] = useState<SyncItemLike[]>(() => collectSyncItems(application))
   const summary = useMemo(
-    () => summarizeSync(items, { hasAccount: syncStatus.hasAccount }),
-    [items, syncStatus.hasAccount],
+    () => summarizeSync(items, { hasAccount: syncStatus.hasAccount, untitled }),
+    [items, syncStatus.hasAccount, untitled],
   )
   const [busyUuid, setBusyUuid] = useState<string | undefined>(undefined)
 
@@ -169,16 +173,16 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
     try {
       await application.sync.sync({ isUserInitiated: true })
       if (application.sync.getSyncStatus().error) {
-        addToast({ type: ToastType.Error, message: 'Sync failed. Check your connection and try again.' })
+        addToast({ type: ToastType.Error, message: t('syncNowFailed') })
       } else {
-        addToast({ type: ToastType.Success, message: 'Sync complete.' })
+        addToast({ type: ToastType.Success, message: t('syncNowComplete') })
       }
     } catch {
-      addToast({ type: ToastType.Error, message: 'Sync failed. Check your connection and try again.' })
+      addToast({ type: ToastType.Error, message: t('syncNowFailed') })
     } finally {
       setSyncingNow(false)
     }
-  }, [application])
+  }, [application, t])
 
   // --- throttled recompute from local item state (mirror Dashboard) ----------
   useEffect(() => {
@@ -243,16 +247,16 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
         await application.sync.sync()
         addToast({
           type: ToastType.Success,
-          message: localOnly ? 'Item is now local-only (won’t sync).' : 'Item will now sync to your account.',
+          message: localOnly ? t('syncItemKeptLocal') : t('syncItemWillSync'),
         })
       } catch (error) {
         console.error('Failed to change local-only state', error)
-        addToast({ type: ToastType.Error, message: 'Could not change sync state for this item.' })
+        addToast({ type: ToastType.Error, message: t('syncItemChangeFailed') })
       } finally {
         setBusyUuid(undefined)
       }
     },
-    [application],
+    [application, t],
   )
 
   /**
@@ -270,18 +274,16 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
         }
         addToast({
           type: ToastType.Success,
-          message: localOnly
-            ? 'Notes in this tag/folder are now local-only.'
-            : 'Notes in this tag/folder will now sync.',
+          message: localOnly ? t('syncTagKeptLocal') : t('syncTagWillSync'),
         })
       } catch (error) {
         console.error('Failed to change tag/folder local-only state', error)
-        addToast({ type: ToastType.Error, message: 'Could not change sync state for this tag/folder.' })
+        addToast({ type: ToastType.Error, message: t('syncTagChangeFailed') })
       } finally {
         setBusyUuid(undefined)
       }
     },
-    [application],
+    [application, t],
   )
 
   const tagsAndFolders = useMemo(() => {
@@ -297,14 +299,14 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
       byUuid.set(folder.uuid, folder)
     }
     const all = [...byUuid.values()].filter((t) => (t as unknown as { isSmartView?: boolean }).isSmartView !== true)
-    return all.sort((a, b) => (a.title || '').localeCompare(b.title || ''))
-  }, [application, summary])
+    return all.sort((a, b) => (a.title || '').localeCompare(b.title || '', locale))
+  }, [application, summary, locale])
 
   const lastSyncLabel = connection.lastSyncDate
-    ? formatDateAndTimeForNote(connection.lastSyncDate)
-    : 'No sync yet this session'
+    ? connection.lastSyncDate.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
+    : t('syncNoPreviousSync')
 
-  const connectionLabel = syncStatus.label
+  const connectionLabel = t(`syncState_${syncStatus.status}`, { defaultValue: syncStatus.label })
   const connectionIcon: VectorIconNameOrEmoji = syncStatus.icon
 
   const totalLocalOnly = summary.localOnly.total
@@ -314,23 +316,23 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
   const tabs: PreferencesSubtab[] = [
     {
       id: 'overview',
-      title: 'Overview',
+      title: t('syncOverviewTab'),
       icon: 'sync',
       content: (
         <>
           {/* Overview */}
           <PreferencesGroup>
             <PreferencesSegment>
-              <Title>Sync</Title>
-              <Subtitle>
-                See what’s synced to your account versus kept on this device, and choose what stays local.
-              </Subtitle>
+              <Title>{t('syncOverviewTitle')}</Title>
+              <Subtitle>{t('syncOverviewDescription')}</Subtitle>
 
               <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="border-border bg-contrast flex items-center gap-3 rounded-md border p-3">
                   <Icon type={connectionIcon} size="medium" className="text-info flex-shrink-0" />
                   <div className="min-w-0">
-                    <div className="text-passive-1 text-xs font-semibold tracking-wide uppercase">Status</div>
+                    <div className="text-passive-1 text-xs font-semibold tracking-wide uppercase">
+                      {t('syncStatusLabel')}
+                    </div>
                     <div className="text-text text-sm font-bold">{connectionLabel}</div>
                   </div>
                 </div>
@@ -338,12 +340,12 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
                   <Icon type="clock" size="medium" className="text-info flex-shrink-0" />
                   <div className="min-w-0">
                     <div className="text-passive-1 text-xs font-semibold tracking-wide uppercase">
-                      Last successful sync
+                      {t('syncLastSuccessful')}
                     </div>
                     {/* A last-sync timestamp is only meaningful with an account; a
                     purely-local install has no server sync to report. */}
                     <div className="text-text truncate text-sm font-bold">
-                      {syncStatus.showLastSync ? lastSyncLabel : 'Not signed in'}
+                      {syncStatus.showLastSync ? lastSyncLabel : t('syncSignedOut')}
                     </div>
                   </div>
                 </div>
@@ -351,19 +353,34 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
 
               <div className="border-border bg-default mt-4 rounded-md border p-3">
                 <div className="text-passive-1 mb-1 flex items-center justify-between text-xs font-semibold tracking-wide uppercase">
-                  <span>Type</span>
-                  <span>Synced · Local-only</span>
+                  <span>{t('syncItemType')}</span>
+                  <span>{t('syncTotalsHeader')}</span>
                 </div>
-                <StatRow icon="notes" label="Notes" synced={summary.synced.note} localOnly={summary.localOnly.note} />
-                <StatRow icon="hashtag" label="Tags" synced={summary.synced.tag} localOnly={summary.localOnly.tag} />
-                <StatRow icon="file" label="Files" synced={summary.synced.file} localOnly={summary.localOnly.file} />
+                <StatRow
+                  icon="notes"
+                  label={t('syncNotesCountLabel')}
+                  synced={summary.synced.note}
+                  localOnly={summary.localOnly.note}
+                />
+                <StatRow
+                  icon="hashtag"
+                  label={t('syncTagsCountLabel')}
+                  synced={summary.synced.tag}
+                  localOnly={summary.localOnly.tag}
+                />
+                <StatRow
+                  icon="file"
+                  label={t('syncFilesCountLabel')}
+                  synced={summary.synced.file}
+                  localOnly={summary.localOnly.file}
+                />
                 <div className="border-border mt-2 flex items-center justify-between border-t pt-2 text-sm font-bold">
-                  <span className="text-text">Total</span>
+                  <span className="text-text">{t('syncTotalsLabel')}</span>
                   <span>
-                    <span className="text-success">{summary.synced.total} synced</span>
+                    <span className="text-success">{t('syncSyncedCount', { count: summary.synced.total })}</span>
                     <span className="text-passive-1 mx-1">·</span>
                     <span className={totalLocalOnly > 0 ? 'text-warning' : 'text-passive-1'}>
-                      {totalLocalOnly} local-only
+                      {t('syncLocalCount', { count: totalLocalOnly })}
                     </span>
                   </span>
                 </div>
@@ -374,15 +391,11 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
           {/* Manual sync mode */}
           <PreferencesGroup>
             <PreferencesSegment>
-              <Title>Manual sync</Title>
+              <Title>{t('syncManualTitle')}</Title>
               <div className="flex items-center justify-between gap-2 md:items-center">
                 <div className="flex flex-col">
-                  <Subtitle>Only sync when I press “Sync now”</Subtitle>
-                  <Text>
-                    When on, automatic syncing is turned off: edits stay on this device and are not sent to your account
-                    until you sync manually. Background syncing, the periodic timer, and live updates from other devices
-                    are paused. Turn this off to resume automatic syncing.
-                  </Text>
+                  <Subtitle>{t('syncManualSwitch')}</Subtitle>
+                  <Text>{t('syncManualDescription')}</Text>
                 </div>
                 <Switch onChange={(checked) => void toggleManualSyncMode(checked)} checked={manualSyncMode} />
               </div>
@@ -391,13 +404,9 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
                 <div className="border-warning bg-warning-faded mt-3 rounded-md border p-3 text-sm">
                   <div className="text-warning mb-1 flex items-center gap-2 font-semibold">
                     <Icon type="warning" size="small" className="flex-shrink-0" />
-                    Unsynced changes are at risk
+                    {t('syncManualWarning')}
                   </div>
-                  <Text>
-                    While manual sync is on, your latest changes live only on this device. If this device is lost,
-                    wiped, or its data is cleared before you sync, those changes will be gone. Press “Sync now”
-                    regularly, and always before closing the app or switching devices.
-                  </Text>
+                  <Text>{t('syncManualWarningDescription')}</Text>
                 </div>
               )}
 
@@ -405,20 +414,20 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
 
               <div className="flex items-center justify-between gap-3">
                 <div className="flex flex-col">
-                  <Subtitle>Sync now</Subtitle>
+                  <Subtitle>{t('syncNowButton')}</Subtitle>
                   <Text>
-                    Push local changes and pull the latest from your account.{' '}
+                    {t('syncNowDescription')}{' '}
                     {!syncStatus.hasAccount
-                      ? 'Sign in to an account to sync.'
+                      ? t('syncNowSignIn')
                       : connection.lastSyncDate
-                        ? `Last synced ${lastSyncLabel}.`
-                        : 'No sync yet this session.'}
+                        ? t('syncLastSyncedAt', { date: lastSyncLabel })
+                        : t('syncNoPreviousSync')}
                   </Text>
                 </div>
                 <Button
                   primary
                   className="shrink-0 whitespace-nowrap"
-                  label={syncingNow ? 'Syncing…' : 'Sync now'}
+                  label={syncingNow ? t('syncWorking') : t('syncNowButton')}
                   disabled={syncingNow || connection.signedOut}
                   onClick={() => void syncNow()}
                 />
@@ -430,29 +439,22 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
     },
     {
       id: 'selective',
-      title: 'Selective sync',
+      title: t('syncSelectiveTab'),
       icon: 'eye-off',
       content: (
         <>
           {/* What's local-only */}
           <PreferencesGroup>
             <PreferencesSegment>
-              <Title>Kept on this device only</Title>
-              <Subtitle>
-                These items are excluded from future sync. Items made local-only before their first upload have no
-                server copy; legacy items that were already synced may still have encrypted data on the server.
-              </Subtitle>
+              <Title>{t('syncLocalOnlyTitle')}</Title>
+              <Subtitle>{t('syncSelectiveDescription')}</Subtitle>
               {!syncStatus.hasAccount ? (
                 // No account: everything is on this device because there's nowhere to
                 // sync to — not because individual items were excluded. Say so plainly
                 // so this agrees with the "Local only" status and the all-local counts.
-                <Text className="mt-2">
-                  You’re not signed in, so everything is kept on this device. Sign in to an account to start syncing.
-                </Text>
+                <Text className="mt-2">{t('syncSelectiveSignedOut')}</Text>
               ) : summary.localOnlyItems.length === 0 ? (
-                <Text className="mt-2">
-                  Nothing is local-only right now — every note, tag and file is syncing to your account.
-                </Text>
+                <Text className="mt-2">{t('syncSelectiveEmpty')}</Text>
               ) : (
                 <ul className="mt-3 space-y-1.5">
                   {summary.localOnlyItems.map((item) => (
@@ -466,7 +468,7 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
                       </div>
                       <Button
                         small
-                        label="Sync this"
+                        label={t('syncThisItem')}
                         disabled={busyUuid === item.uuid}
                         onClick={() => setItemLocalOnly(item.uuid, false)}
                       />
@@ -480,31 +482,23 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
           {/* Configure */}
           <PreferencesGroup>
             <PreferencesSegment>
-              <Title>Configure selective sync</Title>
-              <Subtitle>
-                Mark a tag or folder local-only before its notes first sync to keep those notes on this device.
-              </Subtitle>
+              <Title>{t('syncConfigureSelective')}</Title>
+              <Subtitle>{t('syncConfigureSelectiveDescription')}</Subtitle>
               <div className="border-border bg-contrast mt-2.5 rounded border p-3 text-sm">
                 <div className="mb-1.5 flex items-center gap-2 font-semibold">
                   <Icon type="info" size="small" />
-                  How this works
+                  {t('syncSelectiveHelpTitle')}
                 </div>
-                <ul className="ml-4 list-disc space-y-1">
-                  <li>
-                    Local-only is a pre-upload choice. It is unavailable after any affected note has synced because
-                    pausing future uploads cannot retract an existing encrypted server copy.
-                  </li>
-                  <li>
-                    Individual notes and files can also be made local-only from their own options menu. Large files
-                    (over 100&nbsp;MB) are kept local-only automatically.
-                  </li>
+                <ul className="ms-4 list-disc space-y-1">
+                  <li>{t('syncSelectivePreUpload')}</li>
+                  <li>{t('syncSelectiveFileLimit')}</li>
                 </ul>
               </div>
 
               <HorizontalSeparator classes="my-4" />
 
               {tagsAndFolders.length === 0 ? (
-                <Text>You don’t have any tags or folders yet.</Text>
+                <Text>{t('syncNoTagsOrFolders')}</Text>
               ) : (
                 <ul className="space-y-1.5">
                   {tagsAndFolders.map((tagOrFolder) => {
@@ -523,24 +517,24 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
                             size="small"
                             className="text-neutral flex-shrink-0"
                           />
-                          <span className="text-text truncate text-sm">{tagOrFolder.title || 'Untitled'}</span>
+                          <span className="text-text truncate text-sm">{tagOrFolder.title || untitled}</span>
                           {hasLocalOnly && (
                             <span className="bg-warning text-warning-contrast rounded px-1.5 py-0.5 text-xs">
-                              local-only
+                              {t('syncLocalOnlyBadge')}
                             </span>
                           )}
                         </div>
                         {hasLocalOnly ? (
                           <Button
                             small
-                            label="Sync notes"
+                            label={t('syncNotesButton')}
                             disabled={busyUuid === tagOrFolder.uuid}
                             onClick={() => setTagOrFolderLocalOnly(tagOrFolder, false)}
                           />
                         ) : (
                           <Button
                             small
-                            label={canEnableLocalOnly ? 'Keep local-only' : 'Already synced'}
+                            label={canEnableLocalOnly ? t('syncKeepLocalButton') : t('syncAlreadySynced')}
                             disabled={busyUuid === tagOrFolder.uuid || !canEnableLocalOnly}
                             onClick={() => setTagOrFolderLocalOnly(tagOrFolder, true)}
                           />
@@ -563,7 +557,7 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
     },
     {
       id: 'conflicts',
-      title: 'Conflicts',
+      title: t('syncConflictsTab'),
       icon: 'warning',
       content: (
         // Sync conflicts — review & resolve conflicted copies. Merged in from the

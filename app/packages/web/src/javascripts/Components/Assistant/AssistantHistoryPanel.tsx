@@ -1,3 +1,4 @@
+import { useAssistantCopy } from './useAssistantCopy'
 import { ASSISTANT_CHAT_TRASH_RETENTION_DAYS, type AssistantSyncedChats } from '@/Assistant/assistantSyncedChats'
 import { assistantTabsByActivity, ChatTab, DEFAULT_TAB_TITLE } from '@/Assistant/chatTabs'
 import Icon from '@/Components/Icon/Icon'
@@ -34,6 +35,7 @@ export function AssistantHistoryPanel({
   onPurge?: (ids: string[]) => Promise<boolean>
   onEmptyTrash?: () => Promise<boolean>
 }) {
+  const copy = useAssistantCopy()
   const [showTrash, setShowTrash] = useState(false)
   const visibleTabs = useMemo(() => (showTrash ? (trashedTabs ?? []) : tabs), [showTrash, trashedTabs, tabs])
   const [selected, setSelected] = useState<string[]>([])
@@ -66,10 +68,10 @@ export function AssistantHistoryPanel({
   }
   const remove = (ids: string[]) => perform(ids, showTrash ? onPurge! : onDelete)
   return (
-    <section aria-label="Assistant history" className="flex h-full min-h-0 flex-col overflow-y-auto p-4">
-      <h2 className="text-base font-semibold">History</h2>
+    <section aria-label={copy('assistantHistory')} className="flex h-full min-h-0 flex-col overflow-y-auto p-4">
+      <h2 className="text-base font-semibold">{copy('assistantHistoryHeading')}</h2>
       {trashedTabs && (
-        <div className="mt-2 flex items-center gap-2" role="group" aria-label="History view">
+        <div className="mt-2 flex items-center gap-2" role="group" aria-label={copy('assistantHistoryView')}>
           <button
             type="button"
             className={control}
@@ -81,7 +83,7 @@ export function AssistantHistoryPanel({
               setEditing(undefined)
             }}
           >
-            Chats
+            {copy('assistantChats')}
           </button>
           <button
             type="button"
@@ -94,40 +96,44 @@ export function AssistantHistoryPanel({
               setEditing(undefined)
             }}
           >
-            Trash ({trashedTabs.length})
+            {copy('assistantTrashCount', { count: trashedTabs.length })}
           </button>
         </div>
       )}
       {storageStats && (
         <details className="text-passive-0 mt-2 text-xs">
           <summary className="cursor-pointer">
-            Storage · {storageStats.activeChats} chats · {storageStats.trashedChats} trashed ·{' '}
-            {Math.round((storageStats.budgetedSerializedUnits / storageStats.limits.serializedUnits) * 100)}% of chat
-            budget
+            {copy('assistantHistoryStorageSummary', {
+              active: storageStats.activeChats,
+              trashed: storageStats.trashedChats,
+              used: Math.round((storageStats.budgetedSerializedUnits / storageStats.limits.serializedUnits) * 100),
+            })}
           </summary>
           <p>
-            {storageStats.activeChats} / {storageStats.limits.chats} active chat slots;{' '}
-            {storageStats.budgetedWriterRecords} active transcript records; writer record cap{' '}
-            {storageStats.limits.records}; up to {storageStats.limits.writersPerChat} writers per chat; single-record
-            limit {storageStats.limits.recordUnits.toLocaleString()} serialized units.
+            {copy('assistantHistoryStorageLimits', {
+              active: storageStats.activeChats,
+              chatLimit: storageStats.limits.chats,
+              transcriptRecords: storageStats.budgetedWriterRecords,
+              recordLimit: storageStats.limits.records,
+              writers: storageStats.limits.writersPerChat,
+              unitLimit: storageStats.limits.recordUnits.toLocaleString(),
+            })}
           </p>
           <p>
-            {storageStats.budgetedSerializedUnits.toLocaleString()} /{' '}
-            {storageStats.limits.serializedUnits.toLocaleString()} active serialized units;{' '}
-            {storageStats.serializedUnits.toLocaleString()} total retained units;{' '}
-            {storageStats.trashedSerializedUnits.toLocaleString()} trashed units;{' '}
-            {storageStats.deletedSerializedUnits.toLocaleString()} deleted units; {storageStats.writerRecords}{' '}
-            transcript records; {storageStats.lifecycleRecords} lifecycle markers; {storageStats.deletedChats} deleted
-            chat markers; {storageStats.deletedResidualRecords} retained deleted records; {storageStats.invalidRecords}{' '}
-            unreadable records.
+            {copy('assistantHistoryStorageUsage', {
+              active: storageStats.budgetedSerializedUnits.toLocaleString(),
+              limit: storageStats.limits.serializedUnits.toLocaleString(),
+              retained: storageStats.serializedUnits.toLocaleString(),
+              trashed: storageStats.trashedSerializedUnits.toLocaleString(),
+              deleted: storageStats.deletedSerializedUnits.toLocaleString(),
+              transcripts: storageStats.writerRecords,
+              lifecycle: storageStats.lifecycleRecords,
+              deletedChats: storageStats.deletedChats,
+              residual: storageStats.deletedResidualRecords,
+              unreadable: storageStats.invalidRecords,
+            })}
           </p>
-          <p>
-            Hidden chats still use storage. Trashed chats can be restored for {ASSISTANT_CHAT_TRASH_RETENTION_DAYS}{' '}
-            days, then are permanently deleted. Small deletion markers remain to prevent stale devices restoring deleted
-            chats. Trash and deleted records do not count toward active chat limits. Restoring a chat requires room in
-            the active budget. Expired trash is cleaned when the Assistant opens and periodically while it is running.
-            Serialized units count JSON UTF-16 code units before encryption, not device disk space.
-          </p>
+          <p>{copy('assistantHistoryStorageHelp', { days: ASSISTANT_CHAT_TRASH_RETENTION_DAYS })}</p>
         </details>
       )}
       {showTrash && onEmptyTrash && (
@@ -137,13 +143,10 @@ export function AssistantHistoryPanel({
           disabled={busy || (!trashedTabs?.length && !storageStats?.deletedResidualRecords)}
           onClick={() => void perform(['empty-trash'], () => onEmptyTrash())}
         >
-          Empty trash and clean deleted history
+          {copy('assistantEmptyTrashAndHistory')}
         </button>
       )}
-      <p className="text-passive-0 mt-1 text-xs">
-        Open a conversation in this workspace. Research reports stay in their chat history. In-flight work continues
-        while this app stays open; reloading does not restart a model request.
-      </p>
+      <p className="text-passive-0 mt-1 text-xs">{copy('assistantHistoryDescription')}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -153,10 +156,12 @@ export function AssistantHistoryPanel({
             setSelected(selectedIds.length === visibleTabs.length ? [] : visibleTabs.map((tab) => tab.id))
           }}
         >
-          {selectedIds.length === visibleTabs.length && visibleTabs.length > 0 ? 'Deselect all' : 'Select all'}
+          {selectedIds.length === visibleTabs.length && visibleTabs.length > 0
+            ? copy('assistantDeselectAll')
+            : copy('assistantSelectAll')}
         </button>
         <span className="text-passive-0 text-xs" role="status">
-          {selectedIds.length} selected
+          {copy('assistantSelectedCount', { count: selectedIds.length })}
         </span>
         <button
           type="button"
@@ -166,12 +171,12 @@ export function AssistantHistoryPanel({
         >
           <Icon type="trash" size="small" className="mr-1 inline-block" />
           {busy
-            ? 'Working…'
+            ? copy('assistantWorking')
             : showTrash
-              ? 'Permanently delete selected'
+              ? copy('assistantDeleteSelectedForever')
               : trashedTabs
-                ? 'Move selected to trash'
-                : 'Delete selected'}
+                ? copy('assistantTrashSelected')
+                : copy('assistantDeleteSelected')}
         </button>
         {showTrash && onRestore && (
           <button
@@ -180,7 +185,7 @@ export function AssistantHistoryPanel({
             disabled={busy || !selectedIds.length}
             onClick={() => void perform(selectedIds, onRestore)}
           >
-            Restore selected
+            {copy('assistantRestoreSelected')}
           </button>
         )}
       </div>
@@ -194,7 +199,7 @@ export function AssistantHistoryPanel({
           <li key={tab.id} className="border-border flex items-center gap-2 rounded border px-2 py-1">
             <input
               type="checkbox"
-              aria-label={`Select ${tab.title}`}
+              aria-label={copy('assistantSelectChat', { title: tab.title })}
               checked={selectedSet.has(tab.id)}
               disabled={busy}
               onChange={(event) =>
@@ -214,7 +219,7 @@ export function AssistantHistoryPanel({
               >
                 <input
                   autoFocus
-                  aria-label="Chat title"
+                  aria-label={copy('assistantChatTitle')}
                   className="bg-default text-text border-border min-w-0 flex-1 rounded border px-2 py-1 text-sm"
                   value={editing.title}
                   maxLength={40}
@@ -227,17 +232,17 @@ export function AssistantHistoryPanel({
                   }}
                 />
                 <button type="submit" className={control} disabled={busy}>
-                  Save
+                  {copy('assistantSave')}
                 </button>
                 <button type="button" className={control} disabled={busy} onClick={() => setEditing(undefined)}>
-                  Cancel
+                  {copy('assistantCancel')}
                 </button>
               </form>
             ) : (
               <>
                 <button
                   type="button"
-                  aria-label={`${showTrash ? 'Restore' : 'Resume'} ${tab.title}`}
+                  aria-label={`${showTrash ? copy('assistantRestore') : copy('assistantResume')} ${tab.title}`}
                   onClick={() => (showTrash && onRestore ? void perform([tab.id], onRestore) : onResume(tab.id))}
                   disabled={busy}
                   className="hover:bg-contrast focus-visible:ring-info flex min-w-0 flex-1 items-center gap-2 rounded px-1 py-2 text-left focus-visible:ring-2"
@@ -245,7 +250,11 @@ export function AssistantHistoryPanel({
                   <Icon type={assistantWorkTabIcon(tab)} size="small" className="text-info shrink-0" />
                   <span className="min-w-0 flex-1 truncate text-sm">{tab.title}</span>
                   <span className="text-passive-1 shrink-0 text-xs">
-                    {showTrash ? 'Restore' : closedTabIds.includes(tab.id) ? 'Hidden' : 'Open'}
+                    {showTrash
+                      ? copy('assistantRestore')
+                      : closedTabIds.includes(tab.id)
+                        ? copy('assistantHidden')
+                        : copy('assistantOpen')}
                   </span>
                 </button>
                 {!showTrash && (
@@ -253,8 +262,8 @@ export function AssistantHistoryPanel({
                     type="button"
                     className={control}
                     disabled={busy}
-                    aria-label={`Rename ${tab.title}`}
-                    title="Rename chat"
+                    aria-label={copy('assistantRenameChatTitle', { title: tab.title })}
+                    title={copy('assistantRenameChat')}
                     data-localize-tooltip=""
                     onClick={() => setEditing({ id: tab.id, title: tab.title })}
                   >
@@ -265,8 +274,14 @@ export function AssistantHistoryPanel({
                   type="button"
                   className={control}
                   disabled={busy}
-                  aria-label={`${showTrash ? 'Permanently delete' : trashedTabs ? 'Move to trash:' : 'Delete'} ${tab.title}`}
-                  title={showTrash ? 'Permanently delete chat' : trashedTabs ? 'Move chat to trash' : 'Delete chat'}
+                  aria-label={`${showTrash ? copy('assistantDeleteForever') : trashedTabs ? copy('assistantMoveToTrash') : copy('assistantDelete')} ${tab.title}`}
+                  title={
+                    showTrash
+                      ? copy('assistantPermanentlyDeleteChat')
+                      : trashedTabs
+                        ? copy('assistantTrashChat')
+                        : copy('assistantDeleteChat')
+                  }
                   data-localize-tooltip=""
                   onClick={() => void remove([tab.id])}
                 >
@@ -278,7 +293,9 @@ export function AssistantHistoryPanel({
         ))}
       </ul>
       {visibleTabs.length === 0 && (
-        <p className="text-passive-0 mt-3 text-sm">{showTrash ? 'Trash is empty.' : 'No conversations yet.'}</p>
+        <p className="text-passive-0 mt-3 text-sm">
+          {showTrash ? copy('assistantEmptyTrash') : copy('assistantNoConversations')}
+        </p>
       )}
     </section>
   )
@@ -293,6 +310,7 @@ export function AssistantRecentChats({
   currentTabId: string
   onMenu: (position: { clientX: number; clientY: number }, id: string) => void
 }) {
+  const copy = useAssistantCopy()
   const recent = assistantTabsByActivity(tabs)
     .filter((tab) => tab.id !== currentTabId && (tab.title !== DEFAULT_TAB_TITLE || tab.userRenamed))
     .slice(0, 5)
@@ -300,8 +318,8 @@ export function AssistantRecentChats({
     return null
   }
   return (
-    <section aria-label="Recent chats" className="border-border mb-4 border-b pb-3">
-      <h3 className="text-passive-0 mb-2 text-xs font-semibold">Recent chats</h3>
+    <section aria-label={copy('assistantRecentChats')} className="border-border mb-4 border-b pb-3">
+      <h3 className="text-passive-0 mb-2 text-xs font-semibold">{copy('assistantRecentChats')}</h3>
       <ul className="space-y-1">
         {recent.map((tab) => (
           <li
@@ -329,7 +347,7 @@ export function AssistantRecentChats({
             </button>
             <button
               type="button"
-              aria-label={`Actions for ${tab.title}`}
+              aria-label={copy('assistantChatTitleActions', { title: tab.title })}
               aria-haspopup="menu"
               className="hover:bg-contrast focus-visible:ring-info shrink-0 rounded p-1.5 focus-visible:ring-2"
               onClick={(event) => {

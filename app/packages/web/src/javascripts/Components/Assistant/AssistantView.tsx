@@ -1,3 +1,4 @@
+import { useAssistantCopy } from './useAssistantCopy'
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { addToast, ToastType } from '@standardnotes/toast'
 import { assistantDirectiveContextMatches, AssistantChatContextSnapshot } from '@/Assistant/assistantDirectiveContext'
@@ -79,6 +80,7 @@ type MenuState = { tabId: string; x: number; y: number }
 type RoutedDirective = { directive: AssistantChatDirective; targetTabId: string }
 
 const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
+  const copy = useAssistantCopy()
   const { application, className, id, standalone, editorTab, focusChatId, focusRequestRevision, children } = props
   const { dismissLastPane } = useResponsiveAppPane()
   const accountScope = application.sessions.getUser()?.uuid ?? `anonymous:${application.identifier}`
@@ -1263,18 +1265,18 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
       <div className="border-border bg-contrast flex items-center justify-between border-b px-4 py-3">
         <div className="flex items-center gap-2">
           <Icon type="assistant" className="text-info" />
-          <span className="text-base font-bold">Assistant</span>
+          <span className="text-base font-bold">{copy('assistantPaneTitle')}</span>
         </div>
         <div className="flex items-center gap-1">
           {!editorTab && (
             <button
               className="hover:bg-contrast rounded p-1"
               onClick={() => openAssistantEditorTab(application, activeTabId)}
-              aria-label="Open Assistant in editor tab"
+              aria-label={copy('assistantOpenEditorTab')}
               title={
                 application.sessions.getUser()?.uuid
-                  ? 'Open the current conversation alongside note tabs'
-                  : 'Sign in to open a synced conversation alongside note tabs'
+                  ? copy('assistantOpenAlongsideNotes')
+                  : copy('assistantSignInAlongsideNotes')
               }
               data-localize-tooltip=""
               disabled={
@@ -1296,9 +1298,9 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
               setHistoryOpen(true)
               setActiveTabId(historyTabId)
             }}
-            aria-label="Chat history"
+            aria-label={copy('assistantChatHistory')}
             aria-pressed={activeTabId === historyTabId}
-            title="Open chat history"
+            title={copy('assistantOpenChatHistory')}
             data-localize-tooltip=""
             disabled={workspaceLocked || workspacePersistence === 'pending'}
           >
@@ -1308,8 +1310,8 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
             <button
               className="hover:bg-contrast rounded p-1"
               onClick={handlePopOut}
-              aria-label="Open a separate assistant window"
-              title="Open a separate assistant workspace in a new window"
+              aria-label={copy('assistantOpenSeparateWindow')}
+              title={copy('assistantOpenSeparateWorkspace')}
               data-localize-tooltip=""
               disabled={workspaceLocked || workspacePersistence === 'pending'}
             >
@@ -1326,8 +1328,8 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
                   dismissLastPane()
                 }
               }}
-              aria-label="Close assistant"
-              title="Close assistant"
+              aria-label={copy('assistantClose')}
+              title={copy('assistantClose')}
               data-localize-tooltip=""
             >
               <Icon type="close" />
@@ -1340,15 +1342,15 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
         <div className="bg-default absolute inset-x-0 top-[3.05rem] bottom-0 z-20 flex items-center justify-center p-6">
           <div className="text-passive-0 flex max-w-xs flex-col items-center gap-2 text-center text-sm">
             <Icon type="lock" className="text-info" />
-            <span className="text-text font-semibold">Assistant workspace locked</span>
-            <span>Unlock the app to reload encrypted chats. Decrypted chat state has been cleared from this view.</span>
+            <span className="text-text font-semibold">{copy('assistantWorkspaceLocked')}</span>
+            <span>{copy('assistantUnlockWorkspace')}</span>
           </div>
         </div>
       )}
 
       <div
         role="tablist"
-        aria-label="Assistant workspaces"
+        aria-label={copy('assistantWorkspaces')}
         className="border-border bg-contrast flex items-center gap-1 overflow-x-auto border-b px-2 py-1"
       >
         {displayedTabs.map((tab) => {
@@ -1433,7 +1435,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
                   ref={editInputRef}
                   className="border-info bg-default text-text w-[10rem] rounded border px-1 text-xs focus:outline-none"
                   defaultValue={tab.title}
-                  aria-label="Rename chat"
+                  aria-label={copy('assistantRenameChat')}
                   onClick={(event) => event.stopPropagation()}
                   onKeyDown={(event) => {
                     event.stopPropagation()
@@ -1461,9 +1463,9 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
                     event.stopPropagation()
                     openMenu(event, tab.id)
                   }}
-                  aria-label="Chat options"
+                  aria-label={copy('assistantChatOptions')}
                   aria-haspopup="menu"
-                  title="Chat options"
+                  title={copy('assistantChatOptions')}
                   data-localize-tooltip=""
                 >
                   <Icon type="chevron-down" size="small" />
@@ -1476,8 +1478,8 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
                     event.stopPropagation()
                     closeTab(tab.id)
                   }}
-                  aria-label={isHistory ? 'Close history' : 'Close chat'}
-                  title="Hide chat; running work continues in the background"
+                  aria-label={isHistory ? copy('assistantCloseHistory') : copy('assistantCloseChat')}
+                  title={copy('assistantCloseChatHelp')}
                   data-localize-tooltip=""
                 >
                   <Icon type="close" size="small" />
@@ -1490,8 +1492,12 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
           className="border-border bg-contrast text-passive-0 hover:text-text flex flex-shrink-0 items-center rounded border p-1"
           onClick={() => addTab()}
           disabled={visibleTabs.length >= MAX_CHAT_TABS}
-          aria-label="New chat"
-          title={visibleTabs.length >= MAX_CHAT_TABS ? `Up to ${MAX_CHAT_TABS} chats can stay open` : 'New chat'}
+          aria-label={copy('assistantNewChat')}
+          title={
+            visibleTabs.length >= MAX_CHAT_TABS
+              ? copy('assistantOpenChatLimit', { count: MAX_CHAT_TABS })
+              : copy('assistantNewChat')
+          }
           data-localize-tooltip=""
         >
           <Icon type="add" size="small" />
@@ -1500,12 +1506,12 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
           <button
             className="border-border bg-contrast text-passive-0 hover:text-text flex flex-shrink-0 items-center gap-1 rounded border px-2 py-1 text-xs"
             onClick={restoreLastClosedTab}
-            aria-label="Restore closed chat"
-            title="Restore the most recently closed chat"
+            aria-label={copy('assistantRestoreClosedChat')}
+            title={copy('assistantRestoreClosedChatHelp')}
             data-localize-tooltip=""
           >
             <Icon type="history" size="small" />
-            Restore ({closedTabIds.length})
+            {copy('assistantRestoreChatsCount', { count: closedTabIds.length })}
           </button>
         )}
       </div>
@@ -1513,15 +1519,14 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
       {(workspacePersistence === 'transient' || workspacePersistenceNotice) &&
         loadedChatAccountScope === chatAccountScope && (
           <div className="border-warning bg-warning-faded text-text border-b px-3 py-2 text-xs">
-            {workspacePersistenceNotice ||
-              'This Assistant workspace is private to this tab and will not be restored after it closes.'}
+            {workspacePersistenceNotice || copy('assistantTransientWorkspace')}
             {application.sessions.getUser()?.uuid && !sharedReady && (
               <button
                 type="button"
                 className="ml-2 underline"
                 onClick={() => setWorkspaceRevision((revision) => revision + 1)}
               >
-                Retry chat storage
+                {copy('assistantRetryChatStorage')}
               </button>
             )}
           </div>
@@ -1540,7 +1545,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
             onClick={() => startEditing(menu.tabId)}
           >
             <Icon type="pencil-filled" size="small" />
-            Rename
+            {copy('assistantRename')}
           </button>
           <button
             role="menuitem"
@@ -1551,7 +1556,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
             }}
           >
             <Icon type="add" size="small" />
-            New chat
+            {copy('assistantNewChat')}
           </button>
           <button
             role="menuitem"
@@ -1559,7 +1564,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
             onClick={() => void deleteHistoryChats([menu.tabId])}
           >
             <Icon type="trash" size="small" />
-            {sharedStoreRef.current ? 'Move chat to trash' : 'Delete chat'}
+            {sharedStoreRef.current ? copy('assistantTrashChat') : copy('assistantDeleteChat')}
           </button>
           {visibleTabs.length > 1 && !closedTabIds.includes(menu.tabId) && (
             <button
@@ -1572,7 +1577,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
               }}
             >
               <Icon type="close" size="small" />
-              Close (keep running)
+              {copy('assistantCloseKeepRunning')}
             </button>
           )}
         </div>
@@ -1580,7 +1585,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
 
       <div className={classNames('min-h-0 flex-1', historyOpen && activeTabId === historyTabId && 'hidden')}>
         {loadedChatAccountScope !== chatAccountScope ? (
-          <SkeletonList className="p-4" rowClassName="h-8" label="Loading conversations…" />
+          <SkeletonList className="p-4" rowClassName="h-8" label={copy('assistantLoadingConversations')} />
         ) : (
           tabs
             .filter((tab) => mountedTabIds.includes(tab.id))

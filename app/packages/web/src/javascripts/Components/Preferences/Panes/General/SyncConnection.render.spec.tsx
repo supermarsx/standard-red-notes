@@ -109,7 +109,7 @@ describe('the non-admin Sync connection readout', () => {
     // The reason, and its plain-language meaning, both surface for a non-admin.
     expect(text).toContain('operation-unavailable')
     expect(text).toContain('did not negotiate the operation this request needed')
-    expect(text).toContain('each save is one request')
+    expect(text).toContain('Each save sends one request')
   })
 
   it('renders without a transport installed at all', async () => {
@@ -149,7 +149,7 @@ describe('the non-admin Sync connection readout', () => {
 
       const text = container.textContent ?? ''
       expect(text).toContain('proxy-failed')
-      expect(text).toContain('each save is one request')
+      expect(text).toContain('Each save sends one request')
     } finally {
       jest.useRealTimers()
     }

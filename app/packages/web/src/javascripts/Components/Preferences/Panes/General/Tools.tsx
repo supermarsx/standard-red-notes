@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Switch from '@/Components/Switch/Switch'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import { WebApplication } from '@/Application/WebApplication'
@@ -12,6 +13,7 @@ type Props = {
 }
 
 const Tools: FunctionComponent<Props> = ({ application }: Props) => {
+  const { t } = useTranslation('settings')
   const [updateSavingIndicator, setUpdateSavingIndicator] = useState(() =>
     application.getPreference(PrefKey.UpdateSavingStatusIndicator, PrefDefaults[PrefKey.UpdateSavingStatusIndicator]),
   )
@@ -24,15 +26,12 @@ const Tools: FunctionComponent<Props> = ({ application }: Props) => {
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Tools</Title>
+        <Title>{t('prefsToolsTitle')}</Title>
         <div>
           <div className="flex justify-between gap-2 md:items-center">
             <div className="flex flex-col">
-              <Subtitle>Show note saving status while editing</Subtitle>
-              <Text>
-                Control whether the animated saving status is shown while editing. Error statuses are always shown
-                regardless of preference.
-              </Text>
+              <Subtitle>{t('prefsToolsSavingStatus')}</Subtitle>
+              <Text>{t('prefsToolsSavingStatusHelp')}</Text>
             </div>
             <Switch onChange={toggleSavingIndicatorUpdates} checked={updateSavingIndicator} />
           </div>

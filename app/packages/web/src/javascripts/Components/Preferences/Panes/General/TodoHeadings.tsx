@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { FunctionComponent, useCallback, useMemo } from 'react'
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -46,6 +47,7 @@ type Props = {
  * does nothing.
  */
 const TodoHeadings: FunctionComponent<Props> = ({ application }) => {
+  const { t } = useTranslation('settings')
   // Raw stored values; `usePreference`'s own default is `PrefDefaults[key]`, which
   // is `undefined` for both of these, so the normalizer below is what supplies the
   // real (ON) defaults — exactly as `TodoView` does it.
@@ -76,16 +78,12 @@ const TodoHeadings: FunctionComponent<Props> = ({ application }) => {
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Todos from headings</Title>
+        <Title>{t('prefsTodoHeadings')}</Title>
         <div className="mt-2" data-test="todo-heading-settings">
           <div className="flex justify-between gap-2 md:items-center">
             <div className="flex flex-col">
-              <Subtitle>Headings create todo sublevels</Subtitle>
-              <Text>
-                In the Todos view, a heading in a note opens a section and the tasks under it are nested inside it, up
-                to six levels deep. With this off, headings contribute nothing and tasks are listed exactly as the
-                checklist nests them.
-              </Text>
+              <Subtitle>{t('prefsTodoHeadingLevels')}</Subtitle>
+              <Text>{t('prefsTodoHeadingLevelsHelp')}</Text>
             </div>
             <Switch
               onChange={(headingLevels) => write({ ...options, headingLevels })}
@@ -95,19 +93,13 @@ const TodoHeadings: FunctionComponent<Props> = ({ application }) => {
           <HorizontalSeparator classes="my-4" />
           <div className="flex justify-between gap-2 md:items-center">
             <div className="flex flex-col">
-              <Subtitle>Text after a heading is its description</Subtitle>
-              <Text>
-                The paragraphs immediately following a heading become that section's description, shown as a second
-                muted line. A section with no text under it shows no second line at all.
-              </Text>
+              <Subtitle>{t('prefsTodoHeadingDescription')}</Subtitle>
+              <Text>{t('prefsTodoHeadingDescriptionHelp')}</Text>
               {!options.headingLevels && (
                 // `data-test` on a wrapper, not on <Text>: the shared content
                 // primitives take only `className` and `children`.
                 <div data-test="todo-heading-descriptions-dependency">
-                  <Text className="text-passive-0 mt-1">
-                    Turn "Headings create todo sublevels" on first — a description belongs to a heading section, so
-                    there is nothing for one to attach to while that is off.
-                  </Text>
+                  <Text className="text-passive-0 mt-1">{t('prefsTodoHeadingDependency')}</Text>
                 </div>
               )}
             </div>
@@ -117,9 +109,7 @@ const TodoHeadings: FunctionComponent<Props> = ({ application }) => {
               checked={options.headingDescriptions}
             />
           </div>
-          <Text className="text-passive-0 mt-2">
-            The same two switches sit in the Todos view's filter bar. Both are synced to your account.
-          </Text>
+          <Text className="text-passive-0 mt-2">{t('prefsTodoHeadingSync')}</Text>
         </div>
       </PreferencesSegment>
     </PreferencesGroup>

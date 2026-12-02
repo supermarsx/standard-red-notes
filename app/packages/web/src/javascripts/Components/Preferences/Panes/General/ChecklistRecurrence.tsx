@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { PrefKey } from '@standardnotes/snjs'
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 import { WebApplication } from '@/Application/WebApplication'
@@ -67,6 +68,7 @@ const CHECKLIST_GENERATE_CAP_PREF = CHECKLIST_GENERATE_CAP_PREF_KEY as unknown a
  * (clamped from "1") and 15 — and each intermediate value would be a synced write.
  */
 const ChecklistRecurrence: FunctionComponent<Props> = ({ application }) => {
+  const { t } = useTranslation('settings')
   const storedAutoGenerate = usePreference(CHECKLIST_AUTO_GENERATE_PREF)
   const storedCap = usePreference(CHECKLIST_GENERATE_CAP_PREF)
 
@@ -106,32 +108,27 @@ const ChecklistRecurrence: FunctionComponent<Props> = ({ application }) => {
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Recurring checklist tasks</Title>
+        <Title>{t('prefsRecurrenceTitle')}</Title>
         <div className="mt-2" data-test="checklist-recurrence-settings">
           <div className="flex justify-between gap-2 md:items-center">
             <div className="flex flex-col">
-              <Subtitle>Auto-generate missed recurrences</Subtitle>
-              <Text>
-                A recurring task you fell behind on otherwise skips straight to its next occurrence and the ones it owed
-                disappear. With this on, each owed occurrence is written down as a plain dated task beneath it.
-              </Text>
+              <Subtitle>{t('prefsRecurrenceCatchUp')}</Subtitle>
+              <Text>{t('prefsRecurrenceCatchUpHelp')}</Text>
             </div>
             <Switch onChange={setAutoGenerate} checked={settings.autoGenerate} />
           </div>
           <HorizontalSeparator classes="my-4" />
           <div>
-            <Subtitle>Most occurrences to generate at once</Subtitle>
+            <Subtitle>{t('prefsRecurrenceCap')}</Subtitle>
             <Text>
-              An upper bound on one pass, between {CHECKLIST_GENERATE_CAP_MIN} and {CHECKLIST_GENERATE_CAP_MAX}. Older
-              occurrences beyond it are not dropped silently — they are recorded as one summary task saying how many
-              were missed and when.
+              {t('prefsRecurrenceCapHelp', { min: CHECKLIST_GENERATE_CAP_MIN, max: CHECKLIST_GENERATE_CAP_MAX })}
             </Text>
             <div className="mt-2">
               <input
                 type="number"
                 min={CHECKLIST_GENERATE_CAP_MIN}
                 max={CHECKLIST_GENERATE_CAP_MAX}
-                aria-label="Most occurrences to generate at once"
+                aria-label={t('prefsRecurrenceCap')}
                 data-test="checklist-generate-cap"
                 value={capDraft}
                 onChange={(event) => setCapDraft(event.currentTarget.value)}
@@ -145,14 +142,8 @@ const ChecklistRecurrence: FunctionComponent<Props> = ({ application }) => {
               />
             </div>
           </div>
-          <Text className="text-passive-0 mt-4">
-            Generated occurrences include a copy of the task’s nested subtasks when subtask propagation is enabled.
-            Copies are open and due on the generated occurrence’s date.
-          </Text>
-          <Text className="text-passive-0 mt-2">
-            Both settings are synced to your account, and the same two sit in the editor's Checklists panel, which also
-            has a "Generate now" button for the note you are in.
-          </Text>
+          <Text className="text-passive-0 mt-4">{t('prefsRecurrenceSubtasks')}</Text>
+          <Text className="text-passive-0 mt-2">{t('prefsRecurrenceSync')}</Text>
         </div>
       </PreferencesSegment>
     </PreferencesGroup>

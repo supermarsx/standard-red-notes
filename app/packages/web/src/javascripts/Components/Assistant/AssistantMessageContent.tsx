@@ -1,3 +1,4 @@
+import { useAssistantCopy } from './useAssistantCopy'
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { sanitizeHtmlString } from '@standardnotes/utils'
 import { markdownToHtml } from '@/Utils/markdownToHtml'
@@ -46,6 +47,7 @@ export default function AssistantMessageContent({
   streaming?: boolean
   messageTextRef: RefObject<HTMLDivElement | null>
 }) {
+  const copy = useAssistantCopy()
   const [format, setFormat] = useState<'markdown' | 'plain'>('markdown')
   const [sourcesExpanded, setSourcesExpanded] = useState(false)
   const [formattedText, setFormattedText] = useState(text)
@@ -95,7 +97,7 @@ export default function AssistantMessageContent({
     <div className="text-text min-w-0 py-1 text-sm leading-5">
       <div
         role="group"
-        aria-label="Message display format"
+        aria-label={copy('assistantMessageFormat')}
         className="mb-1 flex justify-end gap-0.5 text-[10px] leading-4"
       >
         {(['markdown', 'plain'] as const).map((value) => (
@@ -110,7 +112,7 @@ export default function AssistantMessageContent({
             }
             onClick={() => setFormat(value)}
           >
-            {value === 'markdown' ? 'Markdown' : 'Plain text'}
+            {value === 'markdown' ? copy('assistantMarkdown') : copy('assistantPlainText')}
           </button>
         ))}
       </div>
@@ -142,8 +144,12 @@ export default function AssistantMessageContent({
         )}
       </div>
       {streaming && (
-        <div role="status" aria-label="Generating response" className="text-passive-1 mt-1 text-xs leading-4">
-          Working…
+        <div
+          role="status"
+          aria-label={copy('assistantGeneratingResponse')}
+          className="text-passive-1 mt-1 text-xs leading-4"
+        >
+          {copy('assistantWorking')}
         </div>
       )}
     </div>

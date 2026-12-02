@@ -1,3 +1,4 @@
+import { useAssistantCopy } from './useAssistantCopy'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { ApplicationEvent } from '@standardnotes/snjs'
@@ -22,6 +23,7 @@ type Props = {
 }
 
 function ResearchModePanelImpl({ application, onClose, onTopicChange }: Props) {
+  const copy = useAssistantCopy()
   const { presentPane } = useResponsiveAppPane()
 
   const [topic, setTopic] = useState('')
@@ -135,13 +137,13 @@ function ResearchModePanelImpl({ application, onClose, onTopicChange }: Props) {
       <div className="border-border bg-contrast flex items-center justify-between border-b px-4 py-2">
         <div className="flex items-center gap-2 text-sm font-semibold">
           <Icon type="notes" className="text-info" />
-          Research mode
+          {copy('assistantResearchMode')}
         </div>
         <button
           className="hover:bg-contrast rounded p-1"
           onClick={onClose}
-          aria-label="Back to chat"
-          title="Back to chat"
+          aria-label={copy('assistantBackToChat')}
+          title={copy('assistantBackToChat')}
           data-localize-tooltip=""
         >
           <Icon type="close" size="small" />
@@ -150,25 +152,22 @@ function ResearchModePanelImpl({ application, onClose, onTopicChange }: Props) {
 
       <div className="flex-grow overflow-y-auto px-4 py-3">
         <div className="border-warning bg-warning-faded text-warning rounded border border-solid p-3 text-sm">
-          Research mode searches through your server&rsquo;s configured web service, then reads up to three pages. Web
-          requests follow your Allow, Safe or Strict setting and leave end-to-end encryption. Retrieved text is sent to
-          your AI provider; your notes are not used as search queries. The report links the pages actually retrieved and
-          states when web access was unavailable or declined. Verify important claims against those sources.
+          {copy('assistantResearchPrivacy')}
         </div>
 
         {!availability.available && (
           <div className="border-border bg-contrast text-neutral mt-3 rounded border p-3 text-sm">
-            {availability.reason || 'Research mode is unavailable.'}
+            {availability.reason || copy('assistantResearchUnavailable')}
           </div>
         )}
 
         <label className="text-passive-1 mt-3 block text-xs font-semibold tracking-wide uppercase">
-          Topic or question
+          {copy('assistantResearchTopic')}
         </label>
         <textarea
           className="border-border bg-default focus:border-info mt-1 w-full resize-none rounded border px-3 py-2 text-sm focus:outline-none"
           rows={3}
-          placeholder="e.g. An overview of the CRISPR-Cas9 mechanism"
+          placeholder={copy('assistantResearchTopicExample')}
           value={topic}
           disabled={isRunning || !availability.available}
           onChange={(event) => {
@@ -179,16 +178,16 @@ function ResearchModePanelImpl({ application, onClose, onTopicChange }: Props) {
 
         <div className="mt-2 flex items-center gap-2">
           {isRunning ? (
-            <Button label="Stop" onClick={stop} />
+            <Button label={copy('assistantStop')} onClick={stop} />
           ) : (
             <Button
               primary
-              label="Research & create note"
+              label={copy('assistantResearchCreate')}
               onClick={() => void run()}
               disabled={!topic.trim() || !availability.available}
             />
           )}
-          {isRunning && <span className="text-passive-0 text-xs">Researching…</span>}
+          {isRunning && <span className="text-passive-0 text-xs">{copy('assistantResearching')}</span>}
         </div>
 
         {error && (
@@ -198,9 +197,9 @@ function ResearchModePanelImpl({ application, onClose, onTopicChange }: Props) {
         {result && (
           <div className="mt-4">
             <div className="text-text mb-2 text-sm">
-              Created a note: <span className="font-semibold">{result.title}</span>
+              {copy('assistantCreatedNote')} <span className="font-semibold">{result.title}</span>
             </div>
-            {createdNoteUuid && <Button label="Open note" onClick={() => openNote(createdNoteUuid)} />}
+            {createdNoteUuid && <Button label={copy('assistantOpenNote')} onClick={() => openNote(createdNoteUuid)} />}
             <div className="bg-contrast text-text mt-3 max-h-72 overflow-y-auto rounded-lg px-3 py-2 text-sm whitespace-pre-wrap">
               {result.body}
             </div>

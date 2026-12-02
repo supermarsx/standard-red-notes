@@ -1,3 +1,4 @@
+import { useAssistantCopy, type AssistantCopy } from './useAssistantCopy'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { classNames } from '@standardnotes/utils'
@@ -22,24 +23,37 @@ type Props = {
   onTopicChange?: (topic: string) => void
 }
 
-const progressLabel = (progress: DeepResearchProgress): string => {
+const progressLabel = (progress: DeepResearchProgress, copy: AssistantCopy): string => {
   switch (progress.kind) {
     case 'researching-web':
-      return `${progress.phase === 'searching' ? 'Searching and reading' : progress.phase === 'summarizing' ? 'Summarizing' : 'Planning'} · ${progress.sourceCount}/${progress.maxSources} sources`
+      return copy('assistantResearchSourceProgress', {
+        phase: copy(
+          progress.phase === 'searching'
+            ? 'assistantSearchingReading'
+            : progress.phase === 'summarizing'
+              ? 'assistantSummarizingEvidence'
+              : 'assistantPlanningSearch',
+        ),
+        sources: progress.sourceCount,
+        limit: progress.maxSources,
+      })
     case 'searching-web':
-      return 'Searching and reading approved web sources…'
+      return copy('assistantSearchingApprovedWebSources')
     case 'searching':
-      return 'Searching your notes…'
+      return copy('assistantSearchingYourNotes')
     case 'reading':
-      return `Reading ${progress.noteCount} note${progress.noteCount === 1 ? '' : 's'}…`
+      return copy(progress.noteCount === 1 ? 'assistantReadingOneNote' : 'assistantReadingNotes', {
+        count: progress.noteCount,
+      })
     case 'refining':
-      return `Refining (round ${progress.round})…`
+      return copy('assistantResearchRefining', { round: progress.round })
     case 'synthesizing':
-      return 'Synthesizing the report…'
+      return copy('assistantResearchSynthesizing')
   }
 }
 
 function DeepResearchPanelImpl({ application, onClose, onTopicChange }: Props) {
+  const copy = useAssistantCopy()
   const { presentPane } = useResponsiveAppPane()
 
   const [question, setQuestion] = useState('')
@@ -157,13 +171,13 @@ function DeepResearchPanelImpl({ application, onClose, onTopicChange }: Props) {
       <div className="border-border bg-contrast flex items-center justify-between border-b px-4 py-2">
         <div className="flex items-center gap-2 text-sm font-semibold">
           <Icon type="search" className="text-info" />
-          Deep research
+          {copy('assistantDeepResearch')}
         </div>
         <button
           className="hover:bg-contrast rounded p-1"
           onClick={onClose}
-          aria-label="Back to chat"
-          title="Back to chat"
+          aria-label={copy('assistantBackToChat')}
+          title={copy('assistantBackToChat')}
           data-localize-tooltip=""
         >
           <Icon type="close" size="small" />
@@ -172,26 +186,25 @@ function DeepResearchPanelImpl({ application, onClose, onTopicChange }: Props) {
 
       <div className="flex-grow overflow-y-auto px-4 py-3">
         <div className="border-warning bg-warning-faded text-warning rounded border border-solid p-3 text-sm">
-          Deep research reads several of your notes and sends those excerpts to your AI provider across multiple steps —
-          more exposure than a single question. It is a bounded loop (≤ {DEFAULT_DEEP_RESEARCH_LIMITS.maxRounds} rounds,
-          ≤ {DEFAULT_DEEP_RESEARCH_LIMITS.maxNotes} notes, truncated snippets). Optional web research follows your
-          Allow, Safe or Strict web permissions and the source and time budgets in Assistant settings. Retrieved text
-          also goes to your AI provider. Keep this tab open during research.
+          {copy('assistantDeepResearchPrivacy', {
+            rounds: DEFAULT_DEEP_RESEARCH_LIMITS.maxRounds,
+            notes: DEFAULT_DEEP_RESEARCH_LIMITS.maxNotes,
+          })}
         </div>
 
         {!availability.available && (
           <div className="border-border bg-contrast text-neutral mt-3 rounded border p-3 text-sm">
-            {availability.reason || 'Deep research is unavailable.'}
+            {availability.reason || copy('assistantDeepResearchUnavailable')}
           </div>
         )}
 
         <label className="text-passive-1 mt-3 block text-xs font-semibold tracking-wide uppercase">
-          Research question
+          {copy('assistantResearchQuestion')}
         </label>
         <textarea
           className="border-border bg-default focus:border-info mt-1 w-full resize-none rounded border px-3 py-2 text-sm focus:outline-none"
           rows={3}
-          placeholder="e.g. What have I noted about our pricing strategy?"
+          placeholder={copy('assistantResearchQuestionExample')}
           value={question}
           disabled={isRunning || !availability.available}
           onChange={(event) => {
@@ -207,20 +220,20 @@ function DeepResearchPanelImpl({ application, onClose, onTopicChange }: Props) {
             disabled={isRunning}
             onChange={(event) => setIncludeWeb(event.target.checked)}
           />
-          Include approved web sources
+          {copy('assistantIncludeApprovedWebSources')}
         </label>
         <div className="mt-2 flex items-center gap-2">
           {isRunning ? (
-            <Button label="Stop" onClick={stop} />
+            <Button label={copy('assistantStop')} onClick={stop} />
           ) : (
             <Button
               primary
-              label="Run deep research"
+              label={copy('assistantRunDeepResearch')}
               onClick={() => void run()}
               disabled={!question.trim() || !availability.available}
             />
           )}
-          {progress && <span className="text-passive-0 text-xs">{progressLabel(progress)}</span>}
+          {progress && <span className="text-passive-0 text-xs">{progressLabel(progress, copy)}</span>}
         </div>
 
         {error && (
@@ -238,7 +251,7 @@ function DeepResearchPanelImpl({ application, onClose, onTopicChange }: Props) {
             {report.sources.length > 0 && (
               <div className="mt-3">
                 <div className="text-passive-1 mb-1 text-xs font-semibold tracking-wide uppercase">
-                  Cited sources ({report.sources.length})
+                  {copy('assistantCitedSourceCount', { count: report.sources.length })}
                 </div>
                 <ol className="flex flex-col gap-1">
                   {report.sources.map((source, index) => (
@@ -247,7 +260,7 @@ function DeepResearchPanelImpl({ application, onClose, onTopicChange }: Props) {
                       <button
                         className="text-info text-left hover:underline"
                         onClick={() => openNote(source.uuid)}
-                        title="Open this note"
+                        title={copy('assistantOpenThisNote')}
                         data-localize-tooltip=""
                       >
                         {source.title}
@@ -260,7 +273,7 @@ function DeepResearchPanelImpl({ application, onClose, onTopicChange }: Props) {
 
             {report.webEvidence?.sources.length ? (
               <div className="mt-3">
-                <div className="text-passive-1 mb-1 text-xs font-semibold">Retrieved web sources</div>
+                <div className="text-passive-1 mb-1 text-xs font-semibold">{copy('assistantRetrievedWebSources')}</div>
                 <ul className="flex flex-col gap-1 text-sm">
                   {report.webEvidence.sources.map((source, index) => (
                     <li key={source.url}>
@@ -284,9 +297,14 @@ function DeepResearchPanelImpl({ application, onClose, onTopicChange }: Props) {
                 report.stopReason === 'no-candidates' && 'text-warning',
               )}
             >
-              {report.rounds > 0 && `Ran ${report.rounds} round${report.rounds === 1 ? '' : 's'}; `}
-              read {report.sources.length} note{report.sources.length === 1 ? '' : 's'} (
-              {stopReasonLabel(report.stopReason)}).
+              {report.rounds > 0 &&
+                copy(report.rounds === 1 ? 'assistantResearchOneRound' : 'assistantResearchRounds', {
+                  count: report.rounds,
+                }) + ' '}
+              {copy(report.sources.length === 1 ? 'assistantResearchReadOneNote' : 'assistantResearchReadNotes', {
+                count: report.sources.length,
+                reason: stopReasonLabel(report.stopReason, copy),
+              })}
             </div>
           </div>
         )}
@@ -295,18 +313,18 @@ function DeepResearchPanelImpl({ application, onClose, onTopicChange }: Props) {
   )
 }
 
-const stopReasonLabel = (reason: DeepResearchReport['stopReason']): string => {
+const stopReasonLabel = (reason: DeepResearchReport['stopReason'], copy: AssistantCopy): string => {
   switch (reason) {
     case 'model-finished':
-      return 'model had enough'
+      return copy('assistantResearchEnough')
     case 'max-rounds':
-      return 'reached the round cap'
+      return copy('assistantResearchRoundCap')
     case 'no-new-notes':
-      return 'no more relevant notes'
+      return copy('assistantResearchNoMoreNotes')
     case 'no-candidates':
-      return 'no matching notes'
+      return copy('assistantResearchNoMatchingNotes')
     case 'aborted':
-      return 'stopped'
+      return copy('assistantResearchStopped')
   }
 }
 

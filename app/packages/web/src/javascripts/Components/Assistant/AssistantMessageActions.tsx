@@ -1,3 +1,4 @@
+import { useAssistantCopy } from './useAssistantCopy'
 import { ReactNode, RefObject, useCallback, useRef, useState } from 'react'
 import { classNames } from '@standardnotes/utils'
 
@@ -15,6 +16,12 @@ export type AssistantMessageActionTarget = {
   text: string
   streaming?: boolean
 }
+
+const messageLabels = {
+  user: 'assistantYourMessage',
+  assistant: 'assistantResponseMessage',
+  error: 'assistantErrorMessage',
+} as const
 
 type MenuAnchor = { kind: 'element' } | { kind: 'point'; x: number; y: number }
 
@@ -42,6 +49,7 @@ export function assistantMessageTextForCopy(message: AssistantMessageActionTarge
 }
 
 export default function AssistantMessageActions({ message, children, onRemoveMessage }: Props) {
+  const copy = useAssistantCopy()
   const messageRef = useRef<HTMLDivElement>(null)
   const messageTextRef = useRef<HTMLDivElement>(null)
   const optionsButtonRef = useRef<HTMLButtonElement>(null)
@@ -108,31 +116,31 @@ export default function AssistantMessageActions({ message, children, onRemoveMes
   const copyText = assistantMessageTextForCopy(message)
   const canRemove = !(message.kind === 'assistant' && message.streaming)
   const menu = (
-    <Menu role="menu" a11yLabel="Message context menu" closeMenu={() => closeMenu(true)}>
+    <Menu role="menu" a11yLabel={copy('assistantMessageContextMenu')} closeMenu={() => closeMenu(true)}>
       <MenuItem
         icon="copy"
         disabled={copyText.length === 0}
         onClick={() => {
-          copyTextToClipboard(copyText, 'Message copied')
+          copyTextToClipboard(copyText, copy('assistantMessageCopied'))
           closeMenu(true)
         }}
       >
-        Copy message
+        {copy('assistantCopyMessage')}
       </MenuItem>
       <MenuItem icon="editor" disabled={copyText.length === 0} onClick={selectMessageText}>
-        Select all
+        {copy('assistantSelectAll')}
       </MenuItem>
       <MenuItem
         icon="trash"
         className="text-danger"
         disabled={!canRemove}
-        title={canRemove ? undefined : 'The active streaming message cannot be removed'}
+        title={canRemove ? undefined : copy('assistantCannotRemoveStreaming')}
         onClick={() => {
           closeMenu(true)
           void onRemoveMessage(message.id)
         }}
       >
-        Remove message
+        {copy('assistantRemoveMessage')}
       </MenuItem>
     </Menu>
   )
@@ -142,7 +150,7 @@ export default function AssistantMessageActions({ message, children, onRemoveMes
       ref={messageRef}
       role="group"
       tabIndex={0}
-      aria-label={`${message.kind === 'user' ? 'Your' : message.kind === 'assistant' ? 'Assistant' : 'Error'} message`}
+      aria-label={copy(messageLabels[message.kind])}
       className={classNames(
         'focus-visible:ring-info flex max-w-[85%] items-start gap-1 rounded outline-none focus-visible:ring-2',
         message.kind === 'user' ? 'flex-row-reverse self-end' : 'self-start',
@@ -160,8 +168,8 @@ export default function AssistantMessageActions({ message, children, onRemoveMes
         ref={optionsButtonRef}
         type="button"
         className="text-passive-1 hover:bg-contrast focus:bg-contrast flex flex-shrink-0 rounded p-1 focus:outline-none"
-        aria-label="Message options"
-        title="Message options"
+        aria-label={copy('assistantMessageOptions')}
+        title={copy('assistantMessageOptions')}
         data-localize-tooltip=""
         onClick={toggleOptionsMenu}
       >
@@ -169,7 +177,7 @@ export default function AssistantMessageActions({ message, children, onRemoveMes
       </button>
       {menuAnchor?.kind === 'point' && (
         <Popover
-          title="Message options"
+          title={copy('assistantMessageOptions')}
           open={true}
           anchorPoint={{ x: menuAnchor.x, y: menuAnchor.y }}
           togglePopover={() => closeMenu(false)}
@@ -182,7 +190,7 @@ export default function AssistantMessageActions({ message, children, onRemoveMes
         </Popover>
       )}
       <Popover
-        title="Message options"
+        title={copy('assistantMessageOptions')}
         open={menuAnchor?.kind === 'element'}
         anchorElement={optionsButtonRef}
         togglePopover={() => closeMenu(false)}

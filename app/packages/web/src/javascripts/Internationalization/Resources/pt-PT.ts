@@ -2,10 +2,16 @@ import type { LocaleResource } from './en'
 import notesAndFolders from './pt-PT/notesAndFolders'
 import ribbonAndChecklist from './pt-PT/ribbonAndChecklist'
 import collaboration from './pt-PT/collaboration'
+import assistantExtras from './pt-PT/assistantExtras'
+import layoutExtras from './pt-PT/layoutExtras'
+import syncExtras from './pt-PT/syncExtras'
+import generalExtras from './pt-PT/generalExtras'
+import { portugueseTooltips } from './pt-PT/tooltips'
 
 // Português europeu (pt-PT). Uses European Portuguese vocabulary and spelling
 // (e.g. "ficheiros" not "arquivos", "registar" not "cadastrar", "eliminar").
 const ptPT: LocaleResource = {
+  tooltips: portugueseTooltips,
   common: {
     save: 'Guardar',
     cancel: 'Cancelar',
@@ -124,6 +130,8 @@ const ptPT: LocaleResource = {
     labs: 'Laboratórios',
   },
   settings: {
+    ...syncExtras,
+    ...generalExtras,
     syncTroubleshooting: 'Resolução de problemas',
     syncDiagIntro: 'Veja se este dispositivo consegue carregar as notas locais e ligar à sincronização da conta.',
     syncDiagStartupWaiting: 'A aplicação está a demorar mais do que o habitual a iniciar neste dispositivo.',
@@ -408,6 +416,8 @@ const ptPT: LocaleResource = {
     editorPreferenceSaveFailed: 'Não foi possível guardar a preferência do editor.',
   },
   editor: {
+    ...assistantExtras,
+    ...layoutExtras,
     ribbonGroup_pageFlow: 'Fluxo de texto',
     ribbonGroup_pageDisplay: 'Visualização da página',
     layoutPageSize: 'Tamanho da página',
@@ -430,6 +440,14 @@ const ptPT: LocaleResource = {
     'layoutBreak_section-even': 'Quebra de secção (página par)',
     'layoutBreak_section-odd': 'Quebra de secção (página ímpar)',
     layoutPageBands: 'Cabeçalho e rodapé',
+    layoutBandsExportHelp:
+      'Aplicado ao exportar para PDF, Word (.docx) ou OpenDocument (.odt). A impressão no navegador omite estas definições.',
+    layoutAlignment: 'Alinhamento',
+    layoutBandStyle: 'Estilo',
+    layoutBand_header_example: 'Ex.: O meu documento',
+    layoutBand_footer_example: 'Ex.: Confidencial',
+    layoutBand_header_autoColor: 'Usar cor automática no cabeçalho',
+    layoutBand_footer_autoColor: 'Usar cor automática no rodapé',
     layoutColumnCount_one: '{{count}} coluna',
     layoutColumnCount_other: '{{count}} colunas',
     layoutEditOnPages: 'Editar em páginas',

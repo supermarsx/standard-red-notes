@@ -1,3 +1,4 @@
+import { useAssistantCopy, type AssistantCopy } from './useAssistantCopy'
 import { useMemo, useState } from 'react'
 import { Popover, PopoverDisclosure, usePopoverStore } from '@ariakit/react'
 import { observer } from 'mobx-react-lite'
@@ -16,19 +17,21 @@ type Props = {
   disabled?: boolean
 }
 
-const SCOPE_OPTIONS: {
+const scopeOptions = (
+  copy: AssistantCopy,
+): {
   value: AssistantContextScope
   label: string
   icon: 'notes' | 'list-bulleted' | 'folder' | 'window' | 'search'
-}[] = [
-  { value: 'no-note', label: 'No note', icon: 'window' },
-  { value: 'new-note', label: 'New note', icon: 'notes' },
-  { value: 'current-note', label: 'Current note', icon: 'notes' },
-  { value: 'selection', label: 'Selected text only', icon: 'notes' },
-  { value: 'open-notes', label: 'Open notes (tabs)', icon: 'window' },
-  { value: 'all-notes', label: 'Notebook (all notes)', icon: 'list-bulleted' },
-  { value: 'topic', label: 'Topic / search…', icon: 'search' },
-  { value: 'collection', label: 'Folder / tag / selection…', icon: 'folder' },
+}[] => [
+  { value: 'no-note', label: copy('assistantNoNote'), icon: 'window' },
+  { value: 'new-note', label: copy('assistantNewNote'), icon: 'notes' },
+  { value: 'current-note', label: copy('assistantCurrentNote'), icon: 'notes' },
+  { value: 'selection', label: copy('assistantSelectedTextOnly'), icon: 'notes' },
+  { value: 'open-notes', label: copy('assistantOpenNotes'), icon: 'window' },
+  { value: 'all-notes', label: copy('assistantNotebookScope'), icon: 'list-bulleted' },
+  { value: 'topic', label: copy('assistantTopicScope'), icon: 'search' },
+  { value: 'collection', label: copy('assistantCollectionScope'), icon: 'folder' },
 ]
 
 /** Encode a collection selection as a single dropdown value string and back. */
@@ -64,9 +67,11 @@ const compactDropdown = {
 }
 
 function ContextSelectorImpl({ application, selection, onChange, disabled }: Props) {
+  const copy = useAssistantCopy()
   const [pickingNotes, setPickingNotes] = useState(false)
   const popover = usePopoverStore({ placement: 'top-start' })
-  const selectedScope = SCOPE_OPTIONS.find((option) => option.value === selection.scope)
+  const options = scopeOptions(copy)
+  const selectedScope = options.find((option) => option.value === selection.scope)
   const abbreviations = {
     'no-note': 'None',
     'new-note': 'New',
@@ -100,14 +105,16 @@ function ContextSelectorImpl({ application, selection, onChange, disabled }: Pro
     [application, pickingNotes, noExistingNoteContext],
   )
 
-  const scopeItems = SCOPE_OPTIONS.map((option) => ({
+  const scopeItems = options.map((option) => ({
     label: option.label,
     value: option.value,
     icon: option.icon,
   }))
 
   const collectionItems = useMemo(() => {
-    const items: { label: string; value: string }[] = [{ label: 'Pick specific notes…', value: '__pick_notes__' }]
+    const items: { label: string; value: string }[] = [
+      { label: copy('assistantPickSpecificNotes'), value: '__pick_notes__' },
+    ]
     if (tags.length > 0) {
       for (const tag of tags) {
         items.push({ label: `# ${application.items.getTagLongTitle(tag)}`, value: `tag:${tag.uuid}` })
@@ -156,7 +163,7 @@ function ContextSelectorImpl({ application, selection, onChange, disabled }: Pro
       <PopoverDisclosure
         store={popover}
         disabled={disabled}
-        aria-label="Assistant context"
+        aria-label={copy('assistantContext')}
         title={`Context: ${selectedScope?.label ?? selection.scope}`}
         className="border-border bg-default text-text hover:bg-contrast flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] disabled:opacity-50"
       >
@@ -168,14 +175,14 @@ function ContextSelectorImpl({ application, selection, onChange, disabled }: Pro
         unmountOnHide
         store={popover}
         portal
-        aria-label="Choose assistant context"
+        aria-label={copy('assistantChooseContext')}
         className="z-dropdown-menu border-border bg-default text-text w-72 max-w-[calc(100vw-2rem)] rounded border p-2 shadow-lg"
       >
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <div className="flex min-w-0 items-center gap-1.5">
-            <span className="text-passive-1 shrink-0 text-[11px] font-medium">Context</span>
+            <span className="text-passive-1 shrink-0 text-[11px] font-medium">{copy('assistantContextLabel')}</span>
             <Dropdown
-              label="Assistant context scope"
+              label={copy('assistantContextScope')}
               items={scopeItems}
               value={selection.scope}
               onChange={handleScopeChange}
@@ -191,8 +198,8 @@ function ContextSelectorImpl({ application, selection, onChange, disabled }: Pro
               value={selection.topicQuery ?? ''}
               onChange={(event) => onChange({ scope: 'topic', topicQuery: event.target.value })}
               disabled={disabled}
-              placeholder="Search notes by title or preview (e.g. taxes 2025)…"
-              aria-label="Topic search query"
+              placeholder={copy('assistantSearchNotesPreview')}
+              aria-label={copy('assistantTopicSearchQuery')}
               className="border-border bg-default text-text focus:border-info min-w-0 flex-1 basis-40 rounded border px-2 py-1 text-xs focus:outline-none"
             />
           )}
@@ -200,7 +207,7 @@ function ContextSelectorImpl({ application, selection, onChange, disabled }: Pro
           {selection.scope === 'collection' && (
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
               <Dropdown
-                label="Collection source"
+                label={copy('assistantCollectionSource')}
                 items={collectionItems}
                 value={
                   selection.collection && selection.collection.type !== 'notes'
@@ -216,7 +223,7 @@ function ContextSelectorImpl({ application, selection, onChange, disabled }: Pro
               {(pickingNotes || selection.collection?.type === 'notes') && (
                 <div className="border-border bg-default max-h-40 w-full overflow-y-auto rounded border p-1">
                   {notes.length === 0 && (
-                    <div className="text-passive-0 px-2 py-1 text-xs">No notes to choose from.</div>
+                    <div className="text-passive-0 px-2 py-1 text-xs">{copy('assistantNoContextNotes')}</div>
                   )}
                   {notes.map((note) => {
                     const checked = selectedNoteUuids.has(note.uuid)
@@ -240,7 +247,7 @@ function ContextSelectorImpl({ application, selection, onChange, disabled }: Pro
                         >
                           {checked && <Icon type="check" size="small" />}
                         </span>
-                        <span className="truncate">{note.title || 'Untitled note'}</span>
+                        <span className="truncate">{note.title || copy('assistantUntitledNote')}</span>
                       </button>
                     )
                   })}

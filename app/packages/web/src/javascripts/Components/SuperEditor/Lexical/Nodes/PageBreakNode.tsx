@@ -53,7 +53,7 @@ function PageBreakComponent({
       {editable ? (
         <span className="flex shrink-0 items-center gap-2" data-srn-print-exclude="true">
           <select
-            aria-label="Break type"
+            aria-label={t('layoutBreakType', { defaultValue: 'Break type' })}
             className="bg-default text-text rounded px-1"
             value={kind}
             onChange={(event) => {
@@ -66,7 +66,7 @@ function PageBreakComponent({
           >
             {Object.entries(PAGE_BREAK_KINDS).map(([id, label]) => (
               <option key={id} value={id}>
-                {label}
+                {t(`layoutBreak_${id}`, { defaultValue: label })}
               </option>
             ))}
           </select>
@@ -74,14 +74,14 @@ function PageBreakComponent({
           <button
             type="button"
             className="hover:text-danger px-1"
-            aria-label="Remove break"
+            aria-label={t('layoutRemoveBreak', { defaultValue: 'Remove break' })}
             onClick={() => editor.update(() => $getNodeByKey(nodeKey)?.remove())}
           >
             ×
           </button>
         </span>
       ) : (
-        <span className="shrink-0">{PAGE_BREAK_KINDS[kind]}</span>
+        <span className="shrink-0">{t(`layoutBreak_${kind}`, { defaultValue: PAGE_BREAK_KINDS[kind] })}</span>
       )}
       <span className="border-border h-px flex-grow border-t border-dashed" />
     </div>

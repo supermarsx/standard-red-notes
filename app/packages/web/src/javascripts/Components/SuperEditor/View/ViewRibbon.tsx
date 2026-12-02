@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useLexicalEditable } from '@lexical/react/useLexicalEditable'
 import { EditorViewFields } from './EditorViewFields'
 import { useNoteViewPreferences } from './useNoteViewPreferences'
@@ -34,6 +35,7 @@ export function NoteViewPreferencesBridge({ noteUuid }: { noteUuid?: string }) {
   return null
 }
 export default function ViewRibbon({ noteUuid }: { noteUuid?: string }) {
+  const { t } = useTranslation('editor')
   const editable = useLexicalEditable()
   const { settings, update, error } = useNoteViewPreferences(noteUuid, editable)
   const controls = useEditorControlsState()
@@ -41,7 +43,7 @@ export default function ViewRibbon({ noteUuid }: { noteUuid?: string }) {
   return (
     <div
       role="toolbar"
-      aria-label="View tools"
+      aria-label={t('viewRibbonTools', { defaultValue: 'View tools' })}
       className="super-toolbar flex w-full min-w-0 flex-none flex-nowrap items-start gap-1.5 overflow-x-auto overflow-y-hidden px-1 py-1"
     >
       <ViewPageTools noteUuid={noteUuid} />
@@ -56,7 +58,11 @@ export default function ViewRibbon({ noteUuid }: { noteUuid?: string }) {
           update(patch)
         }}
       />
-      {!editable && <p className="text-passive-1 w-full text-xs">View changes apply to this open read-only note.</p>}
+      {!editable && (
+        <p className="text-passive-1 w-full text-xs">
+          {t('viewReadOnlyScope', { defaultValue: 'View changes apply to this open read-only note.' })}
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-danger w-full text-xs">
           {error}

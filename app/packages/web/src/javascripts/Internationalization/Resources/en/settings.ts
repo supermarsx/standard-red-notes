@@ -4,7 +4,12 @@
  * from the `preferences` namespace which holds the pane titles/nav). Source of
  * truth: other locales fall back to these until translated.
  */
+import syncExtras from './syncExtras'
+import generalExtras from './generalExtras'
+
 const settings = {
+  ...syncExtras,
+  ...generalExtras,
   localDatabaseLoadFailed:
     'This browser could not load your locally stored notes. Close any other tabs for this app and reload this page. Keep site data to preserve any unsynced notes.',
   importPlanTitle: 'Review import',

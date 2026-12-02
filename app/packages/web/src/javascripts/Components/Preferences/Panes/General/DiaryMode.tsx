@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import { observer } from 'mobx-react-lite'
@@ -23,6 +24,7 @@ type Props = {
  * in-app toast and the command-palette entry still works.
  */
 const DiaryMode: FunctionComponent<Props> = ({ application }: Props) => {
+  const { t } = useTranslation('settings')
   const [settings, setSettings] = useState(() => getDiarySettings(application))
 
   const persist = useCallback(
@@ -57,22 +59,18 @@ const DiaryMode: FunctionComponent<Props> = ({ application }: Props) => {
     <PreferencesGroup>
       <PreferencesSegment>
         <div className="flex items-center justify-between">
-          <Title>Diary mode</Title>
+          <Title>{t('prefsDiaryMode')}</Title>
           <Switch onChange={toggleEnabled} checked={settings.enabled} />
         </div>
 
-        <Subtitle>A once-a-day nudge to write your diary entry</Subtitle>
+        <Subtitle>{t('prefsDiarySubtitle')}</Subtitle>
 
-        <Text className="mt-2">
-          When enabled, you'll be reminded once each day to write that day's diary entry. Clicking the reminder creates
-          or opens today's entry (filed under a "Diary" tag). You can also open today's entry anytime from the command
-          palette via "Open today's diary entry".
-        </Text>
+        <Text className="mt-2">{t('prefsDiaryHelp')}</Text>
 
         {settings.enabled && (
           <div className="mt-3 flex items-center gap-2">
             <label htmlFor="diary-prompt-time" className="text-sm font-medium">
-              Remind me at
+              {t('prefsDiaryTime')}
             </label>
             <input
               id="diary-prompt-time"

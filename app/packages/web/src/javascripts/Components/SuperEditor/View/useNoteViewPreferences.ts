@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { ApplicationEvent, SNNote } from '@standardnotes/snjs'
 import {
@@ -12,6 +13,7 @@ import {
 import { loadNoteLayout, NOTE_LAYOUT_SETTINGS_CHANGED_EVENT } from '../Layout/layoutSettings'
 
 export function useNoteViewPreferences(noteUuid: string | undefined, writable: boolean) {
+  const { t } = useTranslation('editor')
   const application = useApplication()
   const read = useCallback(() => {
     const note = noteUuid ? application.items.findItem<SNNote>(noteUuid) : undefined
@@ -28,7 +30,7 @@ export function useNoteViewPreferences(noteUuid: string | undefined, writable: b
   }, [application, noteUuid])
   const [snapshot, setSnapshot] = useState(read)
   const latest = useRef(snapshot)
-  const [error, setError] = useState('')
+  const [saveFailed, setSaveFailed] = useState(false)
   useEffect(() => {
     const publish = (value: typeof snapshot) => {
       latest.current = value
@@ -76,11 +78,16 @@ export function useNoteViewPreferences(noteUuid: string | undefined, writable: b
       if (writable && note && !note.locked && application.notesController?.patchNoteViewPreferences) {
         void application.notesController
           .patchNoteViewPreferences(note, patch)
-          .then(() => setError(''))
-          .catch(() => setError('The view is available, but its settings could not be saved to this note.'))
+          .then(() => setSaveFailed(false))
+          .catch(() => setSaveFailed(true))
       }
     },
     [application, noteUuid, writable],
   )
+  const error = saveFailed
+    ? t('viewNoteSettingsSaveError', {
+        defaultValue: 'The view is available, but its settings could not be saved to this note.',
+      })
+    : ''
   return { ...snapshot, update, error }
 }

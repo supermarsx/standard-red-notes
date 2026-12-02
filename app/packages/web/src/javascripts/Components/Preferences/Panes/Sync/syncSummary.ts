@@ -59,6 +59,7 @@ export type SummarizeSyncOptions = {
    * the per-item fields alone.
    */
   hasAccount?: boolean
+  untitled?: string
 }
 
 /** Counts split by content-type bucket. */
@@ -167,7 +168,7 @@ export function summarizeSync(items: SyncItemLike[], options: SummarizeSyncOptio
         uuid: item.uuid,
         content_type: item.content_type,
         kind,
-        title: item.title && item.title.length > 0 ? item.title : 'Untitled',
+        title: item.title && item.title.length > 0 ? item.title : (options.untitled ?? 'Untitled'),
       })
     }
   }

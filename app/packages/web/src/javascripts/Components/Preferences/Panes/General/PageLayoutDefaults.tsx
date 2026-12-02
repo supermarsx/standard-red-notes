@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { Title, Text } from '../../PreferencesComponents/Content'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
@@ -13,6 +14,7 @@ import {
 } from '@/Components/SuperEditor/Layout/layoutSettings'
 
 export default function PageLayoutDefaults() {
+  const { t } = useTranslation('settings')
   const [layout, setLayout] = useState(loadLayoutDefaults)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -32,25 +34,19 @@ export default function PageLayoutDefaults() {
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Page layout defaults</Title>
-        <Text>
-          Defaults for notes without a saved Layout override in this browser. Changing these does not replace existing
-          per-note layouts. Use Layout → Page size → Reset note to defaults to apply them to a configured note.
-        </Text>
-        <Text>
-          Print, DOCX and ODT support multiple columns. PDF exports currently require one column. Use physical margin
-          units (mm, cm, in, pt, pc or px) for paginated exports.
-        </Text>
+        <Title>{t('prefsPageLayoutDefaults')}</Title>
+        <Text>{t('prefsPageLayoutDefaultsHelp')}</Text>
+        <Text>{t('prefsPageLayoutExportHelp')}</Text>
         <div className="mt-4">
           <PageLayoutFields layout={layout} onChange={update} />
         </div>
         {failed && (
           <p role="alert" className="text-danger mt-2 text-sm">
-            Layout defaults could not be saved in this browser.
+            {t('prefsPageLayoutSaveFailed')}
           </p>
         )}
         <button type="button" className="text-info mt-4 text-sm underline" onClick={() => update(DEFAULT_NOTE_LAYOUT)}>
-          Restore factory layout defaults
+          {t('prefsPageLayoutRestore')}
         </button>
       </PreferencesSegment>
     </PreferencesGroup>

@@ -3,6 +3,7 @@ import Dropdown from '@/Components/Dropdown/Dropdown'
 import { useLexicalEditable } from '@lexical/react/useLexicalEditable'
 import { useNoteViewPreferences } from './View/useNoteViewPreferences'
 import { Component, lazy, ReactNode, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { $getRoot, $getNodeByKey, $isElementNode, LexicalNode } from 'lexical'
 import { ApplicationEvent, ContentType, SNNote } from '@standardnotes/snjs'
@@ -15,12 +16,16 @@ import { useEditorControlsState } from './EditorControlsContext'
 import { $getChecklistTodoId, $isChecklistItemNode } from './Lexical/Nodes/ChecklistItemNode'
 import type { CommentAnchor } from '@/Comments/comments'
 import { captureAssistantCommentTarget, type CapturedCommentTarget } from '@/Comments/CommentTargets'
+import layoutExtras from '@/Internationalization/Resources/en/layoutExtras'
 import { lexicalCommentBlockRanges } from './Plugins/CommentsPlugin/LexicalCommentTargets'
 
 const CommentsPanel = lazy(() => import('@/Components/Comments/CommentsPanel'))
 
 /** A failed comment view must never take the document editor down with it. */
-class CommentsBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+class CommentsBoundary extends Component<
+  { children: ReactNode; loadError: string; retryLabel: string },
+  { failed: boolean }
+> {
   state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }
@@ -28,9 +33,9 @@ class CommentsBoundary extends Component<{ children: ReactNode }, { failed: bool
   render() {
     return this.state.failed ? (
       <p role="alert">
-        Comments could not be loaded.{' '}
+        {this.props.loadError}{' '}
         <button type="button" onClick={() => this.setState({ failed: false })}>
-          Retry comments
+          {this.props.retryLabel}
         </button>
       </p>
     ) : (
@@ -40,6 +45,7 @@ class CommentsBoundary extends Component<{ children: ReactNode }, { failed: bool
 }
 
 export function CommentsSidebar({ note }: { note: SNNote }) {
+  const { t } = useTranslation('editor')
   const editable = useLexicalEditable()
   const view = useNoteViewPreferences(note.uuid, editable)
   const [editor] = useLexicalComposerContext()
@@ -48,7 +54,9 @@ export function CommentsSidebar({ note }: { note: SNNote }) {
   const layout = useSyncExternalStore(controls.subscribe, controls.getSnapshot)
   const [visited, setVisited] = useState(layout.commentsOpen)
   const [tasks, setTasks] = useState<{ todoId: string; text: string; key: string }[]>([])
-  const [navigationStatus, setNavigationStatus] = useState('')
+  const [navigationStatus, setNavigationStatus] = useState<
+    'viewCommentTextMoved' | 'viewCommentTargetSelect' | 'viewCommentTargetUnavailable' | { message: string }
+  >()
   const capturedRef = useRef<{ anchor: CommentAnchor; snapshot: string; capture?: CapturedCommentTarget } | undefined>(
     undefined,
   )
@@ -179,7 +187,7 @@ export function CommentsSidebar({ note }: { note: SNNote }) {
       }
     })
     const element = key ? editor.getElementByKey(key) : null
-    setNavigationStatus(element ? '' : 'The commented text has moved or is no longer in this note.')
+    setNavigationStatus(element ? undefined : 'viewCommentTextMoved')
     element?.scrollIntoView({ block: 'center', behavior: 'smooth' })
     element?.animate?.([{ outline: '2px solid var(--sn-stylekit-info-color)' }, { outline: '2px solid transparent' }], {
       duration: 1400,
@@ -187,7 +195,7 @@ export function CommentsSidebar({ note }: { note: SNNote }) {
   }
   return (
     <aside
-      aria-label="Comments sidebar"
+      aria-label={t('viewCommentsSidebar', { defaultValue: 'Comments sidebar' })}
       hidden={!layout.commentsOpen}
       className={`border-border bg-default relative flex min-h-0 max-w-[calc(100%_-_240px)] shrink-0 flex-col border-l max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-30 max-md:max-w-[85%] ${layout.commentsOpen ? '' : '!hidden'}`}
       style={{
@@ -198,7 +206,7 @@ export function CommentsSidebar({ note }: { note: SNNote }) {
       {!layout.commentsCollapsed && (
         <div
           role="separator"
-          aria-label="Resize comments sidebar"
+          aria-label={t('viewResizeComments', { defaultValue: 'Resize comments sidebar' })}
           aria-orientation="vertical"
           aria-valuemin={240}
           aria-valuemax={600}
@@ -238,11 +246,17 @@ export function CommentsSidebar({ note }: { note: SNNote }) {
         />
       )}
       <header className="border-border flex shrink-0 flex-wrap items-center gap-2 border-b p-2 pl-3">
-        {!layout.commentsCollapsed && <strong className="flex-1 text-sm">Comments</strong>}
+        {!layout.commentsCollapsed && (
+          <strong className="flex-1 text-sm">{t('viewCommentsTitle', { defaultValue: 'Comments' })}</strong>
+        )}
         <button
           type="button"
           className={control}
-          aria-label={layout.commentsCollapsed ? 'Restore comments sidebar' : 'Collapse comments sidebar'}
+          aria-label={
+            layout.commentsCollapsed
+              ? t('viewRestoreComments', { defaultValue: 'Restore comments sidebar' })
+              : t('viewCollapseComments', { defaultValue: 'Collapse comments sidebar' })
+          }
           onClick={() => controls.setCommentsLayout({ commentsCollapsed: !layout.commentsCollapsed })}
         >
           {layout.commentsCollapsed ? '»' : '«'}
@@ -252,15 +266,21 @@ export function CommentsSidebar({ note }: { note: SNNote }) {
             <button
               type="button"
               className={control}
-              aria-label={layout.commentsExpanded ? 'Restore comments width' : 'Expand comments sidebar'}
+              aria-label={
+                layout.commentsExpanded
+                  ? t('viewRestoreCommentsWidth', { defaultValue: 'Restore comments width' })
+                  : t('viewExpandComments', { defaultValue: 'Expand comments sidebar' })
+              }
               onClick={() => controls.setCommentsLayout({ commentsExpanded: !layout.commentsExpanded })}
             >
-              {layout.commentsExpanded ? 'Restore' : 'Expand'}
+              {layout.commentsExpanded
+                ? t('viewRestoreCommentsAction', { defaultValue: 'Restore' })
+                : t('viewExpandCommentsAction', { defaultValue: 'Expand' })}
             </button>
             <button
               type="button"
               className={control}
-              aria-label="Close comments sidebar"
+              aria-label={t('viewCloseComments', { defaultValue: 'Close comments sidebar' })}
               onClick={() => {
                 controls.setCommentsLayout({ commentsOpen: false })
                 view.update({ commentsVisible: false })
@@ -274,14 +294,26 @@ export function CommentsSidebar({ note }: { note: SNNote }) {
       <div hidden={layout.commentsCollapsed} className="min-h-0 flex-1 overflow-y-auto p-3">
         {navigationStatus && (
           <p role="status" className="mb-2 text-xs">
-            {navigationStatus}
+            {typeof navigationStatus === 'string'
+              ? t(navigationStatus, { defaultValue: layoutExtras[navigationStatus] })
+              : navigationStatus.message}
           </p>
         )}
         {layout.commentTarget && !task ? (
-          <p className="text-sm">This task is no longer in the note.</p>
+          <p className="text-sm">
+            {t('viewCommentTaskRemoved', { defaultValue: 'This task is no longer in the note.' })}
+          </p>
         ) : (
-          <CommentsBoundary key={note.uuid}>
-            <Suspense fallback={<SkeletonList count={3} label="Loading comments…" />}>
+          <CommentsBoundary
+            key={note.uuid}
+            loadError={t('viewCommentsLoadFailed', { defaultValue: 'Comments could not be loaded.' })}
+            retryLabel={t('viewCommentsRetry', { defaultValue: 'Retry comments' })}
+          >
+            <Suspense
+              fallback={
+                <SkeletonList count={3} label={t('viewCommentsLoading', { defaultValue: 'Loading comments…' })} />
+              }
+            >
               <CommentsPanel
                 key={note.uuid}
                 note={note}
@@ -299,7 +331,10 @@ export function CommentsSidebar({ note }: { note: SNNote }) {
                         captured.snapshot !== JSON.stringify(editor.getEditorState().toJSON()))
                     ) {
                       throw new Error(
-                        'The note changed after the comment target was captured. Select the target again before saving.',
+                        t('viewCommentTargetChanged', {
+                          defaultValue:
+                            'The note changed after the comment target was captured. Select the target again before saving.',
+                        }),
                       )
                     }
                     captured.capture?.assertCurrent({ sharedMutation: visibility === 'collaborative' })
@@ -308,7 +343,7 @@ export function CommentsSidebar({ note }: { note: SNNote }) {
                 targetControl={
                   <Dropdown
                     portal
-                    label="Comment target"
+                    label={t('viewCommentTarget', { defaultValue: 'Comment target' })}
                     popoverPlacement="bottom-start"
                     classNameOverride={{
                       button: '!min-w-0 !px-2 !py-1 [&_div]:!text-xs',
@@ -323,7 +358,8 @@ export function CommentsSidebar({ note }: { note: SNNote }) {
                         try {
                           const capture = captureAssistantCommentTarget(application, note.uuid, value)
                           if (!capture.anchor) {
-                            throw new Error('Select the target in the live editor first.')
+                            setNavigationStatus('viewCommentTargetSelect')
+                            return
                           }
                           capturedRef.current = {
                             anchor: capture.anchor,
@@ -331,10 +367,10 @@ export function CommentsSidebar({ note }: { note: SNNote }) {
                             capture,
                           }
                           controls.openComments(capture.anchor)
-                          setNavigationStatus('')
+                          setNavigationStatus(undefined)
                         } catch (error) {
                           setNavigationStatus(
-                            error instanceof Error ? error.message : 'The comment target is unavailable.',
+                            error instanceof Error ? { message: error.message } : 'viewCommentTargetUnavailable',
                           )
                         }
                       } else {
@@ -342,10 +378,13 @@ export function CommentsSidebar({ note }: { note: SNNote }) {
                       }
                     }}
                     items={[
-                      { value: 'note', label: 'Whole note' },
-                      { value: 'selection', label: 'Selected text' },
-                      { value: 'section', label: 'Current section' },
-                      ...tasks.map((row) => ({ value: row.todoId, label: `Item: ${row.text}` })),
+                      { value: 'note', label: t('viewCommentTargetNote', { defaultValue: 'Whole note' }) },
+                      { value: 'selection', label: t('viewCommentTargetText', { defaultValue: 'Selected text' }) },
+                      { value: 'section', label: t('viewCommentTargetSection', { defaultValue: 'Current section' }) },
+                      ...tasks.map((row) => ({
+                        value: row.todoId,
+                        label: t('viewCommentTargetItem', { defaultValue: `Item: ${row.text}`, text: row.text }),
+                      })),
                     ]}
                   />
                 }

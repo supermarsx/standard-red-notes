@@ -5,6 +5,8 @@
  * become part of the translatable surface.
  */
 import ribbonAndChecklist from './ribbonAndChecklist'
+import assistantExtras from './assistantExtras'
+import layoutExtras from './layoutExtras'
 
 const editor = {
   trackedChanges: 'Tracked changes',
@@ -259,6 +261,14 @@ const editor = {
   'layoutBreak_section-even': 'Section break (even page)',
   'layoutBreak_section-odd': 'Section break (odd page)',
   layoutPageBands: 'Header & footer',
+  layoutBandsExportHelp:
+    'Applied when exporting to PDF, Word (.docx) or OpenDocument (.odt). Browser printing omits these settings.',
+  layoutAlignment: 'Alignment',
+  layoutBandStyle: 'Style',
+  layoutBand_header_example: 'e.g. My document',
+  layoutBand_footer_example: 'e.g. Confidential',
+  layoutBand_header_autoColor: 'Use automatic header color',
+  layoutBand_footer_autoColor: 'Use automatic footer color',
   layoutColumnCount_one: '{{count}} column',
   layoutColumnCount_other: '{{count}} columns',
   layoutEditOnPages: 'Edit on pages',
@@ -359,6 +369,8 @@ const editor = {
   columnsWideCenter: 'Wide center column',
   columnsCustom: 'Custom widths',
   ...ribbonAndChecklist,
+  ...assistantExtras,
+  ...layoutExtras,
   // Clipboard
   cut: 'Cut',
   copy: 'Copy',

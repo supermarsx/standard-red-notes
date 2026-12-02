@@ -18,6 +18,11 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
+
+beforeAll(() => {
+  initializeI18n()
+})
 
 jest.mock('@standardnotes/toast', () => ({
   addToast: jest.fn(),
@@ -169,9 +174,7 @@ describe('Sync pane renders its subtabs', () => {
     application.clientSyncDiagnostics.databaseStalled('getAllMetadata')
     await render(application)
     await clickTab('Troubleshooting')
-    const button = Array.from(container.querySelectorAll('button')).find(
-      (entry) => entry.textContent === 'syncDiagView',
-    )
+    const button = Array.from(container.querySelectorAll('button')).find((entry) => entry.textContent === 'View report')
     expect(button).toBeDefined()
     await act(async () => button?.click())
     const value = container.querySelector('textarea')?.value
@@ -180,5 +183,18 @@ describe('Sync pane renders its subtabs', () => {
       startup: { localDatabaseLoaded: false },
       events: [expect.objectContaining({ event: 'database-stalled', code: 'getAllMetadata' })],
     })
+  })
+
+  it('updates the visible sync status and action when the interface language changes', async () => {
+    await render()
+
+    try {
+      await act(async () => changeLanguage('pt-PT'))
+      expect(container.textContent).toContain('Visão geral')
+      expect(container.textContent).toContain('Ligado')
+      expect(container.textContent).toContain('Sincronizar agora')
+    } finally {
+      await act(async () => changeLanguage('en'))
+    }
   })
 })

@@ -1,3 +1,4 @@
+import { useAssistantCopy } from './useAssistantCopy'
 import { NoteType } from '@standardnotes/features'
 import { useRef, useState } from 'react'
 import type { WebApplication } from '@/Application/WebApplication'
@@ -16,6 +17,7 @@ export default function SaveResearchReport({
   reportId: string
   onSaved?: (noteUuid: string) => void
 }) {
+  const copy = useAssistantCopy()
   const [expanded, setExpanded] = useState(false)
   const [target, setTarget] = useState('new')
   const [title, setTitle] = useState('Research findings')
@@ -52,7 +54,7 @@ export default function SaveResearchReport({
   if (saved) {
     return (
       <p role="status" className="text-passive-1 text-xs">
-        Findings saved to your note.
+        {copy('assistantFindingsSaved')}
       </p>
     )
   }
@@ -67,31 +69,31 @@ export default function SaveResearchReport({
             setExpanded(true)
           }}
         >
-          Save findings to a note…
+          {copy('assistantSaveFindings')}
         </button>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
             <label>
-              Destination{' '}
+              {copy('assistantDestination')}{' '}
               <select
-                aria-label="Findings destination"
+                aria-label={copy('assistantFindingsDestination')}
                 value={target}
                 disabled={busy}
                 onChange={(event) => setTarget(event.target.value)}
                 className="border-border bg-default text-default rounded border px-2 py-1"
               >
-                <option value="new">New note</option>
+                <option value="new">{copy('assistantNewNote')}</option>
                 {notes.map((note) => (
                   <option key={note.uuid} value={note.uuid}>
-                    {note.title || 'Untitled note'}
+                    {note.title || copy('assistantUntitledNote')}
                   </option>
                 ))}
               </select>
             </label>
             {target === 'new' && (
               <input
-                aria-label="New findings note title"
+                aria-label={copy('assistantFindingsTitle')}
                 value={title}
                 maxLength={200}
                 disabled={busy}
@@ -101,9 +103,7 @@ export default function SaveResearchReport({
             )}
           </div>
           <p className="text-passive-1 my-1">
-            {target === 'new'
-              ? 'Create a new note preserving the complete findings and citations as Markdown?'
-              : 'Append these findings and citations to the selected note? Existing content will be kept.'}
+            {target === 'new' ? copy('assistantResearchCreatePrompt') : copy('assistantResearchAppendPrompt')}
           </p>
           <div className="flex gap-2">
             <Button
@@ -113,20 +113,19 @@ export default function SaveResearchReport({
                 void save()
               }}
             >
-              {busy ? 'Saving…' : target === 'new' ? 'Create note' : 'Append findings'}
+              {busy
+                ? copy('assistantSaving')
+                : target === 'new'
+                  ? copy('assistantCreateNote')
+                  : copy('assistantAppendFindings')}
             </Button>
             <Button small disabled={busy} onClick={() => setExpanded(false)}>
-              Cancel
+              {copy('assistantCancel')}
             </Button>
           </div>
         </>
       )}
-      {appendTooLarge && (
-        <p className="text-passive-1 mt-1">
-          This report is too long to append to an existing rich note in one safe edit. Choose New note to save the
-          complete findings.
-        </p>
-      )}
+      {appendTooLarge && <p className="text-passive-1 mt-1">{copy('assistantResearchTooLong')}</p>}
       {error && (
         <p role="alert" className="text-danger mt-1">
           {error}

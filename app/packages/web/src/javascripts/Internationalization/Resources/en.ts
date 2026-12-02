@@ -25,6 +25,7 @@ import sharing from './en/sharing'
 import settings from './en/settings'
 import errors from './en/errors'
 import onboarding from './en/onboarding'
+import tooltips from './en/tooltips'
 
 const en = {
   common: {
@@ -154,6 +155,7 @@ const en = {
   settings,
   errors,
   onboarding,
+  tooltips,
 }
 
 /**

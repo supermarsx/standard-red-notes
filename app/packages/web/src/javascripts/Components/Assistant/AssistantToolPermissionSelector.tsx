@@ -1,3 +1,4 @@
+import { useAssistantCopy } from './useAssistantCopy'
 import type { AssistantToolPermissionMode } from '@/Assistant/assistantActionReview'
 import CompactAssistantSelector from './CompactAssistantSelector'
 
@@ -10,38 +11,44 @@ export default function AssistantToolPermissionSelector({
   onChange: (value: AssistantToolPermissionMode) => void
   disabled?: boolean
 }) {
+  const copy = useAssistantCopy()
   return (
     <CompactAssistantSelector
-      label="Assistant tool permissions"
+      label={copy('assistantToolPermissions')}
       icon="settings"
       value={value}
       onChange={(next) => onChange(next as AssistantToolPermissionMode)}
       disabled={disabled}
       options={[
-        { value: 'ask', label: 'Ask each time', abbreviation: 'Ask', description: 'Ask before each tool action.' },
+        {
+          value: 'ask',
+          label: copy('assistantAskEachTime'),
+          abbreviation: copy('assistantAskShort'),
+          description: copy('assistantAskDescription'),
+        },
         {
           value: 'allow-read',
-          label: 'Reads allowed',
-          abbreviation: 'Read',
-          description: 'Allow reads; ask before changes.',
+          label: copy('assistantReadsAllowed'),
+          abbreviation: copy('assistantReadShort'),
+          description: copy('assistantReadDescription'),
         },
         {
           value: 'allow-safe',
-          label: 'Safe changes',
-          abbreviation: 'Safe',
-          description: 'Allow safe changes; review higher-risk actions.',
+          label: copy('assistantSafeChanges'),
+          abbreviation: copy('assistantSafeShort'),
+          description: copy('assistantSafeDescription'),
         },
         {
           value: 'allow-all',
-          label: 'All + review',
-          abbreviation: 'Review',
-          description: 'Review actions automatically before allowing them.',
+          label: copy('assistantAllReview'),
+          abbreviation: copy('assistantReviewShort'),
+          description: copy('assistantReviewDescription'),
         },
         {
           value: 'bypass',
-          label: 'No prompts',
-          abbreviation: 'Bypass',
-          description: 'Skip confirmations where permitted. Mode and access restrictions still apply.',
+          label: copy('assistantNoPrompts'),
+          abbreviation: copy('assistantBypassShort'),
+          description: copy('assistantBypassDescription'),
         },
       ]}
     />

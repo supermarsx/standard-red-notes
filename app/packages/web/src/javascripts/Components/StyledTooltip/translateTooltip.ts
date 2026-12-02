@@ -1,13 +1,13 @@
 import type { i18n } from 'i18next'
 import { DEFAULT_LOCALE } from '@/Internationalization/Locales'
 import { LOCALE_RESOURCES } from '@/Internationalization/Resources'
-import { portugueseTooltips } from '@/Internationalization/Resources/pt-PT/tooltips'
 
 const keysByText = new Map<string, string[]>()
 const normalize = (value: string) => value.trim().toLowerCase().replace(/\s+/g, ' ')
 
 function indexEnglishStrings() {
   for (const [namespace, resources] of Object.entries(LOCALE_RESOURCES.en)) {
+    if (namespace === 'tooltips') continue
     for (const [key, value] of Object.entries(resources)) {
       if (typeof value !== 'string' || !value || value.includes('{{')) {
         continue
@@ -26,9 +26,8 @@ function lookupTooltip(text: string, instance: i18n, language: string): string |
     indexEnglishStrings()
   }
   const normalized = normalize(text)
-  if (language === 'pt-PT' && Object.hasOwn(portugueseTooltips, normalized)) {
-    return portugueseTooltips[normalized]
-  }
+  const legacy = instance.getResourceBundle(language, 'tooltips')?.[normalized]
+  if (typeof legacy === 'string') return legacy
 
   for (const qualifiedKey of keysByText.get(normalized) ?? []) {
     const [namespace, key] = qualifiedKey.split(':')

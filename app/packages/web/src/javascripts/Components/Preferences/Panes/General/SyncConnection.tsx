@@ -1,9 +1,14 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Subtitle, Text, Title } from '../../PreferencesComponents/Content'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 import { describeTransport, type TransportStatusInput } from '../Admin/syncDiagnostics'
+import {
+  syncFallbackDisposition,
+  SYNC_FALLBACK_REASON_EXPLANATIONS,
+} from '@/Services/SyncTransport/syncTransportProtocol'
 
 type Props = {
   application: WebApplication
@@ -29,6 +34,7 @@ type Props = {
  * what a state means.
  */
 const SyncConnection = ({ application }: Props) => {
+  const { t } = useTranslation('settings')
   const [status, setStatus] = useState<TransportStatusInput | undefined>(undefined)
 
   const read = useCallback(() => {
@@ -45,20 +51,30 @@ const SyncConnection = ({ application }: Props) => {
     return () => clearInterval(timer)
   }, [read])
 
-  const verdict = describeTransport(status)
+  const reason = status?.fallbackReason
+  const standingBy = reason && status?.state !== 'READY' && syncFallbackDisposition(reason) === 'deferred'
+  const state = standingBy ? 'standingBy' : (status?.state ?? 'uninstalled')
+  const verdict = describeTransport(standingBy || !status ? status : { ...status, fallbackReason: undefined })
   const carriesSync = status?.operations.includes('SYNC_ITEMS') === true
 
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title className="mb-1">Sync connection</Title>
-        <Subtitle className="mb-2">{verdict.label}</Subtitle>
-        <Text className="mb-2">{verdict.detail}</Text>
-        <Text>
-          {carriesSync
-            ? 'Note syncing is running over the websocket.'
-            : 'Note syncing is running over HTTP requests, which is fully supported — each save is one request.'}
+        <Title className="mb-1">{t('syncConnectionTitle')}</Title>
+        <Subtitle className="mb-2">{t(`syncTransportLabel_${state}`, { defaultValue: verdict.label })}</Subtitle>
+        <Text className="mb-2">
+          {t(`syncTransportDetail_${state}`, { defaultValue: verdict.detail })}
+          {reason && !standingBy && (
+            <>
+              {' '}
+              {t('syncTransportReportedReason', { code: reason })}{' '}
+              {t(`syncTransportReason_${reason}`, {
+                defaultValue: SYNC_FALLBACK_REASON_EXPLANATIONS[reason] ?? '',
+              })}
+            </>
+          )}
         </Text>
+        <Text>{t(carriesSync ? 'syncTransportUsesSocket' : 'syncTransportUsesHttp')}</Text>
       </PreferencesSegment>
     </PreferencesGroup>
   )

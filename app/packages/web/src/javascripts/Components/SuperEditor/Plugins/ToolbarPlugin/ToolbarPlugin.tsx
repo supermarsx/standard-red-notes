@@ -841,6 +841,7 @@ const ToolbarPlugin = ({
   // selection — firstSelectedNote can differ from the open note (e.g. with tabs).
   const activeNoteUuid = noteUuid
   const [noteLayout, setNoteLayout] = useState<NoteLayout>(() => loadNoteLayout(activeNoteUuid))
+  const resolvedPageSize = resolvePageSize(noteLayout)
   useEffect(() => {
     const reload = () => setNoteLayout(loadNoteLayout(activeNoteUuid))
     reload()
@@ -3035,7 +3036,11 @@ const ToolbarPlugin = ({
     [ToolbarButtonId.PageSize]: (
       <LayoutRibbonButton
         label={t('layoutPageSize')}
-        value={noteLayout.pageSizeId === CUSTOM_PAGE_SIZE_ID ? t('layoutCustom') : resolvePageSize(noteLayout).label}
+        value={
+          noteLayout.pageSizeId === CUSTOM_PAGE_SIZE_ID
+            ? t('layoutCustom')
+            : t(`layoutPaper_${resolvedPageSize.id}`, { defaultValue: resolvedPageSize.label })
+        }
         icon="file-doc"
         open={layoutMenu === 'size'}
         anchor={pageSizeAnchorRef}
@@ -3088,7 +3093,7 @@ const ToolbarPlugin = ({
         value={
           noteLayout.marginId === CUSTOM_MARGIN_ID
             ? t('layoutCustom')
-            : (MARGIN_PRESETS.find((preset) => preset.id === noteLayout.marginId)?.label ?? t('layoutNormal'))
+            : t(`layoutMarginPreset_${noteLayout.marginId}`, { defaultValue: t('layoutNormal') })
         }
         icon="line-width"
         open={layoutMenu === 'margins'}
@@ -5073,7 +5078,7 @@ const ToolbarPlugin = ({
                 onClick={() => updateNoteLayout({ pageSizeId: option.id })}
                 onMouseDown={(e) => e.preventDefault()}
               >
-                <span className="text-sm">{option.label}</span>
+                <span className="text-sm">{t(`layoutPaper_${option.id}`, { defaultValue: option.label })}</span>
                 {isActive && <Icon type="check" className="ms-auto" />}
               </MenuItem>
             )
@@ -5160,7 +5165,7 @@ const ToolbarPlugin = ({
                 }}
                 onMouseDown={(e) => e.preventDefault()}
               >
-                <span className="text-sm">{preset.label}</span>
+                <span className="text-sm">{t(`layoutMarginPreset_${preset.id}`, { defaultValue: preset.label })}</span>
                 <span className="text-passive-1 ms-auto text-xs">{preset.value}</span>
                 {isActive && <Icon type="check" className="ml-2" />}
               </MenuItem>
@@ -5184,7 +5189,7 @@ const ToolbarPlugin = ({
             className="text-info hover:bg-contrast self-end rounded px-2 py-1 text-sm"
             onClick={() => closeLayoutMenu('margins')}
           >
-            Done
+            {t('files:done')}
           </button>
         </div>
       </Popover>
@@ -5212,7 +5217,7 @@ const ToolbarPlugin = ({
       </Popover>
       {/* Standard Red Notes — combined page numbering + header + footer control.
           Drives the paginated exports (docx/odt/pdf); browser print cannot render
-          them (see applyPrintLayout.ts). All literal strings (no ttag). */}
+          them (see applyPrintLayout.ts). */}
       <Popover
         title={t('layoutPageBands')}
         anchorElement={pageHeaderFooterAnchorRef}
@@ -5227,9 +5232,7 @@ const ToolbarPlugin = ({
         documentElement={popoverDocumentElement}
       >
         <div className="w-80 max-w-full px-3 py-2" onKeyDown={(event) => event.stopPropagation()}>
-          <p className="text-passive-1 mb-3 text-xs">
-            Applied when exporting to PDF, Word (.docx) or OpenDocument (.odt). Browser print cannot render these.
-          </p>
+          <p className="text-passive-1 mb-3 text-xs">{t('layoutBandsExportHelp')}</p>
 
           {/* Subsection 1 — Page numbers (styling is out of scope for this band). */}
           <div className="border-border rounded-md border p-3">
@@ -5241,14 +5244,14 @@ const ToolbarPlugin = ({
                   updateNoteLayout({ pageNumbering: { ...noteLayout.pageNumbering, enabled: event.target.checked } })
                 }
               />
-              Page numbers
+              {t('layoutPageNumbering')}
             </label>
             {noteLayout.pageNumbering.enabled && (
               <div className="mt-2 flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-passive-1 text-xs">Format</span>
+                  <span className="text-passive-1 text-xs">{t('layoutPageNumberFormat')}</span>
                   <select
-                    aria-label="Page number format"
+                    aria-label={t('layoutPageNumberFormat')}
                     value={noteLayout.pageNumbering.format}
                     onChange={(event) =>
                       updateNoteLayout({
@@ -5257,15 +5260,15 @@ const ToolbarPlugin = ({
                     }
                     className="border-border bg-default focus:border-info h-8 rounded-md border px-2 text-sm focus:outline-none"
                   >
-                    <option value="page-n">Page 1</option>
-                    <option value="n">1</option>
-                    <option value="n-of-total">1 / N</option>
+                    <option value="page-n">{t('layoutPageNumberSample_page-n')}</option>
+                    <option value="n">{t('layoutPageNumberSample_n')}</option>
+                    <option value="n-of-total">{t('layoutPageNumberSample_n-of-total')}</option>
                   </select>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-passive-1 text-xs">Position</span>
+                  <span className="text-passive-1 text-xs">{t('layoutPageNumberLocation')}</span>
                   <select
-                    aria-label="Page number position"
+                    aria-label={t('layoutPageNumberLocation')}
                     value={noteLayout.pageNumbering.location}
                     onChange={(event) =>
                       updateNoteLayout({
@@ -5277,14 +5280,14 @@ const ToolbarPlugin = ({
                     }
                     className="border-border bg-default focus:border-info h-8 rounded-md border px-2 text-sm focus:outline-none"
                   >
-                    <option value="header">Header (top)</option>
-                    <option value="footer">Footer (bottom)</option>
+                    <option value="header">{t('layoutBand_header_name')}</option>
+                    <option value="footer">{t('layoutBand_footer_name')}</option>
                   </select>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-passive-1 text-xs">Align</span>
+                  <span className="text-passive-1 text-xs">{t('layoutAlignment')}</span>
                   <select
-                    aria-label="Page number alignment"
+                    aria-label={t('layoutPageNumberAlignment')}
                     value={noteLayout.pageNumbering.align}
                     onChange={(event) =>
                       updateNoteLayout({
@@ -5295,18 +5298,18 @@ const ToolbarPlugin = ({
                   >
                     {HEADER_FOOTER_ALIGNS.map((align) => (
                       <option key={align} value={align}>
-                        {align}
+                        {t(`layoutBandAlign_${align}`)}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-passive-1 text-xs">Start at</span>
+                  <span className="text-passive-1 text-xs">{t('layoutPageNumberStart')}</span>
                   <input
                     type="number"
                     min={1}
                     max={MAX_PAGE_START}
-                    aria-label="Start page number"
+                    aria-label={t('layoutPageNumberStart')}
                     value={noteLayout.pageNumbering.startAt}
                     onChange={(event) => {
                       const next = parseInt(event.target.value, 10)
@@ -5329,8 +5332,8 @@ const ToolbarPlugin = ({
           {/* Subsections 2 & 3 — Header and Footer, each fully styleable. */}
           {(['header', 'footer'] as const).map((band) => {
             const value = noteLayout[band]
-            const title = band === 'header' ? 'Header' : 'Footer'
-            const placeholder = band === 'header' ? 'e.g. My document' : 'e.g. Confidential'
+            const title = t(`layoutBand_${band}_name`)
+            const placeholder = t(`layoutBand_${band}_example`)
             return (
               <div key={band} className="border-border mt-3 rounded-md border p-3">
                 <label className="flex items-center gap-2 text-sm font-medium">
@@ -5345,31 +5348,31 @@ const ToolbarPlugin = ({
                   <div className="mt-2 flex flex-col gap-2">
                     <input
                       type="text"
-                      aria-label={`${title} text`}
+                      aria-label={t(`layoutBand_${band}_text`)}
                       placeholder={placeholder}
                       value={value.text}
                       onChange={(event) => updateBand(band, { text: event.target.value })}
                       className="border-border bg-default focus:border-info h-8 w-full rounded-md border px-2 text-sm focus:outline-none"
                     />
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-passive-1 text-xs">Align</span>
+                      <span className="text-passive-1 text-xs">{t('layoutAlignment')}</span>
                       <select
-                        aria-label={`${title} alignment`}
+                        aria-label={t(`layoutBand_${band}_align`)}
                         value={value.align}
                         onChange={(event) => updateBand(band, { align: event.target.value as HeaderFooterAlign })}
                         className="border-border bg-default focus:border-info h-8 rounded-md border px-2 text-sm capitalize focus:outline-none"
                       >
                         {HEADER_FOOTER_ALIGNS.map((align) => (
                           <option key={align} value={align}>
-                            {align}
+                            {t(`layoutBandAlign_${align}`)}
                           </option>
                         ))}
                       </select>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-passive-1 text-xs">Font</span>
+                      <span className="text-passive-1 text-xs">{t('fontFamily')}</span>
                       <select
-                        aria-label={`${title} font`}
+                        aria-label={t(`layoutBand_${band}_font`)}
                         value={value.fontId ?? 'default'}
                         onChange={(event) => {
                           const fontId = event.target.value as HeaderFooterFontId
@@ -5379,19 +5382,19 @@ const ToolbarPlugin = ({
                       >
                         {HEADER_FOOTER_FONTS.map((font) => (
                           <option key={font.id} value={font.id}>
-                            {font.label}
+                            {t(`layoutBandFont_${font.id}`)}
                           </option>
                         ))}
                       </select>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-passive-1 text-xs">Size</span>
+                      <span className="text-passive-1 text-xs">{t('fontSize')}</span>
                       <input
                         type="number"
                         min={MIN_HF_FONT_PT}
                         max={MAX_HF_FONT_PT}
-                        aria-label={`${title} font size`}
-                        placeholder="Default"
+                        aria-label={t(`layoutBand_${band}_size`)}
+                        placeholder={t('layoutBandFont_default')}
                         value={value.fontSizePt ?? ''}
                         onChange={(event) => {
                           const raw = event.target.value
@@ -5408,11 +5411,11 @@ const ToolbarPlugin = ({
                       />
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-passive-1 text-xs">Style</span>
+                      <span className="text-passive-1 text-xs">{t('layoutBandStyle')}</span>
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
-                          aria-label={`${title} bold`}
+                          aria-label={t(`layoutBand_${band}_bold`)}
                           aria-pressed={value.bold === true}
                           onClick={() => updateBand(band, { bold: value.bold ? undefined : true })}
                           className={classNames(
@@ -5424,7 +5427,7 @@ const ToolbarPlugin = ({
                         </button>
                         <button
                           type="button"
-                          aria-label={`${title} italic`}
+                          aria-label={t(`layoutBand_${band}_italic`)}
                           aria-pressed={value.italic === true}
                           onClick={() => updateBand(band, { italic: value.italic ? undefined : true })}
                           className={classNames(
@@ -5436,7 +5439,7 @@ const ToolbarPlugin = ({
                         </button>
                         <button
                           type="button"
-                          aria-label={`${title} underline`}
+                          aria-label={t(`layoutBand_${band}_underline`)}
                           aria-pressed={value.underline === true}
                           onClick={() => updateBand(band, { underline: value.underline ? undefined : true })}
                           className={classNames(
@@ -5449,22 +5452,22 @@ const ToolbarPlugin = ({
                       </div>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-passive-1 text-xs">Color</span>
+                      <span className="text-passive-1 text-xs">{t('textColor')}</span>
                       <div className="flex items-center gap-2">
                         <input
                           type="color"
-                          aria-label={`${title} text color`}
+                          aria-label={t(`layoutBand_${band}_color`)}
                           value={value.color ?? '#000000'}
                           onChange={(event) => updateBand(band, { color: event.target.value })}
                           className="border-border bg-default h-8 w-10 cursor-pointer rounded-md border"
                         />
                         <button
                           type="button"
-                          aria-label={`${title} color auto`}
+                          aria-label={t(`layoutBand_${band}_autoColor`)}
                           onClick={() => updateBand(band, { color: undefined })}
                           className="border-border bg-default h-8 rounded-md border px-2 text-xs"
                         >
-                          Auto
+                          {t('layoutBandAuto')}
                         </button>
                       </div>
                     </div>
@@ -5487,9 +5490,7 @@ const ToolbarPlugin = ({
             }}
           />
 
-          <p className="text-passive-1 mt-3 text-xs">
-            Tip: put {'{page}'} and {'{total}'} in header/footer text to insert the current page and page count.
-          </p>
+          <p className="text-passive-1 mt-3 text-xs">{t('layoutBandTokens')}</p>
         </div>
       </Popover>
       {/* Standard Red Notes — the Checklists subsection, opened from the Checklist

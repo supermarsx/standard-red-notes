@@ -1,3 +1,4 @@
+import { useAssistantCopy } from './useAssistantCopy'
 import { useId, useRef } from 'react'
 import type { AssistantAttachment } from '@/Assistant/attachments'
 import { AttachmentPreview } from './ComposerAttachments'
@@ -41,6 +42,7 @@ export default function AssistantComposer({
   onRemoveAttachment,
   allowSteering = true,
 }: Props) {
+  const copy = useAssistantCopy()
   const guidanceId = useId()
   const picker = useRef<HTMLInputElement>(null)
   const ready = Boolean(input.trim() || attachments.length) && !attachmentsBusy && !stopping
@@ -69,7 +71,7 @@ export default function AssistantComposer({
       )}
       {attachmentsBusy && (
         <p role="status" className="text-passive-0 m-0 text-xs">
-          Preparing attachment…
+          {copy('assistantPreparingAttachment')}
         </p>
       )}
       {onFiles && (
@@ -78,7 +80,7 @@ export default function AssistantComposer({
           type="file"
           multiple
           className="hidden"
-          aria-label="Choose assistant attachments"
+          aria-label={copy('assistantChooseAttachments')}
           accept={
             imagesAllowed
               ? '.txt,.md,.markdown,.csv,.json,.log,.yaml,.yml,.toml,.xml,.html,.css,.js,.ts,.py,.sh,.sql,image/jpeg,image/png,image/webp'
@@ -92,10 +94,10 @@ export default function AssistantComposer({
       )}
 
       <textarea
-        aria-label="Message the assistant"
+        aria-label={copy('assistantMessageComposer')}
         aria-describedby={running ? guidanceId : undefined}
         className="border-border bg-default focus:border-info min-h-[2.5rem] w-full min-w-0 resize-none rounded border px-3 py-2 text-sm focus:outline-none"
-        placeholder={running ? 'Add guidance, or write a follow-up…' : 'Message the assistant…'}
+        placeholder={running ? copy('assistantComposerFollowUp') : copy('assistantComposerPlaceholder')}
         value={input}
         rows={2}
         onChange={(event) => onInput(event.target.value)}
@@ -129,12 +131,8 @@ export default function AssistantComposer({
           <Button
             small
             className="px-2! py-1! text-[11px]!"
-            label="Attach"
-            title={
-              imagesAllowed
-                ? 'Attach UTF-8 text files or images (up to 3). Files are sent to the selected AI provider.'
-                : 'Attach UTF-8 text files (up to 3). Image input is not enabled for this model.'
-            }
+            label={copy('assistantAttach')}
+            title={imagesAllowed ? copy('assistantAttachFilesImages') : copy('assistantAttachTextFiles')}
             onClick={() => picker.current?.click()}
             disabled={attachmentsBusy || attachments.length >= 3}
           />
@@ -146,8 +144,8 @@ export default function AssistantComposer({
                 small
                 className="px-2! py-1! text-[11px]!"
                 primary
-                label="Guide response"
-                title="Add guidance to the current response without restarting it (Enter)"
+                label={copy('assistantGuideResponse')}
+                title={copy('assistantGuideResponseHelp')}
                 onClick={onSteer}
                 disabled={!ready}
               />
@@ -155,16 +153,16 @@ export default function AssistantComposer({
             <Button
               small
               className="px-2! py-1! text-[11px]!"
-              label="Queue next"
-              title="Send this message after the current response finishes"
+              label={copy('assistantQueueNext')}
+              title={copy('assistantQueueNextHelp')}
               onClick={onQueue}
               disabled={!ready}
             />
             <Button
               small
               className="px-2! py-1! text-[11px]!"
-              label={stopping ? 'Stopping…' : 'Stop'}
-              title="Stop this response and clear queued messages"
+              label={stopping ? copy('assistantStopping') : copy('assistantStop')}
+              title={copy('assistantStopHelp')}
               onClick={onStop}
               disabled={stopping}
             />
@@ -174,8 +172,8 @@ export default function AssistantComposer({
             small
             className="px-2! py-1! text-[11px]!"
             primary
-            label="Send"
-            title="Send message (Enter); Shift+Enter adds a new line"
+            label={copy('assistantSend')}
+            title={copy('assistantSendHelp')}
             onClick={onSend}
             disabled={!ready || !configured}
           />
@@ -183,8 +181,8 @@ export default function AssistantComposer({
       </div>
       {running && (
         <p id={guidanceId} className="text-passive-0 m-0 text-xs">
-          {steer ? 'Guide response adds instructions now. ' : ''}Queue next sends a follow-up when this response
-          finishes.
+          {steer ? copy('assistantSteerHelp') + ' ' : ''}
+          {copy('assistantQueueFollowUpHelp')}
         </p>
       )}
     </div>

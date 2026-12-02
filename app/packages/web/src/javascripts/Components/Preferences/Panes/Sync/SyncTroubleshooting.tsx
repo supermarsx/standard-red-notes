@@ -102,7 +102,11 @@ export default function SyncTroubleshooting({ application }: { application: WebA
             </div>
           ))}
         </dl>
-        {transport.fallbackExplanation && <Text className="mt-2">{transport.fallbackExplanation}</Text>}
+        {transport.fallbackReason && transport.fallbackExplanation && (
+          <Text className="mt-2">
+            {t(`syncTransportReason_${transport.fallbackReason}`, { defaultValue: transport.fallbackExplanation })}
+          </Text>
+        )}
         {!startup.localDatabaseLoaded && lastFailure && <Text className="mt-2">{t('localDatabaseLoadFailed')}</Text>}
         {account.signedIn && startup.localDatabaseLoaded && (
           <Button className="mt-3" small disabled={retrying || !browser.online} onClick={() => void retry()}>

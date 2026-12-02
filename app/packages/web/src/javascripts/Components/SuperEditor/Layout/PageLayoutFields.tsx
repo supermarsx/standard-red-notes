@@ -28,6 +28,7 @@ import {
 import Dropdown from '@/Components/Dropdown/Dropdown'
 import type { DropdownItem } from '@/Components/Dropdown/DropdownItem'
 import { WatermarkFields } from './WatermarkFields'
+import layoutExtras from '@/Internationalization/Resources/en/layoutExtras'
 
 const COLUMN_PRESETS = [
   { id: 'columnsOne', count: 1, weights: [] },
@@ -214,11 +215,13 @@ function Choice({
   label,
   value,
   options,
+  labelFor,
   onChange,
 }: {
   label: string
   value: string
   options: readonly string[]
+  labelFor: (value: string) => string
   onChange: (value: string) => void
 }) {
   return (
@@ -226,7 +229,7 @@ function Choice({
       label={label}
       value={value}
       onChange={onChange}
-      items={options.map((option) => ({ label: option, value: option }))}
+      items={options.map((option) => ({ label: labelFor(option), value: option }))}
     />
   )
 }
@@ -254,6 +257,7 @@ export function LayoutNumberField({
   onChange: (value: number | undefined) => void
   optional?: boolean
 }) {
+  const { t } = useTranslation('editor')
   const [draft, setDraft] = useState(value?.toString() ?? '')
   const [error, setError] = useState(false)
   useEffect(() => {
@@ -295,7 +299,7 @@ export function LayoutNumberField({
       />
       {error && (
         <span role="alert" className="text-danger text-xs">
-          Enter a value from {min} to {max}.
+          {t('layoutNumberRange', { defaultValue: `Enter a value from ${min} to ${max}.`, min, max })}
         </span>
       )}
     </Field>
@@ -309,21 +313,26 @@ export function CustomPageSizeFields({
   layout: NoteLayout
   onChange: (patch: Partial<NoteLayout>) => void
 }) {
+  const { t } = useTranslation('editor')
   return (
     <div className="flex flex-col gap-2" onMouseDown={(event) => event.stopPropagation()}>
       <p className="text-passive-1 text-xs">
-        Dimensions in millimetres, before orientation is applied ({MIN_PAGE_DIMENSION_MM}–{MAX_PAGE_DIMENSION_MM} mm).
+        {t('layoutDimensionsHelp', {
+          defaultValue: `Dimensions in millimetres, before orientation is applied (${MIN_PAGE_DIMENSION_MM}–${MAX_PAGE_DIMENSION_MM} mm).`,
+          min: MIN_PAGE_DIMENSION_MM,
+          max: MAX_PAGE_DIMENSION_MM,
+        })}
       </p>
       <div className="grid grid-cols-2 gap-2">
         <LayoutNumberField
-          label="Page width (mm)"
+          label={t('layoutPageWidthMm', { defaultValue: 'Page width (mm)' })}
           value={layout.customPageWidthMm}
           min={MIN_PAGE_DIMENSION_MM}
           max={MAX_PAGE_DIMENSION_MM}
           onChange={(value) => onChange({ pageSizeId: CUSTOM_PAGE_SIZE_ID, customPageWidthMm: value })}
         />
         <LayoutNumberField
-          label="Page height (mm)"
+          label={t('layoutPageHeightMm', { defaultValue: 'Page height (mm)' })}
           value={layout.customPageHeightMm}
           min={MIN_PAGE_DIMENSION_MM}
           max={MAX_PAGE_DIMENSION_MM}
@@ -341,6 +350,7 @@ export function CustomPageMarginFields({
   layout: NoteLayout
   onChange: (patch: Partial<NoteLayout>) => void
 }) {
+  const { t } = useTranslation('editor')
   const edges = ['top', 'right', 'bottom', 'left'] as const
   const margins = parsePageMargins(resolveMargin(layout))!
   const size = resolvePageDimensionsMm(layout)
@@ -355,7 +365,7 @@ export function CustomPageMarginFields({
         return (
           <LayoutNumberField
             key={edge}
-            label={`${edge[0].toUpperCase()}${edge.slice(1)} margin (mm)`}
+            label={t(`layoutMargin_${edge}`, { defaultValue: layoutExtras[`layoutMargin_${edge}`] })}
             value={Math.round(margins[edge] * 100) / 100}
             min={0}
             max={Math.max(0, Math.floor((extent - margins[opposite] - 1) * 100) / 100)}
@@ -373,23 +383,26 @@ export function CustomPageMarginFields({
 }
 
 function BandFields({
-  label,
+  band,
   value,
   onChange,
 }: {
-  label: string
+  band: 'header' | 'footer'
   value: HeaderFooter
   onChange: (patch: Partial<HeaderFooter>) => void
 }) {
+  const { t } = useTranslation('editor')
+  const label = (
+    field: 'name' | 'enabled' | 'text' | 'align' | 'font' | 'size' | 'color' | 'bold' | 'italic' | 'underline',
+  ) => {
+    const key = `layoutBand_${band}_${field}` as const
+    return t(key, { defaultValue: layoutExtras[key] })
+  }
   return (
     <fieldset className="border-border flex flex-col gap-3 rounded border p-3">
-      <legend className="px-1 text-sm font-semibold">{label}</legend>
-      <Toggle
-        label={`Enable ${label.toLowerCase()}`}
-        value={value.enabled}
-        onChange={(enabled) => onChange({ enabled })}
-      />
-      <Field label={`${label} text`}>
+      <legend className="px-1 text-sm font-semibold">{label('name')}</legend>
+      <Toggle label={label('enabled')} value={value.enabled} onChange={(enabled) => onChange({ enabled })} />
+      <Field label={label('text')}>
         <input
           type="text"
           className={inputClass}
@@ -398,34 +411,41 @@ function BandFields({
         />
       </Field>
       <p className="text-passive-1 text-xs">
-        Use {'{page}'} and {'{total}'} for page numbers.
+        {t('layoutBandTokens', { defaultValue: 'Use {page} and {total} for page numbers.' })}
       </p>
       <div className="grid grid-cols-2 gap-2">
         <Choice
-          label={`${label} alignment`}
+          label={label('align')}
           value={value.align}
           options={HEADER_FOOTER_ALIGNS}
+          labelFor={(value) => {
+            const key = `layoutBandAlign_${value as HeaderFooter['align']}` as const
+            return t(key, { defaultValue: layoutExtras[key] })
+          }}
           onChange={(align) => onChange({ align: align as HeaderFooter['align'] })}
         />
         <LayoutChoice
-          label={`${label} font`}
+          label={label('font')}
           value={value.fontId ?? 'default'}
-          items={HEADER_FOOTER_FONTS.map((font) => ({ value: font.id, label: font.label }))}
+          items={HEADER_FOOTER_FONTS.map((font) => ({
+            value: font.id,
+            label: t(`layoutBandFont_${font.id}`, { defaultValue: font.label }),
+          }))}
           onChange={(fontId) => onChange({ fontId: fontId as HeaderFooter['fontId'] })}
         />
         <LayoutNumberField
-          label={`${label} font size (pt, blank = automatic)`}
+          label={label('size')}
           value={value.fontSizePt}
           min={MIN_HF_FONT_PT}
           max={MAX_HF_FONT_PT}
           optional
           onChange={(fontSizePt) => onChange({ fontSizePt })}
         />
-        <Field label={`${label} color`}>
+        <Field label={label('color')}>
           <span className="flex gap-2">
             <input
               type="color"
-              aria-label={`${label} color`}
+              aria-label={label('color')}
               value={value.color ?? '#000000'}
               onChange={(event) => onChange({ color: event.target.value })}
             />
@@ -434,7 +454,7 @@ function BandFields({
               className="text-info text-xs underline"
               onClick={() => onChange({ color: undefined })}
             >
-              Automatic
+              {t('layoutBandAuto', { defaultValue: 'Automatic' })}
             </button>
           </span>
         </Field>
@@ -443,7 +463,7 @@ function BandFields({
         {(['bold', 'italic', 'underline'] as const).map((style) => (
           <Toggle
             key={style}
-            label={`${label} ${style}`}
+            label={label(style)}
             value={value[style] === true}
             onChange={(enabled) => onChange({ [style]: enabled })}
           />
@@ -460,22 +480,29 @@ export function PageBandFields({
   layout: NoteLayout
   onChange: (patch: Partial<NoteLayout>) => void
 }) {
+  const { t } = useTranslation('editor')
   const band = (key: 'header' | 'footer', patch: Partial<HeaderFooter>) =>
     onChange({ [key]: { ...layout[key], ...patch } })
   return (
     <>
       <fieldset className="border-border flex flex-col gap-3 rounded border p-3">
-        <legend className="px-1 text-sm font-semibold">Page numbering</legend>
+        <legend className="px-1 text-sm font-semibold">
+          {t('layoutPageNumbering', { defaultValue: 'Page numbering' })}
+        </legend>
         <Toggle
-          label="Enable page numbering"
+          label={t('layoutEnablePageNumbering', { defaultValue: 'Enable page numbering' })}
           value={layout.pageNumbering.enabled}
           onChange={(enabled) => onChange({ pageNumbering: { ...layout.pageNumbering, enabled } })}
         />
         <div className="grid grid-cols-2 gap-3">
           <Choice
-            label="Number format"
+            label={t('layoutPageNumberFormat', { defaultValue: 'Number format' })}
             value={layout.pageNumbering.format}
             options={PAGE_NUMBER_FORMATS}
+            labelFor={(value) => {
+              const key = `layoutPageNumberSample_${value as NoteLayout['pageNumbering']['format']}` as const
+              return t(key, { defaultValue: layoutExtras[key] })
+            }}
             onChange={(format) =>
               onChange({
                 pageNumbering: { ...layout.pageNumbering, format: format as NoteLayout['pageNumbering']['format'] },
@@ -483,23 +510,31 @@ export function PageBandFields({
             }
           />
           <Choice
-            label="Number location"
+            label={t('layoutPageNumberLocation', { defaultValue: 'Number location' })}
             value={layout.pageNumbering.location}
             options={['header', 'footer']}
+            labelFor={(value) => {
+              const key = `layoutBand_${value as 'header' | 'footer'}_name` as const
+              return t(key, { defaultValue: layoutExtras[key] })
+            }}
             onChange={(location) =>
               onChange({ pageNumbering: { ...layout.pageNumbering, location: location as 'header' | 'footer' } })
             }
           />
           <Choice
-            label="Number alignment"
+            label={t('layoutPageNumberAlignment', { defaultValue: 'Number alignment' })}
             value={layout.pageNumbering.align}
             options={HEADER_FOOTER_ALIGNS}
+            labelFor={(value) => {
+              const key = `layoutBandAlign_${value as HeaderFooter['align']}` as const
+              return t(key, { defaultValue: layoutExtras[key] })
+            }}
             onChange={(align) =>
               onChange({ pageNumbering: { ...layout.pageNumbering, align: align as HeaderFooter['align'] } })
             }
           />
           <LayoutNumberField
-            label="Start at page"
+            label={t('layoutPageNumberStart', { defaultValue: 'Start at page' })}
             value={layout.pageNumbering.startAt}
             min={1}
             max={MAX_PAGE_START}
@@ -507,8 +542,8 @@ export function PageBandFields({
           />
         </div>
       </fieldset>
-      <BandFields label="Header" value={layout.header} onChange={(patch) => band('header', patch)} />
-      <BandFields label="Footer" value={layout.footer} onChange={(patch) => band('footer', patch)} />
+      <BandFields band="header" value={layout.header} onChange={(patch) => band('header', patch)} />
+      <BandFields band="footer" value={layout.footer} onChange={(patch) => band('footer', patch)} />
     </>
   )
 }
@@ -523,19 +558,19 @@ export function PageLayoutFields({
   onChange: (patch: Partial<NoteLayout>) => void
   section?: boolean
 }) {
-  const { t, i18n } = useTranslation()
+  const { t, i18n } = useTranslation('editor')
   const sizes = regionalPageSizeOptions(i18n.resolvedLanguage ?? 'en', navigator.language)
   return (
     <div className="flex flex-col gap-4">
       {!section && (
         <div className="flex flex-wrap gap-3">
           <Toggle
-            label="Edit on pages"
+            label={t('layoutEditOnPages', { defaultValue: 'Edit on pages' })}
             value={layout.pagedEditing}
             onChange={(pagedEditing) => onChange({ pagedEditing })}
           />
           <Toggle
-            label="Page preview beside editor"
+            label={t('layoutSidePreview', { defaultValue: 'Page preview beside editor' })}
             value={layout.pagePreview}
             onChange={(pagePreview) => onChange({ pagePreview })}
           />
@@ -543,20 +578,23 @@ export function PageLayoutFields({
       )}
       <div className="grid grid-cols-2 gap-3">
         <LayoutChoice
-          label={t('editor:layoutPageSize', { defaultValue: 'Page size' })}
+          label={t('layoutPageSize', { defaultValue: 'Page size' })}
           value={layout.pageSizeId}
           items={[
-            ...sizes.map((option) => ({ value: option.id, label: option.label })),
-            { value: CUSTOM_PAGE_SIZE_ID, label: t('editor:layoutCustom', { defaultValue: 'Custom' }) },
+            ...sizes.map((option) => ({
+              value: option.id,
+              label: t(`layoutPaper_${option.id}`, { defaultValue: option.label }),
+            })),
+            { value: CUSTOM_PAGE_SIZE_ID, label: t('layoutCustom', { defaultValue: 'Custom' }) },
           ]}
           onChange={(pageSizeId) => onChange({ pageSizeId })}
         />
         <LayoutChoice
-          label={t('editor:layoutOrientation', { defaultValue: 'Orientation' })}
+          label={t('layoutOrientation', { defaultValue: 'Orientation' })}
           value={layout.orientation}
           items={[
-            { value: 'portrait', label: t('editor:layoutPortrait', { defaultValue: 'Portrait' }) },
-            { value: 'landscape', label: t('editor:layoutLandscape', { defaultValue: 'Landscape' }) },
+            { value: 'portrait', label: t('layoutPortrait', { defaultValue: 'Portrait' }) },
+            { value: 'landscape', label: t('layoutLandscape', { defaultValue: 'Landscape' }) },
           ]}
           onChange={(orientation) => onChange({ orientation: orientation as NoteLayout['orientation'] })}
         />
@@ -564,11 +602,14 @@ export function PageLayoutFields({
       {layout.pageSizeId === CUSTOM_PAGE_SIZE_ID && <CustomPageSizeFields layout={layout} onChange={onChange} />}
       <div className="grid grid-cols-2 gap-3">
         <LayoutChoice
-          label={t('editor:layoutMargins', { defaultValue: 'Margins' })}
+          label={t('layoutMargins', { defaultValue: 'Margins' })}
           value={layout.marginId}
           items={[
-            ...MARGIN_PRESETS.map((preset) => ({ value: preset.id, label: preset.label })),
-            { value: CUSTOM_MARGIN_ID, label: t('editor:layoutCustom', { defaultValue: 'Custom' }) },
+            ...MARGIN_PRESETS.map((preset) => ({
+              value: preset.id,
+              label: t(`layoutMarginPreset_${preset.id}`, { defaultValue: preset.label }),
+            })),
+            { value: CUSTOM_MARGIN_ID, label: t('layoutCustom', { defaultValue: 'Custom' }) },
           ]}
           onChange={(marginId) => onChange({ marginId })}
         />
@@ -576,7 +617,7 @@ export function PageLayoutFields({
       {layout.marginId === CUSTOM_MARGIN_ID && <CustomPageMarginFields layout={layout} onChange={onChange} />}
       <fieldset className="border-border rounded border p-3">
         <legend className="px-1 text-sm font-semibold">
-          {t('editor:pageLayoutTextColumns', { defaultValue: 'Text columns' })}
+          {t('pageLayoutTextColumns', { defaultValue: 'Text columns' })}
         </legend>
         <PageColumnFields layout={layout} onChange={onChange} />
       </fieldset>
@@ -584,24 +625,30 @@ export function PageLayoutFields({
       {!section && (
         <>
           <fieldset className="border-border rounded border p-3">
-            <legend className="px-1 text-sm font-semibold">{t('editor:watermark')}</legend>
+            <legend className="px-1 text-sm font-semibold">{t('watermark')}</legend>
             <WatermarkFields layout={layout} onChange={onChange} />
           </fieldset>
           <fieldset className="border-border flex flex-col gap-2 rounded border p-3">
-            <legend className="px-1 text-sm font-semibold">On-screen navigation</legend>
+            <legend className="px-1 text-sm font-semibold">
+              {t('layoutScreenNavigation', { defaultValue: 'On-screen navigation' })}
+            </legend>
             <Toggle
-              label="Show line numbers"
+              label={t('layoutShowLineNumbers', { defaultValue: 'Show line numbers' })}
               value={layout.lineNumbers}
               onChange={(lineNumbers) => onChange({ lineNumbers })}
             />
-            <Toggle label="Show minimap" value={layout.minimap} onChange={(minimap) => onChange({ minimap })} />
             <Toggle
-              label="Show document outline"
+              label={t('layoutShowMinimap', { defaultValue: 'Show minimap' })}
+              value={layout.minimap}
+              onChange={(minimap) => onChange({ minimap })}
+            />
+            <Toggle
+              label={t('layoutShowOutline', { defaultValue: 'Show document outline' })}
               value={layout.navigation.visible}
               onChange={(visible) => onChange({ navigation: { ...layout.navigation, visible } })}
             />
             <Toggle
-              label="Show bookmarks in outline"
+              label={t('layoutShowOutlineBookmarks', { defaultValue: 'Show bookmarks in outline' })}
               value={layout.navigation.showBookmarks}
               onChange={(showBookmarks) => onChange({ navigation: { ...layout.navigation, showBookmarks } })}
             />

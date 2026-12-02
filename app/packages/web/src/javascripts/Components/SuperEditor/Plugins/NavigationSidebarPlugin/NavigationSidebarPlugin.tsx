@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { useLexicalEditable } from '@lexical/react/useLexicalEditable'
 import { useNoteViewPreferences } from '../../View/useNoteViewPreferences'
@@ -40,6 +41,7 @@ export type NavigationLayoutChangedDetail = NavigationSettings
 const OUTLINE_THROTTLE_MS = 300
 
 const NavigationSidebar = ({ noteUuid }: { noteUuid?: string }) => {
+  const { t } = useTranslation('editor')
   const [editor] = useLexicalComposerContext()
   const application = useApplication()
   const isMobile = useMediaQuery(MutuallyExclusiveMediaQueryBreakpoints.sm)
@@ -182,9 +184,8 @@ const NavigationSidebar = ({ noteUuid }: { noteUuid?: string }) => {
     return view.settings.tocToggle ? (
       <button
         type="button"
-        aria-label="Show table of contents"
-        title="Table of contents"
-        data-localize-tooltip=""
+        aria-label={t('viewOpenToc', { defaultValue: 'Show table of contents' })}
+        title={t('viewTableOfContents', { defaultValue: 'Table of contents' })}
         className="border-border bg-default text-info absolute top-2 right-2 z-20 flex h-8 w-8 items-center justify-center rounded-md border shadow-sm"
         onClick={() => persistNavigation({ visible: true })}
       >
@@ -201,7 +202,7 @@ const NavigationSidebar = ({ noteUuid }: { noteUuid?: string }) => {
     <aside
       data-navigation-sidebar="true"
       ref={geometry.panel}
-      aria-label="Table of contents"
+      aria-label={t('viewTableOfContents', { defaultValue: 'Table of contents' })}
       data-outline-placement={floating ? 'floating' : side}
       className={classNames(
         'border-border bg-default flex min-h-0 flex-shrink-0 flex-col border',
@@ -244,35 +245,36 @@ const NavigationSidebar = ({ noteUuid }: { noteUuid?: string }) => {
       >
         <div className="flex min-w-0 items-center gap-2">
           <Icon type="list-bulleted" className="text-info flex-shrink-0" size="small" />
-          <span className="truncate text-sm font-bold">Contents</span>
+          <span className="truncate text-sm font-bold">{t('viewTocGroup', { defaultValue: 'Contents' })}</span>
         </div>
         <button
           className="hover:bg-default rounded p-1"
           onClick={() => persistNavigation({ visible: false })}
-          aria-label="Hide navigation sidebar"
-          title="Hide"
-          data-localize-tooltip=""
+          aria-label={t('viewHideToc', { defaultValue: 'Hide navigation sidebar' })}
+          title={t('viewHideTocAction', { defaultValue: 'Hide' })}
         >
           <Icon type="close" size="small" />
         </button>
       </div>
       <label className="border-border flex items-center justify-between gap-2 border-b px-2 py-1 text-xs">
-        Placement
+        {t('viewTocShortPlacement', { defaultValue: 'Placement' })}
         <select
-          aria-label="Contents panel placement"
+          aria-label={t('viewTocPanelPlacement', { defaultValue: 'Contents panel placement' })}
           className="bg-default text-text min-w-0 rounded border px-1"
           value={view.settings.tocMode}
           onChange={(event) => view.update({ tocMode: event.target.value as 'left' | 'right' | 'floating' })}
         >
-          <option value="left">Left sidebar</option>
-          <option value="right">Right sidebar</option>
-          <option value="floating">Floating popup</option>
+          <option value="left">{t('viewTocLeft', { defaultValue: 'Left sidebar' })}</option>
+          <option value="right">{t('viewTocRight', { defaultValue: 'Right sidebar' })}</option>
+          <option value="floating">{t('viewTocFloating', { defaultValue: 'Floating popup' })}</option>
         </select>
       </label>
 
       <div className="min-h-0 flex-grow overflow-y-auto py-1">
         {outline.headings.length === 0 ? (
-          <div className="text-passive-1 px-3 py-4 text-center text-xs">No headings yet.</div>
+          <div className="text-passive-1 px-3 py-4 text-center text-xs">
+            {t('viewNoHeadings', { defaultValue: 'No headings yet.' })}
+          </div>
         ) : (
           <ul>
             {outline.headings.map((heading) => (
@@ -293,7 +295,9 @@ const NavigationSidebar = ({ noteUuid }: { noteUuid?: string }) => {
 
         {showBookmarks && (
           <div className="border-border mt-2 border-t pt-1">
-            <div className="text-neutral px-3 py-1 text-xs font-semibold tracking-wide uppercase">Bookmarks</div>
+            <div className="text-neutral px-3 py-1 text-xs font-semibold tracking-wide uppercase">
+              {t('viewBookmarkGroup', { defaultValue: 'Bookmarks' })}
+            </div>
             <ul>
               {outline.bookmarks.map((bookmark) => {
                 const meta = bookmarkMeta.get(bookmark.bookmarkId)
@@ -305,8 +309,7 @@ const NavigationSidebar = ({ noteUuid }: { noteUuid?: string }) => {
                         'text-text hover:bg-contrast flex w-full items-center gap-2 py-1 pr-2 pl-2 text-left text-sm',
                       )}
                       onClick={() => jumpToBookmark(bookmark.nodeKey, bookmark.bookmarkId)}
-                      title={meta?.label ?? 'Bookmark'}
-                      data-localize-tooltip=""
+                      title={meta?.label ?? t('viewBookmarkDefaultName', { defaultValue: 'Bookmark' })}
                     >
                       <span className="flex-shrink-0" style={meta?.color ? { color: meta.color } : undefined}>
                         <Icon
@@ -315,7 +318,9 @@ const NavigationSidebar = ({ noteUuid }: { noteUuid?: string }) => {
                           className={meta?.color ? 'fill-current' : undefined}
                         />
                       </span>
-                      <span className="truncate">{meta?.label ?? 'Bookmark'}</span>
+                      <span className="truncate">
+                        {meta?.label ?? t('viewBookmarkDefaultName', { defaultValue: 'Bookmark' })}
+                      </span>
                     </button>
                   </li>
                 )
@@ -326,7 +331,7 @@ const NavigationSidebar = ({ noteUuid }: { noteUuid?: string }) => {
       </div>
       <button
         type="button"
-        aria-label="Resize table of contents"
+        aria-label={t('viewResizeToc', { defaultValue: 'Resize table of contents' })}
         className="text-passive-1 absolute right-0 bottom-0 h-5 w-5 cursor-se-resize touch-none"
         onPointerDown={geometry.resize}
         {...geometry.pointer}

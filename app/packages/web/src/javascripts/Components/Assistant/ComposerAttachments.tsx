@@ -1,3 +1,4 @@
+import { useAssistantCopy } from './useAssistantCopy'
 import type { AssistantAttachment } from '@/Assistant/attachments'
 
 export function AttachmentPreview({
@@ -7,6 +8,7 @@ export function AttachmentPreview({
   attachments: readonly AssistantAttachment[]
   onRemove?: (index: number) => void
 }) {
+  const copy = useAssistantCopy()
   return (
     <div className="flex min-w-0 flex-wrap gap-2">
       {attachments.map((attachment, index) => (
@@ -19,12 +21,14 @@ export function AttachmentPreview({
           )}
           <span className="min-w-0 break-all">
             {attachment.name}
-            {attachment.kind === 'text' ? ' · text file' : ' · image'}
+            {attachment.kind === 'text'
+              ? ` · ${copy('assistantAttachmentTextFile')}`
+              : ` · ${copy('assistantAttachmentImage')}`}
           </span>
           {onRemove && (
             <button
               type="button"
-              aria-label={`Remove ${attachment.name}`}
+              aria-label={copy('assistantRemoveAttachment', { name: attachment.name })}
               className="text-passive-0 hover:text-danger shrink-0 px-1"
               onClick={() => onRemove(index)}
             >

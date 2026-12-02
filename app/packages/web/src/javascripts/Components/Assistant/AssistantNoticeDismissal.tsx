@@ -1,3 +1,4 @@
+import { useAssistantCopy } from './useAssistantCopy'
 import Button from '../Button/Button'
 import Modal from '../Modal/Modal'
 import ModalOverlay from '../Modal/ModalOverlay'
@@ -11,6 +12,7 @@ type Props = {
 
 /** Presentation only: the parent owns the reminder policy and its persistence. */
 export function AssistantNoticeDismissal({ onSelect, onClose }: Props) {
+  const copy = useAssistantCopy()
   const select = (mode: AssistantNoticeDismissalMode) => {
     onSelect(mode)
     onClose()
@@ -20,26 +22,26 @@ export function AssistantNoticeDismissal({ onSelect, onClose }: Props) {
       isOpen
       close={onClose}
       modal
-      aria-label="Hide AI privacy reminder"
+      aria-label={copy('assistantHidePrivacyReminder')}
       aria-modal="true"
       className="border-border !m-4 !h-auto !max-h-[85vh] !max-w-sm rounded border"
     >
       <Modal
-        title="Hide AI privacy reminder"
+        title={copy('assistantHidePrivacyReminder')}
         close={onClose}
         actions={[{ label: 'Cancel', type: 'cancel', onClick: onClose, mobileSlot: 'left' }]}
       >
         <div className="space-y-3 p-4">
-          <p className="text-passive-0 text-sm">Choose when the privacy reminder should appear again.</p>
+          <p className="text-passive-0 text-sm">{copy('assistantPrivacyReminderTiming')}</p>
           <div className="flex flex-col gap-2">
             <Button type="button" fullWidth onClick={() => select('once')}>
-              Just this time
+              {copy('assistantJustThisTime')}
             </Button>
             <Button type="button" fullWidth onClick={() => select('15-days')}>
-              Remind me in 15 days
+              {copy('assistantRemind15Days')}
             </Button>
             <Button type="button" fullWidth onClick={() => select('never')}>
-              Don’t remind me again
+              {copy('assistantSuppressReminder')}
             </Button>
           </div>
         </div>

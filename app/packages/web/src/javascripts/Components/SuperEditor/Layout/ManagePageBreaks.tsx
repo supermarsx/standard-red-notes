@@ -55,7 +55,9 @@ export function ManagePageBreaks({ editor, noteUuid }: { editor: LexicalEditor; 
   }
 
   if (breaks.length === 0) {
-    return <p className="text-passive-1 p-2 text-sm">This note has no breaks.</p>
+    return (
+      <p className="text-passive-1 p-2 text-sm">{t('layoutNoBreaks', { defaultValue: 'This note has no breaks.' })}</p>
+    )
   }
 
   return (
@@ -63,7 +65,7 @@ export function ManagePageBreaks({ editor, noteUuid }: { editor: LexicalEditor; 
       {breaks.map(({ key, kind, section }, index) => (
         <li key={key} className="border-border flex flex-wrap items-center justify-between gap-2 rounded border p-2">
           <label className="flex flex-wrap items-center gap-2 text-sm">
-            Break {index + 1}
+            {t('layoutBreakNumber', { defaultValue: `Break ${index + 1}`, number: index + 1 })}
             <select
               value={kind}
               disabled={!editable}
@@ -72,7 +74,7 @@ export function ManagePageBreaks({ editor, noteUuid }: { editor: LexicalEditor; 
             >
               {Object.entries(PAGE_BREAK_KINDS).map(([value, text]) => (
                 <option key={value} value={value}>
-                  {text}
+                  {t(`layoutBreak_${value}`, { defaultValue: text })}
                 </option>
               ))}
             </select>
@@ -80,11 +82,11 @@ export function ManagePageBreaks({ editor, noteUuid }: { editor: LexicalEditor; 
           <button
             type="button"
             disabled={!editable}
-            aria-label={`Remove break ${index + 1}`}
+            aria-label={t('layoutRemoveBreakNumber', { defaultValue: `Remove break ${index + 1}`, number: index + 1 })}
             className="text-danger hover:bg-danger-faded rounded px-2 py-1 text-sm"
             onClick={() => updateBreak(key)}
           >
-            Remove
+            {t('layoutRemoveBreakAction', { defaultValue: 'Remove' })}
           </button>
           {isSectionBreak(kind) && (
             <details className="border-border w-full border-t pt-2">

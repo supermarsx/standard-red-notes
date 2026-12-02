@@ -1,3 +1,4 @@
+import { useAssistantCopy } from './useAssistantCopy'
 import { useCallback, useEffect, useState } from 'react'
 import PreferencesGroup from '../Preferences/PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../Preferences/PreferencesComponents/PreferencesSegment'
@@ -43,6 +44,7 @@ const AgentRuntimeSettings = ({
   accountScope: string | undefined
   serverProxy: boolean
 }) => {
+  const copy = useAssistantCopy()
   const [sampling, setSampling] = useState<SamplingSettings>(() => loadSamplingSettings(accountScope))
 
   useEffect(() => {
@@ -79,18 +81,16 @@ const AgentRuntimeSettings = ({
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Agent runtime limits</Title>
-        <Text>
-          Bound how long and how far an assistant run may go, and choose whether to send sampling parameters at all.
-          Stored on this device only.
-        </Text>
+        <Title>{copy('assistantRuntimeLimits')}</Title>
+        <Text>{copy('assistantRuntimeLimitsDescription')}</Text>
 
         <HorizontalSeparator classes="my-4" />
 
-        <Subtitle>Max agent steps</Subtitle>
+        <Subtitle>{copy('assistantMaxAgentSteps')}</Subtitle>
         <Text>
           How many model turns the agent loop may take before it stops and summarizes. Default{' '}
-          {DEFAULT_SAMPLING_SETTINGS.maxSteps}. Up to {MAX_STEPS_MAX}. <strong>0 = unlimited (not recommended)</strong>.
+          {DEFAULT_SAMPLING_SETTINGS.maxSteps}. Up to {MAX_STEPS_MAX}.{' '}
+          <strong>{copy('assistantUnlimitedRuntimeSteps')}</strong>.
         </Text>
         <input
           className="border-border bg-default mt-2 w-28 rounded border px-2 py-1.5 text-sm"
@@ -100,19 +100,12 @@ const AgentRuntimeSettings = ({
           value={sampling.maxSteps}
           onChange={(event) => updateSampling({ maxSteps: clampMaxSteps(Number(event.target.value)) })}
         />
-        {stepsUnlimited && (
-          <Text className="text-warning mt-1">
-            Unlimited steps means a run can loop indefinitely until the time limit or you stop it. Not recommended.
-          </Text>
-        )}
+        {stepsUnlimited && <Text className="text-warning mt-1">{copy('assistantUnlimitedRuntimeStepsHelp')}</Text>}
 
         <HorizontalSeparator classes="my-4" />
 
-        <Subtitle>Max run time</Subtitle>
-        <Text>
-          Wall-clock limit for a single agent run. When exceeded, the request and any cancellable tool work stop.
-          Default 10 minutes; maximum 200 hours.
-        </Text>
+        <Subtitle>{copy('assistantMaxRuntime')}</Subtitle>
+        <Text>{copy('assistantMaxRuntimeHelp')}</Text>
         <div className="mt-2 flex items-center gap-2">
           <input
             className="border-border bg-default w-28 rounded border px-2 py-1.5 text-sm"
@@ -130,8 +123,8 @@ const AgentRuntimeSettings = ({
             value={sampling.maxRunTimeUnit}
             onChange={(event) => handleUnitChange(event.target.value as RunTimeUnit)}
           >
-            <option value="minutes">Minutes</option>
-            <option value="hours">Hours</option>
+            <option value="minutes">{copy('assistantMinutes')}</option>
+            <option value="hours">{copy('assistantHours')}</option>
           </select>
         </div>
 
@@ -140,11 +133,11 @@ const AgentRuntimeSettings = ({
         <div className="flex items-center justify-between">
           <div className="mr-4 flex flex-col">
             <Subtitle>
-              Temperature:{' '}
+              {copy('assistantTemperature')}{' '}
               {serverProxy
-                ? 'backend profile'
+                ? copy('assistantBackendProfile')
                 : sampling.useServerTemperature
-                  ? 'provider default'
+                  ? copy('assistantProviderDefault')
                   : sampling.temperature.toFixed(2)}
             </Subtitle>
             <Text>
@@ -154,7 +147,7 @@ const AgentRuntimeSettings = ({
             </Text>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
-            <Text className="text-passive-1">Use provider default</Text>
+            <Text className="text-passive-1">{copy('assistantUseProviderDefault')}</Text>
             <Switch
               checked={sampling.useServerTemperature}
               disabled={serverProxy}
@@ -178,8 +171,12 @@ const AgentRuntimeSettings = ({
         <div className="flex items-center justify-between">
           <div className="mr-4 flex flex-col">
             <Subtitle>
-              Top-p (nucleus sampling):{' '}
-              {serverProxy ? 'backend profile' : sampling.useServerTopP ? 'provider default' : sampling.topP.toFixed(2)}
+              {copy('assistantTopP')}{' '}
+              {serverProxy
+                ? copy('assistantBackendProfile')
+                : sampling.useServerTopP
+                  ? copy('assistantProviderDefault')
+                  : sampling.topP.toFixed(2)}
             </Subtitle>
             <Text>
               Limits sampling to the most probable tokens whose cumulative probability reaches this value. Range{' '}
@@ -188,7 +185,7 @@ const AgentRuntimeSettings = ({
             </Text>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
-            <Text className="text-passive-1">Use provider default</Text>
+            <Text className="text-passive-1">{copy('assistantUseProviderDefault')}</Text>
             <Switch
               checked={sampling.useServerTopP}
               disabled={serverProxy}

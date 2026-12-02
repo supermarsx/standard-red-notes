@@ -1,3 +1,4 @@
+import { useAssistantCopy } from './useAssistantCopy'
 import { FunctionComponent, useMemo, useState } from 'react'
 import { classNames } from '@standardnotes/utils'
 import { buildMeterModel, formatResetDuration, TokenWindowUsage } from '@/Assistant/usageMeter'
@@ -11,6 +12,7 @@ type WindowMeterProps = {
 
 /** Inline window status; full counts and reset details remain available on hover and to assistive technology. */
 const WindowMeter: FunctionComponent<WindowMeterProps> = ({ label, window }) => {
+  const copy = useAssistantCopy()
   const model = useMemo(() => buildMeterModel(window), [window])
   const resetIn = useMemo(() => (window && !window.unavailable ? formatResetDuration(window.resetsAt) : ''), [window])
 
@@ -35,7 +37,7 @@ const WindowMeter: FunctionComponent<WindowMeterProps> = ({ label, window }) => 
       aria-valuetext={detail}
       title={detail}
     >
-      <span className="text-passive-1">{label === '5-hour' ? '5h' : label}</span>
+      <span className="text-passive-1">{label === copy('assistantFiveHourWindow') ? '5h' : label}</span>
       <span className={classNames('font-medium tabular-nums', model.textColorClass)}>{value}</span>
       {resetIn && resetIn !== 'now' && <span className="text-passive-1">· {resetIn}</span>}
     </span>
@@ -53,6 +55,7 @@ type Props = {
  * In-chat usage details with a single compact line for account limits.
  */
 const AssistantUsageMeter: FunctionComponent<Props> = ({ fiveHour, weekly, chat, className }) => {
+  const copy = useAssistantCopy()
   const [expanded, setExpanded] = useState(false)
   if (!fiveHour && !weekly && !chat) {
     return null
@@ -67,47 +70,38 @@ const AssistantUsageMeter: FunctionComponent<Props> = ({ fiveHour, weekly, chat,
       <div
         className="flex flex-wrap items-center gap-2 text-[11px] leading-4"
         role="group"
-        aria-label="AI token limits"
+        aria-label={copy('assistantTokenLimits')}
       >
-        {fiveHour && <WindowMeter label="5-hour" window={fiveHour} />}
+        {fiveHour && <WindowMeter label={copy('assistantFiveHourWindow')} window={fiveHour} />}
         {fiveHour && weekly && (
           <span className="text-passive-2" aria-hidden="true">
             ·
           </span>
         )}
-        {weekly && <WindowMeter label="Weekly" window={weekly} />}
+        {weekly && <WindowMeter label={copy('assistantWeeklyWindow')} window={weekly} />}
         <button
           type="button"
           className="text-passive-1 hover:text-passive-0 rounded px-1 py-0.5"
           aria-expanded={expanded}
-          aria-label="Usage details"
+          aria-label={copy('assistantUsageDetails')}
           onClick={() => setExpanded(!expanded)}
         >
-          {expanded ? '▴' : '▾'} Usage
+          {expanded ? '▴' : '▾'} {copy('assistantUsage')}
         </button>
       </div>
       {expanded && chat && (
         <div
           className="text-passive-1 flex min-w-0 flex-wrap gap-x-3 gap-y-0.5 text-[11px] tabular-nums"
-          aria-label="Chat token usage"
+          aria-label={copy('assistantChatTokenUsage')}
         >
-          <span
-            title="Provider-reported token counts for the last completed model call, including tool or delegated calls."
-            data-localize-tooltip=""
-          >
+          <span title={copy('assistantLastCallUsageHelp')} data-localize-tooltip="">
             Last call · In {count(chat.last?.input)} · Out {count(chat.last?.output)}
           </span>
-          <span
-            title="Provider-reported totals since this chat panel opened. Missing reports are not counted; these are not billing totals or restored history totals."
-            data-localize-tooltip=""
-          >
+          <span title={copy('assistantChatUsageHelp')} data-localize-tooltip="">
             This open chat · In {count(chat.input)} · Out {count(chat.output)}
             {chat.calls > 0 && ` · ${chat.reportedCalls}/${chat.calls} calls reported`}
           </span>
-          <span
-            title="Input tokens sent in the last model call, including system prompt, conversation and tool context. The model window is shown only when supplied by the provider or configured AI profile; output tokens are separate."
-            data-localize-tooltip=""
-          >
+          <span title={copy('assistantInputContextHelp')} data-localize-tooltip="">
             Input context · {count(input)}
             {limit
               ? ` / ${formatTokens(limit)}${percent !== undefined ? ` (${percent}%)` : ''}`
@@ -117,7 +111,7 @@ const AssistantUsageMeter: FunctionComponent<Props> = ({ fiveHour, weekly, chat,
             <div
               className="bg-passive-3 h-1 w-full overflow-hidden rounded-full"
               role="progressbar"
-              aria-label="Last call input context usage"
+              aria-label={copy('assistantLastCallContextUsage')}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.min(100, percent)}
@@ -141,7 +135,7 @@ const AssistantUsageMeter: FunctionComponent<Props> = ({ fiveHour, weekly, chat,
           {weekly && !weekly.unavailable && weekly.limitTokens > 0 && (
             <span>Weekly remaining: {formatTokens(Math.max(0, weekly.limitTokens - weekly.usedTokens))} tokens.</span>
           )}{' '}
-          Rolling windows free capacity as older usage expires.
+          {copy('assistantRollingUsage')}
         </div>
       )}
     </div>

@@ -21,12 +21,18 @@ import {
 import { SCROLL_DOCUMENT_TARGET_EVENT } from './pageViewNavigation'
 import { WatermarkLayer } from './WatermarkLayer'
 import { geometryMargins, pageGeometryForLayout } from '../Lexical/Utils/DocExport/PageLayoutOptions'
+import layoutExtras from '@/Internationalization/Resources/en/layoutExtras'
 import './DocumentPages.scss'
 import { formatPdfPageNumber, substitutePageTokens } from '../Lexical/Utils/PDFExport/pageLayoutRender'
 
 const PX_PER_MM = 96 / 25.4
 const GAP = 24
 const READ_WINDOW_RADIUS = 2
+const PAGE_CONTROLS = {
+  Reading: ['viewReadingPageControls', 'viewPreviousReadingPage', 'viewNextReadingPage'],
+  Editing: ['viewEditingPageControls', 'viewPreviousEditingPage', 'viewNextEditingPage'],
+  Preview: ['viewPreviewPageControls', 'viewPreviousPreviewPage', 'viewNextPreviewPage'],
+} as const
 const FONT_FAMILY = {
   default: undefined,
   sans: 'sans-serif',
@@ -104,7 +110,12 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
     try {
       return { geometry: screenPageGeometry(layout) }
     } catch (error) {
-      return { error: error instanceof Error ? error.message : 'Update the page dimensions and margins.' }
+      return {
+        error:
+          error instanceof Error && error.message === layoutExtras.viewMarginsLeaveNoPage
+            ? ('viewMarginsLeaveNoPage' as const)
+            : ('viewInvalidPageGeometry' as const),
+      }
     }
   }, [layout])
   const geometry = resolved.geometry
@@ -141,6 +152,7 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
       window.removeEventListener('storage', reload)
     }
   }, [noteUuid])
+  const previewContentLabel = t('viewPagePreviewContent', { defaultValue: 'Page preview content' })
   useEffect(() => {
     const previewHost = previewContent.current
     previewHost?.replaceChildren()
@@ -170,7 +182,7 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
           setReadingSource(clonePageFlow(root))
         } else if (preview && previewContent.current) {
           const clone = clonePageFlow(root)
-          clone.setAttribute('aria-label', 'Page preview content')
+          clone.setAttribute('aria-label', previewContentLabel)
           previewContent.current.replaceChildren(clone)
           measured = clone
         }
@@ -209,7 +221,7 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
       stopRoot()
       previewHost?.replaceChildren()
     }
-  }, [editor, enabled, paged, preview, vertical, geometry, noteUuid])
+  }, [editor, enabled, paged, preview, vertical, geometry, noteUuid, previewContentLabel])
   useLayoutEffect(() => {
     const element = accessibleReadingContent.current
     if (vertical && readingSource && element) {
@@ -302,31 +314,38 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
     '--srn-page-column-gap': `${left + right + GAP}px`,
     '--srn-view-continuous-width': `${width * layout.pageZoom}px`,
   } as CSSProperties
-  const controls = (current: number, onChange: (index: number) => void, label: string) => (
-    <div className="srn-page-controls" role="group" aria-label={label}>
-      <button
-        type="button"
-        aria-label={`Previous ${label}`}
-        disabled={current === 0}
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => onChange(current - 1)}
-      >
-        ‹
-      </button>
-      <span>
-        Page {current + 1} of {pages}
-      </span>
-      <button
-        type="button"
-        aria-label={`Next ${label}`}
-        disabled={current >= pages - 1}
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => onChange(current + 1)}
-      >
-        ›
-      </button>
-    </div>
-  )
+  const controls = (current: number, onChange: (index: number) => void, mode: keyof typeof PAGE_CONTROLS) => {
+    const [label, previous, next] = PAGE_CONTROLS[mode]
+    return (
+      <div className="srn-page-controls" role="group" aria-label={t(label, { defaultValue: layoutExtras[label] })}>
+        <button
+          type="button"
+          aria-label={t(previous, { defaultValue: layoutExtras[previous] })}
+          disabled={current === 0}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => onChange(current - 1)}
+        >
+          ‹
+        </button>
+        <span>
+          {t('viewPagePosition', {
+            defaultValue: `Page ${current + 1} of ${pages}`,
+            current: unitNumber.format(current + 1),
+            total: unitNumber.format(pages),
+          })}
+        </span>
+        <button
+          type="button"
+          aria-label={t(next, { defaultValue: layoutExtras[next] })}
+          disabled={current >= pages - 1}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => onChange(current + 1)}
+        >
+          ›
+        </button>
+      </div>
+    )
+  }
   const band = (location: 'header' | 'footer', index: number) => {
     const value = layout[location]
     const numbering = layout.pageNumbering.enabled && layout.pageNumbering.location === location
@@ -352,7 +371,12 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
         )}
         {numbering && (
           <div style={{ textAlign: layout.pageNumbering.align }}>
-            {formatPdfPageNumber(layout.pageNumbering.format, index + layout.pageNumbering.startAt, pages)}
+            {layout.pageNumbering.format === 'page-n'
+              ? t('viewPageNumber', {
+                  defaultValue: `Page ${index + layout.pageNumbering.startAt}`,
+                  number: unitNumber.format(index + layout.pageNumbering.startAt),
+                })
+              : formatPdfPageNumber(layout.pageNumbering.format, index + layout.pageNumbering.startAt, pages)}
           </div>
         )}
       </div>
@@ -383,7 +407,7 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
     >
       {enabled && resolved.error && (
         <p role="alert" className="text-danger p-2 text-xs">
-          {resolved.error}
+          {t(resolved.error, { defaultValue: layoutExtras[resolved.error] })}
         </p>
       )}
       {paged && (
@@ -394,7 +418,7 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
               setPage(index)
               scrollToPage(index)
             },
-            vertical ? 'reading page' : 'editing page',
+            vertical ? 'Reading' : 'Editing',
           )}
           <label>
             {t('viewPageWidth')}{' '}
@@ -510,8 +534,12 @@ export function DocumentPages({ noteUuid, children }: { noteUuid?: string; child
           )}
         </div>
         {preview && (
-          <aside className="srn-page-preview" aria-label="Paginated note preview" data-srn-print-exclude="true">
-            {controls(previewPage, setPreviewPage, 'preview page')}
+          <aside
+            className="srn-page-preview"
+            aria-label={t('viewPaginatedPreview', { defaultValue: 'Paginated note preview' })}
+            data-srn-print-exclude="true"
+          >
+            {controls(previewPage, setPreviewPage, 'Preview')}
             <div className="srn-preview-window">
               <div className="srn-preview-paper" style={{ zoom: 0.4 }}>
                 {sheet(previewPage)}

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { ApplicationEvent } from '@standardnotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
@@ -14,6 +15,7 @@ import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 import { Title, Text } from '../../PreferencesComponents/Content'
 
 export default function EditorViewDefaults() {
+  const { t } = useTranslation('settings')
   const application = useApplication()
   const [value, setValue] = useState(() => readEditorViewDefaults(application))
   const [error, setError] = useState(false)
@@ -38,16 +40,12 @@ export default function EditorViewDefaults() {
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Editor view defaults</Title>
-        <Text>
-          Choose the outline, comments and compact writing view. A note can save its own view from the View ribbon;
-          those settings are encrypted and sync with the note. Turning off the floating contents button here hides it in
-          every note.
-        </Text>
+        <Title>{t('prefsEditorViewDefaults')}</Title>
+        <Text>{t('prefsEditorViewDefaultsHelp')}</Text>
         <div className="mt-4">
           <EditorViewFields value={value} onChange={update} />
         </div>
-        {error && <p role="alert">View defaults could not be saved.</p>}
+        {error && <p role="alert">{t('prefsEditorViewSaveFailed')}</p>}
       </PreferencesSegment>
     </PreferencesGroup>
   )
