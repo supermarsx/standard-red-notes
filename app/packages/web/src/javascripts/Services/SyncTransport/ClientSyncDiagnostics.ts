@@ -1,10 +1,11 @@
-import { ApplicationEvent } from '@standardnotes/snjs'
+import { ApplicationEvent, SYNC_TRACE_ROUTES, type SyncRequestObservation } from '@standardnotes/snjs'
 import { SYNC_COMMAND_REFUSAL_CODES, SYNC_FALLBACK_REASON_EXPLANATIONS } from './syncTransportProtocol'
 import type { WebApplication } from '@/Application/WebApplication'
 import { getManualSyncModeEnabled } from '@/Utils/ManualSyncSetting'
 import { WebBuildRevision } from '@/Constants/BuildRevision'
 
 const CAPACITY = 60
+const REQUEST_CAPACITY = 40
 const EVENTS = {
   [ApplicationEvent.StorageReady]: 'storage-ready',
   [ApplicationEvent.Started]: 'startup-prepared',
@@ -51,6 +52,10 @@ const KNOWN_ERRORS = new Set<string>([
   'TimeoutError',
   'ItemDatabaseStalledError',
   'IndexedDBBlocked',
+  'sync_command_pending',
+  'sync_command_digest_mismatch',
+  'collaboration_save_fence_lost',
+  'collaboration_save_fence_busy',
 ])
 
 const LOCAL_FAILURE_CODES = new Map([
@@ -94,11 +99,23 @@ type Entry = {
   operation?: ItemDatabaseStallOperation
 }
 
+type RequestEntry = Pick<SyncRequestObservation, 'route' | 'method' | 'carrier'> & {
+  elapsedMs: number
+  durationMs: number
+  httpStatus?: number
+  code?: string
+  retryAfterSeconds?: number
+}
+
 /** Per-workspace, in-memory only. Read raw failures through an allowlist before retaining anything. */
 export class ClientSyncDiagnostics {
   private readonly start = performance.now()
   private entries: Entry[] = []
   private dropped = 0
+  private requests: RequestEntry[] = []
+  private requestsDropped = 0
+  private lastConflict?: RequestEntry
+  private generation = 0
 
   record(event: RecordedEvent, error?: unknown) {
     this.append(event, failureDetail(error))
@@ -112,10 +129,50 @@ export class ClientSyncDiagnostics {
     this.append('database-read-retrying', { operation, code })
   }
 
+  recordSyncRequest = (observation: SyncRequestObservation) => {
+    const { route, method, carrier, durationMs, status, error, timedOut, retryAfter } = observation
+    if (!SYNC_TRACE_ROUTES.includes(route) || !Number.isFinite(durationMs) || durationMs < 0) return
+    const httpStatus =
+      typeof status === 'number' && Number.isInteger(status) && status >= 100 && status <= 599 ? status : undefined
+    const code = httpStatus ? failureDetail(error).code : timedOut ? 'TimeoutError' : 'NetworkError'
+    const retryAfterSeconds = retryAfter && /^\d{1,5}$/.test(retryAfter) ? Number(retryAfter) : undefined
+    const entry: RequestEntry = {
+      elapsedMs: Math.round(performance.now() - this.start),
+      route,
+      method,
+      carrier,
+      durationMs: Math.round(durationMs),
+      httpStatus,
+      code,
+      retryAfterSeconds,
+    }
+    if (httpStatus === 409) this.lastConflict = entry
+    if (this.requests.length === REQUEST_CAPACITY) {
+      this.requests.shift()
+      this.requestsDropped++
+    }
+    this.requests.push(entry)
+  }
+
+  /** Control-plane calls use fetch directly, outside the API HTTP service. */
+  startControlPlaneRequest(method: 'GET' | 'POST', route: SyncRequestObservation['route']) {
+    const started = performance.now()
+    const generation = this.generation
+    return (outcome: Pick<SyncRequestObservation, 'status' | 'error'>) => {
+      if (generation === this.generation) {
+        this.recordSyncRequest({ method, route, carrier: 'http', durationMs: performance.now() - started, ...outcome })
+      }
+    }
+  }
+
   observe = async (event: ApplicationEvent, data?: unknown) => {
     if (event === ApplicationEvent.SignedOut) {
       this.entries = []
       this.dropped = 0
+      this.requests = []
+      this.requestsDropped = 0
+      this.lastConflict = undefined
+      this.generation++
     }
     const recorded = EVENTS[event as keyof typeof EVENTS]
     if (recorded) this.record(recorded, recorded.endsWith('-failed') ? data : undefined)
@@ -130,7 +187,13 @@ export class ClientSyncDiagnostics {
   }
 
   snapshot() {
-    return { events: [...this.entries], eventsDropped: this.dropped }
+    return {
+      events: [...this.entries],
+      eventsDropped: this.dropped,
+      requests: [...this.requests],
+      requestsDropped: this.requestsDropped,
+      lastConflict: this.lastConflict,
+    }
   }
 }
 
@@ -154,7 +217,7 @@ export function readClientSyncReport(application: WebApplication) {
   const revision = (value: string | undefined) => (/^[0-9a-f]{40}$/.test(value ?? '') ? value : undefined)
   const version = application.version
   return {
-    reportVersion: 1,
+    reportVersion: 2,
     app: {
       version: /^\d{1,5}\.\d{1,5}\.\d{1,5}(?:-(?:dev|alpha|beta|rc)(?:[.-]\d{1,5})?)?$/.test(version)
         ? version

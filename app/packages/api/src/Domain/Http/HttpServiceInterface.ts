@@ -5,11 +5,34 @@ import { HttpRequestOptions } from './HttpRequestOptions'
 import { AuthenticatedJsonTransport } from './AuthenticatedJsonTransport'
 import { SessionRefreshResponseBody } from '../Response'
 
+export const SYNC_TRACE_ROUTES = [
+  '/v1/items',
+  '/v1/items/check-integrity',
+  '/v1/items/sync-command/:commandId',
+  '/v1/sockets/tokens',
+  '/v1/sockets/sync/capabilities',
+  '/v1/sockets/sync/ticket',
+  '/v1/collaboration/authorize',
+  '/v1/collaboration/save-fence',
+] as const
+
+export type SyncRequestObservation = {
+  route: (typeof SYNC_TRACE_ROUTES)[number]
+  method: 'GET' | 'POST'
+  carrier: 'http' | 'websocket'
+  durationMs: number
+  status?: number
+  error?: unknown
+  timedOut?: boolean
+  retryAfter?: string | null
+}
+
 export interface HttpServiceInterface {
   setHost(host: string): void
   getHost(): string
   setAuthenticatedJsonTransport?(transport?: AuthenticatedJsonTransport): void
   setServerResponseStatusObserver?(observer?: (status: number) => void): void
+  setSyncRequestObserver?(observer?: (request: SyncRequestObservation) => void): void
 
   get<T>(path: string, params?: HttpRequestParams, options?: HttpRequestOptions): Promise<HttpResponse<T>>
   getExternal<T>(url: string, params?: HttpRequestParams): Promise<HttpResponse<T>>

@@ -6,10 +6,12 @@
  */
 import syncExtras from './syncExtras'
 import generalExtras from './generalExtras'
+import syncDiagnosticsExtras from './syncDiagnosticsExtras'
 
 const settings = {
   ...syncExtras,
   ...generalExtras,
+  ...syncDiagnosticsExtras,
   localDatabaseLoadFailed:
     'This browser could not load your locally stored notes. Close any other tabs for this app and reload this page. Keep site data to preserve any unsynced notes.',
   importPlanTitle: 'Review import',

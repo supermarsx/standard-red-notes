@@ -77,6 +77,34 @@ describe('HttpService', () => {
     await expect(service.get('/v1/items')).resolves.toBe(failure)
   })
 
+  it('observes sync conflicts and emits a route template for command status requests', async () => {
+    const observer = jest.fn()
+    service.setSyncRequestObserver(observer)
+    const error = { code: 'sync_command_pending' }
+    const failure = { status: 409, data: { error }, headers: new Map([['retry-after', '1']]) }
+    handleRequest.mockResolvedValue(failure)
+
+    await expect(service.post('/v1/items', { items: [] })).resolves.toBe(failure)
+    expect(observer).toHaveBeenLastCalledWith({
+      route: '/v1/items',
+      method: 'POST',
+      carrier: 'http',
+      durationMs: expect.any(Number),
+      status: 409,
+      error,
+      timedOut: undefined,
+      retryAfter: '1',
+    })
+
+    await service.get('/v1/items/sync-command/private-id?digest=private-digest')
+    expect(observer).toHaveBeenLastCalledWith(
+      expect.objectContaining({ route: '/v1/items/sync-command/:commandId', method: 'GET' }),
+    )
+    await service.getExternal(HOST + '/v1/items')
+    await service.get('/v1/unrelated')
+    expect(observer).toHaveBeenCalledTimes(2)
+  })
+
   describe('host', () => {
     it('should round-trip the host', () => {
       expect(service.getHost()).toBe(HOST)

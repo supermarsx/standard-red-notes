@@ -30,7 +30,51 @@ it('bounds the log and clears it when the account signs out', async () => {
   expect(diagnostics.snapshot()).toMatchObject({ eventsDropped: 5 })
   expect(diagnostics.snapshot().events).toHaveLength(60)
   await diagnostics.observe(ApplicationEvent.SignedOut)
-  expect(diagnostics.snapshot()).toEqual({ events: [], eventsDropped: 0 })
+  expect(diagnostics.snapshot()).toMatchObject({ events: [], eventsDropped: 0, requests: [], requestsDropped: 0 })
+})
+
+it('retains the last 409 through later successes and filters sensitive request details', async () => {
+  const diagnostics = new ClientSyncDiagnostics()
+  diagnostics.recordSyncRequest({
+    route: '/v1/items',
+    method: 'POST',
+    carrier: 'http',
+    durationMs: 42.3,
+    status: 409,
+    error: { code: 'sync_command_pending', message: 'private message', item_uuid: 'private-item' },
+    retryAfter: '1',
+  })
+  for (let index = 0; index < 43; index++) {
+    diagnostics.recordSyncRequest({
+      route: '/v1/items',
+      method: 'POST',
+      carrier: 'http',
+      durationMs: 25,
+      status: 200,
+      error: { code: 'private-code' },
+      retryAfter: 'private-retry',
+    })
+  }
+  const snapshot = diagnostics.snapshot()
+  expect(snapshot.requests).toHaveLength(40)
+  expect(snapshot).toMatchObject({
+    requestsDropped: 4,
+    lastConflict: {
+      route: '/v1/items',
+      method: 'POST',
+      carrier: 'http',
+      httpStatus: 409,
+      code: 'sync_command_pending',
+      retryAfterSeconds: 1,
+      durationMs: 42,
+    },
+  })
+  expect(JSON.stringify(snapshot)).not.toContain('private')
+
+  const finish = diagnostics.startControlPlaneRequest('POST', '/v1/sockets/sync/ticket')
+  await diagnostics.observe(ApplicationEvent.SignedOut)
+  finish({ status: 403 })
+  expect(diagnostics.snapshot()).toMatchObject({ requests: [], requestsDropped: 0, lastConflict: undefined })
 })
 
 it('makes a report even with a stalled startup and no worker', () => {

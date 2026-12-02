@@ -621,6 +621,7 @@ export class WebApplication extends SNApplication implements WebApplicationInter
     })
     this._webSocketSyncTransport = transport
     this.http?.setServerResponseStatusObserver?.((status) => this.serverAvailabilityAlert.observeStatus(status))
+    this.http?.setSyncRequestObserver?.(this.clientSyncDiagnostics.recordSyncRequest)
     this.http?.setAuthenticatedJsonTransport?.(
       createAuthenticatedJsonTransport({
         getTransport: () => this._webSocketSyncTransport,
@@ -761,8 +762,8 @@ export class WebApplication extends SNApplication implements WebApplicationInter
   private async syncControlPlaneCapabilities(): Promise<
     { capabilities: SyncCapability[] } | SyncControlPlaneRefusal | undefined
   > {
-    const response = await this.serverGetJsonRequest<{ capabilities?: SyncCapability[] }>(
-      '/v1/sockets/sync/capabilities',
+    const response = await this.observeSyncControlPlane('GET', '/v1/sockets/sync/capabilities', () =>
+      this.serverGetJsonRequest<{ capabilities?: SyncCapability[] }>('/v1/sockets/sync/capabilities'),
     )
     if (!response.ok) {
       return this.syncControlPlaneRefusal(response)
@@ -774,8 +775,26 @@ export class WebApplication extends SNApplication implements WebApplicationInter
   private async syncControlPlaneTicket(
     deviceId: string,
   ): Promise<SyncTicketResponse | SyncControlPlaneRefusal | undefined> {
-    const response = await this.serverJsonRequest<SyncTicketResponse>('/v1/sockets/sync/ticket', { deviceId })
+    const response = await this.observeSyncControlPlane('POST', '/v1/sockets/sync/ticket', () =>
+      this.serverJsonRequest<SyncTicketResponse>('/v1/sockets/sync/ticket', { deviceId }),
+    )
     return response.ok ? response.data : this.syncControlPlaneRefusal(response)
+  }
+
+  private async observeSyncControlPlane<T>(
+    method: 'GET' | 'POST',
+    route: '/v1/sockets/sync/capabilities' | '/v1/sockets/sync/ticket',
+    request: () => Promise<{ status: number; ok: boolean; data: T }>,
+  ): Promise<{ status: number; ok: boolean; data: T }> {
+    const finish = this.clientSyncDiagnostics.startControlPlaneRequest(method, route)
+    try {
+      const response = await request()
+      finish({ status: response.status, error: response.ok ? undefined : response.data })
+      return response
+    } catch (error) {
+      finish({ error })
+      throw error
+    }
   }
 
   /** Shape a non-success control-plane answer; `code`/`transient` come from the JSON error body when present. */

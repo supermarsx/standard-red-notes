@@ -6,6 +6,7 @@ import assistantExtras from './pt-PT/assistantExtras'
 import layoutExtras from './pt-PT/layoutExtras'
 import syncExtras from './pt-PT/syncExtras'
 import generalExtras from './pt-PT/generalExtras'
+import syncDiagnosticsExtras from './pt-PT/syncDiagnosticsExtras'
 import { portugueseTooltips } from './pt-PT/tooltips'
 
 // Português europeu (pt-PT). Uses European Portuguese vocabulary and spelling
@@ -132,6 +133,7 @@ const ptPT: LocaleResource = {
   settings: {
     ...syncExtras,
     ...generalExtras,
+    ...syncDiagnosticsExtras,
     syncTroubleshooting: 'Resolução de problemas',
     syncDiagIntro: 'Veja se este dispositivo consegue carregar as notas locais e ligar à sincronização da conta.',
     syncDiagStartupWaiting: 'A aplicação está a demorar mais do que o habitual a iniciar neste dispositivo.',

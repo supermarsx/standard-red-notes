@@ -12,7 +12,7 @@ import {
   ApiEndpointParam,
   ErrorTag,
 } from '@standardnotes/responses'
-import { HttpServiceInterface } from './HttpServiceInterface'
+import { HttpServiceInterface, SYNC_TRACE_ROUTES, SyncRequestObservation } from './HttpServiceInterface'
 
 import { ApiVersion } from '../Api'
 import { Paths } from '../Server/Auth/Paths'
@@ -36,9 +36,14 @@ export class HttpService implements HttpServiceInterface {
   private authenticatedJsonTransport?: AuthenticatedJsonTransport
   private accountGeneration = 0
   private serverResponseStatusObserver?: (status: number) => void
+  private syncRequestObserver?: (request: SyncRequestObservation) => void
 
   setServerResponseStatusObserver(observer?: (status: number) => void): void {
     this.serverResponseStatusObserver = observer
+  }
+
+  setSyncRequestObserver(observer?: (request: SyncRequestObservation) => void): void {
+    this.syncRequestObserver = observer
   }
 
   setAuthenticatedJsonTransport(transport?: AuthenticatedJsonTransport): void {
@@ -67,6 +72,7 @@ export class HttpService implements HttpServiceInterface {
     this.accountGeneration += 1
     this.authenticatedJsonTransport = undefined
     this.serverResponseStatusObserver = undefined
+    this.syncRequestObserver = undefined
     ;(this.session as unknown) = undefined
     ;(this.updateMetaCallback as unknown) = undefined
     ;(this.refreshSessionCallback as unknown) = undefined
@@ -195,6 +201,8 @@ export class HttpService implements HttpServiceInterface {
     if (generation !== this.accountGeneration) {
       return this.accountChangedResponse()
     }
+    const traceRoute = this.syncRequestRoute(httpRequest)
+    const traceStarted = traceRoute ? performance.now() : 0
     const socketResponse =
       !isRefreshRequest && this.authenticatedJsonTransport
         ? await this.authenticatedJsonTransport(httpRequest, {
@@ -218,6 +226,27 @@ export class HttpService implements HttpServiceInterface {
       : await this.requestHandler.handleRequest<T>({ ...httpRequest })
     if (generation !== this.accountGeneration) {
       return this.accountChangedResponse()
+    }
+
+    if (traceRoute) {
+      try {
+        const data =
+          response.status >= HttpStatusCode.BadRequest
+            ? (response.data as { error?: unknown; networkFailure?: boolean; timedOut?: boolean } | undefined)
+            : undefined
+        this.syncRequestObserver?.({
+          route: traceRoute,
+          method: httpRequest.verb === HttpVerb.Get ? 'GET' : 'POST',
+          carrier: socketResponse ? 'websocket' : 'http',
+          durationMs: performance.now() - traceStarted,
+          status: data?.networkFailure === true ? undefined : response.status,
+          error: data?.error,
+          timedOut: data?.timedOut,
+          retryAfter: response.headers?.get('retry-after'),
+        })
+      } catch {
+        /* Observers cannot change request outcomes. */
+      }
     }
 
     if (this.loggingEnabled && isErrorResponse(response)) {
@@ -279,6 +308,24 @@ export class HttpService implements HttpServiceInterface {
         error: { tag: ErrorTag.ClientValidationError, message: 'The account changed while the request was pending.' },
       },
     }
+  }
+
+  private syncRequestRoute(request: HttpRequest): SyncRequestObservation['route'] | undefined {
+    if (
+      !this.syncRequestObserver ||
+      request.external ||
+      !this.host ||
+      (request.verb !== HttpVerb.Get && request.verb !== HttpVerb.Post)
+    ) {
+      return undefined
+    }
+    const host = this.host.replace(/\/$/, '')
+    if (!request.url.startsWith(host + '/')) return undefined
+    const path = request.url.slice(host.length).split(/[?#]/, 1)[0]
+    if (/^\/v1\/items\/sync-command\/[^/]+$/.test(path)) {
+      return '/v1/items/sync-command/:commandId'
+    }
+    return SYNC_TRACE_ROUTES.find((route) => route === path)
   }
 
   async refreshSession(): Promise<Result<HttpResponse<SessionRefreshResponseBody>>> {

@@ -86,6 +86,7 @@ const makeApplication = () =>
 
 let container: HTMLElement
 let root: Root
+const clipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -99,6 +100,11 @@ afterEach(() => {
     root.unmount()
   })
   container.remove()
+  if (clipboardDescriptor) {
+    Object.defineProperty(navigator, 'clipboard', clipboardDescriptor)
+  } else {
+    Reflect.deleteProperty(navigator, 'clipboard')
+  }
 })
 
 const render = async (application = makeApplication()) => {
@@ -183,6 +189,79 @@ describe('Sync pane renders its subtabs', () => {
       startup: { localDatabaseLoaded: false },
       events: [expect.objectContaining({ event: 'database-stalled', code: 'getAllMetadata' })],
     })
+  })
+
+  it('copies fresh troubleshooting information in one click and announces success', async () => {
+    const writeText = jest.fn((_text: string) => Promise.resolve())
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    const application = makeApplication()
+    await render(application)
+    await clickTab('Troubleshooting')
+    application.clientSyncDiagnostics.record('sync-failed', { status: 409, code: 'SYNC_RECOVERY_REQUIRED' })
+
+    const button = Array.from(container.querySelectorAll('button')).find(
+      (entry) => entry.textContent === 'Copy troubleshooting information',
+    )
+    expect(button).toBeDefined()
+    await act(async () => button?.click())
+
+    expect(writeText).toHaveBeenCalledTimes(1)
+    expect(JSON.parse(writeText.mock.calls[0][0])).toMatchObject({
+      events: [expect.objectContaining({ event: 'sync-failed', httpStatus: 409, code: 'SYNC_RECOVERY_REQUIRED' })],
+    })
+    expect(container.querySelector('[role="status"]')?.textContent).toBe('Report copied.')
+  })
+
+  it('focuses and selects the report when the browser denies clipboard access', async () => {
+    const writeText = jest.fn(async () => Promise.reject(new Error('Clipboard permission denied')))
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    await render()
+    await clickTab('Troubleshooting')
+
+    const button = Array.from(container.querySelectorAll('button')).find(
+      (entry) => entry.textContent === 'Copy troubleshooting information',
+    )
+    expect(button).toBeDefined()
+    await act(async () => button?.click())
+
+    const report = container.querySelector('textarea')
+    expect(report).toBe(document.activeElement)
+    expect(report?.selectionStart).toBe(0)
+    expect(report?.selectionEnd).toBe(report?.value.length)
+    expect(container.querySelector('[role="status"]')?.textContent).toContain('Clipboard unavailable')
+  })
+
+  it('shows HTTP status alongside the reason code for failed syncs', async () => {
+    const application = makeApplication()
+    application.clientSyncDiagnostics.record('sync-failed', { status: 409, code: 'SYNC_RECOVERY_REQUIRED' })
+    await render(application)
+    await clickTab('Troubleshooting')
+
+    const failure = Array.from(container.querySelectorAll('dt')).find(
+      (entry) => entry.textContent === 'Last sync failure',
+    )
+    expect(failure?.nextElementSibling?.textContent).toContain('HTTP 409')
+    expect(failure?.nextElementSibling?.textContent).toContain('SYNC_RECOVERY_REQUIRED')
+  })
+
+  it('shows the request that returned 409 and its conflict reason before any sync event', async () => {
+    const application = makeApplication()
+    application.clientSyncDiagnostics.recordSyncRequest({
+      route: '/v1/items',
+      method: 'POST',
+      carrier: 'http',
+      status: 409,
+      error: { code: 'collaboration_save_fence_lost' },
+      durationMs: 42,
+    })
+    await render(application)
+    await clickTab('Troubleshooting')
+
+    expect(container.textContent).toContain('Most recent HTTP 409')
+    expect(container.textContent).toContain('Local edits remain pending')
+    expect(container.textContent).toContain('POST /v1/items')
+    expect(container.textContent).toContain('collaboration_save_fence_lost')
+    expect(container.textContent).toContain('42 ms')
   })
 
   it('updates the visible sync status and action when the interface language changes', async () => {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { WebApplication } from '@/Application/WebApplication'
 import Button from '@/Components/Button/Button'
@@ -7,12 +7,21 @@ import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 import { readClientSyncReport } from '@/Services/SyncTransport/ClientSyncDiagnostics'
 
+const CONFLICT_MESSAGES = {
+  sync_command_pending: 'syncDiagConflictPending',
+  sync_command_digest_mismatch: 'syncDiagConflictDigest',
+  collaboration_save_fence_lost: 'syncDiagConflictFenceLost',
+  collaboration_save_fence_busy: 'syncDiagConflictFenceBusy',
+} as const
+
 export default function SyncTroubleshooting({ application }: { application: WebApplication }) {
   const { t, i18n } = useTranslation('settings')
   const [snapshot, setSnapshot] = useState(() => readClientSyncReport(application))
   const [report, setReport] = useState<string>()
-  const [copyState, setCopyState] = useState<'copied' | 'failed'>()
+  const [copyState, setCopyState] = useState<'copying' | 'copied' | 'failed'>()
   const [retrying, setRetrying] = useState(false)
+  const reportId = useId()
+  const reportingField = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
     const read = () => setSnapshot(readClientSyncReport(application))
@@ -21,22 +30,42 @@ export default function SyncTroubleshooting({ application }: { application: WebA
     return () => clearInterval(timer)
   }, [application])
 
-  const { account, browser, startup, transport, events } = snapshot
+  useEffect(() => {
+    if (copyState === 'failed' && report !== undefined) {
+      reportingField.current?.focus()
+      reportingField.current?.select()
+    }
+  }, [copyState, report])
+
+  const { account, browser, startup, transport, events, eventsDropped, requests, requestsDropped, lastConflict } =
+    snapshot
   const recentEvents = events.slice().reverse()
+  const recentRequests = requests.slice().reverse()
   const lastFailure = recentEvents.find(
     (entry) => entry.event === 'local-read-failed' || entry.event === 'startup-failed',
   )
   const lastSyncEvent = recentEvents.find((entry) =>
     ['sync-failed', 'initial-sync-completed', 'full-sync-completed'].includes(entry.event),
   )
+  const lastSyncFailure = recentEvents.find((entry) => entry.event === 'sync-failed')
+  const latestHttpFailure =
+    recentRequests.find((entry) => entry.carrier === 'http' && (entry.httpStatus ?? 0) >= 400) ??
+    recentEvents.find((entry) => entry.httpStatus !== undefined)
+  const conflictCode = lastConflict?.code
+  const conflictMessage =
+    conflictCode && Object.hasOwn(CONFLICT_MESSAGES, conflictCode)
+      ? CONFLICT_MESSAGES[conflictCode as keyof typeof CONFLICT_MESSAGES]
+      : 'syncDiagConflictUnknown'
   const none = t('syncDiagNone')
   const yesNo = (value: boolean) => t(value ? 'syncDiagYes' : 'syncDiagNo')
 
   const makeReport = () => JSON.stringify(readClientSyncReport(application), undefined, 2)
   const copyReport = async () => {
     const current = makeReport()
+    setCopyState('copying')
     try {
       await navigator.clipboard.writeText(current)
+      setReport((previous) => (previous === undefined ? undefined : current))
       setCopyState('copied')
     } catch {
       setReport(current)
@@ -44,7 +73,9 @@ export default function SyncTroubleshooting({ application }: { application: WebA
     }
   }
   const retry = async () => {
-    if (!application.isLaunched() || !application.sync.isDatabaseLoaded() || !application.hasAccount()) return
+    if (!application.isLaunched() || !application.sync.isDatabaseLoaded() || !application.hasAccount()) {
+      return
+    }
     application.clientSyncDiagnostics.record('retry-requested')
     setRetrying(true)
     try {
@@ -79,11 +110,15 @@ export default function SyncTroubleshooting({ application }: { application: WebA
     { label: t('syncDiagTransport'), value: transport.state },
     {
       label: t('syncDiagReason'),
-      value:
-        transport.fallbackReason ??
-        lastSyncEvent?.code ??
-        (lastSyncEvent?.httpStatus ? `HTTP ${lastSyncEvent.httpStatus}` : lastFailure?.code) ??
-        none,
+      value: transport.fallbackReason ?? lastFailure?.code ?? none,
+    },
+    {
+      label: t('syncDiagSaveLane'),
+      value: transport.saveLane.code ?? yesNo(transport.saveLane.usable),
+    },
+    {
+      label: t('syncDiagLastRound'),
+      value: transport.lastRound ? t(`syncDiagRound_${transport.lastRound.carrier}`) : none,
     },
     { label: t('syncDiagBrowserOnline'), value: yesNo(browser.online) },
     { label: t('syncDiagManualSync'), value: yesNo(account.manualSync) },
@@ -94,6 +129,53 @@ export default function SyncTroubleshooting({ application }: { application: WebA
       <PreferencesSegment>
         <Title className="mb-1">{t('syncTroubleshooting')}</Title>
         <Text className="mb-3">{t('syncDiagIntro')}</Text>
+        <div className="border-border mb-4 rounded-md border p-3">
+          <Subtitle className="mb-2">{t('syncDiagReport')}</Subtitle>
+          <Text className="mb-3">{t('syncDiagPrivacy')}</Text>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              primary
+              className="min-h-11 w-full sm:w-fit"
+              disabled={copyState === 'copying'}
+              loading={copyState === 'copying'}
+              onClick={() => void copyReport()}
+            >
+              {t(copyState === 'copying' ? 'syncDiagCopyInProgress' : 'syncDiagCopyInformation')}
+            </Button>
+            <Button
+              className="min-h-11 w-full sm:w-fit"
+              aria-expanded={report !== undefined}
+              aria-controls={report !== undefined ? reportId : undefined}
+              onClick={() => {
+                if (report === undefined) {
+                  setReport(makeReport())
+                } else {
+                  setReport(undefined)
+                  if (copyState === 'failed') {
+                    setCopyState(undefined)
+                  }
+                }
+              }}
+            >
+              {t(report === undefined ? 'syncDiagView' : 'syncDiagHide')}
+            </Button>
+          </div>
+          <p className={copyState === 'copied' || copyState === 'failed' ? 'mt-2 text-sm' : 'sr-only'} role="status">
+            {copyState === 'copied' ? t('syncDiagCopied') : copyState === 'failed' ? t('syncDiagCopyFailed') : ''}
+          </p>
+          {report !== undefined && (
+            <textarea
+              ref={reportingField}
+              id={reportId}
+              aria-label={t('syncDiagReport')}
+              className="border-border bg-default text-text mt-3 w-full rounded border p-2 font-mono text-base sm:text-xs"
+              dir="ltr"
+              value={report}
+              rows={8}
+              readOnly
+            />
+          )}
+        </div>
         <dl className="divide-border divide-y text-sm">
           {rows.map(({ label, value }) => (
             <div key={label} className="flex items-start justify-between gap-3 py-2">
@@ -107,6 +189,16 @@ export default function SyncTroubleshooting({ application }: { application: WebA
             {t(`syncTransportReason_${transport.fallbackReason}`, { defaultValue: transport.fallbackExplanation })}
           </Text>
         )}
+        {lastConflict && (
+          <div className="border-border mt-3 rounded border p-3 text-sm">
+            <p className="font-semibold">{t('syncDiagLastConflict')}</p>
+            <p>{t(conflictMessage)}</p>
+            <code dir="ltr" className="text-passive-0 mt-1 block break-all">
+              {lastConflict.method} {lastConflict.route}
+              {lastConflict.code && ` · ${lastConflict.code}`}
+            </code>
+          </div>
+        )}
         {!startup.localDatabaseLoaded && lastFailure && <Text className="mt-2">{t('localDatabaseLoadFailed')}</Text>}
         {account.signedIn && startup.localDatabaseLoaded && (
           <Button className="mt-3" small disabled={retrying || !browser.online} onClick={() => void retry()}>
@@ -116,6 +208,29 @@ export default function SyncTroubleshooting({ application }: { application: WebA
       </PreferencesSegment>
       <PreferencesSegment>
         <Subtitle className="mb-2">{t('syncDiagRecentEvents')}</Subtitle>
+        {(lastSyncFailure || latestHttpFailure) && (
+          <dl className="border-border mb-3 rounded border px-3 text-sm">
+            {lastSyncFailure && (
+              <div className="flex flex-wrap items-start justify-between gap-2 py-2">
+                <dt>{t('syncDiagLastSyncFailure')}</dt>
+                <dd className="flex flex-wrap gap-2">
+                  {lastSyncFailure.code && <code>{lastSyncFailure.code}</code>}
+                  {lastSyncFailure.httpStatus && <code>HTTP {lastSyncFailure.httpStatus}</code>}
+                  {!lastSyncFailure.code && !lastSyncFailure.httpStatus && t('syncDiagLastFailed')}
+                </dd>
+              </div>
+            )}
+            {latestHttpFailure && latestHttpFailure !== lastSyncFailure && (
+              <div className="flex flex-wrap items-start justify-between gap-2 py-2">
+                <dt>{t('syncDiagLatestHttpFailure')}</dt>
+                <dd className="flex flex-wrap gap-2">
+                  <code>HTTP {latestHttpFailure.httpStatus}</code>
+                  {latestHttpFailure.code && <code>{latestHttpFailure.code}</code>}
+                </dd>
+              </div>
+            )}
+          </dl>
+        )}
         {events.length ? (
           <ol className="divide-border max-h-60 divide-y overflow-auto text-sm">
             {recentEvents.map(({ elapsedMs, event, code, httpStatus, operation }, index) => (
@@ -132,6 +247,9 @@ export default function SyncTroubleshooting({ application }: { application: WebA
           </ol>
         ) : (
           <Text>{t('syncDiagNoEvents')}</Text>
+        )}
+        {eventsDropped > 0 && (
+          <Text className="mt-2">{t('syncDiagEarlierEntriesOmitted', { count: eventsDropped })}</Text>
         )}
         {!!transport.transitions?.length && (
           <details className="mt-3 text-sm">
@@ -150,34 +268,48 @@ export default function SyncTroubleshooting({ application }: { application: WebA
                   </li>
                 ))}
             </ol>
+            {!!transport.transitionsDropped && (
+              <Text className="mt-2">
+                {t('syncDiagEarlierEntriesOmitted', { count: transport.transitionsDropped })}
+              </Text>
+            )}
           </details>
         )}
-      </PreferencesSegment>
-      <PreferencesSegment>
-        <Subtitle className="mb-2">{t('syncDiagReport')}</Subtitle>
-        <Text className="mb-3">{t('syncDiagPrivacy')}</Text>
-        <div className="flex flex-wrap gap-2">
-          <Button small onClick={() => void copyReport()}>
-            {t('syncDiagCopy')}
-          </Button>
-          <Button small onClick={() => setReport(report === undefined ? makeReport() : undefined)}>
-            {t(report === undefined ? 'syncDiagView' : 'syncDiagHide')}
-          </Button>
-        </div>
-        {copyState && (
-          <p className="mt-2 text-sm" role="status">
-            {t(copyState === 'copied' ? 'syncDiagCopied' : 'syncDiagCopyFailed')}
-          </p>
-        )}
-        {report !== undefined && (
-          <textarea
-            aria-label={t('syncDiagReport')}
-            className="border-border bg-default text-text mt-3 w-full rounded border p-2 font-mono text-xs"
-            dir="ltr"
-            value={report}
-            rows={10}
-            readOnly
-          />
+        {recentRequests.length > 0 && (
+          <details className="mt-3 text-sm">
+            <summary className="cursor-pointer">{t('syncDiagRequestHistory')}</summary>
+            <ol className="divide-border max-h-60 divide-y overflow-auto">
+              {recentRequests.map((request, index) => (
+                <li key={index} className="py-2">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <code dir="ltr" className="break-all">
+                      {request.method} {request.route}
+                    </code>
+                    <span className="text-passive-1 text-xs">
+                      {t('syncDiagRequestDuration', { duration: request.durationMs })}
+                    </span>
+                  </div>
+                  <div className="text-passive-0 flex flex-wrap gap-2 text-xs">
+                    <span>{request.carrier === 'http' ? t('syncDiagRound_http') : t('syncDiagRound_socket')}</span>
+                    {request.httpStatus ? (
+                      <code>{request.httpStatus}</code>
+                    ) : (
+                      <span>
+                        {t(request.code === 'TimeoutError' ? 'syncDiagRequestTimeout' : 'syncDiagRequestNetworkError')}
+                      </span>
+                    )}
+                    {request.httpStatus && request.code && <code>{request.code}</code>}
+                    {request.retryAfterSeconds !== undefined && (
+                      <span>{t('syncDiagRequestRetry', { delay: request.retryAfterSeconds })}</span>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+            {requestsDropped > 0 && (
+              <Text className="mt-2">{t('syncDiagEarlierEntriesOmitted', { count: requestsDropped })}</Text>
+            )}
+          </details>
         )}
       </PreferencesSegment>
     </PreferencesGroup>
