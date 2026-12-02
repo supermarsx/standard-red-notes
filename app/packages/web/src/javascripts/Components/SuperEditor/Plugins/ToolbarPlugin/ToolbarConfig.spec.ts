@@ -214,7 +214,7 @@ describe('Header/Footer styled subsections (t59, static source assertion)', () =
   // The popover was split into three bordered subsections (Page numbers / Header
   // / Footer), each Header/Footer carrying the full style control set. The full
   // ToolbarPlugin can't be jsdom-mounted, so — like the vanish guards above —
-  // assert the split copy + style controls exist literally in source (MEMORY:
+  // assert the headings are wired to the catalog and the style controls exist (MEMORY:
   // verify UI render paths; the Page group vanished twice before).
   const source = readFileSync(join(__dirname, 'ToolbarPlugin.tsx'), 'utf8')
 
@@ -225,9 +225,9 @@ describe('Header/Footer styled subsections (t59, static source assertion)', () =
     expect(source).toContain("(['header', 'footer'] as const).map")
   })
 
-  it('keeps the three subsection headings (Page numbers / Header / Footer)', () => {
-    expect(source).toContain('Page numbers')
-    expect(source).toContain("band === 'header' ? 'Header' : 'Footer'")
+  it('localizes the three subsection headings (Page numbers / Header / Footer)', () => {
+    expect(source).toContain("t('layoutPageNumbering')")
+    expect(source).toContain('t(`layoutBand_${band}_name`)')
   })
 
   it('exposes the full style control set (font list, size bounds, B/I/U, color + Auto reset)', () => {
