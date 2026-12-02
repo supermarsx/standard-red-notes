@@ -8,6 +8,7 @@ import { buildI18nResources, LOCALE_RESOURCES, NAMESPACES } from './Resources'
 import en from './Resources/en'
 import { SUPPORTED_LOCALES, detectInterfaceLanguage, getLocaleDescriptor, getLocaleDirection } from './Locales'
 import { readDeviceLanguageChoice, resolveInterfaceLanguage, setDeviceLanguageChoice } from './i18n'
+import { loadLocaleTranslations } from './loadLocaleTranslations'
 
 const createInstance = async () => {
   const instance = i18next.createInstance()
@@ -75,6 +76,41 @@ describe('i18n foundation', () => {
       Object.prototype.hasOwnProperty.call(enNamespace, `${base}_${category}`),
     )
   }
+
+  it('fills every supported catalog on demand and preserves existing translations', async () => {
+    const instance = await createInstance()
+    const failures: string[] = []
+    const tokens = (value: string) => (value.match(/\{\{[^{}]+\}\}|\{(?:page|total)\}/g) ?? []).sort().join(' ')
+    const english = en as Record<string, Record<string, string>>
+
+    await Promise.all(
+      SUPPORTED_LOCALES.map(async ({ code }) => {
+        const authored = LOCALE_RESOURCES[code] as Record<string, Record<string, string> | undefined>
+        const preexisting = Object.fromEntries(
+          Object.entries(authored).map(([namespace, values]) => [namespace, { ...values }]),
+        )
+        await loadLocaleTranslations(instance, code)
+        for (const [namespace, messages] of Object.entries(english)) {
+          const bundle = instance.getResourceBundle(code, namespace) as Record<string, string>
+          for (const [key, source] of Object.entries(messages)) {
+            const translated = bundle?.[key]
+            const original = preexisting[namespace]?.[key]
+            if (
+              !translated?.trim() ||
+              (original === undefined ? tokens(translated) !== tokens(source) : translated !== original)
+            ) {
+              failures.push(`${code}/${namespace}/${key}`)
+            }
+          }
+          for (const key of Object.keys(bundle ?? {})) {
+            if (!englishHasKeyOrPluralBase(messages, key)) failures.push(`${code}/${namespace}/${key} (unknown key)`)
+          }
+        }
+      }),
+    )
+
+    expect(failures).toEqual([])
+  })
 
   it('never defines a surface-namespace key that does not exist in English (typo/extra guard)', () => {
     for (const { code } of SUPPORTED_LOCALES) {

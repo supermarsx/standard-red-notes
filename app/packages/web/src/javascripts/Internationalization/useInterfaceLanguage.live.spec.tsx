@@ -13,11 +13,12 @@ const application = {
 
 function Interface() {
   useActiveInterfaceLanguage(application, true)
-  const { t } = useTranslation(['common', 'navigation'])
+  const { t } = useTranslation(['common', 'navigation', 'editor'])
   const [note, setNote] = useState('Draft')
   return (
     <>
       <h1>{t('navigation:notes')}</h1>
+      <h2>{t('editor:layoutPageSize')}</h2>
       <button onClick={() => setNote('Unsaved draft')}>{t('edit')}</button>
       <button onClick={() => void saveInterfaceLanguageChoice(application, 'pt-PT')}>Português</button>
       <output>{note}</output>
@@ -40,6 +41,11 @@ it('changes mounted labels and document language while preserving an unsaved dra
     expect(edit.textContent).toBe('Editar')
     expect(container.querySelector('output')?.textContent).toBe('Unsaved draft')
     expect(document.documentElement.lang).toBe('pt-PT')
+
+    await act(() => saveInterfaceLanguageChoice(application, 'de'))
+    expect(container.querySelector('h2')?.textContent).toBe('Seitengröße')
+    expect(container.querySelector('output')?.textContent).toBe('Unsaved draft')
+    expect(document.documentElement.lang).toBe('de')
 
     await act(() => {
       setDeviceLanguageChoice('en')

@@ -2,6 +2,7 @@ import i18n, { type i18n as I18nInstance } from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import { buildI18nResources, DEFAULT_NAMESPACE, NAMESPACES } from './Resources'
 import { DEFAULT_LOCALE, detectInterfaceLanguage, getLocaleDescriptor, SUPPORTED_LOCALE_CODES } from './Locales'
+import { loadLocaleTranslations } from './loadLocaleTranslations'
 
 /**
  * Explicit device language for guests and clients upgrading from the previous
@@ -10,6 +11,7 @@ import { DEFAULT_LOCALE, detectInterfaceLanguage, getLocaleDescriptor, SUPPORTED
 export const LANGUAGE_STORAGE_KEY = 'sn-language'
 
 let initialized = false
+let latestLanguageRequest = 0
 
 export function readDeviceLanguageChoice(): string {
   try {
@@ -68,6 +70,7 @@ export const initializeI18n = (): I18nInstance => {
     return i18n
   }
   initialized = true
+  const initialLanguage = resolveInterfaceLanguage(readDeviceLanguageChoice(), browserLanguages())
 
   i18n
     .use(initReactI18next)
@@ -78,12 +81,15 @@ export const initializeI18n = (): I18nInstance => {
       ns: NAMESPACES as unknown as string[],
       defaultNS: DEFAULT_NAMESPACE,
       load: 'currentOnly',
-      lng: resolveInterfaceLanguage(readDeviceLanguageChoice(), browserLanguages()),
+      lng: initialLanguage,
       interpolation: {
         // React already escapes values, so i18next must not double-escape.
         escapeValue: false,
       },
       returnNull: false,
+    })
+    .then(() => {
+      if (latestLanguageRequest === 0) void changeLanguage(initialLanguage)
     })
     .catch((error) => {
       // i18n must never crash the app; English keys remain available regardless.
@@ -101,7 +107,14 @@ export const initializeI18n = (): I18nInstance => {
 
 /** Switches the active language and updates the document. */
 export const changeLanguage = async (language: string): Promise<void> => {
-  if (i18n.language !== language) {
+  const request = ++latestLanguageRequest
+  const loaded = await loadLocaleTranslations(i18n, language).catch((error: unknown) => {
+    // The core catalog and English fallback are available even if a chunk fails.
+    console.error('Could not load additional interface translations', error)
+    return false
+  })
+  if (request !== latestLanguageRequest) return
+  if (loaded || i18n.language !== language) {
     await i18n.changeLanguage(language)
   } else {
     applyDocumentLanguage(language)
