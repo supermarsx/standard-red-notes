@@ -84,7 +84,7 @@ import { ItemBackupRepresentation } from '../Mapping/Backup/ItemBackupRepresenta
 import { ItemBackupMapper } from '../Mapping/Backup/ItemBackupMapper'
 import { SaveNewItem } from '../Domain/UseCase/Syncing/SaveNewItem/SaveNewItem'
 import { UpdateExistingItem } from '../Domain/UseCase/Syncing/UpdateExistingItem/UpdateExistingItem'
-import { GetItems } from '../Domain/UseCase/Syncing/GetItems/GetItems'
+import { DEFAULT_SYNC_PAGE_BYTES, GetItems } from '../Domain/UseCase/Syncing/GetItems/GetItems'
 import {
   SaveItems,
   parseWebsocketSyncPushEnabled,
@@ -220,9 +220,13 @@ export const SNS_PUBLISH_TIMEOUT_MILLISECONDS = 2_000
 export const createSNSDomainEventPublisher = (snsClient: SNSClient, topicArn: string): SNSDomainEventPublisher =>
   new SNSDomainEventPublisher(snsClient, topicArn, SNS_PUBLISH_TIMEOUT_MILLISECONDS)
 
+function positiveTransferLimit(value: string | undefined, fallback: number): number {
+  const bytes = Number(value)
+  return Number.isSafeInteger(bytes) && bytes > 0 ? bytes : fallback
+}
+
 export class ContainerConfigLoader {
   private readonly DEFAULT_FREE_USER_CONTENT_LIMIT_BYTES = 100_000_000
-  private readonly DEFAULT_CONTENT_SIZE_TRANSFER_LIMIT = 10_000_000
   private readonly DEFAULT_MAX_ITEMS_LIMIT = 300
   // Standard Red Notes: SHADOW-BAN sync caps. A shadow-banned user's per-sync
   // page size and content-transfer allowance are clamped to (at most) these,
@@ -786,11 +790,7 @@ export class ContainerConfigLoader {
     container.bind(TYPES.Sync_VERSION).toConstantValue(env.get('VERSION', true) ?? 'development')
     container
       .bind(TYPES.Sync_CONTENT_SIZE_TRANSFER_LIMIT)
-      .toConstantValue(
-        env.get('CONTENT_SIZE_TRANSFER_LIMIT', true)
-          ? +env.get('CONTENT_SIZE_TRANSFER_LIMIT', true)
-          : this.DEFAULT_CONTENT_SIZE_TRANSFER_LIMIT,
-      )
+      .toConstantValue(positiveTransferLimit(env.get('CONTENT_SIZE_TRANSFER_LIMIT', true), DEFAULT_SYNC_PAGE_BYTES))
     container
       .bind(TYPES.Sync_MAX_ITEMS_LIMIT)
       .toConstantValue(
@@ -806,9 +806,10 @@ export class ContainerConfigLoader {
     container
       .bind(TYPES.Sync_SHADOW_BANNED_CONTENT_SIZE_TRANSFER_LIMIT)
       .toConstantValue(
-        env.get('SHADOW_BANNED_CONTENT_SIZE_TRANSFER_LIMIT', true)
-          ? +env.get('SHADOW_BANNED_CONTENT_SIZE_TRANSFER_LIMIT', true)
-          : this.DEFAULT_SHADOW_BANNED_CONTENT_SIZE_TRANSFER_LIMIT,
+        positiveTransferLimit(
+          env.get('SHADOW_BANNED_CONTENT_SIZE_TRANSFER_LIMIT', true),
+          this.DEFAULT_SHADOW_BANNED_CONTENT_SIZE_TRANSFER_LIMIT,
+        ),
       )
     container
       .bind<number>(TYPES.Sync_FREE_USER_CONTENT_LIMIT_BYTES)
@@ -910,6 +911,7 @@ export class ContainerConfigLoader {
           container.get(TYPES.Sync_MAX_ITEMS_LIMIT),
           container.get(TYPES.Sync_SHADOW_BANNED_MAX_ITEMS_LIMIT),
           container.get(TYPES.Sync_SHADOW_BANNED_CONTENT_SIZE_TRANSFER_LIMIT),
+          container.get(TYPES.Sync_ItemHttpMapper),
         ),
       )
     container

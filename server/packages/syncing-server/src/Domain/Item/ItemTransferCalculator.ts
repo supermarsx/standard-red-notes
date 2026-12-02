@@ -10,34 +10,25 @@ export class ItemTransferCalculator implements ItemTransferCalculatorInterface {
   async computeItemUuidsToFetch(
     itemContentSizeDescriptors: ItemContentSizeDescriptor[],
     bytesTransferLimit: number,
-    userUuid: Uuid,
+    _userUuid: Uuid,
   ): Promise<{ uuids: Array<string>; transferLimitBreachedBeforeEndOfItems: boolean }> {
     const itemUuidsToFetch = []
     let totalContentSizeInBytes = 0
-    let transferLimitBreached = false
     for (const itemContentSize of itemContentSizeDescriptors) {
-      const contentSize = itemContentSize.props.contentSize ?? 0
-
+      const contentSize = itemContentSize.props.contentSize ?? bytesTransferLimit
+      if (itemUuidsToFetch.length && totalContentSizeInBytes + contentSize > bytesTransferLimit) {
+        break
+      }
       itemUuidsToFetch.push(itemContentSize.props.uuid.value)
       totalContentSizeInBytes += contentSize
-
-      transferLimitBreached = this.isTransferLimitBreached({
-        totalContentSizeInBytes,
-        bytesTransferLimit,
-        itemUuidsToFetch,
-        itemContentSizeDescriptors,
-        userUuid,
-      })
-
-      if (transferLimitBreached) {
+      if (totalContentSizeInBytes >= bytesTransferLimit) {
         break
       }
     }
 
     return {
       uuids: itemUuidsToFetch,
-      transferLimitBreachedBeforeEndOfItems:
-        transferLimitBreached && itemUuidsToFetch.length < itemContentSizeDescriptors.length,
+      transferLimitBreachedBeforeEndOfItems: itemUuidsToFetch.length < itemContentSizeDescriptors.length,
     }
   }
 

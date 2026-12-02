@@ -8,6 +8,7 @@ import { ItemTransferCalculatorInterface } from '../../../Item/ItemTransferCalcu
 import { GetItemsDTO } from './GetItemsDTO'
 import { SharedVaultUserRepositoryInterface } from '../../../SharedVault/User/SharedVaultUserRepositoryInterface'
 import { ItemRepositoryInterface } from '../../../Item/ItemRepositoryInterface'
+import { ItemHttpMapper } from '../../../../Mapping/Http/ItemHttpMapper'
 import { decodeSyncTokenExtension, scopeDigestFor, SYNC_POSITION_FUTURE_ALLOWANCE_MICROSECONDS } from '../SyncToken'
 
 type SyncPosition = {
@@ -18,6 +19,8 @@ type SyncPosition = {
   ownWriteCeilingMicroseconds?: number
   scopeDigest?: string
 }
+
+export const DEFAULT_SYNC_PAGE_BYTES = 256 * 1024
 
 export class GetItems implements UseCaseInterface<GetItemsResult> {
   private readonly DEFAULT_ITEMS_LIMIT = 150
@@ -37,6 +40,7 @@ export class GetItems implements UseCaseInterface<GetItemsResult> {
     // and specs keep their arity; the Container passes the env-configured values.
     private shadowBannedMaxItemsSyncLimit: number = 25,
     private shadowBannedContentSizeTransferLimit: number = 1_048_576,
+    private readonly itemHttpMapper = new ItemHttpMapper(timer),
   ) {}
 
   async execute(dto: GetItemsDTO): Promise<Result<GetItemsResult>> {
@@ -141,7 +145,7 @@ export class GetItems implements UseCaseInterface<GetItemsResult> {
       const { descriptors, timestamps, hasMore } = await this.itemRepository.findContentSizePage(query)
       const { uuids, transferLimitBreachedBeforeEndOfItems } =
         await this.itemTransferCalculator.computeItemUuidsToFetch(descriptors, transferLimit, userUuid)
-      const items = uuids.length
+      const hydrated = uuids.length
         ? await this.itemRepository.findAll({
             userUuid: query.userUuid,
             includeSharedVaultUuids: query.includeSharedVaultUuids,
@@ -152,19 +156,14 @@ export class GetItems implements UseCaseInterface<GetItemsResult> {
             sortOrder: 'ASC',
           })
         : []
-      if (!hasMore && !transferLimitBreachedBeforeEndOfItems) {
+      const items = this.fitHydratedItems(uuids, hydrated, transferLimit)
+      if (!hasMore && !transferLimitBreachedBeforeEndOfItems && items.length === hydrated.length) {
         return Result.ok({ items, cursorToken: undefined })
       }
 
       // A concurrent rewrite may have reordered the hydrated rows. Advance
       // only to a delivered UUID at its position in the descriptor snapshot.
-      const delivered = new Set(items.map((item) => item.id.toString()))
-      let lastUuid: string | undefined
-      for (const uuid of uuids) {
-        if (delivered.has(uuid)) {
-          lastUuid = uuid
-        }
-      }
+      const lastUuid = items[items.length - 1]?.id.toString()
       if (lastUuid !== undefined) {
         const timestamp = timestamps.get(lastUuid)
         if (!Number.isSafeInteger(timestamp)) {
@@ -177,6 +176,39 @@ export class GetItems implements UseCaseInterface<GetItemsResult> {
       }
     }
     return Result.fail('Sync page could not be read consistently. Please retry.')
+  }
+
+  private fitHydratedItems(uuids: string[], hydrated: Item[], transferLimit: number): Item[] {
+    // A single item is indivisible and always makes progress, including when it exceeds the budget.
+    if (hydrated.length < 2) {
+      return hydrated
+    }
+
+    const byUuid = new Map(hydrated.map((item) => [item.id.toString(), item]))
+    const items: Item[] = []
+    let bytes = 2 // JSON array brackets
+    for (const uuid of uuids) {
+      const item = byUuid.get(uuid)
+      if (!item) {
+        continue
+      }
+      // Avoid copying a large ciphertext just to discover that it exceeds the remaining budget.
+      const remaining = transferLimit - bytes - (items.length ? 1 : 0)
+      const itemBytes =
+        (item.props.content?.length ?? 0) > remaining
+          ? Infinity
+          : Buffer.byteLength(JSON.stringify(this.itemHttpMapper.toProjection(item)))
+      if (itemBytes > remaining) {
+        if (!items.length) {
+          items.push(item)
+        }
+        break
+      }
+      bytes += itemBytes + (items.length ? 1 : 0)
+      items.push(item)
+    }
+
+    return items
   }
 
   /**

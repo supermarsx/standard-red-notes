@@ -64,6 +64,7 @@ describe('GetItems', () => {
 
     timer = {} as jest.Mocked<TimerInterface>
     timer.getTimestampInMicroseconds = jest.fn().mockReturnValue(123)
+    timer.convertMicrosecondsToStringDate = jest.fn().mockReturnValue('1970-01-01T00:00:00.000Z')
     timer.convertStringDateToMicroseconds = jest.fn().mockReturnValue(123)
 
     sharedVaultUserRepository = {} as jest.Mocked<SharedVaultUserRepositoryInterface>

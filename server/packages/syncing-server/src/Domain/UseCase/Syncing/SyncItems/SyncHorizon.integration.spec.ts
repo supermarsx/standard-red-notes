@@ -25,9 +25,10 @@ import { TypeORMSharedVault } from '../../../../Infra/TypeORM/TypeORMSharedVault
 import { TypeORMSharedVaultUser } from '../../../../Infra/TypeORM/TypeORMSharedVaultUser'
 import { SQLItemRepository } from '../../../../Infra/TypeORM/SQLItemRepository'
 import { SQLItemPersistenceMapper } from '../../../../Mapping/Persistence/SQLItemPersistenceMapper'
+import { ItemHttpMapper } from '../../../../Mapping/Http/ItemHttpMapper'
 import { SharedVaultUserPersistenceMapper } from '../../../../Mapping/Persistence/SharedVaultUserPersistenceMapper'
 import { GetItem } from '../GetItem/GetItem'
-import { GetItems } from '../GetItems/GetItems'
+import { DEFAULT_SYNC_PAGE_BYTES, GetItems } from '../GetItems/GetItems'
 import { SaveItems } from '../SaveItems/SaveItems'
 import { SaveNewItem } from '../SaveNewItem/SaveNewItem'
 import { UpdateExistingItem } from '../UpdateExistingItem/UpdateExistingItem'
@@ -120,7 +121,7 @@ const buildHarness = async (options?: { vaultUuidsForUser?: string[] }): Promise
   const getItems = new GetItems(
     instrumentedRepository,
     sharedVaultUserRepository,
-    10_000_000,
+    DEFAULT_SYNC_PAGE_BYTES,
     new ItemTransferCalculator(log),
     timer,
     150,
@@ -338,6 +339,105 @@ const pullToExhaustion = async (
 
   return { uuids, sawCursor, lastResponse: lastResponse as SyncItemsResponse }
 }
+
+describe('account sync transfer budget', () => {
+  const ids = Array.from({ length: 5 }, (_, i) => `00000000-0000-0000-0000-${String(i + 1).padStart(12, '0')}`)
+  let harness: Harness
+  beforeEach(async () => {
+    harness = await buildHarness()
+  })
+  afterEach(async () => {
+    await harness.destroy()
+  })
+
+  it('pages the actual JSON byte count at tied timestamps and delivers an indivisible oversized item alone', async () => {
+    const contents = ['é'.repeat(70_000), '"'.repeat(70_000), 'x'.repeat(300_000), 'short', 'final']
+    for (const [index, content] of contents.entries()) {
+      await seedItem(harness, ids[index], USER_A, 1_000, { content })
+    }
+    // Both old rows with unknown sizes and stale, too-small size estimates exist on real accounts.
+    await harness.dataSource.query('UPDATE items SET content_size = 1')
+    await harness.dataSource.query('UPDATE items SET content_size = NULL WHERE uuid = ?', [ids[0]])
+    const descriptors = await harness.repository.findContentSizePage({ userUuid: USER_A, uuids: [ids[0]], limit: 1 })
+    expect(descriptors.descriptors[0].props.contentSize).toBe(
+      Buffer.byteLength(contents[0]) + Buffer.byteLength('enc-key'),
+    )
+    const mapper = new ItemHttpMapper(harness.timer)
+    let cursorToken: string | undefined
+    for (const indexes of [[0], [1], [2], [3, 4]]) {
+      const page = (await harness.syncItems.execute(syncDto({ syncToken: v2Token(0), cursorToken }))).getValue()
+      expect(page.retrievedItems.map((item) => item.id.toString())).toEqual(indexes.map((i) => ids[i]))
+      const bytes = Buffer.byteLength(JSON.stringify(page.retrievedItems.map((item) => mapper.toProjection(item))))
+      if (indexes[0] === 2) {
+        expect(bytes).toBeGreaterThan(DEFAULT_SYNC_PAGE_BYTES)
+      } else {
+        expect(bytes).toBeLessThanOrEqual(DEFAULT_SYNC_PAGE_BYTES)
+      }
+      const last = indexes[indexes.length - 1]
+      cursorToken = page.cursorToken
+      expect(cursorToken).toBe(last === ids.length - 1 ? undefined : v3Cursor(1_000, ids[last]))
+    }
+  })
+
+  it('uses the descriptor order and original timestamp when a row grows and reorders before hydration', async () => {
+    for (const [index, uuid] of ids.slice(0, 3).entries()) {
+      await seedItem(harness, uuid, USER_A, 1_000 + index, { content: 'small' })
+    }
+    harness.onAfterFirstRowRead = async () => {
+      harness.onAfterFirstRowRead = undefined
+      await harness.dataSource.query('UPDATE items SET content = ?, updated_at_timestamp = ? WHERE uuid = ?', [
+        'x'.repeat(DEFAULT_SYNC_PAGE_BYTES),
+        2_000,
+        ids[0],
+      ])
+    }
+    const page = (await harness.syncItems.execute(syncDto({ syncToken: v2Token(0) }))).getValue()
+    expect(page.retrievedItems.map((item) => item.id.toString())).toEqual([ids[0]])
+    expect(page.cursorToken).toBe(v3Cursor(1_000, ids[0]))
+    const next = (
+      await harness.syncItems.execute(syncDto({ syncToken: page.syncToken, cursorToken: page.cursorToken }))
+    ).getValue()
+    expect(next.retrievedItems.map((item) => item.id.toString())).toEqual([ids[1], ids[2]])
+    expect(next.cursorToken).toBe(v3Cursor(1_002, ids[2]))
+    const last = (
+      await harness.syncItems.execute(syncDto({ syncToken: next.syncToken, cursorToken: next.cursorToken }))
+    ).getValue()
+    expect(last.retrievedItems.map((item) => item.id.toString())).toEqual([ids[0]])
+    expect(last.cursorToken).toBeUndefined()
+  })
+
+  it('returns every save and conflict even when their corresponding retrieval is on a later page', async () => {
+    const content = 'x'.repeat(150_000)
+    await seedItem(harness, ids[0], USER_A, 1_000, { content })
+    await seedItem(harness, ids[1], USER_A, 2_000, { content })
+    const page = (
+      await harness.syncItems.execute(
+        syncDto({
+          syncToken: v2Token(0),
+          itemHashes: [itemHashFor(ids[1], USER_A, 'outdated edit', 1_000), itemHashFor(ids[2], USER_A, 'new note', 0)],
+        }),
+      )
+    ).getValue()
+    expect(page.retrievedItems.map((item) => item.id.toString())).toEqual([ids[0]])
+    expect(page.cursorToken).toBe(v3Cursor(1_000, ids[0]))
+    expect(page.savedItems.map((item) => item.id.toString())).toEqual([ids[2]])
+    expect(page.conflicts).toHaveLength(1)
+    expect(page.conflicts[0].serverItem?.id.toString()).toBe(ids[1])
+    expect(page.conflicts[0].serverItem?.props.content).toBe(content)
+  })
+
+  it('keeps the initial decryption-key supplement even when a filtered page is already full', async () => {
+    await seedItem(harness, ids[0], USER_A, 1_000, { content: 'x'.repeat(DEFAULT_SYNC_PAGE_BYTES) })
+    await seedItem(harness, ids[1], USER_A, 2_000, { content: 'items-key' })
+    await harness.dataSource.query('UPDATE items SET content_type = ? WHERE uuid = ?', [
+      ContentType.TYPES.ItemsKey,
+      ids[1],
+    ])
+    const page = (await harness.syncItems.execute(syncDto({ contentType: ContentType.TYPES.Note }))).getValue()
+    expect(page.retrievedItems.map((item) => item.id.toString())).toEqual([ids[1], ids[0]])
+    expect(page.cursorToken).toBeUndefined()
+  })
+})
 
 describe('t99 defect 1 — the response token comes from the SAVE half, the items from the GET half', () => {
   const TRIALS = 10

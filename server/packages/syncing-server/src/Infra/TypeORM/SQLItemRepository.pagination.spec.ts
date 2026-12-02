@@ -26,18 +26,22 @@ describe('SQLItemRepository timestamp pagination', () => {
     const { repository, queryBuilder } = createRepository()
     const uuid = '11111111-1111-1111-1111-111111111111'
     const nextUuid = '22222222-2222-2222-2222-222222222222'
-    queryBuilder.getRawMany.mockResolvedValue([
-      { uuid: 'invalid', contentSize: 1 },
-      { uuid, contentSize: null },
-      { uuid: nextUuid, contentSize: 7 },
-    ])
+    queryBuilder.getRawMany
+      .mockResolvedValueOnce([
+        { uuid: 'invalid', contentSize: 1 },
+        { uuid, contentSize: null },
+        { uuid: nextUuid, contentSize: 7 },
+      ])
+      .mockResolvedValueOnce([{ uuid, contentSize: 4_000 }])
 
     const page = await repository.findContentSizePage({ userUuid: uuid, limit: 2 })
 
     expect(queryBuilder.take).toHaveBeenCalledWith(3)
-    expect(queryBuilder.getRawMany).toHaveBeenCalledTimes(1)
+    expect(queryBuilder.getRawMany).toHaveBeenCalledTimes(2)
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith('item.uuid IN (:...uuids)', { uuids: [uuid] })
     expect(page.hasMore).toBe(true)
     expect(page.descriptors.map((item) => item.props.uuid.value)).toEqual([uuid])
+    expect(page.descriptors[0].props.contentSize).toBe(4_000)
   })
 
   it('finishes on an exactly full final page', async () => {
@@ -49,6 +53,7 @@ describe('SQLItemRepository timestamp pagination', () => {
 
     expect(page.hasMore).toBe(false)
     expect(page.descriptors).toHaveLength(1)
+    expect(queryBuilder.getRawMany).toHaveBeenCalledTimes(1)
   })
 
   it('orders equal timestamps by UUID and applies an exclusive composite keyset boundary', async () => {

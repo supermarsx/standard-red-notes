@@ -178,6 +178,24 @@ export class SQLItemRepository implements ItemRepositoryInterface {
     if (hasMore) {
       rows.pop()
     }
+    // Keep the covering index for current rows. For legacy rows lacking a stored
+    // estimate, measure the large text fields in SQL before fetching their bodies.
+    const unsized = rows.filter((row) => row.contentSize === null || row.contentSize < 0)
+    if (unsized.length) {
+      const sizes = await readFromPrimary(this.ormRepository, (runner) =>
+        this.createFindAllQueryBuilder({ ...query, uuids: unsized.map((row) => row.uuid), offset: undefined }, runner)
+          .select('item.uuid', 'uuid')
+          .addSelect(
+            'COALESCE(OCTET_LENGTH(item.content), 0) + COALESCE(OCTET_LENGTH(item.enc_item_key), 0)',
+            'contentSize',
+          )
+          .getRawMany<ContentSizeRow>(),
+      )
+      const sizesByUuid = new Map(sizes.map((row) => [row.uuid, Number(row.contentSize)]))
+      for (const row of unsized) {
+        row.contentSize = sizesByUuid.get(row.uuid) ?? null
+      }
+    }
     const timestamps = new Map(rows.map((row) => [row.uuid, Number(row.updatedAtTimestamp)]))
     return { descriptors: this.toContentSizeDescriptors(rows), timestamps, hasMore }
   }

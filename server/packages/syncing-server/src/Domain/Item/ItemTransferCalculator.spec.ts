@@ -21,7 +21,7 @@ describe('ItemTransferCalculator', () => {
   })
 
   describe('fetching uuids', () => {
-    it('should compute uuids to fetch based on transfer limit - one item overlaping limit', async () => {
+    it('leaves the first item that would cross the limit for the next page', async () => {
       const itemContentSizeDescriptors = [
         ItemContentSizeDescriptor.create('00000000-0000-0000-0000-000000000000', 20).getValue(),
         ItemContentSizeDescriptor.create('00000000-0000-0000-0000-000000000001', 20).getValue(),
@@ -31,12 +31,8 @@ describe('ItemTransferCalculator', () => {
       const result = await createCalculator().computeItemUuidsToFetch(itemContentSizeDescriptors, 50, userUuid)
 
       expect(result).toEqual({
-        uuids: [
-          '00000000-0000-0000-0000-000000000000',
-          '00000000-0000-0000-0000-000000000001',
-          '00000000-0000-0000-0000-000000000002',
-        ],
-        transferLimitBreachedBeforeEndOfItems: false,
+        uuids: ['00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000001'],
+        transferLimitBreachedBeforeEndOfItems: true,
       })
     })
 
@@ -55,7 +51,7 @@ describe('ItemTransferCalculator', () => {
       })
     })
 
-    it('should compute uuids to fetch based on transfer limit - content size not defined on an item', async () => {
+    it('reserves an unresolved size for a fresh page', async () => {
       const itemContentSizeDescriptors = [
         ItemContentSizeDescriptor.create('00000000-0000-0000-0000-000000000000', 20).getValue(),
         ItemContentSizeDescriptor.create('00000000-0000-0000-0000-000000000001', 20).getValue(),
@@ -65,16 +61,12 @@ describe('ItemTransferCalculator', () => {
       const result = await createCalculator().computeItemUuidsToFetch(itemContentSizeDescriptors, 50, userUuid)
 
       expect(result).toEqual({
-        uuids: [
-          '00000000-0000-0000-0000-000000000000',
-          '00000000-0000-0000-0000-000000000001',
-          '00000000-0000-0000-0000-000000000002',
-        ],
-        transferLimitBreachedBeforeEndOfItems: false,
+        uuids: ['00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000001'],
+        transferLimitBreachedBeforeEndOfItems: true,
       })
     })
 
-    it('should compute uuids to fetch based on transfer limit - first item over the limit', async () => {
+    it('fetches an oversized first item on its own', async () => {
       const itemContentSizeDescriptors = [
         ItemContentSizeDescriptor.create('00000000-0000-0000-0000-000000000000', 50).getValue(),
         ItemContentSizeDescriptor.create('00000000-0000-0000-0000-000000000001', 20).getValue(),
@@ -84,7 +76,7 @@ describe('ItemTransferCalculator', () => {
       const result = await createCalculator().computeItemUuidsToFetch(itemContentSizeDescriptors, 40, userUuid)
 
       expect(result).toEqual({
-        uuids: ['00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000001'],
+        uuids: ['00000000-0000-0000-0000-000000000000'],
         transferLimitBreachedBeforeEndOfItems: true,
       })
     })
