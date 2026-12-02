@@ -47,9 +47,9 @@ const Dropdown = ({
     <div
       className={classNameOverride.wrapper}
       onKeyDown={(event) => {
-        if (event.key === KeyboardKey.Escape) {
+        if (event.key === KeyboardKey.Escape && isExpanded) {
           event.stopPropagation()
-          select.toggle()
+          select.hide()
         }
       }}
     >

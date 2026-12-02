@@ -477,7 +477,7 @@ export const BlocksEditor: FunctionComponent<BlocksEditorProps> = ({
         onOwnerReady={onChecklistOwnerReady}
       />
       <CodeHighlightPlugin />
-      <EditorElementContextMenu flushChanges={flushWithBypass} />
+      <EditorElementContextMenu key={noteUuid} noteUuid={noteUuid} flushChanges={flushWithBypass} />
       {application && interactiveOwner && <ConfiguredFormattingPlugin keyboardService={application.keyboardService} />}
       <LinkPlugin />
       <CrossReferencesPlugin noteUuid={noteUuid} />

@@ -49,6 +49,7 @@ jest.mock('@/Assistant/useAssistantChangeLedger', () => ({ useAssistantChangeLed
 jest.mock('@/Components/Icon/Icon', () => ({
   __esModule: true,
   default: ({ type }: { type: string }) => <span data-icon={type} />,
+  isIconEmoji: () => false,
 }))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true

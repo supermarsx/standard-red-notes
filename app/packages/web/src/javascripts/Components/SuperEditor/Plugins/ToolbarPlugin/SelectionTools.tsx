@@ -2,28 +2,24 @@ import { FunctionComponent, useCallback, useEffect, useRef, useState } from 'rea
 import { $getRoot, LexicalEditor } from 'lexical'
 import { ApplicationEvent } from '@standardnotes/snjs'
 import { classNames } from '@standardnotes/utils'
-import { addToast, ToastType } from '@standardnotes/toast'
 import Icon, { isIconEmoji } from '@/Components/Icon/Icon'
 import Popover from '@/Components/Popover/Popover'
 import { useApplication } from '@/Components/ApplicationProvider'
 import {
-  buildTranslateInstruction,
   getSelectionActions,
   getSelectionAIAvailability,
   SelectionAction,
   SelectionActionGroup,
 } from '@/Assistant/selectionActions'
 import { filterLanguages } from '@/Assistant/languages'
-import { publishAssistantDirective } from '@/Assistant/assistantDirectives'
-import { useResponsiveAppPane } from '@/Components/Panes/ResponsivePaneProvider'
-import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
+import { useSelectionActionRunner, type SelectionActionInput } from '@/Assistant/useSelectionActionRunner'
 import { captureSelectionSnapshot } from './SelectionReplacement'
 import { superEditorPortalTarget } from '../../ownSuperEditorElements'
 
 const BTN =
   'border-border bg-default text-text flex select-none items-center gap-1.5 rounded-md border px-2 py-1.5 transition-colors duration-75 hover:bg-contrast focus-visible:border-info focus-visible:outline-none disabled:opacity-40'
 
-type RunExtra = { customInstruction?: string; language?: string }
+type RunExtra = SelectionActionInput
 
 /**
  * One toolbar icon per AI action (replacing the former single greyed-out
@@ -187,7 +183,7 @@ const SelectionTools: FunctionComponent<{ editor: LexicalEditor; hasSelection: b
   noteUuid,
 }) => {
   const application = useApplication()
-  const { presentPane } = useResponsiveAppPane()
+  const runSelectionAction = useSelectionActionRunner(application, noteUuid)
   const busy = null
   const [activeGroup, setActiveGroup] = useState<SelectionActionGroup>('text-review')
 
@@ -208,56 +204,12 @@ const SelectionTools: FunctionComponent<{ editor: LexicalEditor; hasSelection: b
 
   const run = useCallback(
     async (action: SelectionAction, extra?: RunExtra) => {
-      const sourceNote = noteUuid ? application.items.findItem(noteUuid) : undefined
-      if (!sourceNote || sourceNote.trashed || sourceNote.locked || !application.isAuthorizedToRenderItem(sourceNote)) {
-        addToast({ type: ToastType.Error, message: 'This note is not available to the Assistant.' })
-        return
-      }
       const snap = captureSelectionSnapshot(editor)
       const hasTextSelection = !!snap?.text.trim()
       const text = hasTextSelection ? snap!.text : editor.getEditorState().read(() => $getRoot().getTextContent())
-      if (!text.trim()) {
-        return
-      }
-      const avail = getSelectionAIAvailability(application)
-      if (!avail.available) {
-        addToast({ type: ToastType.Error, message: avail.reason ?? 'The AI assistant is not available.' })
-        return
-      }
-      let instruction: string
-      if (action.needsLanguage) {
-        const language = (extra?.language ?? '').trim()
-        if (!language) {
-          return
-        }
-        instruction = buildTranslateInstruction(action.prompt, language)
-      } else if (action.freeform) {
-        instruction = (extra?.customInstruction ?? '').trim()
-        if (!instruction) {
-          return
-        }
-      } else {
-        instruction = action.prompt
-      }
-
-      const metadataInstruction =
-        action.group === 'checklists'
-          ? '\n\nBefore relying on checked state or task metadata, use notes.readBlocks for Super notes (or notes.read for other note types) with the normal permission checks. Plain text alone does not establish completion. Do not silently broaden selected-text access.'
-          : ''
-      const accountScope = application.sessions.getUser()?.uuid ?? `anonymous:${application.identifier}`
-      presentPane(AppPaneId.Assistant)
-      const published = publishAssistantDirective({
-        accountScope,
-        noteUuid,
-        instruction: `${instruction}${metadataInstruction}\n\nDiscuss proposed changes in this chat. Use the normal permission and change-review controls before editing the note.`,
-        selectedText: text,
-        contextKind: hasTextSelection ? 'selection' : 'note',
-      })
-      if (!published) {
-        addToast({ type: ToastType.Error, message: 'The note context could not be sent to the Assistant.' })
-      }
+      runSelectionAction(action, text, hasTextSelection ? 'selection' : 'note', extra)
     },
-    [application, editor, noteUuid, presentPane],
+    [editor, runSelectionAction],
   )
 
   const disabledBase = (!hasSelection && !noteUuid) || !availability.available

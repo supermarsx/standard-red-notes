@@ -17,6 +17,7 @@ import {
   MIN_COLUMN_WEIGHT,
   MIN_PAGE_DIMENSION_MM,
   MARGIN_PRESETS,
+  loadNoteLayout,
   NoteLayout,
   PAGE_NUMBER_FORMATS,
   regionalPageSizeOptions,
@@ -24,6 +25,8 @@ import {
   resolveMargin,
   resolvePageDimensionsMm,
 } from './layoutSettings'
+import Dropdown from '@/Components/Dropdown/Dropdown'
+import type { DropdownItem } from '@/Components/Dropdown/DropdownItem'
 import { WatermarkFields } from './WatermarkFields'
 
 const COLUMN_PRESETS = [
@@ -61,27 +64,22 @@ export function PageColumnFields({
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <Field label={t('columnPreset')}>
-        <select
-          className={inputClass}
-          value={preset?.id ?? 'custom'}
-          onChange={(event) => {
-            const selected = COLUMN_PRESETS.find((option) => option.id === event.target.value)
-            if (selected) {
-              onChange({ columns: selected.count, columnSizing: { ...columnSizing, weights: [...selected.weights] } })
-            } else {
-              updateSizing({ weights })
-            }
-          }}
-        >
-          {COLUMN_PRESETS.map((option) => (
-            <option key={option.id} value={option.id}>
-              {t(option.id)}
-            </option>
-          ))}
-          <option value="custom">{t('columnsCustom')}</option>
-        </select>
-      </Field>
+      <LayoutChoice
+        label={t('columnPreset')}
+        value={preset?.id ?? 'custom'}
+        items={[
+          ...COLUMN_PRESETS.map((option) => ({ value: option.id, label: t(option.id) })),
+          { value: 'custom', label: t('columnsCustom') },
+        ]}
+        onChange={(value) => {
+          const selected = COLUMN_PRESETS.find((option) => option.id === value)
+          if (selected) {
+            onChange({ columns: selected.count, columnSizing: { ...columnSizing, weights: [...selected.weights] } })
+          } else {
+            updateSizing({ weights })
+          }
+        }}
+      />
       <div className="grid grid-cols-2 gap-2">
         <LayoutNumberField
           label={t('columnCount')}
@@ -167,6 +165,35 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
     </label>
   )
 }
+function LayoutChoice({
+  label,
+  value,
+  items,
+  onChange,
+}: {
+  label: string
+  value: string
+  items: DropdownItem[]
+  onChange: (value: string) => void
+}) {
+  return (
+    <Dropdown
+      label={label}
+      value={value}
+      items={items}
+      onChange={onChange}
+      showLabel
+      fullWidth
+      popoverPlacement="bottom-start"
+      classNameOverride={{
+        wrapper: 'flex min-w-0 flex-col gap-1 text-sm',
+        button: '!min-w-0 !px-2',
+        popover: 'shadow-lg',
+      }}
+    />
+  )
+}
+
 function Choice({
   label,
   value,
@@ -179,15 +206,12 @@ function Choice({
   onChange: (value: string) => void
 }) {
   return (
-    <Field label={label}>
-      <select className={inputClass} value={value} onChange={(event) => onChange(event.target.value)}>
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
-    </Field>
+    <LayoutChoice
+      label={label}
+      value={value}
+      onChange={onChange}
+      items={options.map((option) => ({ label: option, value: option }))}
+    />
   )
 }
 function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (value: boolean) => void }) {
@@ -367,19 +391,12 @@ function BandFields({
           options={HEADER_FOOTER_ALIGNS}
           onChange={(align) => onChange({ align: align as HeaderFooter['align'] })}
         />
-        <Field label={`${label} font`}>
-          <select
-            className={inputClass}
-            value={value.fontId ?? 'default'}
-            onChange={(event) => onChange({ fontId: event.target.value as HeaderFooter['fontId'] })}
-          >
-            {HEADER_FOOTER_FONTS.map((font) => (
-              <option key={font.id} value={font.id}>
-                {font.label}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <LayoutChoice
+          label={`${label} font`}
+          value={value.fontId ?? 'default'}
+          items={HEADER_FOOTER_FONTS.map((font) => ({ value: font.id, label: font.label }))}
+          onChange={(fontId) => onChange({ fontId: fontId as HeaderFooter['fontId'] })}
+        />
         <LayoutNumberField
           label={`${label} font size (pt, blank = automatic)`}
           value={value.fontSizePt}
@@ -509,43 +526,36 @@ export function PageLayoutFields({
         </div>
       )}
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Page size">
-          <select
-            className={inputClass}
-            value={layout.pageSizeId}
-            onChange={(event) => onChange({ pageSizeId: event.target.value })}
-          >
-            {sizes.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.label}
-              </option>
-            ))}
-            <option value={CUSTOM_PAGE_SIZE_ID}>Custom</option>
-          </select>
-        </Field>
-        <Choice
-          label="Orientation"
+        <LayoutChoice
+          label={t('editor:layoutPageSize', { defaultValue: 'Page size' })}
+          value={layout.pageSizeId}
+          items={[
+            ...sizes.map((option) => ({ value: option.id, label: option.label })),
+            { value: CUSTOM_PAGE_SIZE_ID, label: t('editor:layoutCustom', { defaultValue: 'Custom' }) },
+          ]}
+          onChange={(pageSizeId) => onChange({ pageSizeId })}
+        />
+        <LayoutChoice
+          label={t('editor:layoutOrientation', { defaultValue: 'Orientation' })}
           value={layout.orientation}
-          options={['portrait', 'landscape']}
+          items={[
+            { value: 'portrait', label: t('editor:layoutPortrait', { defaultValue: 'Portrait' }) },
+            { value: 'landscape', label: t('editor:layoutLandscape', { defaultValue: 'Landscape' }) },
+          ]}
           onChange={(orientation) => onChange({ orientation: orientation as NoteLayout['orientation'] })}
         />
       </div>
       {layout.pageSizeId === CUSTOM_PAGE_SIZE_ID && <CustomPageSizeFields layout={layout} onChange={onChange} />}
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Margins">
-          <select
-            className={inputClass}
-            value={layout.marginId}
-            onChange={(event) => onChange({ marginId: event.target.value })}
-          >
-            {MARGIN_PRESETS.map((preset) => (
-              <option key={preset.id} value={preset.id}>
-                {preset.label}
-              </option>
-            ))}
-            <option value={CUSTOM_MARGIN_ID}>Custom</option>
-          </select>
-        </Field>
+        <LayoutChoice
+          label={t('editor:layoutMargins', { defaultValue: 'Margins' })}
+          value={layout.marginId}
+          items={[
+            ...MARGIN_PRESETS.map((preset) => ({ value: preset.id, label: preset.label })),
+            { value: CUSTOM_MARGIN_ID, label: t('editor:layoutCustom', { defaultValue: 'Custom' }) },
+          ]}
+          onChange={(marginId) => onChange({ marginId })}
+        />
       </div>
       {layout.marginId === CUSTOM_MARGIN_ID && <CustomPageMarginFields layout={layout} onChange={onChange} />}
       <fieldset className="border-border rounded border p-3">
@@ -582,6 +592,27 @@ export function PageLayoutFields({
           </fieldset>
         </>
       )}
+    </div>
+  )
+}
+
+export function NotePageLayoutSettings({
+  noteUuid,
+  onChange,
+}: {
+  noteUuid?: string
+  onChange: (patch: Partial<NoteLayout>) => void
+}) {
+  const [layout, setLayout] = useState(() => loadNoteLayout(noteUuid))
+  return (
+    <div className="max-h-[65dvh] w-[min(34rem,75vw)] overflow-auto pe-2">
+      <PageLayoutFields
+        layout={layout}
+        onChange={(patch) => {
+          onChange(patch)
+          setLayout(loadNoteLayout(noteUuid))
+        }}
+      />
     </div>
   )
 }

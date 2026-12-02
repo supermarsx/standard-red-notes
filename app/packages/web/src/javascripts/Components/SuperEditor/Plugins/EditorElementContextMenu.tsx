@@ -16,15 +16,23 @@ import {
 import Menu from '@/Components/Menu/Menu'
 import MenuItemSeparator from '@/Components/Menu/MenuItemSeparator'
 import Popover from '@/Components/Popover/Popover'
+import { useApplicationOrNull } from '@/Components/ApplicationProvider'
 import ChecklistItemMenu from '../Checklist/ChecklistItemMenu'
 import { CHECKLIST_ITEM_MENU_ATTR } from '../Checklist/ChecklistDueControls'
 import EditorContextEditActions, { useEditorContextHistory } from './EditorContextEditActions'
 import HeadingContextActions from './HeadingContextActions'
 import ListItemContextActions from './ListItemContextActions'
+import EditorContextResearchActions from './EditorContextResearchActions'
+import useModal from '../Lexical/Hooks/useModal'
 
 type Target =
   { kind: 'heading'; key: NodeKey; tag: HeadingTagType } | { kind: 'list'; key: NodeKey; listType: ListType }
-type OpenMenu = Target & { point: { x: number; y: number }; selection: BaseSelection | null; trigger?: HTMLElement }
+type OpenMenu = (Target | { kind: 'text'; key: NodeKey }) & {
+  point: { x: number; y: number }
+  selection: BaseSelection | null
+  text: string
+  trigger?: HTMLElement
+}
 
 function $targetFromNode(node: LexicalNode | null): Target | undefined {
   for (let current = node; current; current = current.getParent()) {
@@ -41,11 +49,19 @@ function $targetFromNode(node: LexicalNode | null): Target | undefined {
   return undefined
 }
 
-export default function EditorElementContextMenu({ flushChanges }: { flushChanges?: () => void }) {
+export default function EditorElementContextMenu({
+  flushChanges,
+  noteUuid,
+}: {
+  flushChanges?: () => void
+  noteUuid?: string
+}) {
   const { t } = useTranslation('editor')
+  const application = useApplicationOrNull()
   const [editor] = useLexicalComposerContext()
   const history = useEditorContextHistory(editor)
   const [menu, setMenu] = useState<OpenMenu>()
+  const [dialog, showDialog] = useModal()
 
   useEffect(() => {
     const open = (event: MouseEvent | KeyboardEvent, button?: HTMLElement) => {
@@ -68,7 +84,17 @@ export default function EditorElementContextMenu({ flushChanges }: { flushChange
           event instanceof KeyboardEvent && $isRangeSelection(selection)
             ? selection.anchor.getNode()
             : $getNearestNodeFromDOMNode(button ?? target)
-        const element = $targetFromNode(node)
+        const selectedText =
+          !button &&
+          $isRangeSelection(selection) &&
+          !selection.isCollapsed() &&
+          node &&
+          selection.getNodes().some((selected) => selected.is(node) || node.isParentOf(selected))
+            ? selection.getTextContent().trim()
+            : ''
+        const element =
+          $targetFromNode(node) ??
+          (application && noteUuid && selectedText && node ? { kind: 'text' as const, key: node.getKey() } : undefined)
         if (!element || (button && (element.kind !== 'list' || element.listType !== 'check'))) {
           if (!button) {
             setMenu(undefined)
@@ -82,7 +108,7 @@ export default function EditorElementContextMenu({ flushChanges }: { flushChange
           event instanceof MouseEvent && !button && (event.clientX || event.clientY)
             ? { x: event.clientX, y: event.clientY }
             : { x: rect?.left ?? 0, y: rect?.bottom ?? 0 }
-        setMenu({ ...element, point, selection: selection?.clone() ?? null, trigger: button })
+        setMenu({ ...element, point, selection: selection?.clone() ?? null, text: selectedText, trigger: button })
       })
     }
     const context = (event: MouseEvent) => open(event)
@@ -115,10 +141,10 @@ export default function EditorElementContextMenu({ flushChanges }: { flushChange
       stopRoot()
       stopEditable()
     }
-  }, [editor])
+  }, [application, editor, noteUuid])
 
   if (!menu) {
-    return null
+    return dialog
   }
 
   const close = () => setMenu(undefined)
@@ -160,7 +186,9 @@ export default function EditorElementContextMenu({ flushChanges }: { flushChange
       ? t('contextSectionHeading', { defaultValue: 'Section heading' })
       : checklist
         ? t('checklistItem', { defaultValue: 'Checklist item' })
-        : t('contextListItem', { defaultValue: 'List item' })
+        : menu.kind === 'list'
+          ? t('contextListItem', { defaultValue: 'List item' })
+          : t('contextTextSelection')
 
   return (
     <Popover
@@ -196,10 +224,10 @@ export default function EditorElementContextMenu({ flushChanges }: { flushChange
           close={closeAndFocusEditor}
           flushChanges={flushChanges}
         />
-        <MenuItemSeparator />
+        {menu.kind !== 'text' && <MenuItemSeparator />}
         {menu.kind === 'heading' ? (
           <HeadingContextActions headingTag={menu.tag} run={runHeading} />
-        ) : (
+        ) : menu.kind === 'list' ? (
           <>
             {checklist && (
               <>
@@ -209,6 +237,15 @@ export default function EditorElementContextMenu({ flushChanges }: { flushChange
             )}
             <ListItemContextActions editor={editor} listType={menu.listType} run={runList} />
           </>
+        ) : null}
+        {application && noteUuid && menu.text && (
+          <EditorContextResearchActions
+            application={application}
+            noteUuid={noteUuid}
+            text={menu.text}
+            close={close}
+            showDialog={showDialog}
+          />
         )}
       </Menu>
     </Popover>

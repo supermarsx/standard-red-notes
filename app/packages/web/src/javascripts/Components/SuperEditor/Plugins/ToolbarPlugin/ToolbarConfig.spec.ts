@@ -261,29 +261,45 @@ describe('Navigation subsection (t61, static source assertion)', () => {
   })
 })
 
-describe('Page group includes the Header/footer button (t48)', () => {
-  it('lists PageHeaderFooter as the last button of the Page group', () => {
-    const page = DEFAULT_TOOLBAR_GROUPS.find((g) => g.id === ToolbarGroupId.Page)
-    expect(page).toBeDefined()
-    const ids = page!.buttons.map((b) => b.id)
-    expect(ids).toContain(ToolbarButtonId.PageHeaderFooter)
-    expect(ids).toEqual([
-      ToolbarButtonId.PageSize,
+describe('Layout groups', () => {
+  it('exposes page setup, text flow, and display as independently configurable groups', () => {
+    const groups = applyToolbarConfig({
+      groupOrder: [ToolbarGroupId.PageDisplay, ToolbarGroupId.PageFlow],
+      hiddenButtonIds: [ToolbarButtonId.PagePreview],
+      groupRows: { [ToolbarGroupId.PageFlow]: 1 },
+    }).filter((group) => [ToolbarGroupId.Page, ToolbarGroupId.PageFlow, ToolbarGroupId.PageDisplay].includes(group.id))
+    expect(groups.map((group) => group.id)).toEqual([
+      ToolbarGroupId.PageDisplay,
+      ToolbarGroupId.PageFlow,
+      ToolbarGroupId.Page,
+    ])
+    expect(groups[0].buttons.map((button) => button.id)).toEqual([
       ToolbarButtonId.PagedEditing,
-      ToolbarButtonId.PagePreview,
-      ToolbarButtonId.PageOrientation,
-      ToolbarButtonId.PageMargins,
-      ToolbarButtonId.PageBreaks,
-      ToolbarButtonId.PageColumns,
       ToolbarButtonId.PageHeaderFooter,
+    ])
+    expect(groups[1].rows).toBe(1)
+    expect(groups[1].buttons.map((button) => button.id)).toEqual([
+      ToolbarButtonId.PageColumns,
+      ToolbarButtonId.PageBreaks,
     ])
   })
 
-  it('keeps the Page group present (not filtered) after applying a default config', () => {
-    const resolved = applyToolbarConfig({ groupOrder: [], hiddenButtonIds: [] })
-    const page = resolved.find((g) => g.id === ToolbarGroupId.Page)
-    expect(page).toBeDefined()
-    expect(page!.buttons.map((b) => b.id)).toContain(ToolbarButtonId.PageHeaderFooter)
+  it('preserves legacy button order within the new groups', () => {
+    const config = normalizeToolbarConfig({
+      buttonOrder: {
+        [ToolbarGroupId.Page]: [
+          ToolbarButtonId.PageHeaderFooter,
+          ToolbarButtonId.PageBreaks,
+          ToolbarButtonId.PageColumns,
+          ToolbarButtonId.PageSize,
+        ],
+      },
+    })
+    expect(config.buttonOrder).toEqual({
+      [ToolbarGroupId.Page]: [ToolbarButtonId.PageSize],
+      [ToolbarGroupId.PageFlow]: [ToolbarButtonId.PageBreaks, ToolbarButtonId.PageColumns],
+      [ToolbarGroupId.PageDisplay]: [ToolbarButtonId.PageHeaderFooter],
+    })
   })
 })
 

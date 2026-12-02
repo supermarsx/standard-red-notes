@@ -36,8 +36,12 @@ import { ToolbarButtonId } from './ToolbarConfig'
 import { loadNoteLayout, resetNoteLayout } from '../../Layout/layoutSettings'
 
 jest.mock('@/Hooks/useMediaQuery', () => ({
+  ...jest.requireActual('@/Hooks/useMediaQuery'),
   useMediaQuery: () => false,
   MutuallyExclusiveMediaQueryBreakpoints: { sm: 'sm', md: 'md' },
+}))
+jest.mock('@/Hooks/useLifecycleAnimation', () => ({
+  useLifecycleAnimation: ({ open }: { open: boolean }) => [open, () => undefined],
 }))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -165,15 +169,23 @@ describe('ribbon tab strip is centred on the utility bar', () => {
     await mount()
     const layout = Array.from(tabStrip().querySelectorAll('button')).find((button) => button.textContent === 'Layout')!
     await act(async () => layout.click())
-    const selector = container.querySelector<HTMLSelectElement>('select[aria-label="Insert break"]')!
+    const breaks = container.querySelector<HTMLButtonElement>('button[aria-label="Breaks"]')!
+    const clickMenuItem = async (label: string) => {
+      const match = Array.from(container.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]')).find(
+        (button) => button.textContent?.trim() === label,
+      )!
+      await act(async () => match.click())
+    }
     const choose = async (select: HTMLSelectElement, value: string) => {
       await act(async () => {
         select.value = value
         select.dispatchEvent(new Event('change', { bubbles: true }))
       })
     }
-    await choose(selector, 'section-even')
-    await choose(selector, 'manage')
+    await act(async () => breaks.click())
+    await clickMenuItem('Section break (even page)')
+    await act(async () => breaks.click())
+    await clickMenuItem('Manage breaks…')
     const remove = document.querySelector<HTMLButtonElement>('button[aria-label="Remove break 1"]')!
     expect(remove).not.toBeNull()
     const type = remove.closest('li')!.querySelector<HTMLSelectElement>('select')!

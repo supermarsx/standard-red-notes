@@ -12,7 +12,7 @@ import Icon from '@/Components/Icon/Icon'
 import { classNames } from '@standardnotes/snjs'
 import { useTranslation } from 'react-i18next'
 import {
-  DEFAULT_GROUP_ROWS,
+  defaultGroupRows,
   DEFAULT_SUPER_TOOLBAR_CONFIG,
   DEFAULT_TOOLBAR_GROUPS,
   MAX_GROUP_ROWS,
@@ -120,7 +120,7 @@ const CustomizeToolbarDialog = ({ config: rawConfig, onChange, onClose }: Props)
 
   const setGroupRows = (groupId: ToolbarGroupId, rows: number) => {
     const nextRows = { ...(config.groupRows ?? {}) }
-    if (rows === DEFAULT_GROUP_ROWS) {
+    if (rows === defaultGroupRows(groupId)) {
       delete nextRows[groupId]
     } else {
       nextRows[groupId] = rows
@@ -162,7 +162,7 @@ const CustomizeToolbarDialog = ({ config: rawConfig, onChange, onClose }: Props)
           }
           const buttonOrder = resolveButtonOrder(config, groupId)
           const buttonById = new Map(group.buttons.map((b) => [b.id, b]))
-          const currentRows = config.groupRows?.[groupId] ?? DEFAULT_GROUP_ROWS
+          const currentRows = config.groupRows?.[groupId] ?? defaultGroupRows(groupId)
           const groupName = t(`ribbonGroup_${group.id}`, { defaultValue: group.label })
           return (
             <div key={groupId} className="border-border rounded border">

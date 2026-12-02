@@ -29,6 +29,8 @@ export enum ToolbarGroupId {
   Toolbar = 'toolbar',
   /** Standard Red Notes: per-note page layout (size, orientation, margins, columns). */
   Page = 'page',
+  PageFlow = 'pageFlow',
+  PageDisplay = 'pageDisplay',
 }
 
 /** Stable button ids. Keep in sync with the render map in ToolbarPlugin.tsx. */
@@ -197,6 +199,11 @@ export type ToolbarGroupDescriptor = {
 export const MIN_GROUP_ROWS = 1
 export const MAX_GROUP_ROWS = 3
 export const DEFAULT_GROUP_ROWS = 1
+export function defaultGroupRows(group: string): number {
+  return group === ToolbarGroupId.Page || group === ToolbarGroupId.PageFlow || group === ToolbarGroupId.PageDisplay
+    ? 3
+    : DEFAULT_GROUP_ROWS
+}
 
 /**
  * The full, default toolbar definition. Order here IS the default order
@@ -524,17 +531,28 @@ export const DEFAULT_TOOLBAR_GROUPS: ToolbarGroupDescriptor[] = [
   },
   {
     id: ToolbarGroupId.Page,
-    label: 'Page',
-    caption: 'Page',
+    label: 'Page setup',
     buttons: [
       { id: ToolbarButtonId.PageSize, label: 'Page size', group: ToolbarGroupId.Page },
-      { id: ToolbarButtonId.PagedEditing, label: 'Edit on pages', group: ToolbarGroupId.Page },
-      { id: ToolbarButtonId.PagePreview, label: 'Page preview', group: ToolbarGroupId.Page },
       { id: ToolbarButtonId.PageOrientation, label: 'Orientation', group: ToolbarGroupId.Page },
       { id: ToolbarButtonId.PageMargins, label: 'Margins', group: ToolbarGroupId.Page },
-      { id: ToolbarButtonId.PageBreaks, label: 'Breaks', group: ToolbarGroupId.Page },
-      { id: ToolbarButtonId.PageColumns, label: 'Columns', group: ToolbarGroupId.Page },
-      { id: ToolbarButtonId.PageHeaderFooter, label: 'Header & footer', group: ToolbarGroupId.Page },
+    ],
+  },
+  {
+    id: ToolbarGroupId.PageFlow,
+    label: 'Text flow',
+    buttons: [
+      { id: ToolbarButtonId.PageColumns, label: 'Columns', group: ToolbarGroupId.PageFlow },
+      { id: ToolbarButtonId.PageBreaks, label: 'Breaks', group: ToolbarGroupId.PageFlow },
+    ],
+  },
+  {
+    id: ToolbarGroupId.PageDisplay,
+    label: 'Page display',
+    buttons: [
+      { id: ToolbarButtonId.PagedEditing, label: 'Edit on pages', group: ToolbarGroupId.PageDisplay },
+      { id: ToolbarButtonId.PagePreview, label: 'Page preview', group: ToolbarGroupId.PageDisplay },
+      { id: ToolbarButtonId.PageHeaderFooter, label: 'Header & footer', group: ToolbarGroupId.PageDisplay },
     ],
   },
   {
@@ -587,7 +605,11 @@ export const DEFAULT_SUPER_GROUPS: ToolbarSuperGroupDescriptor[] = [
   { id: ToolbarSuperGroupId.Insert, label: 'Insert', groups: [ToolbarGroupId.Insert] },
   { id: ToolbarSuperGroupId.Review, label: 'Review', groups: [ToolbarGroupId.TableOfContents] },
   { id: ToolbarSuperGroupId.Checklist, label: 'Checklist', groups: [ToolbarGroupId.Checklist] },
-  { id: ToolbarSuperGroupId.Layout, label: 'Layout', groups: [ToolbarGroupId.Page] },
+  {
+    id: ToolbarSuperGroupId.Layout,
+    label: 'Layout',
+    groups: [ToolbarGroupId.Page, ToolbarGroupId.PageFlow, ToolbarGroupId.PageDisplay],
+  },
   { id: ToolbarSuperGroupId.AI, label: 'AI', groups: [ToolbarGroupId.AI] },
   {
     id: ToolbarSuperGroupId.Tools,
@@ -701,7 +723,15 @@ export function normalizeToolbarConfig(raw: unknown): SuperToolbarConfig {
   // config stays a literal `{ groupOrder: [], hiddenButtonIds: [] }`.
   if (candidate.buttonOrder && typeof candidate.buttonOrder === 'object' && !Array.isArray(candidate.buttonOrder)) {
     const cleaned: Record<string, string[]> = {}
-    for (const [groupId, ids] of Object.entries(candidate.buttonOrder as Record<string, unknown>)) {
+    const orders = candidate.buttonOrder as Record<string, unknown>
+    for (const groupId of BUTTON_IDS_BY_GROUP.keys()) {
+      // The former Page group held every Layout command. Its saved order still
+      // applies within each new group until that group gets its own order.
+      const ids =
+        orders[groupId] ??
+        (groupId === ToolbarGroupId.PageFlow || groupId === ToolbarGroupId.PageDisplay
+          ? orders[ToolbarGroupId.Page]
+          : undefined)
       const validIds = BUTTON_IDS_BY_GROUP.get(groupId)
       if (!validIds || !Array.isArray(ids)) {
         continue
@@ -728,7 +758,7 @@ export function normalizeToolbarConfig(raw: unknown): SuperToolbarConfig {
         continue
       }
       const clamped = clampRows(rows)
-      if (clamped !== DEFAULT_GROUP_ROWS) {
+      if (clamped !== defaultGroupRows(groupId)) {
         cleaned[groupId] = clamped
       }
     }
@@ -821,7 +851,7 @@ export function applyToolbarConfig(
     // Only attach `rows` when the user overrode it, so a default config stays
     // deep-equal to DEFAULT_TOOLBAR_GROUPS (no stray `rows` key).
     const rows = config.groupRows?.[groupId]
-    if (rows != null && rows !== DEFAULT_GROUP_ROWS) {
+    if (rows != null && rows !== defaultGroupRows(groupId)) {
       result.push({ ...group, buttons, rows })
     } else {
       result.push({ ...group, buttons })

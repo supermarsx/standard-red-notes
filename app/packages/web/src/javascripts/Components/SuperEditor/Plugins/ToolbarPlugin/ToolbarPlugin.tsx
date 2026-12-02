@@ -41,6 +41,7 @@ import {
   TextNode,
   BaseSelection,
   RangeSelection,
+  type LexicalEditor,
   $isNodeSelection,
 } from 'lexical'
 import {
@@ -139,7 +140,13 @@ import {
 } from '../../Layout/layoutSettings'
 import { $insertNodeToNearestRoot } from '@lexical/utils'
 import { $createPageBreakNode, PAGE_BREAK_KINDS, type PageBreakKind } from '../../Lexical/Nodes/PageBreakNode'
-import { CustomPageMarginFields, CustomPageSizeFields, PageColumnFields } from '../../Layout/PageLayoutFields'
+import {
+  CustomPageMarginFields,
+  CustomPageSizeFields,
+  NotePageLayoutSettings,
+  PageColumnFields,
+} from '../../Layout/PageLayoutFields'
+import LayoutRibbonButton from './LayoutRibbonButton'
 import { ManagePageBreaks } from '../../Layout/ManagePageBreaks'
 import { $reorderCheckList } from '../CheckListAutoMovePlugin/reorderCheckList'
 import { $getOwningCheckList, $uncheckAllInList } from '../CheckListAutoMovePlugin/bulkUncheck'
@@ -876,14 +883,16 @@ const ToolbarPlugin = ({
     },
     [noteLayout.navigation, updateNoteLayout, editor],
   )
-  const [isPageSizeMenuOpen, setIsPageSizeMenuOpen] = useState(false)
+  type LayoutMenu = 'size' | 'orientation' | 'margins' | 'columns' | 'breaks' | 'bands'
+  const [layoutMenu, setLayoutMenu] = useState<LayoutMenu>()
+  const toggleLayoutMenu = (id: LayoutMenu) => setLayoutMenu((current) => (current === id ? undefined : id))
+  const closeLayoutMenu = (id: LayoutMenu) => setLayoutMenu((current) => (current === id ? undefined : current))
   const pageSizeAnchorRef = useRef<HTMLButtonElement>(null)
-  const breakSelection = useRef<BaseSelection | null>(null)
-  const [isPageMarginsMenuOpen, setIsPageMarginsMenuOpen] = useState(false)
+  const breakSelection = useRef<{ editor: LexicalEditor; selection: BaseSelection | null } | null>(null)
+  const pageOrientationAnchorRef = useRef<HTMLButtonElement>(null)
+  const pageBreaksAnchorRef = useRef<HTMLButtonElement>(null)
   const pageMarginsAnchorRef = useRef<HTMLButtonElement>(null)
-  const [isPageColumnsMenuOpen, setIsPageColumnsMenuOpen] = useState(false)
   const pageColumnsAnchorRef = useRef<HTMLButtonElement>(null)
-  const [isPageHeaderFooterMenuOpen, setIsPageHeaderFooterMenuOpen] = useState(false)
   const pageHeaderFooterAnchorRef = useRef<HTMLButtonElement>(null)
 
   // Format painter (Word-style) armed state + formatting marks (¶) toggle.
@@ -2152,6 +2161,22 @@ const ToolbarPlugin = ({
   // hiding, or reordering is driven entirely by the saved config. Buttons that
   // were previously gated behind `canShowAllItems` (floating selection toolbar)
   // render `null` there, preserving the exact prior behavior.
+  const insertLayoutBreak = (kind: PageBreakKind) => {
+    const captured = breakSelection.current
+    breakSelection.current = null
+    closeLayoutMenu('breaks')
+    if (!isEditable || captured?.editor !== activeEditor || !activeEditor.isEditable()) return
+    activeEditor.update(() => {
+      const selection = captured.selection
+      if ($isRangeSelection(selection)) {
+        if (!$getNodeByKey(selection.anchor.key) || !$getNodeByKey(selection.focus.key)) return
+        $setSelection(selection)
+      }
+      $insertNodeToNearestRoot($createPageBreakNode(kind))
+    })
+    activeEditor.focus()
+  }
+
   const buttonRenderers: Partial<Record<ToolbarButtonId, ReactNode>> = {
     [ToolbarButtonId.Cut]: (
       <div className="flex flex-shrink-0 items-center" key="cut">
@@ -3008,146 +3033,106 @@ const ToolbarPlugin = ({
     // Standard Red Notes — per-note page Layout controls. These set the active
     // note's persisted layout used when printing / exporting (see applyPrintLayout).
     [ToolbarButtonId.PageSize]: (
-      <ToolbarButton
-        name="Page size"
-        onSelect={() => setIsPageSizeMenuOpen(!isPageSizeMenuOpen)}
-        ref={pageSizeAnchorRef}
-        className={isPageSizeMenuOpen ? 'md:bg-default' : ''}
-      >
-        <Icon type="file-doc" className="me-1.5 -mt-px flex-shrink-0" />
-        <span className="text-sm leading-none">{resolvePageSize(noteLayout).label}</span>
-        <Icon type="chevron-down" size="custom" className="ms-1 h-4 w-4 md:h-3.5 md:w-3.5" />
-      </ToolbarButton>
+      <LayoutRibbonButton
+        label={t('layoutPageSize')}
+        value={noteLayout.pageSizeId === CUSTOM_PAGE_SIZE_ID ? t('layoutCustom') : resolvePageSize(noteLayout).label}
+        icon="file-doc"
+        open={layoutMenu === 'size'}
+        anchor={pageSizeAnchorRef}
+        onSelect={() => toggleLayoutMenu('size')}
+      />
     ),
     [ToolbarButtonId.PagedEditing]: (
       <ToolbarButton
-        name="Edit on pages"
-        className={noteLayout.pagedEditing ? 'md:bg-default' : ''}
+        name={t('layoutEditOnPages', { defaultValue: 'Edit on pages' })}
+        aria-label={t('layoutEditOnPages', { defaultValue: 'Edit on pages' })}
+        aria-pressed={noteLayout.pagedEditing}
+        active={noteLayout.pagedEditing}
         onSelect={() => updateNoteLayout({ pagedEditing: !noteLayout.pagedEditing })}
       >
         <Icon type="file-doc" size="small" />
-        <span className="ml-1 text-xs">{noteLayout.pagedEditing ? 'Pages' : 'Continuous'}</span>
+        <span className="ms-1 text-xs whitespace-nowrap">
+          {noteLayout.pagedEditing
+            ? t('layoutPages', { defaultValue: 'Pages' })
+            : t('layoutContinuous', { defaultValue: 'Continuous' })}
+        </span>
       </ToolbarButton>
     ),
     [ToolbarButtonId.PagePreview]: (
       <ToolbarButton
-        name="Page preview"
-        className={noteLayout.pagePreview ? 'md:bg-default' : ''}
+        name={t('layoutPagePreview', { defaultValue: 'Page preview' })}
+        aria-label={t('layoutPagePreview', { defaultValue: 'Page preview' })}
+        aria-pressed={noteLayout.pagePreview}
+        active={noteLayout.pagePreview}
         onSelect={() => updateNoteLayout({ pagePreview: !noteLayout.pagePreview })}
       >
         <Icon type="file-doc" size="small" />
-        <span className="ml-1 text-xs">Page preview</span>
+        <span className="ms-1 text-xs whitespace-nowrap">
+          {t('layoutPagePreview', { defaultValue: 'Page preview' })}
+        </span>
       </ToolbarButton>
     ),
     [ToolbarButtonId.PageOrientation]: (
-      <label className="flex shrink-0 items-center gap-1 px-1 text-sm">
-        <Icon type="arrows-vertical" size="small" aria-hidden="true" />
-        <select
-          aria-label="Page orientation"
-          className="border-border bg-default text-text rounded border px-1 py-0.5 text-xs"
-          value={noteLayout.orientation}
-          disabled={!isEditable}
-          onChange={(event) =>
-            updateNoteLayout({ orientation: event.target.value === 'landscape' ? 'landscape' : 'portrait' })
-          }
-        >
-          <option value="portrait">Portrait</option>
-          <option value="landscape">Landscape</option>
-        </select>
-      </label>
+      <LayoutRibbonButton
+        label={t('layoutOrientation')}
+        value={t(noteLayout.orientation === 'landscape' ? 'layoutLandscape' : 'layoutPortrait')}
+        icon="arrows-vertical"
+        open={layoutMenu === 'orientation'}
+        anchor={pageOrientationAnchorRef}
+        onSelect={() => toggleLayoutMenu('orientation')}
+      />
     ),
     [ToolbarButtonId.PageMargins]: (
-      <ToolbarButton
-        name="Margins"
-        onSelect={() => setIsPageMarginsMenuOpen(!isPageMarginsMenuOpen)}
-        ref={pageMarginsAnchorRef}
-        className={isPageMarginsMenuOpen ? 'md:bg-default' : ''}
-      >
-        <Icon type="line-width" className="me-1.5 -mt-px flex-shrink-0" />
-        <span className="text-sm leading-none">
-          {noteLayout.marginId === CUSTOM_MARGIN_ID
-            ? 'Custom'
-            : (MARGIN_PRESETS.find((preset) => preset.id === noteLayout.marginId)?.label ?? 'Normal')}
-        </span>
-        <Icon type="chevron-down" size="custom" className="ms-1 h-4 w-4 md:h-3.5 md:w-3.5" />
-      </ToolbarButton>
+      <LayoutRibbonButton
+        label={t('layoutMargins')}
+        value={
+          noteLayout.marginId === CUSTOM_MARGIN_ID
+            ? t('layoutCustom')
+            : (MARGIN_PRESETS.find((preset) => preset.id === noteLayout.marginId)?.label ?? t('layoutNormal'))
+        }
+        icon="line-width"
+        open={layoutMenu === 'margins'}
+        anchor={pageMarginsAnchorRef}
+        onSelect={() => toggleLayoutMenu('margins')}
+      />
     ),
     [ToolbarButtonId.PageBreaks]: (
-      <label className="flex shrink-0 items-center gap-1 px-1 text-sm">
-        <Icon type="file-doc" size="small" aria-hidden="true" />
-        <select
-          aria-label="Insert break"
-          className="border-border bg-default text-text rounded border px-1 py-0.5 text-xs"
-          value=""
-          disabled={!isEditable}
-          onPointerDown={() => {
-            breakSelection.current = activeEditor.getEditorState().read(() => $getSelection()?.clone() ?? null)
-          }}
-          onChange={(event) => {
-            if (event.currentTarget.value === 'manage') {
-              breakSelection.current = null
-              showModal('Manage breaks', () => <ManagePageBreaks editor={activeEditor} noteUuid={noteUuid} />)
-              return
-            }
-            const kind = event.target.value as PageBreakKind
-            if (Object.hasOwn(PAGE_BREAK_KINDS, kind)) {
-              const selection = breakSelection.current
-              breakSelection.current = null
-              activeEditor.update(() => {
-                if (
-                  $isRangeSelection(selection) &&
-                  $getNodeByKey(selection.anchor.key) &&
-                  $getNodeByKey(selection.focus.key)
-                ) {
-                  $setSelection(selection)
-                }
-                $insertNodeToNearestRoot($createPageBreakNode(kind))
-              })
-              activeEditor.focus()
-            }
-          }}
-        >
-          <option value="" disabled>
-            Breaks
-          </option>
-          {Object.entries(PAGE_BREAK_KINDS).map(([kind, label]) => (
-            <option key={kind} value={kind}>
-              {label}
-            </option>
-          ))}
-          <option value="manage">Manage breaks…</option>
-        </select>
-      </label>
+      <LayoutRibbonButton
+        label={t('layoutBreaks', { defaultValue: 'Breaks' })}
+        icon="file-doc"
+        open={layoutMenu === 'breaks'}
+        anchor={pageBreaksAnchorRef}
+        onSelect={() => {
+          breakSelection.current = {
+            editor: activeEditor,
+            selection: activeEditor.getEditorState().read(() => $getSelection()?.clone() ?? null),
+          }
+          toggleLayoutMenu('breaks')
+        }}
+      />
     ),
     [ToolbarButtonId.PageColumns]: (
-      <ToolbarButton
-        name={t('columnSettings')}
-        onSelect={() => setIsPageColumnsMenuOpen(!isPageColumnsMenuOpen)}
-        ref={pageColumnsAnchorRef}
-        className={isPageColumnsMenuOpen ? 'md:bg-default' : ''}
-      >
-        <Icon type="format-align-justify" className="me-1.5 -mt-px flex-shrink-0" />
-        <span className="text-sm leading-none">{`${noteLayout.columns} col${noteLayout.columns > 1 ? 's' : ''}`}</span>
-        <Icon type="chevron-down" size="custom" className="ms-1 h-4 w-4 md:h-3.5 md:w-3.5" />
-      </ToolbarButton>
+      <LayoutRibbonButton
+        label={t('columnSettings')}
+        value={t('layoutColumnCount', { count: noteLayout.columns })}
+        icon="format-align-justify"
+        open={layoutMenu === 'columns'}
+        anchor={pageColumnsAnchorRef}
+        onSelect={() => toggleLayoutMenu('columns')}
+      />
     ),
     // Combined page numbering + header + footer popover. These are honored in the
     // paginated EXPORTS (docx/odt/pdf); browser print can't render them (see
     // applyPrintLayout.ts). An accent dot marks when any of the three is enabled.
     [ToolbarButtonId.PageHeaderFooter]: (
-      <ToolbarButton
-        name="Header, footer & page numbers"
-        onSelect={() => setIsPageHeaderFooterMenuOpen(!isPageHeaderFooterMenuOpen)}
-        ref={pageHeaderFooterAnchorRef}
-        className={isPageHeaderFooterMenuOpen ? 'md:bg-default' : ''}
-      >
-        <Icon type="hashtag" className="me-1.5 -mt-px flex-shrink-0" />
-        <span className="text-sm leading-none">Header/Footer</span>
-        {(noteLayout.pageNumbering.enabled || noteLayout.header.enabled || noteLayout.footer.enabled) && (
-          <span className="bg-info ms-1 h-1.5 w-1.5 flex-shrink-0 rounded-full" aria-hidden="true" />
-        )}
-        <Icon type="chevron-down" size="custom" className="ms-1 h-4 w-4 md:h-3.5 md:w-3.5" />
-      </ToolbarButton>
+      <LayoutRibbonButton
+        label={t('layoutPageBands')}
+        icon="hashtag"
+        open={layoutMenu === 'bands'}
+        anchor={pageHeaderFooterAnchorRef}
+        active={noteLayout.pageNumbering.enabled || noteLayout.header.enabled || noteLayout.footer.enabled}
+        onSelect={() => toggleLayoutMenu('bands')}
+      />
     ),
     // Standalone group: opens the Customize Toolbar dialog directly from the bar.
     [ToolbarButtonId.CustomizeToolbar]: (
@@ -4386,27 +4371,25 @@ const ToolbarPlugin = ({
                           className="super-toolbar-group bg-contrast flex flex-shrink-0 flex-col rounded-lg px-1 py-0.5"
                         >
                           <div className="super-ribbon-commands flex flex-col items-start justify-center gap-0.5">
-                            {group.id === ToolbarGroupId.Page && !group.layout
-                              ? group.buttons.map((button) => renderCommand(button.id))
-                              : buttonRows.map((rowButtons, rowIndex) => (
-                                  <div
-                                    key={rowIndex}
-                                    className={`flex flex-shrink-0 flex-nowrap items-center justify-start gap-0.5 ${[ToolbarGroupId.Toolbar, ToolbarGroupId.FormatPainter, ToolbarGroupId.AI].includes(group.id) ? 'row-span-3 self-stretch' : ''}`}
-                                  >
-                                    {rowButtons.map((button, buttonIndex) => {
-                                      return button.id === ToolbarButtonId.Divider ? (
-                                        <div
-                                          key={`divider-${buttonIndex}`}
-                                          aria-hidden
-                                          role="separator"
-                                          className="border-border mx-1 h-6 w-px flex-shrink-0 self-center border-s"
-                                        />
-                                      ) : (
-                                        renderCommand(button.id)
-                                      )
-                                    })}
-                                  </div>
-                                ))}
+                            {buttonRows.map((rowButtons, rowIndex) => (
+                              <div
+                                key={rowIndex}
+                                className={`flex flex-shrink-0 flex-nowrap items-center justify-start gap-0.5 ${[ToolbarGroupId.Toolbar, ToolbarGroupId.FormatPainter, ToolbarGroupId.AI].includes(group.id) ? 'row-span-3 self-stretch' : ''}`}
+                              >
+                                {rowButtons.map((button, buttonIndex) => {
+                                  return button.id === ToolbarButtonId.Divider ? (
+                                    <div
+                                      key={`divider-${buttonIndex}`}
+                                      aria-hidden
+                                      role="separator"
+                                      className="border-border mx-1 h-6 w-px flex-shrink-0 self-center border-s"
+                                    />
+                                  ) : (
+                                    renderCommand(button.id)
+                                  )
+                                })}
+                              </div>
+                            ))}
                           </div>
                           <span
                             aria-hidden
@@ -5005,12 +4988,70 @@ const ToolbarPlugin = ({
           })}
         </Menu>
       </Popover>
+      {(['orientation', 'breaks'] as const).map((menu) => (
+        <Popover
+          key={menu}
+          title={t(menu === 'orientation' ? 'layoutOrientation' : 'layoutBreaks')}
+          anchorElement={menu === 'orientation' ? pageOrientationAnchorRef : pageBreaksAnchorRef}
+          open={isEditable && layoutMenu === menu}
+          togglePopover={() => closeLayoutMenu(menu)}
+          side={isMobile ? 'top' : 'bottom'}
+          align="start"
+          className="py-1"
+          containerClassName="md:!w-auto md:!min-w-52"
+          disableMobileFullscreenTakeover
+          portal={false}
+          documentElement={popoverDocumentElement}
+        >
+          {menu === 'orientation' ? (
+            <Menu a11yLabel={t('layoutOrientation')}>
+              {(['portrait', 'landscape'] as const).map((orientation) => (
+                <MenuItem
+                  key={orientation}
+                  role="menuitemradio"
+                  aria-checked={noteLayout.orientation === orientation}
+                  icon="file-doc"
+                  onClick={() => {
+                    updateNoteLayout({ orientation })
+                    closeLayoutMenu('orientation')
+                    pageOrientationAnchorRef.current?.focus()
+                  }}
+                >
+                  {t(orientation === 'portrait' ? 'layoutPortrait' : 'layoutLandscape')}
+                  {noteLayout.orientation === orientation && <Icon type="check" size="small" className="ms-auto" />}
+                </MenuItem>
+              ))}
+            </Menu>
+          ) : (
+            <Menu a11yLabel={t('layoutBreaks', { defaultValue: 'Breaks' })} className="max-h-[55vh] overflow-y-auto">
+              {Object.entries(PAGE_BREAK_KINDS).map(([kind, label]) => (
+                <MenuItem key={kind} onClick={() => insertLayoutBreak(kind as PageBreakKind)}>
+                  {t(`layoutBreak_${kind}`, { defaultValue: label })}
+                </MenuItem>
+              ))}
+              <MenuItemSeparator />
+              <MenuItem
+                icon="settings"
+                onClick={() => {
+                  closeLayoutMenu('breaks')
+                  breakSelection.current = null
+                  showModal(t('layoutManageBreaks', { defaultValue: 'Manage breaks…' }), () => (
+                    <ManagePageBreaks editor={activeEditor} noteUuid={noteUuid} />
+                  ))
+                }}
+              >
+                {t('layoutManageBreaks', { defaultValue: 'Manage breaks…' })}
+              </MenuItem>
+            </Menu>
+          )}
+        </Popover>
+      ))}
       {/* Standard Red Notes — Page size dropdown (ISO A-series + US sizes). */}
       <Popover
-        title="Page size"
+        title={t('layoutPageSize')}
         anchorElement={pageSizeAnchorRef}
-        open={isEditable && isPageSizeMenuOpen}
-        togglePopover={() => setIsPageSizeMenuOpen(!isPageSizeMenuOpen)}
+        open={isEditable && layoutMenu === 'size'}
+        togglePopover={() => closeLayoutMenu('size')}
         side={isMobile ? 'top' : 'bottom'}
         align="start"
         className="py-1"
@@ -5021,9 +5062,9 @@ const ToolbarPlugin = ({
         documentElement={popoverDocumentElement}
       >
         <Menu
-          a11yLabel="Page size"
+          a11yLabel={t('layoutPageSize')}
           className="max-h-[45vh] overflow-y-auto !px-0"
-          onClick={() => setIsPageSizeMenuOpen(false)}
+          onClick={() => closeLayoutMenu('size')}
         >
           {regionalPageSizeOptions(document.documentElement.lang || 'en', navigator.language).map((option) => {
             const isActive = noteLayout.pageSizeId === option.id
@@ -5050,27 +5091,56 @@ const ToolbarPlugin = ({
             className="hover:bg-contrast rounded px-2 py-1 text-start text-sm"
             onClick={() => updateNoteLayout({ pageSizeId: CUSTOM_PAGE_SIZE_ID })}
           >
-            Custom page size
+            {t('layoutCustomPageSize')}
           </button>
           {noteLayout.pageSizeId === CUSTOM_PAGE_SIZE_ID && (
             <CustomPageSizeFields layout={noteLayout} onChange={updateNoteLayout} />
           )}
           <button
             type="button"
+            className="hover:bg-contrast flex items-center gap-2 rounded px-2 py-1 text-start text-sm"
+            onClick={() => {
+              closeLayoutMenu('size')
+              showModal(t('layoutAllSettings'), () => (
+                <NotePageLayoutSettings
+                  noteUuid={activeNoteUuid}
+                  onChange={(patch) => {
+                    if (activeEditor.isEditable()) updateNoteLayout(patch)
+                  }}
+                />
+              ))
+            }}
+          >
+            <Icon type="settings" size="small" />
+            {t('layoutAllSettings')}
+          </button>
+          <button
+            type="button"
+            className="hover:bg-contrast flex items-center gap-2 rounded px-2 py-1 text-start text-sm"
+            onClick={() => {
+              closeLayoutMenu('size')
+              openCustomizeDialog()
+            }}
+          >
+            <Icon type="settings" size="small" />
+            {t('customizeToolbar')}
+          </button>
+          <button
+            type="button"
             className="text-info rounded px-2 py-1 text-start text-xs"
             disabled={!activeNoteUuid}
             onClick={() => resetNoteLayout(activeNoteUuid)}
           >
-            Reset note to defaults
+            {t('layoutReset')}
           </button>
         </div>
       </Popover>
       {/* Standard Red Notes — Margins dropdown (presets + custom value). */}
       <Popover
-        title="Margins"
+        title={t('layoutMargins')}
         anchorElement={pageMarginsAnchorRef}
-        open={isEditable && isPageMarginsMenuOpen}
-        togglePopover={() => setIsPageMarginsMenuOpen(!isPageMarginsMenuOpen)}
+        open={isEditable && layoutMenu === 'margins'}
+        togglePopover={() => closeLayoutMenu('margins')}
         side={isMobile ? 'top' : 'bottom'}
         align="start"
         className="py-1"
@@ -5080,7 +5150,7 @@ const ToolbarPlugin = ({
         portal={false}
         documentElement={popoverDocumentElement}
       >
-        <Menu a11yLabel="Margins" className="!px-0">
+        <Menu a11yLabel={t('layoutMargins')} className="!px-0">
           {MARGIN_PRESETS.map((preset) => {
             const isActive = noteLayout.marginId === preset.id
             return (
@@ -5089,7 +5159,7 @@ const ToolbarPlugin = ({
                 className={classNames('md:py-1.5', isActive ? '!bg-info !text-info-contrast' : 'hover:bg-contrast')}
                 onClick={() => {
                   updateNoteLayout({ marginId: preset.id })
-                  setIsPageMarginsMenuOpen(false)
+                  closeLayoutMenu('margins')
                 }}
                 onMouseDown={(e) => e.preventDefault()}
               >
@@ -5105,17 +5175,17 @@ const ToolbarPlugin = ({
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
               event.stopPropagation()
-              setIsPageMarginsMenuOpen(false)
+              closeLayoutMenu('margins')
               pageMarginsAnchorRef.current?.focus()
             }
           }}
         >
-          <div className="text-sm font-medium">Custom margins</div>
+          <div className="text-sm font-medium">{t('layoutCustomMargins')}</div>
           <CustomPageMarginFields layout={noteLayout} onChange={updateNoteLayout} />
           <button
             type="button"
             className="text-info hover:bg-contrast self-end rounded px-2 py-1 text-sm"
-            onClick={() => setIsPageMarginsMenuOpen(false)}
+            onClick={() => closeLayoutMenu('margins')}
           >
             Done
           </button>
@@ -5124,8 +5194,8 @@ const ToolbarPlugin = ({
       <Popover
         title={t('columnSettings')}
         anchorElement={pageColumnsAnchorRef}
-        open={isEditable && isPageColumnsMenuOpen}
-        togglePopover={() => setIsPageColumnsMenuOpen(!isPageColumnsMenuOpen)}
+        open={isEditable && layoutMenu === 'columns'}
+        togglePopover={() => closeLayoutMenu('columns')}
         side={isMobile ? 'top' : 'bottom'}
         align="start"
         className="py-1"
@@ -5148,10 +5218,10 @@ const ToolbarPlugin = ({
           Drives the paginated exports (docx/odt/pdf); browser print cannot render
           them (see applyPrintLayout.ts). All literal strings (no ttag). */}
       <Popover
-        title="Header, footer & page numbers"
+        title={t('layoutPageBands')}
         anchorElement={pageHeaderFooterAnchorRef}
-        open={isEditable && isPageHeaderFooterMenuOpen}
-        togglePopover={() => setIsPageHeaderFooterMenuOpen(!isPageHeaderFooterMenuOpen)}
+        open={isEditable && layoutMenu === 'bands'}
+        togglePopover={() => closeLayoutMenu('bands')}
         side={isMobile ? 'top' : 'bottom'}
         align="start"
         className="py-1"

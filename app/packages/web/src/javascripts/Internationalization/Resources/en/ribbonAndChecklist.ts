@@ -23,7 +23,7 @@ export default {
   ribbonGroup_tableOfContents: 'Table of contents',
   ribbonGroup_formatPainter: 'Format painter',
   ribbonGroup_toolbar: 'Toolbar',
-  ribbonGroup_page: 'Page',
+  ribbonGroup_page: 'Page setup',
   ribbonPrint: 'Print',
   ribbonFormattingGroups: 'Formatting groups',
   ribbonContextTools: '{{name}} tools',

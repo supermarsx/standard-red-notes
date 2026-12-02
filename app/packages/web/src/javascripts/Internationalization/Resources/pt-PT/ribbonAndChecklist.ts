@@ -23,7 +23,7 @@ export default {
   ribbonGroup_tableOfContents: 'Índice',
   ribbonGroup_formatPainter: 'Copiar formatação',
   ribbonGroup_toolbar: 'Barra de ferramentas',
-  ribbonGroup_page: 'Página',
+  ribbonGroup_page: 'Configurar página',
   ribbonPrint: 'Imprimir',
   ribbonFormattingGroups: 'Grupos de formatação',
   ribbonContextTools: 'Ferramentas de {{name}}',
