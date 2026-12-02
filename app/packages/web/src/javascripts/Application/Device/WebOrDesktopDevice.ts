@@ -17,6 +17,7 @@ import {
   RawStorageKey,
 } from '@standardnotes/snjs'
 import { Database, DatabaseCrossTabHooks } from '../Database'
+import type { ItemDatabaseStallOperation } from '@/Services/SyncTransport/ClientSyncDiagnostics'
 import { ownStorageKeysIn } from './OwnedStorageKeys'
 
 const KEYCHAIN_MUTATION_LOCK = 'standard-red-notes-keychain-mutation'
@@ -49,6 +50,10 @@ export abstract class WebOrDesktopDevice implements WebOrDesktopDeviceInterface 
     if (database) {
       database.setCrossTabHooks(hooks)
     }
+  }
+
+  observeDatabaseStalls(identifier: ApplicationIdentifier, listener: (operation: ItemDatabaseStallOperation) => void) {
+    this.databaseForIdentifier(identifier).observeStalls(listener)
   }
 
   removeApplication(application: ApplicationInterface): void {

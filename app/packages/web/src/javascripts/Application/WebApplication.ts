@@ -128,10 +128,12 @@ import { CollaborationSaverRegistry } from '@/Components/SuperEditor/Collaborati
 import { collaborationConflictPolicy } from '@/Components/SuperEditor/Collaboration/CollaborationConflictPolicy'
 import { installTabCensusResponder } from '@/Utils/TabCensus'
 import { InviteRealtimeApplicationLifecycle } from './InviteRealtimeApplicationLifecycle'
+import { ClientSyncDiagnostics } from '@/Services/SyncTransport/ClientSyncDiagnostics'
 
 export type WebEventObserver = (event: WebAppEvent, data?: unknown) => void
 
 export class WebApplication extends SNApplication implements WebApplicationInterface {
+  readonly clientSyncDiagnostics = new ClientSyncDiagnostics()
   readonly enableUnfinishedFeatures: boolean = window?.enabledUnfinishedFeatures
 
   private readonly deps = new WebDependencies(this)
@@ -299,8 +301,21 @@ export class WebApplication extends SNApplication implements WebApplicationInter
 
     if (!this.isNativeMobileWeb()) {
       this.webOrDesktopDevice.setApplication(this)
+      this.webOrDesktopDevice.observeDatabaseStalls?.(this.identifier, (operation) =>
+        this.clientSyncDiagnostics.databaseStalled(operation),
+      )
       this.wireCrossTabCoordination()
     }
+
+    this.disposers.push(this.addEventObserver(this.clientSyncDiagnostics.observe))
+    const online = () => this.clientSyncDiagnostics.record('browser-online')
+    const offline = () => this.clientSyncDiagnostics.record('browser-offline')
+    window.addEventListener('online', online)
+    window.addEventListener('offline', offline)
+    this.disposers.push(() => {
+      window.removeEventListener('online', online)
+      window.removeEventListener('offline', offline)
+    })
 
     const appEventObserver = this.deps.get<ApplicationEventObserver>(Web_TYPES.ApplicationEventObserver)
     this.disposers.push(this.addEventObserver(appEventObserver.handle.bind(appEventObserver)))

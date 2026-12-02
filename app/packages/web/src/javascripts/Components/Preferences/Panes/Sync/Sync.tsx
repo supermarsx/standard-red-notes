@@ -35,6 +35,8 @@ import Conflicts from '@/Components/Preferences/Panes/Conflicts/Conflicts'
 
 import { LocalOnlyItem, SyncItemLike, summarizeSync } from './syncSummary'
 import { resolveSyncStatus } from './syncStatus'
+import { useTranslation } from 'react-i18next'
+import SyncTroubleshooting from './SyncTroubleshooting'
 
 type Props = {
   application: WebApplication
@@ -111,6 +113,7 @@ const StatRow: FunctionComponent<StatRowProps> = ({ icon, label, synced, localOn
 )
 
 const Sync: FunctionComponent<Props> = ({ application }: Props) => {
+  const { t } = useTranslation('settings')
   const connection = useConnectionStatus(application)
 
   // Account-status card, last-sync line, and count gating all derive from one
@@ -551,6 +554,12 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
           </PreferencesGroup>
         </>
       ),
+    },
+    {
+      id: 'troubleshooting',
+      title: t('syncTroubleshooting', { defaultValue: 'Troubleshooting' }),
+      icon: 'warning',
+      content: <SyncTroubleshooting key={application.identifier} application={application} />,
     },
     {
       id: 'conflicts',

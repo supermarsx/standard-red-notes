@@ -3,13 +3,12 @@
  *
  * Sync pane — RENDER guard for the subtab restructure (t52).
  *
- * The Sync pane was split from one long stacked column into three subtabs
- * (Overview / Selective sync / Conflicts) built with PreferencesSubtabs. tsc +
+ * The Sync pane uses PreferencesSubtabs to mount only the selected panel. tsc +
  * the pure syncSummary/syncStatus unit tests staying green does NOT prove the
  * pane actually renders its tab bar and mounts a panel — a mis-wired tab array
  * or a subtab whose content throws would compile fine yet render blank. This
  * spec drives the REAL <Sync> in jsdom and pins:
- *   (a) all three subtab titles appear in the tab bar;
+ *   (a) the subtab titles appear in the tab bar;
  *   (b) the default (Overview) panel mounts non-empty — the primary "Sync now"
  *       action is present;
  *   (c) clicking a second tab (Conflicts) swaps the mounted panel content.
@@ -50,11 +49,18 @@ jest.mock('@/Components/Preferences/Panes/Conflicts/Conflicts', () => ({
 }))
 
 import Sync from './Sync'
+import { ClientSyncDiagnostics } from '@/Services/SyncTransport/ClientSyncDiagnostics'
 import { addToast } from '@standardnotes/toast'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const makeApplication = () =>
   ({
+    clientSyncDiagnostics: new ClientSyncDiagnostics(),
+    isStarted: () => true,
+    isLaunched: () => true,
+    hasAccount: () => true,
+    version: '2.0.0',
+    syncSaveLane: { usable: false, code: 'SOCKET_NOT_READY' },
     items: {
       getItems: () => [],
       streamItems: () => () => undefined,
@@ -68,6 +74,8 @@ const makeApplication = () =>
       setManualSyncMode: () => undefined,
       sync: async () => undefined,
       getSyncStatus: () => ({ error: undefined }),
+      isDatabaseLoaded: () => false,
+      getLastSyncDate: () => undefined,
     },
   }) as unknown as import('@/Application/WebApplication').WebApplication
 
@@ -104,7 +112,7 @@ const clickTab = async (title: string) => {
   })
 }
 
-describe('Sync pane renders its three subtabs', () => {
+describe('Sync pane renders its subtabs', () => {
   it('reports a resolved SDK sync failure without announcing success or exposing the backend error', async () => {
     const application = makeApplication()
     application.sync.getSyncStatus = jest.fn().mockReturnValue({ error: { message: 'private backend detail' } })
@@ -130,11 +138,10 @@ describe('Sync pane renders its three subtabs', () => {
     })
     expect(addToast).toHaveBeenCalledWith({ type: 'success', message: 'Sync complete.' })
   })
-  it('(a) shows all three subtab titles in the tab bar', async () => {
+  it('(a) shows the overview, selective sync, troubleshooting, and conflicts tabs', async () => {
     await render()
     const titles = tabButtons().map((b) => (b.textContent ?? '').trim())
-    expect(titles).toEqual(expect.arrayContaining(['Overview', 'Selective sync', 'Conflicts']))
-    expect(tabButtons()).toHaveLength(3)
+    expect(titles).toEqual(['Overview', 'Selective sync', 'Troubleshooting', 'Conflicts'])
   })
 
   it('(b) mounts the default Overview panel with the primary Sync-now action', async () => {
@@ -155,5 +162,23 @@ describe('Sync pane renders its three subtabs', () => {
     // and the Conflicts panel is now present.
     expect(container.textContent).toContain('CONFLICTS_PANEL_SENTINEL')
     expect(container.textContent).not.toContain('Sync now')
+  })
+
+  it('opens diagnostics and provides a selectable report without a loaded database', async () => {
+    const application = makeApplication()
+    application.clientSyncDiagnostics.databaseStalled('getAllMetadata')
+    await render(application)
+    await clickTab('Troubleshooting')
+    const button = Array.from(container.querySelectorAll('button')).find(
+      (entry) => entry.textContent === 'syncDiagView',
+    )
+    expect(button).toBeDefined()
+    await act(async () => button?.click())
+    const value = container.querySelector('textarea')?.value
+    expect(value).toBeDefined()
+    expect(JSON.parse(value!)).toMatchObject({
+      startup: { localDatabaseLoaded: false },
+      events: [expect.objectContaining({ event: 'database-stalled', code: 'getAllMetadata' })],
+    })
   })
 })

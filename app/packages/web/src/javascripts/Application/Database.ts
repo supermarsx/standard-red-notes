@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { isString, AlertService, uniqueArray } from '@standardnotes/snjs'
 import { reportLocalStorageHealth } from '../Utils/LocalStorageHealthEvents'
+import type { ItemDatabaseStallOperation } from '@/Services/SyncTransport/ClientSyncDiagnostics'
 
 const STORE_NAME = 'items'
 const READ_WRITE = 'readwrite'
@@ -14,8 +15,9 @@ const QUOTE_EXCEEDED_ERROR = 'QuotaExceededError'
 const ITEM_DATABASE_STALL_MS = 15_000
 
 class ItemDatabaseStalledError extends Error {
-  constructor(operation: string) {
+  constructor(operation: ItemDatabaseStallOperation) {
     super(`IndexedDB items ${operation} stopped responding`)
+    this.name = 'ItemDatabaseStalledError'
   }
 }
 
@@ -37,6 +39,7 @@ export class Database {
   private db?: IDBDatabase
   private newDatabasePending = false
   private crossTabHooks?: DatabaseCrossTabHooks
+  private onStall?: (operation: ItemDatabaseStallOperation) => void
 
   constructor(
     public databaseName: string,
@@ -52,10 +55,15 @@ export class Database {
     this.crossTabHooks = hooks
   }
 
+  public observeStalls(listener: (operation: ItemDatabaseStallOperation) => void): void {
+    this.onStall = listener
+  }
+
   public deinit(): void {
     ;(this.alertService as unknown) = undefined
     this.db = undefined
     this.crossTabHooks = undefined
+    this.onStall = undefined
   }
 
   /**
@@ -167,6 +175,7 @@ export class Database {
       }
       const timeout = setTimeout(() => {
         fail(new ItemDatabaseStalledError('open'))
+        this.onStall?.('open')
         try {
           request.transaction?.abort()
         } catch {
@@ -184,10 +193,10 @@ export class Database {
         } else {
           this.displayOfflineAlert()
         }
-        fail(new Error('Unable to open db'))
+        fail(Object.assign(new Error('Unable to open db'), { name: request.error?.name ?? 'Error' }))
       }
       request.onblocked = (_event) => {
-        if (!settled) fail(Error('IndexedDB open request blocked'))
+        if (!settled) fail(Object.assign(new Error('IndexedDB open request blocked'), { name: 'IndexedDBBlocked' }))
       }
       request.onsuccess = (event) => {
         const target = event.target as IDBOpenDBRequest
@@ -251,7 +260,7 @@ export class Database {
    * loader isolates the failed chunk and its completeness check reports the shortfall.
    */
   private async readItems<T>(
-    label: string,
+    label: ItemDatabaseStallOperation,
     read: (
       store: IDBObjectStore,
       resolve: (value: T) => void,
@@ -275,6 +284,7 @@ export class Database {
               return
             }
             reject(new ItemDatabaseStalledError(label))
+            this.onStall?.(label)
             try {
               transaction.abort()
             } catch {

@@ -19,7 +19,14 @@ import {
   handleCustomThemeApplicationEvent,
   removeCustomThemeOverride,
 } from '@/Components/Preferences/Panes/Appearance/CustomThemes/CustomThemeManager'
-import { alertDialog, isIOS, OPEN_PREFERENCES_COMMAND, RootQueryParam, RouteType } from '@standardnotes/ui-services'
+import {
+  alertDialog,
+  confirmDialog,
+  isIOS,
+  OPEN_PREFERENCES_COMMAND,
+  RootQueryParam,
+  RouteType,
+} from '@standardnotes/ui-services'
 import InviteLanding from '../AccountMenu/InviteLanding'
 import { WebApplication } from '@/Application/WebApplication'
 import Footer from '@/Components/Footer/Footer'
@@ -30,6 +37,11 @@ import PurchaseFlowWrapper from '@/Components/PurchaseFlow/PurchaseFlowWrapper'
 import { FunctionComponent, useCallback, useEffect, useMemo, useState, Suspense, useRef } from 'react'
 import { useActiveInterfaceLanguage } from '@/Internationalization/useInterfaceLanguage'
 import i18n from 'i18next'
+import { useTranslation } from 'react-i18next'
+import Button from '@/Components/Button/Button'
+import Modal from '@/Components/Modal/Modal'
+import ModalOverlay from '@/Components/Modal/ModalOverlay'
+import SyncTroubleshooting from '@/Components/Preferences/Panes/Sync/SyncTroubleshooting'
 import { lazyWithRetry } from '@/Utils/lazyWithRetry'
 import ComponentErrorBoundary from '@/Components/ComponentErrorBoundary/ComponentErrorBoundary'
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
@@ -185,6 +197,10 @@ const ensureRobustStorage = async (application: WebApplication): Promise<void> =
 }
 
 const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicationGroup }) => {
+  const { t } = useTranslation('settings')
+  const [showStartupSupport, setShowStartupSupport] = useState(false)
+  const [showSyncDiagnostics, setShowSyncDiagnostics] = useState(false)
+  const closeSyncDiagnostics = useCallback(() => setShowSyncDiagnostics(false), [])
   useUiScale(application)
   const platformString = getPlatformString()
   const [launched, setLaunched] = useState(false)
@@ -272,6 +288,9 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
       application.componentManager.setDesktopManager(desktopService)
     }
 
+    application.clientSyncDiagnostics.record('startup-began')
+    let active = true
+    const supportTimer = setTimeout(() => setShowStartupSupport(true), 12_000)
     application
       .prepareForLaunch({
         receiveChallenge: async (challenge) => {
@@ -297,10 +316,18 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
           setChallenges((prev) => addChallengeToList(prev, challenge))
         },
       })
-      .then(() => {
-        void application.launch()
+      .then(() => application.launch())
+      .catch((error: unknown) => {
+        if (active) {
+          application.clientSyncDiagnostics.record('startup-failed', error)
+          setShowStartupSupport(true)
+        }
+        console.error(error)
       })
-      .catch(console.error)
+    return () => {
+      active = false
+      clearTimeout(supportTimer)
+    }
   }, [application])
 
   const removeChallenge = useCallback((challenge: Challenge) => {
@@ -389,9 +416,14 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
           onAppLaunch()
         } else if (eventName === ApplicationEvent.LocalDatabaseReadError) {
           if (!currentLoadErrorDialog.current) {
-            currentLoadErrorDialog.current = alertDialog({
+            currentLoadErrorDialog.current = confirmDialog({
               text: i18n.t('settings:localDatabaseLoadFailed'),
+              confirmButtonText: i18n.t('settings:syncTroubleshooting'),
+              cancelButtonText: i18n.t('common:close'),
             })
+              .then((showReport) => {
+                if (showReport) setShowSyncDiagnostics(true)
+              })
               .catch(console.error)
               .finally(() => {
                 currentLoadErrorDialog.current = null
@@ -604,12 +636,31 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
     ))
   }, [challenges, mainApplicationGroup, removeChallenge, application])
 
+  const syncDiagnosticsModal = showSyncDiagnostics && (
+    <ModalOverlay isOpen close={closeSyncDiagnostics} aria-label={t('syncTroubleshooting')}>
+      <Modal
+        title={t('syncTroubleshooting')}
+        close={closeSyncDiagnostics}
+        actions={[{ label: t('common:done'), type: 'cancel', onClick: closeSyncDiagnostics }]}
+      >
+        <SyncTroubleshooting key={application.identifier} application={application} />
+      </Modal>
+    </ModalOverlay>
+  )
+
   if (!renderAppContents) {
     return (
       <ApplicationProvider application={application}>
         <AndroidBackHandlerProvider application={application}>
           {renderChallenges()}
           {showPasskeyLockScreen && <AppLockPasskeyScreen application={application} onUnlocked={onPasskeyUnlocked} />}
+          {!launched && showStartupSupport && challenges.length === 0 && (
+            <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+              <p>{t('syncDiagStartupWaiting')}</p>
+              <Button onClick={() => setShowSyncDiagnostics(true)}>{t('syncTroubleshooting')}</Button>
+            </div>
+          )}
+          {syncDiagnosticsModal}
         </AndroidBackHandlerProvider>
       </ApplicationProvider>
     )
@@ -739,6 +790,7 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
                   <RevisionHistoryModal application={application} />
                 </>
                 {renderChallenges()}
+                {syncDiagnosticsModal}
                 <>
                   <NotesContextMenu />
                   <TagContextMenuWrapper
