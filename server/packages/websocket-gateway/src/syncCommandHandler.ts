@@ -9,19 +9,23 @@ import {
 import type { SyncCommandLeaseRegistry, SyncSocketBudget } from './registry.js'
 import { MAX_FILE_BINARY_FRAME_BYTES } from './filesProtocol.js'
 import { SyncFilesSession, type SyncFilesAdapter } from './filesSession.js'
+import { stringifySyncResult } from './syncResultJson.js'
 import {
+  MAX_SYNC_COMMITTED_FRAME_BYTES,
   MAX_SYNC_EGRESS_BUFFERED_BYTES,
   MAX_SYNC_FRAME_BYTES,
   MAX_SYNC_QUEUED_BINARY_BYTES,
   MAX_SYNC_QUEUED_BINARY_FRAMES,
   MAX_SYNC_QUEUED_BYTES,
   MAX_SYNC_QUEUED_FRAMES,
+  MAX_SYNC_RESULT_BYTES,
   MAX_SYNC_SEQUENCE,
   MAX_RPC_CREDIT_BYTES,
   SYNC_API_RPC_REFUSAL_CODES,
   SYNC_API_RPC_REFUSAL_ERROR_NAME,
   SYNC_AUTH_DEADLINE_MS,
   SYNC_BACKEND_TIMEOUT_MS,
+  SYNC_RESULT_CHUNK_BYTES,
   SYNC_RESULT_TOO_LARGE_STATUS_CODE,
   SyncProtocolError,
   createSyncServerFrame,
@@ -36,6 +40,7 @@ import {
   type SyncRpcMethod,
   type SyncReauthFrame,
   type SyncRpcRequestFrame,
+  type SyncResultCreditFrame,
   type SyncServerFrameType,
   type SyncStatusRequestFrame,
   type SyncInviteAckFrame,
@@ -70,7 +75,8 @@ import {
  *
  *   - `'control'` (PING) -- `send('PONG')` is synchronous and touches only
  *     `serverSequence`, which every other `send` touches too and which is
- *     advanced atomically inside one synchronous call. Nothing to order.
+ *     advanced atomically inside one synchronous call. Result credit is also
+ *     synchronous and only advances the matching committed response stream.
  *   - `'durable'` (COMMAND, STATUS) -- COMMAND holds `activeLease`, a single
  *     slot, and takes a FLEET-SHARED command lease per `(user, device)`, so two
  *     at once is not a thing this handler may do. STATUS stays with it
@@ -116,6 +122,7 @@ type SyncFrameLane = 'control' | 'durable' | 'credential' | 'collaboration' | 'i
 function syncFrameLane(type: SyncClientFrameType): SyncFrameLane {
   switch (type) {
     case 'PING':
+    case 'SYNC_RESULT_CREDIT':
       return 'control'
     case 'REAUTH':
       return 'credential'
@@ -695,6 +702,25 @@ const REAUTH_WINDOW_MS = 60_000
 const COLLABORATION_EPOCH_DISCOVERY_TTL_MS = 10_000
 const COLLABORATION_ROOM_EPOCH_RESOLVER_TIMEOUT_MS = 1_500
 const MAX_RPC_CHUNK_BYTES = 64 * 1024
+const SYNC_RESULT_STALL_MS = 10_000
+const SYNC_RESULT_MAX_DURATION_MS = 60_000
+const SYNC_RESULT_BUFFER_POLL_MS = 25
+const MAX_ACTIVE_SYNC_RESULT_BYTES = 64 * 1024 * 1024
+let activeSyncResultBytes = 0
+
+type ActiveSyncResult = {
+  requestId: string
+  commandId: string
+  digest: string
+  body: Buffer
+  sha256: string
+  started: boolean
+  awaitingCredit: boolean
+  index: number
+  stallDeadline: number
+  lifetimeDeadline: number
+  timer?: NodeJS.Timeout
+}
 const MAX_RPC_IDEMPOTENCY_ENTRIES = 256
 
 /**
@@ -783,6 +809,8 @@ export class SyncCommandHandler {
    */
   private readonly activeOperations = new Set<AbortController>()
   private readonly activeRpcs = new Map<string, ActiveRpc>()
+  private syncResultChunks = false
+  private activeSyncResult?: ActiveSyncResult
   private activeInviteSubscription?: ActiveInviteSubscription
   private collaborationEpochDiscovery?: CollaborationEpochDiscovery
   private readonly filesSession?: SyncFilesSession
@@ -846,9 +874,8 @@ export class SyncCommandHandler {
    * agreed to. It remains a hard per-socket bound: a client that grants credit
    * and then stops reading still ends in `FILE_BACKPRESSURE`, and a
    * command-plane client that will not consume its answers is still closed 1013
-   * -- just at a threshold a legitimate file transfer cannot trip. Per-FRAME
-   * limits are untouched: `MAX_SYNC_FRAME_BYTES` for JSON,
-   * `MAX_FILE_BINARY_FRAME_BYTES` for binary.
+   * -- just at a threshold a legitimate file transfer cannot trip. The original
+   * JSON and binary frame ceilings still apply to ingress and other operations.
    */
   private readonly maxEgressBufferedBytes: number
   private readonly leaseRenewIntervalMs: number
@@ -1003,6 +1030,7 @@ export class SyncCommandHandler {
     this.lifecycleAbort.abort()
     this.abortActiveOperations()
     this.abortActiveRpcs('SOCKET_CLOSED')
+    this.clearSyncResult()
     this.trackCleanup(this.options.apiRpc?.disconnect?.() ?? Promise.resolve())
     this.stopInviteSubscription()
     this.collaborationEpochDiscovery = undefined
@@ -1195,6 +1223,7 @@ export class SyncCommandHandler {
         capability: 'ws-sync',
         protocolVersion: 1,
         nextClientSequence: this.expectedClientSequence,
+        syncResultChunks: true,
         operations: [
           // SYNC_ITEMS is the ONE capability that needs the durable command
           // port. It stays first in the list so a deployment that has the port
@@ -1224,6 +1253,10 @@ export class SyncCommandHandler {
       return
     }
     this.expectedClientSequence += 1
+    if (frame.type === 'SYNC_RESULT_CONFIG') {
+      this.syncResultChunks = true
+      return
+    }
 
     // The frame is admitted. Everything above had to happen in arrival order;
     // nothing below does, beyond the ordering its own lane guarantees -- so the
@@ -1242,7 +1275,7 @@ export class SyncCommandHandler {
     if (this.closed || !this.identity) {
       return
     }
-    if (frame.type === 'AUTH') {
+    if (frame.type === 'AUTH' || frame.type === 'SYNC_RESULT_CONFIG') {
       // Unreachable: the gate answers the handshake itself and refuses a second
       // AUTH with ALREADY_AUTHENTICATED before anything is dispatched. Written
       // as a narrowing guard rather than an assertion so that a frame type
@@ -1251,6 +1284,10 @@ export class SyncCommandHandler {
     }
     if (frame.type === 'PING') {
       this.send('PONG', frame.requestId, frame.commandId, this.webDeploymentPayload())
+      return
+    }
+    if (frame.type === 'SYNC_RESULT_CREDIT') {
+      this.handleSyncResultCredit(frame)
       return
     }
     if (frame.type === 'REAUTH') {
@@ -2272,6 +2309,10 @@ export class SyncCommandHandler {
         this.sendError(frame.requestId, frame.commandId, 'COMMAND_ID_CONFLICT')
         return
       }
+      if (status.status === 'COMMITTED' && status.payload !== undefined) {
+        this.sendCommittedResult('STATUS', frame.requestId, frame.commandId, frame.digest, status.payload)
+        return
+      }
       this.send(
         'STATUS',
         frame.requestId,
@@ -2406,16 +2447,11 @@ export class SyncCommandHandler {
           this.sendError(frame.requestId, frame.commandId, 'COMMAND_ID_CONFLICT')
           return
         }
-        this.send(
-          'COMMITTED',
-          frame.requestId,
-          frame.commandId,
-          {
-            status: 'COMMITTED',
-            ...(committed.payload !== undefined ? { result: committed.payload } : {}),
-          },
-          frame.digest,
-        )
+        if (committed.payload === undefined) {
+          this.send('COMMITTED', frame.requestId, frame.commandId, { status: 'COMMITTED' }, frame.digest)
+        } else {
+          this.sendCommittedResult('COMMITTED', frame.requestId, frame.commandId, frame.digest, committed.payload)
+        }
         this.options.metrics?.increment('command', 'committed')
         this.options.metrics?.observe?.('command', 'duration_ms', Math.max(0, Date.now() - startedAt))
       })
@@ -2569,6 +2605,7 @@ export class SyncCommandHandler {
     commandId: string,
     payload: JsonObject,
     digest?: string,
+    deferOnBackpressure = false,
   ): boolean {
     if (this.closed) {
       return false
@@ -2588,38 +2625,219 @@ export class SyncCommandHandler {
     const serialized = JSON.stringify(frame)
     const bytes = Buffer.byteLength(serialized, 'utf8')
     if (bytes > MAX_SYNC_FRAME_BYTES) {
-      if ((type === 'COMMITTED' || type === 'STATUS') && payload.status === 'COMMITTED') {
-        // Contract C5. The command IS committed and journaled; only the result
-        // does not fit the socket. Answering ERROR here made the client treat a
-        // committed command as unrecoverable (RECOVERY_REQUIRED until sign-out)
-        // and re-dial into the same error. A payload-less COMMITTED STATUS with
-        // the same ids/digest tells it to fetch the journaled result over HTTP.
-        this.options.metrics?.increment('egress', 'RESULT_TOO_LARGE_STATUS')
-        return this.send(
-          'STATUS',
-          requestId,
-          commandId,
-          { status: 'COMMITTED', code: SYNC_RESULT_TOO_LARGE_STATUS_CODE },
-          digest,
-        )
-      }
       this.options.metrics?.increment('egress', 'RESULT_TOO_LARGE')
       this.sendError(requestId, commandId, 'RESULT_TOO_LARGE')
       return false
     }
+    return this.sendSerialized(serialized, bytes, frame.sequence, deferOnBackpressure)
+  }
+
+  private sendSerialized(serialized: string, bytes: number, sequence: number, deferOnBackpressure = false): boolean {
     if (this.options.socket.bufferedAmount + bytes > this.maxEgressBufferedBytes) {
+      if (deferOnBackpressure) return false
       this.options.metrics?.increment('backpressure', 'egress')
       this.failAndClose('BACKPRESSURE', 'Sync client is not consuming responses.', 1013)
       return false
     }
     try {
       this.options.socket.send(serialized)
-      this.serverSequence = frame.sequence
+      this.serverSequence = sequence
       return true
     } catch {
       this.disconnect()
       return false
     }
+  }
+
+  private sendCommittedResult(
+    type: 'COMMITTED' | 'STATUS',
+    requestId: string,
+    commandId: string,
+    digest: string,
+    result: JsonObject,
+  ): void {
+    if (this.closed) return
+    if (this.serverSequence >= MAX_SYNC_SEQUENCE) {
+      this.failAndClose('SEQUENCE_EXHAUSTED', 'Sync response sequence was exhausted.')
+      return
+    }
+
+    if (this.activeSyncResult?.commandId === commandId && this.activeSyncResult.digest === digest) {
+      // Another STATUS for this command supersedes the older request.
+      this.clearSyncResult()
+    }
+
+    const frameLimit = this.syncResultChunks ? MAX_SYNC_COMMITTED_FRAME_BYTES : MAX_SYNC_FRAME_BYTES
+    let encoded
+    try {
+      encoded = stringifySyncResult(result, this.syncResultChunks ? MAX_SYNC_RESULT_BYTES : frameLimit)
+    } catch {
+      this.options.metrics?.increment('egress', 'SYNC_RESULT_SERIALIZATION_FAILED')
+    }
+    if (!encoded) {
+      this.sendCommittedFallback(requestId, commandId, digest)
+      return
+    }
+
+    // Measure the exact frame overhead without constructing a single oversized
+    // frame or serializing the result object a second time.
+    const {
+      payload: _,
+      digest: _digest,
+      ...header
+    } = createSyncServerFrame({
+      type,
+      requestId,
+      commandId,
+      sequence: this.serverSequence + 1,
+      digest,
+    })
+    const payloadPrefix = '{"status":"COMMITTED","result":'
+    const payloadLength = payloadPrefix.length + encoded.byteLength + 1
+    const prefix = JSON.stringify({ ...header, payloadLength }).slice(0, -1) + ',"payload":' + payloadPrefix
+    const suffix = '},"digest":' + JSON.stringify(digest) + '}'
+    const frameBytes = Buffer.byteLength(prefix, 'utf8') + encoded.byteLength + suffix.length
+    if (frameBytes <= frameLimit) {
+      const extendedFrame = frameBytes > MAX_SYNC_FRAME_BYTES
+      const sent = this.sendSerialized(prefix + encoded.json + suffix, frameBytes, header.sequence, extendedFrame)
+      if (!sent && extendedFrame && !this.closed) {
+        this.sendCommittedFallback(requestId, commandId, digest)
+      }
+      return
+    }
+
+    if (
+      !this.syncResultChunks ||
+      this.activeSyncResult ||
+      activeSyncResultBytes + encoded.byteLength > MAX_ACTIVE_SYNC_RESULT_BYTES
+    ) {
+      this.sendCommittedFallback(requestId, commandId, digest)
+      return
+    }
+
+    const now = Date.now()
+    const body = Buffer.from(encoded.json, 'utf8')
+    const stream: ActiveSyncResult = {
+      requestId,
+      commandId,
+      digest,
+      body,
+      sha256: createHash('sha256').update(body).digest('hex'),
+      started: false,
+      awaitingCredit: false,
+      index: 0,
+      stallDeadline: now + SYNC_RESULT_STALL_MS,
+      lifetimeDeadline: now + SYNC_RESULT_MAX_DURATION_MS,
+    }
+    activeSyncResultBytes += body.byteLength
+    this.activeSyncResult = stream
+    this.pumpSyncResult(stream)
+  }
+
+  private handleSyncResultCredit(frame: SyncResultCreditFrame): void {
+    const stream = this.activeSyncResult
+    if (
+      stream &&
+      stream.awaitingCredit &&
+      stream.requestId === frame.requestId &&
+      stream.commandId === frame.commandId &&
+      stream.digest === frame.digest &&
+      stream.index === frame.payload.index
+    ) {
+      clearTimeout(stream.timer)
+      stream.timer = undefined
+      stream.awaitingCredit = false
+      stream.index += 1
+      stream.stallDeadline = Date.now() + SYNC_RESULT_STALL_MS
+      this.pumpSyncResult(stream)
+    }
+  }
+
+  private pumpSyncResult(stream: ActiveSyncResult): void {
+    if (this.closed || this.activeSyncResult !== stream) return
+    const { requestId, commandId, digest, body } = stream
+    const remaining = Math.min(stream.stallDeadline, stream.lifetimeDeadline) - Date.now()
+    if (remaining <= 0) {
+      this.clearSyncResult()
+      this.options.metrics?.increment('egress', 'SYNC_RESULT_STREAM_STALLED')
+      this.sendCommittedFallback(requestId, commandId, digest)
+      return
+    }
+    const wait = (ms: number) => {
+      if (this.activeSyncResult !== stream) return
+      stream.timer = setTimeout(() => this.pumpSyncResult(stream), Math.min(ms, remaining))
+      stream.timer.unref()
+    }
+    if (!stream.started) {
+      if (!this.send('SYNC_RESULT_START', requestId, commandId, { byteLength: body.byteLength }, digest, true)) {
+        wait(SYNC_RESULT_BUFFER_POLL_MS)
+        return
+      }
+      stream.started = true
+      this.options.metrics?.increment('egress', 'SYNC_RESULT_STREAM_STARTED')
+    }
+    if (stream.awaitingCredit) {
+      wait(remaining)
+      return
+    }
+
+    const offset = stream.index * SYNC_RESULT_CHUNK_BYTES
+    if (offset >= body.byteLength) {
+      if (
+        !this.send(
+          'SYNC_RESULT_END',
+          requestId,
+          commandId,
+          { byteLength: body.byteLength, sha256: stream.sha256 },
+          digest,
+          true,
+        )
+      ) {
+        wait(SYNC_RESULT_BUFFER_POLL_MS)
+        return
+      }
+      this.clearSyncResult()
+      this.options.metrics?.increment('egress', 'SYNC_RESULT_STREAM_COMPLETED')
+      return
+    }
+    const bytes = body.subarray(offset, offset + SYNC_RESULT_CHUNK_BYTES)
+    // Wait for this socket's shared egress queue, without allocating a base64
+    // string at each poll. The additional allowance bounds the JSON envelope.
+    if (this.options.socket.bufferedAmount + Math.ceil(bytes.byteLength / 3) * 4 + 1024 > this.maxEgressBufferedBytes) {
+      wait(SYNC_RESULT_BUFFER_POLL_MS)
+      return
+    }
+    if (
+      !this.send(
+        'SYNC_RESULT_CHUNK',
+        requestId,
+        commandId,
+        { index: stream.index, bytes: bytes.toString('base64') },
+        digest,
+        true,
+      )
+    ) {
+      wait(SYNC_RESULT_BUFFER_POLL_MS)
+      return
+    }
+    stream.awaitingCredit = true
+    stream.stallDeadline = Date.now() + SYNC_RESULT_STALL_MS
+    wait(Math.min(SYNC_RESULT_STALL_MS, stream.lifetimeDeadline - Date.now()))
+  }
+
+  private clearSyncResult(): void {
+    const stream = this.activeSyncResult
+    if (!stream) return
+    this.activeSyncResult = undefined
+    clearTimeout(stream.timer)
+    activeSyncResultBytes -= stream.body.byteLength
+  }
+
+  private sendCommittedFallback(requestId: string, commandId: string, digest: string): void {
+    // These results are already journaled. Keep the existing committed marker
+    // so only the result is recovered through the HTTP command replay contract.
+    this.options.metrics?.increment('egress', 'RESULT_TOO_LARGE_STATUS')
+    this.send('STATUS', requestId, commandId, { status: 'COMMITTED', code: SYNC_RESULT_TOO_LARGE_STATUS_CODE }, digest)
   }
 
   private sendError(requestId: string, commandId: string, code: string, details: JsonObject = {}): boolean {
@@ -2703,6 +2921,7 @@ export class SyncCommandHandler {
     this.lifecycleAbort.abort()
     this.abortActiveOperations()
     this.abortActiveRpcs(code)
+    this.clearSyncResult()
     this.trackCleanup(this.options.apiRpc?.disconnect?.() ?? Promise.resolve())
     this.stopInviteSubscription()
     this.filesSession?.disconnect()

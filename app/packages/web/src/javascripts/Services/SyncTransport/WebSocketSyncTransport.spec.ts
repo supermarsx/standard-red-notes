@@ -697,6 +697,42 @@ describe('WebSocketSyncTransport', () => {
     await expect(execution).resolves.toEqual({ response: response('http') })
   })
 
+  it.each([true, false])(
+    'reads an oversized committed result without POST replay (matching digest: %s)',
+    async (match) => {
+      const command = { id: 'command-1', digest: 'c'.repeat(64), sequence: 1 }
+      const data = { ...response().data, conflicts: [] }
+      controlPlane.readCommittedSyncResult = jest.fn().mockResolvedValue({
+        command: { id: command.id, digest: match ? command.digest : 'd'.repeat(64), status: 'committed' },
+        result: data,
+      })
+      const transport = createTransport()
+      const post = jest.fn().mockResolvedValue(response('http'))
+      const body = request('large-collaborative-note')
+      const execution = transport.execute(body, post, { socketOnly: true })
+      await flush()
+      const execute = worker.posts.find((message) => message.type === 'EXECUTE') as Extract<
+        MainToSyncWorkerMessage,
+        { type: 'EXECUTE' }
+      >
+      worker.emit({
+        type: 'HTTP_COMMITTED_RESULT',
+        clientRequestId: execute.clientRequestId,
+        body,
+        command,
+      })
+
+      if (match) {
+        await expect(execution).resolves.toMatchObject({ response: { status: 200, data } })
+      } else {
+        await expect(execution).rejects.toThrow('matching committed sync result')
+      }
+      expect(controlPlane.readCommittedSyncResult).toHaveBeenCalledWith(command)
+      expect(post).not.toHaveBeenCalled()
+      expect(worker.posts.some((message) => message.type === 'CHECKPOINT_DURABLE')).toBe(false)
+    },
+  )
+
   it('reuses one healthy negotiated worker socket without repeating ticket or capability requests', async () => {
     const transport = createTransport()
     const fallback = jest.fn().mockResolvedValue(response('http'))

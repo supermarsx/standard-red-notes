@@ -1068,6 +1068,7 @@ describe('SyncTransportWorkerRuntime', () => {
     operations: string[] = ['SYNC_ITEMS', 'AUTHORIZE_COLLABORATION'],
     context?: { operationId?: string; operationIndex?: number; socketOnly?: boolean },
     webDeployment?: WebDeploymentAnnouncement,
+    syncResultChunks = false,
   ) => {
     await harness.runtime.handle({
       type: 'EXECUTE',
@@ -1097,6 +1098,7 @@ describe('SyncTransportWorkerRuntime', () => {
         operations,
         nextClientSequence: 1,
         webDeployment,
+        ...(syncResultChunks ? { syncResultChunks } : {}),
       }),
     )
     // Persisting the command includes an async digest and outbox write before
@@ -2997,6 +2999,25 @@ describe('SyncTransportWorkerRuntime', () => {
         digest,
       )
 
+    it('requests a read-only HTTP lookup for a socket-only command already committed by the gateway', async () => {
+      const harness = setup()
+      const socket = await authorize(harness, body(), 't'.repeat(40), SESSION_A, undefined, { socketOnly: true })
+      const command = JSON.parse(socket.sent.find((entry) => JSON.parse(entry).type === 'COMMAND')!) as {
+        commandId: string
+        digest: string
+      }
+      socket.receive(oversizedVerdict('STATUS', command.commandId, command.digest))
+      await flush()
+
+      expect(harness.messages).toContainEqual(
+        expect.objectContaining({
+          type: 'HTTP_COMMITTED_RESULT',
+          command: expect.objectContaining({ id: command.commandId, digest: command.digest }),
+        }),
+      )
+      expect(harness.outbox.records.has(command.commandId)).toBe(true)
+    })
+
     it.each(['STATUS', 'COMMITTED'] as const)(
       'replays a %s verdict over HTTP with the command identity and keeps the socket READY',
       async (frameType) => {
@@ -3093,6 +3114,187 @@ describe('SyncTransportWorkerRuntime', () => {
       ])
       expect(socket.readyState).toBe(1)
       expect(recovered.sockets).toHaveLength(1)
+    })
+  })
+
+  describe('committed sync result streaming', () => {
+    const authorizeChunks = (harness: ReturnType<typeof setup>) =>
+      authorize(harness, body(), 't'.repeat(40), SESSION_A, ['SYNC_ITEMS'], undefined, undefined, true)
+
+    type ResultRequest = Pick<ReturnType<typeof sentFrames>[number], 'commandId' | 'requestId' | 'digest'>
+
+    const receiveResultFrame = (
+      socket: FakeSocket,
+      source: ResultRequest,
+      type: SyncServerFrame['type'],
+      payload: Record<string, unknown>,
+    ) => {
+      socket.receive({ ...serverFrame(type, source.commandId, payload, source.digest), requestId: source.requestId })
+    }
+
+    const writeChunk = (socket: FakeSocket, command: ResultRequest, index: number, bytes: Uint8Array) =>
+      receiveResultFrame(socket, command, 'SYNC_RESULT_CHUNK', {
+        index,
+        bytes: Buffer.from(bytes).toString('base64'),
+      })
+
+    it('opts in before the command and checkpoints only the completed UTF-8 result', async () => {
+      const harness = setup()
+      const socket = await authorizeChunks(harness)
+      const [auth, config, command] = sentFrames(socket)
+      expect(auth.payload).not.toHaveProperty('syncResultChunks')
+      expect(config).toMatchObject({ type: 'SYNC_RESULT_CONFIG', sequence: 1, payload: { enabled: true } })
+      expect(command).toMatchObject({ type: 'COMMAND', sequence: 2 })
+
+      const result = {
+        retrieved_items: [{ content: 'é🙂'.repeat(192_000) }],
+        sync_token: 'next-page',
+      }
+      const bytes = utf8Bytes(JSON.stringify(result))
+      const chunkSize = 192 * 1024
+      expect(bytes.byteLength).toBeGreaterThan(1024 * 1024)
+      receiveResultFrame(socket, command, 'SYNC_RESULT_START', { byteLength: bytes.byteLength })
+      for (let offset = 0, index = 0; offset < bytes.byteLength; offset += chunkSize, index += 1) {
+        writeChunk(socket, command, index, bytes.subarray(offset, offset + chunkSize))
+        await flush()
+        expect(framesOfType(socket, 'SYNC_RESULT_CREDIT').at(-1)).toMatchObject({
+          commandId: command.commandId,
+          requestId: command.requestId,
+          digest: command.digest,
+          payload: { index },
+        })
+      }
+      expect(harness.messages.filter((message) => message.type === 'RESULT')).toHaveLength(0)
+      expect(harness.outbox.records.has(command.commandId)).toBe(true)
+
+      const end = { byteLength: bytes.byteLength, sha256: STUB_DIGEST_HEX }
+      receiveResultFrame(socket, command, 'SYNC_RESULT_END', end)
+      await flush()
+      receiveResultFrame(socket, command, 'SYNC_RESULT_END', end)
+      await flush()
+      expect(harness.messages.filter((message) => message.type === 'RESULT')).toEqual([
+        { type: 'RESULT', clientRequestId: 'client-1', commandId: command.commandId, result },
+      ])
+      expect(harness.messages.some((message) => message.type === 'HTTP_FALLBACK')).toBe(false)
+      expect(harness.outbox.records.has(command.commandId)).toBe(true)
+      await harness.runtime.handle({
+        type: 'CHECKPOINT_DURABLE',
+        requestId: 'checkpoint',
+        sessionScope: SESSION_A,
+        commandId: command.commandId,
+      })
+      expect(harness.outbox.records.has(command.commandId)).toBe(false)
+    })
+
+    it('accepts a direct committed result above the legacy frame limit', async () => {
+      const harness = setup()
+      const socket = await authorizeChunks(harness)
+      const [command] = framesOfType(socket, 'COMMAND')
+      const result = { retrieved_items: [{ content: 'x'.repeat(800_000) }] }
+      receiveResultFrame(socket, command, 'COMMITTED', { result })
+      await flush()
+      expect(harness.messages.filter((message) => message.type === 'RESULT')).toEqual([
+        { type: 'RESULT', clientRequestId: 'client-1', commandId: command.commandId, result },
+      ])
+      expect(harness.outbox.records.has(command.commandId)).toBe(true)
+    })
+
+    it('replays a stalled committed stream over HTTP with its original command identity', async () => {
+      const harness = setup()
+      const socket = await authorizeChunks(harness)
+      const [command] = framesOfType(socket, 'COMMAND')
+      receiveResultFrame(socket, command, 'SYNC_RESULT_START', { byteLength: 30 })
+      writeChunk(socket, command, 0, utf8Bytes('{'))
+      await flush()
+      receiveResultFrame(socket, command, 'STATUS', { status: 'COMMITTED', code: 'RESULT_TOO_LARGE' })
+      await flush()
+      expect(harness.messages.some((message) => message.type === 'RESULT')).toBe(false)
+      expect(harness.messages.filter((message) => message.type === 'HTTP_FALLBACK')).toEqual([
+        expect.objectContaining({
+          clientRequestId: 'client-1',
+          reason: 'result-too-large',
+          command: { id: command.commandId, digest: command.digest, sequence: command.sequence },
+        }),
+      ])
+      expect(harness.outbox.records.has(command.commandId)).toBe(true)
+      expect(socket.readyState).toBe(1)
+    })
+
+    it.each(['out-of-order', 'bad digest'] as const)('retains the journal after %s result frames', async (failure) => {
+      const harness = setup()
+      const socket = await authorizeChunks(harness)
+      const [command] = framesOfType(socket, 'COMMAND')
+      const bytes = utf8Bytes(JSON.stringify({ saved_items: [] }))
+      receiveResultFrame(socket, command, 'SYNC_RESULT_START', { byteLength: bytes.byteLength })
+      writeChunk(socket, command, failure === 'out-of-order' ? 1 : 0, bytes)
+      await flush()
+      receiveResultFrame(socket, command, 'SYNC_RESULT_END', {
+        byteLength: bytes.byteLength,
+        sha256: failure === 'bad digest' ? 'cd'.repeat(32) : STUB_DIGEST_HEX,
+      })
+      await flush()
+      expect(harness.messages.some((message) => message.type === 'RESULT')).toBe(false)
+      expect(harness.outbox.records.has(command.commandId)).toBe(true)
+      expect(framesOfType(socket, 'SYNC_RESULT_CREDIT')).toHaveLength(failure === 'out-of-order' ? 0 : 1)
+    })
+
+    it('restarts an interrupted stream from STATUS and ignores the closed socket', async () => {
+      const harness = setup()
+      const oldSocket = await authorizeChunks(harness)
+      const [command] = framesOfType(oldSocket, 'COMMAND')
+      const result = { saved_items: [], sync_token: 'recovered' }
+      const bytes = utf8Bytes(JSON.stringify(result))
+      const start = { byteLength: bytes.byteLength }
+      const end = { ...start, sha256: STUB_DIGEST_HEX }
+      receiveResultFrame(oldSocket, command, 'SYNC_RESULT_START', start)
+      writeChunk(oldSocket, command, 0, bytes.subarray(0, 3))
+      await flush()
+      expect(framesOfType(oldSocket, 'SYNC_RESULT_CREDIT')).toHaveLength(1)
+      oldSocket.abort()
+      await flush()
+      jest.advanceTimersByTime(1_000)
+      await flush()
+      await harness.runtime.handle({
+        type: 'CONNECT',
+        clientRequestId: 'client-1',
+        sessionScope: SESSION_A,
+        authorization: {
+          endpoint: 'wss://sync.example.test/sockets/sync',
+          ticket: 'r'.repeat(40),
+          expiresAt: Date.now() + 30_000,
+          deviceId: 'device-1',
+        },
+      })
+      const socket = harness.sockets.at(-1)!
+      expect(socket).not.toBe(oldSocket)
+      socket.open()
+      const [auth] = sentFrames(socket)
+      socket.receive(
+        serverFrame('AUTHENTICATED', auth.commandId, {
+          capability: 'ws-sync',
+          protocolVersion: 1,
+          operations: ['SYNC_ITEMS'],
+          nextClientSequence: 1,
+          syncResultChunks: true,
+        }),
+      )
+      await flush()
+      expect(framesOfType(socket, 'COMMAND')).toHaveLength(0)
+      const [status] = framesOfType(socket, 'STATUS')
+      expect(status).toMatchObject({ commandId: command.commandId, digest: command.digest })
+
+      receiveResultFrame(socket, status, 'SYNC_RESULT_START', start)
+      receiveResultFrame(oldSocket, command, 'SYNC_RESULT_END', end)
+      await flush()
+      expect(harness.messages.some((message) => message.type === 'RESULT')).toBe(false)
+      writeChunk(socket, status, 0, bytes)
+      await flush()
+      receiveResultFrame(socket, status, 'SYNC_RESULT_END', end)
+      await flush()
+      expect(harness.messages.filter((message) => message.type === 'RESULT')).toEqual([
+        { type: 'RESULT', clientRequestId: 'client-1', commandId: command.commandId, result },
+      ])
+      expect(harness.outbox.records.has(command.commandId)).toBe(true)
     })
   })
 
@@ -4079,33 +4281,42 @@ describe('SyncTransportWorkerRuntime', () => {
     expect(harness.messages).not.toContainEqual(expect.objectContaining({ reason: 'ticket-expired' }))
   })
 
-  it('rejects an oversized inbound result without delivering it and preserves replay identity', async () => {
-    const harness = setup()
-    const operationId = '11111111-1111-4111-8111-111111111171'
-    const socket = await authorize(harness, body(), 't'.repeat(40), SESSION_A, undefined, {
-      operationId,
-      operationIndex: 0,
-    })
-    const command = JSON.parse(socket.sent.find((entry) => JSON.parse(entry).type === 'COMMAND') as string) as {
-      commandId: string
-      digest: string
-      sequence: number
-    }
-    const oversizedFrame = {
-      ...serverFrame(
-        'COMMITTED',
-        command.commandId,
-        { status: 'COMMITTED', result: { ciphertext: 'x'.repeat(600_000) } },
-        command.digest,
-      ),
-    }
+  it.each([
+    { syncResultChunks: false, bytes: 600_000 },
+    { syncResultChunks: true, bytes: 1024 * 1024 },
+  ])(
+    'rejects an oversized inbound result ($bytes payload bytes) and preserves replay identity',
+    async ({ syncResultChunks, bytes }) => {
+      const harness = setup()
+      const operationId = '11111111-1111-4111-8111-111111111171'
+      const socket = await authorize(
+        harness,
+        body(),
+        't'.repeat(40),
+        SESSION_A,
+        undefined,
+        { operationId, operationIndex: 0 },
+        undefined,
+        syncResultChunks,
+      )
+      const [command] = framesOfType(socket, 'COMMAND')
+      const oversizedFrame = {
+        ...serverFrame(
+          'COMMITTED',
+          command.commandId,
+          { status: 'COMMITTED', result: { ciphertext: 'x'.repeat(bytes) } },
+          command.digest,
+        ),
+        requestId: command.requestId,
+      }
 
-    socket.receive(JSON.stringify(oversizedFrame))
-    await flush()
+      socket.receive(JSON.stringify(oversizedFrame))
+      await flush()
 
-    expect(harness.messages).not.toContainEqual(expect.objectContaining({ type: 'RESULT' }))
-    expectDispatchedRecoveryWithoutHttpFallback(harness, 'client-1', command.commandId, operationId)
-  })
+      expect(harness.messages).not.toContainEqual(expect.objectContaining({ type: 'RESULT' }))
+      expectDispatchedRecoveryWithoutHttpFallback(harness, 'client-1', command.commandId, operationId)
+    },
+  )
 
   it('falls back exactly once when a ticket expires before any command bytes can be sent', async () => {
     const harness = setup()

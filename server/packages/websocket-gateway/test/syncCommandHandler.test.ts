@@ -36,7 +36,10 @@ import {
   MAX_SYNC_QUEUED_BYTES,
   MAX_SYNC_QUEUED_FRAMES,
   MAX_SYNC_FRAME_BYTES,
+  MAX_SYNC_COMMITTED_FRAME_BYTES,
+  MAX_SYNC_RESULT_BYTES,
   MAX_SYNC_RESUME_SEQUENCE,
+  SYNC_RESULT_CHUNK_BYTES,
   SYNC_API_RPC_REFUSAL_ERROR_NAME,
   SyncApiRpcRefusalError,
   createSyncServerFrame,
@@ -150,6 +153,21 @@ function pingFrame(sequence: number): JsonObject {
     sequence,
     payloadLength: 2,
     payload: {},
+  }
+}
+
+function syncResultControl(sequence: number, reply?: JsonObject, index?: number): JsonObject {
+  const payload = reply ? { index } : { enabled: true }
+  return {
+    version: 1,
+    channel: 'sync',
+    type: reply ? 'SYNC_RESULT_CREDIT' : 'SYNC_RESULT_CONFIG',
+    requestId: reply?.requestId ?? 'sync-result-config',
+    commandId: reply?.commandId ?? 'sync-result-config',
+    sequence,
+    payloadLength: syncPayloadLength(payload),
+    payload,
+    ...(reply ? { digest: reply.digest } : {}),
   }
 }
 
@@ -1078,6 +1096,7 @@ describe('SyncCommandHandler', () => {
       protocolVersion: 1,
       operations: ['SYNC_ITEMS'],
       nextClientSequence: 1,
+      syncResultChunks: true,
     })
     expect(socket.frames[1]).toMatchObject({
       type: 'ACCEPTED',
@@ -1089,6 +1108,18 @@ describe('SyncCommandHandler', () => {
       digest: command.digest,
       payload: { status: 'COMMITTED', result: { saved: true } },
     })
+    expect(JSON.stringify(socket.frames[2])).toBe(
+      JSON.stringify(
+        createSyncServerFrame({
+          type: 'COMMITTED',
+          requestId: command.requestId as string,
+          commandId: command.commandId as string,
+          sequence: 3,
+          payload: { status: 'COMMITTED', result: { saved: true } },
+          digest: command.digest as string,
+        }),
+      ),
+    )
     handler.disconnect()
   })
 
@@ -1132,6 +1163,7 @@ describe('SyncCommandHandler', () => {
       protocolVersion: 1,
       operations: ['AUTHORIZE_COLLABORATION', 'API_RPC', 'STREAM_ASSISTANT'],
       nextClientSequence: 1,
+      syncResultChunks: true,
     })
     expect(socket.closes).toHaveLength(0)
     handler.disconnect()
@@ -1159,6 +1191,7 @@ describe('SyncCommandHandler', () => {
       protocolVersion: 1,
       operations: ['SYNC_ITEMS', 'AUTHORIZE_COLLABORATION', 'API_RPC', 'STREAM_ASSISTANT'],
       nextClientSequence: 1,
+      syncResultChunks: true,
     })
     handler.disconnect()
   })
@@ -3262,6 +3295,156 @@ describe('SyncCommandHandler', () => {
   // the journaled result over HTTP. The socket stays open and healthy.
   // -------------------------------------------------------------------------
   const oversizedResult = { huge: 'x'.repeat(MAX_SYNC_FRAME_BYTES + 100 * 1024) }
+  const streamingResult = { unicode: 'a😀"\\é'.repeat(160_000) }
+  const resultBackend = (payload: JsonObject): SyncCommandBackendAdapter => ({
+    ready: () => true,
+    execute: async ({ digest }) => ({ digest, payload }),
+    status: async ({ digest }) => ({ status: 'COMMITTED', digest, payload }),
+  })
+
+  it('sends a larger direct committed frame only after the client configures result extensions', async () => {
+    const { handler, socket } = await authenticatedHandler({ backend: resultBackend(oversizedResult) })
+    try {
+      expect(socket.frames[0].payload).toMatchObject({ syncResultChunks: true })
+      enqueue(handler, syncResultControl(1))
+      enqueue(handler, commandFrame('larger-direct-result', 2))
+      await handler.drain()
+      const reply = socket.frames.at(-1)!
+      expect(reply).toMatchObject({ type: 'COMMITTED', payload: { status: 'COMMITTED', result: oversizedResult } })
+      expect(reply.payloadLength).toBe(syncPayloadLength(reply.payload as JsonObject))
+      const bytes = Buffer.byteLength(JSON.stringify(reply), 'utf8')
+      expect(bytes).toBeGreaterThan(MAX_SYNC_FRAME_BYTES)
+      expect(bytes).toBeLessThanOrEqual(MAX_SYNC_COMMITTED_FRAME_BYTES)
+    } finally {
+      await handler.stop()
+    }
+  })
+
+  for (const phase of ['command', 'status']) {
+    it(`streams the committed ${phase} result with one credit per chunk and verifies its byte digest`, async () => {
+      const { handler, socket } = await authenticatedHandler({ backend: resultBackend(streamingResult) })
+      try {
+        const command = commandFrame('streamed-result', 2)
+        const request = phase === 'command' ? command : statusFrame('streamed-result', 2, command.digest as string)
+        const expected = Buffer.from(JSON.stringify(streamingResult), 'utf8')
+        enqueue(handler, syncResultControl(1))
+        enqueue(handler, request)
+        await handler.drain()
+        expect(socket.frames.find((frame) => frame.type === 'SYNC_RESULT_START')).toMatchObject({
+          requestId: request.requestId,
+          commandId: request.commandId,
+          digest: request.digest,
+          payload: { byteLength: expected.byteLength },
+        })
+
+        // A ping and an incorrect credit cannot advance the result stream.
+        enqueue(handler, pingFrame(3))
+        enqueue(handler, syncResultControl(4, request, 1))
+        await handler.drain()
+        expect(socket.frames.at(-1)?.type).toBe('PONG')
+        const parts: Buffer[] = []
+        const chunkCount = Math.ceil(expected.byteLength / SYNC_RESULT_CHUNK_BYTES)
+        for (let index = 0; index < chunkCount; index += 1) {
+          const chunks = socket.frames.filter((frame) => frame.type === 'SYNC_RESULT_CHUNK')
+          expect(chunks).toHaveLength(index + 1)
+          const chunk = chunks[index]
+          expect(chunk).toMatchObject({
+            requestId: request.requestId,
+            commandId: request.commandId,
+            digest: request.digest,
+          })
+          const payload = chunk.payload as { index: number; bytes: string }
+          expect(payload.index).toBe(index)
+          parts.push(Buffer.from(payload.bytes, 'base64'))
+          expect(parts.at(-1)?.byteLength).toBeLessThanOrEqual(SYNC_RESULT_CHUNK_BYTES)
+          enqueue(handler, syncResultControl(5 + index, request, index))
+          await handler.drain()
+        }
+        expect(Buffer.concat(parts)).toEqual(expected)
+        expect(socket.frames.at(-1)).toMatchObject({
+          type: 'SYNC_RESULT_END',
+          requestId: request.requestId,
+          commandId: request.commandId,
+          digest: request.digest,
+          payload: { byteLength: expected.byteLength, sha256: sha256Hex(expected) },
+        })
+        expect(socket.closes).toEqual([])
+      } finally {
+        await handler.stop()
+      }
+    })
+  }
+
+  it('switches a stalled partial result to the committed HTTP fallback and drops stale credits', async () => {
+    const { handler, socket } = await authenticatedHandler({ backend: resultBackend(streamingResult) })
+    vi.useFakeTimers()
+    try {
+      const frame = commandFrame('stalled-result', 2)
+      enqueue(handler, syncResultControl(1))
+      enqueue(handler, frame)
+      await handler.drain()
+      expect(socket.frames.at(-1)?.type).toBe('SYNC_RESULT_CHUNK')
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect(socket.frames.at(-1)).toMatchObject({
+        type: 'STATUS',
+        requestId: frame.requestId,
+        commandId: frame.commandId,
+        digest: frame.digest,
+        payload: { status: 'COMMITTED', code: 'RESULT_TOO_LARGE' },
+      })
+      const frames = socket.frames.length
+      enqueue(handler, syncResultControl(3, frame, 0))
+      await handler.drain()
+      expect(socket.frames).toHaveLength(frames)
+      expect(socket.closes).toEqual([])
+    } finally {
+      await handler.stop()
+      vi.useRealTimers()
+    }
+  })
+
+  it('pauses streamed chunks when the shared egress buffer is full and resumes when it drains', async () => {
+    const bufferLimit = MAX_SYNC_COMMITTED_FRAME_BYTES
+    const { handler, socket } = await authenticatedHandler({
+      backend: resultBackend(streamingResult),
+      maxBufferedBytes: bufferLimit,
+    })
+    vi.useFakeTimers()
+    try {
+      socket.bufferedAmount = bufferLimit - 1024
+      enqueue(handler, syncResultControl(1))
+      enqueue(handler, commandFrame('buffered-result', 2))
+      await handler.drain()
+      expect(socket.frames.at(-1)?.type).toBe('SYNC_RESULT_START')
+      await vi.advanceTimersByTimeAsync(100)
+      expect(socket.frames.at(-1)?.type).toBe('SYNC_RESULT_START')
+      expect(socket.closes).toEqual([])
+
+      socket.bufferedAmount = 0
+      await vi.advanceTimersByTimeAsync(25)
+      expect(socket.frames.at(-1)?.type).toBe('SYNC_RESULT_CHUNK')
+    } finally {
+      await handler.stop()
+      vi.useRealTimers()
+    }
+  })
+
+  it('falls back without streaming when the serialized result exceeds the allocation cap', async () => {
+    const result = { huge: '\u0000'.repeat(Math.ceil(MAX_SYNC_RESULT_BYTES / 6)) }
+    const { handler, socket } = await authenticatedHandler({ backend: resultBackend(result) })
+    try {
+      enqueue(handler, syncResultControl(1))
+      enqueue(handler, commandFrame('too-large-to-stream', 2))
+      await handler.drain()
+      expect(socket.frames.at(-1)).toMatchObject({
+        type: 'STATUS',
+        payload: { status: 'COMMITTED', code: 'RESULT_TOO_LARGE' },
+      })
+      expect(socket.frames.some((frame) => frame.type === 'SYNC_RESULT_START')).toBe(false)
+    } finally {
+      await handler.stop()
+    }
+  })
 
   it('answers an oversized COMMITTED result on the COMMAND leg with a payload-less COMMITTED status', async () => {
     const metrics: SyncCommandMetrics = { increment: vi.fn() }

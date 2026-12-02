@@ -30,6 +30,9 @@ import {
   MainToSyncWorkerMessage,
   MAX_SYNC_BUFFERED_BYTES,
   MAX_SYNC_FRAME_BYTES,
+  MAX_SYNC_RESULT_FRAME_BYTES,
+  MAX_SYNC_RESULT_BYTES,
+  MAX_SYNC_RESULT_CHUNK_BYTES,
   MAX_RPC_CREDIT_BYTES,
   maximumRpcDeadlineMs,
   normalizeSyncRequestForWire,
@@ -50,6 +53,7 @@ import {
   SyncWorkerToMainMessage,
   WorkerAuthenticatedRpcRequest,
   utf8Bytes,
+  utf8Decode,
 } from './syncTransportProtocol'
 import {
   ConcurrentIndexedDbSyncOutbox,
@@ -685,6 +689,15 @@ export class SyncTransportWorkerRuntime {
   /** True once COMMAND bytes have been handed to WebSocket.send. */
   private commandSent = false
   private resultDelivered = false
+  private syncResultChunks = false
+  private syncResultStreamingDisabled = false
+  private syncResultStream?: {
+    requestId: string
+    data: Uint8Array
+    offset: number
+    index: number
+    finishing: boolean
+  }
   private reconnectAttempts = 0
   /**
    * When THIS socket's `AUTHENTICATED` landed, or undefined if it never did.
@@ -715,6 +728,7 @@ export class SyncTransportWorkerRuntime {
    * about the command.
    */
   private commandFrameRequestId?: string
+  private statusFrameRequestId?: string
   /** Consecutive pre-execution save refusals. Reset only by a save the socket commits. */
   private saveRefusals = 0
   private readonly collaborationSavers = new Map<string, boolean>()
@@ -2489,7 +2503,13 @@ export class SyncTransportWorkerRuntime {
       }
       return
     }
-    if (utf8Bytes(raw).byteLength > MAX_SYNC_FRAME_BYTES) {
+    const ceiling = this.syncResultChunks ? MAX_SYNC_RESULT_FRAME_BYTES : MAX_SYNC_FRAME_BYTES
+    if (raw.length > ceiling) {
+      await this.fallback('frame-too-large')
+      return
+    }
+    const byteLength = utf8Bytes(raw).byteLength
+    if (byteLength > ceiling) {
       await this.fallback('frame-too-large')
       return
     }
@@ -2502,6 +2522,14 @@ export class SyncTransportWorkerRuntime {
     }
     if (!isSyncServerFrame(parsed)) {
       await this.fallback('proxy-failed')
+      return
+    }
+    if (
+      byteLength > MAX_SYNC_FRAME_BYTES &&
+      parsed.type !== 'COMMITTED' &&
+      !(parsed.type === 'STATUS' && parsed.payload.status === 'COMMITTED')
+    ) {
+      await this.fallback('frame-too-large')
       return
     }
     await this.handleServerFrame(parsed)
@@ -2534,6 +2562,22 @@ export class SyncTransportWorkerRuntime {
       this.clearAckDeadline()
       this.sequence = Number(nextSequence)
       this.negotiatedOperations = new Set(operations as SyncNegotiatedOperation[])
+      if (
+        frame.payload.syncResultChunks === true &&
+        this.negotiatedOperations.has('SYNC_ITEMS') &&
+        !this.syncResultStreamingDisabled
+      ) {
+        const socket = this.socket
+        const id = this.uuid()
+        try {
+          await this.sendSyncResultControl('SYNC_RESULT_CONFIG', id, id, { enabled: true })
+        } catch {
+          if (this.socket === socket) await this.fallback('server-kill')
+          return
+        }
+        if (this.socket !== socket) return
+        this.syncResultChunks = true
+      }
       // A new authenticated socket starts a fresh rolling budget. Structural
       // refusal of refresh support remains latched for this worker/session.
       this.sessionRefreshAttempts = []
@@ -2755,8 +2799,19 @@ export class SyncTransportWorkerRuntime {
     if (!this.outboxRecord || frame.commandId !== this.outboxRecord.commandId) {
       return
     }
+    if (frame.type === 'SYNC_RESULT_START' || frame.type === 'SYNC_RESULT_CHUNK' || frame.type === 'SYNC_RESULT_END') {
+      await this.handleSyncResultStream(frame, this.outboxRecord)
+      return
+    }
     if (frame.digest && frame.digest !== this.outboxRecord.digest) {
       await this.fallback('proxy-failed')
+      return
+    }
+    if (
+      this.syncResultStream &&
+      frame.requestId !== this.syncResultStream.requestId &&
+      (frame.type === 'COMMITTED' || frame.type === 'STATUS')
+    ) {
       return
     }
 
@@ -2768,6 +2823,7 @@ export class SyncTransportWorkerRuntime {
         }
         break
       case 'COMMITTED':
+        this.syncResultStream = undefined
         this.clearAckDeadline()
         if (isOversizedCommittedResult(frame.payload)) {
           await this.replayOversizedResultOverHttp()
@@ -2778,6 +2834,7 @@ export class SyncTransportWorkerRuntime {
       case 'STATUS':
         this.clearAckDeadline()
         if (frame.payload.status === 'COMMITTED') {
+          this.syncResultStream = undefined
           if (isOversizedCommittedResult(frame.payload)) {
             await this.replayOversizedResultOverHttp()
             break
@@ -2897,7 +2954,150 @@ export class SyncTransportWorkerRuntime {
    * cap, and the account wedged until sign-out while orphaning a socket per cycle.
    */
   private async replayOversizedResultOverHttp(): Promise<void> {
-    await this.fallback('result-too-large', this.outboxRecord, true, true)
+    await this.fallback('result-too-large', this.outboxRecord, true, false, true)
+  }
+
+  private sendSyncResultControl(
+    type: 'SYNC_RESULT_CONFIG' | 'SYNC_RESULT_CREDIT',
+    requestId: string,
+    commandId: string,
+    payload: Record<string, unknown>,
+    digest?: string,
+    current?: () => boolean,
+  ): Promise<void> {
+    const frame: SyncClientFrame = {
+      version: SYNC_PROTOCOL_VERSION,
+      channel: SYNC_CHANNEL,
+      type,
+      requestId,
+      commandId,
+      sequence: this.sequence,
+      payloadLength: payloadByteLength(payload),
+      payload,
+      ...(digest ? { digest } : {}),
+    }
+    return this.sendWithBackpressure(JSON.stringify(frame), current)
+  }
+
+  private async handleSyncResultStream(frame: SyncServerFrame, record: SyncOutboxRecord): Promise<void> {
+    const active = this.active
+    const socket = this.socket
+    if (
+      !active ||
+      (active.mode !== 'execute' && active.mode !== 'recover') ||
+      this.resultDelivered ||
+      !socket ||
+      (frame.requestId !== this.commandFrameRequestId && frame.requestId !== this.statusFrameRequestId)
+    ) {
+      return
+    }
+
+    const failStream = async () => {
+      this.syncResultStream = undefined
+      this.syncResultStreamingDisabled = true
+      // Reconcile the original command on a fresh socket before retrying HTTP.
+      // A malformed or incomplete stream does not advance the durable checkpoint.
+      await this.fallback('proxy-failed', record)
+    }
+    if (!this.syncResultChunks || frame.digest !== record.digest) {
+      await failStream()
+      return
+    }
+
+    const stream = this.syncResultStream
+    if (frame.type === 'SYNC_RESULT_START') {
+      const { byteLength } = frame.payload
+      if (
+        stream ||
+        typeof byteLength !== 'number' ||
+        !Number.isSafeInteger(byteLength) ||
+        byteLength <= 0 ||
+        byteLength > MAX_SYNC_RESULT_BYTES
+      ) {
+        await failStream()
+        return
+      }
+      try {
+        this.syncResultStream = {
+          requestId: frame.requestId,
+          data: new Uint8Array(byteLength),
+          offset: 0,
+          index: 0,
+          finishing: false,
+        }
+      } catch {
+        await failStream()
+        return
+      }
+      this.cancelCommandRetry()
+      this.startAckDeadline(COMMAND_ACK_TIMEOUT_MS)
+      return
+    }
+
+    if (!stream || stream.requestId !== frame.requestId || stream.finishing) {
+      await failStream()
+      return
+    }
+    const current = () =>
+      this.syncResultStream === stream &&
+      this.socket === socket &&
+      this.active === active &&
+      this.outboxRecord === record
+
+    try {
+      if (frame.type === 'SYNC_RESULT_CHUNK') {
+        const { index, bytes } = frame.payload
+        if (
+          index !== stream.index ||
+          stream.index >= Math.ceil(MAX_SYNC_RESULT_BYTES / MAX_SYNC_RESULT_CHUNK_BYTES) ||
+          typeof bytes !== 'string' ||
+          bytes.length === 0 ||
+          bytes.length > Math.ceil(MAX_SYNC_RESULT_CHUNK_BYTES / 3) * 4 ||
+          bytes.length % 4 !== 0 ||
+          !/^[A-Za-z0-9+/]+={0,2}$/.test(bytes)
+        ) {
+          throw new Error('Invalid sync result chunk.')
+        }
+        const decoded = atob(bytes)
+        if (decoded.length > MAX_SYNC_RESULT_CHUNK_BYTES || stream.offset + decoded.length > stream.data.length) {
+          throw new Error('Sync result chunk exceeds its size budget.')
+        }
+        for (let i = 0; i < decoded.length; i++) {
+          stream.data[stream.offset + i] = decoded.charCodeAt(i)
+        }
+        stream.offset += decoded.length
+        stream.index++
+        this.startAckDeadline(COMMAND_ACK_TIMEOUT_MS)
+        await this.sendSyncResultControl(
+          'SYNC_RESULT_CREDIT',
+          frame.requestId,
+          frame.commandId,
+          { index },
+          record.digest,
+          current,
+        )
+        return
+      }
+
+      const { byteLength, sha256 } = frame.payload
+      if (byteLength !== stream.data.length || stream.offset !== byteLength || !isFileSha256(sha256)) {
+        throw new Error('Sync result stream is incomplete.')
+      }
+      stream.finishing = true
+      const digest = await fileBinaryPayloadDigest(stream.data, this.subtle)
+      if (!current()) return
+      if (digest !== sha256) throw new Error('Sync result stream failed its integrity check.')
+      const raw =
+        typeof TextDecoder === 'function'
+          ? new TextDecoder('utf-8', { fatal: true }).decode(stream.data)
+          : utf8Decode(stream.data)
+      const result: unknown = JSON.parse(raw)
+      this.clearAckDeadline()
+      this.syncResultStream = undefined
+      this.deliverResult(result)
+    } catch {
+      if (current()) await failStream()
+    }
   }
 
   /** Drop the current socket and its ticket, keep the request, and ask for a fresh ticket. */
@@ -4273,6 +4473,7 @@ export class SyncTransportWorkerRuntime {
         }
         this.commandSent = true
         this.commandFrameRequestId = frame.requestId
+        this.statusFrameRequestId = undefined
         failureReason = 'reconnect-gap'
         await this.writeFrameWithBackpressure(dispatchingRecord.bytes, current)
         if (current()) {
@@ -4427,6 +4628,7 @@ export class SyncTransportWorkerRuntime {
     const frame = JSON.parse(record.bytes) as SyncClientFrame
     const requestId = this.uuid()
     this.commandFrameRequestId = requestId
+    this.statusFrameRequestId = undefined
     return JSON.stringify({ ...frame, requestId, sequence: this.sequence })
   }
 
@@ -4602,6 +4804,7 @@ export class SyncTransportWorkerRuntime {
       payload,
       digest: record.digest,
     }
+    this.statusFrameRequestId = frame.requestId
     await this.sendWithBackpressure(JSON.stringify(frame), () => this.active === active && this.outboxRecord === record)
     if (this.active === active && this.socketGeneration === generation && this.outboxRecord === record) {
       this.startAckDeadline(COMMAND_ACK_TIMEOUT_MS)
@@ -4755,6 +4958,9 @@ export class SyncTransportWorkerRuntime {
     }
     const code = event.code ?? 0
     this.socket = undefined
+    this.syncResultChunks = false
+    this.syncResultStream = undefined
+    this.statusFrameRequestId = undefined
     const authenticatedAt = this.socketAuthenticatedAt
     this.socketAuthenticatedAt = undefined
     this.clearAckDeadline()
@@ -5238,7 +5444,9 @@ export class SyncTransportWorkerRuntime {
     record: SyncOutboxRecord | undefined = this.outboxRecord,
     preserveHealthySocket = false,
     confirmedNoSideEffect = false,
+    resultCommitted = false,
   ): Promise<void> {
+    this.syncResultStream = undefined
     const active = this.active
     if (!active) {
       return
@@ -5280,7 +5488,10 @@ export class SyncTransportWorkerRuntime {
       return
     }
     const recordBelongsToActive = record?.sessionScope === active.sessionScope
-    if ((recordBelongsToActive && record?.socketOnly) || active.context?.socketOnly) {
+    const storedBody = recordBelongsToActive ? parseStoredBody(record) : undefined
+    const socketOnly = (recordBelongsToActive && record.socketOnly) || active.context?.socketOnly
+    const readCommittedResult = resultCommitted && socketOnly && storedBody !== undefined
+    if (socketOnly && !readCommittedResult) {
       await this.requireDurableRecovery(active.clientRequestId, reason)
       return
     }
@@ -5295,29 +5506,37 @@ export class SyncTransportWorkerRuntime {
     // the journal. Widening this to "not retryable" would trade a decided command for
     // an idempotent-replay assumption every time a second tab was open.
     const journalIdempotentReplay =
-      confirmedNoSideEffect || (active.mode === 'recover' && isPermanentSyncFallbackReason(reason))
+      confirmedNoSideEffect || resultCommitted || (active.mode === 'recover' && isPermanentSyncFallbackReason(reason))
     if (recordBelongsToActive && this.commandSent && !journalIdempotentReplay) {
       await this.requireDurableRecovery(active.clientRequestId, reason)
       return
     }
     this.transition('HTTP_FALLBACK', reason, preserveHealthySocket)
-    const storedBody = record?.sessionScope === active.sessionScope ? parseStoredBody(record) : undefined
-    this.dependencies.postMessage({
-      type: 'HTTP_FALLBACK',
-      clientRequestId: active.clientRequestId,
-      reason,
-      body: storedBody ?? active.body,
-      ...(record?.sessionScope === active.sessionScope
-        ? {
-            command: {
-              id: record.commandId,
-              digest: record.digest,
-              sequence: record.sequence,
-              ...(record.operationId ? { operationId: record.operationId } : {}),
-            } satisfies AccountSyncCommandMetadata,
-          }
-        : {}),
-    })
+    const command: AccountSyncCommandMetadata | undefined = recordBelongsToActive
+      ? {
+          id: record.commandId,
+          digest: record.digest,
+          sequence: record.sequence,
+          ...(record.operationId ? { operationId: record.operationId } : {}),
+        }
+      : undefined
+    if (readCommittedResult && command) {
+      // Older main threads ignore this message rather than replaying a write over HTTP.
+      this.dependencies.postMessage({
+        type: 'HTTP_COMMITTED_RESULT',
+        clientRequestId: active.clientRequestId,
+        body: storedBody,
+        command,
+      })
+    } else {
+      this.dependencies.postMessage({
+        type: 'HTTP_FALLBACK',
+        clientRequestId: active.clientRequestId,
+        reason,
+        body: storedBody ?? active.body,
+        ...(command ? { command } : {}),
+      })
+    }
     this.active = undefined
     this.outboxRecord = undefined
     this.resultDelivered = false
@@ -5418,6 +5637,9 @@ export class SyncTransportWorkerRuntime {
     }
     const socket = this.socket
     this.socket = undefined
+    this.syncResultChunks = false
+    this.syncResultStream = undefined
+    this.statusFrameRequestId = undefined
     for (const rpc of [...this.rpcRequests.values()]) {
       if (rpc.sent) {
         this.failRpc(rpc, 'SOCKET_CLOSED', true, false)

@@ -171,6 +171,7 @@ export interface SyncTransportControlPlane {
   getCapabilities?(): Promise<{ capabilities: SyncCapability[] } | SyncControlPlaneRefusal | undefined>
   /** Same contract: refusal for a non-success answer, `undefined` for an unreadable one, throw on network failure. */
   createTicket(deviceId: string): Promise<SyncTicketResponse | SyncControlPlaneRefusal | undefined>
+  readCommittedSyncResult?(command: AccountSyncCommandMetadata): Promise<unknown>
 }
 
 export type WebSocketSyncTransportOptions = {
@@ -2559,6 +2560,9 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
         }
         await this.resolveHttpFallback(message.clientRequestId, pending, message.body, message.command)
         break
+      case 'HTTP_COMMITTED_RESULT':
+        await this.resolveHttpFallback(message.clientRequestId, pending, message.body, message.command, true)
+        break
       case 'RESULT': {
         const response = normalizeCommittedResult(message.result)
         if (!response) {
@@ -3120,6 +3124,7 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
     pending: PendingExecution,
     body: AccountSyncTransportRequest,
     command?: AccountSyncCommandMetadata,
+    readCommittedResult?: true,
   ): Promise<void> {
     /**
      * Claim the terminal transition before crossing the async HTTP boundary.
@@ -3134,10 +3139,12 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
     }
     this.pending.delete(clientRequestId)
     try {
-      if (this.containsSocketOnlyItems(body)) {
+      if (!readCommittedResult && (this.containsSocketOnlyItems(body) || body.collaboration_save_fences?.length)) {
         throw transportError('Live collaboration saves require the socket save lane.')
       }
-      const response = await pending.httpFallback(body, command)
+      const response = readCommittedResult
+        ? await this.readCommittedSyncResult(command)
+        : await pending.httpFallback(body, command)
       const result: AccountSyncTransportResult<TransportResponse> = {
         response,
         ...(command
@@ -3150,6 +3157,26 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
     } catch (error) {
       pending.reject(error)
     }
+  }
+
+  private async readCommittedSyncResult(command?: AccountSyncCommandMetadata): Promise<TransportResponse> {
+    if (!command) throw transportError('Committed sync result has no durable command identity.')
+    const response = (await this.options.controlPlane.readCommittedSyncResult?.(command)) as
+      { command?: { id?: unknown; digest?: unknown; status?: unknown }; result?: RawSyncResponse } | undefined
+    const result = response?.result
+    if (
+      response?.command?.status !== 'committed' ||
+      response.command.id !== command.id ||
+      response.command.digest !== command.digest ||
+      !result ||
+      typeof result.sync_token !== 'string' ||
+      !Array.isArray(result.retrieved_items) ||
+      !Array.isArray(result.saved_items) ||
+      !Array.isArray(result.conflicts)
+    ) {
+      throw transportError('The HTTP lookup did not return the matching committed sync result.')
+    }
+    return { status: 200, data: result }
   }
 
   private markCheckpointDurable(sessionScope: string, commandId: string): Promise<void> {

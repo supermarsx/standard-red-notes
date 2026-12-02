@@ -8,6 +8,9 @@ import type {
 export const SYNC_PROTOCOL_VERSION = 1 as const
 export const SYNC_CHANNEL = 'sync' as const
 export const MAX_SYNC_FRAME_BYTES = 512 * 1024
+export const MAX_SYNC_RESULT_FRAME_BYTES = 1024 * 1024
+export const MAX_SYNC_RESULT_BYTES = 16 * 1024 * 1024
+export const MAX_SYNC_RESULT_CHUNK_BYTES = 192 * 1024
 export const MAX_SYNC_BUFFERED_BYTES = 256 * 1024
 export const DEFAULT_RPC_DEADLINE_MS = 30_000
 export const MIN_RPC_DEADLINE_MS = 1_000
@@ -494,6 +497,8 @@ export type SyncClientFrame = {
     | 'FILES_UPLOAD_FINISH'
     | 'FILES_CREDIT'
     | 'FILES_CANCEL'
+    | 'SYNC_RESULT_CONFIG'
+    | 'SYNC_RESULT_CREDIT'
   requestId: string
   commandId: string
   sequence: number
@@ -531,6 +536,9 @@ export type SyncServerFrame = {
     | 'FILES_ACCEPTED'
     | 'FILES_CHUNK_ACK'
     | 'FILES_COMPLETE'
+    | 'SYNC_RESULT_START'
+    | 'SYNC_RESULT_CHUNK'
+    | 'SYNC_RESULT_END'
   requestId: string
   commandId: string
   sequence: number
@@ -1123,6 +1131,12 @@ export type SyncWorkerToMainMessage =
        * Absent on the saves the backoff itself sends to HTTP.
        */
       refusal?: { code: SyncCommandRefusalCode; holdForMilliseconds: number }
+    }
+  | {
+      type: 'HTTP_COMMITTED_RESULT'
+      clientRequestId: string
+      body: AccountSyncTransportRequest
+      command: AccountSyncCommandMetadata
     }
   | { type: 'RESULT'; clientRequestId: string; commandId: string; result: unknown }
   | { type: 'RECOVERY_EMPTY'; clientRequestId: string }

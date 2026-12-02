@@ -20,6 +20,9 @@ export const SYNC_PROTOCOL_VERSION = 1 as const
 export const SYNC_CHANNEL = 'sync' as const
 /** Kept below the legacy gateway's 544 KiB transport ceiling. */
 export const MAX_SYNC_FRAME_BYTES = 512 * 1024
+export const MAX_SYNC_COMMITTED_FRAME_BYTES = 1024 * 1024
+export const MAX_SYNC_RESULT_BYTES = 16 * 1024 * 1024
+export const SYNC_RESULT_CHUNK_BYTES = 192 * 1024
 export const SYNC_AUTH_DEADLINE_MS = 5_000
 export const SYNC_BACKEND_TIMEOUT_MS = 15_000
 export const MAX_SYNC_BUFFERED_BYTES = 256 * 1024
@@ -73,6 +76,8 @@ export type SyncClientFrameType =
   | 'REAUTH'
   | 'COMMAND'
   | 'STATUS'
+  | 'SYNC_RESULT_CONFIG'
+  | 'SYNC_RESULT_CREDIT'
   | 'PING'
   | 'COLLABORATION_AUTHORIZE'
   | 'RPC_REQUEST'
@@ -92,6 +97,9 @@ export type SyncServerFrameType =
   | 'ACCEPTED'
   | 'COMMITTED'
   | 'STATUS'
+  | 'SYNC_RESULT_START'
+  | 'SYNC_RESULT_CHUNK'
+  | 'SYNC_RESULT_END'
   | 'ERROR'
   | 'PONG'
   | 'COLLABORATION_AUTHORIZED'
@@ -265,6 +273,8 @@ export type SyncAuthFrame = SyncFrameBase<'AUTH', SyncAuthPayload>
 export type SyncReauthFrame = SyncFrameBase<'REAUTH', SyncReauthPayload>
 export type SyncCommandFrame = SyncFrameBase<'COMMAND', SyncCommandPayload> & { digest: string }
 export type SyncStatusRequestFrame = SyncFrameBase<'STATUS', JsonObject> & { digest: string }
+export type SyncResultConfigFrame = SyncFrameBase<'SYNC_RESULT_CONFIG', { enabled: true }>
+export type SyncResultCreditFrame = SyncFrameBase<'SYNC_RESULT_CREDIT', { index: number }> & { digest: string }
 export type SyncPingFrame = SyncFrameBase<'PING', JsonObject>
 export type SyncCollaborationAuthorizationFrame = SyncFrameBase<
   'COLLABORATION_AUTHORIZE',
@@ -286,6 +296,8 @@ export type SyncClientFrame =
   | SyncReauthFrame
   | SyncCommandFrame
   | SyncStatusRequestFrame
+  | SyncResultConfigFrame
+  | SyncResultCreditFrame
   | SyncPingFrame
   | SyncCollaborationAuthorizationFrame
   | SyncRpcRequestFrame
@@ -612,6 +624,32 @@ export function parseSyncClientFrame(raw: string, rawBytes = Buffer.byteLength(r
       throw new SyncProtocolError('INVALID_DIGEST', 'Invalid status digest.')
     }
     return parsed as unknown as SyncStatusRequestFrame
+  }
+
+  if (type === 'SYNC_RESULT_CONFIG') {
+    const payload = parsed.payload as JsonObject
+    if (!hasExactKeys(parsed, commonKeys) || !hasExactKeys(payload, ['enabled']) || payload.enabled !== true) {
+      throw new SyncProtocolError('INVALID_ENVELOPE', 'Invalid sync result configuration.')
+    }
+    return parsed as unknown as SyncResultConfigFrame
+  }
+
+  if (type === 'SYNC_RESULT_CREDIT') {
+    const payload = parsed.payload as JsonObject
+    if (
+      !hasExactKeys(parsed, [...commonKeys, 'digest']) ||
+      !hasExactKeys(payload, ['index']) ||
+      typeof payload.index !== 'number' ||
+      !Number.isSafeInteger(payload.index) ||
+      payload.index < 0 ||
+      payload.index >= Math.ceil(MAX_SYNC_RESULT_BYTES / SYNC_RESULT_CHUNK_BYTES)
+    ) {
+      throw new SyncProtocolError('INVALID_ENVELOPE', 'Invalid sync result credit.')
+    }
+    if (typeof parsed.digest !== 'string' || !DIGEST_PATTERN.test(parsed.digest)) {
+      throw new SyncProtocolError('INVALID_DIGEST', 'Invalid sync result credit digest.')
+    }
+    return parsed as unknown as SyncResultCreditFrame
   }
 
   if (type === 'PING') {

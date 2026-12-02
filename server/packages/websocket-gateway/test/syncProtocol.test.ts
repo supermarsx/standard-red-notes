@@ -299,6 +299,18 @@ describe('sync protocol v1', () => {
     expect(FILES_CONTROL_DEFAULTS).toEqual({ deadlineMs: 30_000, initialCreditBytes: 512 * 1024 })
   })
 
+  it('accepts only explicit result enablement and bounded digest-bound chunk credits', () => {
+    const config = clientFrame('SYNC_RESULT_CONFIG', { enabled: true })
+    const digest = 'a'.repeat(64)
+    const credit = clientFrame('SYNC_RESULT_CREDIT', { index: 0 }, { digest })
+    expect(parseSyncClientFrame(JSON.stringify(config))).toMatchObject({ type: 'SYNC_RESULT_CONFIG' })
+    expect(parseSyncClientFrame(JSON.stringify(credit))).toMatchObject({ type: 'SYNC_RESULT_CREDIT', digest })
+    expectInvalidFrame(clientFrame('SYNC_RESULT_CONFIG', { enabled: false }))
+    expectInvalidFrame(clientFrame('SYNC_RESULT_CREDIT', { index: -1 }, { digest }))
+    expectInvalidFrame(clientFrame('SYNC_RESULT_CREDIT', { index: 100 }, { digest }))
+    expectInvalidFrame(clientFrame('SYNC_RESULT_CREDIT', { index: 0 }, { digest: 'short' }), 'INVALID_DIGEST')
+  })
+
   it('accepts discovery and challenged collaboration grants with exact optional fields', () => {
     const discovery = {
       noteUuid: 'note-1',

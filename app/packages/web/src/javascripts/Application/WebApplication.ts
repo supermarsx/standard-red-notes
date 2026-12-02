@@ -617,6 +617,12 @@ export class WebApplication extends SNApplication implements WebApplicationInter
       controlPlane: {
         getCapabilities: () => this.syncControlPlaneCapabilities(),
         createTicket: (requestedDeviceId) => this.syncControlPlaneTicket(requestedDeviceId),
+        readCommittedSyncResult: async ({ id, digest }) => {
+          const response = await this.http.get<unknown>(`/v1/items/sync-command/${encodeURIComponent(id)}`, undefined, {
+            headers: [{ key: 'x-sync-command-digest', value: digest }],
+          })
+          return response.status === 200 ? response.data : undefined
+        },
       },
     })
     this._webSocketSyncTransport = transport

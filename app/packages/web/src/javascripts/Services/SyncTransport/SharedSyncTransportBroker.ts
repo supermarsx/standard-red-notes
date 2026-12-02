@@ -407,6 +407,8 @@ export class SharedSyncTransportBroker {
         'RECOVERY_EMPTY',
         'RECOVERY_REQUIRED',
         'RECOVERY_DEFERRED',
+        'HTTP_FALLBACK',
+        'HTTP_COMMITTED_RESULT',
         'COLLABORATION_RESULT',
         'COLLABORATION_DENIED',
         'COLLABORATION_FALLBACK',
@@ -420,8 +422,7 @@ export class SharedSyncTransportBroker {
         'CHECKPOINT_FAILED',
         'SESSION_REVOKED_ACK',
         'SESSION_REVOKED_FAILED',
-      ].includes(message.type) ||
-      message.type === 'HTTP_FALLBACK'
+      ].includes(message.type)
     ) {
       this.forget(id!)
     }
