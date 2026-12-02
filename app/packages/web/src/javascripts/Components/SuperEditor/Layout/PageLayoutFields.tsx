@@ -41,9 +41,11 @@ const COLUMN_PRESETS = [
 export function PageColumnFields({
   layout,
   onChange,
+  showPresetOptions = false,
 }: {
   layout: NoteLayout
   onChange: (patch: Partial<NoteLayout>) => void
+  showPresetOptions?: boolean
 }) {
   const { t, i18n } = useTranslation('editor')
   const { columns, columnSizing } = layout
@@ -61,25 +63,39 @@ export function PageColumnFields({
   const weights = columnSizing.weights.length ? columnSizing.weights : Array.from({ length: columns }, () => 1)
   const updateSizing = (patch: Partial<NoteLayout['columnSizing']>) =>
     onChange({ columnSizing: { ...columnSizing, ...patch } })
+  const presetOptions = [
+    ...COLUMN_PRESETS.map((option) => ({ value: option.id, label: t(option.id) })),
+    { value: 'custom', label: t('columnsCustom') },
+  ]
+  const selectedPreset = preset?.id ?? 'custom'
+  const selectPreset = (value: string) => {
+    const selected = COLUMN_PRESETS.find((option) => option.id === value)
+    if (selected) {
+      onChange({ columns: selected.count, columnSizing: { ...columnSizing, weights: [...selected.weights] } })
+    } else {
+      updateSizing({ weights })
+    }
+  }
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <LayoutChoice
-        label={t('columnPreset')}
-        value={preset?.id ?? 'custom'}
-        items={[
-          ...COLUMN_PRESETS.map((option) => ({ value: option.id, label: t(option.id) })),
-          { value: 'custom', label: t('columnsCustom') },
-        ]}
-        onChange={(value) => {
-          const selected = COLUMN_PRESETS.find((option) => option.id === value)
-          if (selected) {
-            onChange({ columns: selected.count, columnSizing: { ...columnSizing, weights: [...selected.weights] } })
-          } else {
-            updateSizing({ weights })
-          }
-        }}
-      />
+      {showPresetOptions ? (
+        <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={t('columnPreset')}>
+          {presetOptions.map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={selectedPreset === value}
+              className="border-border bg-default text-text aria-pressed:bg-info-backdrop aria-pressed:border-info rounded-md border px-2 py-2 text-start text-sm"
+              onClick={() => selectPreset(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <LayoutChoice label={t('columnPreset')} value={selectedPreset} items={presetOptions} onChange={selectPreset} />
+      )}
       <div className="grid grid-cols-2 gap-2">
         <LayoutNumberField
           label={t('columnCount')}

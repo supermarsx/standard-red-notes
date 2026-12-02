@@ -1969,7 +1969,7 @@ const ToolbarPlugin = ({
 
   const [isFocusInEditor, setIsFocusInEditor] = useState(false)
   const [isFocusInToolbar, setIsFocusInToolbar] = useState(false)
-  const canShowToolbarOnMobile = isFocusInEditor || isFocusInToolbar
+  const canShowToolbarOnMobile = isFocusInEditor || isFocusInToolbar || layoutMenu !== undefined
   const canShowAllItems = Boolean(tocSelection) || !isEditable || isMobile || isToolbarFixedToTop
 
   useEffect(() => {
@@ -4999,7 +4999,6 @@ const ToolbarPlugin = ({
           align="start"
           className="py-1"
           containerClassName="md:!w-auto md:!min-w-52"
-          disableMobileFullscreenTakeover
           portal={false}
           documentElement={popoverDocumentElement}
         >
@@ -5055,7 +5054,6 @@ const ToolbarPlugin = ({
         side={isMobile ? 'top' : 'bottom'}
         align="start"
         className="py-1"
-        disableMobileFullscreenTakeover
         disableFlip
         containerClassName="md:!min-w-0 md:!w-auto"
         portal={false}
@@ -5144,7 +5142,6 @@ const ToolbarPlugin = ({
         side={isMobile ? 'top' : 'bottom'}
         align="start"
         className="py-1"
-        disableMobileFullscreenTakeover
         disableFlip
         containerClassName="md:!min-w-60 md:!w-auto"
         portal={false}
@@ -5199,19 +5196,18 @@ const ToolbarPlugin = ({
         side={isMobile ? 'top' : 'bottom'}
         align="start"
         className="py-1"
-        disableMobileFullscreenTakeover
         disableFlip
         containerClassName="md:!min-w-0 md:!w-auto"
         portal={false}
         documentElement={popoverDocumentElement}
       >
         <div
-          className="max-h-[min(65vh,32rem)] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto px-3 py-2"
+          className="max-h-[min(65vh,32rem)] w-full overflow-y-auto px-3 py-2 md:w-[min(20rem,calc(100vw-2rem))]"
           onKeyDown={(event) => {
             if (event.key !== 'Escape') event.stopPropagation()
           }}
         >
-          <PageColumnFields layout={noteLayout} onChange={updateNoteLayout} />
+          <PageColumnFields layout={noteLayout} onChange={updateNoteLayout} showPresetOptions={isMobile} />
         </div>
       </Popover>
       {/* Standard Red Notes — combined page numbering + header + footer control.
@@ -5225,7 +5221,6 @@ const ToolbarPlugin = ({
         side={isMobile ? 'top' : 'bottom'}
         align="start"
         className="py-1"
-        disableMobileFullscreenTakeover
         disableFlip
         containerClassName="md:!min-w-0 md:!w-auto"
         portal={false}
