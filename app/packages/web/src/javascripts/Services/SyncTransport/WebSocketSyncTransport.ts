@@ -82,6 +82,13 @@ export type SyncWorkerBuildReading =
   | { readonly state: 'silent'; readonly silentForMs: number }
   | { readonly state: 'reported'; readonly revision: string }
 
+export type SyncWorkerActivity = {
+  readonly workerKind: 'none' | 'shared' | 'dedicated' | 'custom'
+  readonly pendingSyncCount: number
+  readonly pendingRecoveryCount: number
+  readonly oldestPendingMs?: number
+}
+
 export type AuthenticatedSyncScopeInput = {
   applicationIdentifier: string
   host: string
@@ -201,6 +208,7 @@ type PendingResult =
 
 type PendingExecution = {
   mode: 'execute' | 'recover'
+  startedAtMs: number
   sessionScope: string
   body?: AccountSyncTransportRequest
   httpFallback: AccountSyncHttpFallback<TransportResponse>
@@ -783,6 +791,34 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
     }
 
     return { state: 'reported', revision: report.revision }
+  }
+
+  /** Item-sync requests still awaiting the worker. Deliberately excludes request identity and content. */
+  get syncWorkerActivity(): SyncWorkerActivity {
+    let pendingSyncCount = 0
+    let pendingRecoveryCount = 0
+    let oldestStartedAtMs: number | undefined
+    for (const pending of this.pending.values()) {
+      if (pending.mode === 'recover') {
+        pendingRecoveryCount++
+      } else {
+        pendingSyncCount++
+      }
+      oldestStartedAtMs = Math.min(oldestStartedAtMs ?? pending.startedAtMs, pending.startedAtMs)
+    }
+
+    return {
+      workerKind: !this.worker
+        ? 'none'
+        : this.options.workerFactory
+          ? 'custom'
+          : this.worker instanceof SharedSyncWorkerClient
+            ? 'shared'
+            : 'dedicated',
+      pendingSyncCount,
+      pendingRecoveryCount,
+      ...(oldestStartedAtMs === undefined ? {} : { oldestPendingMs: Math.max(0, Date.now() - oldestStartedAtMs) }),
+    }
   }
 
   get transportStatus(): {
@@ -1654,6 +1690,7 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
     return new Promise<AccountSyncTransportRecoveryResult<TransportResponse> | undefined>((resolve, reject) => {
       this.pending.set(clientRequestId, {
         mode: 'recover',
+        startedAtMs: Date.now(),
         sessionScope,
         httpFallback,
         resolve: resolve as (result: PendingResult) => void,
@@ -1790,6 +1827,7 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
     return new Promise<AccountSyncTransportResult<TransportResponse>>((resolve, reject) => {
       this.pending.set(clientRequestId, {
         mode: 'execute',
+        startedAtMs: Date.now(),
         sessionScope,
         body: normalizedRequest,
         httpFallback,

@@ -1,7 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { isString, AlertService, uniqueArray } from '@standardnotes/snjs'
 import { reportLocalStorageHealth } from '../Utils/LocalStorageHealthEvents'
-import type { ItemDatabaseStallOperation } from '@/Services/SyncTransport/ClientSyncDiagnostics'
+import type {
+  ItemDatabaseReadRetryCode,
+  ItemDatabaseStallOperation,
+} from '@/Services/SyncTransport/ClientSyncDiagnostics'
 
 const STORE_NAME = 'items'
 const READ_WRITE = 'readwrite'
@@ -19,6 +22,12 @@ class ItemDatabaseStalledError extends Error {
     super(`IndexedDB items ${operation} stopped responding`)
     this.name = 'ItemDatabaseStalledError'
   }
+}
+
+function retryableReadError(error: unknown): ItemDatabaseReadRetryCode | undefined {
+  if (!error || typeof error !== 'object' || !('name' in error)) return undefined
+  const { name } = error
+  return name === 'AbortError' || name === 'InvalidStateError' || name === 'UnknownError' ? name : undefined
 }
 
 /**
@@ -39,7 +48,7 @@ export class Database {
   private db?: IDBDatabase
   private newDatabasePending = false
   private crossTabHooks?: DatabaseCrossTabHooks
-  private onStall?: (operation: ItemDatabaseStallOperation) => void
+  private onReadIssue?: (operation: ItemDatabaseStallOperation, retryCode?: ItemDatabaseReadRetryCode) => void
 
   constructor(
     public databaseName: string,
@@ -55,15 +64,15 @@ export class Database {
     this.crossTabHooks = hooks
   }
 
-  public observeStalls(listener: (operation: ItemDatabaseStallOperation) => void): void {
-    this.onStall = listener
+  public observeReadIssues(listener: NonNullable<Database['onReadIssue']>): void {
+    this.onReadIssue = listener
   }
 
   public deinit(): void {
     ;(this.alertService as unknown) = undefined
     this.db = undefined
     this.crossTabHooks = undefined
-    this.onStall = undefined
+    this.onReadIssue = undefined
   }
 
   /**
@@ -175,7 +184,7 @@ export class Database {
       }
       const timeout = setTimeout(() => {
         fail(new ItemDatabaseStalledError('open'))
-        this.onStall?.('open')
+        this.onReadIssue?.('open')
         try {
           request.transaction?.abort()
         } catch {
@@ -269,9 +278,9 @@ export class Database {
     ) => void,
   ): Promise<T> {
     const attempt = async (db: IDBDatabase) => {
-      const transaction = db.transaction(STORE_NAME)
       let timer: ReturnType<typeof setTimeout> | undefined
       try {
+        const transaction = db.transaction(STORE_NAME)
         return await new Promise<T>((resolve, reject) => {
           let lastProgress = Date.now()
           const progress = () => {
@@ -284,7 +293,7 @@ export class Database {
               return
             }
             reject(new ItemDatabaseStalledError(label))
-            this.onStall?.(label)
+            this.onReadIssue?.(label)
             try {
               transaction.abort()
             } catch {
@@ -293,7 +302,13 @@ export class Database {
           }
           const fail = (event: Event) => {
             const target = event.target as IDBRequest | null
-            reject(target?.error ?? transaction.error ?? new Error(`IndexedDB ${label} transaction failed`))
+            reject(
+              target?.error ??
+                transaction.error ??
+                (event.type === 'abort'
+                  ? new DOMException('IndexedDB read aborted', 'AbortError')
+                  : new Error(`IndexedDB ${label} transaction failed`)),
+            )
           }
           transaction.onerror = fail
           transaction.onabort = fail
@@ -301,7 +316,7 @@ export class Database {
           read(transaction.objectStore(STORE_NAME), resolve, reject, progress)
         })
       } catch (error) {
-        if (error instanceof ItemDatabaseStalledError && this.db === db) {
+        if ((error instanceof ItemDatabaseStalledError || retryableReadError(error)) && this.db === db) {
           this.db = undefined
           db.close()
         }
@@ -315,8 +330,15 @@ export class Database {
     try {
       return await attempt(db)
     } catch (error) {
-      if (!(error instanceof ItemDatabaseStalledError)) throw error
-      return attempt((await this.openDatabase()) as IDBDatabase)
+      const retryCode = retryableReadError(error)
+      if ((!retryCode && !(error instanceof ItemDatabaseStalledError)) || this.crossTabHooks?.isWriteBlocked?.()) {
+        throw error
+      }
+      if (retryCode) this.onReadIssue?.(label, retryCode)
+      const reopened = (await this.openDatabase()) as IDBDatabase
+      // If the original database vanished, a newly opened empty database is not a successful retry.
+      if (this.newDatabasePending) throw error
+      return attempt(reopened)
     }
   }
 

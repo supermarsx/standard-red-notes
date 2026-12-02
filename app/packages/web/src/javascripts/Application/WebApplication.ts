@@ -301,9 +301,10 @@ export class WebApplication extends SNApplication implements WebApplicationInter
 
     if (!this.isNativeMobileWeb()) {
       this.webOrDesktopDevice.setApplication(this)
-      this.webOrDesktopDevice.observeDatabaseStalls?.(this.identifier, (operation) =>
-        this.clientSyncDiagnostics.databaseStalled(operation),
-      )
+      this.webOrDesktopDevice.observeDatabaseReadIssues?.(this.identifier, (operation, retryCode) => {
+        if (retryCode) this.clientSyncDiagnostics.databaseReadRetry(operation, retryCode)
+        else this.clientSyncDiagnostics.databaseStalled(operation)
+      })
       this.wireCrossTabCoordination()
     }
 
@@ -574,6 +575,10 @@ export class WebApplication extends SNApplication implements WebApplicationInter
    */
   public get syncTransportWorkerBuild(): WebSocketSyncTransport['workerBuild'] | undefined {
     return this._webSocketSyncTransport?.workerBuild
+  }
+
+  public get syncTransportWorkerActivity(): WebSocketSyncTransport['syncWorkerActivity'] | undefined {
+    return this._webSocketSyncTransport?.syncWorkerActivity
   }
 
   /**

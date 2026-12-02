@@ -114,11 +114,12 @@ export default function SyncTroubleshooting({ application }: { application: WebA
         <Subtitle className="mb-2">{t('syncDiagRecentEvents')}</Subtitle>
         {events.length ? (
           <ol className="divide-border max-h-60 divide-y overflow-auto text-sm">
-            {recentEvents.map(({ elapsedMs, event, code, httpStatus }, index) => (
+            {recentEvents.map(({ elapsedMs, event, code, httpStatus, operation }, index) => (
               <li key={index} className="flex items-start justify-between gap-3 py-1.5">
                 <span>
                   {t(`syncDiagEvent_${event}`, { defaultValue: event })}
                   {code && <code className="text-passive-1 ms-2 text-xs">{code}</code>}
+                  {operation && <code className="text-passive-1 ms-2 text-xs">{operation}</code>}
                   {httpStatus && <code className="text-passive-1 ms-2 text-xs">HTTP {httpStatus}</code>}
                 </span>
                 <time className="text-passive-1 shrink-0 text-xs">{(elapsedMs / 1000).toFixed(1)} s</time>

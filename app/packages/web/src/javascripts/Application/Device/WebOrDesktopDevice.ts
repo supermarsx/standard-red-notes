@@ -17,7 +17,6 @@ import {
   RawStorageKey,
 } from '@standardnotes/snjs'
 import { Database, DatabaseCrossTabHooks } from '../Database'
-import type { ItemDatabaseStallOperation } from '@/Services/SyncTransport/ClientSyncDiagnostics'
 import { ownStorageKeysIn } from './OwnedStorageKeys'
 
 const KEYCHAIN_MUTATION_LOCK = 'standard-red-notes-keychain-mutation'
@@ -52,8 +51,8 @@ export abstract class WebOrDesktopDevice implements WebOrDesktopDeviceInterface 
     }
   }
 
-  observeDatabaseStalls(identifier: ApplicationIdentifier, listener: (operation: ItemDatabaseStallOperation) => void) {
-    this.databaseForIdentifier(identifier).observeStalls(listener)
+  observeDatabaseReadIssues(identifier: ApplicationIdentifier, listener: Parameters<Database['observeReadIssues']>[0]) {
+    this.databaseForIdentifier(identifier).observeReadIssues(listener)
   }
 
   removeApplication(application: ApplicationInterface): void {

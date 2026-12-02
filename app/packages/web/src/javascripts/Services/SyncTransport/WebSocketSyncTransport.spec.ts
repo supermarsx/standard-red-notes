@@ -501,6 +501,56 @@ describe('WebSocketSyncTransport', () => {
     expect(transport.workerBuild).toEqual({ state: 'reported', revision })
   })
 
+  it('reports a silent worker request by mode and age without exposing request IDs or content', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(10_000)
+    const transport = createTransport()
+    const fallback = jest.fn().mockResolvedValue(response('http'))
+    try {
+      expect(transport.syncWorkerActivity).toEqual({
+        workerKind: 'none',
+        pendingSyncCount: 0,
+        pendingRecoveryCount: 0,
+      })
+
+      const recovery = transport.recoverPending(fallback)
+      await flush()
+      now.mockReturnValue(14_000)
+      expect(transport.syncWorkerActivity).toEqual({
+        workerKind: 'custom',
+        pendingSyncCount: 0,
+        pendingRecoveryCount: 1,
+        oldestPendingMs: 4_000,
+      })
+
+      const recover = worker.posts.find((message) => message.type === 'RECOVER')!
+      worker.emit({ type: 'RECOVERY_EMPTY', clientRequestId: recover.clientRequestId })
+      await recovery
+
+      const body = request('private')
+      const execution = transport.execute(body, fallback)
+      await flush()
+      now.mockReturnValue(18_000)
+      expect(transport.syncWorkerActivity).toEqual({
+        workerKind: 'custom',
+        pendingSyncCount: 1,
+        pendingRecoveryCount: 0,
+        oldestPendingMs: 4_000,
+      })
+
+      const execute = worker.posts.find((message) => message.type === 'EXECUTE')!
+      worker.emit({ type: 'HTTP_FALLBACK', clientRequestId: execute.clientRequestId, reason: 'proxy-failed', body })
+      await execution
+      expect(transport.syncWorkerActivity).toEqual({
+        workerKind: 'custom',
+        pendingSyncCount: 0,
+        pendingRecoveryCount: 0,
+      })
+    } finally {
+      transport.deinit()
+      now.mockRestore()
+    }
+  })
+
   it('admits a worker’s revision by shape, and an unstamped build as an answer of its own', async () => {
     const transport = createTransport()
     void transport.execute(request(), jest.fn().mockResolvedValue(response('http')))

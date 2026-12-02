@@ -253,6 +253,36 @@ describe('IndexedDB stalls', () => {
     await result
     expect(requests).toHaveLength(2)
   })
+
+  it.each(['AbortError', 'InvalidStateError', 'UnknownError'])(
+    'reopens the connection once after a read fails with %s',
+    async (name) => {
+      const { database, requests } = openRequests()
+      const report = jest.fn()
+      database.observeReadIssues(report)
+      const reading = database.getAllPayloads()
+      const error = new DOMException('Safari connection interrupted', name)
+      const stale = {
+        close: jest.fn(),
+        transaction: () => {
+          throw error
+        },
+      }
+      succeedOpen(requests[0], stale)
+      await flushMicrotasks()
+
+      expect(stale.close).toHaveBeenCalledTimes(1)
+      expect(requests).toHaveLength(2)
+      expect(report).toHaveBeenCalledWith('getAllPayloads', name)
+
+      const cursor = new MockRequest()
+      succeedOpen(requests[1], { transaction: () => ({ objectStore: () => ({ openCursor: () => cursor }) }) })
+      await flushMicrotasks()
+      cursor.onsuccess?.({ target: { result: { value: { uuid: 'existing-note' }, continue: jest.fn() } } })
+      cursor.onsuccess?.({ target: { result: null } })
+      await expect(reading).resolves.toEqual([{ uuid: 'existing-note' }])
+    },
+  )
 })
 
 describe('Database silent-data-loss fixes', () => {
@@ -510,8 +540,9 @@ describe('Database silent-data-loss fixes', () => {
       return result === sentinel
     }
 
-    it('rejects getPayloadsForKeys when the transaction aborts before every row answers', async () => {
+    it('rejects getPayloadsForKeys when both attempts abort before every row answers', async () => {
       const transaction = new MockTransaction(null)
+      const error = new DOMException('store went away', 'InvalidStateError')
       /**
        * Only the first of three keys answers; the other two requests never fire, which is
        * what a transaction dying mid-read looks like. Before the fix this promise never
@@ -531,33 +562,50 @@ describe('Database silent-data-loss fixes', () => {
         },
       } as unknown as MockObjectStore
       transaction.setStore(store)
-      const database = buildDatabaseWithMock({ transaction: () => transaction })
+      const retry = new MockTransaction(store)
+      const openTransaction = jest
+        .fn(() => {
+          fireAsync(() => retry.abort(error))
+          return retry
+        })
+        .mockImplementationOnce(() => transaction)
+      const database = buildDatabaseWithMock({ transaction: openTransaction })
 
       const readPromise = database.getPayloadsForKeys(['a', 'b', 'c'])
       const assertion = expect(readPromise).rejects.toThrow('store went away')
 
       await flushMicrotasks()
-      transaction.abort(new DOMException('store went away', 'InvalidStateError'))
+      transaction.abort(error)
 
       await assertion
+      expect(openTransaction).toHaveBeenCalledTimes(2)
     })
 
-    it('rejects getAllMetadata when the cursor transaction aborts', async () => {
+    it('rejects getAllMetadata when both cursor transactions abort', async () => {
       const transaction = new MockTransaction(null)
+      const error = new DOMException('cursor died', 'InvalidStateError')
       const cursorRequest = new MockRequest()
       const store = {
         openCursor: () => cursorRequest,
       } as unknown as MockObjectStore
       transaction.setStore(store)
-      const database = buildDatabaseWithMock({ transaction: () => transaction })
+      const retry = new MockTransaction({ openCursor: () => new MockRequest() } as unknown as MockObjectStore)
+      const openTransaction = jest
+        .fn(() => {
+          fireAsync(() => retry.abort(error))
+          return retry
+        })
+        .mockImplementationOnce(() => transaction)
+      const database = buildDatabaseWithMock({ transaction: openTransaction })
 
       const readPromise = database.getAllMetadata()
       const assertion = expect(readPromise).rejects.toThrow('cursor died')
 
       await flushMicrotasks()
-      transaction.abort(new DOMException('cursor died', 'InvalidStateError'))
+      transaction.abort(error)
 
       await assertion
+      expect(openTransaction).toHaveBeenCalledTimes(2)
     })
 
     it('a cursor read that is still streaming is not settled early', async () => {

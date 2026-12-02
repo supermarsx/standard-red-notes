@@ -186,6 +186,7 @@ const settings = {
   'syncDiagEvent_signed-in': 'Signed in',
   'syncDiagEvent_local-notes-loaded': 'Local notes loaded',
   'syncDiagEvent_database-stalled': 'Local database stopped responding',
+  'syncDiagEvent_database-read-retrying': 'Retrying local database read',
   'syncDiagEvent_local-read-failed': 'Local database read failed',
   'syncDiagEvent_local-write-failed': 'Local database write failed',
   'syncDiagEvent_sync-started': 'Sync started',

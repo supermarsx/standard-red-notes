@@ -24,11 +24,13 @@ const EVENTS = {
 
 export type ItemDatabaseStallOperation =
   'open' | 'getAllPayloads' | 'getAllMetadata' | 'getPayloadsForKeys' | 'getAllKeys'
+export type ItemDatabaseReadRetryCode = 'AbortError' | 'InvalidStateError' | 'UnknownError'
 type RecordedEvent =
   | (typeof EVENTS)[keyof typeof EVENTS]
   | 'startup-began'
   | 'startup-failed'
   | 'database-stalled'
+  | 'database-read-retrying'
   | 'retry-requested'
   | 'retry-failed'
   | 'browser-online'
@@ -51,13 +53,30 @@ const KNOWN_ERRORS = new Set<string>([
   'IndexedDBBlocked',
 ])
 
+const LOCAL_FAILURE_CODES = new Map([
+  ['Refusing to load database payloads from a stale or incomplete storage context.', 'LOCAL_STORAGE_CONTEXT_STALE'],
+  [
+    'Secure keychain mutation requires the Web Locks API; refusing an unserialized keychain write.',
+    'WEB_LOCKS_UNAVAILABLE',
+  ],
+])
+
 function failureDetail(value: unknown): { code?: string; httpStatus?: number } {
   if (!value || typeof value !== 'object') return {}
-  const outer = value as { status?: unknown; error?: unknown; code?: unknown; errorCode?: unknown; name?: unknown }
+  const outer = value as {
+    status?: unknown
+    error?: unknown
+    code?: unknown
+    errorCode?: unknown
+    name?: unknown
+    message?: unknown
+  }
   const nested = outer.error && typeof outer.error === 'object' ? (outer.error as typeof outer) : undefined
-  const candidate = [outer.errorCode, outer.code, nested?.errorCode, nested?.code, outer.name, nested?.name].find(
+  const recognized = [outer.errorCode, outer.code, nested?.errorCode, nested?.code, outer.name, nested?.name].find(
     (part): part is string => typeof part === 'string' && KNOWN_ERRORS.has(part),
   )
+  const candidate =
+    recognized ?? (typeof outer.message === 'string' ? LOCAL_FAILURE_CODES.get(outer.message) : undefined)
   const status = typeof outer.status === 'number' ? outer.status : nested?.status
   return {
     ...(candidate ? { code: candidate } : {}),
@@ -67,7 +86,13 @@ function failureDetail(value: unknown): { code?: string; httpStatus?: number } {
   }
 }
 
-type Entry = { elapsedMs: number; event: RecordedEvent; code?: string; httpStatus?: number }
+type Entry = {
+  elapsedMs: number
+  event: RecordedEvent
+  code?: string
+  httpStatus?: number
+  operation?: ItemDatabaseStallOperation
+}
 
 /** Per-workspace, in-memory only. Read raw failures through an allowlist before retaining anything. */
 export class ClientSyncDiagnostics {
@@ -81,6 +106,10 @@ export class ClientSyncDiagnostics {
 
   databaseStalled(operation: ItemDatabaseStallOperation) {
     this.append('database-stalled', { code: operation })
+  }
+
+  databaseReadRetry(operation: ItemDatabaseStallOperation, code: ItemDatabaseReadRetryCode) {
+    this.append('database-read-retrying', { operation, code })
   }
 
   observe = async (event: ApplicationEvent, data?: unknown) => {
@@ -118,6 +147,7 @@ export function readClientSyncReport(application: WebApplication) {
   const status = application.syncTransportStatus
   const ledger = application.syncTransportLedger
   const worker = application.syncTransportWorkerBuild
+  const workerActivity = application.syncTransportWorkerActivity
   const lane = application.syncSaveLane
   const reason = status?.fallbackReason
   const fallbackReason = reason && Object.hasOwn(SYNC_FALLBACK_REASON_EXPLANATIONS, reason) ? reason : undefined
@@ -159,6 +189,8 @@ export function readClientSyncReport(application: WebApplication) {
       worker: {
         state: worker?.state ?? 'not-installed',
         revision: worker?.state === 'reported' ? revision(worker.revision) : undefined,
+        silentForMs: worker?.state === 'silent' ? worker.silentForMs : undefined,
+        activity: workerActivity,
       },
       rounds: ledger?.syncRoundCounts,
       lastRound: ledger?.lastSyncRound,

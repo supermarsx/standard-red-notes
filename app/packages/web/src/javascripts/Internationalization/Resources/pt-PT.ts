@@ -164,6 +164,7 @@ const ptPT: LocaleResource = {
     'syncDiagEvent_signed-in': 'Sessão iniciada',
     'syncDiagEvent_local-notes-loaded': 'Notas locais carregadas',
     'syncDiagEvent_database-stalled': 'A base de dados local deixou de responder',
+    'syncDiagEvent_database-read-retrying': 'A repetir a leitura da base de dados local',
     'syncDiagEvent_local-read-failed': 'Falha ao ler a base de dados local',
     'syncDiagEvent_local-write-failed': 'Falha ao escrever na base de dados local',
     'syncDiagEvent_sync-started': 'Sincronização iniciada',
