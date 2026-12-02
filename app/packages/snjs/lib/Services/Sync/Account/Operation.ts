@@ -404,13 +404,15 @@ export class AccountSyncOperation {
     request: AccountSyncTransportRequest,
     command?: AccountSyncCommandMetadata,
   ): Promise<HttpResponse<RawSyncResponse>> {
+    if (command) {
+      return this.apiService.replaySyncCommand(request, command)
+    }
     return this.apiService.sync(
       request.items as ServerSyncPushContextualPayload[],
       request.sync_token,
       request.cursor_token,
       request.limit,
       request.shared_vault_uuids,
-      command,
     )
   }
 }

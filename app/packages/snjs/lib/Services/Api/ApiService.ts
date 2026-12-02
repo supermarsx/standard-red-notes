@@ -26,6 +26,7 @@ import {
   API_MESSAGE_TOKEN_REFRESH_IN_PROGRESS,
   ApiServiceEventData,
   AccountSyncCommandMetadata,
+  AccountSyncTransportRequest,
 } from '@standardnotes/services'
 import { DownloadFileParams, FileOwnershipType, FilesApiInterface } from '@standardnotes/files'
 import { ServerSyncPushContextualPayload, SNFeatureRepo } from '@standardnotes/models'
@@ -730,12 +731,24 @@ export class LegacyApiService
     sharedVaultUuids?: string[],
     command?: AccountSyncCommandMetadata,
   ): Promise<HttpResponse<RawSyncResponse>> {
+    return this.sendSyncRequest(() =>
+      this.getSyncHttpRequest(payloads, lastSyncToken, paginationToken, limit, sharedVaultUuids, command),
+    )
+  }
+
+  replaySyncCommand(
+    body: AccountSyncTransportRequest,
+    command: AccountSyncCommandMetadata,
+  ): Promise<HttpResponse<RawSyncResponse>> {
+    return this.sendSyncRequest(() => ({ ...this.makeSyncHttpRequest(body, command), preserveParams: true }))
+  }
+
+  private async sendSyncRequest(makeRequest: () => HttpRequest): Promise<HttpResponse<RawSyncResponse>> {
     const preprocessingError = this.preprocessingError()
     if (preprocessingError) {
       return preprocessingError
     }
-    const request = this.getSyncHttpRequest(payloads, lastSyncToken, paginationToken, limit, sharedVaultUuids, command)
-    const response = await this.httpService.runHttp<RawSyncResponse>(request)
+    const response = await this.httpService.runHttp<RawSyncResponse>(makeRequest())
 
     if (isErrorResponse(response)) {
       this.preprocessAuthenticatedErrorResponse(response)
@@ -755,7 +768,6 @@ export class LegacyApiService
     sharedVaultUuids?: string[] | undefined,
     command?: AccountSyncCommandMetadata,
   ): HttpRequest {
-    const path = Paths.v1.sync
     const params = this.params({
       [ApiEndpointParam.SyncPayloads]: payloads,
       [ApiEndpointParam.LastSyncToken]: lastSyncToken,
@@ -763,8 +775,12 @@ export class LegacyApiService
       [ApiEndpointParam.SyncDlLimit]: limit,
       [ApiEndpointParam.SharedVaultUuids]: sharedVaultUuids,
     })
+    return this.makeSyncHttpRequest(params, command)
+  }
+
+  private makeSyncHttpRequest(params: HttpRequestParams, command?: AccountSyncCommandMetadata): HttpRequest {
     return {
-      url: joinPaths(this.host, path),
+      url: joinPaths(this.host, Paths.v1.sync),
       params,
       verb: HttpVerb.Post,
       authentication: this.getSessionAccessToken(),

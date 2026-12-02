@@ -1,4 +1,8 @@
-import { RawSyncResponse } from '@standardnotes/responses'
+import { HttpResponse, RawSyncResponse } from '@standardnotes/responses'
+import { ApiVersion, HttpService } from '@standardnotes/api'
+import { Environment } from '@standardnotes/models'
+import type { AccountSyncHttpFallback } from '@standardnotes/services'
+import { LegacyApiService } from '../../Api/ApiService'
 import { AccountSyncOperation, AccountSyncPaginationGuardError, AccountSyncPaginationMetric } from './Operation'
 import { SyncSignal } from '../Signals'
 
@@ -86,6 +90,50 @@ describe('AccountSyncOperation receiver-error handling', () => {
 })
 
 describe('AccountSyncOperation transport durability seam', () => {
+  it('recovers a journaled socket command over HTTP without restamping its API version', async () => {
+    const host = 'https://sync.example.test'
+    const httpService = new HttpService(Environment.Web, '1.2.3', '4.5.6', ApiVersion.v0, {
+      error: jest.fn(),
+      debug: jest.fn(),
+      info: jest.fn(),
+      warn: jest.fn(),
+      setLevel: jest.fn(),
+    })
+    httpService.setHost(host)
+    const apiService = Object.create(LegacyApiService.prototype) as LegacyApiService
+    Object.assign(apiService, { host, session: { accessToken: 'test-token' }, httpService })
+    const request = { api: ApiVersion.v1, items: [], limit: 150, cursor_token: 'journaled-cursor' }
+    const command = { id: 'command-1', digest: 'a'.repeat(64), sequence: 1 }
+    const checkpoint = jest.fn(async () => undefined)
+    const fetch = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(
+        new Response(JSON.stringify(rawResponse().data), { headers: { 'content-type': 'application/json' } }),
+      )
+    try {
+      const operation = new AccountSyncOperation([], async () => undefined, apiService, {
+        transport: {
+          execute: jest.fn(),
+          recoverPending: jest
+            .fn()
+            .mockImplementationOnce(async (fallback: AccountSyncHttpFallback<HttpResponse<RawSyncResponse>>) => ({
+              request,
+              response: await fallback(request, command),
+              markCheckpointDurable: checkpoint,
+            })),
+        },
+      })
+      await expect(operation.recoverPending()).resolves.toEqual({ recoveredCount: 1, hasError: false })
+      const [input, init] = fetch.mock.calls[0]
+      expect(init?.body).toBe(JSON.stringify(request))
+      expect((input as Request).headers.get('x-sync-command-id')).toBe(command.id)
+      expect((input as Request).headers.get('x-sync-command-digest')).toBe(command.digest)
+      expect(checkpoint).toHaveBeenCalledTimes(1)
+    } finally {
+      fetch.mockRestore()
+    }
+  })
+
   it('applies recovered A and its checkpoint before constructing fresh B with the post-A token', async () => {
     const ordering: string[] = []
     let persistedToken = 'before-a'

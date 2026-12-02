@@ -4,6 +4,8 @@ import { HttpVerb } from './HttpVerb'
 export type HttpRequest = {
   url: string
   params?: HttpRequestParams
+  /** Preserve a journaled request body whose exact fields are covered by its digest. */
+  preserveParams?: boolean
   rawBytes?: Uint8Array
   verb: HttpVerb
   authentication?: string

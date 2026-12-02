@@ -187,9 +187,11 @@ export class HttpService implements HttpServiceInterface {
       await sleep(this.__latencySimulatorMs, true)
     }
 
-    httpRequest.params = httpRequest.params
-      ? this.params(httpRequest.params as Record<string | number | symbol, unknown>)
-      : undefined
+    if (!httpRequest.preserveParams) {
+      httpRequest.params = httpRequest.params
+        ? this.params(httpRequest.params as Record<string | number | symbol, unknown>)
+        : undefined
+    }
 
     const isRefreshRequest = httpRequest.url === joinPaths(this.host, Paths.v1.refreshSession)
     if (this.inProgressRefreshSessionPromise && !isRefreshRequest) {
