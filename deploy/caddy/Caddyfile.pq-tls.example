@@ -1,0 +1,12 @@
+# Run on the same host as the app's loopback-bound HTTP port.
+notes.example.com {
+	tls {
+		protocols tls1.3
+		curves x25519mlkem768 x25519 secp256r1
+	}
+
+	reverse_proxy 127.0.0.1:3001 {
+		header_up X-Forwarded-Proto https
+		header_up X-Forwarded-For {remote_host}
+	}
+}

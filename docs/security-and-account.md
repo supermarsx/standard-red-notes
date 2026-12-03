@@ -229,6 +229,14 @@ Before sharing:
   body="Removing a member or public link prevents later authorized retrieval, but it cannot retract plaintext, screenshots, downloads, or model output already obtained by a recipient. Confirm the exact content and audience before sharing."
 %}
 
+## Post-quantum coverage
+
+The [hybrid HTTPS profile](self-hosting.md#hybrid-post-quantum-https) protects traffic to a TLS terminator when the client and terminator negotiate X25519MLKEM768. This includes API requests and secure WebSockets on that origin. The profile still accepts classical key exchange for clients without hybrid support. Certificate authentication depends on the certificate and trust chain deployed at the edge.
+
+Current note and attachment encryption uses XChaCha20-Poly1305. Live collaboration frames use AES-256-GCM. Public snapshot links use a random 256-bit symmetric key carried in the URL fragment. Password-derived keys still depend on password strength, and the protection of a shared vault key also depends on the public-key envelope that transports it.
+
+Trusted-contact messages and vault invitations in protocol 004 use classical Curve25519 encryption and Ed25519 signatures. Full application-level migration requires a versioned hybrid key envelope, quantum-resistant sender authentication, authenticated contact-key upgrades, and a way to enforce the new protocol without silently downgrading. Keep legacy decryption available during migration and rotate affected vault keys once all participating clients support the new format. A transcript or envelope captured before migration retains its original protection. [NIST ML-KEM standard](https://csrc.nist.gov/pubs/fips/203/final) · [NIST ML-DSA standard](https://csrc.nist.gov/pubs/fips/204/final)
+
 ## Server-side security
 
 Operators can use the Admin **Security** tab or `srn-admin` for:

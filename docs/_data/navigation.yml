@@ -429,6 +429,8 @@
           url: /security-and-account.html#protected-notes-and-local-locks
         - title: Public sharing
           url: /security-and-account.html#public-sharing-and-collaboration
+        - title: Post-quantum coverage
+          url: /security-and-account.html#post-quantum-coverage
         - title: Server-side security
           url: /security-and-account.html#server-side-security
         - title: Secrets and configuration
@@ -552,6 +554,8 @@
           items:
             - title: Reverse proxy overview
               url: /self-hosting.html#running-behind-a-reverse-proxy
+            - title: Hybrid post-quantum HTTPS
+              url: /self-hosting.html#hybrid-post-quantum-https
             - title: Required environment
               url: /self-hosting.html#required-environment
             - title: Proxy Docker network

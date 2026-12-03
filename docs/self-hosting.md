@@ -521,6 +521,20 @@ and the realtime `/sockets` websocket same-origin to the internal-only `server`
 container. Your proxy therefore needs exactly **one upstream** - the app port -
 and one certificate.
 
+### Hybrid post-quantum HTTPS
+
+For a host-based Caddy proxy, use the repository's `deploy/caddy/Caddyfile.pq-tls.example` with Caddy 2.11 or later. Set the site name to your public hostname and the upstream port to your loopback-bound app port. Apply the environment settings below before exposing the site. The profile uses TLS 1.3 and offers X25519MLKEM768 with classical groups for older clients. To require hybrid key exchange on a controlled fleet, set the `curves` list to only `x25519mlkem768` after testing every client. [Caddy TLS configuration](https://caddyserver.com/docs/caddyfile/directives/tls)
+
+Verify the public hostname with OpenSSL 3.5 or later. This probe offers only the hybrid group and checks the certificate and hostname. A TLS error or certificate error is a failed check.
+
+```bash
+openssl s_client -connect notes.example.com:443 -servername notes.example.com \
+  -verify_hostname notes.example.com -verify_return_error -tls1_3 \
+  -groups X25519MLKEM768 -brief </dev/null
+```
+
+If a CDN or load balancer terminates the public connection, configure and verify the hybrid group there. Each re-encrypted hop negotiates its own TLS keys. See [Post-quantum coverage](security-and-account.md#post-quantum-coverage) for the application encryption boundary.
+
 ### Required environment
 
 TLS is terminated at the proxy, so the containers receive plain HTTP. They must
