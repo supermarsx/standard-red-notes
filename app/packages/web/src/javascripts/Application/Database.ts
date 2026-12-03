@@ -1,10 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { isString, AlertService, uniqueArray } from '@standardnotes/snjs'
 import { reportLocalStorageHealth } from '../Utils/LocalStorageHealthEvents'
-import type {
-  ItemDatabaseReadRetryCode,
-  ItemDatabaseStallOperation,
-} from '@/Services/SyncTransport/ClientSyncDiagnostics'
+
+export type ItemDatabaseStallOperation =
+  'open' | 'getAllPayloads' | 'getAllMetadata' | 'getPayloadsForKeys' | 'getAllKeys'
+export type ItemDatabaseReadRetryCode = 'AbortError' | 'InvalidStateError' | 'UnknownError'
 
 const STORE_NAME = 'items'
 const READ_WRITE = 'readwrite'

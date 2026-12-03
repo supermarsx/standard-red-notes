@@ -1,5 +1,6 @@
 import { ApplicationEvent, SYNC_TRACE_ROUTES, type SyncRequestObservation } from '@standardnotes/snjs'
 import { SYNC_COMMAND_REFUSAL_CODES, SYNC_FALLBACK_REASON_EXPLANATIONS } from './syncTransportProtocol'
+import type { ItemDatabaseReadRetryCode, ItemDatabaseStallOperation } from '@/Application/Database'
 import type { WebApplication } from '@/Application/WebApplication'
 import { getManualSyncModeEnabled } from '@/Utils/ManualSyncSetting'
 import { WebBuildRevision } from '@/Constants/BuildRevision'
@@ -23,9 +24,6 @@ const EVENTS = {
   [ApplicationEvent.HighLatencySync]: 'sync-slow',
 } as const satisfies Partial<Record<ApplicationEvent, string>>
 
-export type ItemDatabaseStallOperation =
-  'open' | 'getAllPayloads' | 'getAllMetadata' | 'getPayloadsForKeys' | 'getAllKeys'
-export type ItemDatabaseReadRetryCode = 'AbortError' | 'InvalidStateError' | 'UnknownError'
 type RecordedEvent =
   | (typeof EVENTS)[keyof typeof EVENTS]
   | 'startup-began'
