@@ -219,7 +219,7 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
     if (launched || application.isLaunched()) {
       syncNativeServer()
     }
-    return application.addEventObserver(syncNativeServer, ApplicationEvent.SignedIn)
+    return application.addEventObserver(async () => syncNativeServer(), ApplicationEvent.SignedIn)
   }, [application, launched])
   const [inviteForm, setInviteForm] = useState<{ token: string } | 'sign-in'>()
   const signInFromInvite = useCallback(() => {
@@ -438,7 +438,9 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
               cancelButtonText: i18n.t('common:close'),
             })
               .then((showReport) => {
-                if (showReport) setShowSyncDiagnostics(true)
+                if (showReport) {
+                  setShowSyncDiagnostics(true)
+                }
               })
               .catch(console.error)
               .finally(() => {
