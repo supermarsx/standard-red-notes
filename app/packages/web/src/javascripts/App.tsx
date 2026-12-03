@@ -57,6 +57,7 @@ import { setDefaultMonospaceFont } from './setDefaultMonospaceFont'
 import { RouteParser, RouteType } from '@standardnotes/ui-services'
 import U2FAuthIframe from './Components/U2FAuthIframe/U2FAuthIframe'
 import { SkeletonList } from './Components/Skeleton/Skeleton'
+import { startDeploymentBranding } from './Branding/DeploymentBrandingDocument'
 
 const applicationLoading = <SkeletonList className="mx-auto max-w-3xl px-4 py-8" rowClassName="even:w-4/5" />
 
@@ -96,8 +97,10 @@ const startApplication: StartApplication = async function startApplication(
   SNLog.onLog = console.log
   SNLog.onError = console.error
   let root: Root
+  let stopBranding: (() => void) | undefined
 
   const onDestroy = () => {
+    stopBranding?.()
     const rootElement = document.getElementById(ElementIds.RootId) as HTMLElement
     root.unmount()
     rootElement.remove()
@@ -121,6 +124,8 @@ const startApplication: StartApplication = async function startApplication(
       root.render(<U2FAuthIframe />)
       return
     }
+
+    stopBranding = startDeploymentBranding(defaultSyncServerHost)
 
     // Standard Red Notes: public, unauthenticated read-only share viewer. It must
     // render with NO WebApplication/session, so we early-return before the authed

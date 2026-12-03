@@ -14,6 +14,7 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { initializeI18n } from '@/Internationalization/i18n'
 
 jest.mock('@standardnotes/toast', () => ({
   addToast: jest.fn(),
@@ -62,6 +63,11 @@ const makeApplication = () => ({
     adminGetServerStatus: jest
       .fn()
       .mockResolvedValue({ error: { message: 'Unavailable in this fixture' }, status: 503 }),
+    adminGetRegistrationFlag: jest.fn().mockResolvedValue({ data: {} }),
+    adminGetServerSettings: jest.fn().mockResolvedValue({ data: { settings: {} } }),
+    adminListServices: jest.fn().mockResolvedValue({ data: { services: [] } }),
+    adminListInviteLinks: jest.fn().mockResolvedValue({ data: { invites: [] } }),
+    listPendingUsers: jest.fn().mockResolvedValue({ data: { users: [] } }),
   },
   // Diagnostics tab: reads the admin sync-diagnostics endpoint and the live
   // transport directly off the application, not through legacyApi. The pane's
@@ -69,7 +75,13 @@ const makeApplication = () => ({
   httpOnlyJsonRequest: jest.fn().mockImplementation(async (_method: string, path: string) => {
     return path === '/v1/admin/sync-diagnostics' ? DIAGNOSTICS_ANSWER : { status: 404, ok: false, data: {} }
   }),
-  serverGetJsonRequest: jest.fn().mockResolvedValue(DIAGNOSTICS_ANSWER),
+  serverGetJsonRequest: jest
+    .fn()
+    .mockImplementation(async (path: string) =>
+      path === '/v1/admin/branding'
+        ? { status: 200, ok: true, data: { name: 'Writing Space', shortName: 'Writing' } }
+        : DIAGNOSTICS_ANSWER,
+    ),
   serverJsonRequest: jest
     .fn()
     .mockResolvedValue({ status: 503, ok: false, data: { error: { code: 'SYNC_DISABLED' } } }),
@@ -99,6 +111,10 @@ const DIAGNOSTICS_ANSWER = {
 
 let container: HTMLElement
 let root: Root
+
+beforeAll(async () => {
+  await initializeI18n().changeLanguage('en')
+})
 
 beforeEach(() => {
   container = document.createElement('div')
@@ -201,6 +217,16 @@ describe('Admin shell — top-level tab set after folding Audit into Logs', () =
     }
     // The old standalone Audit-log tab is gone (folded into Logs).
     expect(tabLabels.some((t) => t.includes('Audit log'))).toBe(false)
+  })
+
+  it('opens the Branding panel from the Server tab', async () => {
+    const application = makeApplication()
+    await render(createElement(Admin, { application: asApp(application) }))
+    await clickTab('Server')
+    await clickTab('Branding')
+    const panel = container.querySelector('#tab-panel-branding')
+    expect(panel?.querySelector('input')?.value).toBe('Writing Space')
+    expect(panel?.textContent).toContain('Installed web app icon URL')
   })
 
   // A tab in the bar whose panel does not mount is the exact failure this file

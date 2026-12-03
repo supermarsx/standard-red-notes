@@ -54,8 +54,15 @@
   min-width: 0;
 }
 
-.docs-sidebar .docs-brand img {
+.docs-brand-mark {
   flex: none;
+  width: 32px;
+  height: 32px;
+  background: url("icon-dark.svg") center / contain no-repeat;
+}
+
+:root[data-theme="light"] .docs-brand-mark {
+  background-image: url("icon-light.svg");
 }
 
 .docs-sidebar .docs-brand span {

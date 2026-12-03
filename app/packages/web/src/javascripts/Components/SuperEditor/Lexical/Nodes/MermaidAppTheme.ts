@@ -66,6 +66,8 @@
  * `getComputedStyle` and dispatches no React update.
  */
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { subscribeToAppThemeSignals } from '@/View/AppTheme'
+export { subscribeToAppThemeSignals } from '@/View/AppTheme'
 import {
   buildMermaidAppTokens,
   canMeasureMermaidIn,
@@ -153,86 +155,6 @@ export function mermaidAppThemeKey(theme: MermaidAppTheme): string {
         ].join('|')
       : 'no-tokens',
   ].join('/')
-}
-
-/**
- * THE subscription: every signal, listed above, that can change what this
- * module reads out of the live cascade. `onChange` is called once immediately
- * and again on each signal; it must do its own change detection, because a
- * stylesheet `load` fires for every image and script too.
- *
- * Shared, not duplicated, because the EDITOR FONT changes through exactly the
- * same two mechanisms a theme does — `editorFont.ts` writes
- * `--sn-stylekit-editor-font-family` onto `document.documentElement.style`
- * (signal 3) and appends a Google-Fonts `<link>` to `<head>` whose `load` is
- * when the family becomes measurable (signals 1 and 2). A second observer set
- * would be the same four listeners with the same deferred re-read.
- */
-export function subscribeToAppThemeSignals(onChange: () => void): () => void {
-  if (typeof window === 'undefined' || typeof document === 'undefined') {
-    return () => undefined
-  }
-
-  let disposed = false
-  let deferred: number | undefined
-
-  const refresh = (): void => {
-    if (disposed) {
-      return
-    }
-    onChange()
-  }
-
-  // A `<head>` insertion is reported before the new stylesheet has applied, so
-  // read again once the browser has had a frame to apply it.
-  const refreshSoon = (): void => {
-    refresh()
-    if (deferred !== undefined) {
-      return
-    }
-    const schedule =
-      typeof window.requestAnimationFrame === 'function'
-        ? window.requestAnimationFrame.bind(window)
-        : (callback: FrameRequestCallback) => window.setTimeout(() => callback(0), 16)
-    deferred = schedule(() => {
-      deferred = undefined
-      refresh()
-    }) as unknown as number
-  }
-
-  refresh()
-
-  // (1) A stylesheet finished loading. `load` does not bubble; the capture
-  // phase still delivers it.
-  document.addEventListener('load', refresh, true)
-
-  // (2) A theme stylesheet added to, or removed from, `<head>`.
-  const headObserver = typeof MutationObserver === 'undefined' ? null : new MutationObserver(refreshSoon)
-  if (document.head) {
-    headObserver?.observe(document.head, { childList: true })
-  }
-
-  // (3) An inline-style or class-switched palette on the root or the body.
-  const attributeObserver = typeof MutationObserver === 'undefined' ? null : new MutationObserver(refresh)
-  attributeObserver?.observe(document.documentElement, { attributes: true })
-  if (document.body) {
-    attributeObserver?.observe(document.body, { attributes: true })
-  }
-
-  // (4) The OS preference, which still decides when nothing else can.
-  const media = window.matchMedia?.('(prefers-color-scheme: dark)')
-  media?.addEventListener?.('change', refresh)
-
-  return () => {
-    disposed = true
-    document.removeEventListener('load', refresh, true)
-    headObserver?.disconnect()
-    attributeObserver?.disconnect()
-    media?.removeEventListener?.('change', refresh)
-    if (deferred !== undefined && typeof window.cancelAnimationFrame === 'function') {
-      window.cancelAnimationFrame(deferred)
-    }
-  }
 }
 
 /**

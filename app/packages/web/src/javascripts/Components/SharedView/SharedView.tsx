@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { decryptShare, SharePayload, ShareDecryptFailureReason } from './shareCrypto'
 import SharedNoteContent from './SharedNoteContent'
 import { useSharedViewThemeContext } from './useSharedViewThemeContext'
+import { BrandLockup } from '@/Branding/BrandMark'
 import { localShareDeadline } from './shareDeadline'
 
 type Props = {
@@ -442,6 +443,7 @@ const SharedView = ({ shareId }: Props) => {
 
         {state.status === 'ready' && (
           <div className="border-border text-passive-0 mt-10 border-t border-solid pt-4 text-center text-xs">
+            <BrandLockup size={24} className="text-text mb-2 justify-center" />
             {t('publicReadOnlyFooter')}
           </div>
         )}

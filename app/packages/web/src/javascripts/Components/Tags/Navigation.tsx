@@ -31,6 +31,7 @@ import FilesSectionButton from '../FilesView/FilesSectionButton'
 import WorkflowsSectionButton from '../Workflows/WorkflowsSectionButton'
 import { useLocalPreference } from '@/Hooks/usePreference'
 import useIsTabletOrMobileScreen from '@/Hooks/useIsTabletOrMobileScreen'
+import { BrandLockup, BrandMark } from '@/Branding/BrandMark'
 import {
   NAVIGATION_MINI_CONTAINER_CLASS,
   NAVIGATION_MINI_DATA_ATTR,
@@ -118,6 +119,11 @@ const Navigation = forwardRef<HTMLDivElement, Props>(({ application, className, 
     >
       <NavigationMiniContext.Provider value={isMini}>
         <div id="navigation-content" className="flex-grow overflow-x-hidden overflow-y-auto">
+          {isMini ? (
+            <BrandMark size={24} className="mx-auto my-2" />
+          ) : (
+            <BrandLockup size={24} className="text-text mx-3 my-2 text-sm" />
+          )}
           {(!isMini || isSearchingTags) && <TagSearchBar navigationController={application.navigationController} />}
           <HomeSectionButton application={application} />
           <NotificationsSectionButton application={application} />

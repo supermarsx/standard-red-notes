@@ -10,12 +10,14 @@ import { useCaptcha } from '@/Hooks/useCaptcha'
 import { AccountMenuPane } from '../../AccountMenu/AccountMenuPane'
 import { isErrorResponse } from '@standardnotes/snjs'
 import { c } from 'ttag'
+import { useDeploymentBranding } from '@/Branding/DeploymentBranding'
 
 type Props = {
   application: WebApplication
 }
 
 const CreateAccount: FunctionComponent<Props> = ({ application }) => {
+  const { name } = useDeploymentBranding()
   const { setCurrentPane } = application.purchaseFlowController
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -204,7 +206,7 @@ const CreateAccount: FunctionComponent<Props> = ({ application }) => {
         }
         {
           // translator: Full sentence: "Create your free account to continue to Standard Red Notes."
-          <div className="mb-4 text-sm font-medium">{c('Info').t`to continue to Standard Red Notes.`}</div>
+          <div className="mb-4 text-sm font-medium">{c('Info').t`to continue to ${name}.`}</div>
         }
         {captchaURL ? captchaIframe : CreateAccountForm}
         <div className="flex flex-col-reverse items-start justify-between md:flex-row md:items-center">

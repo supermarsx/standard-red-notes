@@ -1,4 +1,5 @@
 import { WebApplicationGroup } from '@/Application/WebApplicationGroup'
+import { loadDeploymentBranding, setNativeBrandingServer } from '@/Branding/DeploymentBranding'
 import { getPlatformString } from '@/Utils'
 import {
   ApplicationEvent,
@@ -205,6 +206,21 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
   const platformString = getPlatformString()
   const [launched, setLaunched] = useState(false)
   useActiveInterfaceLanguage(application, launched)
+  useEffect(() => {
+    if (!window.electronRemoteBridge && !window.ReactNativeWebView) {
+      return
+    }
+    const syncNativeServer = () => {
+      const host = application.getHost.execute().getValue()
+      if (setNativeBrandingServer(host)) {
+        void loadDeploymentBranding()
+      }
+    }
+    if (launched || application.isLaunched()) {
+      syncNativeServer()
+    }
+    return application.addEventObserver(syncNativeServer, ApplicationEvent.SignedIn)
+  }, [application, launched])
   const [inviteForm, setInviteForm] = useState<{ token: string } | 'sign-in'>()
   const signInFromInvite = useCallback(() => {
     application.routeService.removeQueryParameterFromURL(RootQueryParam.Invite)

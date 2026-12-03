@@ -4,6 +4,7 @@ import { ApplicationEvent, ContentType, isNote, SNNote, VectorIconNameOrEmoji } 
 import { classNames } from '@standardnotes/utils'
 import { WebApplication } from '@/Application/WebApplication'
 import Icon from '@/Components/Icon/Icon'
+import { BrandMark } from '@/Branding/BrandMark'
 import { useResponsiveAppPane } from '../Panes/ResponsivePaneProvider'
 import { AppPaneId } from '../Panes/AppPaneMetadata'
 import { HomeCard, HomeConfig, loadHomeConfig, pruneMissingTargets, saveHomeConfig } from './homeConfigStorage'
@@ -206,7 +207,7 @@ const HomeView = forwardRef<HTMLDivElement, Props>(({ application, className, id
     // default mode
     return (
       <div className="border-border bg-default flex flex-col items-center justify-center rounded-md border px-4 py-16 text-center">
-        <Icon type="window" className="text-info mb-3" size="large" />
+        <BrandMark size={48} className="mb-3" />
         <h1 className="text-text text-lg font-bold">Welcome home</h1>
         <p className="text-passive-1 mt-1 max-w-md text-sm">
           Make this page yours: pin a note as your landing page, or build a grid of cards that jump straight to your

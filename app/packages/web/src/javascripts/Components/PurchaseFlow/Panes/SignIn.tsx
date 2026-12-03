@@ -9,12 +9,14 @@ import { BlueDotIcon, CircleIcon, DiamondIcon } from '@standardnotes/icons'
 import { isErrorResponse, getCaptchaHeader } from '@standardnotes/snjs'
 import { useCaptcha } from '@/Hooks/useCaptcha'
 import { c } from 'ttag'
+import { useDeploymentBranding } from '@/Branding/DeploymentBranding'
 
 type Props = {
   application: WebApplication
 }
 
 const SignIn: FunctionComponent<Props> = ({ application }) => {
+  const { name } = useDeploymentBranding()
   const { setCurrentPane } = application.purchaseFlowController
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -165,7 +167,7 @@ const SignIn: FunctionComponent<Props> = ({ application }) => {
 
       <div>
         <h1 className="mt-0 mb-2 text-2xl font-bold">{c('Title').t`Sign in`}</h1>
-        <div className="mb-4 text-sm font-medium">{c('Info').t`to continue to Standard Red Notes.`}</div>
+        <div className="mb-4 text-sm font-medium">{c('Info').t`to continue to ${name}.`}</div>
         {showCaptcha ? captchaIframe : signInForm}
         <div className="text-passive-1 text-sm font-medium">
           {c('Info').t`Don’t have an account yet?`}{' '}

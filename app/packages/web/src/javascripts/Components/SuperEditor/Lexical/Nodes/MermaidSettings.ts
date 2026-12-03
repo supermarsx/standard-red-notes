@@ -1,3 +1,6 @@
+import { DARK_SURFACE_LUMINANCE_THRESHOLD, parseCssColorLuminance } from '@/View/AppTheme'
+export { DARK_SURFACE_LUMINANCE_THRESHOLD, parseCssColorLuminance } from '@/View/AppTheme'
+
 /**
  * Standard Red Notes — the ONE source of truth for a Mermaid diagram block's
  * configuration.
@@ -237,48 +240,6 @@ export function normalizeMermaidBackground(raw: unknown): MermaidBackground | un
 export function normalizeMermaidZoomPan(raw: unknown): boolean | undefined {
   return typeof raw === 'boolean' ? raw : undefined
 }
-
-/**
- * Perceived luminance via the YIQ formula, the same test
- * `Preferences/.../CustomTheme.ts` already uses to decide whether a theme is a
- * dark one. Accepts the two spellings `getComputedStyle` can hand back for a
- * custom property — a hex literal or an `rgb()` triple — and returns null for
- * anything it cannot read, so the caller can fall back rather than guess.
- */
-export function parseCssColorLuminance(value: unknown): number | null {
-  if (typeof value !== 'string') {
-    return null
-  }
-  const text = value.trim().toLowerCase()
-  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(text)
-  if (hex) {
-    const digits = hex[1]
-    const expanded =
-      digits.length === 3
-        ? digits
-            .split('')
-            .map((character) => character + character)
-            .join('')
-        : digits
-    const r = parseInt(expanded.slice(0, 2), 16)
-    const g = parseInt(expanded.slice(2, 4), 16)
-    const b = parseInt(expanded.slice(4, 6), 16)
-    return (r * 299 + g * 587 + b * 114) / 1000
-  }
-  const rgb = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(text)
-  if (rgb) {
-    const r = Number(rgb[1])
-    const g = Number(rgb[2])
-    const b = Number(rgb[3])
-    if ([r, g, b].every((channel) => Number.isFinite(channel))) {
-      return (r * 299 + g * 587 + b * 114) / 1000
-    }
-  }
-  return null
-}
-
-/** Luminance at or below this counts as a dark surface (as `isDarkColor` does). */
-export const DARK_SURFACE_LUMINANCE_THRESHOLD = 128
 
 /**
  * Is the application showing a dark theme? Pure, so the decision is testable

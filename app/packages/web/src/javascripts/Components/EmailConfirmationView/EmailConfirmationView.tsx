@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { BrandLockup } from '@/Branding/BrandMark'
 
 type Props = {
   token: string
@@ -96,6 +97,7 @@ const EmailConfirmationView = ({ token }: Props) => {
   return (
     <div className="bg-default text-foreground flex h-full w-full justify-center overflow-auto px-4 py-16">
       <div className="w-full max-w-md">
+        <BrandLockup size={32} className="mb-4 justify-center text-sm" />
         <h1 className="mb-6 text-center text-2xl font-bold">Email confirmation</h1>
 
         {state.status === 'verifying' && (

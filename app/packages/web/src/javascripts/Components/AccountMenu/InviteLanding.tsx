@@ -1,4 +1,5 @@
 import { WebApplicationGroup } from '@/Application/WebApplicationGroup'
+import { BrandLockup } from '@/Branding/BrandMark'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useApplication } from '../ApplicationProvider'
@@ -48,7 +49,7 @@ export default function InviteLanding({ mainApplicationGroup, token, onLeave, on
           {t('inviteBackdrop')}
         </div>
         <header className="w-full max-w-sm px-3 md:max-w-md">
-          <p className="text-passive-1 mb-3 text-sm font-semibold">Standard Red Notes</p>
+          <BrandLockup size={36} className="text-text mb-3 text-sm" />
           <h1 id="invite-title" className="mb-2">
             <span className="block text-4xl leading-tight font-bold tracking-tight md:text-5xl">
               {token === undefined ? t('account:signIn') : t('inviteTitle')}

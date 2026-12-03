@@ -4,7 +4,7 @@ import { observer } from 'mobx-react-lite'
 import { FunctionComponent } from 'react'
 import CreateAccount from './Panes/CreateAccount'
 import SignIn from './Panes/SignIn'
-import { SNLogoFull } from '@standardnotes/icons'
+import { BrandLockup } from '@/Branding/BrandMark'
 import Icon from '../Icon/Icon'
 
 type PaneSelectorProps = {
@@ -39,7 +39,7 @@ const PurchaseFlowView: FunctionComponent<PurchaseFlowViewProps> = ({ applicatio
           >
             <Icon type="close" className="text-neutral" />
           </button>
-          <SNLogoFull className="mb-5 h-7" />
+          <BrandLockup size={28} className="text-text mb-5 text-lg" />
           <PurchaseFlowPaneSelector currentPane={currentPane} application={application} />
         </div>
       </div>

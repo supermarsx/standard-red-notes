@@ -24,6 +24,7 @@ import { resolveWorkflowsPublicUrl } from '@/Components/Workflows/workflowsStatu
 import AdminEmailDeliveryTab from './AdminEmailDeliveryTab'
 import AdminRevisionPolicy from './AdminRevisionPolicy'
 import AdminEditorBehavior from './AdminEditorBehavior'
+import AdminBranding from './AdminBranding'
 import {
   AdminInviteLinkCreated,
   AdminInviteLinkView,
@@ -1219,6 +1220,9 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
             </Tab>
             <Tab id="app-policies" className="inline-flex items-center gap-1.5 !text-xs">
               {settingsText('applicationPolicies')}
+            </Tab>
+            <Tab id="branding" className="inline-flex items-center gap-1.5 !text-xs">
+              {settingsText('brandingTitle')}
             </Tab>
             <Tab id="revisions" className="inline-flex items-center gap-1.5 !text-xs">
               Revision history
@@ -2698,6 +2702,9 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       </TabPanel>
       <TabPanel state={subTab} id="app-policies">
         <AdminEditorBehavior application={application} />
+      </TabPanel>
+      <TabPanel state={subTab} id="branding">
+        <AdminBranding application={application} noteIfForbidden={noteIfForbidden} />
       </TabPanel>
       <TabPanel state={subTab} id="logging">
         <PreferencesSegment>

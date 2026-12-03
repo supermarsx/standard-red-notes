@@ -3,7 +3,7 @@ import { Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import { WebApplication } from '@/Application/WebApplication'
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent } from 'react'
-import { AccountIllustration } from '@standardnotes/icons'
+import { BrandMark } from '@/Branding/BrandMark'
 import { AccountMenuPane } from '@/Components/AccountMenu/AccountMenuPane'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
@@ -36,7 +36,7 @@ const Authentication: FunctionComponent<Props> = ({ application }) => {
     <PreferencesGroup>
       <PreferencesSegment>
         <div className="flex flex-col items-center px-4 md:px-12">
-          <AccountIllustration className="mb-3" />
+          <BrandMark size={56} className="mb-3" />
           <Title>{c('Title').t`You're not signed in`}</Title>
           <div className="mb-3 text-center text-base lg:text-sm">
             {c('Info')

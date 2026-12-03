@@ -48,6 +48,13 @@ body {
   color: var(--sn-stylekit-foreground-color);
 }
 
+:root[data-srn-brand-accent] {
+  --sn-stylekit-info-color: var(--srn-deployment-accent);
+  --sn-stylekit-info-contrast-color: var(--srn-deployment-accent-text);
+  --sn-stylekit-info-color-darkened: color-mix(in srgb, var(--srn-deployment-accent) 85%, black);
+  --sn-stylekit-info-backdrop-color: color-mix(in srgb, var(--srn-deployment-accent) 12%, var(--sn-stylekit-background-color));
+}
+
 html,
 body {
   font-family:

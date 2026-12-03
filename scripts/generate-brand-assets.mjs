@@ -294,6 +294,7 @@ export function generateBrandAssets() {
 
   const compact = { zoom: 1.25 }
   const square = { tile: 'square' }
+  const darkSquare = { theme: 'dark', ...square }
   web('favicon-16x16.png', png(16, compact))
   web('favicon-32x32.png', png(32, compact))
   web('favicon.ico', ico([16, 32, 48], compact))
@@ -301,10 +302,11 @@ export function generateBrandAssets() {
   web('safari-pinned-tab.svg', renderIconSvg({ tile: false, monochrome: true }))
   web('mstile-150x150.png', png(150, square))
   web('apple-touch-icon.png', png(180, square))
+  web('apple-touch-icon-dark.png', png(180, darkSquare))
   web('android-chrome-192x192.png', png(192, square))
   web('android-chrome-512x512.png', png(512, square))
-  web('android-chrome-192x192-dark.png', png(192, { theme: 'dark', ...square }))
-  web('android-chrome-512x512-dark.png', png(512, { theme: 'dark', ...square }))
+  web('android-chrome-192x192-dark.png', png(192, darkSquare))
+  web('android-chrome-512x512-dark.png', png(512, darkSquare))
 
   write('docs/assets/icon.svg', renderIconSvg({ adaptive: true }))
   for (const theme of ['light', 'dark']) {
@@ -339,7 +341,7 @@ export function generateBrandAssets() {
 
   const ios = 'app/packages/mobile/ios/StandardNotes/Images.xcassets/RedNotes.appiconset'
   write(`${ios}/AppIcon.png`, png(1024, square))
-  write(`${ios}/AppIcon-dark.png`, png(1024, { theme: 'dark', ...square }))
+  write(`${ios}/AppIcon-dark.png`, png(1024, darkSquare))
   const android = 'app/packages/mobile/android/app/src/main/res'
   write(`${android}/drawable-nodpi/srn_launcher_foreground.png`, png(432, { tile: 'transparent' }))
   write(`${android}/drawable-night-nodpi/srn_launcher_foreground.png`, png(432, { tile: 'transparent', theme: 'dark' }))
