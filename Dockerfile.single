@@ -3,7 +3,7 @@
 ARG SRN_DEPLOY_REVISION=""
 ARG SRN_DEPLOY_VERSION=""
 
-FROM alpine:3.23 AS deployment-identity
+FROM alpine:3.24 AS deployment-identity
 
 ARG SRN_DEPLOY_REVISION
 ARG SRN_DEPLOY_VERSION
