@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { ReviewTools } from './ReviewTools'
 import { mutatePrivateNoteComments } from '@/Comments/PrivateNoteComments'
 import { COMMENT_INDICATORS_PREF_KEY } from '@/Comments/CommentPreferences'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import type { ToolbarButtonProps } from './ToolbarButton'
 
 let mockOwner = false
@@ -12,7 +13,7 @@ let mockReadOnly = false
 let mockShared = false
 const mockUser = { uuid: 'self' }
 const mockIdentity = { noteUuid: 'note', userUuid: 'self' }
-const mockNote = { uuid: 'note', locked: false, trashed: false }
+const mockNote = { uuid: 'note', locked: false, trashed: false, getAppDomainValue: () => undefined }
 const mockApplication = {
   items: { findItem: () => mockNote },
   sessions: { getUser: () => mockUser, isCurrentSessionReadOnly: () => false },
@@ -66,7 +67,9 @@ jest.mock('./ToolbarButton', () => ({
 }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-beforeEach(() => {
+beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en')
   mockOwner = false
   mockAuthorized = true
   mockReadOnly = false
@@ -75,6 +78,27 @@ beforeEach(() => {
   mockApplication.setPreference.mockResolvedValue(undefined)
   mockApplication.notesController.purgeNoteComments.mockResolvedValue([])
   jest.mocked(mutatePrivateNoteComments).mockResolvedValue(undefined)
+})
+
+it('gives captions, cross-references, note forks, and proofreading their own labelled command groups', async () => {
+  const view = await mount()
+  try {
+    for (const [label, command] of [
+      ['Manage captions', 'Manage captions'],
+      ['Cross-references', 'Insert cross-reference'],
+      ['Note forks', 'Fork note'],
+      ['Proofreading and accessibility', 'Proofreading and accessibility'],
+    ]) {
+      const group = view.element.querySelector(`[role="group"][aria-label="${label}"]`)
+      const commands = group?.querySelector('.super-ribbon-commands')
+      expect(
+        Array.from(commands?.querySelectorAll('button') ?? []).some((button) => button.textContent === command),
+      ).toBe(true)
+      expect(group?.querySelector(':scope > [aria-hidden="true"]')?.textContent?.trim()).toBe(label)
+    }
+  } finally {
+    await view.close()
+  }
 })
 
 async function mount() {

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { SNNote } from '@standardnotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
+import { RibbonGroup } from '../Plugins/ToolbarPlugin/RibbonGroup'
 import ToolbarButton from '../Plugins/ToolbarPlugin/ToolbarButton'
 import { canForkNote, forkNote, noteForkSource } from './noteFork'
 import { ForkManager } from './ForkManager'
@@ -32,11 +33,7 @@ export function ForkNoteTools({ note }: { note: SNNote }) {
   }
 
   return (
-    <div
-      role="group"
-      aria-label={t('forkNoteGroup')}
-      className="super-toolbar-group bg-contrast flex shrink-0 flex-col rounded-lg px-1 py-0.5"
-    >
+    <RibbonGroup label={t('forkNoteGroup')}>
       <ToolbarButton
         name={t('forkNote')}
         disabled={busy || !canForkNote(application, note)}
@@ -66,6 +63,6 @@ export function ForkNoteTools({ note }: { note: SNNote }) {
         </span>
       )}
       {managerOpen && <ForkManager key={note.uuid} note={note} close={() => setManagerOpen(false)} />}
-    </div>
+    </RibbonGroup>
   )
 }

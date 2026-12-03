@@ -5,6 +5,7 @@ import { $getNodeByKey, HISTORY_PUSH_TAG } from 'lexical'
 import Icon from '@/Components/Icon/Icon'
 import Modal from '@/Components/Modal/Modal'
 import ModalOverlay from '@/Components/Modal/ModalOverlay'
+import { RibbonGroup } from '../Plugins/ToolbarPlugin/RibbonGroup'
 import ToolbarButton from '../Plugins/ToolbarPlugin/ToolbarButton'
 import { $buildCaptionIndex, $readCaptionRows, $setFigureCaption, type CaptionKind } from './captionIndex'
 
@@ -14,11 +15,7 @@ export function CaptionManager({ editable }: { editable: boolean }) {
   const { t } = useTranslation('editor')
   const [open, setOpen] = useState(false)
   return (
-    <div
-      role="group"
-      aria-label={t('captionManager')}
-      className="super-toolbar-group bg-contrast flex shrink-0 flex-col rounded-lg px-1 py-0.5"
-    >
+    <RibbonGroup label={t('captionManager')}>
       <ToolbarButton name={t('captionManager')} onSelect={() => setOpen(true)}>
         <span className="flex items-center gap-1.5 text-xs whitespace-nowrap">
           <Icon type="list-bulleted" className="super-toolbar-icon" />
@@ -26,7 +23,7 @@ export function CaptionManager({ editable }: { editable: boolean }) {
         </span>
       </ToolbarButton>
       {open && <CaptionManagerDialog editable={editable} close={() => setOpen(false)} />}
-    </div>
+    </RibbonGroup>
   )
 }
 

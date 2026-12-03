@@ -7,6 +7,7 @@ import Modal from '@/Components/Modal/Modal'
 import ModalOverlay from '@/Components/Modal/ModalOverlay'
 import { getSelectionAIAvailability, runOneShotCompletion } from '@/Assistant/selectionActions'
 import { wrapUntrustedNoteContext } from '@/Assistant/prompts'
+import { RibbonGroup } from '../Plugins/ToolbarPlugin/RibbonGroup'
 import ToolbarButton from '../Plugins/ToolbarPlugin/ToolbarButton'
 import {
   $applyWritingIssue,
@@ -46,16 +47,12 @@ export function ProofreadingTools() {
   const { t } = useTranslation('editor')
   const [open, setOpen] = useState(false)
   return (
-    <div
-      role="group"
-      aria-label={t('writingReview')}
-      className="super-toolbar-group bg-contrast flex shrink-0 flex-col rounded-lg px-1 py-0.5"
-    >
+    <RibbonGroup label={t('writingReview')}>
       <ToolbarButton name={t('writingReview')} onSelect={() => setOpen(true)}>
         <span className="px-1 text-xs">{t('writingReview')}</span>
       </ToolbarButton>
       {open && <WritingReviewDialog close={() => setOpen(false)} />}
-    </div>
+    </RibbonGroup>
   )
 }
 
