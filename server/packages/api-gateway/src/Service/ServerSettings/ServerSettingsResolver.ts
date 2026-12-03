@@ -50,6 +50,7 @@ import {
   relayConfigurationView,
 } from '../EmailDelivery/RelayConfiguration'
 import { EmailDeliveryConfig as EmailRelayDeliveryConfig } from '../EmailDelivery/Types'
+import { effectiveInstanceBranding, type BrandingSettings, type InstanceBranding } from './InstanceBranding'
 
 /**
  * Standard Red Notes: the single read path for runtime-configurable server
@@ -594,6 +595,14 @@ export class ServerSettingsResolver {
   /** Pass-through so route handlers only need the resolver injected. */
   async applyPatch(patch: ServerSettingsPatch): Promise<void> {
     await this.store.update(patch)
+  }
+
+  async resolveBranding(): Promise<InstanceBranding> {
+    return effectiveInstanceBranding((await this.safeRead()).branding)
+  }
+
+  async replaceBranding(branding: BrandingSettings): Promise<InstanceBranding> {
+    return effectiveInstanceBranding((await this.store.update({ branding })).branding)
   }
 
   async resolveEditorPolicy(): Promise<NonNullable<PersistedServerSettings['editor']>> {

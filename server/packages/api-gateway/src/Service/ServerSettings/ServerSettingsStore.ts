@@ -38,6 +38,7 @@ import {
 } from '../EmailDelivery/EmailDeliveryEncryption'
 import { EmailRelayWrite, mergeRelayConfiguration } from '../EmailDelivery/RelayConfiguration'
 import { EmailDeliveryConfig as EmailRelayDeliveryConfig, orderedEnabledRelays } from '../EmailDelivery/Types'
+import { parseBrandingSettings, type BrandingSettings } from './InstanceBranding'
 
 const supportedInterfaceLanguages = new Set([
   'auto', 'en', 'pt-PT', 'pt-BR', 'es', 'fr', 'de', 'it', 'nl', 'pl', 'ru', 'uk', 'tr', 'ja', 'ko', 'zh-CN', 'ar',
@@ -373,6 +374,7 @@ export type UserEditorPolicyPatch = Partial<Record<UserEditorPolicyKey, boolean 
 export const isEditorPolicyUserId = (id: string): boolean => /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/u.test(id)
 
 export interface PersistedServerSettings {
+  branding?: BrandingSettings
   userEditorPolicies?: Record<string, UserEditorPolicy>
   editor?: {
     hideSingleTab?: boolean
@@ -867,6 +869,7 @@ function isPersistedServerSettings(value: unknown): value is PersistedServerSett
             ),
         }),
       revisions: (candidate) => validRevisionPolicy(candidate),
+      branding: (candidate) => parseBrandingSettings(candidate) !== undefined,
       userEditorPolicies: (candidate) =>
         isJsonObject(candidate) &&
         Object.entries(candidate).every(
@@ -966,6 +969,7 @@ function isPersistedServerSettings(value: unknown): value is PersistedServerSett
  * persisted value (fall back to env), anything else = persist the new value.
  */
 export interface ServerSettingsPatch {
+  branding?: BrandingSettings
   editor?: {
     hideSingleTab?: boolean | null
     allowRecurringSubtasks?: boolean | null
@@ -1151,6 +1155,13 @@ export class ServerSettingsStore {
   async update(patch: ServerSettingsPatch): Promise<PersistedServerSettings> {
     let result: PersistedServerSettings = {}
     await this.mutate((data) => {
+      if (patch.branding !== undefined) {
+        if (Object.keys(patch.branding).length) {
+          data.branding = patch.branding
+        } else {
+          delete data.branding
+        }
+      }
       if (patch.editor) {
         data.editor ??= {}
         this.applyKey(data.editor, 'hideSingleTab', patch.editor.hideSingleTab)

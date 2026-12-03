@@ -22,6 +22,11 @@ import { AssistantProviderConfig, configuredProviders } from '../../Service/Assi
 import { UpdateCheckService } from '../../Service/Updates/UpdateCheckService'
 import { AdminLogsService, normalizeLogTimestamp } from '../../Service/AdminLogs/AdminLogsService'
 import {
+  effectiveInstanceBranding,
+  instanceBrandingManifest,
+  parseBrandingSettings,
+} from '../../Service/ServerSettings/InstanceBranding'
+import {
   LOG_LEVELS,
   REGISTRATION_ASSIGNABLE_ROLES,
   ServerSettingsResolver,
@@ -1660,6 +1665,44 @@ export class AdminController extends BaseHttpController {
     const policy = await this.serverSettingsResolver?.resolveEditorPolicy()
     response.setHeader('Cache-Control', 'no-store')
     response.json({ interfaceLanguage: policy?.interfaceLanguage })
+  }
+
+  @httpGet('/branding')
+  async getBranding(_request: Request, response: Response): Promise<void> {
+    response.setHeader('Cache-Control', 'no-store')
+    response.json((await this.serverSettingsResolver?.resolveBranding()) ?? effectiveInstanceBranding())
+  }
+
+  @httpGet('/branding/manifest')
+  async getBrandingManifest(request: Request, response: Response): Promise<void> {
+    response.setHeader('Cache-Control', 'no-store')
+    response.setHeader('Content-Type', 'application/manifest+json')
+    const branding = (await this.serverSettingsResolver?.resolveBranding()) ?? effectiveInstanceBranding()
+    response.json(instanceBrandingManifest(branding, request.query?.theme === 'dark'))
+  }
+
+  @httpPut('/branding', TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware)
+  async setBranding(request: Request, response: Response): Promise<void> {
+    if (!this.requestorIsAdmin(response)) {
+      response.status(403).json({ error: { message: 'Admin role required.' } })
+      return
+    }
+    if (!this.serverSettingsResolver) {
+      response.status(503).json({ error: { message: 'Server settings are not available on this deployment.' } })
+      return
+    }
+    const branding = parseBrandingSettings(request.body)
+    if (!branding) {
+      response.status(400).json({ error: { message: 'Invalid branding names, image URLs, or accent colors.' } })
+      return
+    }
+    const result = await this.serverSettingsResolver.replaceBranding(branding)
+    this.logger?.info('admin instance branding updated', {
+      audit: 'admin.branding.update',
+      adminUuid: (response.locals as { user?: { uuid?: string } }).user?.uuid,
+    })
+    response.setHeader('Cache-Control', 'no-store')
+    response.json(result)
   }
 
   /** Masked runtime settings and their sources, available to instance administrators. */

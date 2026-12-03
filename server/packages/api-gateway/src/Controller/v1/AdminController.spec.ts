@@ -616,6 +616,166 @@ describe('AdminController server-status', () => {
     const settingsController = (adminEmailDeliveryService?: AdminEmailDeliveryService) =>
       makeController({ serverSettingsResolver: resolver, logger, workflowsService, adminEmailDeliveryService })
 
+    it('serves only public branding defaults without authentication or cache reuse', async () => {
+      await resolver.applyPatch({ ai: { openaiApiKey: 'saved-private-key' } })
+      const response = responseWith([])
+      await settingsController().getBranding({} as Request, response)
+      expect(response.setHeader).toHaveBeenCalledWith('Cache-Control', 'no-store')
+      expect(jsonMock).toHaveBeenLastCalledWith({ name: 'Standard Red Notes', shortName: 'Red Notes' })
+    })
+
+    it('persists and fully replaces branding, then resets it without clearing other settings', async () => {
+      const controller = settingsController()
+      const admin = () => responseWith([{ name: RoleName.NAMES.AdminUser }])
+      const put = async (body: object) => controller.setBranding({ body } as Request, admin())
+      await resolver.applyPatch({ editor: { hideSingleTab: true } })
+      const branding = {
+        name: '  Studio Notes  ',
+        shortName: 'Studio',
+        lightLogo: '/assets/logo.svg',
+        darkLogo: 'https://cdn.example.test/render?appearance=dark',
+        lightFavicon: '/images/favicon',
+        darkFavicon: 'https://cdn.example.test/fav.ico',
+        lightAppIcon: '/icons/installation.png',
+        darkAppIcon: '/icons/installation-dark.svg',
+        lightAccent: '#bb2244',
+        darkAccent: '#FEADC4',
+      }
+      await put(branding)
+      expect(jsonMock).toHaveBeenLastCalledWith({ ...branding, name: 'Studio Notes', lightAccent: '#BB2244' })
+      const persisted = new ServerSettingsStore(path.join(dir, 'server-settings.json'))
+      expect((await persisted.read()).branding).toEqual({ ...branding, name: 'Studio Notes', lightAccent: '#BB2244' })
+      expect(logger.info).toHaveBeenLastCalledWith(
+        'admin instance branding updated',
+        expect.objectContaining({ audit: 'admin.branding.update' }),
+      )
+
+      await put({ name: 'Replacement' })
+      await controller.getBranding({} as Request, responseWith([]))
+      expect(jsonMock).toHaveBeenLastCalledWith({ name: 'Replacement', shortName: 'Red Notes' })
+
+      await put({})
+      expect(jsonMock).toHaveBeenLastCalledWith({ name: 'Standard Red Notes', shortName: 'Red Notes' })
+      expect(await persisted.read()).toEqual({ editor: { hideSingleTab: true } })
+    })
+
+    it('serves an unauthenticated, non-cacheable install manifest with an unchanging root identity', async () => {
+      const controller = settingsController()
+      const response = responseWith([])
+      await controller.getBrandingManifest({ query: {} } as Request, response)
+      expect(response.setHeader).toHaveBeenCalledWith('Cache-Control', 'no-store')
+      expect(response.setHeader).toHaveBeenCalledWith('Content-Type', 'application/manifest+json')
+      expect(jsonMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          name: 'Standard Red Notes',
+          short_name: 'Red Notes',
+          id: '/',
+          scope: '/',
+          start_url: '/',
+          display: 'standalone',
+          icons: [
+            { src: '/favicon/android-chrome-192x192.png', sizes: '192x192', type: 'image/png' },
+            {
+              src: '/favicon/android-chrome-512x512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any maskable',
+            },
+          ],
+        }),
+      )
+      await controller.getBrandingManifest({ query: { theme: 'dark' } } as unknown as Request, response)
+      expect(jsonMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          id: '/',
+          scope: '/',
+          start_url: '/',
+          theme_color: '#20191E',
+          background_color: '#20191E',
+          icons: [
+            { src: '/favicon/android-chrome-192x192-dark.png', sizes: '192x192', type: 'image/png' },
+            { src: '/favicon/android-chrome-512x512-dark.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+          ],
+        }),
+      )
+    })
+
+    it('uses the specific appearance install icon independently of favicon, logo, or the other appearance', async () => {
+      const controller = settingsController()
+      await resolver.replaceBranding({
+        name: 'Studio Notes',
+        shortName: 'Studio',
+        darkLogo: '/assets/logo.svg',
+        darkFavicon: '/assets/favicon.ico',
+        darkAppIcon: 'https://cdn.example.test/app.svg?version=1',
+        lightAppIcon: '/icon?source=file.svg',
+        darkAccent: '#feadc4',
+      })
+      await controller.getBrandingManifest({ query: {} } as Request, responseWith([]))
+      expect(jsonMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          name: 'Studio Notes',
+          short_name: 'Studio',
+          theme_color: '#FFFFFF',
+          icons: [{ src: '/icon?source=file.svg', sizes: '192x192 512x512', purpose: 'any' }],
+        }),
+      )
+      await controller.getBrandingManifest({ query: { theme: 'dark' } } as unknown as Request, responseWith([]))
+      expect(jsonMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          theme_color: '#FEADC4',
+          icons: [
+            { src: 'https://cdn.example.test/app.svg?version=1', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+          ],
+        }),
+      )
+      await resolver.replaceBranding({ lightAppIcon: '/light.png' })
+      await controller.getBrandingManifest({ query: { theme: 'dark' } } as unknown as Request, responseWith([]))
+      expect(jsonMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          icons: expect.arrayContaining([expect.objectContaining({ src: '/favicon/android-chrome-512x512-dark.png' })]),
+        }),
+      )
+    })
+
+    it('denies branding changes without the admin role', async () => {
+      await settingsController().setBranding(
+        { body: { name: 'Denied' } } as Request,
+        responseWith([{ name: RoleName.NAMES.CoreUser }]),
+      )
+      expect(statusMock).toHaveBeenCalledWith(403)
+      expect(await resolver.resolveBranding()).toEqual({ name: 'Standard Red Notes', shortName: 'Red Notes' })
+    })
+
+    it.each([
+      null,
+      [],
+      { unexpected: 'field' },
+      { name: '' },
+      { name: 'a'.repeat(81) },
+      { shortName: null },
+      { shortName: 'a'.repeat(33) },
+      { darkAccent: '#123' },
+      { darkLogo: 'data:image/svg+xml,<svg/>' },
+      { darkLogo: '<svg/>' },
+      { darkLogo: 'http://example.test/mark.png' },
+      { darkLogo: 'https://token@example.test/mark.png' },
+      { darkLogo: 'https://@example.test/mark.png' },
+      { darkAppIcon: 'javascript:alert(1)' },
+      { lightFavicon: '//example.test/mark.ico' },
+      { lightFavicon: '/\\example.test/mark.ico' },
+      { lightFavicon: '/%5cexample.test/mark.ico' },
+      { lightFavicon: '/%2fexample.test/mark.ico' },
+      { lightFavicon: 'https:///example.test/mark.ico' },
+      { lightFavicon: 'https://example.test/mark.ico#fragment' },
+      { lightFavicon: '/%0aexample.test/mark.ico' },
+      { lightFavicon: `/${'x'.repeat(2048)}` },
+    ])('rejects invalid branding %j with no persisted change', async (body) => {
+      await settingsController().setBranding({ body } as Request, responseWith([{ name: RoleName.NAMES.AdminUser }]))
+      expect(statusMock).toHaveBeenCalledWith(400)
+      expect(await resolver.resolveBranding()).toEqual({ name: 'Standard Red Notes', shortName: 'Red Notes' })
+    })
+
     it('applies and clears survivor policies at server and account scope without exposing the overrides', async () => {
       const controller = settingsController()
       const userUuid = '92baf048-f44a-462c-902b-07440aec0344'

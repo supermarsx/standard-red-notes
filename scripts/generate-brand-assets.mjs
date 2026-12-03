@@ -303,6 +303,8 @@ export function generateBrandAssets() {
   web('apple-touch-icon.png', png(180, square))
   web('android-chrome-192x192.png', png(192, square))
   web('android-chrome-512x512.png', png(512, square))
+  web('android-chrome-192x192-dark.png', png(192, { theme: 'dark', ...square }))
+  web('android-chrome-512x512-dark.png', png(512, { theme: 'dark', ...square }))
 
   write('docs/assets/icon.svg', renderIconSvg({ adaptive: true }))
   for (const theme of ['light', 'dark']) {

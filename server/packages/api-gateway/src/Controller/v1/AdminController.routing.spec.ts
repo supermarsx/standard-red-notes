@@ -56,6 +56,9 @@ describe('AdminController auth-server pass-through routes', () => {
     'getUserEditorPolicy',
     'setUserEditorPolicy',
     'getLanguagePolicy',
+    'getBranding',
+    'getBrandingManifest',
+    'setBranding',
     'setServerSettings',
     'testEmailDelivery',
     'getAntiAbuse',
@@ -309,13 +312,17 @@ describe('AdminController auth-server pass-through routes', () => {
     expect([...verbByHandler.keys()].sort()).toEqual(registered)
   })
 
-  it('requires a cross-service token for every route except the public language policy GET', () => {
+  it('requires a cross-service token except for public language and branding reads', () => {
     const publicRoutes = routeMetadata.filter(
       (route) => !route.middleware.includes(TYPES.ApiGateway_RequiredCrossServiceTokenMiddleware),
     )
     expect(publicRoutes.map((route) => [route.key, verbByHandler.get(route.key as string), route.path])).toEqual([
       ['getLanguagePolicy', 'GET', '/language-policy'],
+      ['getBranding', 'GET', '/branding'],
+      ['getBrandingManifest', 'GET', '/branding/manifest'],
     ])
-    expect(publicRoutes[0].middleware).toHaveLength(0)
+    for (const route of publicRoutes) {
+      expect(route.middleware).toHaveLength(0)
+    }
   })
 })
