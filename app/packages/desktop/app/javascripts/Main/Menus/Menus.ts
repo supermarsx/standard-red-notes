@@ -196,8 +196,8 @@ const enum MenuItemTypes {
 }
 
 const Urls = {
-  Support: 'mailto:help@standardnotes.com',
-  Website: 'https://standardnotes.com',
+  Support: `https://github.com/${UpdateRepo.owner}/${UpdateRepo.repo}/issues`,
+  Website: 'https://supermarsx.github.io/standard-red-notes/',
   GitHub: `https://github.com/${UpdateRepo.owner}/${UpdateRepo.repo}`,
   Discord: 'https://standardnotes.com/discord',
   Twitter: 'https://twitter.com/StandardNotes',
@@ -540,7 +540,7 @@ function helpMenu(window: Electron.BrowserWindow, shell: Electron.Shell) {
     role: Roles.Help,
     submenu: [
       {
-        label: str().emailSupport,
+        label: str().reportIssue,
         click() {
           void shell.openExternal(Urls.Support)
         },

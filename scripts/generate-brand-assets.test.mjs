@@ -13,6 +13,7 @@ import {
   inRoundedRect,
   pngEncode,
   renderIcon,
+  renderIconSvg,
 } from './generate-brand-assets.mjs'
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
@@ -232,29 +233,44 @@ test('renderIcon produces a decodable PNG at the requested size', () => {
   assert.equal(inflateSync(idat.data).length, (size * 4 + 1) * size)
 })
 
-test('renderIcon paints the brand red card, not an empty transparent canvas', () => {
-  const size = 32
-  const png = renderIcon(size)
-  const idat = readChunks(png).find((entry) => entry.type === 'IDAT')
-  const scanlines = inflateSync(idat.data)
-
-  const pixelAt = (x, y) => {
-    const offset = y * (size * 4 + 1) + 1 + x * 4
-    return [...scanlines.subarray(offset, offset + 4)]
+test('the light and dark tiles use the same letter and fold geometry', () => {
+  const size = 64
+  for (const [theme, tile, letter, fold] of [
+    ['light', [255, 255, 255, 255], [184, 28, 66, 255], [242, 84, 73, 255]],
+    ['dark', [32, 25, 30, 255], [243, 108, 143, 255], [255, 150, 127, 255]],
+  ]) {
+    const png = renderIcon(size, { theme })
+    const pixels = inflateSync(readChunks(png).find((entry) => entry.type === 'IDAT').data)
+    const pixelAt = (x, y) => {
+      const offset = y * (size * 4 + 1) + 1 + x * 4
+      return [...pixels.subarray(offset, offset + 4)]
+    }
+    assert.equal(pixelAt(0, 0)[3], 0)
+    assert.deepEqual(pixelAt(32, 5), tile)
+    assert.deepEqual(pixelAt(20, 32), letter)
+    assert.deepEqual(pixelAt(36, 21), fold)
   }
+})
 
-  // The very corner is outside the rounded card, so it stays transparent.
-  assert.equal(pixelAt(0, 0)[3], 0, 'corner must be transparent')
+test('native opaque icons use an RGB PNG without an alpha channel', () => {
+  const size = 32
+  const chunks = readChunks(renderIcon(size, { theme: 'dark', tile: 'square' }))
+  assert.equal(chunks[0].data[9], 2)
+  const pixels = inflateSync(chunks.find((entry) => entry.type === 'IDAT').data)
+  assert.equal(pixels.length, (size * 3 + 1) * size)
+  assert.deepEqual([...pixels.subarray(1, 4)], [32, 25, 30])
+})
 
-  // Just inside the card edge the fill is the brand red (#be1f2d), opaque.
-  const [r, g, b, a] = pixelAt(size / 2, 4)
-  assert.equal(a, 255, 'card body must be opaque')
-  assert.ok(r > 150 && g < 90 && b < 90, `expected a red card body, got rgb(${r},${g},${b})`)
+test('vector variants share exact paths and the adaptive favicon has a dark palette', () => {
+  const light = renderIconSvg()
+  const dark = renderIconSvg({ theme: 'dark' })
+  const adaptive = renderIconSvg({ adaptive: true })
+  const paths = (svg) => [...svg.matchAll(/ d="([^"]+)"/g)].map((match) => match[1])
 
-  // The note page in the middle is the paper colour, much lighter than the card.
-  const centre = pixelAt(size / 2, Math.round(size * 0.35))
-  assert.ok(
-    centre[0] > 200 && centre[1] > 180 && centre[2] > 180,
-    `expected a light paper page in the centre, got rgb(${centre.slice(0, 3).join(',')})`,
-  )
+  assert.equal(paths(light).length, 2)
+  assert.deepEqual(paths(light), paths(dark))
+  assert.deepEqual(paths(light), paths(adaptive))
+  assert.match(light, /#b81c42/)
+  assert.match(dark, /#f36c8f/)
+  assert.match(adaptive, /@media \(prefers-color-scheme: dark\)/)
 })

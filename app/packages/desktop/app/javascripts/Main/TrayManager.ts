@@ -1,12 +1,9 @@
 import { Menu, Tray } from 'electron'
-import path from 'path'
+import { desktopIconPath, watchDesktopIcon } from './DesktopIcon'
 import { Store } from './Store/Store'
 import { StoreKeys } from './Store/StoreKeys'
 import { AppName, tray as str } from './Strings'
 import { isLinux, isWindows } from './Types/Platforms'
-import { isDev } from './Utils/Utils'
-
-const icon = path.join(__dirname, '/icon/Icon-256x256.png')
 
 export interface TrayManager {
   shouldMinimizeToTray(): boolean
@@ -17,6 +14,7 @@ export interface TrayManager {
 export function createTrayManager(window: Electron.BrowserWindow, store: Store): TrayManager {
   let tray: Tray | undefined
   let updateContextMenu: (() => void) | undefined
+  let stopWatchingIcon: (() => void) | undefined
 
   function showWindow() {
     window.show()
@@ -30,13 +28,30 @@ export function createTrayManager(window: Electron.BrowserWindow, store: Store):
     }
   }
 
+  function destroyTrayIcon() {
+    if (!tray || !updateContextMenu) return
+
+    window.off('hide', updateContextMenu)
+    window.off('focus', updateContextMenu)
+    window.off('blur', updateContextMenu)
+    stopWatchingIcon?.()
+    stopWatchingIcon = undefined
+    tray.destroy()
+    tray = undefined
+    updateContextMenu = undefined
+  }
+
+  window.once('closed', destroyTrayIcon)
+
   return {
     shouldMinimizeToTray() {
       return store.get(StoreKeys.MinimizeToTray)
     },
 
     createTrayIcon() {
-      tray = new Tray(icon)
+      if (tray) return
+      tray = new Tray(desktopIconPath(256))
+      stopWatchingIcon = watchDesktopIcon(256, (icon) => tray?.setImage(icon))
       tray.setToolTip(AppName)
 
       if (isWindows()) {
@@ -88,23 +103,6 @@ export function createTrayManager(window: Electron.BrowserWindow, store: Store):
       window.on('blur', updateContextMenu)
     },
 
-    destroyTrayIcon() {
-      if (isDev()) {
-        /** Check our state */
-        if (!updateContextMenu) {
-          throw new Error('updateContextMenu === undefined')
-        }
-        if (!tray) {
-          throw new Error('tray === undefined')
-        }
-      }
-
-      window.off('hide', updateContextMenu!)
-      window.off('focus', updateContextMenu!)
-      window.off('blur', updateContextMenu!)
-      tray!.destroy()
-      tray = undefined
-      updateContextMenu = undefined
-    },
+    destroyTrayIcon,
   }
 }

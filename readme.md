@@ -1,5 +1,10 @@
 # Standard Red Notes
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/icon-dark.svg">
+  <img src="docs/assets/icon-light.svg" width="72" height="72" alt="">
+</picture>
+
 > Private, end-to-end encrypted notes with rich editing tools and a server you
 > control.
 

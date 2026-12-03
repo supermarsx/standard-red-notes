@@ -859,7 +859,7 @@
 			baseConfigurationReference = 66417CEB7622E77D89928FCA /* Pods-StandardNotes.debug.xcconfig */;
 			buildSettings = {
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
-				ASSETCATALOG_COMPILER_APPICON_NAME = Blue;
+				ASSETCATALOG_COMPILER_APPICON_NAME = RedNotes;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = StandardNotes/StandardNotesDebug.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
@@ -895,7 +895,7 @@
 			baseConfigurationReference = 948EE90E15EA48C27577820B /* Pods-StandardNotes.release.xcconfig */;
 			buildSettings = {
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
-				ASSETCATALOG_COMPILER_APPICON_NAME = Blue;
+				ASSETCATALOG_COMPILER_APPICON_NAME = RedNotes;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = StandardNotes/StandardNotes.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Distribution";

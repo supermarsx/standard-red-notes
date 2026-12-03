@@ -14,11 +14,11 @@ export function createEnglishStrings(): Strings {
       automaticUpdatesDisabled: 'Automatic Updates Disabled',
       disableAutomaticBackups: 'Disable Automatic Backups',
       enableAutomaticBackups: 'Enable Automatic Backups',
-      emailSupport: 'Email Support',
+      reportIssue: 'Report an Issue',
       website: 'Website',
       gitHub: 'GitHub',
-      discord: 'Discord',
-      twitter: 'Twitter',
+      discord: 'Upstream Discord',
+      twitter: 'Upstream Twitter',
       toggleErrorConsole: 'Toggle Error Console',
       openDataDirectory: 'Open Data Directory',
       clearCacheAndReload: 'Clear Cache and Reload',
@@ -64,7 +64,7 @@ export function createEnglishStrings(): Strings {
         security: 'Security',
         useKeyringtoStorePassword: 'Use password storage to store password',
         enabledKeyringAccessMessage:
-          "Standard Notes will try to use your system's password storage " +
+          "Standard Red Notes will try to use your system's password storage " +
           'facility to store your password the next time you start it.',
         enabledKeyringQuitNow: 'Quit Now',
         enabledKeyringPostpone: 'Postpone',

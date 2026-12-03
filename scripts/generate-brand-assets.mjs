@@ -1,21 +1,25 @@
 import { deflateSync } from 'node:zlib'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:\/)/, '$1')
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const SCRIPT_PATH = fileURLToPath(import.meta.url)
 const FAVICON_DIR = join(ROOT, 'app', 'packages', 'web', 'src', 'favicon')
 
-const BRAND = {
-  red: [190, 31, 45, 255],
-  redDark: [96, 18, 26, 255],
-  redDeep: [56, 13, 18, 255],
-  paper: [255, 250, 246, 255],
-  paperMuted: [255, 232, 226, 255],
-  line: [190, 31, 45, 255],
-  shadow: [65, 12, 18, 70],
+const PALETTES = {
+  light: { tile: '#ffffff', letter: '#b81c42', fold: '#f25449' },
+  dark: { tile: '#20191e', letter: '#f36c8f', fold: '#ff967f' },
 }
+
+// Both raster and vector assets use these outlines in the same 512-unit tile.
+const LETTER = [
+  ['M', 148, 118], ['L', 262, 118], ['L', 262, 153], ['L', 187, 153],
+  ['L', 187, 266], ['L', 249, 266], ['C', 285, 266, 306, 240, 307, 202],
+  ['L', 345, 202], ['C', 344, 244, 322, 281, 281, 294], ['L', 363, 394],
+  ['L', 314, 394], ['L', 238, 301], ['L', 187, 301], ['L', 187, 394], ['L', 148, 394],
+]
+const FOLD = [['M', 274, 118], ['L', 347, 190], ['L', 274, 190]]
 
 const crcTable = (() => {
   const table = new Uint32Array(256)
@@ -47,19 +51,26 @@ export function chunk(type, data) {
   return out
 }
 
-export function pngEncode(width, height, rgba) {
-  const scanlines = Buffer.alloc((width * 4 + 1) * height)
+export function pngEncode(width, height, rgba, opaque = false) {
+  const channels = opaque ? 3 : 4
+  const scanlines = Buffer.alloc((width * channels + 1) * height)
   for (let y = 0; y < height; y += 1) {
-    const row = y * (width * 4 + 1)
-    scanlines[row] = 0
-    rgba.copy(scanlines, row + 1, y * width * 4, (y + 1) * width * 4)
+    const row = y * (width * channels + 1)
+    if (opaque) {
+      for (let x = 0; x < width; x += 1) {
+        const pixel = (y * width + x) * 4
+        rgba.copy(scanlines, row + 1 + x * 3, pixel, pixel + 3)
+      }
+    } else {
+      rgba.copy(scanlines, row + 1, y * width * 4, (y + 1) * width * 4)
+    }
   }
 
   const ihdr = Buffer.alloc(13)
   ihdr.writeUInt32BE(width, 0)
   ihdr.writeUInt32BE(height, 4)
   ihdr[8] = 8
-  ihdr[9] = 6
+  ihdr[9] = opaque ? 2 : 6
   ihdr[10] = 0
   ihdr[11] = 0
   ihdr[12] = 0
@@ -121,23 +132,40 @@ export function drawRect(buffer, width, left, top, right, bottom, color) {
   }
 }
 
-export function drawTriangle(buffer, width, points, color) {
-  const [a, b, c] = points
-  const minX = Math.floor(Math.min(a[0], b[0], c[0]))
-  const maxX = Math.ceil(Math.max(a[0], b[0], c[0]))
-  const minY = Math.floor(Math.min(a[1], b[1], c[1]))
-  const maxY = Math.ceil(Math.max(a[1], b[1], c[1]))
-  const area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
-  for (let y = minY; y <= maxY; y += 1) {
-    for (let x = minX; x <= maxX; x += 1) {
-      const px = x + 0.5
-      const py = y + 0.5
-      const w0 = (b[0] - a[0]) * (py - a[1]) - (b[1] - a[1]) * (px - a[0])
-      const w1 = (c[0] - b[0]) * (py - b[1]) - (c[1] - b[1]) * (px - b[0])
-      const w2 = (a[0] - c[0]) * (py - c[1]) - (a[1] - c[1]) * (px - c[0])
-      if (area >= 0 ? w0 >= 0 && w1 >= 0 && w2 >= 0 : w0 <= 0 && w1 <= 0 && w2 <= 0) {
-        drawPixel(buffer, width, x, y, color)
+function drawOutline(buffer, width, commands, color, zoom) {
+  const points = []
+  for (const [command, ...coords] of commands) {
+    const scaled = coords.map((value) => ((value - 256) * zoom + 256) * width / 512)
+    if (command === 'C') {
+      const start = points.at(-1)
+      for (let step = 1; step <= 64; step += 1) {
+        const t = step / 64
+        const u = 1 - t
+        points.push(start.map((value, axis) =>
+          u ** 3 * value + 3 * u ** 2 * t * scaled[axis] +
+          3 * u * t ** 2 * scaled[axis + 2] + t ** 3 * scaled[axis + 4],
+        ))
       }
+    } else {
+      points.push(scaled)
+    }
+  }
+  const minY = Math.floor(Math.min(...points.map(([, y]) => y)))
+  const maxY = Math.ceil(Math.max(...points.map(([, y]) => y)))
+  for (let y = minY; y < maxY; y += 1) {
+    const centerY = y + 0.5
+    const intersections = []
+    for (const [index, [x, fromY]] of points.entries()) {
+      const [toX, toY] = points[(index + 1) % points.length]
+      if ((fromY > centerY) !== (toY > centerY)) {
+        intersections.push(x + (centerY - fromY) * (toX - x) / (toY - fromY))
+      }
+    }
+    intersections.sort((a, b) => a - b)
+    for (let index = 0; index < intersections.length; index += 2) {
+      const left = Math.ceil(intersections[index] - 0.5)
+      const right = Math.ceil(intersections[index + 1] - 0.5)
+      drawRect(buffer, width, left, y, right, y + 1, color)
     }
   }
 }
@@ -150,65 +178,67 @@ export function downsample(high, highSize, size, scale) {
       for (let sy = 0; sy < scale; sy += 1) {
         for (let sx = 0; sx < scale; sx += 1) {
           const offset = (((y * scale + sy) * highSize + (x * scale + sx)) * 4)
-          sums[0] += high[offset]
-          sums[1] += high[offset + 1]
-          sums[2] += high[offset + 2]
-          sums[3] += high[offset + 3]
+          const alpha = high[offset + 3]
+          sums[0] += high[offset] * alpha
+          sums[1] += high[offset + 1] * alpha
+          sums[2] += high[offset + 2] * alpha
+          sums[3] += alpha
         }
       }
       const count = scale * scale
       const outOffset = (y * size + x) * 4
-      out[outOffset] = Math.round(sums[0] / count)
-      out[outOffset + 1] = Math.round(sums[1] / count)
-      out[outOffset + 2] = Math.round(sums[2] / count)
+      if (sums[3]) {
+        out[outOffset] = Math.round(sums[0] / sums[3])
+        out[outOffset + 1] = Math.round(sums[1] / sums[3])
+        out[outOffset + 2] = Math.round(sums[2] / sums[3])
+      }
       out[outOffset + 3] = Math.round(sums[3] / count)
     }
   }
   return out
 }
 
-export function renderIcon(size) {
-  const scale = 4
+function rgba(hex) {
+  return [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16)).concat(255)
+}
+
+export function renderIcon(size, { theme = 'light', tile = 'rounded', zoom = 1, monochrome = false } = {}) {
+  const scale = size > 512 ? 2 : 4
   const highSize = size * scale
-  const b = Buffer.alloc(highSize * highSize * 4)
-  const s = scale
-  const unit = size * s
-
-  drawRoundedRect(b, highSize, [2 * s, 2 * s, unit - 2 * s, unit - 2 * s, 12 * s], BRAND.redDeep)
-  drawRoundedRect(b, highSize, [4 * s, 4 * s, unit - 4 * s, unit - 4 * s, 10 * s], BRAND.red)
-
-  // Quiet diagonal highlight, not a gradient orb: it gives the icon depth without
-  // changing the simple red-note identity.
-  drawTriangle(b, highSize, [[4 * s, 4 * s], [unit - 4 * s, 4 * s], [4 * s, unit - 4 * s]], [230, 72, 76, 88])
-
-  const shadowOffset = Math.max(1, Math.round(size * 0.035)) * s
-  const pageLeft = Math.round(size * 0.27) * s
-  const pageTop = Math.round(size * 0.19) * s
-  const pageRight = Math.round(size * 0.74) * s
-  const pageBottom = Math.round(size * 0.78) * s
-  const pageRadius = Math.max(2, Math.round(size * 0.055)) * s
-
-  drawRoundedRect(
-    b,
-    highSize,
-    [pageLeft + shadowOffset, pageTop + shadowOffset, pageRight + shadowOffset, pageBottom + shadowOffset, pageRadius],
-    BRAND.shadow,
-  )
-  drawRoundedRect(b, highSize, [pageLeft, pageTop, pageRight, pageBottom, pageRadius], BRAND.paper)
-
-  const fold = Math.round(size * 0.15) * s
-  drawTriangle(b, highSize, [[pageRight - fold, pageTop], [pageRight, pageTop], [pageRight, pageTop + fold]], BRAND.paperMuted)
-  drawTriangle(b, highSize, [[pageRight - fold, pageTop], [pageRight, pageTop + fold], [pageRight - fold, pageTop + fold]], BRAND.redDark)
-
-  const lineLeft = pageLeft + Math.round(size * 0.105) * s
-  const lineRight = pageRight - Math.round(size * 0.105) * s
-  const lineH = Math.max(1, Math.round(size * 0.027)) * s
-  const ys = [0.43, 0.54, 0.65].map((v) => Math.round(size * v) * s)
-  for (const y of ys) {
-    drawRoundedRect(b, highSize, [lineLeft, y, lineRight, y + lineH, lineH / 2], BRAND.line)
+  const buffer = Buffer.alloc(highSize * highSize * 4)
+  const palette = PALETTES[theme]
+  if (tile === 'square') {
+    drawRect(buffer, highSize, 0, 0, highSize, highSize, rgba(palette.tile))
+  } else if (tile === 'rounded') {
+    const inset = highSize * 4 / 512
+    drawRoundedRect(buffer, highSize, [inset, inset, highSize - inset, highSize - inset, highSize * 94 / 512], rgba(palette.tile))
   }
+  drawOutline(buffer, highSize, LETTER, rgba(monochrome ? '#000000' : palette.letter), zoom)
+  drawOutline(buffer, highSize, FOLD, rgba(monochrome ? '#000000' : palette.fold), zoom)
+  return pngEncode(size, size, downsample(buffer, highSize, size, scale), tile === 'square')
+}
 
-  return pngEncode(size, size, downsample(b, highSize, size, scale))
+export function renderIconSvg({ theme = 'light', tile = true, adaptive = false, monochrome = false } = {}) {
+  const palette = PALETTES[theme]
+  const styles = adaptive
+    ? `  <style>
+    @media (prefers-color-scheme: dark) {
+      .tile { fill: ${PALETTES.dark.tile}; }
+      .letter { fill: ${PALETTES.dark.letter}; }
+      .fold { fill: ${PALETTES.dark.fold}; }
+    }
+  </style>\n`
+    : ''
+  const background = tile
+    ? `  <rect class="tile" x="4" y="4" width="504" height="504" rx="94" fill="${palette.tile}"/>\n`
+    : ''
+  const path = (name, commands) => {
+    const outline = commands.map(([command, ...coords]) => command + coords.join(' ')).join('') + 'Z'
+    return `  <path class="${name}" fill="${monochrome ? '#000000' : palette[name]}" d="${outline}"/>\n`
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+${styles}${background}${path('letter', LETTER)}${path('fold', FOLD)}</svg>
+`
 }
 
 export function icoEncode(images) {
@@ -234,36 +264,87 @@ export function icoEncode(images) {
   return Buffer.concat([header, ...entries, ...images.map((image) => image.data)])
 }
 
-export function generateBrandAssets() {
-  mkdirSync(FAVICON_DIR, { recursive: true })
+function icnsEncode(images) {
+  const entries = images.map(({ type, data }) => {
+    const header = Buffer.alloc(8)
+    header.write(type, 0, 'ascii')
+    header.writeUInt32BE(8 + data.length, 4)
+    return Buffer.concat([header, data])
+  })
+  const header = Buffer.alloc(8)
+  header.write('icns')
+  header.writeUInt32BE(8 + entries.reduce((sum, entry) => sum + entry.length, 0), 4)
+  return Buffer.concat([header, ...entries])
+}
 
+export function generateBrandAssets() {
   const pngs = new Map()
-  for (const size of [16, 32, 48, 150, 180, 192, 512]) {
-    pngs.set(size, renderIcon(size))
+  const png = (size, options = {}) => {
+    const key = JSON.stringify([size, options])
+    if (!pngs.has(key)) pngs.set(key, renderIcon(size, options))
+    return pngs.get(key)
+  }
+  const write = (target, data) => {
+    const path = resolve(ROOT, target)
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, data)
+  }
+  const web = (filename, data) => write(join(FAVICON_DIR, filename), data)
+  const ico = (sizes, options) => icoEncode(sizes.map((size) => ({ size, data: png(size, options) })))
+
+  const compact = { zoom: 1.25 }
+  const square = { tile: 'square' }
+  web('favicon-16x16.png', png(16, compact))
+  web('favicon-32x32.png', png(32, compact))
+  web('favicon.ico', ico([16, 32, 48], compact))
+  web('favicon.svg', renderIconSvg({ adaptive: true }))
+  web('safari-pinned-tab.svg', renderIconSvg({ tile: false, monochrome: true }))
+  web('mstile-150x150.png', png(150, square))
+  web('apple-touch-icon.png', png(180, square))
+  web('android-chrome-192x192.png', png(192, square))
+  web('android-chrome-512x512.png', png(512, square))
+
+  write('docs/assets/icon.svg', renderIconSvg({ adaptive: true }))
+  for (const theme of ['light', 'dark']) {
+    const svg = renderIconSvg({ theme })
+    web(`brand/icon-${theme}.svg`, svg)
+    write(`docs/assets/icon-${theme}.svg`, svg)
+    for (const size of [16, 24, 32, 48, 64, 96, 128, 150, 180, 192, 256, 384, 512, 768, 1024]) {
+      web(`brand/icon-${theme}-${size}.png`, png(size, { theme, zoom: size <= 48 ? compact.zoom : 1 }))
+    }
+    web(`brand/icon-${theme}.ico`, ico([16, 32, 48, 64, 128, 256], { theme, ...compact }))
   }
 
-  writeFileSync(join(FAVICON_DIR, 'favicon-16x16.png'), pngs.get(16))
-  writeFileSync(join(FAVICON_DIR, 'favicon-32x32.png'), pngs.get(32))
-  writeFileSync(join(FAVICON_DIR, 'mstile-150x150.png'), pngs.get(150))
-  writeFileSync(join(FAVICON_DIR, 'apple-touch-icon.png'), pngs.get(180))
-  writeFileSync(join(FAVICON_DIR, 'android-chrome-192x192.png'), pngs.get(192))
-  writeFileSync(join(FAVICON_DIR, 'android-chrome-512x512.png'), pngs.get(512))
-  writeFileSync(
-    join(FAVICON_DIR, 'favicon.ico'),
-    icoEncode([
-      { size: 16, data: pngs.get(16) },
-      { size: 32, data: pngs.get(32) },
-      { size: 48, data: pngs.get(48) },
-    ]),
-  )
+  const desktop = 'app/packages/desktop'
+  for (const size of [256, 512]) {
+    write(`${desktop}/app/icon/Icon-${size}x${size}.png`, png(size))
+    write(`${desktop}/app/icon/Icon-${size}x${size}-dark.png`, png(size, { theme: 'dark' }))
+  }
+  write(`${desktop}/build/icon/512x512.png`, png(512))
+  write(`${desktop}/build/icon.ico`, ico([16, 32, 48, 64, 128, 256], compact))
+  write(`${desktop}/build/icon.icns`, icnsEncode(
+    [[16, 'icp4'], [32, 'icp5'], [64, 'icp6'], [128, 'ic07'], [256, 'ic08'], [512, 'ic09'], [1024, 'ic10']]
+      .map(([size, type]) => ({ type, data: png(size, size <= 64 ? compact : {}) })),
+  ))
 
-  writeFileSync(
-    join(FAVICON_DIR, 'safari-pinned-tab.svg'),
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <path fill="#000" d="M56 34h400c12 0 22 10 22 22v400c0 12-10 22-22 22H56c-12 0-22-10-22-22V56c0-12 10-22 22-22Zm112 90c-10 0-18 8-18 18v244c0 10 8 18 18 18h176c10 0 18-8 18-18V190l-66-66H168Zm149 28 17 17h-17v-17ZM206 241h100v28H206v-28Zm0 62h100v28H206v-28Z"/>
-</svg>
-`,
-  )
+  const clipper = 'app/packages/clipper/images'
+  for (const size of [16, 32, 48, 96, 128]) {
+    write(`${clipper}/icon${size}.png`, png(size, compact))
+  }
+  for (const size of [16, 32]) {
+    write(`${clipper}/icon${size}-dark.png`, png(size, { theme: 'dark', ...compact }))
+  }
+
+  const ios = 'app/packages/mobile/ios/StandardNotes/Images.xcassets/RedNotes.appiconset'
+  write(`${ios}/AppIcon.png`, png(1024, square))
+  write(`${ios}/AppIcon-dark.png`, png(1024, { theme: 'dark', ...square }))
+  const android = 'app/packages/mobile/android/app/src/main/res'
+  write(`${android}/drawable-nodpi/srn_launcher_foreground.png`, png(432, { tile: 'transparent' }))
+  write(`${android}/drawable-night-nodpi/srn_launcher_foreground.png`, png(432, { tile: 'transparent', theme: 'dark' }))
+  write(`${android}/drawable-nodpi/srn_launcher_monochrome.png`, png(432, { tile: 'transparent', monochrome: true }))
+  for (const [density, size] of [['ldpi', 36], ['mdpi', 48], ['hdpi', 72], ['xhdpi', 96], ['xxhdpi', 144], ['xxxhdpi', 192]]) {
+    write(`${android}/mipmap-${density}/ic_launcher.png`, png(size))
+  }
 
   writeFileSync(
     join(FAVICON_DIR, 'site.webmanifest'),
@@ -276,8 +357,8 @@ export function generateBrandAssets() {
           { src: 'android-chrome-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: 'android-chrome-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
         ],
-        theme_color: '#be1f2d',
-        background_color: '#fffaf6',
+        theme_color: PALETTES.light.tile,
+        background_color: PALETTES.light.tile,
         display: 'standalone',
       },
       null,
@@ -292,14 +373,14 @@ export function generateBrandAssets() {
   <msapplication>
     <tile>
       <square150x150logo src="favicon/mstile-150x150.png"/>
-      <TileColor>#be1f2d</TileColor>
+      <TileColor>${PALETTES.light.tile}</TileColor>
     </tile>
   </msapplication>
 </browserconfig>
 `,
   )
 
-  console.log(`Generated Standard Red Notes brand assets in ${FAVICON_DIR}`)
+  console.log('Generated Standard Red Notes web, docs, desktop, mobile, and clipper brand assets')
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === SCRIPT_PATH) {

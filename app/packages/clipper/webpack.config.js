@@ -19,7 +19,9 @@ module.exports = (env, argv) => {
             from: '../web/dist',
             to: './',
             globOptions: {
-              ignore: isProd ? ['**/*.js.map'] : [],
+              // The extension build emits its own maps. Do not copy upstream
+              // CSS maps that can collide with Webpack's emitted filenames.
+              ignore: isProd ? ['**/*.map'] : [],
             },
           },
           {
@@ -30,6 +32,9 @@ module.exports = (env, argv) => {
               manifest.version = package.version
               if (process.env.EXT_TARGET === 'chromium') {
                 delete manifest.browser_specific_settings
+                if (manifest.browser_action) {
+                  delete manifest.browser_action.theme_icons
+                }
               }
               return JSON.stringify(manifest, null, 2)
             },

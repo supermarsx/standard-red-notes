@@ -3,14 +3,20 @@ import keytar from 'keytar'
 import { MessageToMainProcess } from '../../Shared/IpcMessages'
 import { Store } from '../Store/Store'
 import { StoreKeys } from '../Store/StoreKeys'
-import { AppName } from '../Strings'
+import { desktopIconPath, watchDesktopIcon } from '../DesktopIcon'
+import { LegacyAppName } from '../Strings'
 import { keychainAccessIsUserConfigurable } from '../Types/Constants'
 import { Paths, Urls } from '../Types/Paths'
 import { isLinux } from '../Types/Platforms'
 import { isDev, isTesting } from '../Utils/Utils'
 import { KeychainInterface } from './KeychainInterface'
 
-const ServiceName = isTesting() ? AppName + ' (Testing)' : isDev() ? AppName + ' (Development)' : AppName
+// Existing encrypted profiles depend on the original OS keychain lookup names.
+const ServiceName = isTesting()
+  ? LegacyAppName + ' (Testing)'
+  : isDev()
+    ? LegacyAppName + ' (Development)'
+    : LegacyAppName
 const AccountName = 'Standard Notes Account'
 
 async function ensureKeychainAccess(store: Store): Promise<BrowserWindow | undefined> {
@@ -45,6 +51,7 @@ function askForKeychainAccess(store: Store): Promise<BrowserWindow> {
     height: 400,
     center: true,
     show: false,
+    icon: desktopIconPath(512),
     webPreferences: {
       preload: Paths.grantLinuxPasswordsAccessJs,
       nodeIntegration: false,
@@ -58,6 +65,10 @@ function askForKeychainAccess(store: Store): Promise<BrowserWindow> {
     },
     autoHideMenuBar: true,
   })
+  window.once(
+    'closed',
+    watchDesktopIcon(512, (icon) => window.setIcon(icon)),
+  )
 
   window.on('ready-to-show', window.show)
 

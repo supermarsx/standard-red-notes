@@ -54,6 +54,10 @@
   min-width: 0;
 }
 
+.docs-sidebar .docs-brand img {
+  flex: none;
+}
+
 .docs-sidebar .docs-brand span {
   overflow: hidden;
   text-overflow: ellipsis;

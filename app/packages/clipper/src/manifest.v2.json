@@ -1,10 +1,19 @@
 {
   "manifest_version": 2,
-  "name": "Standard Notes Clipper",
-  "description": "Web clipper for Standard Notes",
+  "name": "Standard Red Notes Clipper",
+  "description": "Web clipper for Standard Red Notes",
   "permissions": ["activeTab", "storage", "<all_urls>"],
   "browser_action": {
-    "default_popup": "popup.html?route=extension"
+    "default_popup": "popup.html?route=extension",
+    "default_title": "Standard Red Notes Clipper",
+    "default_icon": {
+      "16": "images/icon16.png",
+      "32": "images/icon32.png"
+    },
+    "theme_icons": [
+      { "light": "images/icon16-dark.png", "dark": "images/icon16.png", "size": 16 },
+      { "light": "images/icon32-dark.png", "dark": "images/icon32.png", "size": 32 }
+    ]
   },
   "background": {
     "scripts": ["background.js"],

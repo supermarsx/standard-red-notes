@@ -18,7 +18,7 @@ interface AppMenuStrings {
   automaticUpdatesDisabled: string
   disableAutomaticBackups: string
   enableAutomaticBackups: string
-  emailSupport: string
+  reportIssue: string
   website: string
   gitHub: string
   discord: string

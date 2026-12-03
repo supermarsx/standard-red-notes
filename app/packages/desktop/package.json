@@ -29,7 +29,7 @@
     "tsc": "tsc --noEmit",
     "tsc:test": "tsc -p tsconfig.test.json --noEmit",
     "release:mac": "node scripts/build.mjs mac",
-    "start": "node ../../../scripts/detect-running-instance.mjs --target desktop --desktop --report-only && electron ./app --enable-logging --icon _icon/icon.png",
+    "start": "node ../../../scripts/detect-running-instance.mjs --target desktop --desktop --report-only && electron ./app --enable-logging --icon app/icon/Icon-512x512.png",
     "ava": "rimraf test/data/tmp && node --test scripts/runElectronTests.test.mjs && ava --serial",
     "ava:electron": "node scripts/runElectronTests.mjs",
     "rebuild:keytar": "yarn app/node_modules/keytar build ",
@@ -120,6 +120,7 @@
       }
     ],
     "mac": {
+      "icon": "build/icon.icns",
       "category": "public.app-category.productivity",
       "hardenedRuntime": true,
       "entitlements": "./build/entitlements.mac.inherit.plist",
@@ -137,6 +138,7 @@
       ]
     },
     "win": {
+      "icon": "build/icon.ico",
       "signtoolOptions": {
         "publisherName": "Standard Red Notes",
         "sign": "./scripts/windowsSign.js"

@@ -15,6 +15,10 @@ build/
 !app/packages/desktop/build/
 app/packages/desktop/build/*
 !app/packages/desktop/build/entitlements.mac.inherit.plist
+!app/packages/desktop/build/icon.ico
+!app/packages/desktop/build/icon.icns
+!app/packages/desktop/build/icon/
+!app/packages/desktop/build/icon/512x512.png
 coverage/
 release-impact.json
 release-impact.md

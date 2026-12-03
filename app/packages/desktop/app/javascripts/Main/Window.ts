@@ -7,6 +7,7 @@ import { pathToFileURL } from 'url'
 import { AppMessageType, MessageType, TestMenuItemSnapshot } from '../../../test/TestIpcMessage'
 import { AppState } from '../../AppState'
 import { MessageToWebApp } from '../Shared/IpcMessages'
+import { desktopIconPath, watchDesktopIcon } from './DesktopIcon'
 import { FilesBackupManager } from './FileBackups/FileBackupsManager'
 import { Keychain } from './Keychain/Keychain'
 import { MediaManager } from './Media/MediaManager'
@@ -302,7 +303,7 @@ async function createWindow(store: Store): Promise<Electron.BrowserWindow> {
     minWidth: WINDOW_MIN_WIDTH,
     minHeight: WINDOW_MIN_HEIGHT,
     show: false,
-    icon: path.join(__dirname, '/icon/Icon-512x512.png'),
+    icon: desktopIconPath(512),
     titleBarStyle: isMac() || useSystemMenuBar ? 'hiddenInset' : undefined,
     frame: isMac() ? false : useSystemMenuBar,
     webPreferences: {
@@ -325,6 +326,12 @@ async function createWindow(store: Store): Promise<Electron.BrowserWindow> {
       preload: Paths.preloadJs,
     },
   })
+  if (!isMac()) {
+    window.once(
+      'closed',
+      watchDesktopIcon(512, (icon) => window.setIcon(icon)),
+    )
+  }
   if (position.isFullScreen) {
     window.setFullScreen(true)
   }

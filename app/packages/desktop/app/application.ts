@@ -1,21 +1,33 @@
 import { App, Shell, Event } from 'electron'
 import { AppState } from './AppState'
+import { desktopIconPath, watchDesktopIcon } from './javascripts/Main/DesktopIcon'
 import { createExtensionsServer } from './javascripts/Main/ExtensionsServer'
 import { Keychain } from './javascripts/Main/Keychain/Keychain'
 import { StoreKeys } from './javascripts/Main/Store/StoreKeys'
-import { AppName, initializeStrings } from './javascripts/Main/Strings'
+import { AppName, initializeStrings, LegacyAppName } from './javascripts/Main/Strings'
 import { isLinux, isMac, isWindows } from './javascripts/Main/Types/Platforms'
 import { setupTesting } from './javascripts/Main/Utils/Testing'
 import { isDev, isTesting } from './javascripts/Main/Utils/Utils'
 import { createWindowState, WindowState } from './javascripts/Main/Window'
 import { describeSecondInstance } from './javascripts/Shared/SecondInstance'
 
-const deepLinkScheme = 'standardnotes'
+const deepLinkScheme = 'standardrednotes'
+const isDesktopDeepLink = (value: string) => /^(?:standardrednotes|standardnotes):/i.test(value)
 
 export function initializeApplication(args: { app: Electron.App; ipcMain: Electron.IpcMain; shell: Shell }): void {
   const { app } = args
 
+  // Resolve the previous profile path before changing the name used by menus
+  // and notifications. Explicit --user-data-path and Snap overrides still win.
+  app.name = LegacyAppName
+  const userData = app.getPath('userData')
   app.name = AppName
+  if (app.getPath('userData') !== userData) {
+    app.setPath('userData', userData)
+  }
+  if (isWindows()) {
+    app.setAppUserModelId('org.standardrednotes.app')
+  }
 
   if (isTesting()) {
     setupTesting()
@@ -90,7 +102,7 @@ export async function openNewWindow(args: { app: App; shell: Shell; state: AppSt
 function registerSingleInstanceHandler(app: Electron.App, appState: AppState) {
   app.on('second-instance', (_event: Event, argv: string[], _workingDirectory: string, additionalData: unknown) => {
     if (isWindows()) {
-      appState.deepLinkUrl = argv.find((arg) => arg.startsWith(deepLinkScheme))
+      appState.deepLinkUrl = argv.find(isDesktopDeepLink)
     }
 
     console.warn(describeSecondInstance(appState.version, additionalData))
@@ -138,7 +150,9 @@ function registerAppEventListeners(args: {
     windowState?.window.show()
   })
 
-  app.on('open-url', (_event, url) => {
+  app.on('open-url', (event, url) => {
+    if (!isDesktopDeepLink(url)) return
+    event.preventDefault()
     state.deepLinkUrl = url
     focusWindow(state)
   })
@@ -154,6 +168,14 @@ function registerAppEventListeners(args: {
       return
     }
 
+    const dock = app.dock
+    if (dock) {
+      dock.setIcon(desktopIconPath(512))
+      app.once(
+        'will-quit',
+        watchDesktopIcon(512, (icon) => dock.setIcon(icon)),
+      )
+    }
     void finishApplicationInitialization(args)
   })
 }

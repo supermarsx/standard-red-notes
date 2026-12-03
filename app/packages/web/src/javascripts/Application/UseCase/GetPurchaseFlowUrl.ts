@@ -16,7 +16,7 @@ export class GetPurchaseFlowUrl implements UseCaseInterface<string> {
 
   async execute(): Promise<Result<string>> {
     const currentUrl = window.location.origin
-    const successUrl = isDesktopApplication() ? 'standardnotes://' : currentUrl
+    const successUrl = isDesktopApplication() ? 'standardrednotes://' : currentUrl
 
     const isThirdPartyHostUsedOrError = this.isApplicationUsingThirdPartyHostUseCase.execute()
     if (isThirdPartyHostUsedOrError.isFailed()) {

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect class="tile" x="4" y="4" width="504" height="504" rx="94" fill="#20191e"/>
+  <path class="letter" fill="#f36c8f" d="M148 118L262 118L262 153L187 153L187 266L249 266C285 266 306 240 307 202L345 202C344 244 322 281 281 294L363 394L314 394L238 301L187 301L187 394L148 394Z"/>
+  <path class="fold" fill="#ff967f" d="M274 118L347 190L274 190Z"/>
+</svg>

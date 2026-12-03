@@ -1,13 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
-  <title id="title">Standard Red Notes icon</title>
-  <rect x="8" y="8" width="496" height="496" rx="28" fill="#5f121a"/>
-  <rect x="18" y="18" width="476" height="476" rx="22" fill="#be1f2d"/>
-  <path d="M18 494 494 18v476z" fill="#9f1626" opacity=".32"/>
-  <rect x="165" y="130" width="230" height="285" rx="26" fill="#65121a" opacity=".35"/>
-  <path d="M142 112h240v268a34 34 0 0 1-34 34H176a34 34 0 0 1-34-34z" fill="#fffaf6"/>
-  <path d="M302 112h80v80z" fill="#ffe8e2"/>
-  <path d="M302 112v80h80z" fill="#65121a"/>
-  <rect x="193" y="220" width="132" height="15" rx="7.5" fill="#be1f2d"/>
-  <rect x="193" y="277" width="132" height="15" rx="7.5" fill="#be1f2d"/>
-  <rect x="193" y="334" width="132" height="15" rx="7.5" fill="#be1f2d"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      .tile { fill: #20191e; }
+      .letter { fill: #f36c8f; }
+      .fold { fill: #ff967f; }
+    }
+  </style>
+  <rect class="tile" x="4" y="4" width="504" height="504" rx="94" fill="#ffffff"/>
+  <path class="letter" fill="#b81c42" d="M148 118L262 118L262 153L187 153L187 266L249 266C285 266 306 240 307 202L345 202C344 244 322 281 281 294L363 394L314 394L238 301L187 301L187 394L148 394Z"/>
+  <path class="fold" fill="#f25449" d="M274 118L347 190L274 190Z"/>
 </svg>

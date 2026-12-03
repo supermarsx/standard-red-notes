@@ -1,10 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "Standard Notes Clipper",
-  "description": "Web clipper for Standard Notes",
+  "name": "Standard Red Notes Clipper",
+  "description": "Web clipper for Standard Red Notes",
   "permissions": ["activeTab", "storage"],
   "action": {
-    "default_popup": "popup.html?route=extension"
+    "default_popup": "popup.html?route=extension",
+    "default_title": "Standard Red Notes Clipper",
+    "default_icon": {
+      "16": "images/icon16.png",
+      "32": "images/icon32.png"
+    }
   },
   "background": {
     "service_worker": "background.js"
