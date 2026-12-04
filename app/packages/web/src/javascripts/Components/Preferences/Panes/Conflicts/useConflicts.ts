@@ -3,7 +3,10 @@ import {
   ContentType,
   ConflictResolutionStrategyValue,
   isErrorResponse,
+  isLitePayload,
+  isNote,
   NoteMutator,
+  NoteType,
   PrefKey,
   SNNote,
 } from '@standardnotes/snjs'
@@ -20,10 +23,8 @@ const CONFLICT_RESOLUTION_STRATEGY_SETTING = 'CONFLICT_RESOLUTION_STRATEGY'
  * A single sync-conflict pair: the original note and the conflicted copy that
  * the sync layer created (the copy carries `conflictOf === original.uuid`).
  *
- * "local" is the conflicted copy that was created on THIS device's last sync
- * (`conflictOf` set); "remote"/original is the surviving item. In Standard
- * Notes the duplicate is the locally-divergent content, so we treat the copy as
- * the local version and the original as the remote/server version for diffing.
+ * The conflict relationship identifies the original and the copy. Either
+ * version may contain the edits made on this device.
  */
 export type ConflictPair = {
   /** Stable identity for list keys: the conflicted copy uuid. */
@@ -45,6 +46,66 @@ export type ComparableConflictPair = ConflictPair & { original: SNNote }
 export const isComparableConflictPair = (pair: ConflictPair): pair is ComparableConflictPair =>
   pair.original !== undefined
 
+export function groupConflictPairs(pairs: ConflictPair[]): Map<string, ConflictPair[]> {
+  const groups = new Map<string, ConflictPair[]>()
+  for (const pair of pairs) {
+    const root = pair.conflictedCopy.conflictOf ?? pair.id
+    const group = groups.get(root)
+    if (group) {
+      group.push(pair)
+    } else {
+      groups.set(root, [pair])
+    }
+  }
+  return groups
+}
+
+export function canReviewConflictContent(note: SNNote): boolean {
+  return !note.protected && !isLitePayload(note.payload)
+}
+
+function canWriteConflictNotes({ original, conflictedCopy }: ComparableConflictPair): boolean {
+  return (
+    [original, conflictedCopy].every(
+      (note) => canReviewConflictContent(note) && !note.locked && !note.trashed && !note.payload.shared_vault_uuid,
+    ) && original.payload.key_system_identifier === conflictedCopy.payload.key_system_identifier
+  )
+}
+
+export function canMergeConflict(pair: ComparableConflictPair): boolean {
+  const { original, conflictedCopy } = pair
+  const type = original.noteType ?? NoteType.Plain
+  return (
+    canWriteConflictNotes(pair) &&
+    (type === NoteType.Plain || type === NoteType.Markdown || type === NoteType.Code) &&
+    type === (conflictedCopy.noteType ?? NoteType.Plain) &&
+    original.editorIdentifier === conflictedCopy.editorIdentifier
+  )
+}
+
+/** Match the entire stored content, including format, metadata and references. */
+export function isIdenticalConflict(
+  pair: ComparableConflictPair,
+  getTags?: (note: SNNote) => readonly { uuid: string }[],
+): boolean {
+  if (!canWriteConflictNotes(pair)) {
+    return false
+  }
+  const comparable = (note: SNNote) => {
+    const content = { ...note.content }
+    delete content.conflict_of
+    return JSON.stringify(content)
+  }
+  const tags = (note: SNNote) =>
+    getTags?.(note)
+      .map(({ uuid }) => uuid)
+      .sort()
+      .join(',')
+  return (
+    comparable(pair.original) === comparable(pair.conflictedCopy) && tags(pair.original) === tags(pair.conflictedCopy)
+  )
+}
+
 /**
  * Build the conflict list from the note set. A conflicted copy is listed whether or
  * not its original still exists: requiring the original to be present used to hide
@@ -55,11 +116,12 @@ export const buildConflictPairs = (notes: SNNote[], findNote: (uuid: string) => 
   const result: ConflictPair[] = []
 
   for (const note of notes) {
-    if (!note.conflictOf) {
+    if (!note.conflictOf || note.trashed) {
       continue
     }
 
-    result.push({ id: note.uuid, original: findNote(note.conflictOf), conflictedCopy: note })
+    const original = findNote(note.conflictOf)
+    result.push({ id: note.uuid, original: original?.trashed ? undefined : original, conflictedCopy: note })
   }
 
   return result
@@ -76,14 +138,31 @@ export type ConflictResolutionController = {
   autoResolveEnabled: boolean
   setStrategy: (value: ConflictResolutionStrategyValue) => void
   setAutoResolveEnabled: (value: boolean) => void
-  /** Keep the conflicted copy, delete the original. */
+  /** Keep the conflicted copy and move the original to Trash. */
   keepLocal: (pair: ConflictPair) => Promise<void>
-  /** Keep the original, delete the conflicted copy. */
+  /** Keep the original and move the conflicted copy to Trash. */
   keepRemote: (pair: ConflictPair) => Promise<void>
   /** Leave both notes; just clear the conflict relationship on the copy. */
   keepBoth: (pair: ConflictPair) => Promise<void>
-  /** Save merged title/text onto the original and delete the conflicted copy. */
+  /** Save merged title/text onto the original and move the copy to Trash. */
   saveMerged: (pair: ConflictPair, mergedTitle: string, mergedText: string) => Promise<void>
+  consolidateIdentical: (pairs: ComparableConflictPair[]) => Promise<void>
+}
+
+function assertConflictUnchanged(application: WebApplication, pair: ConflictPair): void {
+  const copy = application.items.findItem<SNNote>(pair.id)
+  const original = copy?.conflictOf ? application.items.findItem<SNNote>(copy.conflictOf) : undefined
+  const survivingOriginal = original && isNote(original) && !original.trashed ? original : undefined
+  if (
+    !copy ||
+    !isNote(copy) ||
+    copy.trashed ||
+    copy.payload !== pair.conflictedCopy.payload ||
+    copy.conflictOf !== pair.conflictedCopy.conflictOf ||
+    survivingOriginal?.payload !== pair.original?.payload
+  ) {
+    throw new Error('Conflict versions changed during review.')
+  }
 }
 
 const isStrategyValue = (value: string | undefined): value is ConflictResolutionStrategyValue =>
@@ -138,7 +217,10 @@ export const useConflicts = (application: WebApplication): ConflictResolutionCon
   const pairs = useMemo<ConflictPair[]>(() => {
     void version
     const notes = application.items.getItems<SNNote>(ContentType.TYPES.Note)
-    return buildConflictPairs(notes, (uuid) => application.items.findItem<SNNote>(uuid))
+    return buildConflictPairs(notes, (uuid) => {
+      const item = application.items.findItem(uuid)
+      return item && isNote(item) ? item : undefined
+    })
   }, [application, version])
 
   const clientStrategy = application.getPreference(
@@ -179,12 +261,21 @@ export const useConflicts = (application: WebApplication): ConflictResolutionCon
 
   const keepLocal = useCallback(
     async (pair: ConflictPair) => {
-      // Keep the conflicted copy as the survivor; clear its conflict flag and
-      // delete the original. With no surviving original there is nothing to
-      // delete — clearing the flag is the whole of "keep this one".
+      assertConflictUnchanged(application, pair)
+      // Recheck the siblings because another may have arrived after the view rendered.
+      if (
+        pair.original &&
+        application.items
+          .getItems<SNNote>(ContentType.TYPES.Note)
+          .some((note) => !note.trashed && note.uuid !== pair.id && note.conflictOf === pair.original?.uuid)
+      ) {
+        throw new Error('Review the other conflict copies before replacing the original.')
+      }
       await clearConflictRelationship(pair.conflictedCopy)
       if (pair.original) {
-        await application.mutator.deleteItem(pair.original)
+        await application.mutator.changeItem(pair.original, (mutator) => {
+          mutator.trashed = true
+        })
       }
       await application.sync.sync()
     },
@@ -193,8 +284,10 @@ export const useConflicts = (application: WebApplication): ConflictResolutionCon
 
   const keepRemote = useCallback(
     async (pair: ConflictPair) => {
-      // Keep the original; delete the conflicted copy.
-      await application.mutator.deleteItem(pair.conflictedCopy)
+      assertConflictUnchanged(application, pair)
+      await application.mutator.changeItem(pair.conflictedCopy, (mutator) => {
+        mutator.trashed = true
+      })
       await application.sync.sync()
     },
     [application],
@@ -202,6 +295,7 @@ export const useConflicts = (application: WebApplication): ConflictResolutionCon
 
   const keepBoth = useCallback(
     async (pair: ConflictPair) => {
+      assertConflictUnchanged(application, pair)
       // Leave both notes in place; just drop the conflict relationship so the
       // copy is no longer flagged as a "Conflicted Copy".
       await clearConflictRelationship(pair.conflictedCopy)
@@ -212,26 +306,55 @@ export const useConflicts = (application: WebApplication): ConflictResolutionCon
 
   const saveMerged = useCallback(
     async (pair: ConflictPair, mergedTitle: string, mergedText: string) => {
-      // Write the merged content onto the original note, then delete the copy.
-      // With no surviving original the copy IS the only carrier of the content, so
-      // the merge lands on it and it simply stops being flagged as a conflict —
-      // deleting it here would destroy the very thing that was preserved.
-      const target = pair.original ?? pair.conflictedCopy
-
-      await application.mutator.changeItem<NoteMutator, SNNote>(target, (mutator) => {
-        mutator.title = mergedTitle
-        mutator.text = mergedText
-      })
-
-      if (pair.original) {
-        await application.mutator.deleteItem(pair.conflictedCopy)
-      } else {
-        await clearConflictRelationship(pair.conflictedCopy)
+      assertConflictUnchanged(application, pair)
+      if (!isComparableConflictPair(pair) || !canMergeConflict(pair)) {
+        throw new Error('These conflict versions do not support text merge.')
+      }
+      if (pair.original.title !== mergedTitle || pair.original.text !== mergedText) {
+        await application.mutator.changeItem<NoteMutator, SNNote>(pair.original, (mutator) => {
+          mutator.title = mergedTitle
+          mutator.text = mergedText
+        })
       }
 
       await application.sync.sync()
+      const saved = application.items.findItem<SNNote>(pair.original.uuid)
+      if (
+        !saved ||
+        saved.trashed ||
+        saved.title !== mergedTitle ||
+        saved.text !== mergedText ||
+        (application.sessions.getUser() && (saved.dirty || application.sync.getSyncStatus().error))
+      ) {
+        throw new Error('The merged revision is still pending. Both versions were kept.')
+      }
+      assertConflictUnchanged(application, { ...pair, original: saved })
+
+      await application.mutator.changeItem(pair.conflictedCopy, (mutator) => {
+        mutator.trashed = true
+      })
+      await application.sync.sync()
     },
-    [application, clearConflictRelationship],
+    [application],
+  )
+
+  const consolidateIdentical = useCallback(
+    async (candidates: ComparableConflictPair[]) => {
+      for (const pair of candidates) {
+        assertConflictUnchanged(application, pair)
+        if (!isIdenticalConflict(pair, (note) => application.getItemTags(note))) {
+          throw new Error('Only identical versions can be consolidated together.')
+        }
+      }
+      await application.mutator.changeItems(
+        candidates.map((pair) => pair.conflictedCopy),
+        (mutator) => {
+          mutator.trashed = true
+        },
+      )
+      await application.sync.sync()
+    },
+    [application],
   )
 
   return {
@@ -247,5 +370,6 @@ export const useConflicts = (application: WebApplication): ConflictResolutionCon
     keepRemote,
     keepBoth,
     saveMerged,
+    consolidateIdentical,
   }
 }

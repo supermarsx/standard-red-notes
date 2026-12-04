@@ -175,6 +175,14 @@ describe('Sync pane renders its subtabs', () => {
     expect(container.textContent).not.toContain('Sync now')
   })
 
+  it('opens the conflict tab directly for a conflict review request', async () => {
+    const application = Object.assign(makeApplication(), {
+      preferencesController: { paneRequest: 1, conflictReview: { request: 1, copyUuid: 'review-copy' } },
+    })
+    await render(application)
+    expect(container.querySelector('[role="tabpanel"]')?.textContent).toContain('CONFLICTS_PANEL_SENTINEL')
+  })
+
   it('opens diagnostics and provides a selectable report without a loaded database', async () => {
     const application = makeApplication()
     application.clientSyncDiagnostics.databaseStalled('getAllMetadata')

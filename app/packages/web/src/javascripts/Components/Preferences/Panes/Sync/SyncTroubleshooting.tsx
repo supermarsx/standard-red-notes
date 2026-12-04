@@ -37,8 +37,18 @@ export default function SyncTroubleshooting({ application }: { application: WebA
     }
   }, [copyState, report])
 
-  const { account, browser, startup, transport, events, eventsDropped, requests, requestsDropped, lastConflict } =
-    snapshot
+  const {
+    account,
+    browser,
+    startup,
+    transport,
+    events,
+    eventsDropped,
+    requests,
+    requestsDropped,
+    lastConflict,
+    itemConflictRounds,
+  } = snapshot
   const recentEvents = events.slice().reverse()
   const recentRequests = requests.slice().reverse()
   const lastFailure = recentEvents.find(
@@ -197,6 +207,18 @@ export default function SyncTroubleshooting({ application }: { application: WebA
               {lastConflict.method} {lastConflict.route}
               {lastConflict.code && ` · ${lastConflict.code}`}
             </code>
+          </div>
+        )}
+        {itemConflictRounds.length > 0 && (
+          <div className="border-border mt-3 rounded border p-3 text-sm">
+            <p className="font-semibold">{t('syncDiagItemConflicts')}</p>
+            <ul className="mt-1 list-disc ps-5">
+              {itemConflictRounds.at(-1)?.reasons.map(({ code, count, reason }) => (
+                <li key={code}>
+                  <code dir="ltr">{code}</code> × {count}. {reason}
+                </li>
+              ))}
+            </ul>
           </div>
         )}
         {!startup.localDatabaseLoaded && lastFailure && <Text className="mt-2">{t('localDatabaseLoadFailed')}</Text>}

@@ -11,6 +11,7 @@ const DEFAULT_PANE: PreferencePaneId = 'account'
 export class PreferencesController extends AbstractViewController {
   currentPane: PreferencePaneId = DEFAULT_PANE
   paneRequest = 0
+  conflictReview: { request: number; copyUuid?: string } | undefined = undefined
 
   constructor(
     private routeService: RouteServiceInterface,
@@ -22,7 +23,9 @@ export class PreferencesController extends AbstractViewController {
     makeObservable(this, {
       currentPane: observable,
       paneRequest: observable,
+      conflictReview: observable,
       openPreferences: action,
+      openSyncConflicts: action,
       setCurrentPane: action,
     })
 
@@ -33,6 +36,7 @@ export class PreferencesController extends AbstractViewController {
           if (!open) {
             this.currentPane = DEFAULT_PANE
             this.paneRequest = 0
+            this.conflictReview = undefined
             this.routeService.removeQueryParameterFromURL(RootQueryParam.Settings)
           }
         },
@@ -50,6 +54,11 @@ export class PreferencesController extends AbstractViewController {
       this.setCurrentPane(prefId)
     }
     this.paneController.openSettingsTab()
+  }
+
+  openSyncConflicts = (copyUuid?: string): void => {
+    this.openPreferences('sync')
+    this.conflictReview = { request: this.paneRequest, copyUuid }
   }
 
   closePreferences = (): void => {

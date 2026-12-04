@@ -11,6 +11,48 @@ const CONFLICT_START = '<<<<<<< This version (local)'
 const CONFLICT_MIDDLE = '======='
 const CONFLICT_END = '>>>>>>> Other version (remote)'
 
+export function hasUnresolvedMergeMarkers(text: string): boolean {
+  return splitLines(text).some((line) => line === CONFLICT_START || line === CONFLICT_END)
+}
+
+/** A short replacement on one line, with every other line identical. */
+export function getPhraseChoices(original: string, copy: string): { original: string; copy: string } | undefined {
+  if (Math.max(original.length, copy.length) > 65_536) {
+    return undefined
+  }
+  const before = original.split('\n')
+  const after = copy.split('\n')
+  if (before.length !== after.length) {
+    return undefined
+  }
+  const changed = before.findIndex((line, index) => line !== after[index])
+  if (changed < 0 || before.slice(changed + 1).some((line, index) => line !== after[changed + 1 + index])) {
+    return undefined
+  }
+  const left = before[changed].match(/\S+\s*|^\s+/gu) ?? []
+  const right = after[changed].match(/\S+\s*|^\s+/gu) ?? []
+  let start = 0
+  while (start < Math.min(left.length, right.length) && left[start] === right[start]) {
+    start++
+  }
+  let tail = 0
+  while (tail < Math.min(left.length, right.length) - start && left.at(-tail - 1) === right.at(-tail - 1)) {
+    tail++
+  }
+  const originalPhrase = left
+    .slice(start, left.length - tail)
+    .join('')
+    .trim()
+  const copyPhrase = right
+    .slice(start, right.length - tail)
+    .join('')
+    .trim()
+  if (originalPhrase === copyPhrase || Math.max(originalPhrase.length, copyPhrase.length) > 120) {
+    return undefined
+  }
+  return { original: originalPhrase, copy: copyPhrase }
+}
+
 const splitLines = (text: string): string[] => {
   if (text.length === 0) {
     return []

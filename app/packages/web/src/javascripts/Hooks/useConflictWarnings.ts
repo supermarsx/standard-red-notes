@@ -1,7 +1,10 @@
 import { WebApplication } from '@/Application/WebApplication'
-import { ContentType, PayloadEmitSource, SNNote } from '@standardnotes/snjs'
+import { ContentType, isNote, PayloadEmitSource, SNNote } from '@standardnotes/snjs'
 import { addToast, dismissToast, ToastType } from '@standardnotes/toast'
 import { useEffect } from 'react'
+import { canMergeConflict } from '@/Components/Preferences/Panes/Conflicts/useConflicts'
+import { getPhraseChoices } from '@/Components/Preferences/Panes/Conflicts/mergeText'
+import i18n from '@/Internationalization/i18n'
 
 export type ConflictWarning = { title: string; message: string }
 
@@ -93,7 +96,11 @@ export const useConflictWarnings = (application: WebApplication): void => {
       }
 
       for (const note of changed.concat(inserted)) {
-        const originalExists = note.conflictOf ? application.items.findItem(note.conflictOf) !== undefined : false
+        if (note.trashed) {
+          continue
+        }
+        const original = note.conflictOf ? application.items.findItem(note.conflictOf) : undefined
+        const originalExists = !!original && isNote(original) && !original.trashed
 
         const warning = conflictWarningForNote(note, originalExists, warnedConflictUuids.has(note.uuid))
         if (!warning) {
@@ -101,16 +108,21 @@ export const useConflictWarnings = (application: WebApplication): void => {
         }
 
         warnedConflictUuids.add(note.uuid)
+        application.clientSyncDiagnostics.record('conflict-copy-created')
+        const phrasing =
+          originalExists &&
+          canMergeConflict({ id: note.uuid, original, conflictedCopy: note }) &&
+          getPhraseChoices(`${original.title}\n${original.text}`, `${note.title}\n${note.text}`)
 
         addToast({
-          type: ToastType.Error,
-          title: warning.title,
-          message: warning.message,
+          type: phrasing ? ToastType.Regular : ToastType.Error,
+          title: phrasing ? i18n.t('settings:conflictWordingTitle') : warning.title,
+          message: phrasing ? i18n.t('settings:conflictWordingToast') : warning.message,
           actions: [
             {
-              label: 'Review',
+              label: phrasing ? i18n.t('settings:conflictReviewWording') : 'Review',
               handler: (toastId) => {
-                application.preferencesController.openPreferences('sync')
+                application.preferencesController.openSyncConflicts(note.uuid)
                 dismissToast(toastId)
               },
             },

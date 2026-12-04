@@ -57,6 +57,7 @@ import {
   InviteRealtimeRawStorageCheckpointStore,
   InviteRealtimeSubscriptionCoordinator,
   PreferencePaneId,
+  SyncEvent,
 } from '@standardnotes/services'
 import { MobileWebReceiver, NativeMobileEventListener } from '../NativeMobileWeb/MobileWebReceiver'
 import { setCustomViewportHeight } from '@/setViewportHeightWithFallback'
@@ -309,6 +310,13 @@ export class WebApplication extends SNApplication implements WebApplicationInter
     }
 
     this.disposers.push(this.addEventObserver(this.clientSyncDiagnostics.observe))
+    this.disposers.push(
+      this.sync.addEventObserver(async (event, data) => {
+        if (event === SyncEvent.PaginatedSyncRequestCompleted) {
+          this.clientSyncDiagnostics.recordItemConflicts(data)
+        }
+      }),
+    )
     const online = () => this.clientSyncDiagnostics.record('browser-online')
     const offline = () => this.clientSyncDiagnostics.record('browser-offline')
     window.addEventListener('online', online)

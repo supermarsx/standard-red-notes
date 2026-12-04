@@ -1,5 +1,13 @@
-import { SNNote } from '@standardnotes/snjs'
-import { buildConflictPairs, ConflictPair, isComparableConflictPair } from './useConflicts'
+import { NoteType, SNNote } from '@standardnotes/snjs'
+import {
+  buildConflictPairs,
+  canMergeConflict,
+  ConflictPair,
+  groupConflictPairs,
+  isComparableConflictPair,
+  isIdenticalConflict,
+} from './useConflicts'
+import { getPhraseChoices, hasUnresolvedMergeMarkers } from './mergeText'
 
 /**
  * The conflict list used to require the original note to still exist before it would
@@ -57,6 +65,52 @@ describe('buildConflictPairs', () => {
     expect(pairs.map((pair) => pair.id)).toEqual(['paired-copy', 'orphaned-copy'])
     expect(pairs.filter(isComparableConflictPair)).toHaveLength(1)
   })
+})
+
+it('groups outstanding copies without bringing resolved copies back from Trash', () => {
+  const original = note('original')
+  const first = note('first', original.uuid)
+  const second = note('second', original.uuid)
+  const trashed = { ...note('trashed', original.uuid), trashed: true } as SNNote
+  const orphaned = note('orphaned', 'missing')
+  const groups = groupConflictPairs(buildConflictPairs([first, second, trashed, orphaned], findIn(original)))
+  expect(groups.get(original.uuid)?.map((pair) => pair.id)).toEqual(['first', 'second'])
+  expect(groups.get('missing')?.map((pair) => pair.id)).toEqual(['orphaned'])
+})
+
+it('offers a phrase choice only for a small change with unchanged surrounding lines', () => {
+  expect(
+    getPhraseChoices(
+      'Title\nBook a trip to Rome on Friday.\nBring a bag.',
+      'Title\nBook a trip to Oslo on Friday.\nBring a bag.',
+    ),
+  ).toEqual({ original: 'Rome', copy: 'Oslo' })
+  expect(getPhraseChoices('Title\nBook a trip.\nBring a bag.', 'Title\nCancel the trip.\nStay home.')).toBeUndefined()
+  expect(hasUnresolvedMergeMarkers('Title\n<<<<<<< This version (local)\ntext')).toBe(true)
+})
+
+it('preserves rich content and requires all metadata to match before consolidation', () => {
+  const original = {
+    ...note('original'),
+    noteType: NoteType.Super,
+    payload: {},
+    content: { title: 'Note', text: 'rich body' },
+  } as SNNote
+  const copy = {
+    ...original,
+    uuid: 'copy',
+    conflictOf: 'original',
+    content: { ...original.content, conflict_of: 'original' },
+  } as SNNote
+  const pair = { id: 'copy', original, conflictedCopy: copy }
+  expect(canMergeConflict(pair)).toBe(false)
+  expect(isIdenticalConflict(pair)).toBe(true)
+  expect(
+    isIdenticalConflict({
+      ...pair,
+      conflictedCopy: { ...copy, content: { ...copy.content, text: 'different body' } } as SNNote,
+    }),
+  ).toBe(false)
 })
 
 describe('isComparableConflictPair', () => {

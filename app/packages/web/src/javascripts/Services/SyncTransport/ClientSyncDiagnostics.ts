@@ -1,4 +1,4 @@
-import { ApplicationEvent, SYNC_TRACE_ROUTES, type SyncRequestObservation } from '@standardnotes/snjs'
+import { ApplicationEvent, ConflictType, SYNC_TRACE_ROUTES, type SyncRequestObservation } from '@standardnotes/snjs'
 import { SYNC_COMMAND_REFUSAL_CODES, SYNC_FALLBACK_REASON_EXPLANATIONS } from './syncTransportProtocol'
 import type { ItemDatabaseReadRetryCode, ItemDatabaseStallOperation } from '@/Application/Database'
 import type { WebApplication } from '@/Application/WebApplication'
@@ -7,6 +7,21 @@ import { WebBuildRevision } from '@/Constants/BuildRevision'
 
 const CAPACITY = 60
 const REQUEST_CAPACITY = 40
+const ITEM_CONFLICT_CAPACITY = 20
+const ITEM_CONFLICT_REASONS = {
+  [ConflictType.ConflictingData]: 'The submitted revision did not match the current server revision.',
+  [ConflictType.UuidConflict]: 'The server reported a conflict for the item identifier.',
+  [ConflictType.ContentTypeError]: 'The item type did not match the existing item.',
+  [ConflictType.ContentError]: 'The server rejected the submitted item content.',
+  [ConflictType.ReadOnlyError]: 'The item is read-only.',
+  [ConflictType.UuidError]: 'The server rejected the item identifier.',
+  [ConflictType.InvalidServerItem]: 'The stored item could not be validated.',
+  [ConflictType.SharedVaultSnjsVersionError]: 'The client does not support the required shared vault protocol.',
+  [ConflictType.SharedVaultInsufficientPermissionsError]:
+    'The account lacks permission to change the shared vault item.',
+  [ConflictType.SharedVaultNotMemberError]: 'The account is no longer a member of the shared vault.',
+  [ConflictType.SharedVaultInvalidState]: 'The shared vault state does not allow this change.',
+} satisfies Record<ConflictType, string>
 const EVENTS = {
   [ApplicationEvent.StorageReady]: 'storage-ready',
   [ApplicationEvent.Started]: 'startup-prepared',
@@ -34,6 +49,7 @@ type RecordedEvent =
   | 'retry-failed'
   | 'browser-online'
   | 'browser-offline'
+  | 'conflict-copy-created'
 
 const KNOWN_ERRORS = new Set<string>([
   ...SYNC_COMMAND_REFUSAL_CODES,
@@ -104,6 +120,10 @@ type RequestEntry = Pick<SyncRequestObservation, 'route' | 'method' | 'carrier'>
   code?: string
   retryAfterSeconds?: number
 }
+type ItemConflictRound = {
+  elapsedMs: number
+  reasons: { code: ConflictType; count: number; reason: string }[]
+}
 
 /** Per-workspace, in-memory only. Read raw failures through an allowlist before retaining anything. */
 export class ClientSyncDiagnostics {
@@ -114,6 +134,8 @@ export class ClientSyncDiagnostics {
   private requests: RequestEntry[] = []
   private requestsDropped = 0
   private lastConflict?: RequestEntry
+  private itemConflictRounds: ItemConflictRound[] = []
+  private itemConflictRoundsDropped = 0
   private generation = 0
 
   record(event: RecordedEvent, error?: unknown) {
@@ -153,6 +175,27 @@ export class ClientSyncDiagnostics {
     this.requests.push(entry)
   }
 
+  /** A successful HTTP/socket reply can still reject individual item writes. */
+  recordItemConflicts(response: unknown) {
+    if (!response || typeof response !== 'object' || !('conflicts' in response)) return
+    const conflicts = response.conflicts
+    if (!conflicts || typeof conflicts !== 'object' || Array.isArray(conflicts)) return
+    const reasons: ItemConflictRound['reasons'] = []
+    for (const code of Object.keys(ITEM_CONFLICT_REASONS) as ConflictType[]) {
+      if (!Object.hasOwn(conflicts, code)) continue
+      const entries = (conflicts as Record<string, unknown>)[code]
+      if (Array.isArray(entries) && entries.length > 0) {
+        reasons.push({ code, count: entries.length, reason: ITEM_CONFLICT_REASONS[code] })
+      }
+    }
+    if (!reasons.length) return
+    if (this.itemConflictRounds.length === ITEM_CONFLICT_CAPACITY) {
+      this.itemConflictRounds.shift()
+      this.itemConflictRoundsDropped++
+    }
+    this.itemConflictRounds.push({ elapsedMs: Math.round(performance.now() - this.start), reasons })
+  }
+
   /** Control-plane calls use fetch directly, outside the API HTTP service. */
   startControlPlaneRequest(method: 'GET' | 'POST', route: SyncRequestObservation['route']) {
     const started = performance.now()
@@ -171,6 +214,8 @@ export class ClientSyncDiagnostics {
       this.requests = []
       this.requestsDropped = 0
       this.lastConflict = undefined
+      this.itemConflictRounds = []
+      this.itemConflictRoundsDropped = 0
       this.generation++
     }
     const recorded = EVENTS[event as keyof typeof EVENTS]
@@ -193,6 +238,8 @@ export class ClientSyncDiagnostics {
       requests: [...this.requests],
       requestsDropped: this.requestsDropped,
       lastConflict: this.lastConflict,
+      itemConflictRounds: [...this.itemConflictRounds],
+      itemConflictRoundsDropped: this.itemConflictRoundsDropped,
     }
   }
 }
@@ -217,7 +264,7 @@ export function readClientSyncReport(application: WebApplication) {
   const revision = (value: string | undefined) => (/^[0-9a-f]{40}$/.test(value ?? '') ? value : undefined)
   const version = application.version
   return {
-    reportVersion: 2,
+    reportVersion: 3,
     capturedAt: new Date().toISOString(),
     app: {
       version: /^\d{1,5}\.\d{1,5}\.\d{1,5}(?:-(?:dev|alpha|beta|rc)(?:[.-]\d{1,5})?)?$/.test(version)

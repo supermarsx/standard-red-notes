@@ -97,3 +97,26 @@ it('makes a report even with a stalled startup and no worker', () => {
   })
   expect(JSON.stringify(report)).not.toContain('private-workspace')
 })
+
+it('records item-level reason codes and counts without exposing payloads', async () => {
+  const diagnostics = new ClientSyncDiagnostics()
+  for (let index = 0; index < 21; index++) {
+    diagnostics.recordItemConflicts({
+      conflicts: {
+        sync_conflict: [{ serverItem: { uuid: 'private-id', text: 'private-text' } }],
+        shared_vault_not_member_error: [{}, {}],
+        'private-unknown-code': [{}],
+      },
+    })
+  }
+  const snapshot = diagnostics.snapshot()
+  expect(snapshot.itemConflictRoundsDropped).toBe(1)
+  expect(snapshot.itemConflictRounds).toHaveLength(20)
+  expect(snapshot.itemConflictRounds[0].reasons).toEqual([
+    expect.objectContaining({ code: 'sync_conflict', count: 1 }),
+    expect.objectContaining({ code: 'shared_vault_not_member_error', count: 2 }),
+  ])
+  expect(JSON.stringify(snapshot)).not.toContain('private')
+  await diagnostics.observe(ApplicationEvent.SignedOut)
+  expect(diagnostics.snapshot()).toMatchObject({ itemConflictRounds: [], itemConflictRoundsDropped: 0 })
+})

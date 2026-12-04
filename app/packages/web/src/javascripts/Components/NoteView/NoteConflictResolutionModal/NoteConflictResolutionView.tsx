@@ -1,5 +1,6 @@
 import { NoteType, SNNote, classNames } from '@standardnotes/snjs'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { MutuallyExclusiveMediaQueryBreakpoints, useMediaQuery } from '@/Hooks/useMediaQuery'
 import { useApplication } from '../../ApplicationProvider'
 import { confirmDialog } from '@standardnotes/ui-services'
@@ -48,6 +49,7 @@ const NoteConflictResolutionView = ({
   const allVersions = useMemo(() => [currentNote].concat(conflictedNotes), [conflictedNotes, currentNote])
 
   const application = useApplication()
+  const { t } = useTranslation('settings')
   const [selectedVersions, setSelectedVersions] = useState([currentNote.uuid])
 
   const selectedNotes = useMemo(() => {
@@ -245,6 +247,17 @@ const NoteConflictResolutionView = ({
           )}
           {selectedNotes.length === 2 && (
             <div className="border-border flex min-h-11 items-center justify-center gap-2 border-t px-4 py-1.5">
+              <Button
+                small
+                onClick={() => {
+                  onClose()
+                  application.preferencesController.openSyncConflicts(
+                    selectedNotes.find((note) => note.conflictOf === currentNote.uuid)?.uuid,
+                  )
+                }}
+              >
+                {t('conflictReviewMerge')}
+              </Button>
               {isPreviewMode && (
                 <StyledTooltip
                   className="!z-modal !max-w-[50ch]"

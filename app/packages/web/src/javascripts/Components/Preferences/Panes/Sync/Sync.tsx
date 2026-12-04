@@ -311,7 +311,16 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
 
   const totalLocalOnly = summary.localOnly.total
 
-  const tabState = useTabState({ defaultTab: 'overview' })
+  const preferences = application.preferencesController
+  const review = preferences?.conflictReview
+  const reviewRequest = review?.request === preferences?.paneRequest ? review : undefined
+  const tabState = useTabState({ defaultTab: reviewRequest ? 'conflicts' : 'overview' })
+  const { setActiveTab } = tabState
+  useEffect(() => {
+    if (reviewRequest) {
+      setActiveTab('conflicts')
+    }
+  }, [reviewRequest, setActiveTab])
 
   const tabs: PreferencesSubtab[] = [
     {
@@ -562,7 +571,7 @@ const Sync: FunctionComponent<Props> = ({ application }: Props) => {
       content: (
         // Sync conflicts — review & resolve conflicted copies. Merged in from the
         // former standalone "Sync Conflicts" pane so all sync controls live here.
-        <Conflicts application={application} />
+        <Conflicts application={application} focusCopyUuid={reviewRequest?.copyUuid} />
       ),
     },
   ]
