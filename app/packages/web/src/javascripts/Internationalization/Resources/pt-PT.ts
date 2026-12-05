@@ -20,6 +20,7 @@ import adminServerShell from './pt-PT/adminServerShell'
 import searchIndexing from './pt-PT/searchIndexing'
 import typographyStyleEditor from './pt-PT/typographyStyleEditor'
 import adminSecurityExtras from './pt-PT/adminSecurityExtras'
+import adminSecurityHelp from './pt-PT/adminSecurityHelp'
 import adminUserLookup from './pt-PT/adminUserLookup'
 import styleGallery from './pt-PT/styleGallery'
 import { portugueseTooltips } from './pt-PT/tooltips'
@@ -154,6 +155,7 @@ const ptPT: LocaleResource = {
     ...adminServerShell,
     ...searchIndexing,
     ...adminSecurityExtras,
+    ...adminSecurityHelp,
     ...adminUserLookup,
     ...syncExtras,
     ...generalExtras,

@@ -15,6 +15,7 @@ import shortcutHelp from './shortcutHelp'
 import adminServerShell from './adminServerShell'
 import searchIndexing from './searchIndexing'
 import adminSecurityExtras from './adminSecurityExtras'
+import adminSecurityHelp from './adminSecurityHelp'
 import adminUserLookup from './adminUserLookup'
 
 const settings = {
@@ -29,6 +30,7 @@ const settings = {
   ...adminServerShell,
   ...searchIndexing,
   ...adminSecurityExtras,
+  ...adminSecurityHelp,
   ...adminUserLookup,
   localDatabaseLoadFailed:
     'This browser could not load your locally stored notes. Close any other tabs for this app and reload this page. Keep site data to preserve any unsynced notes.',

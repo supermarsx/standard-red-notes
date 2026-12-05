@@ -556,9 +556,7 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
     <>
       <PreferencesSegment>
         <Title>{copy('preferences:security')}</Title>
-        <Text>
-          {copy("adminSecurityIntro")}
-        </Text>
+        <Text>{copy('adminSecurityIntro')}</Text>
         <div className="border-border mt-3 overflow-x-auto border-b">
           <TabList state={subTab} className="flex min-w-max whitespace-nowrap">
             <Tab id="overview" className="inline-flex items-center gap-1.5 !text-xs">
@@ -593,9 +591,7 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
               small
             />
           </div>
-          <Text>
-            {copy("adminSecurityOverviewHelp")}
-          </Text>
+          <Text>{copy('adminSecurityOverviewHelp')}</Text>
         </PreferencesSegment>
 
         <HorizontalSeparator classes="my-4" />
@@ -646,7 +642,15 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
             />
           </div>
           <Text className="mt-1">
-            <Trans t={t} i18nKey="adminSecurityAdminAccessHelp" defaults={englishHelp.adminSecurityAdminAccessHelp} components={{ role: <strong>{ADMIN_USER}</strong>, command: <strong>{'srn-admin roles grant <user> ADMIN_USER'}</strong> }} />
+            <Trans
+              t={t}
+              i18nKey="adminSecurityAdminAccessHelp"
+              defaults={englishHelp.adminSecurityAdminAccessHelp}
+              components={{
+                role: <strong>{ADMIN_USER}</strong>,
+                command: <strong>{'srn-admin roles grant <user> ADMIN_USER'}</strong>,
+              }}
+            />
           </Text>
           <div className="mt-2 flex flex-wrap gap-2">
             <Button label={copy('adminSecurityManageAdmins')} onClick={() => goToTab('users')} small />
@@ -662,9 +666,7 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
             <Subtitle>{copy('adminSecurityEvents')}</Subtitle>
             <Button label={copy('adminSecurityAudit')} onClick={() => goToTab('logs')} small />
           </div>
-          <Text className="mt-1">
-            {copy("adminSecurityEventsHelp")}
-          </Text>
+          <Text className="mt-1">{copy('adminSecurityEventsHelp')}</Text>
           {auditLoading ? (
             <Spinner className="mt-3 h-5 w-5" />
           ) : auditError ? (
@@ -701,9 +703,7 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
         {/* --- Two-factor authentication ------------------------------------ */}
         <PreferencesSegment>
           <Subtitle>{copy('adminSecurityTwoFactor')}</Subtitle>
-          <Text className="mt-1">
-            {copy("adminSecurityTwoFactorHelp")}
-          </Text>
+          <Text className="mt-1">{copy('adminSecurityTwoFactorHelp')}</Text>
           <div className="mt-2">
             <Button label={copy('adminSecurityResetTwoFactor')} onClick={() => goToTab('users')} small />
           </div>
@@ -714,9 +714,7 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
         {/* --- Data privacy / master switches ------------------------------- */}
         <PreferencesSegment>
           <Subtitle>{copy('adminSecurityPrivacy')}</Subtitle>
-          <Text className="mt-1">
-            {copy("adminSecurityPrivacyHelp")}
-          </Text>
+          <Text className="mt-1">{copy('adminSecurityPrivacyHelp')}</Text>
           {statusLoading ? (
             <Spinner className="mt-3 h-5 w-5" />
           ) : statusError ? (
@@ -725,7 +723,7 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
             <div className="divide-border border-border mt-3 divide-y rounded border px-3">
               <PostureRow
                 name={copy('adminSecurityOcr')}
-                detail={copy("adminSecurityOcrHelp")}
+                detail={copy('adminSecurityOcrHelp')}
                 chip={
                   <PostureChip
                     state={masterSwitches ? Boolean(masterSwitches.ocrServerEnabled) : null}
@@ -735,7 +733,7 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
               />
               <PostureRow
                 name={copy('adminSecurityWorkflows')}
-                detail={copy("adminSecurityWorkflowsHelp")}
+                detail={copy('adminSecurityWorkflowsHelp')}
                 chip={
                   <PostureChip
                     state={masterSwitches ? Boolean(masterSwitches.workflowsEnabled) : null}
@@ -747,8 +745,8 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
                 name={copy('adminSecurityAiProviders')}
                 detail={
                   masterSwitches?.assistantConfigured && masterSwitches.assistantProviders?.length
-                    ? copy("adminSecurityAiConfiguredHelp", { providers: masterSwitches.assistantProviders.join(', ') })
-                    : copy("adminSecurityAiHelp")
+                    ? copy('adminSecurityAiConfiguredHelp', { providers: masterSwitches.assistantProviders.join(', ') })
+                    : copy('adminSecurityAiHelp')
                 }
                 chip={
                   <PostureChip
@@ -772,9 +770,7 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
         {/* --- Session infrastructure --------------------------------------- */}
         <PreferencesSegment>
           <Subtitle>{copy('adminSecuritySessions')}</Subtitle>
-          <Text className="mt-1">
-            {copy("adminSecuritySessionsHelp")}
-          </Text>
+          <Text className="mt-1">{copy('adminSecuritySessionsHelp')}</Text>
           {statusLoading ? (
             <Spinner className="mt-3 h-5 w-5" />
           ) : (
@@ -813,7 +809,12 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
         <PreferencesSegment>
           <Subtitle>{copy('adminSecurityEnvironment')}</Subtitle>
           <Text className="mt-1">
-            <Trans t={t} i18nKey="adminSecurityEnvironmentHelp" defaults={englishHelp.adminSecurityEnvironmentHelp} components={{ registrationFlag: <strong>DISABLE_USER_REGISTRATION</strong> }} />
+            <Trans
+              t={t}
+              i18nKey="adminSecurityEnvironmentHelp"
+              defaults={englishHelp.adminSecurityEnvironmentHelp}
+              components={{ registrationFlag: <strong>DISABLE_USER_REGISTRATION</strong> }}
+            />
           </Text>
         </PreferencesSegment>
       </TabPanel>
@@ -842,15 +843,18 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
             )}
           </div>
           <Text className="mt-1">
-            <Trans t={t} i18nKey="adminSecurityTrafficHelp" defaults={englishHelp.adminSecurityTrafficHelp} components={{ em: <em /> }} />
+            <Trans
+              t={t}
+              i18nKey="adminSecurityTrafficHelp"
+              defaults={englishHelp.adminSecurityTrafficHelp}
+              components={{ em: <em /> }}
+            />
           </Text>
 
           {antiAbuseError ? <Text className="text-danger mt-3">{copy(antiAbuseError)}</Text> : null}
 
           {antiAbuse && !antiAbuse.available ? (
-            <Text className="mt-3">
-              {copy("adminSecurityNoRedisTraffic")}
-            </Text>
+            <Text className="mt-3">{copy('adminSecurityNoRedisTraffic')}</Text>
           ) : null}
 
           {/* Tier configuration */}
@@ -911,9 +915,7 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
 
           <div className="mt-5">
             <Subtitle>{copy('adminSecurityWebsocketLimits')}</Subtitle>
-            <Text className="text-passive-1 mt-1 text-xs">
-              {copy("adminSecurityWebsocketLimitsHelp")}
-            </Text>
+            <Text className="text-passive-1 mt-1 text-xs">{copy('adminSecurityWebsocketLimitsHelp')}</Text>
             {webSocketConfigDraft ? (
               <>
                 <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
@@ -946,9 +948,7 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
                     {copy('adminSecurityWindowInvalid')}
                   </p>
                 )}
-                <Text className="text-passive-1 mt-2 text-xs">
-                  {copy("adminSecurityWebsocketCapacityHelp")}
-                </Text>
+                <Text className="text-passive-1 mt-2 text-xs">{copy('adminSecurityWebsocketCapacityHelp')}</Text>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button
                     label={webSocketSaving ? copy('adminSecuritySaving') : copy('adminSecuritySaveWebsocket')}
@@ -972,9 +972,7 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
               </>
             ) : (
               !antiAbuseLoading && (
-                <Text className="text-passive-1 mt-2 text-xs">
-                  {copy("adminSecurityWebsocketUnavailableHelp")}
-                </Text>
+                <Text className="text-passive-1 mt-2 text-xs">{copy('adminSecurityWebsocketUnavailableHelp')}</Text>
               )
             )}
           </div>
@@ -983,14 +981,12 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
           {antiAbuse?.available ? (
             <div className="mt-5">
               <Subtitle>{copy('adminSecurityIpBlock')}</Subtitle>
-              <Text className="text-passive-1 text-xs">
-                {copy("adminSecurityBlockListHelp")}
-              </Text>
+              <Text className="text-passive-1 text-xs">{copy('adminSecurityBlockListHelp')}</Text>
               <div className="mt-2 flex gap-2">
                 <input
                   className="border-border bg-default min-w-0 flex-1 rounded border px-2 py-1 text-sm"
                   type="text"
-                  placeholder={copy("adminSecurityIpExamples", { host: '203.0.113.7', range: '203.0.113.0/24' })}
+                  placeholder={copy('adminSecurityIpExamples', { host: '203.0.113.7', range: '203.0.113.0/24' })}
                   value={blockEntry}
                   onChange={(event) => setBlockEntry(event.target.value)}
                 />
@@ -1026,14 +1022,12 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
               </div>
 
               <Subtitle className="mt-4">{copy('adminSecurityIpAllow')}</Subtitle>
-              <Text className="text-passive-1 text-xs">
-                {copy("adminSecurityAllowListHelp")}
-              </Text>
+              <Text className="text-passive-1 text-xs">{copy('adminSecurityAllowListHelp')}</Text>
               <div className="mt-2 flex gap-2">
                 <input
                   className="border-border bg-default min-w-0 flex-1 rounded border px-2 py-1 text-sm"
                   type="text"
-                  placeholder={copy("adminSecurityIpExample", { example: '198.51.100.0/24' })}
+                  placeholder={copy('adminSecurityIpExample', { example: '198.51.100.0/24' })}
                   value={allowEntry}
                   onChange={(event) => setAllowEntry(event.target.value)}
                 />
@@ -1128,9 +1122,7 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
       <TabPanel state={subTab} id="lockout">
         <PreferencesSegment>
           <Title>{copy('adminSecurityAccountLockout')}</Title>
-          <Text className="mt-1">
-            {copy("adminSecurityAccountLockoutHelp")}
-          </Text>
+          <Text className="mt-1">{copy('adminSecurityAccountLockoutHelp')}</Text>
           {/* Locked accounts (failed-login lockout) */}
           <div className="mt-5">
             <div className="flex items-center justify-between gap-2">
@@ -1142,9 +1134,7 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
                 small
               />
             </div>
-            <Text className="text-passive-1 text-xs">
-              {copy("adminSecurityLockedAccountsHelp")}
-            </Text>
+            <Text className="text-passive-1 text-xs">{copy('adminSecurityLockedAccountsHelp')}</Text>
             {lockedError ? <Text className="text-danger mt-2">{copy(lockedError)}</Text> : null}
             {lockedLoading && !lockedAccounts ? (
               <div className="mt-2">
@@ -1202,7 +1192,16 @@ const AdminSecurityTab: FunctionComponent<Props> = ({ application, noteIfForbidd
 
           <div className="mt-3">
             <Text className="text-passive-1 text-xs">
-              <Trans t={t} i18nKey="adminSecurityCliHelp" defaults={englishHelp.adminSecurityCliHelp} components={{ limitsCommand: <code>srn-admin limits</code>, listCommand: <code>srn-admin ip list</code>, blockCommand: <code>{'srn-admin ip block <ip>'}</code> }} />
+              <Trans
+                t={t}
+                i18nKey="adminSecurityCliHelp"
+                defaults={englishHelp.adminSecurityCliHelp}
+                components={{
+                  limitsCommand: <code>srn-admin limits</code>,
+                  listCommand: <code>srn-admin ip list</code>,
+                  blockCommand: <code>{'srn-admin ip block <ip>'}</code>,
+                }}
+              />
             </Text>
           </div>
         </PreferencesSegment>
