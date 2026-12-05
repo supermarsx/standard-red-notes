@@ -1,19 +1,11 @@
-import {
-  STRING_CONFIRM_APP_QUIT_DURING_PASSCODE_CHANGE,
-  STRING_CONFIRM_APP_QUIT_DURING_PASSCODE_REMOVAL,
-  STRING_E2E_ENABLED,
-  STRING_ENC_NOT_ENABLED,
-  STRING_LOCAL_ENC_ENABLED,
-  STRING_NON_MATCHING_PASSCODES,
-  StringUtils,
-  Strings,
-} from '@/Constants/Strings'
+import { STRING_E2E_ENABLED, STRING_ENC_NOT_ENABLED, STRING_LOCAL_ENC_ENABLED } from '@/Constants/Strings'
 import { WebApplication } from '@/Application/WebApplication'
-import { preventRefreshing } from '@/Utils'
+import { getPlatform, isDesktopApplication, preventRefreshing } from '@/Utils'
 import { achievements, METRICS } from '@/Achievements'
-import { alertDialog } from '@standardnotes/ui-services'
+import { alertDialog, LockInterval } from '@standardnotes/ui-services'
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react'
-import { ApplicationEvent, MobileUnlockTiming } from '@standardnotes/snjs'
+import { useTranslation } from 'react-i18next'
+import { ApplicationEvent, MobileUnlockTiming, Platform } from '@standardnotes/snjs'
 import { observer } from 'mobx-react-lite'
 import { removeAppLockPasskey } from '@/AppLockPasskey/appLockPasskeyService'
 import { Title, Text } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -28,8 +20,19 @@ type Props = {
 }
 
 const PasscodeLock = ({ application }: Props) => {
+  const { t, i18n } = useTranslation(['settings', 'auth', 'common'])
   const isNativeMobileWeb = application.isNativeMobileWeb()
-  const keyStorageInfo = StringUtils.keyStorageInfo(application)
+  let keyStorageInfo: string | undefined
+  if (isDesktopApplication() && application.hasAccount()) {
+    const platform = getPlatform(application.device)
+    keyStorageInfo = t(
+      platform === Platform.WindowsDesktop
+        ? 'passcodeLockKeyStorageWindows'
+        : platform === Platform.MacDesktop
+          ? 'passcodeLockKeyStorageMac'
+          : 'passcodeLockKeyStorageOther',
+    )
+  }
 
   const { setIsEncryptionEnabled, setIsBackupEncrypted, setEncryptionStatusString } = application.accountMenuController
 
@@ -95,7 +98,7 @@ const PasscodeLock = ({ application }: Props) => {
   }
 
   const removePasscodePressed = async () => {
-    await preventRefreshing(STRING_CONFIRM_APP_QUIT_DURING_PASSCODE_REMOVAL, async () => {
+    await preventRefreshing(t('passcodeLockRemoving'), async () => {
       if (await application.removePasscode()) {
         await removeAppLockPasskey(application).catch((error) => {
           console.error('Unable to remove the now-inactive app-lock passkey', error)
@@ -122,19 +125,19 @@ const PasscodeLock = ({ application }: Props) => {
 
     if (!passcode || passcode.length === 0) {
       await alertDialog({
-        text: Strings.enterPasscode,
+        text: t('passcodeLockEnter'),
       })
     }
 
     if (passcode !== passcodeConfirmation) {
       await alertDialog({
-        text: STRING_NON_MATCHING_PASSCODES,
+        text: t('passcodeLockMismatch'),
       })
       setIsPasscodeFocused(true)
       return
     }
 
-    await preventRefreshing(STRING_CONFIRM_APP_QUIT_DURING_PASSCODE_CHANGE, async () => {
+    await preventRefreshing(t('passcodeLockChanging'), async () => {
       const isNewPasscode = !application.hasPasscode()
       const successful = isNewPasscode
         ? await application.addPasscode(passcode as string)
@@ -190,28 +193,39 @@ const PasscodeLock = ({ application }: Props) => {
   }
 
   const autolockService = application.autolockService
+  const desktopIntervalLabel = (interval: number): string => {
+    if (interval === LockInterval.None) {
+      return t('passcodeLockOff')
+    }
+    if (interval === LockInterval.Immediate) {
+      return t('passcodeLockImmediate')
+    }
+    const hour = interval >= LockInterval.OneHour && interval % LockInterval.OneHour === 0
+    return new Intl.NumberFormat(i18n.resolvedLanguage, {
+      style: 'unit',
+      unit: hour ? 'hour' : 'minute',
+      unitDisplay: 'short',
+    }).format(interval / (hour ? LockInterval.OneHour : LockInterval.OneMinute))
+  }
 
   return (
     <>
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>Passcode lock</Title>
+          <Title>{t('passcodeLockTitle')}</Title>
 
           {!hasPasscode && canAddPasscode && (
             <>
-              <Text className="mb-3">Add a passcode to lock the application and encrypt on-device key storage.</Text>
+              <Text className="mb-3">{t('passcodeLockHelp')}</Text>
 
               {keyStorageInfo && <Text className="mb-3">{keyStorageInfo}</Text>}
 
-              {!showPasscodeForm && <Button label="Add passcode" onClick={handleAddPassCode} primary />}
+              {!showPasscodeForm && <Button label={t('passcodeLockAdd')} onClick={handleAddPassCode} primary />}
             </>
           )}
 
           {!hasPasscode && !canAddPasscode && (
-            <Text>
-              Adding a passcode is not supported in temporary sessions. Please sign out, then sign back in with the
-              "Stay signed in" option checked.
-            </Text>
+            <Text>{t('passcodeLockTemporary', { staySignedIn: t('staySignedIn', { ns: 'auth' }) })}</Text>
           )}
 
           {showPasscodeForm && (
@@ -221,26 +235,28 @@ const PasscodeLock = ({ application }: Props) => {
                 ref={passcodeInputRef}
                 value={passcode ? passcode : ''}
                 onChange={handlePasscodeChange}
-                placeholder="Passcode"
+                placeholder={t('passcodeLockField')}
+                aria-label={t('passcodeLockField')}
               />
               <DecoratedPasswordInput
                 className={{ container: 'mt-2' }}
                 type="password"
                 value={passcodeConfirmation ? passcodeConfirmation : ''}
                 onChange={handleConfirmPasscodeChange}
-                placeholder="Confirm Passcode"
+                placeholder={t('passcodeLockConfirm')}
+                aria-label={t('passcodeLockConfirm')}
               />
-              <Button primary onClick={submitPasscodeForm} label="Set Passcode" className="mt-3 mr-3" />
-              <Button onClick={cancelPasscodeForm} label="Cancel" />
+              <Button primary onClick={submitPasscodeForm} label={t('passcodeLockSet')} className="me-3 mt-3" />
+              <Button onClick={cancelPasscodeForm} label={t('cancel', { ns: 'common' })} />
             </form>
           )}
 
           {hasPasscode && !showPasscodeForm && (
             <>
-              <Text>Passcode lock is enabled.</Text>
-              <div className="mt-3 flex flex-row">
-                <Button label="Change Passcode" onClick={changePasscodePressed} className="mr-3" />
-                <Button colorStyle="danger" label="Remove Passcode" onClick={removePasscodePressed} />
+              <Text>{t('passcodeLockEnabled')}</Text>
+              <div className="mt-3 flex flex-wrap gap-3">
+                <Button label={t('passcodeLockChange')} onClick={changePasscodePressed} />
+                <Button colorStyle="danger" label={t('passcodeLockRemove')} onClick={removePasscodePressed} />
               </div>
             </>
           )}
@@ -252,23 +268,25 @@ const PasscodeLock = ({ application }: Props) => {
           <div className="min-h-3" />
           <PreferencesGroup>
             <PreferencesSegment>
-              <Title>Autolock</Title>
-              <Text className="mb-3">The autolock timer begins when the window or tab loses focus.</Text>
-              <div className="flex flex-row items-center">
+              <Title>{t('passcodeLockAutoTitle')}</Title>
+              <Text className="mb-3">{t('passcodeLockAutoHelp')}</Text>
+              <div className="flex flex-wrap items-center gap-3">
                 {autolockService.getAutoLockIntervalOptions().map((option) => {
                   return (
-                    <a
+                    <button
+                      type="button"
                       key={option.value}
+                      aria-pressed={option.value === selectedAutoLockInterval}
                       className={classNames(
-                        'mr-3 cursor-pointer rounded',
+                        'cursor-pointer rounded',
                         option.value === selectedAutoLockInterval
                           ? 'bg-info text-info-contrast px-1.5 py-0.5'
                           : 'text-info',
                       )}
                       onClick={() => selectDesktopAutoLockInterval(option.value)}
                     >
-                      {option.label}
-                    </a>
+                      {desktopIntervalLabel(option.value)}
+                    </button>
                   )
                 })}
               </div>
@@ -282,24 +300,30 @@ const PasscodeLock = ({ application }: Props) => {
           <div className="min-h-3" />
           <PreferencesGroup>
             <PreferencesSegment>
-              <Title>Passcode Autolock</Title>
-              <div className="flex flex-row items-center">
-                <div className="mt-2 flex flex-row items-center">
-                  <div className={'mr-3'}>Require Passcode</div>
+              <Title>{t('passcodeLockAutoTitle')}</Title>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  <div>{t('passcodeLockRequire')}</div>
                   {mobilePasscodeTimingOptions.map((option) => {
                     return (
-                      <a
+                      <button
+                        type="button"
                         key={option.key}
+                        aria-pressed={option.selected}
                         className={classNames(
-                          'mr-3 cursor-pointer rounded px-1.5 py-0.5',
+                          'cursor-pointer rounded px-1.5 py-0.5',
                           option.selected ? 'bg-info text-info-contrast' : 'text-info',
                         )}
                         onClick={() => {
                           void setMobilePasscodeTiming(option.key as MobileUnlockTiming)
                         }}
                       >
-                        {option.title}
-                      </a>
+                        {t(
+                          option.key === MobileUnlockTiming.Immediately
+                            ? 'passcodeLockImmediate'
+                            : 'passcodeLockOnQuit',
+                        )}
+                      </button>
                     )
                   })}
                 </div>

@@ -8,14 +8,14 @@ import {
 const MILLISECONDS_PER_SECOND = 1000
 const POLL_INTERVAL = 50
 
-const LockInterval = {
+export const LockInterval = {
   None: 0,
   Immediate: 1,
   OneMinute: 60 * MILLISECONDS_PER_SECOND,
   FiveMinutes: 300 * MILLISECONDS_PER_SECOND,
   TenMinutes: 600 * MILLISECONDS_PER_SECOND,
   OneHour: 3600 * MILLISECONDS_PER_SECOND,
-}
+} as const
 
 const STORAGE_KEY_AUTOLOCK_INTERVAL = 'AutoLockIntervalKey'
 
