@@ -1,6 +1,5 @@
 import ToolbarButton from './ToolbarButton'
 import editorLabels from '@/Internationalization/Resources/en/editor'
-import type { RibbonLabelKey } from './ToolbarConfig'
 import { recurringSubtasksEnabled } from '@/View/editorBehavior'
 import { $insertTableColumnOnPhysicalSide } from '../TableCellActionMenuPlugin/tableDirection'
 import './Ribbon.scss'
@@ -162,6 +161,7 @@ import {
   applyToolbarConfig,
   groupsBySuperGroup,
   isLayoutSentinel,
+  type RibbonLabelKey,
   ToolbarButtonId,
   ToolbarGroupId,
 } from './ToolbarConfig'

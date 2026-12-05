@@ -30,6 +30,8 @@ import { createRoot, Root } from 'react-dom/client'
 import { LocalPrefDefaults, PrefDefaults, PrefKey } from '@standardnotes/snjs'
 import { BlocksEditorComposer } from '../../BlocksEditorComposer'
 import ToolbarPlugin from './ToolbarPlugin'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { loadNoteLayout, resetNoteLayout } from '../../Layout/layoutSettings'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
 import { BlocksEditor } from '../../BlocksEditor'
@@ -46,8 +48,11 @@ jest.mock('@/Components/Panes/ResponsivePaneProvider', () => ({
 
 // Desktop layout; `alwaysShowToolbar` (below) then docks the full ribbon.
 jest.mock('@/Hooks/useMediaQuery', () => ({
+  ...jest.requireActual('@/Hooks/useMediaQuery'),
   useMediaQuery: () => false,
-  MutuallyExclusiveMediaQueryBreakpoints: { sm: 'sm', md: 'md' },
+}))
+jest.mock('@/Hooks/useLifecycleAnimation', () => ({
+  useLifecycleAnimation: ({ open }: { open: boolean }) => [open, () => undefined],
 }))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -92,7 +97,15 @@ const fakeApp = {
 let container: HTMLElement
 let root: Root
 
+const noteUuid = 'utility-bar-test'
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
+
 beforeEach(() => {
+  resetNoteLayout(noteUuid)
   ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = MockResizeObserver
   container = document.createElement('div')
   document.body.appendChild(container)
@@ -102,6 +115,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount())
   container.remove()
+  resetNoteLayout(noteUuid)
 })
 
 let mountedEditor: LexicalEditor
@@ -127,7 +141,7 @@ const mount = async (retainWhileReadonly = false, readonly = false, withContents
           >
             <div id="super-editor">
               <CaptureEditor />
-              <ToolbarPlugin retainWhileReadonly={retainWhileReadonly} />
+              <ToolbarPlugin noteUuid={noteUuid} retainWhileReadonly={retainWhileReadonly} />
               {withContents && (
                 <>
                   <RichTextPlugin
@@ -183,7 +197,7 @@ describe('the merged clipboard + formatting-tabs bar', () => {
     expect(text).not.toContain('paste')
     expect(tools!.querySelectorAll('[role="separator"]')).toHaveLength(0)
     const block = group('Block style')!
-    const clipboard = ['cut', 'copy', 'paste'].map((label) =>
+    const clipboard = ['Cut', 'Copy', 'Paste'].map((label) =>
       block.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!,
     )
     expect(clipboard.every(Boolean)).toBe(true)
@@ -191,33 +205,33 @@ describe('the merged clipboard + formatting-tabs bar', () => {
     const firstRow = clipboard[0].parentElement!.parentElement!
     const labels = [...firstRow.querySelectorAll('button')].map((button) => button.getAttribute('aria-label'))
     expect(labels.slice(0, 11)).toEqual([
-      'undo',
-      'undoHistory',
-      'redo',
-      'redoHistory',
+      'Undo',
+      'Undo history',
+      'Redo',
+      'Redo history',
       'Print',
-      'cut',
-      'moreCutOptions',
-      'copy',
-      'moreCopyOptions',
-      'paste',
-      'morePasteOptions',
+      'Cut',
+      'More cut options',
+      'Copy',
+      'More copy options',
+      'Paste',
+      'More paste options',
     ])
-    expect(firstRow.querySelectorAll('button')[11]?.getAttribute('aria-label')).toBe('smartChecklist')
+    expect(firstRow.querySelectorAll('button')[11]?.getAttribute('aria-label')).toBe('Smart checklist')
     expect(firstRow.classList.contains('flex-nowrap')).toBe(true)
     expect(firstRow.classList.contains('flex-wrap')).toBe(false)
     for (const button of clipboard) {
       expect(button.querySelector('.sr-only')).not.toBeNull()
     }
     await clickTab('Insert')
-    expect(container.querySelector('button[aria-label="cut"]')).toBeNull()
-    expect(container.querySelector('button[aria-label="copy"]')).toBeNull()
-    expect(container.querySelector('button[aria-label="paste"]')).toBeNull()
-    expect(container.querySelector('button[aria-label="undo"]')).toBeNull()
-    expect(container.querySelector('button[aria-label="redo"]')).toBeNull()
+    expect(container.querySelector('button[aria-label="Cut"]')).toBeNull()
+    expect(container.querySelector('button[aria-label="Copy"]')).toBeNull()
+    expect(container.querySelector('button[aria-label="Paste"]')).toBeNull()
+    expect(container.querySelector('button[aria-label="Undo"]')).toBeNull()
+    expect(container.querySelector('button[aria-label="Redo"]')).toBeNull()
     expect(container.querySelector('button[aria-label="Print"]')).toBeNull()
     await clickTab('Home')
-    expect(container.querySelectorAll('button[aria-label="cut"]')).toHaveLength(1)
+    expect(container.querySelectorAll('button[aria-label="Cut"]')).toHaveLength(1)
   })
 
   it('places AI changes at the right end of the same bar, after formatting tabs', async () => {
@@ -246,24 +260,29 @@ describe('the merged clipboard + formatting-tabs bar', () => {
   it('keeps Page controls in aligned command cells and changes orientation', async () => {
     await mount()
     await clickTab('Layout')
-    const commands = group('Page')!.firstElementChild!
-    const buttons = [...commands.querySelectorAll<HTMLButtonElement>('button')]
-    expect(buttons.length).toBeGreaterThan(0)
-    expect(buttons.every((button) => button.parentElement === commands)).toBe(true)
-    const orientation = commands.querySelector<HTMLSelectElement>('select[aria-label="Page orientation"]')!
-    expect(orientation.value).toBe('portrait')
-    await act(async () => {
-      orientation.value = 'landscape'
-      orientation.dispatchEvent(new Event('change', { bubbles: true }))
-    })
-    expect(orientation.value).toBe('landscape')
+    const commands = group('Page setup')!.querySelector('.super-ribbon-commands')!
+    const rows = [...commands.children]
+    expect(rows).toHaveLength(3)
+    const buttons = rows.map((row) => row.querySelector<HTMLButtonElement>('button')!)
+    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual(['Page size', 'Orientation', 'Margins'])
+    expect(rows.every((row, i) => row.classList.contains('flex-nowrap') && buttons[i].parentElement === row)).toBe(true)
+    const orientation = buttons[1]
+    expect(orientation.textContent).toContain('Portrait')
+    await act(async () => orientation.click())
+    const landscape = [...document.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')].find(
+      (item) => item.textContent?.trim() === 'Landscape',
+    )!
+    expect(landscape.getAttribute('aria-checked')).toBe('false')
+    await act(async () => landscape.click())
+    expect(orientation.textContent).toContain('Landscape')
+    expect(loadNoteLayout(noteUuid).orientation).toBe('landscape')
   })
 
   it('lets tall AI, Painter and Customize Toolbar controls occupy the full command area', async () => {
     await mount()
     await clickTab('AI')
     const ai = group('AI')!
-    const tools = ai.querySelector('[aria-label="AI selection tools"]')!
+    const tools = ai.querySelector('[aria-label="AI actions for selected text"]')!
     expect(tools.parentElement?.classList.contains('row-span-3')).toBe(true)
     expect(tools.querySelector('[role="tabpanel"]')?.classList.contains('grid-rows-3')).toBe(true)
     expect(tools.querySelector('[role="tab"][aria-selected="true"] svg')).not.toBeNull()
@@ -401,14 +420,15 @@ describe('collaborative ribbon recovery', () => {
     expect(tabStrip()).toBe(strip)
     expect(tabLabels()).toEqual(fullTabs)
     expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('Layout')
-    const orientation = group('Page')!.querySelector<HTMLSelectElement>('select[aria-label="Page orientation"]')!
+    const orientation = group('Page setup')!.querySelector<HTMLButtonElement>('button[aria-label="Orientation"]')!
     expect(orientation.matches(':disabled')).toBe(true)
     act(() => orientation.click())
-    expect(orientation.value).toBe('portrait')
+    expect(orientation.getAttribute('aria-expanded')).toBe('false')
+    expect(loadNoteLayout(noteUuid).orientation).toBe('portrait')
     await clickTab('Home')
-    expect(container.querySelector('button[aria-label="copy"]')).not.toBeNull()
+    expect(container.querySelector('button[aria-label="Copy"]')).not.toBeNull()
     expect(container.querySelector('button[aria-label="Print"]')).not.toBeNull()
-    expect(container.querySelector('button[aria-label="cut"]')?.matches(':disabled')).toBe(true)
+    expect(container.querySelector('button[aria-label="Cut"]')?.matches(':disabled')).toBe(true)
     expect(group('Font')).not.toBeNull()
     await clickTab('Layout')
     await act(async () => mountedEditor.setEditable(true))
@@ -459,7 +479,7 @@ describe('collaborative ribbon recovery', () => {
       await act(async () => {
         mountedEditor.update(() => $getRoot().selectEnd())
       })
-      const paste = container.querySelector<HTMLButtonElement>('button[aria-label="paste"]')!
+      const paste = container.querySelector<HTMLButtonElement>('button[aria-label="Paste"]')!
       act(() => paste.click())
       expect(readText).toHaveBeenCalledTimes(1)
       await act(async () => mountedEditor.setEditable(false))
@@ -483,12 +503,12 @@ describe('collaborative ribbon recovery', () => {
       const before = mountedEditor.getEditorState().toJSON()
       await clickTab('Tools')
       const select = [...group('Selection')!.querySelectorAll('button')].find(
-        (button) => button.textContent === 'selectAll',
+        (button) => button.textContent === 'Select all',
       )!
       await act(async () => select.click())
       expect(document.getSelection()?.toString()).toBe('Read this note')
       await clickTab('Home')
-      const copy = container.querySelector<HTMLButtonElement>('button[aria-label="copy"]')!
+      const copy = container.querySelector<HTMLButtonElement>('button[aria-label="Copy"]')!
       expect(copy.getAttribute('aria-disabled')).not.toBe('true')
       await act(async () => copy.click())
       expect(writeText).toHaveBeenCalledWith('Read this note')
