@@ -184,7 +184,7 @@ export class BaseContactDiscoveryController extends BaseHttpController {
     // A reciprocal request can update these profiles while this transaction is
     // waiting for their locks. The locked read must see the new attempt counts.
     if (body.action === 'request' && (this.source.options.type === 'mysql' || this.source.options.type === 'mariadb')) {
-      return this.source.transaction('READ COMMITTED', run)
+      return runAuthTypeORMTransaction(this.source, run, 'READ COMMITTED')
     }
     return runAuthTypeORMTransaction(this.source, run)
   }

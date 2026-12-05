@@ -279,6 +279,12 @@ describe('versioned route controllers', () => {
      * if a route stops being guarded, or a new unguarded route appears, this test
      * fails and the change has to be made deliberately.
      */
+    // The sign-in shell and install manifest use these public presentation settings.
+    const publicAdminReads = [
+      'AdminController.getLanguagePolicy (/language-policy)',
+      'AdminController.getBranding (/branding)',
+      'AdminController.getBrandingManifest (/branding/manifest)',
+    ]
     const knownUnauthenticatedRoutes = [
       // Credentials are the point of the request.
       'ActionsController.login (/login)',
@@ -299,7 +305,7 @@ describe('versioned route controllers', () => {
       'UsersController.verifyEmailConfirmation (/email-confirmation/verify)',
       // Public, unauthenticated reads.
       'ActionsController.serverMetadata (/meta)',
-      'AdminController.getLanguagePolicy (/language-policy)',
+      ...publicAdminReads,
       // Fixed facade revision/version only, already public at the static
       // /.well-known/srn-deployment.json marker. No request-selected target,
       // account state, configuration values, or credentials are returned.
@@ -369,11 +375,9 @@ describe('versioned route controllers', () => {
       expect(noLongerUnauthenticated).toEqual([])
     })
 
-    it('guards the admin surface except the public interface language policy', () => {
+    it('guards the admin surface except the public presentation reads', () => {
       const adminRoutes = routes.filter(
-        (route) =>
-          route.controllerName === 'AdminController' &&
-          routeLabel(route) !== 'AdminController.getLanguagePolicy (/language-policy)',
+        (route) => route.controllerName === 'AdminController' && !publicAdminReads.includes(routeLabel(route)),
       )
 
       expect(adminRoutes.length).toBeGreaterThan(0)

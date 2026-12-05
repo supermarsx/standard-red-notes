@@ -1,4 +1,5 @@
 import { DataSource, EntityManager, ObjectLiteral, QueryRunner, Repository } from 'typeorm'
+import type { IsolationLevel } from 'typeorm/driver/types/IsolationLevel'
 import { runSharedSqliteTransaction, sharedSqliteTransactionQueueStatsForTesting } from '@standardnotes/domain-core'
 
 export interface AuthTypeORMTransactionQueueStats {
@@ -14,8 +15,12 @@ export const authTypeORMTransactionQueueStatsForTesting = sharedSqliteTransactio
 export function runAuthTypeORMTransaction<T>(
   dataSource: DataSource,
   transaction: (manager: EntityManager) => Promise<T>,
+  isolationLevel?: IsolationLevel,
 ): Promise<T> {
-  const execute = () => dataSource.transaction(transaction)
+  const execute = () =>
+    isolationLevel === undefined
+      ? dataSource.transaction(transaction)
+      : dataSource.transaction(isolationLevel, transaction)
   if (dataSource.options.type !== 'better-sqlite3') {
     return execute()
   }
