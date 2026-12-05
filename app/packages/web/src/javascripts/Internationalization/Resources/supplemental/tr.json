@@ -1736,6 +1736,11 @@
     "technicalDetailLabel": "Teknik ayrıntılar"
   },
   "settings": {
+    "magicLinkTitle": "Sihirli bağlantı",
+    "magicLinkDescription": "Oturum açarken e-postayla tek kullanımlık bir doğrulama kodu alın. E-posta gönderimi sunucunuzda yapılandırılmış ve kullanılabilir olmalıdır. Doğrulama kodları oturum açma ekranında asla gösterilmez.",
+    "magicLinkStatusFailed": "Sihirli bağlantı ayarı denetlenemedi.",
+    "magicLinkUpdateFailed": "Sihirli bağlantı ayarı değiştirilemedi.",
+    "magicLinkDeliveryUnavailable": "E-posta gönderimi yapılandırılmamış. Sihirli bağlantıyla oturum açma etkinleştirilemiyor.",
     "totpOpenAuthenticator": "Kimlik doğrulama uygulamanızı açın.",
     "totpScanOrEnterKey": "Bu QR kodunu tarayın veya gizli anahtarı girin.",
     "totpSecretKey": "Gizli anahtar",

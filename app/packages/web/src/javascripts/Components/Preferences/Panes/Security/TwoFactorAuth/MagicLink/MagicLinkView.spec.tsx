@@ -3,6 +3,7 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 import MagicLinkView from './MagicLinkView'
 
@@ -31,7 +32,12 @@ const makeApplication = (): MockApplication => ({
 let container: HTMLElement
 let root: Root
 
-beforeEach(() => {
+beforeAll(() => {
+  initializeI18n()
+})
+
+beforeEach(async () => {
+  await changeLanguage('en-US')
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -57,7 +63,7 @@ describe('MagicLinkView', () => {
     await renderWith(application)
 
     expect(container.textContent).toContain('Email delivery must be configured and available on your server')
-    expect(container.textContent).toContain('verification codes are never shown on the sign-in screen')
+    expect(container.textContent).toContain('Verification codes are never shown on the sign-in screen')
 
     const toggle = container.querySelector('input[type="checkbox"]') as HTMLInputElement | null
     expect(toggle).not.toBeNull()
@@ -69,5 +75,11 @@ describe('MagicLinkView', () => {
     expect(application.mfa.setMagicLinkEnabled).toHaveBeenCalledWith(true)
     expect(toggle?.checked).toBe(false)
     expect(container.textContent).toContain('Email delivery is not configured. Magic-link sign-in cannot be enabled.')
+
+    await act(async () => changeLanguage('pt-PT'))
+    expect(toggle?.checked).toBe(false)
+    expect(toggle?.getAttribute('aria-label')).toBe('Ligação mágica')
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('O envio de e-mail não está configurado.')
+    expect(application.mfa.isMagicLinkEnabled).toHaveBeenCalledTimes(1)
   })
 })

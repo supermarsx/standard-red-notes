@@ -1752,6 +1752,11 @@
     "technicalDetailLabel": "Détails techniques"
   },
   "settings": {
+    "magicLinkTitle": "Lien magique",
+    "magicLinkDescription": "Recevez par e-mail un code de vérification à usage unique lors de la connexion. L’envoi d’e-mails doit être configuré et disponible sur votre serveur. Les codes de vérification ne s’affichent jamais sur l’écran de connexion.",
+    "magicLinkStatusFailed": "Impossible de vérifier le réglage du lien magique.",
+    "magicLinkUpdateFailed": "Impossible de modifier le réglage du lien magique.",
+    "magicLinkDeliveryUnavailable": "L’envoi d’e-mails n’est pas configuré. Impossible d’activer la connexion par lien magique.",
     "totpOpenAuthenticator": "Ouvrez votre application d’authentification.",
     "totpScanOrEnterKey": "Scannez ce code QR ou saisissez la clé secrète.",
     "totpSecretKey": "Clé secrète",

@@ -1752,6 +1752,11 @@
     "technicalDetailLabel": "Dettagli tecnici"
   },
   "settings": {
+    "magicLinkTitle": "Link magico",
+    "magicLinkDescription": "Ricevi via e-mail un codice di verifica monouso quando accedi. L’invio di e-mail deve essere configurato e disponibile sul server. I codici di verifica non vengono mai mostrati nella schermata di accesso.",
+    "magicLinkStatusFailed": "Impossibile controllare l’impostazione del link magico.",
+    "magicLinkUpdateFailed": "Impossibile modificare l’impostazione del link magico.",
+    "magicLinkDeliveryUnavailable": "L’invio di e-mail non è configurato. Non è possibile attivare l’accesso tramite link magico.",
     "totpOpenAuthenticator": "Apri l’app di autenticazione.",
     "totpScanOrEnterKey": "Scansiona questo codice QR o inserisci la chiave segreta.",
     "totpSecretKey": "Chiave segreta",

@@ -2284,6 +2284,11 @@
     "contentHiddenMessage": "回到这个窗口,以查看共享内容。"
   },
   "settings": {
+    "magicLinkTitle": "魔法链接",
+    "magicLinkDescription": "登录时通过电子邮件接收一次性验证码。您的服务器必须已配置并能够发送电子邮件。验证码绝不会显示在登录页面上。",
+    "magicLinkStatusFailed": "无法检查魔法链接设置。",
+    "magicLinkUpdateFailed": "无法更改魔法链接设置。",
+    "magicLinkDeliveryUnavailable": "尚未配置电子邮件发送，无法启用魔法链接登录。",
     "totpOpenAuthenticator": "打开您的身份验证器应用。",
     "totpScanOrEnterKey": "扫描此二维码或输入密钥。",
     "totpSecretKey": "密钥",

@@ -25,6 +25,13 @@ const totpSettings = {
   totpDisableFailed: 'Não foi possível desativar a autenticação de dois fatores.',
   totpStatusFailed:
     'Não foi possível verificar a autenticação de dois fatores. Tente novamente quando voltar a ter ligação.',
+  magicLinkTitle: 'Ligação mágica',
+  magicLinkDescription:
+    'Receba por e-mail um código de verificação de utilização única ao iniciar sessão. O envio de e-mail tem de estar configurado e disponível no seu servidor. Os códigos de verificação nunca são apresentados no ecrã de início de sessão.',
+  magicLinkStatusFailed: 'Não foi possível verificar a configuração da ligação mágica.',
+  magicLinkUpdateFailed: 'Não foi possível alterar a configuração da ligação mágica.',
+  magicLinkDeliveryUnavailable:
+    'O envio de e-mail não está configurado. Não é possível ativar o início de sessão por ligação mágica.',
 }
 
 export default totpSettings

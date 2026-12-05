@@ -2284,6 +2284,11 @@
     "contentHiddenMessage": "이 창으로 돌아가서 공유 콘텐츠를 볼 수 있습니다."
   },
   "settings": {
+    "magicLinkTitle": "매직 링크",
+    "magicLinkDescription": "로그인할 때 이메일로 일회용 인증 코드를 받습니다. 서버에서 이메일 발송이 설정되어 있고 사용 가능해야 합니다. 인증 코드는 로그인 화면에 표시되지 않습니다.",
+    "magicLinkStatusFailed": "매직 링크 설정을 확인할 수 없습니다.",
+    "magicLinkUpdateFailed": "매직 링크 설정을 변경할 수 없습니다.",
+    "magicLinkDeliveryUnavailable": "이메일 발송이 설정되지 않았습니다. 매직 링크 로그인을 활성화할 수 없습니다.",
     "totpOpenAuthenticator": "인증 앱을 여세요.",
     "totpScanOrEnterKey": "이 QR 코드를 스캔하거나 비밀 키를 입력하세요.",
     "totpSecretKey": "비밀 키",

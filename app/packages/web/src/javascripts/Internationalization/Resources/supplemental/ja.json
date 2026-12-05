@@ -1739,6 +1739,11 @@
     "linkExpires_one": "このリンクは終了 {{count}} 最初に開いた瞬間。"
   },
   "settings": {
+    "magicLinkTitle": "マジックリンク",
+    "magicLinkDescription": "サインイン時に、使い捨ての確認コードをメールで受信します。サーバーでメール配信が設定され、利用可能になっている必要があります。確認コードがサインイン画面に表示されることはありません。",
+    "magicLinkStatusFailed": "マジックリンクの設定を確認できませんでした。",
+    "magicLinkUpdateFailed": "マジックリンクの設定を変更できませんでした。",
+    "magicLinkDeliveryUnavailable": "メール配信が設定されていないため、マジックリンクでのサインインを有効にできません。",
     "totpOpenAuthenticator": "認証アプリを開きます。",
     "totpScanOrEnterKey": "この QR コードを読み取るか、シークレットキーを入力してください。",
     "totpSecretKey": "シークレットキー",

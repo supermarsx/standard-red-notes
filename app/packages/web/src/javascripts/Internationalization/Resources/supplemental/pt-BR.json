@@ -1611,6 +1611,11 @@
     "technicalDetailLabel": "Detalhes Técnicos"
   },
   "settings": {
+    "magicLinkTitle": "Link mágico",
+    "magicLinkDescription": "Receba por e-mail um código de verificação de uso único ao entrar. O envio de e-mail precisa estar configurado e disponível no seu servidor. Os códigos de verificação nunca aparecem na tela de login.",
+    "magicLinkStatusFailed": "Não foi possível verificar a configuração do link mágico.",
+    "magicLinkUpdateFailed": "Não foi possível alterar a configuração do link mágico.",
+    "magicLinkDeliveryUnavailable": "O envio de e-mail não está configurado. Não é possível ativar o login por link mágico.",
     "totpOpenAuthenticator": "Abra o aplicativo autenticador.",
     "totpScanOrEnterKey": "Escaneie este código QR ou digite a chave secreta.",
     "totpSecretKey": "Chave secreta",

@@ -1736,6 +1736,11 @@
     "technicalDetailLabel": "Technische details"
   },
   "settings": {
+    "magicLinkTitle": "Magische link",
+    "magicLinkDescription": "Ontvang bij het inloggen per e-mail een eenmalige verificatiecode. Het verzenden van e-mails moet op je server zijn ingesteld en beschikbaar zijn. Verificatiecodes worden nooit op het inlogscherm getoond.",
+    "magicLinkStatusFailed": "De instelling voor de magische link kon niet worden gecontroleerd.",
+    "magicLinkUpdateFailed": "De instelling voor de magische link kon niet worden gewijzigd.",
+    "magicLinkDeliveryUnavailable": "Het verzenden van e-mails is niet ingesteld. Inloggen via een magische link kan niet worden ingeschakeld.",
     "totpOpenAuthenticator": "Open je authenticatie-app.",
     "totpScanOrEnterKey": "Scan deze QR-code of voer de geheime sleutel in.",
     "totpSecretKey": "Geheime sleutel",

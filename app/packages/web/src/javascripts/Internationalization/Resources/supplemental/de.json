@@ -1736,6 +1736,11 @@
     "technicalDetailLabel": "Technische Details"
   },
   "settings": {
+    "magicLinkTitle": "Magischer Link",
+    "magicLinkDescription": "Erhalten Sie bei der Anmeldung einen einmaligen Bestätigungscode per E-Mail. Der E-Mail-Versand muss auf Ihrem Server eingerichtet und verfügbar sein. Auf der Anmeldeseite werden keine Bestätigungscodes angezeigt.",
+    "magicLinkStatusFailed": "Die Einstellung für den magischen Link konnte nicht abgerufen werden.",
+    "magicLinkUpdateFailed": "Die Einstellung für den magischen Link konnte nicht geändert werden.",
+    "magicLinkDeliveryUnavailable": "Der E-Mail-Versand ist nicht eingerichtet. Die Anmeldung per magischem Link kann nicht aktiviert werden.",
     "totpOpenAuthenticator": "Öffnen Sie Ihre Authenticator-App.",
     "totpScanOrEnterKey": "Scannen Sie diesen QR-Code oder geben Sie den geheimen Schlüssel ein.",
     "totpSecretKey": "Geheimer Schlüssel",

@@ -1768,6 +1768,11 @@
     "technicalDetailLabel": "Szczegóły techniczne"
   },
   "settings": {
+    "magicLinkTitle": "Magiczny link",
+    "magicLinkDescription": "Podczas logowania otrzymasz jednorazowy kod weryfikacyjny pocztą e-mail. Wysyłka poczty musi być skonfigurowana i dostępna na serwerze. Kody weryfikacyjne nigdy nie są wyświetlane na ekranie logowania.",
+    "magicLinkStatusFailed": "Nie udało się sprawdzić ustawienia magicznego linku.",
+    "magicLinkUpdateFailed": "Nie udało się zmienić ustawienia magicznego linku.",
+    "magicLinkDeliveryUnavailable": "Wysyłka poczty e-mail nie jest skonfigurowana. Nie można włączyć logowania za pomocą magicznego linku.",
     "totpOpenAuthenticator": "Otwórz aplikację uwierzytelniającą.",
     "totpScanOrEnterKey": "Zeskanuj ten kod QR lub wpisz tajny klucz.",
     "totpSecretKey": "Tajny klucz",

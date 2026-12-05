@@ -1752,6 +1752,11 @@
     "technicalDetailLabel": "Detalles Técnicos"
   },
   "settings": {
+    "magicLinkTitle": "Enlace mágico",
+    "magicLinkDescription": "Recibe por correo electrónico un código de verificación de un solo uso al iniciar sesión. El envío de correo debe estar configurado y disponible en tu servidor. Los códigos de verificación nunca aparecen en la pantalla de inicio de sesión.",
+    "magicLinkStatusFailed": "No se pudo consultar la configuración del enlace mágico.",
+    "magicLinkUpdateFailed": "No se pudo cambiar la configuración del enlace mágico.",
+    "magicLinkDeliveryUnavailable": "El envío de correo electrónico no está configurado. No se puede activar el inicio de sesión mediante enlace mágico.",
     "totpOpenAuthenticator": "Abre tu aplicación de autenticación.",
     "totpScanOrEnterKey": "Escanea este código QR o introduce la clave secreta.",
     "totpSecretKey": "Clave secreta",

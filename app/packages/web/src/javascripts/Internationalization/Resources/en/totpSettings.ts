@@ -24,6 +24,12 @@ const totpSettings = {
   totpPrepareFailed: 'Could not start authenticator setup.',
   totpDisableFailed: 'Could not disable two-factor authentication.',
   totpStatusFailed: 'Could not check two-factor authentication. Try again when you reconnect.',
+  magicLinkTitle: 'Magic link',
+  magicLinkDescription:
+    'Receive a one-time verification code by email when signing in. Email delivery must be configured and available on your server. Verification codes are never shown on the sign-in screen.',
+  magicLinkStatusFailed: 'Could not check the magic-link setting.',
+  magicLinkUpdateFailed: 'Could not change the magic-link setting.',
+  magicLinkDeliveryUnavailable: 'Email delivery is not configured. Magic-link sign-in cannot be enabled.',
 }
 
 export default totpSettings
