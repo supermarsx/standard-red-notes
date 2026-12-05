@@ -1,4 +1,5 @@
 import { observer } from 'mobx-react-lite'
+import { useTranslation } from 'react-i18next'
 import { FunctionComponent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ChangeEditorMenu from './ChangeEditorMenu'
 import Popover from '../Popover/Popover'
@@ -18,6 +19,8 @@ type Props = {
 
 const ChangeEditorButton: FunctionComponent<Props> = ({ noteViewController, onClick, onClickPreprocessing }: Props) => {
   const application = useApplication()
+  const { t } = useTranslation('notes')
+  const label = t('changeNoteType')
 
   const note = application.notesController.firstSelectedNote
   const [isOpen, setIsOpen] = useState(false)
@@ -56,13 +59,13 @@ const ChangeEditorButton: FunctionComponent<Props> = ({ noteViewController, onCl
     return application.commands.addWithShortcut(
       CHANGE_EDITOR_COMMAND,
       'Current note',
-      'Change note type',
+      label,
       () => {
         void toggleMenu()
       },
       'notes',
     )
-  }, [application, toggleMenu])
+  }, [application, label, toggleMenu])
 
   const shortcut = useMemo(
     () => application.keyboardService.keyboardShortcutForCommand(CHANGE_EDITOR_COMMAND),
@@ -72,14 +75,14 @@ const ChangeEditorButton: FunctionComponent<Props> = ({ noteViewController, onCl
   return (
     <div ref={containerRef}>
       <RoundIconButton
-        label={`Change note type (${shortcut && keyboardStringForShortcut(shortcut)})`}
+        label={shortcut ? `${label} (${keyboardStringForShortcut(shortcut)})` : label}
         onClick={toggleMenu}
         ref={buttonRef}
         icon={structuredEditor?.icon ?? selectedEditorIcon}
         iconClassName={`text-accessory-tint-${selectedEditorIconTint}`}
       />
       <Popover
-        title="Change note type"
+        title={label}
         togglePopover={toggleMenu}
         disableClickOutside={isClickOutsideDisabled}
         anchorElement={buttonRef}

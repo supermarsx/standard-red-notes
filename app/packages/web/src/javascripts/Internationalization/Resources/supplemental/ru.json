@@ -1972,7 +1972,7 @@
     "downloadImagesFailed": "Не удается скачать изображения.",
     "addTopic": "Добавить тему",
     "selectTopic": "Мени для подбора темы",
-    "changeNoteType": "Изменение типа ноты",
+    "changeNoteType": "Изменить тип заметки",
     "findInNote": "Найти в заметке",
     "showMarkdown": "Показать Markdown",
     "excelExport": "Экспорт в Excel (xlsx)",

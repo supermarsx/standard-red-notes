@@ -8,6 +8,8 @@ import { CalendarEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 import ApplicationProvider from '../ApplicationProvider'
 import NewNoteDefaults from '../Preferences/Panes/General/NewNoteDefaults'
 import ChangeEditorMenu from './ChangeEditorMenu'
+import ChangeEditorButton from './ChangeEditorButton'
+import ChangeMultipleButton from './ChangeMultipleButton'
 
 jest.mock('../Popover/Popover', () => ({ __esModule: true, default: () => null }))
 jest.mock('../Modal/ModalOverlay', () => ({
@@ -63,6 +65,36 @@ afterEach(async () => {
   await act(async () => root.unmount())
   container.remove()
   await changeLanguage('en-US')
+})
+
+it('updates the single-note and multi-note picker labels when the language changes', async () => {
+  const commandRegistration = jest.fn(() => () => undefined)
+  const application = {
+    ...makeApplication(),
+    notesController: {},
+    commands: { addWithShortcut: commandRegistration },
+    keyboardService: { keyboardShortcutForCommand: () => undefined },
+  } as unknown as WebApplication
+
+  await act(async () => {
+    root.render(
+      <ApplicationProvider application={application}>
+        <ChangeEditorButton />
+        <ChangeMultipleButton application={application} notesController={application.notesController} />
+      </ApplicationProvider>,
+    )
+  })
+
+  expect(container.querySelectorAll('button[aria-label="Change note type"]')).toHaveLength(2)
+  await act(() => changeLanguage('de'))
+  expect(container.querySelectorAll('button[aria-label="Notiztyp ändern"]')).toHaveLength(2)
+  expect(commandRegistration).toHaveBeenLastCalledWith(
+    expect.anything(),
+    'Current note',
+    'Notiztyp ändern',
+    expect.any(Function),
+    'notes',
+  )
 })
 
 it('preserves the non-empty note confirmation from the Planning group across a language switch', async () => {
