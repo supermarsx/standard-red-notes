@@ -160,7 +160,7 @@ it('reports a non-admin as a permission problem, not as a failure', async () => 
 
   await render(application)
 
-  expect(container.textContent).toContain('You do not have permission to load relay profiles')
+  expect(container.textContent).toContain('You do not have permission to perform this operation')
   expect(container.textContent).toContain('admin role')
   // A 403 is the lane's own answer and must not be re-asked over HTTP.
   expect(fetchMock).not.toHaveBeenCalled()

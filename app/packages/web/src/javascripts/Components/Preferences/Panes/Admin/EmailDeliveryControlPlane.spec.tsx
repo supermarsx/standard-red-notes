@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 import EmailDeliveryControlPlane from './EmailDeliveryControlPlane'
 
@@ -64,6 +65,11 @@ let serverGetJsonRequest: jest.Mock
 let serverJsonRequest: jest.Mock
 let serverJsonRequestWithMethod: jest.Mock
 let onAvailabilityChange: jest.Mock
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 const flush = async (): Promise<void> => {
   await act(async () => {
@@ -182,7 +188,7 @@ it('shows queue and log metadata while dropping injected recipient, content, and
   await render()
 
   await click('Delivery queue')
-  await click('dead1')
+  await click('Dead1')
   expect(container.textContent).toContain('authentication')
   expect(container.textContent).not.toContain('queue-private@example.com')
   expect(container.textContent).not.toContain('queue private subject')
@@ -204,4 +210,26 @@ it('keeps legacy SMTP viable when advanced endpoints are not deployed yet', asyn
   expect(container.textContent).toContain('Advanced relay management is unavailable on this server')
   expect(container.textContent).toContain('single-SMTP editor is shown below')
   expect(onAvailabilityChange).toHaveBeenLastCalledWith('unavailable')
+})
+
+it('updates the active logs panel and its formats without reloading delivery data', async () => {
+  await render()
+  await click('Redacted logs')
+  const requestCount = serverGetJsonRequest.mock.calls.length
+
+  try {
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.querySelector('#email-logs-tab')?.textContent).toBe('Registos com dados ocultados')
+    expect(container.querySelector('#email-logs-tab')?.getAttribute('aria-selected')).toBe('true')
+
+    const activePanel = container.querySelector('#email-logs-panel')
+    expect(activePanel?.textContent).toContain('Rejeitado')
+    expect(activePanel?.textContent).toContain(new Date(logItem.createdAt).toLocaleString('pt-PT'))
+    expect(activePanel?.textContent).toContain(
+      logItem.durationMs.toLocaleString('pt-PT', { style: 'unit', unit: 'millisecond' }),
+    )
+    expect(serverGetJsonRequest).toHaveBeenCalledTimes(requestCount)
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
 })

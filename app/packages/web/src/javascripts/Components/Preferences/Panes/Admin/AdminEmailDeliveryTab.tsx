@@ -1,4 +1,5 @@
 import { useAdminProfileCopy, type AdminProfileCopy } from '@/Internationalization/useAdminProfileCopy'
+import { useTranslation } from 'react-i18next'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { isErrorResponse } from '@standardnotes/snjs'
 import { ToastType, addToast } from '@standardnotes/toast'
@@ -79,6 +80,7 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
   saveSettings,
 }) => {
   const copy = useAdminProfileCopy()
+  const { t } = useTranslation(['common', 'account'])
   const [host, setHost] = useState('')
   const [port, setPort] = useState('587')
   const [username, setUsername] = useState('')
@@ -170,7 +172,7 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
           <Text className="mt-1 text-xs">{copy('adminProfilesEmailConfigHelp')}</Text>
 
           {loading ? (
-            <Spinner className="mt-3 h-5 w-5" />
+            <Spinner className="mt-3 h-5 w-5" label={t('common:loading', { defaultValue: 'Loading…' })} />
           ) : unavailable ? (
             <Text className="mt-3">{copy('adminProfilesEmailUnavailable')}</Text>
           ) : error ? (
@@ -334,6 +336,7 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <DecoratedInput
                     className={{ container: 'w-96 max-w-full' }}
+                    aria-label={t('account:email', { defaultValue: 'Email' })}
                     placeholder="operator@example.com"
                     value={testRecipient}
                     onChange={setTestRecipient}

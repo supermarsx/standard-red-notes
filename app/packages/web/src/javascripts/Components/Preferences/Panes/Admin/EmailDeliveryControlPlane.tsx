@@ -1,4 +1,8 @@
 import { FunctionComponent, ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import emailDeliveryDetails from '@/Internationalization/Resources/en/adminEmailDeliveryDetails'
+import profileCopy from '@/Internationalization/Resources/en/adminProfilesExtras'
+import english from '@/Internationalization/Resources/en'
 
 import { WebApplication } from '@/Application/WebApplication'
 import Button from '@/Components/Button/Button'
@@ -19,11 +23,10 @@ import {
   EmailRelayKind,
   EmailTestResult,
   RELAY_KIND_LABELS,
-  RELAY_PROVIDER_HELP,
   RelayDraft,
   RelayFallbackPolicy,
   RelaysResponse,
-  controlPlaneError,
+  controlPlaneErrorReason,
   createRelayDraft,
   decodeEmailTestResult,
   decodeLogsResponse,
@@ -56,6 +59,87 @@ const emptyQueuePages = (): QueuePages => ({
   dead: { items: [] },
 })
 
+const emailDeliveryCopy = {
+  ...emailDeliveryDetails,
+  ...profileCopy,
+  'common:loading': english.common.loading,
+  'common:remove': english.common.remove,
+  'common:enabled': english.common.enabled,
+  'common:disabled': english.common.disabled,
+  'common:yes': english.common.yes,
+  'common:no': english.common.no,
+}
+
+type DeliveryCopyKey = keyof typeof emailDeliveryCopy
+type DeliveryMessage = { key: DeliveryCopyKey; values?: Record<string, string> }
+
+const useEmailDeliveryCopy = () => {
+  const { t, i18n } = useTranslation(['settings', 'common'])
+  const locale = i18n.resolvedLanguage ?? i18n.language
+  return {
+    locale,
+    mail: (key: DeliveryCopyKey, values?: Record<string, string>): string =>
+      t(key, {
+        ...values,
+        defaultValue: emailDeliveryCopy[key].replace(
+          /\{\{(\w+)\}\}/g,
+          (original, name: string) => values?.[name] ?? original,
+        ),
+      }),
+    number: (value: number) => value.toLocaleString(locale),
+    duration: (value: number) => value.toLocaleString(locale, { style: 'unit', unit: 'millisecond' }),
+  }
+}
+
+const deliveryError = (status: number): DeliveryMessage => ({
+  key: controlPlaneErrorReason(status),
+  values: { status: String(status) },
+})
+
+const RELAY_HELP_KEYS = {
+  smtp: 'adminMailSmtpHelp',
+  sendgrid: 'adminMailSendgridHelp',
+  mailgun: 'adminMailMailgunHelp',
+  'aws-ses': 'adminMailAwsHelp',
+} as const satisfies Record<EmailRelayKind, DeliveryCopyKey>
+
+const CONFORMITY_KEYS = {
+  name: 'adminMailCheckName',
+  from: 'adminMailCheckFrom',
+  'rate-limit': 'adminMailCheckRate',
+  credentials: 'adminMailCheckCredentials',
+  host: 'adminMailCheckHost',
+  port: 'adminMailCheckPort',
+  domain: 'adminMailCheckDomain',
+  'base-url': 'adminMailCheckBaseUrl',
+  region: 'adminMailCheckRegion',
+} as const
+
+const QUEUE_KEYS = {
+  ready: 'adminMailReady',
+  leased: 'adminMailLeased',
+  dead: 'adminMailDead',
+} as const satisfies Record<EmailQueueState, DeliveryCopyKey>
+
+const OUTCOME_KEYS = {
+  sent: 'adminMailSent',
+  rejected: 'adminMailRejected',
+  'transient-failure': 'adminMailTransientFailure',
+  'permanent-failure': 'adminMailPermanentFailure',
+  'rate-limited': 'adminMailRateLimited',
+  unconfigured: 'adminMailUnconfigured',
+  failed: 'adminMailFailed',
+} as const satisfies Record<EmailLogOutcome | EmailTestResult['outcome'], DeliveryCopyKey>
+
+const SOURCE_KEYS = {
+  reminder: 'adminMailReminder',
+  'published-reminder': 'adminMailPublishedReminder',
+  account: 'adminMailAccount',
+  backup: 'adminMailBackup',
+  test: 'adminMailTest',
+  other: 'adminMailOther',
+} as const satisfies Record<EmailQueueItem['source'], DeliveryCopyKey>
+
 const selectClassName =
   'w-full rounded border border-border bg-default px-2 py-1.5 text-sm text-text focus:outline-none focus:ring-2 focus:ring-info'
 
@@ -87,11 +171,12 @@ const FormField: FunctionComponent<{
 )
 
 const SafeDate: FunctionComponent<{ value?: string }> = ({ value }) => {
+  const { mail, locale } = useEmailDeliveryCopy()
   if (!value) {
-    return <span>Not scheduled</span>
+    return <span>{mail('adminMailNotScheduled')}</span>
   }
   const date = new Date(value)
-  return <span>{Number.isNaN(date.getTime()) ? 'Invalid timestamp' : date.toLocaleString()}</span>
+  return <span>{Number.isNaN(date.getTime()) ? mail('adminMailInvalidTimestamp') : date.toLocaleString(locale)}</span>
 }
 
 const StatusChip: FunctionComponent<{ children: ReactNode; tone?: 'normal' | 'success' | 'warning' | 'danger' }> = ({
@@ -114,6 +199,7 @@ const ProviderFields: FunctionComponent<{
   disabled: boolean
   update: (patch: Partial<RelayDraft>) => void
 }> = ({ relay, disabled, update }) => {
+  const { mail } = useEmailDeliveryCopy()
   const secretChanged = (patch: Partial<RelayDraft>) => update({ ...patch, clearCredentials: false })
 
   if (relay.kind === 'smtp') {
@@ -121,7 +207,7 @@ const ProviderFields: FunctionComponent<{
       <>
         <FormField
           id={`relay-${relay.id}-host`}
-          label="SMTP host"
+          label={mail('adminProfilesEmailHost')}
           value={relay.host}
           onChange={(host) => update({ host })}
           placeholder="smtp.example.com"
@@ -129,7 +215,7 @@ const ProviderFields: FunctionComponent<{
         />
         <FormField
           id={`relay-${relay.id}-port`}
-          label="SMTP port"
+          label={mail('adminProfilesEmailPort')}
           value={String(relay.port)}
           onChange={(value) => update({ port: Number(value) })}
           type="number"
@@ -137,14 +223,14 @@ const ProviderFields: FunctionComponent<{
         />
         <FormField
           id={`relay-${relay.id}-username`}
-          label="Username (optional)"
+          label={mail('adminMailUsername')}
           value={relay.username}
           onChange={(username) => update({ username })}
           disabled={disabled}
         />
         <div>
           <label htmlFor={`relay-${relay.id}-tls`} className="mb-1 block text-sm font-semibold">
-            TLS mode
+            {mail('adminProfilesEmailTlsMode')}
           </label>
           <select
             id={`relay-${relay.id}-tls`}
@@ -153,17 +239,19 @@ const ProviderFields: FunctionComponent<{
             onChange={(event) => update({ tlsMode: event.target.value as RelayDraft['tlsMode'] })}
             disabled={disabled}
           >
-            <option value="starttls">STARTTLS (recommended)</option>
-            <option value="implicit">Implicit TLS</option>
-            <option value="insecure">Insecure private relay</option>
+            <option value="starttls">{mail('adminProfilesEmailStartTLS')}</option>
+            <option value="implicit">{mail('adminProfilesEmailImplicitTLS')}</option>
+            <option value="insecure">{mail('adminProfilesEmailNoTLS')}</option>
           </select>
         </div>
         <FormField
           id={`relay-${relay.id}-password`}
-          label="Password (write-only)"
+          label={mail('adminProfilesEmailPassword')}
           value={relay.password}
           onChange={(password) => secretChanged({ password })}
-          placeholder={relay.credentialsConfigured ? 'Leave blank to preserve' : 'Enter a password if required'}
+          placeholder={
+            relay.credentialsConfigured ? mail('adminProfilesEmailPreservePassword') : mail('adminMailPasswordHint')
+          }
           type="password"
           disabled={disabled || relay.clearCredentials}
         />
@@ -176,7 +264,7 @@ const ProviderFields: FunctionComponent<{
       <>
         <FormField
           id={`relay-${relay.id}-domain`}
-          label="Sending domain"
+          label={mail('adminMailSendingDomain')}
           value={relay.domain}
           onChange={(domain) => update({ domain })}
           placeholder="mg.example.com"
@@ -184,18 +272,20 @@ const ProviderFields: FunctionComponent<{
         />
         <FormField
           id={`relay-${relay.id}-base-url`}
-          label="API base URL (optional)"
+          label={mail('adminMailApiUrl')}
           value={relay.baseUrl}
           onChange={(baseUrl) => update({ baseUrl })}
-          placeholder="Use the provider default"
+          placeholder={mail('adminMailProviderDefault')}
           disabled={disabled}
         />
         <FormField
           id={`relay-${relay.id}-api-key`}
-          label="API key (write-only)"
+          label={mail('adminMailApiKey')}
           value={relay.apiKey}
           onChange={(apiKey) => secretChanged({ apiKey })}
-          placeholder={relay.credentialsConfigured ? 'Leave blank to preserve' : 'Enter API key'}
+          placeholder={
+            relay.credentialsConfigured ? mail('adminProfilesEmailPreservePassword') : mail('adminMailEnterApiKey')
+          }
           type="password"
           disabled={disabled || relay.clearCredentials}
         />
@@ -208,7 +298,7 @@ const ProviderFields: FunctionComponent<{
       <>
         <FormField
           id={`relay-${relay.id}-region`}
-          label="AWS region"
+          label={mail('adminMailAwsRegion')}
           value={relay.region}
           onChange={(region) => update({ region })}
           placeholder="eu-west-1"
@@ -216,28 +306,36 @@ const ProviderFields: FunctionComponent<{
         />
         <FormField
           id={`relay-${relay.id}-access-key`}
-          label="Access key ID (write-only)"
+          label={mail('adminMailAccessKey')}
           value={relay.accessKeyId}
           onChange={(accessKeyId) => secretChanged({ accessKeyId })}
-          placeholder={relay.credentialsConfigured ? 'Leave blank to preserve' : 'Enter access key ID'}
+          placeholder={
+            relay.credentialsConfigured ? mail('adminProfilesEmailPreservePassword') : mail('adminMailEnterAccessKey')
+          }
           type="password"
           disabled={disabled || relay.clearCredentials}
         />
         <FormField
           id={`relay-${relay.id}-secret-key`}
-          label="Secret access key (write-only)"
+          label={mail('adminMailSecretKey')}
           value={relay.secretAccessKey}
           onChange={(secretAccessKey) => secretChanged({ secretAccessKey })}
-          placeholder={relay.credentialsConfigured ? 'Leave blank to preserve' : 'Enter secret access key'}
+          placeholder={
+            relay.credentialsConfigured ? mail('adminProfilesEmailPreservePassword') : mail('adminMailEnterSecretKey')
+          }
           type="password"
           disabled={disabled || relay.clearCredentials}
         />
         <FormField
           id={`relay-${relay.id}-session-token`}
-          label="Session token (write-only, optional)"
+          label={mail('adminMailSessionToken')}
           value={relay.sessionToken}
           onChange={(sessionToken) => secretChanged({ sessionToken })}
-          placeholder={relay.credentialsConfigured ? 'Leave blank to preserve' : 'Only for temporary credentials'}
+          placeholder={
+            relay.credentialsConfigured
+              ? mail('adminProfilesEmailPreservePassword')
+              : mail('adminMailTemporaryCredentials')
+          }
           type="password"
           disabled={disabled || relay.clearCredentials}
         />
@@ -248,10 +346,12 @@ const ProviderFields: FunctionComponent<{
   return (
     <FormField
       id={`relay-${relay.id}-api-key`}
-      label="API key (write-only)"
+      label={mail('adminMailApiKey')}
       value={relay.apiKey}
       onChange={(apiKey) => secretChanged({ apiKey })}
-      placeholder={relay.credentialsConfigured ? 'Leave blank to preserve' : 'Enter API key'}
+      placeholder={
+        relay.credentialsConfigured ? mail('adminProfilesEmailPreservePassword') : mail('adminMailEnterApiKey')
+      }
       type="password"
       disabled={disabled || relay.clearCredentials}
     />
@@ -285,6 +385,7 @@ const RelayEditor: FunctionComponent<{
   testing,
   testRequiresSave,
 }) => {
+  const { mail, number } = useEmailDeliveryCopy()
   const checks = relayConformityChecks(relay)
   const passed = checks.filter((check) => check.passing).length
   const credentialsPassing = checks.find((check) => check.id === 'credentials')?.passing === true
@@ -295,14 +396,14 @@ const RelayEditor: FunctionComponent<{
     relay.secretAccessKey.length === 0 &&
     relay.sessionToken.length === 0
   const credentialStatus = relay.clearCredentials
-    ? 'Credentials will be cleared'
+    ? mail('adminMailClearPending')
     : usesUnauthenticatedSmtp
-      ? 'Authentication not required'
+      ? mail('adminMailAuthNotRequired')
       : usesAwsDefaultChain
-        ? 'AWS default credential chain'
+        ? mail('adminMailAwsChain')
         : relay.credentialsConfigured
-          ? 'Credentials configured'
-          : 'Credentials required'
+          ? mail('adminMailConfigured')
+          : mail('adminMailRequired')
 
   return (
     <article className="border-border rounded border p-4" aria-labelledby={`relay-${relay.id}-heading`}>
@@ -311,23 +412,31 @@ const RelayEditor: FunctionComponent<{
           <div className="flex flex-wrap items-center gap-2">
             <div id={`relay-${relay.id}-heading`}>
               <Subtitle>
-                Priority {relay.priority}: {relay.name || 'Unnamed relay'}
+                {mail('adminMailPriority', {
+                  priority: number(relay.priority),
+                  name: relay.name || mail('adminMailUnnamed'),
+                })}
               </Subtitle>
             </div>
             <StatusChip tone={relay.enabled ? 'success' : 'normal'}>
-              {relay.enabled ? 'Enabled' : 'Disabled'}
+              {relay.enabled ? mail('common:enabled') : mail('common:disabled')}
             </StatusChip>
             <StatusChip tone={credentialsPassing && !relay.clearCredentials ? 'success' : 'warning'}>
               {credentialStatus}
             </StatusChip>
           </div>
-          <Text className="mt-1 text-xs">{RELAY_PROVIDER_HELP[relay.kind]}</Text>
+          <Text className="mt-1 text-xs">{mail(RELAY_HELP_KEYS[relay.kind])}</Text>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button label="Move up" small onClick={() => move(-1)} disabled={disabled || index === 0} />
-          <Button label="Move down" small onClick={() => move(1)} disabled={disabled || index === count - 1} />
+          <Button label={mail('adminMailMoveUp')} small onClick={() => move(-1)} disabled={disabled || index === 0} />
           <Button
-            label={removeArmed ? 'Confirm remove' : 'Remove'}
+            label={mail('adminMailMoveDown')}
+            small
+            onClick={() => move(1)}
+            disabled={disabled || index === count - 1}
+          />
+          <Button
+            label={removeArmed ? mail('adminMailConfirmRemove') : mail('common:remove')}
             small
             colorStyle="danger"
             onClick={removeArmed ? remove : armRemove}
@@ -339,14 +448,14 @@ const RelayEditor: FunctionComponent<{
       <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
         <FormField
           id={`relay-${relay.id}-name`}
-          label="Profile name"
+          label={mail('adminMailProfileName')}
           value={relay.name}
           onChange={(name) => update({ name })}
           disabled={disabled}
         />
         <div>
           <label htmlFor={`relay-${relay.id}-kind`} className="mb-1 block text-sm font-semibold">
-            Provider
+            {mail('adminProfilesProvider')}
           </label>
           <select
             id={`relay-${relay.id}-kind`}
@@ -376,7 +485,7 @@ const RelayEditor: FunctionComponent<{
         </div>
         <FormField
           id={`relay-${relay.id}-from`}
-          label="From identity"
+          label={mail('adminProfilesEmailFrom')}
           value={relay.from}
           onChange={(from) => update({ from })}
           placeholder="Standard Red Notes <notes@example.com>"
@@ -391,12 +500,12 @@ const RelayEditor: FunctionComponent<{
             disabled={disabled}
           />
           <label htmlFor={`relay-${relay.id}-enabled`} className="text-sm font-semibold">
-            Eligible for delivery
+            {mail('adminMailEligible')}
           </label>
         </div>
         <FormField
           id={`relay-${relay.id}-rate-max`}
-          label="Maximum sends"
+          label={mail('adminMailMaxSends')}
           value={String(relay.rateLimit.max)}
           onChange={(value) => update({ rateLimit: { ...relay.rateLimit, max: Number(value) } })}
           type="number"
@@ -404,7 +513,7 @@ const RelayEditor: FunctionComponent<{
         />
         <FormField
           id={`relay-${relay.id}-rate-window`}
-          label="Rate window (seconds)"
+          label={mail('adminMailRateWindow')}
           value={String(relay.rateLimit.windowSeconds)}
           onChange={(value) => update({ rateLimit: { ...relay.rateLimit, windowSeconds: Number(value) } })}
           type="number"
@@ -415,16 +524,13 @@ const RelayEditor: FunctionComponent<{
 
       {relay.kind === 'smtp' && relay.tlsMode === 'insecure' ? (
         <div className="border-danger bg-danger-faded mt-4 rounded border p-3" role="alert">
-          <Text className="text-xs">
-            Insecure SMTP can expose credentials and message content. The server accepts it only for an explicitly
-            trusted loopback or private relay.
-          </Text>
+          <Text className="text-xs">{mail('adminMailInsecure')}</Text>
         </div>
       ) : null}
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Button
-          label={relay.clearCredentials ? 'Cancel credential clear' : 'Clear saved credentials'}
+          label={relay.clearCredentials ? mail('adminMailCancelClear') : mail('adminMailClear')}
           small
           onClick={() =>
             update({
@@ -441,22 +547,25 @@ const RelayEditor: FunctionComponent<{
           disabled={disabled || !relay.credentialsConfigured}
         />
         <Button
-          label={testing ? 'Testing…' : 'Send redacted test'}
+          label={testing ? mail('adminMailTesting') : mail('adminMailRedactedTest')}
           small
           onClick={test}
           disabled={disabled || testing || testRequiresSave || !relay.enabled || !relayIsConformant(relay)}
-          disabledReason={testRequiresSave ? 'Save relay profile changes before sending a test.' : undefined}
+          disabledReason={testRequiresSave ? mail('adminMailSaveBeforeTest') : undefined}
         />
       </div>
 
       <details className="mt-4">
         <summary className="cursor-pointer text-sm font-semibold">
-          Conformity preview: {passed}/{checks.length} checks pass
+          {mail('adminMailPreview', { passed: number(passed), total: number(checks.length) })}
         </summary>
         <ul className="mt-2 grid gap-1 text-xs">
           {checks.map((check) => (
             <li key={check.id} className={check.passing ? 'text-success' : 'text-warning'}>
-              {check.passing ? 'Pass' : 'Needs attention'} — {check.label}
+              {mail('adminMailCheck', {
+                result: mail(check.passing ? 'adminMailPass' : 'adminMailAttention'),
+                label: mail(CONFORMITY_KEYS[check.id], { limit: number(128), min: number(1), max: number(65535) }),
+              })}
             </li>
           ))}
         </ul>
@@ -470,31 +579,32 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
   noteIfForbidden,
   onAvailabilityChange,
 }) => {
+  const { mail, number, duration } = useEmailDeliveryCopy()
   const [activeTab, setActiveTab] = useState<ControlTab>('relays')
   const [relayState, setRelayState] = useState<PanelState>('loading')
-  const [relayError, setRelayError] = useState<string | null>(null)
+  const [relayError, setRelayError] = useState<DeliveryMessage | null>(null)
   const [relays, setRelays] = useState<RelayDraft[]>([])
   const [configured, setConfigured] = useState(false)
   const [fallbackPolicy, setFallbackPolicy] = useState<RelayFallbackPolicy>({ mode: 'next-enabled' })
   const [saving, setSaving] = useState(false)
   const [relaysDirty, setRelaysDirty] = useState(false)
-  const [saveStatus, setSaveStatus] = useState<string | null>(null)
+  const [saveStatus, setSaveStatus] = useState<DeliveryMessage | null>(null)
   const [removeArmed, setRemoveArmed] = useState<string | null>(null)
   const [testRecipient, setTestRecipient] = useState('')
   const [testingRelay, setTestingRelay] = useState<string | null>(null)
   const [testResult, setTestResult] = useState<EmailTestResult | null>(null)
-  const [testError, setTestError] = useState<string | null>(null)
+  const [testError, setTestError] = useState<DeliveryMessage | null>(null)
 
   const [queueState, setQueueState] = useState<PanelState>('idle')
-  const [queueError, setQueueError] = useState<string | null>(null)
+  const [queueError, setQueueError] = useState<DeliveryMessage | null>(null)
   const [queueFilter, setQueueFilter] = useState<EmailQueueState>('ready')
   const [queuePages, setQueuePages] = useState<QueuePages>(emptyQueuePages)
   const [queueAction, setQueueAction] = useState<string | null>(null)
-  const [queueActionStatus, setQueueActionStatus] = useState<string | null>(null)
+  const [queueActionStatus, setQueueActionStatus] = useState<DeliveryMessage | null>(null)
   const [discardArmed, setDiscardArmed] = useState<string | null>(null)
 
   const [logsState, setLogsState] = useState<PanelState>('idle')
-  const [logsError, setLogsError] = useState<string | null>(null)
+  const [logsError, setLogsError] = useState<DeliveryMessage | null>(null)
   const [logs, setLogs] = useState<EmailLogsResponse>({ items: [] })
   const [logOutcome, setLogOutcome] = useState<EmailLogOutcome | ''>('')
   const [logRelayId, setLogRelayId] = useState('')
@@ -517,14 +627,14 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
           if (response.status === 404 || response.status === 501) {
             setRelayState('unavailable')
           } else {
-            setRelayError(controlPlaneError(response.status, 'Load relay profiles'))
+            setRelayError(deliveryError(response.status))
             setRelayState('error')
           }
           return
         }
         const decoded = decodeRelaysResponse(response.data)
         if (!decoded) {
-          setRelayError('The server returned an invalid redacted relay profile response.')
+          setRelayError({ key: 'adminMailInvalidRelays' })
           setRelayState('error')
           return
         }
@@ -539,7 +649,7 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
         setRelayState('ready')
       } catch {
         if (!signal?.aborted) {
-          setRelayError('Relay profiles could not be loaded. Check the server connection and try again.')
+          setRelayError({ key: 'adminMailNetwork' })
           setRelayState('error')
         }
       }
@@ -578,11 +688,11 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
       ),
     )
     if (hasBlockingIssue) {
-      setSaveStatus('Resolve every failed conformity check before saving.')
+      setSaveStatus({ key: 'adminMailNeedConformity' })
       return
     }
     if (typeof application.serverJsonRequestWithMethod !== 'function') {
-      setSaveStatus('This app build cannot update relay profiles. Update the app and server first.')
+      setSaveStatus({ key: 'adminMailUpdateRelays' })
       return
     }
     const normalized = normalizeRelayPriorities(relays)
@@ -597,21 +707,21 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
       )
       if (!response.ok) {
         noteIfForbidden(response)
-        setSaveStatus(controlPlaneError(response.status, 'Save relay profiles'))
+        setSaveStatus(deliveryError(response.status))
         return
       }
       const decoded = decodeRelaysResponse(response.data)
       if (!decoded) {
-        setSaveStatus('The profiles may have been saved, but the server returned an invalid redacted response.')
+        setSaveStatus({ key: 'adminMailInvalidSavedRelays' })
         return
       }
       setRelays(normalizeRelayPriorities(decoded.relays.sort((a, b) => a.priority - b.priority).map(relayViewToDraft)))
       setConfigured(decoded.configured)
       setFallbackPolicy(decoded.fallbackPolicy)
       setRelaysDirty(false)
-      setSaveStatus('Relay profiles saved. Write-only credential inputs were cleared from this page.')
+      setSaveStatus({ key: 'adminMailSaved' })
     } catch {
-      setSaveStatus('Relay profiles could not be saved. Check the server connection and try again.')
+      setSaveStatus({ key: 'adminMailNetwork' })
     } finally {
       setSaving(false)
     }
@@ -619,7 +729,7 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
 
   const testRelay = async (relayId: string): Promise<void> => {
     if (!/^\S+@\S+\.\S+$/.test(testRecipient.trim())) {
-      setTestError('Enter a valid test recipient address.')
+      setTestError({ key: 'adminProfilesEmailRecipientInvalid' })
       return
     }
     setTestingRelay(relayId)
@@ -632,18 +742,18 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
       })
       if (!response.ok) {
         noteIfForbidden(response)
-        setTestError(controlPlaneError(response.status, 'Send test email'))
+        setTestError(deliveryError(response.status))
         return
       }
       const decoded = decodeEmailTestResult(response.data)
       if (!decoded) {
-        setTestError('The provider test returned an invalid redacted result.')
+        setTestError({ key: 'adminMailInvalidTest' })
         return
       }
       setTestResult(decoded)
       setTestRecipient('')
     } catch {
-      setTestError('The provider test could not be completed. Check the server connection and try again.')
+      setTestError({ key: 'adminMailNetwork' })
     } finally {
       setTestingRelay(null)
     }
@@ -677,7 +787,7 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
     try {
       const responses = await Promise.all(EMAIL_QUEUE_STATES.map((state) => fetchQueuePage(state)))
       if (responses.some((response) => !response)) {
-        setQueueError('The server returned an invalid redacted delivery queue response.')
+        setQueueError({ key: 'adminMailInvalidQueue' })
         setQueueState('error')
         return
       }
@@ -692,7 +802,7 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
       if (status === 404 || status === 501 || status === 503) {
         setQueueState('unavailable')
       } else {
-        setQueueError(controlPlaneError(status ?? 0, 'Load delivery queue'))
+        setQueueError(deliveryError(status ?? 0))
         setQueueState('error')
       }
     }
@@ -714,7 +824,7 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
     try {
       const page = await fetchQueuePage(queueFilter, cursor)
       if (!page) {
-        setQueueActionStatus('The server returned an invalid redacted queue page.')
+        setQueueActionStatus({ key: 'adminMailInvalidQueuePage' })
         return
       }
       setQueuePages((current) => ({
@@ -722,7 +832,7 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
         [queueFilter]: { items: [...current[queueFilter].items, ...page.items], nextCursor: page.nextCursor },
       }))
     } catch (error) {
-      setQueueActionStatus(controlPlaneError((error as { status?: number }).status ?? 0, 'Load more delivery jobs'))
+      setQueueActionStatus(deliveryError((error as { status?: number }).status ?? 0))
     } finally {
       setQueueAction(null)
     }
@@ -738,13 +848,13 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
       )
       if (!response.ok) {
         noteIfForbidden(response)
-        setQueueActionStatus(controlPlaneError(response.status, 'Retry delivery'))
+        setQueueActionStatus(deliveryError(response.status))
         return
       }
-      setQueueActionStatus('The delivery job was returned to the ready queue.')
+      setQueueActionStatus({ key: 'adminMailRetried' })
       await loadQueueOverview()
     } catch {
-      setQueueActionStatus('Retry delivery failed. Check the server connection and try again.')
+      setQueueActionStatus({ key: 'adminMailNetwork' })
     } finally {
       setQueueAction(null)
     }
@@ -752,7 +862,7 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
 
   const discardQueueItem = async (item: EmailQueueItem): Promise<void> => {
     if (typeof application.serverJsonRequestWithMethod !== 'function') {
-      setQueueActionStatus('This app build cannot discard delivery jobs. Update the app first.')
+      setQueueActionStatus({ key: 'adminMailUpdateDiscard' })
       return
     }
     setQueueAction(item.id)
@@ -764,14 +874,14 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
       )
       if (!response.ok) {
         noteIfForbidden(response)
-        setQueueActionStatus(controlPlaneError(response.status, 'Discard delivery'))
+        setQueueActionStatus(deliveryError(response.status))
         return
       }
       setDiscardArmed(null)
-      setQueueActionStatus('The delivery job was discarded.')
+      setQueueActionStatus({ key: 'adminMailDiscarded' })
       await loadQueueOverview()
     } catch {
-      setQueueActionStatus('Discard delivery failed. Check the server connection and try again.')
+      setQueueActionStatus({ key: 'adminMailNetwork' })
     } finally {
       setQueueAction(null)
     }
@@ -804,14 +914,14 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
           if (response.status === 404 || response.status === 501 || response.status === 503) {
             setLogsState('unavailable')
           } else {
-            setLogsError(controlPlaneError(response.status, 'Load delivery logs'))
+            setLogsError(deliveryError(response.status))
             setLogsState('error')
           }
           return
         }
         const decoded = decodeLogsResponse(response.data)
         if (!decoded) {
-          setLogsError('The server returned an invalid redacted delivery log response.')
+          setLogsError({ key: 'adminMailInvalidLogs' })
           setLogsState('error')
           return
         }
@@ -821,7 +931,7 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
         }))
         setLogsState('ready')
       } catch {
-        setLogsError('Delivery logs could not be loaded. Check the server connection and try again.')
+        setLogsError({ key: 'adminMailNetwork' })
         setLogsState('error')
       }
     },
@@ -858,40 +968,37 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
     <div className="border-border mt-7 border-t pt-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Subtitle>Relay routing and delivery activity</Subtitle>
-          <Text className="mt-1 max-w-3xl text-xs">
-            Route email through ordered SMTP or API relays, inspect a metadata-only queue, and review redacted outcomes.
-            Credentials are write-only; recipient addresses, subjects, message bodies, and raw provider responses are
-            never returned by these controls.
-          </Text>
+          <Subtitle>{mail('adminMailOverviewTitle')}</Subtitle>
+          <Text className="mt-1 max-w-3xl text-xs">{mail('adminMailOverview')}</Text>
         </div>
         {relayState === 'ready' ? (
           <StatusChip tone={configured ? 'success' : 'warning'}>
-            {configured ? 'Delivery configured' : 'No eligible relay'}
+            {configured ? mail('adminMailDeliveryConfigured') : mail('adminMailNoEligible')}
           </StatusChip>
         ) : null}
       </div>
 
-      {relayState === 'loading' ? <Spinner className="mt-4 h-5 w-5" /> : null}
+      {relayState === 'loading' ? <Spinner className="mt-4 h-5 w-5" label={mail('common:loading')} /> : null}
       {unavailable ? (
         <div className="border-border bg-passive-5 mt-4 rounded border p-3">
-          <Text>
-            Advanced relay management is unavailable on this server. The compatible single-SMTP editor is shown below
-            until the server exposes the relay control-plane endpoints.
-          </Text>
-          <Button className="mt-2" label="Retry advanced controls" small onClick={() => void loadRelays()} />
+          <Text>{mail('adminMailAdvancedUnavailable')}</Text>
+          <Button className="mt-2" label={mail('adminMailRetryAdvanced')} small onClick={() => void loadRelays()} />
         </div>
       ) : null}
       {relayState === 'error' ? (
         <div className="border-danger bg-danger-faded mt-4 rounded border p-3" role="alert">
-          <Text>{relayError}</Text>
-          <Button className="mt-2" label="Retry advanced controls" small onClick={() => void loadRelays()} />
+          <Text>{relayError ? mail(relayError.key, relayError.values) : null}</Text>
+          <Button className="mt-2" label={mail('adminMailRetryAdvanced')} small onClick={() => void loadRelays()} />
         </div>
       ) : null}
 
       {relayState === 'ready' ? (
         <>
-          <div className="border-border mt-5 flex flex-wrap gap-2 border-b" role="tablist" aria-label="Email delivery">
+          <div
+            className="border-border mt-5 flex flex-wrap gap-2 border-b"
+            role="tablist"
+            aria-label={mail('adminProfilesEmailDelivery')}
+          >
             {(['relays', 'queue', 'logs'] as const).map((tab) => (
               <button
                 key={tab}
@@ -905,7 +1012,11 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
                 }`}
                 onClick={() => setActiveTab(tab)}
               >
-                {tab === 'relays' ? 'Relay profiles' : tab === 'queue' ? 'Delivery queue' : 'Redacted logs'}
+                {tab === 'relays'
+                  ? mail('adminMailRelays')
+                  : tab === 'queue'
+                    ? mail('adminMailQueue')
+                    : mail('adminMailLogs')}
               </button>
             ))}
           </div>
@@ -920,7 +1031,7 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="w-80 max-w-full">
                 <label htmlFor="email-relay-fallback" className="mb-1 block text-sm font-semibold">
-                  Failure policy
+                  {mail('adminMailFailurePolicy')}
                 </label>
                 <select
                   id="email-relay-fallback"
@@ -932,20 +1043,26 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
                   }}
                   disabled={saving}
                 >
-                  <option value="next-enabled">Try the next enabled relay</option>
-                  <option value="none">Do not fall back</option>
+                  <option value="next-enabled">{mail('adminMailNextRelay')}</option>
+                  <option value="none">{mail('adminMailNoFallback')}</option>
                 </select>
               </div>
               <Button
-                label="Add relay profile"
+                label={mail('adminMailAddRelay')}
                 onClick={() => {
-                  setRelays((current) => [...current, createRelayDraft(current.length)])
+                  setRelays((current) => [
+                    ...current,
+                    {
+                      ...createRelayDraft(current.length),
+                      name: mail('adminMailDefaultName', { number: number(current.length + 1) }),
+                    },
+                  ])
                   setRelaysDirty(true)
                 }}
                 disabled={saving || relays.length >= EMAIL_RELAY_PROFILE_LIMIT}
                 disabledReason={
                   relays.length >= EMAIL_RELAY_PROFILE_LIMIT
-                    ? `At most ${EMAIL_RELAY_PROFILE_LIMIT} relay profiles can be configured.`
+                    ? mail('adminMailMaximumRelays', { max: number(EMAIL_RELAY_PROFILE_LIMIT) })
                     : undefined
                 }
               />
@@ -954,7 +1071,7 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
             <div className="mt-4 grid gap-4">
               {relays.length === 0 ? (
                 <div className="border-border bg-passive-5 rounded border p-4">
-                  <Text>No relay profiles exist. Add one to configure outbound delivery.</Text>
+                  <Text>{mail('adminMailNoRelays')}</Text>
                 </div>
               ) : null}
               {relays.map((relay, index) => (
@@ -982,7 +1099,7 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
 
             <div className="border-border mt-4 rounded border p-3">
               <label htmlFor="email-relay-test-recipient" className="mb-1 block text-sm font-semibold">
-                Test recipient
+                {mail('adminMailTestRecipient')}
               </label>
               <DecoratedInput
                 id="email-relay-test-recipient"
@@ -995,27 +1112,29 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
                 autocomplete={false}
                 disabled={testingRelay !== null}
               />
-              <Text className="mt-1 text-xs">
-                The address is sent only with the explicit test request and is never echoed into the result or logs.
-              </Text>
+              <Text className="mt-1 text-xs">{mail('adminMailRecipientHelp')}</Text>
               {relaysDirty ? (
-                <Text className="text-warning mt-1 text-xs">Save relay profile changes before sending a test.</Text>
+                <Text className="text-warning mt-1 text-xs">{mail('adminMailSaveBeforeTest')}</Text>
               ) : null}
               {testError ? (
                 <div role="alert">
-                  <Text className="text-danger mt-2">{testError}</Text>
+                  <Text className="text-danger mt-2">{testError ? mail(testError.key, testError.values) : null}</Text>
                 </div>
               ) : null}
               {testResult ? (
                 <div className="border-border bg-passive-5 mt-3 rounded border p-3" role="status">
-                  <Subtitle>Provider test result</Subtitle>
+                  <Subtitle>{mail('adminMailTestResult')}</Subtitle>
                   <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1 text-xs">
-                    <dt className="font-semibold">Accepted</dt>
-                    <dd>{testResult.accepted ? 'Yes' : 'No'}</dd>
-                    <dt className="font-semibold">Outcome</dt>
-                    <dd>{testResult.outcome}</dd>
-                    <dt className="font-semibold">Relay kind</dt>
-                    <dd>{testResult.relayKind ? RELAY_KIND_LABELS[testResult.relayKind] : 'None selected'}</dd>
+                    <dt className="font-semibold">{mail('adminMailAccepted')}</dt>
+                    <dd>{testResult.accepted ? mail('common:yes') : mail('common:no')}</dd>
+                    <dt className="font-semibold">{mail('adminMailOutcome')}</dt>
+                    <dd>{mail(OUTCOME_KEYS[testResult.outcome])}</dd>
+                    <dt className="font-semibold">{mail('adminMailRelayKind')}</dt>
+                    <dd>
+                      {testResult.relayKind
+                        ? RELAY_KIND_LABELS[testResult.relayKind]
+                        : mail('adminMailNoRelaySelected')}
+                    </dd>
                   </dl>
                 </div>
               ) : null}
@@ -1023,14 +1142,14 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
 
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <Button
-                label={saving ? 'Saving relay profiles…' : 'Save relay profiles'}
+                label={saving ? mail('adminMailSaving') : mail('adminMailSave')}
                 primary
                 onClick={() => void saveRelays()}
                 disabled={saving}
               />
               {saveStatus ? (
                 <div role="status">
-                  <Text className="text-xs">{saveStatus}</Text>
+                  <Text className="text-xs">{saveStatus ? mail(saveStatus.key, saveStatus.values) : null}</Text>
                 </div>
               ) : null}
             </div>
@@ -1043,27 +1162,30 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
             hidden={activeTab !== 'queue'}
             className="mt-4"
           >
-            {queueState === 'loading' ? <Spinner className="h-5 w-5" /> : null}
-            {queueState === 'unavailable' ? (
-              <Text>The metadata-only delivery queue is unavailable on this server.</Text>
-            ) : null}
+            {queueState === 'loading' ? <Spinner className="h-5 w-5" label={mail('common:loading')} /> : null}
+            {queueState === 'unavailable' ? <Text>{mail('adminMailQueueUnavailable')}</Text> : null}
             {queueState === 'error' ? (
               <div role="alert">
-                <Text className="text-danger">{queueError}</Text>
-                <Button className="mt-2" label="Retry queue" small onClick={() => void loadQueueOverview()} />
+                <Text className="text-danger">{queueError ? mail(queueError.key, queueError.values) : null}</Text>
+                <Button
+                  className="mt-2"
+                  label={mail('adminMailRetryQueue')}
+                  small
+                  onClick={() => void loadQueueOverview()}
+                />
               </div>
             ) : null}
             {queueState === 'ready' ? (
               <>
                 <div className="mb-3 flex justify-end">
                   <Button
-                    label="Refresh queue"
+                    label={mail('adminMailRefreshQueue')}
                     small
                     onClick={() => void loadQueueOverview()}
                     disabled={queueAction !== null}
                   />
                 </div>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Loaded queue summary">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label={mail('adminMailQueueSummary')}>
                   {EMAIL_QUEUE_STATES.map((state) => (
                     <button
                       key={state}
@@ -1074,20 +1196,18 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
                       aria-pressed={queueFilter === state}
                       onClick={() => setQueueFilter(state)}
                     >
-                      <span className="block text-xs font-semibold capitalize">{state}</span>
+                      <span className="block text-xs font-semibold capitalize">{mail(QUEUE_KEYS[state])}</span>
                       <span className="text-lg font-bold">
-                        {queuePages[state].items.length}
+                        {number(queuePages[state].items.length)}
                         {queuePages[state].nextCursor ? '+' : ''}
                       </span>
                     </button>
                   ))}
                 </div>
-                <Text className="mt-2 text-xs">
-                  Counts describe the loaded redacted snapshot; a plus sign means another page is available.
-                </Text>
+                <Text className="mt-2 text-xs">{mail('adminMailQueueCountHelp')}</Text>
 
                 <div className="mt-4 grid gap-3">
-                  {queuePages[queueFilter].items.length === 0 ? <Text>No {queueFilter} jobs are visible.</Text> : null}
+                  {queuePages[queueFilter].items.length === 0 ? <Text>{mail('adminMailEmptyQueue')}</Text> : null}
                   {queuePages[queueFilter].items.map((item) => (
                     <article key={item.id} className="border-border rounded border p-3">
                       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -1095,21 +1215,23 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
                           <StatusChip
                             tone={item.state === 'dead' ? 'danger' : item.state === 'leased' ? 'warning' : 'normal'}
                           >
-                            {item.state}
+                            {mail(QUEUE_KEYS[item.state])}
                           </StatusChip>
-                          <StatusChip>{item.source}</StatusChip>
+                          <StatusChip>{mail(SOURCE_KEYS[item.source])}</StatusChip>
                         </div>
                         <div className="flex flex-wrap gap-2">
                           {item.state === 'dead' ? (
                             <Button
-                              label={queueAction === item.id ? 'Retrying…' : 'Retry'}
+                              label={queueAction === item.id ? mail('adminMailRetrying') : mail('adminProfilesRetry')}
                               small
                               onClick={() => void retryQueueItem(item)}
                               disabled={queueAction !== null}
                             />
                           ) : null}
                           <Button
-                            label={discardArmed === item.id ? 'Confirm discard' : 'Discard'}
+                            label={
+                              discardArmed === item.id ? mail('adminMailConfirmDiscard') : mail('adminMailDiscard')
+                            }
                             small
                             colorStyle="danger"
                             onClick={() => {
@@ -1120,30 +1242,31 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
                               }
                             }}
                             disabled={queueAction !== null || item.state === 'leased'}
-                            disabledReason={
-                              item.state === 'leased' ? 'Leased jobs cannot be discarded while in flight.' : undefined
-                            }
+                            disabledReason={item.state === 'leased' ? mail('adminMailLeasedProtection') : undefined}
                           />
                         </div>
                       </div>
                       <dl className="mt-3 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1 text-xs">
-                        <dt className="font-semibold">Attempt</dt>
+                        <dt className="font-semibold">{mail('adminMailAttempt')}</dt>
                         <dd>
                           {item.retryMode === 'indefinite'
-                            ? `${item.attempt} (indefinite transient retry)`
-                            : `${item.attempt} of ${item.maxAttempts}`}
+                            ? mail('adminMailIndefinite', { attempt: number(item.attempt) })
+                            : mail('adminMailBounded', {
+                                attempt: number(item.attempt),
+                                max: number(item.maxAttempts),
+                              })}
                         </dd>
-                        <dt className="font-semibold">Created</dt>
+                        <dt className="font-semibold">{mail('adminMailCreated')}</dt>
                         <dd>
                           <SafeDate value={item.createdAt} />
                         </dd>
-                        <dt className="font-semibold">Next attempt</dt>
+                        <dt className="font-semibold">{mail('adminMailNextAttempt')}</dt>
                         <dd>
                           <SafeDate value={item.nextAttemptAt} />
                         </dd>
                         {item.expiresAt ? (
                           <>
-                            <dt className="font-semibold">Expires</dt>
+                            <dt className="font-semibold">{mail('adminMailExpires')}</dt>
                             <dd>
                               <SafeDate value={item.expiresAt} />
                             </dd>
@@ -1151,7 +1274,7 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
                         ) : null}
                         {item.leaseExpiresAt ? (
                           <>
-                            <dt className="font-semibold">Lease expires</dt>
+                            <dt className="font-semibold">{mail('adminMailLeaseExpires')}</dt>
                             <dd>
                               <SafeDate value={item.leaseExpiresAt} />
                             </dd>
@@ -1159,7 +1282,7 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
                         ) : null}
                         {item.lastFailureClass ? (
                           <>
-                            <dt className="font-semibold">Last failure class</dt>
+                            <dt className="font-semibold">{mail('adminMailLastFailure')}</dt>
                             <dd>{item.lastFailureClass}</dd>
                           </>
                         ) : null}
@@ -1171,7 +1294,7 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
                   <Button
                     className="mt-3"
                     loading={queueAction === 'load-more'}
-                    label={queueAction === 'load-more' ? 'Loading…' : 'Load more'}
+                    label={queueAction === 'load-more' ? mail('common:loading') : mail('adminMailMore')}
                     small
                     onClick={() => void loadMoreQueue()}
                     disabled={queueAction !== null}
@@ -1179,7 +1302,9 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
                 ) : null}
                 {queueActionStatus ? (
                   <div role="status">
-                    <Text className="mt-3 text-xs">{queueActionStatus}</Text>
+                    <Text className="mt-3 text-xs">
+                      {queueActionStatus ? mail(queueActionStatus.key, queueActionStatus.values) : null}
+                    </Text>
                   </div>
                 ) : null}
               </>
@@ -1196,7 +1321,7 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <div>
                 <label htmlFor="email-log-outcome" className="mb-1 block text-sm font-semibold">
-                  Outcome
+                  {mail('adminMailOutcome')}
                 </label>
                 <select
                   id="email-log-outcome"
@@ -1204,17 +1329,17 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
                   value={logOutcome}
                   onChange={(event) => setLogOutcome(event.target.value as EmailLogOutcome | '')}
                 >
-                  <option value="">All outcomes</option>
+                  <option value="">{mail('adminMailAllOutcomes')}</option>
                   {EMAIL_LOG_OUTCOMES.map((outcome) => (
                     <option key={outcome} value={outcome}>
-                      {outcome}
+                      {mail(OUTCOME_KEYS[outcome])}
                     </option>
                   ))}
                 </select>
               </div>
               <div>
                 <label htmlFor="email-log-relay" className="mb-1 block text-sm font-semibold">
-                  Relay profile
+                  {mail('adminMailRelayProfile')}
                 </label>
                 <select
                   id="email-log-relay"
@@ -1222,7 +1347,7 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
                   value={logRelayId}
                   onChange={(event) => setLogRelayId(event.target.value)}
                 >
-                  <option value="">All relays</option>
+                  <option value="">{mail('adminMailAllRelays')}</option>
                   {relays.map((relay) => (
                     <option key={relay.id} value={relay.id}>
                       {relay.name}
@@ -1232,74 +1357,77 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
               </div>
             </div>
 
-            {logsState === 'loading' && logs.items.length === 0 ? <Spinner className="mt-4 h-5 w-5" /> : null}
-            {logsState === 'unavailable' ? (
-              <Text className="mt-4">Redacted delivery logs are unavailable on this server.</Text>
+            {logsState === 'loading' && logs.items.length === 0 ? (
+              <Spinner className="mt-4 h-5 w-5" label={mail('common:loading')} />
             ) : null}
+            {logsState === 'unavailable' ? <Text className="mt-4">{mail('adminMailLogsUnavailable')}</Text> : null}
             {logsState === 'error' ? (
               <div className="mt-4" role="alert">
-                <Text className="text-danger">{logsError}</Text>
-                <Button className="mt-2" label="Retry logs" small onClick={() => void loadLogs()} />
+                <Text className="text-danger">{logsError ? mail(logsError.key, logsError.values) : null}</Text>
+                <Button className="mt-2" label={mail('adminMailRetryLogs')} small onClick={() => void loadLogs()} />
               </div>
             ) : null}
             {logsState === 'ready' || (logsState === 'loading' && logs.items.length > 0) ? (
               <>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap gap-2" aria-label="Loaded log summary">
+                  <div className="flex flex-wrap gap-2" aria-label={mail('adminMailLogsSummary')}>
                     {logSummary.map(({ outcome, count }) => (
                       <StatusChip
-                        key={outcome}
+                        key={mail(OUTCOME_KEYS[outcome])}
                         tone={outcome === 'sent' ? 'success' : count > 0 ? 'warning' : 'normal'}
                       >
-                        {outcome}: {count}
+                        {mail(OUTCOME_KEYS[outcome])}: {number(count)}
                       </StatusChip>
                     ))}
                   </div>
                   <Button
-                    label="Refresh logs"
+                    label={mail('adminMailRefreshLogs')}
                     small
                     onClick={() => void loadLogs()}
                     disabled={logsState === 'loading'}
                   />
                 </div>
                 <div className="mt-4 grid gap-3">
-                  {logs.items.length === 0 ? <Text>No redacted log entries match these filters.</Text> : null}
+                  {logs.items.length === 0 ? <Text>{mail('adminMailEmptyLogs')}</Text> : null}
                   {logs.items.map((entry) => {
-                    const relayName = relays.find((relay) => relay.id === entry.relayId)?.name ?? 'Removed relay'
+                    const relayName =
+                      relays.find((relay) => relay.id === entry.relayId)?.name ?? mail('adminMailRemoved')
                     return (
                       <article key={entry.id} className="border-border rounded border p-3">
                         <div className="flex flex-wrap items-center gap-2">
                           <StatusChip tone={entry.outcome === 'sent' ? 'success' : 'warning'}>
-                            {entry.outcome}
+                            {mail(OUTCOME_KEYS[entry.outcome])}
                           </StatusChip>
                           <span className="text-sm font-semibold">{relayName}</span>
                           <span className="text-passive-1 text-xs">{RELAY_KIND_LABELS[entry.relayKind]}</span>
                         </div>
                         <dl className="mt-3 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1 text-xs">
-                          <dt className="font-semibold">Recorded</dt>
+                          <dt className="font-semibold">{mail('adminMailRecorded')}</dt>
                           <dd>
                             <SafeDate value={entry.createdAt} />
                           </dd>
-                          <dt className="font-semibold">Attempt</dt>
-                          <dd>{entry.attempt}</dd>
-                          <dt className="font-semibold">Duration</dt>
-                          <dd>{entry.durationMs} ms</dd>
+                          <dt className="font-semibold">{mail('adminMailAttempt')}</dt>
+                          <dd>{number(entry.attempt)}</dd>
+                          <dt className="font-semibold">{mail('adminMailDuration')}</dt>
+                          <dd>{duration(entry.durationMs)}</dd>
                           {entry.failureClass ? (
                             <>
-                              <dt className="font-semibold">Failure class</dt>
+                              <dt className="font-semibold">{mail('adminMailFailure')}</dt>
                               <dd>{entry.failureClass}</dd>
                             </>
                           ) : null}
                           {entry.providerCode ? (
                             <>
-                              <dt className="font-semibold">Provider code</dt>
+                              <dt className="font-semibold">{mail('adminMailProviderCode')}</dt>
                               <dd>{entry.providerCode}</dd>
                             </>
                           ) : null}
                           {entry.httpStatus ? (
                             <>
-                              <dt className="font-semibold">HTTP status</dt>
-                              <dd>{entry.httpStatus}</dd>
+                              <dt className="font-semibold">{mail('adminMailHttpStatus')}</dt>
+                              <dd>
+                                <bdi>{entry.httpStatus}</bdi>
+                              </dd>
                             </>
                           ) : null}
                         </dl>
@@ -1311,7 +1439,7 @@ const EmailDeliveryControlPlane: FunctionComponent<Props> = ({
                   <Button
                     className="mt-3"
                     loading={logsState === 'loading'}
-                    label={logsState === 'loading' ? 'Loading…' : 'Load more'}
+                    label={logsState === 'loading' ? mail('common:loading') : mail('adminMailMore')}
                     small
                     onClick={() => void loadLogs(logs.nextCursor, true)}
                     disabled={logsState === 'loading'}
