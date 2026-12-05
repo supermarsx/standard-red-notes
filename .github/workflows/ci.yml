@@ -1232,26 +1232,42 @@ jobs:
         working-directory: container-publication
         run: |
           set -euo pipefail
+          shopt -s inherit_errexit
           app_ref="$GHCR_APP_IMAGE:$PUBLISH_TAG"
           server_ref="$GHCR_SERVER_IMAGE:$PUBLISH_TAG"
           docker image rm "$app_ref" "$server_ref"
-          docker pull "$app_ref"
-          docker pull "$server_ref"
-          test "$(docker image inspect --format '{{.Id}}' "$app_ref")" = "$(cat app-image-id.txt)"
-          test "$(docker image inspect --format '{{.Id}}' "$server_ref")" = "$(cat server-image-id.txt)"
-          for image in "$app_ref" "$server_ref"; do
+          verify_image() {
+            local repository="$1" id_file="$2" digest image expected_id actual_id repo_digests
+            digest="$(docker buildx imagetools inspect "${repository}:$PUBLISH_TAG" --format '{{.Manifest.Digest}}')"
+            if [[ ! "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+              echo "Invalid registry manifest digest for ${repository}:$PUBLISH_TAG" >&2
+              return 1
+            fi
+            image="${repository}@${digest}"
+            docker pull "$image" >&2
+            expected_id="$(cat "$id_file")"
+            actual_id="$(docker image inspect --format '{{.Id}}' "$image")"
+            if [[ "$actual_id" != "$expected_id" ]]; then
+              echo "Image identity mismatch for $image: expected $expected_id, found $actual_id" >&2
+              return 1
+            fi
+            # Containerd also reports RepoDigests for other aliases of the same image.
+            repo_digests="$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$image")"
+            if ! grep -Fxq -- "$image" <<< "$repo_digests"; then
+              echo "Re-pulled image is missing registry reference $image" >&2
+              return 1
+            fi
             test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image")" = 'linux/amd64'
             test "$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$image")" = "$PUBLISH_REVISION"
             test "$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.version" }}' "$image")" = "$PUBLISH_VERSION"
             test "$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.source" }}' "$image")" = "https://github.com/$GITHUB_REPOSITORY"
-          done
-          app_digest_ref="$(docker image inspect --format '{{ index .RepoDigests 0 }}' "$app_ref")"
-          server_digest_ref="$(docker image inspect --format '{{ index .RepoDigests 0 }}' "$server_ref")"
-          case "$app_digest_ref" in "$GHCR_APP_IMAGE@sha256:"*) ;; *) exit 1 ;; esac
-          case "$server_digest_ref" in "$GHCR_SERVER_IMAGE@sha256:"*) ;; *) exit 1 ;; esac
+            printf '%s\n' "$digest"
+          }
+          app_digest="$(verify_image "$GHCR_APP_IMAGE" app-image-id.txt)"
+          server_digest="$(verify_image "$GHCR_SERVER_IMAGE" server-image-id.txt)"
           {
-            echo "app-digest=${app_digest_ref#*@}"
-            echo "server-digest=${server_digest_ref#*@}"
+            echo "app-digest=$app_digest"
+            echo "server-digest=$server_digest"
           } >> "$GITHUB_OUTPUT"
 
       - name: Attest app image provenance

@@ -2111,6 +2111,43 @@ export function validateCiContract(files) {
     );
   }
 
+  const registryVerification = namedStepBlock(
+    activePublisherBlock,
+    "Verify registry digests and image identity",
+  );
+  for (const [fragment, description] of [
+    ["shopt -s inherit_errexit", "fail-closed image verification"],
+    ["docker buildx imagetools inspect", "remote tag resolution"],
+    ["{{.Manifest.Digest}}", "registry manifest digest"],
+    ['image="${repository}@${digest}"', "immutable registry reference"],
+    ['docker pull "$image"', "digest-pinned pull"],
+    [
+      "{{range .RepoDigests}}{{println .}}{{end}}",
+      "all local repository aliases",
+    ],
+    [
+      'grep -Fxq -- "$image" <<< "$repo_digests"',
+      "exact registry reference membership",
+    ],
+    ['expected_id="$(cat "$id_file")"', "tested image identity"],
+    ['"$actual_id" != "$expected_id"', "exact image identity comparison"],
+    ['verify_image "$GHCR_APP_IMAGE" app-image-id.txt', "app verification"],
+    [
+      'verify_image "$GHCR_SERVER_IMAGE" server-image-id.txt',
+      "server verification",
+    ],
+    ['echo "app-digest=$app_digest"', "verified app digest output"],
+    ['echo "server-digest=$server_digest"', "verified server digest output"],
+  ]) {
+    requireFragment(
+      errors,
+      file,
+      registryVerification,
+      fragment,
+      `publish-containers registry verification ${description}`,
+    );
+  }
+
   const rootPackage = JSON.parse(files.get("package.json") ?? "{}");
   const expectedScripts = {
     "ci:docker-hardening": "node scripts/validate-docker-hardening.mjs",

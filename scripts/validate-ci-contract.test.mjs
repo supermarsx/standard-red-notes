@@ -2106,6 +2106,37 @@ test("container publication proves the built and re-pulled linux architecture", 
   );
 });
 
+test("container publisher verifies the named registry digest without trusting local alias order", () => {
+  for (const [current, replacement, expectedError] of [
+    [
+      "{{range .RepoDigests}}{{println .}}{{end}}",
+      "{{ index .RepoDigests 0 }}",
+      /all local repository aliases/,
+    ],
+    [
+      'grep -Fxq -- "$image" <<< "$repo_digests"',
+      'grep -q -- "$repository" <<< "$repo_digests"',
+      /exact registry reference membership/,
+    ],
+    [
+      'docker pull "$image"',
+      'docker pull "$repository:$PUBLISH_TAG"',
+      /digest-pinned pull/,
+    ],
+    [
+      '"$actual_id" != "$expected_id"',
+      '"$actual_id" != "$digest"',
+      /exact image identity comparison/,
+    ],
+    ["shopt -s inherit_errexit", "", /fail-closed image verification/],
+  ]) {
+    const files = withCiJobChanged("publish-containers", (block) =>
+      replaceRequired(block, current, replacement),
+    );
+    assert.match(validateCiContract(files).join("\n"), expectedError);
+  }
+});
+
 test("container publication keeps Docker label templates shell-safe", () => {
   for (const [label, mutation] of [
     [
