@@ -2350,7 +2350,11 @@
     "adminRegistrationDisableHelp": "امنع إنشاء حسابات جديدة على هذه النسخة. يعتمد تطبيق المنع أيضًا على متغير البيئة {{variable}}.",
     "adminRegistrationEnvironmentBlocked": "متغير البيئة مفعّل ويمنع التسجيل.",
     "adminRegistrationEnvironmentUnset": "متغير البيئة غير مضبوط.",
-    "adminRegistrationUpdateFailed": "تعذّر تحديث إعداد التسجيل."
+    "adminRegistrationUpdateFailed": "تعذّر تحديث إعداد التسجيل.",
+    "adminSettingSourceEnvironment": "من البيئة",
+    "adminSettingSourceOverride": "تجاوز محفوظ",
+    "adminSettingSourceDefault": "افتراضي",
+    "adminSettingSourceHelp": "يتقدّم التجاوز المحفوظ على إعدادات بيئة الخادم. تُستخدم القيمة الافتراضية عند غياب القيمة من كليهما."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "الفوز على الرافعة المالية المحفوظة فوق بيئة الخادم؛ \"المعياري\" يعني أنه لا يتم تعيينها.",

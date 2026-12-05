@@ -44,7 +44,7 @@ import {
   serviceStatusLabel,
   settingSource,
   settingSourceChipClass,
-  settingSourceLabel,
+  settingSourceLabelKey,
   type AdminUsersFilterState,
   type LogEntry,
 } from './adminHelpers'
@@ -415,11 +415,11 @@ describe('log helpers', () => {
 
 describe('setting source chips', () => {
   it('labels each source, treating unknown strings as default', () => {
-    expect(settingSourceLabel('env')).toBe('From environment')
-    expect(settingSourceLabel('persisted')).toBe('Saved override')
-    expect(settingSourceLabel('default')).toBe('Default')
-    expect(settingSourceLabel('weird')).toBe('Default')
-    expect(settingSourceLabel(null)).toBe('Default')
+    expect(settingSourceLabelKey('env')).toBe('adminSettingSourceEnvironment')
+    expect(settingSourceLabelKey('persisted')).toBe('adminSettingSourceOverride')
+    expect(settingSourceLabelKey('default')).toBe('adminSettingSourceDefault')
+    expect(settingSourceLabelKey('weird')).toBe('adminSettingSourceDefault')
+    expect(settingSourceLabelKey(null)).toBe('adminSettingSourceDefault')
   })
 
   it('highlights persisted overrides and keeps env/default calmer', () => {

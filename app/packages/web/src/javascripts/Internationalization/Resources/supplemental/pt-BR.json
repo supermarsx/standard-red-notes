@@ -2162,7 +2162,11 @@
     "adminRegistrationDisableHelp": "Bloqueia a criação de novas contas nesta instância. O bloqueio também depende da variável de ambiente {{variable}}.",
     "adminRegistrationEnvironmentBlocked": "A variável de ambiente está ativada e bloqueia cadastros.",
     "adminRegistrationEnvironmentUnset": "A variável de ambiente não está definida.",
-    "adminRegistrationUpdateFailed": "Não foi possível atualizar a configuração de registro."
+    "adminRegistrationUpdateFailed": "Não foi possível atualizar a configuração de registro.",
+    "adminSettingSourceEnvironment": "Do ambiente",
+    "adminSettingSourceOverride": "Substituição salva",
+    "adminSettingSourceDefault": "Padrão",
+    "adminSettingSourceHelp": "Uma substituição salva tem prioridade sobre o ambiente do servidor. O padrão é usado quando nenhum deles fornece um valor."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "um super-rida salvo ganha sobre o ambiente do servidor; 'default' significa que nem é configurado.",

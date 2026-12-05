@@ -2341,7 +2341,11 @@
     "adminRegistrationDisableHelp": "Блокує створення облікових записів на цьому екземплярі. Блокування також залежить від змінної середовища {{variable}}.",
     "adminRegistrationEnvironmentBlocked": "Змінну середовища ввімкнено, і вона блокує реєстрацію.",
     "adminRegistrationEnvironmentUnset": "Змінну середовища не задано.",
-    "adminRegistrationUpdateFailed": "Не вдалося оновити налаштування реєстрації."
+    "adminRegistrationUpdateFailed": "Не вдалося оновити налаштування реєстрації.",
+    "adminSettingSourceEnvironment": "Із середовища",
+    "adminSettingSourceOverride": "Збережене перевизначення",
+    "adminSettingSourceDefault": "Типове",
+    "adminSettingSourceHelp": "Збережене значення має пріоритет над середовищем сервера. Якщо значення не задано в жодному з них, використовується типове."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "збережений перелік перевищує серверну середовище; «дефальт» означає, що ні в якому разі не встановлюється.",

@@ -62,10 +62,8 @@ import {
   serviceLatencyClass,
   serviceStatusChipClass,
   serviceStatusLabel,
-  settingSource,
-  settingSourceChipClass,
-  settingSourceLabel,
 } from './adminHelpers'
+import SettingSourceChip from './SettingSourceChip'
 
 type Props = {
   application: WebApplication
@@ -176,25 +174,6 @@ const StatusRow: FunctionComponent<{ name: ReactNode; detail?: ReactNode; chip: 
     <div className="shrink-0">{chip}</div>
   </div>
 )
-
-/** Small env/persisted/default chip for the editable server settings rows. */
-const SourceChip: FunctionComponent<{ sources: Record<string, string> | null; keys: string[] }> = ({
-  sources,
-  keys,
-}) => {
-  const source = settingSource(sources, ...keys)
-  return (
-    <span
-      title="A saved override wins over the server environment; 'Default' means neither is set."
-      data-localize-tooltip=""
-      className={`inline-block rounded px-2 py-0.5 text-xs font-bold whitespace-nowrap ${settingSourceChipClass(
-        source,
-      )}`}
-    >
-      {settingSourceLabel(source)}
-    </span>
-  )
-}
 
 const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) => {
   // Second-level tabs inside the Server pane (§2 IA): split the long single
@@ -1553,7 +1532,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
               <div>
                 <div className="flex items-center gap-2">
                   <Subtitle>Update check URL</Subtitle>
-                  <SourceChip sources={settingsSources} keys={['updateCheck.url', 'updateCheckUrl']} />
+                  <SettingSourceChip sources={settingsSources} keys={['updateCheck.url', 'updateCheckUrl']} />
                 </div>
                 <Text className="mt-1 text-xs">
                   Where the server looks for new releases; used by Preferences → General → Updates. Leave empty and save
@@ -1579,7 +1558,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
               <div>
                 <div className="flex items-center gap-2">
                   <Subtitle>Plugins repository URL</Subtitle>
-                  <SourceChip sources={settingsSources} keys={['plugins.repoUrl', 'pluginsRepoUrl']} />
+                  <SettingSourceChip sources={settingsSources} keys={['plugins.repoUrl', 'pluginsRepoUrl']} />
                 </div>
                 <Text className="mt-1 text-xs">
                   Base URL of the plugins (extensions) repository powering Preferences → Plugins → Browse. The server
@@ -1608,7 +1587,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 <div className="flex min-w-0 flex-col">
                   <div className="flex items-center gap-2">
                     <Subtitle>Same-origin plugin rendering</Subtitle>
-                    <SourceChip
+                    <SettingSourceChip
                       sources={settingsSources}
                       keys={['plugins.sameOriginRendering', 'pluginsSameOriginRendering']}
                     />
@@ -1639,7 +1618,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 <div className="flex min-w-0 flex-col">
                   <div className="flex items-center gap-2">
                     <Subtitle>Nextcloud backups</Subtitle>
-                    <SourceChip
+                    <SettingSourceChip
                       sources={settingsSources}
                       keys={['nextcloudBackups.enabled', 'nextcloudBackupsEnabled']}
                     />
@@ -1722,7 +1701,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 <div>
                   <div className="flex items-center gap-2">
                     <Subtitle>Default role for new users</Subtitle>
-                    <SourceChip sources={settingsSources} keys={['registration.defaultRole']} />
+                    <SettingSourceChip sources={settingsSources} keys={['registration.defaultRole']} />
                   </div>
                   <Text className="mt-1 text-xs">
                     The role assigned to every account created through self-service sign-up. New signups are never given
@@ -1744,7 +1723,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 <div>
                   <div className="flex items-center gap-2">
                     <Subtitle>Email-domain policy</Subtitle>
-                    <SourceChip sources={settingsSources} keys={['registration.domainMode']} />
+                    <SettingSourceChip sources={settingsSources} keys={['registration.domainMode']} />
                   </div>
                   <Text className="mt-1 text-xs">
                     Restrict which email domains may sign up. In <strong>allowlist</strong> mode only the listed domains
@@ -1763,7 +1742,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                   </div>
                   <div className="mt-3 flex items-center gap-2">
                     <Text className="text-passive-1 text-xs font-medium">Domains</Text>
-                    <SourceChip sources={settingsSources} keys={['registration.domainList']} />
+                    <SettingSourceChip sources={settingsSources} keys={['registration.domainList']} />
                   </div>
                   <textarea
                     className="border-border bg-default text-foreground mt-1 h-24 w-96 max-w-full rounded border p-2 text-sm"
@@ -1800,7 +1779,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                     <div>
                       <div className="flex items-center gap-2">
                         <Text className="text-passive-1 text-xs font-medium">Per-IP signups</Text>
-                        <SourceChip sources={settingsSources} keys={['registration.signupsPerIpMax']} />
+                        <SettingSourceChip sources={settingsSources} keys={['registration.signupsPerIpMax']} />
                       </div>
                       <Text className="text-passive-1 mt-1 text-xs">
                         Maximum new accounts allowed from one client IP within the rolling window.
@@ -1834,7 +1813,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                           onClick={() => void saveSignupsPerIpWindow()}
                           disabled={settingsSaving}
                         />
-                        <SourceChip sources={settingsSources} keys={['registration.signupsPerIpWindowHours']} />
+                        <SettingSourceChip sources={settingsSources} keys={['registration.signupsPerIpWindowHours']} />
                       </div>
                     </div>
 
@@ -1842,7 +1821,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                     <div>
                       <div className="flex items-center gap-2">
                         <Text className="text-passive-1 text-xs font-medium">Per-week (whole instance)</Text>
-                        <SourceChip sources={settingsSources} keys={['registration.signupsPerWeekMax']} />
+                        <SettingSourceChip sources={settingsSources} keys={['registration.signupsPerWeekMax']} />
                       </div>
                       <Text className="text-passive-1 mt-1 text-xs">
                         Global cap on new accounts created across the whole instance in any rolling 7-day period.
@@ -1868,7 +1847,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                     <div>
                       <div className="flex items-center gap-2">
                         <Text className="text-passive-1 text-xs font-medium">Per-device (soft)</Text>
-                        <SourceChip sources={settingsSources} keys={['registration.signupsPerDeviceMax']} />
+                        <SettingSourceChip sources={settingsSources} keys={['registration.signupsPerDeviceMax']} />
                       </div>
                       <Text className="text-passive-1 mt-1 text-xs">
                         Maximum new accounts per browser within the window.{' '}
@@ -1906,7 +1885,10 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                           onClick={() => void saveSignupsPerDeviceWindow()}
                           disabled={settingsSaving}
                         />
-                        <SourceChip sources={settingsSources} keys={['registration.signupsPerDeviceWindowHours']} />
+                        <SettingSourceChip
+                          sources={settingsSources}
+                          keys={['registration.signupsPerDeviceWindowHours']}
+                        />
                       </div>
                     </div>
                   </div>
@@ -1917,7 +1899,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <Subtitle>Require email confirmation</Subtitle>
-                      <SourceChip sources={settingsSources} keys={['registration.emailConfirmationEnabled']} />
+                      <SettingSourceChip sources={settingsSources} keys={['registration.emailConfirmationEnabled']} />
                     </div>
                     <Switch
                       checked={Boolean(serverSettings?.registration?.emailConfirmationEnabled)}
@@ -1935,7 +1917,10 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                       <div>
                         <div className="flex items-center gap-2">
                           <Text className="text-passive-1 text-xs font-medium">Gating mode</Text>
-                          <SourceChip sources={settingsSources} keys={['registration.emailConfirmationGating']} />
+                          <SettingSourceChip
+                            sources={settingsSources}
+                            keys={['registration.emailConfirmationGating']}
+                          />
                         </div>
                         <div className="mt-1 w-96 max-w-full">
                           <Dropdown
@@ -1959,7 +1944,10 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                       <div>
                         <div className="flex items-center gap-2">
                           <Text className="text-passive-1 text-xs font-medium">Web app base URL</Text>
-                          <SourceChip sources={settingsSources} keys={['registration.emailConfirmationBaseUrl']} />
+                          <SettingSourceChip
+                            sources={settingsSources}
+                            keys={['registration.emailConfirmationBaseUrl']}
+                          />
                         </div>
                         <input
                           type="url"
@@ -1974,7 +1962,10 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                       <div>
                         <div className="flex items-center gap-2">
                           <Text className="text-passive-1 text-xs font-medium">Email subject</Text>
-                          <SourceChip sources={settingsSources} keys={['registration.emailConfirmationSubject']} />
+                          <SettingSourceChip
+                            sources={settingsSources}
+                            keys={['registration.emailConfirmationSubject']}
+                          />
                         </div>
                         <input
                           type="text"
@@ -1988,7 +1979,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                       <div>
                         <div className="flex items-center gap-2">
                           <Text className="text-passive-1 text-xs font-medium">Email body</Text>
-                          <SourceChip sources={settingsSources} keys={['registration.emailConfirmationBody']} />
+                          <SettingSourceChip sources={settingsSources} keys={['registration.emailConfirmationBody']} />
                         </div>
                         <textarea
                           className="border-border bg-default text-foreground mt-1 h-32 w-96 max-w-full rounded border p-2 text-sm"
@@ -2024,7 +2015,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Title>Invite-only signups</Title>
-              <SourceChip sources={settingsSources} keys={['registration.inviteOnly']} />
+              <SettingSourceChip sources={settingsSources} keys={['registration.inviteOnly']} />
             </div>
             {settingsLoading ? (
               <Spinner className="h-5 w-5" />
@@ -2221,7 +2212,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Title>Approval queue</Title>
-              <SourceChip sources={settingsSources} keys={['registration.approvalRequired']} />
+              <SettingSourceChip sources={settingsSources} keys={['registration.approvalRequired']} />
             </div>
             {settingsLoading ? (
               <Spinner className="h-5 w-5" />
@@ -2324,7 +2315,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
               <div>
                 <div className="flex items-center gap-2">
                   <Text className="text-passive-1 text-xs font-medium">Maximum total accounts</Text>
-                  <SourceChip sources={settingsSources} keys={['registration.maxTotalAccounts']} />
+                  <SettingSourceChip sources={settingsSources} keys={['registration.maxTotalAccounts']} />
                 </div>
                 <Text className="text-passive-1 mt-1 text-xs">
                   Hard cap on the total number of accounts on this instance. 0 or blank means unlimited. Enforcement
@@ -2364,7 +2355,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                   <div className="text-passive-1 flex flex-col text-xs">
                     <div className="flex items-center gap-2">
                       Opens at (UTC)
-                      <SourceChip sources={settingsSources} keys={['registration.signupsOpenAt']} />
+                      <SettingSourceChip sources={settingsSources} keys={['registration.signupsOpenAt']} />
                     </div>
                     <input
                       type="datetime-local"
@@ -2384,7 +2375,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                   <div className="text-passive-1 flex flex-col text-xs">
                     <div className="flex items-center gap-2">
                       Closes at (UTC)
-                      <SourceChip sources={settingsSources} keys={['registration.signupsCloseAt']} />
+                      <SettingSourceChip sources={settingsSources} keys={['registration.signupsCloseAt']} />
                     </div>
                     <input
                       type="datetime-local"
@@ -2408,7 +2399,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
               <div className="border-border border-t pt-4">
                 <div className="flex items-center gap-2">
                   <Text className="text-passive-1 text-xs font-medium">Invites per user</Text>
-                  <SourceChip sources={settingsSources} keys={['registration.invitesPerUser']} />
+                  <SettingSourceChip sources={settingsSources} keys={['registration.invitesPerUser']} />
                 </div>
                 <Text className="text-passive-1 mt-1 text-xs">
                   How many active invite links each normal user may hold, letting them invite others without an admin. 0
@@ -2464,7 +2455,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                   <div className="flex min-w-0 flex-col">
                     <div className="flex items-center gap-2">
                       <Subtitle>Server-side OCR</Subtitle>
-                      <SourceChip sources={settingsSources} keys={['ocr.serverEnabled']} />
+                      <SettingSourceChip sources={settingsSources} keys={['ocr.serverEnabled']} />
                     </div>
                     <Text className="mt-1 text-xs">
                       Master switch for the <code>/v1/ocr/recognize</code> endpoint (OCR_SERVER_ENABLED). A user must
@@ -2484,7 +2475,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 <div>
                   <div className="flex items-center gap-2">
                     <Subtitle>Server OCR default language</Subtitle>
-                    <SourceChip sources={settingsSources} keys={['ocr.defaultLanguage']} />
+                    <SettingSourceChip sources={settingsSources} keys={['ocr.defaultLanguage']} />
                   </div>
                   <Text className="mt-1 text-xs">
                     Tesseract language code used when a request does not specify one (e.g. <code>eng</code> or{' '}
@@ -2511,7 +2502,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                   <div>
                     <div className="flex items-center gap-2">
                       <Subtitle>Max pages / request</Subtitle>
-                      <SourceChip sources={settingsSources} keys={['ocr.maxPages']} />
+                      <SettingSourceChip sources={settingsSources} keys={['ocr.maxPages']} />
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <DecoratedInput
@@ -2528,7 +2519,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                   <div>
                     <div className="flex items-center gap-2">
                       <Subtitle>Max image bytes / page</Subtitle>
-                      <SourceChip sources={settingsSources} keys={['ocr.maxImageBytes']} />
+                      <SettingSourceChip sources={settingsSources} keys={['ocr.maxImageBytes']} />
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <DecoratedInput
@@ -2550,7 +2541,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                   <div className="flex min-w-0 flex-col">
                     <div className="flex items-center gap-2">
                       <Subtitle>Browser (on-device) OCR</Subtitle>
-                      <SourceChip sources={settingsSources} keys={['ocr.clientEnabled']} />
+                      <SettingSourceChip sources={settingsSources} keys={['ocr.clientEnabled']} />
                     </div>
                     <Text className="mt-1 text-xs">
                       Offers the client-side "Extract text (OCR)" action (OCR_ENABLED). Nothing leaves the device.
@@ -2570,7 +2561,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 <div>
                   <div className="flex items-center gap-2">
                     <Subtitle>Browser OCR default language</Subtitle>
-                    <SourceChip sources={settingsSources} keys={['ocr.clientDefaultLanguage']} />
+                    <SettingSourceChip sources={settingsSources} keys={['ocr.clientDefaultLanguage']} />
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <DecoratedInput
@@ -2604,7 +2595,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                   <div className="flex min-w-0 flex-col">
                     <div className="flex items-center gap-2">
                       <Subtitle>Workflows enabled</Subtitle>
-                      <SourceChip sources={settingsSources} keys={['workflows.enabled']} />
+                      <SettingSourceChip sources={settingsSources} keys={['workflows.enabled']} />
                     </div>
                     <Text className="mt-1 text-xs">
                       Discovery master switch (WORKFLOWS_ENABLED). A user must also be enabled on the Users tab. This
@@ -2624,7 +2615,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 <div>
                   <div className="flex items-center gap-2">
                     <Subtitle>Public n8n URL</Subtitle>
-                    <SourceChip sources={settingsSources} keys={['workflows.publicUrl']} />
+                    <SettingSourceChip sources={settingsSources} keys={['workflows.publicUrl']} />
                   </div>
                   <Text className="mt-1 text-xs">
                     Browser-facing WORKFLOWS_PUBLIC_URL. Use a distinct HTTPS hostname with n8n&apos;s own login and
@@ -2732,7 +2723,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
               <div>
                 <div className="flex items-center gap-2">
                   <Subtitle>Log level</Subtitle>
-                  <SourceChip sources={settingsSources} keys={['logging.level']} />
+                  <SettingSourceChip sources={settingsSources} keys={['logging.level']} />
                 </div>
                 <Text className="mt-1 text-xs">
                   From least to most verbose: error, warn, info, http, verbose, debug, silly. The default is info.

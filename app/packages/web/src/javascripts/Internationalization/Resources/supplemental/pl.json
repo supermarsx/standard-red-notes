@@ -2341,7 +2341,11 @@
     "adminRegistrationDisableHelp": "Blokuje tworzenie kont w tej instancji. Blokada zależy również od zmiennej środowiskowej {{variable}}.",
     "adminRegistrationEnvironmentBlocked": "Zmienna środowiskowa jest włączona i blokuje rejestrację.",
     "adminRegistrationEnvironmentUnset": "Zmienna środowiskowa nie jest ustawiona.",
-    "adminRegistrationUpdateFailed": "Nie udało się zaktualizować ustawienia rejestracji."
+    "adminRegistrationUpdateFailed": "Nie udało się zaktualizować ustawienia rejestracji.",
+    "adminSettingSourceEnvironment": "Ze środowiska",
+    "adminSettingSourceOverride": "Zapisane nadpisanie",
+    "adminSettingSourceDefault": "Domyślne",
+    "adminSettingSourceHelp": "Zapisane nadpisanie ma pierwszeństwo przed środowiskiem serwera. Jeśli żadne nie podaje wartości, używana jest wartość domyślna."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "przechowywany przełom wygrywa nad środowiskiem serwera; „default” oznacza, że nie jest ustawiony.",

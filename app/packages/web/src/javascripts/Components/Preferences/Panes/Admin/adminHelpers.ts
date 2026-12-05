@@ -931,15 +931,15 @@ export type AdminServerSettingsResponse = {
   sources?: Record<string, string>
 }
 
-/** Human label for a source chip. Unknown strings fall back to "default". */
-export const settingSourceLabel = (source: string | null | undefined): string => {
+/** Translation key for a source chip. Unknown strings fall back to "default". */
+export const settingSourceLabelKey = (source: string | null | undefined) => {
   switch (source) {
     case 'env':
-      return 'From environment'
+      return 'adminSettingSourceEnvironment'
     case 'persisted':
-      return 'Saved override'
+      return 'adminSettingSourceOverride'
     default:
-      return 'Default'
+      return 'adminSettingSourceDefault'
   }
 }
 

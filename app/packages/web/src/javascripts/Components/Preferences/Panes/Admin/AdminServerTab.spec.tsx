@@ -256,6 +256,7 @@ describe('AdminServerTab — 6 subtabs mount with content (vanish guard)', () =>
       expect(tabWithText('Registo e novas contas')?.getAttribute('aria-selected')).toBe('true')
       expect(container.querySelector('[aria-label="Desativar novos registos"]')).not.toBeNull()
       expect(container.textContent).toContain('DISABLE_USER_REGISTRATION')
+      expect(container.textContent).toContain('Predefinição')
 
       await act(() => changeLanguage('en-GB'))
       expect(tabWithText('Registration & sign-ups')?.getAttribute('aria-selected')).toBe('true')

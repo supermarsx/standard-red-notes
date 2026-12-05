@@ -2851,7 +2851,11 @@
     "adminRegistrationDisableHelp": "阻止在此实例上注册新账户。此限制也取决于环境变量 {{variable}}。",
     "adminRegistrationEnvironmentBlocked": "环境变量已启用并阻止注册。",
     "adminRegistrationEnvironmentUnset": "尚未设置环境变量。",
-    "adminRegistrationUpdateFailed": "无法更新注册设置。"
+    "adminRegistrationUpdateFailed": "无法更新注册设置。",
+    "adminSettingSourceEnvironment": "来自环境变量",
+    "adminSettingSourceOverride": "已保存的覆盖值",
+    "adminSettingSourceDefault": "默认值",
+    "adminSettingSourceHelp": "已保存的覆盖值优先于服务器环境变量。两处均未提供值时使用默认值。"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "保存的超级胜利超过服务器环境;“默认”意味着也不设置。",

@@ -2895,7 +2895,11 @@
     "adminRegistrationDisableHelp": "Блокирует создание аккаунтов на этом экземпляре. Блокировка также зависит от переменной среды {{variable}}.",
     "adminRegistrationEnvironmentBlocked": "Переменная среды включена и блокирует регистрацию.",
     "adminRegistrationEnvironmentUnset": "Переменная среды не задана.",
-    "adminRegistrationUpdateFailed": "Не удалось обновить настройку регистрации."
+    "adminRegistrationUpdateFailed": "Не удалось обновить настройку регистрации.",
+    "adminSettingSourceEnvironment": "Из среды",
+    "adminSettingSourceOverride": "Сохранённое переопределение",
+    "adminSettingSourceDefault": "По умолчанию",
+    "adminSettingSourceHelp": "Сохранённое значение имеет приоритет над окружением сервера. Если значение не задано ни там, ни там, используется значение по умолчанию."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "сбереженный переход выигрывает над серверной средой; «дефальт» означает, что не установлен.",

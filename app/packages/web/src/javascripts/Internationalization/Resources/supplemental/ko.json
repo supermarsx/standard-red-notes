@@ -2851,7 +2851,11 @@
     "adminRegistrationDisableHelp": "이 인스턴스에서 새 계정 가입을 차단합니다. 차단 적용은 환경 변수 {{variable}}에도 영향을 받습니다.",
     "adminRegistrationEnvironmentBlocked": "환경 변수가 활성화되어 신규 가입이 차단됩니다.",
     "adminRegistrationEnvironmentUnset": "환경 변수가 설정되지 않았습니다.",
-    "adminRegistrationUpdateFailed": "가입 설정을 업데이트하지 못했습니다."
+    "adminRegistrationUpdateFailed": "가입 설정을 업데이트하지 못했습니다.",
+    "adminSettingSourceEnvironment": "환경 변수",
+    "adminSettingSourceOverride": "저장된 재정의",
+    "adminSettingSourceDefault": "기본값",
+    "adminSettingSourceHelp": "저장된 재정의 값이 서버 환경 변수보다 우선합니다. 둘 다 값을 제공하지 않으면 기본값이 적용됩니다."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "저장된 오버리드가 서버 환경을 넘어서고 ‘기본’은 설정되지 않는다는 것을 의미합니다.",

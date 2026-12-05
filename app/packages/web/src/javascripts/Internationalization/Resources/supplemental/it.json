@@ -2322,7 +2322,11 @@
     "adminRegistrationDisableHelp": "Impedisce la creazione di nuovi account su questa istanza. Il blocco dipende anche dalla variabile d’ambiente {{variable}}.",
     "adminRegistrationEnvironmentBlocked": "La variabile d’ambiente è attiva e blocca le registrazioni.",
     "adminRegistrationEnvironmentUnset": "La variabile d’ambiente non è impostata.",
-    "adminRegistrationUpdateFailed": "Impossibile aggiornare l’impostazione di registrazione."
+    "adminRegistrationUpdateFailed": "Impossibile aggiornare l’impostazione di registrazione.",
+    "adminSettingSourceEnvironment": "Dall’ambiente",
+    "adminSettingSourceOverride": "Valore personalizzato salvato",
+    "adminSettingSourceDefault": "Predefinito",
+    "adminSettingSourceHelp": "Un valore salvato ha la precedenza sull’ambiente del server. Se nessuno dei due fornisce un valore, si usa quello predefinito."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "un'eccellenza salata vince sopra l'ambiente server; 'default' significa che non viene nemmeno impostato.",

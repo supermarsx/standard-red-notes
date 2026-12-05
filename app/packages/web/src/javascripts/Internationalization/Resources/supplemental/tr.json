@@ -2303,7 +2303,11 @@
     "adminRegistrationDisableHelp": "Bu sunucu örneğinde yeni hesap oluşturmayı engelleyin. Engelleme ayrıca {{variable}} ortam değişkenine bağlıdır.",
     "adminRegistrationEnvironmentBlocked": "Ortam değişkeni etkin ve yeni kayıtları engelliyor.",
     "adminRegistrationEnvironmentUnset": "Ortam değişkeni ayarlanmamış.",
-    "adminRegistrationUpdateFailed": "Kayıt ayarı güncellenemedi."
+    "adminRegistrationUpdateFailed": "Kayıt ayarı güncellenemedi.",
+    "adminSettingSourceEnvironment": "Ortamdan",
+    "adminSettingSourceOverride": "Kaydedilmiş geçersiz kılma",
+    "adminSettingSourceDefault": "Varsayılan",
+    "adminSettingSourceHelp": "Kaydedilmiş değer sunucu ortamındaki değerden önceliklidir. İkisi de bir değer sağlamazsa varsayılan kullanılır."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "kaydedilen bir aşırı kazanç sunucunun çevresinden geçer; 'varsayılan' anlamına gelir, ayarlanmaz.",

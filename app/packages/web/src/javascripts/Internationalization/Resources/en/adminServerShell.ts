@@ -1,4 +1,9 @@
 export default {
+  adminSettingSourceEnvironment: 'From environment',
+  adminSettingSourceOverride: 'Saved override',
+  adminSettingSourceDefault: 'Default',
+  adminSettingSourceHelp:
+    'A saved override takes precedence over the server environment. Default applies when neither supplies a value.',
   adminServerIntroduction:
     'Manage instance configuration, health and integrations. Saved settings override the matching environment variables until cleared.',
   adminRegistrationTab: 'Registration & signups',

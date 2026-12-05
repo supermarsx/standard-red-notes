@@ -20,10 +20,8 @@ import {
   buildDailyLimitSettingUpdate,
   buildTokenLimitSettingUpdate,
   buildUrlSettingUpdate,
-  settingSource,
-  settingSourceChipClass,
-  settingSourceLabel,
 } from './adminHelpers'
+import SettingSourceChip from './SettingSourceChip'
 import AiProfilesSection from './AiProfilesSection'
 import AssistantInternetAccessSetting from './AssistantInternetAccessSetting'
 import BackendProfilesSection from './BackendProfilesSection'
@@ -39,23 +37,6 @@ type Props = {
 }
 
 type ServerSettingsPartial = Parameters<WebApplication['legacyApi']['adminSetServerSettings']>[0]
-
-/** Small chip showing where a setting's active value comes from (env/persisted/default). */
-const SourceChip: FunctionComponent<{ sources: Record<string, string> | null; keys: string[] }> = ({
-  sources,
-  keys,
-}) => {
-  const source = settingSource(sources, ...keys)
-  return (
-    <span
-      title="A saved override wins over the server environment; 'Default' means neither is set."
-      data-localize-tooltip=""
-      className={`inline-block rounded px-2 py-0.5 text-xs font-bold whitespace-nowrap ${settingSourceChipClass(source)}`}
-    >
-      {settingSourceLabel(source)}
-    </span>
-  )
-}
 
 /** Green/neutral "Configured" badge for a provider whose secret is write-only. */
 const ConfiguredBadge: FunctionComponent<{ configured: boolean | undefined }> = ({ configured }) => (
@@ -411,7 +392,7 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Subtitle>Anthropic (Claude)</Subtitle>
             <div className="flex items-center gap-2">
-              <SourceChip sources={sources} keys={['ai.anthropicApiKey', 'anthropicApiKey']} />
+              <SettingSourceChip sources={sources} keys={['ai.anthropicApiKey', 'anthropicApiKey']} />
               <ConfiguredBadge configured={ai?.anthropicConfigured} />
             </div>
           </div>
@@ -451,7 +432,7 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Subtitle>OpenAI-compatible</Subtitle>
             <div className="flex items-center gap-2">
-              <SourceChip sources={sources} keys={['ai.openaiApiKey', 'openaiApiKey']} />
+              <SettingSourceChip sources={sources} keys={['ai.openaiApiKey', 'openaiApiKey']} />
               <ConfiguredBadge configured={ai?.openaiConfigured} />
             </div>
           </div>
@@ -485,7 +466,7 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
           <div className="mt-3">
             <div className="flex items-center gap-2">
               <Subtitle>Base URL</Subtitle>
-              <SourceChip sources={sources} keys={['ai.openaiBaseUrl', 'openaiBaseUrl']} />
+              <SettingSourceChip sources={sources} keys={['ai.openaiBaseUrl', 'openaiBaseUrl']} />
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <DecoratedInput
@@ -516,7 +497,7 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Subtitle>Ollama (native API)</Subtitle>
             <div className="flex items-center gap-2">
-              <SourceChip sources={sources} keys={['ai.ollamaUrl', 'ollamaUrl']} />
+              <SettingSourceChip sources={sources} keys={['ai.ollamaUrl', 'ollamaUrl']} />
               <ConfiguredBadge configured={Boolean(ai?.ollamaUrl)} />
             </div>
           </div>
@@ -557,7 +538,7 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
             void save('internet-access', { ai: { internetAccessEnabled: null } }, 'Internet access policy reset.')
           }
         />
-        <SourceChip sources={sources} keys={['ai.internetAccessEnabled']} />
+        <SettingSourceChip sources={sources} keys={['ai.internetAccessEnabled']} />
       </PreferencesSegment>
       <HorizontalSeparator classes="my-4" />
 
@@ -565,7 +546,7 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
       <PreferencesSegment>
         <div className="flex items-center gap-2">
           <Title>Limits</Title>
-          <SourceChip sources={sources} keys={['ai.dailyRequestLimit', 'dailyRequestLimit']} />
+          <SettingSourceChip sources={sources} keys={['ai.dailyRequestLimit', 'dailyRequestLimit']} />
         </div>
         <Text className="mt-1">
           Server-wide daily AI request limit per user. 0 or empty means unlimited. Per-user allowances (AI enabled,
@@ -590,8 +571,8 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
 
         <div className="mt-4 flex items-center gap-2">
           <Subtitle>Token limits (per user)</Subtitle>
-          <SourceChip sources={sources} keys={['ai.fiveHourTokenLimit', 'fiveHourTokenLimit']} />
-          <SourceChip sources={sources} keys={['ai.weeklyTokenLimit', 'weeklyTokenLimit']} />
+          <SettingSourceChip sources={sources} keys={['ai.fiveHourTokenLimit', 'fiveHourTokenLimit']} />
+          <SettingSourceChip sources={sources} keys={['ai.weeklyTokenLimit', 'weeklyTokenLimit']} />
         </div>
         <Text className="mt-1">
           Per-user AI token ceilings over rolling windows. A request is refused before it starts once the user is at or

@@ -2306,7 +2306,11 @@
     "adminRegistrationDisableHelp": "このインスタンスでの新規アカウント登録をブロックします。ブロックの適用は環境変数 {{variable}} にも依存します。",
     "adminRegistrationEnvironmentBlocked": "環境変数が有効で、新規登録はブロックされています。",
     "adminRegistrationEnvironmentUnset": "環境変数は設定されていません。",
-    "adminRegistrationUpdateFailed": "登録設定を更新できませんでした。"
+    "adminRegistrationUpdateFailed": "登録設定を更新できませんでした。",
+    "adminSettingSourceEnvironment": "環境変数",
+    "adminSettingSourceOverride": "保存済みの上書き設定",
+    "adminSettingSourceDefault": "既定値",
+    "adminSettingSourceHelp": "保存済みの上書き設定はサーバーの環境変数より優先されます。いずれにも値がない場合は既定値が使われます。"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "保存されたオーバーラインはサーバー環境を上回る; 「デフォルト」は設定されていないことを意味します。",

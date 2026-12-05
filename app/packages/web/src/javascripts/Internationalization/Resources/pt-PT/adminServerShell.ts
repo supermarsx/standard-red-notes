@@ -1,4 +1,9 @@
 export default {
+  adminSettingSourceEnvironment: 'Do ambiente',
+  adminSettingSourceOverride: 'Substituição guardada',
+  adminSettingSourceDefault: 'Predefinição',
+  adminSettingSourceHelp:
+    'Uma substituição guardada prevalece sobre o ambiente do servidor. Usa-se a predefinição quando nenhum dos dois fornece um valor.',
   adminServerIntroduction:
     'Faça a gestão da configuração, do estado e das integrações da instância. As definições guardadas prevalecem sobre as variáveis de ambiente correspondentes até serem repostas.',
   adminRegistrationTab: 'Registo e novas contas',

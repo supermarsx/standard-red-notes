@@ -2322,7 +2322,11 @@
     "adminRegistrationDisableHelp": "Impide crear cuentas en esta instancia. El bloqueo también depende de la variable de entorno {{variable}}.",
     "adminRegistrationEnvironmentBlocked": "La variable de entorno está activada y bloquea los registros.",
     "adminRegistrationEnvironmentUnset": "La variable de entorno no está configurada.",
-    "adminRegistrationUpdateFailed": "No se pudo actualizar el ajuste de registro."
+    "adminRegistrationUpdateFailed": "No se pudo actualizar el ajuste de registro.",
+    "adminSettingSourceEnvironment": "Del entorno",
+    "adminSettingSourceOverride": "Valor guardado",
+    "adminSettingSourceDefault": "Predeterminado",
+    "adminSettingSourceHelp": "El valor guardado tiene prioridad sobre el entorno del servidor. Se usa el valor predeterminado cuando ninguno de los dos proporciona uno."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "una sobrecopa salgada gana sobre el entorno del servidor; 'default' significa que tampoco se establece.",

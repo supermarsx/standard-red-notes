@@ -2322,7 +2322,11 @@
     "adminRegistrationDisableHelp": "Bloque la création de comptes sur cette instance. Le blocage dépend aussi de la variable d’environnement {{variable}}.",
     "adminRegistrationEnvironmentBlocked": "La variable d’environnement est activée et bloque les inscriptions.",
     "adminRegistrationEnvironmentUnset": "La variable d’environnement n’est pas définie.",
-    "adminRegistrationUpdateFailed": "Impossible de mettre à jour le paramètre d’inscription."
+    "adminRegistrationUpdateFailed": "Impossible de mettre à jour le paramètre d’inscription.",
+    "adminSettingSourceEnvironment": "De l’environnement",
+    "adminSettingSourceOverride": "Valeur personnalisée enregistrée",
+    "adminSettingSourceDefault": "Valeur par défaut",
+    "adminSettingSourceHelp": "La valeur enregistrée prévaut sur celle de l’environnement du serveur. En l’absence des deux, la valeur par défaut s’applique."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "un surride sauvé gagne sur l'environnement du serveur; \"defaut\" signifie que ne sera pas non plus définie.",

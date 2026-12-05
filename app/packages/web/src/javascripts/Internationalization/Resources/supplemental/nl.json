@@ -2303,7 +2303,11 @@
     "adminRegistrationDisableHelp": "Blokkeer het aanmaken van nieuwe accounts op deze instantie. De blokkade hangt ook af van de omgevingsvariabele {{variable}}.",
     "adminRegistrationEnvironmentBlocked": "De omgevingsvariabele is ingeschakeld en blokkeert registraties.",
     "adminRegistrationEnvironmentUnset": "De omgevingsvariabele is niet ingesteld.",
-    "adminRegistrationUpdateFailed": "De registratie-instelling kon niet worden bijgewerkt."
+    "adminRegistrationUpdateFailed": "De registratie-instelling kon niet worden bijgewerkt.",
+    "adminSettingSourceEnvironment": "Uit de omgeving",
+    "adminSettingSourceOverride": "Opgeslagen overschrijving",
+    "adminSettingSourceDefault": "Standaard",
+    "adminSettingSourceHelp": "Een opgeslagen overschrijving heeft voorrang op de serveromgeving. Als beide leeg zijn, geldt de standaardwaarde."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "een opgeslagen overlijden over de serveromgeving; 'default' betekent ook niet ingesteld.",
