@@ -3290,7 +3290,7 @@
     "accountRecoveryDisableFailed": "No se pudo desactivar la recuperación de la cuenta.",
     "accountRecoverySaveCode": "Guarda tu nuevo código de recuperación de la cuenta",
     "accountRecoveryCodeShownOnce": "Este código solo se muestra una vez",
-    "accountRecoveryCodeWarning": "Guarda el código en un gestor de contraseñas seguro o en un lugar sin conexión. El código puede descifrar las claves de tu cuenta. La autenticación multifactor sigue siendo necesaria para iniciar sesión en el servidor. Protege el código y el equipo donde lo utilices.",
+    "accountRecoveryCodeWarning": "Guarda el código en un gestor de contraseñas seguro o en un lugar sin conexión. Quien copie el código puede descifrar las claves de tu cuenta sin conexión. La autenticación multifactor sigue siendo necesaria para iniciar sesión en el servidor. Protege el código y el equipo donde lo utilices.",
     "accountRecoveryNewCode": "Nuevo código de recuperación de la cuenta",
     "accountRecoveryCopyCode": "Copiar código de recuperación",
     "accountRecoveryCodeSaved": "He guardado este código de recuperación en un lugar seguro",

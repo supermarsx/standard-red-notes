@@ -3151,7 +3151,7 @@
     "accountRecoveryDisableFailed": "Não foi possível desativar a recuperação da conta.",
     "accountRecoverySaveCode": "Salve seu novo código de recuperação da conta",
     "accountRecoveryCodeShownOnce": "Este código é exibido uma única vez",
-    "accountRecoveryCodeWarning": "Salve o código em um gerenciador de senhas seguro ou em um local offline. Ele permite descriptografar as chaves da sua conta. A autenticação multifator continua sendo exigida para fazer login no servidor. Proteja o código e o computador em que você o utiliza.",
+    "accountRecoveryCodeWarning": "Salve o código em um gerenciador de senhas seguro ou em um local offline. Quem copiar o código poderá descriptografar as chaves da sua conta offline. A autenticação multifator continua sendo exigida para fazer login no servidor. Proteja o código e o computador em que você o utiliza.",
     "accountRecoveryNewCode": "Novo código de recuperação da conta",
     "accountRecoveryCopyCode": "Copiar código de recuperação",
     "accountRecoveryCodeSaved": "Salvei este código de recuperação em um local seguro",

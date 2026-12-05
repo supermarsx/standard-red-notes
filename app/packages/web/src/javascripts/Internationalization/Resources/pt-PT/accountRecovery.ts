@@ -31,7 +31,7 @@ export const accountRecovery = {
   accountRecoverySaveCode: 'Guarda o teu novo código de recuperação da conta',
   accountRecoveryCodeShownOnce: 'Este código é apresentado uma única vez',
   accountRecoveryCodeWarning:
-    'Guarda o código num gestor de palavras-passe seguro ou num local offline. O código permite decifrar as chaves da tua conta. A autenticação multifator continua a ser necessária para iniciar sessão no servidor. Protege o código e o computador onde o utilizas.',
+    'Guarda o código num gestor de palavras-passe seguro ou num local offline. Quem copiar o código poderá decifrar as chaves da tua conta offline. A autenticação multifator continua a ser necessária para iniciar sessão no servidor. Protege o código e o computador onde o utilizas.',
   accountRecoveryNewCode: 'Novo código de recuperação da conta',
   accountRecoveryCopyCode: 'Copiar o código de recuperação',
   accountRecoveryCodeSaved: 'Guardei este código de recuperação num local seguro',

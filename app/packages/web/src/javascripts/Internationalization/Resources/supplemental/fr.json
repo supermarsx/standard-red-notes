@@ -3290,7 +3290,7 @@
     "accountRecoveryDisableFailed": "Impossible de désactiver la récupération du compte.",
     "accountRecoverySaveCode": "Enregistrez votre nouveau code de récupération du compte",
     "accountRecoveryCodeShownOnce": "Ce code ne s’affiche qu’une fois",
-    "accountRecoveryCodeWarning": "Enregistrez le code dans un gestionnaire de mots de passe sécurisé ou dans un emplacement hors ligne. Il permet de déchiffrer les clés de votre compte. L’authentification multifacteur reste nécessaire pour vous connecter au serveur. Protégez le code et l’ordinateur sur lequel vous l’utilisez.",
+    "accountRecoveryCodeWarning": "Enregistrez le code dans un gestionnaire de mots de passe sécurisé ou dans un emplacement hors ligne. Toute personne qui copie le code peut déchiffrer les clés de votre compte hors ligne. L’authentification multifacteur reste nécessaire pour vous connecter au serveur. Protégez le code et l’ordinateur sur lequel vous l’utilisez.",
     "accountRecoveryNewCode": "Nouveau code de récupération du compte",
     "accountRecoveryCopyCode": "Copier le code de récupération",
     "accountRecoveryCodeSaved": "J’ai conservé ce code de récupération en lieu sûr",

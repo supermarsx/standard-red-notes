@@ -3309,7 +3309,7 @@
     "accountRecoveryDisableFailed": "Nie udało się wyłączyć odzyskiwania konta.",
     "accountRecoverySaveCode": "Zapisz nowy kod odzyskiwania konta",
     "accountRecoveryCodeShownOnce": "Ten kod jest wyświetlany tylko raz",
-    "accountRecoveryCodeWarning": "Zapisz kod w bezpiecznym menedżerze haseł lub w miejscu bez dostępu do internetu. Kod pozwala odszyfrować klucze konta. Logowanie do serwera nadal wymaga uwierzytelniania wieloskładnikowego. Chroń kod oraz komputer, na którym go używasz.",
+    "accountRecoveryCodeWarning": "Zapisz kod w bezpiecznym menedżerze haseł lub w miejscu bez dostępu do internetu. Każdy, kto skopiuje kod, może odszyfrować klucze konta bez połączenia z internetem. Logowanie do serwera nadal wymaga uwierzytelniania wieloskładnikowego. Chroń kod oraz komputer, na którym go używasz.",
     "accountRecoveryNewCode": "Nowy kod odzyskiwania konta",
     "accountRecoveryCopyCode": "Skopiuj kod odzyskiwania",
     "accountRecoveryCodeSaved": "Kod odzyskiwania zapisano w bezpiecznym miejscu",

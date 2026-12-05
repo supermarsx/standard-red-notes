@@ -3271,7 +3271,7 @@
     "accountRecoveryDisableFailed": "Accountherstel kon niet worden uitgeschakeld.",
     "accountRecoverySaveCode": "Bewaar je nieuwe herstelcode",
     "accountRecoveryCodeShownOnce": "Deze code wordt één keer getoond",
-    "accountRecoveryCodeWarning": "Bewaar de code in een veilige wachtwoordmanager of offline. Met de code kun je de sleutels van je account ontsleutelen. Meervoudige verificatie blijft vereist om je bij de server aan te melden. Bescherm de code en de computer waarop je deze gebruikt.",
+    "accountRecoveryCodeWarning": "Bewaar de code in een veilige wachtwoordmanager of offline. Iedereen die de code kopieert, kan je accountsleutels offline ontsleutelen. Meervoudige verificatie blijft vereist om je bij de server aan te melden. Bescherm de code en de computer waarop je deze gebruikt.",
     "accountRecoveryNewCode": "Nieuwe herstelcode voor je account",
     "accountRecoveryCopyCode": "Herstelcode kopiëren",
     "accountRecoveryCodeSaved": "Ik heb deze herstelcode op een veilige plek opgeslagen",

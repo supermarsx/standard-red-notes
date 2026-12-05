@@ -30,7 +30,7 @@ export const accountRecovery = {
   accountRecoverySaveCode: 'Save your new account recovery code',
   accountRecoveryCodeShownOnce: 'This code is shown once',
   accountRecoveryCodeWarning:
-    'Save the code in a secure password manager or offline location. The code can decrypt your account keys. Multi-factor authentication is still required for server sign-in. Protect the code and the computer where you use it.',
+    'Save the code in a secure password manager or offline location. Anyone who copies it can decrypt your account keys offline. Multi-factor authentication is still required for server sign-in. Protect the code and the computer where you use it.',
   accountRecoveryNewCode: 'New account recovery code',
   accountRecoveryCopyCode: 'Copy recovery code',
   accountRecoveryCodeSaved: 'I saved this recovery code somewhere secure',

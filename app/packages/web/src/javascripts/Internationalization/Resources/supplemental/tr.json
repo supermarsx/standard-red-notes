@@ -3271,7 +3271,7 @@
     "accountRecoveryDisableFailed": "Hesap kurtarma devre dışı bırakılamadı.",
     "accountRecoverySaveCode": "Yeni hesap kurtarma kodunuzu kaydedin",
     "accountRecoveryCodeShownOnce": "Bu kod yalnızca bir kez gösterilir",
-    "accountRecoveryCodeWarning": "Kodu güvenli bir parola yöneticisine veya çevrimdışı bir konuma kaydedin. Kodla hesap anahtarlarınızın şifresi çözülebilir. Sunucuda oturum açmak için çok faktörlü kimlik doğrulama hâlâ gereklidir. Kodu ve kullandığınız bilgisayarı koruyun.",
+    "accountRecoveryCodeWarning": "Kodu güvenli bir parola yöneticisine veya çevrimdışı bir konuma kaydedin. Kodu kopyalayan biri, hesap anahtarlarınızın şifresini çevrimdışı çözebilir. Sunucuda oturum açmak için çok faktörlü kimlik doğrulama hâlâ gereklidir. Kodu ve kullandığınız bilgisayarı koruyun.",
     "accountRecoveryNewCode": "Yeni hesap kurtarma kodu",
     "accountRecoveryCopyCode": "Kurtarma kodunu kopyala",
     "accountRecoveryCodeSaved": "Bu kurtarma kodunu güvenli bir yerde sakladım",

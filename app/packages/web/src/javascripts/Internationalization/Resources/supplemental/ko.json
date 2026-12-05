@@ -3819,7 +3819,7 @@
     "accountRecoveryDisableFailed": "계정 복구를 끄지 못했습니다.",
     "accountRecoverySaveCode": "새 계정 복구 코드를 저장하세요",
     "accountRecoveryCodeShownOnce": "이 코드는 한 번만 표시됩니다",
-    "accountRecoveryCodeWarning": "안전한 비밀번호 관리자나 오프라인 위치에 코드를 저장하세요. 이 코드로 계정 키를 복호화할 수 있습니다. 서버에 로그인하려면 계속 다단계 인증이 필요합니다. 코드와 코드를 사용하는 컴퓨터를 모두 보호하세요.",
+    "accountRecoveryCodeWarning": "안전한 비밀번호 관리자나 오프라인 위치에 코드를 저장하세요. 이 코드를 복사한 사람은 오프라인에서도 계정 키를 복호화할 수 있습니다. 서버에 로그인하려면 계속 다단계 인증이 필요합니다. 코드와 코드를 사용하는 컴퓨터를 모두 보호하세요.",
     "accountRecoveryNewCode": "새 계정 복구 코드",
     "accountRecoveryCopyCode": "복구 코드 복사",
     "accountRecoveryCodeSaved": "복구 코드를 안전한 곳에 저장했습니다",

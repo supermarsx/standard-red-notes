@@ -3274,7 +3274,7 @@
     "accountRecoveryDisableFailed": "アカウントの復旧を無効にできませんでした。",
     "accountRecoverySaveCode": "新しいアカウント復旧コードを保存してください",
     "accountRecoveryCodeShownOnce": "このコードは一度だけ表示されます",
-    "accountRecoveryCodeWarning": "安全なパスワードマネージャーかオフラインの場所にコードを保存してください。このコードでアカウントの鍵を復号できます。サーバーへのログインには引き続き多要素認証が必要です。コードと、それを使うコンピューターの両方を保護してください。",
+    "accountRecoveryCodeWarning": "安全なパスワードマネージャーかオフラインの場所にコードを保存してください。コードをコピーした人は、オフラインでもアカウントの鍵を復号できます。サーバーへのログインには引き続き多要素認証が必要です。コードと、それを使うコンピューターの両方を保護してください。",
     "accountRecoveryNewCode": "新しいアカウント復旧コード",
     "accountRecoveryCopyCode": "復旧コードをコピー",
     "accountRecoveryCodeSaved": "復旧コードを安全な場所に保存しました",

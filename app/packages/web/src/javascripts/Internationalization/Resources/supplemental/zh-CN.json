@@ -3819,7 +3819,7 @@
     "accountRecoveryDisableFailed": "无法关闭账户恢复。",
     "accountRecoverySaveCode": "保存新的账户恢复代码",
     "accountRecoveryCodeShownOnce": "此代码仅显示一次",
-    "accountRecoveryCodeWarning": "请将代码保存在安全的密码管理器中或离线位置。此代码可用于解密你的账户密钥。登录服务器仍需进行多因素身份验证。请保护好代码及使用它的电脑。",
+    "accountRecoveryCodeWarning": "请将代码保存在安全的密码管理器中或离线位置。任何复制了此代码的人都可以离线解密你的账户密钥。登录服务器仍需进行多因素身份验证。请保护好代码及使用它的电脑。",
     "accountRecoveryNewCode": "新的账户恢复代码",
     "accountRecoveryCopyCode": "复制恢复代码",
     "accountRecoveryCodeSaved": "我已将此恢复代码保存在安全的地方",

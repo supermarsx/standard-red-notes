@@ -3290,7 +3290,7 @@
     "accountRecoveryDisableFailed": "Impossibile disattivare il recupero dell’account.",
     "accountRecoverySaveCode": "Salva il nuovo codice di recupero dell’account",
     "accountRecoveryCodeShownOnce": "Questo codice viene mostrato una sola volta",
-    "accountRecoveryCodeWarning": "Salva il codice in un gestore di password sicuro o in un luogo offline. Il codice consente di decifrare le chiavi del tuo account. Per accedere al server serve ancora l’autenticazione a più fattori. Proteggi il codice e il computer su cui lo usi.",
+    "accountRecoveryCodeWarning": "Salva il codice in un gestore di password sicuro o in un luogo offline. Chi copia il codice può decifrare offline le chiavi del tuo account. Per accedere al server serve ancora l’autenticazione a più fattori. Proteggi il codice e il computer su cui lo usi.",
     "accountRecoveryNewCode": "Nuovo codice di recupero dell’account",
     "accountRecoveryCopyCode": "Copia il codice di recupero",
     "accountRecoveryCodeSaved": "Ho salvato il codice di recupero in un luogo sicuro",

@@ -3271,7 +3271,7 @@
     "accountRecoveryDisableFailed": "Die Kontowiederherstellung konnte nicht deaktiviert werden.",
     "accountRecoverySaveCode": "Speichere deinen neuen Wiederherstellungscode",
     "accountRecoveryCodeShownOnce": "Dieser Code wird nur einmal angezeigt",
-    "accountRecoveryCodeWarning": "Speichere den Code in einem sicheren Passwortmanager oder an einem Ort ohne Internetzugang. Mit dem Code lassen sich deine Kontoschlüssel entschlüsseln. Für die Anmeldung am Server ist weiterhin die Mehr-Faktor-Authentifizierung erforderlich. Schütze den Code und den Computer, auf dem du ihn verwendest.",
+    "accountRecoveryCodeWarning": "Speichere den Code in einem sicheren Passwortmanager oder an einem Ort ohne Internetzugang. Wer den Code kopiert, kann deine Kontoschlüssel offline entschlüsseln. Für die Anmeldung am Server ist weiterhin die Mehr-Faktor-Authentifizierung erforderlich. Schütze den Code und den Computer, auf dem du ihn verwendest.",
     "accountRecoveryNewCode": "Neuer Wiederherstellungscode",
     "accountRecoveryCopyCode": "Wiederherstellungscode kopieren",
     "accountRecoveryCodeSaved": "Ich habe den Wiederherstellungscode sicher aufbewahrt",
