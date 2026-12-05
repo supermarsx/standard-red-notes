@@ -111,8 +111,19 @@ it('updates article bodies in place and identifies the English fallback when a t
   expect(host.querySelector('article [lang="en-US"]')).toBeNull()
   expect(host.querySelector('article')?.textContent).toContain('.md')
 
-  await act(async () => changeLanguage('ar'))
-  expect(host.querySelector('article [lang="en-US"]')?.textContent).toContain('plain .md files')
+  const { default: arabicCatalog } = await import('./translations/ar.json')
+  const bodies: Record<string, string[]> = arabicCatalog.bodies
+  const pageId = 'backups/export-import'
+  const savedTranslation = bodies[pageId]
+  delete bodies[pageId]
+  try {
+    await act(async () => changeLanguage('ar'))
+    const fallback = host.querySelector('article [lang="en-US"]')
+    expect(fallback?.textContent).toContain('plain .md files')
+    expect(fallback?.getAttribute('dir')).toBe('ltr')
+  } finally {
+    bodies[pageId] = savedTranslation
+  }
 
   await act(async () => changeLanguage('pt-PT'))
   expect(heading('article > h2')).toBe('Exportar e importar dados')
@@ -137,6 +148,7 @@ it('preserves displayed Mermaid source when switching between translated guides'
     ['ru', 'Диаграммы Mermaid'],
     ['uk', 'Діаграми Mermaid'],
     ['tr', 'Mermaid ile diyagramlar'],
+    ['ar', 'المخططات باستخدام Mermaid'],
   ]) {
     await act(async () => changeLanguage(locale))
     expect(heading('article > h2')).toBe(title)
@@ -155,6 +167,7 @@ it.each([
   ['ru', 'Добро пожаловать в Standard Red Notes', 'сквозным шифрованием'],
   ['uk', 'Вітаємо в Standard Red Notes', 'наскрізним шифруванням'],
   ['tr', 'Standard Red Notes’a hoş geldiniz', 'uçtan uca şifrelemeye'],
+  ['ar', 'مرحبًا بك في Standard Red Notes', 'التشفير من طرف إلى طرف'],
 ])('updates the open Getting Started guide in %s', async (locale, title, passage) => {
   await clickButton(host, 'Welcome to Standard Red Notes')
   await act(async () => changeLanguage(locale))
@@ -175,7 +188,20 @@ it.each([
 
 const localizedCodes = SUPPORTED_LOCALE_CODES.filter((language) => !language.startsWith('en'))
 const metadataIds = DOC_CATEGORIES.flatMap((category) => [category.id, ...category.pages.map((page) => page.id)])
-const fullyTranslatedBodyLocales = new Set(['pt-PT', 'pt-BR', 'es', 'fr', 'de', 'it', 'nl', 'pl', 'ru', 'uk', 'tr'])
+const fullyTranslatedBodyLocales = new Set([
+  'pt-PT',
+  'pt-BR',
+  'es',
+  'fr',
+  'de',
+  'it',
+  'nl',
+  'pl',
+  'ru',
+  'uk',
+  'tr',
+  'ar',
+])
 
 function translatableStrings(block: DocBlock): number {
   switch (block.type) {
