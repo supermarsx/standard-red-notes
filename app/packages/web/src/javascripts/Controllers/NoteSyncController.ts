@@ -18,7 +18,11 @@ import { LargeNoteThreshold } from '@/Constants/Constants'
 import { NoteStatus } from '@/Components/NoteView/NoteStatusIndicator'
 import {
   carryCollaborationRevisionStamp,
+  readCollaborationRevisionStamp,
   removeCollaborationRevisionStamp,
+  revisionStampCoversRevision,
+  type CollaborationRevisionStamp,
+  writeCollaborationRevisionStamp,
 } from '@/Components/SuperEditor/Collaboration/CollaborationRevisionStamp'
 import { action, makeObservable, observable, runInAction } from 'mobx'
 import { CollaborationSaverRegistry } from '@/Components/SuperEditor/Collaboration/CollaborationSaverElection'
@@ -37,6 +41,7 @@ export type NoteSaveFunctionParams = {
   isUserModified?: boolean
   dontGeneratePreviews?: boolean
   previews?: { previewPlain: string; previewHtml?: string }
+  collaborationRevision?: () => CollaborationRevisionStamp | undefined
   customMutate?: (mutator: NoteMutator) => void
   onLocalPropagationComplete?: () => void
 }
@@ -512,6 +517,21 @@ export class NoteSyncController {
       return
     }
 
+    // Replayed editor snapshots and serialization during room bootstrap can request a save
+    // without an edit. Compare after the debounce against the live item and keep any older
+    // mutation in flight visible to the save pipeline.
+    const keepsContent = this.saveOperations.size === 1 && this.editorSaveMatchesContent(params, current)
+    if (keepsContent && this.editorMetadataMatches(params, current)) {
+      if (current.dirty) {
+        void this.syncWithDeviceReceipt(sequence, params.localOnly)
+        if (params.localOnly) {
+          this.queueLargeNoteSyncIfNeeded()
+        }
+      }
+      params.onLocalPropagationComplete?.()
+      return
+    }
+
     // A live-room saver may be persisting another person's edit. Prompting
     // that device would stall the room and ask the wrong person to approve it.
     if (params.isUserModified && params.text !== undefined && params.changeAuthor === undefined) {
@@ -571,6 +591,11 @@ export class NoteSyncController {
         }
 
         const noteMutator = mutator as NoteMutator
+        if (keepsContent) {
+          this.saveEditorMetadata(noteMutator, params, current)
+          return
+        }
+
         if (params.text != undefined) {
           // A collaboration stamp describes the body it was saved with. A new body starts
           // without one; the collaborative editor's own mutation, next, writes the stamp for it.
@@ -578,6 +603,9 @@ export class NoteSyncController {
         }
         if (params.customMutate) {
           params.customMutate(noteMutator)
+        }
+        if (params.collaborationRevision) {
+          writeCollaborationRevisionStamp(noteMutator, params.collaborationRevision())
         }
 
         if (params.title != undefined) {
@@ -619,7 +647,7 @@ export class NoteSyncController {
           noteMutator.preview_html = undefined
         }
       },
-      params.isUserModified ? MutationType.UpdateUserTimestamps : MutationType.NoUpdateUserTimestamps,
+      params.isUserModified && !keepsContent ? MutationType.UpdateUserTimestamps : MutationType.NoUpdateUserTimestamps,
     )
 
     if (this.deallocated) {
@@ -639,6 +667,54 @@ export class NoteSyncController {
     }
     const saver = CollaborationSaverRegistry.get(this.item.uuid)
     return !saver || (saver.isSaver && !saver.paused)
+  }
+
+  private editorSaveMatchesContent(params: NoteSaveFunctionParams, current: SNNote): boolean {
+    return (
+      !params.customMutate &&
+      (params.title !== undefined || params.text !== undefined) &&
+      (params.title === undefined || params.title === current.title) &&
+      (params.text === undefined || params.text === current.text)
+    )
+  }
+
+  private editorMetadataMatches(params: NoteSaveFunctionParams, current: SNNote): boolean {
+    if (
+      params.previews &&
+      (params.previews.previewPlain !== current.preview_plain ||
+        (params.previews.previewHtml || '') !== (current.preview_html || ''))
+    ) {
+      return false
+    }
+    const revision = params.collaborationRevision?.()
+    if (!revision) {
+      return true
+    }
+    const currentRevision = readCollaborationRevisionStamp(current.content)
+    return currentRevision !== undefined && revisionStampCoversRevision(currentRevision, revision)
+  }
+
+  private saveEditorMetadata(mutator: NoteMutator, params: NoteSaveFunctionParams, basis: SNNote): void {
+    const liveNote = mutator.getItem()
+    // The mutator resolves the item again. A newly retrieved body must not take stale metadata.
+    if (String(liveNote.content.text || '') !== basis.text || String(liveNote.content.title || '') !== basis.title) {
+      return
+    }
+
+    // Explicitly preserve the effective date for legacy notes that only used the server date.
+    const modifiedAt = liveNote.userModifiedDate.getTime()
+    if (Number.isFinite(modifiedAt)) {
+      mutator.userModifiedDate = liveNote.userModifiedDate
+      const revision = params.collaborationRevision?.()
+      const currentRevision = revision ? readCollaborationRevisionStamp(liveNote.content) : undefined
+      if (revision && (!currentRevision || !revisionStampCoversRevision(currentRevision, revision))) {
+        writeCollaborationRevisionStamp(mutator, { ...revision, at: modifiedAt })
+      }
+    }
+    if (params.previews) {
+      mutator.preview_plain = params.previews.previewPlain
+      mutator.preview_html = params.previews.previewHtml
+    }
   }
 
   /** The item-manager emit is not a disk acknowledgement. Observe the actual pre-sync checkpoint. */

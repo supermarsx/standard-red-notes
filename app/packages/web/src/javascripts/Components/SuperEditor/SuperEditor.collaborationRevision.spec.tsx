@@ -16,6 +16,7 @@ import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { FeatureStatus, PayloadEmitSource } from '@standardnotes/snjs'
 import type { CollaborationRoomAccessState } from './Collaboration/useCollaborationRoomAccess'
+import type { NoteSaveFunctionParams } from '@/Controllers/NoteSyncController'
 
 const nullPlugin = () => null
 
@@ -424,13 +425,11 @@ afterEach(() => {
 })
 
 describe('a save from a collaborative editor says which state of the shared document it is', () => {
-  /** Run the mutation a save would apply and return what it wrote under the stamp's key. */
-  const stampWrittenBy = (call: unknown[]): unknown => {
-    const written = new Map<string, unknown>()
-    const parameters = call[0] as { customMutate?: (mutator: unknown) => void }
-    parameters.customMutate?.({ setAppDataItem: (key: string, value: unknown) => written.set(key, value) })
-    expect(written.has(COLLABORATION_REVISION_KEY)).toBe(true)
-    return written.get(COLLABORATION_REVISION_KEY)
+  /** Resolve the captured stamp when the queued save is ready to persist it. */
+  const stampWrittenBy = (call: unknown[]): CollaborationRevisionStamp | undefined => {
+    const parameters = call[0] as NoteSaveFunctionParams
+    expect(parameters.collaborationRevision).toEqual(expect.any(Function))
+    return parameters.collaborationRevision?.()
   }
 
   it('stamps the body with the room epoch and the document state it was serialized from', async () => {

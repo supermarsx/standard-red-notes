@@ -66,10 +66,7 @@ import {
   captureDocumentRevisionForSave,
 } from './Collaboration/CollaborativeDocumentRegistry'
 import { CollaborationSaverRegistry } from './Collaboration/CollaborationSaverElection'
-import {
-  readCollaborationRevisionStamp,
-  writeCollaborationRevisionStamp,
-} from './Collaboration/CollaborationRevisionStamp'
+import { readCollaborationRevisionStamp } from './Collaboration/CollaborationRevisionStamp'
 import {
   matchesNoteEncryptionIdentity,
   resolveCollaborationKeySource,
@@ -706,7 +703,7 @@ export const SuperEditor: FunctionComponent<Props> = ({
         ...(collaborationIsLive
           ? { changeAuthor: CollaborativeDocumentRegistry.get(retrievedLifetime.noteUuid)?.lastEditor?.() ?? null }
           : {}),
-        customMutate: (mutator) => writeCollaborationRevisionStamp(mutator, stampForSavedBody()),
+        collaborationRevision: stampForSavedBody,
         // Live rooms already batch serialization. Send that checkpoint to the
         // fenced socket queue without adding the controller's 700ms debounce.
         // Lifecycle flushes also bypass it for ordinary notes.

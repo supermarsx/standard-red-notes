@@ -58,6 +58,58 @@ describe('NoteSyncController save cancellation', () => {
     jest.useRealTimers()
   })
 
+  it('does not dirty or sync a clean note when the editor resubmits its saved body', async () => {
+    const propagated = jest.fn()
+    const completion = controller.saveAndAwaitLocalPropagation({
+      text: item.text,
+      isUserModified: true,
+      onLocalPropagationComplete: propagated,
+    })
+    await jest.runAllTimersAsync()
+    await completion
+
+    expect(mutator.changeItem).not.toHaveBeenCalled()
+    expect(sync.sync).not.toHaveBeenCalled()
+    expect(propagated).toHaveBeenCalledTimes(1)
+  })
+
+  it('still checkpoints an unchanged editor body if the existing item has pending sync', async () => {
+    items.findItem.mockReturnValue({ ...item, dirty: true } as SNNote)
+    sync.sync.mockImplementation(async (options) => options?.onPresyncSave?.())
+    const completion = controller.saveAndAwaitLocalPropagation({ text: item.text, isUserModified: true })
+    await jest.runAllTimersAsync()
+    await completion
+
+    expect(mutator.changeItem).not.toHaveBeenCalled()
+    expect(sync.sync).toHaveBeenCalledTimes(1)
+    expect(controller.receiptDevicePending).toBe(false)
+  })
+
+  it('cancels a queued edit when a later editor snapshot restores the persisted body', async () => {
+    const edit = controller.saveAndAwaitLocalPropagation({ text: 'edited', isUserModified: true })
+    const revert = controller.saveAndAwaitLocalPropagation({ text: item.text, isUserModified: true })
+    await jest.runAllTimersAsync()
+    await Promise.all([edit, revert])
+
+    expect(mutator.changeItem).not.toHaveBeenCalled()
+    expect(sync.sync).not.toHaveBeenCalled()
+  })
+
+  it('continues saving a requested metadata mutation even with an unchanged title', async () => {
+    const completion = controller.saveAndAwaitLocalPropagation({
+      title: 'Same title',
+      isUserModified: true,
+      customMutate: (note) => {
+        note.trashed = true
+      },
+    })
+    items.findItem.mockReturnValue({ ...item, title: 'Same title' } as SNNote)
+    await jest.runAllTimersAsync()
+    await completion
+
+    expect(mutator.changeItem).toHaveBeenCalledTimes(1)
+  })
+
   it('keeps the saved note when a complete wipe is cancelled', async () => {
     const completion = controller.saveAndAwaitLocalPropagation({ text: '', isUserModified: true })
     await jest.runAllTimersAsync()

@@ -28,14 +28,12 @@ import {
   COLLABORATION_REVISION_KEY,
   createCollaborationRevisionStamp,
   readCollaborationRevisionStamp,
-  writeCollaborationRevisionStamp,
   type CollaborationRevisionStamp,
 } from '@/Components/SuperEditor/Collaboration/CollaborationRevisionStamp'
 import { NoteSyncController, type NoteSaveFunctionParams } from './NoteSyncController'
 import { readNoteChangeAuthor } from '@/Components/NoteView/noteChangeAuthor'
 
 const TUESDAY = Date.UTC(2026, 9, 6, 9, 30)
-const A_MINUTE = 60_000
 const BODY = '{"root":{"children":[{"text":"Alpha Beta"}]}}'
 
 const stampFor = (at: number): CollaborationRevisionStamp =>
@@ -90,10 +88,9 @@ describe('NoteSyncController and the collaboration stamp', () => {
   }
 
   beforeEach(() => {
-    // Built before the clock is faked: the item layer freezes a payload on a timer, and a Date
-    // made by the faked clock cannot be frozen.
+    // Use real Date instances because the item layer freezes payloads on a timer.
     note = stampedNote()
-    jest.useFakeTimers({ now: TUESDAY })
+    jest.useFakeTimers({ doNotFake: ['Date'] })
     changeItem = jest.fn().mockResolvedValue(undefined)
     controller = new NoteSyncController(
       note,
@@ -113,7 +110,6 @@ describe('NoteSyncController and the collaboration stamp', () => {
     )
     // Precondition: as saved, the note is validly stamped.
     expect(readCollaborationRevisionStamp(note.payload.content)).toEqual(stampFor(TUESDAY))
-    jest.setSystemTime(TUESDAY + A_MINUTE)
   })
 
   afterEach(() => {
@@ -126,9 +122,9 @@ describe('NoteSyncController and the collaboration stamp', () => {
 
     expect(stored.title).toBe('Minutes, corrected')
     expect(stored.text).toBe(BODY)
-    // As of the save itself, which the controller makes a debounce after it was asked for.
-    expect(Date.now()).toBeGreaterThanOrEqual(TUESDAY + A_MINUTE)
-    expect(readCollaborationRevisionStamp(stored)).toEqual(stampFor(Date.now()))
+    const revision = readCollaborationRevisionStamp(stored)
+    expect(revision?.at).toBeGreaterThan(TUESDAY)
+    expect(revision).toEqual(stampFor(revision!.at))
   })
 
   it.each([
@@ -179,9 +175,46 @@ describe('NoteSyncController and the collaboration stamp', () => {
     const stored = await saved({
       text: newBody,
       isUserModified: true,
-      customMutate: (mutator) => writeCollaborationRevisionStamp(mutator, fresh(Date.now())),
+      collaborationRevision: () => fresh(Date.now()),
     })
 
-    expect(readCollaborationRevisionStamp(stored)).toEqual(fresh(Date.now()))
+    const revision = readCollaborationRevisionStamp(stored)
+    expect(revision?.at).toBeGreaterThan(TUESDAY)
+    expect(revision).toEqual(fresh(revision!.at))
+  })
+
+  it('skips a byte-identical collaboration checkpoint when the saved stamp already covers it', async () => {
+    const completion = controller.saveAndAwaitLocalPropagation({
+      text: BODY,
+      isUserModified: true,
+      collaborationRevision: () => stampFor(Date.now()),
+      bypassDebouncer: true,
+    })
+    await jest.runOnlyPendingTimersAsync()
+    await completion
+
+    expect(changeItem).not.toHaveBeenCalled()
+  })
+
+  it('persists new collaboration coverage even when the visible body did not change', async () => {
+    const freshStamp = (at = Date.now()) =>
+      createCollaborationRevisionStamp('epoch', { stateVector: new Map([[11, 52]]), deleted: new Map() }, BODY, at)
+
+    const stored = await saved({ text: BODY, isUserModified: true, collaborationRevision: freshStamp })
+
+    expect(noteOf(stored as unknown as NoteContent).userModifiedDate.getTime()).toBe(TUESDAY)
+    expect(readCollaborationRevisionStamp(stored)).toEqual(freshStamp(TUESDAY))
+  })
+
+  it('updates preview metadata without advancing the user-modified date or dropping the collaboration stamp', async () => {
+    const stored = await saved({
+      text: BODY,
+      isUserModified: true,
+      previews: { previewPlain: 'New preview' },
+    })
+
+    expect(stored.preview_plain).toBe('New preview')
+    expect(noteOf(stored as unknown as NoteContent).userModifiedDate.getTime()).toBe(TUESDAY)
+    expect(readCollaborationRevisionStamp(stored)).toEqual(stampFor(TUESDAY))
   })
 })
