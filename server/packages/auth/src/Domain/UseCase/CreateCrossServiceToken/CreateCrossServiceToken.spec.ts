@@ -15,13 +15,7 @@ import { UserRepositoryInterface } from '../../User/UserRepositoryInterface'
 import { AuthSessionGenerationService, AuthGenerationChangedError } from '../../Session/AuthSessionGenerationService'
 import { SessionInactivityService } from '../../Session/SessionInactivityService'
 import { CreateCrossServiceToken } from './CreateCrossServiceToken'
-import {
-  Result,
-  RoleName,
-  SettingName,
-  Timestamps,
-  Uuid,
-} from '@standardnotes/domain-core'
+import { Result, RoleName, SettingName, Timestamps, Uuid } from '@standardnotes/domain-core'
 import { GetSubscriptionSetting } from '../GetSubscriptionSetting/GetSubscriptionSetting'
 import { GetRegularSubscriptionForUser } from '../GetRegularSubscriptionForUser/GetRegularSubscriptionForUser'
 import { UserSubscription } from '../../Subscription/UserSubscription'
@@ -244,7 +238,11 @@ describe('CreateCrossServiceToken', () => {
       return rows
     })
     decrypt = jest.fn(async (row: Setting, _userUuid: string) => row.props.value)
-    getSetting = new GetSetting(settingRepository, { decryptSettingValue: decrypt } as unknown as SettingCrypterInterface, {} as never)
+    getSetting = new GetSetting(
+      settingRepository,
+      { decryptSettingValue: decrypt } as unknown as SettingCrypterInterface,
+      {} as never,
+    )
     getActiveSessionsForUser.execute = jest.fn().mockReturnValue({ sessions: [session] })
 
     role = {
@@ -299,10 +297,12 @@ describe('CreateCrossServiceToken', () => {
     getRegularSubscription = {} as jest.Mocked<GetRegularSubscriptionForUser>
     getRegularSubscription.execute = jest.fn().mockReturnValue(Result.fail('not found'))
 
-    readMemberships = jest.fn().mockResolvedValue([{
-      permission: 'read',
-      sharedVaultUuid: '00000000-0000-0000-0000-000000000000',
-    }])
+    readMemberships = jest.fn().mockResolvedValue([
+      {
+        permission: 'read',
+        sharedVaultUuid: '00000000-0000-0000-0000-000000000000',
+      },
+    ])
   })
 
   it('should create a cross service token for user', async () => {
@@ -383,23 +383,26 @@ describe('CreateCrossServiceToken', () => {
   })
 
   it('projects the canonical decrypted value from a legacy encrypted AI row', async () => {
-    settingRepository.findLatestByNamesAndUserUuid = jest.fn().mockResolvedValue([
-      { props: { name: SettingName.NAMES.AiEnabled, value: 'legacy-encrypted' } },
-    ])
+    settingRepository.findLatestByNamesAndUserUuid = jest
+      .fn()
+      .mockResolvedValue([{ props: { name: SettingName.NAMES.AiEnabled, value: 'legacy-encrypted' } }])
     decrypt.mockResolvedValue('false')
 
     await createUseCase().execute({ user, session })
 
     const payload = (tokenEncoder.encodeExpirableToken as jest.Mock).mock.calls[0][0] as CrossServiceTokenData
     expect(payload.ai_enabled).toBe(false)
-    expect(decrypt).toHaveBeenCalledWith(expect.objectContaining({ props: { name: SettingName.NAMES.AiEnabled, value: 'legacy-encrypted' } }), user.uuid)
+    expect(decrypt).toHaveBeenCalledWith(
+      expect.objectContaining({ props: { name: SettingName.NAMES.AiEnabled, value: 'legacy-encrypted' } }),
+      user.uuid,
+    )
     expect(settingRepository.findLatestByNamesAndUserUuid).toHaveBeenCalledTimes(1)
   })
 
   it('fails the AI gate closed when a stored value cannot be decrypted', async () => {
-    settingRepository.findLatestByNamesAndUserUuid = jest.fn().mockResolvedValue([
-      { props: { name: SettingName.NAMES.AiEnabled } },
-    ])
+    settingRepository.findLatestByNamesAndUserUuid = jest
+      .fn()
+      .mockResolvedValue([{ props: { name: SettingName.NAMES.AiEnabled } }])
     decrypt.mockRejectedValue(new Error('corrupt ciphertext'))
 
     await createUseCase().execute({ user, session })
@@ -408,7 +411,9 @@ describe('CreateCrossServiceToken', () => {
     expect(payload.ai_enabled).toBe(false)
   })
   it('fails optional workflow grants closed and omits unreadable quota overrides when their authority fails', async () => {
-    settingRepository.findLatestByNamesAndUserUuid = jest.fn().mockRejectedValue(new Error('setting authority unavailable'))
+    settingRepository.findLatestByNamesAndUserUuid = jest
+      .fn()
+      .mockRejectedValue(new Error('setting authority unavailable'))
     await createUseCase().execute({ user, session })
     const payload = (tokenEncoder.encodeExpirableToken as jest.Mock).mock.calls[0][0] as CrossServiceTokenData
     expect(payload.workflows_enabled).toBeUndefined()

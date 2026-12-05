@@ -95,8 +95,7 @@ export function effectiveInstanceBranding(settings?: BrandingSettings): Instance
 
 export function instanceBrandingManifest(branding: InstanceBranding, dark: boolean) {
   const icon = dark ? branding.darkAppIcon : branding.lightAppIcon
-  const bundledPath = (size: number) =>
-    `/favicon/android-chrome-${size}x${size}${dark ? '-dark' : ''}.png`
+  const bundledPath = (size: number) => `/favicon/android-chrome-${size}x${size}${dark ? '-dark' : ''}.png`
   // An override uses a scalable SVG or a square raster image of at least 512 px.
   // The raster hint lets clients use that single source at both installation sizes.
   const icons = icon

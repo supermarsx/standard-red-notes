@@ -62,12 +62,14 @@ describe('ServerSettingsStore + ServerSettingsResolver', () => {
   it('persists editor policy and clears one override without changing the other', async () => {
     const resolver = makeResolver()
     expect(await resolver.resolveEditorPolicy()).toEqual({})
-    await resolver.applyPatch({ editor: {
-      hideSingleTab: false,
-      allowRecurringSubtasks: false,
-      localMultiCursorEnabled: false,
-      interfaceLanguage: 'pt-PT',
-    } })
+    await resolver.applyPatch({
+      editor: {
+        hideSingleTab: false,
+        allowRecurringSubtasks: false,
+        localMultiCursorEnabled: false,
+        interfaceLanguage: 'pt-PT',
+      },
+    })
     expect(await makeResolver().resolveEditorPolicy()).toEqual({
       hideSingleTab: false,
       allowRecurringSubtasks: false,

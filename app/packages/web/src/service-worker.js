@@ -115,7 +115,8 @@ function cacheResponse(request, response, event) {
 }
 
 // Only emitted, root-level content-addressed assets can skip revalidation.
-const immutableAssetPath = /^\/(?:[^/]+\.[0-9a-f]{20}\.app\.(?:js|css)|[0-9a-f]{20}\.(?:shared)?worker\.js|libsodium-sumo\.[0-9a-f]{20}\.wasm)$/
+const immutableAssetPath =
+  /^\/(?:[^/]+\.[0-9a-f]{20}\.app\.(?:js|css)|[0-9a-f]{20}\.(?:shared)?worker\.js|libsodium-sumo\.[0-9a-f]{20}\.wasm)$/
 
 function isCacheableImmutableAsset(path, response) {
   if (!response || response.status !== 200 || response.type !== 'basic' || response.redirected) return false

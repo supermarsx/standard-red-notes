@@ -169,7 +169,10 @@ export async function resolveAuthReadinessReport(
   const redis = sources.redis
   if (redis) {
     try {
-      await withTimeout(readFromReadyRedis(redis, () => redis.ping(), timeoutMs), timeoutMs)
+      await withTimeout(
+        readFromReadyRedis(redis, () => redis.ping(), timeoutMs),
+        timeoutMs,
+      )
       checks.redis = true
     } catch {
       checks.redis = false

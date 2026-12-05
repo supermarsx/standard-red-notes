@@ -2634,7 +2634,9 @@ export class SyncCommandHandler {
 
   private sendSerialized(serialized: string, bytes: number, sequence: number, deferOnBackpressure = false): boolean {
     if (this.options.socket.bufferedAmount + bytes > this.maxEgressBufferedBytes) {
-      if (deferOnBackpressure) return false
+      if (deferOnBackpressure) {
+        return false
+      }
       this.options.metrics?.increment('backpressure', 'egress')
       this.failAndClose('BACKPRESSURE', 'Sync client is not consuming responses.', 1013)
       return false
@@ -2656,7 +2658,9 @@ export class SyncCommandHandler {
     digest: string,
     result: JsonObject,
   ): void {
-    if (this.closed) return
+    if (this.closed) {
+      return
+    }
     if (this.serverSequence >= MAX_SYNC_SEQUENCE) {
       this.failAndClose('SEQUENCE_EXHAUSTED', 'Sync response sequence was exhausted.')
       return
@@ -2754,7 +2758,9 @@ export class SyncCommandHandler {
   }
 
   private pumpSyncResult(stream: ActiveSyncResult): void {
-    if (this.closed || this.activeSyncResult !== stream) return
+    if (this.closed || this.activeSyncResult !== stream) {
+      return
+    }
     const { requestId, commandId, digest, body } = stream
     const remaining = Math.min(stream.stallDeadline, stream.lifetimeDeadline) - Date.now()
     if (remaining <= 0) {
@@ -2764,7 +2770,9 @@ export class SyncCommandHandler {
       return
     }
     const wait = (ms: number) => {
-      if (this.activeSyncResult !== stream) return
+      if (this.activeSyncResult !== stream) {
+        return
+      }
       stream.timer = setTimeout(() => this.pumpSyncResult(stream), Math.min(ms, remaining))
       stream.timer.unref()
     }
@@ -2827,7 +2835,9 @@ export class SyncCommandHandler {
 
   private clearSyncResult(): void {
     const stream = this.activeSyncResult
-    if (!stream) return
+    if (!stream) {
+      return
+    }
     this.activeSyncResult = undefined
     clearTimeout(stream.timer)
     activeSyncResultBytes -= stream.body.byteLength

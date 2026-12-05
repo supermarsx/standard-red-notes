@@ -300,7 +300,9 @@ export class Importer {
   async previewBackup(file: File): Promise<BackupImportPreview> {
     assertImportFileWithinSizeLimit(file)
     const text = await readFileAsText(file)
-    if (!isStandardNotesBackupContent(text)) throw new Error('Content is not a Standard Red Notes backup')
+    if (!isStandardNotesBackupContent(text)) {
+      throw new Error('Content is not a Standard Red Notes backup')
+    }
     const data = JSON.parse(text) as {
       items: { uuid?: unknown; content?: unknown }[]
       keyParams?: unknown
@@ -352,7 +354,9 @@ export class Importer {
     canWrite = () => true,
   ): Promise<ConversionResult> {
     const assertCanWrite = () => {
-      if (!canWrite()) throw new Error('Import session changed')
+      if (!canWrite()) {
+        throw new Error('Import session changed')
+      }
     }
     assertCanWrite()
     if (type === StandardNotesBackupImportType) {
@@ -379,7 +383,9 @@ export class Importer {
       uploadFile: async (attachment) => {
         assertCanWrite()
         const file = await this.uploadFile(attachment)
-        if (file) onCreated?.(file)
+        if (file) {
+          onCreated?.(file)
+        }
         return file
       },
       linkItems: async (item, target) => {
@@ -387,7 +393,9 @@ export class Importer {
         await this.linkItems(item, target)
       },
       cleanupItems: async (items) => {
-        if (canWrite()) await this.cleanupItems(items)
+        if (canWrite()) {
+          await this.cleanupItems(items)
+        }
       },
     })
   }

@@ -95,7 +95,9 @@ export class RecordingCollaborationRedis {
         }
         if (name === 'SRN_VALIDATE_SAVER_EDITOR_V1') {
           const state = this.roomStates.get(String(args[1]))?.split(':')
-          if (state?.[0] !== String(args[2])) {return 0}
+          if (state?.[0] !== String(args[2])) {
+            return 0
+          }
           const suffix = `:active:${String(args[3])}:${state[0]}:${state[1]}`
           const members = this.sets.get(String(args[0])) ?? new Set<string>()
           return [...members].some((key) => this.leases.has(key) && this.leaseValues.get(key)?.endsWith(suffix)) ? 1 : 0
@@ -138,7 +140,9 @@ export class RecordingCollaborationRedis {
             return -3
           }
           this.leases.set(leaseKey, ttl)
-          if (args[9]) {this.leaseValues.set(leaseKey, String(args[9]))}
+          if (args[9]) {
+            this.leaseValues.set(leaseKey, String(args[9]))
+          }
           return 1
         }
 

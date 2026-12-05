@@ -352,9 +352,9 @@ describe('invite event validation', () => {
     expect(isInviteEventInvalidation(withoutRole)).toBe(false)
 
     // An invite uuid is forbidden, exactly as for left/revoked.
-    expect(
-      isInviteEventInvalidation({ ...roleChanged, inviteUuid: '10000000-0000-4000-8000-000000000001' }),
-    ).toBe(false)
+    expect(isInviteEventInvalidation({ ...roleChanged, inviteUuid: '10000000-0000-4000-8000-000000000001' })).toBe(
+      false,
+    )
 
     // The membership row must be named, so the client can fence revisions per membership.
     const withoutMembership = { ...roleChanged }

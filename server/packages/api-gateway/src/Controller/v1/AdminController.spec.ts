@@ -694,7 +694,12 @@ describe('AdminController server-status', () => {
           background_color: '#20191E',
           icons: [
             { src: '/favicon/android-chrome-192x192-dark.png', sizes: '192x192', type: 'image/png' },
-            { src: '/favicon/android-chrome-512x512-dark.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+            {
+              src: '/favicon/android-chrome-512x512-dark.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any maskable',
+            },
           ],
         }),
       )

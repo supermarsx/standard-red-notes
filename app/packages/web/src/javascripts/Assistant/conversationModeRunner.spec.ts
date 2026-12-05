@@ -21,10 +21,12 @@ function setup(script?: (request: ProviderRequest, index: number) => ProviderEve
     async *send(request) {
       const index = seen.length
       seen.push(request)
-      yield* script?.(request, index) ?? [
-        { kind: 'text-delta', delta: '# Report\nEvidence summary' },
-        { kind: 'finish', stopReason: 'end_turn' },
-      ]
+      yield* (
+        script?.(request, index) ?? [
+          { kind: 'text-delta', delta: '# Report\nEvidence summary' },
+          { kind: 'finish', stopReason: 'end_turn' },
+        ]
+      )
     },
   }
   const session = {
