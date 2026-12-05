@@ -45,7 +45,7 @@ describe('useAssistantChangeLedger identity boundaries', () => {
     inserted: { uuid: string }[]
     removed: { uuid: string }[]
   }) => void
-  let applicationObserver!: (event: ApplicationEvent) => void | Promise<void>
+  const applicationObservers = new Set<(event: ApplicationEvent) => void | Promise<void>>()
   let application: WebApplication
 
   beforeEach(() => {
@@ -67,9 +67,9 @@ describe('useAssistantChangeLedger identity boundaries', () => {
           return jest.fn()
         }),
       },
-      addEventObserver: jest.fn((observer) => {
-        applicationObserver = observer
-        return jest.fn()
+      addEventObserver: jest.fn((observer: (event: ApplicationEvent) => void | Promise<void>) => {
+        applicationObservers.add(observer)
+        return () => applicationObservers.delete(observer)
       }),
     } as unknown as WebApplication
   })
@@ -116,7 +116,7 @@ describe('useAssistantChangeLedger identity boundaries', () => {
     notes.set('shared-note-id', noteWithRecord('shared-note-id', 'account-b-change'))
     const transitionRenderStart = renders.length
     act(() => {
-      void applicationObserver(ApplicationEvent.SignedIn)
+      applicationObservers.forEach((observer) => void observer(ApplicationEvent.SignedIn))
     })
 
     expect(container.textContent).toBe('shared-note-id:')

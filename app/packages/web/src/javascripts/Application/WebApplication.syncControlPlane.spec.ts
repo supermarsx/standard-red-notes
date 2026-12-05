@@ -4,11 +4,12 @@ import { WebApplication } from './WebApplication'
 type JsonAnswer = { status: number; ok: boolean; data: unknown }
 
 // The control-plane methods are invoked off the prototype against a plain object
-// carrying only the two JSON helpers they call, like the other focused specs.
+// carrying the request helpers, response shaping and request diagnostics.
 const prototype = WebApplication.prototype as unknown as {
   syncControlPlaneCapabilities: (this: unknown) => Promise<unknown>
   syncControlPlaneTicket: (this: unknown, deviceId: string) => Promise<unknown>
   syncControlPlaneRefusal: unknown
+  observeSyncControlPlane: unknown
 }
 
 function applicationAnswering(answer: JsonAnswer | Error) {
@@ -20,11 +21,18 @@ function applicationAnswering(answer: JsonAnswer | Error) {
   }
   const serverGetJsonRequest = jest.fn(respond)
   const serverJsonRequest = jest.fn(respond)
+  const finish = jest.fn()
   return {
-    // The private shaping helper the two methods delegate to has to ride along on the plain object.
-    self: { serverGetJsonRequest, serverJsonRequest, syncControlPlaneRefusal: prototype.syncControlPlaneRefusal },
+    self: {
+      serverGetJsonRequest,
+      serverJsonRequest,
+      syncControlPlaneRefusal: prototype.syncControlPlaneRefusal,
+      observeSyncControlPlane: prototype.observeSyncControlPlane,
+      clientSyncDiagnostics: { startControlPlaneRequest: jest.fn(() => finish) },
+    },
     serverGetJsonRequest,
     serverJsonRequest,
+    finish,
   }
 }
 
@@ -33,7 +41,7 @@ const ticket = (self: unknown, deviceId = 'device-1') => prototype.syncControlPl
 
 describe('WebApplication sync control plane answers', () => {
   it('passes the capability list on from a success answer and reads it from the capabilities endpoint', async () => {
-    const { self, serverGetJsonRequest } = applicationAnswering({
+    const { self, serverGetJsonRequest, finish } = applicationAnswering({
       status: 200,
       ok: true,
       data: { capabilities: ['ws-sync', 'invites'] },
@@ -41,6 +49,7 @@ describe('WebApplication sync control plane answers', () => {
 
     await expect(capabilities(self)).resolves.toEqual({ capabilities: ['ws-sync', 'invites'] })
     expect(serverGetJsonRequest).toHaveBeenCalledWith('/v1/sockets/sync/capabilities')
+    expect(finish).toHaveBeenCalledWith({ status: 200, error: undefined })
   })
 
   it('reports an unreadable success answer as undefined, not as a refusal', async () => {

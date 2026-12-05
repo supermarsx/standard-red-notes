@@ -303,8 +303,11 @@ export class WebApplication extends SNApplication implements WebApplicationInter
     if (!this.isNativeMobileWeb()) {
       this.webOrDesktopDevice.setApplication(this)
       this.webOrDesktopDevice.observeDatabaseReadIssues?.(this.identifier, (operation, retryCode) => {
-        if (retryCode) this.clientSyncDiagnostics.databaseReadRetry(operation, retryCode)
-        else this.clientSyncDiagnostics.databaseStalled(operation)
+        if (retryCode) {
+          this.clientSyncDiagnostics.databaseReadRetry(operation, retryCode)
+        } else {
+          this.clientSyncDiagnostics.databaseStalled(operation)
+        }
       })
       this.wireCrossTabCoordination()
     }
@@ -354,9 +357,8 @@ export class WebApplication extends SNApplication implements WebApplicationInter
 
     this.wireSearchIndexRunner()
     const applyShortcutProfile = () => {
-      this.keyboardService.setShortcutProfile(
-        `${this.platform}:${this.sessions.isSignedIn() ? this.sessions.userUuid : `local:${this.identifier}`}`,
-      )
+      const userUuid = this.sessions.isSignedIn() ? this.sessions.getUser()?.uuid : undefined
+      this.keyboardService.setShortcutProfile(`${this.platform}:${userUuid ?? `local:${this.identifier}`}`)
     }
     for (const event of [ApplicationEvent.LocalDataLoaded, ApplicationEvent.SignedIn, ApplicationEvent.SignedOut]) {
       this.disposers.push(this.addEventObserver(async () => applyShortcutProfile(), event))

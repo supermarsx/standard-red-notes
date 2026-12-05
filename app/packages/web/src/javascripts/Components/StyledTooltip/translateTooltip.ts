@@ -7,7 +7,9 @@ const normalize = (value: string) => value.trim().toLowerCase().replace(/\s+/g, 
 
 function indexEnglishStrings() {
   for (const [namespace, resources] of Object.entries(LOCALE_RESOURCES.en)) {
-    if (namespace === 'tooltips') continue
+    if (namespace === 'tooltips') {
+      continue
+    }
     for (const [key, value] of Object.entries(resources)) {
       if (typeof value !== 'string' || !value || value.includes('{{')) {
         continue
@@ -27,7 +29,9 @@ function lookupTooltip(text: string, instance: i18n, language: string): string |
   }
   const normalized = normalize(text)
   const legacy = instance.getResourceBundle(language, 'tooltips')?.[normalized]
-  if (typeof legacy === 'string') return legacy
+  if (typeof legacy === 'string') {
+    return legacy
+  }
 
   for (const qualifiedKey of keysByText.get(normalized) ?? []) {
     const [namespace, key] = qualifiedKey.split(':')
@@ -39,9 +43,9 @@ function lookupTooltip(text: string, instance: i18n, language: string): string |
   return undefined
 }
 
-export function translateTooltip(text: string, instance: i18n): string {
-  const language = instance.resolvedLanguage || instance.language
-  if (!language || language === DEFAULT_LOCALE) {
+export function translateTooltip(text: string, instance?: i18n): string {
+  const language = instance?.resolvedLanguage || instance?.language
+  if (!instance || !language || language === DEFAULT_LOCALE || language === 'en') {
     return text
   }
   const translated = lookupTooltip(text, instance, language)

@@ -69,8 +69,8 @@ it('sends the active writing direction to the same loaded spreadsheet as the int
     })
     await act(() => changeLanguage('ar'))
     expect(send).toHaveBeenLastCalledWith({ type: 'sn-sheets-direction', language: 'ar', direction: 'rtl' }, '*')
-    await act(() => changeLanguage('en'))
-    expect(send).toHaveBeenLastCalledWith({ type: 'sn-sheets-direction', language: 'en', direction: 'ltr' }, '*')
+    await act(() => changeLanguage('en-US'))
+    expect(send).toHaveBeenLastCalledWith({ type: 'sn-sheets-direction', language: 'en-US', direction: 'ltr' }, '*')
     expect(container.querySelector('iframe')).toBe(iframe)
   } finally {
     send.mockRestore()

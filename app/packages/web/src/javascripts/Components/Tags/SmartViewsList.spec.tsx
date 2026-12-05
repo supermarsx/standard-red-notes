@@ -2,14 +2,11 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { SystemViewId } from '@standardnotes/snjs'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 jest.mock('@/Components/Icon/Icon', () => ({
   __esModule: true,
   default: () => null,
-}))
-
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
 }))
 
 const mockApplication = {
@@ -26,6 +23,11 @@ jest.mock('../ApplicationProvider', () => ({
 import SmartViewsList from './SmartViewsList'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 type TestView = { uuid: string; title: string; iconString: string }
 
@@ -91,7 +93,7 @@ describe('SmartViewsList — the Files system view is not a sidebar entry', () =
       `react-tag-${SystemViewId.ArchivedNotes}`,
       'react-tag-user-smart-view',
     ])
-    expect(rows.map((row) => row.title)).toEqual(['All notes', 'Archived', 'My work'])
+    expect(rows.map((row) => row.title)).toEqual(['Notes', 'Archived', 'My work'])
   })
 
   it('renders no row whose title is Files, so the sidebar has a single Files affordance', async () => {
@@ -111,6 +113,6 @@ describe('SmartViewsList — the Files system view is not a sidebar entry', () =
     await renderList([FILES], true)
 
     expect(renderedRows()).toHaveLength(0)
-    expect(container.textContent).toContain('noSmartViewsFound')
+    expect(container.textContent).toContain('No smart views found. Try a different search.')
   })
 })

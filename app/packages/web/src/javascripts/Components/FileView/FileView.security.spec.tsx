@@ -48,7 +48,7 @@ describe('FileView vault authorization', () => {
       addEventObserver: jest.fn(() => jest.fn()),
       hasProtectionSources: jest.fn(() => false),
       showAccountMenu: jest.fn(),
-      protections: { authorizeItemAccess: jest.fn() },
+      protections: { authorizeItemAccess: jest.fn(), requiresPasscode: jest.fn(() => false) },
       filesController: {
         showProtectedOverlay: false,
         setShowProtectedOverlay: jest.fn(),
