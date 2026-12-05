@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   DecoratorNode,
   DOMExportOutput,
@@ -11,6 +12,7 @@ import {
 } from 'lexical'
 
 import { hasCompatibleInlineImageSource } from '@/Components/FilePreview/isFilePreviewable'
+import { SHARE_ATTACHMENT_MESSAGES } from '@/Components/SharedView/sharedAttachmentCopy'
 import { ImageFloat } from '../../Plugins/ImageTools/ImageToolsTypes'
 
 /**
@@ -161,19 +163,29 @@ function SharedImageComponent({
   caption,
   float,
 }: ComponentProps): React.JSX.Element {
+  const { t, i18n } = useTranslation('sharing')
   const renderable = isRenderableSharedImageSource(src, mimeType, fileName)
 
   if (!renderable) {
     // The placeholder is VISIBLE on purpose, and names the file. A reader who
     // is shown nothing has no way to know the note is incomplete; a reader who
     // is shown this can ask the author for the file.
+    const knownReason = reason && Object.hasOwn(SHARE_ATTACHMENT_MESSAGES, reason)
+    const messageKey = knownReason
+      ? SHARE_ATTACHMENT_MESSAGES[reason]
+      : src
+        ? SHARE_ATTACHMENT_MESSAGES['unsafe-source']
+        : 'sharedAttachmentUnavailable'
+    // Older shares may carry useful details, such as a file size, only in the
+    // original English sentence. Preserve that copy for English readers.
+    const preserveMessage = message && (!knownReason || !i18n.language || i18n.language.startsWith('en'))
     return (
       <div
         {...{ [SHARED_IMAGE_DOM_ATTR]: reason ?? 'unsafe-source' }}
         data-share-asset-name={fileName ?? ''}
         className="border-border text-passive-0 my-2 rounded border border-dashed px-3 py-2 text-sm italic"
       >
-        {message ?? `[${fileName ? `“${fileName}”` : 'An attachment'} is not included in this share link.]`}
+        {preserveMessage ? message : t(messageKey, { name: fileName || t('shareLinkAttachment') })}
       </div>
     )
   }

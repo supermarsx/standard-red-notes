@@ -4,6 +4,7 @@ import { createRoot, Root } from 'react-dom/client'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { $createParagraphNode, $createTextNode, $getRoot, type LexicalEditor } from 'lexical'
 
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { SharedSuperContent, SharedReadOnlyGuard, shareContentFingerprint } from './SharedSuperContent'
 import { BlocksEditorComposer } from '../SuperEditor/BlocksEditorComposer'
 import { buildSharedSuperFixture, SHARE_FIXTURE_MARKERS, SHARE_FIXTURE_YOUTUBE_ID } from './sharedNoteFixture'
@@ -45,10 +46,12 @@ describe('SharedSuperContent renders a shared Super note', () => {
   let fixture: string
 
   beforeAll(() => {
+    initializeI18n()
     fixture = buildSharedSuperFixture()
   })
 
   beforeEach(async () => {
+    await changeLanguage('en-US')
     container = document.createElement('div')
     document.body.append(container)
     root = createRoot(container)
@@ -170,6 +173,18 @@ describe('SharedSuperContent renders a shared Super note', () => {
     expect(placeholder).not.toBeNull()
     expect(placeholder?.textContent).toContain(SHARE_FIXTURE_MARKERS.omittedImage)
     expect(placeholder?.getAttribute('data-share-asset-name')).toBe('OMITTEDIMAGENAME.png')
+  })
+
+  it('updates generated placeholders with the locale while preserving the original note content', async () => {
+    await act(async () => changeLanguage('ar'))
+
+    expect(container.querySelector('[data-share-asset="too-large"]')?.textContent).toBe(
+      'OMITTEDIMAGENAME.png · حجم الملف أكبر من الحد المسموح بإدراجه في رابط مشاركة.',
+    )
+    expect(text()).toContain('تحتوي هذه الملاحظة على فيديو مضمّن من YouTube. لا تحمّله الصفحة المشتركة.')
+    expect(text()).toContain(SHARE_FIXTURE_MARKERS.heading)
+    expect(container.querySelectorAll('iframe')).toHaveLength(0)
+    expect(fixture).toContain(SHARE_FIXTURE_MARKERS.omittedImage)
   })
 
   it('never mounts a node that would fetch from a third party, and says it did not', () => {

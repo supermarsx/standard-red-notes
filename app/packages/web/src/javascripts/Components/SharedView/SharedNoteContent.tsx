@@ -1,6 +1,7 @@
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { lazy, Suspense } from 'react'
 import { sanitizeHtmlString } from '@standardnotes/snjs'
+import { useTranslation } from 'react-i18next'
 import { markdownToHtml } from '@/Utils/markdownToHtml'
 import { resolveSharedNoteFormat, type SharedNoteFormat } from './SharedNoteFormat'
 
@@ -47,10 +48,11 @@ const SharedNoteBody = ({
   text: string
   onBlockedMutation?: (count: number) => void
 }) => {
+  const { t } = useTranslation('common')
   switch (format) {
     case 'super':
       return (
-        <Suspense fallback={<SkeletonList className="py-4" rowClassName="even:w-4/5" />}>
+        <Suspense fallback={<SkeletonList className="py-4" rowClassName="even:w-4/5" label={t('loading')} />}>
           <SharedSuperContent text={text} onBlockedMutation={onBlockedMutation} />
         </Suspense>
       )

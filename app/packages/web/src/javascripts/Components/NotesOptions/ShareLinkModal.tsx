@@ -10,6 +10,7 @@ import Modal from '../Modal/Modal'
 import ModalOverlay from '../Modal/ModalOverlay'
 import { encryptShare, SharedNotePayload } from '../SharedView/shareCrypto'
 import { createApplicationShareAssetSource, inlineShareAssets, ShareAssetOmission } from '../SharedView/shareAssets'
+import { SHARE_ATTACHMENT_MESSAGES } from '../SharedView/sharedAttachmentCopy'
 
 type Props = {
   application: WebApplication
@@ -17,15 +18,6 @@ type Props = {
   isOpen: boolean
   close: () => void
 }
-
-const omittedAssetMessages = {
-  'not-found': 'shareLinkOmittedMissing',
-  'not-an-image': 'shareLinkOmittedNonImage',
-  'too-large': 'shareLinkOmittedLarge',
-  'budget-exhausted': 'shareLinkOmittedBudget',
-  'content-mismatch': 'shareLinkOmittedMismatch',
-  'download-failed': 'shareLinkOmittedDownload',
-} satisfies Record<ShareAssetOmission['reason'], string>
 
 function createErrorKey(status: number, message: string | undefined): string {
   if (status === 401) {
@@ -264,7 +256,7 @@ const ShareLinkModalContent = observer(({ application, note, close }: Omit<Props
               <ul className="mt-1 list-disc ps-5">
                 {assetReport.omitted.map((omission, index) => (
                   <li key={`${omission.fileUuid}-${index}`}>
-                    {t(omittedAssetMessages[omission.reason], { name: omission.name || t('shareLinkAttachment') })}
+                    {t(SHARE_ATTACHMENT_MESSAGES[omission.reason], { name: omission.name || t('shareLinkAttachment') })}
                   </li>
                 ))}
               </ul>

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, statSync } from 'fs'
 import { dirname, join, relative, resolve } from 'path'
 
+import placeholders from '@/Internationalization/Resources/en/sharedViewPlaceholders'
 import { BlockEditorNodes } from '../SuperEditor/Lexical/Nodes/AllNodes'
 import { SHARE_BLOCKED_NODE_TYPES, redactShareNodes } from './SharedNodePolicy'
 
@@ -170,8 +171,9 @@ describe('the registered node set, classified for a public share page', () => {
     for (const blocked of Object.values(SHARE_BLOCKED_NODE_TYPES)) {
       // A bracketed sentence, long enough to say what is missing and why —
       // not a slug, and not the node type spelled at the reader.
-      expect(blocked.message).toMatch(/^\[.+\]$/)
-      expect(blocked.message.split(' ').length).toBeGreaterThan(8)
+      const message = placeholders[blocked.messageKey]
+      expect(message).toMatch(/^\[.+\]$/)
+      expect(message.split(' ').length).toBeGreaterThan(8)
     }
   })
 })

@@ -2,6 +2,7 @@
 import { act } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 
+import { initializeI18n } from '@/Internationalization/i18n'
 import SharedNoteContent from './SharedNoteContent'
 
 /**
@@ -26,6 +27,10 @@ const PLAIN_SOURCE = '# NOT A HEADING\n\nplain **NOT BOLD** text\n    indented l
 describe('SharedNoteContent', () => {
   let container: HTMLDivElement
   let root: Root
+
+  beforeAll(() => {
+    initializeI18n()
+  })
 
   const render = async (element: React.JSX.Element) => {
     await act(async () => {

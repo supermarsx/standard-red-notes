@@ -7,12 +7,14 @@ import collaboration from './collaboration'
 import sharingOverview from './sharingOverview'
 import noteComments from './noteComments'
 import shareLinkModal from './shareLinkModal'
+import sharedViewPlaceholders from './sharedViewPlaceholders'
 
 const sharing = {
   ...collaboration,
   ...sharingOverview,
   ...noteComments,
   ...shareLinkModal,
+  ...sharedViewPlaceholders,
   vaultSelectionMenu: 'Vault selection menu',
   vaultOptionsMenu: 'Vault options menu',
   vaultOptions: 'Vault options',

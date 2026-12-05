@@ -174,7 +174,7 @@ export const decryptFailureReason = (error: unknown): FailureReason => {
  * page has no access to. These measures only raise the effort/visibility bar.
  */
 const SharedView = ({ shareId }: Props) => {
-  const { t } = useTranslation('sharing')
+  const { t, i18n } = useTranslation('sharing')
   const [state, setState] = useState<LoadState>({ status: 'loading' })
   // True while the page is hidden or unfocused — we cover the content so an
   // inactive-window or alt-tab screenshot shows the overlay, not the note. This
@@ -364,9 +364,11 @@ const SharedView = ({ shareId }: Props) => {
   }, [])
 
   const isReady = state.status === 'ready'
-  const isBurn = isReady && state.meta.oneTimeView
   const expiresMinutes = isReady ? state.meta.viewExpiresMinutes : null
-  const watermark = t('confidentialWatermark', { datetime: new Date().toLocaleString() })
+  const isBurn = isReady && state.meta.oneTimeView && expiresMinutes === null
+  const watermark = isReady
+    ? t('confidentialWatermark', { datetime: new Date().toLocaleString(i18n.language) })
+    : undefined
 
   // Disable text selection + context menu on the shared content as a (weak)
   // copy/save deterrent. These do not stop screenshots or DevTools.
@@ -400,18 +402,15 @@ const SharedView = ({ shareId }: Props) => {
             {/* The failure class, so a reader can quote it in a bug report. It is
                 a fixed slug: it carries no key, no share content and no error text. */}
             <div className="text-passive-1 mt-4 text-xs">
-              {t('technicalDetailLabel')}: <code>{state.reason}</code>
+              {t('technicalDetailLabel')} · <code dir="ltr">{state.reason}</code>
             </div>
           </div>
         )}
 
         {isBurn && (
           <div className="border-danger bg-danger-faded mb-4 rounded border border-solid p-3 text-center text-sm">
-            <div className="text-danger font-bold">{t('selfDestructTitle')}</div>
-            <div className="mt-1">
-              {t('oneTimeViewConsumed')}
-              {expiresMinutes != null ? t('oneTimeViewExpiresClause', { count: expiresMinutes }) : ''}.
-            </div>
+            <div className="text-danger font-bold">{t('shareLinkSingleUse')}</div>
+            <div className="mt-1">{t('oneTimeViewConsumed')}</div>
           </div>
         )}
 

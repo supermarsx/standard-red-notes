@@ -39,6 +39,8 @@
  * (annoying, honest), rather than a beacon that nobody sees.
  */
 
+import placeholders from '@/Internationalization/Resources/en/sharedViewPlaceholders'
+
 /** Why one node type is not mounted on a public page. */
 export type ShareBlockedReason =
   /** Its component needs a WebApplication, which a public page does not have. */
@@ -49,7 +51,7 @@ export type ShareBlockedReason =
 export type ShareBlockedNode = {
   reason: ShareBlockedReason
   /** What the reader sees instead. Names the construct, never the internals. */
-  message: string
+  messageKey: keyof typeof placeholders
 }
 
 export const SHARE_BLOCKED_NODE_TYPES: Record<string, ShareBlockedNode> = {
@@ -61,25 +63,25 @@ export const SHARE_BLOCKED_NODE_TYPES: Record<string, ShareBlockedNode> = {
   // 401 with no session).
   snfile: {
     reason: 'needs-application',
-    message: '[This note has an attached file. A share link cannot carry it, so it is not included here.]',
+    messageKey: 'sharedPlaceholderFile',
   },
   'inline-file': {
     reason: 'needs-application',
-    message: '[This note has an embedded file. A share link cannot carry it, so it is not included here.]',
+    messageKey: 'sharedPlaceholderInlineFile',
   },
   // A remote image is BOTH: its component needs an application, and the `<img>`
   // it would render points at a third-party host.
   'unencrypted-image': {
     reason: 'remote-subresource',
-    message: '[This note embeds an image from another website. It is not loaded on a shared link.]',
+    messageKey: 'sharedPlaceholderExternalImage',
   },
   snbubble: {
     reason: 'needs-application',
-    message: '[This note links to another item in the author’s account, which is not part of this share link.]',
+    messageKey: 'sharedPlaceholderItem',
   },
   'clock-widget': {
     reason: 'needs-application',
-    message: '[A clock was here. It is not shown on a shared link.]',
+    messageKey: 'sharedPlaceholderClock',
   },
 
   // --- 2. fetches from a third party as soon as it renders ----------------
@@ -95,19 +97,19 @@ export const SHARE_BLOCKED_NODE_TYPES: Record<string, ShareBlockedNode> = {
   // renders a link.
   youtube: {
     reason: 'remote-subresource',
-    message: '[This note embeds a YouTube video. It is not loaded on a shared link — open the note to watch it.]',
+    messageKey: 'sharedPlaceholderYouTube',
   },
   embed: {
     reason: 'remote-subresource',
-    message: '[This note embeds a page from another website. It is not loaded on a shared link.]',
+    messageKey: 'sharedPlaceholderWebPage',
   },
   tradingview: {
     reason: 'remote-subresource',
-    message: '[This note embeds a live market chart from another website. It is not loaded on a shared link.]',
+    messageKey: 'sharedPlaceholderMarketChart',
   },
   'stock-chart': {
     reason: 'remote-subresource',
-    message: '[This note embeds a live stock chart from another website. It is not loaded on a shared link.]',
+    messageKey: 'sharedPlaceholderStockChart',
   },
 }
 
@@ -124,19 +126,19 @@ export type RedactShareNodesResult = {
 
 type SerializedNode = { type?: unknown; format?: unknown }
 
-const placeholderFor = (blocked: ShareBlockedNode, format: unknown) => ({
+const placeholderFor = (message: string, format: unknown) => ({
   children: [
     {
       detail: 0,
       format: LEXICAL_FORMAT_ITALIC,
       mode: 'normal',
       style: '',
-      text: blocked.message,
+      text: message,
       type: 'text',
       version: 1,
     },
   ],
-  direction: 'ltr',
+  direction: null,
   format: typeof format === 'string' ? format : '',
   indent: 0,
   type: 'paragraph',
@@ -153,7 +155,10 @@ const placeholderFor = (blocked: ShareBlockedNode, format: unknown) => ({
  * blocked nodes is not re-serialized (and cannot be perturbed by a round trip
  * through `JSON.parse`/`stringify`).
  */
-export function redactShareNodes(text: string): RedactShareNodesResult {
+export function redactShareNodes(
+  text: string,
+  translatePlaceholder: (key: ShareBlockedNode['messageKey']) => string = (key) => placeholders[key],
+): RedactShareNodesResult {
   if (text.length === 0) {
     return { text, redacted: [] }
   }
@@ -178,12 +183,10 @@ export function redactShareNodes(text: string): RedactShareNodesResult {
     }
     const record = node as SerializedNode
     const type = record.type
-    if (typeof type === 'string') {
+    if (typeof type === 'string' && Object.hasOwn(SHARE_BLOCKED_NODE_TYPES, type)) {
       const blocked = SHARE_BLOCKED_NODE_TYPES[type]
-      if (blocked !== undefined) {
-        redacted.push({ type, reason: blocked.reason })
-        return placeholderFor(blocked, record.format)
-      }
+      redacted.push({ type, reason: blocked.reason })
+      return placeholderFor(translatePlaceholder(blocked.messageKey), record.format)
     }
     // Recurse over EVERY value, not only `children`: the top level of a
     // serialized state is `{ root: {...} }`, so a walk that followed `children`

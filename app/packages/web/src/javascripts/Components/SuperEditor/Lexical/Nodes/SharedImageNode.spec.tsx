@@ -6,6 +6,7 @@ import { createRoot, Root } from 'react-dom/client'
 import { createHeadlessEditor } from '@lexical/headless'
 import type { LexicalEditor } from 'lexical'
 
+import { initializeI18n } from '@/Internationalization/i18n'
 import { BlockEditorNodes } from './AllNodes'
 import {
   isRenderableSharedImageSource,
@@ -48,6 +49,10 @@ type NodeProps = ConstructorParameters<typeof SharedImageNode>[0]
 let container: HTMLDivElement
 let root: Root
 let editor: LexicalEditor
+
+beforeAll(() => {
+  initializeI18n()
+})
 
 beforeEach(() => {
   container = document.createElement('div')

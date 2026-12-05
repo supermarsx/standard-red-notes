@@ -1,4 +1,5 @@
 import { Component, useEffect, useMemo, useRef, type JSX, type RefObject } from 'react'
+import { useTranslation } from 'react-i18next'
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin'
 import { ContentEditable } from '@lexical/react/LexicalContentEditable'
 import { ListPlugin } from '@lexical/react/LexicalListPlugin'
@@ -351,15 +352,20 @@ class SharedDecoratorBoundaryImpl extends Component<BoundaryProps, { failed: boo
     if (!this.state.failed) {
       return this.props.children
     }
-    return (
-      <div
-        data-share-unrenderable="true"
-        className="border-border text-passive-0 my-2 rounded border border-dashed px-3 py-2 text-sm"
-      >
-        This block could not be displayed on a shared link.
-      </div>
-    )
+    return <SharedUnrenderableBlock />
   }
+}
+
+function SharedUnrenderableBlock(): JSX.Element {
+  const { t } = useTranslation('sharing')
+  return (
+    <div
+      data-share-unrenderable="true"
+      className="border-border text-passive-0 my-2 rounded border border-dashed px-3 py-2 text-sm"
+    >
+      {t('sharedPlaceholderUnrenderable')}
+    </div>
+  )
 }
 
 /**
@@ -381,6 +387,7 @@ export const SharedSuperContent = ({
   /** Reports what was removed before the document was parsed. For specs. */
   onRedacted?: (redactions: ShareRedaction[]) => void
 }) => {
+  const { t } = useTranslation('sharing')
   const containerRef = useRef<HTMLDivElement | null>(null)
 
   /*
@@ -391,7 +398,7 @@ export const SharedSuperContent = ({
    * second case, because an `<iframe>` or `<img>` starts fetching when it
    * enters the document and a MutationObserver only runs afterwards.
    */
-  const { text: safeText, redacted } = useMemo(() => redactShareNodes(text), [text])
+  const { text: safeText, redacted } = useMemo(() => redactShareNodes(text, (key) => t(key)), [text, t])
 
   const onRedactedRef = useRef(onRedacted)
   onRedactedRef.current = onRedacted

@@ -38,7 +38,7 @@ import SharedView, { decryptFailureReason, readShareEnvelope } from './SharedVie
  */
 
 jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en-US' } }),
 }))
 
 // Only `decryptShare` is used at runtime (the rest of the module's surface is
@@ -236,24 +236,24 @@ describe('SharedView', () => {
 
     it('reads the burn metadata from the same level as the payload, not the top level', async () => {
       decryptShare.mockResolvedValue({ kind: 'note', title: 'Burns', text: 'once' })
-      stubFetch({ status: 200, body: gatewayBody({ oneTimeView: true, viewExpiresMinutes: 15 }) })
+      stubFetch({ status: 200, body: gatewayBody({ oneTimeView: true }) })
 
       await render()
 
       // Reading `oneTimeView` off the wrapper would quietly render a burn link as
       // an ordinary one — the reader would never learn it had been consumed.
-      expect(container.textContent).toContain('selfDestructTitle')
+      expect(container.textContent).toContain('shareLinkSingleUse')
       expect(container.textContent).toContain('oneTimeViewConsumed')
     })
 
-    it('shows the time-limited banner for an expiring, non-burn share', async () => {
+    it.each([false, true])('shows the time-limited banner when oneTimeView is %s', async (oneTimeView) => {
       decryptShare.mockResolvedValue({ kind: 'note', title: 'Expires', text: 'soon' })
-      stubFetch({ status: 200, body: gatewayBody({ oneTimeView: false, viewExpiresMinutes: 30 }) })
+      stubFetch({ status: 200, body: gatewayBody({ oneTimeView, viewExpiresMinutes: 30 }) })
 
       await render()
 
       expect(container.textContent).toContain('linkExpires')
-      expect(container.textContent).not.toContain('selfDestructTitle')
+      expect(container.textContent).not.toContain('oneTimeViewConsumed')
     })
 
     it('renders a shared tag bundle out of the envelope', async () => {
