@@ -212,5 +212,458 @@
       "Kaydettiğiniz gizli veya yedek anahtarı ya da daha önce yapılandırdığınız e-posta doğrulamasını kullanın."
     ],
     "troubleshooting/reset": ["Yerel verileri temizleme", "Cihazdaki veritabanını silen son çare."]
+  },
+  "bodies": {
+    "getting-started/welcome": [
+      "Standard Red Notes, uçtan uca şifrelemeye dayalı özel bir not uygulamasıdır. Notlarınız sunucuya ulaşmadan önce aygıtınızda şifrelenir. Bu yüzden onları yalnızca siz okuyabilirsiniz. Tüm özellikler ücretsizdir ve uygulamayı kendi sunucunuzda çalıştırabilirsiniz.",
+      "Standard Red Notes, özgün Standard Notes uygulamasının bağımsız bir çatallamasıdır. Uçtan uca şifrelemeyi ve kendi sunucunuzda çalıştırma olanağını korur. Ayrıca yapay zekâ asistanı, seçili metni iyileştirme, özetleme ve genişletme gibi işlemler, paylaşılan kasalar, gerçek zamanlı ortak düzenleme ve bağlantılı notların grafik görünümünü sunar.",
+      "Uygulamanın sundukları",
+      "Tüm düzenleyiciler ve not türleri: zengin metin, Super blok düzenleyicisi, Markdown, kod, elektronik tablo, kontrol listeleri ve diyagramlar.",
+      "Sınırsız not, etiket, iç içe klasör ve akıllı görünüm.",
+      "Uçtan uca şifrelenmiş dosya ekleri.",
+      "Bir kimlik doğrulama uygulaması veya e-postayla gönderilen tek kullanımlık bağlantı üzerinden iki faktörlü kimlik doğrulama.",
+      "Şifreli yedekler, uygulamanın özgün biçiminde ve Markdown biçiminde içe ve dışa aktarma.",
+      "Tamamen yerel bir modelle çalışabilen isteğe bağlı yapay zekâ asistanı.",
+      "Kendi sunucunuzda barındırma, aygıtlar arasında eşitleme, paylaşılan kasalar ve gerçek zamanlı işbirliği.",
+      "Uçtan uca şifreleme gizliliği güçlendirir, bu yüzden parolanızı korumak özellikle önemlidir. Önemli bir şey kaydetmeden önce «Şifreleme nasıl çalışır» ve «Parolanız ve anahtarınız» bölümlerini okuyun."
+    ],
+    "getting-started/create-first-note": [
+      "Not listesinin üstündeki «+» (Yeni not oluştur) düğmesine tıklayın.",
+      "Bir başlık yazın, ardından yazmaya başlamak için Tab tuşuna basın veya not gövdesine tıklayın.",
+      "Not türünü değiştirmek, notu sabitlemek, yıldızlamak veya korumak için not seçenekleri menüsünü («…» veya bilgi simgesi) açın.",
+      "Yeni not, varsayılan düzenleyicinizle açılır. Her notun düzenleyicisini istediğiniz zaman değiştirebilir, Ayarlar → Genel bölümünden başka bir varsayılan seçebilirsiniz.",
+      "Not türünü değiştirdiğinizde içerik mümkünse dönüştürülür. Elektronik tablodan düz metne geçiş gibi çok farklı biçimler arasında dönüşümde biçimlendirme kaybolabilir. Özgün notu saklamak için önce bir kopyasını oluşturun."
+    ],
+    "getting-started/interface-tour": [
+      "Uygulamanın soldan sağa üç ana paneli vardır:",
+      "Gezinme. Tüm notlar, Yıldızlı, Dosyalar ve Çöp Kutusu gibi görünümleriniz, etiketleriniz ve akıllı görünümler burada yer alır.",
+      "Not listesi. Seçili görünümdeki notları gösterir ve sıralama ile arama olanağı sunar.",
+      "Düzenleyici. Açık notu ve seçeneklerini gösterir.",
+      "Dar ekranlarda paneller sırayla görünür. Aralarında geri gitme hareketiyle geçiş yapabilirsiniz. Dikkatinizi dağıtmadan yazmak için panelleri daraltabilir veya odak modunu açabilirsiniz."
+    ],
+    "getting-started/no-account": [
+      "Standard Red Notes’u hesap açmadan kullanabilirsiniz. Notlarınız aygıtınızdaki şifreli yerel veritabanında kalır. Bu, uygulamayı denemek veya tamamen çevrimdışı çalışmak için uygundur.",
+      "Aygıtlar arasında eşitlemek veya aygıt dışında yedek tutmak istediğinizde bir hesap oluşturup giriş yapın. Mevcut yerel notlar ilk eşitlemede şifrelenip sunucunuza yüklenir.",
+      "Hesapsız kullanımda notlarınızın sunucuda bir kopyası yoktur. Uygulamanın yerel verilerini temizlerseniz veya aygıtı kaybederseniz notlar silinir. Düzenli olarak şifreli yedek dışa aktarın."
+    ],
+    "getting-started/account-setup": [
+      "Hesap menüsünü açın ve «Hesap oluştur» seçeneğini seçin. Zaten hesabınız varsa «Giriş yap» seçeneğini kullanın.",
+      "Eşitleme sunucusunun adresini doğrulayın. Kendi barındırdığınız bir kurulumda bu adres sunucunuzun URL’sidir.",
+      "E-posta adresinizi ve güçlü bir parola girip hesabı oluşturun.",
+      "Parolanız şifreleme anahtarlarınızı türetmekte kullanılır. Sunucu onu size açıklayamaz. Uzun ve benzersiz bir parola seçin, bir parola yöneticisine kaydedin ve denenmiş yedekler tutun. Daha sonra hesap kurtarmayı açarsanız ayrı kurtarma kodunu da bir anahtar gibi koruyun.",
+      "İkinci bir aygıt kullanmak için uygulamayı yükleyin, aynı eşitleme sunucusunu seçin ve aynı bilgilerle giriş yapın. Şifreli notlar indirilir ve aygıtta çözülür."
+    ],
+    "encryption/how-it-works": [
+      "Bir notu kaydettiğinizde uygulama, içeriği hesap parolanızdan türetilen anahtarlarla aygıtınızda şifreler. Sunucuya yalnızca şifrelenmiş sonuç gönderilir ve orada saklanır. Başka bir aygıtta uygulamaya giriş yaptığınızda şifreli veri indirilir ve anahtarınızla aygıtta çözülür.",
+      "«Uçtan uca» bu anlama gelir: veriler yalnızca uçlarda, yani aygıtlarınızda okunabilir. Sunucu ve ağ açık içeriğe erişemez.",
+      "Bir anahtar türetme işlevi parolanızdan ana anahtarı üretir. Bu işlem aygıtınızda yapılır.",
+      "Her öğe kimlik doğrulamalı modern şifrelemeyle korunur. Böylece veriye müdahale edildiği anlaşılabilir.",
+      "Sunucu kimliğinizi doğrular, şifrelenmiş veriyi saklar ve iletir. Verinin şifresini çözemez.",
+      "Şifreleme, notlarınızın ve dosyalarınızın içeriğini korur. Sunucunun verileri eşitleyebilmesi için öğenin varlığı ve oluşturulma veya değiştirilme zamanı gibi bazı üst veriler görünür kalır."
+    ],
+    "encryption/your-password": [
+      "Hesap parolanız, şifreleme anahtarınızı türetmek için kullanılır. Sunucuda yalnızca giriş yapabileceğinizi doğrulamak için gereken değer saklanır. Sunucu parolanızı veya anahtarınızı almaz.",
+      "Yönetici neden parolanızı sıfırlayamaz?",
+      "Sunucu verinizin şifresini çözemediği için yönetici yeni bir parola belirleyip notlarınızı sizin adınıza yeniden şifreleyemez. Parola değişikliği için istemci, geçerli kök anahtarla yetkisini kanıtlar.",
+      "Standard Red Notes, oturum kapalıyken hesap kurtarmaya izin verir. Bu isteğe bağlı özelliği oturumunuz açıkken etkinleştirin. İstemci ayrı, yüksek entropili bir kurtarma kodu üretir ve yalnızca bu kodla şifrelenmiş kök anahtar verisini yükler. Hem parolayı hem de kodu kaybederseniz sunucu hesabı kurtaramaz.",
+      "Uzun ve akılda kalıcı bir parola cümlesi kullanın veya parolanızı parola yöneticisinde saklayın.",
+      "Düzenli olarak şifreli yedek dışa aktarın. Parolayla bunları herhangi bir aygıtta geri yükleyebilirsiniz.",
+      "Hesap kurtarmayı açarsanız yalnızca bir kez gösterilen kodu hesaptan ve tek yedeğinizden ayrı saklayın.",
+      "Parola değiştiğinde anahtarlar yeni parolayla yeniden şifrelenir. Değişiklikten önce güncel bir yedek alın.",
+      "Hesap parolanızı ve kurtarma kodunu aynı kasaya ait iki ayrı anahtar gibi koruyun. Kodun kopyasını alan biri, kurtarma için saklanan anahtarların şifresini çevrimdışı çözebilir. İki faktörlü kimlik doğrulama bunu engelleyemez. Kodunuz açığa çıkmış olabilirse hemen değiştirin."
+    ],
+    "encryption/what-server-sees": [
+      "Sunucunun göremedikleri",
+      "Notlarınızın metni.",
+      "Dosyalarınızın içeriği.",
+      "Etiketlerinizin içeriği, not başlıkları ve düzenleyici verileri. Bunlar da şifrelenir.",
+      "Parolanız ve şifreleme anahtarlarınız.",
+      "Sunucunun görebildikleri",
+      "Girişte ve isteğe bağlı olarak tek kullanımlık kod göndermek için kullanılan e-posta adresiniz.",
+      "Değişiklikleri eşitleyebilmek için öğelerin varlığı ve oluşturulma veya son güncellenme zamanı.",
+      "Şifrelenmiş öğelerin ve dosyaların boyutu.",
+      "IP adresiniz ve etkin oturumlar için oturum ve aygıt bilgileri.",
+      "Kendi sunucunuzda barındırdığınızda bu üst veriler de denetiminizdeki altyapıda kalır."
+    ],
+    "encryption/encrypted-vs-decrypted": [
+      "Uygulama içinde notlar şifresi çözülmüş biçimde görünür. Dolayısıyla her zamanki gibi okuyup yazabilirsiniz. Fark, veriler bir yedekte olduğu gibi uygulamadan çıktığında önem kazanır.",
+      "Şifreli yedek",
+      "Güvenli bir yerde saklanması gereken şifreli veri içerir. Geri yüklemek için doğru parola veya yedek anahtarı gerekir. Dosya kopyalanırsa parola çevrimdışı denenebilir.",
+      "Şifresi çözülmüş yedek",
+      "Okunabilir açık veri içerir. Dosyayı alan herkes içeriği okuyabilir.",
+      "Arşiv için şifreli yedekleri tercih edin. Yedekleri yayımlamayın, parolayı veya kurtarma kodunu yedeğin yanında saklamayın. Açık veri gerçekten gerekliyse şifresi çözülmüş yedek oluşturun ve her kopyayı koruyun ya da silin."
+    ],
+    "security/two-factor": [
+      "Ayarlar → Güvenlik bölümünü açın.",
+      "İki faktörlü kimlik doğrulamayı açın ve gösterilen QR kodunu TOTP standardını destekleyen bir kimlik doğrulama uygulamasıyla tarayın.",
+      "Kimlik doğrulama aygıtınızı kaybetme ihtimaline karşı gizli anahtarı veya yedek anahtarı güvenli bir yerde saklayın.",
+      "Kurulumu tamamlamak için geçerli altı basamaklı kodu girin.",
+      "Bundan sonra giriş için parolanız ve kimlik doğrulama uygulamanızdaki geçerli kod gerekir.",
+      "Gizli anahtarı çevrimdışı, örneğin basılı olarak veya parola yöneticisinde saklayın. Aygıtı kaybederseniz anahtar olmadan yeniden giriş yapamayabilirsiniz."
+    ],
+    "security/magic-link": [
+      "Standard Red Notes, kimlik doğrulama uygulamasına alternatif olarak e-postayla tek kullanımlık ikinci faktör sunar. Girişte e-posta adresinize bir kod gönderilir. Kodu girerek doğrulamayı tamamlarsınız.",
+      "Bu seçeneği açmadan önce sunucuya çalışan bir e-posta iletimi yapılandırın.",
+      "Kod yalnızca e-postayla gönderilir. Kimlik doğrulanmadan giriş ekranına gönderilmez ve orada gösterilmez.",
+      "E-posta teslim edilemezse giriş tamamlanmaz.",
+      "İkinci faktör olarak e-posta kullanmak hesabınızın güvenliğini e-posta hesabınıza da bağlar. E-posta hesabınızı da iyi koruyun."
+    ],
+    "security/sessions": [
+      "Giriş yaptığınız her aygıt ayrı bir oturum oluşturur. Ayarlar → Güvenlik bölümünde etkin oturumları gözden geçirebilir ve tanımadıklarınızı iptal edebilirsiniz.",
+      "Ayarlar → Güvenlik bölümünde etkin oturumlar listesini bulun.",
+      "Her oturum için aygıtı, uygulamayı ve son etkinlik bilgilerini kontrol edin.",
+      "Artık güvenmediğiniz oturumları iptal edin. Aygıttaki oturum hemen kapatılır.",
+      "Kaybolan veya satılan aygıtların oturumlarını hemen iptal edin. Aygıttaki veriler şifreli kalır ancak artık eşitlenmez."
+    ],
+    "security/change-password": [
+      "Önce güncel bir şifreli yedek dışa aktarın.",
+      "Ayarlar → Hesap bölümünü açın ve parola değiştirme seçeneğini seçin.",
+      "Geçerli parolayı ve yeni parolayı girin. Anahtarlarınız yeni parolayla yeniden şifrelenir.",
+      "Diğer aygıtlarınızda yeni parolayla tekrar giriş yapın.",
+      "Parola değiştiğinde önceden saklanan hesap kurtarma verileri geçersiz olur. Diğer aygıtlarda tekrar kimlik doğrulaması gerekebilir. Tüm aygıtlar güncellenip eşitlenene kadar yedeği saklayın. Kurtarmayı hâlâ istiyorsanız yeniden açıp yeni kodu kaydedin."
+    ],
+    "security/account-recovery": [
+      "Hesap kurtarma isteğe bağlıdır ve varsayılan olarak kapalıdır. Etkinleştirmek için oturumunuz açıkken Ayarlar → Güvenlik bölümüne gidin ve geçerli parolanızı girin. İstemci kök anahtar verisini yüksek entropili bir kurtarma sırrıyla şifreler ve yalnızca şifreli veriyi sunucuya yükler. Arama kimliğini ve sırrı içeren kurtarma kodu yalnızca bir kez gösterilir ve sunucuya gönderilmez.",
+      "Kurtarmayı açma ve kodu koruma",
+      "Oturumunuz açıkken Ayarlar → Güvenlik → Hesap kurtarma bölümünü açın.",
+      "Kodun açığa çıkması durumunda kimin erişebileceğini açıklayan uyarıyı okuyun, geçerli parolayı girin ve «Hesap kurtarmayı etkinleştir» seçeneğini seçin.",
+      "Yeni kodu, not hesabınızdan ayrı bir parola yöneticisine ya da güvenli bir çevrimdışı kurtarma paketine kaydedin.",
+      "Kodun yalnızca bir defa gösterildiği ekranı kapatmadan önce kaydedildiğini doğrulayın.",
+      "Kodu ele geçiren biri sunucudaki şifrelenmiş veriyi alıp hesap anahtarlarını çevrimdışı çözebilir. Normal sunucu girişinde iki faktörlü doğrulama hâlâ geçerlidir ancak kopyalanmış bir kurtarma kodunu koruyamaz. Kodun açığa çıkması, hesap anahtarlarının da tehlikede olduğu anlamına gelir.",
+      "Giriş ekranından hesabı kurtarma",
+      "Güvendiğiniz bir bilgisayarda giriş ekranını açın ve kurtarma koduyla hesabı kurtarma seçeneğini seçin.",
+      "Kurtarma kodunun tamamını ve güçlü yeni parolayı iki kez girin.",
+      "İstemci boyutu sınırlandırılmış şifreli veriyi alır, aygıtta çözer, kurtarılan kök anahtarla giriş yapar ve kimlik bilgilerini olağan doğrulamalı değiştirme işlemiyle yeniler.",
+      "Değişimden sonra gösterilen yeni kurtarma kodunu kaydedin. Eski parola ve eski kurtarma kodu artık çalışmaz.",
+      "Kurtarma, kimlik bilgilerini değiştirmeye ilişkin kuralları korur. Yöneticiye parola sıfırlama yetkisi vermez. Giriş başarılı olur ancak parola değiştirme veya kurtarmayı yeniden açma işlemi başarısız olursa ekrandaki durumu izleyin. Parolayı değiştirmeyi yeniden denemeniz veya Güvenlik ayarlarından kurtarmayı açmanız gerekebilir.",
+      "Kodu değiştirme veya kurtarmayı kapatma",
+      "Kod kopyalanmış olabilirse hemen değiştirin. Önceki kod geçersiz olur.",
+      "Hesap kimlik bilgileri değiştiğinde saklanan kurtarma verileri silinir. Kurtarmayı ancak parola değişimi tamamlandıktan sonra yeniden açın.",
+      "Kurtarma kapatıldığında sunucudaki kurtarma verisi kalıcı olarak silinir ve verilmiş tüm kodlar geçersiz olur.",
+      "Eski biçimdeki kurtarma verileri bu işlemde kullanılamaz. Bu veriler yalnızca silinebilir.",
+      "Kurtarma açıkken bile bağımsız, denenmiş yedekler tutun."
+    ],
+    "security/protected-notes": [
+      "Notu korumak için seçenekler menüsünü kullanın. Korumalı bir notu görüntülemeden veya düzenlemeden önce hesap parolasıyla ya da varsa aygıt erişim kodu veya biyometriyle kimliğinizi yeniden doğrulayın.",
+      "Uygulamaya erişim kodu veya biyometrik kilit de ayarlayabilirsiniz. Böylece uygulama açıldığında ya da bir süre kullanılmadığında kimlik doğrulama gerekir.",
+      "Desteklenen web ve masaüstü istemcilerinde yerel bir geçiş anahtarı, uygulama kilidine ek bir adım katabilir. Önce uygulama erişim kodunu ayarlayın. Kod kurtarma yöntemi olarak kalır ve doğrulandığında geçiş anahtarı zorunluluğunu kaldırabilir.",
+      "Bu koruma, açık uygulamadaki notlara yanlışlıkla bakılmasını veya kolayca erişilmesini önlemeye yardımcı olur. Not verileri koruma ayarı ne olursa olsun şifrelenir."
+    ],
+    "editors/note-types": [
+      "Varsayılan not türü Red Note’tur. Türü değiştirmek için not seçenekleri menüsünü kullanın. Eski Markdown, kontrol listesi ve kod düzenleyicilerini görmek için Ayarlar → Genel → Notlar ve düzenleyici bölümünde “Eski not türlerini göster” seçeneğini etkinleştirin.",
+      "Red Note",
+      "Zengin bloklar, tablolar, kontrol listeleri ve gömülü diyagramlar içeren modern bir blok düzenleyicisi.",
+      "Zengin metin",
+      "Kalın yazı, listeler, bağlantılar ve görseller gibi klasik metin biçimlendirmesi.",
+      "Markdown",
+      "Canlı önizlemeli sade Markdown.",
+      "Kod",
+      "Dil seçilebilen, sözdizimi vurgulamalı kod düzenleyicisi.",
+      "Düz metin",
+      "Biçimlendirme içermez. En hızlı ve en kolay taşınabilen türdür.",
+      "Elektronik tablo",
+      "Tablo verileri ve basit hesaplamalar için hücreli bir çalışma alanı.",
+      "Kontrol listesi / görevler",
+      "Öğeleri tamamlandıkça işaretlenebilen listeler.",
+      "En sık kullandığınız türü Ayarlar → Genel → Notlar ve düzenleyici bölümünde varsayılan olarak seçin. Böylece yeni notlar istediğiniz düzenleyicide açılır."
+    ],
+    "editors/super": [
+      "Super en kapsamlı düzenleyicidir. İçerik paragraflar, başlıklar, listeler, kontrol listeleri, tablolar, kod blokları, ayırıcılar ve başka blok türleriyle düzenlenir. Blok menüsünü açıp istediğiniz türde bir blok eklemek için “/” yazın.",
+      "Blok eklemek ve dönüştürmek için eğik çizgi komutları.",
+      "Satır içi biçimlendirme, bağlantılar ve gömülü görseller ile dosyalar.",
+      "Tek belgede daraltılabilir bölümler, tablolar ve kontrol listeleri.",
+      "Metinden akış şeması ve başka diyagramlar oluşturmak için Mermaid blokları.",
+      "Mermaid diyagramları en iyi Super düzenleyicisinde çalışır. Eski Markdown düzenleyicileri de destekleyebildikleri Mermaid diyagramlarını önizlemede gösterir.",
+      "İçindekiler",
+      "Super düzenleyicisinde Gözden geçir → İçindekiler’i açın. “Ekle”, nota kendiliğinden güncellenen bir içindekiler bloğu ekler. “Başlıklar arasında gezin” ise notunuza blok eklemeden geçici bir başlık dizini açar. Her iki görünüm de başlık değişikliklerini otomatik olarak yansıtır. Ekle şeridindeki “Listeler” grubunda, liste simgelerinin yanında kısa adlar yer alır.",
+      "Giriş şeridindeki kısa eylemler şu sıradadır: Geri al, Yinele, Yazdır, Kes, Kopyala, Yapıştır ve Akıllı kontrol listesi. Pano ve geçmiş menüleri kendi simgelerinden açılır. “Yapay zekâ değişiklikleri” düğmesi şeridin sağ ucundadır.",
+      "“Biçim” ile eklediğiniz içindekiler listesinin başlık derinliğini (1–6. düzeyler) seçebilir, öğeleri numaralandırabilir veya listenin başlığını gizleyebilirsiniz. Notta birden fazla içindekiler bloğu varsa düzenlenecek olanı açılır listeden seçin. Bu ayarlar her blokla birlikte kaydedilir ve notu paylaştığınız kişiler için de geçerlidir. Var olan içindekiler blokları siz değiştirmedikçe kendi görünümlerini korur.",
+      "Sayfa düzeni ve varsayılanlar",
+      "Düzen → Sayfa boyutu → Özel sayfa boyutu yolunu izleyerek genişliği ve yüksekliği milimetre cinsinden girin (10–2000 mm). Önce boyutları, ardından yönü seçin. Yatay yön, yazdırma ve dışa aktarma sırasında genişlik ile yüksekliği yer değiştirir. Düzen şeridinden kenar boşluklarını, sütunları, sayfa numaralarını, üstbilgi ve altbilgileri ve ekrandaki belge taslağını da yönetebilirsiniz.",
+      "Tüm Düzen seçeneklerinin varsayılanlarını Ayarlar → Genel → Notlar ve düzenleyici → Varsayılan sayfa düzeni bölümünde belirleyin. Bu ayarlar geçerli tarayıcıda saklanır ve özel düzeni olmayan notlarda uygulanır. Nota özgü düzenler korunur. Bir notun özel düzenini kaldırmak için Düzen → Sayfa boyutu → Notu varsayılana döndür komutunu kullanın. “Fabrika düzeni varsayılanlarını geri yükle” komutu, notlarda kaydedilen düzenlere dokunmadan tarayıcıdaki varsayılanları sıfırlar.",
+      "Tarayıcıdan yazdırma ile DOCX ve ODT dışa aktarmaları birden fazla sütunu destekler. PDF dışa aktarma şu anda tek sütun gerektirir ve çok sütunlu düzenlerde hata verir. Sayfalı dışa aktarmalarda kenar boşlukları için fiziksel ölçü birimleri (mm, cm, in, pt, pc, px) veya sıfır kullanılabilir. Üstbilgiler, altbilgiler ve sayfa numaraları sayfalı dışa aktarmalarda uygulanır. Tarayıcıdan yazdırırken tarayıcının kendi üstbilgi ve altbilgi seçenekleri geçerlidir. Belge taslağı ve yer imi ayarları yalnızca düzenleyici görünümünü etkiler. Düzen şeridinden solda görsel satır numaralarını ve sağda tıklanabilir not haritasını da açabilirsiniz. İkisi de başlangıçta kapalıdır, sayfa düzeni varsayılanlarına uyar ve dışa aktarmalara eklenmez. Satır numaraları ekranda görünen satır kaydırmalarını ve daraltılmış bölümleri dikkate alır."
+    ],
+    "editors/markdown": [
+      "Uygulamada en sade olandan daha kapsamlı seçeneklere kadar birden fazla Markdown düzenleyicisi bulunur. Bu düzenleyiciler başlıklar, vurgular, listeler, bağlantılar, görseller, tablolar ve ayraçlı kod blokları gibi standart Markdown öğelerini canlı önizlemede gösterir.",
+      "Desteklenen düzenleyicilerde mermaid etiketiyle belirtilen ayraçlı kod blokları önizlemede diyagram olarak görünür."
+    ],
+    "editors/code": [
+      "Kod düzenleyicisi birçok dil için sözdizimi vurgulaması sunar. Düzenleyicinin denetimlerinden bir dil seçin. Seçim notla birlikte kaydedilir.",
+      "Kod parçalarını, yapılandırma dosyalarını ve başvuru komutlarını okunabilir ve kolayca kopyalanabilir biçimde saklamak için kod düzenleyicisini kullanın."
+    ],
+    "editors/spreadsheet": [
+      "Elektronik tablo düzenleyicisi notu tablo verileri, basit bütçeler ve takip çizelgeleri için hücrelerden oluşan bir çalışma alanına dönüştürür. Veriler diğer notlarla aynı şekilde şifrelenir.",
+      "Uzun bir belgeye bağımsız tablolar eklemek için ayrı bir elektronik tablo notu yerine Super düzenleyicisindeki tablo bloğunu kullanmak çoğu zaman daha uygundur."
+    ],
+    "editors/mermaid": [
+      "Mermaid ile diyagramları metin olarak yazabilir, ardından akış şeması, sıralama diyagramı, Gantt şeması ve başka biçimlerde görüntüleyebilirsiniz. Super düzenleyicisinde bunun için ayrı bir Mermaid bloğu bulunur. Eski Markdown düzenleyicileri, destekleyebildikleri mermaid etiketli kod bloklarını önizlemede diyagram olarak gösterir."
+    ],
+    "editors/checklists": [
+      "Görevleri takip etmek için kontrol listesi veya görev notu açın ya da bir Super notuna kontrol listesi bloğu ekleyin. Tamamladığınız öğeleri işaretleyin. Kullandığınız düzenleyiciye göre tamamlanan öğeleri gruplayabilir veya gizleyebilirsiniz.",
+      "Super notunda bir kontrol listesi öğesi seçerek “Kontrol listesi” şeridini açın. “Düzenle” menüsünden tamamlanan görevleri seçiminizin veya geçerli başlık bölümünün sonuna alabilir ya da o bölümdeki tamamlanan görevleri “Tamamlanan görevler” bölümünde toplayabilirsiniz. Bu işlemler görev ayarlarını korur ve alt görevleri bağlı oldukları görevle birlikte taşır. Tamamlanan alt görevler kendi listelerinin sonuna da alınabilir. Kişiye özel onay kutuları ortak bir tamamlanma durumuna sahip olmadığından etkin kalır.",
+      "Günlük notları kontrol listesi bloklarıyla kullanarak takvim benzeri sade bir görev düzeni oluşturabilirsiniz."
+    ],
+    "organization/tags": [
+      "Etiketler ilişkili notları gruplar. Bir notun birden çok etiketi olabilir. Klasörlere benzer bir hiyerarşi oluşturmak için bir etiketi diğerinin üstüne sürükleyin.",
+      "Gezinme panelindeki ekleme düğmesiyle etiket oluşturun.",
+      "Bir notu etiketin üstüne sürükleyin veya not seçeneklerinden etiket ekleyin.",
+      "Bir etiketi alt klasör gibi iç içe yerleştirmek için başka bir etiketin üstüne sürükleyin."
+    ],
+    "organization/smart-views": [
+      "Akıllı görünümler, kendiliğinden güncellenen kayıtlı filtrelerdir. Notları elle ayırmak yerine etiket, not türü veya yıldız durumu gibi kurallar tanımlarsınız. Görünüm her zaman kurallara uyan notları gösterir.",
+      "«Etiketsiz», «Yıldızlı», «Dosyalar» veya «Yakın zamanda güncellenenler» gibi listeler için akıllı görünümler kullanabilirsiniz. İçeriklerini elle güncellemeniz gerekmez."
+    ],
+    "organization/pinning": [
+      "Sabitle",
+      "Notu listenin başında tutar.",
+      "Yıldızla",
+      "Notu önemli olarak işaretler ve Yıldızlı görünümünde toplar.",
+      "Arşivle",
+      "Notu silmeden ana listeden kaldırır.",
+      "Çöp kutusuna taşı",
+      "Notu Çöp Kutusu’na taşır. Kalıcı olarak silmek için Çöp Kutusu’nu boşaltın.",
+      "Çöp Kutusu’nu boşaltmak kalıcıdır. Silme işlemi eşitlendikten sonra notları yalnızca bir yedekten geri getirebilirsiniz."
+    ],
+    "organization/search": [
+      "Geçerli görünümü başlık ve içeriğe göre filtrelemek için not listesinin üstündeki arama alanını kullanın. Arama, şifresi çözülmüş verilerinizde aygıt üzerinde çalışır. Bu nedenle hızlı ve özeldir.",
+      "Sonuçları notlarınızın bir bölümüyle sınırlamak için aramayı bir akıllı görünüm veya etiketle birlikte kullanın."
+    ],
+    "organization/note-options": [
+      "Not seçenekleri menüsü, açık notla ilgili işlemleri tek yerde toplar:",
+      "Not türünü veya düzenleyiciyi değiştirin.",
+      "Notu sabitleyin, yıldızlayın veya arşivleyin.",
+      "Notu koruyun, böylece açmak için kimlik doğrulama gerekir.",
+      "Liste önizlemesini ve yazım denetimini açıp kapatın veya düzenleyici genişliğini değiştirin.",
+      "Notu çoğaltın, dışa aktarın veya Çöp Kutusu’na taşıyın."
+    ],
+    "files/uploading": [
+      "Bir dosyayı nota sürükleyin veya düzenleyici araç çubuğundaki ya da not seçeneklerindeki dosya ekleme işlemini kullanın.",
+      "Dosya aygıtınızda şifrelenir ve sunucunuza yüklenir.",
+      "Yüklediklerinizin tümünü Dosyalar görünümünde bulabilirsiniz. Bir dosyayı bir veya birden fazla nota bağlayabilirsiniz.",
+      "Dosyalar, notlarda olduğu gibi, açtığınızda indirilir ve aygıtınızda çözülür.",
+      "Bir indirme ancak bildirilen şifreli parçaların tümü ulaşır, her parçanın doğrulaması başarılı olur ve doğrulanmış bitiş işareti tam sonda yer alırsa tamamlanır. Kesik, çok büyük, hatalı biçimli ya da değiştirilmiş veriler hata sayılır. Doğrulaması başarılı olan boş bir dosya geçerlidir."
+    ],
+    "files/encryption": [
+      "Dosya içeriği uçtan uca şifrelenir. Sunucu yalnızca şifrelenmiş veriyi saklar. Yükleme boyutu ve depolama sınırları sunucu yapılandırmasına bağlıdır. Kendi barındırdığınız kurulumda bu sınırları siz belirlersiniz.",
+      "Dosya yüklemek için abonelik gerekmez. Uygulama, dosya erişim belirteçlerini sayı sınırı olmadan verir. Uygulamadaki fiilî sınırlar sunucunuzdan ve depolama alanınızdan gelir."
+    ],
+    "sync/how-it-works": [
+      "Oturumunuz açık ve çevrimiçiyken uygulama şifrelenmiş değişiklikleri sunucunuzla sürekli eşitler. Bu cihazdaki düzenlemeler kuyruğa alınıp sunucuya gönderilir. Diğer cihazlardaki değişiklikler ise indirilip buradakilerle birleştirilir. Veriler aktarılırken de depolanırken de şifreli kalır.",
+      "Yeni bir cihazda oturum açtıktan sonraki ilk eşitlemede tüm şifrelenmiş verileriniz indirilir. Daha sonra yalnızca değişiklikler aktarılır."
+    ],
+    "sync/multi-device": [
+      "Uygulamayı yeni cihaza yükleyin.",
+      "Aynı eşitleme sunucusunu kullanacak şekilde yapılandırın.",
+      "E-posta adresiniz ve parolanızla oturum açın. İki faktörlü kimlik doğrulamayı etkinleştirdiyseniz ikinci faktörü de kullanın.",
+      "Cihazlar çevrimiçiyken birinde yaptığınız düzenlemeler birkaç saniye içinde diğerlerine yansır."
+    ],
+    "sync/conflicts": [
+      "Aynı not, iki cihaz henüz eşitlenmeden her ikisinde de düzenlenirse, örneğin iki cihaz da çevrimdışıysa, uygulama bir sürümün üzerine yazmak yerine ikisini de saklar. Asıl notun yanında çakışan bir kopya görürsünüz. Gerekli değişiklikleri birleştirdikten sonra fazla kopyayı silebilirsiniz.",
+      "Çakışan kopyalar değişikliklerin kaybolmasını önler. Çakışmayı çözmek için kopyadan saklamak istediklerinizi asıl nota aktarın, ardından kopyayı çöp kutusuna taşıyın."
+    ],
+    "sync/offline": [
+      "Uygulama çevrimdışı çalışabilecek şekilde tasarlanmıştır. Bağlantınız olmasa da notlarınızı okuyup düzenleyebilirsiniz. Değişiklikler cihazda saklanır ve bağlantı geri geldiğinde otomatik olarak eşitlenir.",
+      "Cihaz eşitleme veritabanını açamadığında veya tarayıcının kotası yazmayı engellediğinde yerel depolama uyarısı ekranda kalır. Diskte yer açın, tarayıcının siteye depolama izni verdiğini kontrol edin ve kaydetmeyi yeniden deneyin. Depolama ayarlarına götüren düğme kullanım ayrıntılarını açar. Eşitlenmemiş notlarınız varken site verilerini temizlemeyin. Aynı yerel depoya başarılı bir yazma işlemi uyarıyı kaldırır. İlgisiz başarılı istekler veya yazma işlemleri uyarıyı kaldırmaz.",
+      "Uygulama açıldığında ve görünür durumdayken düzenli aralıklarla tarayıcı depolama alanının ne kadar dolu olduğunu tahmin eder. Uygulamaya döndüğünüzde bu kontrol dakikada en fazla bir kez yapılır. Tahmin, diskte kalan boş alanı değil sitenin tarayıcı kotasını gösterir. Tahmin alınamazsa uygulama sorunun giderildiğini varsaymaz. Bu uyarılar yalnızca şu anki tarayıcı ve cihaz için geçerlidir. Bir bilgisayardaki depolama sorunu, başka bir katılımcının neden yalnızca okuma erişimi olduğunu göstermez.",
+      "Çevrimdışıyken yaptığınız değişiklikler, cihaz eşitlenene kadar yalnızca o cihazda kalır. Yerel verileri temizlemeden önce eşitlemenin başarıyla tamamlanmasını bekleyin."
+    ],
+    "backups/why-backups": [
+      "Sunucuda, yöneticinin parolanızı sıfırlayarak notlarınızın şifresini çözmesini sağlayan bir yöntem yoktur. İsteğe bağlı hesap kurtarma yöntemi yalnızca parolanızı kaybetmeden önce etkinleştirdiyseniz ve ayrı kurtarma kodu hâlâ elinizdeyse çalışır. Cihaz kaybı, yanlışlıkla silme, hesap verilerinin bozulması, kurtarma için saklanan anahtara erişilememesi veya kurtarma kodunun kaybı durumlarında yedekler önemini korur.",
+      "Düzenli olarak şifreli bir yedeği dışa aktarın ve kopyalarını birden fazla yerde saklayın.",
+      "Şifreli yedeği, parolanızla herhangi bir cihazda geri yükleyebilirsiniz.",
+      "Hesap kurtarmayı etkinleştirirseniz tahmin edilmesi güç, rastgele kurtarma kodunu hem hesabınızdan hem de elinizdeki tek yedekten ayrı bir yerde saklayın.",
+      "Bu kod olmadan da kurtarma yapabilmek için hesaptan bağımsız olarak kullanılabilen bir kopya saklayın. Örneğin iyi korunan şifresiz bir dışa aktarım veya parolasını bildiğiniz şifreli bir dışa aktarım kullanabilirsiniz.",
+      "Bir yedeği gerçekten geri yükleyebildiğinizi arada bir kontrol edin."
+    ],
+    "backups/export-import": [
+      "Dışa aktarma",
+      "Hesap menüsünden «Dışa aktar» seçeneğini seçin. Şu biçimleri kullanabilirsiniz:",
+      "Uygulamanın kendi biçiminde, şifreli. Tam ve şifreli bir arşivdir. Yedekleme için en uygun seçenektir.",
+      "Uygulamanın kendi biçiminde, şifresiz. Okunabilir, tam bir arşivdir. Kullanımı kolaydır ancak veriler şifrelemeyle korunmaz.",
+      "Markdown. Notlarınız, başka araçlarda kullanılabilen düz .md dosyaları olarak aktarılır.",
+      "İçe aktarma",
+      "Standard Notes / Standard Red Notes yedeğini uygulamanın kendi biçiminde yüklemek için «İçe aktar» seçeneğini kullanın. Şifreli yedeklerde yedeği koruyan parola istenir. Şifresiz yedekler doğrudan içe aktarılır.",
+      "İçe aktarmadan önce uygulamanın kendi biçiminde bir yedeği dışa aktarın. Sonuç beklediğiniz gibi olmazsa önceki verilerinize dönebilirsiniz."
+    ],
+    "backups/automatic": [
+      "Ayarlar → Yedekler bölümünden otomatik yedeklemeyi açabilirsiniz. Böylece hatırlamanıza gerek kalmadan belirli aralıklarla güncel bir kopya oluşturulur. Kullanılabilecek konumlar platforma göre değişir. Örneğin masaüstü uygulaması yerel bir klasöre yazabilir.",
+      "Otomatik yedekler elle dışa aktarmayı tamamlar. Arada bir verilerinizi elle dışa aktarın ve kopyayı cihazdan ayrı bir yerde saklayın."
+    ],
+    "backups/restore": [
+      "Hesap menüsünden «İçe aktar» seçeneğini açın.",
+      "Uygulamanın kendi biçimindeki şifreli veya şifresiz yedek dosyanızı seçin.",
+      "Şifreli bir yedekse yedeği koruyan parolayı girin.",
+      "İçe aktarılan notları gözden geçirin ve varsa yinelenen notları düzenleyin.",
+      "İçe aktarma öğe ekler ve mevcut verilerinizi silmez. Yeni bir hesaba geri yükleme yapıyorsanız veri kümelerinin karışmasını önlemek için boş bir hesapla başlayın."
+    ],
+    "self-hosting/overview": [
+      "Standard Red Notes kendi sunucunuzda barındırılmak üzere tasarlanmıştır. Kendi sunucunuzu çalıştırdığınızda hem şifrelenmiş veriler hem de sınırlı eşitleme üst verileri sizin denetlediğiniz altyapıda kalır. Herhangi bir abonelik gerekmeksizin kendi sınırlarınızı belirlersiniz.",
+      "Hazır dağıtım, birlikte çalışan birkaç kapsayıcıdan oluşur. Bunlar uygulama (statik web arayüzü ve ortak giriş noktası), sunucu (eşitleme, kimlik doğrulama, dosyalar, sürümler ve içinde gerçek zamanlı ağ geçidi de çalışan API ağ geçidi), veritabanı, önbellek ve yerel SNS/SQS öykünücüsüdür."
+    ],
+    "self-hosting/architecture": [
+      "Uygulama",
+      "Statik web istemcisi ve ortak giriş noktası. nginx arayüzü sunar ve aynı kaynak (origin) üzerinden API istekleri, dosyalar ve gerçek zamanlı soket bağlantısı için vekil görevi görür.",
+      "Sunucu",
+      "Kimlik doğrulama, eşitleme, dosyalar, sürümler ve API ağ geçidi tek bir gözetim süreci altında çalışır. Sunucu şifrelenmiş verileri saklar ve kimliğinizi doğrular. Bu kapsayıcı kendi bağlantı noktalarını dışarıya açmaz.",
+      "Gerçek zamanlı ağ geçidi",
+      "Ayrı bir kapsayıcısı yoktur. API ağ geçidi sürecinin içinde çalışır ve giriş noktasındaki /sockets yolundan aynı bağlantı noktasına gelen isteklere yanıt verir.",
+      "Veritabanı",
+      "Şifrelenmiş öğeleri ve hesap üst verilerini saklar.",
+      "Önbellek",
+      "Oturumları, geçici durum bilgilerini ve gerçek zamanlı ağ geçidinin ihtiyaç duyduğu paylaşılan durumu saklar.",
+      "Tarayıcı tüm hizmetlere tek bir kaynak üzerinden erişir. Bu yüzden farklı kaynaklar arasında kimlik bilgisi paylaşımı için ek ayar gerekmez. İstemci varsayılan olarak kendi kaynağını eşitleme sunucusu olarak kullanır ve dosyalara sunucunun bildirdiği adresten erişir."
+    ],
+    "self-hosting/cookies-auth": [
+      "Tarayıcı oturumlarında sunucu isteklerin kimliğini, girişte ayarladığı oturum çerezleriyle doğrular. Bu çerezlerden biri erişim belirtecini, diğeri yenileme belirtecini taşır. İstemcinin çerezleri göndermesi, sunucunun da kabul etmesi gerekir. İki tarafın ayarları dağıtımınıza uygun değilse kimlik doğrulama gerektiren tüm istekler başarısız olur.",
+      "Temel ayarlar",
+      "COOKIE_DOMAIN",
+      "Çerezin sadece ilgili ana makineye ait olmasını (host-only) istiyorsanız bu alanı boş bırakın. Böylece localhost, alan adı içermeyen bir makine adı veya IP adresi ile çalışır. Bu alanı yalnızca gerçek bir alan adı üzerinden HTTPS ile hizmet veriyorsanız ayarlayın.",
+      "COOKIE_SECURE",
+      "Düz HTTP kullanıyorsanız false, HTTPS üzerinden hizmet veriyorsanız true olarak ayarlayın.",
+      "COOKIE_SAME_SITE",
+      "Uygulama ve API aynı siteye aitse Lax uygundur. None, Secure gerektirir.",
+      "CORS",
+      "Hazır dağıtımda uygulama ve API aynı kaynağı kullandığı için CORS gerekmez. İstemciyi başka bir yerde barındırırsanız sunucu, yapılandırılmış kaynağı yanıtında belirtir ve o kaynaktan kimlik bilgisi gönderilmesine izin verir.",
+      "Tekrarlanan 401 «Invalid login credentials» yanıtları alıyor ve tarayıcı konsolunda çerezler için «rejected for invalid domain» mesajını görüyorsanız çerez etki alanı sunucunuzun adresiyle uyuşmuyordur. localhost veya IP adresi kullanıyorsanız çerezin yalnızca o makinede geçerli olması (host-only) için alanı boş bırakın."
+    ],
+    "self-hosting/smtp": [
+      "Redis kullanan tam dağıtımda yönetici, Ayarlar → Admin → Sunucu → E-posta gönderimi bölümünden SMTP, SendGrid, Mailgun ve AWS SES profilleri oluşturup kullanım sıralarını belirleyebilir. Bir gönderim başarısız olduğunda sıradaki etkin profile geçilip geçilmeyeceğini seçin. Her aktarıcı için ayrı bir sınır belirleyebilirsiniz. Örneğin 60 saniyede 100 ileti. Yapılandırma değişiklikleri hemen uygulanır.",
+      "Gizli bilgiler yalnızca yazılabilir ve sunucunun mevcut şifreleme anahtarından türetilen bir anahtarla şifrelenir. Önce profili kaydedin, ardından «Test gönder» seçeneğini kullanın. «Kuyruğu yenile» yalnızca teslimat durumunu ve hassas alanları gizlenmiş işletim üst verilerini gösterir. Uygun görevleri yeniden deneyebilir veya kuyruktan çıkarabilirsiniz. «Günlükleri yenile», hassas alanları gizlenmiş deneme sonuçlarını ve süreleri gösterir. Bu görünümlerin hiçbirinde alıcılar veya ileti içeriği gösterilmez.",
+      "Kuyruk geçici hatalarda yeniden dener. Deneme hakkı tükenen görevler «Başarısız ve kapatıldı» (dead) durumuna geçebilir. Kuyruğa kabul edilen görev kalıcı olarak saklanır ve aynı istek tekrarlanırsa yeni bir görev oluşmaz. Sağlayıcı üzerinden teslimat en az bir kez yapılır. Bu nedenle zaman aşımı olduğunda teslimatın gerçekleşip gerçekleşmediği bilinmiyorsa yeniden deneme aynı iletinin bir kez daha gönderilmesine yol açabilir. Kuyruğu bellekte tutan tek kapsayıcılı veya ev tipi dağıtımlar, gelişmiş aktarıcı ve kuyruk denetimleri yerine doğrudan bir SMTP bağlantısı kullanır. Redis Cluster da aynı uyumlu SMTP yöntemini kullanır.",
+      "Bağlantıyla oturum açmak için çalışan bir e-posta aktarıcısı gerekir. Aktarıcı olmadan bu özellik açılamaz veya kullanılamaz. Doğrulama kodları oturum açma ekranında ya da kimliği doğrulanmamış bir isteğe verilen API yanıtında gösterilmez."
+    ],
+    "self-hosting/updating": [
+      "Yapılandırmayı değiştirdiğinizde veya yeni kodu çektiğinizde ilgili imajı yeniden derleyin ve kapsayıcısını yeniden oluşturun. Yalnızca yapılandırma değiştiyse çoğu zaman kapsayıcıyı yeniden oluşturmak yeterlidir. Kod değiştiyse önce imajı yeniden derleyin.",
+      "Kesintiyi en aza indirmek için her seferinde yalnızca bir hizmeti, örneğin sunucuyu veya uygulamayı yeniden oluşturun. Büyük güncellemelerden önce güncel bir yedek alın."
+    ],
+    "assistant/overview": [
+      "Notlarınız hakkında sohbet etmek ve notlarla ilgili işlemler yapmak için araç çubuğundan asistanı açın. Asistan notları arayabilir, özetleyebilir, yeni not taslakları oluşturabilir, mevcut notları düzenleyebilir ve notlarınızı düzenli tutmanıza yardımcı olabilir.",
+      "Şeritteki yapay zekâ eylemleri, seçtiğiniz metni kullanarak bir sohbet açar. Metin seçilmemişse geçerli not kullanılır. Bağlam geçerli sohbetle uyuşuyorsa o sohbet kullanılır. Bağlam farklıysa yeni bir sohbet açılır. “Kontrol listesi” grubu öğeleri düzenleyebilir veya sınıflandırabilir, görevlerin anlatımını iyileştirebilir ve büyük görevleri küçük adımlara bölebilir. Asistan, düzenleyicideki metni doğrudan değiştirmek yerine mevcut araç izinlerine ve değişiklik inceleme sürecine uyar.",
+      "Oturum açtığınızda sohbet geçmişi hesabınızda şifrelenir. Geçmiş, sekmeler, tarayıcılar ve cihazlar arasında olağan öğe eşitlemesiyle aktarılır. Varsa soket bağlantısı kullanılır. Başka bir cihazdaki sohbeti açmak yeni bir yapay zekâ isteği başlatmaz. Geçmiş, odağı değiştirmeden sohbetleri listeler. Farenin orta tuşuyla tıkladığınızda sohbet sekmesi gizlenir, devam eden görev kesilmez. Sohbeti silmek eşitlenen geçmişi kaldırır ve eski bir kayıt noktasının sohbeti geri getirmesini önleyen şifreli bir silme işareti bırakır.",
+      "Bağlam ve araç izinleri mesaj alanının üzerinde yer alır. Bağlama tüm not yerine yalnızca seçili metni ekleyebilirsiniz. Mesaj alanının altındaki kullanım bilgileri, sağlayıcının bildirdiği giriş ve çıkış belirteçlerini gösterir. Bağlam penceresinin kullanım yüzdesi yalnızca sağlayıcı sınırı bildirirse görünür. Bilinmeyen sınırlar tahmin edilmez. Görüntülenen sohbet belirteci toplamları açık olan görünümü kapsar.",
+      "Asistan, hesabınız kapsamında çalışır ve şifresi çözülmüş notlar üzerinde geçerli tarayıcı oturumunda yerel olarak işlem yapar."
+    ],
+    "assistant/providers": [
+      "Ayarlar → Asistan bölümünde bir bağlantı ve model seçin. Yerel sunucular (LM Studio, Ollama) ve OpenAI uyumlu uç noktalar (OpenAI, OpenRouter veya özel bir sunucu) desteklenir.",
+      "Bir sağlayıcı veya bağlantı seçin.",
+      "Temel URL’yi girin. Yerel sunucu için bu adres kendi bilgisayarınıza işaret eder.",
+      "Sağlayıcı gerektiriyorsa bir API anahtarı ekleyin. Yerel sunucularda genellikle anahtar gerekmez.",
+      "“Modelleri getir” ile uç noktadaki modelleri yükleyip birini seçin.",
+      "Uygulamadan uç noktaya doğrudan bağlanabilir veya Standard Red Notes sunucusu üzerinden bağlanabilirsiniz. Farkları öğrenmek için “Bağlantı modları” bölümüne bakın."
+    ],
+    "assistant/connection": [
+      "Asistan modele iki yoldan ulaşabilir. Doğrudan bağlantıda tarayıcı, OpenAI uyumlu uç noktaya doğrudan bağlanır. Sunucu vekili modunda Standard Red Notes sunucusu, görüşmeyi kendi sakladığı anahtarla aktarır. Cihazlarınızda anahtar tutulmaz.",
+      "Doğrudan bağlantı",
+      "Uygulama, LM Studio (http://localhost:1234/v1), Ollama (http://localhost:11434/v1), OpenRouter, OpenAI veya belirttiğiniz başka bir temel URL gibi OpenAI uyumlu bir uç noktaya doğrudan bağlanır. Uç nokta API anahtarı isterse anahtar, eşitlenen şifreli ayarlarınızda tutulur ve yalnızca o uç noktaya gönderilir. Uç noktanın /models listesini sorgulayarak model seçmek için “Modelleri getir” düğmesini kullanın.",
+      "Sunucu vekili modu",
+      "Sunucu vekili modunda Standard Red Notes sunucusu, kendi sakladığı kimlik bilgileriyle modele bir seferde bir istek iletir. İstemci cihazları bu bilgileri tutmaz. Yönetici asistan profillerini yapılandırır ve kullanıcıya veya role göre atar. Uygulama hesabınız için geçerli profil, sağlayıcı ve modeli salt okunur olarak gösterir. Doğrudan bağlantıya ait yerel sağlayıcı veya model tercihleri bu atamayı değiştirmez.",
+      "Vekil modunda sunucu, kullanıcı başına günlük istek sınırı belirleyebilir. Bu sınıra göre mevcut kullanımınızı uygulamada görebilirsiniz.",
+      "Mod",
+      "Anahtarın saklandığı yer, ödeme ve sınırlar",
+      "Doğrudan",
+      "Anahtar gerekiyorsa eşitlenen şifreli ayarlarınızda saklanır ve yalnızca uç noktaya gönderilir. Sağlayıcıya doğrudan bağlanır ve ödemeyi doğrudan yaparsınız. Uygulama ek sınır koymaz.",
+      "Sunucu vekili",
+      "Anahtar sunucuda saklanır ve istemci cihazlarına verilmez. Ödemeyi sunucu hesabı yapar. Sunucu kullanıcı başına günlük istek sınırı koyabilir ve kullanım uygulamada gösterilir."
+    ],
+    "assistant/capabilities": [
+      "Asistan bir görev üzerinde çalışırken denetim sizde kalır. Yeni bir yönlendirme verebilir, çalışmayı durdurabilir, sonraki istekleri sıraya alabilir ve asistanın büyük görevleri nasıl adımlara böldüğünü görebilirsiniz.",
+      "Mesaj alanının üzerinde, bağlam ve araç seçeneklerinin yanında “Sohbet”, “Ajan”, “Plan”, “Araştırma” veya “Derin araştırma” modunu seçin. Araştırma en fazla üç web sayfası okur. Derin araştırma, kaynakları birkaç turda arar, okur ve özetler. Varsayılan sınırlar 600 farklı sayfa ve 90 dakikadır. Ayarlar → Asistan → Arama bölümünde kaynak sınırını düşürebilir veya 120 dakikaya kadar bir süre sınırı belirleyebilirsiniz. Yeterli bilgi bulunduğunda veya taranacak kaynak kalmadığında çalışma erken bitebilir. Sekmeyi açık tutun. “Durdur” çalışmayı iptal eder. Sayfayı yenilemek çalışmayı sürdürmez. Aramalar ve okunan sayfalar araç özetinde, kaynaklar ve araştırma adımları ise raporun altındaki kapalı “Kaynaklar” bölümünde gösterilir. Web erişimi “İzin ver”, “Güvenli” veya “Katı” ayarına uyar. Herkese açık arama sorguları, araştırma konunuzdan ve açık kaynaklardan hazırlanır. Özel not bağlamı veya görsel ekleri bu sorgulara katılmaz. Alınan metin yapılandırdığınız yapay zekâ sağlayıcısına iletilir. “Bulguları nota kaydet” seçeneğini seçip yeni bir not oluşturmayı ya da mevcut nota eklemeyi onaylayana kadar raporlar sohbette kalır. Zengin biçimli bir nota çok büyük bir metin eklemek yerine yeni not oluşturmanız gerekir. Raporun tamamı sohbet depolama sınırını aşıyorsa sekmeyi kapatmadan önce raporu bir nota kaydedin. “Not bağlamı yok” seçildiğinde notlar okunmaz. “Yeni not” bir hedef belirler ancak sırf seçildi diye not oluşturmaz.",
+      "Tüm modlar normal, adlandırılmış sohbet sekmelerini kullanır. Bir sohbet içinde modu değiştirebilir veya ayrı bir inceleme için yeni sohbet açabilirsiniz. Kaydedilmiş araştırma sohbetleri aynı sohbet arayüzünde yeniden açılır. Sekmeyi kapatsanız da kaydedilmiş konuşma Geçmiş’te kalır. Sohbeti silmek devam eden çalışmayı durdurur. Sayfayı yenilemek henüz tamamlanmamış isteği sürdürmez. Geçerli konuşmayı not sekmelerinin yanında sürdürmek için üst bölümde “Asistanı düzenleyici sekmesinde aç” seçeneğini kullanın. “5h” ve “Haftalık” durum satırı, hesabın belirteç kullanımını ve sınırların ne zaman sıfırlanacağını gösterir. Sağlayıcının bildirdiği giriş, çıkış ve bağlam ayrıntıları için “Kullanım” bölümünü açın. Yöneticiler seçilen modelin belgelenmiş bağlam kapasitesini yapay zekâ profilinde belirtebilir. Bilinmeyen sayılar ve sınırlar tahmin edilmeden gösterilir. Her biri en fazla 32 KiB olan üç UTF-8 metin dosyası ekleyebilirsiniz. Uyumlu bir model ve bağdaştırıcı için doğrudan görsel girişi açıkça etkinleştirilmişse JPEG, PNG ve WebP görselleri cihazınızda yeniden boyutlandırılır. Ekler yapay zekâ sağlayıcınıza gönderilir ve şifreli sohbet geçmişiyle birlikte kaydedilir. PDF ve Office belgeleri desteklenmez. Ekler ve istekler için uygulanan sınırlar soket mesajlarının aşırı büyümesini önler.",
+      "Yanıtlar varsayılan olarak Markdown biçiminde gösterilir. Her yanıtta “Markdown” veya “Düz metin” seçeneğiyle görünümü değiştirebilirsiniz. Mesaj kopyalandığında özgün metin korunur. Bir yanıta ait tüm araç işlemleri, yanıtın üzerindeki açılabilir ilerleme özetinde toplanır. Özet, sonuçları ve değişiklik sayılarını gösterir. Her işlemin ayrıntılarını, neyin değiştiğini ve Geri al/Yinele düğmelerini görmek için özeti açın.",
+      "Düzenleyici şeridindeki “Yapay zekâ değişiklikleri” bölümü, notun şifreli uygulama verilerinde tutulan geçmişi gösterir. Asistanın başlık ve gövde düzenlemeleri, Super içeriğinin tümüyle değiştirilmesi, kontrol listesi veya blok yapısındaki değişiklikler ve boş olmayan notların oluşturulması kaydedilir. Kayıtta işlemi yapan araç veya görev ile geri almaya elveren kopyalar bulunur. İçerik ve geçmiş birlikte kaydedilir. İçerik değişmediyse kayıt eklenmez. Geçmiş, şifreli depolama sınırları elverdiği sürece 90 gün boyunca en fazla 12 değişikliği tutar. Kaydedilmemiş eski işlemler geri getirilemez. “Kabul et” ve “Yoksay” geçerli içeriği korur. “Geri al” daha sonra yapılan düzenlemelerin üzerine yazmaz. Yorumlar, etiketler ve hatırlatıcılar ayrı saklanır ve bu bölümde içerik değişikliği olarak görünmez.",
+      "Bir işleme izin verilmezse asistanın geçerli görevi durur ve nedeni sohbette gösterilir. Onayın reddedilmesi, salt okunur veya kilitli notlar, izin verilen bağlamın dışındaki istekler ve sunucunun internet erişimi politikasından kaynaklanan retler buna dahildir. İzin verilmedikten sonra sonraki araçlar veya sıradaki istekler kendiliğinden başlamaz. Yeni bir istek başlatmadan önce erişimi veya onay seçiminizi düzeltin.",
+      "Ajan, Araştırma ve Derin araştırma modları, bir arama sağlayıcısı yapılandırıldığında sunucu üzerinden internette arama yapabilir ve sayfa okuyabilir. Ayarlar → Asistan → Arama bölümündeki şifreli hesap ayarı, tüm sohbetlerde internet erişimini kapatır. Yönetici → Yapay zekâ → İnternet erişimi seçeneği, varsayılan olarak açık olan genel sunucu anahtarıdır. Kapatılırsa herhangi bir dış istek gönderilmeden önce web aramaları ve sayfa okuma istekleri reddedilir. Hesap ayarı sunucu politikasını geçersiz kılamaz. Web onayları tüm modlarda geçerlidir. Varsayılan “İzin ver” ayarında ayrı bir onay gerekmeden arama yapılır ve sayfalar okunur. “Güvenli” mod her arama sorgusu için onay ister, sonuçlardaki URL’leri otomatik okur ve diğer URL’ler için izin ister. “Katı” mod her arama ve sayfa okuma işlemi için onay ister. Hiçbir seçenek hesabın veya sunucunun internet erişimi anahtarını geçersiz kılamaz. İnternet erişimi kapalıyken not arama çalışmaya devam eder. Herkese açık internet araçları GitHub, GitLab, Codeberg, Bitbucket, SourceHut, npm ve PyPI üzerinde siteye özgü aramalar da yapabilir. Depo, kod, sorun, sürüm ve belge aramalarına yönelik ipuçları desteklenir. Bu araçlar yapılandırılan herkese açık arama dizinini kullanır. Kimlik doğrulamalı depo API’lerini kullanmaz ve kodun tamamını taramaz. Sayfa okuma aracı birebir metin eşleşmeleri bulabilir ve en fazla on kısa alıntı döndürebilir. Araçlar aynı sunucu vekilini kullanır ve aynı web erişimi politikasına uyar. Özel depolar ve JavaScript tabanlı tarayıcı otomasyonu desteklenmez. GitHub ve GitLab API’lerine yönelik ayrı araçlar, depo dosyalarını, sorunları, çekme ve birleştirme isteklerini, tartışma yorumlarını, değişen dosyaları ve sürüm notlarını da okuyabilir. Crossref araması ve DOI sorgusu akademik meta veriler sunar. Herkese açık PDF belgeleri, uygulamayla gelen PDFium bileşeniyle sayfa sayfa okunabilir (5 MiB, istek başına en fazla 20 sayfa). Taranmış belgeler için OCR gerekir. Sürüm takibi yalnızca istendiğinde yapılır ve arka planda abonelik başlatmaz. Asistanın arama ayarlarında isteğe bağlı bir özel Telegram botu bağlantısı da bulunur. On dakikalık bir kodla bağlayın, asistandan gelen kutusunu okumasını isteyin ve yanıtları onaylayın. Bu bağlantı gözetimsiz bot çalıştırmaz veya şifreli notları otomatik olarak açığa çıkarmaz. Yöneticilerin bot kimlik bilgilerini ve webhook ayarını yapılandırması gerekir.",
+      "Asistanın veri paylaşımı hatırlatıcısını küçük kapatma düğmesinden kapatabilirsiniz. “Bu sefer”, “15 gün” veya “Bir daha gösterme” seçeneklerinden birini seçin. Hatırlanan tercihler bu tarayıcıda ilgili hesabın asistan çalışma alanı için geçerlidir. Hatırlatıcıyı kapatmak, onay gerekliliklerini veya mesajların, not alıntılarının ve web sorgularının gönderildiği yerleri değiştirmez.",
+      "Yönlendir: Asistan çalışırken mesaj yazıp “Yönlendir” düğmesine veya Enter tuşuna basın. Asistan bir sonraki adımda yönlendirmenizi dikkate alır ve yeniden başlamaz. Mesajda “↳ Steer” işareti görünür.",
+      "Kes: Sohbetin üst kısmındaki geçerli isteğin yanındaki “Durdur” düğmesini veya mesaj denetimlerini kullanın. Yanıt üretimi durur, bekleyen yönlendirmeler ve sıradaki mesajlar temizlenir. Daha önce başlatılan kaydetme işlemi sonuçlanana kadar “Durduruluyor…” görünür. Yapılmış not düzenlemelerini “Yapay zekâ değişiklikleri” bölümünden inceleyebilir veya geri alabilirsiniz.",
+      "Sıraya al: Çalışma sürerken yazdığınız mesajlar sıraya girer. Geçerli görev bittiğinde bu mesajlar sırayla otomatik işlenir. Sıradaki öğeleri görebilir ve kaldırabilirsiniz.",
+      "Devret: Asistan büyük bir görevin belirli bir parçasını aynı araçlara sahip bir alt ajana verebilir ve dönen özetle çalışmaya devam edebilir. Alt ajanlar görevi başka bir ajana devredemez.",
+      "Plan / görevler: Asistan çok adımlı işlerde kısa bir görev listesi çıkarır. Bu listeyi çalışma sırasında güncellenen “Plan” kontrol listesi olarak görürsünüz (○ bekliyor, ◐ sürüyor, ✓ tamamlandı).",
+      "“Gönder” düğmesine bastığınızda, not ve paylaşılan sohbet denetimleri tamamlanırken mesajınız cihazınızda “Hazırlanıyor…” durumuyla görünür. Sağlayıcıya istek, ilgili sohbet adımı kaydedildikten sonra gönderilir. Henüz mesaj gönderilmemiş yeni sohbetler, geçerli Asistan görünümünde taslak olarak kalır. Seçilen mod ve başlık ilk mesajla kaydedilir. Böylece eşitlenen geçmişte boş kayıt oluşmaz. Gerçek bir sohbeti kaydederken depolama hatası olursa hata ekranda kalır. Depolama yeniden kullanılabilir olduğunda işlemi yineleyebilirsiniz.",
+      "Asistanın bitirmesini beklemek zorunda değilsiniz. Yönlendirerek sıradaki adımı hemen değiştirebilir veya yeni isteği sıraya alıp otomatik çalışmasını sağlayabilirsiniz."
+    ],
+    "assistant/retrieval-search": [
+      "Asistan, tüm notlarınızdaki ilgili bölümleri sıralayan bir araçla her notu okumadan soruları yanıtlayabilir. Sıralama (BM25) tümüyle tarayıcınızda yerel olarak yapılır. İlgili bölümleri bulmak için hiçbir sunucuya veri gönderilmez ve uçtan uca şifreleme korunur.",
+      "Not listesinde yapay zekâ destekli arama",
+      "Ayarlar → Asistan bölümündeki “Yapay zekâ destekli arama” seçeneği varsayılan olarak kapalıdır. Açarsanız not listesi araması, sonuçları basit metin eşleşmesi sırası yerine aynı yerel alaka düzeyine göre düzenler. Arama yerel ve özeldir. Seçeneği siz açana kadar tam eşleşmeye dayalı arama kullanılmaya devam eder.",
+      "Gerek ilgili bölümleri bulma gerekse yapay zekâ destekli arama tümüyle cihazınızda gerçekleşir. Sıralama için hiçbir not içeriği gönderilmez ve uçtan uca şifreleme korunur."
+    ],
+    "assistant/privacy": [
+      "Asistan, yapılandırdığınız sağlayıcıya bağlanır. LM Studio veya Ollama gibi yerel bir sağlayıcı kullandığınızda istemleriniz ve not içeriğiniz bilgisayarınızdan çıkmaz. Uzak bir sağlayıcı kullanıldığında gönderdiğiniz içeriği üçüncü taraf kendi koşullarına göre işler.",
+      "Gizlilik öncelikliyse yerel bir model kullanın. Uzak bir sağlayıcıyla hangi notları paylaşacağınıza dikkatle karar verin."
+    ],
+    "collaboration/vaults": [
+      "Paylaşılan kasa, başka hesaplarla birlikte kullandığınız bir not koleksiyonudur. Üyelik ve anahtarlar, kasanın içeriğinin şifresini yalnızca üyelerin çözebileceği şekilde yönetilir. Sunucu, şifresi çözülmüş içeriğe erişemez.",
+      "Kişiler listenizden kasaya üye ekleyin, sonra paylaşmak istediğiniz notları kasaya yerleştirin."
+    ],
+    "collaboration/contacts": [
+      "Kişiler listenizde birlikte çalıştığınız insanlar yer alır. Bir kişiyi eklediğinizde, onunla şifreli içerik paylaşmak için gereken açık bilgiler karşılıklı olarak iletilir. Hassas bir şey paylaşmadan önce kişinin kimliğini güvenilir bir kanal üzerinden doğrulayın.",
+      "Doğrulama, başkasının kimliğine bürünmeye karşı koruma sağlar. Kişinin kimliğini yüz yüze veya farklı bir güvenilir kanal üzerinden doğrulayın."
+    ],
+    "collaboration/realtime": [
+      "Geçerli yazma veya yönetici izni bulunan paylaşılan kasa üyeleri, notu oluşturan kişi de dahil olmak üzere aynı notu birlikte düzenleyebilir. Kimlerin etkin olduğunu görebilir, şifreli yorumlar yazabilir ve değişiklikleri anında takip edebilirsiniz. Değişiklikler her istemcide şifrelenir. Kendi sunucunuzdaki ağ geçidi, şifreli verileri içeriğini okuyamadan iletir.",
+      "Bir katılımcı düzenleyicinin görünür alanının üstünde veya altında çalışıyorsa o kenarda 22 piksel boyutunda küçük, renkli bir ok görünür. Üzerine gelerek kişinin adını görebilir veya tıklayarak kendi imlecinizi oynatmadan onun konumuna gidebilirsiniz. Düzenleyici katılımcıyı otomatik olarak takip etmez.",
+      "«Gözden geçir» sekmesi yorum kenar çubuğunu açar. Her yeni yorumun yalnızca size mi yoksa notun üyelerine de mi görüneceğini seçebilirsiniz. Yorumu notun tamamına, bir kontrol listesi öğesine, seçili metne veya metnin bulunduğu başlık bölümüne ekleyebilirsiniz. Yanıtlar, bağlı oldukları yorum dizisinin ayarlarını devralır. Taslak ayarlarını değiştirmek kayıtlı yorumları filtrelemez veya değiştirmez. Özel yorum açıklamasını kalıcı olarak kapatabilirsiniz. Oturum açtığınız hesabı belirtmek için @self yazın. Asistanın yorum araçları da aynı erişim ve onay kurallarına uyar. Diğer üyelere bildirim göndermeyi ayrıca seçmeniz gerekir.",
+      "Seçili metne veya bölüme eklenen yorumlarda tam alıntı ve konumu kaydedilir. Belge yorum gönderilmeden önce değişirse taslak korunur ve ilgili bölümü yeniden seçebilirsiniz. Sonraki düzenlemeler alıntıyı kaydedilen konumdan uzaklaştırırsa işaretçi ilgisiz bir metne bağlanmaz ve gizlenir.",
+      "Salt okuma izni olan kasa üyeleri ile salt okunur hesap veya MCP oturumları canlı düzenleme kanalına katılamaz. Normal şifreli eşitlemeyi ve kasa izinleri kapsamındaki içeriği görüntülemeyi sürdürebilirler. Canlı kanal kullanılamadığında düzenleyiciler normal şifreli not kaydı ve eşitlemeye döner.",
+      "Canlı kanal, hepsi bir arada kapsayıcı ve LXC kurulumu dahil tüm dağıtımlarda varsayılan olarak açıktır. Bu iki kurulumda tüm soketleri tek bir süreç yönetir. Canlı kanal aynı süreçte çalışır ve harici bir Redis sunucusu gerektirmez. Gerçek zamanlı durum yeniden başlatma sırasında saklanmaz. Katılımcılar düzenleme oturumuna tekrar katılıp eşitlenir. Düzenlemeler ve yorumlar her durumda normal şifreli eşitleme üzerinden kalıcı olarak saklanır. Yalnızca birden fazla ağ geçidi kopyası aynı veritabanıyla çalışacaksa harici Redis gerekir.",
+      "Normal eşitleme çalışırken canlı güncellemeler durursa yönetici Ayarlar → Admin → Diagnostik bölümüne bakabilir. «Realtime health» (gerçek zamanlı hizmetlerin durumu) bölümünde, yanıt veren sürece bir ağ geçidinin bağlı olup olmadığı, anlık bildirim köprüsünün değişiklik bildirimlerini taşıyıp taşımadığı, canlı iş birliği kanalının açık olup olmadığı ve ağ geçidi başlatıldığından bu yana kaç bildirim gönderildiği görünür. Bu bilgiler yalnızca tanı amaçlıdır ve hazır olma denetiminin sonucunu etkilemez. Gerçek zamanlı hizmetler aksasa bile sunucu çalışmaya hazır olabilir."
+    ],
+    "automation/mcp-overview": [
+      "MCP köprüsü, bir yapay zekâ aracısını Standard Red Notes hesabınıza bağlayan bir Model Context Protocol sunucusudur. Grafik arayüzü olmadan çalışır, sunucunuzda oturum açar ve aracının notlarınızla çalışmak için kullanabileceği araçlar sunar.",
+      "Köprü verdiğiniz kimlik bilgileriyle çalışır. Varsayılan olarak salt okunurdur. Yazma erişimini ayrıca etkinleştirmeniz gerekir."
+    ],
+    "automation/mcp-setup": [
+      "Köprünün ayarlarına sunucunuzun URL’sini ve hesap kimlik bilgilerini girin. Hesabınız gerektiriyorsa 2FA kodu da verin. Yazmayı yalnızca aracının değişiklik yapmasını istiyorsanız etkinleştirin. Ardından MCP destekli istemcinizi köprüye bağlayın.",
+      "Köprü için ayrı bir hesap kullanın veya hangi hesabı kullanacağını dikkatle seçin. İş akışına güvenene kadar yazma erişimini kapalı tutun."
+    ],
+    "automation/capabilities": [
+      "Notları ve konuları okumak ve aramak.",
+      "Yazma erişimi açıkken yeni notlar oluşturmak ve mevcut notları düzenlemek.",
+      "Notları konulara ayırarak, sabitleyerek ve taşıyarak düzenlemek.",
+      "Diğer katılımcıların değişikliklerini görmek için sürekli eşitlemek.",
+      "Aracı diğer istemcilerle aynı şifreli eşitlemeyi kullanır. Verilerin şifresini verdiğiniz kimlik bilgileriyle kendi çalıştığı cihazda çözer."
+    ],
+    "automation/http-api": [
+      "Kendi sunucunuz, ağ geçidi üzerinden Standard Notes HTTP API’sinin tamamını sunar. Buna PKCE ile giriş, eşitleme, öğeler ve dosyalar, ayarlar, oturumlar, iki faktörlü kimlik doğrulama ve iş birliği dahildir. Standard Red Notes ayrıca uygulama parolaları, iptal edilebilir MCP belirteçleri, herkese açık paylaşım bağlantıları ve yapay zekâ asistanı için vekil sunucu ekler.",
+      "Tam başvuru belgesi, proje deposundaki docs/API.md dosyasında yer alır. README dosyasının «API» bölümünden de ulaşabilirsiniz. Belgede temel URL, sürümleme, kimlik doğrulama modeli, adım adım bir curl örneği ve işlevlerine göre gruplandırılmış bütün uç noktalar yer alır.",
+      "Notlar uçtan uca şifrelendiği için API üzerinden taşınan öğe verileri şifrelidir. En kolay uyumlu istemci, paketle birlikte gelen srn-client komut satırı aracıdır. Bu araç uygulamayla aynı oturum açma ve öğe anahtarı (items-key) protokollerini kullanır. Böylece değişiklikleri uygulamanın yaptığı gibi şifrelenmiş olarak eşitler."
+    ],
+    "shortcuts/common": [
+      "Tam kısayollar platformunuza bağlıdır. Windows ve Linux’taki Ctrl genellikle macOS’ta Cmd’ye karşılık gelir. En çok kullanılan işlemler:",
+      "Yeni not oluştur",
+      "Ctrl/Cmd + Alt + N",
+      "Notları ara",
+      "Ctrl/Cmd + F (not listesinde)",
+      "Sonraki veya önceki not",
+      "Not listesindeyken ok tuşları",
+      "Odak modunu aç veya kapat",
+      "Ayarlar → Kısayollar bölümüne bakın",
+      "Sabitle, yıldızla ve diğer işlemler",
+      "Not seçenekleri menüsünden",
+      "Platformunuza göre kısayolların geçerli listesini görmek ve özelleştirmek için Ayarlar → Kısayollar bölümünü açın."
+    ],
+    "troubleshooting/cant-sign-in": [
+      "Parolanızı kontrol edin",
+      "Hesap parolanızı tam olarak doğru girdiğinizden emin olun. Parolayı kaybetmeden önce hesap kurtarmayı açtıysanız ve ayrı kodu sakladıysanız giriş ekranına dönüp hesabı kurtarma koduyla kurtarma seçeneğini seçin. Aksi durumda yönetici parolayı sıfırlayarak hesaptaki verilerin şifresini çözemez. Ayrı olarak kullanılabilen bir yedeği yeni bir hesaba geri yükleyin. Şifreli bir yedek için yine parolası gerekir.",
+      "Kendi sunucunuzda çerez sorunları",
+      "Kendi barındırdığınız sunucuda girişten hemen sonra tekrarlanan 401 yanıtları ve tarayıcı konsolundaki «rejected for invalid domain» iletisi, oturum çerezinin saklanmadığını ya da gönderilmediğini gösterir. localhost veya IP adresi için çerez etki alanını boş bırakın (host-only). Düz HTTP için Secure ayarını kapatın ve istemcinin farklı kökene yapılan isteklerde kimlik bilgilerini gönderdiğinden emin olun.",
+      "Çerez ayarlarını düzelttikten sonra uygulamayı tamamen yeniden yükleyip giriş yapın. Tarayıcı yeni ve geçerli bir çerez kaydeder."
+    ],
+    "troubleshooting/not-syncing": [
+      "Çevrimiçi ve oturumunuzun açık olduğunu doğrulayın.",
+      "Uygulamanın doğru eşitleme sunucusunu kullandığını kontrol edin.",
+      "Kendi sunucunuzda barındırıyorsanız sunucunun sağlıklı olduğunu ve çerez tabanlı kimlik doğrulamanın doğru yapılandırıldığını doğrulayın.",
+      "Çakışan kopyalara bakın. Bunlar eşitlemenin gerçekleştiğini ancak sürümlerin ayrıştığını gösterir.",
+      "Yüklemenin başarılı olduğunu doğrulamadan önce yerel verileri temizlemeyin. Henüz eşitlenmemiş değişiklikler kaybolur."
+    ],
+    "troubleshooting/lost-2fa": [
+      "Kimlik doğrulama aygıtınızı kaybederseniz, iki faktörlü kimlik doğrulamayı açarken sakladığınız gizli ya da yedek anahtarla hesabı yeni bir kimlik doğrulama uygulamasına ekleyin. Daha önce e-postayla tek kullanımlık ikinci faktörü etkinleştirdiyseniz ve sunucu hâlâ e-posta gönderebiliyorsa e-postayla gelen kodla giriş yapabilirsiniz.",
+      "Gizli anahtara veya alternatif doğrulama yöntemine erişemiyorsanız yeniden giriş yapamayabilirsiniz. Bu nedenle kurulum sırasında gizli anahtarı saklamak önemlidir."
+    ],
+    "troubleshooting/reset": [
+      "Yerel verileri temizlemek, aygıttaki şifrelenmiş uygulama veritabanını siler. Notlarınız eşitlendiyse tekrar giriş yaparak sunucudan indirebilirsiniz. Hesap olmadan veya eşitleme yapmadan çalıştıysanız silme kalıcıdır.",
+      "Yerel verileri temizlemeden önce her zaman yedek dışa aktarın ve en yeni değişikliklerinizin eşitlendiğini doğrulayın."
+    ]
   }
 }
