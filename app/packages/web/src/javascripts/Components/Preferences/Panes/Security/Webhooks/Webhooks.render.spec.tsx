@@ -1,0 +1,112 @@
+/** @jest-environment jsdom */
+import type { WebApplication } from '@/Application/WebApplication'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { addToast } from '@standardnotes/toast'
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import Webhooks from './Webhooks'
+
+jest.mock('@standardnotes/toast', () => ({
+  addToast: jest.fn(),
+  ToastType: { Error: 'error' },
+}))
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+beforeAll(() => {
+  initializeI18n()
+})
+
+it('relabels selected events and the secret panel without changing their protocol values', async () => {
+  await changeLanguage('en-US')
+  const createdAt = '2026-07-14T20:00:00Z'
+  const createWebhook = jest.fn().mockResolvedValue({ status: 200, data: { secret: 'example-signing-secret' } })
+  const listWebhooks = jest.fn().mockResolvedValue({
+    status: 200,
+    data: {
+      availableEvents: ['item.created', 'test.unknownEvent'],
+      webhooks: [
+        {
+          uuid: 'hook-1',
+          userUuid: null,
+          targetUrl: 'https://receiver.example.test/old',
+          events: ['item.created', 'test.unknownEvent'],
+          enabled: true,
+          createdAt,
+        },
+      ],
+    },
+  })
+  const confirm = jest.fn().mockResolvedValue(false)
+  const application = {
+    legacyApi: { createWebhook, listWebhooks },
+    featuresController: { isAdminUser: () => true },
+    alerts: { confirm },
+  } as unknown as WebApplication
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+
+  const button = (label: string) =>
+    Array.from(container.querySelectorAll('button')).find((candidate) => candidate.textContent?.trim() === label)!
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+
+  try {
+    await act(async () => root.render(<Webhooks application={application} />))
+    const url = container.querySelector<HTMLInputElement>('[aria-label="Target URL"]')!
+    const createdEvent = container.querySelector<HTMLInputElement>('[name="webhook-event-item.created"]')!
+    const unknownEvent = container.querySelector<HTMLInputElement>('[name="webhook-event-test.unknownEvent"]')!
+    const global = container.querySelector<HTMLInputElement>('[aria-label="Global (all users)"]')!
+    expect(container.textContent).toContain('A note or other item was created')
+
+    await act(async () => {
+      setValue.call(url, 'https://receiver.example.test/new')
+      url.dispatchEvent(new Event('input', { bubbles: true }))
+      global.click()
+    })
+    await act(async () => changeLanguage('pt-PT'))
+    expect(url.getAttribute('aria-label')).toBe('URL de destino')
+    expect(url.value).toBe('https://receiver.example.test/new')
+    expect(global.checked).toBe(true)
+    expect(container.textContent).toContain('Foi criada uma nota ou outro elemento')
+    expect(container.textContent).toContain('test.unknownEvent')
+    expect(container.textContent).toContain(new Date(createdAt).toLocaleString('pt-PT'))
+    expect(listWebhooks).toHaveBeenCalledTimes(1)
+
+    await act(async () => button('Criar').click())
+    expect(addToast).toHaveBeenLastCalledWith({ type: 'error', message: 'Selecione pelo menos um evento.' })
+    expect(createWebhook).not.toHaveBeenCalled()
+
+    await act(async () => {
+      createdEvent.click()
+      unknownEvent.click()
+    })
+    await act(async () => button('Criar').click())
+    expect(createWebhook).toHaveBeenCalledWith({
+      targetUrl: 'https://receiver.example.test/new',
+      events: ['item.created', 'test.unknownEvent'],
+      global: true,
+    })
+    expect(container.textContent).toContain('Copie agora o segredo de assinatura do webhook')
+    const code = [...container.querySelectorAll('code')]
+    expect(code.map((node) => node.textContent)).toEqual([
+      'X-SRN-Signature',
+      'sha256=<hex>',
+      'X-SRN-Signature',
+      'example-signing-secret',
+    ])
+
+    await act(async () => changeLanguage('ru'))
+    expect(container.textContent).toContain('Скопируйте секрет подписи вебхука')
+    expect(code.at(-1)?.textContent).toBe('example-signing-secret')
+    await act(async () => button('Удалить').click())
+    expect(confirm).toHaveBeenCalledWith(
+      'Удалить этот вебхук? Отправка событий по этому URL прекратится сразу.',
+      'Удаление вебхука',
+      'Удалить',
+    )
+  } finally {
+    await act(async () => root.unmount())
+    container.remove()
+  }
+})

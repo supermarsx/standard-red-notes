@@ -54,6 +54,7 @@ import appPasswordSettings from './pt-PT/appPasswordSettings'
 import totpSettings from './pt-PT/totpSettings'
 import inviteSettings from './pt-PT/inviteSettings'
 import recentNotesSettings from './pt-PT/recentNotesSettings'
+import webhookSettings from './pt-PT/webhookSettings'
 import noteReminderDetails from './pt-PT/noteReminderDetails'
 import reminderListDetails from './pt-PT/reminderListDetails'
 import deviceStorageDetails from './pt-PT/deviceStorageDetails'
@@ -187,6 +188,7 @@ const ptPT: LocaleResource = {
     ...totpSettings,
     ...inviteSettings,
     ...recentNotesSettings,
+    ...webhookSettings,
     ...noteReminderDetails,
     ...reminderListDetails,
     ...deviceStorageDetails,

@@ -1,7 +1,8 @@
-import { FunctionComponent, useCallback, useEffect, useState } from 'react'
+import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { isErrorResponse } from '@standardnotes/snjs'
 import { ToastType, addToast } from '@standardnotes/toast'
+import { Trans, useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -33,31 +34,15 @@ type Webhook = {
 // also returns `availableEvents`, which is preferred at runtime so the UI stays
 // in sync with the server; this constant is only used until that arrives and to
 // provide human-friendly labels.
-const KNOWN_WEBHOOK_EVENTS: string[] = [
-  'item.created',
-  'item.updated',
-  'item.deleted',
-  'user.login',
-  'session.revoked',
-  'admin.action',
-]
-
-const EVENT_DESCRIPTIONS: Record<string, string> = {
-  'item.created': 'A note or other item was created',
-  'item.updated': 'A note or other item was updated',
-  'item.deleted': 'A note or other item was deleted',
-  'user.login': 'The account signed in',
-  'session.revoked': 'A session was revoked / signed out',
-  'admin.action': 'An administrator action occurred',
-}
-
-const formatDate = (value: string | null): string => {
-  if (!value) {
-    return 'Unknown'
-  }
-  const date = new Date(value)
-  return isNaN(date.getTime()) ? 'Unknown' : date.toLocaleString()
-}
+const EVENT_DESCRIPTION_KEYS = new Map<string, string>([
+  ['item.created', 'webhookItemCreated'],
+  ['item.updated', 'webhookItemUpdated'],
+  ['item.deleted', 'webhookItemDeleted'],
+  ['user.login', 'webhookUserLogin'],
+  ['session.revoked', 'webhookSessionRevoked'],
+  ['admin.action', 'webhookAdminAction'],
+])
+const KNOWN_WEBHOOK_EVENTS = Array.from(EVENT_DESCRIPTION_KEYS.keys())
 
 const isValidHttpUrl = (value: string): boolean => {
   try {
@@ -69,11 +54,18 @@ const isValidHttpUrl = (value: string): boolean => {
 }
 
 const Webhooks: FunctionComponent<Props> = ({ application }: Props) => {
+  const { t, i18n } = useTranslation(['settings', 'common', 'sharing'])
   const isAdmin = application.featuresController.isAdminUser()
+  const locale = i18n.resolvedLanguage
+  const eventList = useMemo(
+    () => (typeof Intl.ListFormat === 'function' ? new Intl.ListFormat(locale, { type: 'unit' }) : undefined),
+    [locale],
+  )
 
   const [webhooks, setWebhooks] = useState<Webhook[]>([])
   const [availableEvents, setAvailableEvents] = useState<string[]>(KNOWN_WEBHOOK_EVENTS)
   const [loading, setLoading] = useState(false)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [targetUrl, setTargetUrl] = useState('')
   const [selectedEvents, setSelectedEvents] = useState<string[]>([])
   const [global, setGlobal] = useState(false)
@@ -82,17 +74,21 @@ const Webhooks: FunctionComponent<Props> = ({ application }: Props) => {
 
   const loadWebhooks = useCallback(async () => {
     setLoading(true)
+    setLoadFailed(false)
     try {
       const response = await application.legacyApi.listWebhooks()
-      if (!isErrorResponse(response)) {
-        const data = (response as { data?: { webhooks?: Webhook[]; availableEvents?: string[] } }).data
-        setWebhooks(data?.webhooks ?? [])
-        if (data?.availableEvents && data.availableEvents.length > 0) {
-          setAvailableEvents(data.availableEvents)
-        }
+      if (isErrorResponse(response)) {
+        setLoadFailed(true)
+        return
+      }
+      const data = (response as { data?: { webhooks?: Webhook[]; availableEvents?: string[] } }).data
+      setWebhooks(data?.webhooks ?? [])
+      if (data?.availableEvents && data.availableEvents.length > 0) {
+        setAvailableEvents(data.availableEvents)
       }
     } catch (error) {
       console.error(error)
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
@@ -111,11 +107,11 @@ const Webhooks: FunctionComponent<Props> = ({ application }: Props) => {
   const handleCreate = useCallback(async () => {
     const trimmed = targetUrl.trim()
     if (!isValidHttpUrl(trimmed)) {
-      addToast({ type: ToastType.Error, message: 'Please enter a valid http(s) URL for the webhook target.' })
+      addToast({ type: ToastType.Error, message: t('webhookInvalidUrl') })
       return
     }
     if (selectedEvents.length === 0) {
-      addToast({ type: ToastType.Error, message: 'Please select at least one event to subscribe to.' })
+      addToast({ type: ToastType.Error, message: t('webhookMissingEvents') })
       return
     }
 
@@ -128,15 +124,15 @@ const Webhooks: FunctionComponent<Props> = ({ application }: Props) => {
       })
 
       if (isErrorResponse(response)) {
-        const data = response.data as { error?: { message?: string } } | undefined
-        addToast({ type: ToastType.Error, message: data?.error?.message ?? 'Failed to create webhook.' })
+        const key = response.status === 400 ? 'webhookCreateInvalid' : 'webhookCreateFailed'
+        addToast({ type: ToastType.Error, message: t(key) })
         return
       }
 
       const data = (response as { data?: { secret?: string } }).data
       const secret = data?.secret
       if (!secret) {
-        addToast({ type: ToastType.Error, message: 'The server did not return a signing secret.' })
+        addToast({ type: ToastType.Error, message: t('webhookMissingSecret') })
         return
       }
 
@@ -148,18 +144,18 @@ const Webhooks: FunctionComponent<Props> = ({ application }: Props) => {
       await loadWebhooks()
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to create webhook.' })
+      addToast({ type: ToastType.Error, message: t('webhookCreateFailed') })
     } finally {
       setCreating(false)
     }
-  }, [application, targetUrl, selectedEvents, global, isAdmin, loadWebhooks])
+  }, [application, targetUrl, selectedEvents, global, isAdmin, loadWebhooks, t])
 
   const handleDelete = useCallback(
     async (webhookId: string) => {
       const confirmed = await application.alerts.confirm(
-        'Are you sure you want to delete this webhook? Standard Red Notes will immediately stop delivering events to it.',
-        'Delete Webhook',
-        'Delete',
+        t('webhookDeletePrompt'),
+        t('webhookDeleteTitle'),
+        t('common:delete'),
       )
       if (!confirmed) {
         return
@@ -168,92 +164,103 @@ const Webhooks: FunctionComponent<Props> = ({ application }: Props) => {
       try {
         const response = await application.legacyApi.deleteWebhook(webhookId)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: 'Failed to delete webhook.' })
+          addToast({ type: ToastType.Error, message: t('webhookDeleteFailed') })
           return
         }
         await loadWebhooks()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: 'Failed to delete webhook.' })
+        addToast({ type: ToastType.Error, message: t('webhookDeleteFailed') })
       }
     },
-    [application, loadWebhooks],
+    [application, loadWebhooks, t],
   )
 
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Webhooks</Title>
-        <Text>
-          Webhooks let you connect Standard Red Notes to automation tools (n8n, Zapier, Typeform, or your own service).
-          When a subscribed event occurs, Standard Red Notes sends an HTTP POST to your target URL with a small
-          non-sensitive payload (uuids, timestamps, and metadata only — never your decrypted note content).
-        </Text>
+        <Title>{t('webhookTitle')}</Title>
+        <Text>{t('webhookDescription')}</Text>
         <Text className="mt-2">
-          Each delivery is signed with an HMAC-SHA256 signature in the <code>X-SRN-Signature</code> header (
-          <code>sha256=&lt;hex&gt;</code>). Verify it on the receiving side using the signing secret shown once when you
-          create the webhook.
+          <Trans
+            t={t}
+            i18nKey="webhookSignatureHelp"
+            components={{
+              headerName: <code dir="ltr">X-SRN-Signature</code>,
+              signatureFormat: <code dir="ltr">{'sha256=<hex>'}</code>,
+            }}
+          />
         </Text>
       </PreferencesSegment>
 
       <HorizontalSeparator classes="my-4" />
 
       <PreferencesSegment>
-        <Subtitle>Create a new webhook</Subtitle>
+        <Subtitle>{t('webhookCreate')}</Subtitle>
         <div className="mt-2 flex flex-col gap-2">
           <DecoratedInput
-            placeholder="Target URL (e.g. https://example.com/hooks/srn)"
+            aria-label={t('webhookTargetUrl')}
+            placeholder={t('webhookTargetUrl')}
+            className={{ input: 'text-start [direction:ltr]' }}
             value={targetUrl}
             onChange={(value) => setTargetUrl(value)}
             disabled={creating}
           />
 
           <div className="mt-1 flex flex-col">
-            <Subtitle>Events</Subtitle>
-            <Text className="mb-2">Select which events should be delivered to this webhook.</Text>
-            {availableEvents.map((event) => (
-              <Checkbox
-                key={event}
-                name={`webhook-event-${event}`}
-                label={`${event}${EVENT_DESCRIPTIONS[event] ? ` — ${EVENT_DESCRIPTIONS[event]}` : ''}`}
-                checked={selectedEvents.includes(event)}
-                onChange={() => toggleEvent(event)}
-                disabled={creating}
-              />
-            ))}
+            <Subtitle>{t('webhookEvents')}</Subtitle>
+            <Text className="mb-2">{t('webhookEventsHelp')}</Text>
+            {availableEvents.map((event) => {
+              const description = EVENT_DESCRIPTION_KEYS.get(event)
+              return (
+                <Checkbox
+                  key={event}
+                  name={`webhook-event-${event}`}
+                  label={
+                    description
+                      ? t('webhookEventLabel', { event: `\u2066${event}\u2069`, description: t(description) })
+                      : event
+                  }
+                  checked={selectedEvents.includes(event)}
+                  onChange={() => toggleEvent(event)}
+                  disabled={creating}
+                />
+              )
+            })}
           </div>
 
           {isAdmin && (
             <div className="mt-2 flex items-center justify-between gap-2">
               <div className="flex flex-col">
-                <Subtitle>Global (all users)</Subtitle>
-                <Text>
-                  As an administrator, register this webhook for every user on this instance rather than only your own
-                  account. It will fire for the matching events of any user.
-                </Text>
+                <Subtitle>{t('webhookGlobal')}</Subtitle>
+                <Text>{t('webhookGlobalHelp')}</Text>
               </div>
-              <Switch checked={global} onChange={setGlobal} disabled={creating} />
+              <Switch aria-label={t('webhookGlobal')} checked={global} onChange={setGlobal} disabled={creating} />
             </div>
           )}
 
           <div>
-            <Button label="Create" primary disabled={creating} onClick={handleCreate} />
+            <Button label={t('common:create')} primary disabled={creating} onClick={handleCreate} />
           </div>
         </div>
 
         {createdSecret && (
           <div className="border-warning bg-warning-faded mt-3 rounded border border-solid p-3">
-            <Subtitle className="text-warning">Copy your webhook signing secret now</Subtitle>
+            <Subtitle className="text-warning">{t('webhookCopySecret')}</Subtitle>
             <Text className="mb-2">
-              This is the only time this secret is shown. Store it now — use it to verify the{' '}
-              <code>X-SRN-Signature</code> header on incoming deliveries. It cannot be retrieved again; delete and
-              recreate the webhook if you lose it.
+              <Trans
+                t={t}
+                i18nKey="webhookCopySecretHelp"
+                components={{ headerName: <code dir="ltr">X-SRN-Signature</code> }}
+              />
             </Text>
             <div className="flex flex-row items-center gap-2">
-              <code className="bg-contrast rounded px-2 py-1 text-sm break-all select-text">{createdSecret}</code>
+              <code dir="ltr" className="bg-contrast rounded px-2 py-1 text-sm break-all select-text">
+                {createdSecret}
+              </code>
               <CopyButton copyValue={createdSecret} />
             </div>
-            <Button className="mt-3" label="Done" onClick={() => setCreatedSecret(null)} />
+            <Button className="mt-3" label={t('common:done')} onClick={() => setCreatedSecret(null)} />
           </div>
         )}
       </PreferencesSegment>
@@ -261,28 +268,53 @@ const Webhooks: FunctionComponent<Props> = ({ application }: Props) => {
       <HorizontalSeparator classes="my-4" />
 
       <PreferencesSegment>
-        <Subtitle>Your webhooks</Subtitle>
-        {loading && <Spinner className="mt-2 h-4 w-4" />}
-        {!loading && webhooks.length === 0 && <Text className="mt-2">You have no webhooks.</Text>}
+        <Subtitle>{t('webhookList')}</Subtitle>
+        {loading && <Spinner className="mt-2 h-4 w-4" label={t('common:loading')} />}
+        {!loading && loadFailed && (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Text>{t('webhookLoadFailed')}</Text>
+            <Button label={t('brandingRetry')} onClick={loadWebhooks} />
+          </div>
+        )}
+        {!loading && !loadFailed && webhooks.length === 0 && <Text className="mt-2">{t('webhookEmpty')}</Text>}
         {!loading &&
-          webhooks.map((webhook) => (
-            <div
-              key={webhook.uuid}
-              className="border-border mt-2 flex flex-col gap-2 rounded border border-solid p-3 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="flex min-w-0 flex-col">
-                <span className="text-base font-medium break-all lg:text-sm">{webhook.targetUrl}</span>
-                <span className="text-passive-0 text-sm break-words lg:text-xs">
-                  {webhook.events.length > 0 ? webhook.events.join(', ') : 'no events'}
-                </span>
-                <span className="text-passive-0 text-sm break-words lg:text-xs">
-                  {webhook.userUuid === null ? 'Global · ' : ''}
-                  {webhook.enabled ? 'Enabled' : 'Disabled'} · Created {formatDate(webhook.createdAt)}
-                </span>
+          webhooks.map((webhook) => {
+            const created = new Date(webhook.createdAt)
+            const createdText = Number.isFinite(created.getTime())
+              ? created.toLocaleString(locale)
+              : t('sharing:permission_unknown')
+            const eventCodes = webhook.events.map((event) => `\u2066${event}\u2069`)
+            const events = eventList?.format(eventCodes) ?? eventCodes.join(', ')
+            return (
+              <div
+                key={webhook.uuid}
+                className="border-border mt-2 flex flex-col gap-2 rounded border border-solid p-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex min-w-0 flex-col">
+                  <span className="text-base font-medium break-all lg:text-sm">
+                    <bdi dir="ltr">{webhook.targetUrl}</bdi>
+                  </span>
+                  <span className="text-passive-0 text-sm break-words lg:text-xs">
+                    {webhook.events.length > 0 ? events : t('webhookNoEvents')}
+                  </span>
+                  <span className="text-passive-0 text-sm break-words lg:text-xs">
+                    {[
+                      webhook.userUuid === null ? t('webhookGlobal') : undefined,
+                      t(webhook.enabled ? 'common:enabled' : 'common:disabled'),
+                      t('webhookCreatedOn', { date: createdText }),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </div>
+                <Button
+                  className="flex-shrink-0"
+                  label={t('common:delete')}
+                  onClick={() => handleDelete(webhook.uuid)}
+                />
               </div>
-              <Button className="flex-shrink-0" label="Delete" onClick={() => handleDelete(webhook.uuid)} />
-            </div>
-          ))}
+            )
+          })}
       </PreferencesSegment>
     </PreferencesGroup>
   )
