@@ -108,7 +108,9 @@ type Props = {
 class NoteGroupView extends AbstractComponent<Props, State> {
   private showNamedWorkspaces = () => this.setState({ showNamedWorkspaces: true })
   private onOpenNamedWorkspaces = (event: Event) => {
-    if ((event as CustomEvent<unknown>).detail === this.application.identifier) this.showNamedWorkspaces()
+    if ((event as CustomEvent<unknown>).detail === this.application.identifier) {
+      this.showNamedWorkspaces()
+    }
   }
   private removeChangeObserver!: () => void
   private removeOpeningObserver?: () => void

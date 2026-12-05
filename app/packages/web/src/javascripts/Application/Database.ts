@@ -25,7 +25,9 @@ class ItemDatabaseStalledError extends Error {
 }
 
 function retryableReadError(error: unknown): ItemDatabaseReadRetryCode | undefined {
-  if (!error || typeof error !== 'object' || !('name' in error)) return undefined
+  if (!error || typeof error !== 'object' || !('name' in error)) {
+    return undefined
+  }
   const { name } = error
   return name === 'AbortError' || name === 'InvalidStateError' || name === 'UnknownError' ? name : undefined
 }
@@ -159,7 +161,9 @@ export class Database {
       try {
         db = await this.openDatabaseConnection()
       } catch (error) {
-        if (!(error instanceof ItemDatabaseStalledError)) throw error
+        if (!(error instanceof ItemDatabaseStalledError)) {
+          throw error
+        }
         db = this.db ?? (await this.openDatabaseConnection())
       }
     }
@@ -193,7 +197,9 @@ export class Database {
       }, ITEM_DATABASE_STALL_MS)
 
       request.onerror = (event) => {
-        if (settled) return
+        if (settled) {
+          return
+        }
         const target = event.target as any
         if ((target.error ?? request.error)?.name === QUOTE_EXCEEDED_ERROR) {
           reportLocalStorageHealth('quota-exceeded', 'items')
@@ -205,7 +211,9 @@ export class Database {
         fail(Object.assign(new Error('Unable to open db'), { name: request.error?.name ?? 'Error' }))
       }
       request.onblocked = (_event) => {
-        if (!settled) fail(Object.assign(new Error('IndexedDB open request blocked'), { name: 'IndexedDBBlocked' }))
+        if (!settled) {
+          fail(Object.assign(new Error('IndexedDB open request blocked'), { name: 'IndexedDBBlocked' }))
+        }
       }
       request.onsuccess = (event) => {
         const target = event.target as IDBOpenDBRequest
@@ -334,10 +342,14 @@ export class Database {
       if ((!retryCode && !(error instanceof ItemDatabaseStalledError)) || this.crossTabHooks?.isWriteBlocked?.()) {
         throw error
       }
-      if (retryCode) this.onReadIssue?.(label, retryCode)
+      if (retryCode) {
+        this.onReadIssue?.(label, retryCode)
+      }
       const reopened = (await this.openDatabase()) as IDBDatabase
       // If the original database vanished, a newly opened empty database is not a successful retry.
-      if (this.newDatabasePending) throw error
+      if (this.newDatabasePending) {
+        throw error
+      }
       return attempt(reopened)
     }
   }

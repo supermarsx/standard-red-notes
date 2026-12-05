@@ -13,12 +13,16 @@ export function loadLocaleTranslations(instance: i18n, language: string): Promis
     return Promise.resolve(false)
   }
   const installed = ready.get(instance) ?? new Set<string>()
-  if (installed.has(language)) return Promise.resolve(false)
+  if (installed.has(language)) {
+    return Promise.resolve(false)
+  }
   ready.set(instance, installed)
 
   const requests = loading.get(instance) ?? new Map<string, Promise<boolean>>()
   const existing = requests.get(language)
-  if (existing) return existing
+  if (existing) {
+    return existing
+  }
   loading.set(instance, requests)
 
   const request = import(/* webpackChunkName: "locale-[request]" */ `./Resources/supplemental/${language}.json`)

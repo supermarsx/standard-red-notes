@@ -78,7 +78,9 @@ export const getNoteTypePickerMetadata = (
   fallback: { label: string; description?: string },
   copy: NoteTypePickerCopy,
 ) => {
-  if (!Object.hasOwn(metadata, identifier)) return fallback
+  if (!Object.hasOwn(metadata, identifier)) {
+    return fallback
+  }
   const keys = metadata[identifier]
   const [label, description] = keys
   return { label: copy(label), description: description ? copy(description) : fallback.description }

@@ -52,11 +52,15 @@ export default function AttachmentContentsSearchDialog({
       }
     })
     const disposeLocks = application.vaultLocks.addEventObserver((event) => {
-      if (event === VaultLockServiceEvent.VaultLocked) clear()
+      if (event === VaultLockServiceEvent.VaultLocked) {
+        clear()
+      }
     })
     const removeInaccessibleResults = () => {
       setReport((previous) => {
-        if (!previous) return previous
+        if (!previous) {
+          return previous
+        }
         const matches = previous.matches.filter(({ fileUuid, remoteIdentifier }) =>
           currentSearchFile(application, fileUuid, remoteIdentifier),
         )
@@ -78,14 +82,18 @@ export default function AttachmentContentsSearchDialog({
 
   function search() {
     const phrase = query.trim()
-    if (!phrase || request.current) return
+    if (!phrase || request.current) {
+      return
+    }
     const controller = new AbortController()
     request.current = controller
     setReport(undefined)
     setOpenFailed(false)
     setProgress({ completed: 0, total: 0 })
     void searchAttachmentContents(application, files, phrase, controller.signal, (completed, total) => {
-      if (!controller.signal.aborted) setProgress({ completed, total })
+      if (!controller.signal.aborted) {
+        setProgress({ completed, total })
+      }
     })
       .then((result) => {
         if (!controller.signal.aborted) {
@@ -98,7 +106,9 @@ export default function AttachmentContentsSearchDialog({
         }
       })
       .catch(() => {
-        if (!controller.signal.aborted) setReport({ matches: [], searched: 0, skipped: 0, limited: true })
+        if (!controller.signal.aborted) {
+          setReport({ matches: [], searched: 0, skipped: 0, limited: true })
+        }
       })
       .finally(() => {
         if (request.current === controller) {

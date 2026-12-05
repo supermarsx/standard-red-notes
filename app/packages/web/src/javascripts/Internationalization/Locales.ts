@@ -52,7 +52,9 @@ export const SUPPORTED_LOCALE_CODES = SUPPORTED_LOCALES.map((locale) => locale.c
 
 /** Generic English was the US-labelled catalog before the regional choices were split. */
 export function normalizeInterfaceLanguageChoice(choice?: string): string | undefined {
-  if (choice === 'en') return DEFAULT_LOCALE
+  if (choice === 'en') {
+    return DEFAULT_LOCALE
+  }
   return choice && (choice === 'auto' || SUPPORTED_LOCALE_CODES.includes(choice)) ? choice : undefined
 }
 

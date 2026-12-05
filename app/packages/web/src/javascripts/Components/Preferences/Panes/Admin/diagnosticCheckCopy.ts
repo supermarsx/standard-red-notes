@@ -52,11 +52,17 @@ export function useDiagnosticCheckCopy() {
       copy('adminDiagCheckCompletedNote', { detail, description }),
     writes: (ids: readonly CheckId[]) => {
       const clauses = ids.map((id) => {
-        if (id === 'ticket') return copy('adminDiagCheckWritesTicket')
-        if (id === 'file-transfer') return copy('adminDiagCheckWritesFileTransfer', { size: fileSize() })
+        if (id === 'ticket') {
+          return copy('adminDiagCheckWritesTicket')
+        }
+        if (id === 'file-transfer') {
+          return copy('adminDiagCheckWritesFileTransfer', { size: fileSize() })
+        }
         return copy('adminDiagCheckWritesOther', { check: title(id) })
       })
-      if (locale === undefined || /^en\b/.test(locale)) return clauses.join(', and ')
+      if (locale === undefined || /^en\b/.test(locale)) {
+        return clauses.join(', and ')
+      }
       return typeof Intl.ListFormat === 'function' ? new Intl.ListFormat(locale).format(clauses) : clauses.join(', ')
     },
     effort: (effort: RemedyEffort) => copy(effortKeys[effort]),

@@ -46,13 +46,15 @@ export class InlineMathNode extends DecoratorNode<React.JSX.Element> {
 
   static importDOM(): DOMConversionMap {
     return {
-      span: (element) =>
-        element.getAttribute('data-lexical-math') === 'true' && element.getAttribute('data-display-mode') === 'false'
+      span: (element) => {
+        return element.getAttribute('data-lexical-math') === 'true' &&
+          element.getAttribute('data-display-mode') === 'false'
           ? {
               conversion: (element) => ({ node: $createInlineMathNode(element.textContent ?? ''), after: () => [] }),
               priority: 3,
             }
-          : null,
+          : null
+      },
     }
   }
   exportDOM(): DOMExportOutput {

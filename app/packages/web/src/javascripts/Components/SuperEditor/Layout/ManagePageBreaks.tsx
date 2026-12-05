@@ -42,11 +42,15 @@ export function ManagePageBreaks({ editor, noteUuid }: { editor: LexicalEditor; 
   }
 
   function updateSection(key: NodeKey, patch?: Partial<NoteLayout>) {
-    if (!editor.isEditable()) return
+    if (!editor.isEditable()) {
+      return
+    }
     editor.update(
       () => {
         const node = $getNodeByKey(key)
-        if (!$isPageBreakNode(node) || !isSectionBreak(node.getKind())) return
+        if (!$isPageBreakNode(node) || !isSectionBreak(node.getKind())) {
+          return
+        }
         const current = node.getSectionLayout() ?? loadNoteLayout(noteUuid)
         node.setSectionLayout(patch ? { ...current, ...patch } : undefined)
       },

@@ -10,28 +10,41 @@ const highlightName = 'srn-review-inserted'
 const rangesByEditor = new Map<LexicalEditor, Range[]>()
 
 function publishHighlights() {
-  if (typeof CSS === 'undefined' || !CSS.highlights || typeof Highlight === 'undefined') return
+  if (typeof CSS === 'undefined' || !CSS.highlights || typeof Highlight === 'undefined') {
+    return
+  }
   const ranges = [...rangesByEditor.values()].flat()
-  if (ranges.length) CSS.highlights.set(highlightName, new Highlight(...ranges))
-  else CSS.highlights.delete(highlightName)
+  if (ranges.length) {
+    CSS.highlights.set(highlightName, new Highlight(...ranges))
+  } else {
+    CSS.highlights.delete(highlightName)
+  }
 }
 
 function blockText(blocks: readonly TextBlock[]): string {
   const read = (node: TextBlock): string => {
-    if (node.type === 'text') return node.text ?? ''
-    if (node.type === 'linebreak') return '\n'
+    if (node.type === 'text') {
+      return node.text ?? ''
+    }
+    if (node.type === 'linebreak') {
+      return '\n'
+    }
     return node.children?.map(read).join('') ?? ''
   }
   return blocks.map(read).join('\n')
 }
 
 function markupRange(text: string, other: string): [number, number] | undefined {
-  if (!text || text === other) return undefined
+  if (!text || text === other) {
+    return undefined
+  }
   return changedTextRange(text, other) ?? [0, text.length]
 }
 
 function contentRange(element: HTMLElement, expected: string, start: number, end: number) {
-  if (start === end || element.textContent !== expected) return undefined
+  if (start === end || element.textContent !== expected) {
+    return undefined
+  }
   const range = document.createRange()
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
   let node: Node | null
@@ -55,7 +68,9 @@ function contentRange(element: HTMLElement, expected: string, start: number, end
 /** Decorations are paint only. Never insert redline text into Lexical's editable DOM. */
 export function useReviewMarkup(editor: LexicalEditor, enabled: boolean) {
   useEffect(() => {
-    if (!enabled) return
+    if (!enabled) {
+      return
+    }
     const decorated = new Set<HTMLElement>()
     let timer: ReturnType<typeof setTimeout> | undefined
     const clear = () => {
@@ -72,21 +87,31 @@ export function useReviewMarkup(editor: LexicalEditor, enabled: boolean) {
       state.read(
         () => {
           const pending = $readReview().changes.filter((entry) => entry.status === 'pending')
-          if (!pending.length) return
+          if (!pending.length) {
+            return
+          }
           const blocks = $reviewBlocks()
           for (const change of pending.slice(-150)) {
             const patch = locateReviewChange(blocks, change, 'reverse')
-            if (!patch) continue
+            if (!patch) {
+              continue
+            }
             const affected = blocks.slice(patch.start, patch.start + Math.max(1, patch.deleteCount))
-            if (!affected.length && blocks.length) affected.push(blocks[blocks.length - 1])
+            if (!affected.length && blocks.length) {
+              affected.push(blocks[blocks.length - 1])
+            }
             for (const block of affected) {
               const element = editor.getElementByKey(block.key)
-              if (!element) continue
+              if (!element) {
+                continue
+              }
               element.dataset.srnReviewMarkup = 'true'
               decorated.add(element)
             }
             const element = affected[0] && editor.getElementByKey(affected[0].key)
-            if (!element) continue
+            if (!element) {
+              continue
+            }
             const before = blockText(change.before)
             const after = blockText(change.after)
             const removed = markupRange(before, after)
@@ -95,13 +120,16 @@ export function useReviewMarkup(editor: LexicalEditor, enabled: boolean) {
                 .slice(...removed)
                 .replace(/\s+/g, ' ')
                 .trim()
-              if (excerpt)
+              if (excerpt) {
                 element.dataset.srnReviewRemoved = excerpt.length > 200 ? excerpt.slice(0, 199) + '…' : excerpt
+              }
             }
             const inserted = markupRange(after, before)
             if (inserted && change.after.length === 1) {
               const range = contentRange(element, after, ...inserted)
-              if (range) ranges.push(range)
+              if (range) {
+                ranges.push(range)
+              }
             }
           }
         },
@@ -115,7 +143,9 @@ export function useReviewMarkup(editor: LexicalEditor, enabled: boolean) {
       timer = setTimeout(render, 150)
     }
     const stop = editor.registerUpdateListener(({ dirtyElements, dirtyLeaves }) => {
-      if (dirtyElements.size || dirtyLeaves.size) schedule()
+      if (dirtyElements.size || dirtyLeaves.size) {
+        schedule()
+      }
     })
     const stopRoot = editor.registerRootListener(schedule)
     return () => {

@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import React, { act } from 'react'
+import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { WebApplication } from '@/Application/WebApplication'
 import { runDeepResearchForApplication } from '@/Assistant/deepResearchRunner'

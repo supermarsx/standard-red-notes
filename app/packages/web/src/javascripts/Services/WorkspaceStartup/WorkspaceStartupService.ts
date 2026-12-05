@@ -96,7 +96,9 @@ export class WorkspaceStartupService {
   saveNamedWorkspace(name: string, id?: string): boolean {
     const title = name.trim().slice(0, 100)
     const existing = this.namedWorkspaces()
-    if (!title || (!id && existing.length >= MAX_NAMED_WORKSPACES)) return false
+    if (!title || (!id && existing.length >= MAX_NAMED_WORKSPACES)) {
+      return false
+    }
     const state = this.snapshot()
     this.application.setValue(NAMED_WORKSPACES_KEY, [
       ...existing
@@ -140,14 +142,18 @@ export class WorkspaceStartupService {
 
   async reopenClosedItem(): Promise<boolean> {
     const saved = this.closedItems.find((candidate) => this.authorizedItem(candidate))
-    if (!saved) return false
+    if (!saved) {
+      return false
+    }
     const group = this.application.itemControllerGroup
     const owner = this.currentOwner()
     const generation = this.generation
     const canCommit = () =>
       !this.disposed && this.generation === generation && this.currentOwner() === owner && !!this.authorizedItem(saved)
     const item = this.authorizedItem(saved)
-    if (!item) return false
+    if (!item) {
+      return false
+    }
     const controller =
       group.itemControllers.find((entry) => entry.item?.uuid === saved.uuid) ??
       (await group.createItemController({
@@ -155,7 +161,9 @@ export class WorkspaceStartupService {
         openInNewTile: true,
         canCommit,
       }))
-    if (!canCommit()) return false
+    if (!canCommit()) {
+      return false
+    }
     group.setActiveItemController(controller)
     this.application.paneController.setActiveViewTab(undefined)
     this.closedItems = this.closedItems.filter((entry) => entry.uuid !== saved.uuid)
@@ -164,14 +172,18 @@ export class WorkspaceStartupService {
 
   async loadNamedWorkspace(id: string): Promise<{ opened: boolean; skipped: number }> {
     const selected = this.namedWorkspaces().find((entry) => entry.id === id)
-    if (!selected || this.restoringNamed || this.pending) return { opened: false, skipped: 0 }
+    if (!selected || this.restoringNamed || this.pending) {
+      return { opened: false, skipped: 0 }
+    }
     this.restoringNamed = true
     const app = this.application
     const group = app.itemControllerGroup
     const generation = this.generation
     let interrupted = false
     const interrupt = (event: Event) => {
-      if (event.isTrusted) interrupted = true
+      if (event.isTrusted) {
+        interrupted = true
+      }
     }
     document.addEventListener('pointerdown', interrupt, true)
     document.addEventListener('keydown', interrupt, true)
@@ -183,19 +195,31 @@ export class WorkspaceStartupService {
         (view) => view.kind !== 'conflict' || this.authorizedItem({ kind: 'note', uuid: view.noteUuid }),
       )
       const skipped = selected.state.items.length - wanted.length + selected.state.views.length - views.length
-      if (!wanted.length && !views.length && skipped) return { opened: false, skipped }
+      if (!wanted.length && !views.length && skipped) {
+        return { opened: false, skipped }
+      }
       const wantedUuids = new Set(wanted.map((item) => item.uuid))
       const outgoing = group.itemControllers.filter((controller) => !wantedUuids.has(controller.item?.uuid))
       // Checkpoint every outgoing editor before closing any of them.
       for (const controller of outgoing) {
-        if (!canCommit()) return { opened: false, skipped }
-        if ('flushAndAwaitPendingSaveStrict' in controller) await controller.flushAndAwaitPendingSaveStrict()
+        if (!canCommit()) {
+          return { opened: false, skipped }
+        }
+        if ('flushAndAwaitPendingSaveStrict' in controller) {
+          await controller.flushAndAwaitPendingSaveStrict()
+        }
       }
       for (const saved of wanted) {
-        if (!canCommit()) return { opened: false, skipped }
+        if (!canCommit()) {
+          return { opened: false, skipped }
+        }
         const item = this.authorizedItem(saved)
-        if (!item) return { opened: false, skipped: skipped + 1 }
-        if (group.itemControllers.some((controller) => controller.item?.uuid === saved.uuid)) continue
+        if (!item) {
+          return { opened: false, skipped: skipped + 1 }
+        }
+        if (group.itemControllers.some((controller) => controller.item?.uuid === saved.uuid)) {
+          continue
+        }
         await group.createItemController({
           ...(saved.kind === 'file' ? { file: item as FileItem } : { note: item as SNNote }),
           openInNewTile: true,
@@ -203,15 +227,21 @@ export class WorkspaceStartupService {
           canCommit: () => canCommit() && !!this.authorizedItem(saved),
         })
       }
-      if (!canCommit() || wanted.some((item) => !this.authorizedItem(item))) return { opened: false, skipped }
+      if (!canCommit() || wanted.some((item) => !this.authorizedItem(item))) {
+        return { opened: false, skipped }
+      }
       for (const controller of outgoing) {
-        if (group.itemControllers.includes(controller)) group.closeItemController(controller)
+        if (group.itemControllers.includes(controller)) {
+          group.closeItemController(controller)
+        }
       }
       group.reorderItemControllers(wanted.map((item) => item.uuid))
       const active =
         group.itemControllers.find((controller) => controller.item?.uuid === selected.state.activeItemUuid) ??
         group.itemControllers[0]
-      if (active) group.setActiveItemController(active)
+      if (active) {
+        group.setActiveItemController(active)
+      }
       app.paneController.restoreWorkspaceViewTabs(views, selected.state.activeViewId)
       return { opened: true, skipped }
     } finally {
@@ -382,8 +412,9 @@ export class WorkspaceStartupService {
       this.currentOwner() !== this.owner ||
       document.visibilityState !== 'visible' ||
       !document.hasFocus()
-    )
+    ) {
       return
+    }
     const value = serializeWorkspaceState(this.snapshot())
     const serialized = JSON.stringify(value)
     if (serialized !== this.lastSaved) {

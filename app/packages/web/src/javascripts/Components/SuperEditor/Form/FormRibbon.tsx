@@ -20,7 +20,9 @@ function $listFields() {
 function $topLevel(node: LexicalNode | null) {
   while (node?.getParent()?.getType() !== 'root') {
     node = node?.getParent() ?? null
-    if (!node) return null
+    if (!node) {
+      return null
+    }
   }
   return node
 }
@@ -50,14 +52,16 @@ export function FormRibbon({
   useEffect(() => {
     mounted.current = true
     const unsubscribe = editor.registerUpdateListener(({ editorState, dirtyElements, dirtyLeaves }) => {
-      if (!dirtyElements.size && !dirtyLeaves.size) return
+      if (!dirtyElements.size && !dirtyLeaves.size) {
+        return
+      }
       const next = editorState.read($listFields)
-      setFields((previous) =>
-        previous.length === next.length &&
-        previous.every(({ key, field }, index) => key === next[index].key && field === next[index].field)
+      setFields((previous) => {
+        return previous.length === next.length &&
+          previous.every(({ key, field }, index) => key === next[index].key && field === next[index].field)
           ? previous
-          : next,
-      )
+          : next
+      })
     })
     return () => {
       mounted.current = false
@@ -66,17 +70,23 @@ export function FormRibbon({
   }, [editor])
 
   async function exportPdf() {
-    if (busy) return
+    if (busy) {
+      return
+    }
     const user = application.sessions.getUser()
     setBusy(true)
     setError(false)
     try {
       flushChanges?.()
       const current = application.items.findItem<SNNote>(note.uuid)
-      if (!current) throw new Error('The form is unavailable')
+      if (!current) {
+        throw new Error('The form is unavailable')
+      }
       const { createQuickPdfExport } = await import('@/Utils/NoteExportUtils')
       const result = await createQuickPdfExport(application, current, JSON.stringify(editor.getEditorState().toJSON()))
-      if (!result || !mounted.current || application.sessions.getUser() !== user) return
+      if (!result || !mounted.current || application.sessions.getUser() !== user) {
+        return
+      }
       await downloadOrShareBlobBasedOnPlatform({
         archiveService: application.archiveService,
         platform: application.platform,
@@ -86,9 +96,13 @@ export function FormRibbon({
         isNativeMobileWeb: application.isNativeMobileWeb(),
       })
     } catch {
-      if (mounted.current) setError(true)
+      if (mounted.current) {
+        setError(true)
+      }
     } finally {
-      if (mounted.current) setBusy(false)
+      if (mounted.current) {
+        setBusy(false)
+      }
     }
   }
 
@@ -99,21 +113,28 @@ export function FormRibbon({
   }
 
   function save(field: FormField) {
-    if (!canEdit.current || !editor.isEditable() || !dialog) return false
+    if (!canEdit.current || !editor.isEditable() || !dialog) {
+      return false
+    }
     let succeeded = false
     editor.update(
       () => {
-        if (!canEdit.current || !editor.isEditable()) return
+        if (!canEdit.current || !editor.isEditable()) {
+          return
+        }
         const name = formColumnName(field.name)
         if (
           $listFields().some(
             (existing) => existing.key !== dialog.fieldKey && formColumnName(existing.field.name) === name,
           )
-        )
+        ) {
           return
+        }
         if (dialog.fieldKey) {
           const node = $getNodeByKey(dialog.fieldKey)
-          if (!$isFormFieldNode(node) || node.getField().id !== dialog.initial.id) return
+          if (!$isFormFieldNode(node) || node.getField().id !== dialog.initial.id) {
+            return
+          }
           node.setField({ ...field, value: node.getField().value })
         } else {
           const node = $createFormFieldNode(field)
@@ -134,12 +155,18 @@ export function FormRibbon({
   }
 
   function remove() {
-    if (!canEdit.current || !editor.isEditable() || !dialog?.fieldKey) return
+    if (!canEdit.current || !editor.isEditable() || !dialog?.fieldKey) {
+      return
+    }
     editor.update(
       () => {
-        if (!canEdit.current || !editor.isEditable()) return
+        if (!canEdit.current || !editor.isEditable()) {
+          return
+        }
         const node = $getNodeByKey(dialog.fieldKey!)
-        if ($isFormFieldNode(node) && node.getField().id === dialog.initial.id) node.remove()
+        if ($isFormFieldNode(node) && node.getField().id === dialog.initial.id) {
+          node.remove()
+        }
       },
       { tag: HISTORY_PUSH_TAG },
     )
@@ -186,7 +213,9 @@ export function FormRibbon({
             aria-label={t('formEditField')}
             disabled={!editable || !fieldToEdit}
             onSelect={() => {
-              if (fieldToEdit) setDialog({ initial: fieldToEdit.field, fieldKey: fieldToEdit.key })
+              if (fieldToEdit) {
+                setDialog({ initial: fieldToEdit.field, fieldKey: fieldToEdit.key })
+              }
             }}
           >
             <span className="text-xs whitespace-nowrap">{t('formEditField')}</span>

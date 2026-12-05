@@ -63,7 +63,9 @@ export function CrossReferenceTools({ note, editable }: { note: SNNote; editable
     setDraft(snapshot)
   }
   const insert = () => {
-    if (!editable || !editor.isEditable() || !draft || !selected) return
+    if (!editable || !editor.isEditable() || !draft || !selected) {
+      return
+    }
     editor.update(
       () => {
         const target = $readReferenceTargets(bookmarks()).find(({ key }) => key === selected.key)

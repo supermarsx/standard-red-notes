@@ -33,8 +33,11 @@ export function CrossReferencesPlugin({ noteUuid }: { noteUuid?: string }) {
           () => {
             for (const [key, action] of updates) {
               const node = $getNodeByKey(key)
-              if (action === 'destroyed' || !$isLinkNode(node) || !$getCrossReference(node)) links.delete(key)
-              else links.add(key)
+              if (action === 'destroyed' || !$isLinkNode(node) || !$getCrossReference(node)) {
+                links.delete(key)
+              } else {
+                links.add(key)
+              }
             }
           },
           { editor },
@@ -48,33 +51,49 @@ export function CrossReferencesPlugin({ noteUuid }: { noteUuid?: string }) {
         const node = $getNodeByKey(key)
         return $isLinkNode(node) ? [node] : []
       })
-      if (attached.length) $refreshCrossReferences(bookmarks, attached)
+      if (attached.length) {
+        $refreshCrossReferences(bookmarks, attached)
+      }
     }
     // Refresh labels in the same Lexical edit that changes their target. Remote
     // collaboration changes already contain the originating writer's refresh.
     const stopTransform = editor.registerNodeTransform(RootNode, () => {
-      if (editor.isEditable()) refresh()
+      if (editor.isEditable()) {
+        refresh()
+      }
     })
     const stopObserver = application.items.addObserver?.([ContentType.TYPES.Note], ({ changed }) => {
-      if (!changed.some((note) => note.uuid === noteUuid)) return
+      if (!changed.some((note) => note.uuid === noteUuid)) {
+        return
+      }
       const current = readBookmarks()
       const signature = JSON.stringify(current)
-      if (signature === bookmarkSignature) return
+      if (signature === bookmarkSignature) {
+        return
+      }
       bookmarks = current
       bookmarkSignature = signature
-      if (links.size && editor.isEditable()) editor.update(refresh, { tag: HISTORY_MERGE_TAG })
+      if (links.size && editor.isEditable()) {
+        editor.update(refresh, { tag: HISTORY_MERGE_TAG })
+      }
     })
 
     const followReference = (event: MouseEvent) => {
-      if (!(event.target instanceof Element) || event.button !== 0 || event.altKey || event.shiftKey) return
+      if (!(event.target instanceof Element) || event.button !== 0 || event.altKey || event.shiftKey) {
+        return
+      }
       const link = event.target.closest('a')
       const url = link?.getAttribute('href') ?? ''
-      if (!isCrossReferenceUrl(url)) return
+      if (!isCrossReferenceUrl(url)) {
+        return
+      }
       event.preventDefault()
       event.stopPropagation()
       const key = editor.getEditorState().read(() => $crossReferenceTargetAtUrl(url, bookmarks), { editor })
       const target = key ? editor.getElementByKey(key) : undefined
-      if (target) scrollDocumentTarget(target, { behavior: 'instant', block: 'center' })
+      if (target) {
+        scrollDocumentTarget(target, { behavior: 'instant', block: 'center' })
+      }
     }
     const root = { current: editor.getRootElement() }
     const stopRoot = editor.registerRootListener((element, previous) => {

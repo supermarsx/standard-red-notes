@@ -54,14 +54,18 @@ export function findAttachmentMatches(
   query: string,
 ): Pick<AttachmentMatch, 'page' | 'snippet'>[] {
   const phrase = normalizeText(query)
-  if (!phrase) return []
+  if (!phrase) {
+    return []
+  }
   const pattern = new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu')
   const matches: Pick<AttachmentMatch, 'page' | 'snippet'>[] = []
   for (const page of pages) {
     const text = normalizeText(page.text)
     const result = pattern.exec(text)
     pattern.lastIndex = 0
-    if (!result) continue
+    if (!result) {
+      continue
+    }
     const start = result.index
     const end = start + result[0].length
     const excerptStart = Math.max(0, start - 60)
@@ -74,7 +78,9 @@ export function findAttachmentMatches(
         after: text.slice(end, excerptEnd) + (excerptEnd === text.length ? '' : '…'),
       },
     })
-    if (matches.length >= MAX_RESULTS_PER_FILE) break
+    if (matches.length >= MAX_RESULTS_PER_FILE) {
+      break
+    }
   }
   return matches
 }
@@ -92,7 +98,9 @@ async function downloadSearchBytes(
   const error = await application.files.downloadFile(
     file,
     async (chunk) => {
-      if (signal.aborted) return
+      if (signal.aborted) {
+        return
+      }
       countBytes(chunk.length)
       if (length + chunk.length > limit || !currentSearchFile(application, file.uuid, file.remoteIdentifier)) {
         request.abort()
@@ -130,9 +138,13 @@ async function readPdfText(bytes: Uint8Array, signal: AbortSignal): Promise<PdfT
         while (text.length < MAX_PAGE_CHARS) {
           signal.throwIfAborted()
           const entry = await reader.read()
-          if (entry.done) break
+          if (entry.done) {
+            break
+          }
           for (const item of entry.value.items) {
-            if (text.length >= MAX_PAGE_CHARS) break
+            if (text.length >= MAX_PAGE_CHARS) {
+              break
+            }
             if ('str' in item && item.str) {
               text += ' ' + item.str.slice(0, MAX_PAGE_CHARS - text.length)
             }
@@ -163,7 +175,9 @@ export async function searchAttachmentContents(
 ): Promise<AttachmentSearchReport> {
   const phrase = query.trim().slice(0, MAX_ATTACHMENT_SEARCH_QUERY)
   const report: AttachmentSearchReport = { matches: [], searched: 0, skipped: 0, limited: false }
-  if (!phrase) return report
+  if (!phrase) {
+    return report
+  }
 
   const searchable = candidates.flatMap((candidate) => {
     const file = currentSearchFile(application, candidate.uuid, candidate.remoteIdentifier)

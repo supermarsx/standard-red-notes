@@ -140,7 +140,9 @@ const metadataFromForm = (form: FormState): ReferenceMetadata => {
   }
   for (const key of referenceDetailKeys) {
     const value = form.details[key]?.trim()
-    if (value) metadata[key] = value
+    if (value) {
+      metadata[key] = value
+    }
   }
   return metadata
 }

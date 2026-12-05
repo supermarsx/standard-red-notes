@@ -76,13 +76,11 @@ const makeApplication = () => ({
   httpOnlyJsonRequest: jest.fn().mockImplementation(async (_method: string, path: string) => {
     return path === '/v1/admin/sync-diagnostics' ? DIAGNOSTICS_ANSWER : { status: 404, ok: false, data: {} }
   }),
-  serverGetJsonRequest: jest
-    .fn()
-    .mockImplementation(async (path: string) =>
-      path === '/v1/admin/branding'
-        ? { status: 200, ok: true, data: { name: 'Writing Space', shortName: 'Writing' } }
-        : DIAGNOSTICS_ANSWER,
-    ),
+  serverGetJsonRequest: jest.fn().mockImplementation(async (path: string) => {
+    return path === '/v1/admin/branding'
+      ? { status: 200, ok: true, data: { name: 'Writing Space', shortName: 'Writing' } }
+      : DIAGNOSTICS_ANSWER
+  }),
   serverJsonRequest: jest
     .fn()
     .mockResolvedValue({ status: 503, ok: false, data: { error: { code: 'SYNC_DISABLED' } } }),

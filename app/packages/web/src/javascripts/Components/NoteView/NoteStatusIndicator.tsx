@@ -113,7 +113,9 @@ const NoteStatusIndicator = ({
   const [retrying, setRetrying] = useState(false)
   const [retryFailed, setRetryFailed] = useState(false)
   useEffect(() => {
-    if (!controller) return
+    if (!controller) {
+      return
+    }
     const refresh = () => refreshReceipt((revision) => revision + 1)
     const stopNote = controller.addNoteInnerValueChangeObserver(refresh)
     const stopRoom = CollaborationSaverRegistry.subscribe(note.uuid, refresh)

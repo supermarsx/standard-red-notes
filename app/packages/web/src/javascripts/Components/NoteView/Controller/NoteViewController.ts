@@ -52,10 +52,11 @@ export class NoteViewController implements ItemViewControllerInterface {
   private readonly saveReceiptState = observable({ serializing: false, writing: false, failed: false })
 
   public setReceiptSerializing(pending: boolean) {
-    if (!this.dealloced)
+    if (!this.dealloced) {
       runInAction(() => {
         this.saveReceiptState.serializing = pending
       })
+    }
   }
 
   public get saveReceiptStateForView(): 'writing' | 'failed' | 'idle' {
@@ -64,14 +65,16 @@ export class NoteViewController implements ItemViewControllerInterface {
       this.saveReceiptState.writing ||
       this.syncController.receiptWriting ||
       this.syncController.receiptDevicePending
-    )
+    ) {
       return 'writing'
+    }
     if (
       this.saveReceiptState.failed ||
       this.syncController.receiptLocalFailure ||
       this.syncController.receiptDeviceFailure
-    )
+    ) {
       return 'failed'
+    }
     return 'idle'
   }
 
@@ -82,12 +85,15 @@ export class NoteViewController implements ItemViewControllerInterface {
     try {
       await this.flushAndAwaitPendingSaveStrict()
     } catch (error) {
-      if (!this.strictLocalPersistenceFailure || this.dealloced) throw error
+      if (!this.strictLocalPersistenceFailure || this.dealloced) {
+        throw error
+      }
       await this.flushAndAwaitPendingSaveStrict()
     }
     await this.syncController.retryDeviceReceipt()
-    if (!this.dealloced && !this.sessions.isSignedOut() && !this.item.localOnly)
+    if (!this.dealloced && !this.sessions.isSignedOut() && !this.item.localOnly) {
       await this.sync.sync({ isUserInitiated: true })
+    }
   }
 
   /**
@@ -487,15 +493,17 @@ export class NoteViewController implements ItemViewControllerInterface {
     this.inFlightSavePromise = promise
     try {
       await promise
-      if (this.inFlightSavePromise === promise)
+      if (this.inFlightSavePromise === promise) {
         runInAction(() => {
           this.saveReceiptState.failed = false
         })
+      }
     } catch (error) {
-      if (this.inFlightSavePromise === promise)
+      if (this.inFlightSavePromise === promise) {
         runInAction(() => {
           this.saveReceiptState.failed = true
         })
+      }
       throw error
     } finally {
       if (this.inFlightSavePromise === promise) {

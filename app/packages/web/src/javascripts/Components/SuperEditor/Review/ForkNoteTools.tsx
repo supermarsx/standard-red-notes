@@ -15,7 +15,9 @@ export function ForkNoteTools({ note }: { note: SNNote }) {
   const [managerOpen, setManagerOpen] = useState(false)
   const source = noteForkSource(note)
   async function createFork() {
-    if (busy) return
+    if (busy) {
+      return
+    }
     setBusy(true)
     setError(false)
     try {

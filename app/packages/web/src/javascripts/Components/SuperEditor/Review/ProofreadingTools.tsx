@@ -88,7 +88,9 @@ function WritingReviewDialog({ close }: { close: () => void }) {
   }
 
   async function check(useProvider: boolean) {
-    if (busy) return
+    if (busy) {
+      return
+    }
     setError(undefined)
     setStatus(undefined)
     const snapshot = editor.getEditorState().read(
@@ -102,19 +104,27 @@ function WritingReviewDialog({ close }: { close: () => void }) {
     )
     const local = localWritingIssues(snapshot.prose, options.grammar, options.style)
     setIssues([...snapshot.accessibility, ...local])
-    if (!useProvider || !getSelectionAIAvailability(application).available) return
+    if (!useProvider || !getSelectionAIAvailability(application).available) {
+      return
+    }
     const controller = new AbortController()
     request.current = controller
     const principal = application.sessions.getUser()
     let total = 0
     const prose = []
     for (const block of snapshot.prose) {
-      if (total + block.text.length > MAX_PROVIDER_CHARS) break
+      if (total + block.text.length > MAX_PROVIDER_CHARS) {
+        break
+      }
       total += block.text.length
       prose.push(block)
     }
-    if (prose.length !== snapshot.prose.length) setStatus('writingReviewLimit')
-    if (!prose.length) return
+    if (prose.length !== snapshot.prose.length) {
+      setStatus('writingReviewLimit')
+    }
+    if (!prose.length) {
+      return
+    }
     setBusy(true)
     try {
       const language = languages[options.language]
@@ -141,18 +151,28 @@ function WritingReviewDialog({ close }: { close: () => void }) {
         ])
       }
     } catch {
-      if (!controller.signal.aborted) setError('writingProviderFailed')
+      if (!controller.signal.aborted) {
+        setError('writingProviderFailed')
+      }
     } finally {
-      if (request.current === controller) request.current = null
-      if (!controller.signal.aborted) setBusy(false)
+      if (request.current === controller) {
+        request.current = null
+      }
+      if (!controller.signal.aborted) {
+        setBusy(false)
+      }
     }
   }
 
   function apply(issue: WritingIssue) {
-    if (!editor.isEditable()) return
+    if (!editor.isEditable()) {
+      return
+    }
     editor.update(
       () => {
-        if (!editor.isEditable()) return
+        if (!editor.isEditable()) {
+          return
+        }
         if ($applyWritingIssue(issue)) {
           setIssues((current) => current?.filter((entry) => entry.key !== issue.key || entry.replacement === undefined))
           setError(undefined)

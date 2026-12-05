@@ -1180,8 +1180,9 @@ export const inviteLinkStatusChipClass = (status: string | null | undefined): st
 }
 
 /** "used / max" label for an invite link's uses cell. */
-export const inviteLinkUsesLabel = (usedCount: number, maxUses: number, locale?: string): string =>
-  locale ? `${usedCount.toLocaleString(locale)}/${maxUses.toLocaleString(locale)}` : `${usedCount}/${maxUses}`
+export const inviteLinkUsesLabel = (usedCount: number, maxUses: number, locale?: string): string => {
+  return locale ? `${usedCount.toLocaleString(locale)}/${maxUses.toLocaleString(locale)}` : `${usedCount}/${maxUses}`
+}
 
 /**
  * Absolute invite URL for the admin to hand out, composed from the current

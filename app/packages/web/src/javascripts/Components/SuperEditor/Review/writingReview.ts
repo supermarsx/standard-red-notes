@@ -14,7 +14,9 @@ export type WritingIssue = {
 
 const isProse = (node: TextNode) => {
   for (let parent = node.getParent(); parent; parent = parent.getParent()) {
-    if (['code', 'math', 'inline-math'].includes(parent.getType())) return false
+    if (['code', 'math', 'inline-math'].includes(parent.getType())) {
+      return false
+    }
   }
   return !node.hasFormat('code')
 }
@@ -51,7 +53,9 @@ export function localWritingIssues(blocks: readonly WritingBlock[], grammar: boo
     }
     if (style) {
       const long = text.match(/[^.!?]+[.!?]?/g)?.some((sentence) => sentence.trim().split(/\s+/).length > 32)
-      if (long) issues.push({ key, kind: 'style', code: 'writingLongSentence' })
+      if (long) {
+        issues.push({ key, kind: 'style', code: 'writingLongSentence' })
+      }
       const run = text.match(/\S {2,}\S/)
       if (run && text.indexOf(run[0]) === text.lastIndexOf(run[0])) {
         issues.push({
@@ -80,11 +84,15 @@ export function readProviderIssues(
       .replace(/^```(?:json)?\s*/i, '')
       .replace(/\s*```$/, ''),
   ) as unknown
-  if (!Array.isArray(payload)) throw new Error('Expected structured suggestions.')
+  if (!Array.isArray(payload)) {
+    throw new Error('Expected structured suggestions.')
+  }
   const issues: WritingIssue[] = []
   const seen = new Set<string>()
   for (const entry of payload.slice(0, 60)) {
-    if (!entry || !Number.isInteger(entry.block) || !['grammar', 'style'].includes(entry.kind)) continue
+    if (!entry || !Number.isInteger(entry.block) || !['grammar', 'style'].includes(entry.kind)) {
+      continue
+    }
     const enabled = entry.kind === 'grammar' ? grammar : style
     const block = blocks[entry.block - 1]
     if (
@@ -99,11 +107,14 @@ export function readProviderIssues(
       /[\r\n]/.test(entry.replacement) ||
       entry.replacement.length > 1000 ||
       entry.source.length > 1000
-    )
+    ) {
       continue
+    }
     const start = block.text.indexOf(entry.source)
     const fingerprint = JSON.stringify([block.key, entry.source, entry.replacement])
-    if (start < 0 || block.text.lastIndexOf(entry.source) !== start || seen.has(fingerprint)) continue
+    if (start < 0 || block.text.lastIndexOf(entry.source) !== start || seen.has(fingerprint)) {
+      continue
+    }
     seen.add(fingerprint)
     issues.push({
       key: block.key,
@@ -126,10 +137,13 @@ export function $applyWritingIssue(issue: WritingIssue) {
     issue.replacement === undefined ||
     node.getTextContent() !== issue.blockText ||
     !isProse(node)
-  )
+  ) {
     return false
+  }
   const offset = node.getTextContent().indexOf(issue.source)
-  if (offset < 0 || node.getTextContent().lastIndexOf(issue.source) !== offset) return false
+  if (offset < 0 || node.getTextContent().lastIndexOf(issue.source) !== offset) {
+    return false
+  }
   node.spliceText(offset, issue.source.length, issue.replacement)
   return true
 }
@@ -144,9 +158,15 @@ export function $readAccessibilityIssues(elementForKey: (key: string) => HTMLEle
     if (type === 'heading') {
       const { tag } = node.exportJSON() as { tag?: string }
       const next = Number(tag?.slice(1))
-      if (next > headingLevel + 1) add('writingHeadingJump')
-      if (next) headingLevel = next
-      if (!node.getTextContent().trim()) add('writingEmptyHeading')
+      if (next > headingLevel + 1) {
+        add('writingHeadingJump')
+      }
+      if (next) {
+        headingLevel = next
+      }
+      if (!node.getTextContent().trim()) {
+        add('writingEmptyHeading')
+      }
     }
     if (type === 'link') {
       if (
@@ -165,15 +185,20 @@ export function $readAccessibilityIssues(elementForKey: (key: string) => HTMLEle
           const { headerState } = cell.exportJSON() as { headerState?: number }
           return Boolean((headerState ?? 0) & 1)
         })
-      )
+      ) {
         add('writingTableHeaders')
+      }
     }
     if (['unencrypted-image', 'remote-image', 'inline-file', 'snfile'].includes(type)) {
       const element = elementForKey(key)
       const image = element instanceof HTMLImageElement ? element : element?.querySelector('img')
-      if (image && !image.alt.trim()) add('writingImageAlt')
+      if (image && !image.alt.trim()) {
+        add('writingImageAlt')
+      }
     }
-    if ($isElementNode(node)) node.getChildren().forEach(visit)
+    if ($isElementNode(node)) {
+      node.getChildren().forEach(visit)
+    }
   }
   visit($getRoot())
   return issues

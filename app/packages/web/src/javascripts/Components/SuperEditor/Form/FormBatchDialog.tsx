@@ -31,11 +31,19 @@ function readSourceNote(application: WebApplication, id: string) {
 function readTable(editor: LexicalEditor, key: string): SpreadsheetGrid['rows'] {
   return editor.getEditorState().read(() => {
     const table = $getNodeByKey(key)
-    if (!$isTableNode(table)) return []
-    if (table.getChildrenSize() > FORM_BATCH_TABLE_LIMIT.rows) throw new Error('Table has too many rows')
+    if (!$isTableNode(table)) {
+      return []
+    }
+    if (table.getChildrenSize() > FORM_BATCH_TABLE_LIMIT.rows) {
+      throw new Error('Table has too many rows')
+    }
     return table.getChildren().map((row) => {
-      if (!$isTableRowNode(row)) return []
-      if (row.getChildrenSize() > FORM_BATCH_TABLE_LIMIT.columns) throw new Error('Table has too many columns')
+      if (!$isTableRowNode(row)) {
+        return []
+      }
+      if (row.getChildrenSize() > FORM_BATCH_TABLE_LIMIT.columns) {
+        throw new Error('Table has too many columns')
+      }
       return row.getChildren().map((cell) => cell.getTextContent())
     })
   })
@@ -72,23 +80,36 @@ export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor:
   }, [])
 
   useEffect(() => {
-    if (!spreadsheetId) return
+    if (!spreadsheetId) {
+      return
+    }
     let cancelled = false
     const load = async () => {
       try {
         const current = readSourceNote(application, spreadsheetId)
-        if (!current || current.noteType !== NoteType.Spreadsheet) throw new Error('Spreadsheet is unavailable')
-        const text = await getFullNoteText(application.sync, current)
-        if (cancelled) return
-        if (!readSourceNote(application, spreadsheetId) || text.length > 3_000_000)
+        if (!current || current.noteType !== NoteType.Spreadsheet) {
           throw new Error('Spreadsheet is unavailable')
+        }
+        const text = await getFullNoteText(application.sync, current)
+        if (cancelled) {
+          return
+        }
+        if (!readSourceNote(application, spreadsheetId) || text.length > 3_000_000) {
+          throw new Error('Spreadsheet is unavailable')
+        }
         const grids = parseSpreadsheetGrids(text, FORM_BATCH_TABLE_LIMIT)
-        if (!grids.length) throw new Error('No worksheets')
+        if (!grids.length) {
+          throw new Error('No worksheets')
+        }
         setSheets(grids)
       } catch {
-        if (!cancelled) setError(true)
+        if (!cancelled) {
+          setError(true)
+        }
       } finally {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) {
+          setLoading(false)
+        }
       }
     }
     void load()
@@ -98,28 +119,40 @@ export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor:
   }, [application, spreadsheetId])
 
   async function exportBatch() {
-    if (!source || busy || loading) return
+    if (!source || busy || loading) {
+      return
+    }
     const user = application.sessions.getUser()
     const canExport = () =>
       mounted.current &&
       application.sessions.getUser() === user &&
       Boolean(readSourceNote(application, note.uuid)) &&
       (!spreadsheetId || Boolean(readSourceNote(application, spreadsheetId)))
-    if (!canExport()) return
+    if (!canExport()) {
+      return
+    }
     setBusy(true)
     setError(false)
     setProgress('')
     try {
       const currentWorksheet = spreadsheetId ? sheets[sheet] : undefined
-      if (spreadsheetId && !currentWorksheet) throw new Error('No worksheet')
+      if (spreadsheetId && !currentWorksheet) {
+        throw new Error('No worksheet')
+      }
       let rows = readTable(editor, source.slice(6))
       if (spreadsheetId) {
         const current = readSourceNote(application, spreadsheetId)
-        if (!current || current.noteType !== NoteType.Spreadsheet) throw new Error('Spreadsheet is unavailable')
+        if (!current || current.noteType !== NoteType.Spreadsheet) {
+          throw new Error('Spreadsheet is unavailable')
+        }
         const text = await getFullNoteText(application.sync, current)
-        if (!canExport() || text.length > 3_000_000) throw new Error('Spreadsheet is unavailable')
+        if (!canExport() || text.length > 3_000_000) {
+          throw new Error('Spreadsheet is unavailable')
+        }
         const fresh = parseSpreadsheetGrids(text, FORM_BATCH_TABLE_LIMIT)[sheet]
-        if (!fresh || fresh.name !== currentWorksheet?.name) throw new Error('Worksheet changed')
+        if (!fresh || fresh.name !== currentWorksheet?.name) {
+          throw new Error('Worksheet changed')
+        }
         rows = fresh.rows
       }
       const records = buildFormBatchRecords(rows)
@@ -143,7 +176,9 @@ export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor:
           getFileItem,
           getFileBase64: async (id) => {
             const file = getFileItem(id)
-            if (!file || !canExport() || !application.isAuthorizedToRenderItem(file)) return undefined
+            if (!file || !canExport() || !application.isAuthorizedToRenderItem(file)) {
+              return undefined
+            }
             const content = await application.filesController.getFileBlob(file)
             return content && canExport() ? await getBase64FromBlob(content) : undefined
           },
@@ -151,19 +186,25 @@ export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor:
         },
         async (signal, nodes, size, fonts, useCustomFonts, options) => {
           // Validate every record before rendering the first document.
-          for (const record of records) fillPdfFormFields(nodes, record)
+          for (const record of records) {
+            fillPdfFormFields(nodes, record)
+          }
           const archive = new zip.ZipWriter(new zip.BlobWriter('application/zip'))
           let archiveBytes = 0
           try {
             for (const [index, record] of records.entries()) {
               signal.throwIfAborted()
-              if (!canExport()) throw new Error('The form is unavailable')
+              if (!canExport()) {
+                throw new Error('The form is unavailable')
+              }
               setProgress(t('formBatchProgress', { current: index + 1, total: records.length }))
               const pdf = await validatePDFBlob(
                 await renderPDFInWorker(fillPdfFormFields(nodes, record), size, fonts, useCustomFonts, options),
               )
               archiveBytes += pdf.size
-              if (archiveBytes > MAX_FORM_BATCH_ARCHIVE_BYTES) throw new Error('Batch archive is too large')
+              if (archiveBytes > MAX_FORM_BATCH_ARCHIVE_BYTES) {
+                throw new Error('Batch archive is too large')
+              }
               await archive.add(`record-${index + 1}.pdf`, new zip.BlobReader(pdf))
             }
             return await archive.close()
@@ -173,7 +214,9 @@ export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor:
           }
         },
       )
-      if (!canExport()) return
+      if (!canExport()) {
+        return
+      }
       await downloadOrShareBlobBasedOnPlatform({
         archiveService: application.archiveService,
         platform: application.platform,
@@ -184,7 +227,9 @@ export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor:
       })
       close()
     } catch {
-      if (mounted.current) setError(true)
+      if (mounted.current) {
+        setError(true)
+      }
     } finally {
       if (mounted.current) {
         setBusy(false)

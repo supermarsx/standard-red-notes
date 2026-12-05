@@ -211,7 +211,9 @@ export class ImportModalController extends AbstractViewController {
   }
 
   close = () => {
-    if (this.operation !== 'idle') return
+    if (this.operation !== 'idle') {
+      return
+    }
     this.setIsVisible(false)
     if (this.importTag) {
       this.navigationController
@@ -239,7 +241,9 @@ export class ImportModalController extends AbstractViewController {
   }
 
   private itemCanChange(item: DecryptedItem): boolean {
-    if (isLitePayload(item.payload) || !this.application.isAuthorizedToRenderItem(item)) return false
+    if (isLitePayload(item.payload) || !this.application.isAuthorizedToRenderItem(item)) {
+      return false
+    }
     const vault = this.application.vaults.getItemVault(item)
     return (
       !item.locked &&
@@ -248,8 +252,12 @@ export class ImportModalController extends AbstractViewController {
   }
 
   private destination(): ImportDestination | undefined {
-    if (!this.addImportsToTag) return { kind: 'none' }
-    if (this.shouldCreateTag) return { kind: 'new' }
+    if (!this.addImportsToTag) {
+      return { kind: 'none' }
+    }
+    if (this.shouldCreateTag) {
+      return { kind: 'new' }
+    }
     const tag = this.existingTagForImports ? this.items.findItem<SNTag>(this.existingTagForImports.uuid) : undefined
     // The converter creates standalone notes with ordinary workspace keys. A
     // different-vault destination cannot receive references to those notes.
@@ -257,7 +265,9 @@ export class ImportModalController extends AbstractViewController {
   }
 
   preparePreview = async () => {
-    if (this.operation !== 'idle' || !this.files.length || this.files.some((file) => !file.service)) return
+    if (this.operation !== 'idle' || !this.files.length || this.files.some((file) => !file.service)) {
+      return
+    }
     const owner = this.owner()
     const destination = this.destination()
     if (!this.canWrite(owner) || !destination) {
@@ -283,7 +293,9 @@ export class ImportModalController extends AbstractViewController {
       )
       const results: ImportFilePreview[] = []
       for (const file of this.files) {
-        if (!this.canWrite(owner) || !file.service) return
+        if (!this.canWrite(owner) || !file.service) {
+          return
+        }
         const base = { id: file.id, name: file.file.name }
         try {
           if (file.service === StandardNotesBackupImportType) {
@@ -293,7 +305,9 @@ export class ImportModalController extends AbstractViewController {
             const entries = result.successful.map((item) => {
               const key = importNameKey(item)
               const sameName = Boolean(key && known.has(key))
-              if (key) known.add(key)
+              if (key) {
+                known.add(key)
+              }
               return { contentType: item.content_type, title: previewItemName(item).slice(0, 240), sameName }
             })
             const links = result.links.map(({ item, target }) => ({
@@ -307,12 +321,13 @@ export class ImportModalController extends AbstractViewController {
           results.push({ ...base, entries: [], skipped: [], error: error instanceof Error ? error.message : '' })
         }
       }
-      if (this.canWrite(owner))
+      if (this.canWrite(owner)) {
         runInAction(() => {
           this.previewOwner = owner
           this.previewDestination = destination
           this.preview = results
         })
+      }
     } finally {
       runInAction(() => {
         this.operation = 'idle'
@@ -322,7 +337,9 @@ export class ImportModalController extends AbstractViewController {
 
   undoLastImport = async () => {
     const receipt = this.receipt
-    if (this.operation !== 'idle' || !receipt || !this.canWrite(receipt.owner)) return
+    if (this.operation !== 'idle' || !receipt || !this.canWrite(receipt.owner)) {
+      return
+    }
     runInAction(() => {
       this.operation = 'undo'
       this.undoStatus = undefined
@@ -365,7 +382,9 @@ export class ImportModalController extends AbstractViewController {
         ...trash.map((item) => ({
           itemUuid: item.uuid,
           mutate: (mutator: ItemMutator) => {
-            if (!('trashed' in mutator)) throw new Error('Cannot trash imported item')
+            if (!('trashed' in mutator)) {
+              throw new Error('Cannot trash imported item')
+            }
             mutator.trashed = true
           },
         })),
@@ -375,7 +394,9 @@ export class ImportModalController extends AbstractViewController {
             if (!('removeItemAsRelationship' in mutator) || typeof mutator.removeItemAsRelationship !== 'function') {
               throw new Error('Cannot detach imported items')
             }
-            for (const item of live) mutator.removeItemAsRelationship(item)
+            for (const item of live) {
+              mutator.removeItemAsRelationship(item)
+            }
           },
         })),
       ]
@@ -385,11 +406,15 @@ export class ImportModalController extends AbstractViewController {
         last.mutate = (mutator) => {
           // Other transactions may have awaited hydration. Check the entire receipt
           // again in the final synchronous callback before publishing the group.
-          if (!validate()) throw new Error('The import changed before undo could commit')
+          if (!validate()) {
+            throw new Error('The import changed before undo could commit')
+          }
           mutate(mutator)
         }
         const changed = await this.mutator.runTransactionalMutations(transactions)
-        if (changed.length !== transactions.length) throw new Error('Some imported items could not be changed')
+        if (changed.length !== transactions.length) {
+          throw new Error('Some imported items could not be changed')
+        }
       }
 
       const freshTopics = importedTopics.map((topic) => {
@@ -406,9 +431,12 @@ export class ImportModalController extends AbstractViewController {
               .uuidsThatReferenceUuid(topic.uuid)
               .some((source) => !internalIds.has(source)),
         )
-      )
+      ) {
         throw new Error('An imported topic changed before it could be removed')
-      if (importedTopics.length) await this.mutator.deleteItems(importedTopics)
+      }
+      if (importedTopics.length) {
+        await this.mutator.deleteItems(importedTopics)
+      }
       runInAction(() => {
         this.receipt = undefined
         this.undoStatus = 'undone'
@@ -496,7 +524,9 @@ export class ImportModalController extends AbstractViewController {
   parseAndImport = async () => {
     const preview = this.preview
     const owner = this.previewOwner
-    if (this.operation !== 'idle' || !preview) return
+    if (this.operation !== 'idle' || !preview) {
+      return
+    }
     const destination = this.destination()
     if (
       !this.canWrite(owner) ||
@@ -557,7 +587,9 @@ export class ImportModalController extends AbstractViewController {
     topics: Set<string>,
   ) {
     const remember = (item: DecryptedItemInterface) => {
-      if (isReversibleImportItem(item)) created.set(item.uuid, importCreationFingerprint(item))
+      if (isReversibleImportItem(item)) {
+        created.set(item.uuid, importCreationFingerprint(item))
+      }
     }
     const importedItems: DecryptedItemInterface[] = []
     for (const file of this.files) {
@@ -565,7 +597,9 @@ export class ImportModalController extends AbstractViewController {
         return
       }
       const plan = preview.find((entry) => entry.id === file.id)
-      if (!plan) return
+      if (!plan) {
+        return
+      }
       if (plan.error !== undefined) {
         this.updateFile({ ...file, status: 'error', error: new Error(plan.error || 'Could not import file') })
         continue
@@ -632,17 +666,27 @@ export class ImportModalController extends AbstractViewController {
       } else if (destination.kind === 'topic') {
         try {
           const latestExistingTag = this.items.findSureItem<SNTag>(destination.uuid)
-          if (!this.itemCanChange(latestExistingTag)) return
+          if (!this.itemCanChange(latestExistingTag)) {
+            return
+          }
           for (const payload of importedItems) {
-            if (payload.content_type !== ContentType.TYPES.Note) continue
-            if (!this.canWrite(owner)) return
+            if (payload.content_type !== ContentType.TYPES.Note) {
+              continue
+            }
+            if (!this.canWrite(owner)) {
+              return
+            }
             const note = this.items.findSureItem<SNNote>(payload.uuid)
             const changed = await this.mutator.addTagToNote(
               note,
               latestExistingTag,
               this.linkingController.shouldLinkToParentFolders,
             )
-            if (created.has(note.uuid)) for (const topic of changed ?? []) topics.add(topic.uuid)
+            if (created.has(note.uuid)) {
+              for (const topic of changed ?? []) {
+                topics.add(topic.uuid)
+              }
+            }
           }
           importTag = this.items.findSureItem<SNTag>(destination.uuid)
         } catch (error) {

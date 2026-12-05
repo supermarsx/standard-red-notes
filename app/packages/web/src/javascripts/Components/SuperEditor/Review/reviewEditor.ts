@@ -53,7 +53,9 @@ export interface ReviewPolicy {
 const DEFAULT_POLICY: ReviewPolicy = { locked: false, kinds: [...REVIEW_KINDS], excludedAuthorIds: [] }
 const policyState = createState('srnReviewPolicy', {
   parse(value): ReviewPolicy {
-    if (typeof value !== 'object' || value === null) return DEFAULT_POLICY
+    if (typeof value !== 'object' || value === null) {
+      return DEFAULT_POLICY
+    }
     const policy = value as Partial<ReviewPolicy>
     return {
       locked: policy.locked === true,
@@ -75,7 +77,9 @@ const limitState = createState('srnReviewCaptureLimited', { parse: (value) => va
 const createEntryState = (id: string) =>
   createState(ENTRY_PREFIX + id, {
     parse(value): ReviewChange | null {
-      if (typeof value !== 'object' || value === null) return null
+      if (typeof value !== 'object' || value === null) {
+        return null
+      }
       const change = value as ReviewChange
       return change.id === id &&
         typeof change.author?.id === 'string' &&
@@ -92,7 +96,9 @@ const createEntryState = (id: string) =>
 const entryStates = new Map<string, ReturnType<typeof createEntryState>>()
 function entryState(id: string) {
   const existing = entryStates.get(id)
-  if (existing) return existing
+  if (existing) {
+    return existing
+  }
   const state = createEntryState(id)
   entryStates.set(id, state)
   return state
@@ -103,9 +109,13 @@ export function $readReview() {
   const fields = (root.exportJSON() as SerializedLexicalNode & { $?: Record<string, unknown> }).$
   const changes: ReviewChange[] = []
   for (const key of Object.keys(fields ?? {})) {
-    if (!key.startsWith(ENTRY_PREFIX)) continue
+    if (!key.startsWith(ENTRY_PREFIX)) {
+      continue
+    }
     const change = $getState(root, entryState(key.slice(ENTRY_PREFIX.length)))
-    if (change) changes.push(change)
+    if (change) {
+      changes.push(change)
+    }
   }
 
   return { policy: $getState(root, policyState), limited: $getState(root, limitState), changes }
@@ -125,7 +135,9 @@ function $serializeBlock(node: LexicalNode): SerializedLexicalNode {
     children?: SerializedLexicalNode[]
     $slots?: Record<string, SerializedLexicalNode>
   } = node.exportJSON()
-  if ($isElementNode(node)) result.children = node.getChildren().map($serializeBlock)
+  if ($isElementNode(node)) {
+    result.children = node.getChildren().map($serializeBlock)
+  }
   const slots = $getSlotNames(node)
   if (slots.length) {
     result.$slots = Object.fromEntries(
@@ -147,7 +159,9 @@ export function $reviewBlocks(): ReviewBlock[] {
 type CaptureActor = ReviewAuthor & { enabled: boolean; editable: boolean }
 
 function $appendReviewChanges(changes: ReviewChange[]) {
-  if (!changes.length) return
+  if (!changes.length) {
+    return
+  }
   const saved = $readReview().changes
   let usage = saved.reduce((total, entry) => total + JSON.stringify(entry).length, 0)
   let count = saved.length
@@ -170,7 +184,9 @@ function $appendReviewChanges(changes: ReviewChange[]) {
     $setReviewChange(candidate)
     latest = candidate
     usage = projectedUsage
-    if (!updated) count++
+    if (!updated) {
+      count++
+    }
   }
 }
 
@@ -197,8 +213,9 @@ export function registerReviewCapture(editor: LexicalEditor, currentActor: () =>
       $hasUpdateTag(COLLABORATION_TAG) ||
       $hasUpdateTag(HISTORIC_TAG) ||
       $hasUpdateTag(SKIP_COLLAB_TAG)
-    )
+    ) {
       return
+    }
     const actor = currentActor()
     const policy = $getState($getRoot(), policyState)
     if (!actor.editable || (!actor.enabled && !policy.locked) || policy.excludedAuthorIds.includes(actor.id)) {
@@ -212,10 +229,14 @@ export function registerReviewCapture(editor: LexicalEditor, currentActor: () =>
   // History restores complete snapshots. Preserve the current review ledger and
   // policy, and capture the resulting content change as a regular edit.
   const removeListener = editor.registerUpdateListener(({ tags, prevEditorState, editorState }) => {
-    if (!tags.has(HISTORIC_TAG)) return
+    if (!tags.has(HISTORIC_TAG)) {
+      return
+    }
     const actor = currentActor()
     const previous = prevEditorState.read($readReview, { editor })
-    if (!actor.editable || (!previous.changes.length && previous.policy === DEFAULT_POLICY && !actor.enabled)) return
+    if (!actor.editable || (!previous.changes.length && previous.policy === DEFAULT_POLICY && !actor.enabled)) {
+      return
+    }
     const restored = editorState.read($readReview, { editor })
     const before = prevEditorState.read($reviewBlocks, { editor })
     editor.update(
@@ -223,9 +244,13 @@ export function registerReviewCapture(editor: LexicalEditor, currentActor: () =>
         $writeReviewPolicy(previous.policy)
         const known = new Set(previous.changes.map((change) => change.id))
         for (const change of restored.changes) {
-          if (!known.has(change.id)) $setState($getRoot(), entryState(change.id), null)
+          if (!known.has(change.id)) {
+            $setState($getRoot(), entryState(change.id), null)
+          }
         }
-        for (const change of previous.changes) $setReviewChange(change)
+        for (const change of previous.changes) {
+          $setReviewChange(change)
+        }
         $setState($getRoot(), limitState, previous.limited)
         $captureReview(before, actor)
       },
@@ -246,7 +271,9 @@ export function $clearResolvedReviewChanges() {
   $addUpdateTag(REVIEW_TAG)
   const root = $getRoot()
   for (const change of $readReview().changes) {
-    if (change.status !== 'pending') $setState(root, entryState(change.id), null)
+    if (change.status !== 'pending') {
+      $setState(root, entryState(change.id), null)
+    }
   }
   $setState(root, limitState, false)
 }
@@ -266,7 +293,9 @@ export function $rejectReviewChanges(changes: readonly ReviewChange[]): boolean 
   // Plan the full rollback before writing so a stale hunk cannot partially reject a batch.
   for (const change of [...changes].sort((a, b) => a.timestamp - b.timestamp).reverse()) {
     const patch = locateReviewChange(current, change, 'reverse')
-    if (!patch) return false
+    if (!patch) {
+      return false
+    }
     const replacement = patch.insert.map((block) => $parseSerializedNode(block))
     current.splice(
       patch.start,
@@ -285,7 +314,9 @@ export function $rejectReviewChanges(changes: readonly ReviewChange[]): boolean 
 }
 
 export function amendableReviewText(change: ReviewChange) {
-  if (change.after.length !== 1) return undefined
+  if (change.after.length !== 1) {
+    return undefined
+  }
   const block = change.after[0] as SerializedLexicalNode & { children?: (SerializedLexicalNode & { text?: string })[] }
   const child = block.children?.[0]
   return block.children?.length === 1 && child?.type === 'text' && typeof child.text === 'string'
@@ -294,9 +325,13 @@ export function amendableReviewText(change: ReviewChange) {
 }
 
 export function $amendReviewChange(change: ReviewChange, text: string): boolean {
-  if (amendableReviewText(change) === undefined || !text.trim() || text.length > 10_000) return false
+  if (amendableReviewText(change) === undefined || !text.trim() || text.length > 10_000) {
+    return false
+  }
   const patch = locateReviewChange($reviewBlocks(), change, 'reverse')
-  if (!patch) return false
+  if (!patch) {
+    return false
+  }
   const previous = change.after[0] as SerializedLexicalNode & { children: (SerializedLexicalNode & { text: string })[] }
   const next = { ...previous, children: [{ ...previous.children[0], text }] }
   $addUpdateTag(REVIEW_TAG)
@@ -307,23 +342,33 @@ export function $amendReviewChange(change: ReviewChange, text: string): boolean 
 
 export function $mergeReviewChanges(changes: ReviewChange[]): boolean {
   const [first, ...rest] = [...changes].sort((left, right) => left.timestamp - right.timestamp)
-  if (!first || !rest.length) return false
+  if (!first || !rest.length) {
+    return false
+  }
   let merged = first
   for (const next of rest) {
     const result = mergeReviewChanges(merged, next)
-    if (!result) return false
+    if (!result) {
+      return false
+    }
     merged = result
   }
-  if (!locateReviewChange($reviewBlocks(), merged, 'reverse')) return false
+  if (!locateReviewChange($reviewBlocks(), merged, 'reverse')) {
+    return false
+  }
   $addUpdateTag(REVIEW_TAG)
   $setReviewChange(merged)
-  for (const change of rest) $setReviewChange({ ...change, status: 'merged' })
+  for (const change of rest) {
+    $setReviewChange({ ...change, status: 'merged' })
+  }
   return true
 }
 
 export function $locateReviewChange(change: ReviewChange) {
   const patch = locateReviewChange($reviewBlocks(), change, change.status === 'rejected' ? 'forward' : 'reverse')
-  if (!patch) return undefined
+  if (!patch) {
+    return undefined
+  }
   const root = $getRoot()
   return (root.getChildAtIndex(patch.start) ?? root.getLastChild())?.getKey()
 }

@@ -30,17 +30,23 @@ function NoteForkMenu({
   const source = canManage ? resolveForkSourceNote(application, note) : undefined
 
   useEffect(() => {
-    if (!managerOpen || !canManage) return
+    if (!managerOpen || !canManage) {
+      return
+    }
     requestDisableClickOutside?.(true)
     return () => requestDisableClickOutside?.(false)
   }, [managerOpen, canManage, requestDisableClickOutside])
 
-  if (!canManage) return null
+  if (!canManage) {
+    return null
+  }
 
   const openNote = async (
     target: () => Pick<SNNote, 'uuid'> | undefined | Promise<Pick<SNNote, 'uuid'> | undefined>,
   ) => {
-    if (inFlight.current) return
+    if (inFlight.current) {
+      return
+    }
     inFlight.current = true
     setBusy(true)
     try {

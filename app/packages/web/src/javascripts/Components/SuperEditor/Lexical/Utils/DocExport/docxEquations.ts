@@ -18,16 +18,24 @@ const listHasEquation = (list: ListModel): boolean =>
   list.items.some((item) => item.inlines.some(inlineHasEquation) || (!!item.children && listHasEquation(item.children)))
 
 export function blockHasEquation(block: DocBlock): boolean {
-  if ('inlines' in block) return block.inlines.some(inlineHasEquation)
-  if (block.kind === 'code') return block.equation !== undefined
-  if (block.kind === 'list') return listHasEquation(block.list)
+  if ('inlines' in block) {
+    return block.inlines.some(inlineHasEquation)
+  }
+  if (block.kind === 'code') {
+    return block.equation !== undefined
+  }
+  if (block.kind === 'list') {
+    return listHasEquation(block.list)
+  }
   return block.kind === 'table' && block.rows.some((row) => row.some((cell) => cell.some(blockHasEquation)))
 }
 
 /** Translate presentation MathML from the offline renderer into editable Office Math objects. */
 export function makeDocxEquation(docx: Docx, katex: Katex, source: string, display: boolean) {
   try {
-    if (source.length > MAX_SOURCE_LENGTH) return undefined
+    if (source.length > MAX_SOURCE_LENGTH) {
+      return undefined
+    }
     const markup = katex.renderToString(source, {
       displayMode: display,
       output: 'mathml',
@@ -39,7 +47,9 @@ export function makeDocxEquation(docx: Docx, katex: Katex, source: string, displ
     })
     const document = new DOMParser().parseFromString(markup, 'text/html')
     const math = document.getElementsByTagNameNS(MATHML_NAMESPACE, 'math')[0]
-    if (!math) return undefined
+    if (!math) {
+      return undefined
+    }
 
     let remaining = MAX_NODES
     const xml = (
@@ -119,7 +129,9 @@ export function makeDocxEquation(docx: Docx, katex: Katex, source: string, displ
       }
     }
     const children = convert(math, 0)
-    if (!children.length) return undefined
+    if (!children.length) {
+      return undefined
+    }
     const equation = new docx.Math({ children })
     // Paragraph accepts the library's branded inline Math component. Its XML
     // writer also accepts the standards-compliant display wrapper through the

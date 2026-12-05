@@ -52,11 +52,13 @@ export function useSelectedEquation(editor: LexicalEditor): SelectedEquation | n
           ? { key: candidate.getKey(), display: $isMathNode(candidate), canConvert: $canConvertEquation(candidate) }
           : null
       })
-      setSelection((previous) =>
-        previous?.key === next?.key && previous?.display === next?.display && previous?.canConvert === next?.canConvert
+      setSelection((previous) => {
+        return previous?.key === next?.key &&
+          previous?.display === next?.display &&
+          previous?.canConvert === next?.canConvert
           ? previous
-          : next,
-      )
+          : next
+      })
     }
     readSelection()
     return editor.registerUpdateListener(readSelection)
@@ -74,7 +76,9 @@ export function readEquation(editor: LexicalEditor, key: NodeKey) {
 /** Split a top-level paragraph around an inline equation to preserve its text and formatting. */
 export function $convertEquation(key: NodeKey): boolean {
   const node = $getNodeByKey(key)
-  if (!$isEquation(node) || !$canConvertEquation(node)) return false
+  if (!$isEquation(node) || !$canConvertEquation(node)) {
+    return false
+  }
 
   const source = node.getEquation()
   if ($isMathNode(node)) {
@@ -85,17 +89,23 @@ export function $convertEquation(key: NodeKey): boolean {
   }
 
   const parent = node.getParent()
-  if (!$isParagraphNode(parent)) return false
+  if (!$isParagraphNode(parent)) {
+    return false
+  }
   const display = $createMathNode(source)
   const following = node.getNextSiblings()
   if (!node.getPreviousSibling()) {
     parent.insertBefore(display)
     node.remove()
-    if (!parent.getChildrenSize()) parent.remove()
+    if (!parent.getChildrenSize()) {
+      parent.remove()
+    }
   } else {
     parent.insertAfter(display)
     node.remove()
-    if (following.length) display.insertAfter($copyNode(parent).append(...following))
+    if (following.length) {
+      display.insertAfter($copyNode(parent).append(...following))
+    }
   }
   $selectEquation(display.getKey())
   return true
@@ -138,14 +148,18 @@ export function EquationEditorDialog({
     return () => cancelAnimationFrame(frame)
   }, [])
   useEffect(() => {
-    if (pendingCaret.current === null) return
+    if (pendingCaret.current === null) {
+      return
+    }
     inputRef.current?.focus()
     inputRef.current?.setSelectionRange(pendingCaret.current, pendingCaret.current)
     pendingCaret.current = null
   }, [draft])
   const insert = (code: string) => {
     const input = inputRef.current
-    if (!input) return
+    if (!input) {
+      return
+    }
     const { selectionStart, selectionEnd } = input
     setDraft(draft.slice(0, selectionStart) + code + draft.slice(selectionEnd))
     pendingCaret.current = selectionStart + code.length
@@ -170,8 +184,11 @@ export function EquationEditorDialog({
         { tag: HISTORY_PUSH_TAG, discrete: true },
       )
     }
-    if (updated) onClose()
-    else setStale(true)
+    if (updated) {
+      onClose()
+    } else {
+      setStale(true)
+    }
   }
   const secondary = 'border-border hover:bg-contrast rounded border px-2 py-1 text-sm'
   return (

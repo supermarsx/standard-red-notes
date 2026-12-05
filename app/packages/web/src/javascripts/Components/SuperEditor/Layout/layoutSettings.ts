@@ -456,8 +456,9 @@ function normalizeNavigation(raw: unknown): NavigationSettings {
 function normalizeWatermark(raw: unknown): WatermarkSettings {
   const c = (raw && typeof raw === 'object' ? raw : {}) as Partial<WatermarkSettings>
   const color = normalizeHexColor(c.color)
-  const number = (value: unknown, min: number, max: number, fallback: number) =>
-    typeof value === 'number' ? clampInt(value, min, max, fallback) : fallback
+  const number = (value: unknown, min: number, max: number, fallback: number) => {
+    return typeof value === 'number' ? clampInt(value, min, max, fallback) : fallback
+  }
   return {
     enabled: c.enabled === true,
     text: asString(c.text, DEFAULT_WATERMARK.text).slice(0, WATERMARK_TEXT_MAX),

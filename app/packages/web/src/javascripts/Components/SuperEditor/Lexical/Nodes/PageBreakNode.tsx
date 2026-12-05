@@ -60,7 +60,9 @@ function PageBreakComponent({
               const value = event.target.value as PageBreakKind
               editor.update(() => {
                 const node = $getNodeByKey(nodeKey)
-                if ($isPageBreakNode(node)) node.setKind(value)
+                if ($isPageBreakNode(node)) {
+                  node.setKind(value)
+                }
               })
             }}
           >
@@ -134,7 +136,9 @@ export class PageBreakNode extends DecoratorNode<React.JSX.Element> {
     if (Object.hasOwn(PAGE_BREAK_KINDS, kind)) {
       const writable = this.getWritable()
       writable.__kind = kind
-      if (!isSectionBreak(kind)) writable.__sectionLayout = undefined
+      if (!isSectionBreak(kind)) {
+        writable.__sectionLayout = undefined
+      }
     }
   }
 
@@ -145,7 +149,9 @@ export class PageBreakNode extends DecoratorNode<React.JSX.Element> {
 
   setSectionLayout(layout: SectionLayout | undefined): this {
     const writable = this.getWritable()
-    if (isSectionBreak(writable.__kind)) writable.__sectionLayout = normalizeSectionLayout(layout)
+    if (isSectionBreak(writable.__kind)) {
+      writable.__sectionLayout = normalizeSectionLayout(layout)
+    }
     return writable
   }
 

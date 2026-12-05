@@ -35,7 +35,9 @@ export function NamedWorkspaces({ service, onOpen }: { service: WorkspaceStartup
         key: result.opened ? (result.skipped ? 'workspaceSkipped' : 'workspaceLoaded') : 'workspaceLoadFailed',
         count: result.skipped,
       })
-      if (result.opened && !result.skipped) onOpen?.()
+      if (result.opened && !result.skipped) {
+        onOpen?.()
+      }
     } catch {
       setFeedback({ key: 'workspaceLoadFailed' })
     } finally {
@@ -114,7 +116,9 @@ export function NamedWorkspaces({ service, onOpen }: { service: WorkspaceStartup
           try {
             const opened = await service.reopenClosedItem()
             setFeedback({ key: opened ? 'workspaceTabReopened' : 'workspaceLoadFailed' })
-            if (opened) onOpen?.()
+            if (opened) {
+              onOpen?.()
+            }
           } catch {
             setFeedback({ key: 'workspaceLoadFailed' })
           } finally {

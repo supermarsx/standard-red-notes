@@ -3160,7 +3160,9 @@ export class WebSocketSyncTransport implements AccountSyncTransportInterface<Tra
   }
 
   private async readCommittedSyncResult(command?: AccountSyncCommandMetadata): Promise<TransportResponse> {
-    if (!command) throw transportError('Committed sync result has no durable command identity.')
+    if (!command) {
+      throw transportError('Committed sync result has no durable command identity.')
+    }
     const response = (await this.options.controlPlane.readCommittedSyncResult?.(command)) as
       { command?: { id?: unknown; digest?: unknown; status?: unknown }; result?: RawSyncResponse } | undefined
     const result = response?.result

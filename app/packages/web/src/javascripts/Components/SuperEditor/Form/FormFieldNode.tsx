@@ -21,10 +21,14 @@ function FormValue({ field, nodeKey, editor }: { field: FormField; nodeKey: Node
   const controlId = useId()
   const label = field.label || t('formFieldUnnamed')
   const update = (value: string) => {
-    if (!editor.isEditable()) return
+    if (!editor.isEditable()) {
+      return
+    }
     editor.update(() => {
       const node = $getNodeByKey(nodeKey)
-      if ($isFormFieldNode(node)) node.setField({ ...node.getField(), value })
+      if ($isFormFieldNode(node)) {
+        node.setField({ ...node.getField(), value })
+      }
     })
   }
   const control = 'bg-default border-border text-text w-full rounded border px-2 py-1 text-sm'

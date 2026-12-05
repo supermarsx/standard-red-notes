@@ -68,7 +68,9 @@ const LOCAL_FAILURE_CODES = new Map([
 ])
 
 function failureDetail(value: unknown): { code?: string; httpStatus?: number } {
-  if (!value || typeof value !== 'object') return {}
+  if (!value || typeof value !== 'object') {
+    return {}
+  }
   const outer = value as {
     status?: unknown
     error?: unknown
@@ -139,7 +141,9 @@ export class ClientSyncDiagnostics {
 
   recordSyncRequest = (observation: SyncRequestObservation) => {
     const { route, method, carrier, durationMs, status, error, timedOut, retryAfter } = observation
-    if (!SYNC_TRACE_ROUTES.includes(route) || !Number.isFinite(durationMs) || durationMs < 0) return
+    if (!SYNC_TRACE_ROUTES.includes(route) || !Number.isFinite(durationMs) || durationMs < 0) {
+      return
+    }
     const httpStatus =
       typeof status === 'number' && Number.isInteger(status) && status >= 100 && status <= 599 ? status : undefined
     const code = httpStatus ? failureDetail(error).code : timedOut ? 'TimeoutError' : 'NetworkError'
@@ -154,7 +158,9 @@ export class ClientSyncDiagnostics {
       code,
       retryAfterSeconds,
     }
-    if (httpStatus === 409) this.lastConflict = entry
+    if (httpStatus === 409) {
+      this.lastConflict = entry
+    }
     if (this.requests.length === REQUEST_CAPACITY) {
       this.requests.shift()
       this.requestsDropped++
@@ -164,18 +170,26 @@ export class ClientSyncDiagnostics {
 
   /** A successful HTTP/socket reply can still reject individual item writes. */
   recordItemConflicts(response: unknown) {
-    if (!response || typeof response !== 'object' || !('conflicts' in response)) return
+    if (!response || typeof response !== 'object' || !('conflicts' in response)) {
+      return
+    }
     const conflicts = response.conflicts
-    if (!conflicts || typeof conflicts !== 'object' || Array.isArray(conflicts)) return
+    if (!conflicts || typeof conflicts !== 'object' || Array.isArray(conflicts)) {
+      return
+    }
     const reasons: ItemConflictRound['reasons'] = []
     for (const code of Object.values(ConflictType)) {
-      if (!Object.hasOwn(conflicts, code)) continue
+      if (!Object.hasOwn(conflicts, code)) {
+        continue
+      }
       const entries = (conflicts as Record<string, unknown>)[code]
       if (Array.isArray(entries) && entries.length > 0) {
         reasons.push({ code, count: entries.length, reason: englishSyncDiagnostics[`syncDiagItemReason_${code}`] })
       }
     }
-    if (!reasons.length) return
+    if (!reasons.length) {
+      return
+    }
     if (this.itemConflictRounds.length === ITEM_CONFLICT_CAPACITY) {
       this.itemConflictRounds.shift()
       this.itemConflictRoundsDropped++
@@ -206,7 +220,9 @@ export class ClientSyncDiagnostics {
       this.generation++
     }
     const recorded = EVENTS[event as keyof typeof EVENTS]
-    if (recorded) this.record(recorded, recorded.endsWith('-failed') ? data : undefined)
+    if (recorded) {
+      this.record(recorded, recorded.endsWith('-failed') ? data : undefined)
+    }
   }
 
   private append(event: RecordedEvent, detail: Omit<Entry, 'event' | 'elapsedMs'>) {

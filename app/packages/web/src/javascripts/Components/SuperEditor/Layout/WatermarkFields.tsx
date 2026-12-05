@@ -132,7 +132,9 @@ export function WatermarkFields({
             value={watermark.font}
             onChange={(event) => {
               const font = WATERMARK_FONTS.find((choice) => choice === event.target.value)
-              if (font) update({ font })
+              if (font) {
+                update({ font })
+              }
             }}
           >
             {WATERMARK_FONTS.map((font) => (
@@ -210,7 +212,9 @@ export function WatermarkFields({
           value={position?.label ?? ''}
           onChange={(event) => {
             const preset = positions.find((choice) => choice.label === event.target.value)
-            if (preset) update({ positionX: preset.x, positionY: preset.y })
+            if (preset) {
+              update({ positionX: preset.x, positionY: preset.y })
+            }
           }}
         >
           <option value="" disabled>

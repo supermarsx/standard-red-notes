@@ -12,7 +12,9 @@ const mockListeners = new Set<(toasts: ToastRecord[]) => void>()
 
 function dismissNotice(): void {
   mockToasts[0].dismissed = true
-  for (const listener of mockListeners) listener(mockToasts)
+  for (const listener of mockListeners) {
+    listener(mockToasts)
+  }
 }
 
 // A toast store that records what was shown, so "already on screen" and
@@ -22,7 +24,9 @@ jest.mock('@standardnotes/toast', () => ({
   addToast: jest.fn(),
   updateToast: (id: string, options: Partial<ToastRecord>) => {
     const active = mockToasts.find((toast) => toast.id === id)
-    if (active) Object.assign(active, options)
+    if (active) {
+      Object.assign(active, options)
+    }
   },
   toastStore: {
     get: () => mockToasts,
@@ -70,7 +74,9 @@ beforeEach(() => {
 
 afterEach(() => {
   mockToasts.length = 0
-  for (const listener of mockListeners) listener(mockToasts)
+  for (const listener of mockListeners) {
+    listener(mockToasts)
+  }
 })
 
 describe('isChunkLoadFailure', () => {

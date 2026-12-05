@@ -13,10 +13,14 @@ const SECTION_SELECTOR = '[data-page-break="true"][data-break-kind^="section-"]'
 const COLUMN_BREAK = ':is([data-break-kind="column"], [data-break-kind="section-column"])'
 
 function readOverride(raw: string | null): NoteLayout | undefined {
-  if (!raw) return undefined
+  if (!raw) {
+    return undefined
+  }
   try {
     const section = normalizeSectionLayout(JSON.parse(raw))
-    if (section) return sectionLayoutForFields(section)
+    if (section) {
+      return sectionLayoutForFields(section)
+    }
   } catch {
     // A malformed marker uses the document layout.
   }
@@ -24,19 +28,25 @@ function readOverride(raw: string | null): NoteLayout | undefined {
 }
 
 function sectionMarker(child: Node): HTMLElement | null {
-  if (!(child instanceof HTMLElement)) return null
+  if (!(child instanceof HTMLElement)) {
+    return null
+  }
   return child.matches(SECTION_SELECTOR) ? child : child.querySelector(`:scope > ${SECTION_SELECTOR}`)
 }
 
 function wrapPrintSections(body: HTMLElement) {
   const children = Array.from(body.childNodes)
-  if (!children.some((child) => readOverride(sectionMarker(child)?.getAttribute(SECTION_DATA) ?? null))) return
+  if (!children.some((child) => readOverride(sectionMarker(child)?.getAttribute(SECTION_DATA) ?? null))) {
+    return
+  }
 
   const sections = body.ownerDocument.createDocumentFragment()
   let wrapper = body.ownerDocument.createElement('section')
   let index = 0
   function appendWrapper() {
-    if (!wrapper.hasChildNodes()) return
+    if (!wrapper.hasChildNodes()) {
+      return
+    }
     wrapper.setAttribute(WRAPPER, String(index++))
     sections.append(wrapper)
   }
@@ -48,7 +58,9 @@ function wrapPrintSections(body: HTMLElement) {
     if (marker && (layout || wrapper.hasAttribute(SECTION_DATA))) {
       appendWrapper()
       wrapper = body.ownerDocument.createElement('section')
-      if (layout && serialized) wrapper.setAttribute(SECTION_DATA, serialized)
+      if (layout && serialized) {
+        wrapper.setAttribute(SECTION_DATA, serialized)
+      }
       wrapper.setAttribute('data-break-kind', marker.getAttribute('data-break-kind') ?? '')
       child.parentNode?.removeChild(child)
     } else {
@@ -61,9 +73,13 @@ function wrapPrintSections(body: HTMLElement) {
 
 /** Apply named pages to the detached print snapshot only. Browsers start a new page when its name changes. */
 export function preparePrintSectionStyles(body: HTMLElement, baseLayout: NoteLayout): string | undefined {
-  if (!body.querySelector(`:scope > [${WRAPPER}]`)) wrapPrintSections(body)
+  if (!body.querySelector(`:scope > [${WRAPPER}]`)) {
+    wrapPrintSections(body)
+  }
   const wrappers = Array.from(body.querySelectorAll(`:scope > [${WRAPPER}]`))
-  if (!wrappers.length) return undefined
+  if (!wrappers.length) {
+    return undefined
+  }
 
   return wrappers
     .map((element, index) => {

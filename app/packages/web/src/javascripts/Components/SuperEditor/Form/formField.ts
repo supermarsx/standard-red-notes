@@ -19,18 +19,30 @@ export function formColumnName(value: string) {
 }
 
 export function validFormDate(text: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/u.test(text)) return false
+  if (!/^\d{4}-\d{2}-\d{2}$/u.test(text)) {
+    return false
+  }
   const date = new Date(`${text}T00:00:00.000Z`)
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === text
 }
 
 export function coerceFormValue(kind: FormFieldKind, choices: readonly string[], input: unknown): string {
-  if (!['string', 'number', 'boolean'].includes(typeof input)) return ''
+  if (!['string', 'number', 'boolean'].includes(typeof input)) {
+    return ''
+  }
   const raw = String(input).slice(0, MAX_FORM_VALUE_LENGTH)
-  if (kind === 'checkbox') return /^(true|yes|1|on)$/iu.test(raw.trim()) ? 'true' : ''
-  if (kind === 'date') return validFormDate(raw) ? raw : ''
-  if (kind === 'number') return raw.trim() && Number.isFinite(Number(raw)) ? raw : ''
-  if (kind === 'dropdown') return choices.includes(raw) ? raw : ''
+  if (kind === 'checkbox') {
+    return /^(true|yes|1|on)$/iu.test(raw.trim()) ? 'true' : ''
+  }
+  if (kind === 'date') {
+    return validFormDate(raw) ? raw : ''
+  }
+  if (kind === 'number') {
+    return raw.trim() && Number.isFinite(Number(raw)) ? raw : ''
+  }
+  if (kind === 'dropdown') {
+    return choices.includes(raw) ? raw : ''
+  }
   return raw
 }
 

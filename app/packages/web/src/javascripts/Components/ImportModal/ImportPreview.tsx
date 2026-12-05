@@ -5,9 +5,15 @@ import type { ImportFilePreview } from './ImportModalController'
 export function ImportPreview({ files, topic }: { files: ImportFilePreview[]; topic?: string }) {
   const { t } = useTranslation('settings')
   const typeLabel = (contentType: string) => {
-    if (contentType === ContentType.TYPES.Note) return t('importPlanNote')
-    if (contentType === ContentType.TYPES.Tag) return t('importPlanTopic')
-    if (contentType === ContentType.TYPES.File) return t('importPlanFile')
+    if (contentType === ContentType.TYPES.Note) {
+      return t('importPlanNote')
+    }
+    if (contentType === ContentType.TYPES.Tag) {
+      return t('importPlanTopic')
+    }
+    if (contentType === ContentType.TYPES.File) {
+      return t('importPlanFile')
+    }
     return contentType
   }
 

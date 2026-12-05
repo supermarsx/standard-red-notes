@@ -21,7 +21,9 @@ function toLatex(root: Element): string {
   const child = (node: Element, name: string) =>
     Array.from(node.children).find((element) => element.namespaceURI === MATH_NAMESPACE && element.localName === name)
   const convert = (node: Element, depth: number): string => {
-    if (--budget < 0 || depth > 64 || node.namespaceURI !== MATH_NAMESPACE) throw new Error('Unsupported equation')
+    if (--budget < 0 || depth > 64 || node.namespaceURI !== MATH_NAMESPACE) {
+      throw new Error('Unsupported equation')
+    }
     const kids = (name?: string) =>
       Array.from(node.children).filter(
         (element) => element.namespaceURI === MATH_NAMESPACE && (!name || element.localName === name),
@@ -116,7 +118,9 @@ function restoreMarkers(html: string, markers: ReadonlyMap<string, EquationMarke
   const document = new DOMParser().parseFromString(html, 'text/html')
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
   const nodes: Text[] = []
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) nodes.push(node as Text)
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    nodes.push(node as Text)
+  }
 
   const makeMath = (entry: EquationMarker) => {
     const element = document.createElement(entry.display ? 'div' : 'span')
@@ -134,13 +138,17 @@ function restoreMarkers(html: string, markers: ReadonlyMap<string, EquationMarke
       continue
     }
     const matches = [...node.data.matchAll(keys)]
-    if (!matches.length) continue
+    if (!matches.length) {
+      continue
+    }
     const fragment = document.createDocumentFragment()
     let position = 0
     for (const match of matches) {
       const index = match.index
       const marker = markers.get(match[0])
-      if (!marker) continue
+      if (!marker) {
+        continue
+      }
       fragment.append(node.data.slice(position, index), makeMath({ ...marker, display: false }))
       position = index + match[0].length
     }
@@ -162,16 +170,28 @@ export async function prepareDocxEquations(arrayBuffer: ArrayBuffer): Promise<Ma
   const reader = new ZipReader(new Uint8ArrayReader(new Uint8Array(arrayBuffer)))
   try {
     const entries = await reader.getEntries()
-    if (entries.length > MAX_ENTRIES) return unchanged
+    if (entries.length > MAX_ENTRIES) {
+      return unchanged
+    }
     const main = entries.find((entry) => entry.filename === MAIN_PART)
-    if (!main || main.directory || main.uncompressedSize > MAX_DOCUMENT_XML) return unchanged
+    if (!main || main.directory || main.uncompressedSize > MAX_DOCUMENT_XML) {
+      return unchanged
+    }
     const source = await main.getData(new TextWriter())
-    if (!source.includes(MATH_NAMESPACE) || /<!DOCTYPE/i.test(source)) return unchanged
+    if (!source.includes(MATH_NAMESPACE) || /<!DOCTYPE/i.test(source)) {
+      return unchanged
+    }
     const document = new DOMParser().parseFromString(source, 'application/xml')
-    if (document.getElementsByTagName('parsererror').length) return unchanged
+    if (document.getElementsByTagName('parsererror').length) {
+      return unchanged
+    }
     const candidates = Array.from(document.getElementsByTagNameNS(MATH_NAMESPACE, 'oMath'))
-    if (!candidates.length || candidates.length > MAX_EQUATIONS) return unchanged
-    if (entries.reduce((bytes, entry) => bytes + entry.uncompressedSize, 0) > MAX_ARCHIVE_EXPANSION) return unchanged
+    if (!candidates.length || candidates.length > MAX_EQUATIONS) {
+      return unchanged
+    }
+    if (entries.reduce((bytes, entry) => bytes + entry.uncompressedSize, 0) > MAX_ARCHIVE_EXPANSION) {
+      return unchanged
+    }
 
     const markers = new Map<string, EquationMarker>()
     const markerPrefix = `SRNMath${crypto.randomUUID().replace(/-/g, '')}X`
@@ -180,8 +200,12 @@ export async function prepareDocxEquations(arrayBuffer: ArrayBuffer): Promise<Ma
       const parent = equation.parentElement
       const display = parent?.namespaceURI === MATH_NAMESPACE && parent.localName === 'oMathPara'
       const target = display ? parent : equation
-      if (displays.has(target)) continue
-      if (display) displays.add(target)
+      if (displays.has(target)) {
+        continue
+      }
+      if (display) {
+        displays.add(target)
+      }
 
       const marker = `${markerPrefix}${markers.size}END`
       markers.set(marker, { source: toLatex(target), display })
@@ -194,7 +218,9 @@ export async function prepareDocxEquations(arrayBuffer: ArrayBuffer): Promise<Ma
 
     const writer = new ZipWriter(new Uint8ArrayWriter())
     for (const entry of entries) {
-      if (entry.directory) continue
+      if (entry.directory) {
+        continue
+      }
       await writer.add(
         entry.filename,
         entry === main

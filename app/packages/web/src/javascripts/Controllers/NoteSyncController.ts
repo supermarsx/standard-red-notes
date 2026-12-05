@@ -647,16 +647,18 @@ export class NoteSyncController {
     let acknowledged = false
     const onPresyncSave = () => {
       acknowledged = true
-      if (current())
+      if (current()) {
         runInAction(() => {
           this.receiptDevicePending = false
           this.receiptDeviceFailure = false
         })
+      }
     }
-    if (current())
+    if (current()) {
       runInAction(() => {
         this.receiptDevicePending = true
       })
+    }
     try {
       await this.sync.sync({
         mode: localOnly ? SyncMode.LocalOnly : undefined,
@@ -676,18 +678,21 @@ export class NoteSyncController {
     } catch (error) {
       console.error(error)
     } finally {
-      if (current() && !acknowledged)
+      if (current() && !acknowledged) {
         runInAction(() => {
           this.receiptDevicePending = false
           this.receiptDeviceFailure = true
         })
+      }
     }
   }
 
   public async retryDeviceReceipt(): Promise<void> {
     if (this.receiptDeviceFailure) {
       await this.syncWithDeviceReceipt(this.saveSequence, true)
-      if (this.receiptDeviceFailure) throw new Error('The local save could not be confirmed.')
+      if (this.receiptDeviceFailure) {
+        throw new Error('The local save could not be confirmed.')
+      }
     }
   }
 

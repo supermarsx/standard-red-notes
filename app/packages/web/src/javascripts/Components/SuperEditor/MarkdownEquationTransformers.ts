@@ -10,9 +10,13 @@ function displayEquation(start: RegExp, end: RegExp): MultilineElementTransforme
     regExpEnd: end,
     export: (node) => ($isMathNode(node) ? node.getTextContent() : null),
     replace: (root, _children, _start, _end, lines, isImport) => {
-      if (!isImport || !lines) return false
+      if (!isImport || !lines) {
+        return false
+      }
       const source = lines.join('\n').trim()
-      if (!source) return false
+      if (!source) {
+        return false
+      }
       root.append($createMathNode(source))
     },
   }
@@ -32,6 +36,8 @@ export const INLINE_EQUATION: TextMatchTransformer = {
   export: (node) => ($isInlineMathNode(node) ? node.getTextContent() : null),
   replace: (node, match) => {
     const source = match[1] ?? match[2]?.trim()
-    if (source) node.replace($createInlineMathNode(source))
+    if (source) {
+      node.replace($createInlineMathNode(source))
+    }
   },
 }

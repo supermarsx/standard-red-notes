@@ -95,7 +95,9 @@ export const parseSpreadsheetGrids = (noteText: string, limits?: GridLimits): Sp
     return []
   }
 
-  if (limits && parsed.sheets.length > limits.sheets) throw new Error('Spreadsheet has too many worksheets')
+  if (limits && parsed.sheets.length > limits.sheets) {
+    throw new Error('Spreadsheet has too many worksheets')
+  }
   return parsed.sheets.map((sheet, sheetIndex) => kendoSheetToGrid(sheet, sheetIndex, limits))
 }
 

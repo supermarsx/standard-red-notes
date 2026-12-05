@@ -283,8 +283,12 @@ const describeStorageUsage = (reading: AdminStorageReading, t: AdminStorageText)
    * cases passed `hasSubscription: true`, which is why it survived.
    */
   const used = describeAdminStorageUsed(reading.storage.uploadBytesUsed)
-  if (used.state === 'not-reported') return t('adminUserFeatureNotReported')
-  if (used.state === 'invalid') return t('adminUserFeatureInvalid', { value: String(reading.storage.uploadBytesUsed) })
+  if (used.state === 'not-reported') {
+    return t('adminUserFeatureNotReported')
+  }
+  if (used.state === 'invalid') {
+    return t('adminUserFeatureInvalid', { value: String(reading.storage.uploadBytesUsed) })
+  }
   return used.label
 }
 
@@ -319,11 +323,18 @@ const describeStorageLimit = (reading: AdminStorageReading, t: AdminStorageText)
   if (!reading.storage.hasSubscription && limit.state === 'not-set') {
     return t('adminUserFeatureUnlimitedNoRecord')
   }
-  if (limit.state === 'unlimited') return t('deviceStorageUnlimited')
-  if (limit.state === 'not-set') return t('adminUserFeatureNotSet')
-  if (limit.state === 'invalid')
+  if (limit.state === 'unlimited') {
+    return t('deviceStorageUnlimited')
+  }
+  if (limit.state === 'not-set') {
+    return t('adminUserFeatureNotSet')
+  }
+  if (limit.state === 'invalid') {
     return t('adminUserFeatureInvalid', { value: String(reading.storage.uploadBytesLimit) })
-  if (limit.state === 'no-allowance') return t('adminUserFeatureNoAllowance')
+  }
+  if (limit.state === 'no-allowance') {
+    return t('adminUserFeatureNoAllowance')
+  }
   return limit.label
 }
 

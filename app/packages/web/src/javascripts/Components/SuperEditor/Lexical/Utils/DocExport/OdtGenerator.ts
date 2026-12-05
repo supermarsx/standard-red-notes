@@ -11,7 +11,7 @@
  * requirement is met via the low-level `ZipWriter` with `{ level: 0 }`).
  */
 import { DocBlock, DocTableLayout, Inline, ListModel } from './DocModel'
-import type { HeaderFooterAlign, PageNumberFormat } from '../../../Layout/layoutSettings'
+import { DEFAULT_COLUMN_GAP_MM, type HeaderFooterAlign, type PageNumberFormat } from '../../../Layout/layoutSettings'
 import {
   PAGE_TOKEN,
   TOTAL_TOKEN,
@@ -22,7 +22,6 @@ import {
   geometryMargins,
   type PageLayoutOptions,
 } from './PageLayoutOptions'
-import { DEFAULT_COLUMN_GAP_MM } from '../../../Layout/layoutSettings'
 import { documentImageBounds, portableImageBox } from './imageGeometry'
 
 export const ODT_MIME_TYPE = 'application/vnd.oasis.opendocument.text'

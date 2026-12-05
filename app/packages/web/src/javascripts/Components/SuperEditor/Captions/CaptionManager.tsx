@@ -43,17 +43,25 @@ function CaptionManagerDialog({ editable, close }: { editable: boolean; close: (
   useEffect(
     () =>
       editor.registerUpdateListener(({ editorState, dirtyElements, dirtyLeaves }) => {
-        if (dirtyElements.size || dirtyLeaves.size) setRows(editorState.read($readCaptionRows, { editor }))
+        if (dirtyElements.size || dirtyLeaves.size) {
+          setRows(editorState.read($readCaptionRows, { editor }))
+        }
       }),
     [editor],
   )
 
   function writeCaption(key: string, text: string) {
-    if (!canEdit) return
+    if (!canEdit) {
+      return
+    }
     editor.update(
       () => {
-        if (!editor.isEditable() || !$getNodeByKey(key)) return
-        if ($setFigureCaption(key, text)) setEditing(undefined)
+        if (!editor.isEditable() || !$getNodeByKey(key)) {
+          return
+        }
+        if ($setFigureCaption(key, text)) {
+          setEditing(undefined)
+        }
       },
       { tag: HISTORY_PUSH_TAG },
     )
@@ -73,7 +81,9 @@ function CaptionManagerDialog({ editable, close }: { editable: boolean; close: (
             onClick: () =>
               editor.update(
                 () => {
-                  if (editor.isEditable() && $buildCaptionIndex(kinds, labels)) setMessage(t('captionIndexUpdated'))
+                  if (editor.isEditable() && $buildCaptionIndex(kinds, labels)) {
+                    setMessage(t('captionIndexUpdated'))
+                  }
                 },
                 { tag: HISTORY_PUSH_TAG },
               ),

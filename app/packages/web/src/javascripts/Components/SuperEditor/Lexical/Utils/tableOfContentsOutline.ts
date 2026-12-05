@@ -43,9 +43,13 @@ export function $readTocHeadings(includeBlank = false): TocHeading[] {
 
 export function $identifyHeading(key: string): string {
   const node = $getNodeByKey(key)
-  if (!$isHeadingNode(node)) return ''
+  if (!$isHeadingNode(node)) {
+    return ''
+  }
   const existing = $getState(node, headingIdentity)
-  if (existing && $readTocHeadings().find((heading) => heading.id === existing)?.key === key) return existing
+  if (existing && $readTocHeadings().find((heading) => heading.id === existing)?.key === key) {
+    return existing
+  }
   const id = UuidGenerator.GenerateUuid()
   $setState(node, headingIdentity, id)
   return id

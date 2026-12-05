@@ -17,7 +17,9 @@ export type SectionLayout = Pick<
 >
 
 export function normalizeSectionLayout(value: unknown): SectionLayout | undefined {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return undefined
+  }
 
   const layout = normalizeNoteLayout(value)
   return {

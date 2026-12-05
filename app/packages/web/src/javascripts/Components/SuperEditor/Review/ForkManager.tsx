@@ -49,7 +49,9 @@ export function ForkManager({ note, close }: { note: SNNote; close: () => void }
     }
     const items = application.items.addObserver([ContentType.TYPES.Note], refresh)
     const lock = application.vaultLocks.addEventObserver((event) => {
-      if (event === VaultLockServiceEvent.VaultLocked || event === VaultLockServiceEvent.VaultUnlocked) refresh()
+      if (event === VaultLockServiceEvent.VaultLocked || event === VaultLockServiceEvent.VaultUnlocked) {
+        refresh()
+      }
     })
     const lifecycle = application.addEventObserver(async (event) => {
       if (event === ApplicationEvent.PreparingForSignOut || event === ApplicationEvent.SignedOut) {
@@ -66,8 +68,9 @@ export function ForkManager({ note, close }: { note: SNNote; close: () => void }
         event === ApplicationEvent.KeyStatusChanged ||
         event === ApplicationEvent.SignedIn ||
         event === ApplicationEvent.MajorDataChange
-      )
+      ) {
         refresh()
+      }
     })
     return () => {
       request.current++
@@ -92,24 +95,37 @@ export function ForkManager({ note, close }: { note: SNNote; close: () => void }
     setShown(pageSize)
     try {
       const next = await readForkPair(application, sourceUuid, forkUuid)
-      if (id !== request.current) return
-      if (next) setPair(next)
-      else setError('forkCompareUnavailable')
+      if (id !== request.current) {
+        return
+      }
+      if (next) {
+        setPair(next)
+      } else {
+        setError('forkCompareUnavailable')
+      }
     } catch {
-      if (id === request.current) setError('forkCompareUnavailable')
+      if (id === request.current) {
+        setError('forkCompareUnavailable')
+      }
     } finally {
-      if (id === request.current) setBusy(false)
+      if (id === request.current) {
+        setBusy(false)
+      }
     }
   }
 
   async function merge() {
-    if (!pair || !selected.size || busy || !canWrite) return
+    if (!pair || !selected.size || busy || !canWrite) {
+      return
+    }
     const id = ++request.current
     setBusy(true)
     setError('')
     try {
       const merged = await mergeForkSelection(application, pair, selected)
-      if (id !== request.current) return
+      if (id !== request.current) {
+        return
+      }
       if (merged) {
         setSelected(new Set())
         setPair(undefined)
@@ -119,9 +135,13 @@ export function ForkManager({ note, close }: { note: SNNote; close: () => void }
         setError('forkMergeFailed')
       }
     } catch {
-      if (id === request.current) setError('forkMergeFailed')
+      if (id === request.current) {
+        setError('forkMergeFailed')
+      }
     } finally {
-      if (id === request.current) setBusy(false)
+      if (id === request.current) {
+        setBusy(false)
+      }
     }
   }
 
@@ -235,8 +255,11 @@ export function ForkManager({ note, close }: { note: SNNote; close: () => void }
                                 const checked = event.target.checked
                                 setSelected((prior) => {
                                   const next = new Set(prior)
-                                  if (checked) next.add(change.id)
-                                  else next.delete(change.id)
+                                  if (checked) {
+                                    next.add(change.id)
+                                  } else {
+                                    next.delete(change.id)
+                                  }
                                   return next
                                 })
                               }}

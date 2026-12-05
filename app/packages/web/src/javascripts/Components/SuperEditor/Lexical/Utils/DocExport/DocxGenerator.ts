@@ -11,7 +11,7 @@
 import { DocBlock, DocTableColumnWidth, Inline, ListModel } from './DocModel'
 import { documentImageBounds, portableImageBox } from './imageGeometry'
 import { blockHasEquation, makeDocxEquation } from './docxEquations'
-import type { HeaderFooterAlign, PageNumberFormat } from '../../../Layout/layoutSettings'
+import { DEFAULT_COLUMN_GAP_MM, type HeaderFooterAlign, type PageNumberFormat } from '../../../Layout/layoutSettings'
 import {
   PAGE_TOKEN,
   TOTAL_TOKEN,
@@ -23,7 +23,6 @@ import {
   noteLayoutToPageLayoutOptions,
   type PageLayoutOptions,
 } from './PageLayoutOptions'
-import { DEFAULT_COLUMN_GAP_MM } from '../../../Layout/layoutSettings'
 import { sectionLayoutForFields, type SectionLayout } from '../../../Layout/sectionLayout'
 
 export const DOCX_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'

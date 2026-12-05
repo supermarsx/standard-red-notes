@@ -45,10 +45,14 @@ export default function CitationPanel({ items, style, setStyle, bibliography, on
     let current = true
     void import('@/References/citationEngine').then(
       (module) => {
-        if (current) setFormat(() => module.formatReferences)
+        if (current) {
+          setFormat(() => module.formatReferences)
+        }
       },
       () => {
-        if (current) setLoadFailed(true)
+        if (current) {
+          setLoadFailed(true)
+        }
       },
     )
     return () => {
@@ -57,7 +61,9 @@ export default function CitationPanel({ items, style, setStyle, bibliography, on
   }, [])
 
   const output = useMemo(() => {
-    if (!format) return undefined
+    if (!format) {
+      return undefined
+    }
     try {
       return {
         result: format(items, style, i18n.resolvedLanguage ?? 'en-US', { label: locatorType, value: locator }),
@@ -70,7 +76,9 @@ export default function CitationPanel({ items, style, setStyle, bibliography, on
   const value = bibliography || mode === 'reference' ? output?.result?.reference : output?.result?.citation
   const heading = bibliography ? t('researchBibliography') : t('researchCitation')
   const copy = async () => {
-    if (!value?.text) return
+    if (!value?.text) {
+      return
+    }
     try {
       await copyFormatted(value)
       setCopyResult({ value, success: true })

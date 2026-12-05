@@ -43,8 +43,12 @@ export function getEditorPickerGroupId(
   thirdParty = false,
 ): EditorPickerGroupId {
   const structured = structuredEditorGroups.get(identifier)
-  if (structured) return structured
-  if (thirdParty) return 'installed'
+  if (structured) {
+    return structured
+  }
+  if (thirdParty) {
+    return 'installed'
+  }
 
   switch (noteType) {
     case NoteType.Task:
@@ -70,8 +74,11 @@ export function groupEditorChoices<T>(
   for (const item of items) {
     const groupId = getGroupId(item)
     const group = byGroup.get(groupId)
-    if (group) group.push(item)
-    else byGroup.set(groupId, [item])
+    if (group) {
+      group.push(item)
+    } else {
+      byGroup.set(groupId, [item])
+    }
   }
   return editorPickerGroups.flatMap((group) => {
     const grouped = byGroup.get(group.id)

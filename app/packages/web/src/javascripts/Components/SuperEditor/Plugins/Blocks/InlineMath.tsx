@@ -12,7 +12,9 @@ export const InlineMathBlock = {
     editor.update(() => {
       const equation = $createInlineMathNode()
       $insertNodes([equation])
-      if (equation.isAttached()) $selectEquation(equation.getKey())
+      if (equation.isAttached()) {
+        $selectEquation(equation.getKey())
+      }
     }),
 }
 

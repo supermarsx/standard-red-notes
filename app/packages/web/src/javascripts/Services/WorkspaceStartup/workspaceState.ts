@@ -21,7 +21,9 @@ export type WorkspaceState = {
 export type NamedWorkspace = { id: string; name: string; state: WorkspaceState }
 
 export function readNamedWorkspaces(value: unknown, owner: string): NamedWorkspace[] {
-  if (!Array.isArray(value)) return []
+  if (!Array.isArray(value)) {
+    return []
+  }
   const seen = new Set<string>()
   return value.slice(0, MAX_NAMED_WORKSPACES).flatMap((record) => {
     if (
@@ -31,10 +33,13 @@ export function readNamedWorkspaces(value: unknown, owner: string): NamedWorkspa
       typeof record.name !== 'string' ||
       !record.name.trim() ||
       seen.has(record.id)
-    )
+    ) {
       return []
+    }
     const state = readWorkspaceState(record.state, owner)
-    if (!state) return []
+    if (!state) {
+      return []
+    }
     seen.add(record.id)
     return [{ id: record.id, name: record.name.trim().slice(0, 100), state }]
   })

@@ -2572,10 +2572,14 @@ export class SyncTransportWorkerRuntime {
         try {
           await this.sendSyncResultControl('SYNC_RESULT_CONFIG', id, id, { enabled: true })
         } catch {
-          if (this.socket === socket) await this.fallback('server-kill')
+          if (this.socket === socket) {
+            await this.fallback('server-kill')
+          }
           return
         }
-        if (this.socket !== socket) return
+        if (this.socket !== socket) {
+          return
+        }
         this.syncResultChunks = true
       }
       // A new authenticated socket starts a fresh rolling budget. Structural
@@ -3085,8 +3089,12 @@ export class SyncTransportWorkerRuntime {
       }
       stream.finishing = true
       const digest = await fileBinaryPayloadDigest(stream.data, this.subtle)
-      if (!current()) return
-      if (digest !== sha256) throw new Error('Sync result stream failed its integrity check.')
+      if (!current()) {
+        return
+      }
+      if (digest !== sha256) {
+        throw new Error('Sync result stream failed its integrity check.')
+      }
       const raw =
         typeof TextDecoder === 'function'
           ? new TextDecoder('utf-8', { fatal: true }).decode(stream.data)
@@ -3096,7 +3104,9 @@ export class SyncTransportWorkerRuntime {
       this.syncResultStream = undefined
       this.deliverResult(result)
     } catch {
-      if (current()) await failStream()
+      if (current()) {
+        await failStream()
+      }
     }
   }
 

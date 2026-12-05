@@ -27,15 +27,21 @@ export function EquationPreview({
   const [rendered, setRendered] = useState<{ source: string; display: boolean; html: string | undefined }>()
   const source = equation.trim()
   useEffect(() => {
-    if (!source) return
+    if (!source) {
+      return
+    }
     let active = true
     const timer = setTimeout(() => {
       void renderLatexToString(source, display).then(
         (html) => {
-          if (active) setRendered({ source, display, html })
+          if (active) {
+            setRendered({ source, display, html })
+          }
         },
         () => {
-          if (active) setRendered({ source, display, html: undefined })
+          if (active) {
+            setRendered({ source, display, html: undefined })
+          }
         },
       )
     }, delay)
@@ -66,10 +72,14 @@ export function EquationView({ equation, display, nodeKey }: { equation: string;
   const editable = useLexicalEditable()
   const [selected] = useLexicalNodeSelection(nodeKey)
   const select = () => {
-    if (editable) editor.update(() => $selectEquation(nodeKey))
+    if (editable) {
+      editor.update(() => $selectEquation(nodeKey))
+    }
   }
   const edit = () => {
-    if (!editable) return
+    if (!editable) {
+      return
+    }
     select()
     editor.dispatchCommand(OPEN_EQUATION_EDITOR_COMMAND, nodeKey)
   }

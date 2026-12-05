@@ -47,14 +47,19 @@ function orderedAnchors(before: readonly ReviewBlock[], after: readonly ReviewBl
   for (let index = 0; index < after.length; index++) {
     const { key, node } = after[index]
     const oldIndex = beforeIndices.get(key)
-    if (oldIndex === undefined || !sameJson(before[oldIndex].node, node)) continue
+    if (oldIndex === undefined || !sameJson(before[oldIndex].node, node)) {
+      continue
+    }
 
     let lower = 0
     let upper = tails.length
     while (lower < upper) {
       const middle = (lower + upper) >>> 1
-      if (anchors[tails[middle]].before < oldIndex) lower = middle + 1
-      else upper = middle
+      if (anchors[tails[middle]].before < oldIndex) {
+        lower = middle + 1
+      } else {
+        upper = middle
+      }
     }
 
     preceding.push(lower > 0 ? tails[lower - 1] : -1)
@@ -114,7 +119,9 @@ export function locateReviewChange(
   let match: number | undefined
 
   for (let start = change.left === null ? 0 : 1; start <= lastStart; start++) {
-    if (change.left === null && start > 0) break
+    if (change.left === null && start > 0) {
+      break
+    }
     const end = start + expected.length
     if (
       (change.left !== null && !sameJson(blocks[start - 1].node, change.left)) ||
@@ -123,7 +130,9 @@ export function locateReviewChange(
     ) {
       continue
     }
-    if (match !== undefined) return undefined
+    if (match !== undefined) {
+      return undefined
+    }
     match = start
   }
 
@@ -170,7 +179,9 @@ function reviewContent(nodes: readonly RichBlock[]) {
   const media: Array<{ node: RichBlock; path: string }> = []
   const comments: Array<{ node: RichBlock; path: string }> = []
   const project = (node: RichBlock, path: string): RichBlock | undefined => {
-    if (typeof node?.type !== 'string') return undefined
+    if (typeof node?.type !== 'string') {
+      return undefined
+    }
     if (mediaTypes.has(node.type)) {
       media.push({ node, path })
       return undefined
@@ -179,7 +190,9 @@ function reviewContent(nodes: readonly RichBlock[]) {
       comments.push({ node, path })
       return undefined
     }
-    if (!Array.isArray(node.children)) return node
+    if (!Array.isArray(node.children)) {
+      return node
+    }
     const children = node.children.flatMap((child, index) => project(child, `${path}.${index}`) ?? [])
     return { ...node, children }
   }
@@ -189,18 +202,26 @@ function reviewContent(nodes: readonly RichBlock[]) {
 
 function documentText(nodes: readonly RichBlock[]): string {
   const text = (node: RichBlock): string => {
-    if (typeof node.text === 'string') return node.text
-    if (node.type === 'linebreak') return '\n'
+    if (typeof node.text === 'string') {
+      return node.text
+    }
+    if (node.type === 'linebreak') {
+      return '\n'
+    }
     return Array.isArray(node.children) ? node.children.map(text).join('') : ''
   }
   return nodes.map(text).join('\n')
 }
 
 function isSubsequence(shorter: string, longer: string): boolean {
-  if (shorter.length >= longer.length) return false
+  if (shorter.length >= longer.length) {
+    return false
+  }
   let offset = 0
   for (let i = 0; i < longer.length && offset < shorter.length; i++) {
-    if (longer[i] === shorter[offset]) offset++
+    if (longer[i] === shorter[offset]) {
+      offset++
+    }
   }
   return offset === shorter.length
 }
@@ -210,8 +231,12 @@ export function reviewChangeKinds(change: Pick<ReviewChange, 'before' | 'after'>
   const kinds: ReviewChangeKind[] = []
   const before = reviewContent(change.before)
   const after = reviewContent(change.after)
-  if (!sameJson(before.media, after.media)) kinds.push('media')
-  if (!sameJson(before.comments, after.comments)) kinds.push('comments')
+  if (!sameJson(before.media, after.media)) {
+    kinds.push('media')
+  }
+  if (!sameJson(before.comments, after.comments)) {
+    kinds.push('comments')
+  }
 
   if (!sameRun(before.ordinary, after.ordinary)) {
     const original = documentText(before.ordinary)

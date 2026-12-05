@@ -39,7 +39,9 @@ const ID = /^[A-Za-z0-9_-]{1,128}$/
 const URL_PREFIX = '#srn-reference-'
 const referenceState = createState('srnCrossReference', {
   parse(value: unknown): CrossReference | null {
-    if (!value || typeof value !== 'object') return null
+    if (!value || typeof value !== 'object') {
+      return null
+    }
     const data = value as Partial<CrossReference>
     return data.kind && kinds.includes(data.kind) && typeof data.id === 'string' && ID.test(data.id)
       ? {
@@ -76,17 +78,25 @@ export function $readReferenceTargets(bookmarks: readonly Bookmark[]): Reference
       .map((node) => [node.getBookmarkId(), node.getKey()]),
   )
   const bookmarkTargets = bookmarks.flatMap(({ anchor, label }): ReferenceTarget[] => {
-    if (anchor.kind !== 'super') return []
+    if (anchor.kind !== 'super') {
+      return []
+    }
     const key = anchors.get(anchor.bookmarkId)
-    if (!key || !ID.test(anchor.bookmarkId)) return []
+    if (!key || !ID.test(anchor.bookmarkId)) {
+      return []
+    }
     return [{ key, id: anchor.bookmarkId, kind: 'bookmark', text: label }]
   })
   return [...headings, ...captions, ...bookmarkTargets]
 }
 
 function $staticTargetText(node: LexicalNode): string {
-  if ($isLinkNode(node) && $getCrossReference(node)) return ''
-  if ($isElementNode(node)) return node.getChildren().map($staticTargetText).join('')
+  if ($isLinkNode(node) && $getCrossReference(node)) {
+    return ''
+  }
+  if ($isElementNode(node)) {
+    return node.getChildren().map($staticTargetText).join('')
+  }
   return node.getTextContent()
 }
 
@@ -100,9 +110,13 @@ function referenceLabel(target: ReferenceTarget, prefix: string): string {
 
 export function $insertCrossReference(target: ReferenceTarget, labelPrefix: string, missingTitle: string): boolean {
   const selection = $getSelection()
-  if (!$isRangeSelection(selection)) return false
+  if (!$isRangeSelection(selection)) {
+    return false
+  }
   const anchor = selection.anchor.getNode()
-  if ($isLinkNode(anchor) || $isLinkNode(anchor.getParent())) return false
+  if ($isLinkNode(anchor) || $isLinkNode(anchor.getParent())) {
+    return false
+  }
 
   const id =
     target.kind === 'heading'
@@ -110,7 +124,9 @@ export function $insertCrossReference(target: ReferenceTarget, labelPrefix: stri
       : target.kind === 'bookmark'
         ? target.id
         : $identifyCaption(target.key)
-  if (!ID.test(id)) return false
+  if (!ID.test(id)) {
+    return false
+  }
 
   const state = { kind: target.kind, id, labelPrefix, missingTitle }
   const link = $createLinkNode(urlFor(state), { title: target.text })
@@ -126,7 +142,9 @@ export function $refreshCrossReferences(bookmarks: readonly Bookmark[], links = 
     const data = $getCrossReference(link)
     return link.isAttached() && data ? [{ link, data }] : []
   })
-  if (references.length === 0) return { updated: 0, missing: 0 }
+  if (references.length === 0) {
+    return { updated: 0, missing: 0 }
+  }
   const targets = new Map(
     $readReferenceTargets(bookmarks)
       .filter(({ id }) => id)
@@ -138,7 +156,9 @@ export function $refreshCrossReferences(bookmarks: readonly Bookmark[], links = 
     const url = urlFor(data)
     const target = targets.get(url)
     if (!target) {
-      if (link.getTitle() !== data.missingTitle) link.setTitle(data.missingTitle)
+      if (link.getTitle() !== data.missingTitle) {
+        link.setTitle(data.missingTitle)
+      }
       missing++
       continue
     }
@@ -146,18 +166,27 @@ export function $refreshCrossReferences(bookmarks: readonly Bookmark[], links = 
     const text = referenceLabel(target, data.labelPrefix)
     if (link.getTextContent() !== text) {
       const child = link.getFirstChild()
-      if ($isTextNode(child) && link.getChildrenSize() === 1) child.setTextContent(text)
-      else link.clear().append($createTextNode(text).setMode('token'))
+      if ($isTextNode(child) && link.getChildrenSize() === 1) {
+        child.setTextContent(text)
+      } else {
+        link.clear().append($createTextNode(text).setMode('token'))
+      }
       updated++
     }
-    if (link.getTitle() !== target.text) link.setTitle(target.text)
-    if (link.getURL() !== url) link.setURL(url)
+    if (link.getTitle() !== target.text) {
+      link.setTitle(target.text)
+    }
+    if (link.getURL() !== url) {
+      link.setURL(url)
+    }
   }
   return { updated, missing }
 }
 
 export function $crossReferenceTargetAtUrl(url: string, bookmarks: readonly Bookmark[]): NodeKey | undefined {
-  if (!url.startsWith(URL_PREFIX)) return undefined
+  if (!url.startsWith(URL_PREFIX)) {
+    return undefined
+  }
   return $readReferenceTargets(bookmarks).find((target) => !!target.id && urlFor(target) === url)?.key
 }
 

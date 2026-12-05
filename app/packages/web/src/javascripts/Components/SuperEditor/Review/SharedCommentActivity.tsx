@@ -27,7 +27,9 @@ export function SharedCommentActivity({
     }
     refresh()
     return application.items.addObserver([ContentType.TYPES.Note], ({ changed, inserted, removed, unerrored }) => {
-      if ([...changed, ...inserted, ...removed, ...unerrored].some((item) => item.uuid === note.uuid)) refresh()
+      if ([...changed, ...inserted, ...removed, ...unerrored].some((item) => item.uuid === note.uuid)) {
+        refresh()
+      }
     })
   }, [application, note.uuid])
 
@@ -39,7 +41,9 @@ export function SharedCommentActivity({
     .filter(({ stamp }) => !excludedAuthors.includes(stamp.actorUuid))
     .slice(-25)
     .reverse()
-  if (!activity.length) return null
+  if (!activity.length) {
+    return null
+  }
 
   return (
     <details className="border-border rounded border p-2 text-xs">

@@ -106,7 +106,9 @@ export function PageColumnFields({
           onChange={(count) => {
             if (count !== undefined) {
               const next = Math.round(count)
-              if (next !== columns) onChange({ columns: next, columnSizing: { ...columnSizing, weights: [] } })
+              if (next !== columns) {
+                onChange({ columns: next, columnSizing: { ...columnSizing, weights: [] } })
+              }
             }
           }}
         />

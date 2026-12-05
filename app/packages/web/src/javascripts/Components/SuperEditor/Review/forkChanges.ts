@@ -73,15 +73,18 @@ export function compareForkBodies(source: ForkBody, fork: ForkBody): ForkCompari
     source.noteType !== fork.noteType ||
     source.editorIdentifier !== fork.editorIdentifier ||
     source.text.length + fork.text.length > MAX_FORK_COMPARISON_LENGTH
-  )
+  ) {
     return undefined
+  }
 
   const type =
     source.noteType ?? (source.editorIdentifier ? noteTypeForEditorIdentifier(source.editorIdentifier) : undefined)
   const rich = type === NoteType.Super
   const sourceDocument = rich ? readDocument(source.text) : undefined
   const forkDocument = rich ? readDocument(fork.text) : undefined
-  if (rich ? !sourceDocument || !forkDocument : !supportsTextEdits(type)) return undefined
+  if (rich ? !sourceDocument || !forkDocument : !supportsTextEdits(type)) {
+    return undefined
+  }
 
   const original = sourceDocument
     ? sourceDocument.root.children.map((block) => JSON.stringify(block))
@@ -89,7 +92,9 @@ export function compareForkBodies(source: ForkBody, fork: ForkBody): ForkCompari
   const incoming = forkDocument
     ? forkDocument.root.children.map((block) => JSON.stringify(block))
     : splitText(fork.text)
-  if (original.length + incoming.length > MAX_COMPARISON_UNITS) return undefined
+  if (original.length + incoming.length > MAX_COMPARISON_UNITS) {
+    return undefined
+  }
   const encode = (units: string[]) => units.map((unit) => JSON.stringify(unit)).join('\n')
   const lines = computeLineDiff(encode(original), encode(incoming))
   const changes: ForkChange[] = []
@@ -97,7 +102,9 @@ export function compareForkBodies(source: ForkBody, fork: ForkBody): ForkCompari
   let remove: string[] = []
   let insert: string[] = []
   const flush = () => {
-    if (!remove.length && !insert.length) return
+    if (!remove.length && !insert.length) {
+      return
+    }
     const describe = rich ? describeBlocks : (units: string[]) => units.join('')
     const append = (start: number, remove: string[], insert: string[]) => {
       changes.push({ id: changes.length, start, remove, insert, before: describe(remove), after: describe(insert) })
@@ -131,12 +138,16 @@ export function compareForkBodies(source: ForkBody, fork: ForkBody): ForkCompari
       const units: string[] = []
       let end = 0
       for (const change of changes) {
-        if (!selected.has(change.id)) continue
+        if (!selected.has(change.id)) {
+          continue
+        }
         units.push(...original.slice(end, change.start), ...change.insert)
         end = change.start + change.remove.length
       }
       units.push(...original.slice(end))
-      if (!sourceDocument) return units.join('')
+      if (!sourceDocument) {
+        return units.join('')
+      }
       if (!units.length) {
         units.push('{"type":"paragraph","version":1,"children":[],"direction":null,"format":"","indent":0}')
       }

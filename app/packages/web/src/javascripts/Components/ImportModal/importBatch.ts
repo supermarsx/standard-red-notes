@@ -6,7 +6,9 @@ export type BatchItem = { uuid: string; fingerprint: string }
 
 function stableJSON(value: unknown): string {
   return JSON.stringify(value, (_key, value: unknown) => {
-    if (!value || Array.isArray(value) || typeof value !== 'object') return value
+    if (!value || Array.isArray(value) || typeof value !== 'object') {
+      return value
+    }
     return Object.fromEntries(
       Object.entries(value).sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)),
     )

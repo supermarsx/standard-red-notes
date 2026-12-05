@@ -36,9 +36,15 @@ function $isCaptionedFile(node: LexicalNode) {
 }
 
 function $captionKind(node: LexicalNode): CaptionKind | undefined {
-  if ($isCaptionedFile(node) || figureTypes.has(node.getType())) return 'figure'
-  if (node.getType() === 'table') return 'table'
-  if (node.getType() === 'math' || node.getType() === 'inline-math') return 'equation'
+  if ($isCaptionedFile(node) || figureTypes.has(node.getType())) {
+    return 'figure'
+  }
+  if (node.getType() === 'table') {
+    return 'table'
+  }
+  if (node.getType() === 'math' || node.getType() === 'inline-math') {
+    return 'equation'
+  }
   return undefined
 }
 
@@ -57,7 +63,9 @@ export function $readCaptionRows(
   const stored = new Map<string, string>()
   for (const node of $getRoot().getChildren()) {
     const id = $isParagraphNode(node) && $getState(node, captionFor)
-    if (id && !stored.has(id)) stored.set(id, readText(node))
+    if (id && !stored.has(id)) {
+      stored.set(id, readText(node))
+    }
   }
   const visit = (node: LexicalNode) => {
     const kind = $captionKind(node)
@@ -71,7 +79,9 @@ export function $readCaptionRows(
         caption: $isCaptionedFile(node) ? (json.caption ?? '') : (stored.get($getState(node, targetId)) ?? ''),
       })
     }
-    if ($isElementNode(node)) node.getChildren().forEach(visit)
+    if ($isElementNode(node)) {
+      node.getChildren().forEach(visit)
+    }
   }
   visit($getRoot())
   return rows
@@ -79,10 +89,14 @@ export function $readCaptionRows(
 
 export function $setFigureCaption(key: NodeKey, value: string): boolean {
   const node = $getNodeByKey(key)
-  if (!node || !$captionKind(node)) return false
+  if (!node || !$captionKind(node)) {
+    return false
+  }
   const text = value.trim().slice(0, 1000)
   if (node instanceof FileNode || $isRemoteImageNode(node) || $isInlineFileNode(node)) {
-    if (text) $identifyCaption(key)
+    if (text) {
+      $identifyCaption(key)
+    }
     node.setCaption(text || undefined)
     return true
   }
@@ -97,7 +111,9 @@ export function $setFigureCaption(key: NodeKey, value: string): boolean {
     return true
   }
   const anchor = node.getParent()?.getType() === 'root' ? node : node.getTopLevelElement()
-  if (!anchor) return false
+  if (!anchor) {
+    return false
+  }
   const identity = id || crypto.randomUUID()
   const caption = $createParagraphNode().append($createTextNode(text).toggleFormat('italic'))
   $setState(node, targetId, identity)
@@ -108,9 +124,13 @@ export function $setFigureCaption(key: NodeKey, value: string): boolean {
 
 export function $identifyCaption(key: NodeKey): string {
   const node = $getNodeByKey(key)
-  if (!node || !$captionKind(node)) return ''
+  if (!node || !$captionKind(node)) {
+    return ''
+  }
   const existing = $getState(node, targetId)
-  if (existing) return existing
+  if (existing) {
+    return existing
+  }
   const id = crypto.randomUUID()
   $setState(node, targetId, id)
   return id
@@ -119,7 +139,9 @@ export function $identifyCaption(key: NodeKey): string {
 export function $buildCaptionIndex(kinds: readonly CaptionKind[], labels: CaptionLabels): boolean {
   const counters: Record<CaptionKind, number> = { figure: 0, table: 0, equation: 0 }
   const rows = $readCaptionRows().filter((row) => kinds.includes(row.kind) && row.caption.trim())
-  if (!rows.length) return false
+  if (!rows.length) {
+    return false
+  }
   const root = $getRoot()
   const existing = root.getChildren().find((node) => $isListNode(node) && $getState(node, captionIndex))
   const list = $isListNode(existing) ? existing.clear() : $createListNode('bullet')
@@ -127,6 +149,8 @@ export function $buildCaptionIndex(kinds: readonly CaptionKind[], labels: Captio
   for (const { kind, caption } of rows) {
     list.append($createListItemNode().append($createTextNode(`${labels[kind]} ${++counters[kind]} — ${caption}`)))
   }
-  if (!existing) root.append(list)
+  if (!existing) {
+    root.append(list)
+  }
   return true
 }

@@ -97,7 +97,9 @@ export const initializeI18n = (): I18nInstance => {
       returnNull: false,
     })
     .then(() => {
-      if (latestLanguageRequest === 0) void changeLanguage(initialLanguage)
+      if (latestLanguageRequest === 0) {
+        void changeLanguage(initialLanguage)
+      }
     })
     .catch((error) => {
       // i18n must never crash the app; English keys remain available regardless.
@@ -122,7 +124,9 @@ export const changeLanguage = async (requestedLanguage: string): Promise<void> =
     console.error('Could not load additional interface translations', error)
     return false
   })
-  if (request !== latestLanguageRequest) return
+  if (request !== latestLanguageRequest) {
+    return
+  }
   if (loaded || i18n.language !== language) {
     await i18n.changeLanguage(language)
   } else {

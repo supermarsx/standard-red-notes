@@ -78,9 +78,13 @@ const createRuntimeElement = (component: unknown, props: unknown, children?: Rea
   createElement(component as ComponentType<Record<string, unknown>>, props as Record<string, unknown>, children)
 
 function renderFormField(runtime: PDFRendererRuntime, field: FormField, key: number, names: Set<string>) {
+  // Periods delimit field hierarchies in PDF. ASCII control characters cannot be part of a field name.
+  // eslint-disable-next-line no-control-regex
   const base = (field.name || field.label || 'Field').replace(/[.\u0000-\u001f\u007f]+/gu, '-')
   let name = base
-  for (let occurrence = 2; names.has(name); occurrence++) name = `${base}-${occurrence}`
+  for (let occurrence = 2; names.has(name); occurrence++) {
+    name = `${base}-${occurrence}`
+  }
   names.add(name)
   const label = `${field.label || name}${field.required ? ' *' : ''}${field.kind === 'date' ? ' (YYYY-MM-DD)' : ''}`
   const style = {
@@ -125,7 +129,9 @@ const renderDataNode = (
   if (!node) {
     return null
   }
-  if (node.type === 'FormField') return renderFormField(runtime, node.field, key, formNames)
+  if (node.type === 'FormField') {
+    return renderFormField(runtime, node.field, key, formNames)
+  }
 
   const { type, children, ...props } = node
   // React-PDF inherits text alignment but silently resets direction to LTR on each nested

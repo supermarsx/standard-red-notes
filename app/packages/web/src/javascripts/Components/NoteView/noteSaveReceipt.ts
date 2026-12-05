@@ -21,11 +21,23 @@ export function noteSaveReceiptKey({
   dirty,
   neverSynced,
 }: NoteSaveReceiptInput) {
-  if (localState === 'failed' || localError || (syncError && !dirty)) return 'saveReceiptFailed'
-  if (localState === 'writing') return 'saveReceiptWriting'
-  if (pendingRoom) return 'saveReceiptRoomPending'
-  if (draft) return 'saveReceiptDraft'
-  if (deviceOnly) return 'saveReceiptLocal'
-  if (dirty || neverSynced) return syncError || syncTakingTooLong ? 'saveReceiptDelayed' : 'saveReceiptQueued'
+  if (localState === 'failed' || localError || (syncError && !dirty)) {
+    return 'saveReceiptFailed'
+  }
+  if (localState === 'writing') {
+    return 'saveReceiptWriting'
+  }
+  if (pendingRoom) {
+    return 'saveReceiptRoomPending'
+  }
+  if (draft) {
+    return 'saveReceiptDraft'
+  }
+  if (deviceOnly) {
+    return 'saveReceiptLocal'
+  }
+  if (dirty || neverSynced) {
+    return syncError || syncTakingTooLong ? 'saveReceiptDelayed' : 'saveReceiptQueued'
+  }
   return 'saveReceiptSynced'
 }

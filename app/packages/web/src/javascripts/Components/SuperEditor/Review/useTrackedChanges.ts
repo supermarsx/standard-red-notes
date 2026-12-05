@@ -72,31 +72,39 @@ export function useTrackedChanges({
   useReviewMarkup(editor, isReady && markup)
 
   useEffect(() => {
-    if (!isReady) return
+    if (!isReady) {
+      return
+    }
     return registerReviewCapture(editor, () => actorRef.current)
   }, [editor, isReady])
 
   useEffect(() => {
-    if (!isReady) return
+    if (!isReady) {
+      return
+    }
     const update = () => {
       const next = editor.getEditorState().read($readReview, { editor })
-      setState((prior) =>
-        prior.policy === next.policy &&
-        prior.limited === next.limited &&
-        prior.changes.length === next.changes.length &&
-        prior.changes.every((entry, index) => entry === next.changes[index])
+      setState((prior) => {
+        return prior.policy === next.policy &&
+          prior.limited === next.limited &&
+          prior.changes.length === next.changes.length &&
+          prior.changes.every((entry, index) => entry === next.changes[index])
           ? prior
-          : next,
-      )
+          : next
+      })
     }
     update()
     return editor.registerUpdateListener(({ dirtyElements }) => {
-      if (dirtyElements.get('root')) update()
+      if (dirtyElements.get('root')) {
+        update()
+      }
     })
   }, [editor, isReady])
 
   function editableNow() {
-    if (!application || !note || !ready || readonly || !editor.isEditable()) return false
+    if (!application || !note || !ready || readonly || !editor.isEditable()) {
+      return false
+    }
     const current = application.items.findItem<SNNote>(note.uuid)
     return Boolean(
       current &&
@@ -118,17 +126,23 @@ export function useTrackedChanges({
   }
 
   function writePolicy(update: (current: ReviewPolicy) => ReviewPolicy) {
-    if (!canManagePolicy()) return
+    if (!canManagePolicy()) {
+      return
+    }
     editor.update(
       () => {
-        if (canManagePolicy()) $writeReviewPolicy(update($readReview().policy))
+        if (canManagePolicy()) {
+          $writeReviewPolicy(update($readReview().policy))
+        }
       },
       { tag: HISTORY_MERGE_TAG, discrete: true },
     )
   }
 
   function toggleTracking() {
-    if (!key || !editableNow() || state.policy.locked || state.policy.excludedAuthorIds.includes(authorId)) return
+    if (!key || !editableNow() || state.policy.locked || state.policy.excludedAuthorIds.includes(authorId)) {
+      return
+    }
     const next = !actorRef.current.enabled
     actorRef.current.enabled = next
     setSetting({ key, enabled: next })
@@ -137,7 +151,9 @@ export function useTrackedChanges({
     } catch {
       // Tracking can still be enabled for the current editor.
     }
-    if (next && canManagePolicy()) writePolicy((prior) => ({ ...prior }))
+    if (next && canManagePolicy()) {
+      writePolicy((prior) => ({ ...prior }))
+    }
   }
 
   function decide(id: string, action: (change: ReviewChange) => boolean) {
@@ -145,14 +161,20 @@ export function useTrackedChanges({
   }
 
   function decideSelected(ids: string[], action: (changes: ReviewChange[]) => boolean) {
-    if (!editableNow() || !ids.length) return
+    if (!editableNow() || !ids.length) {
+      return
+    }
     editor.update(
       () => {
-        if (!editableNow()) return
+        if (!editableNow()) {
+          return
+        }
         const changes = [...new Set(ids)]
           .map($reviewChange)
           .filter((entry): entry is ReviewChange => entry?.status === 'pending')
-        if (changes.length !== ids.length) return
+        if (changes.length !== ids.length) {
+          return
+        }
         try {
           setError(action(changes) ? undefined : 'trackedChangesConflict')
         } catch {
@@ -167,7 +189,9 @@ export function useTrackedChanges({
     open: open && isReady,
     markup,
     onToggleMarkup: () => {
-      if (!markupKey || !isReady) return
+      if (!markupKey || !isReady) {
+        return
+      }
       setMarkupSetting({ key: markupKey, enabled: !markup })
       try {
         localStorage.setItem(markupKey, markup ? '0' : '1')
@@ -190,15 +214,21 @@ export function useTrackedChanges({
     onUpdateOptions: (config: Pick<ReviewPolicy, 'kinds' | 'excludedAuthorIds'>) =>
       writePolicy((prior) => ({ ...prior, ...config })),
     onClearResolved: async () => {
-      if (!canManagePolicy() || !application) return
+      if (!canManagePolicy() || !application) {
+        return
+      }
       const confirmed = await application.alerts.confirm(
         t('trackedChangesClearResolvedConfirm'),
         t('trackedChangesClearResolved'),
       )
-      if (!confirmed || !canManagePolicy()) return
+      if (!confirmed || !canManagePolicy()) {
+        return
+      }
       editor.update(
         () => {
-          if (canManagePolicy()) $clearResolvedReviewChanges()
+          if (canManagePolicy()) {
+            $clearResolvedReviewChanges()
+          }
         },
         { tag: HISTORY_MERGE_TAG, discrete: true },
       )

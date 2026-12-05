@@ -58,9 +58,13 @@ async function readForkSnapshot(application: WebApplication, note: SNNote): Prom
   let text = note.text
   if (isLitePayload(note.payload)) {
     const full = await application.sync.getFullContentPayload(note.uuid)
-    if (!full || isLitePayload(full) || full.content_type !== ContentType.TYPES.Note) return undefined
+    if (!full || isLitePayload(full) || full.content_type !== ContentType.TYPES.Note) {
+      return undefined
+    }
     const content = full.content as NoteContent
-    if (typeof content?.text !== 'string') return undefined
+    if (typeof content?.text !== 'string') {
+      return undefined
+    }
     text = content.text
   }
   return { uuid: note.uuid, title: note.title, text, noteType: note.noteType, editorIdentifier: note.editorIdentifier }
@@ -77,11 +81,15 @@ export async function readForkPair(
     const fork = readableForkNote(application, forkUuid)
     return source && fork && noteForkSource(fork) === source.uuid ? { source, fork } : undefined
   }
-  if (!findPair()) return undefined
+  if (!findPair()) {
+    return undefined
+  }
   await flushAssistantNoteEditors(application, sourceUuid)
   await flushAssistantNoteEditors(application, forkUuid)
   const live = findPair()
-  if (!live || application.sessions.getUser() !== user) return undefined
+  if (!live || application.sessions.getUser() !== user) {
+    return undefined
+  }
   const [source, fork] = await Promise.all([
     readForkSnapshot(application, live.source),
     readForkSnapshot(application, live.fork),
@@ -137,9 +145,13 @@ export async function mergeForkSelection(
   }
   const source = readableForkNote(application, current.source.uuid)
   const fork = readableForkNote(application, current.fork.uuid)
-  if (!source || !fork || !canMergeFork(application, source, fork)) return false
+  if (!source || !fork || !canMergeFork(application, source, fork)) {
+    return false
+  }
   const comparison = compareForkBodies(current.source, current.fork)
-  if (!comparison || !selected.size || [...selected].some((id) => !comparison.changes[id])) return false
+  if (!comparison || !selected.size || [...selected].some((id) => !comparison.changes[id])) {
+    return false
+  }
   const text = comparison.rebuild(selected)
   const preview = getDiffableTextFromContent({ ...source.content, text, title: '' }).slice(0, 1000)
   try {
@@ -181,8 +193,9 @@ export function canForkNote(application: WebApplication, note: SNNote): boolean 
     isLitePayload(note.payload) ||
     application.sessions.isCurrentSessionReadOnly() ||
     !application.isAuthorizedToRenderItem(note)
-  )
+  ) {
     return false
+  }
   const vault = application.vaults.getItemVault(note)
   return !vault?.isSharedVaultListing() || !application.vaultUsers.isCurrentUserReadonlyVaultMember(vault)
 }
@@ -206,11 +219,15 @@ export function buildForkContent(note: SNNote, title: string): NoteContent {
 }
 
 export async function forkNote(application: WebApplication, note: SNNote, makeTitle: (source: SNNote) => string) {
-  if (!canForkNote(application, note)) return undefined
+  if (!canForkNote(application, note)) {
+    return undefined
+  }
   const user = application.sessions.getUser()
   await flushAssistantNoteEditors(application, note.uuid)
   const source = application.items.findItem<SNNote>(note.uuid)
-  if (application.sessions.getUser() !== user || !source || !canForkNote(application, source)) return undefined
+  if (application.sessions.getUser() !== user || !source || !canForkNote(application, source)) {
+    return undefined
+  }
 
   const copy = application.items.createTemplateItem<NoteContent, SNNote>(ContentType.TYPES.Note, {
     ...buildForkContent(source, makeTitle(source)),
@@ -218,6 +235,8 @@ export async function forkNote(application: WebApplication, note: SNNote, makeTi
   })
   const fork = await application.mutator.insertItem(copy)
   saveNoteLayout(fork.uuid, loadNoteLayout(source.uuid))
-  if (!fork.localOnly) void application.sync.sync().catch(console.error)
+  if (!fork.localOnly) {
+    void application.sync.sync().catch(console.error)
+  }
   return fork
 }

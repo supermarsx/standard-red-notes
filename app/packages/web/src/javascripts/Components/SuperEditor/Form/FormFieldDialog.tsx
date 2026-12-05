@@ -60,7 +60,9 @@ export function FormFieldDialog({
               value={label}
               maxLength={160}
               onChange={(event) => {
-                if (name === label) setName(event.target.value.slice(0, 80))
+                if (name === label) {
+                  setName(event.target.value.slice(0, 80))
+                }
                 setLabel(event.target.value)
               }}
             />

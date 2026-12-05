@@ -46,13 +46,15 @@ export class MathNode extends DecoratorNode<React.JSX.Element> {
 
   static importDOM(): DOMConversionMap {
     return {
-      div: (element) =>
-        element.getAttribute('data-lexical-math') === 'true' && element.getAttribute('data-display-mode') === 'true'
+      div: (element) => {
+        return element.getAttribute('data-lexical-math') === 'true' &&
+          element.getAttribute('data-display-mode') === 'true'
           ? {
               conversion: (element) => ({ node: $createMathNode(element.textContent ?? ''), after: () => [] }),
               priority: 3,
             }
-          : null,
+          : null
+      },
     }
   }
   exportDOM(): DOMExportOutput {
