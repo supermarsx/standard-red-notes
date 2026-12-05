@@ -230,5 +230,325 @@
       "Użyj zapisanego sekretu, klucza zapasowego lub skonfigurowanego wcześniej składnika e-mail."
     ],
     "troubleshooting/reset": ["Czyszczenie danych lokalnych", "Ostateczność, która usuwa bazę danych z urządzenia."]
+  },
+  "bodies": {
+    "getting-started/welcome": [
+      "Standard Red Notes to prywatna aplikacja do notatek z szyfrowaniem end-to-end. Notatki są szyfrowane na twoim urządzeniu, zanim trafią na serwer, dlatego tylko ty możesz je odczytać. Aplikacja jest bezpłatna i możesz uruchomić ją na własnym serwerze. Wszystkie funkcje są dostępne bez płatnego planu.",
+      "Standard Red Notes to niezależna wersja wywodząca się ze Standard Notes. Zachowuje szyfrowanie end-to-end i możliwość samodzielnego hostowania. Dodaje wbudowanego asystenta AI, polecenia do poprawiania, streszczania i rozwijania zaznaczonego tekstu oraz funkcje współpracy: udostępniane sejfy, wspólną edycję w czasie rzeczywistym i widok grafu powiązanych notatek.",
+      "Co oferuje aplikacja",
+      "Wszystkie edytory i typy notatek: tekst formatowany, edytor blokowy Super, Markdown, kod, arkusz kalkulacyjny, listy kontrolne i diagramy.",
+      "Nieograniczona liczba notatek, tagów, zagnieżdżonych folderów i inteligentnych widoków.",
+      "Załączniki z szyfrowaniem end-to-end.",
+      "Uwierzytelnianie dwuskładnikowe za pomocą aplikacji uwierzytelniającej lub jednorazowego linku e-mail.",
+      "Zaszyfrowane kopie zapasowe oraz import i eksport w formacie natywnym i Markdown.",
+      "Opcjonalny asystent AI, który może w całości działać z modelem lokalnym.",
+      "Własny hosting, synchronizacja między urządzeniami, udostępniane sejfy i współpraca w czasie rzeczywistym.",
+      "Szyfrowanie end-to-end zapewnia notatkom większą prywatność, ale jednocześnie zwiększa twoją odpowiedzialność za hasło. Zanim zapiszesz coś ważnego, przeczytaj „Jak działa szyfrowanie end-to-end” oraz „Twoje hasło i klucz”."
+    ],
+    "getting-started/create-first-note": [
+      "Kliknij przycisk „+” (Utwórz nową notatkę) u góry listy notatek.",
+      "Wpisz tytuł, a potem naciśnij Tab lub kliknij treść notatki, aby zacząć pisać.",
+      "Otwórz opcje notatki za pomocą ikony „…” lub ikony informacji. Możesz tam zmienić typ notatki, przypiąć ją, oznaczyć gwiazdką lub zabezpieczyć.",
+      "Nowa notatka otwiera się w domyślnym edytorze. Edytor konkretnej notatki możesz zmienić w dowolnym momencie. Inny edytor domyślny wybierzesz w sekcji Preferencje → Ogólne.",
+      "Po zmianie typu notatki aplikacja w miarę możliwości konwertuje jej treść. Przenoszenie między bardzo różnymi formatami, na przykład z arkusza kalkulacyjnego do zwykłego tekstu, może usunąć formatowanie. Jeśli chcesz zachować oryginał, najpierw zduplikuj notatkę."
+    ],
+    "getting-started/interface-tour": [
+      "Aplikacja ma trzy główne panele, kolejno od lewej:",
+      "Nawigacja: widoki (Wszystkie notatki, Oznaczone gwiazdką, Pliki, Kosz), tagi i inteligentne widoki.",
+      "Lista notatek: notatki w wybranym widoku oraz opcje sortowania i wyszukiwania.",
+      "Edytor: otwarta notatka i jej opcje.",
+      "Na wąskich ekranach widać jeden panel naraz. Aby przejść między panelami, użyj gestu cofania. Możesz też zwijać panele i włączać tryb skupienia, aby pisać bez rozpraszania uwagi."
+    ],
+    "getting-started/no-account": [
+      "Standard Red Notes działa bez konta. Notatki są przechowywane w zaszyfrowanej lokalnej bazie danych i pozostają na twoim urządzeniu. W ten sposób możesz wypróbować aplikację lub pracować wyłącznie bez połączenia z internetem.",
+      "Jeśli chcesz synchronizować notatki między urządzeniami lub mieć kopię poza urządzeniem, utwórz konto i zaloguj się. Podczas pierwszej synchronizacji lokalne notatki zostaną zaszyfrowane i przesłane na twój serwer.",
+      "Bez konta kopia notatek nie jest przechowywana na serwerze. Jeżeli wyczyścisz dane lokalne aplikacji lub stracisz urządzenie, stracisz również notatki. Regularnie eksportuj zaszyfrowaną kopię zapasową."
+    ],
+    "getting-started/account-setup": [
+      "Otwórz menu konta i wybierz Utwórz konto. Jeśli masz już konto, wybierz Zaloguj się.",
+      "Sprawdź adres serwera synchronizacji. W instalacji na własnym serwerze podaj jego adres URL.",
+      "Wpisz adres e-mail i silne hasło, a następnie utwórz konto.",
+      "Hasło jest używane do wyprowadzania kluczy szyfrowania i serwer nie może go ujawnić. Wybierz długie, niepowtarzalne hasło i zapisz je w menedżerze haseł. Sprawdzaj, czy kopie zapasowe można przywrócić. Jeśli później włączysz odzyskiwanie konta, zabezpiecz również osobno wygenerowany kod odzyskiwania.",
+      "Aby użyć kolejnego urządzenia, zainstaluj aplikację, wskaż ten sam serwer synchronizacji i zaloguj się przy użyciu tych samych danych. Zaszyfrowane notatki zostaną pobrane i odszyfrowane na urządzeniu."
+    ],
+    "encryption/how-it-works": [
+      "Gdy zapisujesz notatkę, aplikacja szyfruje jej treść na twoim urządzeniu kluczami wyprowadzonymi z hasła do konta. Na serwer trafiają wyłącznie zaszyfrowane dane. Po otwarciu aplikacji i zalogowaniu się na innym urządzeniu notatki są pobierane w postaci zaszyfrowanej i odszyfrowywane lokalnie twoim kluczem.",
+      "Taki jest sens „end-to-end”: dane można odczytać tylko na końcach połączenia, czyli na twoich urządzeniach. Serwer ani sieć nie mogą ich odczytać.",
+      "Funkcja wyprowadzania kluczy tworzy klucz główny z twojego hasła. Dzieje się to na twoim urządzeniu, bez udziału serwera.",
+      "Każdy element jest chroniony nowoczesnym szyfrowaniem uwierzytelnionym, które pozwala wykryć modyfikację danych.",
+      "Serwer potwierdza twoją tożsamość oraz przechowuje lub przekazuje zaszyfrowane dane, ale nie może ich odszyfrować.",
+      "Szyfrowanie chroni treść notatek i plików. Aby sprawnie synchronizować zmiany, serwer musi widzieć niektóre metadane, takie jak informacja o istnieniu elementu oraz daty jego utworzenia i aktualizacji."
+    ],
+    "encryption/your-password": [
+      "Z hasła do konta jest wyprowadzany klucz szyfrowania. Serwer przechowuje jedynie wartość, która pozwala zweryfikować logowanie. Nie otrzymuje twojego hasła ani klucza.",
+      "Dlaczego administrator nie może zresetować hasła",
+      "Serwer nie może odszyfrować twoich danych, więc administrator nie może wybrać nowego hasła i ponownie zaszyfrować za ciebie notatek. Aby zmienić hasło, aplikacja musi potwierdzić, że posiada aktualny klucz główny.",
+      "Standard Red Notes pozwala odzyskać konto na ekranie logowania, pod warunkiem że włączysz tę opcję przed wylogowaniem. Aplikacja generuje osobny, trudny do odgadnięcia kod odzyskiwania. Przesyła na serwer tylko dane klucza głównego zaszyfrowane tym kodem. Jeśli utracisz zarówno hasło, jak i kod, serwer nie będzie mógł odzyskać konta.",
+      "Użyj długiego hasła złożonego z łatwej do zapamiętania frazy albo zapisz hasło w menedżerze haseł.",
+      "Regularnie eksportuj zaszyfrowane kopie zapasowe. Hasło pozwoli ci przywrócić je na dowolnym urządzeniu.",
+      "Jeśli włączysz odzyskiwanie konta, zachowaj wyświetlany tylko raz kod osobno od konta i od jedynej kopii zapasowej.",
+      "Zmiana hasła powoduje ponowne zaszyfrowanie kluczy. Zanim ją wykonasz, utwórz aktualną kopię zapasową.",
+      "Traktuj hasło i kod odzyskiwania jak dwa odrębne klucze do tego samego sejfu. Kto skopiuje kod odzyskiwania, może bez połączenia z internetem odszyfrować klucze konta przechowywane na serwerze. Uwierzytelnianie wieloskładnikowe temu nie zapobiegnie. Natychmiast zastąp kod, który mógł zostać ujawniony."
+    ],
+    "encryption/what-server-sees": [
+      "Czego serwer nie widzi",
+      "Tekstu notatek.",
+      "Zawartości plików.",
+      "Treści tagów, tytułów notatek ani danych edytorów. Te dane są również zaszyfrowane.",
+      "Hasła ani kluczy szyfrowania.",
+      "Co serwer widzi",
+      "Adres e-mail, który służy do logowania i opcjonalnie do wysyłania jednorazowych kodów.",
+      "Informacje o istnieniu elementów oraz o tym, kiedy je utworzono lub ostatnio zmieniono. Są potrzebne do synchronizacji zmian.",
+      "Rozmiary zaszyfrowanych elementów i plików.",
+      "Adres IP oraz informacje o urządzeniach i aktywnych sesjach.",
+      "Jeśli korzystasz z własnego hostingu, również te metadane pozostają w infrastrukturze, którą kontrolujesz."
+    ],
+    "encryption/encrypted-vs-decrypted": [
+      "W aplikacji notatki są zawsze wyświetlane po odszyfrowaniu, więc możesz je normalnie czytać i edytować. Różnica staje się istotna, gdy dane opuszczają aplikację, na przykład w kopii zapasowej.",
+      "Zaszyfrowana kopia zapasowa",
+      "Zaszyfrowane dane wciąż wymagają bezpiecznego przechowywania. Do przywrócenia kopii potrzebujesz właściwego hasła lub klucza kopii zapasowej. Osoba, która skopiuje plik, może próbować go odszyfrować bez połączenia z internetem.",
+      "Odszyfrowana kopia zapasowa",
+      "Dane pozostają w czytelnym formacie bez ochrony. Każdy, kto ma plik, może odczytać całą zawartość.",
+      "Do archiwizacji wybieraj zaszyfrowane kopie. Nie publikuj ich i nie przechowuj ich hasła ani kodu odzyskiwania konta razem z nimi. Twórz odszyfrowane kopie tylko wtedy, gdy potrzebujesz danych w czytelnej postaci. Zabezpiecz lub usuń wszystkie egzemplarze."
+    ],
+    "security/two-factor": [
+      "Otwórz Preferencje → Bezpieczeństwo.",
+      "Włącz uwierzytelnianie dwuskładnikowe i zeskanuj widoczny kod QR aplikacją uwierzytelniającą zgodną ze standardem TOTP.",
+      "Zachowaj tajny klucz lub klucz zapasowy w bezpiecznym miejscu na wypadek utraty dostępu do aplikacji uwierzytelniającej.",
+      "Wpisz aktualny 6-cyfrowy kod, aby potwierdzić i zakończyć konfigurację.",
+      "Po włączeniu funkcji do logowania będzie potrzebne hasło oraz aktualny kod z aplikacji uwierzytelniającej.",
+      "Chroń tajny klucz. Możesz przechowywać jego wydruk w bezpiecznym miejscu lub zachować go w menedżerze haseł. Jeśli utracisz urządzenie z aplikacją i nie masz klucza, ponowne zalogowanie może być niemożliwe."
+    ],
+    "security/magic-link": [
+      "W Standard Red Notes jako drugiego składnika można użyć wiadomości e-mail zamiast aplikacji uwierzytelniającej (magic link). Podczas logowania otrzymasz jednorazowy kod na swój adres e-mail. Wpisz go, aby ukończyć uwierzytelnianie.",
+      "Do włączenia uwierzytelniania dwuskładnikowego przez e-mail serwer potrzebuje sprawnej usługi przekazywania poczty.",
+      "Kod jest wysyłany tylko e-mailem. Nieuwierzytelniony ekran logowania go nie otrzymuje ani nie wyświetla.",
+      "Jeśli nie można dostarczyć wiadomości, logowanie zostaje przerwane. Kod nie pojawia się w zamian na ekranie.",
+      "Gdy drugim składnikiem jest e-mail, bezpieczeństwo konta zależy również od bezpieczeństwa skrzynki pocztowej. Odpowiednio zabezpiecz konto pocztowe."
+    ],
+    "security/sessions": [
+      "Każde urządzenie, na którym się zalogujesz, otrzymuje własną sesję. W sekcji Preferencje → Bezpieczeństwo możesz sprawdzić aktywne sesje i odebrać dostęp tym, których nie rozpoznajesz.",
+      "Otwórz Preferencje → Bezpieczeństwo i odszukaj listę aktywnych sesji.",
+      "Sprawdź urządzenie, aplikację i datę ostatniej aktywności każdej sesji.",
+      "Odbierz dostęp sesjom, którym już nie ufasz. Nastąpi natychmiastowe wylogowanie na odpowiednim urządzeniu.",
+      "Od razu odbieraj dostęp utraconym lub sprzedanym urządzeniom. Dane na nich pozostają zaszyfrowane, a odebranie dostępu uniemożliwia dalszą synchronizację."
+    ],
+    "security/change-password": [
+      "Dla bezpieczeństwa najpierw wyeksportuj aktualną zaszyfrowaną kopię zapasową.",
+      "Otwórz Preferencje → Konto i wybierz opcję zmiany hasła.",
+      "Wpisz bieżące i nowe hasło. Klucze zostaną ponownie zaszyfrowane nowym hasłem.",
+      "Zaloguj się ponownie na pozostałych urządzeniach, używając nowego hasła.",
+      "Zmiana hasła unieważnia dane odzyskiwania konta przechowywane na serwerze. Inne zalogowane urządzenia mogą również wymagać ponownego uwierzytelnienia. Zachowaj kopię zapasową do czasu, aż wszystkie urządzenia będą zaktualizowane i wznowią synchronizację. Jeśli nadal chcesz korzystać z odzyskiwania konta, włącz je ponownie i zapisz nowy kod."
+    ],
+    "security/account-recovery": [
+      "Odzyskiwanie konta jest opcjonalne i domyślnie wyłączone. Po zalogowaniu możesz włączyć je w sekcji Preferencje → Bezpieczeństwo, podając aktualne hasło. Aplikacja szyfruje dane klucza głównego trudnym do odgadnięcia sekretem odzyskiwania i przesyła na serwer wyłącznie zaszyfrowane dane. Kod odzyskiwania zawiera identyfikator potrzebny do pobrania danych i sekret. Jest wyświetlany tylko raz i nigdy nie trafia na serwer.",
+      "Włącz odzyskiwanie i zachowaj kod w bezpiecznym miejscu",
+      "Po zalogowaniu otwórz Preferencje → Bezpieczeństwo → Odzyskiwanie konta.",
+      "Przeczytaj ostrzeżenie, wpisz aktualne hasło do konta i wybierz opcję włączenia odzyskiwania konta.",
+      "Skopiuj wygenerowany kod do chronionego menedżera haseł lub zestawu odzyskiwania offline, przechowywanego niezależnie od konta z notatkami.",
+      "Potwierdź zapisanie kodu przed zamknięciem ekranu. Kod zostanie wyświetlony tylko raz.",
+      "Osoba, która uzyska kod, może pobrać z serwera zaszyfrowane dane i odszyfrować przechowywane klucze konta bez połączenia z internetem. Uwierzytelnianie wieloskładnikowe nadal chroni normalne logowanie, ale nie zabezpiecza skopiowanego kodu. Jeśli kod zostanie ujawniony, uznaj również klucze konta za ujawnione.",
+      "Odzyskaj konto z ekranu logowania",
+      "Na zaufanym komputerze wybierz Zaloguj się, a następnie opcję odzyskania konta za pomocą kodu odzyskiwania.",
+      "Wpisz pełny kod odzyskiwania i dwukrotnie podaj nowe, silne hasło.",
+      "Aplikacja pobiera wyłącznie zaszyfrowane dane pozostawione na potrzeby odzyskiwania i odszyfrowuje je lokalnie. Następnie loguje się przy użyciu odzyskanego klucza głównego i zmienia poświadczenia w ramach zwykłej procedury uwierzytelnionej zmiany hasła.",
+      "Zapisz nowy kod odzyskiwania, który pojawi się po zmianie hasła. Poprzednie hasło i kod odzyskiwania przestają działać.",
+      "Odzyskiwanie przebiega zgodnie ze zwykłą procedurą zmiany poświadczeń i nie umożliwia administratorowi resetowania hasła. Jeśli uda się zalogować, ale zmiana hasła lub ponowne włączenie odzyskiwania się nie powiedzie, postępuj zgodnie z komunikatem na ekranie. Po zalogowaniu nadal może być konieczne ponowienie zmiany hasła lub ponowne włączenie odzyskiwania w preferencjach zabezpieczeń.",
+      "Zastąp kod lub wyłącz odzyskiwanie",
+      "Niezwłocznie zastąp kod, jeśli mógł zostać skopiowany. Zastąpienie kodu powoduje unieważnienie poprzedniego.",
+      "Zmiana poświadczeń konta usuwa istniejące dane odzyskiwania. Włącz odzyskiwanie ponownie po pomyślnej zmianie hasła.",
+      "Wyłączenie odzyskiwania trwale usuwa dane odzyskiwania z serwera i unieważnia wszystkie wydane kody odzyskiwania konta.",
+      "Danych odzyskiwania zapisanych przez wcześniejsze wersje nie można użyć w tej procedurze. Możesz je jedynie usunąć.",
+      "Zachowuj niezależne, sprawdzone kopie zapasowe również przy włączonym odzyskiwaniu."
+    ],
+    "security/protected-notes": [
+      "Możesz zabezpieczyć dowolną notatkę z jej menu opcji. Przed wyświetleniem lub edytowaniem chronionej notatki trzeba ponownie potwierdzić tożsamość hasłem do konta albo, jeśli jest dostępny, kodem urządzenia lub danymi biometrycznymi.",
+      "Możesz też ustawić kod dostępu do aplikacji lub blokadę biometryczną. Uwierzytelnianie będzie wtedy wymagane po otwarciu aplikacji lub po okresie bezczynności.",
+      "W obsługiwanych aplikacjach przeglądarkowych i komputerowych lokalny klucz dostępu (passkey) może dodać kolejny etap odblokowania. Najpierw ustaw kod dostępu do aplikacji. Będzie on nadal umożliwiał odzyskanie dostępu. Po weryfikacji kodu możesz wyłączyć wymaganie klucza dostępu.",
+      "Ochrona pomaga zapobiec podglądaniu ekranu i przypadkowemu dostępowi. Notatki pozostają zaszyfrowane niezależnie od tego ustawienia."
+    ],
+    "editors/note-types": [
+      "Red Note to domyślny typ notatki. Aby go zmienić, otwórz menu opcji notatki. Starsze edytory Markdown, list kontrolnych i kodu pojawią się po włączeniu opcji „Pokaż starsze typy notatek” w sekcji Preferencje → Ogólne → Notatki i edytor.",
+      "Red Note",
+      "Nowoczesny edytor blokowy z rozbudowanymi blokami, tabelami, listami kontrolnymi i osadzonymi diagramami.",
+      "Tekst sformatowany",
+      "Klasyczne formatowanie tekstu, w tym pogrubienie, listy, linki i obrazy.",
+      "Markdown",
+      "Zwykły Markdown z podglądem na żywo.",
+      "Kod",
+      "Edytor z podświetlaniem składni i możliwością wyboru języka.",
+      "Zwykły tekst",
+      "Tekst bez formatowania, najszybszy i najłatwiejszy do przeniesienia do innych narzędzi.",
+      "Arkusz kalkulacyjny",
+      "Siatka do wprowadzania danych tabelarycznych i wykonywania prostych obliczeń.",
+      "Lista kontrolna lub lista zadań",
+      "Listy z pozycjami do odhaczenia.",
+      "Ustaw najczęściej używany typ jako domyślny w sekcji Preferencje → Ogólne → Notatki i edytor. Nowe notatki będą od razu otwierać się we właściwym edytorze."
+    ],
+    "editors/super": [
+      "Super to najbardziej rozbudowany edytor. Treść składa się z bloków, takich jak akapity, nagłówki, listy, listy kontrolne, tabele, bloki kodu i separatory. Wpisz „/”, aby otworzyć menu bloków i wstawić blok dowolnego typu.",
+      "Używaj poleceń wpisywanych po ukośniku, aby wstawiać i przekształcać bloki.",
+      "Formatuj tekst bezpośrednio w akapicie i osadzaj łącza, obrazy oraz pliki.",
+      "Korzystaj ze zwijanych sekcji, tabel i list kontrolnych w jednym dokumencie.",
+      "Twórz schematy blokowe i inne diagramy z tekstu za pomocą bloków Mermaid.",
+      "Najpełniejszą obsługę diagramów Mermaid zapewnia edytor Super. Starsze edytory Markdown również wyświetlają Mermaid w podglądzie, gdy jest to możliwe.",
+      "Spis treści",
+      "W edytorze Super otwórz Recenzja → Spis treści. Polecenie „Wstaw” dodaje do notatki automatycznie aktualizowany spis treści. Polecenie „Przejdź do nagłówka” otwiera tymczasowy konspekt bez dodawania bloku. Oba widoki automatycznie uwzględniają zmiany nagłówków. W grupie „Listy” na wstążce „Wstaw” obok ikon list znajdują się krótkie nazwy.",
+      "Na karcie „Narzędzia główne” skróty do poleceń są ułożone w tej kolejności: Cofnij, Ponów, Drukuj, Wytnij, Kopiuj, Wklej i Inteligentna lista kontrolna. Menu schowka i historii są nadal przypisane do odpowiednich ikon. Polecenie „Zmiany AI” znajduje się przy prawym końcu wstążki.",
+      "Użyj polecenia „Formatuj”, aby określić głębokość wstawionego spisu treści (poziomy nagłówków 1–6), ponumerować pozycje lub ukryć tytuł. Jeśli notatka zawiera kilka spisów treści, wybierz na liście rozwijanej ten, który chcesz sformatować. Ustawienia są zapisywane osobno dla każdego spisu i udostępniane razem z notatką. Istniejące spisy zachowują swój pierwotny wygląd, dopóki go nie zmienisz.",
+      "Układ strony i ustawienia domyślne",
+      "Otwórz Układ → Rozmiar strony → Niestandardowy rozmiar strony, aby wpisać szerokość i wysokość w milimetrach (10–2000 mm). Podaj wymiary przed wyborem orientacji. W orientacji poziomej szerokość i wysokość zamienią się miejscami na wydruku i w eksporcie. Wstążka „Układ” pozwala również ustawić marginesy, kolumny, numerację stron, nagłówki i stopki oraz konspekt widoczny na ekranie.",
+      "Wartości domyślne wszystkich opcji układu ustawisz w sekcji Ustawienia → Ogólne → Notatki i edytor → Domyślny układ strony. Ustawienia zapisują się w tej przeglądarce i obowiązują w notatkach bez zapisanego własnego układu. Notatki z własnym układem zachowują swoje ustawienia. Polecenie Układ → Rozmiar strony → Przywróć domyślny układ notatki usuwa indywidualne ustawienie notatki. Opcja przywrócenia fabrycznych ustawień układu resetuje wartości domyślne w przeglądarce, bez zmieniania zapisanych układów notatek.",
+      "Drukowanie z przeglądarki oraz eksport do DOCX i ODT obsługują wiele kolumn. Eksport PDF wymaga obecnie jednej kolumny i zgłasza błąd w układzie wielokolumnowym. Przy eksporcie z podziałem na strony marginesy można podać w jednostkach mm, cm, in, pt, pc, px lub jako zero. Nagłówki, stopki i numery stron są uwzględniane w eksporcie z podziałem na strony. Podczas drukowania z przeglądarki obowiązują jej własne ustawienia nagłówka i stopki. Ustawienia konspektu i zakładek dotyczą wyłącznie widoku edytora. W ustawieniach układu możesz też włączyć widoczne po lewej numery wierszy i klikalną minimapę notatki po prawej. Obie funkcje są domyślnie wyłączone, korzystają z domyślnych ustawień układu strony i nie trafiają do eksportu. Numeracja uwzględnia zawijanie widocznego tekstu i zwinięte sekcje."
+    ],
+    "editors/markdown": [
+      "Aplikacja zawiera kilka edytorów Markdown, od podstawowych po rozbudowane. Obsługują standardowy Markdown, w tym nagłówki, wyróżnienia, listy, linki, obrazy, tabele i wydzielone bloki kodu, i wyświetlają podgląd na żywo.",
+      "W edytorach, które to obsługują, wydzielone bloki kodu oznaczone jako mermaid są wyświetlane w podglądzie jako diagramy."
+    ],
+    "editors/code": [
+      "Edytor kodu podświetla składnię wielu języków. Wybierz język w edytorze. Wybór zostanie zapisany razem z notatką.",
+      "Używaj edytora kodu do czytelnego przechowywania fragmentów kodu, plików konfiguracji i przykładów poleceń, które chcesz łatwo kopiować i wklejać."
+    ],
+    "editors/spreadsheet": [
+      "Edytor arkusza kalkulacyjnego zamienia notatkę w siatkę komórek na dane tabelaryczne, proste budżety i zestawienia. Dane są szyfrowane tak samo jak w każdej innej notatce.",
+      "Do prostych tabel w dłuższym dokumencie często wygodniejszy jest blok tabeli w edytorze Super niż osobna notatka w formie arkusza."
+    ],
+    "editors/mermaid": [
+      "Mermaid pozwala opisywać diagramy tekstem i wyświetlać je jako schematy blokowe, diagramy sekwencji, wykresy Gantta i inne. Edytor Super ma specjalny blok Mermaid. Starsze edytory Markdown wyświetlają w podglądzie bloki kodu oznaczone jako mermaid, gdy jest to możliwe."
+    ],
+    "editors/checklists": [
+      "Śledź zadania w notatce typu lista kontrolna lub w bloku listy kontrolnej w notatce Super. Odhaczaj wykonane pozycje. Zależnie od edytora ukończone pozycje można pogrupować lub ukryć.",
+      "Zaznacz pozycję listy kontrolnej w notatce Super, aby otworzyć wstążkę „Lista kontrolna”. Polecenie „Uporządkuj” pozwala przenieść ukończone zadania na koniec zaznaczenia, na koniec bieżącej sekcji wyznaczonej nagłówkiem lub do sekcji „Ukończone zadania”. Ustawienia zadań zostają zachowane, a podzadania pozostają przy swoich zadaniach nadrzędnych. Ukończone podzadania można przenieść na koniec ich własnej listy. Pola wyboru przypisane poszczególnym osobom pozostają aktywne, ponieważ nie mają wspólnego stanu ukończenia.",
+      "Połącz notatkę dzienną z blokami list kontrolnych, aby utworzyć prostą listę zadań w układzie przypominającym kalendarz."
+    ],
+    "organization/tags": [
+      "Grupuj powiązane notatki za pomocą tagów. Jedna notatka może mieć wiele tagów. Przeciągnij tag na inny tag, aby je zagnieździć i utworzyć hierarchię podobną do folderów.",
+      "Utwórz tag za pomocą przycisku dodawania w panelu nawigacji.",
+      "Przeciągnij notatkę na tag lub dodaj tagi w menu opcji notatki.",
+      "Przeciągnij tag do innego tagu, aby zagnieździć go jako podfolder."
+    ],
+    "organization/smart-views": [
+      "Inteligentne widoki to zapisane filtry, które aktualizują się automatycznie. Określ reguły, na przykład tag, typ notatki lub oznaczenie gwiazdką. Widok zawsze pokazuje pasujące notatki, bez ręcznego przypisywania tagu każdej z nich.",
+      "Użyj inteligentnych widoków, aby tworzyć zestawienia takie jak „Bez tagów”, „Z gwiazdką”, „Pliki” lub „Ostatnio aktualizowane”. Widoki aktualizują się automatycznie."
+    ],
+    "organization/pinning": [
+      "Przypnij",
+      "Utrzymuje notatkę u góry listy.",
+      "Oznacz gwiazdką",
+      "Oznacza notatkę jako ważną. Tak oznaczone notatki znajdziesz w widoku „Z gwiazdką”.",
+      "Zarchiwizuj",
+      "Usuwa notatkę z głównej listy, zachowując ją w archiwum.",
+      "Przenieś do kosza",
+      "Przenosi notatkę do kosza. Opróżnij kosz, aby ją trwale usunąć.",
+      "Opróżnienie kosza jest nieodwracalne. Po synchronizacji usunięte notatki można odzyskać tylko z kopii zapasowej."
+    ],
+    "organization/search": [
+      "Użyj pola wyszukiwania nad listą notatek, aby w bieżącym widoku filtrować notatki według tytułu i treści. Wyszukiwanie odbywa się lokalnie w odszyfrowanych danych, dzięki czemu jest szybkie i prywatne.",
+      "Połącz wyszukiwanie z inteligentnym widokiem lub tagiem, aby ograniczyć wyniki do części swoich notatek."
+    ],
+    "organization/note-options": [
+      "W menu opcji notatki znajdziesz wszystkie dotyczące jej działania:",
+      "Zmień typ notatki lub edytor.",
+      "Przypnij notatkę, oznacz ją gwiazdką lub zarchiwizuj.",
+      "Zabezpiecz notatkę, aby jej otwarcie wymagało uwierzytelnienia.",
+      "Zmień ustawienia podglądu na liście, sprawdzania pisowni i szerokości edytora.",
+      "Powiel notatkę, wyeksportuj ją lub przenieś do kosza."
+    ],
+    "files/uploading": [
+      "Przeciągnij plik do notatki lub wybierz opcję dołączania z paska narzędzi edytora albo z menu opcji notatki.",
+      "Plik zostanie zaszyfrowany na urządzeniu i przesłany na twój serwer.",
+      "Wszystkie przesłane pliki znajdziesz w widoku Pliki. Możesz powiązać je z jedną lub kilkoma notatkami.",
+      "Po otwarciu pliku aplikacja pobiera go i odszyfrowuje lokalnie, tak samo jak notatki.",
+      "Pobieranie jest uznawane za udane tylko wtedy, gdy dotrą wszystkie zapowiedziane zaszyfrowane bloki i każdy z nich zostanie pomyślnie uwierzytelniony. Uwierzytelniony znacznik końca musi znajdować się dokładnie na końcu. Dane ucięte, za duże, nieprawidłowo sformatowane lub zmodyfikowane powodują błąd. Uwierzytelniony plik o pustej zawartości jest prawidłowy."
+    ],
+    "files/encryption": [
+      "Zawartość plików jest chroniona szyfrowaniem end-to-end. Serwer przechowuje tylko zaszyfrowane dane. Limity rozmiaru przesyłanych plików i miejsca zależą od konfiguracji serwera. We własnej instalacji ustawiasz je samodzielnie.",
+      "Ta wersja udostępnia bezpłatnym kontom nieograniczoną liczbę tokenów plików. Nie potrzebujesz subskrypcji, aby przesyłać pliki. Praktyczne ograniczenia zależą od serwera i dostępnego miejsca."
+    ],
+    "sync/how-it-works": [
+      "Gdy masz połączenie z internetem i jesteś zalogowany, aplikacja stale synchronizuje zaszyfrowane zmiany z serwerem. Zmiany lokalne są dodawane do kolejki i przesyłane, a zmiany z innych urządzeń pobierane i scalane. Dane pozostają zaszyfrowane zarówno w trakcie przesyłania, jak i przechowywania.",
+      "Przy pierwszej synchronizacji po zalogowaniu się na nowym urządzeniu aplikacja pobiera cały zaszyfrowany zbiór danych. Później synchronizuje tylko zmiany."
+    ],
+    "sync/multi-device": [
+      "Zainstaluj aplikację na nowym urządzeniu.",
+      "Ustaw ten sam serwer synchronizacji.",
+      "Zaloguj się adresem e-mail i hasłem. Jeśli masz włączony drugi składnik, użyj go do ukończenia logowania.",
+      "Gdy urządzenia mają połączenie z siecią, zmiany z jednego pojawiają się na pozostałych w ciągu kilku sekund."
+    ],
+    "sync/conflicts": [
+      "Jeśli edytujesz tę samą notatkę na dwóch urządzeniach przed synchronizacją, na przykład gdy oba nie mają połączenia, aplikacja zachowuje obie wersje. Obok oryginału zobaczysz kopię w konflikcie. Możesz scalić zmiany i usunąć dodatkową kopię.",
+      "Kopie w konflikcie pomagają chronić twoją pracę. Przenieś potrzebne zmiany z kopii do głównej notatki, a potem przenieś kopię do kosza."
+    ],
+    "sync/offline": [
+      "Aplikacja została zaprojektowana do pracy bez połączenia z internetem. Możesz czytać i edytować notatki offline. Zmiany są zapisywane lokalnie i synchronizują się automatycznie po odzyskaniu połączenia.",
+      "Jeśli urządzenie nie może otworzyć bazy danych synchronizacji lub przeglądarka nie pozwala zapisywać z powodu limitu miejsca, pojawi się stałe ostrzeżenie o pamięci lokalnej. Zwolnij miejsce na dysku, sprawdź uprawnienia przeglądarki do zapisu i spróbuj ponownie. W ustawieniach pamięci znajdziesz szczegóły wykorzystania miejsca. Nie czyść danych witryny, jeśli pozostały niezsynchronizowane notatki. Ostrzeżenie znika po pomyślnym zapisie w tej samej pamięci lokalnej. Udane żądania lub zapisy w innych miejscach go nie usuwają.",
+      "Aplikacja sprawdza szacowane wykorzystanie pamięci przeglądarki przy uruchomieniu, a później okresowo, gdy jest widoczna. Po powrocie do aplikacji kontrolę wykonuje najwyżej raz na minutę. Szacunek dotyczy limitu pamięci witryny w przeglądarce, a nie wolnego miejsca na dysku. Brak oszacowania nie oznacza, że problem ustąpił. Ostrzeżenia dotyczą tej przeglądarki i tego urządzenia. Błąd pamięci na jednym komputerze nie wyjaśnia, dlaczego inny współpracownik ma dostęp tylko do odczytu.",
+      "Podczas pracy offline zmiany są dostępne wyłącznie na bieżącym urządzeniu do czasu zakończenia synchronizacji. Poczekaj na jej pomyślne zakończenie, zanim usuniesz lokalne dane."
+    ],
+    "backups/why-backups": [
+      "Administrator serwera nie może zresetować hasła w sposób umożliwiający odszyfrowanie twoich notatek. Opcjonalne odzyskiwanie działa tylko wtedy, gdy włączysz je przed utratą hasła i nadal masz osobny kod odzyskiwania. Kopie zapasowe są nadal niezbędne na wypadek utraty urządzenia, przypadkowego usunięcia danych, awarii konta, niedostępności danych odzyskiwania lub utraty kodu.",
+      "Regularnie eksportuj zaszyfrowaną kopię zapasową i zachowuj kopie w kilku miejscach.",
+      "Zaszyfrowaną kopię zapasową możesz przywrócić na dowolnym urządzeniu, podając hasło.",
+      "Jeśli włączysz odzyskiwanie konta, zachowaj trudny do odgadnięcia kod osobno od konta i od jedynej kopii zapasowej.",
+      "Aby móc odzyskać dane bez tego kodu, zachowaj kopię, której możesz użyć niezależnie. Może to być dobrze chroniony odszyfrowany eksport lub zaszyfrowany eksport z hasłem, które nadal znasz.",
+      "Co pewien czas sprawdzaj, czy rzeczywiście możesz przywrócić kopię zapasową."
+    ],
+    "backups/export-import": [
+      "Eksportowanie",
+      "W menu konta wybierz Eksportuj. Do wyboru są następujące formaty:",
+      "Zaszyfrowany format natywny: kompletne zaszyfrowane archiwum, zalecane do tworzenia kopii zapasowych.",
+      "Odszyfrowany format natywny: kompletne archiwum w czytelnej postaci, bez szyfrowania.",
+      "Markdown: notatki w prostych plikach tekstowych .md, które możesz otworzyć w innych narzędziach.",
+      "Importowanie",
+      "Użyj opcji Importuj, aby wczytać kopię zapasową w natywnym formacie Standard Notes lub Standard Red Notes. Do zaimportowania zaszyfrowanej kopii potrzebujesz hasła, które ją zabezpiecza. Odszyfrowaną kopię możesz wczytać bezpośrednio.",
+      "Przed importem wyeksportuj kopię zapasową w formacie natywnym. Jeśli wynik importu będzie inny niż oczekiwany, pozwoli ci to wrócić do wcześniejszego stanu."
+    ],
+    "backups/automatic": [
+      "W sekcji Preferencje → Kopie zapasowe możesz włączyć automatyczne kopie, aby nowa kopia powstawała według harmonogramu. Dostępne miejsca docelowe zależą od platformy. Na przykład aplikacja komputerowa może zapisywać kopię w lokalnym folderze.",
+      "Oprócz automatycznych kopii wykonuj od czasu do czasu ręczny eksport i przechowuj go poza urządzeniem."
+    ],
+    "backups/restore": [
+      "Otwórz opcję Importuj z menu konta.",
+      "Wybierz plik kopii zapasowej w zaszyfrowanym lub odszyfrowanym formacie natywnym.",
+      "Jeśli kopia jest zaszyfrowana, wpisz hasło, które ją zabezpiecza.",
+      "Przejrzyj zaimportowane notatki i uporządkuj ewentualne duplikaty.",
+      "Importowanie dodaje elementy i zachowuje obecne dane. Jeśli odzyskujesz dane na nowym koncie, zaimportuj je do pustego konta, aby uniknąć mieszania zbiorów danych."
+    ],
+    "shortcuts/common": [
+      "Dokładne kombinacje klawiszy zależą od platformy. Klawiszowi Ctrl w systemach Windows i Linux zwykle odpowiada Cmd w macOS. Oto najczęściej używane działania:",
+      "Utwórz nową notatkę",
+      "Ctrl/Cmd + Alt + N",
+      "Wyszukaj notatki",
+      "Ctrl/Cmd + F (na liście notatek)",
+      "Następna lub poprzednia notatka",
+      "Klawisze strzałek na liście notatek",
+      "Włącz lub wyłącz tryb skupienia",
+      "Zobacz Preferencje → Skróty",
+      "Przypinanie, oznaczanie gwiazdką i inne działania",
+      "W menu opcji notatki",
+      "Otwórz Preferencje → Skróty, aby wyświetlić pełną listę skrótów dla swojej platformy i dostosować je do swoich potrzeb."
+    ],
+    "troubleshooting/cant-sign-in": [
+      "Sprawdź hasło",
+      "Upewnij się, że podajesz dokładnie hasło do konta. Jeśli przed utratą hasła włączono odzyskiwanie i masz osobny kod, wróć do ekranu logowania i wybierz odzyskiwanie konta za pomocą kodu. W przeciwnym razie administrator nie może zresetować hasła tak, aby odszyfrować dotychczasowe konto. Przywróć na nowym koncie kopię zapasową, której można użyć niezależnie. Jeśli kopia jest zaszyfrowana, nadal potrzebujesz hasła, które ją zabezpiecza.",
+      "Problemy z plikami cookie przy własnym hostingu",
+      "Jeśli na własnym serwerze zaraz po zalogowaniu powtarza się błąd 401, zwłaszcza gdy konsola przeglądarki informuje o plikach cookie „rejected for invalid domain”, sesyjny plik cookie nie jest zapisywany lub wysyłany. Dla localhost lub adresu IP pozostaw puste pole domeny pliku cookie, aby ograniczyć go do hosta (host-only). Przy nieszyfrowanym HTTP wyłącz atrybut Secure. Sprawdź, czy klient wysyła poświadczenia w żądaniach do innego źródła.",
+      "Po poprawieniu ustawień plików cookie przeładuj całą aplikację i zaloguj się ponownie, aby zapisać nowy, prawidłowy plik cookie."
+    ],
+    "troubleshooting/not-syncing": [
+      "Sprawdź, czy masz połączenie z internetem i czy używasz aplikacji po zalogowaniu na konto.",
+      "Sprawdź, czy aplikacja używa właściwego serwera synchronizacji.",
+      "Jeśli korzystasz z własnego hostingu, upewnij się, że serwer działa i uwierzytelnianie za pomocą plików cookie jest prawidłowo skonfigurowane.",
+      "Poszukaj kopii w konflikcie. Wskazują, że odbyła się synchronizacja, ale wersje notatki zawierały różne zmiany.",
+      "Nie usuwaj danych lokalnych w celu naprawienia synchronizacji, zanim nie potwierdzisz pomyślnego przesłania zmian. W przeciwnym razie niezsynchronizowane zmiany przepadną."
+    ],
+    "troubleshooting/lost-2fa": [
+      "Jeśli utracisz urządzenie z aplikacją uwierzytelniającą, dodaj konto w nowej aplikacji, korzystając z tajnego klucza lub klucza zapasowego zapisanego przy włączaniu 2FA. Jeśli wcześniej włączono drugi składnik przez e-mail i serwer nadal wysyła wiadomości, możesz zakończyć logowanie kodem otrzymanym pocztą.",
+      "Bez tajnego klucza lub alternatywnego drugiego składnika ponowne logowanie może być niemożliwe. Zachowaj tajny klucz w bezpiecznym miejscu podczas konfigurowania uwierzytelniania."
+    ],
+    "troubleshooting/reset": [
+      "Wyczyszczenie danych lokalnych usuwa zaszyfrowaną bazę aplikacji z urządzenia. Jeśli konto jest zsynchronizowane, zaloguj się ponownie i pobierz dane z serwera. W razie korzystania bez konta lub wyłącznie bez połączenia z siecią usunięcie jest trwałe.",
+      "Zawsze wyeksportuj kopię zapasową przed usunięciem danych lokalnych i sprawdź, czy najnowsze zmiany zostały zsynchronizowane."
+    ]
   }
 }

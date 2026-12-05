@@ -133,6 +133,7 @@ it('preserves displayed Mermaid source when switching between translated guides'
     ['de', 'Diagramme mit Mermaid'],
     ['it', 'Diagrammi con Mermaid'],
     ['nl', 'Diagrammen met Mermaid'],
+    ['pl', 'Diagramy w Mermaid'],
   ]) {
     await act(async () => changeLanguage(locale))
     expect(heading('article > h2')).toBe(title)
@@ -147,6 +148,7 @@ it.each([
   ['fr', 'Bienvenue dans Standard Red Notes', 'chiffrement de bout en bout'],
   ['it', 'Ti diamo il benvenuto in Standard Red Notes', 'crittografia end-to-end'],
   ['nl', 'Welkom bij Standard Red Notes', 'end-to-endversleuteling'],
+  ['pl', 'Witaj w Standard Red Notes', 'szyfrowaniem end-to-end'],
 ])('updates the open Getting Started guide in %s', async (locale, title, passage) => {
   await clickButton(host, 'Welcome to Standard Red Notes')
   await act(async () => changeLanguage(locale))
