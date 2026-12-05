@@ -3,7 +3,7 @@
     "getting-started": ["Aan de slag", "Je eerste notities, de interface en hoe accounts werken."],
     "getting-started/welcome": [
       "Welkom bij Standard Red Notes",
-      "Een privé-app voor notities met eind-tot-eindversleuteling en alle functies gratis beschikbaar."
+      "Een privé-app voor notities met end-to-endversleuteling en alle functies gratis beschikbaar."
     ],
     "getting-started/create-first-note": [
       "Je eerste notitie maken",
@@ -188,7 +188,7 @@
     ],
     "assistant/privacy": ["Assistent en privacy", "Met een lokaal model blijven de gegevens op je apparaat."],
     "collaboration": ["Samenwerken", "Gedeelde kluizen, contacten en gezamenlijk bewerken in realtime."],
-    "collaboration/vaults": ["Gedeelde kluizen", "Deel notities met anderen via eind-tot-eindversleuteling."],
+    "collaboration/vaults": ["Gedeelde kluizen", "Deel notities met anderen via end-to-endversleuteling."],
     "collaboration/contacts": [
       "Contacten en vertrouwen",
       "Wissel identiteiten uit en verifieer ze voordat je iets deelt."
@@ -230,5 +230,458 @@
       "Gebruik de opgeslagen geheime sleutel of reservesleutel, of de eerder ingestelde e-mailfactor."
     ],
     "troubleshooting/reset": ["Lokale gegevens wissen", "Wis als laatste redmiddel de database op dit apparaat."]
+  },
+  "bodies": {
+    "getting-started/welcome": [
+      "Standard Red Notes is een privé-app voor notities met end-to-endversleuteling. Je notities worden op je apparaat versleuteld voordat ze de server bereiken, zodat alleen jij ze kunt lezen. De app is gratis en je kunt hem zelf hosten. Alle functies zijn beschikbaar zonder betaald abonnement.",
+      "Standard Red Notes is een onafhankelijke afsplitsing van Standard Notes. De app behoudt de end-to-endversleuteling en zelfhosting en voegt daar AI- en samenwerkingsfuncties aan toe. Je kunt bijvoorbeeld geselecteerde tekst door de ingebouwde assistent laten aanscherpen, samenvatten of uitbreiden. Je kunt ook gedeelde kluizen gebruiken, tegelijk aan notities werken en gekoppelde notities in een grafiek bekijken.",
+      "Wat zit er in de app?",
+      "Alle editors en notitietypen: opgemaakte tekst, de Super-blokeditor, Markdown, code, spreadsheets, checklists en diagrammen.",
+      "Onbeperkt notities, labels, geneste mappen en slimme weergaven.",
+      "End-to-endversleutelde bestandsbijlagen.",
+      "Tweefactorauthenticatie met een authenticator-app of een eenmalige link per e-mail.",
+      "Versleutelde back-ups en importeren en exporteren in de eigen indeling en Markdown.",
+      "Een optionele AI-assistent die volledig met een lokaal model kan werken.",
+      "Zelfhosting, synchronisatie tussen apparaten, gedeelde kluizen en samenwerking in realtime.",
+      "End-to-endversleuteling biedt je notities extra privacy en maakt het nog belangrijker om je wachtwoord goed te beschermen. Lees ‘Hoe end-to-endversleuteling werkt’ en ‘Je wachtwoord en sleutel’ voordat je belangrijke informatie opslaat."
+    ],
+    "getting-started/create-first-note": [
+      "Klik bovenaan de notitielijst op ‘+’ (Een nieuwe notitie maken).",
+      "Geef de notitie een titel en druk op Tab of klik in de notitie om te gaan schrijven.",
+      "Open de notitieopties via ‘…’ of het informatiepictogram. Daar kun je het type wijzigen, de notitie vastzetten, markeren of beveiligen.",
+      "Nieuwe notities openen in de standaardeditor. Je kunt per notitie op elk moment van editor wisselen. Stel zo nodig een andere standaardeditor in onder Voorkeuren → Algemeen.",
+      "Wanneer je het notitietype wijzigt, wordt de inhoud waar mogelijk omgezet. Bij een overstap tussen sterk verschillende indelingen, bijvoorbeeld van een spreadsheet naar platte tekst, kan opmaak verloren gaan. Dupliceer de notitie eerst als je het origineel wilt bewaren."
+    ],
+    "getting-started/interface-tour": [
+      "De app heeft drie hoofdpanelen, van links naar rechts:",
+      "Navigatie: je weergaven (Alle notities, Gemarkeerd, Bestanden en Prullenbak), labels en slimme weergaven.",
+      "Notitielijst: de notities in de geselecteerde weergave, met opties voor sorteren en zoeken.",
+      "Editor: de geopende notitie en de bijbehorende opties.",
+      "Op een smal scherm verschijnt één paneel tegelijk. Gebruik het teruggebaar om tussen panelen te wisselen. Je kunt panelen inklappen en de focusmodus inschakelen om ongestoord te schrijven."
+    ],
+    "getting-started/no-account": [
+      "Je kunt Standard Red Notes zonder account gebruiken. De notities worden in een versleutelde lokale database op je apparaat bewaard en blijven daar. Dat is handig als je de app wilt proberen of helemaal offline wilt werken.",
+      "Als je meerdere apparaten wilt synchroniseren of een back-up buiten je apparaat wilt bewaren, maak dan een account aan en meld je aan. Je bestaande lokale notities worden bij de eerste synchronisatie versleuteld en naar je server geüpload.",
+      "Zonder account staat er geen kopie van je notities op de server. Als je de lokale appgegevens wist of het apparaat kwijtraakt, ben je de notities kwijt. Exporteer regelmatig een versleutelde back-up."
+    ],
+    "getting-started/account-setup": [
+      "Open het accountmenu en kies Account aanmaken, of Aanmelden als je al een account hebt.",
+      "Controleer het adres van de synchronisatieserver. Als je zelf host, gebruik je de URL van je eigen server.",
+      "Voer je e-mailadres en een sterk wachtwoord in en maak het account aan.",
+      "Je wachtwoord wordt gebruikt om je versleutelingssleutels af te leiden. De server kan je wachtwoord niet achterhalen. Kies een lang, uniek wachtwoord, bewaar het in een wachtwoordmanager en controleer of je je back-ups kunt herstellen. Als je later accountherstel inschakelt, bescherm dan ook de apart gegenereerde herstelcode.",
+      "Wil je een tweede apparaat gebruiken, installeer dan de app, stel dezelfde synchronisatieserver in en meld je aan met dezelfde inloggegevens. Je versleutelde notities worden gedownload en op dat apparaat ontsleuteld."
+    ],
+    "encryption/how-it-works": [
+      "Wanneer je een notitie opslaat, versleutelt de app de inhoud op je apparaat met sleutels die zijn afgeleid van je accountwachtwoord. Alleen de versleutelde gegevens worden naar de server gestuurd en daar opgeslagen. Als je je op een ander apparaat aanmeldt, downloadt de app die gegevens en ontsleutelt ze daar met je sleutel.",
+      "Dat is wat ‘end-to-end’ betekent: de gegevens zijn alleen aan de uiteinden, op je eigen apparaten, leesbaar. De server en het netwerk kunnen ze niet lezen.",
+      "Een sleutelafleidingsfunctie maakt uit je wachtwoord een hoofdsleutel. Dit gebeurt op je apparaat, zonder tussenkomst van de server.",
+      "Elk item wordt versleuteld met moderne geauthenticeerde versleuteling. Daardoor kan de app zien of iemand de gegevens heeft gewijzigd.",
+      "De server verifieert je identiteit en bewaart of verstuurt versleutelde gegevens, maar kan ze niet ontsleutelen.",
+      "Versleuteling beschermt de inhoud van je notities en bestanden. Om wijzigingen efficiënt te synchroniseren, moet de server wel enkele metadata kunnen zien, zoals het bestaan van een item en het tijdstip waarop het is gemaakt of bijgewerkt."
+    ],
+    "encryption/your-password": [
+      "Uit je accountwachtwoord wordt je versleutelingssleutel afgeleid. De server bewaart alleen een controlewaarde waarmee hij je aanmelding kan verifiëren. Je wachtwoord en je sleutel worden niet naar de server gestuurd.",
+      "Waarom een beheerder je wachtwoord niet kan resetten",
+      "Omdat de server je gegevens niet kan ontsleutelen, kan een beheerder geen nieuw wachtwoord kiezen en je notities daarmee opnieuw versleutelen. Om het wachtwoord te wijzigen, moet de app aantonen dat hij over de huidige hoofdsleutel beschikt.",
+      "Standard Red Notes biedt optioneel accountherstel wanneer je bent afgemeld. Je moet het inschakelen terwijl je nog bent aangemeld. De app maakt een aparte, moeilijk te raden herstelcode en uploadt alleen de hoofdsleutelgegevens die met die code zijn versleuteld. Als je zowel het wachtwoord als de code kwijtraakt, kan de server je account niet herstellen.",
+      "Gebruik een lange wachtwoordzin die je kunt onthouden, of bewaar het wachtwoord in een wachtwoordmanager.",
+      "Exporteer regelmatig versleutelde back-ups. Met het wachtwoord kun je ze op elk apparaat terugzetten.",
+      "Als je accountherstel inschakelt, bewaar dan de eenmalig getoonde herstelcode apart van je account en van je enige back-up.",
+      "Bij een wachtwoordwijziging worden je sleutels opnieuw versleuteld. Zorg dat je vooraf een recente back-up hebt.",
+      "Behandel het accountwachtwoord en de herstelcode als afzonderlijke sleutels voor dezelfde kluis. Wie de herstelcode kopieert, kan de opgeslagen accountsleutels offline ontsleutelen, ook als je meervoudige authenticatie gebruikt. Vervang een mogelijk uitgelekte code onmiddellijk."
+    ],
+    "encryption/what-server-sees": [
+      "Wat de server niet kan zien",
+      "De tekst van je notities.",
+      "De inhoud van je bestanden.",
+      "De inhoud van je labels, notitietitels en gegevens van de editor. Die zijn ook versleuteld.",
+      "Je wachtwoord en versleutelingssleutels.",
+      "Wat de server wel kan zien",
+      "Je e-mailadres voor het aanmelden en, als je daarvoor kiest, het versturen van eenmalige codes.",
+      "Of items bestaan en wanneer ze zijn gemaakt of het laatst bijgewerkt, zodat wijzigingen kunnen worden gesynchroniseerd.",
+      "De grootte van de versleutelde items en bestanden.",
+      "Je IP-adres en de gegevens van apparaten en actieve sessies.",
+      "Als je zelf host, blijven ook deze metadata op infrastructuur die je zelf beheert."
+    ],
+    "encryption/encrypted-vs-decrypted": [
+      "In de app zie je je notities ontsleuteld en kun je ze gewoon lezen en bewerken. Het verschil wordt belangrijk wanneer gegevens de app verlaten, bijvoorbeeld via een back-up.",
+      "Versleutelde back-up",
+      "Ook versleutelde gegevens moet je op een beveiligde plek bewaren. Om de back-up terug te zetten, heb je het juiste wachtwoord of de juiste back-upsleutel nodig. Iemand die het bestand kopieert, kan proberen het offline te ontsleutelen.",
+      "Ontsleutelde back-up",
+      "De inhoud is leesbaar en niet versleuteld. Iedereen die het bestand in handen krijgt, kan alles lezen.",
+      "Gebruik voor archivering bij voorkeur versleutelde back-ups. Publiceer ze niet en bewaar het bijbehorende wachtwoord of de herstelcode van het account er niet bij. Maak alleen een ontsleutelde back-up als je leesbare gegevens nodig hebt. Beveilig of verwijder alle kopieën."
+    ],
+    "security/two-factor": [
+      "Open Voorkeuren → Beveiliging.",
+      "Schakel tweefactorauthenticatie in en scan de getoonde QR-code met een authenticator-app die TOTP ondersteunt.",
+      "Bewaar de geheime sleutel of back-upsleutel op een veilige plek voor het geval je de toegang tot de authenticator-app verliest.",
+      "Voer de huidige 6-cijferige code in om de instelling te bevestigen en af te ronden.",
+      "Na het inschakelen heb je bij het aanmelden je wachtwoord en de actuele code uit de authenticator-app nodig.",
+      "Bewaar de geheime sleutel veilig, bijvoorbeeld afgedrukt of in een wachtwoordmanager. Als je het apparaat met de authenticator kwijtraakt en geen sleutel hebt bewaard, kun je je mogelijk niet meer aanmelden."
+    ],
+    "security/magic-link": [
+      "Als alternatief voor een authenticator-app ondersteunt Standard Red Notes een tweede factor per e-mail (magic link). Bij het aanmelden ontvang je een eenmalige code op je e-mailadres. Voer de code in om de aanmelding af te ronden.",
+      "Je server moet een werkend e-mailrelay hebben voordat je tweefactorauthenticatie per e-mail kunt inschakelen.",
+      "De code wordt uitsluitend per e-mail verstuurd. De aanmeldpagina ontvangt of toont de code niet voordat je bent geauthenticeerd.",
+      "Als het bericht niet kan worden bezorgd, stopt de aanmelding. De code verschijnt dan ook niet op het scherm.",
+      "Als je e-mail als tweede factor gebruikt, hangt de beveiliging van je account ook af van die van je e-mailaccount. Beveilig dat account goed."
+    ],
+    "security/sessions": [
+      "Voor elk apparaat waarop je je aanmeldt, wordt een sessie aangemaakt. Onder Voorkeuren → Beveiliging kun je actieve sessies bekijken en sessies die je niet herkent intrekken.",
+      "Open Voorkeuren → Beveiliging en zoek de lijst met actieve sessies.",
+      "Controleer voor elke sessie het apparaat, de app en het tijdstip van de laatste activiteit.",
+      "Trek sessies in die je niet meer vertrouwt. Het bijbehorende apparaat wordt direct afgemeld.",
+      "Trek sessies op verloren of verkochte apparaten direct in. De gegevens op die apparaten blijven versleuteld. Door de sessie in te trekken, voorkom je verdere synchronisatie."
+    ],
+    "security/change-password": [
+      "Exporteer voor de zekerheid eerst een actuele versleutelde back-up.",
+      "Open Voorkeuren → Account en kies de optie om je wachtwoord te wijzigen.",
+      "Voer je huidige en nieuwe wachtwoord in. Je sleutels worden opnieuw versleuteld met het nieuwe wachtwoord.",
+      "Meld je op je andere apparaten opnieuw aan met het nieuwe wachtwoord.",
+      "Een wachtwoordwijziging maakt eerder opgeslagen herstelgegevens van je account ongeldig. Andere apparaten waarop je bent aangemeld moeten mogelijk opnieuw worden geverifieerd. Bewaar de back-up totdat alle apparaten zijn bijgewerkt en weer synchroniseren. Wil je accountherstel blijven gebruiken, schakel het dan opnieuw in en bewaar de nieuwe code."
+    ],
+    "security/account-recovery": [
+      "Accountherstel is optioneel en staat standaard uit. Als je bent aangemeld, kun je het inschakelen in Voorkeuren → Beveiliging door je huidige wachtwoord in te voeren. De app versleutelt de hoofdsleutelgegevens van het account met een moeilijk te raden herstelgeheim en slaat alleen de versleutelde gegevens op de server op. De herstelcode bevat de identificatiecode voor het ophalen van de gegevens en het herstelgeheim, verschijnt maar één keer en wordt nooit naar de server verstuurd.",
+      "Herstel inschakelen en de code veilig bewaren",
+      "Open terwijl je bent aangemeld Voorkeuren → Beveiliging → Accountherstel.",
+      "Lees de beveiligingswaarschuwing, voer het huidige accountwachtwoord in en kies Accountherstel inschakelen.",
+      "Kopieer de nieuwe code naar een beveiligde wachtwoordmanager of offline herstelpakket dat je apart van je notitieaccount bewaart.",
+      "Bevestig dat je de code hebt opgeslagen voordat je het scherm sluit. De code wordt maar één keer getoond.",
+      "Wie de code in handen krijgt, kan de versleutelde gegevens bij de server ophalen en de opgeslagen accountsleutels offline ontsleutelen. Meervoudige authenticatie blijft van toepassing bij normaal aanmelden, maar beschermt niet tegen gebruik van een gekopieerde code. Ga er bij een gelekte code van uit dat ook je accountsleutels zijn gelekt.",
+      "Je account herstellen vanaf het aanmeldscherm",
+      "Gebruik alleen een computer die je vertrouwt. Open Aanmelden en kies Account herstellen met een accountherstelcode.",
+      "Voer de volledige herstelcode in en typ twee keer een nieuw, sterk wachtwoord.",
+      "De app haalt alleen de afgebakende versleutelde herstelgegevens op en ontsleutelt ze op je apparaat. Vervolgens meldt de app zich aan met de herstelde hoofdsleutel en worden de inloggegevens gewijzigd via de normale geauthenticeerde procedure.",
+      "Bewaar de nieuwe herstelcode die na de wachtwoordwijziging wordt getoond. Het oude wachtwoord en de oude herstelcode werken niet meer.",
+      "Accountherstel volgt de normale procedure voor het wijzigen van inloggegevens. Een beheerder kan hiermee je wachtwoord niet resetten. Lukt het aanmelden wel, maar mislukt de wachtwoordwijziging of het opnieuw activeren van herstel, volg dan de status op het scherm. Ook als je al bent aangemeld, kan het nodig zijn om het wachtwoord alsnog te wijzigen of accountherstel opnieuw in te schakelen onder Beveiliging.",
+      "De code vervangen of herstel uitschakelen",
+      "Vervang een code onmiddellijk als die mogelijk is gekopieerd. De vorige code wordt ongeldig.",
+      "Als je de inloggegevens wijzigt, worden de opgeslagen herstelgegevens verwijderd. Schakel accountherstel pas opnieuw in als de wachtwoordwijziging is afgerond.",
+      "Als je herstel uitschakelt, worden de opgeslagen herstelgegevens op de server definitief verwijderd. Alle uitgegeven accountherstelcodes worden ongeldig.",
+      "Opgeslagen herstelgegevens uit oudere versies zijn niet bruikbaar bij deze herstelprocedure. Je kunt ze alleen verwijderen.",
+      "Bewaar onafhankelijke en geteste back-ups, ook als accountherstel is ingeschakeld."
+    ],
+    "security/protected-notes": [
+      "Je kunt elke notitie beveiligen via het menu met notitieopties. Om een beveiligde notitie te bekijken of te bewerken, moet je je opnieuw verifiëren met je accountwachtwoord, of waar mogelijk met de toegangscode of biometrie van het apparaat.",
+      "Je kunt ook een toegangscode of biometrische vergrendeling voor de hele app instellen. Je moet je dan verifiëren wanneer je de app opent of als de app een tijd niet is gebruikt.",
+      "Op ondersteunde web- en desktopclients kan een lokale passkey een extra stap toevoegen bij het ontgrendelen van de app. Stel eerst een toegangscode voor de app in. Deze toegangscode blijft je herstelmethode. Nadat de code is geverifieerd, kun je de vereiste passkey uitschakelen.",
+      "De beveiliging helpt tegen meekijken en incidentele toegang. Je notities blijven versleuteld, ongeacht of je deze beveiliging inschakelt."
+    ],
+    "editors/note-types": [
+      "Red Note is het standaardtype. Je kunt het wijzigen via het menu met notitieopties. Oudere editors voor Markdown, checklists en code verschijnen als je onder Voorkeuren → Algemeen → Notities en editor de optie ‘Oudere notitietypen tonen’ inschakelt.",
+      "Red Note",
+      "Een moderne blokeditor met uitgebreide blokken, tabellen, checklists en ingesloten diagrammen.",
+      "Tekst met opmaak",
+      "Traditionele tekstopmaak met onder meer vetgedrukte tekst, lijsten, links en afbeeldingen.",
+      "Markdown",
+      "Gewone Markdown met een voorvertoning die direct wordt bijgewerkt.",
+      "Code",
+      "Code met syntaxismarkering. Je kiest zelf de programmeertaal.",
+      "Platte tekst",
+      "Tekst zonder opmaak, het snelste en meest uitwisselbare formaat.",
+      "Spreadsheet",
+      "Een raster voor tabelgegevens en eenvoudige berekeningen.",
+      "Checklist of takenlijst",
+      "Lijsten met items die je kunt afvinken.",
+      "Stel onder Voorkeuren → Algemeen → Notities en editor je meest gebruikte type in als standaard. Nieuwe notities openen dan meteen in de juiste editor."
+    ],
+    "editors/super": [
+      "Super is de uitgebreidste editor. Je ordent inhoud in blokken, zoals alinea’s, koppen, lijsten, checklists, tabellen, codeblokken en scheidingslijnen. Typ ‘/’ om het blokmenu te openen en een bloktype in te voegen.",
+      "Gebruik opdrachten met een schuine streep om blokken in te voegen of om te zetten.",
+      "Maak tekst direct op en voeg links, afbeeldingen en bestanden in.",
+      "Gebruik inklapbare secties, tabellen en checklists in hetzelfde document.",
+      "Maak stroomdiagrammen en andere schema’s op basis van tekst met Mermaid-blokken.",
+      "Gebruik bij voorkeur Super voor Mermaid-diagrammen. De oudere Markdown-editors tonen Mermaid indien mogelijk in de voorvertoning.",
+      "Inhoudsopgave",
+      "Open in de Super-editor Controleren → Inhoudsopgave. Met ‘Invoegen’ plaats je een inhoudsopgave die automatisch wordt bijgewerkt. Met ‘Door koppen navigeren’ open je tijdelijk een overzicht zonder een blok toe te voegen. Beide volgen wijzigingen aan de koppen. In het lint ‘Invoegen’ staan bij de lijstpictogrammen in de groep ‘Lijsten’ korte namen.",
+      "Op het tabblad ‘Start’ staan de compacte acties in deze volgorde: Ongedaan maken, Opnieuw uitvoeren, Afdrukken, Knippen, Kopiëren, Plakken en Slimme checklist. De menu’s voor het klembord en de bewerkingsgeschiedenis blijven aan hun pictogrammen gekoppeld. De knop voor AI-wijzigingen staat aan het rechteruiteinde van het lint.",
+      "Gebruik ‘Opmaak’ om te kiezen welke kopniveaus worden opgenomen in de ingevoegde inhoudsopgave (niveaus 1–6), de vermeldingen te nummeren of de titel te verbergen. Heeft een notitie meerdere inhoudsopgaven, kies dan in de keuzelijst welke je wilt opmaken. De instellingen worden per inhoudsopgave opgeslagen en samen met de notitie gedeeld. Bestaande inhoudsopgaven behouden hun opmaak totdat je die wijzigt.",
+      "Pagina-indeling en standaardinstellingen",
+      "Open Indeling → Paginaformaat → Aangepast paginaformaat om de paginabreedte en -hoogte in millimeters op te geven (10–2000 mm). Geef de afmetingen op voordat je de afdrukstand kiest. Bij de liggende stand worden breedte en hoogte omgewisseld voor afdrukken en exporteren. Via het lint ‘Indeling’ stel je ook marges, kolommen, paginanummers, doorlopende kop- en voetteksten en het overzicht op het scherm in.",
+      "Stel de standaardwaarden voor alle indelingsopties in via Instellingen → Algemeen → Notities en editor → Standaardwaarden voor pagina-indeling. De instellingen worden in deze browser opgeslagen en gelden voor notities zonder opgeslagen eigen indeling. Notities met een eigen indeling behouden hun instellingen. Via Indeling → Paginaformaat → Notitie terugzetten naar standaardwaarden verwijder je de eigen indeling van een notitie. Met ‘Oorspronkelijke indelingsinstellingen herstellen’ zet je de browserstandaarden terug zonder opgeslagen notitie-indelingen te wijzigen.",
+      "Afdrukken vanuit de browser en export naar DOCX en ODT ondersteunen meerdere kolommen. Voor PDF-export is momenteel één kolom vereist. Bij meerdere kolommen verschijnt een foutmelding. Bij export met pagina-indeling kun je marges opgeven in mm, cm, in, pt, pc, px, of als nul. Kop- en voetteksten en paginanummers worden in de pagina-export opgenomen. Bij afdrukken vanuit de browser gelden de eigen opties van de browser voor kop- en voetteksten. Instellingen voor het overzicht en bladwijzers gelden alleen voor de editorweergave. Via ‘Indeling’ kun je ook regelnummers links en een aanklikbare minikaart van de notitie rechts inschakelen. Beide staan standaard uit, volgen de standaardpagina-indeling en worden niet geëxporteerd. De regelnummers volgen de zichtbare regels na automatische regelafbreking en houden rekening met ingeklapte secties."
+    ],
+    "editors/markdown": [
+      "De app bevat meerdere Markdown-editors, van eenvoudig tot uitgebreid. Ze tonen standaard-Markdown, zoals koppen, nadruk, lijsten, links, afbeeldingen, tabellen en codeblokken met een begin- en eindmarkering, in een voorvertoning die direct wordt bijgewerkt.",
+      "Codeblokken met het taallabel mermaid worden als diagrammen in de voorvertoning weergegeven waar dat wordt ondersteund."
+    ],
+    "editors/code": [
+      "De code-editor ondersteunt syntaxismarkering voor veel talen. Kies de taal in de editor. Je keuze wordt bij de notitie opgeslagen.",
+      "Gebruik de code-editor voor codefragmenten, configuratiebestanden en overzichten van opdrachten die leesbaar moeten zijn en die je makkelijk wilt kunnen kopiëren en plakken."
+    ],
+    "editors/spreadsheet": [
+      "De spreadsheeteditor maakt van je notitie een raster van cellen voor tabelgegevens, eenvoudige begrotingen en overzichten. De gegevens zijn net als bij andere notities versleuteld.",
+      "Voor losse tabellen in een langer document is het tabelblok van Super vaak handiger dan een afzonderlijke spreadsheetnotitie."
+    ],
+    "editors/mermaid": [
+      "Met Mermaid beschrijf je diagrammen in tekst. Die tekst wordt weergegeven als stroomdiagram, sequentiediagram, Gantt-diagram of een ander schema. De Super-editor heeft een speciaal Mermaid-blok. Oudere Markdown-editors tonen codeblokken met het taallabel mermaid indien mogelijk als diagram in de voorvertoning."
+    ],
+    "editors/checklists": [
+      "Houd taken bij in een checklistnotitie of in een checklistblok in een Super-notitie. Vink items af zodra ze klaar zijn. Afhankelijk van de editor kun je voltooide items groeperen of verbergen.",
+      "Selecteer een checklistitem in een Super-notitie om het lint ‘Checklist’ te openen. Met ‘Organiseren’ kun je voltooide taken onderaan binnen je selectie of onderaan in de huidige sectie plaatsen. Je kunt de voltooide taken van die sectie ook naar een sectie ‘Voltooide taken’ verplaatsen. Taakinstellingen blijven behouden en subtaken blijven bij hun hoofdtaak. Voltooide subtaken kun je binnen hun eigen lijst onderaan plaatsen. Persoonlijke selectievakjes blijven actief, omdat ze geen gedeelde voltooiingsstatus hebben.",
+      "Door een dagnotitie met checklistblokken te combineren, kun je een eenvoudig taakoverzicht in kalenderstijl maken."
+    ],
+    "organization/tags": [
+      "Gebruik labels om verwante notities te groeperen. Een notitie kan meerdere labels hebben. Sleep een label op een ander label om ze te nesten en een structuur vergelijkbaar met mappen te maken.",
+      "Maak een label met de knop voor toevoegen in het navigatiepaneel.",
+      "Sleep een notitie op een label of voeg labels toe via de opties van de notitie.",
+      "Sleep een label naar een ander label om het als submap te nesten."
+    ],
+    "organization/smart-views": [
+      "Slimme weergaven zijn opgeslagen filters die zich automatisch bijwerken. Stel regels in voor bijvoorbeeld een bepaald label, een notitietype of een favoriete notitie. De weergave laat steeds de overeenkomende notities zien, zonder dat je elk item handmatig hoeft te labelen.",
+      "Gebruik slimme weergaven voor bijvoorbeeld ‘Zonder label’, ‘Favorieten’, ‘Bestanden’ of ‘Onlangs bijgewerkt’. De app houdt deze weergaven automatisch bij."
+    ],
+    "organization/pinning": [
+      "Vastzetten",
+      "Houdt de notitie bovenaan de lijst.",
+      "Markeren als favoriet",
+      "Markeert een notitie als belangrijk. Je vindt gemarkeerde notities in ‘Favorieten’.",
+      "Archiveren",
+      "Haalt de notitie uit de hoofdlijst zonder deze te verwijderen.",
+      "Naar de prullenbak verplaatsen",
+      "Verplaatst de notitie naar de prullenbak. Leeg de prullenbak om de notitie definitief te verwijderen.",
+      "De prullenbak legen is definitief. Zodra dit is gesynchroniseerd, kun je verwijderde notities alleen nog herstellen vanuit een back-up."
+    ],
+    "organization/search": [
+      "Gebruik het zoekveld boven de notitielijst om in de huidige weergave op titel of inhoud te filteren. De app doorzoekt de ontsleutelde gegevens op je eigen apparaat, zodat je zoekopdracht snel en privé blijft.",
+      "Combineer zoeken met een slimme weergave of een label om de resultaten tot een deel van je notities te beperken."
+    ],
+    "organization/note-options": [
+      "Via het menu met notitieopties vind je alle acties voor een notitie op één plek:",
+      "Wijzig het notitietype of de editor.",
+      "Zet de notitie vast, markeer die als favoriet of archiveer die.",
+      "Beveilig de notitie zodat authenticatie vereist is om die te openen.",
+      "Wijzig de voorvertoning in de lijst, de spellingcontrole en de breedte van de editor.",
+      "Dupliceer of exporteer de notitie, of verplaats die naar de prullenbak."
+    ],
+    "files/uploading": [
+      "Sleep een bestand naar een notitie of gebruik de optie om een bijlage toe te voegen in de werkbalk van de editor of het menu met notitieopties.",
+      "Het bestand wordt op je apparaat versleuteld en naar je server geüpload.",
+      "Je vindt alle uploads onder Bestanden. Daar kun je ze aan een of meer notities koppelen.",
+      "Als je bestanden opent, worden ze net als notities gedownload en op je apparaat ontsleuteld.",
+      "Een download wordt pas geaccepteerd als alle aangekondigde versleutelde blokken zijn ontvangen en correct geauthenticeerd. De geauthenticeerde eindmarkering moet exact aan het einde staan. Bij afgekorte, te grote, ongeldige of gemanipuleerde gegevens verschijnt een foutmelding. Een geauthenticeerd bestand zonder inhoud is wel geldig."
+    ],
+    "files/encryption": [
+      "Bestandsinhoud is end-to-endversleuteld. De server bewaart alleen versleutelde gegevens. De maximale bestandsgrootte en de opslaglimieten hangen af van je serverconfiguratie. Als je zelf host, stel je die zelf in.",
+      "Deze versie geeft onbeperkt bestandstokens uit aan gratis accounts. Je hebt dus geen abonnement nodig om bestanden te uploaden. De praktische limieten hangen af van je server en de beschikbare opslag."
+    ],
+    "sync/how-it-works": [
+      "Wanneer je bent aangemeld en online bent, blijft de app versleutelde wijzigingen met je server synchroniseren. Lokale wijzigingen worden in de wachtrij gezet en geüpload. De app downloadt wijzigingen van andere apparaten en voegt ze samen. Alle gegevens blijven tijdens de overdracht en opslag versleuteld.",
+      "Bij de eerste synchronisatie na het aanmelden op een nieuw apparaat wordt je volledige versleutelde gegevensverzameling gedownload. Daarna worden alleen wijzigingen gesynchroniseerd."
+    ],
+    "sync/multi-device": [
+      "Installeer de app op het nieuwe apparaat.",
+      "Stel dezelfde synchronisatieserver in.",
+      "Meld je aan met je e-mailadres en je wachtwoord en gebruik de tweede factor als je die hebt ingeschakeld.",
+      "Zolang de apparaten online zijn, verschijnen wijzigingen op een apparaat binnen enkele seconden op de andere apparaten."
+    ],
+    "sync/conflicts": [
+      "Als je dezelfde notitie op twee apparaten bewerkt voordat ze synchroniseren, bijvoorbeeld omdat beide offline waren, bewaart de app beide versies. Naast het origineel staat een conflictversie. Je kunt de wijzigingen samenvoegen en de extra kopie daarna verwijderen.",
+      "Een conflictversie beschermt je werk. Neem de gewenste inhoud uit de conflictversie over in de hoofdnotitie en verplaats de extra versie daarna naar de prullenbak."
+    ],
+    "sync/offline": [
+      "De app is ontworpen voor offline gebruik. Je kunt alles zonder verbinding lezen en bewerken. Wijzigingen worden lokaal opgeslagen en automatisch gesynchroniseerd zodra je weer verbinding hebt.",
+      "Als het apparaat de synchronisatiedatabase niet kan openen of het opslagquotum van de browser schrijven verhindert, blijft er een waarschuwing over lokale opslag staan. Maak schijfruimte vrij, controleer de opslagmachtigingen van de browser en probeer opnieuw op te slaan. Via de instellingen voor Opslag kun je het ruimtegebruik bekijken. Wis geen websitegegevens zolang er notities zijn die niet zijn gesynchroniseerd. De waarschuwing verdwijnt zodra er in dezelfde getroffen lokale opslag weer met succes wordt geschreven. Succesvolle aanvragen of schrijfbewerkingen op andere plekken heffen de waarschuwing niet op.",
+      "De app controleert bij het opstarten en regelmatig zolang de app zichtbaar is hoeveel browseropslag naar schatting wordt gebruikt. Bij terugkeer naar de app gebeurt dit maximaal één keer per minuut. De schatting gaat over het opslagquotum van de website in de browser, niet over vrije fysieke schijfruimte. Als de schatting niet beschikbaar is, betekent dit niet dat het probleem is opgelost. De waarschuwingen gelden voor dit apparaat en deze browser. Een opslagprobleem op de ene computer verklaart niet waarom een andere deelnemer de notitie alleen kan lezen.",
+      "Als je offline bent, bestaan je wijzigingen alleen op het apparaat totdat het opnieuw synchroniseert. Wis je lokale gegevens pas na een geslaagde synchronisatie."
+    ],
+    "backups/why-backups": [
+      "Een beheerder kan je wachtwoord op de server niet zo resetten dat je notities daarmee kunnen worden ontsleuteld. Optioneel accountherstel werkt alleen als je het vooraf hebt ingesteld en de aparte herstelcode nog hebt. Back-ups blijven essentieel bij verloren apparaten, onbedoelde verwijdering, beschadigde accounts, onbereikbare herstelgegevens of verlies van de herstelcode.",
+      "Exporteer regelmatig een versleutelde back-up en bewaar kopieën op meer dan één plek.",
+      "Je kunt een versleutelde back-up met je wachtwoord op elk apparaat terugzetten.",
+      "Als je accountherstel inschakelt, bewaar de moeilijk te raden code dan apart van zowel het account als je enige back-up.",
+      "Bewaar voor herstel zonder die code een kopie die je onafhankelijk kunt terugzetten, zoals een zorgvuldig beveiligde ontsleutelde export of een versleutelde export waarvan je het wachtwoord nog weet.",
+      "Controleer af en toe of je een back-up daadwerkelijk kunt terugzetten."
+    ],
+    "backups/export-import": [
+      "Exporteren",
+      "Kies Exporteren in het accountmenu. Je kunt kiezen uit de volgende indelingen:",
+      "Versleutelde eigen indeling: een volledig versleuteld archief dat geschikt is voor back-ups.",
+      "Ontsleutelde eigen indeling: een volledig archief in leesbare, onbeschermde vorm.",
+      "Markdown: je notities als platte .md-bestanden die je in andere apps kunt gebruiken.",
+      "Importeren",
+      "Gebruik Importeren om een back-up in de eigen indeling van Standard Notes of Standard Red Notes in te lezen. Voor een versleutelde back-up vraagt de app om het bijbehorende wachtwoord. Een ontsleutelde back-up kun je direct importeren.",
+      "Exporteer een back-up in de eigen indeling voordat je gegevens importeert. Zo kun je terug naar de vorige staat als het resultaat van de import niet klopt."
+    ],
+    "backups/automatic": [
+      "Onder Voorkeuren → Back-ups kun je automatische back-ups inschakelen, zodat er volgens een schema een nieuwe kopie wordt opgeslagen. De beschikbare bestemmingen hangen af van het platform. De desktop-app kan bijvoorbeeld naar een lokale map schrijven.",
+      "Maak naast automatische back-ups af en toe een handmatige export die je buiten het apparaat bewaart."
+    ],
+    "backups/restore": [
+      "Open Importeren in het accountmenu.",
+      "Kies het back-upbestand in de eigen indeling, versleuteld of ontsleuteld.",
+      "Voor een versleutelde back-up voer je het bijbehorende wachtwoord in.",
+      "Controleer de geïmporteerde notities en verwerk eventuele dubbele exemplaren.",
+      "Met importeren voeg je items toe. Je bestaande gegevens blijven behouden. Importeer in een leeg account als je gegevens naar een nieuw account terugzet, zodat je de gegevensverzamelingen niet door elkaar haalt."
+    ],
+    "self-hosting/overview": [
+      "Standard Red Notes is ontworpen voor zelfhosting. Als je je eigen server beheert, blijven zowel de versleutelde gegevens als de beperkte synchronisatiemetadata op infrastructuur die jij beheert. Je bepaalt zelf de limieten en hebt geen abonnement nodig.",
+      "De meegeleverde installatie bestaat uit containers die samen worden aangestuurd: de app met de statische webinterface en het centrale toegangspunt, de server voor synchronisatie, authenticatie, bestanden, revisies en de API-gateway met ingebouwde realtimegateway, een database, een cache en een lokale SNS/SQS-emulator."
+    ],
+    "self-hosting/architecture": [
+      "App",
+      "De statische webclient en het centrale toegangspunt. nginx levert de interface en stuurt API-verzoeken, bestanden en de realtime socket door via dezelfde oorsprong.",
+      "Server",
+      "Authenticatie, synchronisatie, bestanden, revisies en de API-gateway draaien samen onder één procesbeheerder. De server slaat versleutelde gegevens op en verifieert je identiteit. Deze container publiceert zelf geen poorten.",
+      "Realtimegateway",
+      "De realtimegateway draait binnen het proces van de API-gateway, zonder afzonderlijke container. Hij antwoordt op dezelfde poort via het pad /sockets van het centrale toegangspunt.",
+      "Database",
+      "Bewaart versleutelde items en accountmetadata.",
+      "Cache",
+      "Bewaart sessies, tijdelijke gegevens en de gedeelde status die de realtimegateway nodig heeft.",
+      "De browser bereikt alle onderdelen via één oorsprong. Je hoeft dus geen aanmeldgegevens te configureren voor verzoeken tussen verschillende oorsprongen. De client gebruikt standaard zijn eigen oorsprong als synchronisatieserver en gebruikt voor bestanden het adres dat de server doorgeeft."
+    ],
+    "self-hosting/cookies-auth": [
+      "Voor browsersessies verifieert de server verzoeken met sessiecookies die bij het aanmelden worden ingesteld: een access-token-cookie en een refresh-token-cookie. De client moet deze cookies meesturen en de server moet ze accepteren. Als de instellingen aan een van beide kanten niet bij je installatie passen, mislukken alle verzoeken waarvoor authenticatie nodig is.",
+      "Belangrijkste instellingen",
+      "COOKIE_DOMAIN",
+      "Laat de waarde leeg om een host-only-cookie te gebruiken die werkt met localhost, een hostnaam zonder domein of een IP-adres. Stel deze waarde alleen in voor een HTTPS-installatie met een eigen domein.",
+      "COOKIE_SECURE",
+      "Gebruik false voor zelfhosting via onversleuteld HTTP en true wanneer je de installatie via HTTPS aanbiedt.",
+      "COOKIE_SAME_SITE",
+      "Lax is geschikt als de app en de API op dezelfde site draaien. None vereist Secure.",
+      "CORS",
+      "CORS is voor de meegeleverde installatie niet nodig, omdat de app en de API dezelfde oorsprong hebben. Als je een client elders host, stuurt de server de ingestelde oorsprong terug in de antwoordheader en staat hij toe dat de client sessiegegevens meestuurt.",
+      "Zie je herhaaldelijk fout 401 ‘Invalid login credentials’ en meldt de browserconsole dat cookies zijn afgewezen met ‘rejected for invalid domain’? Dan komt het cookiedomein niet overeen met je host. Laat de domeinwaarde leeg voor localhost of een IP-adres, zodat de cookie alleen voor de host geldt (host-only)."
+    ],
+    "self-hosting/smtp": [
+      "In de volledige installatie met Redis kan een beheerder onder Voorkeuren → Admin → Server → E-mailbezorging profielen voor SMTP, SendGrid, Mailgun en AWS SES maken en prioriteren. Geef aan of na een mislukte poging het volgende ingeschakelde profiel mag worden gebruikt. Stel per relay een afzonderlijke limiet in, bijvoorbeeld 100 berichten per 60 seconden. Wijzigingen worden meteen toegepast.",
+      "Je kunt geheime gegevens invoeren zonder ze later terug te lezen. Ze worden versleuteld met een sleutel die van de bestaande versleutelingssleutel van de server is afgeleid. Sla de instellingen op en kies daarna ‘Test verzenden’. ‘Wachtrij vernieuwen’ toont alleen de bezorgstatus en operationele metadata waaruit gevoelige gegevens zijn weggelaten. Hier kun je geschikte opdrachten opnieuw proberen of verwerpen. ‘Logboeken vernieuwen’ toont de resultaten en tijdstippen van bezorgpogingen, eveneens zonder gevoelige gegevens. Geen van beide weergaven toont ontvangers of berichtinhoud.",
+      "De wachtrij probeert tijdelijke fouten opnieuw en kan opdrachten na de laatste poging de status ‘dead’ geven. Acceptatie van een opdracht wordt duurzaam vastgelegd en is idempotent. De bezorging door de provider werkt volgens het ‘at least once’-principe, waarbij een bericht meer dan één keer kan aankomen. Als bij een time-out onbekend is of de provider het bericht al heeft bezorgd, kan er een duplicaat ontstaan. De installatie voor één gebruiker of thuisgebruik die haar status in het geheugen bewaart, gebruikt één rechtstreekse SMTP-verbinding zonder de geavanceerde relay- en wachtrijfuncties. Redis Cluster gebruikt dezelfde compatibele SMTP-route.",
+      "Zonder werkende relay kun je de magic-linkfunctie niet inschakelen of gebruiken. Verificatiecodes verschijnen nooit in een niet-geauthenticeerd API-antwoord of op het aanmeldscherm."
+    ],
+    "self-hosting/updating": [
+      "Als je de configuratie wijzigt of nieuwe code ophaalt, bouw je de betreffende image opnieuw en maak je de container opnieuw aan. Als alleen de configuratie is veranderd, hoef je meestal alleen de container opnieuw aan te maken. Bij codewijzigingen bouw je eerst de image opnieuw.",
+      "Maak steeds de container van één dienst opnieuw aan, bijvoorbeeld alleen die van de server of alleen die van de app. Zo blijft de onderbreking beperkt. Zorg voor een recente back-up voordat je een grotere update uitvoert."
+    ],
+    "assistant/overview": [
+      "Open de assistent via de werkbalk om over je notities te praten en ermee te werken. Je kunt notities zoeken, samenvatten, opstellen, bewerken en ordenen.",
+      "Acties op het AI-lint openen een gesprek met de geselecteerde tekst. Zonder selectie gebruiken ze de huidige notitie. Een gesprek met dezelfde context wordt hergebruikt. Een andere context opent een nieuwe chat. In de groep Checklist kun je taken sorteren, categoriseren, duidelijker formuleren of opsplitsen. De assistent gebruikt de gebruikelijke machtigingen en laat wijzigingen ter beoordeling zien.",
+      "Als je bent aangemeld, wordt de chatgeschiedenis versleuteld in je account en zoals andere items gesynchroniseerd tussen tabbladen, browsers en apparaten. Dat kan via de socket als die beschikbaar is. Bij het openen van een chat van een ander apparaat start geen nieuwe AI-taak. De geschiedenis toont gesprekken zonder de focus te verplaatsen. Met de middelste muisknop verberg je een chattabblad terwijl het werk doorloopt. Verwijderen wist de gesynchroniseerde geschiedenis en laat een versleutelde verwijdermarkering achter, zodat een ouder controlepunt de chat niet kan terugzetten.",
+      "Context en gereedschapsmachtigingen staan boven het berichtveld. Je kunt de huidige tekstselectie als context gebruiken in plaats van de hele notitie. Onder het veld staan de invoer- en uitvoertokens die de aanbieder heeft gemeld. Het percentage van het contextvenster verschijnt alleen als de aanbieder de limiet meldt. Het chattotaal geldt voor de geopende weergave.",
+      "De assistent werkt binnen je account en gebruikt de ontsleutelde notities lokaal in je browsersessie."
+    ],
+    "assistant/providers": [
+      "Kies onder Instellingen → Assistent een verbinding en een model. Je kunt een lokale server gebruiken, zoals LM Studio of Ollama, of een OpenAI-compatibel eindpunt, zoals OpenAI, OpenRouter of een eigen server.",
+      "Kies een aanbieder of verbinding.",
+      "Stel de basis-URL in. Voor een lokale server verwijst die naar je eigen computer.",
+      "Voer een API-sleutel in als de aanbieder die vereist. Voor lokale servers is dat meestal niet nodig.",
+      "Kies ‘Modellen ophalen’ om de beschikbare modellen van het eindpunt te laden. Selecteer daarna een model.",
+      "De app kan rechtstreeks met een eindpunt verbinden of aanvragen via de Standard Red Notes-server doorsturen. Zie ‘Verbindingsmodi’ voor de verschillen."
+    ],
+    "assistant/connection": [
+      "De assistent kan een model op twee manieren bereiken. In de modus Direct maakt je browser rechtstreeks verbinding met een OpenAI-compatibel eindpunt. In de modus Serverproxy stuurt de Standard Red Notes-server het gesprek door met een sleutel die op de server blijft. Je apparaten slaan die sleutel niet op.",
+      "Directe modus",
+      "De app maakt rechtstreeks verbinding met een OpenAI-compatibel eindpunt, bijvoorbeeld LM Studio (http://localhost:1234/v1), Ollama (http://localhost:11434/v1), OpenRouter, OpenAI of een eigen basis-URL. Als een API-sleutel nodig is, bewaart de app die in je versleutelde, gesynchroniseerde instellingen en stuurt hem alleen naar dat eindpunt. Kies ‘Modellen ophalen’ om de lijst /models op te vragen en een model te selecteren.",
+      "Serverproxymodus",
+      "In de modus Serverproxy stuurt de Standard Red Notes-server telkens één modelaanvraag door met eigen inloggegevens. Je apparaten krijgen deze gegevens niet. Een beheerder stelt assistentprofielen in en wijst ze per account of rol toe. In de app zie je het actieve profiel, de aanbieder en het model voor je aangemelde account. Je lokale voorkeuren voor de directe modus veranderen die toewijzing niet.",
+      "In de proxymodus kan de server het aantal aanvragen per account per dag beperken. De app toont je verbruik ten opzichte van die limiet.",
+      "Modus",
+      "Waar de sleutel staat, wie betaalt en welke limieten gelden",
+      "Direct",
+      "Een eventuele sleutel staat in je versleutelde, gesynchroniseerde instellingen en gaat alleen naar het eindpunt. Je maakt zelf verbinding met de aanbieder en betaalt rechtstreeks. De app stelt hiervoor geen limieten.",
+      "Serverproxy",
+      "De sleutel blijft op de server. Het serveraccount betaalt de aanbieder en kan dagelijkse limieten per account instellen. De app toont het verbruik."
+    ],
+    "assistant/capabilities": [
+      "Terwijl de assistent aan een taak werkt, kun je instructies aanvullen, de taak stoppen, volgende berichten in de wachtrij zetten en volgen hoe de assistent groter werk in stappen opdeelt.",
+      "Kies boven het berichtveld, naast Context en Gereedschap, Chat, Agent, Plan, Onderzoek of Diepgaand onderzoek. Onderzoek leest maximaal drie webpagina’s. Diepgaand onderzoek zoekt, leest en vat bronnen herhaaldelijk samen. Standaard zijn er maximaal 600 unieke pagina’s en 90 minuten beschikbaar. Onder Instellingen → Assistent → Zoeken kun je het aantal bronnen verlagen of een tijdbudget tot 120 minuten instellen. Het onderzoek kan eerder eindigen als er genoeg bewijs is of als er geen bronnen meer zijn. Houd het tabblad open. ‘Stoppen’ breekt het onderzoek af en vernieuwen hervat het niet. Zoekopdrachten en gelezen pagina’s verschijnen in het gereedschapsoverzicht. Bronnen en onderzoeksdetails staan in het ingeklapte onderdeel ‘Bronnen’ onder het rapport. Webtoegang volgt de machtiging ‘Toestaan’, ‘Veilig’ of ‘Strikt’. Openbare zoekopdrachten worden gevormd uit je onderwerp en openbare informatie, zonder context uit privénotities of bijgevoegde afbeeldingen. De opgehaalde tekst gaat naar de ingestelde AI-aanbieder. Rapporten blijven in de chat totdat je ‘Resultaten opslaan in een notitie’ kiest en een nieuwe of bestaande notitie bevestigt. Voor zeer grote toevoegingen aan opgemaakte notities is een nieuwe notitie vereist. Als het volledige rapport te groot is voor de chatopslag, sla het dan op in een notitie voordat je het tabblad sluit. Met ‘Geen notitiecontext’ worden geen notities gelezen. ‘Nieuwe notitie’ kiest een nieuwe bestemming zonder bij selectie al een notitie te maken.",
+      "Alle modi gebruiken gewone chattabbladen met een naam. Je kunt binnen een gesprek van modus wisselen of een nieuwe chat voor een apart onderzoek openen. Eerdere onderzoeksgesprekken openen in dezelfde interface. Als je een tabblad sluit, blijft het opgeslagen gesprek in de geschiedenis staan. Als je het verwijdert, stopt ook de taak. Vernieuwen hervat geen lopende aanvraag. Kies ‘Assistent openen in een editortabblad’ in de kop om het gesprek naast je notitietabbladen voort te zetten. De compacte statusregel voor 5 uur en de week toont het tokenverbruik van je account en wanneer de limiet wordt vernieuwd. Klap ‘Verbruik’ uit voor de invoer-, uitvoer- en contextgegevens van de aanbieder. Beheerders kunnen de gedocumenteerde contextcapaciteit van het model in het AI-profiel instellen. Onbekende waarden en limieten worden als onbekend weergegeven. Je kunt maximaal drie UTF-8-tekstbestanden van elk 32 KiB bijvoegen. JPEG-, PNG- en WebP-afbeeldingen worden lokaal verkleind wanneer afbeeldingsinvoer expliciet is ingeschakeld voor een ondersteund model en een geschikte adapter. Bijlagen gaan naar de AI-aanbieder en worden met de versleutelde chatgeschiedenis opgeslagen. PDF- en Office-documenten worden niet ondersteund. Limieten voor bijlagen en aanvragen voorkomen te grote socketberichten.",
+      "Antwoorden worden standaard in Markdown weergegeven. Gebruik ‘Markdown’ of ‘Platte tekst’ per antwoord om van weergave te wisselen. Kopiëren behoudt de oorspronkelijke berichttekst. Alle gereedschapsacties voor één antwoord staan erboven in een compact, uitklapbaar overzicht met uitkomsten en aantallen wijzigingen. Klap het uit om acties, details, verschillen en de opties Ongedaan maken en Opnieuw uitvoeren te zien.",
+      "‘AI-wijzigingen’ op het editorlint leest de geschiedenis uit de versleutelde gegevens van de notitie. Daar worden wijzigingen in titel of tekst, volledige vervangingen van Super-notities, structurele aanpassingen van taken en blokken en het maken van niet-lege notities opgenomen. Daarbij staan het oorspronkelijke gereedschap, de taak en de herstelbare versies. Inhoud en geschiedenis worden samen opgeslagen. Ongewijzigde inhoud levert geen vermelding op. De geschiedenis bewaart maximaal 12 wijzigingen gedurende 90 dagen, binnen de limiet voor versleutelde gegevens. Oudere, niet-vastgelegde acties zijn hiermee niet te reconstrueren. ‘Accepteren’ en ‘Verwerpen’ behouden de inhoud. ‘Ongedaan maken’ overschrijft geen latere bewerkingen. Opmerkingen, onderwerpen en herinneringen worden apart opgeslagen en verschijnen in dit paneel niet als inhoudswijzigingen.",
+      "Een geweigerde actie stopt de lopende taak en laat in het gesprek zien waarom. Dit kan komen door een geweigerde goedkeuring, een vergrendelde of alleen-lezen notitie, een verzoek buiten de gekozen context of het internetbeleid van de server. Latere gereedschappen en berichten in de wachtrij starten na een weigering niet automatisch. Pas de toegang of goedkeuring aan voordat je een nieuw verzoek start.",
+      "Agent, Onderzoek en Diepgaand onderzoek kunnen via de server op internet zoeken en pagina’s lezen als een zoekdienst is ingesteld. Onder Instellingen → Assistent → Zoeken kun je via een versleutelde accountvoorkeur internettoegang in alle chats uitschakelen. Beheer → AI → Internettoegang bedient de hoofdschakelaar voor de server. Die staat standaard aan. Als die uitstaat, weigert de server zoek- en leesverzoeken voordat hij verkeer naar buiten stuurt. Een accountvoorkeur kan dit beleid niet omzeilen. De webmachtigingen gelden in alle modi. ‘Toestaan’ (standaard) zoekt en leest zonder afzonderlijke bevestiging. ‘Veilig’ vraagt bij elke zoekopdracht, leest de gevonden URL’s automatisch en vraagt toestemming voor andere URL’s. ‘Strikt’ vraagt bij elke zoekopdracht en elke pagina. De machtigingen respecteren de internetinstellingen voor account en server. Zoeken in notities blijft ook zonder internettoegang beschikbaar. Openbare zoekgereedschappen kunnen zoeken binnen GitHub, GitLab, Codeberg, Bitbucket, SourceHut, npm en PyPI, met aanwijzingen voor repositories, code, issues, releases en documentatie. Ze gebruiken de ingestelde openbare zoekindex. Die biedt geen geauthenticeerde repository-API’s of volledige codezoekfunctie. Bij het lezen van een pagina kun je letterlijke tekst zoeken en maximaal tien korte fragmenten ophalen. Alle functies gebruiken dezelfde serverproxy en hetzelfde webbeleid. Privérepositories en browserautomatisering met JavaScript worden niet ondersteund. Aparte gereedschappen gebruiken de eigen GitHub- en GitLab-API’s om repositorybestanden, issues, pull- of mergeverzoeken, discussieopmerkingen, gewijzigde bestanden en releaseopmerkingen te lezen. Crossref-zoekopdrachten en DOI-opvragingen leveren academische metadata. De meegeleverde PDFium-component leest openbare PDF’s per pagina (5 MiB, maximaal 20 pagina’s per aanvraag). Gescande documenten hebben OCR nodig. Releases worden op aanvraag opgezocht. Je kunt in de zoekinstellingen ook kiezen voor een koppeling met een privébot op Telegram. Koppel met een code die tien minuten geldig is, laat de assistent de inbox lezen en keur antwoorden goed. De koppeling werkt niet als onbeheerde bot en geeft versleutelde notities niet automatisch vrij. Beheerders moeten de botgegevens en webhook instellen.",
+      "Het kleine sluitpictogram laat je de privacyherinnering sluiten. Kies voor deze keer, 15 dagen of voorgoed. De opgeslagen keuze geldt voor de assistentwerkruimte van dit account in deze browser. Verbergen verandert de vereiste goedkeuringen of de bestemming van berichten, notitiefragmenten en webzoekopdrachten niet.",
+      "Bijsturen. Schrijf tijdens het werk een bericht en kies ‘Antwoord bijsturen’ of druk op Enter. De assistent gebruikt de instructie bij de volgende stap zonder opnieuw te beginnen. Het bericht krijgt de markering ‘↳ Aanwijzing’.",
+      "Onderbreken. Gebruik ‘Stoppen’ naast ‘Huidige aanvraag’ bovenaan het gesprek of bij de berichtacties. De aanmaak van de reactie stopt en openstaande instructies en berichten verdwijnen uit de wachtrij. ‘Bezig met stoppen…’ blijft zichtbaar zolang een reeds gestarte opslagbewerking loopt. Voltooide notitiewijzigingen blijven in ‘AI-wijzigingen’ staan, waar je ze kunt controleren of ongedaan maken.",
+      "Wachtrij. Berichten die je tijdens een lopende taak in de wachtrij zet, worden daarna automatisch in volgorde uitgevoerd. Je kunt ze inzien en verwijderen.",
+      "Delegeren. Bij een grote taak kan de assistent een afgebakende opdracht aan een subagent met dezelfde gereedschappen geven en daarna met diens samenvatting verdergaan. Subagenten kunnen niet verder delegeren.",
+      "Plan en taken. Bij meerstapswerk maakt de assistent een korte checklist ‘Plan’ en werkt hij deze tijdens de taak bij (○ wachtend, ◐ bezig, ✓ klaar).",
+      "Na het verzenden verschijnt je bericht eerst lokaal met ‘Bezig met voorbereiden…’ terwijl de app notities en gedeelde chats controleert. Het verzoek aan de aanbieder begint nadat de beurt is opgeslagen. Nieuwe chats zonder verzonden bericht blijven concepten in de assistentweergave. Modus en titel worden bij het eerste bericht opgeslagen, zodat er geen lege gesprekken in de gesynchroniseerde geschiedenis komen. Een opslagfout tijdens het bewaren van een gesprek blijft zichtbaar zodat je het opnieuw kunt proberen zodra opslag beschikbaar is.",
+      "Je kunt de assistent meteen bijsturen of de volgende aanvraag alvast in de wachtrij zetten om die automatisch uit te voeren."
+    ],
+    "assistant/retrieval-search": [
+      "De assistent kan passages in je notities op relevantie rangschikken en vragen beantwoorden zonder elke notitie te lezen. De berekening (BM25) draait volledig lokaal in je browser. Voor deze rangschikking gaat niets naar een server en blijft de end-to-endversleuteling intact.",
+      "Zoeken met AI in de notitielijst",
+      "De schakelaar ‘Zoeken met AI’ onder Instellingen → Assistent staat standaard uit. Als je hem inschakelt, gebruikt de notitielijst dezelfde lokale relevantieberekening om resultaten anders te ordenen. Zonder deze optie blijft zoeken bij letterlijke overeenkomsten.",
+      "Zowel het ophalen van passages als zoeken met AI gebeurt volledig op je apparaat. Voor de rangschikking worden geen notitiegegevens verzonden. De end-to-endversleuteling blijft intact."
+    ],
+    "assistant/privacy": [
+      "De assistent gebruikt de aanbieder die jij instelt. Bij een lokale aanbieder zoals LM Studio of Ollama blijven je berichten en notitie-inhoud op je computer. Bij een gehoste aanbieder verwerkt die partij de inhoud die je verstuurt volgens haar eigen voorwaarden.",
+      "Gebruik een lokaal model als privacy vooropstaat. Kies zorgvuldig welke notities je met een gehoste aanbieder deelt."
+    ],
+    "collaboration/vaults": [
+      "Een gedeelde kluis bevat notities die je met andere accounts deelt. De app beheert het lidmaatschap en de sleutels zo dat alleen leden de inhoud van de kluis kunnen ontsleutelen. De server ziet nooit onversleutelde inhoud.",
+      "Voeg personen uit je contacten toe aan een kluis en zet de notities die je wilt delen erin."
+    ],
+    "collaboration/contacts": [
+      "Contacten zijn de mensen met wie je samenwerkt. Als je iemand toevoegt, wisselen jullie de openbare gegevens uit die nodig zijn om versleutelde inhoud te delen. Verifieer een contact via een vertrouwd kanaal voordat je gevoelige informatie deelt.",
+      "Verificatie helpt voorkomen dat iemand zich als je contact kan voordoen. Bevestig de identiteit van het contact persoonlijk of via een ander vertrouwd kanaal."
+    ],
+    "collaboration/realtime": [
+      "Met realtime samenwerking kunnen leden van een gedeelde kluis die op dat moment schrijf- of beheerdersrechten hebben, waaronder de maker van de notitie, tegelijkertijd dezelfde notitie bewerken. Je ziet wie aanwezig is, reacties worden versleuteld uitgewisseld en wijzigingen verschijnen direct. Elke client versleutelt zijn wijzigingen voordat de zelfgehoste gateway ze doorstuurt. De gateway kan die gegevens niet lezen.",
+      "Als een actieve medebewerker boven of onder het zichtbare deel van de editor werkt, verschijnt aan die rand een kleine gekleurde pijl van 22 pixels. Houd de aanwijzer boven de pijl om de naam te zien of klik erop om naar de positie van de medebewerker te gaan. Je eigen tekstcursor blijft staan. De editor volgt de medebewerker nooit automatisch.",
+      "Via ‘Controleren’ open je de zijbalk voor reacties. Per nieuwe reactie bepaal je wie deze kan zien (alleen jij of leden van de notitie) en waaraan die gekoppeld is: de hele notitie, een checklistitem, geselecteerde tekst of de sectie onder de bijbehorende kop. Antwoorden volgen de instellingen van hun gespreksdraad. Het wijzigen van de opties voor een concept filtert of wijzigt opgeslagen reacties niet. Je kunt de uitleg over privéreacties permanent verbergen. Typ @self om naar je eigen aangemelde account te verwijzen. Voor de reactietools van de assistent gelden dezelfde toegangs- en bevestigingsregels. Andere leden krijgen alleen een melding als je daarvoor kiest.",
+      "Reacties bij geselecteerde tekst of secties bewaren een letterlijk citaat met de exacte positie. Als het document vóór het verzenden verandert, blijft het concept beschikbaar zodat je de tekst opnieuw kunt vastleggen. Als latere bewerkingen het citaat van zijn opgeslagen positie verplaatsen, verschijnt de markering niet meer. Zo komt die niet bij tekst te staan die niets met de reactie te maken heeft.",
+      "Kluisleden met alleen leesrechten en accountsessies of MCP-sessies in alleen-lezenmodus kunnen niet deelnemen aan de realtime relay. De gewone versleutelde synchronisatie blijft werken en ze kunnen de inhoud bekijken waarvoor ze in de kluis toegang hebben. Als de relay niet beschikbaar is, bewaren en synchroniseren clients bewerkte notities via het gewone versleutelde proces.",
+      "De realtime relay is in elke installatie standaard ingeschakeld, ook in de all-in-one-container en bij installatie via LXC. Daar beheert één proces alle socketverbindingen en draait de relay binnen datzelfde proces, zonder externe Redis-host. De realtime status wordt niet bewaard bij een herstart. Medebewerkers sluiten opnieuw aan bij de sessie en synchroniseren opnieuw. Er gaat niets verloren, omdat wijzigingen en reacties sowieso via de gewone versleutelde synchronisatie worden bewaard. Een externe Redis-host is alleen nodig als meerdere exemplaren van de gateway dezelfde database gebruiken.",
+      "Als live-updates stoppen terwijl gewone synchronisatie nog werkt, kan een beheerder kijken onder Instellingen → Admin → Diagnostiek. De sectie met de realtimestatus toont of aan het proces dat antwoordde een gateway is gekoppeld, of een pushbridge wijzigingsmeldingen doorgeeft, of de samenwerkingsrelay verbinding heeft en hoeveel pushmeldingen sinds de start van die gateway zijn verstuurd. De sectie dient ter informatie en bepaalt niet of de server als gereed wordt aangemerkt. Een werkende server met beperkte realtime functies is dus een verwachte combinatie."
+    ],
+    "automation/mcp-overview": [
+      "De MCP-bridge is een server voor het Model Context Protocol die een AI-agent koppelt aan je Standard Red Notes-account. De bridge draait zonder grafische interface, meldt zich aan bij je server en stelt hulpmiddelen beschikbaar waarmee een agent met je notities kan werken.",
+      "De bridge gebruikt de aanmeldgegevens die je opgeeft. Standaard heeft hij alleen leesrechten. Schrijfrechten moet je expliciet inschakelen."
+    ],
+    "automation/mcp-setup": [
+      "Configureer de bridge met je server-URL en je accountgegevens. Geef ook een 2FA-code op als je account daarom vraagt. Schakel schrijfrechten alleen in als je wilt dat de agent wijzigingen aanbrengt. Verbind vervolgens je client die MCP ondersteunt met de bridge.",
+      "Maak een eigen account voor de bridge of kies bewust welk account deze gebruikt. Laat schrijven uitgeschakeld totdat je de werkwijze vertrouwt."
+    ],
+    "automation/capabilities": [
+      "Notities en labels lezen en doorzoeken.",
+      "Nieuwe notities maken en bestaande notities bewerken als schrijven is ingeschakeld.",
+      "Notities ordenen door labels toe te voegen, notities vast te zetten en ze te verplaatsen.",
+      "Doorlopend synchroniseren, zodat wijzigingen van medebewerkers zichtbaar zijn.",
+      "De agent gebruikt dezelfde versleutelde synchronisatie als elke andere client. Met de aanmeldgegevens die je opgeeft ontsleutelt hij de gegevens lokaal."
+    ],
+    "automation/http-api": [
+      "Je zelfgehoste server biedt de volledige Standard Notes HTTP-API aan via zijn gateway. Die omvat aanmelden met PKCE, synchronisatie, items en bestanden, instellingen, sessies, tweefactorauthenticatie en samenwerking, plus de uitbreidingen van deze fork: app-wachtwoorden, intrekbare MCP-tokens, openbare deellinks en de proxy voor de AI-assistent.",
+      "De volledige documentatie staat in de projectrepository onder docs/API.md. Er staat ook een link in de sectie ‘API’ van de README. De documentatie behandelt de basis-URL, versiebeheer en het authenticatiemodel, bevat een voorbeeld met curl en groepeert alle eindpunten per onderwerp.",
+      "Omdat notities eind-tot-eindversleuteld zijn, bestaan de gegevens van items uit versleutelde tekst. De meegeleverde srn-client CLI is de eenvoudigste client die dezelfde werkwijze volgt als de app. Deze gebruikt het werkelijke aanmeld- en items-key-protocol, zodat wijzigingen net als in de app versleuteld terug worden gesynchroniseerd."
+    ],
+    "shortcuts/common": [
+      "Welke toetsen je gebruikt, hangt af van je platform. De Ctrl-toets op Windows en Linux is op macOS meestal Cmd. Dit zijn de meest gebruikte acties:",
+      "Nieuwe notitie maken",
+      "Ctrl/Cmd + Alt + N",
+      "Notities zoeken",
+      "Ctrl/Cmd + F (in de notitielijst)",
+      "Volgende of vorige notitie",
+      "Pijltjestoetsen in de notitielijst",
+      "Focusmodus in- of uitschakelen",
+      "Zie Voorkeuren → Sneltoetsen",
+      "Vastzetten, markeren als favoriet en andere acties",
+      "Via het menu met notitieopties",
+      "Open Voorkeuren → Sneltoetsen voor de volledige, aanpasbare lijst van sneltoetsen op jouw platform."
+    ],
+    "troubleshooting/cant-sign-in": [
+      "Controleer je wachtwoord",
+      "Controleer of je het juiste accountwachtwoord invoert. Als je accountherstel hebt ingeschakeld voordat je je wachtwoord kwijtraakte en de aparte code nog hebt, ga je terug naar het aanmeldscherm en kies je Account herstellen met een accountherstelcode. Anders kan een beheerder je wachtwoord niet zo resetten dat het bestaande account kan worden ontsleuteld. Zet een onafhankelijk bruikbare back-up terug in een nieuw account. Voor een versleutelde back-up heb je nog steeds het bijbehorende wachtwoord nodig.",
+      "Cookieproblemen bij zelfhosting",
+      "Als je op een eigen server direct na het aanmelden herhaaldelijk fout 401 krijgt, vooral als de browserconsole aangeeft dat cookies ‘rejected for invalid domain’ zijn, wordt de sessiecookie niet opgeslagen of niet verstuurd. Laat het cookiedomein leeg om de cookie voor localhost of een IP-adres tot de host te beperken (host-only). Schakel Secure uit voor onversleuteld HTTP. Controleer of de client inloggegevens meestuurt bij aanvragen naar een andere origin.",
+      "Herlaad de app volledig nadat je de cookie-instellingen hebt aangepast en meld je opnieuw aan om een nieuwe, geldige cookie op te slaan."
+    ],
+    "troubleshooting/not-syncing": [
+      "Controleer of je online bent en je met een account hebt aangemeld.",
+      "Controleer of de app naar de juiste synchronisatieserver verwijst.",
+      "Als je zelf host, controleer dan of de server werkt en of de authenticatie via cookies correct is ingesteld.",
+      "Kijk of er conflictversies zijn. Die wijzen erop dat er wel is gesynchroniseerd, maar dat er verschillende versies van een notitie bestonden.",
+      "Om verlies van nog niet gesynchroniseerde wijzigingen te voorkomen, wis je geen lokale gegevens totdat je hebt gecontroleerd of de upload is geslaagd."
+    ],
+    "troubleshooting/lost-2fa": [
+      "Als je het apparaat met de authenticator-app kwijtraakt, voeg het account dan toe aan een nieuwe authenticator met de geheime sleutel of back-upsleutel die je bij het instellen van 2FA hebt bewaard. Als je eerder e-mail als tweede factor hebt ingeschakeld en de server nog steeds berichten kan bezorgen, kun je je aanmelden met de code die je per e-mail ontvangt.",
+      "Zonder geheime sleutel of alternatieve tweede factor kun je je mogelijk niet meer aanmelden. Bewaar de geheime sleutel daarom veilig wanneer je tweefactorauthenticatie instelt."
+    ],
+    "troubleshooting/reset": [
+      "Als je lokale gegevens wist, verwijder je de versleutelde database van de app op je apparaat. Bij een gesynchroniseerd account kun je je opnieuw aanmelden en de gegevens van de server downloaden. Als je de app zonder account of alleen offline gebruikt, is de verwijdering definitief.",
+      "Exporteer altijd een back-up voordat je lokale gegevens wist en controleer of je laatste wijzigingen zijn gesynchroniseerd."
+    ]
   }
 }
