@@ -49,6 +49,7 @@ import assistantSelectionTools from './pt-PT/assistantSelectionTools'
 import shortcutSettingsDetails from './pt-PT/shortcutSettingsDetails'
 import appPasswordSettings from './pt-PT/appPasswordSettings'
 import noteReminderDetails from './pt-PT/noteReminderDetails'
+import reminderListDetails from './pt-PT/reminderListDetails'
 
 // Português europeu (pt-PT). Uses European Portuguese vocabulary and spelling
 // (e.g. "ficheiros" not "arquivos", "registar" not "cadastrar", "eliminar").
@@ -177,6 +178,7 @@ const ptPT: LocaleResource = {
     ...shortcutSettingsDetails,
     ...appPasswordSettings,
     ...noteReminderDetails,
+    ...reminderListDetails,
     ...interfaceAppearanceDetails,
     ...customThemeSettings,
     ...assistantConnectionModel,

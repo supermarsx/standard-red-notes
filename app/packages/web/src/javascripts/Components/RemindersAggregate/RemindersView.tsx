@@ -1,12 +1,13 @@
 import { forwardRef, ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import { observer } from 'mobx-react-lite'
+import { useTranslation } from 'react-i18next'
 import { ApplicationEvent, ContentType, SNNote } from '@standardnotes/snjs'
 import { classNames } from '@standardnotes/utils'
 import { WebApplication } from '@/Application/WebApplication'
 import Icon from '@/Components/Icon/Icon'
 import { AppPaneId } from '../Panes/AppPaneMetadata'
-import { formatDateAndTimeForNote } from '@/Utils/DateUtils'
-import { formatReminderRelative } from '@/Reminders/reminders'
+import { formatReminderRecurrence, formatReminderRelativeDate } from '@/Reminders/reminderPresentation'
+import { Recurrence } from '@/Reminders/reminders'
 import {
   AggregatedReminder,
   ReminderGroup,
@@ -26,37 +27,55 @@ type Props = {
 
 const RECOMPUTE_THROTTLE_MS = 1500
 
-const formatDueDateTime = (ms: number): string => formatDateAndTimeForNote(new Date(ms))
-
 const GROUP_ACCENT: Record<ReminderGroup['key'], string> = {
   overdue: 'text-danger',
   today: 'text-info',
   upcoming: 'text-neutral',
 }
 
+const GROUP_LABEL = {
+  overdue: 'reminderListOverdue',
+  today: 'reminderListToday',
+  upcoming: 'reminderListUpcoming',
+} as const
+
+type ReminderRowPresentation = {
+  untitled: string
+  openSource: string
+  formatDateTime: (ms: number) => string
+  formatRelativeDate: (ms: number, now: number) => string
+  formatRecurrence: (recurrence: Recurrence | undefined) => string | undefined
+}
+
 const ReminderRow = ({
   aggregated,
   now,
   onOpen,
+  presentation,
 }: {
   aggregated: AggregatedReminder
   now: number
   onOpen: (uuid: string) => void
+  presentation: ReminderRowPresentation
 }) => {
-  const { note, reminder, dueMs, recurrenceSummary } = aggregated
+  const { note, reminder, dueMs } = aggregated
+  const recurrenceSummary = presentation.formatRecurrence(reminder.recurrence)
   return (
     <li className="border-border border-b last:border-b-0">
       <button
-        className="hover:bg-contrast flex w-full flex-col items-start gap-0.5 px-4 py-3 text-left"
+        className="hover:bg-contrast flex w-full flex-col items-start gap-0.5 px-4 py-3 text-start"
         onClick={() => onOpen(note.uuid)}
-        title="Open source note"
-        data-localize-tooltip=""
+        title={presentation.openSource}
       >
         <div className="flex w-full items-center justify-between gap-2">
-          <span className="text-text truncate text-sm font-semibold">{note.title?.trim() || 'Untitled'}</span>
-          <span className="text-passive-1 flex-shrink-0 text-xs">{formatReminderRelative(reminder, now)}</span>
+          <span className="text-text truncate text-sm font-semibold">
+            {note.title?.trim() || presentation.untitled}
+          </span>
+          <span className={classNames('flex-shrink-0 text-xs', dueMs < now ? 'text-danger' : 'text-passive-1')}>
+            {presentation.formatRelativeDate(dueMs, now)}
+          </span>
         </div>
-        <span className="text-neutral text-xs">{formatDueDateTime(dueMs)}</span>
+        <span className="text-neutral text-xs">{presentation.formatDateTime(dueMs)}</span>
         {reminder.message?.trim() && (
           <span className="text-passive-1 line-clamp-2 text-xs">{reminder.message.trim()}</span>
         )}
@@ -72,6 +91,8 @@ const ReminderRow = ({
 }
 
 const RemindersView = forwardRef<HTMLDivElement, Props>(({ application, className, id, children }, ref) => {
+  const { t, i18n } = useTranslation(['settings', 'editor', 'common'])
+  const language = i18n.resolvedLanguage
   const [reminders, setReminders] = useState<AggregatedReminder[]>(() =>
     collectAllReminders(application.items.getItems<SNNote>(ContentType.TYPES.Note)),
   )
@@ -120,9 +141,30 @@ const RemindersView = forwardRef<HTMLDivElement, Props>(({ application, classNam
   }, [application])
 
   const groups = useMemo(() => groupReminders(reminders, now), [reminders, now])
+  const presentation = useMemo(() => {
+    const dateTime = new Intl.DateTimeFormat(language, { dateStyle: 'full', timeStyle: 'short' })
+    const relative = new Intl.RelativeTimeFormat(language, { numeric: 'auto' })
+    return {
+      empty: t('reminderListEmpty'),
+      title: t('reminderListAll'),
+      untitled: t('editor:assistantUntitledNote'),
+      openSource: t('reminderListOpenSource'),
+      formatGroupHeading: (key: ReminderGroup['key'], count: number) =>
+        t('reminderListGroupCount', { group: t(GROUP_LABEL[key]), count }),
+      formatDateTime: (ms: number) => dateTime.format(ms),
+      formatRelativeDate: (ms: number, current: number) => {
+        const time = formatReminderRelativeDate(ms, current, relative)
+        return ms < current ? t('reminderListOverdueTime', { time }) : time
+      },
+      formatRecurrence: (recurrence: Recurrence | undefined) => {
+        const interval = formatReminderRecurrence(recurrence, language)
+        return interval ? t('noteReminderInterval', { interval }) : undefined
+      },
+    }
+  }, [language, t])
   const combinedDocument = useMemo(
-    () => buildCombinedReminderDocument(reminders, now, formatDueDateTime),
-    [reminders, now],
+    () => (showCombined ? buildCombinedReminderDocument(groups, presentation) : undefined),
+    [groups, presentation, showCombined],
   )
 
   const openNote = useCallback(
@@ -149,12 +191,12 @@ const RemindersView = forwardRef<HTMLDivElement, Props>(({ application, classNam
     <div
       id={id}
       ref={ref}
-      className={classNames(className, 'border-border bg-default flex h-full flex-col overflow-hidden border-l')}
+      className={classNames(className, 'border-border bg-default flex h-full flex-col overflow-hidden border-s')}
     >
       <div className="border-border bg-contrast flex items-center justify-between border-b px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">
           <Icon type="clock" className="text-info flex-shrink-0" />
-          <span className="text-base font-bold">Reminders</span>
+          <span className="text-base font-bold">{t('reminders')}</span>
         </div>
         <div className="flex items-center gap-1">
           <button
@@ -163,27 +205,24 @@ const RemindersView = forwardRef<HTMLDivElement, Props>(({ application, classNam
               showCombined ? 'bg-default text-info' : 'text-neutral',
             )}
             onClick={() => setShowCombined((value) => !value)}
-            title="Toggle a single combined read-only page of all reminders"
-            data-localize-tooltip=""
+            title={t('reminderListToggleMode')}
           >
-            {showCombined ? 'List view' : 'Combined page'}
+            {showCombined ? t('reminderListListView') : t('reminderListCombinedView')}
           </button>
           <button
             className="hover:bg-default rounded p-1 disabled:opacity-40"
             onClick={exportICS}
             disabled={reminders.length === 0}
-            aria-label="Export reminders to .ics"
-            title="Export all reminders to .ics"
-            data-localize-tooltip=""
+            aria-label={t('reminderListExportIcs')}
+            title={t('reminderListExportIcs')}
           >
             <Icon type="download" size="small" />
           </button>
           <button
             className="hover:bg-default rounded p-1"
             onClick={() => application.paneController.closeViewTab(AppPaneId.Reminders)}
-            aria-label="Close reminders"
-            title="Close"
-            data-localize-tooltip=""
+            aria-label={t('reminderListClose')}
+            title={t('common:close')}
           >
             <Icon type="close" />
           </button>
@@ -192,21 +231,18 @@ const RemindersView = forwardRef<HTMLDivElement, Props>(({ application, classNam
 
       <div className="flex-grow overflow-y-auto p-4">
         {reminders.length === 0 ? (
-          <div className="text-passive-1 px-4 py-10 text-center text-sm">No reminders yet.</div>
+          <div className="text-passive-1 px-4 py-10 text-center text-sm">{presentation.empty}</div>
         ) : showCombined ? (
           <div className="border-border bg-default rounded-md border p-4">
-            <p className="text-passive-1 mb-2 text-xs">
-              A read-only page that virtually concatenates every reminder. This is synthesized on the fly and is not a
-              saved note.
-            </p>
+            <p className="text-passive-1 mb-2 text-xs">{t('reminderListCombinedHelp')}</p>
             <pre className="text-text font-sans text-sm break-words whitespace-pre-wrap">{combinedDocument}</pre>
           </div>
         ) : (
           <div className="flex flex-col gap-6">
             {groups.map((group) => (
-              <section key={group.key} aria-label={group.label}>
+              <section key={group.key} aria-label={t(GROUP_LABEL[group.key])}>
                 <h2 className={classNames('mb-2 text-sm font-bold', GROUP_ACCENT[group.key])}>
-                  {group.label} <span className="text-passive-1">({group.reminders.length})</span>
+                  {presentation.formatGroupHeading(group.key, group.reminders.length)}
                 </h2>
                 <div className="border-border bg-default overflow-hidden rounded-md border">
                   <ul>
@@ -216,6 +252,7 @@ const RemindersView = forwardRef<HTMLDivElement, Props>(({ application, classNam
                         aggregated={aggregated}
                         now={now}
                         onOpen={openNote}
+                        presentation={presentation}
                       />
                     ))}
                   </ul>

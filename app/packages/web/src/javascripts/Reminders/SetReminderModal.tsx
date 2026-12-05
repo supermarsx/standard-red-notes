@@ -16,7 +16,7 @@ import {
   getNoteReminders,
   normalizeRecurrence,
 } from './reminders'
-import { formatLocalizedReminderTime, formatReminderInterval } from './reminderPresentation'
+import { formatLocalizedReminderTime, formatReminderInterval, formatReminderRecurrence } from './reminderPresentation'
 import { getNotificationPermission, requestNotificationPermission, notificationsSupported } from './notificationService'
 import {
   createEmailReminder,
@@ -32,13 +32,6 @@ type Props = {
   isOpen: boolean
   close: () => void
 }
-
-const defaultRecurrenceUnit = {
-  daily: 'day',
-  weekly: 'week',
-  monthly: 'month',
-  yearly: 'year',
-} as const
 
 /** Convert an ISO string to the value expected by `<input type="datetime-local">`. */
 function isoToLocalInputValue(iso: string): string {
@@ -88,16 +81,7 @@ const SetReminderModalContent = observer(({ application, notesController, note, 
     return { frequency }
   }, [frequency, customInterval, customUnit])
 
-  const recurrenceSummary =
-    frequency === 'none'
-      ? undefined
-      : formatReminderInterval(
-          frequency === 'custom' ? customInterval : 1,
-          frequency === 'custom' ? customUnit : defaultRecurrenceUnit[frequency],
-          language,
-        )
-          .map(({ value }) => value)
-          .join('')
+  const recurrenceSummary = formatReminderRecurrence(recurrence, language)
 
   // Email-reminder opt-in state. `emailMe` is the per-reminder checkbox; it starts
   // checked if this reminder was already registered for email (has an id).

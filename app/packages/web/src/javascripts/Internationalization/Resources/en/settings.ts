@@ -37,12 +37,14 @@ import assistantSelectionTools from './assistantSelectionTools'
 import { shortcutSettingsDetails } from './shortcutSettingsDetails'
 import appPasswordSettings from './appPasswordSettings'
 import { noteReminderDetails } from './noteReminderDetails'
+import { reminderListDetails } from './reminderListDetails'
 
 const settings = {
   ...assistantSelectionTools,
   ...shortcutSettingsDetails,
   ...appPasswordSettings,
   ...noteReminderDetails,
+  ...reminderListDetails,
   ...interfaceAppearanceDetails,
   ...customThemeSettings,
   ...assistantConnectionModel,

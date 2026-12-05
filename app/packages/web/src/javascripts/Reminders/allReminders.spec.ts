@@ -42,9 +42,9 @@ describe('collectAllReminders', () => {
     expect(result.map((r) => r.reminder.id)).toEqual(['good'])
   })
 
-  it('attaches a recurrence summary when present', () => {
+  it('preserves recurrence data for the presentation layer', () => {
     const notes = [makeNote([reminder('r', '2026-06-21T09:00:00.000Z', { recurrence: { frequency: 'weekly' } })])]
-    expect(collectAllReminders(notes)[0].recurrenceSummary).toBe('Repeats weekly')
+    expect(collectAllReminders(notes)[0].reminder.recurrence).toEqual({ frequency: 'weekly' })
   })
 })
 
@@ -70,7 +70,14 @@ describe('groupReminders', () => {
 })
 
 describe('buildCombinedReminderDocument', () => {
-  const fmt = (ms: number) => new Date(ms).toISOString()
+  const presentation = {
+    empty: 'Ainda não há lembretes.',
+    title: 'Todos os lembretes',
+    untitled: 'Nota sem título',
+    formatGroupHeading: (_key: string, count: number) => `Em atraso (${count})`,
+    formatDateTime: (ms: number) => new Date(ms).toISOString(),
+    formatRecurrence: () => 'Intervalo de repetição: 1 semana',
+  }
 
   it('synthesizes a grouped readable page', () => {
     const reminders = collectAllReminders([
@@ -79,14 +86,15 @@ describe('buildCombinedReminderDocument', () => {
         title: 'Bills',
       }),
     ])
-    const doc = buildCombinedReminderDocument(reminders, NOW, fmt)
-    expect(doc).toContain('All reminders')
-    expect(doc).toContain('# Overdue (1)')
+    const doc = buildCombinedReminderDocument(groupReminders(reminders, NOW), presentation)
+    expect(doc).toContain('Todos os lembretes')
+    expect(doc).toContain('# Em atraso (1)')
     expect(doc).toContain('Bills')
     expect(doc).toContain('Pay bill')
+    expect(doc).toContain('Intervalo de repetição: 1 semana')
   })
 
   it('returns an empty-state string when there are no reminders', () => {
-    expect(buildCombinedReminderDocument([], NOW, fmt)).toBe('No reminders yet.')
+    expect(buildCombinedReminderDocument([], presentation)).toBe('Ainda não há lembretes.')
   })
 })

@@ -1,5 +1,5 @@
 import { SNNote } from '@standardnotes/snjs'
-import { Reminder, ReminderWithNote, describeRecurrence, getNoteReminders } from './reminders'
+import { Recurrence, Reminder, ReminderWithNote, getNoteReminders } from './reminders'
 
 /**
  * Standard Red Notes: cross-note reminders collector for the Reminders aggregate
@@ -17,22 +17,13 @@ import { Reminder, ReminderWithNote, describeRecurrence, getNoteReminders } from
 export type AggregatedReminder = ReminderWithNote & {
   /** Epoch ms of the reminder's due time (parsed once for sorting/grouping). */
   dueMs: number
-  /** Human recurrence summary (e.g. "Repeats weekly") or undefined for one-shot. */
-  recurrenceSummary?: string
 }
 
 export type ReminderGroupKey = 'overdue' | 'today' | 'upcoming'
 
 export type ReminderGroup = {
   key: ReminderGroupKey
-  label: string
   reminders: AggregatedReminder[]
-}
-
-const GROUP_LABELS: Record<ReminderGroupKey, string> = {
-  overdue: 'Overdue',
-  today: 'Today',
-  upcoming: 'Upcoming',
 }
 
 /**
@@ -55,7 +46,6 @@ export function collectAllReminders(notes: SNNote[]): AggregatedReminder[] {
         note,
         reminder,
         dueMs,
-        recurrenceSummary: describeRecurrence(reminder.recurrence),
       })
     }
   }
@@ -106,13 +96,13 @@ export function groupReminders(reminders: AggregatedReminder[], now: number): Re
 
   const groups: ReminderGroup[] = []
   if (overdue.length > 0) {
-    groups.push({ key: 'overdue', label: GROUP_LABELS.overdue, reminders: overdue })
+    groups.push({ key: 'overdue', reminders: overdue })
   }
   if (today.length > 0) {
-    groups.push({ key: 'today', label: GROUP_LABELS.today, reminders: today })
+    groups.push({ key: 'today', reminders: today })
   }
   if (upcoming.length > 0) {
-    groups.push({ key: 'upcoming', label: GROUP_LABELS.upcoming, reminders: upcoming })
+    groups.push({ key: 'upcoming', reminders: upcoming })
   }
   return groups
 }
@@ -129,24 +119,30 @@ export function collectAndGroupReminders(notes: SNNote[], now: number): Reminder
  * "combined" reading mode. Mirrors the grouping of the list.
  */
 export function buildCombinedReminderDocument(
-  reminders: AggregatedReminder[],
-  now: number,
-  formatDateTime: (ms: number) => string,
+  groups: ReminderGroup[],
+  presentation: {
+    empty: string
+    title: string
+    untitled: string
+    formatGroupHeading: (key: ReminderGroupKey, count: number) => string
+    formatDateTime: (ms: number) => string
+    formatRecurrence: (recurrence: Recurrence | undefined) => string | undefined
+  },
 ): string {
-  if (reminders.length === 0) {
-    return 'No reminders yet.'
+  if (groups.length === 0) {
+    return presentation.empty
   }
-  const groups = groupReminders(reminders, now)
-  const lines: string[] = ['All reminders', '']
+  const lines: string[] = [presentation.title, '']
   for (const group of groups) {
-    lines.push(`# ${group.label} (${group.reminders.length})`)
+    lines.push(`# ${presentation.formatGroupHeading(group.key, group.reminders.length)}`)
     lines.push('')
-    for (const { note, reminder, dueMs, recurrenceSummary } of group.reminders) {
-      const title = note.title?.trim() || 'Untitled'
-      lines.push(`• ${formatDateTime(dueMs)} — ${title}`)
+    for (const { note, reminder, dueMs } of group.reminders) {
+      const title = note.title?.trim() || presentation.untitled
+      lines.push(`• ${presentation.formatDateTime(dueMs)} — ${title}`)
       if (reminder.message?.trim()) {
         lines.push(`    ${reminder.message.trim()}`)
       }
+      const recurrenceSummary = presentation.formatRecurrence(reminder.recurrence)
       if (recurrenceSummary) {
         lines.push(`    ${recurrenceSummary}`)
       }
