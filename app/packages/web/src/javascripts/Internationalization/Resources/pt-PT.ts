@@ -68,6 +68,7 @@ import trustedDeviceSettings from './pt-PT/trustedDeviceSettings'
 import noteReminderDetails from './pt-PT/noteReminderDetails'
 import reminderListDetails from './pt-PT/reminderListDetails'
 import deviceStorageDetails from './pt-PT/deviceStorageDetails'
+import adminAiConfiguration from './pt-PT/adminAiConfiguration'
 import deviceStorageItems from './pt-PT/deviceStorageItems'
 import caldavTokenSettings from './pt-PT/caldavTokenSettings'
 
@@ -207,6 +208,7 @@ const ptPT: LocaleResource = {
     ...noteReminderDetails,
     ...reminderListDetails,
     ...deviceStorageDetails,
+    ...adminAiConfiguration,
     ...deviceStorageItems,
     ...caldavTokenSettings,
     ...interfaceAppearanceDetails,

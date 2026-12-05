@@ -51,6 +51,7 @@ import trustedDeviceSettings from './trustedDeviceSettings'
 import { noteReminderDetails } from './noteReminderDetails'
 import { reminderListDetails } from './reminderListDetails'
 import { deviceStorageDetails } from './deviceStorageDetails'
+import { adminAiConfiguration } from './adminAiConfiguration'
 import { deviceStorageItems } from './deviceStorageItems'
 import { caldavTokenSettings } from './caldavTokenSettings'
 
@@ -67,6 +68,7 @@ const settings = {
   ...noteReminderDetails,
   ...reminderListDetails,
   ...deviceStorageDetails,
+  ...adminAiConfiguration,
   ...deviceStorageItems,
   ...caldavTokenSettings,
   ...interfaceAppearanceDetails,

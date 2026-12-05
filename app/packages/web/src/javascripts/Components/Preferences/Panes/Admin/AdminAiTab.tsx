@@ -10,6 +10,9 @@ import DecoratedInput from '@/Components/Input/DecoratedInput'
 import Spinner from '@/Components/Spinner/Spinner'
 import { ToastType, addToast } from '@standardnotes/toast'
 import { confirmDialog } from '@standardnotes/ui-services'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/Internationalization/i18n'
+import type { adminAiConfiguration } from '@/Internationalization/Resources/en/adminAiConfiguration'
 import {
   AdminAiProfileView,
   AdminAssignmentsView,
@@ -37,17 +40,24 @@ type Props = {
 }
 
 type ServerSettingsPartial = Parameters<WebApplication['legacyApi']['adminSetServerSettings']>[0]
+type AiMessageKey = keyof typeof adminAiConfiguration
+
+const notifyAiSettingError = (key: AiMessageKey) =>
+  addToast({ type: ToastType.Error, message: i18n.t(`settings:${key}`) })
 
 /** Green/neutral "Configured" badge for a provider whose secret is write-only. */
-const ConfiguredBadge: FunctionComponent<{ configured: boolean | undefined }> = ({ configured }) => (
-  <span
-    className={`inline-block rounded px-2 py-0.5 text-xs font-bold whitespace-nowrap ${
-      configured ? 'bg-success text-success-contrast' : 'bg-passive-4 text-foreground'
-    }`}
-  >
-    {configured ? 'Configured' : 'Not configured'}
-  </span>
-)
+const ConfiguredBadge: FunctionComponent<{ configured: boolean | undefined }> = ({ configured }) => {
+  const { t } = useTranslation('settings')
+  return (
+    <span
+      className={`inline-block rounded px-2 py-0.5 text-xs font-bold whitespace-nowrap ${
+        configured ? 'bg-success text-success-contrast' : 'bg-passive-4 text-foreground'
+      }`}
+    >
+      {t(configured ? 'adminSecurityConfigured' : 'adminSecurityNotConfigured')}
+    </span>
+  )
+}
 
 /**
  * Admin AI tab: server-wide AI provider configuration backed by the
@@ -57,11 +67,12 @@ const ConfiguredBadge: FunctionComponent<{ configured: boolean | undefined }> = 
  * endpoint is missing (older server) the whole tab degrades to a notice.
  */
 const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) => {
+  const { t } = useTranslation(['settings', 'common'])
   const [settings, setSettings] = useState<AdminServerSettings | null>(null)
   const [sources, setSources] = useState<Record<string, string> | null>(null)
   const [loading, setLoading] = useState(true)
   const [notAvailable, setNotAvailable] = useState(false)
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState(false)
 
   // Write-only secret inputs (never prefilled — the server never returns keys).
   const [anthropicKey, setAnthropicKey] = useState('')
@@ -102,7 +113,7 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
 
   const load = useCallback(async () => {
     setLoading(true)
-    setLoadError(null)
+    setLoadError(false)
     try {
       const response = await application.legacyApi.adminGetServerSettings()
       if (isErrorResponse(response)) {
@@ -111,7 +122,7 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
         if (Number(response.status) === 404) {
           setNotAvailable(true)
         } else {
-          setLoadError('Could not load the AI server settings.')
+          setLoadError(true)
         }
         return
       }
@@ -119,7 +130,7 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
       applyView((response as { data?: AdminServerSettingsResponse }).data)
     } catch (error) {
       console.error(error)
-      setLoadError('Could not load the AI server settings.')
+      setLoadError(true)
     } finally {
       setLoading(false)
     }
@@ -134,21 +145,21 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
    * success so callers can clear write-only inputs.
    */
   const save = useCallback(
-    async (section: string, partial: ServerSettingsPartial, successMessage: string): Promise<boolean> => {
+    async (section: string, partial: ServerSettingsPartial, successMessage: AiMessageKey): Promise<boolean> => {
       setSavingSection(section)
       try {
         const response = await application.legacyApi.adminSetServerSettings(partial)
         if (isErrorResponse(response)) {
           noteIfForbidden(response)
-          addToast({ type: ToastType.Error, message: 'Failed to save the setting on the server.' })
+          notifyAiSettingError('adminAiConfigSaveFailed')
           return false
         }
         applyView((response as { data?: AdminServerSettingsResponse }).data)
-        addToast({ type: ToastType.Success, message: successMessage })
+        addToast({ type: ToastType.Success, message: i18n.t(`settings:${successMessage}`) })
         return true
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: 'Failed to save the setting on the server.' })
+        notifyAiSettingError('adminAiConfigSaveFailed')
         return false
       } finally {
         setSavingSection(null)
@@ -162,7 +173,7 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
   // type on legacyApi predates profiles, so we widen it at the call boundary.
   const saveProfiles = useCallback(
     async (update: { profiles: AiProfilePayload[]; defaultProfileId: string | null }): Promise<boolean> => {
-      return save('profiles', { ai: update } as unknown as ServerSettingsPartial, 'Assistant profiles saved.')
+      return save('profiles', { ai: update } as unknown as ServerSettingsPartial, 'adminAiConfigProfilesSaved')
     },
     [save],
   )
@@ -172,14 +183,14 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
   // widen at the call boundary (as elsewhere in this tab).
   const saveBackendProfiles = useCallback(
     async (update: { backendProfiles: BackendProfilePayload[] }): Promise<boolean> => {
-      return save('backend-profiles', { ai: update } as unknown as ServerSettingsPartial, 'Backend profiles saved.')
+      return save('backend-profiles', { ai: update } as unknown as ServerSettingsPartial, 'adminAiConfigBackendsSaved')
     },
     [save],
   )
 
   const saveAssignments = useCallback(
     async (update: { assignments: AdminAssignmentsView }): Promise<boolean> => {
-      return save('assignments', { ai: update } as unknown as ServerSettingsPartial, 'Profile assignments saved.')
+      return save('assignments', { ai: update } as unknown as ServerSettingsPartial, 'adminAiConfigAssignmentsSaved')
     },
     [save],
   )
@@ -187,10 +198,10 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
   const saveAnthropicKey = useCallback(async () => {
     const update = buildApiKeySettingUpdate(anthropicKey)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: update.error })
+      notifyAiSettingError('adminAiConfigKeyRequired')
       return
     }
-    if (await save('anthropic', { ai: { anthropicApiKey: update.value } }, 'Anthropic API key saved.')) {
+    if (await save('anthropic', { ai: { anthropicApiKey: update.value } }, 'adminAiConfigKeySaved')) {
       setAnthropicKey('')
     }
   }, [anthropicKey, save])
@@ -198,23 +209,23 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
   const clearAnthropicKey = useCallback(async () => {
     if (
       await confirmDialog({
-        title: 'Clear the saved Anthropic API key?',
-        text: 'The persisted key is removed from the server. If an environment key is configured it becomes active again; otherwise Anthropic becomes unconfigured.',
-        confirmButtonText: 'Clear key',
+        title: i18n.t('settings:adminAiConfigClearKeyFor', { provider: 'Anthropic' }),
+        text: i18n.t('settings:adminAiConfigClearKeyHelp'),
+        confirmButtonText: i18n.t('settings:adminAiConfigClearKey'),
         confirmButtonStyle: 'danger',
       })
     ) {
-      await save('anthropic', { ai: { anthropicApiKey: null } }, 'Anthropic API key cleared.')
+      await save('anthropic', { ai: { anthropicApiKey: null } }, 'adminAiConfigKeyCleared')
     }
   }, [save])
 
   const saveOpenaiKey = useCallback(async () => {
     const update = buildApiKeySettingUpdate(openaiKey)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: update.error })
+      notifyAiSettingError('adminAiConfigKeyRequired')
       return
     }
-    if (await save('openai-key', { ai: { openaiApiKey: update.value } }, 'OpenAI-compatible API key saved.')) {
+    if (await save('openai-key', { ai: { openaiApiKey: update.value } }, 'adminAiConfigKeySaved')) {
       setOpenaiKey('')
     }
   }, [openaiKey, save])
@@ -222,78 +233,80 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
   const clearOpenaiKey = useCallback(async () => {
     if (
       await confirmDialog({
-        title: 'Clear the saved OpenAI-compatible API key?',
-        text: 'The persisted key is removed from the server. If an environment key is configured it becomes active again; otherwise the provider becomes unconfigured.',
-        confirmButtonText: 'Clear key',
+        title: i18n.t('settings:adminAiConfigClearKeyFor', {
+          provider: i18n.t('settings:adminAiConfigOpenaiCompatible'),
+        }),
+        text: i18n.t('settings:adminAiConfigClearKeyHelp'),
+        confirmButtonText: i18n.t('settings:adminAiConfigClearKey'),
         confirmButtonStyle: 'danger',
       })
     ) {
-      await save('openai-key', { ai: { openaiApiKey: null } }, 'OpenAI-compatible API key cleared.')
+      await save('openai-key', { ai: { openaiApiKey: null } }, 'adminAiConfigKeyCleared')
     }
   }, [save])
 
   const saveOpenaiBaseUrl = useCallback(async () => {
     const update = buildUrlSettingUpdate(openaiBaseUrl)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: update.error })
+      notifyAiSettingError('adminAiConfigInvalidUrl')
       return
     }
     await save(
       'openai-url',
       { ai: { openaiBaseUrl: update.value } },
-      update.value === null ? 'OpenAI-compatible base URL cleared.' : 'OpenAI-compatible base URL saved.',
+      update.value === null ? 'adminAiConfigUrlCleared' : 'adminAiConfigUrlSaved',
     )
   }, [openaiBaseUrl, save])
 
   const saveOllamaUrl = useCallback(async () => {
     const update = buildUrlSettingUpdate(ollamaUrl)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: update.error })
+      notifyAiSettingError('adminAiConfigInvalidUrl')
       return
     }
     await save(
       'ollama',
       { ai: { ollamaUrl: update.value } },
-      update.value === null ? 'Ollama URL cleared.' : 'Ollama URL saved.',
+      update.value === null ? 'adminAiConfigUrlCleared' : 'adminAiConfigUrlSaved',
     )
   }, [ollamaUrl, save])
 
   const saveDailyLimit = useCallback(async () => {
     const update = buildDailyLimitSettingUpdate(dailyLimit)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: update.error })
+      notifyAiSettingError('adminAiConfigInvalidDailyLimit')
       return
     }
     await save(
       'limit',
       { ai: { dailyRequestLimit: update.value } },
-      update.value === null ? 'Daily request limit removed (unlimited).' : 'Daily request limit saved.',
+      update.value === null ? 'adminAiConfigLimitCleared' : 'adminAiConfigLimitSaved',
     )
   }, [dailyLimit, save])
 
   const saveFiveHourTokenLimit = useCallback(async () => {
     const update = buildTokenLimitSettingUpdate(fiveHourTokenLimit)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: update.error })
+      notifyAiSettingError('adminAiConfigInvalidTokenLimit')
       return
     }
     await save(
       'five-hour-tokens',
       { ai: { fiveHourTokenLimit: update.value } } as unknown as ServerSettingsPartial,
-      update.value === null ? '5-hour token limit removed (unlimited).' : '5-hour token limit saved.',
+      update.value === null ? 'adminAiConfigLimitCleared' : 'adminAiConfigLimitSaved',
     )
   }, [fiveHourTokenLimit, save])
 
   const saveWeeklyTokenLimit = useCallback(async () => {
     const update = buildTokenLimitSettingUpdate(weeklyTokenLimit)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: update.error })
+      notifyAiSettingError('adminAiConfigInvalidTokenLimit')
       return
     }
     await save(
       'weekly-tokens',
       { ai: { weeklyTokenLimit: update.value } } as unknown as ServerSettingsPartial,
-      update.value === null ? 'Weekly token limit removed (unlimited).' : 'Weekly token limit saved.',
+      update.value === null ? 'adminAiConfigLimitCleared' : 'adminAiConfigLimitSaved',
     )
   }, [weeklyTokenLimit, save])
 
@@ -304,8 +317,10 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
   if (loading && settings === null && !notAvailable && !loadError) {
     return (
       <PreferencesSegment>
-        <Title>AI configuration</Title>
-        <Spinner className="mt-3 h-5 w-5" />
+        <Title>{t('adminAiConfigTitle')}</Title>
+        <div className="mt-3" role="status" aria-label={t('common:loading')}>
+          <Spinner className="h-5 w-5" />
+        </div>
       </PreferencesSegment>
     )
   }
@@ -313,11 +328,8 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
   if (notAvailable) {
     return (
       <PreferencesSegment>
-        <Title>AI configuration</Title>
-        <Text className="mt-2">
-          Server-side AI configuration is not available on this server. Update the server to a version that provides the
-          /v1/admin/server-settings endpoint to manage AI providers from here.
-        </Text>
+        <Title>{t('adminAiConfigTitle')}</Title>
+        <Text className="mt-2">{t('adminAiConfigUnavailable', { endpoint: '/v1/admin/server-settings' })}</Text>
       </PreferencesSegment>
     )
   }
@@ -325,10 +337,10 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
   if (loadError) {
     return (
       <PreferencesSegment>
-        <Title>AI configuration</Title>
-        <Text className="text-danger mt-2">{loadError}</Text>
+        <Title>{t('adminAiConfigTitle')}</Title>
+        <Text className="text-danger mt-2">{t('adminAiConfigLoadError')}</Text>
         <div className="mt-3">
-          <Button label="Retry" onClick={() => void load()} />
+          <Button label={t('adminProfilesRetry')} onClick={() => void load()} />
         </div>
       </PreferencesSegment>
     )
@@ -341,15 +353,10 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
     <>
       <PreferencesSegment>
         <div className="flex items-center justify-between gap-2">
-          <Title>AI configuration</Title>
-          <Button label="Refresh" onClick={() => void load()} disabled={busy} />
+          <Title>{t('adminAiConfigTitle')}</Title>
+          <Button label={t('adminServerRefresh')} onClick={() => void load()} disabled={busy} />
         </div>
-        <Text>
-          Server-wide AI provider settings for the assistant. API keys are write-only: the server reports only whether a
-          key is configured and never returns the key itself. Values saved here are persisted on the server and{' '}
-          <strong>override the corresponding environment variables</strong>; use Clear to remove an override and fall
-          back to the environment value.
-        </Text>
+        <Text>{t('adminAiConfigIntro')}</Text>
       </PreferencesSegment>
 
       <HorizontalSeparator classes="my-4" />
@@ -379,11 +386,8 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
       <HorizontalSeparator classes="my-4" />
 
       <PreferencesSegment>
-        <Subtitle>Single-provider settings (back-compatible)</Subtitle>
-        <Text className="text-passive-1 mt-1">
-          The original per-provider fields below still work and map to a default profile when no named profiles are
-          defined. Prefer the profiles above for multiple providers.
-        </Text>
+        <Subtitle>{t('adminAiConfigSingleProvider')}</Subtitle>
+        <Text className="text-passive-1 mt-1">{t('adminAiConfigSingleProviderHelp')}</Text>
       </PreferencesSegment>
 
       {/* Anthropic */}
@@ -396,28 +400,26 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
               <ConfiguredBadge configured={ai?.anthropicConfigured} />
             </div>
           </div>
-          <Text className="mt-1">
-            API key for Anthropic's Claude models. Set a new key below to save (or replace) it; the current key is never
-            displayed.
-          </Text>
+          <Text className="mt-1">{t('adminAiConfigAnthropicHelp')}</Text>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <DecoratedInput
               className={{ container: 'w-80' }}
               type="password"
-              placeholder="Set API key (write-only)"
+              placeholder={t('adminAiConfigKeyPlaceholder')}
+              aria-label={t('adminAiConfigProviderKey', { provider: 'Anthropic' })}
               value={anthropicKey}
               onChange={setAnthropicKey}
               onEnter={() => void saveAnthropicKey()}
               disabled={busy}
             />
             <Button
-              label={savingSection === 'anthropic' ? 'Saving…' : 'Save key'}
+              label={t(savingSection === 'anthropic' ? 'adminProfilesSaving' : 'adminAiConfigSaveKey')}
               primary
               onClick={() => void saveAnthropicKey()}
               disabled={busy || anthropicKey.trim() === ''}
             />
             <Button
-              label="Clear"
+              label={t('common:clear')}
               colorStyle="danger"
               onClick={() => void clearAnthropicKey()}
               disabled={busy || !ai?.anthropicConfigured}
@@ -430,34 +432,32 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
       <PreferencesSegment>
         <div className="border-border rounded border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Subtitle>OpenAI-compatible</Subtitle>
+            <Subtitle>{t('adminAiConfigOpenaiCompatible')}</Subtitle>
             <div className="flex items-center gap-2">
               <SettingSourceChip sources={sources} keys={['ai.openaiApiKey', 'openaiApiKey']} />
               <ConfiguredBadge configured={ai?.openaiConfigured} />
             </div>
           </div>
-          <Text className="mt-1">
-            Any provider speaking the OpenAI API: OpenAI itself, OpenRouter, LM Studio, or Ollama's OpenAI-compatible
-            endpoint. Point the base URL at the provider and set its key (local servers often accept any key).
-          </Text>
+          <Text className="mt-1">{t('adminAiConfigOpenaiHelp')}</Text>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <DecoratedInput
               className={{ container: 'w-80' }}
               type="password"
-              placeholder="Set API key (write-only)"
+              placeholder={t('adminAiConfigKeyPlaceholder')}
+              aria-label={t('adminAiConfigProviderKey', { provider: t('adminAiConfigOpenaiCompatible') })}
               value={openaiKey}
               onChange={setOpenaiKey}
               onEnter={() => void saveOpenaiKey()}
               disabled={busy}
             />
             <Button
-              label={savingSection === 'openai-key' ? 'Saving…' : 'Save key'}
+              label={t(savingSection === 'openai-key' ? 'adminProfilesSaving' : 'adminAiConfigSaveKey')}
               primary
               onClick={() => void saveOpenaiKey()}
               disabled={busy || openaiKey.trim() === ''}
             />
             <Button
-              label="Clear"
+              label={t('common:clear')}
               colorStyle="danger"
               onClick={() => void clearOpenaiKey()}
               disabled={busy || !ai?.openaiConfigured}
@@ -465,28 +465,30 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
           </div>
           <div className="mt-3">
             <div className="flex items-center gap-2">
-              <Subtitle>Base URL</Subtitle>
+              <Subtitle>{t('adminAiConfigBaseUrl')}</Subtitle>
               <SettingSourceChip sources={sources} keys={['ai.openaiBaseUrl', 'openaiBaseUrl']} />
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <DecoratedInput
                 className={{ container: 'w-80' }}
-                placeholder="https://openrouter.ai/api/v1 (empty = provider default)"
+                aria-label={t('adminAiConfigBaseUrl')}
+                placeholder="https://openrouter.ai/api/v1"
                 value={openaiBaseUrl}
                 onChange={setOpenaiBaseUrl}
                 onEnter={() => void saveOpenaiBaseUrl()}
                 disabled={busy}
               />
               <Button
-                label={savingSection === 'openai-url' ? 'Saving…' : 'Save URL'}
+                label={t(savingSection === 'openai-url' ? 'adminProfilesSaving' : 'adminAiConfigSaveUrl')}
                 onClick={() => void saveOpenaiBaseUrl()}
                 disabled={busy}
               />
             </div>
-            <Text className="mt-1 text-xs">
-              Examples: LM Studio <code>http://localhost:1234/v1</code>, Ollama <code>http://localhost:11434/v1</code>,
-              OpenRouter <code>https://openrouter.ai/api/v1</code>. Leave empty and save to clear the override.
-            </Text>
+            <Text className="mt-1 text-xs">{t('adminAiConfigBaseUrlHelp')}</Text>
+            <div className="mt-1 text-xs" dir="ltr">
+              LM Studio <code>http://localhost:1234/v1</code> · Ollama <code>http://localhost:11434/v1</code> ·{' '}
+              OpenRouter <code>https://openrouter.ai/api/v1</code>
+            </div>
           </div>
         </div>
       </PreferencesSegment>
@@ -495,27 +497,25 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
       <PreferencesSegment>
         <div className="border-border rounded border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Subtitle>Ollama (native API)</Subtitle>
+            <Subtitle>{t('adminAiConfigOllama')}</Subtitle>
             <div className="flex items-center gap-2">
               <SettingSourceChip sources={sources} keys={['ai.ollamaUrl', 'ollamaUrl']} />
               <ConfiguredBadge configured={Boolean(ai?.ollamaUrl)} />
             </div>
           </div>
-          <Text className="mt-1">
-            URL of an Ollama server used through its native API (no key needed). For Ollama via the OpenAI-compatible
-            route, use the section above instead.
-          </Text>
+          <Text className="mt-1">{t('adminAiConfigOllamaHelp')}</Text>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <DecoratedInput
               className={{ container: 'w-80' }}
-              placeholder="http://localhost:11434 (empty = not used)"
+              aria-label={t('adminAiConfigOllama')}
+              placeholder="http://localhost:11434"
               value={ollamaUrl}
               onChange={setOllamaUrl}
               onEnter={() => void saveOllamaUrl()}
               disabled={busy}
             />
             <Button
-              label={savingSection === 'ollama' ? 'Saving…' : 'Save URL'}
+              label={t(savingSection === 'ollama' ? 'adminProfilesSaving' : 'adminAiConfigSaveUrl')}
               onClick={() => void saveOllamaUrl()}
               disabled={busy}
             />
@@ -532,10 +532,10 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
           }
           busy={busy}
           onChange={(enabled) =>
-            void save('internet-access', { ai: { internetAccessEnabled: enabled } }, 'Internet access policy saved.')
+            void save('internet-access', { ai: { internetAccessEnabled: enabled } }, 'adminAiConfigInternetSaved')
           }
           onReset={() =>
-            void save('internet-access', { ai: { internetAccessEnabled: null } }, 'Internet access policy reset.')
+            void save('internet-access', { ai: { internetAccessEnabled: null } }, 'adminAiConfigInternetReset')
           }
         />
         <SettingSourceChip sources={sources} keys={['ai.internetAccessEnabled']} />
@@ -545,74 +545,70 @@ const AdminAiTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) 
       {/* Limits */}
       <PreferencesSegment>
         <div className="flex items-center gap-2">
-          <Title>Limits</Title>
+          <Title>{t('adminAiConfigLimits')}</Title>
           <SettingSourceChip sources={sources} keys={['ai.dailyRequestLimit', 'dailyRequestLimit']} />
         </div>
-        <Text className="mt-1">
-          Server-wide daily AI request limit per user. 0 or empty means unlimited. Per-user allowances (AI enabled,
-          per-user request limit) are managed on the Users tab.
-        </Text>
+        <Text className="mt-1">{t('adminAiConfigDailyHelp')}</Text>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <DecoratedInput
             className={{ container: 'w-40' }}
             type="number"
-            placeholder="Unlimited"
+            placeholder={t('deviceStorageUnlimited')}
+            aria-label={t('adminAiConfigDailyLimit')}
             value={dailyLimit}
             onChange={setDailyLimit}
             onEnter={() => void saveDailyLimit()}
             disabled={busy}
           />
           <Button
-            label={savingSection === 'limit' ? 'Saving…' : 'Save limit'}
+            label={t(savingSection === 'limit' ? 'adminProfilesSaving' : 'adminAiConfigSaveLimit')}
             onClick={() => void saveDailyLimit()}
             disabled={busy}
           />
         </div>
 
         <div className="mt-4 flex items-center gap-2">
-          <Subtitle>Token limits (per user)</Subtitle>
+          <Subtitle>{t('adminAiConfigTokenLimits')}</Subtitle>
           <SettingSourceChip sources={sources} keys={['ai.fiveHourTokenLimit', 'fiveHourTokenLimit']} />
           <SettingSourceChip sources={sources} keys={['ai.weeklyTokenLimit', 'weeklyTokenLimit']} />
         </div>
-        <Text className="mt-1">
-          Per-user AI token ceilings over rolling windows. A request is refused before it starts once the user is at or
-          over either window (an in-flight request is never cut off). 0 or empty means unlimited. Real provider usage
-          tokens are counted when the provider reports them; otherwise usage is estimated from message length.
-        </Text>
+        <Text className="mt-1">{t('adminAiConfigTokensHelp')}</Text>
         <div className="mt-3 flex flex-wrap items-end gap-4">
           <div>
-            <div className="text-passive-1 mb-1 text-sm">5-hour window (tokens)</div>
+            <div className="text-passive-1 mb-1 text-sm">{t('adminAiConfigFiveHours')}</div>
             <div className="flex flex-wrap items-center gap-2">
               <DecoratedInput
                 className={{ container: 'w-40' }}
                 type="number"
-                placeholder="Unlimited"
+                placeholder={t('deviceStorageUnlimited')}
+                aria-label={t('adminAiConfigFiveHours')}
                 value={fiveHourTokenLimit}
                 onChange={setFiveHourTokenLimit}
                 onEnter={() => void saveFiveHourTokenLimit()}
                 disabled={busy}
               />
               <Button
-                label={savingSection === 'five-hour-tokens' ? 'Saving…' : 'Save'}
+                label={t(savingSection === 'five-hour-tokens' ? 'adminProfilesSaving' : 'common:save')}
                 onClick={() => void saveFiveHourTokenLimit()}
                 disabled={busy}
               />
             </div>
           </div>
           <div>
-            <div className="text-passive-1 mb-1 text-sm">Weekly window (tokens)</div>
+            <div className="text-passive-1 mb-1 text-sm">{t('adminAiConfigWeek')}</div>
             <div className="flex flex-wrap items-center gap-2">
               <DecoratedInput
                 className={{ container: 'w-40' }}
                 type="number"
-                placeholder="Unlimited"
+                placeholder={t('deviceStorageUnlimited')}
+                aria-label={t('adminAiConfigWeek')}
                 value={weeklyTokenLimit}
                 onChange={setWeeklyTokenLimit}
                 onEnter={() => void saveWeeklyTokenLimit()}
                 disabled={busy}
               />
               <Button
-                label={savingSection === 'weekly-tokens' ? 'Saving…' : 'Save'}
+                label={t(savingSection === 'weekly-tokens' ? 'adminProfilesSaving' : 'common:save')}
                 onClick={() => void saveWeeklyTokenLimit()}
                 disabled={busy}
               />

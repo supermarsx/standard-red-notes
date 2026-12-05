@@ -1,11 +1,14 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import AssistantInternetAccessSetting from './AssistantInternetAccessSetting'
 
 const actEnvironment = globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
 const previousActEnvironment = actEnvironment.IS_REACT_ACT_ENVIRONMENT
-beforeAll(() => {
+beforeAll(async () => {
   actEnvironment.IS_REACT_ACT_ENVIRONMENT = true
+  initializeI18n()
+  await changeLanguage('en-US')
 })
 afterAll(() => {
   actEnvironment.IS_REACT_ACT_ENVIRONMENT = previousActEnvironment
