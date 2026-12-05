@@ -113,6 +113,7 @@ const enGB: typeof en = {
   },
   settings: {
     ...en.settings,
+    accountProfileOrganization: 'Organisation',
     passkeyVerificationFailed: 'Passkey verification was cancelled or failed. Try again.',
     passkeyRegistrationFailed: 'Passkey registration was cancelled or failed.',
     codexPairInvalidStateOrCode: 'The pairing state or authorisation code is invalid.',

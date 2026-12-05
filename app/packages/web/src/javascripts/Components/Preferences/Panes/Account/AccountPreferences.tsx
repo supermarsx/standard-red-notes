@@ -10,6 +10,7 @@ import SignOutWrapper from './SignOutView'
 import PreferencesPane from '../../PreferencesComponents/PreferencesPane'
 import Email from './Email/Email'
 import ProfilePicture from './ProfilePicture'
+import AccountProfile from './AccountProfile'
 import DeleteAccount from '@/Components/Preferences/Panes/Account/DeleteAccount'
 
 type Props = {
@@ -25,6 +26,7 @@ const AccountPreferences = ({ application }: Props) => {
         <Authentication application={application} />
       ) : (
         <>
+          <AccountProfile application={application} />
           <ProfilePicture application={application} />
           <Credentials application={application} />
           <Sync application={application} />

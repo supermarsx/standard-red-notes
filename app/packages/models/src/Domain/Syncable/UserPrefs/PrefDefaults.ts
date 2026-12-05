@@ -139,6 +139,7 @@ export const PrefDefaults = {
   // Storage pane measures against the browser quota estimate instead. Any value
   // > 0 is an advisory (soft) cap in bytes; it never blocks saving or syncing.
   [PrefKey.StorageMaxUsageBytes]: 0,
+  [PrefKey.AccountProfile]: {},
   // Checking the upstream release feed is optional. Deployed browser builds
   // are detected independently by the app shell.
   [PrefKey.UpdateCheckAutoEnabled]: false,

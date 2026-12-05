@@ -11,6 +11,13 @@ import { BlockTypeKey, TypographyProfile } from './TypographyProfile'
 
 export type AutoVaultRulePreference = { kind: 'tag' | 'folder'; sourceUuid: string; vaultUuid: string }
 
+/** Private profile details kept in the account's encrypted preferences. */
+export type AccountProfilePreference = {
+  displayName?: string
+  organization?: string
+  bio?: string
+}
+
 /**
  * Versioned, encrypted account preference for the base appearance selection.
  * Device-local appearance keys remain the launch/offline cache; this aggregate
@@ -232,6 +239,7 @@ export enum PrefKey {
   // instead). This is a SOFT, advisory limit surfaced in the Storage preferences
   // pane and via a warning toast — saving and syncing are never blocked by it.
   StorageMaxUsageBytes = 'storageMaxUsageBytes',
+  AccountProfile = 'accountProfile',
   // Standard Red Notes: self-hosted "Check for updates". UpdateCheckAutoEnabled
   // gates ALL automatic checks; UpdateCheckInterval selects how often they run
   // ('never' has the same effect as the toggle being off). These two prefs sync
@@ -520,6 +528,7 @@ export type PrefValue = {
   [PrefKey.CustomFoldersOrder]: string[]
   [PrefKey.CustomTagsOrder]: string[]
   [PrefKey.StorageMaxUsageBytes]: number
+  [PrefKey.AccountProfile]: AccountProfilePreference
   [PrefKey.UpdateCheckAutoEnabled]: boolean
   [PrefKey.UpdateCheckInterval]: UpdateCheckIntervalValue
   [PrefKey.ShowWhatsNewSection]: boolean

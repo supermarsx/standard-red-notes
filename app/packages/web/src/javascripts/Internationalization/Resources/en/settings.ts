@@ -68,12 +68,14 @@ import { deviceStorageDetails } from './deviceStorageDetails'
 import { adminAiConfiguration } from './adminAiConfiguration'
 import { deviceStorageItems } from './deviceStorageItems'
 import { caldavTokenSettings } from './caldavTokenSettings'
+import { accountProfile } from './accountProfile'
 
 const settings = {
   ...styleProfileTransfer,
   ...assistantSelectionTools,
   ...shortcutSettingsDetails,
   ...appPasswordSettings,
+  ...accountProfile,
   ...passkeySecurity,
   ...totpSettings,
   ...inviteSettings,
