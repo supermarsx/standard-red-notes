@@ -1,3 +1,4 @@
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import {
   ADMIN_STORAGE_LIMIT_STATES,
   ADMIN_STORAGE_READING_MARKER,
@@ -130,11 +131,14 @@ describe('adminUsersFiltersAreEmpty', () => {
 })
 
 describe('user row formatting', () => {
+  const t = initializeI18n().getFixedT('en-US', 'settings')
+  beforeAll(() => changeLanguage('en-US'))
+
   it('formats subscription cells', () => {
-    expect(formatAdminUserSubscription(null)).toBe('None')
-    expect(formatAdminUserSubscription({ plan: 'PRO_PLAN', active: true })).toBe('PRO_PLAN (active)')
-    expect(formatAdminUserSubscription({ plan: 'PRO_PLAN', active: false })).toBe('PRO_PLAN (inactive)')
-    expect(formatAdminUserSubscription({ plan: null, active: true })).toBe('Unknown plan (active)')
+    expect(formatAdminUserSubscription(null, t)).toBe('No subscription')
+    expect(formatAdminUserSubscription({ plan: 'PRO_PLAN', active: true }, t)).toBe('PRO_PLAN (active)')
+    expect(formatAdminUserSubscription({ plan: 'PRO_PLAN', active: false }, t)).toBe('PRO_PLAN (inactive)')
+    expect(formatAdminUserSubscription({ plan: null, active: true }, t)).toBe('Unknown plan (active)')
   })
 
   it('formats roles', () => {

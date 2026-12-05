@@ -1,3 +1,4 @@
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import {
   BulkRunSummary,
   errorMessageOf,
@@ -89,7 +90,7 @@ describe('errorMessageOf', () => {
     expect(errorMessageOf(new Error('boom'))).toBe('boom')
     expect(errorMessageOf('nope')).toBe('nope')
     expect(errorMessageOf({ message: 'obj' })).toBe('obj')
-    expect(errorMessageOf(42)).toBe('Unknown error')
+    expect(errorMessageOf(42)).toBeUndefined()
   })
 })
 
@@ -189,6 +190,10 @@ describe('runBulkWithConcurrency', () => {
 })
 
 describe('summarizeBulkOutcome', () => {
+  const i18n = initializeI18n()
+  const t = i18n.getFixedT('en-US', 'settings')
+  beforeAll(() => changeLanguage('en-US'))
+
   const summary = (succeeded: number, failed: number): BulkRunSummary => ({
     total: succeeded + failed,
     succeeded: Array.from({ length: succeeded }, (_, i) => ({ uuid: `s${i}`, ok: true })),
@@ -196,20 +201,25 @@ describe('summarizeBulkOutcome', () => {
   })
 
   it('reports an all-success run', () => {
-    expect(summarizeBulkOutcome('Banned', summary(38, 0))).toEqual({
-      message: 'Banned 38 users.',
+    expect(summarizeBulkOutcome(t, 'Ban selected users', summary(38, 0))).toEqual({
+      message: 'Ban selected users — completed: 38.',
       hasFailures: false,
     })
   })
 
   it('reports a partial-failure run', () => {
-    expect(summarizeBulkOutcome('Banned', summary(36, 2))).toEqual({
-      message: 'Banned 36 users, 2 failed.',
+    expect(summarizeBulkOutcome(t, 'Ban selected users', summary(36, 2))).toEqual({
+      message: 'Ban selected users — completed: 36, failed: 2.',
       hasFailures: true,
     })
   })
 
-  it('uses the singular for a single user', () => {
-    expect(summarizeBulkOutcome('Unbanned', summary(1, 0)).message).toBe('Unbanned 1 user.')
+  it('formats the count in the active locale', async () => {
+    await changeLanguage('ar')
+    const arabic = i18n.getFixedT('ar', 'settings')
+    const format = new Intl.NumberFormat('ar')
+    expect(summarizeBulkOutcome(arabic, 'حظر المستخدمين المحددين', summary(38, 2)).message).toBe(
+      `حظر المستخدمين المحددين — اكتمل: ${format.format(38)}، فشل: ${format.format(2)}.`,
+    )
   })
 })

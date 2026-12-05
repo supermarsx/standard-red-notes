@@ -5,6 +5,8 @@
  * keeps them deterministic and testable.
  */
 
+import type { TFunction } from 'i18next'
+
 // The server clamps the users-list page size to this maximum.
 export const ADMIN_USERS_MAX_LIMIT = 1500
 export const ADMIN_USERS_DEFAULT_PAGE_SIZE = 100
@@ -143,26 +145,29 @@ export type AdminUserRow = {
 }
 
 /** Locale date-time for a row's created/updated timestamp; passes through unparseable input. */
-export const formatAdminUserDate = (value: string | null | undefined): string => {
+export const formatAdminUserDate = (value: string | null | undefined, format?: Intl.DateTimeFormat): string => {
   if (!value) {
     return '—'
   }
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+  return Number.isNaN(date.getTime()) ? value : (format?.format(date) ?? date.toLocaleString())
 }
 
 /** Human summary of a user's subscription cell. */
-export const formatAdminUserSubscription = (subscription: { plan: string | null; active: boolean } | null): string => {
+export const formatAdminUserSubscription = (
+  subscription: AdminUserRow['subscription'],
+  t: TFunction<'settings'>,
+): string => {
   if (!subscription) {
-    return 'None'
+    return t('adminUserFilterSubNone')
   }
-  const plan = subscription.plan && subscription.plan.trim() !== '' ? subscription.plan : 'Unknown plan'
-  return subscription.active ? `${plan} (active)` : `${plan} (inactive)`
+  const plan = subscription.plan?.trim() ? subscription.plan : t('adminUserTableUnknownPlan')
+  return t(subscription.active ? 'adminUserTablePlanActive' : 'adminUserTablePlanInactive', { plan })
 }
 
-/** Comma-joined role list, or a dash when the user has no roles. */
-export const formatAdminUserRoles = (roles: string[] | null | undefined): string => {
-  return roles && roles.length > 0 ? roles.join(', ') : '—'
+/** Localized role list, or a dash when the user has no roles. */
+export const formatAdminUserRoles = (roles: string[] | null | undefined, format?: Intl.ListFormat): string => {
+  return roles?.length ? (format?.format(roles) ?? roles.join(', ')) : '—'
 }
 
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB']

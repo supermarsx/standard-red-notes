@@ -15,6 +15,7 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { addToast } from '@standardnotes/toast'
+import { confirmDialog } from '@standardnotes/ui-services'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 jest.mock('@standardnotes/toast', () => ({
@@ -76,6 +77,7 @@ const makeApplication = () => ({
     getAdminUserSessions: jest.fn().mockResolvedValue({ data: [] }),
     adminListUsers: jest.fn().mockResolvedValue({ data: { users: [], total: 0 } }),
     adminLookupUser: jest.fn().mockResolvedValue({ data: {} }),
+    adminSetUserBanStatus: jest.fn().mockResolvedValue({ data: {} }),
     adminGetAvailableRoles: jest.fn().mockResolvedValue({ data: { roleNames: [] } }),
     adminGetUserFeatureFlags: jest.fn().mockResolvedValue({ data: { flags: {}, storage: null } }),
     // Standard Red Notes: the note half of the space report. The default answers
@@ -213,6 +215,67 @@ it('updates a visible directory error, lookup controls and accessible filter lab
       type: 'error',
       message: 'Não foi encontrado nenhum utilizador com esse e-mail.',
     })
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
+
+it('preserves selected rows while localizing bulk confirmation and a partial failure', async () => {
+  const application = makeApplication()
+  const date = '2026-01-02T12:34:56.000Z'
+  application.legacyApi.adminListUsers.mockResolvedValue({
+    data: {
+      users: [
+        {
+          uuid: 'first',
+          email: 'first@example.com',
+          createdAt: date,
+          roles: ['ROLE_A', 'ROLE_B'],
+          subscription: { plan: 'PRO_PLAN', active: true },
+          banned: true,
+          banType: 'shadow',
+          mfaEnabled: true,
+        },
+        { uuid: 'second', email: 'second@example.com', banned: false, mfaEnabled: false },
+      ],
+      total: 102,
+    },
+  })
+  application.legacyApi.adminSetUserBanStatus.mockResolvedValueOnce({ data: {} }).mockResolvedValueOnce({ error: true })
+  await renderTab(application, false)
+  await act(async () =>
+    container.querySelector<HTMLInputElement>('[aria-label="Select all users on this page"]')?.click(),
+  )
+  expect(container.textContent).toContain('Selected: 2')
+  expect(container.textContent).toContain('Page 1 of 2')
+
+  try {
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.textContent).toContain('Selecionadas: 2')
+    expect(container.querySelector('table')?.textContent).toContain('Bloqueio silencioso')
+    expect(container.querySelector('table')?.textContent).toContain('PRO_PLAN (ativo)')
+    expect(container.textContent).toContain('Página 1 de 2')
+    expect(container.querySelector('button[aria-label="Página seguinte"]')).not.toBeNull()
+    expect(container.querySelector('[aria-label="Selecionar first@example.com"]')).not.toBeNull()
+
+    jest.mocked(confirmDialog).mockResolvedValueOnce(true)
+    await act(async () => buttonWithText('Bloquear utilizadores selecionados')?.click())
+    expect(confirmDialog).toHaveBeenLastCalledWith({
+      title: 'Bloquear utilizadores selecionados',
+      text: expect.stringContaining('Contas selecionadas: 2.'),
+      confirmButtonText: 'Bloquear utilizadores selecionados',
+      cancelButtonText: 'Cancelar',
+      confirmButtonStyle: 'danger',
+    })
+    expect(application.legacyApi.adminSetUserBanStatus.mock.calls).toEqual([
+      ['first', true],
+      ['second', true],
+    ])
+    expect(addToast).toHaveBeenLastCalledWith({
+      type: 'error',
+      message: 'Bloquear utilizadores selecionados — concluídas: 1, com falha: 1.',
+    })
+    expect(container.textContent).toContain('second@example.com — O pedido falhou.')
   } finally {
     await act(() => changeLanguage('en-US'))
   }

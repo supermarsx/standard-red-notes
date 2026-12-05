@@ -17,8 +17,10 @@ import searchIndexing from './searchIndexing'
 import adminSecurityExtras from './adminSecurityExtras'
 import adminSecurityHelp from './adminSecurityHelp'
 import adminUserLookup from './adminUserLookup'
+import adminUserDirectory from './adminUserDirectory'
 
 const settings = {
+  ...adminUserDirectory,
   ...syncExtras,
   ...generalExtras,
   ...syncDiagnosticsExtras,

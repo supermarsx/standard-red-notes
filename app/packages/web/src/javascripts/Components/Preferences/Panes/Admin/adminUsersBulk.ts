@@ -9,9 +9,7 @@
  * actual admin API calls and passes them in as the per-item worker.
  */
 
-// ---------------------------------------------------------------------------
-// Selection state transitions
-// ---------------------------------------------------------------------------
+import type { TFunction } from 'i18next'
 
 /**
  * Selection model (documented behaviour):
@@ -118,7 +116,7 @@ export type BulkRunSummary = {
 }
 
 /** Best-effort human message from whatever a rejected worker threw. */
-export const errorMessageOf = (error: unknown): string => {
+export const errorMessageOf = (error: unknown): string | undefined => {
   if (error instanceof Error) {
     return error.message
   }
@@ -131,7 +129,7 @@ export const errorMessageOf = (error: unknown): string => {
       return message
     }
   }
-  return 'Unknown error'
+  return undefined
 }
 
 /**
@@ -192,22 +190,15 @@ export const runBulkWithConcurrency = async <T>(
 // Result summarisation
 // ---------------------------------------------------------------------------
 
-const pluralizeUsers = (count: number): string => (count === 1 ? 'user' : 'users')
-
-/**
- * One-line toast summary of a bulk run, e.g. "Banned 38 users" or
- * "Banned 36 users, 2 failed". `pastVerb` is a past-tense verb like "Banned".
- * `hasFailures` lets the caller pick the toast severity.
- */
 export const summarizeBulkOutcome = (
-  pastVerb: string,
+  t: TFunction<'settings'>,
+  action: string,
   summary: BulkRunSummary,
 ): { message: string; hasFailures: boolean } => {
   const succeeded = summary.succeeded.length
   const failed = summary.failed.length
-  const base = `${pastVerb} ${succeeded} ${pluralizeUsers(succeeded)}`
-  if (failed === 0) {
-    return { message: `${base}.`, hasFailures: false }
+  return {
+    message: t(failed > 0 ? 'adminUserBulkOutcomePartial' : 'adminUserBulkOutcome', { action, succeeded, failed }),
+    hasFailures: failed > 0,
   }
-  return { message: `${base}, ${failed} failed.`, hasFailures: true }
 }

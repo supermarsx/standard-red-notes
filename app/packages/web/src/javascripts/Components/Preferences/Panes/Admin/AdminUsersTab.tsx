@@ -1,4 +1,4 @@
-import { FunctionComponent, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { FunctionComponent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   type AdminUserFeatureFlagsResponse,
@@ -50,6 +50,7 @@ import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
+import StyledTooltip from '@/Components/StyledTooltip/StyledTooltip'
 import Button from '@/Components/Button/Button'
 import Switch from '@/Components/Switch/Switch'
 import DecoratedInput from '@/Components/Input/DecoratedInput'
@@ -162,19 +163,17 @@ const BULK_CONCURRENCY = 5
 // toggle. Each maps to the SAME adminSetUserFeatureFlag('true'|'false') call
 // the single-user switches above use, so bulk composes cleanly with them.
 const BULK_FLAG_OPTIONS: { label: string; value: string }[] = [
-  { label: 'AI access', value: AI_ENABLED },
-  { label: 'Collaboration', value: COLLABORATION_ENABLED },
+  { label: 'adminUserBulkAiAccess', value: AI_ENABLED },
+  { label: 'adminUserBulkCollaboration', value: COLLABORATION_ENABLED },
   // N38: one name for this switch everywhere. It has been called the "realtime
   // feature flag" in the docs, "Live sync" here, LIVE_SYNC_ENABLED in the
   // settings store and live_sync_enabled in the token — four names for one
   // control, none of which an operator could search for from the others.
-  { label: 'Live sync (LIVE_SYNC_ENABLED)', value: LIVE_SYNC_ENABLED },
-  { label: 'Server-side OCR', value: OCR_SERVER_ALLOWED },
-  { label: 'Workflows', value: WORKFLOWS_ENABLED },
-  { label: 'Nextcloud backups', value: NEXTCLOUD_BACKUP_ALLOWED },
+  { label: 'adminUserBulkLiveSync', value: LIVE_SYNC_ENABLED },
+  { label: 'adminUserBulkOcr', value: OCR_SERVER_ALLOWED },
+  { label: 'workflows', value: WORKFLOWS_ENABLED },
+  { label: 'adminUserBulkNextcloud', value: NEXTCLOUD_BACKUP_ALLOWED },
 ]
-
-const pluralizeUsers = (count: number): string => (count === 1 ? 'user' : 'users')
 
 type EffectivePermissions = {
   directRoleNames: string[]
@@ -411,7 +410,15 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
   const { t, i18n } = useTranslation(['settings', 'account', 'common'])
   const filterId = useId()
   const lookupEmailId = useId()
-  const formatCount = new Intl.NumberFormat(i18n.resolvedLanguage)
+  const language = i18n.resolvedLanguage
+  const { countFormat, dateFormat, listFormat } = useMemo(
+    () => ({
+      countFormat: new Intl.NumberFormat(language),
+      dateFormat: new Intl.DateTimeFormat(language, { dateStyle: 'short', timeStyle: 'medium' }),
+      listFormat: new Intl.ListFormat(language, { type: 'unit', style: 'short' }),
+    }),
+    [language],
+  )
   const [adminSessionsRevision, setAdminSessionsRevision] = useState(0)
   const [lookingUp, setLookingUp] = useState(false)
 
@@ -974,7 +981,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
   // concurrency + live progress, collect partial failures, summarise, then
   // refresh the list. A single failing user never aborts the batch.
   const executeBulk = useCallback(
-    async (targets: string[], pastVerb: string, worker: (uuid: string) => Promise<void>) => {
+    async (targets: string[], actionKey: string, worker: (uuid: string) => Promise<void>, flagKey?: string) => {
       if (targets.length === 0) {
         return
       }
@@ -986,7 +993,9 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
           concurrency: BULK_CONCURRENCY,
           onProgress: (completed, total) => setBulkProgress({ completed, total }),
         })
-        const { message, hasFailures } = summarizeBulkOutcome(pastVerb, summary)
+        const translate = i18n.getFixedT(null, 'settings')
+        const action = flagKey ? `${translate(actionKey)} · ${translate(flagKey)}` : translate(actionKey)
+        const { message, hasFailures } = summarizeBulkOutcome(translate, action, summary)
         addToast({ type: hasFailures ? ToastType.Error : ToastType.Success, message })
         setBulkFailures(hasFailures ? summary.failed : null)
         // Refresh so ban/role/flag changes are reflected; this also clears the
@@ -994,19 +1003,19 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
         await loadUsers()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: 'The bulk action could not be completed.' })
+        addToast({ type: ToastType.Error, message: i18n.t('settings:adminUserBulkFailed') })
       } finally {
         setBulkInProgress(false)
         setBulkProgress(null)
       }
     },
-    [loadUsers],
+    [i18n, loadUsers],
   )
 
   const throwIfError = (response: HttpResponse): void => {
     if (isErrorResponse(response)) {
       const message = (response as { data?: { error?: { message?: string } } }).data?.error?.message
-      throw new Error(message ?? 'Request failed')
+      throw new Error(message ?? '')
     }
   }
 
@@ -1019,22 +1028,23 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       if (targets.length === 0) {
         return
       }
+      const actionKey = nextBanned ? 'adminUserBulkBan' : 'adminUserBulkUnban'
+      const action = t(actionKey)
       const confirmed = await confirmDialog({
-        title: nextBanned ? 'Ban selected users' : 'Unban selected users',
-        text: nextBanned
-          ? `Ban ${targets.length} selected ${pluralizeUsers(targets.length)}? They will be signed out and blocked from accessing their accounts until unbanned.`
-          : `Unban ${targets.length} selected ${pluralizeUsers(targets.length)}? They will regain access to their accounts.`,
-        confirmButtonText: nextBanned ? 'Ban users' : 'Unban users',
+        title: action,
+        text: t(nextBanned ? 'adminUserBulkBanConfirm' : 'adminUserBulkUnbanConfirm', { count: targets.length }),
+        confirmButtonText: action,
+        cancelButtonText: t('common:cancel'),
         confirmButtonStyle: nextBanned ? 'danger' : 'info',
       })
       if (!confirmed) {
         return
       }
-      await executeBulk(targets, nextBanned ? 'Banned' : 'Unbanned', async (uuid) => {
+      await executeBulk(targets, actionKey, async (uuid) => {
         throwIfError(await application.legacyApi.adminSetUserBanStatus(uuid, nextBanned))
       })
     },
-    [application, rows, selectedUuids, executeBulk],
+    [application, rows, selectedUuids, executeBulk, t],
   )
 
   const bulkSetAdminRole = useCallback(
@@ -1048,38 +1058,40 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       }
       // Mirror the single self-revoke guard: never let the admin bulk-revoke
       // their OWN admin role (the server refuses it anyway).
-      let selfNote = ''
+      let excludedCurrentUser = false
       if (!granting) {
         const selfUuid = application.sessions.getUser()?.uuid
         const { targets: filtered, excludedSelf } = excludeSelfTarget(targets, selfUuid)
         targets = filtered
-        if (excludedSelf) {
-          selfNote = ' (Your own account is excluded — admins cannot revoke their own admin role.)'
-        }
+        excludedCurrentUser = excludedSelf
         if (targets.length === 0) {
           addToast({
             type: ToastType.Regular,
-            message: 'Only your own account was selected; you cannot bulk-revoke your own admin role.',
+            message: t('adminUserBulkSelfOnly'),
           })
           return
         }
       }
+      const actionKey = granting ? 'adminUserBulkGrant' : 'adminUserBulkRevoke'
+      const action = t(actionKey)
+      const details = t(granting ? 'adminUserBulkGrantConfirm' : 'adminUserBulkRevokeConfirm', {
+        count: targets.length,
+      })
       const confirmed = await confirmDialog({
-        title: granting ? 'Grant admin to selected' : 'Revoke admin from selected',
-        text: granting
-          ? `Grant the admin (internal team) role to ${targets.length} selected ${pluralizeUsers(targets.length)}? They will gain FULL administrative access to this instance: managing users, bans, groups, server settings and the audit log.`
-          : `Revoke the admin (internal team) role from ${targets.length} selected ${pluralizeUsers(targets.length)}? They will lose access to this admin panel.${selfNote}`,
-        confirmButtonText: granting ? 'Grant admin' : 'Revoke admin',
+        title: action,
+        text: excludedCurrentUser ? `${details} ${t('adminUserBulkSelfExcluded')}` : details,
+        confirmButtonText: action,
+        cancelButtonText: t('common:cancel'),
         confirmButtonStyle: 'danger',
       })
       if (!confirmed) {
         return
       }
-      await executeBulk(targets, granting ? 'Granted admin to' : 'Revoked admin from', async (uuid) => {
+      await executeBulk(targets, actionKey, async (uuid) => {
         throwIfError(await application.legacyApi.adminSetUserAdminRole(uuid, granting))
       })
     },
-    [application, rows, selectedUuids, executeBulk],
+    [application, rows, selectedUuids, executeBulk, t],
   )
 
   const bulkSetFlag = useCallback(async () => {
@@ -1091,21 +1103,31 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       return
     }
     const option = BULK_FLAG_OPTIONS.find((item) => item.value === bulkFlagName)
-    const label = option?.label ?? bulkFlagName
+    const label = option ? t(option.label) : bulkFlagName
     const enable = bulkFlagValue === 'true'
+    const actionKey = enable ? 'adminUserBulkEnableFlag' : 'adminUserBulkDisableFlag'
     const confirmed = await confirmDialog({
-      title: 'Set feature flag for selected',
-      text: `${enable ? 'Enable' : 'Disable'} "${label}" for ${targets.length} selected ${pluralizeUsers(targets.length)}?`,
-      confirmButtonText: enable ? 'Enable flag' : 'Disable flag',
+      title: t('adminUserBulkApplyFlag'),
+      text: t(enable ? 'adminUserBulkEnableConfirm' : 'adminUserBulkDisableConfirm', {
+        flag: label,
+        count: targets.length,
+      }),
+      confirmButtonText: t(actionKey),
+      cancelButtonText: t('common:cancel'),
       confirmButtonStyle: 'info',
     })
     if (!confirmed) {
       return
     }
-    await executeBulk(targets, `${enable ? 'Enabled' : 'Disabled'} ${label} for`, async (uuid) => {
-      throwIfError(await application.legacyApi.adminSetUserFeatureFlag(uuid, bulkFlagName, bulkFlagValue))
-    })
-  }, [application, rows, selectedUuids, bulkFlagName, bulkFlagValue, executeBulk])
+    await executeBulk(
+      targets,
+      actionKey,
+      async (uuid) => {
+        throwIfError(await application.legacyApi.adminSetUserFeatureFlag(uuid, bulkFlagName, bulkFlagValue))
+      },
+      option?.label,
+    )
+  }, [application, rows, selectedUuids, bulkFlagName, bulkFlagValue, executeBulk, t])
 
   const toggleAiEnabled = useCallback(
     async (nextValue: boolean) => {
@@ -1828,7 +1850,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
             <Dropdown
               label={t('adminUserFilterPerPage')}
               items={[100, 250, 500, 1000, 1500].map((size) => ({
-                label: formatCount.format(size),
+                label: countFormat.format(size),
                 value: String(size),
               }))}
               value={String(pageSize)}
@@ -1900,34 +1922,41 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                 selection with bounded concurrency + partial-failure handling. */}
             {selectionCount > 0 && (
               <div className="border-info bg-info-backdrop mb-3 flex flex-wrap items-center gap-2 rounded-md border p-3">
-                <Text className="text-foreground font-semibold">{selectionCount} selected</Text>
+                <Text className="text-foreground font-semibold">
+                  {t('adminUserBulkSelection', { count: selectionCount })}
+                </Text>
                 <button
                   className="text-info cursor-pointer border-0 bg-transparent p-0 text-xs underline disabled:opacity-50"
                   onClick={clearSelection}
                   disabled={bulkInProgress}
                 >
-                  Clear selection
+                  {t('adminUserBulkClearSelection')}
                 </button>
 
                 <div className="bg-border mx-1 h-5 w-px" />
 
                 <Button
                   small
-                  label="Ban selected"
+                  label={t('adminUserBulkBan')}
                   colorStyle="danger"
                   onClick={() => void bulkSetBan(true)}
                   disabled={bulkInProgress}
                 />
-                <Button small label="Unban selected" onClick={() => void bulkSetBan(false)} disabled={bulkInProgress} />
                 <Button
                   small
-                  label="Grant admin"
+                  label={t('adminUserBulkUnban')}
+                  onClick={() => void bulkSetBan(false)}
+                  disabled={bulkInProgress}
+                />
+                <Button
+                  small
+                  label={t('adminUserBulkGrant')}
                   onClick={() => void bulkSetAdminRole(true)}
                   disabled={bulkInProgress}
                 />
                 <Button
                   small
-                  label="Revoke admin"
+                  label={t('adminUserBulkRevoke')}
                   colorStyle="danger"
                   onClick={() => void bulkSetAdminRole(false)}
                   disabled={bulkInProgress}
@@ -1937,32 +1966,35 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
                 {/* Bulk feature flag: reuses the per-user adminSetUserFeatureFlag
                     call, so it composes cleanly with the single-user switches. */}
-                <Text className="text-passive-1 text-xs">Flag:</Text>
+                <Text className="text-passive-1 text-xs">{t('adminUserBulkFlag')}</Text>
                 <Dropdown
-                  label="Bulk feature flag"
-                  items={BULK_FLAG_OPTIONS}
+                  label={t('adminUserBulkFlag')}
+                  items={BULK_FLAG_OPTIONS.map(({ label, value }) => ({ label: t(label), value }))}
                   value={bulkFlagName}
                   onChange={setBulkFlagName}
                   disabled={bulkInProgress}
                 />
                 <Dropdown
-                  label="Bulk feature flag value"
+                  label={t('adminUserBulkFlagValue')}
                   items={[
-                    { label: 'Enable', value: 'true' },
-                    { label: 'Disable', value: 'false' },
+                    { label: t('adminUserBulkEnableFlag'), value: 'true' },
+                    { label: t('adminUserBulkDisableFlag'), value: 'false' },
                   ]}
                   value={bulkFlagValue}
                   onChange={(value) => setBulkFlagValue(value as 'true' | 'false')}
                   disabled={bulkInProgress}
                 />
-                <Button small label="Apply flag" onClick={() => void bulkSetFlag()} disabled={bulkInProgress} />
+                <Button
+                  small
+                  label={t('adminUserBulkApplyFlag')}
+                  onClick={() => void bulkSetFlag()}
+                  disabled={bulkInProgress}
+                />
 
                 {bulkInProgress && bulkProgress && (
-                  <div className="ml-auto flex items-center gap-2">
+                  <div className="ms-auto flex items-center gap-2" role="status">
                     <Spinner className="h-4 w-4" />
-                    <Text className="text-passive-1 text-xs">
-                      Processing {bulkProgress.completed}/{bulkProgress.total}…
-                    </Text>
+                    <Text className="text-passive-1 text-xs">{t('adminUserBulkProgress', bulkProgress)}</Text>
                   </div>
                 )}
               </div>
@@ -1974,20 +2006,21 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
               <div className="border-danger mb-3 rounded-md border p-3">
                 <div className="flex items-center justify-between gap-2">
                   <Text className="text-danger font-semibold">
-                    {bulkFailures.length} {pluralizeUsers(bulkFailures.length)} failed
+                    {t('adminUserBulkFailures', { count: bulkFailures.length })}
                   </Text>
                   <button
                     className="text-info cursor-pointer border-0 bg-transparent p-0 text-xs underline"
                     onClick={() => setBulkFailures(null)}
                   >
-                    Dismiss
+                    {t('common:close')}
                   </button>
                 </div>
-                <ul className="text-passive-1 mt-2 max-h-40 list-disc overflow-auto pl-5 text-xs">
+                <ul className="text-passive-1 mt-2 max-h-40 list-disc overflow-auto ps-5 text-xs">
                   {bulkFailures.map((failure) => (
                     <li key={failure.uuid}>
                       {emailForUuid(failure.uuid)}
-                      {failure.error ? ` — ${failure.error}` : ''}
+                      {' — '}
+                      {failure.error || t('adminUserBulkRequestFailed')}
                     </li>
                   ))}
                 </ul>
@@ -1997,13 +2030,13 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
             {/* Vertical max-height makes the sticky header useful on tall
                 pages; horizontal overflow keeps narrow widths scrollable. */}
             <div className="border-border max-h-[32rem] overflow-auto rounded-md border">
-              <table className="w-full border-collapse text-left text-xs">
+              <table className="w-full border-collapse text-start text-xs">
                 <thead>
                   <tr>
                     <th className="border-border bg-contrast sticky top-0 z-10 w-10 border-b px-3 py-2">
                       <input
                         type="checkbox"
-                        aria-label="Select all users on this page"
+                        aria-label={t('adminUserTableSelectAll')}
                         className="cursor-pointer align-middle"
                         checked={headerSelectionState === 'all'}
                         ref={(el) => {
@@ -2015,27 +2048,28 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                       />
                     </th>
                     <th className="border-border bg-contrast sticky top-0 z-10 border-b px-3 py-2 font-semibold">
-                      Email
+                      {t('account:email')}
                     </th>
                     <th className="border-border bg-contrast sticky top-0 z-10 border-b px-3 py-2 font-semibold">
-                      Created
+                      {t('adminUserTableCreated')}
                     </th>
                     <th className="border-border bg-contrast sticky top-0 z-10 border-b px-3 py-2 font-semibold">
-                      Roles
+                      {t('adminUserTableRoles')}
                     </th>
                     <th className="border-border bg-contrast sticky top-0 z-10 border-b px-3 py-2 font-semibold">
-                      Subscription
+                      {t('adminUserFilterSubscription')}
                     </th>
                     <th className="border-border bg-contrast sticky top-0 z-10 border-b px-3 py-2 font-semibold">
-                      Banned
+                      {t('adminUserFilterBanStatus')}
                     </th>
                     <th className="border-border bg-contrast sticky top-0 z-10 border-b px-3 py-2 font-semibold">
-                      <span
-                        title="Authenticator app (TOTP) only; open the user details to inspect all sign-in factors."
-                        data-localize-tooltip=""
+                      <StyledTooltip
+                        label={t('adminUserTableAuthenticatorHelp')}
+                        localizeLabel={false}
+                        type="description"
                       >
-                        Authenticator
-                      </span>
+                        <span tabIndex={0}>{t('adminUserTableAuthenticator')}</span>
+                      </StyledTooltip>
                     </th>
                   </tr>
                 </thead>
@@ -2053,16 +2087,18 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                       <td className="px-3 py-2.5" onClick={(event) => event.stopPropagation()}>
                         <input
                           type="checkbox"
-                          aria-label={`Select ${row.email}`}
+                          aria-label={t('adminUserTableSelectRow', { email: row.email })}
                           className="cursor-pointer align-middle"
                           checked={selectedUuids.has(row.uuid)}
                           onChange={() => toggleRowSelected(row.uuid)}
                         />
                       </td>
                       <td className="px-3 py-2.5">{row.email}</td>
-                      <td className="px-3 py-2.5 whitespace-nowrap">{formatAdminUserDate(row.createdAt)}</td>
-                      <td className="px-3 py-2.5">{formatAdminUserRoles(row.roles)}</td>
-                      <td className="px-3 py-2.5">{formatAdminUserSubscription(row.subscription)}</td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        {formatAdminUserDate(row.createdAt, dateFormat)}
+                      </td>
+                      <td className="px-3 py-2.5">{formatAdminUserRoles(row.roles, listFormat)}</td>
+                      <td className="px-3 py-2.5">{formatAdminUserSubscription(row.subscription, t)}</td>
                       <td className="px-3 py-2.5">
                         {row.banned || row.suspended ? (
                           <span className="flex flex-wrap gap-1">
@@ -2075,23 +2111,25 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                                 }`}
                               >
                                 {(row.banType ?? 'permanent') === 'shadow'
-                                  ? 'Shadow'
+                                  ? t('adminUserTableShadowBan')
                                   : (row.banType ?? 'permanent') === 'temporary'
-                                    ? 'Temporary'
-                                    : 'Permanent'}
+                                    ? t('adminUserTableTemporaryBan')
+                                    : t('adminUserTablePermanentBan')}
                               </span>
                             )}
                             {row.suspended && (
                               <span className="border-danger text-danger rounded-full border px-2 py-0.5 text-xs font-medium">
-                                Suspended
+                                {t('adminUserTableSuspended')}
                               </span>
                             )}
                           </span>
                         ) : (
-                          'No'
+                          t('common:no')
                         )}
                       </td>
-                      <td className="px-3 py-2.5">{row.mfaEnabled ? 'Configured' : 'Not configured'}</td>
+                      <td className="px-3 py-2.5">
+                        {row.mfaEnabled ? t('adminUserTableConfigured') : t('adminUserTableNotConfigured')}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -2100,16 +2138,18 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
               <Text className="text-passive-1 text-xs">
-                Showing {firstShown}&ndash;{lastShown} of {total.toLocaleString()}
+                {t('adminUserTableRange', { first: firstShown, last: lastShown, total })}
               </Text>
               <AdminPagination
+                previousLabel={t('adminUserTablePrevious')}
+                nextLabel={t('adminUserTableNext')}
                 previousDisabled={page === 0}
                 nextDisabled={page + 1 >= pageCount || lastShown >= total}
                 onPrevious={() => setPage((p) => Math.max(0, p - 1))}
                 onNext={() => setPage((p) => p + 1)}
               >
                 <Text className="text-xs whitespace-nowrap">
-                  Page {page + 1} of {pageCount}
+                  {t('adminUserTablePage', { page: page + 1, total: pageCount })}
                 </Text>
               </AdminPagination>
             </div>
