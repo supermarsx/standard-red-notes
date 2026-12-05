@@ -1,0 +1,42 @@
+const appPasswordSettings = {
+  appPasswordTitle: 'App passwords',
+  appPasswordDescription:
+    'App passwords let automation clients such as the MCP bridge sign in without a two-factor code. The server stores each secret as a hash and shows it only when you create it.',
+  appPasswordAccountKey: 'Your account password is still required to decrypt your data.',
+  appPasswordWarningTitle: 'Keep app passwords secure',
+  appPasswordWarning:
+    'A client with both passwords can sign in and read your decrypted notes. Store app passwords securely, keep them private, and revoke them immediately if they are exposed or no longer needed.',
+  appPasswordCreate: 'Create an app password',
+  appPasswordLabel: 'Label',
+  appPasswordLabelPlaceholder: 'Label (e.g. MCP Bridge)',
+  appPasswordExpires: 'Expires',
+  appPasswordCopyNow: 'Copy your new app password now',
+  appPasswordShownOnce: 'This secret will only be shown once.',
+  appPasswordCopied: 'App password copied to clipboard.',
+  appPasswordList: 'Your app passwords',
+  appPasswordEmpty: 'You have no app passwords.',
+  appPasswordActive: 'Active',
+  appPasswordRevoked: 'Revoked',
+  appPasswordExpired: 'Expired',
+  appPasswordUnknownDate: 'Unknown',
+  appPasswordRevokedOn: 'Revoked {{date}}',
+  appPasswordExpiredOn: 'Expired {{date}}',
+  appPasswordExpiresOn: 'Expires {{date}}',
+  appPasswordCreatedOn: 'Created {{date}}',
+  appPasswordLastUsedOn: 'Last used {{date}}',
+  appPasswordRevoke: 'Revoke',
+  appPasswordRevokeTitle: 'Revoke app password',
+  appPasswordRevokeConfirm:
+    'Revoke this app password? Clients using it will lose access immediately. The revocation will stay in the audit record.',
+  appPasswordDeleteConfirm: 'Permanently delete this app password and its revocation record?',
+  appPasswordMissingLabel: 'Enter a label for the app password.',
+  appPasswordLabelTooLong: 'Use no more than {{limit}} characters for the label.',
+  appPasswordCreateFailed: 'Could not create the app password.',
+  appPasswordRevokeFailed: 'Could not revoke the app password.',
+  appPasswordDeleteFailed: 'Could not delete the app password.',
+  appPasswordLoadFailed: 'Could not load your app passwords.',
+  copyToClipboard: 'Copy to clipboard',
+  copyToClipboardFailed: 'Could not copy to clipboard.',
+}
+
+export default appPasswordSettings

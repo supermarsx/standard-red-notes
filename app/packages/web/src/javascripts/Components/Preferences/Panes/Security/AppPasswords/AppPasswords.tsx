@@ -2,6 +2,7 @@ import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { isErrorResponse } from '@standardnotes/snjs'
 import { ToastType, addToast } from '@standardnotes/toast'
+import { useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -28,52 +29,61 @@ type AppPassword = {
   revoked: boolean
 }
 
-const EXPIRY_OPTIONS: { label: string; days: number | null }[] = [
-  { label: 'Never', days: null },
-  { label: '7 days', days: 7 },
-  { label: '30 days', days: 30 },
-  { label: '90 days', days: 90 },
-]
-
-const formatDate = (value: string | null): string => {
-  if (!value) {
-    return 'Never'
-  }
-  const date = new Date(value)
-  return isNaN(date.getTime()) ? 'Unknown' : date.toLocaleString()
-}
-
-const statusLabel = (appPassword: AppPassword): string => {
-  if (appPassword.revoked) {
-    return `Revoked ${formatDate(appPassword.revokedAt)}`
-  }
-  if (appPassword.expired) {
-    return `Expired ${formatDate(appPassword.expiresAt)}`
-  }
-  if (appPassword.expiresAt) {
-    return `Active · Expires ${formatDate(appPassword.expiresAt)}`
-  }
-  return 'Active'
-}
+const EXPIRY_DAYS = [7, 30, 90] as const
 
 const AppPasswords: FunctionComponent<Props> = ({ application }: Props) => {
+  const { t, i18n } = useTranslation(['settings', 'common'])
   const [appPasswords, setAppPasswords] = useState<AppPassword[]>([])
   const [loading, setLoading] = useState(false)
   const [label, setLabel] = useState('')
   const [expiresInDays, setExpiresInDays] = useState<number | null>(null)
   const [creating, setCreating] = useState(false)
   const [createdSecret, setCreatedSecret] = useState<string | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const expiryDuration = new Intl.NumberFormat(i18n.resolvedLanguage, {
+    style: 'unit',
+    unit: 'day',
+    unitDisplay: 'long',
+  })
+
+  const formatDate = (value: string | null): string => {
+    if (!value) {
+      return t('never')
+    }
+    const date = new Date(value)
+    return Number.isNaN(date.getTime()) ? t('appPasswordUnknownDate') : date.toLocaleString(i18n.resolvedLanguage)
+  }
+
+  const statusLabel = (password: AppPassword): string => {
+    if (password.revoked) {
+      return password.revokedAt
+        ? t('appPasswordRevokedOn', { date: formatDate(password.revokedAt) })
+        : t('appPasswordRevoked')
+    }
+    if (password.expired) {
+      return password.expiresAt
+        ? t('appPasswordExpiredOn', { date: formatDate(password.expiresAt) })
+        : t('appPasswordExpired')
+    }
+    return password.expiresAt
+      ? t('appPasswordExpiresOn', { date: formatDate(password.expiresAt) })
+      : t('appPasswordActive')
+  }
 
   const loadAppPasswords = useCallback(async () => {
     setLoading(true)
+    setLoadFailed(false)
     try {
       const response = await application.legacyApi.listAppPasswords()
-      if (!isErrorResponse(response)) {
+      if (isErrorResponse(response)) {
+        setLoadFailed(true)
+      } else {
         const data = (response as { data?: { appPasswords?: AppPassword[] } }).data
         setAppPasswords(data?.appPasswords ?? [])
       }
     } catch (error) {
       console.error(error)
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
@@ -86,7 +96,11 @@ const AppPasswords: FunctionComponent<Props> = ({ application }: Props) => {
   const handleCreate = useCallback(async () => {
     const trimmed = label.trim()
     if (trimmed.length === 0) {
-      addToast({ type: ToastType.Error, message: 'Please enter a label for the app password.' })
+      addToast({ type: ToastType.Error, message: t('appPasswordMissingLabel') })
+      return
+    }
+    if (trimmed.length > 255) {
+      addToast({ type: ToastType.Error, message: t('appPasswordLabelTooLong', { limit: 255 }) })
       return
     }
 
@@ -94,8 +108,7 @@ const AppPasswords: FunctionComponent<Props> = ({ application }: Props) => {
     try {
       const response = await application.legacyApi.createAppPassword(trimmed, expiresInDays)
       if (isErrorResponse(response)) {
-        const data = response.data as { error?: { message?: string } } | undefined
-        addToast({ type: ToastType.Error, message: data?.error?.message ?? 'Failed to create app password.' })
+        addToast({ type: ToastType.Error, message: t('appPasswordCreateFailed') })
         return
       }
 
@@ -106,18 +119,18 @@ const AppPasswords: FunctionComponent<Props> = ({ application }: Props) => {
       await loadAppPasswords()
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to create app password.' })
+      addToast({ type: ToastType.Error, message: t('appPasswordCreateFailed') })
     } finally {
       setCreating(false)
     }
-  }, [application, label, expiresInDays, loadAppPasswords])
+  }, [application, label, expiresInDays, loadAppPasswords, t])
 
   const handleRevoke = useCallback(
     async (appPasswordId: string) => {
       const confirmed = await application.alerts.confirm(
-        'Are you sure you want to revoke this app password? Any client using it will lose access immediately. The revocation is kept as an audit record.',
-        'Revoke App Password',
-        'Revoke',
+        t('appPasswordRevokeConfirm'),
+        t('appPasswordRevokeTitle'),
+        t('appPasswordRevoke'),
       )
       if (!confirmed) {
         return
@@ -126,24 +139,24 @@ const AppPasswords: FunctionComponent<Props> = ({ application }: Props) => {
       try {
         const response = await application.legacyApi.revokeAppPassword(appPasswordId)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: 'Failed to revoke app password.' })
+          addToast({ type: ToastType.Error, message: t('appPasswordRevokeFailed') })
           return
         }
         await loadAppPasswords()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: 'Failed to revoke app password.' })
+        addToast({ type: ToastType.Error, message: t('appPasswordRevokeFailed') })
       }
     },
-    [application, loadAppPasswords],
+    [application, loadAppPasswords, t],
   )
 
   const handleDeletePermanently = useCallback(
     async (appPasswordId: string) => {
       const confirmed = await application.alerts.confirm(
-        'Permanently delete this app password record? This removes it entirely, including the revocation audit trail.',
-        'Delete Permanently',
-        'Delete',
+        t('appPasswordDeleteConfirm'),
+        t('common:deletePermanently'),
+        t('common:delete'),
       )
       if (!confirmed) {
         return
@@ -152,82 +165,80 @@ const AppPasswords: FunctionComponent<Props> = ({ application }: Props) => {
       try {
         const response = await application.legacyApi.deleteAppPassword(appPasswordId)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: 'Failed to delete app password.' })
+          addToast({ type: ToastType.Error, message: t('appPasswordDeleteFailed') })
           return
         }
         await loadAppPasswords()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: 'Failed to delete app password.' })
+        addToast({ type: ToastType.Error, message: t('appPasswordDeleteFailed') })
       }
     },
-    [application, loadAppPasswords],
+    [application, loadAppPasswords, t],
   )
 
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>App Passwords</Title>
-        <Text>
-          App passwords let headless or automation clients (such as the MCP bridge) sign in without an interactive
-          two-factor code. Each is a high-entropy secret stored only as a hash; it is shown once at creation and never
-          again. Revoke a password to immediately cut off any client using it.
-        </Text>
-        <Text className="mt-2">
-          Note: an app password only satisfies the server's two-factor challenge. It does not unlock your encrypted data
-          — that still requires your real account password.
-        </Text>
+        <Title>{t('appPasswordTitle')}</Title>
+        <Text>{t('appPasswordDescription')}</Text>
+        <Text className="mt-2">{t('appPasswordAccountKey')}</Text>
 
         <div className="border-warning bg-warning-faded mt-4 rounded border border-solid p-3">
-          <Subtitle className="text-warning">An app password can sign in and reach your decrypted notes</Subtitle>
-          <Text className="mt-1">
-            A headless or automation client holding this secret can sign in to your account without an interactive
-            two-factor prompt and, once it has your account password, access your decrypted notes. Treat an app password
-            like a full account password: store it securely, never share it, and revoke it immediately if it is leaked
-            or no longer needed.
-          </Text>
+          <Subtitle className="text-warning">{t('appPasswordWarningTitle')}</Subtitle>
+          <Text className="mt-1">{t('appPasswordWarning')}</Text>
         </div>
       </PreferencesSegment>
 
       <HorizontalSeparator classes="my-4" />
 
       <PreferencesSegment>
-        <Subtitle>Create a new app password</Subtitle>
+        <Subtitle>{t('appPasswordCreate')}</Subtitle>
         <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
           <DecoratedInput
             className={{ container: 'min-w-0 flex-grow' }}
-            placeholder="Label (e.g. MCP Bridge)"
+            placeholder={t('appPasswordLabelPlaceholder')}
+            aria-label={t('appPasswordLabel')}
             value={label}
             onChange={(value) => setLabel(value)}
             disabled={creating}
           />
           <label className="text-passive-0 flex flex-shrink-0 items-center gap-2 text-sm">
-            Expires
+            {t('appPasswordExpires')}
             <select
               className="border-border bg-default text-foreground rounded border border-solid px-2 py-1.5 text-sm"
               value={expiresInDays === null ? '' : String(expiresInDays)}
               onChange={(event) => setExpiresInDays(event.target.value === '' ? null : Number(event.target.value))}
               disabled={creating}
             >
-              {EXPIRY_OPTIONS.map((option) => (
-                <option key={option.label} value={option.days === null ? '' : String(option.days)}>
-                  {option.label}
+              <option value="">{t('never')}</option>
+              {EXPIRY_DAYS.map((days) => (
+                <option key={days} value={days}>
+                  {expiryDuration.format(days)}
                 </option>
               ))}
             </select>
           </label>
-          <Button className="flex-shrink-0" label="Create" primary disabled={creating} onClick={handleCreate} />
+          <Button
+            className="flex-shrink-0"
+            label={t('common:create')}
+            primary
+            disabled={creating}
+            onClick={handleCreate}
+          />
         </div>
 
         {createdSecret && (
           <div className="border-border mt-3 rounded border border-solid p-3">
-            <Subtitle>Copy your new app password now</Subtitle>
-            <Text className="mb-2">This secret will not be shown again.</Text>
+            <Subtitle>{t('appPasswordCopyNow')}</Subtitle>
+            <Text className="mb-2">{t('appPasswordShownOnce')}</Text>
             <div className="flex flex-row items-center gap-2">
-              <code className="bg-contrast rounded px-2 py-1 text-sm break-all select-text">{createdSecret}</code>
-              <CopyButton copyValue={createdSecret} successMessage="App password copied to clipboard" />
+              <code dir="ltr" className="bg-contrast rounded px-2 py-1 text-sm break-all select-text">
+                {createdSecret}
+              </code>
+              <CopyButton copyValue={createdSecret} successMessage={t('appPasswordCopied')} />
             </div>
-            <Button className="mt-3" label="Done" onClick={() => setCreatedSecret(null)} />
+            <Button className="mt-3" label={t('common:done')} onClick={() => setCreatedSecret(null)} />
           </div>
         )}
       </PreferencesSegment>
@@ -235,9 +246,15 @@ const AppPasswords: FunctionComponent<Props> = ({ application }: Props) => {
       <HorizontalSeparator classes="my-4" />
 
       <PreferencesSegment>
-        <Subtitle>Your app passwords</Subtitle>
-        {loading && <Spinner className="mt-2 h-4 w-4" />}
-        {!loading && appPasswords.length === 0 && <Text className="mt-2">You have no app passwords.</Text>}
+        <Subtitle>{t('appPasswordList')}</Subtitle>
+        {loading && <Spinner className="mt-2 h-4 w-4" label={t('common:loading')} />}
+        {!loading && loadFailed && (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Text>{t('appPasswordLoadFailed')}</Text>
+            <Button label={t('brandingRetry')} onClick={loadAppPasswords} />
+          </div>
+        )}
+        {!loading && !loadFailed && appPasswords.length === 0 && <Text className="mt-2">{t('appPasswordEmpty')}</Text>}
         {!loading &&
           appPasswords.map((appPassword) => (
             <div
@@ -246,26 +263,33 @@ const AppPasswords: FunctionComponent<Props> = ({ application }: Props) => {
             >
               <div className="flex min-w-0 flex-col">
                 <span className="text-base font-medium break-words lg:text-sm">
-                  {appPassword.label}
+                  <bdi>{appPassword.label}</bdi>
                   {(appPassword.revoked || appPassword.expired) && (
-                    <span className="bg-contrast text-passive-0 ml-2 rounded px-1.5 py-0.5 align-middle text-xs">
-                      {appPassword.revoked ? 'Revoked' : 'Expired'}
+                    <span className="bg-contrast text-passive-0 ms-2 rounded px-1.5 py-0.5 align-middle text-xs">
+                      {t(appPassword.revoked ? 'appPasswordRevoked' : 'appPasswordExpired')}
                     </span>
                   )}
                 </span>
                 <span className="text-passive-0 text-sm break-words lg:text-xs">
-                  {statusLabel(appPassword)} · Created {formatDate(appPassword.createdAt)} · Last used{' '}
-                  {formatDate(appPassword.lastUsedAt)}
+                  {[
+                    statusLabel(appPassword),
+                    t('appPasswordCreatedOn', { date: formatDate(appPassword.createdAt) }),
+                    t('appPasswordLastUsedOn', { date: formatDate(appPassword.lastUsedAt) }),
+                  ].join(' · ')}
                 </span>
               </div>
               {appPassword.revoked ? (
                 <Button
                   className="flex-shrink-0"
-                  label="Delete permanently"
+                  label={t('common:deletePermanently')}
                   onClick={() => handleDeletePermanently(appPassword.uuid)}
                 />
               ) : (
-                <Button className="flex-shrink-0" label="Revoke" onClick={() => handleRevoke(appPassword.uuid)} />
+                <Button
+                  className="flex-shrink-0"
+                  label={t('appPasswordRevoke')}
+                  onClick={() => handleRevoke(appPassword.uuid)}
+                />
               )}
             </div>
           ))}
