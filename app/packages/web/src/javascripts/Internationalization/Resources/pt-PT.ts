@@ -30,6 +30,7 @@ import adminSecurityHelp from './pt-PT/adminSecurityHelp'
 import adminUserLookup from './pt-PT/adminUserLookup'
 import adminUserDirectory from './pt-PT/adminUserDirectory'
 import adminUserAccess from './pt-PT/adminUserAccess'
+import adminUserRestrictions from './pt-PT/adminUserRestrictions'
 import assistantBehavior from './pt-PT/assistantBehavior'
 import assistantDirectModels from './pt-PT/assistantDirectModels'
 import dialogs from './pt-PT/dialogs'
@@ -214,6 +215,7 @@ const ptPT: LocaleResource = {
     ...adminUserLookup,
     ...adminUserDirectory,
     ...adminUserAccess,
+    ...adminUserRestrictions,
     ...assistantBehavior,
     ...assistantDirectModels,
     ...adminRegistrationDetails,

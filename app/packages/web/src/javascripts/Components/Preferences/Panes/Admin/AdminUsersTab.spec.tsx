@@ -119,6 +119,7 @@ const makeApplication = () => ({
     adminSetUserFeatureFlag: jest.fn().mockResolvedValue({ data: { success: true } }),
     adminGetUserBanStatus: jest.fn().mockResolvedValue({ data: { banned: false } }),
     adminGetUserSuspensionStatus: jest.fn().mockResolvedValue({ data: { suspended: false } }),
+    adminSetUserSuspension: jest.fn().mockResolvedValue({ data: {} }),
     adminGetUserEffectivePermissions: jest.fn().mockResolvedValue({
       data: { directRoleNames: [], groupRoleNames: [], effectiveRoleNames: [], effectivePermissionNames: [] },
     }),
@@ -316,6 +317,46 @@ const aiAccessCheckbox = (): HTMLInputElement => {
 }
 
 describe('AdminUsersTab — Suspend + Delete sections mount and the Delete gate works', () => {
+  it('localizes a temporary ban and suspension confirmation without altering the account or reason', async () => {
+    const application = makeApplication()
+    const expiry = '2035-09-10T12:15:00.000Z'
+    application.legacyApi.adminGetUserBanStatus.mockResolvedValue({
+      data: { banned: true, banType: 'temporary', bannedUntil: expiry, banReason: 'CASE-123' },
+    })
+    await renderTab(application)
+    expect(container.textContent).toContain('Ban expires:')
+    expect(container.textContent).toContain('CASE-123')
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.textContent).toContain(`Fim do bloqueio: ${new Date(expiry).toLocaleString('pt-PT')}`)
+      expect(container.textContent).toContain('Motivo: CASE-123')
+      const unban = buttonWithText('Desbloquear utilizador')
+      expect(unban).toBeDefined()
+      jest.mocked(confirmDialog).mockResolvedValueOnce(false)
+      await act(async () => unban?.click())
+      expect(confirmDialog).toHaveBeenLastCalledWith(
+        expect.objectContaining({ title: 'Desbloquear utilizador', text: expect.stringContaining(TARGET_EMAIL) }),
+      )
+      expect(application.legacyApi.adminSetUserBanStatus).not.toHaveBeenCalled()
+
+      const suspend = buttonWithText('Suspender utilizador')
+      expect(suspend).toBeDefined()
+      jest.mocked(confirmDialog).mockResolvedValueOnce(true)
+      await act(async () => suspend?.click())
+      expect(confirmDialog).toHaveBeenLastCalledWith(
+        expect.objectContaining({ title: 'Suspender utilizador', text: expect.stringContaining(TARGET_EMAIL) }),
+      )
+      expect(application.legacyApi.adminSetUserSuspension).toHaveBeenCalledWith(TARGET_UUID, true, null)
+      expect(addToast).toHaveBeenLastCalledWith(
+        expect.objectContaining({ message: 'Utilizador suspenso e sessão terminada.' }),
+      )
+      expect(container.textContent).toContain('A conta está suspensa.')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('updates the visible permissions and account action dialogs when the language changes', async () => {
     const application = makeApplication()
     application.legacyApi.adminGetUserEffectivePermissions.mockResolvedValue({

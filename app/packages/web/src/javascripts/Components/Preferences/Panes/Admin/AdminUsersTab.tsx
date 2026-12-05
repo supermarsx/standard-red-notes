@@ -1349,26 +1349,29 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
     let bannedUntilIso: string | undefined = undefined
     if (banTypeInput === 'temporary') {
       if (!banUntilInput) {
-        addToast({ type: ToastType.Error, message: 'Choose an expiry date/time for a temporary ban.' })
+        addToast({ type: ToastType.Error, message: t('adminUserRestrictionExpiryRequired') })
         return
       }
       const until = new Date(banUntilInput)
       if (Number.isNaN(until.getTime()) || until.getTime() <= Date.now()) {
-        addToast({ type: ToastType.Error, message: 'The temporary ban expiry must be a valid future date/time.' })
+        addToast({ type: ToastType.Error, message: t('adminUserRestrictionExpiryInvalid') })
         return
       }
       bannedUntilIso = until.toISOString()
     }
 
     const confirmed = await confirmDialog({
-      title: 'Ban user',
+      title: t('adminUserRestrictionBanAction'),
       text:
         banTypeInput === 'shadow'
-          ? `Shadow-ban ${user.email}? They can still sign in and sync, but their service is SILENTLY degraded (reduced sync page size and content transfer, and no real-time updates). They are never told they are shadow-banned.`
+          ? t('adminUserRestrictionBanShadowConfirm', { email: user.email })
           : banTypeInput === 'temporary'
-            ? `Temporarily ban ${user.email} until ${new Date(banUntilInput).toLocaleString()}? They will be signed out and blocked from their account until then, after which access is automatically restored.`
-            : `Permanently ban ${user.email}? They will be signed out and blocked from accessing their account until unbanned.`,
-      confirmButtonText: 'Ban user',
+            ? t('adminUserRestrictionBanTemporaryConfirm', {
+                email: user.email,
+                date: new Date(banUntilInput).toLocaleString(language),
+              })
+            : t('adminUserRestrictionBanPermanentConfirm', { email: user.email }),
+      confirmButtonText: t('adminUserRestrictionBanAction'),
       confirmButtonStyle: 'danger',
     })
     if (!confirmed) {
@@ -1385,10 +1388,10 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       )
       if (isErrorResponse(response)) {
         const message = (response as { data?: { error?: { message?: string } } }).data?.error?.message
-        addToast({ type: ToastType.Error, message: message ?? 'Failed to update ban status.' })
+        addToast({ type: ToastType.Error, message: message ?? t('adminUserRestrictionBanError') })
         return
       }
-      addToast({ type: ToastType.Success, message: 'User has been banned.' })
+      addToast({ type: ToastType.Success, message: t('adminUserRestrictionBanSuccess') })
       setBanned(true)
       setCurrentBan({
         banType: banTypeInput,
@@ -1399,20 +1402,20 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       patchUserRow(user.uuid, { banned: true, banType: banTypeInput })
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to update ban status.' })
+      addToast({ type: ToastType.Error, message: t('adminUserRestrictionBanError') })
     } finally {
       setBanningInProgress(false)
     }
-  }, [application, user, banTypeInput, banUntilInput, banReasonInput, patchUserRow])
+  }, [application, user, banTypeInput, banUntilInput, banReasonInput, patchUserRow, t, language])
 
   const liftBan = useCallback(async () => {
     if (!user) {
       return
     }
     const confirmed = await confirmDialog({
-      title: 'Unban user',
-      text: `Unban ${user.email}? They will regain full access to their account.`,
-      confirmButtonText: 'Unban user',
+      title: t('adminUserRestrictionUnban'),
+      text: t('adminUserRestrictionUnbanConfirm', { email: user.email }),
+      confirmButtonText: t('adminUserRestrictionUnban'),
       confirmButtonStyle: 'info',
     })
     if (!confirmed) {
@@ -1423,10 +1426,10 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
     try {
       const response = await application.legacyApi.adminSetUserBanStatus(user.uuid, false)
       if (isErrorResponse(response)) {
-        addToast({ type: ToastType.Error, message: 'Failed to update ban status.' })
+        addToast({ type: ToastType.Error, message: t('adminUserRestrictionBanError') })
         return
       }
-      addToast({ type: ToastType.Success, message: 'User has been unbanned.' })
+      addToast({ type: ToastType.Success, message: t('adminUserRestrictionUnbanSuccess') })
       setBanned(false)
       setCurrentBan(null)
       setBanReasonInput('')
@@ -1435,11 +1438,11 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       patchUserRow(user.uuid, { banned: false, banType: null })
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to update ban status.' })
+      addToast({ type: ToastType.Error, message: t('adminUserRestrictionBanError') })
     } finally {
       setBanningInProgress(false)
     }
-  }, [application, user, patchUserRow])
+  }, [application, user, patchUserRow, t])
 
   // Self-guard: the admin's own account must not be offered Suspend or Delete in
   // the UI (the server refuses both anyway). Compared by uuid against the current
@@ -1451,9 +1454,9 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       return
     }
     const confirmed = await confirmDialog({
-      title: 'Suspend user',
-      text: `Suspend ${user.email}? They will be signed out immediately and blocked from signing in or using any existing session until you unsuspend them. This is reversible — unsuspending restores their access (they sign in fresh).`,
-      confirmButtonText: 'Suspend user',
+      title: t('adminUserRestrictionSuspend'),
+      text: t('adminUserRestrictionSuspendConfirm', { email: user.email }),
+      confirmButtonText: t('adminUserRestrictionSuspend'),
       confirmButtonStyle: 'danger',
     })
     if (!confirmed) {
@@ -1469,10 +1472,10 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       )
       if (isErrorResponse(response)) {
         const message = (response as { data?: { error?: { message?: string } } }).data?.error?.message
-        addToast({ type: ToastType.Error, message: message ?? 'Failed to suspend user.' })
+        addToast({ type: ToastType.Error, message: message ?? t('adminUserRestrictionSuspendError') })
         return
       }
-      addToast({ type: ToastType.Success, message: 'User has been suspended and signed out.' })
+      addToast({ type: ToastType.Success, message: t('adminUserRestrictionSuspendSuccess') })
       setSuspended(true)
       setCurrentSuspension({
         suspendedAt: new Date().toISOString(),
@@ -1481,20 +1484,20 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       patchUserRow(user.uuid, { suspended: true })
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to suspend user.' })
+      addToast({ type: ToastType.Error, message: t('adminUserRestrictionSuspendError') })
     } finally {
       setSuspendingInProgress(false)
     }
-  }, [application, user, suspendReasonInput, patchUserRow])
+  }, [application, user, suspendReasonInput, patchUserRow, t])
 
   const liftSuspension = useCallback(async () => {
     if (!user) {
       return
     }
     const confirmed = await confirmDialog({
-      title: 'Unsuspend user',
-      text: `Unsuspend ${user.email}? They will be able to sign in again and regain full access to their account.`,
-      confirmButtonText: 'Unsuspend user',
+      title: t('adminUserRestrictionUnsuspend'),
+      text: t('adminUserRestrictionUnsuspendConfirm', { email: user.email }),
+      confirmButtonText: t('adminUserRestrictionUnsuspend'),
       confirmButtonStyle: 'info',
     })
     if (!confirmed) {
@@ -1506,21 +1509,21 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       const response = await application.legacyApi.adminSetUserSuspension(user.uuid, false)
       if (isErrorResponse(response)) {
         const message = (response as { data?: { error?: { message?: string } } }).data?.error?.message
-        addToast({ type: ToastType.Error, message: message ?? 'Failed to unsuspend user.' })
+        addToast({ type: ToastType.Error, message: message ?? t('adminUserRestrictionUnsuspendError') })
         return
       }
-      addToast({ type: ToastType.Success, message: 'User has been unsuspended.' })
+      addToast({ type: ToastType.Success, message: t('adminUserRestrictionUnsuspendSuccess') })
       setSuspended(false)
       setCurrentSuspension(null)
       setSuspendReasonInput('')
       patchUserRow(user.uuid, { suspended: false })
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to unsuspend user.' })
+      addToast({ type: ToastType.Error, message: t('adminUserRestrictionUnsuspendError') })
     } finally {
       setSuspendingInProgress(false)
     }
-  }, [application, user, patchUserRow])
+  }, [application, user, patchUserRow, t])
 
   // Enabled only once the admin has typed the target's exact email — the same
   // value the server re-checks (case-insensitive) as a belt-and-suspenders guard.
@@ -2619,42 +2622,51 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
               <HorizontalSeparator classes="my-3" />
 
               <div className="flex flex-col gap-2">
-                <Subtitle>Account ban</Subtitle>
+                <Subtitle>{t('adminUserRestrictionBan')}</Subtitle>
                 {banned && currentBan ? (
-                  <Text>
-                    This account is currently{' '}
-                    <strong>
-                      {currentBan.banType === 'shadow'
-                        ? 'shadow-banned'
-                        : currentBan.banType === 'temporary'
-                          ? 'temporarily banned'
-                          : 'permanently banned'}
-                    </strong>
-                    {currentBan.banType === 'temporary' && currentBan.bannedUntil
-                      ? ` until ${new Date(currentBan.bannedUntil).toLocaleString()}`
-                      : ''}
-                    {currentBan.banReason ? ` — reason: "${currentBan.banReason}"` : ''}.
-                    {currentBan.banType === 'shadow'
-                      ? ' The user can still sign in and sync, but their service is silently degraded (reduced sync, no real-time updates). They are not told.'
-                      : ' The user is blocked from signing in and any existing session is rejected.'}
-                  </Text>
+                  <div>
+                    <Text>
+                      <strong>
+                        {t(
+                          currentBan.banType === 'shadow'
+                            ? 'adminUserTableShadowBan'
+                            : currentBan.banType === 'temporary'
+                              ? 'adminUserTableTemporaryBan'
+                              : 'adminUserTablePermanentBan',
+                        )}
+                      </strong>
+                    </Text>
+                    {currentBan.banType === 'temporary' && currentBan.bannedUntil && (
+                      <Text>
+                        {t('adminUserRestrictionBanExpiry', {
+                          date: new Date(currentBan.bannedUntil).toLocaleString(language),
+                        })}
+                      </Text>
+                    )}
+                    {currentBan.banReason && (
+                      <Text>{t('adminUserRestrictionReason', { reason: currentBan.banReason })}</Text>
+                    )}
+                    <Text>
+                      {t(
+                        currentBan.banType === 'shadow'
+                          ? 'adminUserRestrictionBanAccessLimited'
+                          : 'adminUserRestrictionBanAccessBlocked',
+                      )}
+                    </Text>
+                  </div>
                 ) : (
-                  <Text>
-                    Ban this user. A <strong>permanent</strong> ban blocks sign-in until lifted; a{' '}
-                    <strong>temporary</strong> ban expires automatically; a <strong>shadow</strong> ban lets the user
-                    connect but silently degrades their sync (they are never told).
-                  </Text>
+                  <Text>{t('adminUserRestrictionBanHelp')}</Text>
                 )}
 
                 <div className="mt-1 flex flex-wrap items-end gap-3">
                   <div className="flex flex-col">
-                    <Text className="text-passive-1 mb-1 text-xs font-medium">Type</Text>
+                    <Text className="text-passive-1 mb-1 text-xs font-medium">{t('adminUserRestrictionBanType')}</Text>
                     <Dropdown
-                      label="Ban type"
+                      label={t('adminUserRestrictionBanType')}
                       items={[
-                        { label: 'Permanent', value: 'permanent' },
-                        { label: 'Temporary', value: 'temporary' },
-                        { label: 'Shadow', value: 'shadow' },
+                        { label: t('adminUserTablePermanentBan'), value: 'permanent' },
+                        { label: t('adminUserTableTemporaryBan'), value: 'temporary' },
+                        { label: t('adminUserTableShadowBan'), value: 'shadow' },
                       ]}
                       value={banTypeInput}
                       onChange={(value) => setBanTypeInput(value as 'permanent' | 'temporary' | 'shadow')}
@@ -2662,8 +2674,11 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                   </div>
                   {banTypeInput === 'temporary' && (
                     <div className="flex flex-col">
-                      <Text className="text-passive-1 mb-1 text-xs font-medium">Banned until</Text>
+                      <Text className="text-passive-1 mb-1 text-xs font-medium">
+                        {t('adminUserRestrictionExpires')}
+                      </Text>
                       <DecoratedInput
+                        aria-label={t('adminUserRestrictionExpires')}
                         className={{ container: 'w-56' }}
                         value={banUntilInput}
                         onChange={setBanUntilInput}
@@ -2672,10 +2687,13 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                     </div>
                   )}
                   <div className="flex flex-grow flex-col">
-                    <Text className="text-passive-1 mb-1 text-xs font-medium">Reason (optional)</Text>
+                    <Text className="text-passive-1 mb-1 text-xs font-medium">
+                      {t('adminUserRestrictionReasonOptional')}
+                    </Text>
                     <DecoratedInput
+                      aria-label={t('adminUserRestrictionReasonOptional')}
                       className={{ container: 'w-full' }}
-                      placeholder="e.g. spam / abuse report #123"
+                      placeholder={t('adminUserRestrictionBanReasonExample')}
                       value={banReasonInput}
                       onChange={setBanReasonInput}
                     />
@@ -2684,12 +2702,18 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
                 <div className="mt-1 flex items-center gap-3">
                   <Button
-                    label={banned ? 'Update ban' : 'Ban user'}
+                    label={t(banned ? 'adminUserRestrictionUpdateBan' : 'adminUserRestrictionBanAction')}
                     colorStyle="danger"
                     onClick={() => void applyBan()}
                     disabled={banningInProgress}
                   />
-                  {banned && <Button label="Unban user" onClick={() => void liftBan()} disabled={banningInProgress} />}
+                  {banned && (
+                    <Button
+                      label={t('adminUserRestrictionUnban')}
+                      onClick={() => void liftBan()}
+                      disabled={banningInProgress}
+                    />
+                  )}
                 </div>
               </div>
 
@@ -2700,30 +2724,34 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                   <HorizontalSeparator classes="my-3" />
 
                   <div className="flex flex-col gap-2">
-                    <Subtitle>Account suspension</Subtitle>
+                    <Subtitle>{t('adminUserRestrictionSuspension')}</Subtitle>
                     {suspended && currentSuspension ? (
-                      <Text>
-                        This account is currently <strong>suspended</strong>
-                        {currentSuspension.suspendedAt
-                          ? ` since ${new Date(currentSuspension.suspendedAt).toLocaleString()}`
-                          : ''}
-                        {currentSuspension.suspendedReason ? ` — reason: "${currentSuspension.suspendedReason}"` : ''}.
-                        The user is signed out and blocked from signing in until you unsuspend them.
-                      </Text>
+                      <div>
+                        <Text>{t('adminUserRestrictionSuspensionActive')}</Text>
+                        {currentSuspension.suspendedAt && (
+                          <Text>
+                            {t('adminUserRestrictionSuspendedSince', {
+                              date: new Date(currentSuspension.suspendedAt).toLocaleString(language),
+                            })}
+                          </Text>
+                        )}
+                        {currentSuspension.suspendedReason && (
+                          <Text>{t('adminUserRestrictionReason', { reason: currentSuspension.suspendedReason })}</Text>
+                        )}
+                      </div>
                     ) : (
-                      <Text>
-                        Suspend this user as a reversible administrative hold. Suspending signs them out immediately and
-                        blocks access until you unsuspend them; unsuspending restores access (they sign in fresh). This
-                        is separate from a ban.
-                      </Text>
+                      <Text>{t('adminUserRestrictionSuspensionHelp')}</Text>
                     )}
 
                     <div className="mt-1 flex flex-wrap items-end gap-3">
                       <div className="flex flex-grow flex-col">
-                        <Text className="text-passive-1 mb-1 text-xs font-medium">Reason (optional)</Text>
+                        <Text className="text-passive-1 mb-1 text-xs font-medium">
+                          {t('adminUserRestrictionReasonOptional')}
+                        </Text>
                         <DecoratedInput
+                          aria-label={t('adminUserRestrictionReasonOptional')}
                           className={{ container: 'w-full' }}
-                          placeholder="e.g. pending account review"
+                          placeholder={t('adminUserRestrictionSuspensionReasonExample')}
                           value={suspendReasonInput}
                           onChange={setSuspendReasonInput}
                         />
@@ -2732,14 +2760,14 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
                     <div className="mt-1 flex items-center gap-3">
                       <Button
-                        label={suspended ? 'Update suspension' : 'Suspend user'}
+                        label={t(suspended ? 'adminUserRestrictionUpdateSuspension' : 'adminUserRestrictionSuspend')}
                         colorStyle="danger"
                         onClick={() => void applySuspension()}
                         disabled={suspendingInProgress}
                       />
                       {suspended && (
                         <Button
-                          label="Unsuspend user"
+                          label={t('adminUserRestrictionUnsuspend')}
                           onClick={() => void liftSuspension()}
                           disabled={suspendingInProgress}
                         />
