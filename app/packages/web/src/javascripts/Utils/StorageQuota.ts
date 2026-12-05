@@ -84,6 +84,7 @@ export function bytesToGb(bytes: number): number {
 }
 
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const
+const LOCALIZED_BYTE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'] as const
 
 /**
  * Human-readable size that AUTO-SELECTS the unit by magnitude (B / KB / MB / GB /
@@ -91,23 +92,27 @@ const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const
  * reads naturally (e.g. "640 B", "19.4 MB", "1.23 GB"). Whole bytes are shown
  * without decimals; KB+ get up to two decimals, trimmed of trailing zeros.
  */
-export function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) {
-    return '0 B'
-  }
-
+export function formatBytes(bytes: number, locale?: string): string {
   let unitIndex = 0
-  let value = bytes
+  let value = Number.isFinite(bytes) && bytes > 0 ? bytes : 0
   while (value >= 1024 && unitIndex < BYTE_UNITS.length - 1) {
     value /= 1024
     unitIndex += 1
   }
 
+  const decimals = unitIndex === 0 ? 0 : value < 10 ? 2 : value < 100 ? 1 : 0
+  if (locale) {
+    return new Intl.NumberFormat(locale, {
+      style: 'unit',
+      unit: LOCALIZED_BYTE_UNITS[unitIndex],
+      unitDisplay: 'short',
+      maximumFractionDigits: decimals,
+    }).format(value)
+  }
   if (unitIndex === 0) {
     return `${Math.round(value)} B`
   }
 
-  const decimals = value < 10 ? 2 : value < 100 ? 1 : 0
   const formatted = value
     .toFixed(decimals)
     .replace(/\.0+$/, '')

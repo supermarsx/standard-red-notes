@@ -2,7 +2,47 @@
 // the localStorage snapshot cache that lets the pane render the last result
 // instantly on reopen while a fresh background scan runs.
 
-import { StorageUsageSnapshot } from '@/Utils/Storage/storageUsageWorkerProtocol'
+import {
+  CACHE_SOURCE_ID,
+  ITEMS_SOURCE_ID,
+  LOCAL_STORAGE_SOURCE_ID,
+  OTHER_DB_SOURCE_ID,
+  StorageSource,
+  StorageUsageSnapshot,
+  UNACCOUNTED_SOURCE_ID,
+} from '@/Utils/Storage/storageUsageWorkerProtocol'
+import { TFunction } from 'i18next'
+
+const sourceLabelKeys = {
+  [ITEMS_SOURCE_ID]: 'deviceStorageSourceItems',
+  [CACHE_SOURCE_ID]: 'deviceStorageSourceCache',
+  [LOCAL_STORAGE_SOURCE_ID]: 'deviceStorageSourceSettings',
+  [OTHER_DB_SOURCE_ID]: 'deviceStorageSourceOtherDatabases',
+  [UNACCOUNTED_SOURCE_ID]: 'deviceStorageSourceOverhead',
+  'Cache — app shell (offline)': 'deviceStorageSourceShell',
+  'Cache — fonts': 'deviceStorageSourceFonts',
+  'Cache — images': 'deviceStorageSourceImages',
+  'Cache — runtime assets': 'deviceStorageSourceRuntime',
+  'Cached files (downloaded)': 'deviceStorageSourceDownloaded',
+  'Encryption keychain': 'deviceStorageSourceKeychain',
+  'Search index': 'deviceStorageSourceSearch',
+} as const
+
+export function localizeStorageSource(source: StorageSource, t: TFunction<'settings'>) {
+  // Old cached snapshots already carry the worker's English label and stable
+  // source ID. Classify them at display time without changing the protocol.
+  const key = [source.id, source.label].find((candidate) => Object.hasOwn(sourceLabelKeys, candidate))
+  const label = key
+    ? t(sourceLabelKeys[key as keyof typeof sourceLabelKeys])
+    : source.id.startsWith('cache:')
+      ? t('deviceStorageNamedCache', { name: source.id.slice('cache:'.length) })
+      : source.id.startsWith('db:')
+        ? t('deviceStorageNamedDatabase', { name: source.id.slice('db:'.length) })
+        : source.label
+
+  const description = source.id === UNACCOUNTED_SOURCE_ID ? t('deviceStorageSourceOverheadHelp') : source.description
+  return { label, description }
+}
 
 /** Map raw content_type strings to friendly display labels. Unknowns pass through. */
 const CONTENT_TYPE_LABELS: Record<string, string> = {

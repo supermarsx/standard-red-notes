@@ -1,5 +1,6 @@
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 import { observer } from 'mobx-react-lite'
+import { useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -25,6 +26,7 @@ import {
   contentTypeDescription,
   contentTypeLabel,
   loadCachedSnapshot,
+  localizeStorageSource,
   percentOf,
   saveCachedSnapshot,
 } from './storageDisplay'
@@ -49,12 +51,6 @@ const sortSourcesBySize = (snapshot: StorageUsageSnapshot) => [...snapshot.sourc
 // (stringified), plus the 'unlimited' and 'custom' sentinels. ---
 const CAP_PRESET_GB = [1, 5, 10, 25, 50]
 const CAP_PRESET_BYTES = CAP_PRESET_GB.map((gb) => gb * BYTES_PER_GB)
-const CAP_DROPDOWN_ITEMS: DropdownItem[] = [
-  { label: 'Unlimited', value: 'unlimited' },
-  ...CAP_PRESET_GB.map((gb) => ({ label: `${gb} GB`, value: String(gb * BYTES_PER_GB) })),
-  { label: 'Custom…', value: 'custom' },
-]
-
 type CapUnit = 'MB' | 'GB'
 
 /** Split a byte cap into the friendliest number + MB/GB unit for the custom inputs. */
@@ -100,6 +96,18 @@ const encodeCustomCap = (amount: string, unit: CapUnit): number | undefined => {
  * a fresh scan runs in the background.
  */
 const Storage: FunctionComponent<Props> = ({ application }: Props) => {
+  const { t, i18n } = useTranslation(['settings', 'common', 'editor'])
+  const locale = i18n.resolvedLanguage
+  const displayBytes = (bytes: number) => formatBytes(bytes, locale)
+  const percent = useMemo(
+    () => new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    [locale],
+  )
+  const capDropdownItems: DropdownItem[] = [
+    { label: t('deviceStorageUnlimited'), value: 'unlimited' },
+    ...CAP_PRESET_BYTES.map((bytes) => ({ label: displayBytes(bytes), value: String(bytes) })),
+    { label: t('editor:custom'), value: 'custom' },
+  ]
   const databaseName = application.identifier
 
   const [estimate, setEstimate] = useState<StorageEstimateResult | undefined>(undefined)
@@ -290,13 +298,11 @@ const Storage: FunctionComponent<Props> = ({ application }: Props) => {
       const label = resolveStorageItemLabel(found, row.uuid, row.contentType)
       const localOnly = Boolean(found && 'localOnly' in found && found.localOnly)
       const confirmed = await confirmDialog({
-        title: 'Delete item',
-        text:
-          `Permanently delete “${label.primary}”? This can’t be undone.` +
-          (localOnly
-            ? ' This item exists only on this device.'
-            : ' The deletion will sync to your account and other devices.'),
-        confirmButtonText: 'Delete',
+        title: t('deviceStorageDeleteItem'),
+        text: t(localOnly ? 'deviceStorageConfirmDeleteLocal' : 'deviceStorageConfirmDeleteSynced', {
+          name: label.primary,
+        }),
+        confirmButtonText: t('common:delete'),
         confirmButtonStyle: 'danger',
       })
       if (!confirmed) {
@@ -317,7 +323,7 @@ const Storage: FunctionComponent<Props> = ({ application }: Props) => {
         setBusy(false)
       }
     },
-    [application],
+    [application, t],
   )
 
   const handleExport = useCallback(
@@ -341,39 +347,33 @@ const Storage: FunctionComponent<Props> = ({ application }: Props) => {
     <PreferencesPane>
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>Storage</Title>
-          <Text>
-            See where your local disk space is going. Sizing is computed in a background worker thread that scans your
-            encrypted local database, the app cache (offline assets) and any other local databases, so this stays up to
-            date without slowing the app. Items are never decrypted — the raw on-disk (encrypted) size is what counts
-            toward usage.
-          </Text>
+          <Title>{t('storage')}</Title>
+          <Text>{t('deviceStorageIntro')}</Text>
 
           <HorizontalSeparator classes="my-4" />
 
-          <Subtitle>Total usage</Subtitle>
+          <Subtitle>{t('deviceStorageTotal')}</Subtitle>
           {capState.status === 'over' && (
             <div className="border-danger bg-danger-faded text-danger mt-2 rounded border border-solid p-3 text-sm">
-              <span className="font-semibold">You’ve exceeded your configured storage limit</span> — free up space or
-              raise the limit below. The limit is advisory: syncing and saving are never blocked.
+              {t('deviceStorageOver')}
             </div>
           )}
           {estimate ? (
             <>
               <Text className="mt-1">
-                <span className="font-bold">{formatBytes(usage)}</span> used
-                {hasCap ? (
-                  <>
-                    {' '}
-                    of <span className="font-bold">{formatBytes(capBytes)}</span> limit (
-                    {(capState.ratio * 100).toFixed(1)}%)
-                  </>
-                ) : quota > 0 ? (
-                  <>
-                    {' '}
-                    of <span className="font-bold">{formatBytes(quota)}</span> ({usedPercent.toFixed(1)}%)
-                  </>
-                ) : null}
+                {hasCap
+                  ? t('deviceStorageUsedOfCap', {
+                      used: displayBytes(usage),
+                      cap: displayBytes(capBytes),
+                      percent: percent.format(capState.ratio),
+                    })
+                  : quota > 0
+                    ? t('deviceStorageUsedOfQuota', {
+                        used: displayBytes(usage),
+                        quota: displayBytes(quota),
+                        percent: percent.format(usedPercent / 100),
+                      })
+                    : t('deviceStorageUsed', { used: displayBytes(usage) })}
               </Text>
               {(hasCap || quota > 0) && (
                 <div className="bg-passive-3 mt-2 h-2 w-full overflow-hidden rounded-full">
@@ -382,27 +382,22 @@ const Storage: FunctionComponent<Props> = ({ application }: Props) => {
               )}
               {capState.status === 'warning' && (
                 <Text className="text-warning mt-1">
-                  Approaching your configured storage limit — {(capState.ratio * 100).toFixed(1)}% used. Free up space
-                  or raise the limit below.
+                  {t('deviceStorageApproaching', { percent: percent.format(capState.ratio) })}
                 </Text>
               )}
             </>
           ) : (
-            <Text className="mt-1">Storage estimate is unavailable in this browser.</Text>
+            <Text className="mt-1">{t('deviceStorageEstimateUnavailable')}</Text>
           )}
         </PreferencesSegment>
 
         <PreferencesSegment>
-          <Subtitle>Maximum usage</Subtitle>
-          <Text className="mt-1">
-            Set a storage budget for this device. Advisory limit for this device; syncing and saving are never blocked —
-            you’ll simply be warned when usage approaches or exceeds it. With Unlimited, usage is measured against the
-            browser’s quota instead.
-          </Text>
+          <Subtitle>{t('deviceStorageMaximum')}</Subtitle>
+          <Text className="mt-1">{t('deviceStorageMaximumHelp')}</Text>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Dropdown
-              label="Maximum storage usage"
-              items={CAP_DROPDOWN_ITEMS}
+              label={t('deviceStorageMaximum')}
+              items={capDropdownItems}
               value={capDropdownValue}
               onChange={handleCapPresetChange}
             />
@@ -414,7 +409,8 @@ const Storage: FunctionComponent<Props> = ({ application }: Props) => {
                   min={1}
                   step="any"
                   value={customCapAmount}
-                  aria-label="Custom maximum storage amount"
+                  aria-label={t('deviceStorageCustomAmount')}
+                  lang={locale}
                   onChange={(event) => {
                     setCustomCapAmount(event.target.value)
                     applyCustomCap(event.target.value, customCapUnit)
@@ -423,7 +419,7 @@ const Storage: FunctionComponent<Props> = ({ application }: Props) => {
                 <select
                   className="border-border bg-default rounded border px-2 py-1.5 text-sm"
                   value={customCapUnit}
-                  aria-label="Custom maximum storage unit"
+                  aria-label={t('deviceStorageCustomUnit')}
                   onChange={(event) => {
                     const unit = event.target.value as CapUnit
                     setCustomCapUnit(unit)
@@ -436,46 +432,46 @@ const Storage: FunctionComponent<Props> = ({ application }: Props) => {
               </>
             )}
           </div>
-          {hasCap && <Text className="text-passive-1 mt-2">Current limit: {formatBytes(capBytes)}.</Text>}
+          {hasCap && (
+            <Text className="text-passive-1 mt-2">
+              {t('deviceStorageCurrentLimit', { cap: displayBytes(capBytes) })}
+            </Text>
+          )}
         </PreferencesSegment>
       </PreferencesGroup>
 
       <PreferencesGroup>
         <PreferencesSegment>
           <div className="flex items-center justify-between">
-            <Subtitle>Breakdown by source</Subtitle>
-            {scanning && <Text className="text-passive-1">Calculating…</Text>}
+            <Subtitle>{t('deviceStorageBreakdown')}</Subtitle>
+            {scanning && <Text className="text-passive-1">{t('deviceStorageCalculating')}</Text>}
           </div>
 
           {scanUnavailable && !snapshot ? (
-            <Text className="mt-1">
-              Detailed breakdown is unavailable here (background workers or local database not accessible). Total usage
-              above is still reported.
-            </Text>
+            <Text className="mt-1">{t('deviceStorageBreakdownUnavailable')}</Text>
           ) : sources.length === 0 ? (
-            <Text className="mt-1">{scanning ? 'Scanning your local storage…' : 'No local storage measured.'}</Text>
+            <Text className="mt-1">{t(scanning ? 'deviceStorageScanning' : 'deviceStorageEmpty')}</Text>
           ) : (
             <div className="mt-2 flex flex-col gap-3">
               {sources.map((source) => {
                 const pct = percentOf(source.bytes, breakdownTotal)
+                const { label, description } = localizeStorageSource(source, t)
                 return (
                   <div key={source.id}>
                     <div className="flex items-baseline justify-between text-sm lg:text-xs">
-                      <span className="font-medium" title={source.description}>
-                        {source.label}
+                      <span className="font-medium" title={description}>
+                        {label}
                       </span>
                       <span className="text-passive-1">
-                        {formatBytes(source.bytes)}
-                        {source.count > 0 ? ` · ${source.count} item${source.count === 1 ? '' : 's'}` : ''} ·{' '}
-                        {pct.toFixed(1)}%
+                        {displayBytes(source.bytes)}
+                        {source.count > 0 ? ` · ${t('deviceStorageItemCount', { count: source.count })}` : ''} ·{' '}
+                        {percent.format(pct / 100)}
                       </span>
                     </div>
                     <div className="bg-passive-3 mt-1 h-1.5 w-full overflow-hidden rounded-full">
                       <div className="bg-info h-full" style={{ width: `${pct}%` }} />
                     </div>
-                    {source.description ? (
-                      <div className="text-passive-1 mt-1 text-xs">{source.description}</div>
-                    ) : null}
+                    {description ? <div className="text-passive-1 mt-1 text-xs">{description}</div> : null}
                   </div>
                 )
               })}
@@ -488,12 +484,14 @@ const Storage: FunctionComponent<Props> = ({ application }: Props) => {
         <PreferencesGroup>
           <PreferencesSegment>
             <div className="flex items-center justify-between">
-              <Subtitle>Items by type</Subtitle>
-              {scanning && <Text className="text-passive-1">Calculating…</Text>}
+              <Subtitle>{t('deviceStorageItemsByType')}</Subtitle>
+              {scanning && <Text className="text-passive-1">{t('deviceStorageCalculating')}</Text>}
             </div>
             <Text className="mt-1">
-              How the {formatBytes(snapshot?.totalBytes ?? 0)} in your items database breaks down across{' '}
-              {snapshot?.itemCount ?? 0} item{(snapshot?.itemCount ?? 0) === 1 ? '' : 's'}.
+              {t('deviceStorageTypeSummary', {
+                bytes: displayBytes(snapshot?.totalBytes ?? 0),
+                items: t('deviceStorageItemCount', { count: snapshot?.itemCount ?? 0 }),
+              })}
             </Text>
 
             <div className="mt-2 grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -506,8 +504,8 @@ const Storage: FunctionComponent<Props> = ({ application }: Props) => {
                         {contentTypeLabel(bucket.contentType)}
                       </span>
                       <span className="text-passive-1">
-                        {formatBytes(bucket.bytes)} · {bucket.count} item{bucket.count === 1 ? '' : 's'} ·{' '}
-                        {pct.toFixed(1)}%
+                        {displayBytes(bucket.bytes)} · {t('deviceStorageItemCount', { count: bucket.count })} ·{' '}
+                        {percent.format(pct / 100)}
                       </span>
                     </div>
                     <div className="bg-passive-3 mt-1 h-1.5 w-full overflow-hidden rounded-full">
@@ -515,7 +513,7 @@ const Storage: FunctionComponent<Props> = ({ application }: Props) => {
                     </div>
                     <p className="text-passive-1 mt-1 text-xs">{contentTypeDescription(bucket.contentType)}</p>
                     <details className="text-passive-1 mt-0.5 text-[0.6875rem]">
-                      <summary className="cursor-pointer">Stored type</summary>
+                      <summary className="cursor-pointer">{t('deviceStorageStoredType')}</summary>
                       <code>{bucket.contentType}</code>
                     </details>
                   </div>
@@ -530,13 +528,10 @@ const Storage: FunctionComponent<Props> = ({ application }: Props) => {
         <PreferencesGroup>
           <PreferencesSegment>
             <div className="flex items-center justify-between">
-              <Subtitle>Largest items</Subtitle>
-              {scanning && <Text className="text-passive-1">Calculating…</Text>}
+              <Subtitle>{t('deviceStorageLargest')}</Subtitle>
+              {scanning && <Text className="text-passive-1">{t('deviceStorageCalculating')}</Text>}
             </div>
-            <Text className="mt-1">
-              The biggest stored entries on this device. Select items to export them as their native format in a zip, or
-              act on them individually.
-            </Text>
+            <Text className="mt-1">{t('deviceStorageLargestHelp')}</Text>
 
             <div className="mt-2 flex flex-wrap gap-2">
               <Button
@@ -544,28 +539,28 @@ const Storage: FunctionComponent<Props> = ({ application }: Props) => {
                 disabled={busy || selectedRows.length === 0}
                 disabledReason={
                   selectedRows.length === 0
-                    ? 'Select at least one item to export.'
+                    ? t('deviceStorageSelectExport')
                     : busy
-                      ? 'Export in progress…'
+                      ? t('deviceStorageExporting')
                       : undefined
                 }
                 onClick={() => handleExport(selectedRows)}
               >
-                Export selected ({selectedRows.length})
+                {t('deviceStorageExportSelected', { count: selectedRows.length })}
               </Button>
               <Button
                 small
                 disabled={busy || largest.length === 0}
                 disabledReason={
                   largest.length === 0
-                    ? 'Nothing stored on this device to export yet.'
+                    ? t('deviceStorageNothingToExport')
                     : busy
-                      ? 'Export in progress…'
+                      ? t('deviceStorageExporting')
                       : undefined
                 }
                 onClick={() => handleExport(largest)}
               >
-                Export all {largest.length}
+                {t('deviceStorageExportAll', { count: largest.length })}
               </Button>
             </div>
 
@@ -614,7 +609,7 @@ const Storage: FunctionComponent<Props> = ({ application }: Props) => {
                           {label.primary}
                         </span>
                         <span className="text-passive-1 truncate text-xs" title={label.secondary ?? item.uuid}>
-                          {formatBytes(item.bytes)}
+                          {displayBytes(item.bytes)}
                           {label.secondary ? (
                             <>
                               {' · '}
@@ -627,8 +622,13 @@ const Storage: FunctionComponent<Props> = ({ application }: Props) => {
                     <div className="flex shrink-0 items-center gap-1.5">
                       {/* Open: only Notes and Files can be opened in a view. */}
                       {isOpenableStorageItem(item.contentType) && (
-                        <StyledTooltip label="Open">
-                          <Button small disabled={busy} onClick={() => handleOpen(item.uuid)} aria-label="Open">
+                        <StyledTooltip label={t('common:open')}>
+                          <Button
+                            small
+                            disabled={busy}
+                            onClick={() => handleOpen(item.uuid)}
+                            aria-label={t('common:open')}
+                          >
                             <Icon type="open-in" size="small" />
                           </Button>
                         </StyledTooltip>
@@ -637,27 +637,32 @@ const Storage: FunctionComponent<Props> = ({ application }: Props) => {
                           (a decrypted items key is key-material leak; prefs are private noise) —
                           so non-openable items (tags, components, themes, …) are exportable too. */}
                       {isExportableStorageItem(item.contentType) && (
-                        <StyledTooltip label="Export">
-                          <Button small disabled={busy} onClick={() => handleExport([item])} aria-label="Export">
+                        <StyledTooltip label={t('common:export')}>
+                          <Button
+                            small
+                            disabled={busy}
+                            onClick={() => handleExport([item])}
+                            aria-label={t('common:export')}
+                          >
                             <Icon type="download" size="small" />
                           </Button>
                         </StyledTooltip>
                       )}
                       {isDeletableStorageItem(item.contentType) ? (
-                        <StyledTooltip label="Delete">
+                        <StyledTooltip label={t('common:delete')}>
                           <Button
                             small
                             colorStyle="danger"
                             disabled={busy}
                             onClick={() => handleDelete(item)}
-                            aria-label="Delete"
+                            aria-label={t('common:delete')}
                           >
                             <Icon type="trash" size="small" />
                           </Button>
                         </StyledTooltip>
                       ) : (
-                        <StyledTooltip label="Protected app record">
-                          <Button small disabled aria-label="Protected app record">
+                        <StyledTooltip label={t('deviceStorageProtectedRecord')}>
+                          <Button small disabled aria-label={t('deviceStorageProtectedRecord')}>
                             <Icon type="lock" size="small" />
                           </Button>
                         </StyledTooltip>

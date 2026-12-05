@@ -40,6 +40,7 @@ import totpSettings from './totpSettings'
 import inviteSettings from './inviteSettings'
 import { noteReminderDetails } from './noteReminderDetails'
 import { reminderListDetails } from './reminderListDetails'
+import { deviceStorageDetails } from './deviceStorageDetails'
 
 const settings = {
   ...assistantSelectionTools,
@@ -49,6 +50,7 @@ const settings = {
   ...inviteSettings,
   ...noteReminderDetails,
   ...reminderListDetails,
+  ...deviceStorageDetails,
   ...interfaceAppearanceDetails,
   ...customThemeSettings,
   ...assistantConnectionModel,

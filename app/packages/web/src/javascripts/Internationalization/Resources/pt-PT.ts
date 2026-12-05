@@ -52,6 +52,7 @@ import totpSettings from './pt-PT/totpSettings'
 import inviteSettings from './pt-PT/inviteSettings'
 import noteReminderDetails from './pt-PT/noteReminderDetails'
 import reminderListDetails from './pt-PT/reminderListDetails'
+import deviceStorageDetails from './pt-PT/deviceStorageDetails'
 
 // Português europeu (pt-PT). Uses European Portuguese vocabulary and spelling
 // (e.g. "ficheiros" not "arquivos", "registar" not "cadastrar", "eliminar").
@@ -183,6 +184,7 @@ const ptPT: LocaleResource = {
     ...inviteSettings,
     ...noteReminderDetails,
     ...reminderListDetails,
+    ...deviceStorageDetails,
     ...interfaceAppearanceDetails,
     ...customThemeSettings,
     ...assistantConnectionModel,
