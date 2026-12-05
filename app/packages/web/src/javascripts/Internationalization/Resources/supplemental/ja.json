@@ -20,6 +20,15 @@
     "recoveryListUnavailable": "一覧を利用できません"
   },
   "editor": {
+    "blockZoomFocused": "フォーカス中：{{label}}",
+    "blockZoomShortcut": "{{action}}（{{key}}）",
+    "blockZoomExit": "フォーカス表示を終了",
+    "blockZoomMissing": "このブロックは利用できなくなりました。",
+    "contextWidgetVideo": "動画",
+    "contextWidgetFileExport": "ファイルのエクスポート",
+    "contextWidgetFootnotes": "脚注",
+    "contextWidgetImage": "画像",
+    "contextWidgetMermaid": "Mermaid",
     "trackedChanges": "変更の追跡",
     "trackedChangesOpen": "オープン・トラッキング変更",
     "trackedChangesClose": "密接に追跡された変更",

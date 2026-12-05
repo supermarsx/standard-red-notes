@@ -19,6 +19,7 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import MermaidSvgViewport, {
   computeFitBoxHeight,
   computeFitScale,
@@ -73,6 +74,11 @@ let originalClientHeight: PropertyDescriptor | undefined
 // fit rather than overflowing.
 const STUB_VIEWPORT_WIDTH = 400
 const STUB_VIEWPORT_HEIGHT = 300
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 beforeEach(() => {
   ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = MockResizeObserver
@@ -201,7 +207,7 @@ describe('MermaidSvgViewport — navigation controls', () => {
     expect(button('Zoom out')).not.toBeNull()
     expect(button('Zoom in')).not.toBeNull()
     expect(button('Reset to actual size')).not.toBeNull()
-    expect(button('Fit to width')).not.toBeNull()
+    expect(button('Fit width')).not.toBeNull()
   })
 
   it('starts at the fitted zoom percentage (50%)', () => {
@@ -236,7 +242,7 @@ describe('MermaidSvgViewport — navigation controls', () => {
     })
     expect(percentButton().textContent).not.toBe('50%')
     act(() => {
-      button('Fit to width')?.click()
+      button('Fit width')?.click()
     })
     expect(percentButton().textContent).toBe('50%')
   })
@@ -247,6 +253,21 @@ describe('MermaidSvgViewport — navigation controls', () => {
       percentButton().click()
     })
     expect(percentButton().textContent).toBe('100%')
+  })
+
+  it('updates controls and formats the zoom percentage without resetting the diagram', async () => {
+    render(WIDE_MERMAID_SVG)
+    act(() => button('Zoom in')?.click())
+    const zoomTransform = svgHost().style.transform
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(button('Ajustar à largura')).not.toBeNull()
+      const reset = container.querySelector('[data-mermaid-viewport-controls] button:nth-of-type(2)')
+      expect(reset?.textContent).toBe(new Intl.NumberFormat('pt-PT', { style: 'percent' }).format(0.625))
+      expect(svgHost().style.transform).toBe(zoomTransform)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 })
 

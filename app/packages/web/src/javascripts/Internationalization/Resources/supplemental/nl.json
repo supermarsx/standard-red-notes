@@ -20,6 +20,15 @@
     "recoveryListUnavailable": "Lijst niet beschikbaar"
   },
   "editor": {
+    "blockZoomFocused": "In focus: {{label}}",
+    "blockZoomShortcut": "{{action}} ({{key}})",
+    "blockZoomExit": "Focusmodus sluiten",
+    "blockZoomMissing": "Dit blok is niet meer beschikbaar.",
+    "contextWidgetVideo": "Video",
+    "contextWidgetFileExport": "Bestandsexport",
+    "contextWidgetFootnotes": "Voetnoten",
+    "contextWidgetImage": "Afbeelding",
+    "contextWidgetMermaid": "Mermaid",
     "trackedChanges": "Verwijderde veranderingen",
     "trackedChangesOpen": "Open verwachte veranderingen",
     "trackedChangesClose": "Naast gevolgde veranderingen",

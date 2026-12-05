@@ -1,7 +1,10 @@
 /** @jest-environment jsdom */
 import { act, ReactNode } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import BlockZoomOverlay from './BlockZoomOverlay'
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 let mockLive: HTMLElement | null
 let mockUpdate: (() => void) | undefined
@@ -43,6 +46,11 @@ const liveBlock = (width = 600) => {
   document.body.appendChild(element)
   return element
 }
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
+
 beforeEach(() => {
   pending = new Map()
   jest.spyOn(window, 'requestAnimationFrame').mockImplementation((callback: FrameRequestCallback) => {
@@ -121,4 +129,20 @@ it('recovers a block that temporarily disappears and disconnects observation on 
   })
   expect(pending.size).toBe(0)
   expect(mockUnregister).toHaveBeenCalledTimes(1)
+})
+
+it('updates the focused label and controls while preserving the mounted snapshot', async () => {
+  await open()
+  const dialog = portal.querySelector('[role="dialog"]')
+  const snapshot = portal.querySelector('.super-block-zoom-clone')?.firstElementChild
+  expect(dialog?.getAttribute('aria-label')).toBe('Focused: Mermaid')
+  try {
+    await act(() => changeLanguage('fr'))
+    expect(dialog?.getAttribute('aria-label')).toBe('Bloc ciblé : Mermaid')
+    expect(dialog?.textContent).toContain('Quitter le mode focus')
+    expect(dialog?.textContent).toContain(new Intl.NumberFormat('fr', { style: 'percent' }).format(1.5))
+    expect(dialog?.querySelector('.super-block-zoom-clone')?.firstElementChild).toBe(snapshot)
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
 })

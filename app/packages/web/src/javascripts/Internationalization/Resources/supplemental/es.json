@@ -20,6 +20,15 @@
     "recoveryListUnavailable": "Lista no disponible"
   },
   "editor": {
+    "blockZoomFocused": "En foco: {{label}}",
+    "blockZoomShortcut": "{{action}} ({{key}})",
+    "blockZoomExit": "Salir del modo de enfoque",
+    "blockZoomMissing": "Este bloque ya no está disponible.",
+    "contextWidgetVideo": "Vídeo",
+    "contextWidgetFileExport": "Exportación de archivos",
+    "contextWidgetFootnotes": "Notas al pie",
+    "contextWidgetImage": "Imagen",
+    "contextWidgetMermaid": "Mermaid",
     "trackedChanges": "Cambios rastreados",
     "trackedChangesOpen": "Cambios abiertos seguidos",
     "trackedChangesClose": "Cambios cercanos rastreados",

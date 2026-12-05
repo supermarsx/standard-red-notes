@@ -20,6 +20,15 @@
     "recoveryListUnavailable": "Список недоступен"
   },
   "editor": {
+    "blockZoomFocused": "В фокусе: {{label}}",
+    "blockZoomShortcut": "{{action}} ({{key}})",
+    "blockZoomExit": "Выйти из режима фокусировки",
+    "blockZoomMissing": "Этот блок больше недоступен.",
+    "contextWidgetVideo": "Видео",
+    "contextWidgetFileExport": "Экспорт файла",
+    "contextWidgetFootnotes": "Сноски",
+    "contextWidgetImage": "Изображение",
+    "contextWidgetMermaid": "Mermaid",
     "trackedChanges": "Прослеживаются изменения",
     "trackedChangesOpen": "Открытые переменные перемены",
     "trackedChangesClose": "Тщательно отслеженные изменения",

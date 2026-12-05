@@ -20,6 +20,15 @@
     "recoveryListUnavailable": "Liste kullanılamıyor"
   },
   "editor": {
+    "blockZoomFocused": "Odakta: {{label}}",
+    "blockZoomShortcut": "{{action}} ({{key}})",
+    "blockZoomExit": "Odak modundan çık",
+    "blockZoomMissing": "Bu blok artık kullanılamıyor.",
+    "contextWidgetVideo": "Video",
+    "contextWidgetFileExport": "Dosyayı dışa aktar",
+    "contextWidgetFootnotes": "Dipnotlar",
+    "contextWidgetImage": "Görsel",
+    "contextWidgetMermaid": "Mermaid",
     "trackedChanges": "Arama değişiklikleri",
     "trackedChangesOpen": "Açık izlenen değişiklikler",
     "trackedChangesClose": "Yakın takip edilen değişiklikler",

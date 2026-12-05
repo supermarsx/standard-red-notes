@@ -20,6 +20,15 @@
     "recoveryListUnavailable": "Lista jest niedostępna"
   },
   "editor": {
+    "blockZoomFocused": "W centrum uwagi: {{label}}",
+    "blockZoomShortcut": "{{action}} ({{key}})",
+    "blockZoomExit": "Wyjdź z trybu skupienia",
+    "blockZoomMissing": "Ten blok nie jest już dostępny.",
+    "contextWidgetVideo": "Wideo",
+    "contextWidgetFileExport": "Eksport pliku",
+    "contextWidgetFootnotes": "Przypisy dolne",
+    "contextWidgetImage": "Obraz",
+    "contextWidgetMermaid": "Mermaid",
     "trackedChanges": "Śledzone zmiany",
     "trackedChangesOpen": "Otwarte zmiany śledzone",
     "trackedChangesClose": "Bliskie śledzone zmiany",

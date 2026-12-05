@@ -20,6 +20,15 @@
     "recoveryListUnavailable": "القائمة غير متاحة"
   },
   "editor": {
+    "blockZoomFocused": "في وضع التركيز: {{label}}",
+    "blockZoomShortcut": "{{action}} ({{key}})",
+    "blockZoomExit": "الخروج من وضع التركيز",
+    "blockZoomMissing": "لم تعد هذه الكتلة متاحة.",
+    "contextWidgetVideo": "فيديو",
+    "contextWidgetFileExport": "تصدير ملف",
+    "contextWidgetFootnotes": "الحواشي السفلية",
+    "contextWidgetImage": "صورة",
+    "contextWidgetMermaid": "Mermaid",
     "trackedChanges": "تتبع التغييرات",
     "trackedChangesOpen": "التغييرات المفتوحة المتابعة",
     "trackedChangesClose": "التغييرات التي تم تتبعها عن كثب",

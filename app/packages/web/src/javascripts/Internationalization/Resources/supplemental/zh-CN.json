@@ -20,6 +20,15 @@
     "recoveryListUnavailable": "列表不可用"
   },
   "editor": {
+    "blockZoomFocused": "聚焦块：{{label}}",
+    "blockZoomShortcut": "{{action}}（{{key}}）",
+    "blockZoomExit": "退出聚焦模式",
+    "blockZoomMissing": "此块已不可用。",
+    "contextWidgetVideo": "视频",
+    "contextWidgetFileExport": "文件导出",
+    "contextWidgetFootnotes": "脚注",
+    "contextWidgetImage": "图片",
+    "contextWidgetMermaid": "Mermaid",
     "trackedChanges": "跟踪变革",
     "trackedChangesOpen": "开放跟踪变更",
     "trackedChangesClose": "密切跟踪的变化",

@@ -1,4 +1,5 @@
-import { FunctionComponent, useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { FunctionComponent, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import StyledTooltip from '@/Components/StyledTooltip/StyledTooltip'
 import {
@@ -432,6 +433,9 @@ const MermaidSvgViewport: FunctionComponent<Props> = ({
   backgroundColor,
   children,
 }) => {
+  const { t, i18n } = useTranslation('files')
+  const locale = i18n.resolvedLanguage
+  const percentFormat = useMemo(() => new Intl.NumberFormat(locale, { style: 'percent' }), [locale])
   const appliedFitMode = effectiveFitMode(fitMode, zoomPan)
   const viewportRef = useRef<HTMLDivElement>(null)
   const contentHostRef = useRef<HTMLDivElement>(null)
@@ -661,7 +665,7 @@ const MermaidSvgViewport: FunctionComponent<Props> = ({
     }
   }, [])
 
-  const percent = Math.round(transform.scale * 100)
+  const percent = percentFormat.format(transform.scale)
 
   return (
     <div
@@ -717,16 +721,16 @@ const MermaidSvgViewport: FunctionComponent<Props> = ({
 
       {hasSize && zoomPan ? (
         <div
-          className="border-border bg-default shadow-main invisible absolute right-2 bottom-2 flex items-center gap-1 rounded border border-solid px-1.5 py-1 group-focus-within/mermaid-viewport:visible group-hover/mermaid-viewport:visible"
+          className="border-border bg-default shadow-main invisible absolute end-2 bottom-2 flex items-center gap-1 rounded border border-solid px-1.5 py-1 group-focus-within/mermaid-viewport:visible group-hover/mermaid-viewport:visible"
           data-mermaid-viewport-controls="true"
         >
-          <StyledTooltip label="Zoom out">
+          <StyledTooltip label={t('zoomOut')} localizeLabel={false}>
             <button
               type="button"
               className="hover:bg-contrast flex cursor-pointer rounded border-0 bg-transparent p-1 disabled:opacity-40"
               onClick={() => zoomAtCenter(1 / ZOOM_BUTTON_FACTOR)}
               disabled={transform.scale <= MIN_IMAGE_SCALE}
-              aria-label="Zoom out"
+              aria-label={t('zoomOut')}
             >
               <Icon type="subtract" className="text-neutral" size="small" />
             </button>
@@ -735,30 +739,29 @@ const MermaidSvgViewport: FunctionComponent<Props> = ({
             type="button"
             className="text-neutral hover:bg-contrast min-w-[3rem] rounded px-1 py-0.5 text-center text-xs"
             onClick={resetToActualSize}
-            aria-label="Reset to actual size"
-            title="Reset to 100%"
-            data-localize-tooltip=""
+            aria-label={t('resetToActualSize')}
+            title={t('resetTo100')}
           >
-            {percent}%
+            {percent}
           </button>
-          <StyledTooltip label="Zoom in">
+          <StyledTooltip label={t('zoomIn')} localizeLabel={false}>
             <button
               type="button"
               className="hover:bg-contrast flex cursor-pointer rounded border-0 bg-transparent p-1 disabled:opacity-40"
               onClick={() => zoomAtCenter(ZOOM_BUTTON_FACTOR)}
               disabled={transform.scale >= MAX_IMAGE_SCALE}
-              aria-label="Zoom in"
+              aria-label={t('zoomIn')}
             >
               <Icon type="add" className="text-neutral" size="small" />
             </button>
           </StyledTooltip>
           <div className="bg-border mx-0.5 h-4 w-px" />
-          <StyledTooltip label="Fit to width">
+          <StyledTooltip label={t('fitWidth')} localizeLabel={false}>
             <button
               type="button"
               className="hover:bg-contrast flex cursor-pointer rounded border-0 bg-transparent p-1"
               onClick={fitAndResume}
-              aria-label="Fit to width"
+              aria-label={t('fitWidth')}
             >
               <Icon type="arrows-vertical" className="text-neutral rotate-45" size="small" />
             </button>

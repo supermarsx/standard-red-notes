@@ -20,8 +20,9 @@
  *    edits made before zooming (or via undo/redo keyboard) stay reflected.
  */
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import StyledTooltip from '@/Components/StyledTooltip/StyledTooltip'
 import { classNames } from '@standardnotes/snjs'
@@ -39,6 +40,9 @@ export type BlockZoomOverlayProps = {
 const ZOOM_STEPS = [1, 1.25, 1.5, 2, 2.5, 3]
 
 export default function BlockZoomOverlay({ blockKey, label, onClose, portalElement }: BlockZoomOverlayProps) {
+  const { t, i18n } = useTranslation(['editor', 'files'])
+  const locale = i18n.resolvedLanguage
+  const percentFormat = useMemo(() => new Intl.NumberFormat(locale, { style: 'percent' }), [locale])
   const [editor] = useLexicalComposerContext()
   const cloneHostRef = useRef<HTMLDivElement>(null)
   // Default to the 1.5x step (index 2 in ZOOM_STEPS).
@@ -138,51 +142,51 @@ export default function BlockZoomOverlay({ blockKey, label, onClose, portalEleme
       className="z-modal bg-default absolute inset-0 flex flex-col"
       role="dialog"
       aria-modal="true"
-      aria-label={`Zoomed ${label}`}
+      aria-label={t('blockZoomFocused', { label })}
     >
       <div className="border-border flex flex-shrink-0 items-center gap-2 border-b px-3 py-2">
         <Icon type="fullscreen" className="text-info" />
-        <span className="text-sm font-semibold">Focused: {label}</span>
-        <div className="ml-auto flex items-center gap-1">
-          <StyledTooltip label="Zoom out (-)">
+        <span className="text-sm font-semibold">{t('blockZoomFocused', { label })}</span>
+        <div className="ms-auto flex items-center gap-1">
+          <StyledTooltip label={t('blockZoomShortcut', { action: t('files:zoomOut'), key: '−' })} localizeLabel={false}>
             <button
               className="hover:bg-contrast flex h-7 w-7 items-center justify-center rounded text-lg leading-none font-semibold disabled:opacity-50"
               onClick={() => setZoomIndex((i) => Math.max(0, i - 1))}
               disabled={zoomIndex === 0}
-              aria-label="Decrease zoom"
+              aria-label={t('files:zoomOut')}
             >
               &minus;
             </button>
           </StyledTooltip>
-          <span className="w-12 text-center text-sm tabular-nums">{Math.round(zoom * 100)}%</span>
-          <StyledTooltip label="Zoom in (+)">
+          <span className="min-w-12 text-center text-sm tabular-nums">{percentFormat.format(zoom)}</span>
+          <StyledTooltip label={t('blockZoomShortcut', { action: t('files:zoomIn'), key: '+' })} localizeLabel={false}>
             <button
               className="hover:bg-contrast flex h-7 w-7 items-center justify-center rounded disabled:opacity-50"
               onClick={() => setZoomIndex((i) => Math.min(ZOOM_STEPS.length - 1, i + 1))}
               disabled={zoomIndex === ZOOM_STEPS.length - 1}
-              aria-label="Increase zoom"
+              aria-label={t('files:zoomIn')}
             >
               <Icon type="add" />
             </button>
           </StyledTooltip>
           <div className="bg-border mx-1 h-6 w-px" />
-          <StyledTooltip label="Exit focus (Esc)">
+          <StyledTooltip
+            label={t('blockZoomShortcut', { action: t('blockZoomExit'), key: 'Esc' })}
+            localizeLabel={false}
+          >
             <button
               className="hover:bg-contrast flex items-center gap-1.5 rounded px-2 py-1.5 text-sm"
               onClick={onClose}
-              aria-label="Zoom out of block"
             >
               <Icon type="close" />
-              Zoom out
+              {t('blockZoomExit')}
             </button>
           </StyledTooltip>
         </div>
       </div>
       <div className="flex-grow overflow-auto p-8">
         {missing ? (
-          <div className="text-passive-0 flex h-full items-center justify-center">
-            This block is no longer available.
-          </div>
+          <div className="text-passive-0 flex h-full items-center justify-center">{t('blockZoomMissing')}</div>
         ) : null}
         <div className={classNames('min-h-full items-start justify-center', missing ? 'hidden' : 'flex')}>
           <div

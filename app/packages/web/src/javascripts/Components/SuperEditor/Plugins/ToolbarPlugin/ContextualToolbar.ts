@@ -62,43 +62,43 @@ export const MERMAID_NODE_TYPE = 'mermaid'
  * generic "block" contextual group (move up/down, delete, zoom). The label is
  * shown on the contextual tab so the user knows what they're acting on.
  */
-export const DECORATOR_BLOCK_LABELS: Record<string, string> = {
-  math: 'Math',
-  'inline-math': 'Math',
-  embed: 'Embed',
-  'web-embed': 'Web Embed',
-  youtube: 'Video',
-  kanban: 'Kanban',
-  timeline: 'Timeline',
-  calendar: 'Calendar',
-  datatable: 'Data Table',
-  callout: 'Callout',
-  comment: 'Comment',
-  'qr-code': 'QR Code',
-  excalidraw: 'Drawing',
-  mermaid: 'Diagram',
-  'sql-query': 'SQL Query',
-  'stock-chart': 'Stock Chart',
-  tradingview: 'Trading View',
-  'file-export': 'File Export',
-  footnotes: 'Footnotes',
+export const DECORATOR_BLOCK_LABEL_KEYS: Record<string, string> = {
+  math: 'blockEquation',
+  'inline-math': 'blockInlineEquation',
+  embed: 'blockEmbed',
+  'web-embed': 'blockEmbedWebsite',
+  youtube: 'contextWidgetVideo',
+  kanban: 'blockKanbanBoard',
+  timeline: 'blockTimeline',
+  calendar: 'blockCalendar',
+  datatable: 'blockDataTable',
+  callout: 'blockCallout',
+  comment: 'blockComment',
+  'qr-code': 'blockQrCode',
+  excalidraw: 'blockDrawing',
+  mermaid: 'blockMermaidDiagram',
+  'sql-query': 'blockSqlQuery',
+  'stock-chart': 'blockStockChart',
+  tradingview: 'blockTradingViewChart',
+  'file-export': 'contextWidgetFileExport',
+  footnotes: 'contextWidgetFootnotes',
 }
 
 export type ContextualWidget = {
   kind: ContextualWidgetKind
-  /** Label shown on the contextual ribbon tab (e.g. "Table", "Math"). */
-  label: string
+  /** Editor catalog key for the contextual ribbon tab. */
+  labelKey: string
 }
 
-const KIND_LABELS: Record<ContextualWidgetKind, string> = {
-  [ContextualWidgetKind.Table]: 'Table',
-  [ContextualWidgetKind.Mermaid]: 'Mermaid',
-  [ContextualWidgetKind.Equation]: 'Equation',
-  [ContextualWidgetKind.TableOfContents]: 'Table of contents',
-  [ContextualWidgetKind.Image]: 'Image',
-  [ContextualWidgetKind.Link]: 'Link',
-  [ContextualWidgetKind.Code]: 'Code Block',
-  [ContextualWidgetKind.Block]: 'Block',
+const KIND_LABEL_KEYS: Record<ContextualWidgetKind, string> = {
+  [ContextualWidgetKind.Table]: 'table',
+  [ContextualWidgetKind.Mermaid]: 'contextWidgetMermaid',
+  [ContextualWidgetKind.Equation]: 'blockEquation',
+  [ContextualWidgetKind.TableOfContents]: 'tocName',
+  [ContextualWidgetKind.Image]: 'contextWidgetImage',
+  [ContextualWidgetKind.Link]: 'link',
+  [ContextualWidgetKind.Code]: 'codeBlock',
+  [ContextualWidgetKind.Block]: 'block',
 }
 
 /**
@@ -130,28 +130,31 @@ export function resolveContextualWidget(input: {
   const { isTable, isMermaid, isImage, isLink, isCode, activeBlockType } = input
 
   if (isTable) {
-    return { kind: ContextualWidgetKind.Table, label: KIND_LABELS[ContextualWidgetKind.Table] }
+    return { kind: ContextualWidgetKind.Table, labelKey: KIND_LABEL_KEYS[ContextualWidgetKind.Table] }
   }
   // Ahead of the generic decorator-block bucket (which would otherwise claim a
   // mermaid block and give it only the move/delete/zoom actions), and behind
   // Table so a diagram inside a table cell still edits the table.
   if (isMermaid === true || activeBlockType === MERMAID_NODE_TYPE) {
-    return { kind: ContextualWidgetKind.Mermaid, label: KIND_LABELS[ContextualWidgetKind.Mermaid] }
+    return { kind: ContextualWidgetKind.Mermaid, labelKey: KIND_LABEL_KEYS[ContextualWidgetKind.Mermaid] }
   }
   if (activeBlockType === ContextualWidgetKind.TableOfContents) {
-    return { kind: ContextualWidgetKind.TableOfContents, label: KIND_LABELS[ContextualWidgetKind.TableOfContents] }
+    return {
+      kind: ContextualWidgetKind.TableOfContents,
+      labelKey: KIND_LABEL_KEYS[ContextualWidgetKind.TableOfContents],
+    }
   }
   if (isImage) {
-    return { kind: ContextualWidgetKind.Image, label: KIND_LABELS[ContextualWidgetKind.Image] }
+    return { kind: ContextualWidgetKind.Image, labelKey: KIND_LABEL_KEYS[ContextualWidgetKind.Image] }
   }
   if (isLink) {
-    return { kind: ContextualWidgetKind.Link, label: KIND_LABELS[ContextualWidgetKind.Link] }
+    return { kind: ContextualWidgetKind.Link, labelKey: KIND_LABEL_KEYS[ContextualWidgetKind.Link] }
   }
   if (isCode) {
-    return { kind: ContextualWidgetKind.Code, label: KIND_LABELS[ContextualWidgetKind.Code] }
+    return { kind: ContextualWidgetKind.Code, labelKey: KIND_LABEL_KEYS[ContextualWidgetKind.Code] }
   }
-  if (activeBlockType && activeBlockType in DECORATOR_BLOCK_LABELS) {
-    return { kind: ContextualWidgetKind.Block, label: DECORATOR_BLOCK_LABELS[activeBlockType] }
+  if (activeBlockType && isDecoratorBlockType(activeBlockType)) {
+    return { kind: ContextualWidgetKind.Block, labelKey: DECORATOR_BLOCK_LABEL_KEYS[activeBlockType] }
   }
 
   return null
@@ -167,5 +170,5 @@ export function isLinkNodeType(type: string): boolean {
 }
 
 export function isDecoratorBlockType(type: string): boolean {
-  return type in DECORATOR_BLOCK_LABELS
+  return Object.hasOwn(DECORATOR_BLOCK_LABEL_KEYS, type)
 }

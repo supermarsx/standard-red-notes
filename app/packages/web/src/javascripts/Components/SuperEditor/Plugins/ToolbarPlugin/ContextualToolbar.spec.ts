@@ -30,7 +30,7 @@ describe('resolveContextualWidget', () => {
   it('detects a table', () => {
     const result = resolveContextualWidget({ ...base, isTable: true })
     expect(result?.kind).toBe(ContextualWidgetKind.Table)
-    expect(result?.label).toBe('Table')
+    expect(result?.labelKey).toBe('table')
   })
 
   it('detects an image', () => {
@@ -44,16 +44,16 @@ describe('resolveContextualWidget', () => {
   it('detects a code block', () => {
     const result = resolveContextualWidget({ ...base, isCode: true })
     expect(result?.kind).toBe(ContextualWidgetKind.Code)
-    expect(result?.label).toBe('Code Block')
+    expect(result?.labelKey).toBe('codeBlock')
   })
 
   it('detects a decorator block by its type string and labels it', () => {
     const result = resolveContextualWidget({ ...base, activeBlockType: 'math' })
     expect(result?.kind).toBe(ContextualWidgetKind.Block)
-    expect(result?.label).toBe('Math')
+    expect(result?.labelKey).toBe('blockEquation')
 
-    expect(resolveContextualWidget({ ...base, activeBlockType: 'kanban' })?.label).toBe('Kanban')
-    expect(resolveContextualWidget({ ...base, activeBlockType: 'qr-code' })?.label).toBe('QR Code')
+    expect(resolveContextualWidget({ ...base, activeBlockType: 'kanban' })?.labelKey).toBe('blockKanbanBoard')
+    expect(resolveContextualWidget({ ...base, activeBlockType: 'qr-code' })?.labelKey).toBe('blockQrCode')
   })
 
   it('applies precedence table > image > link > code > block', () => {
@@ -83,7 +83,7 @@ describe('resolveContextualWidget', () => {
   it('detects a mermaid diagram as its own kind, not the generic block bucket', () => {
     const byType = resolveContextualWidget({ ...base, activeBlockType: 'mermaid' })
     expect(byType?.kind).toBe(ContextualWidgetKind.Mermaid)
-    expect(byType?.label).toBe('Mermaid')
+    expect(byType?.labelKey).toBe('contextWidgetMermaid')
 
     // And by the explicit flag, which is how a NODE selection reaches it (a
     // decorator block is normally selected as a node selection, where the

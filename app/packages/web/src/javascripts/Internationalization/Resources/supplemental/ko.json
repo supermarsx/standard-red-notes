@@ -20,6 +20,15 @@
     "recoveryListUnavailable": "목록을 사용할 수 없습니다"
   },
   "editor": {
+    "blockZoomFocused": "확대 보기: {{label}}",
+    "blockZoomShortcut": "{{action}} ({{key}})",
+    "blockZoomExit": "확대 보기 종료",
+    "blockZoomMissing": "이 블록을 더 이상 사용할 수 없습니다.",
+    "contextWidgetVideo": "동영상",
+    "contextWidgetFileExport": "파일 내보내기",
+    "contextWidgetFootnotes": "각주",
+    "contextWidgetImage": "이미지",
+    "contextWidgetMermaid": "Mermaid",
     "trackedChanges": "추적된 변화",
     "trackedChangesOpen": "개방된 추적된 변화",
     "trackedChangesClose": "근접한 변화 추적",

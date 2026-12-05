@@ -228,7 +228,7 @@ import {
 import {
   ContextualWidget,
   ContextualWidgetKind,
-  DECORATOR_BLOCK_LABELS,
+  DECORATOR_BLOCK_LABEL_KEYS,
   isDecoratorBlockType,
   isImageNodeType,
   resolveContextualWidget,
@@ -303,19 +303,19 @@ import { printActiveNote } from '@/Components/NoteView/Print/PrintNote'
 
 const TOGGLE_LINK_AND_EDIT_COMMAND = createCommand<string | null>('TOGGLE_LINK_AND_EDIT_COMMAND')
 
-const blockTypeToBlockName = {
-  bullet: 'Bulleted List',
-  check: 'Check List',
-  code: 'Code Block',
-  h1: 'Heading 1',
-  h2: 'Heading 2',
-  h3: 'Heading 3',
-  h4: 'Heading 4',
-  h5: 'Heading 5',
-  h6: 'Heading 6',
-  number: 'Numbered List',
-  paragraph: 'Normal',
-  quote: 'Quote',
+const blockTypeToLabelKey = {
+  bullet: 'bulletedList',
+  check: 'checkList',
+  code: 'codeBlock',
+  h1: 'contextHeadingNumber',
+  h2: 'contextHeadingNumber',
+  h3: 'contextHeadingNumber',
+  h4: 'contextHeadingNumber',
+  h5: 'contextHeadingNumber',
+  h6: 'contextHeadingNumber',
+  number: 'numberedList',
+  paragraph: 'normal',
+  quote: 'quote',
 }
 
 const blockTypeToIconName = {
@@ -651,7 +651,7 @@ const ToolbarPlugin = ({
   const lexicalEditable = useLexicalEditable()
   const isEditable = lexicalEditable && !readonly && contentReady
 
-  const [blockType, setBlockType] = useState<keyof typeof blockTypeToBlockName>('paragraph')
+  const [blockType, setBlockType] = useState<keyof typeof blockTypeToLabelKey>('paragraph')
   // The anchor block's stamped inline style string, so the block-style gallery can
   // disambiguate paragraph variants (Title/Accented/etc.) and mark the active one.
   const [activeBlockStyle, setActiveBlockStyle] = useState('')
@@ -752,7 +752,7 @@ const ToolbarPlugin = ({
   /** The floating toolbar's flat settings button, which is its only Mermaid control. */
   const mermaidSettingsFlatAnchorRef = useRef<HTMLButtonElement>(null)
   const [activeBlockKey, setActiveBlockKey] = useState<string | null>(null)
-  const [activeBlockLabel, setActiveBlockLabel] = useState<string>('Block')
+  const [activeBlockLabelKey, setActiveBlockLabelKey] = useState<string>()
   const [zoomBlockKey, setZoomBlockKey] = useState<string | null>(null)
 
   const [isTOCOpen, setIsTOCOpen] = useState(false)
@@ -1367,8 +1367,8 @@ const ToolbarPlugin = ({
             : $isParagraphNode(element)
               ? 'paragraph'
               : element.getType()
-        if (type in blockTypeToBlockName) {
-          setBlockType(type as keyof typeof blockTypeToBlockName)
+        if (Object.hasOwn(blockTypeToLabelKey, type)) {
+          setBlockType(type as keyof typeof blockTypeToLabelKey)
         }
       }
     }
@@ -1413,20 +1413,20 @@ const ToolbarPlugin = ({
       zoomTarget = $getTableNodeFromLexicalNodeOrThrow(tableCellNode)
     }
     setActiveBlockKey(zoomTarget.getKey())
-    setActiveBlockLabel(
+    setActiveBlockLabelKey(
       isTable
-        ? 'Table'
+        ? 'table'
         : isCodeBlock
-          ? 'Code Block'
+          ? 'codeBlock'
           : isImage
-            ? 'Image'
+            ? 'contextWidgetImage'
             : isDecoratorBlockType(activeBlockType)
-              ? DECORATOR_BLOCK_LABELS[activeBlockType]
-              : blockTypeToBlockName[blockType] || 'Block',
+              ? DECORATOR_BLOCK_LABEL_KEYS[activeBlockType]
+              : undefined,
     )
 
     updateToolbarFloatingPosition()
-  }, [activeEditor, updateToolbarFloatingPosition, blockType])
+  }, [activeEditor, updateToolbarFloatingPosition])
 
   /**
    * Standard Red Notes — keep `mermaidSelection` in step with the editor.
@@ -3350,13 +3350,14 @@ const ToolbarPlugin = ({
   const effectiveContextualWidget: ContextualWidget | null = tocSelection
     ? {
         kind: ContextualWidgetKind.TableOfContents,
-        label: t('tocName', { defaultValue: 'Table of contents' }),
+        labelKey: 'tocName',
       }
     : mermaidSelection
-      ? { kind: ContextualWidgetKind.Mermaid, label: 'Mermaid' }
+      ? { kind: ContextualWidgetKind.Mermaid, labelKey: 'contextWidgetMermaid' }
       : equationSelection
-        ? { kind: ContextualWidgetKind.Equation, label: t('blockEquation') }
+        ? { kind: ContextualWidgetKind.Equation, labelKey: 'blockEquation' }
         : contextualWidget
+  const contextualLabel = t(effectiveContextualWidget?.labelKey ?? 'block')
   if (effectiveContextualWidget && effectiveContextualWidget.kind !== ContextualWidgetKind.TableOfContents) {
     switch (effectiveContextualWidget.kind) {
       case ContextualWidgetKind.Table:
@@ -3683,7 +3684,7 @@ const ToolbarPlugin = ({
     if (contextualSegments.length === 0 && contextualButtons.length > 1) {
       contextualSegments.push({
         key: 'ctx-actions',
-        caption: effectiveContextualWidget.label,
+        caption: contextualLabel,
         // All buttons gathered before the zoom button was appended.
         buttons: contextualButtons.slice(0, -1),
       })
@@ -3720,9 +3721,7 @@ const ToolbarPlugin = ({
     ...(formBuilderEnabled && fullRibbon && note && showToolbarControls
       ? [{ id: 'form', label: ribbonLabel('ribbonTab_form') }]
       : []),
-    ...(hasContextualTab && showToolbarControls
-      ? [{ id: CONTEXTUAL_TAB_ID, label: effectiveContextualWidget!.label }]
-      : []),
+    ...(hasContextualTab && showToolbarControls ? [{ id: CONTEXTUAL_TAB_ID, label: contextualLabel }] : []),
   ]
   const effectiveTabId =
     activeTabId && ribbonTabs.some((tab) => tab.id === activeTabId) ? activeTabId : (ribbonTabs[0]?.id ?? null)
@@ -4152,7 +4151,7 @@ const ToolbarPlugin = ({
                 className="super-toolbar flex min-w-0 flex-grow flex-nowrap items-start gap-1.5 overflow-x-auto overflow-y-hidden px-1 pt-1 pb-1"
                 store={contextualToolbarStore}
                 aria-label={t('ribbonContextTools', {
-                  name: effectiveContextualWidget?.label ?? '',
+                  name: contextualLabel,
                   defaultValue: '{{name}} tools',
                 })}
               >
@@ -4519,13 +4518,13 @@ const ToolbarPlugin = ({
         {!canShowAllItems && effectiveContextualWidget && contextualButtons.length > 0 && (
           <div className="border-border flex w-full flex-shrink-0 items-start gap-1.5 border-t px-1 py-0.5">
             <span className="bg-info/10 text-info mt-0.5 flex-shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap uppercase select-none">
-              {effectiveContextualWidget.label}
+              {contextualLabel}
             </span>
             <Toolbar
               className="super-toolbar flex flex-1 flex-wrap items-center gap-0.5 gap-y-1"
               store={contextualToolbarStore}
               aria-label={t('ribbonContextTools', {
-                name: effectiveContextualWidget.label,
+                name: contextualLabel,
                 defaultValue: '{{name}} tools',
               })}
             >
@@ -6465,7 +6464,11 @@ const ToolbarPlugin = ({
       {isEditable && zoomBlockKey && (
         <BlockZoomOverlay
           blockKey={zoomBlockKey}
-          label={effectiveContextualWidget?.label ?? activeBlockLabel}
+          label={
+            effectiveContextualWidget
+              ? contextualLabel
+              : t(activeBlockLabelKey ?? blockTypeToLabelKey[blockType], { level: blockType.slice(1) })
+          }
           onClose={() => setZoomBlockKey(null)}
           portalElement={popoverDocumentElement}
         />

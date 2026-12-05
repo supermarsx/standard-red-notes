@@ -18,6 +18,7 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { GanttChartComponent, GanttChartData } from './GanttChartNode'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -57,6 +58,11 @@ let root: Root
 let originalGetBoundingClientRect: typeof Element.prototype.getBoundingClientRect
 let originalClientWidth: PropertyDescriptor | undefined
 let originalClientHeight: PropertyDescriptor | undefined
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 beforeEach(() => {
   ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = MockResizeObserver
@@ -166,7 +172,7 @@ describe('GanttChartNode preview — routes through MermaidSvgViewport, not a ra
     await renderGantt(TASK_DATA)
     expect(container.querySelector('button[aria-label="Zoom in"]')).not.toBeNull()
     expect(container.querySelector('button[aria-label="Zoom out"]')).not.toBeNull()
-    expect(container.querySelector('button[aria-label="Fit to width"]')).not.toBeNull()
+    expect(container.querySelector('button[aria-label="Fit width"]')).not.toBeNull()
   })
 
   it('keeps the empty-state message when there are no tasks (no viewport, nothing to render)', async () => {

@@ -12,6 +12,7 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import MermaidSvgViewport, {
   computeFitBoxHeight,
   computeFitScale,
@@ -42,6 +43,11 @@ class MockResizeObserver {
   unobserve(): void {}
   disconnect(): void {}
 }
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 beforeEach(() => {
   ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = MockResizeObserver

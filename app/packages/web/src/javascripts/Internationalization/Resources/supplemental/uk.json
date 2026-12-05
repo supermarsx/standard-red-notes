@@ -20,6 +20,15 @@
     "recoveryListUnavailable": "Список недоступний"
   },
   "editor": {
+    "blockZoomFocused": "У фокусі: {{label}}",
+    "blockZoomShortcut": "{{action}} ({{key}})",
+    "blockZoomExit": "Вийти з режиму фокусування",
+    "blockZoomMissing": "Цей блок більше недоступний.",
+    "contextWidgetVideo": "Відео",
+    "contextWidgetFileExport": "Експорт файлу",
+    "contextWidgetFootnotes": "Виноски",
+    "contextWidgetImage": "Зображення",
+    "contextWidgetMermaid": "Mermaid",
     "trackedChanges": "Слідкуйте за змінами",
     "trackedChangesOpen": "Відкриті переглянуті зміни",
     "trackedChangesClose": "Зміни, які відстежуються",

@@ -497,6 +497,15 @@ const editor = {
 
   // Zoom
   zoomIntoBlock: 'Zoom into block',
+  blockZoomFocused: 'Focused: {{label}}',
+  blockZoomShortcut: '{{action}} ({{key}})',
+  blockZoomExit: 'Exit focus',
+  blockZoomMissing: 'This block is no longer available.',
+  contextWidgetVideo: 'Video',
+  contextWidgetFileExport: 'File Export',
+  contextWidgetFootnotes: 'Footnotes',
+  contextWidgetImage: 'Image',
+  contextWidgetMermaid: 'Mermaid',
 
   // Floating selection toolbar
   blockStyle: 'Block style',
