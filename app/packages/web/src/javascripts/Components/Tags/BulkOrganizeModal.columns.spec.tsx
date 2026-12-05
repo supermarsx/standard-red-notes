@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  *
- * Column contract for the "Organize folders & tags" table — the permanent reveal path
+ * Column contract for the organizer table — the permanent reveal path
  * for hidden folders and tags.
  *
  * The bug this pins: every cell in that table carried vertical padding only, so the
@@ -23,8 +23,8 @@
 import { createElement, act } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { observable, runInAction } from 'mobx'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 jest.mock('@/Components/Popover/Popover', () => () => null)
 
 import ApplicationProvider from '@/Components/ApplicationProvider'
@@ -81,39 +81,40 @@ const folders: Folder[] = [
   },
 ]
 
-const makeApp = () =>
-  ({
-    navigationController: {
-      folders,
-      tags: [],
-      isFolderHidden: (folder: Folder) => folder.ownFlagHidden,
-      isFolderInHiddenSubtree: (folder: Folder) => folder.inHiddenSubtree,
-      isTagHidden: () => false,
-      isTagInHiddenSubtree: () => false,
-      getTagParentForDisplay: () => undefined,
-      getNotesCount: () => 0,
-      getFolderNotesCount: (folder: Folder) => folder.noteReferences.length,
-      bulkSetFoldersHidden: jest.fn(async () => undefined),
-      bulkSetTagsHidden: jest.fn(async () => undefined),
-      bulkDeleteFolders: jest.fn(async () => undefined),
-      bulkDeleteTags: jest.fn(async () => undefined),
-      bulkMoveFolders: jest.fn(async () => undefined),
-      bulkMoveTags: jest.fn(async () => undefined),
-      renameFolder: jest.fn(async () => undefined),
-      save: jest.fn(async () => undefined),
-    },
-    addAndroidBackHandlerEventListener: () => () => undefined,
-    setAndroidBackHandlerFallbackListener: () => undefined,
-    addNativeMobileEventListener: () => () => undefined,
-    getValue: () => false,
-    mobileDevice: { exitApp: () => undefined },
-  }) as never
+const makeApp = () => ({
+  navigationController: {
+    folders,
+    tags: [],
+    isFolderHidden: (folder: Folder) => folder.ownFlagHidden,
+    isFolderInHiddenSubtree: (folder: Folder) => folder.inHiddenSubtree,
+    isTagHidden: () => false,
+    isTagInHiddenSubtree: () => false,
+    getTagParentForDisplay: () => undefined,
+    getNotesCount: () => 0,
+    getFolderNotesCount: (folder: Folder) => folder.noteReferences.length,
+    bulkSetFoldersHidden: jest.fn(async () => undefined),
+    bulkSetTagsHidden: jest.fn(async () => undefined),
+    bulkDeleteFolders: jest.fn(async () => undefined),
+    bulkDeleteTags: jest.fn(async () => undefined),
+    bulkMoveFolders: jest.fn(async () => undefined),
+    bulkMoveTags: jest.fn(async () => undefined),
+    renameFolder: jest.fn(async () => undefined),
+    save: jest.fn(async () => undefined),
+  },
+  addAndroidBackHandlerEventListener: () => () => undefined,
+  setAndroidBackHandlerFallbackListener: () => undefined,
+  addNativeMobileEventListener: () => () => undefined,
+  getValue: () => false,
+  mobileDevice: { exitApp: () => undefined },
+})
 
 let container: HTMLElement
 let root: Root
 let originalAnimate: typeof Element.prototype.animate
 
-beforeEach(() => {
+beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = MockResizeObserver
   window.matchMedia = ((query: string) => ({
     matches: /prefers-reduced-motion/.test(query),
@@ -139,20 +140,21 @@ beforeEach(() => {
   root = createRoot(container)
 })
 
-afterEach(() => {
+afterEach(async () => {
   act(() => root.unmount())
   container.remove()
   document.body.querySelectorAll('[data-dialog-portal]').forEach((el) => el.remove())
   Element.prototype.animate = originalAnimate
+  await changeLanguage('en-US')
 })
 
 const render = (app = makeApp()) => {
   act(() => {
     root.render(
       createElement(ApplicationProvider, {
-        application: app,
+        application: app as never,
         children: createElement(AndroidBackHandlerProvider, {
-          application: app,
+          application: app as never,
           children: createElement(BulkOrganizeModal, { isOpen: true, close: () => undefined }),
         }),
       }),
@@ -292,4 +294,46 @@ it('updates folder note totals while the modal stays open and folder instances r
     }),
   )
   expect(cellsOfRow(bodyRows()[0], 'first folder')[3].textContent).toBe('0')
+})
+
+it('preserves the filter, selection, and focused rename draft across language changes', async () => {
+  const app = makeApp()
+  render(app)
+  // Let the dialog's opening focus settle before interacting with its inputs.
+  await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+  const dialog = document.body.querySelector('[role="dialog"]')!
+  const setInputValue = (input: HTMLInputElement, value: string) => {
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    act(() => {
+      setValue.call(input, value)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  }
+  const filter = dialog.querySelector<HTMLInputElement>('[aria-label="Filter by title"]')!
+  setInputValue(filter, 'Receipts')
+  expect(dialog.querySelectorAll('tbody tr')).toHaveLength(1)
+  const selected = dialog.querySelector<HTMLInputElement>('[aria-label="Select Receipts"]')!
+  act(() => selected.click())
+  expect(selected.checked).toBe(true)
+  const rename = dialog.querySelector<HTMLButtonElement>('[aria-label="Rename Receipts"]')!
+  act(() => rename.click())
+  const draft = dialog.querySelector<HTMLInputElement>('input[aria-label="Rename Receipts"]')!
+  setInputValue(draft, 'Draft title')
+  expect(document.activeElement).toBe(draft)
+
+  await act(() => changeLanguage('pt-PT'))
+  expect(dialog.getAttribute('aria-label')).toBe('Organizar pastas e tópicos')
+  expect(dialog.textContent).toContain('Elementos selecionados: 1')
+  expect(dialog.querySelector('[aria-label="Filtrar por título"]')).toBe(filter)
+  expect(dialog.querySelector('[aria-label="Selecionar Receipts"]')).toBe(selected)
+  expect(dialog.querySelector('[aria-label="Mudar o nome de Receipts"]')).toBe(draft)
+  expect(filter.value).toBe('Receipts')
+  expect(selected.checked).toBe(true)
+  expect(draft.value).toBe('Draft title')
+  expect(document.activeElement).toBe(draft)
+  expect(app.navigationController.renameFolder).not.toHaveBeenCalled()
+  expect(app.navigationController.save).not.toHaveBeenCalled()
+  expect(app.navigationController.bulkSetFoldersHidden).not.toHaveBeenCalled()
+  expect(app.navigationController.bulkMoveFolders).not.toHaveBeenCalled()
+  expect(app.navigationController.bulkDeleteFolders).not.toHaveBeenCalled()
 })

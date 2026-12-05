@@ -384,7 +384,7 @@ const settings = {
   quickSettings: 'Quick settings',
   openQuickSettings: 'Open quick settings menu',
   toggleDarkMode: 'Toggle dark mode',
-  organizeFoldersTopics: 'Organize folders & tags',
+  organizeFoldersTopics: 'Organize folders and topics',
   hiddenFoldersTopics: 'Show hidden folders and tags ({{count}}) — hidden only keeps a row out of this list',
   stopShowingHidden: 'Stop showing hidden folders and tags',
   emptyFolders: 'No folders yet. Create one with the + above.',

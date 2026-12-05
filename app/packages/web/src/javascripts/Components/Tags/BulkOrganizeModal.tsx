@@ -1,6 +1,7 @@
 import { observer } from 'mobx-react-lite'
 import { useCallback, useMemo, useState } from 'react'
 import { confirmDialog } from '@standardnotes/ui-services'
+import { useTranslation } from 'react-i18next'
 import Modal, { ModalAction } from '@/Components/Modal/Modal'
 import ModalOverlay from '@/Components/Modal/ModalOverlay'
 import Icon from '@/Components/Icon/Icon'
@@ -16,6 +17,9 @@ type Props = {
 const BulkOrganizeModal = ({ isOpen, close }: Props) => {
   const application = useApplication()
   const navigationController = application.navigationController
+  const { t, i18n } = useTranslation(['notes', 'navigation', 'common', 'settings', 'sharing'])
+  const locale = i18n.resolvedLanguage ?? i18n.language
+  const numbers = useMemo(() => new Intl.NumberFormat(locale), [locale])
 
   const [tab, setTab] = useState<Tab>('folders')
   const [filter, setFilter] = useState('')
@@ -185,8 +189,8 @@ const BulkOrganizeModal = ({ isOpen, close }: Props) => {
   const deleteSingle = useCallback(
     async (uuid: string) => {
       const confirmed = await confirmDialog({
-        title: 'Delete item',
-        text: 'Are you sure you want to delete this item? This action cannot be undone.',
+        title: t('bulkOrganizeDeleteItem'),
+        text: t('bulkOrganizeDeleteItemConfirm'),
         confirmButtonStyle: 'danger',
       })
       if (!confirmed) {
@@ -209,7 +213,7 @@ const BulkOrganizeModal = ({ isOpen, close }: Props) => {
         return next
       })
     },
-    [tab, folders, tags, navigationController],
+    [tab, folders, tags, navigationController, t],
   )
 
   const deleteSelected = useCallback(async () => {
@@ -218,8 +222,8 @@ const BulkOrganizeModal = ({ isOpen, close }: Props) => {
       return
     }
     const confirmed = await confirmDialog({
-      title: 'Delete selected',
-      text: `Are you sure you want to delete ${uuids.length} item(s)? This action cannot be undone.`,
+      title: t('bulkOrganizeDeleteSelected'),
+      text: t('bulkOrganizeDeleteSelectedConfirm', { count: uuids.length }),
       confirmButtonStyle: 'danger',
     })
     if (!confirmed) {
@@ -233,7 +237,7 @@ const BulkOrganizeModal = ({ isOpen, close }: Props) => {
       await navigationController.bulkDeleteTags(targets)
     }
     setSelected(new Set())
-  }, [selected, tab, folders, tags, navigationController])
+  }, [selected, tab, folders, tags, navigationController, t])
 
   const moveSelected = useCallback(
     async (parentUuid: string | undefined) => {
@@ -264,46 +268,51 @@ const BulkOrganizeModal = ({ isOpen, close }: Props) => {
   const actions: ModalAction[] = useMemo(
     () => [
       {
-        label: 'Done',
+        label: t('common:done'),
         type: 'cancel',
         onClick: close,
         mobileSlot: 'left',
       },
     ],
-    [close],
+    [close, t],
   )
 
   const selectedCount = selected.size
+  const modalTitle = t('settings:organizeFoldersTopics')
 
   return (
-    <ModalOverlay isOpen={isOpen} close={close}>
-      <Modal title="Organize folders & tags" close={close} actions={actions} className="flex flex-col">
+    <ModalOverlay isOpen={isOpen} close={close} aria-label={modalTitle}>
+      <Modal title={modalTitle} close={close} actions={actions} className="flex flex-col">
         <div className="flex flex-col px-4 py-3">
           <div className="mb-3 flex items-center gap-2">
             <button
               type="button"
+              aria-pressed={tab === 'folders'}
               className={`rounded px-3 py-1.5 text-sm font-semibold ${
                 tab === 'folders' ? 'bg-info text-info-contrast' : 'bg-default text-text'
               }`}
               onClick={() => switchTab('folders')}
             >
-              Folders
+              {t('navigation:folders')}
             </button>
             <button
               type="button"
+              aria-pressed={tab === 'tags'}
               className={`rounded px-3 py-1.5 text-sm font-semibold ${
                 tab === 'tags' ? 'bg-info text-info-contrast' : 'bg-default text-text'
               }`}
               onClick={() => switchTab('tags')}
             >
-              Tags
+              {t('navigation:tags')}
             </button>
           </div>
 
-          <div className="mb-3 flex items-center gap-2">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
             <input
-              className="border-border bg-default text-text flex-grow rounded border px-3 py-1.5 text-sm"
-              placeholder="Filter by title…"
+              className="border-border bg-default text-text min-w-0 flex-grow rounded border px-3 py-1.5 text-sm"
+              aria-label={t('bulkOrganizeFilter')}
+              placeholder={t('bulkOrganizeFilterPlaceholder')}
+              dir="auto"
               value={filter}
               onChange={(event) => setFilter(event.target.value)}
             />
@@ -312,21 +321,17 @@ const BulkOrganizeModal = ({ isOpen, close }: Props) => {
               className="border-border bg-default text-text hover:bg-contrast rounded border px-3 py-1.5 text-sm whitespace-nowrap"
               onClick={selectDuplicates}
             >
-              Select duplicates
+              {t('bulkOrganizeSelectDuplicates')}
             </button>
           </div>
 
-          <p className="text-passive-0 mb-3 text-xs">
-            Hiding keeps a row out of the sidebar list, and takes its subfolders and subtopics with it. Hidden folders
-            and tags still sync, and their notes still appear in All Notes and in search. Put notes in a vault if they
-            need to be protected.
-          </p>
+          <p className="text-passive-0 mb-3 text-xs">{t('bulkOrganizeVisibilityHelp')}</p>
 
           {selectedCount > 0 && (
             <div className="bg-contrast mb-3 flex flex-wrap items-center gap-3 rounded px-3 py-2">
-              <span className="text-sm font-semibold">{selectedCount} selected</span>
+              <span className="text-sm font-semibold">{t('bulkOrganizeSelected', { count: selectedCount })}</span>
               <label className="flex items-center gap-1 text-sm">
-                Move to
+                {t('bulkOrganizeMoveTo')}
                 <select
                   className="border-border bg-default text-text rounded border px-2 py-1 text-sm"
                   value=""
@@ -337,9 +342,9 @@ const BulkOrganizeModal = ({ isOpen, close }: Props) => {
                   }}
                 >
                   <option value="__placeholder__" disabled>
-                    Move to…
+                    {t('bulkOrganizeMovePlaceholder')}
                   </option>
-                  <option value="">Root (no parent)</option>
+                  <option value="">{t('bulkOrganizeRoot')}</option>
                   {moveOptions.map((option) => (
                     <option key={option.uuid} value={option.uuid}>
                       {option.title}
@@ -352,21 +357,21 @@ const BulkOrganizeModal = ({ isOpen, close }: Props) => {
                 className="border-border bg-default text-text hover:bg-contrast rounded border px-3 py-1 text-sm whitespace-nowrap"
                 onClick={() => void setRowsHidden(Array.from(selected), true)}
               >
-                Hide from sidebar
+                {t('hideFromSidebar')}
               </button>
               <button
                 type="button"
                 className="border-border bg-default text-text hover:bg-contrast rounded border px-3 py-1 text-sm whitespace-nowrap"
                 onClick={() => void setRowsHidden(Array.from(selected), false)}
               >
-                Show in sidebar
+                {t('showInSidebar')}
               </button>
               <button
                 type="button"
                 className="bg-danger text-danger-contrast rounded px-3 py-1 text-sm font-semibold"
                 onClick={() => void deleteSelected()}
               >
-                Delete selected
+                {t('bulkOrganizeDeleteSelected')}
               </button>
             </div>
           )}
@@ -398,87 +403,106 @@ const BulkOrganizeModal = ({ isOpen, close }: Props) => {
            * did, to 1740px inside a 638px scrolling area — and from stealing the room
            * the two right-hand columns need.
            */}
-          <table className="w-full text-left text-sm">
+          <table className="w-full text-start text-sm">
             <thead>
               <tr className="border-border text-passive-0 border-b">
                 <th className="w-8 px-2 py-2">
-                  <input type="checkbox" checked={allVisibleSelected} onChange={toggleSelectAllVisible} />
+                  <input
+                    type="checkbox"
+                    aria-label={t('bulkOrganizeSelectAllVisible')}
+                    checked={allVisibleSelected}
+                    onChange={toggleSelectAllVisible}
+                  />
                 </th>
-                <th className="px-2 py-2">Title</th>
-                <th className="px-2 py-2">Parent</th>
-                <th className="px-3 py-2 text-right whitespace-nowrap">Notes</th>
-                <th className="px-3 py-2 whitespace-nowrap">Sidebar</th>
-                <th className="w-10 px-2 py-2"></th>
+                <th className="px-2 py-2">{t('title')}</th>
+                <th className="px-2 py-2">{t('bulkOrganizeParent')}</th>
+                <th className="px-3 py-2 text-end whitespace-nowrap">{t('navigation:notes')}</th>
+                <th className="px-3 py-2 whitespace-nowrap">{t('bulkOrganizeSidebar')}</th>
+                <th className="w-10 px-2 py-2">
+                  <span className="sr-only">{t('bulkOrganizeActions')}</span>
+                </th>
               </tr>
             </thead>
             <tbody>
-              {visibleRows.map((row) => (
-                <tr key={row.uuid} className="border-border border-b">
-                  <td className="w-8 px-2 py-2">
-                    <input type="checkbox" checked={selected.has(row.uuid)} onChange={() => toggleRow(row.uuid)} />
-                  </td>
-                  <td className="px-2 py-2 wrap-anywhere">
-                    {editingUuid === row.uuid ? (
+              {visibleRows.map((row) => {
+                const title = row.title || t('sharing:untitled')
+                return (
+                  <tr key={row.uuid} className="border-border border-b">
+                    <td className="w-8 px-2 py-2">
                       <input
-                        autoFocus
-                        className="border-border bg-default text-text w-full rounded border px-2 py-1 text-sm"
-                        value={editingValue}
-                        onChange={(event) => setEditingValue(event.target.value)}
-                        onBlur={() => void commitEdit(row.uuid)}
-                        onKeyDown={(event) => {
-                          if (event.key === 'Enter') {
-                            void commitEdit(row.uuid)
-                          } else if (event.key === 'Escape') {
-                            setEditingUuid(undefined)
-                          }
-                        }}
+                        type="checkbox"
+                        aria-label={t('bulkOrganizeSelectItem', { title })}
+                        checked={selected.has(row.uuid)}
+                        onChange={() => toggleRow(row.uuid)}
                       />
-                    ) : (
+                    </td>
+                    <td className="px-2 py-2 wrap-anywhere">
+                      {editingUuid === row.uuid ? (
+                        <input
+                          autoFocus
+                          aria-label={t('bulkOrganizeRenameItem', { title })}
+                          dir="auto"
+                          className="border-border bg-default text-text w-full rounded border px-2 py-1 text-sm"
+                          value={editingValue}
+                          onChange={(event) => setEditingValue(event.target.value)}
+                          onBlur={() => void commitEdit(row.uuid)}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter') {
+                              void commitEdit(row.uuid)
+                            } else if (event.key === 'Escape') {
+                              setEditingUuid(undefined)
+                            }
+                          }}
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          aria-label={t('bulkOrganizeRenameItem', { title })}
+                          className="text-text cursor-text text-start hover:underline"
+                          onClick={() => beginEdit(row)}
+                        >
+                          <bdi>{title}</bdi>
+                        </button>
+                      )}
+                    </td>
+                    <td className="text-passive-0 px-2 py-2 wrap-anywhere">
+                      <bdi>{row.parentTitle || '—'}</bdi>
+                    </td>
+                    <td className="text-passive-0 px-3 py-2 text-end whitespace-nowrap">
+                      {numbers.format(row.noteCount)}
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap">
                       <button
                         type="button"
-                        className="text-text cursor-text text-left hover:underline"
-                        onClick={() => beginEdit(row)}
+                        className="border-border bg-default text-text hover:bg-contrast rounded border px-2 py-1 text-xs whitespace-nowrap"
+                        aria-pressed={row.hidden}
+                        title={t(row.hidden ? 'bulkOrganizeHiddenTooltip' : 'bulkOrganizeShownTooltip')}
+                        onClick={() => void setRowsHidden([row.uuid], !row.hidden)}
                       >
-                        {row.title || '(untitled)'}
+                        {t(row.hidden ? 'bulkOrganizeHidden' : 'bulkOrganizeShown')}
                       </button>
-                    )}
-                  </td>
-                  <td className="text-passive-0 px-2 py-2 wrap-anywhere">{row.parentTitle || '—'}</td>
-                  <td className="text-passive-0 px-3 py-2 text-right whitespace-nowrap">{row.noteCount}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">
-                    <button
-                      type="button"
-                      className="border-border bg-default text-text hover:bg-contrast rounded border px-2 py-1 text-xs whitespace-nowrap"
-                      aria-pressed={row.hidden}
-                      title={
-                        row.hidden
-                          ? 'Hidden from the sidebar list. Click to show it there again.'
-                          : 'Shown in the sidebar list. Click to keep it out of that list.'
-                      }
-                      data-localize-tooltip=""
-                      onClick={() => void setRowsHidden([row.uuid], !row.hidden)}
-                    >
-                      {row.hidden ? 'Hidden' : 'Shown'}
-                    </button>
-                    {row.hiddenByAncestor && <div className="text-passive-0 mt-1 text-xs">parent hidden</div>}
-                  </td>
-                  <td className="w-10 px-2 py-2">
-                    <button
-                      type="button"
-                      title="Delete"
-                      data-localize-tooltip=""
-                      className="text-danger flex items-center"
-                      onClick={() => void deleteSingle(row.uuid)}
-                    >
-                      <Icon type="trash-filled" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
+                      {row.hiddenByAncestor && (
+                        <div className="text-passive-0 mt-1 text-xs">{t('bulkOrganizeParentHidden')}</div>
+                      )}
+                    </td>
+                    <td className="w-10 px-2 py-2">
+                      <button
+                        type="button"
+                        aria-label={t('bulkOrganizeDeleteItemLabel', { title })}
+                        title={t('common:delete')}
+                        className="text-danger flex items-center"
+                        onClick={() => void deleteSingle(row.uuid)}
+                      >
+                        <Icon type="trash-filled" />
+                      </button>
+                    </td>
+                  </tr>
+                )
+              })}
               {visibleRows.length === 0 && (
                 <tr>
                   <td colSpan={6} className="text-passive-0 px-2 py-6 text-center">
-                    No {tab} to show.
+                    {t(tab === 'folders' ? 'bulkOrganizeNoFolders' : 'bulkOrganizeNoTopics')}
                   </td>
                 </tr>
               )}

@@ -5,6 +5,7 @@
  */
 import templatesView from './templatesView'
 import notesAndFolders from './notesAndFolders'
+import bulkOrganizer from './bulkOrganizer'
 import audioRecorder from './audioRecorder'
 import noteTopics from './noteTopics'
 import { noteTypeGroups } from './noteTypeGroups'
@@ -23,6 +24,7 @@ import clipper from './clipper'
 const notes = {
   ...templatesView,
   ...notesAndFolders,
+  ...bulkOrganizer,
   ...audioRecorder,
   ...noteTopics,
   ...noteTypeGroups,

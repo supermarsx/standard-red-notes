@@ -255,7 +255,7 @@ const enGB: typeof en = {
     updateSourceInvalid: 'The configured update source returned an unrecognised response.',
     signInApprovalsHelp: en.settings.signInApprovalsHelp.replace('recognize', 'recognise'),
     'syncDiagEvent_storage-ready': 'App storage initialised',
-    organizeFoldersTopics: 'Organise folders & tags',
+    organizeFoldersTopics: 'Organise folders and topics',
     editingBehavior: 'Editing behaviour',
     brandingDescription: 'Customise this deployment’s web identity for light and dark mode.',
     brandingAccent: 'Accent colour',

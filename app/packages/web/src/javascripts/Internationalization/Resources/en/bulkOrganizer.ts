@@ -1,0 +1,31 @@
+const bulkOrganizer = {
+  bulkOrganizeDeleteItem: 'Delete item',
+  bulkOrganizeDeleteItemConfirm: 'Are you sure you want to delete this item? This action cannot be undone.',
+  bulkOrganizeDeleteSelected: 'Delete selected',
+  bulkOrganizeDeleteSelectedConfirm: 'Delete your selection ({{count, number}})? This action cannot be undone.',
+  bulkOrganizeFilter: 'Filter by title',
+  bulkOrganizeFilterPlaceholder: 'Filter by title…',
+  bulkOrganizeSelectDuplicates: 'Select duplicates',
+  bulkOrganizeVisibilityHelp:
+    'Hiding a folder or topic also hides its subfolders and subtopics from the sidebar. Hidden folders and topics still sync. Their notes remain visible in All Notes and search. Move notes to a vault to protect them.',
+  bulkOrganizeSelected: 'Selected: {{count, number}}',
+  bulkOrganizeMoveTo: 'Move to',
+  bulkOrganizeMovePlaceholder: 'Move to…',
+  bulkOrganizeRoot: 'Root (no parent)',
+  bulkOrganizeSelectAllVisible: 'Select all visible items',
+  bulkOrganizeParent: 'Parent',
+  bulkOrganizeSidebar: 'Sidebar',
+  bulkOrganizeActions: 'Actions',
+  bulkOrganizeSelectItem: 'Select {{title}}',
+  bulkOrganizeRenameItem: 'Rename {{title}}',
+  bulkOrganizeHiddenTooltip: 'Hidden from the sidebar list. Click to show it there again.',
+  bulkOrganizeShownTooltip: 'Shown in the sidebar list. Click to keep it out of that list.',
+  bulkOrganizeHidden: 'Hidden',
+  bulkOrganizeShown: 'Shown',
+  bulkOrganizeParentHidden: 'parent hidden',
+  bulkOrganizeDeleteItemLabel: 'Delete {{title}}',
+  bulkOrganizeNoFolders: 'No folders to show.',
+  bulkOrganizeNoTopics: 'No topics to show.',
+}
+
+export default bulkOrganizer
