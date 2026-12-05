@@ -5,6 +5,7 @@ import { ContentType, PrefKey, SNNote, SNTag, SNFolder, DecryptedItemInterface }
 import { classNames } from '@standardnotes/utils'
 import { WebApplication } from '@/Application/WebApplication'
 import Icon from '@/Components/Icon/Icon'
+import PlainNotePreview from '@/Components/ContentListView/PlainNotePreview'
 import { useResponsiveAppPane } from '../Panes/ResponsivePaneProvider'
 import { AppPaneId } from '../Panes/AppPaneMetadata'
 import { openOrFocusConstellationWindow } from './constellationWindow'
@@ -20,7 +21,7 @@ const FolderContentType = 'Folder'
 
 type ConstellationPosition = 'right' | 'left' | 'bottom'
 
-type SelectedNote = { uuid: string; title: string; summary: string; x: number; y: number }
+type SelectedNote = { uuid: string; title: string; summary: string; editorIdentifier?: string; x: number; y: number }
 
 type GraphNode = {
   uuid: string
@@ -636,6 +637,7 @@ const ConstellationView = forwardRef<HTMLDivElement, Props>(
               setSelected({
                 uuid: node.uuid,
                 title: note?.title || node.title,
+                editorIdentifier: note?.editorIdentifier,
                 summary:
                   note && !note.protected && !application.protections.requiresPasscode(note)
                     ? (note.preview_plain || '').slice(0, 240)
@@ -891,7 +893,9 @@ const ConstellationView = forwardRef<HTMLDivElement, Props>(
               </div>
               <div className="text-neutral max-h-24 overflow-y-auto px-3 py-2 text-xs">
                 {selected.summary ? (
-                  <p className="break-words whitespace-pre-wrap">{selected.summary}</p>
+                  <p dir="auto" className="break-words whitespace-pre-wrap">
+                    <PlainNotePreview preview={selected.summary} editorIdentifier={selected.editorIdentifier} />
+                  </p>
                 ) : (
                   <p className="italic">{t('constellationNoPreview')}</p>
                 )}

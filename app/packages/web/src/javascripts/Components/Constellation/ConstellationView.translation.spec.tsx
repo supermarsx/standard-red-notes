@@ -4,6 +4,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { TimelineEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 import ConstellationView from './ConstellationView'
 
 jest.mock('../Panes/ResponsivePaneProvider', () => ({
@@ -34,7 +35,7 @@ it('keeps the graph scope, topic and selected note when switching languages', as
 
   const notes = [
     { uuid: 'first-note', title: 'Untitled is my title' },
-    { uuid: 'second-note', title: '' },
+    { uuid: 'second-note', title: '', editorIdentifier: TimelineEditorIdentifier, preview_plain: 'Timeline: 1 item' },
   ]
   const tags = [
     { uuid: 'first-topic', title: 'First topic' },
@@ -80,7 +81,7 @@ it('keeps the graph scope, topic and selected note when switching languages', as
         canvas.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: 16, clientY: 0 }))
       }
     })
-    expect(container.textContent).toContain('No preview available.')
+    expect(container.textContent).toContain('Timeline · 1 item')
     expect(container.textContent).toContain('Untitled')
     const graphReads = getDisplayableNotes.mock.calls.length
 
@@ -93,7 +94,7 @@ it('keeps the graph scope, topic and selected note when switching languages', as
     expect(selector.selectedOptions[0].textContent).toBe('Selected topic')
     expect(container.textContent).toContain('1 nota · 0 ligações')
     expect(container.textContent).toContain('Sem título')
-    expect(container.textContent).toContain('Pré-visualização indisponível.')
+    expect(container.textContent).toContain('Cronologia · 1 item')
     expect(container.querySelector('button[aria-label="Ampliar"]')?.getAttribute('title')).toBe('Ampliar')
     expect(getDisplayableNotes).toHaveBeenCalledTimes(graphReads)
   } finally {
