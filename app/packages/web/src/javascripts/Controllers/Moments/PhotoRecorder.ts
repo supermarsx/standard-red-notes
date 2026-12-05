@@ -10,7 +10,8 @@ export class PhotoRecorder {
   private width!: number
   private height!: number
   private stream?: MediaStream
-  constructor() {}
+  private deviceRequest = 0
+  private finished = false
 
   public static async isSupported(): Promise<boolean> {
     if (!navigator.mediaDevices) {
@@ -22,34 +23,36 @@ export class PhotoRecorder {
   }
 
   public async setDevice(deviceId: string) {
-    this.selectedDevice = this.devices.find((device) => device.deviceId === deviceId) ?? this.devices[0]
-    this.stream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        deviceId: this.selectedDevice.deviceId,
-      },
-      audio: false,
-    })
-    this.video.srcObject = this.stream
-
+    const device = this.devices.find((entry) => entry.deviceId === deviceId)
+    if (!device || this.finished) {
+      return
+    }
+    const request = ++this.deviceRequest
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { deviceId }, audio: false })
+    if (this.finished || request !== this.deviceRequest) {
+      stream.getTracks().forEach((track) => track.stop())
+      return
+    }
+    this.stream?.getTracks().forEach((track) => track.stop())
+    this.selectedDevice = device
+    this.stream = stream
+    this.video.srcObject = stream
     await this.video.play()
-    await this.awaitVideoReady(this.video)
+    if (this.finished || request !== this.deviceRequest) {
+      return
+    }
+    const settings = stream.getVideoTracks()[0].getSettings()
+    this.width = settings.width ?? 1280
+    this.height = settings.height ?? 720
+    this.canvas!.width = this.width
+    this.canvas!.height = this.height
   }
 
   public async initialize() {
     this.devices = (await navigator.mediaDevices.enumerateDevices()).filter((device) => device.kind === 'videoinput')
-    if (this.devices.length === 0) {
+    if (this.finished || this.devices.length === 0) {
       return
     }
-
-    this.selectedDevice = this.devices[0]
-
-    this.stream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        deviceId: this.selectedDevice.deviceId,
-      },
-      audio: false,
-    })
-
     this.video = document.createElement('video')
     this.video.playsInline = true
     this.video.style.position = 'absolute'
@@ -59,18 +62,7 @@ export class PhotoRecorder {
     this.canvas = document.createElement('canvas')
 
     document.body.append(this.video)
-    this.video.srcObject = this.stream
-
-    await this.video.play()
-    await this.awaitVideoReady(this.video)
-
-    const videoTrack = this.stream.getVideoTracks()[0]
-    const settings = videoTrack.getSettings()
-    this.width = settings.width ?? 1280
-    this.height = settings.height ?? 720
-
-    this.canvas.width = this.width
-    this.canvas.height = this.height
+    await this.setDevice(this.devices[0].deviceId)
   }
 
   public async takePhoto(fileName: string): Promise<File | undefined> {
@@ -101,28 +93,11 @@ export class PhotoRecorder {
   }
 
   public finish() {
-    if (!this.canvas || !this.video) {
-      return
-    }
-
-    this.video.pause()
-
-    this.video.parentElement?.removeChild(this.video)
-    this.canvas.parentElement?.removeChild(this.canvas)
-
-    this.video.remove()
-    this.canvas.remove()
-
-    this.stream?.getTracks().forEach((track) => {
-      track.stop()
-    })
-  }
-
-  private async awaitVideoReady(video: HTMLVideoElement) {
-    return new Promise((resolve) => {
-      video.addEventListener('canplaythrough', () => {
-        resolve(null)
-      })
-    })
+    this.finished = true
+    this.video?.pause()
+    this.video?.remove()
+    this.canvas?.remove()
+    this.stream?.getTracks().forEach((track) => track.stop())
+    this.stream = undefined
   }
 }

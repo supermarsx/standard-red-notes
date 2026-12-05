@@ -26,6 +26,7 @@ import syncDiagnosticsExtras from './pt-PT/syncDiagnosticsExtras'
 import adminDiagnosticsUi from './pt-PT/adminDiagnosticsUi'
 import adminDiagnosticsChecks from './pt-PT/adminDiagnosticsChecks'
 import { filesLabels, settingsLabels } from './pt-PT/fileAndPolicyLabels'
+import cameraCapture from './pt-PT/cameraCapture'
 import checklistTotals from './pt-PT/checklistTotals'
 import checklistSettings from './pt-PT/checklistSettings'
 import baseEditor from './pt-PT/baseEditor'
@@ -1278,6 +1279,7 @@ const ptPT: LocaleResource = {
   },
   files: {
     ...filesLabels,
+    ...cameraCapture,
     searchAttachmentContents: 'Pesquisar conteúdo de ficheiros',
     attachmentSearchQuery: 'Texto a procurar',
     attachmentSearchScope: 'Pesquise ficheiros de texto e PDFs nesta pasta, incluindo texto de OCR disponível.',

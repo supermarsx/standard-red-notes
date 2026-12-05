@@ -4,9 +4,11 @@
  * these until translated.
  */
 import { filesLabels } from './fileAndPolicyLabels'
+import cameraCapture from './cameraCapture'
 
 const files = {
   ...filesLabels,
+  ...cameraCapture,
   searchAttachmentContents: 'Search file contents',
   attachmentSearchQuery: 'Text to find',
   attachmentSearchScope: 'Search text files and PDFs in this folder, including available PDF OCR text.',

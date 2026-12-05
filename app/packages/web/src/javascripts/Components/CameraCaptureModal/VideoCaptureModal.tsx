@@ -1,9 +1,10 @@
 import { FilesController } from '@/Controllers/FilesController'
 import { VideoRecorder } from '@/Controllers/Moments/VideoRecorder'
-import { formatDateAndTimeForNote } from '@/Utils/DateUtils'
+import { useTranslation } from 'react-i18next'
+import { useCameraPreview, useCaptureUrl } from './useCameraPreview'
 import { classNames } from '@standardnotes/snjs'
 import { observer } from 'mobx-react-lite'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import Icon from '../Icon/Icon'
 import DecoratedInput from '../Input/DecoratedInput'
 import Modal from '../Modal/Modal'
@@ -14,41 +15,34 @@ type Props = {
 }
 
 const VideoCaptureModal = ({ filesController, close }: Props) => {
-  const [fileName, setFileName] = useState(formatDateAndTimeForNote(new Date()))
-  const [recorder, setRecorder] = useState(() => new VideoRecorder(fileName))
-  const [isRecorderReady, setIsRecorderReady] = useState(false)
-  const [isRecording, setIsRecording] = useState(false)
-  const [capturedVideo, setCapturedVideo] = useState<File>()
-
+  const { t, i18n } = useTranslation('files')
+  const [fileName, setFileName] = useState(() =>
+    new Date().toLocaleString(i18n.language, { dateStyle: 'long', timeStyle: 'short' }),
+  )
   const fileNameInputRef = useRef<HTMLInputElement>(null)
-  const previewRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const init = async () => {
-      await recorder.initialize()
-
-      if (previewRef.current) {
-        recorder.video.style.position = ''
-        recorder.video.style.display = ''
-        recorder.video.style.height = '100%'
-        previewRef.current.append(recorder.video)
-      }
-
-      setIsRecorderReady(true)
-    }
-
-    void init()
-
-    return () => {
-      if (recorder.video) {
-        void recorder.stop()
-      }
-    }
-  }, [recorder])
+  const [capturedVideo, setCapturedVideo] = useState<File>()
+  const [captureFailed, setCaptureFailed] = useState(false)
+  const [isRecording, setIsRecording] = useState(false)
+  const fileNameAtOpen = useRef(fileName)
+  const makeRecorder = useCallback(() => new VideoRecorder(fileNameAtOpen.current), [])
+  const { previewRef, recorder, error, retry } = useCameraPreview(
+    makeRecorder,
+    !capturedVideo,
+    'captureVideoPermission',
+  )
+  const capturedUrl = useCaptureUrl(capturedVideo)
 
   const startRecording = useCallback(async () => {
-    await recorder.startRecording()
-    setIsRecording(true)
+    if (!recorder) {
+      return
+    }
+    setCaptureFailed(false)
+    try {
+      await recorder.startRecording()
+      setIsRecording(true)
+    } catch {
+      setCaptureFailed(true)
+    }
   }, [recorder])
 
   const saveVideo = useCallback(() => {
@@ -66,58 +60,59 @@ const VideoCaptureModal = ({ filesController, close }: Props) => {
     close()
   }, [capturedVideo, close, fileName, filesController])
 
-  const capturedVideoObjectURL = useMemo(() => {
-    if (!capturedVideo) {
+  const stopRecording = async () => {
+    if (!recorder) {
       return
     }
-    return URL.createObjectURL(capturedVideo)
-  }, [capturedVideo])
-
-  const stopRecording = async () => {
-    const capturedVideo = await recorder.stop()
-    setIsRecording(false)
-    setCapturedVideo(capturedVideo)
+    try {
+      setCapturedVideo(await recorder.stop())
+    } catch {
+      setCaptureFailed(true)
+    } finally {
+      setIsRecording(false)
+    }
   }
 
   const retryRecording = () => {
     setCapturedVideo(undefined)
-    setRecorder(new VideoRecorder(fileName))
-    setIsRecorderReady(false)
+    setCaptureFailed(false)
+    retry()
   }
 
   return (
     <Modal
-      title="Record a video"
+      title={t('notes:recordVideo')}
       close={close}
       actions={[
         {
-          label: 'Cancel',
+          label: t('common:cancel'),
           onClick: close,
           type: 'cancel',
           mobileSlot: 'left',
         },
         {
-          label: 'Record',
+          label: t('notes:audioRecorderRecord'),
           onClick: startRecording,
+          disabled: !recorder,
           type: 'primary',
           mobileSlot: 'right',
           hidden: !!capturedVideo || isRecording,
         },
         {
-          label: 'Stop',
+          label: t('notes:audioRecorderStop'),
           onClick: stopRecording,
           type: 'primary',
           mobileSlot: 'right',
           hidden: !!capturedVideo || !isRecording,
         },
         {
-          label: 'Retry',
+          label: t('captureRetry'),
           onClick: retryRecording,
           type: 'secondary',
-          hidden: !capturedVideo,
+          hidden: !capturedVideo && !error && !captureFailed,
         },
         {
-          label: 'Upload',
+          label: t('common:upload'),
           onClick: saveVideo,
           type: 'primary',
           mobileSlot: 'right',
@@ -128,7 +123,7 @@ const VideoCaptureModal = ({ filesController, close }: Props) => {
       <div className="px-4 py-4">
         <div className="mb-4 flex flex-col">
           <label className="text-neutral text-sm font-medium">
-            File name:
+            {t('captureFileName')}
             <DecoratedInput
               className={{
                 container: 'mt-1',
@@ -140,19 +135,30 @@ const VideoCaptureModal = ({ filesController, close }: Props) => {
           </label>
         </div>
         <div className="mt-2">
-          <div className="text-neutral text-sm font-medium">Preview:</div>
-          {!isRecorderReady && (
-            <div className="mt-1 w-full">
+          <div className="text-neutral text-sm font-medium">{t('capturePreview')}</div>
+          {!recorder && !capturedVideo && !error && (
+            <div role="status" className="mt-1 w-full">
               <div className="bg-contrast flex h-64 w-full items-center justify-center gap-2 rounded-md text-base">
                 <Icon type="camera" className="text-neutral-300" />
-                Initializing...
+                {t('sharing:cameraStarting')}
               </div>
             </div>
           )}
-          <div className={classNames('mt-1 w-full', capturedVideo && 'hidden')} ref={previewRef}></div>
+          {(error || captureFailed) && (
+            <p role="alert" className="text-danger text-sm">
+              {t(error ?? 'captureVideoFailed')}
+            </p>
+          )}
+          {isRecording && <p role="status">{t('notes:audioRecorderRecording')}</p>}
+          <div
+            role="group"
+            aria-label={t('captureLive')}
+            className={classNames('mt-1 w-full', capturedVideo && 'hidden')}
+            ref={previewRef}
+          ></div>
           {capturedVideo && (
             <div className="mt-1 w-full">
-              <video src={capturedVideoObjectURL} controls />
+              <video src={capturedUrl} aria-label={t('captureVideoAlt')} controls />
             </div>
           )}
         </div>
