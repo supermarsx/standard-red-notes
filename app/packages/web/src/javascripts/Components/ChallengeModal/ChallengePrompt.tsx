@@ -1,6 +1,5 @@
 import {
   ChallengePrompt,
-  ChallengeStrings,
   ChallengeValidation,
   ProtectionSessionDurations,
   ReactNativeToWebEvent,
@@ -14,6 +13,7 @@ import { WebApplication } from '@/Application/WebApplication'
 import { InputValue } from './InputValue'
 import BiometricsPrompt from './BiometricsPrompt'
 import U2FPrompt from './U2FPrompt'
+import { challengeMessageKey } from './challengeMessageKey'
 
 type Props = {
   application: WebApplication
@@ -34,14 +34,12 @@ const ChallengeModalPrompt: FunctionComponent<Props> = ({
   isInvalid,
   contextData,
 }) => {
-  const { t, i18n } = useTranslation('auth')
+  const { t, i18n } = useTranslation(['auth', 'account'])
   const locale = i18n.resolvedLanguage ?? i18n.language
-  const placeholder =
-    prompt.placeholder === ChallengeStrings.AccountPasswordPlaceholder
-      ? t('challengeAccountPassword')
-      : prompt.placeholder === ChallengeStrings.LocalPasscodePlaceholder
-        ? t('challengePasscode')
-        : prompt.placeholder
+  const placeholderKey = challengeMessageKey(prompt.placeholder)
+  const labelKey = challengeMessageKey(prompt.title)
+  const placeholder = placeholderKey ? t(placeholderKey) : prompt.placeholder
+  const label = placeholder || (labelKey ? t(labelKey) : prompt.title)
   const inputRef = useRef<HTMLInputElement>(null)
   const biometricsButtonRef = useRef<HTMLButtonElement>(null)
   const authenticatorButtonRef = useRef<HTMLButtonElement>(null)
@@ -172,7 +170,7 @@ const ChallengeModalPrompt: FunctionComponent<Props> = ({
       ) : prompt.secureTextEntry ? (
         <DecoratedPasswordInput
           ref={inputRef}
-          aria-label={placeholder || prompt.title}
+          aria-label={label}
           placeholder={placeholder}
           className={{ container: `w-full max-w-76 ${isInvalid ? 'border-danger' : ''}` }}
           onChange={(value) => onValueChange(value, prompt)}
@@ -180,7 +178,7 @@ const ChallengeModalPrompt: FunctionComponent<Props> = ({
       ) : (
         <DecoratedInput
           ref={inputRef}
-          aria-label={placeholder || prompt.title}
+          aria-label={label}
           placeholder={placeholder}
           className={{ container: `w-full max-w-76 ${isInvalid ? 'border-danger' : ''}` }}
           onChange={(value) => onValueChange(value, prompt)}

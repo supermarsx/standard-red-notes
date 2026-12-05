@@ -1,0 +1,50 @@
+import { ChallengeStrings, SessionStrings } from '@standardnotes/snjs'
+
+// Shared clients provide these default English descriptions. Localize recognized messages
+// at the web boundary so challenge identity, credential handling, and custom labels stay intact.
+const messageKeys = new Map<string, string>([
+  [ChallengeStrings.UnlockApplication, 'challengeUnlock'],
+  [ChallengeStrings.NoteAccess, 'authenticateToViewNote'],
+  ['Folder access', 'challengeFolderAccess'],
+  [ChallengeStrings.FileAccess, 'challengeFileAccess'],
+  [ChallengeStrings.ImportFile, 'challengeImport'],
+  [ChallengeStrings.AddPasscode, 'challengeAddPasscode'],
+  [ChallengeStrings.RemovePasscode, 'challengeRemovePasscode'],
+  [ChallengeStrings.ChangePasscode, 'challengeChangePasscode'],
+  [ChallengeStrings.ChangeAutolockInterval, 'challengeAutoLock'],
+  [ChallengeStrings.RevokeSession, 'challengeRevokeSession'],
+  [ChallengeStrings.EnterAccountPassword, 'challengeAccountPassword'],
+  [ChallengeStrings.EnterLocalPasscode, 'challengeEnterPasscode'],
+  [ChallengeStrings.EnterPasscodeForRootResave, 'challengeEnterPasscode'],
+  [ChallengeStrings.EnterPasscodeForMigration, 'challengeMigrationHelp'],
+  [ChallengeStrings.EnterCredentialsForProtocolUpgrade, 'challengeUpgradeEncryption'],
+  [ChallengeStrings.EnterCredentialsForDecryptedBackupDownload, 'challengeDecryptedBackup'],
+  [ChallengeStrings.DecryptEncryptedFile, 'challengeDecryptBackup'],
+  [ChallengeStrings.ExportBackup, 'challengeExport'],
+  [ChallengeStrings.DisableBiometrics, 'challengeDisableBiometrics'],
+  [ChallengeStrings.UnprotectNote, 'challengeUnprotectNote'],
+  [ChallengeStrings.UnprotectFile, 'challengeUnprotectFile'],
+  [ChallengeStrings.SearchProtectedNotesText, 'challengeSearchProtected'],
+  [ChallengeStrings.SelectProtectedNote, 'challengeSelectProtected'],
+  [ChallengeStrings.DisableMfa, 'challengeDisableMfa'],
+  [ChallengeStrings.DeleteAccount, 'challengeDeleteAccount'],
+  [ChallengeStrings.EnterVaultPassword, 'challengeVaultPassword'],
+  [ChallengeStrings.AccountPasswordPlaceholder, 'challengeAccountPassword'],
+  [ChallengeStrings.LocalPasscodePlaceholder, 'challengePasscode'],
+  [SessionStrings.EnterEmailAndPassword, 'challengeSessionSignIn'],
+  [SessionStrings.RecoverSession(), 'challengeSessionResume'],
+  [SessionStrings.InputU2FDevice, 'challengeDevice'],
+  [SessionStrings.EnterMfa, 'challengeEnterMfa'],
+  [SessionStrings.MfaPushApprovalHint, 'challengeMfaWaiting'],
+  [SessionStrings.MfaInputPlaceholder, 'challengeMfaCode'],
+  [SessionStrings.EmailInputPlaceholder, 'account:email'],
+  [SessionStrings.PasswordInputPlaceholder, 'account:password'],
+  [
+    'Unable to find key for revision. Please enter the account password you may have used at the time of the revision.',
+    'challengeLegacyRevision',
+  ],
+])
+
+export function challengeMessageKey(message: string | undefined): string | undefined {
+  return message === undefined ? undefined : messageKeys.get(message)
+}

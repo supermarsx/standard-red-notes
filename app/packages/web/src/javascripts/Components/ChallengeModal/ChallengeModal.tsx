@@ -4,7 +4,6 @@ import {
   Challenge,
   ChallengePrompt,
   ChallengeReason,
-  ChallengeStrings,
   ChallengeValidation,
   ChallengeValue,
   removeFromArray,
@@ -26,6 +25,7 @@ import Modal from '../Modal/Modal'
 import { MutuallyExclusiveMediaQueryBreakpoints, useMediaQuery } from '@/Hooks/useMediaQuery'
 import { useAutoElementRect } from '@/Hooks/useElementRect'
 import StyledTooltip from '@/Components/StyledTooltip/StyledTooltip'
+import { challengeMessageKey } from './challengeMessageKey'
 
 type Props = {
   application: WebApplication
@@ -51,7 +51,7 @@ const validateValues = (values: ChallengeModalValues, prompts: ChallengePrompt[]
 }
 
 const ChallengeModal: FunctionComponent<Props> = ({ application, mainApplicationGroup, challenge, onDismiss }) => {
-  const { t } = useTranslation(['auth', 'common'])
+  const { t } = useTranslation(['auth', 'common', 'account'])
   const promptsContainerRef = useRef<HTMLFormElement>(null)
 
   const [values, setValues] = useState<ChallengeModalValues>(() => {
@@ -237,7 +237,23 @@ const ChallengeModal: FunctionComponent<Props> = ({ application, mainApplication
 
   const isMobileScreen = useMediaQuery(MutuallyExclusiveMediaQueryBreakpoints.sm)
   const isFullScreenBlocker = challenge.reason === ChallengeReason.ApplicationUnlock
-  const heading = challenge.heading === ChallengeStrings.UnlockApplication ? t('challengeUnlock') : challenge.heading
+  const headingKey = challengeMessageKey(challenge.heading)
+  const approvedMfaHeading = `${SessionStrings.MfaPushApprovedButCodeStillRequired} ${SessionStrings.EnterMfa}`
+  const heading =
+    challenge.heading === approvedMfaHeading
+      ? `${t('challengeMfaApproved')} ${t('challengeEnterMfa')}`
+      : headingKey
+        ? t(headingKey)
+        : challenge.heading
+  const subheadingKey = challengeMessageKey(challenge.subheading)
+  const sessionEmail =
+    challenge.heading === SessionStrings.EnterEmailAndPassword ? application.sessions.getUser()?.email : undefined
+  const subheading =
+    sessionEmail && challenge.subheading === SessionStrings.RecoverSession(sessionEmail)
+      ? t('challengeSessionResumeWithEmail', { email: sessionEmail })
+      : subheadingKey
+        ? t(subheadingKey)
+        : challenge.subheading
 
   const [modalElement, setModalElement] = useState<HTMLDivElement | null>(null)
   const modalElementRect = useAutoElementRect(modalElement, {
@@ -258,7 +274,7 @@ const ChallengeModal: FunctionComponent<Props> = ({ application, mainApplication
       )}
     >
       <Modal
-        title={t('challengeRequired')}
+        title={t(challenge.reason === ChallengeReason.Migration ? 'challengeStorageUpdate' : 'challengeRequired')}
         close={cancelChallenge}
         customHeader={<></>}
         customFooter={<></>}
@@ -293,9 +309,7 @@ const ChallengeModal: FunctionComponent<Props> = ({ application, mainApplication
             )}
           />
           <div className="mb-3 max-w-76 text-center text-lg font-bold">{heading}</div>
-          {challenge.subheading && (
-            <div className="break-word mb-4 max-w-76 text-center text-sm">{challenge.subheading}</div>
-          )}
+          {subheading && <div className="break-word mb-4 max-w-76 text-center text-sm">{subheading}</div>}
           <form
             className="flex w-full max-w-76 flex-col items-center md:min-w-76"
             onSubmit={(e) => {

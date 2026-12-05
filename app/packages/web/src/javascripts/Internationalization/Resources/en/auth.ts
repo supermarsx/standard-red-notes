@@ -4,9 +4,11 @@
  * other locales fall back to these until translated.
  */
 import challengeModal from './challengeModal'
+import challengeHeadings from './challengeHeadings'
 
 const auth = {
   ...challengeModal,
+  ...challengeHeadings,
   inviteBackdrop: 'Invite',
   inviteTitle: 'You’re invited',
   inviteIntro: 'Create an account to join Standard Red Notes.',

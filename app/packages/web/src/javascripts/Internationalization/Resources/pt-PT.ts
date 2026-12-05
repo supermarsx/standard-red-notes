@@ -79,6 +79,7 @@ import assistantSelectionTools from './pt-PT/assistantSelectionTools'
 import shortcutSettingsDetails from './pt-PT/shortcutSettingsDetails'
 import appPasswordSettings from './pt-PT/appPasswordSettings'
 import challengeModal from './pt-PT/challengeModal'
+import challengeHeadings from './pt-PT/challengeHeadings'
 import passkeySecurity from './pt-PT/passkeySecurity'
 import workflowsPane from './pt-PT/workflowsPane'
 import totpSettings from './pt-PT/totpSettings'
@@ -1671,6 +1672,7 @@ const ptPT: LocaleResource = {
   },
   auth: {
     ...challengeModal,
+    ...challengeHeadings,
     protectedOverlay: 'Proteção do conteúdo',
     protectedNoteTitle: 'Esta nota está protegida',
     protectedFileTitle: 'Este ficheiro está protegido',

@@ -1,0 +1,37 @@
+const challengeHeadings = {
+  challengeStorageUpdate: 'Atualização do armazenamento',
+  challengeEnterPasscode: 'Introduza o código da aplicação',
+  challengeMigrationHelp: 'Introduza o código da aplicação para atualizar o armazenamento local deste dispositivo.',
+  challengeUpgradeEncryption: 'Autentique-se para atualizar a cifragem',
+  challengeDecryptedBackup: 'Autentique-se para descarregar uma cópia de segurança decifrada',
+  challengeFolderAccess: 'Autentique-se para aceder a esta pasta',
+  challengeFileAccess: 'Autentique-se para aceder a este ficheiro',
+  challengeImport: 'Autentique-se para importar uma cópia de segurança',
+  challengeAddPasscode: 'Autentique-se para adicionar um código à aplicação',
+  challengeRemovePasscode: 'Autentique-se para remover o código da aplicação',
+  challengeChangePasscode: 'Autentique-se para alterar o código da aplicação',
+  challengeAutoLock: 'Autentique-se para alterar o tempo até ao bloqueio automático',
+  challengeRevokeSession: 'Autentique-se para revogar uma sessão',
+  challengeDecryptBackup: 'Introduza a palavra-passe da conta associada a este ficheiro de cópia de segurança',
+  challengeExport: 'Autentique-se para exportar uma cópia de segurança',
+  challengeDisableBiometrics: 'Autentique-se para desativar o desbloqueio biométrico',
+  challengeUnprotectNote: 'Autentique-se para remover a proteção da nota',
+  challengeUnprotectFile: 'Autentique-se para remover a proteção do ficheiro',
+  challengeSearchProtected: 'Autentique-se para pesquisar conteúdo protegido',
+  challengeSelectProtected: 'Autentique-se para selecionar uma nota protegida',
+  challengeDisableMfa: 'Autentique-se para desativar a autenticação de dois fatores',
+  challengeDeleteAccount: 'Autentique-se para eliminar a sua conta',
+  challengeVaultPassword: 'Introduza a palavra-passe deste cofre',
+  challengeSessionSignIn: 'Introduza o e-mail e a palavra-passe da conta',
+  challengeSessionResume: 'Inicie sessão novamente para restabelecer a sessão no servidor.',
+  challengeSessionResumeWithEmail: 'Inicie sessão novamente como {{email}} para restabelecer a sessão no servidor.',
+  challengeEnterMfa: 'Introduza o código de autenticação de dois fatores',
+  challengeMfaApproved:
+    'Outro dispositivo aprovou o início de sessão. Este servidor também exige o código de autenticação.',
+  challengeMfaWaiting:
+    'Também pode aprovar o início de sessão noutro dispositivo com sessão iniciada, em Definições → Segurança → Dispositivos de confiança. A aguardar aprovação…',
+  challengeMfaCode: 'Código de autenticação de dois fatores',
+  challengeLegacyRevision: 'Introduza a palavra-passe da conta que usava quando esta revisão foi guardada.',
+}
+
+export default challengeHeadings
