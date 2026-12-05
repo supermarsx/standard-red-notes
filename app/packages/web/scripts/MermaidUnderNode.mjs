@@ -9,7 +9,8 @@
 // stand-ins `installLayoutStandIns` provides, and what comes out of it is
 // evidence about the STRUCTURE of the SVG (ids, classes, data attributes),
 // never about where anything is.
-import { createRequire, registerHooks } from 'node:module'
+import { createRequire } from 'node:module'
+import './RegisterMermaidAppSources.mjs'
 
 const require = createRequire(import.meta.url)
 
@@ -17,18 +18,6 @@ if (process.features.typescript !== 'strip' && process.features.typescript !== '
   console.error(`This script needs a Node that strips TypeScript types; this is ${process.version}.`)
   process.exit(2)
 }
-
-// The app's sources import each other without an extension, as a bundler
-// allows and Node does not.
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    const isRelative = specifier.startsWith('./') || specifier.startsWith('../')
-    if (isRelative && context.parentURL?.endsWith('.ts') && !/\.[a-z]+$/.test(specifier)) {
-      return nextResolve(`${specifier}.ts`, context)
-    }
-    return nextResolve(specifier, context)
-  },
-})
 
 // jsdom's globals BEFORE mermaid is imported.
 const { JSDOM } = require('jsdom')

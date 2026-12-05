@@ -267,6 +267,7 @@ describe('new-note editor handover (t99)', () => {
       itemControllerGroup: group,
       vaultDisplayService: { exclusivelyShownVault: undefined },
       protections: {
+        requiresPasscode: jest.fn().mockReturnValue(false),
         authorizeItemAccess: jest.fn().mockResolvedValue(true),
         authorizeProtectedActionForItems: jest.fn(async (candidates: unknown) => candidates),
       },

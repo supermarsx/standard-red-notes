@@ -32,6 +32,7 @@
  * Decorators are not mounted (no ContentEditable in this tree), so the heavy
  * `mermaid` library is never imported.
  */
+import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
 import { act, useEffect } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import {
@@ -131,6 +132,11 @@ const CaptureEditor = () => {
   }, [lexicalEditor])
   return null
 }
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 beforeEach(() => {
   docked = true

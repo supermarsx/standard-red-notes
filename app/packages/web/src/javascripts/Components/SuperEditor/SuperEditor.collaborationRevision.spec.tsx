@@ -21,6 +21,7 @@ const nullPlugin = () => null
 
 let mockCollaborationAccess: CollaborationRoomAccessState
 let mockEditorOnChange: ((value: string, preview: string, bypassDebounce?: boolean) => void | Promise<void>) | undefined
+let mockEditorPreparingRoom: boolean | undefined
 let mockEditorReadonly: boolean | undefined
 let mockGatewayConfigured = true
 let mockCollaborationKeyAvailable = true
@@ -47,7 +48,16 @@ jest.mock('./BlocksEditorComposer', () => ({
   BlocksEditorComposer: ({ children }: { children?: React.ReactNode }) => createElement('div', null, children),
 }))
 jest.mock('./BlocksEditor', () => ({
-  BlocksEditor: ({ onChange, readonly }: { onChange?: typeof mockEditorOnChange; readonly?: boolean }) => {
+  BlocksEditor: ({
+    onChange,
+    readonly,
+    preparingRoom,
+  }: {
+    onChange?: typeof mockEditorOnChange
+    readonly?: boolean
+    preparingRoom?: boolean
+  }) => {
+    mockEditorPreparingRoom = preparingRoom
     mockEditorOnChange = onChange
     mockEditorReadonly = readonly
     return null
@@ -313,6 +323,7 @@ beforeEach(() => {
   mockCollaborationAccess = liveRoom()
   mockEditorOnChange = undefined
   mockEditorReadonly = undefined
+  mockEditorPreparingRoom = undefined
   mockGatewayConfigured = true
   mockCollaborationKeyAvailable = true
   observeNote = undefined
@@ -339,8 +350,8 @@ describe('shared note preparation protects the editor before the provider mounts
     currentNote.shared_vault_uuid = 'shared-vault'
     mockCollaborationAccess = { status: 'preparing' }
     await renderEditor()
-    expect(mockEditorOnChange).toBeUndefined()
-    expect(container.querySelector('[role="status"]')?.textContent).toBe('Loading encrypted note…')
+    expect(mockEditorPreparingRoom).toBe(true)
+    expect(mockEditorReadonly).toBe(true)
     expect(CollaborationStatusRegistry.getState(NOTE_UUID)?.status).toEqual({ kind: 'preparing', readonly: true })
     await typeIntoEditor('an early callback cannot replace the canonical body')
     expect(save).not.toHaveBeenCalled()
@@ -362,10 +373,11 @@ describe('shared note preparation protects the editor before the provider mounts
   it('waits for canonical startup on eligible private notes, then allows ordinary editing if collaboration is unavailable', async () => {
     mockCollaborationAccess = { status: 'preparing' }
     await renderEditor()
-    expect(mockEditorOnChange).toBeUndefined()
-    expect(container.querySelector('[role="status"]')?.textContent).toBe('Loading encrypted note…')
+    expect(mockEditorPreparingRoom).toBe(true)
+    expect(mockEditorReadonly).toBe(true)
     mockCollaborationAccess = { status: 'disabled', reason: 'Relay unavailable' }
     await renderEditor()
+    expect(mockEditorPreparingRoom).toBe(false)
     expect(mockEditorReadonly).toBe(false)
     await typeIntoEditor('ordinary authoring')
     expect(save).toHaveBeenCalledTimes(1)

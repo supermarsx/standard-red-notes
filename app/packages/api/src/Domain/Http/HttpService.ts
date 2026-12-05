@@ -322,7 +322,9 @@ export class HttpService implements HttpServiceInterface {
       return undefined
     }
     const host = this.host.replace(/\/$/, '')
-    if (!request.url.startsWith(host + '/')) return undefined
+    if (!request.url.startsWith(host + '/')) {
+      return undefined
+    }
     const path = request.url.slice(host.length).split(/[?#]/, 1)[0]
     if (/^\/v1\/items\/sync-command\/[^/]+$/.test(path)) {
       return '/v1/items/sync-command/:commandId'

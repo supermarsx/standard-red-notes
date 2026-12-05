@@ -26,6 +26,7 @@
  * `mermaid` library is never imported — the section is driven purely off node
  * state, which is the point.
  */
+import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
 import { act, useEffect } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { $createNodeSelection, $getRoot, $setSelection, LexicalEditor } from 'lexical'
@@ -168,6 +169,11 @@ const CaptureEditor = () => {
   }, [lexicalEditor])
   return null
 }
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 beforeEach(() => {
   docked = true
@@ -829,7 +835,7 @@ describe('the Insert tab draws the Mermaid catalog entry with the diagram glyph'
 
   const mermaidCatalogButton = () => {
     const section = Array.from(container.querySelectorAll('[role="group"]')).find(
-      (group) => group.getAttribute('aria-label') === 'blockCategoryDiagramsCharts',
+      (group) => group.getAttribute('aria-label') === 'Diagrams & charts',
     )
     if (!section) {
       throw new Error('the Insert tab has no "Diagrams & charts" section at all')
@@ -838,7 +844,7 @@ describe('the Insert tab draws the Mermaid catalog entry with the diagram glyph'
     if (buttons.length === 0) {
       throw new Error('the "Diagrams & charts" section rendered no buttons at all')
     }
-    return buttons.find((button) => accessibleName(button).includes('MermaidDiagram'))
+    return buttons.find((button) => accessibleName(button).includes('Mermaid Diagram'))
   }
 
   it('renders a real svg, never the icon name as text', async () => {

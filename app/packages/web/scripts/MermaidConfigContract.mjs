@@ -17,7 +17,8 @@
 // .spec.ts starts it as a child process inside the existing jest gate and reads
 // its exit code and the JSON summary on its last line. By hand:
 // `node scripts/MermaidConfigContract.mjs` from app/packages/web.
-import { createRequire, registerHooks } from 'node:module'
+import { createRequire } from 'node:module'
+import './RegisterMermaidAppSources.mjs'
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
@@ -27,18 +28,6 @@ if (process.features.typescript !== 'strip' && process.features.typescript !== '
   console.error(`MermaidConfigContract needs a Node that strips TypeScript types; this is ${process.version}.`)
   process.exit(2)
 }
-
-// The app's sources import each other without an extension, as a bundler
-// allows and Node does not.
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    const isRelative = specifier.startsWith('./') || specifier.startsWith('../')
-    if (isRelative && context.parentURL?.endsWith('.ts') && !/\.[a-z]+$/.test(specifier)) {
-      return nextResolve(`${specifier}.ts`, context)
-    }
-    return nextResolve(specifier, context)
-  },
-})
 
 // jsdom's globals BEFORE mermaid is imported: it reads `window` at load.
 const { JSDOM } = require('jsdom')
