@@ -13,22 +13,27 @@ import {
   useRef,
   useState,
 } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { NoteViewController } from '../Controller/NoteViewController'
 import { useEditorPersistenceDebounce } from '../useEditorPersistenceDebounce'
 import Icon from '@/Components/Icon/Icon'
 import {
   SandboxDocument,
+  SandboxMode,
   SandboxPane,
   SANDBOX_CONSOLE_CHANNEL,
   SANDBOX_CONSOLE_MAX_ENTRIES,
-  SANDBOX_RUN_PAYLOAD_LIMIT_MESSAGE,
-  SandboxConsoleLevel,
+  SANDBOX_CONSOLE_TRUNCATION_SUFFIX,
+  SandboxConsoleEntryContent,
+  SandboxDiagnosticCode,
   buildSandboxRunPayload,
   claimSandboxRunDelivery,
   createEmptySandboxDocument,
   createJsSandboxStarter,
   createSandboxRunNonce,
   createWebSandboxStarter,
+  encodeSandboxPreview,
   isSandboxRunPayloadWithinLimit,
   parseSandboxDocument,
   normalizeSandboxConsoleEntry,
@@ -40,17 +45,36 @@ export { JsSandboxEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 /** Identifier stored in `note.editorIdentifier` to mark a note as a Web App Sandbox. */
 export { WebSandboxEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 
-export type SandboxMode = 'js' | 'web'
+export type { SandboxMode } from './SandboxDocument'
 
 /** Resolve the editor mode from a note's editorIdentifier. */
 export const sandboxModeForIdentifier = (identifier: string | undefined): SandboxMode => {
   return identifier === JsSandboxEditorIdentifier ? 'js' : 'web'
 }
 
-type ConsoleEntry = {
-  id: number
-  level: SandboxConsoleLevel
-  message: string
+type ConsoleEntry = SandboxConsoleEntryContent & { id: number }
+
+const diagnosticKeys = {
+  'payload-too-large': 'sandboxRunPayloadLimit',
+  'console-limit': 'sandboxConsoleLimit',
+  'worker-failed': 'sandboxWorkerFailed',
+  'execution-failed': 'sandboxExecutionFailed',
+  'network-unavailable': 'sandboxNetworkUnavailable',
+  'execution-timeout': 'sandboxExecutionTimedOut',
+} as const satisfies Record<SandboxDiagnosticCode, string>
+
+function displayConsoleMessage(t: TFunction<'notes'>, entry: ConsoleEntry): string {
+  if (entry.code === 'execution-timeout' && entry.durationMs !== undefined) {
+    return t('sandboxExecutionTimeoutDuration', { duration: entry.durationMs })
+  }
+  if (entry.code) {
+    return t(diagnosticKeys[entry.code])
+  }
+  if (entry.truncated) {
+    const text = entry.message.slice(0, -SANDBOX_CONSOLE_TRUNCATION_SUFFIX.length)
+    return `${text}\n${t('sandboxConsoleTruncated')}`
+  }
+  return entry.message
 }
 
 type Props = {
@@ -87,6 +111,7 @@ export const SandboxEditor: FunctionComponent<Props> = ({
   customBackgroundColor,
   customTextColor,
 }) => {
+  const { t } = useTranslation(['notes', 'common'])
   const note = useRef(controller.item)
   const initialParse = useMemo(() => parseSandboxDocument(controller.item.text), [controller.item.text])
   const [document, setDocument] = useState<SandboxDocument>(initialParse.document)
@@ -101,7 +126,7 @@ export const SandboxEditor: FunctionComponent<Props> = ({
    * consent boundary: merely opening or editing a note never executes code.
    */
   const [runSession, setRunSession] = useState<{ document: SandboxDocument; nonce: string }>()
-  const [runError, setRunError] = useState<string>()
+  const [runError, setRunError] = useState(false)
 
   const ignoreNextChange = useRef(false)
   const iframeRef = useRef<HTMLIFrameElement>(null)
@@ -119,10 +144,7 @@ export const SandboxEditor: FunctionComponent<Props> = ({
         text: serializeSandboxDocument(doc),
         isUserModified: true,
         previews: {
-          previewPlain:
-            mode === 'js'
-              ? `JS Sandbox: ${doc.js.length} chars of JS`
-              : `Web App Sandbox: ${doc.html.length + doc.css.length + doc.js.length} chars`,
+          previewPlain: encodeSandboxPreview(doc, mode),
           previewHtml: undefined,
         },
       })
@@ -173,7 +195,7 @@ export const SandboxEditor: FunctionComponent<Props> = ({
 
   const stop = useCallback(() => {
     clearConsole()
-    setRunError(undefined)
+    setRunError(false)
     setRunSession(undefined)
   }, [clearConsole])
 
@@ -182,10 +204,10 @@ export const SandboxEditor: FunctionComponent<Props> = ({
     clearConsole()
     if (!isSandboxRunPayloadWithinLimit(document)) {
       setRunSession(undefined)
-      setRunError(SANDBOX_RUN_PAYLOAD_LIMIT_MESSAGE)
+      setRunError(true)
       return
     }
-    setRunError(undefined)
+    setRunError(false)
     setRunSession({ document, nonce: createSandboxRunNonce() })
   }, [clearConsole, document])
 
@@ -193,15 +215,19 @@ export const SandboxEditor: FunctionComponent<Props> = ({
   // validated to be exactly our iframe's contentWindow so no other frame can
   // inject lines into the panel.
   useEffect(() => {
-    if (!captureConsole) {
-      return
-    }
     const onMessage = (event: MessageEvent) => {
       if (event.source !== iframeRef.current?.contentWindow) {
         return
       }
-      const data = event.data as { channel?: unknown; level?: unknown; message?: unknown } | null
-      if (!data || data.channel !== SANDBOX_CONSOLE_CHANNEL) {
+      const data = event.data as (Parameters<typeof normalizeSandboxConsoleEntry>[0] & { channel?: unknown }) | null
+      if (!data || data.channel !== SANDBOX_CONSOLE_CHANNEL || typeof data.message !== 'string') {
+        return
+      }
+      if (data.code === 'payload-too-large' && data.level === 'error') {
+        setRunError(true)
+        return
+      }
+      if (!captureConsole) {
         return
       }
       const entry = normalizeSandboxConsoleEntry(data, consoleMessagesThisRun.current)
@@ -225,7 +251,7 @@ export const SandboxEditor: FunctionComponent<Props> = ({
       }
       if (!isSandboxRunPayloadWithinLimit(runSession.document)) {
         setRunSession(undefined)
-        setRunError(SANDBOX_RUN_PAYLOAD_LIMIT_MESSAGE)
+        setRunError(true)
         return
       }
       frameWindow.postMessage(
@@ -268,34 +294,30 @@ export const SandboxEditor: FunctionComponent<Props> = ({
       <div className="border-border bg-contrast flex flex-wrap items-center gap-2 border-b px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
           <Icon type="code" className="text-info flex-shrink-0" />
-          <span className="truncate text-sm font-bold">{mode === 'js' ? 'JS Sandbox' : 'Web App Sandbox'}</span>
+          <span className="truncate text-sm font-bold">
+            {t(mode === 'js' ? 'noteTypePickerJsSandbox' : 'noteTypePickerWebSandbox')}
+          </span>
         </div>
-        <div className="ml-auto flex items-center gap-2">
-          <span
-            className="text-passive-1 hidden items-center gap-1 text-xs sm:flex"
-            title="Your code runs in an isolated sandboxed iframe in your browser. It cannot reach this app, your cookies, or storage."
-            data-localize-tooltip=""
-          >
+        <div className="ms-auto flex items-center gap-2">
+          <span className="text-passive-1 hidden items-center gap-1 text-xs sm:flex" title={t('sandboxIsolationHelp')}>
             <Icon type="lock" size="small" />
-            Isolated sandbox
+            {t('sandboxIsolated')}
           </span>
           <button
             className="bg-info text-info-contrast flex items-center gap-1 rounded px-3 py-1 text-sm font-semibold hover:opacity-90"
             onClick={run}
-            title="Run code"
-            data-localize-tooltip=""
+            title={t('sandboxRunCode')}
           >
             <Icon type="arrow-right" size="small" />
-            Run
+            {t('sandboxRun')}
           </button>
           {runSession && (
             <button
               className="border-border text-text rounded border px-3 py-1 text-sm font-semibold hover:opacity-90"
               onClick={stop}
-              title="Stop and reset sandbox"
-              data-localize-tooltip=""
+              title={t('sandboxStopReset')}
             >
-              Stop
+              {t('sandboxStop')}
             </button>
           )}
         </div>
@@ -303,18 +325,15 @@ export const SandboxEditor: FunctionComponent<Props> = ({
 
       {runError && (
         <div className="border-danger bg-danger-faded text-danger border-b px-3 py-2 text-xs" role="alert">
-          {runError}
+          {t('sandboxRunPayloadLimit')}
         </div>
       )}
 
       {recoveryNotice && (
         <div className="border-warning bg-warning-faded text-accessory-tint-3 flex items-center gap-2 border-b px-3 py-1.5 text-xs">
-          <span>
-            This note's content wasn't recognized as a sandbox and a blank one was started. Your original text is
-            preserved until you make a change.
-          </span>
-          <button className="ml-auto underline" onClick={() => setRecoveryNotice(false)}>
-            Dismiss
+          <span>{t('sandboxRecovery')}</span>
+          <button className="ms-auto underline" onClick={() => setRecoveryNotice(false)}>
+            {t('common:close')}
           </button>
         </div>
       )}
@@ -322,7 +341,7 @@ export const SandboxEditor: FunctionComponent<Props> = ({
       {/* Editor + preview. Stacks vertically on mobile, side-by-side on md+. */}
       <div className="flex min-h-0 flex-grow flex-col md:flex-row">
         {/* Code panes */}
-        <div className="border-border flex min-h-0 flex-1 flex-col border-b md:border-r md:border-b-0">
+        <div className="border-border flex min-h-0 flex-1 flex-col border-b md:border-e md:border-b-0">
           <div className="border-border bg-contrast flex items-center gap-1 border-b px-2 py-1">
             {panes.map((pane) => (
               <button
@@ -346,11 +365,12 @@ export const SandboxEditor: FunctionComponent<Props> = ({
                 spellCheck={false}
                 autoCapitalize="off"
                 autoCorrect="off"
+                dir="ltr"
                 disabled={isReadonly}
                 placeholder={pane === 'js' ? '// JavaScript' : pane === 'css' ? '/* CSS */' : '<!-- HTML -->'}
                 onChange={(event) => setPaneValue(pane, event.target.value)}
                 onKeyDown={(event) => handleTabKey(event, (value) => setPaneValue(pane, value))}
-                aria-label={`${paneLabel[pane]} code`}
+                aria-label={t('sandboxCodePane', { language: pane === 'js' ? 'JavaScript' : paneLabel[pane] })}
               />
             ))}
           </div>
@@ -361,26 +381,27 @@ export const SandboxEditor: FunctionComponent<Props> = ({
           {mode === 'js' ? (
             <>
               <div className="border-border bg-contrast text-passive-1 flex items-center justify-between border-b px-3 py-1 text-xs font-semibold">
-                <span>Console</span>
+                <span>{t('sandboxConsole')}</span>
                 {consoleEntries.length > 0 && (
                   <button className="text-info hover:underline" onClick={clearConsole}>
-                    Clear
+                    {t('common:clear')}
                   </button>
                 )}
               </div>
               <div className="bg-default min-h-0 flex-grow overflow-auto p-2 font-mono text-xs">
                 {consoleEntries.length === 0 ? (
-                  <p className="text-passive-2">Press Run to execute your JavaScript and see console output here.</p>
+                  <p className="text-passive-2">{t('sandboxConsoleEmpty')}</p>
                 ) : (
                   consoleEntries.map((entry) => (
                     <div
                       key={entry.id}
+                      dir="auto"
                       className={classNames(
                         'border-border border-b py-1 break-words whitespace-pre-wrap',
                         entry.level === 'error' ? 'text-danger' : entry.level === 'warn' ? 'text-warning' : 'text-text',
                       )}
                     >
-                      {entry.message}
+                      {displayConsoleMessage(t, entry)}
                     </div>
                   ))
                 )}
@@ -389,22 +410,22 @@ export const SandboxEditor: FunctionComponent<Props> = ({
           ) : (
             <>
               <div className="border-border bg-contrast text-passive-1 border-b px-3 py-1 text-xs font-semibold">
-                Preview
+                {t('sandboxPreview')}
               </div>
               <div className="min-h-0 flex-grow bg-white">
                 {runSession ? (
                   <iframe
                     ref={iframeRef}
                     key={runSession.nonce}
-                    title="Web App Sandbox preview"
-                    className="h-full w-full border-0"
+                    title={t('sandboxPreviewFrame')}
+                    className={classNames('h-full w-full border-0', runError && 'hidden')}
                     sandbox="allow-scripts"
                     src={`${staticAssetBase}sandbox.html#${runSession.nonce}`}
                     onLoad={sendRunPayload}
                   />
                 ) : (
                   <div className="text-passive-2 bg-default flex h-full items-center justify-center p-4 text-center text-xs">
-                    Press Run to render this sandbox. Opening and editing it never executes code automatically.
+                    {t('sandboxPreviewEmpty')}
                   </div>
                 )}
               </div>
@@ -416,7 +437,7 @@ export const SandboxEditor: FunctionComponent<Props> = ({
             <iframe
               ref={iframeRef}
               key={runSession.nonce}
-              title="JS Sandbox runner"
+              title={t('sandboxRunnerFrame')}
               className="h-0 w-0"
               sandbox="allow-scripts"
               src={`${staticAssetBase}sandbox.html#${runSession.nonce}`}

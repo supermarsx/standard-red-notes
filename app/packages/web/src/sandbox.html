@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'unsafe-eval' 'sha256-EPrJb6puQWQD5nA7xTakXxjOrf6gHNhgb9Eom8L9Oe8='; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
+      content="default-src 'none'; script-src 'unsafe-eval' 'sha256-mWgdMnC2e88RtG4GyFP0pRRxUTXuIzEW581E8Y1Z1H4='; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
     />
     <title>Standard Red Notes sandbox</title>
     <style id="sandbox-style"></style>
@@ -79,14 +79,17 @@
           }
         }
 
-        function send(level, args) {
+        function send(level, args, code, wasTruncated, durationMs) {
           try {
             if (consoleEntriesSent >= consoleEntryMaxCount) {
               return
             }
             if (consoleEntriesSent === consoleEntryMaxCount - 1) {
               consoleEntriesSent += 1
-              parent.postMessage({ channel: consoleChannel, level: 'warn', message: consoleLimitNotice }, '*')
+              parent.postMessage(
+                { channel: consoleChannel, level: 'warn', message: consoleLimitNotice, code: 'console-limit' },
+                '*',
+              )
               return
             }
 
@@ -108,7 +111,11 @@
               message += consoleTruncationSuffix
             }
             consoleEntriesSent += 1
-            parent.postMessage({ channel: consoleChannel, level: level, message: message }, '*')
+            var output = { channel: consoleChannel, level: level, message: message }
+            if (code) output.code = code
+            if (truncated || wasTruncated) output.truncated = true
+            if (durationMs) output.durationMs = durationMs
+            parent.postMessage(output, '*')
           } catch (error) {}
         }
 
@@ -133,6 +140,10 @@
           var didRun = false
           var nativePostMessage = self.postMessage.bind(self)
           var resolvePromise = Promise.resolve.bind(Promise)
+          var networkUnavailableMessage = 'Network and child workers are unavailable in this sandbox.'
+          var networkErrors = new WeakSet()
+          var rememberNetworkError = networkErrors.add.bind(networkErrors)
+          var isNetworkError = networkErrors.has.bind(networkErrors)
 
           function serializeConsoleValue(value) {
             if (typeof value === 'string') {
@@ -145,13 +156,24 @@
             }
           }
 
-          function boundedErrorMessage(error) {
+          function sendExecutionError(error, nonce) {
             var message = 'Sandbox execution failed.'
+            var code = 'execution-failed'
             try {
               message = error && typeof error.message === 'string' ? error.message : String(error)
+              code = message === networkUnavailableMessage && isNetworkError(error) ? 'network-unavailable' : undefined
             } catch (ignored) {}
             var contentLimit = consoleMessageMaxLength - consoleTruncationSuffix.length
-            return message.length > contentLimit ? message.slice(0, contentLimit) + consoleTruncationSuffix : message
+            var truncated = message.length > contentLimit
+            nativePostMessage({
+              channel: workerChannel,
+              nonce: nonce,
+              type: 'console',
+              level: 'error',
+              message: truncated ? message.slice(0, contentLimit) + consoleTruncationSuffix : message,
+              code: code,
+              truncated: truncated,
+            })
           }
 
           function installConsoleCapture(nonce) {
@@ -199,6 +221,7 @@
                 type: 'console',
                 level: level,
                 message: message,
+                truncated: truncated,
               })
             }
 
@@ -214,7 +237,9 @@
 
           function denyNetworkAndChildWorkers() {
             var blocked = function () {
-              throw new Error('Network and child workers are unavailable in this sandbox.')
+              var error = new Error(networkUnavailableMessage)
+              rememberNetworkError(error)
+              throw error
             }
             var names = [
               'fetch',
@@ -264,24 +289,12 @@
                   nativePostMessage({ channel: workerChannel, nonce: nonce, type: 'complete' })
                 },
                 function (error) {
-                  nativePostMessage({
-                    channel: workerChannel,
-                    nonce: nonce,
-                    type: 'console',
-                    level: 'error',
-                    message: boundedErrorMessage(error),
-                  })
+                  sendExecutionError(error, nonce)
                   nativePostMessage({ channel: workerChannel, nonce: nonce, type: 'complete' })
                 },
               )
             } catch (error) {
-              nativePostMessage({
-                channel: workerChannel,
-                nonce: nonce,
-                type: 'console',
-                level: 'error',
-                message: boundedErrorMessage(error),
-              })
+              sendExecutionError(error, nonce)
               nativePostMessage({ channel: workerChannel, nonce: nonce, type: 'complete' })
             }
           })
@@ -303,7 +316,8 @@
                 return
               }
               if (data.type === 'console' && typeof data.message === 'string') {
-                send(data.level, [data.message])
+                var code = data.code === 'execution-failed' || data.code === 'network-unavailable' ? data.code : undefined
+                send(data.level, [data.message], code, data.truncated === true)
               } else if (data.type === 'complete') {
                 stopWorker()
               }
@@ -315,14 +329,24 @@
               if (event && typeof event.preventDefault === 'function') {
                 event.preventDefault()
               }
-              send('error', [event && event.message ? event.message : 'Sandbox worker failed.'])
+              if (event && event.message) {
+                send('error', [event.message])
+              } else {
+                send('error', ['Sandbox worker failed.'], 'worker-failed')
+              }
               stopWorker()
             })
             deadlineTimer = setTimeout(function () {
               if (activeWorker !== worker) {
                 return
               }
-              send('error', ['Execution timed out after ' + executionTimeoutMs + ' ms.'])
+              send(
+                'error',
+                ['Execution timed out after ' + executionTimeoutMs + ' ms.'],
+                'execution-timeout',
+                false,
+                executionTimeoutMs,
+              )
               stopWorker()
             }, executionTimeoutMs)
             worker.postMessage({
@@ -362,7 +386,7 @@
           if (!isRunPayloadWithinLimit(html, css, script)) {
             style.textContent = ''
             root.textContent = runPayloadLimitMessage
-            send('error', [runPayloadLimitMessage])
+            send('error', [runPayloadLimitMessage], 'payload-too-large')
             return
           }
           style.textContent = css

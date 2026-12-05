@@ -192,6 +192,7 @@ describe('fixed sandbox runner', () => {
         channel: SANDBOX_CONSOLE_CHANNEL,
         level: 'error',
         message: SANDBOX_RUN_PAYLOAD_LIMIT_MESSAGE,
+        code: 'payload-too-large',
       },
       '*',
     )
@@ -210,6 +211,8 @@ describe('fixed sandbox runner', () => {
         channel: SANDBOX_CONSOLE_CHANNEL,
         level: 'error',
         message: 'Execution timed out after 2000 ms.',
+        code: 'execution-timeout',
+        durationMs: 2000,
       },
       '*',
     )
@@ -229,6 +232,7 @@ describe('fixed sandbox runner', () => {
     expect(consoleMessages).toHaveLength(SANDBOX_CONSOLE_MAX_ENTRIES)
     expect(consoleMessages[0].message).toHaveLength(SANDBOX_CONSOLE_MAX_MESSAGE_LENGTH)
     expect(String(consoleMessages[0].message).endsWith(SANDBOX_CONSOLE_TRUNCATION_SUFFIX)).toBe(true)
+    expect(consoleMessages[0].truncated).toBe(true)
     expect(consoleMessages.at(-1)).toMatchObject({
       channel: WORKER_CHANNEL,
       nonce: SANDBOX_NONCE,
@@ -247,6 +251,26 @@ describe('fixed sandbox runner', () => {
 
     expect(errorMessage?.message).toHaveLength(SANDBOX_CONSOLE_MAX_MESSAGE_LENGTH)
     expect(String(errorMessage?.message).endsWith(SANDBOX_CONSOLE_TRUNCATION_SUFFIX)).toBe(true)
+    expect(errorMessage?.truncated).toBe(true)
     expect(messages.at(-1)?.type).toBe('complete')
+  })
+
+  it('distinguishes a built-in availability diagnostic from identical text thrown by the program', async () => {
+    const message = 'Network and child workers are unavailable in this sandbox.'
+    const getOutput = async (script: string) => {
+      const harness = createRunnerHarness()
+      harness.dispatchRun(validRunPayload(script))
+      const worker = harness.workers[0]
+      const messages = await executeWorkerSource(worker.source, worker.postMessage.mock.calls[0][0])
+      const output = messages.find((entry) => entry.type === 'console')
+      worker.emitMessage(output)
+      return harness.parent.postMessage.mock.calls[0][0]
+    }
+
+    const blocked = await getOutput("fetch('https://example.invalid')")
+    expect(blocked).toMatchObject({ message, code: 'network-unavailable' })
+    const authored = await getOutput(`throw new Error(${JSON.stringify(message)})`)
+    expect(authored).toMatchObject({ message })
+    expect(authored).not.toHaveProperty('code')
   })
 })

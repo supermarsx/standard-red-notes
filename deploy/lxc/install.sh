@@ -885,7 +885,7 @@ server {
   }
 
   location = /sandbox.html {
-    add_header Content-Security-Policy "default-src 'none'; script-src 'unsafe-eval' 'sha256-EPrJb6puQWQD5nA7xTakXxjOrf6gHNhgb9Eom8L9Oe8='; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; sandbox allow-scripts" always;
+    add_header Content-Security-Policy "default-src 'none'; script-src 'unsafe-eval' 'sha256-mWgdMnC2e88RtG4GyFP0pRRxUTXuIzEW581E8Y1Z1H4='; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; sandbox allow-scripts" always;
     add_header Cache-Control "no-cache" always;
     try_files /sandbox.html =404;
   }

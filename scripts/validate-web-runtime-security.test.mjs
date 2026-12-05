@@ -38,6 +38,9 @@ const sandboxEditor = read(
 const sandboxDocument = read(
   "app/packages/web/src/javascripts/Components/NoteView/SandboxEditor/SandboxDocument.ts",
 );
+const sandboxCopy = read(
+  "app/packages/web/src/javascripts/Internationalization/Resources/en/sandboxEditor.ts",
+);
 const dockerEntrypoint = read("app/docker/docker-entrypoint.sh");
 const singleContainerEntrypoint = read("server/docker/single/entrypoint.sh");
 const lxcInstaller = read("deploy/lxc/install.sh");
@@ -533,7 +536,8 @@ test("sandbox code stays data inside an opaque-origin, offline-capable runner", 
     /claimSandboxRunDelivery\(deliveredRunNonce, runSession\.nonce\)/,
   );
   assert.doesNotMatch(sandboxEditor, /AUTO_RUN_DEBOUNCE_MS|autoRunTimer/);
-  assert.match(sandboxEditor, /Press Run to render this sandbox/);
+  assert.match(sandboxEditor, /t\('sandboxPreviewEmpty'\)/);
+  assert.match(sandboxCopy, /Press Run to render this sandbox/);
   assert.match(runnerHtml, /event\.source !== parent/);
   assert.match(runnerHtml, /event\.data\.channel !== runChannel/);
   assert.match(runnerHtml, /event\.data\.nonce !== runNonce/);
@@ -552,7 +556,8 @@ test("sandbox code stays data inside an opaque-origin, offline-capable runner", 
     sandboxEditor,
     /isSandboxRunPayloadWithinLimit\(runSession\.document\)/,
   );
-  assert.match(sandboxEditor, /title="Stop and reset sandbox"/);
+  assert.match(sandboxEditor, /title=\{t\('sandboxStopReset'\)\}/);
+  assert.match(sandboxCopy, /Stop and reset sandbox/);
   assert.match(sandboxEditor, /setRunSession\(undefined\)/);
   assert.match(runnerHtml, /worker-src blob:/);
   assert.match(serviceWorker, /SANDBOX_PATH\s*=\s*['"]\/sandbox\.html['"]/);

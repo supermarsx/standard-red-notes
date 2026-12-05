@@ -15,9 +15,11 @@ import {
   createJsSandboxStarter,
   createWebSandboxStarter,
   createSandboxRunNonce,
+  encodeSandboxPreview,
   isSandboxRunPayloadWithinLimit,
   normalizeSandboxConsoleEntry,
   parseSandboxDocument,
+  readSandboxPreview,
   serializeSandboxDocument,
 } from './SandboxDocument'
 
@@ -167,6 +169,17 @@ describe('SandboxDocument', () => {
     })
   })
 
+  describe('synced preview counts', () => {
+    it('keeps canonical summaries readable regardless of display language', () => {
+      const document = { ...createEmptySandboxDocument(), html: '<div>A</div>', js: '1 + 1' }
+      expect(encodeSandboxPreview(document, 'js')).toBe('JS Sandbox: 5 chars of JS')
+      expect(encodeSandboxPreview(document, 'web')).toBe('Web App Sandbox: 17 chars')
+      expect(readSandboxPreview('JS Sandbox: 0 chars of JS', 'js')).toBe(0)
+      expect(readSandboxPreview('Web App Sandbox: 17 chars', 'web')).toBe(17)
+      expect(readSandboxPreview('Author text', 'js')).toBeUndefined()
+    })
+  })
+
   describe('one-shot frame delivery', () => {
     it('uses a fresh hexadecimal nonce and refuses a second load for that nonce', () => {
       const nonce = createSandboxRunNonce()
@@ -189,6 +202,7 @@ describe('SandboxDocument', () => {
       expect(entry?.level).toBe('error')
       expect(entry?.message).toHaveLength(SANDBOX_CONSOLE_MAX_MESSAGE_LENGTH)
       expect(entry?.message.endsWith(SANDBOX_CONSOLE_TRUNCATION_SUFFIX)).toBe(true)
+      expect(entry?.truncated).toBe(true)
     })
 
     it('uses the final retained slot for one deterministic drop notice', () => {
@@ -203,7 +217,7 @@ describe('SandboxDocument', () => {
           { level: 'error', message: 'first dropped message' },
           SANDBOX_CONSOLE_MAX_ENTRIES - 1,
         ),
-      ).toEqual({ level: 'warn', message: SANDBOX_CONSOLE_LIMIT_NOTICE })
+      ).toEqual({ level: 'warn', message: SANDBOX_CONSOLE_LIMIT_NOTICE, code: 'console-limit' })
       expect(
         normalizeSandboxConsoleEntry({ level: 'log', message: 'also dropped' }, SANDBOX_CONSOLE_MAX_ENTRIES),
       ).toBeUndefined()
@@ -211,6 +225,17 @@ describe('SandboxDocument', () => {
 
     it('rejects non-string payloads instead of coercing untrusted data', () => {
       expect(normalizeSandboxConsoleEntry({ level: 'log', message: { large: true } }, 0)).toBeUndefined()
+    })
+
+    it('retains authored messages and only accepts known diagnostic metadata', () => {
+      const message = `Author log${SANDBOX_CONSOLE_TRUNCATION_SUFFIX}`
+      expect(normalizeSandboxConsoleEntry({ level: 'info', message, code: 'other', durationMs: 2000 }, 0)).toEqual({
+        level: 'info',
+        message,
+      })
+      expect(
+        normalizeSandboxConsoleEntry({ level: 'error', message, code: 'execution-timeout', durationMs: 2000 }, 0),
+      ).toMatchObject({ code: 'execution-timeout', durationMs: 2000 })
     })
   })
 })

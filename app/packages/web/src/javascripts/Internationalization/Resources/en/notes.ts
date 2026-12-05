@@ -19,6 +19,7 @@ import splitNote from './splitNote'
 import narration from './narration'
 import githubPublish from './githubPublish'
 import quickActions from './quickActions'
+import sandboxEditor from './sandboxEditor'
 import clipper from './clipper'
 
 const notes = {
@@ -38,6 +39,7 @@ const notes = {
   ...narration,
   ...githubPublish,
   ...quickActions,
+  ...sandboxEditor,
   ...clipper,
   // ContentListView
   notesAndFiles: 'Notes & Files',

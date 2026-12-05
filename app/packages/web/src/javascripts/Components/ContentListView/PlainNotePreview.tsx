@@ -7,6 +7,8 @@ import {
   KanbanEditorIdentifier,
   MapEditorIdentifier,
   TimelineEditorIdentifier,
+  JsSandboxEditorIdentifier,
+  WebSandboxEditorIdentifier,
 } from '@/Constants/StructuredNoteEditors'
 import { readBasePreview } from '../NoteView/BaseEditor/BaseDocument'
 import { readCalendarPreview } from '../NoteView/CalendarEditor/CalendarDocument'
@@ -14,6 +16,7 @@ import { readCanvasPreview } from '../NoteView/CanvasEditor/CanvasDocument'
 import { readFlashcardsPreview } from '../NoteView/FlashcardsEditor/FlashcardsDocument'
 import { readKanbanPreview } from '../NoteView/KanbanEditor/KanbanDocument'
 import { readMapPreview } from '../NoteView/MapEditor/MapDocument'
+import { readSandboxPreview, type SandboxMode } from '../NoteView/SandboxEditor/SandboxDocument'
 import { readTimelinePreview } from '../NoteView/TimelineEditor/TimelineDocument'
 
 function FlashcardsPreview({ total, known }: { total: number; known: number }) {
@@ -66,6 +69,12 @@ function TimelinePreview({ count }: { count: number }) {
   })
 }
 
+function SandboxPreview({ count, mode }: { count: number; mode: SandboxMode }) {
+  const { t } = useTranslation('notes')
+  const name = t(mode === 'js' ? 'noteTypePickerJsSandbox' : 'noteTypePickerWebSandbox')
+  return t(mode === 'js' ? 'sandboxNotePreviewJs' : 'sandboxNotePreviewWeb', { name, count })
+}
+
 export default function PlainNotePreview({
   preview,
   editorIdentifier,
@@ -109,6 +118,12 @@ export default function PlainNotePreview({
       const timeline = readTimelinePreview(preview)
       if (timeline) {
         text = <TimelinePreview {...timeline} />
+      }
+    } else if (editorIdentifier === JsSandboxEditorIdentifier || editorIdentifier === WebSandboxEditorIdentifier) {
+      const mode = editorIdentifier === JsSandboxEditorIdentifier ? 'js' : 'web'
+      const count = readSandboxPreview(preview, mode)
+      if (count !== undefined) {
+        text = <SandboxPreview count={count} mode={mode} />
       }
     }
   }

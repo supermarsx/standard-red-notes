@@ -8,6 +8,7 @@ import splitNote from './pt-PT/splitNote'
 import narration from './pt-PT/narration'
 import githubPublish from './pt-PT/githubPublish'
 import quickActions from './pt-PT/quickActions'
+import sandboxEditor from './pt-PT/sandboxEditor'
 import clipper from './pt-PT/clipper'
 import achievementCatalog from './pt-PT/achievementCatalog'
 import survivorSwitchDetails from './pt-PT/survivorSwitchDetails'
@@ -1595,6 +1596,7 @@ const ptPT: LocaleResource = {
     ...narration,
     ...githubPublish,
     ...quickActions,
+    ...sandboxEditor,
     ...clipper,
     ...templatesView,
     ...notesAndFolders,

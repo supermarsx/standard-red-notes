@@ -27,6 +27,7 @@ export const SANDBOX_RUN_PAYLOAD_LIMIT_MESSAGE =
   'Sandbox is too large to run. HTML, CSS, and JavaScript must total 1 MiB or less.'
 
 export type SandboxPane = 'html' | 'css' | 'js'
+export type SandboxMode = 'js' | 'web'
 
 export type SandboxDocument = {
   version: number
@@ -161,6 +162,19 @@ export const serializeSandboxDocument = (document: SandboxDocument): string => {
   })
 }
 
+/** Keep the synced preview locale-neutral. The list localizes recognized summaries at render time. */
+export const encodeSandboxPreview = (document: SandboxDocument, mode: SandboxMode): string => {
+  return mode === 'js'
+    ? `JS Sandbox: ${document.js.length} chars of JS`
+    : `Web App Sandbox: ${document.html.length + document.css.length + document.js.length} chars`
+}
+
+export const readSandboxPreview = (preview: string, mode: SandboxMode): number | undefined => {
+  const match = (mode === 'js' ? /^JS Sandbox: (\d+) chars of JS$/ : /^Web App Sandbox: (\d+) chars$/).exec(preview)
+  const count = match ? Number(match[1]) : undefined
+  return typeof count === 'number' && Number.isSafeInteger(count) ? count : undefined
+}
+
 export const SANDBOX_CONSOLE_CHANNEL = '__SN_SANDBOX_CONSOLE__'
 export const SANDBOX_RUN_CHANNEL = '__SN_SANDBOX_RUN__'
 
@@ -177,9 +191,24 @@ export const SANDBOX_CONSOLE_LIMIT_NOTICE = 'Console output limit reached; furth
 
 export type SandboxConsoleLevel = 'log' | 'info' | 'warn' | 'error'
 
+const diagnosticCodes = [
+  'payload-too-large',
+  'console-limit',
+  'worker-failed',
+  'execution-failed',
+  'network-unavailable',
+  'execution-timeout',
+] as const
+
+export type SandboxDiagnosticCode = (typeof diagnosticCodes)[number]
+const knownDiagnosticCodes: ReadonlySet<string> = new Set(diagnosticCodes)
+
 export type SandboxConsoleEntryContent = {
   level: SandboxConsoleLevel
   message: string
+  code?: SandboxDiagnosticCode
+  truncated?: boolean
+  durationMs?: number
 }
 
 /**
@@ -188,7 +217,7 @@ export type SandboxConsoleEntryContent = {
  * must ignore output until the console is explicitly cleared or run again.
  */
 export const normalizeSandboxConsoleEntry = (
-  data: { level?: unknown; message?: unknown },
+  data: { level?: unknown; message?: unknown; code?: unknown; truncated?: unknown; durationMs?: unknown },
   acceptedCount: number,
 ): SandboxConsoleEntryContent | undefined => {
   if (acceptedCount >= SANDBOX_CONSOLE_MAX_ENTRIES || typeof data.message !== 'string') {
@@ -196,20 +225,35 @@ export const normalizeSandboxConsoleEntry = (
   }
 
   if (acceptedCount === SANDBOX_CONSOLE_MAX_ENTRIES - 1) {
-    return { level: 'warn', message: SANDBOX_CONSOLE_LIMIT_NOTICE }
+    return { level: 'warn', message: SANDBOX_CONSOLE_LIMIT_NOTICE, code: 'console-limit' }
   }
 
   const level: SandboxConsoleLevel =
     data.level === 'warn' || data.level === 'error' || data.level === 'info' ? data.level : 'log'
-  const message =
-    data.message.length > SANDBOX_CONSOLE_MAX_MESSAGE_LENGTH
-      ? `${data.message.slice(
-          0,
-          SANDBOX_CONSOLE_MAX_MESSAGE_LENGTH - SANDBOX_CONSOLE_TRUNCATION_SUFFIX.length,
-        )}${SANDBOX_CONSOLE_TRUNCATION_SUFFIX}`
-      : data.message
+  const exceedsLimit = data.message.length > SANDBOX_CONSOLE_MAX_MESSAGE_LENGTH
+  const message = exceedsLimit
+    ? `${data.message.slice(
+        0,
+        SANDBOX_CONSOLE_MAX_MESSAGE_LENGTH - SANDBOX_CONSOLE_TRUNCATION_SUFFIX.length,
+      )}${SANDBOX_CONSOLE_TRUNCATION_SUFFIX}`
+    : data.message
 
-  return { level, message }
+  const entry: SandboxConsoleEntryContent = { level, message }
+  if (typeof data.code === 'string' && knownDiagnosticCodes.has(data.code)) {
+    entry.code = data.code as SandboxDiagnosticCode
+  }
+  if (exceedsLimit || (data.truncated === true && message.endsWith(SANDBOX_CONSOLE_TRUNCATION_SUFFIX))) {
+    entry.truncated = true
+  }
+  if (
+    entry.code === 'execution-timeout' &&
+    typeof data.durationMs === 'number' &&
+    Number.isSafeInteger(data.durationMs) &&
+    data.durationMs > 0
+  ) {
+    entry.durationMs = data.durationMs
+  }
+  return entry
 }
 
 /**

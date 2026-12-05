@@ -48,6 +48,10 @@ requires a string payload, reapplies the 16 KiB limit, retains at most 200
 entries, and ignores the rest until the user clears the console or starts a new
 run. User code can call `postMessage` directly, so the parent-side limits are the
 authoritative memory bound rather than trusting the runner wrapper.
+Runner-generated diagnostics carry fixed codes for the parent to translate.
+Console text authored by the program remains data, even when it matches the
+English text of a diagnostic. The app does not send its locale or catalog to
+the runner.
 
 The runner is pre-cached with the offline app shell. Cached responses retain the
 runner's CSP headers, so an offline frame uses the same restrictions.

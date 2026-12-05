@@ -1,19 +1,21 @@
 import { act } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { WebApplication } from '@/Application/WebApplication'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import PlainNotePreview from '@/Components/ContentListView/PlainNotePreview'
+import { JsSandboxEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 import { NoteViewController } from '../Controller/NoteViewController'
 import { SandboxEditor } from './SandboxEditor'
 import {
   SANDBOX_RUN_MAX_PAYLOAD_BYTES,
   SANDBOX_RUN_PAYLOAD_LIMIT_MESSAGE,
+  SANDBOX_CONSOLE_CHANNEL,
+  SANDBOX_CONSOLE_TRUNCATION_SUFFIX,
   SandboxDocument,
+  SandboxMode,
   createWebSandboxStarter,
   serializeSandboxDocument,
 } from './SandboxDocument'
-
-jest.mock('@standardnotes/snjs', () => ({
-  isPayloadSourceRetrieved: jest.fn(() => false),
-}))
 
 jest.mock('@/Components/Icon/Icon', () => ({
   __esModule: true,
@@ -24,7 +26,12 @@ describe('SandboxEditor execution consent', () => {
   let container: HTMLDivElement
   let root: Root
 
-  beforeEach(() => {
+  beforeAll(() => {
+    initializeI18n()
+  })
+
+  beforeEach(async () => {
+    await changeLanguage('en-US')
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
@@ -35,7 +42,7 @@ describe('SandboxEditor execution consent', () => {
     container.remove()
   })
 
-  const renderEditor = (document: SandboxDocument = createWebSandboxStarter()) => {
+  const renderEditor = (document: SandboxDocument = createWebSandboxStarter(), mode: SandboxMode = 'web') => {
     const controller = {
       item: {
         uuid: 'sandbox-note',
@@ -49,7 +56,12 @@ describe('SandboxEditor execution consent', () => {
 
     act(() => {
       root.render(
-        <SandboxEditor application={{} as WebApplication} controller={controller} mode="web" readonly={false} />,
+        <>
+          <SandboxEditor application={{} as WebApplication} controller={controller} mode={mode} readonly={false} />
+          <div data-preview>
+            <PlainNotePreview preview="JS Sandbox: 5 chars of JS" editorIdentifier={JsSandboxEditorIdentifier} />
+          </div>
+        </>,
       )
     })
   }
@@ -102,5 +114,64 @@ describe('SandboxEditor execution consent', () => {
     expect(container.querySelector('iframe')).toBeNull()
     expect(container.querySelector('button[title="Stop and reset sandbox"]')).toBeNull()
     expect(container.textContent).toContain('Press Run to render this sandbox.')
+  })
+
+  it('updates preview titles and list summaries without restarting the current frame or changing code', async () => {
+    const sandbox = { ...createWebSandboxStarter(), html: '<h1>Original HTML</h1>', js: 'console.log("Original JS")' }
+    const draft = '<h1>Unsaved code</h1>'
+    renderEditor(sandbox)
+    const html = container.querySelector<HTMLTextAreaElement>('[aria-label="HTML code"]')!
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(html, draft)
+      html.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    act(() => {
+      container.querySelector<HTMLButtonElement>('button[title="Run code"]')!.click()
+      html.focus()
+    })
+    const frame = container.querySelector('iframe')!
+    const source = frame.getAttribute('src')
+    expect(container.querySelector('[data-preview]')?.textContent).toContain('JS characters: 5')
+
+    await act(() => changeLanguage('pt-PT'))
+
+    expect(container.querySelector('[aria-label="Código HTML"]')).toBe(html)
+    expect(document.activeElement).toBe(html)
+    expect(html.value).toBe(draft)
+    expect(container.querySelector<HTMLTextAreaElement>('[aria-label="Código JavaScript"]')?.value).toBe(sandbox.js)
+    expect(container.querySelector('iframe')).toBe(frame)
+    expect(frame.title).toBe('Pré-visualização do ambiente isolado de aplicações Web')
+    expect(frame.getAttribute('src')).toBe(source)
+    expect(frame.getAttribute('sandbox')).toBe('allow-scripts')
+    expect(container.querySelector('[data-preview]')?.textContent).toContain('Caracteres de JavaScript: 5')
+  })
+
+  it('relocalizes attributed runner diagnostics and leaves authored logs intact', async () => {
+    renderEditor({ ...createWebSandboxStarter(), activePane: 'js' }, 'js')
+    act(() => container.querySelector<HTMLButtonElement>('button[title="Run code"]')!.click())
+    const frame = container.querySelector('iframe')!
+    const post = (payload: { message: string; code?: string; truncated?: boolean }, source = frame.contentWindow) =>
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          source,
+          data: { channel: SANDBOX_CONSOLE_CHANNEL, level: 'error', ...payload },
+        }),
+      )
+
+    act(() => {
+      post({ message: 'Sandbox worker failed.', code: 'worker-failed' })
+      post({ message: 'Sandbox worker failed.' })
+      post({ message: `Author output${SANDBOX_CONSOLE_TRUNCATION_SUFFIX}`, truncated: true })
+      post({ message: 'Unrelated frame output' }, window)
+    })
+
+    await act(() => changeLanguage('pt-PT'))
+
+    expect(container.querySelector('iframe')).toBe(frame)
+    expect(frame.title).toBe('Executor do ambiente isolado de JavaScript')
+    expect(container.textContent).toContain('O processo do ambiente isolado falhou.')
+    expect(container.textContent).toContain('Sandbox worker failed.')
+    expect(container.textContent).toContain('Author output\n… [truncado]')
+    expect(container.textContent).not.toContain('Unrelated frame output')
   })
 })
