@@ -1,5 +1,6 @@
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 import { observer } from 'mobx-react-lite'
+import { useTranslation } from 'react-i18next'
 import { ContentType, SNNote, isErrorResponse } from '@standardnotes/snjs'
 import { ToastType, addToast } from '@standardnotes/toast'
 
@@ -32,15 +33,36 @@ type DeadManSwitch = {
 // Special scope value representing "the whole account" rather than a single note.
 const WHOLE_ACCOUNT = '__whole_account__'
 
-const formatDateTime = (value: number | string | null): string => {
-  if (value === null || value === undefined || value === '') {
-    return 'Never'
+function createSwitchErrorKey(message?: string) {
+  switch (message) {
+    case 'Could not create dead man switch: share url is required.':
+    case 'Could not create dead man switch: share url must be a valid URL.':
+    case 'Could not create dead man switch: share url must be an https URL.':
+      return 'settings:survivorSwitchHttpsRequired'
+    case 'Could not create dead man switch: interval must be a whole number of at least 1 day.':
+      return 'settings:survivorSwitchInvalidInterval'
+    default:
+      return message?.startsWith('Could not create dead man switch: Given value is not a valid email address:')
+        ? 'settings:survivorSwitchInvalidEmail'
+        : 'settings:survivorSwitchCreateFailed'
   }
-  const date = new Date(value)
-  return isNaN(date.getTime()) ? 'Unknown' : date.toLocaleString()
 }
 
 const SurvivorSwitch: FunctionComponent<Props> = ({ application }: Props) => {
+  const { t, i18n } = useTranslation(['settings', 'common'])
+  const language = i18n.resolvedLanguage ?? i18n.language
+  const dayFormat = useMemo(
+    () => new Intl.NumberFormat(language, { style: 'unit', unit: 'day', unitDisplay: 'long' }),
+    [language],
+  )
+  const formatDateTime = (value: number | string | null): string => {
+    if (value === null || value === undefined || value === '') {
+      return t('never')
+    }
+    const date = new Date(value)
+    return Number.isNaN(date.getTime()) ? t('survivorSwitchUnknownDate') : date.toLocaleString(language)
+  }
+
   const [switches, setSwitches] = useState<DeadManSwitch[]>([])
   const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -94,17 +116,17 @@ const SurvivorSwitch: FunctionComponent<Props> = ({ application }: Props) => {
 
   const handleSubmit = useCallback(async () => {
     if (!recipientEmail.trim()) {
-      addToast({ type: ToastType.Error, message: 'Please enter a recipient email.' })
+      addToast({ type: ToastType.Error, message: i18n.t('settings:survivorSwitchMissingEmail') })
       return
     }
     if (!Number.isFinite(intervalDays) || intervalDays < 1) {
-      addToast({ type: ToastType.Error, message: 'Check-in interval must be at least 1 day.' })
+      addToast({ type: ToastType.Error, message: i18n.t('settings:survivorSwitchInvalidInterval') })
       return
     }
 
     const payload = buildPayload()
     if (!payload) {
-      addToast({ type: ToastType.Error, message: 'Please select a note to share.' })
+      addToast({ type: ToastType.Error, message: i18n.t('settings:survivorSwitchMissingNote') })
       return
     }
 
@@ -115,14 +137,13 @@ const SurvivorSwitch: FunctionComponent<Props> = ({ application }: Props) => {
       const shareType = scope === WHOLE_ACCOUNT ? 'account' : 'note'
       const shareResponse = await application.legacyApi.createShare({ type: shareType, encryptedPayload })
       if (isErrorResponse(shareResponse)) {
-        const data = shareResponse.data as { error?: { message?: string } } | undefined
-        addToast({ type: ToastType.Error, message: data?.error?.message ?? 'Failed to encrypt the share.' })
+        addToast({ type: ToastType.Error, message: i18n.t('settings:survivorSwitchShareFailed') })
         return
       }
 
       const shareId = (shareResponse as { data?: { shareId?: string } }).data?.shareId
       if (!shareId) {
-        addToast({ type: ToastType.Error, message: 'The server did not return a share link.' })
+        addToast({ type: ToastType.Error, message: i18n.t('settings:survivorSwitchMissingShareLink') })
         return
       }
 
@@ -135,48 +156,47 @@ const SurvivorSwitch: FunctionComponent<Props> = ({ application }: Props) => {
         intervalDays,
       })
       if (isErrorResponse(response)) {
-        const data = response.data as { error?: { message?: string } } | undefined
-        addToast({ type: ToastType.Error, message: data?.error?.message ?? 'Failed to create survivor switch.' })
+        addToast({ type: ToastType.Error, message: i18n.t(createSwitchErrorKey(response.data?.error?.message)) })
         return
       }
 
       achievements.markEvent(METRICS.survivorSwitchEnabled)
-      addToast({ type: ToastType.Success, message: 'Survivor switch created.' })
+      addToast({ type: ToastType.Success, message: i18n.t('settings:survivorSwitchCreated') })
       setRecipientEmail('')
       setMessage('')
       await loadSwitches()
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to create survivor switch.' })
+      addToast({ type: ToastType.Error, message: i18n.t('settings:survivorSwitchCreateFailed') })
     } finally {
       setSubmitting(false)
     }
-  }, [application, recipientEmail, intervalDays, message, scope, buildPayload, loadSwitches])
+  }, [application, recipientEmail, intervalDays, message, scope, buildPayload, loadSwitches, i18n])
 
   const handleCheckIn = useCallback(
     async (id: string) => {
       try {
         const response = await application.legacyApi.checkInDeadManSwitch(id)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: 'Failed to check in.' })
+          addToast({ type: ToastType.Error, message: i18n.t('settings:survivorSwitchCheckInFailed') })
           return
         }
-        addToast({ type: ToastType.Success, message: 'Checked in. The deadline has been extended.' })
+        addToast({ type: ToastType.Success, message: i18n.t('settings:survivorSwitchCheckedIn') })
         await loadSwitches()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: 'Failed to check in.' })
+        addToast({ type: ToastType.Error, message: i18n.t('settings:survivorSwitchCheckInFailed') })
       }
     },
-    [application, loadSwitches],
+    [application, loadSwitches, i18n],
   )
 
   const handleDelete = useCallback(
     async (id: string) => {
       const confirmed = await application.alerts.confirm(
-        'Are you sure you want to delete this survivor switch? The stored link and key will be removed from the server and nothing will be sent.',
-        'Delete Survivor Switch',
-        'Delete',
+        i18n.t('settings:survivorSwitchConfirmDelete'),
+        i18n.t('settings:survivorSwitchConfirmDeleteTitle'),
+        i18n.t('common:delete'),
       )
       if (!confirmed) {
         return
@@ -185,68 +205,55 @@ const SurvivorSwitch: FunctionComponent<Props> = ({ application }: Props) => {
       try {
         const response = await application.legacyApi.deleteDeadManSwitch(id)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: 'Failed to delete survivor switch.' })
+          addToast({ type: ToastType.Error, message: i18n.t('settings:survivorSwitchDeleteFailed') })
           return
         }
         await loadSwitches()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: 'Failed to delete survivor switch.' })
+        addToast({ type: ToastType.Error, message: i18n.t('settings:survivorSwitchDeleteFailed') })
       }
     },
-    [application, loadSwitches],
+    [application, loadSwitches, i18n],
   )
 
   return (
     <PreferencesPane>
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>Survivor Switch</Title>
-          <Text>
-            A survivor switch (a "dead man's switch") delivers a note — or your whole account — to someone you trust if
-            you stop checking in. Choose what to share, who receives it, and how often you must check in. As long as you
-            check in before each deadline, nothing is sent. If you miss a deadline, the link is emailed to your
-            recipient.
-          </Text>
+          <Title>{t('survivorSwitch')}</Title>
+          <Text>{t('survivorSwitchIntro')}</Text>
 
           <div className="border-warning bg-warning-faded mt-4 rounded border border-solid p-3">
-            <Subtitle className="text-warning">Important: this stores your link and key on the server</Subtitle>
-            <Text className="mt-1">
-              Unlike a normal share link — where the decryption key never leaves your browser — a survivor switch stores
-              the full link, including its decryption key, on the server. This is necessary so the content can be
-              delivered to your recipient when you are gone. As a result, both your recipient (once the switch triggers)
-              and the server itself can access the shared content: anyone who can read the server's stored switches
-              could decrypt it without waiting for the switch to fire. Only use this for content you are comfortable
-              entrusting to the server and your recipient. Delete the switch to remove the stored link and key from the
-              server.
-            </Text>
+            <Subtitle className="text-warning">{t('survivorSwitchWarningTitle')}</Subtitle>
+            <Text className="mt-1">{t('survivorSwitchWarning')}</Text>
           </div>
         </PreferencesSegment>
 
         <HorizontalSeparator classes="my-4" />
 
         <PreferencesSegment>
-          <Subtitle>Create a survivor switch</Subtitle>
+          <Subtitle>{t('survivorSwitchCreateTitle')}</Subtitle>
 
           <label className="mt-3 block">
-            <span className="text-sm font-medium lg:text-xs">What to share</span>
+            <span className="text-sm font-medium lg:text-xs">{t('survivorSwitchScope')}</span>
             <select
               className="border-border bg-default text-text mt-1 block w-full rounded border border-solid px-2 py-1.5 text-base lg:text-sm"
               value={scope}
               onChange={(event) => setScope(event.target.value)}
               disabled={submitting}
             >
-              <option value={WHOLE_ACCOUNT}>Whole account ({notes.length} notes)</option>
+              <option value={WHOLE_ACCOUNT}>{t('survivorSwitchWholeAccount', { count: notes.length })}</option>
               {notes.map((note) => (
                 <option key={note.uuid} value={note.uuid}>
-                  {note.title || 'Untitled note'}
+                  {note.title || t('recentNotesUntitled')}
                 </option>
               ))}
             </select>
           </label>
 
           <label className="mt-3 block">
-            <span className="text-sm font-medium lg:text-xs">Recipient email</span>
+            <span className="text-sm font-medium lg:text-xs">{t('survivorSwitchRecipient')}</span>
             <input
               type="email"
               className="border-border bg-default text-text mt-1 block w-full rounded border border-solid px-2 py-1.5 text-base lg:text-sm"
@@ -258,7 +265,7 @@ const SurvivorSwitch: FunctionComponent<Props> = ({ application }: Props) => {
           </label>
 
           <label className="mt-3 block">
-            <span className="text-sm font-medium lg:text-xs">Check-in interval (days)</span>
+            <span className="text-sm font-medium lg:text-xs">{t('survivorSwitchIntervalInput')}</span>
             <input
               type="number"
               min={1}
@@ -270,13 +277,13 @@ const SurvivorSwitch: FunctionComponent<Props> = ({ application }: Props) => {
           </label>
 
           <label className="mt-3 block">
-            <span className="text-sm font-medium lg:text-xs">Message to recipient (optional)</span>
+            <span className="text-sm font-medium lg:text-xs">{t('survivorSwitchMessage')}</span>
             <textarea
               className="border-border bg-default text-text mt-1 block w-full rounded border border-solid px-2 py-1.5 text-base lg:text-sm"
               rows={3}
               value={message}
               onChange={(event) => setMessage(event.target.value)}
-              placeholder="A note that will accompany the link when it is delivered."
+              placeholder={t('survivorSwitchMessagePlaceholder')}
               disabled={submitting}
             />
           </label>
@@ -284,7 +291,7 @@ const SurvivorSwitch: FunctionComponent<Props> = ({ application }: Props) => {
           <Button
             className="mt-4"
             primary
-            label={submitting ? 'Creating…' : 'Create survivor switch'}
+            label={t(submitting ? 'survivorSwitchCreating' : 'survivorSwitchCreate')}
             disabled={submitting}
             onClick={() => void handleSubmit()}
           />
@@ -293,9 +300,9 @@ const SurvivorSwitch: FunctionComponent<Props> = ({ application }: Props) => {
         <HorizontalSeparator classes="my-4" />
 
         <PreferencesSegment>
-          <Subtitle>Your survivor switches</Subtitle>
-          {loading && <Spinner className="mt-2 h-4 w-4" />}
-          {!loading && switches.length === 0 && <Text className="mt-2">You have no survivor switches.</Text>}
+          <Subtitle>{t('survivorSwitchList')}</Subtitle>
+          {loading && <Spinner className="mt-2 h-4 w-4" label={t('common:loading')} />}
+          {!loading && switches.length === 0 && <Text className="mt-2">{t('survivorSwitchEmpty')}</Text>}
           {!loading &&
             switches.map((item) => (
               <div
@@ -304,17 +311,23 @@ const SurvivorSwitch: FunctionComponent<Props> = ({ application }: Props) => {
               >
                 <div className="flex flex-col">
                   <span className="text-base font-medium lg:text-sm">{item.recipientEmail}</span>
-                  <span className="text-passive-0 text-sm lg:text-xs">Checks in every {item.intervalDays} days</span>
                   <span className="text-passive-0 text-sm lg:text-xs">
-                    {item.triggered ? 'Sent' : `Next deadline: ${formatDateTime(item.deadline)}`}
+                    {t('survivorSwitchIntervalStatus', { interval: dayFormat.format(item.intervalDays) })}
                   </span>
                   <span className="text-passive-0 text-sm lg:text-xs">
-                    Last check-in: {formatDateTime(item.lastCheckInAt)}
+                    {item.triggered
+                      ? t('survivorSwitchSent')
+                      : t('survivorSwitchDeadline', { date: formatDateTime(item.deadline) })}
+                  </span>
+                  <span className="text-passive-0 text-sm lg:text-xs">
+                    {t('survivorSwitchLastCheckIn', { date: formatDateTime(item.lastCheckInAt) })}
                   </span>
                 </div>
                 <div className="flex flex-row items-center gap-2">
-                  {!item.triggered && <Button label="Check in" onClick={() => void handleCheckIn(item.uuid)} />}
-                  <Button label="Delete" onClick={() => void handleDelete(item.uuid)} />
+                  {!item.triggered && (
+                    <Button label={t('survivorSwitchCheckIn')} onClick={() => void handleCheckIn(item.uuid)} />
+                  )}
+                  <Button label={t('common:delete')} onClick={() => void handleDelete(item.uuid)} />
                 </div>
               </div>
             ))}

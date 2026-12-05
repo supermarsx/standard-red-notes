@@ -6,6 +6,7 @@
  */
 import appUpdateNotice from './appUpdateNotice'
 import achievementSettings from './achievementSettings'
+import survivorSwitchDetails from './survivorSwitchDetails'
 import documentationChrome from './documentationChrome'
 import caldavDueDates from './caldavDueDates'
 import syncExtras from './syncExtras'
@@ -250,6 +251,7 @@ const settings = {
   sharing: 'Sharing',
   admin: 'Admin',
   survivorSwitch: 'Survivor Switch',
+  ...survivorSwitchDetails,
   sync: 'Sync',
   syncTroubleshooting: 'Troubleshooting',
   syncDiagIntro: 'See whether this device can load local notes and reach account sync.',

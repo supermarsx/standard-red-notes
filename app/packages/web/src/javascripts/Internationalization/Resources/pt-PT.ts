@@ -1,5 +1,6 @@
 import componentRecovery from './pt-PT/componentRecovery'
 import achievementSettings from './pt-PT/achievementSettings'
+import survivorSwitchDetails from './pt-PT/survivorSwitchDetails'
 import documentationChrome from './pt-PT/documentationChrome'
 import type { LocaleResource } from './en'
 import appUpdateNotice from './pt-PT/appUpdateNotice'
@@ -451,7 +452,8 @@ const ptPT: LocaleResource = {
     vaults: 'Cofres',
     sharing: 'Partilha',
     admin: 'Administração',
-    survivorSwitch: 'Interruptor de sobrevivência',
+    survivorSwitch: 'Partilha por inatividade',
+    ...survivorSwitchDetails,
     sync: 'Sincronização',
     recentNotes: 'Notas recentes',
     searchIndexing: 'Pesquisa e indexação',

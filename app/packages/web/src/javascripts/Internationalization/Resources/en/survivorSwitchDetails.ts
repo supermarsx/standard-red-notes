@@ -1,0 +1,41 @@
+const survivorSwitchDetails = {
+  survivorSwitchIntro:
+    'A survivor switch emails a link to a snapshot of a note or your whole account to someone you trust if you miss a check-in. Choose what to share, who receives it, and how often to check in. Checking in before the deadline keeps the link from being sent.',
+  survivorSwitchWarningTitle: 'The server stores the link and decryption key',
+  survivorSwitchWarning:
+    'The server stores the full link, including its decryption key, so it can deliver the snapshot after a missed deadline. Anyone who can read the stored switches on the server can decrypt the shared content before the deadline. The recipient can also read it after delivery. Use this feature only for content you trust both the server and the recipient to access. Deleting the switch removes the stored link and key from the server.',
+  survivorSwitchCreateTitle: 'Create a survivor switch',
+  survivorSwitchScope: 'What to share',
+  survivorSwitchWholeAccount: 'Whole account (notes: {{count, number}})',
+  survivorSwitchRecipient: 'Recipient email',
+  survivorSwitchIntervalInput: 'Check-in interval (days)',
+  survivorSwitchMessage: 'Message to recipient (optional)',
+  survivorSwitchMessagePlaceholder: 'This message will accompany the link when it is delivered.',
+  survivorSwitchCreating: 'Creating…',
+  survivorSwitchCreate: 'Create survivor switch',
+  survivorSwitchList: 'Your survivor switches',
+  survivorSwitchEmpty: 'You have no survivor switches.',
+  survivorSwitchIntervalStatus: 'Check-in interval: {{interval}}',
+  survivorSwitchSent: 'Sent',
+  survivorSwitchDeadline: 'Next deadline: {{date}}',
+  survivorSwitchLastCheckIn: 'Last check-in: {{date}}',
+  survivorSwitchUnknownDate: 'Unknown date',
+  survivorSwitchCheckIn: 'Check in',
+  survivorSwitchConfirmDeleteTitle: 'Delete Survivor Switch',
+  survivorSwitchConfirmDelete:
+    'Delete this survivor switch? Deleting removes the stored link and key from the server and stops future delivery.',
+  survivorSwitchMissingEmail: 'Enter the recipient’s email address.',
+  survivorSwitchInvalidEmail: 'Enter a valid recipient email address.',
+  survivorSwitchInvalidInterval: 'Enter a whole number of days, at least 1.',
+  survivorSwitchMissingNote: 'Select a note to share.',
+  survivorSwitchShareFailed: 'Could not create the encrypted share.',
+  survivorSwitchMissingShareLink: 'The server did not return a share link.',
+  survivorSwitchHttpsRequired: 'A valid HTTPS share link is required.',
+  survivorSwitchCreateFailed: 'Could not create the survivor switch.',
+  survivorSwitchCreated: 'Survivor switch created.',
+  survivorSwitchCheckInFailed: 'Could not check in.',
+  survivorSwitchCheckedIn: 'Checked in. The deadline has been extended.',
+  survivorSwitchDeleteFailed: 'Could not delete the survivor switch.',
+}
+
+export default survivorSwitchDetails

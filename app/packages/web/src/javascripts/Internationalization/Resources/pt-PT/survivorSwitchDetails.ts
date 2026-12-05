@@ -1,0 +1,41 @@
+const survivorSwitchDetails = {
+  survivorSwitchIntro:
+    'A partilha por inatividade envia por e-mail a uma pessoa de confiança uma ligação para uma cópia de uma nota ou de toda a conta se não confirmar a sua atividade a tempo. Escolha o que partilhar, quem recebe a ligação e com que frequência tem de confirmar a atividade. Se confirmar antes do prazo, a ligação não será enviada.',
+  survivorSwitchWarningTitle: 'O servidor guarda a ligação e a chave de decifragem',
+  survivorSwitchWarning:
+    'O servidor guarda a ligação completa, incluindo a chave de decifragem, para poder enviar a cópia caso passe o prazo. Qualquer pessoa com acesso aos registos destas partilhas no servidor pode decifrar o conteúdo antes do prazo. O destinatário também o pode ler após receber a ligação. Utilize esta funcionalidade apenas para conteúdo cujo acesso queira confiar tanto ao servidor como ao destinatário. Eliminar a partilha remove do servidor a ligação e a chave guardadas.',
+  survivorSwitchCreateTitle: 'Criar uma partilha por inatividade',
+  survivorSwitchScope: 'O que partilhar',
+  survivorSwitchWholeAccount: 'Toda a conta (notas: {{count, number}})',
+  survivorSwitchRecipient: 'E-mail do destinatário',
+  survivorSwitchIntervalInput: 'Intervalo de confirmação de atividade (dias)',
+  survivorSwitchMessage: 'Mensagem para o destinatário (opcional)',
+  survivorSwitchMessagePlaceholder: 'Esta mensagem acompanhará a ligação quando for enviada.',
+  survivorSwitchCreating: 'A criar…',
+  survivorSwitchCreate: 'Criar partilha por inatividade',
+  survivorSwitchList: 'As suas partilhas por inatividade',
+  survivorSwitchEmpty: 'Ainda não tem partilhas por inatividade.',
+  survivorSwitchIntervalStatus: 'Intervalo de confirmação de atividade: {{interval}}',
+  survivorSwitchSent: 'Enviada',
+  survivorSwitchDeadline: 'Próximo prazo: {{date}}',
+  survivorSwitchLastCheckIn: 'Última confirmação de atividade: {{date}}',
+  survivorSwitchUnknownDate: 'Data desconhecida',
+  survivorSwitchCheckIn: 'Confirmar atividade',
+  survivorSwitchConfirmDeleteTitle: 'Eliminar partilha por inatividade',
+  survivorSwitchConfirmDelete:
+    'Eliminar esta partilha por inatividade? A ligação e a chave guardadas no servidor serão eliminadas e não haverá novos envios.',
+  survivorSwitchMissingEmail: 'Introduza o endereço de e-mail do destinatário.',
+  survivorSwitchInvalidEmail: 'Introduza um endereço de e-mail válido para o destinatário.',
+  survivorSwitchInvalidInterval: 'Introduza um número inteiro de dias, igual ou superior a 1.',
+  survivorSwitchMissingNote: 'Selecione uma nota para partilhar.',
+  survivorSwitchShareFailed: 'Não foi possível criar a partilha cifrada.',
+  survivorSwitchMissingShareLink: 'O servidor não devolveu uma ligação de partilha.',
+  survivorSwitchHttpsRequired: 'É necessária uma ligação de partilha HTTPS válida.',
+  survivorSwitchCreateFailed: 'Não foi possível criar a partilha por inatividade.',
+  survivorSwitchCreated: 'Partilha por inatividade criada.',
+  survivorSwitchCheckInFailed: 'Não foi possível confirmar a atividade.',
+  survivorSwitchCheckedIn: 'Atividade confirmada. O prazo foi prolongado.',
+  survivorSwitchDeleteFailed: 'Não foi possível eliminar a partilha por inatividade.',
+}
+
+export default survivorSwitchDetails
