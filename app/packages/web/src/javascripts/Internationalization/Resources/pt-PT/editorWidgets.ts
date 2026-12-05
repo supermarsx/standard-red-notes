@@ -1,4 +1,23 @@
 const editorWidgets = {
+  shipmentTrackingTitle: 'Seguimento de encomendas',
+  shipmentTrackingReady: 'Pronto para consultar',
+  shipmentTrackingNumber: 'Número de seguimento',
+  shipmentTrackingEmpty: 'Adicione um número de seguimento para consultar esta encomenda quando quiser.',
+  shipmentTrackingOptionalLabel: 'Etiqueta (opcional)',
+  shipmentTrackingLabel: 'Etiqueta da encomenda',
+  shipmentTrackingNumberInput: 'Número de seguimento da encomenda',
+  shipmentTrackingFormat:
+    'Utilize entre 5 e 50 letras do alfabeto latino, algarismos ou hífenes. Os espaços são removidos.',
+  shipmentTrackingSave: 'Guardar encomenda',
+  shipmentTrackingOpenNamed: 'Seguir {{shipment}} a nível mundial',
+  shipmentTrackingOpen: 'Seguimento internacional',
+  shipmentTrackingCopyNamed: 'Copiar o número de seguimento de {{shipment}}',
+  shipmentTrackingCopyFailed: 'Falha ao copiar',
+  shipmentTrackingCopy: 'Copiar número',
+  shipmentTrackingEditNamed: 'Editar o seguimento de {{shipment}}',
+  shipmentTrackingPrivacy: 'O número só é enviado para o 17TRACK quando abre a consulta internacional.',
+  shipmentTrackingCopied: 'Número de seguimento copiado.',
+  shipmentTrackingCopyManual: 'Não foi possível copiar. Selecione o número de seguimento acima e copie-o manualmente.',
   calendarWidgetDeleteNamedEvent: 'Eliminar evento: {{event}}',
   calendarWidgetAddEventHint: 'Adicionar um evento…',
   webEmbedInsertWarning:

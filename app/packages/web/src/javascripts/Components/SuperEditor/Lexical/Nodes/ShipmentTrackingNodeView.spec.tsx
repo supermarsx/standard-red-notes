@@ -3,6 +3,7 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { sanitizePrintBody } from '@/Components/NoteView/Print/PrintNote'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { ShipmentTrackingView } from './ShipmentTrackingNode'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -17,6 +18,11 @@ const data = {
   label: 'Replacement keyboard',
   trackingNumber: 'RR123456789CN',
 }
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 beforeEach(() => {
   container = document.createElement('div')
@@ -113,6 +119,41 @@ describe('ShipmentTrackingView', () => {
     act(() => edit.click())
 
     expect(document.activeElement).toBe(container.querySelector('input[aria-label="Shipment tracking number"]'))
+  })
+
+  it('updates live labels and disclosure while retaining the tracking link and focused draft', async () => {
+    const onChange = jest.fn()
+    act(() => root.render(createElement(ShipmentTrackingView, { data, onChange })))
+    const action = () => container.querySelector<HTMLAnchorElement>('[data-shipment-track-action="global"]')
+    const originalLink = action()
+    try {
+      await act(async () => changeLanguage('pt-PT'))
+      expect(action()).toBe(originalLink)
+      expect(action()?.getAttribute('aria-label')).toBe('Seguir Replacement keyboard a nível mundial')
+      expect(action()?.getAttribute('href')).toBe('https://t.17track.net/en#nums=RR123456789CN')
+      expect(container.textContent).toContain('O número só é enviado para o 17TRACK')
+
+      const edit = container.querySelector<HTMLButtonElement>(
+        'button[aria-label="Editar o seguimento de Replacement keyboard"]',
+      )
+      expect(edit).not.toBeNull()
+      act(() => edit?.click())
+      const input = container.querySelector<HTMLInputElement>('input[dir="ltr"]')!
+      const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+      act(() => {
+        setValue?.call(input, 'TEST123')
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+
+      await act(async () => changeLanguage('ar'))
+      expect(input.value).toBe('TEST123')
+      expect(input.getAttribute('aria-label')).toBe('رقم تتبّع الشحنة')
+      expect(document.activeElement).toBe(input)
+      expect(onChange).not.toHaveBeenCalled()
+      expect(fetchSpy).not.toHaveBeenCalled()
+    } finally {
+      await act(async () => changeLanguage('en-US'))
+    }
   })
 
   it('reopens the editor when synced data becomes invalid', () => {

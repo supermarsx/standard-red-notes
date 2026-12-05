@@ -1,6 +1,8 @@
 import * as React from 'react'
 import { FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/Internationalization/i18n'
 import {
   $getNodeByKey,
   DecoratorNode,
@@ -83,15 +85,15 @@ export const normalizeShipmentTrackingData = (data: unknown): ShipmentTrackingDa
 
 const cloneShipmentTrackingData = (data: unknown): ShipmentTrackingData => ({ ...normalizeShipmentTrackingData(data) })
 
-/** Plain-text fallback used by search and every non-DOM export path. */
-export const shipmentTrackingTextContent = (data: unknown): string => {
+/** Keep the editor's extracted text stable. HTML export supplies a translated label. */
+export const shipmentTrackingTextContent = (data: unknown, fallbackLabel = 'Shipment tracking'): string => {
   const normalized = normalizeShipmentTrackingData(data)
   if (!normalized.trackingNumber) {
     return ''
   }
   return normalized.label
     ? `${normalized.label}: ${normalized.trackingNumber}`
-    : `Shipment tracking: ${normalized.trackingNumber}`
+    : `${fallbackLabel}: ${normalized.trackingNumber}`
 }
 
 export type ShipmentTrackingViewProps = {
@@ -101,6 +103,7 @@ export type ShipmentTrackingViewProps = {
 
 /** Provider-free view exported so its privacy and print contract can be tested directly. */
 export function ShipmentTrackingView({ data, onChange }: ShipmentTrackingViewProps): React.JSX.Element {
+  const { t } = useTranslation(['editor', 'common'])
   const sectionLabelId = useId()
   const formatDescriptionId = useId()
   const trackingInputRef = useRef<HTMLInputElement>(null)
@@ -195,10 +198,10 @@ export function ShipmentTrackingView({ data, onChange }: ShipmentTrackingViewPro
       <header className="border-border flex items-center justify-between gap-3 border-b px-3 py-2">
         <div className="min-w-0">
           <div id={sectionLabelId} className="text-foreground text-xs font-semibold tracking-wide uppercase">
-            Shipment tracking
+            {t('shipmentTrackingTitle')}
           </div>
           {normalized.label ? (
-            <div className="text-passive-1 truncate text-sm" data-shipment-tracking-label="true">
+            <div dir="auto" className="text-passive-1 truncate text-sm" data-shipment-tracking-label="true">
               {normalized.label}
             </div>
           ) : null}
@@ -208,21 +211,21 @@ export function ShipmentTrackingView({ data, onChange }: ShipmentTrackingViewPro
             className="bg-info-backdrop text-info rounded-full px-2 py-0.5 text-xs font-medium"
             data-srn-print-exclude="true"
           >
-            Ready to check
+            {t('shipmentTrackingReady')}
           </span>
         ) : null}
       </header>
 
       {normalized.trackingNumber ? (
         <div className="px-3 py-3" data-shipment-tracking-summary="true">
-          <div className="text-passive-1 mb-1 text-xs">Tracking number</div>
+          <div className="text-passive-1 mb-1 text-xs">{t('shipmentTrackingNumber')}</div>
           <code className="text-foreground block overflow-x-auto font-mono text-base" dir="ltr">
             {normalized.trackingNumber}
           </code>
         </div>
       ) : (
         <div className="text-passive-1 px-3 py-3 text-sm" data-srn-print-exclude="true">
-          Add a tracking number to create a private, on-demand lookup.
+          {t('shipmentTrackingEmpty')}
         </div>
       )}
 
@@ -233,23 +236,24 @@ export function ShipmentTrackingView({ data, onChange }: ShipmentTrackingViewPro
           onSubmit={submit}
         >
           <label className="text-passive-1 flex flex-col gap-1 text-xs">
-            Label (optional)
+            {t('shipmentTrackingOptionalLabel')}
             <input
               className="border-border bg-default text-foreground focus:border-info rounded border px-2 py-1.5 text-sm outline-none"
-              aria-label="Shipment label"
+              aria-label={t('shipmentTrackingLabel')}
+              dir="auto"
               maxLength={SHIPMENT_TRACKING_MAX_LABEL_LENGTH}
               value={labelDraft}
               onChange={(event) => setLabelDraft(event.target.value)}
             />
           </label>
           <label className="text-passive-1 flex flex-col gap-1 text-xs">
-            Tracking number
+            {t('shipmentTrackingNumber')}
             <input
               ref={trackingInputRef}
               className="border-border bg-default text-foreground focus:border-info rounded border px-2 py-1.5 font-mono text-sm outline-none"
               aria-describedby={formatDescriptionId}
               aria-invalid={shouldShowValidation && !numberDraftIsValid}
-              aria-label="Shipment tracking number"
+              aria-label={t('shipmentTrackingNumberInput')}
               autoCapitalize="characters"
               autoComplete="off"
               dir="ltr"
@@ -264,7 +268,7 @@ export function ShipmentTrackingView({ data, onChange }: ShipmentTrackingViewPro
             className={shouldShowValidation && !numberDraftIsValid ? 'text-danger text-xs' : 'text-passive-1 text-xs'}
             role={shouldShowValidation && !numberDraftIsValid ? 'alert' : undefined}
           >
-            Use 5–50 letters, numbers, or hyphens. Spaces copied from a label are removed.
+            {t('shipmentTrackingFormat')}
           </p>
           <div className="flex justify-end gap-2">
             {trackingUrl ? (
@@ -273,7 +277,7 @@ export function ShipmentTrackingView({ data, onChange }: ShipmentTrackingViewPro
                 className="border-border hover:bg-contrast rounded border px-3 py-1.5 text-sm"
                 onClick={cancelEditing}
               >
-                Cancel
+                {t('common:cancel')}
               </button>
             ) : null}
             <button
@@ -281,7 +285,7 @@ export function ShipmentTrackingView({ data, onChange }: ShipmentTrackingViewPro
               className="bg-info text-info-contrast rounded px-3 py-1.5 text-sm font-medium disabled:opacity-50"
               disabled={!numberDraftIsValid}
             >
-              Save shipment
+              {t('shipmentTrackingSave')}
             </button>
           </div>
         </form>
@@ -291,7 +295,7 @@ export function ShipmentTrackingView({ data, onChange }: ShipmentTrackingViewPro
           data-srn-print-exclude="true"
         >
           <a
-            aria-label={`Track ${accessibleShipmentName} globally`}
+            aria-label={t('shipmentTrackingOpenNamed', { shipment: accessibleShipmentName })}
             className="bg-info text-info-contrast rounded px-3 py-1.5 text-sm font-medium"
             data-shipment-track-action="global"
             href={trackingUrl}
@@ -299,32 +303,34 @@ export function ShipmentTrackingView({ data, onChange }: ShipmentTrackingViewPro
             rel="noopener noreferrer"
             target="_blank"
           >
-            Track globally
+            {t('shipmentTrackingOpen')}
           </a>
           <button
             type="button"
-            aria-label={`Copy tracking number for ${accessibleShipmentName}`}
+            aria-label={t('shipmentTrackingCopyNamed', { shipment: accessibleShipmentName })}
             className="border-border hover:bg-contrast rounded border px-3 py-1.5 text-sm"
             onClick={copyTrackingNumber}
           >
-            {copyState === 'copied' ? 'Copied' : copyState === 'failed' ? 'Copy failed' : 'Copy number'}
+            {copyState === 'copied'
+              ? t('common:copied')
+              : copyState === 'failed'
+                ? t('shipmentTrackingCopyFailed')
+                : t('shipmentTrackingCopy')}
           </button>
           <button
             type="button"
-            aria-label={`Edit shipment tracking for ${accessibleShipmentName}`}
+            aria-label={t('shipmentTrackingEditNamed', { shipment: accessibleShipmentName })}
             className="hover:bg-contrast rounded px-3 py-1.5 text-sm"
             onClick={startEditing}
           >
-            Edit
+            {t('common:edit')}
           </button>
-          <p className="text-passive-1 basis-full text-xs">
-            The number is sent to 17TRACK only when you open the global lookup.
-          </p>
+          <p className="text-passive-1 basis-full text-xs">{t('shipmentTrackingPrivacy')}</p>
           <span className="text-passive-1 basis-full text-xs" aria-live="polite" role="status">
             {copyState === 'copied'
-              ? 'Tracking number copied.'
+              ? t('shipmentTrackingCopied')
               : copyState === 'failed'
-                ? 'Copy failed. Select the tracking number above and copy it manually.'
+                ? t('shipmentTrackingCopyManual')
                 : ''}
           </span>
         </div>
@@ -386,7 +392,8 @@ export class ShipmentTrackingNode extends DecoratorNode<React.JSX.Element> {
     const data = normalizeShipmentTrackingData(this.getLatest().__data)
     const element = document.createElement('div')
     element.setAttribute('data-shipment-tracking-block', 'true')
-    element.textContent = shipmentTrackingTextContent(data)
+    const fallbackLabel = i18n.isInitialized ? i18n.t('editor:shipmentTrackingTitle') : undefined
+    element.textContent = shipmentTrackingTextContent(data, fallbackLabel)
     return { element }
   }
 
