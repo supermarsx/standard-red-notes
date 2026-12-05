@@ -1,4 +1,11 @@
 export default {
+  adminServerHealthHelp:
+    'O servidor verifica, a pedido, se consegue contactar os seus serviços essenciais. Esta página foi carregada através do gateway da API.',
+  adminServerReportHelp:
+    'Copiar relatório inclui o estado do servidor, o transporte de sincronização deste cliente e o identificador da implementação. Indica se as definições estão configuradas e omite URLs, anfitriões, portas, tokens e chaves.',
+  adminServerStatusEndpointError:
+    'Não foi possível carregar o estado do servidor. O ponto de acesso pode não estar disponível neste servidor.',
+  adminServerStatusLoadError: 'Não foi possível carregar o estado do servidor.',
   adminServerHealthy: 'Operacional',
   adminServerUnavailable: 'Indisponível',
   adminServerHealthTitle: 'Estado do servidor',

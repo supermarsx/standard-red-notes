@@ -12,6 +12,7 @@ import checklistSettings from './checklistSettings'
 import tableOfContents from './tableOfContents'
 import exportNotes from './exportNotes'
 import typographyStyleEditor from './typographyStyleEditor'
+import styleGallery from './styleGallery'
 
 const editor = {
   ...checklistTotals,
@@ -19,6 +20,7 @@ const editor = {
   ...tableOfContents,
   ...exportNotes,
   ...typographyStyleEditor,
+  ...styleGallery,
   trackedChanges: 'Tracked changes',
   trackedChangesOpen: 'Open tracked changes',
   trackedChangesClose: 'Close tracked changes',

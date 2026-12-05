@@ -14,6 +14,8 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { addToast } from '@standardnotes/toast'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 jest.mock('@standardnotes/toast', () => ({
   addToast: jest.fn(),
@@ -44,6 +46,7 @@ const TARGET_EMAIL = 'target@example.com'
 
 // A DIFFERENT current session user so the self-guard does NOT hide the sections.
 const makeApplication = () => ({
+  serverGetJsonRequest: jest.fn().mockResolvedValue({ ok: true, data: {} }),
   legacyApi: {
     adminGetUserStorageUsage: jest.fn().mockResolvedValue({
       data: {
@@ -72,6 +75,7 @@ const makeApplication = () => ({
     }),
     getAdminUserSessions: jest.fn().mockResolvedValue({ data: [] }),
     adminListUsers: jest.fn().mockResolvedValue({ data: { users: [], total: 0 } }),
+    adminLookupUser: jest.fn().mockResolvedValue({ data: {} }),
     adminGetAvailableRoles: jest.fn().mockResolvedValue({ data: { roleNames: [] } }),
     adminGetUserFeatureFlags: jest.fn().mockResolvedValue({ data: { flags: {}, storage: null } }),
     // Standard Red Notes: the note half of the space report. The default answers
@@ -123,6 +127,11 @@ const makeApplication = () => ({
 let container: HTMLElement
 let root: Root
 
+beforeAll(() => {
+  initializeI18n()
+  return changeLanguage('en-US')
+})
+
 beforeEach(() => {
   // jsdom has no matchMedia, and a rendered list row pulls in StyledTooltip ->
   // useMediaQuery. Without this the table render throws rather than failing an
@@ -152,7 +161,7 @@ afterEach(() => {
   container.remove()
 })
 
-const renderTab = async (application: ReturnType<typeof makeApplication>) => {
+const renderTab = async (application: ReturnType<typeof makeApplication>, manageUser = true) => {
   await act(async () => {
     root.render(
       createElement(AdminUsersTab, {
@@ -161,7 +170,7 @@ const renderTab = async (application: ReturnType<typeof makeApplication>) => {
         noteIfForbidden: jest.fn(),
         email: TARGET_EMAIL,
         setEmail: jest.fn(),
-        user: { uuid: TARGET_UUID, email: TARGET_EMAIL },
+        user: manageUser ? { uuid: TARGET_UUID, email: TARGET_EMAIL } : undefined,
         setUser: jest.fn(),
       }),
     )
@@ -177,6 +186,37 @@ const renderTab = async (application: ReturnType<typeof makeApplication>) => {
 const buttonWithText = (text: string): HTMLButtonElement | undefined =>
   Array.from(container.querySelectorAll('button')).find((b) => (b.textContent ?? '').includes(text)) as
     HTMLButtonElement | undefined
+
+it('updates a visible directory error, lookup controls and accessible filter labels when language changes', async () => {
+  const application = makeApplication()
+  application.legacyApi.adminListUsers.mockResolvedValue({ error: true })
+  await renderTab(application, false)
+  expect(container.querySelector('[role="alert"]')?.textContent).toBe('The user list is not available on this server.')
+  expect(buttonWithText('Look up')).toBeDefined()
+
+  try {
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+      'A lista de utilizadores não está disponível neste servidor.',
+    )
+    expect(application.legacyApi.adminListUsers).toHaveBeenCalledTimes(1)
+    const filter = container.querySelector<HTMLInputElement>('input[placeholder="Pesquisar por e-mail"]')
+    expect(filter?.labels?.[0]?.textContent).toBe('Pesquisar por e-mail')
+    expect(container.querySelector<HTMLInputElement>('input[type="date"]')?.labels?.[0]?.textContent).toBe(
+      'Criado depois de',
+    )
+    const lookup = buttonWithText('Procurar')
+    expect(lookup).toBeDefined()
+    await act(async () => lookup?.click())
+    expect(application.legacyApi.adminLookupUser).toHaveBeenCalledWith(TARGET_EMAIL)
+    expect(addToast).toHaveBeenLastCalledWith({
+      type: 'error',
+      message: 'Não foi encontrado nenhum utilizador com esse e-mail.',
+    })
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
 
 // The storage readout and its evidence line, scoped so "contains 0 B" cannot be
 // satisfied by some other figure elsewhere on the pane.

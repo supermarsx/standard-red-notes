@@ -20,6 +20,8 @@ import adminServerShell from './pt-PT/adminServerShell'
 import searchIndexing from './pt-PT/searchIndexing'
 import typographyStyleEditor from './pt-PT/typographyStyleEditor'
 import adminSecurityExtras from './pt-PT/adminSecurityExtras'
+import adminUserLookup from './pt-PT/adminUserLookup'
+import styleGallery from './pt-PT/styleGallery'
 import { portugueseTooltips } from './pt-PT/tooltips'
 
 // Português europeu (pt-PT). Uses European Portuguese vocabulary and spelling
@@ -152,6 +154,7 @@ const ptPT: LocaleResource = {
     ...adminServerShell,
     ...searchIndexing,
     ...adminSecurityExtras,
+    ...adminUserLookup,
     ...syncExtras,
     ...generalExtras,
     ...syncDiagnosticsExtras,
@@ -462,6 +465,7 @@ const ptPT: LocaleResource = {
     ...tableOfContents,
     ...exportNotes,
     ...typographyStyleEditor,
+    ...styleGallery,
     ...assistantExtras,
     ...layoutExtras,
     ribbonGroup_pageFlow: 'Fluxo de texto',

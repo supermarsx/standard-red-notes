@@ -17,11 +17,13 @@
  * styles) are rendered by the caller ABOVE this bar, not inside it.
  */
 import { CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { TypographyProfile } from '@standardnotes/models'
 import { classNames } from '@standardnotes/snjs'
 import Icon from '@/Components/Icon/Icon'
 import Popover from '@/Components/Popover/Popover'
 import { blockStyleToInlineStyle } from '@/Utils/typographyProfiles'
+import { localizeGalleryBlock } from './localizeGalleryBlock'
 import {
   GALLERY_BLOCKS,
   GALLERY_LEADING_INDICATOR_WIDTH,
@@ -89,6 +91,8 @@ const BlockStyleSquare = ({
   /** True when this square matches the current selection/cursor's block style. */
   isActive?: boolean
 }) => {
+  const { t } = useTranslation('editor')
+  const display = localizeGalleryBlock(descriptor, t)
   // Effective preview style = built-in `baseStyle` (paragraph-variant identity)
   // with the active profile's override on top — the SAME merge used at apply time,
   // so the square is a truthful render of what clicking it produces.
@@ -125,13 +129,13 @@ const BlockStyleSquare = ({
     const observer = new ResizeObserver(fit)
     observer.observe(box)
     return () => observer.disconnect()
-  }, [descriptor.key, mergedKey])
+  }, [descriptor.key, display.sample, mergedKey])
 
   return (
     <button
       type="button"
-      title={descriptor.label}
-      aria-label={descriptor.label}
+      title={display.label}
+      aria-label={display.label}
       aria-pressed={isActive}
       style={{ width: GALLERY_SQUARE_WIDTH }}
       className={classNames(
@@ -146,7 +150,7 @@ const BlockStyleSquare = ({
       {isActive && (
         <span
           aria-hidden
-          className="bg-info text-info-contrast absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full shadow-sm"
+          className="bg-info text-info-contrast absolute -end-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full shadow-sm"
         >
           <Icon type="check" size="custom" className="h-3 w-3" />
         </span>
@@ -165,16 +169,16 @@ const BlockStyleSquare = ({
       >
         <div
           ref={previewContentRef}
-          className="flex origin-left items-center leading-snug whitespace-nowrap"
+          className="flex origin-left items-center leading-snug whitespace-nowrap rtl:origin-right"
           style={{ transform: `scale(${previewScale})` }}
         >
-          <BlockStylePreview descriptor={descriptor} style={inlineStyle} />
+          <BlockStylePreview descriptor={display} style={inlineStyle} />
         </div>
       </div>
       <span className="super-block-style-caption flex items-center gap-1 overflow-hidden">
         <Icon type={descriptor.iconName} size="custom" className="text-passive-1 h-3.5 w-3.5 flex-shrink-0" />
         <span className="text-passive-0 overflow-hidden text-[0.65rem] leading-none text-ellipsis whitespace-nowrap">
-          {descriptor.label}
+          {display.label}
         </span>
       </span>
     </button>
@@ -191,6 +195,9 @@ const OverflowSquares = ({
   profile: TypographyProfile | null | undefined
   onApply: (descriptor: GalleryBlockDescriptor) => void
 }) => {
+  const { t, i18n } = useTranslation('editor')
+  const total = descriptors.length.toLocaleString(i18n?.language)
+  const label = t('styleGalleryOverflow', { total, defaultValue: `More block styles (${total})` })
   const [open, setOpen] = useState(false)
   const anchorRef = useRef<HTMLButtonElement>(null)
   return (
@@ -198,8 +205,9 @@ const OverflowSquares = ({
       <button
         ref={anchorRef}
         type="button"
-        title={`${descriptors.length} more block styles`}
-        aria-label={`${descriptors.length} more block styles`}
+        title={label}
+        aria-label={label}
+        aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         onMouseDown={(event) => event.preventDefault()}
         className={classNames(
@@ -209,11 +217,11 @@ const OverflowSquares = ({
           open ? 'bg-contrast' : '',
         )}
       >
-        <span className="tabular-nums">{descriptors.length}</span>
+        <span className="tabular-nums">{total}</span>
         <Icon type="chevron-down" size="custom" className="h-3.5 w-3.5" />
       </button>
       <Popover
-        title="More block styles"
+        title={t('styleGalleryMore', { defaultValue: 'More block styles' })}
         anchorElement={anchorRef}
         open={open}
         togglePopover={() => setOpen((o) => !o)}
@@ -251,22 +259,26 @@ const OverflowSquares = ({
  * filter), no active ring/check, and no `scale()` preview wrapper. It never shows
  * "Normal" — that would misrepresent a table/h6/image as a paragraph.
  */
-const LeadingActivePlaceholder = () => (
-  <div
-    aria-hidden
-    style={{ width: GALLERY_SQUARE_WIDTH }}
-    className="super-block-style-square border-border bg-default flex flex-shrink-0 flex-col items-stretch gap-1 rounded border border-dashed p-1.5 opacity-60 select-none"
-  >
-    <div className="super-block-style-preview text-passive-1 flex h-[2.9rem] items-center justify-center overflow-hidden rounded-sm px-1.5">
-      <span className="text-lg leading-none">—</span>
-    </div>
-    <span className="super-block-style-caption flex items-center justify-center overflow-hidden">
-      <span className="text-passive-1 overflow-hidden text-[0.65rem] leading-none text-ellipsis whitespace-nowrap">
-        None
+const LeadingActivePlaceholder = () => {
+  const { t } = useTranslation('editor')
+  return (
+    <div
+      style={{ width: GALLERY_SQUARE_WIDTH }}
+      className="super-block-style-square border-border bg-default flex flex-shrink-0 flex-col items-stretch gap-1 rounded border border-dashed p-1.5 opacity-60 select-none"
+    >
+      <div className="super-block-style-preview text-passive-1 flex h-[2.9rem] items-center justify-center overflow-hidden rounded-sm px-1.5">
+        <span aria-hidden className="text-lg leading-none">
+          —
+        </span>
+      </div>
+      <span className="super-block-style-caption flex items-center justify-center overflow-hidden">
+        <span className="text-passive-1 overflow-hidden text-[0.65rem] leading-none text-ellipsis whitespace-nowrap">
+          {t('none', { defaultValue: 'None' })}
+        </span>
       </span>
-    </span>
-  </div>
-)
+    </div>
+  )
+}
 
 /**
  * The responsive full-width squares track. It opens with a persistent LEADING

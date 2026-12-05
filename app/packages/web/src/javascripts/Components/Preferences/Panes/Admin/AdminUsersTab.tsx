@@ -1,4 +1,5 @@
-import { FunctionComponent, useCallback, useEffect, useRef, useState } from 'react'
+import { FunctionComponent, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   type AdminUserFeatureFlagsResponse,
   type AdminUserStorageUsage,
@@ -20,7 +21,7 @@ import {
   formatAdminUserRoles,
   formatAdminUserSubscription,
 } from './adminHelpers'
-import { describeAdminUsersActiveFilters } from './adminUsersUi'
+import { BAN_LABEL_KEYS, describeAdminUsersActiveFilters, SUBSCRIPTION_LABEL_KEYS } from './adminUsersUi'
 import {
   adminTokenUsageProgress,
   describeAdminTokenRollOff,
@@ -407,6 +408,10 @@ type Props = {
 }
 
 const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden, email, setEmail, user, setUser }) => {
+  const { t, i18n } = useTranslation(['settings', 'account', 'common'])
+  const filterId = useId()
+  const lookupEmailId = useId()
+  const formatCount = new Intl.NumberFormat(i18n.resolvedLanguage)
   const [adminSessionsRevision, setAdminSessionsRevision] = useState(0)
   const [lookingUp, setLookingUp] = useState(false)
 
@@ -771,23 +776,23 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       const response = await application.legacyApi.adminLookupUser(email.trim())
       if (isErrorResponse(response)) {
         noteIfForbidden(response)
-        addToast({ type: ToastType.Error, message: 'No user found with that email.' })
+        addToast({ type: ToastType.Error, message: i18n.t('settings:adminUserLookupMissing') })
         return
       }
       const data = (response as { data?: { uuid?: string } }).data
       if (!data?.uuid) {
-        addToast({ type: ToastType.Error, message: 'No user found with that email.' })
+        addToast({ type: ToastType.Error, message: i18n.t('settings:adminUserLookupMissing') })
         return
       }
       // Setting the user triggers the effect above, which loads flags + ban status.
       setUser({ uuid: data.uuid, email: email.trim() })
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to look up user.' })
+      addToast({ type: ToastType.Error, message: i18n.t('settings:adminUserLookupFailed') })
     } finally {
       setLookingUp(false)
     }
-  }, [application, email, setUser, noteIfForbidden])
+  }, [application, email, i18n, setUser, noteIfForbidden])
 
   // -------------------------------------------------------------------------
   // Paginated users list (most-recent-first) + filters. Sits above the email
@@ -798,7 +803,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(ADMIN_USERS_DEFAULT_PAGE_SIZE)
   const [listLoading, setListLoading] = useState(false)
-  const [listError, setListError] = useState<string | null>(null)
+  const [listError, setListError] = useState<'adminUserDirectoryUnavailable' | 'adminUserDirectoryFailed' | null>(null)
   const [filters, setFilters] = useState<AdminUsersFilterState>(emptyAdminUsersFilterState())
   // Raw email box value, debounced into `filters.email`.
   const [emailSearchInput, setEmailSearchInput] = useState('')
@@ -836,7 +841,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       const response = await application.legacyApi.adminListUsers(params)
       if (isErrorResponse(response)) {
         noteIfForbidden(response)
-        setListError('The users list is not available on this server.')
+        setListError('adminUserDirectoryUnavailable')
         setRows([])
         setTotal(0)
         return
@@ -847,7 +852,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       setTotal(data?.total ?? 0)
     } catch (error) {
       console.error(error)
-      setListError('Could not load the users list.')
+      setListError('adminUserDirectoryFailed')
       setRows([])
       setTotal(0)
     } finally {
@@ -911,7 +916,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
     setPage(0)
   }, [])
 
-  const activeFilterChips = describeAdminUsersActiveFilters(filters)
+  const activeFilterChips = describeAdminUsersActiveFilters(filters, t, i18n.resolvedLanguage)
   const filtersActive = !adminUsersFiltersAreEmpty(filters)
 
   const selectRow = useCallback(
@@ -1728,11 +1733,8 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
   return (
     <PreferencesSegment>
-      <Title>Users</Title>
-      <Subtitle>
-        The most-recent users, newest first. Filter the list, then click a row to manage that user below. The email
-        lookup underneath is a quick path to a single known account.
-      </Subtitle>
+      <Title>{t('adminUsers')}</Title>
+      <Subtitle>{t('adminUserDirectoryIntro')}</Subtitle>
 
       {/* Filter bar: search + the quick dropdowns on one airy row, the date
           range and page size on a lighter second row, and an active-filters
@@ -1740,38 +1742,41 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       <div className="border-border mt-3 rounded-md border p-3">
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex min-w-[280px] flex-grow flex-col">
-            <Text className="text-passive-1 mb-1 text-xs font-medium">Search</Text>
+            <label className="text-passive-1 mb-1 text-xs font-medium" htmlFor={`${filterId}-email`}>
+              {t('adminUserFilterSearchEmail')}
+            </label>
             <DecoratedInput
+              id={`${filterId}-email`}
               className={{ container: 'w-full' }}
               left={[<Icon type="search" size="small" className="text-passive-1 flex-shrink-0" />]}
-              placeholder="Search by email…"
+              placeholder={t('adminUserFilterSearchEmail')}
               value={emailSearchInput}
               onChange={setEmailSearchInput}
               type="email"
             />
           </div>
           <div className="flex flex-col">
-            <Text className="text-passive-1 mb-1 text-xs font-medium">Subscription</Text>
+            <Text className="text-passive-1 mb-1 text-xs font-medium">{t('adminUserFilterSubscription')}</Text>
             <Dropdown
-              label="Subscription filter"
+              label={t('adminUserFilterSubscription')}
               items={[
-                { label: 'Any', value: 'any' },
-                { label: 'Active', value: 'active' },
-                { label: 'Inactive', value: 'inactive' },
-                { label: 'None', value: 'none' },
+                { label: t('adminUserFilterAny'), value: 'any' },
+                { label: t(SUBSCRIPTION_LABEL_KEYS.active), value: 'active' },
+                { label: t(SUBSCRIPTION_LABEL_KEYS.inactive), value: 'inactive' },
+                { label: t(SUBSCRIPTION_LABEL_KEYS.none), value: 'none' },
               ]}
               value={filters.subscription}
               onChange={(value) => setFilterField('subscription', value as AdminUsersFilterState['subscription'])}
             />
           </div>
           <div className="flex flex-col">
-            <Text className="text-passive-1 mb-1 text-xs font-medium">Banned</Text>
+            <Text className="text-passive-1 mb-1 text-xs font-medium">{t('adminUserFilterBanStatus')}</Text>
             <Dropdown
-              label="Banned filter"
+              label={t('adminUserFilterBanStatus')}
               items={[
-                { label: 'Any', value: 'any' },
-                { label: 'Banned', value: 'yes' },
-                { label: 'Not banned', value: 'no' },
+                { label: t('adminUserFilterAny'), value: 'any' },
+                { label: t(BAN_LABEL_KEYS.yes), value: 'yes' },
+                { label: t(BAN_LABEL_KEYS.no), value: 'no' },
               ]}
               value={filters.banned}
               onChange={(value) => setFilterField('banned', value as AdminUsersFilterState['banned'])}
@@ -1779,10 +1784,13 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
           </div>
           {availableRoles.length > 0 && (
             <div className="flex flex-col">
-              <Text className="text-passive-1 mb-1 text-xs font-medium">Role</Text>
+              <Text className="text-passive-1 mb-1 text-xs font-medium">{t('adminUserFilterRole')}</Text>
               <Dropdown
-                label="Role filter"
-                items={[{ label: 'Any', value: '' }, ...availableRoles.map((role) => ({ label: role, value: role }))]}
+                label={t('adminUserFilterRole')}
+                items={[
+                  { label: t('adminUserFilterAny'), value: '' },
+                  ...availableRoles.map((role) => ({ label: role, value: role })),
+                ]}
                 value={filters.role}
                 onChange={(value) => setFilterField('role', value)}
               />
@@ -1792,8 +1800,11 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
         <div className="mt-3 flex flex-wrap items-end gap-3">
           <div className="flex flex-col">
-            <Text className="text-passive-1 mb-1 text-xs font-medium">Created after</Text>
+            <label className="text-passive-1 mb-1 text-xs font-medium" htmlFor={`${filterId}-created-after`}>
+              {t('adminUserFilterAfter')}
+            </label>
             <DecoratedInput
+              id={`${filterId}-created-after`}
               className={{ container: 'w-40' }}
               value={filters.createdAfter}
               onChange={(value) => setFilterField('createdAfter', value)}
@@ -1801,8 +1812,11 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
             />
           </div>
           <div className="flex flex-col">
-            <Text className="text-passive-1 mb-1 text-xs font-medium">Created before</Text>
+            <label className="text-passive-1 mb-1 text-xs font-medium" htmlFor={`${filterId}-created-before`}>
+              {t('adminUserFilterBefore')}
+            </label>
             <DecoratedInput
+              id={`${filterId}-created-before`}
               className={{ container: 'w-40' }}
               value={filters.createdBefore}
               onChange={(value) => setFilterField('createdBefore', value)}
@@ -1810,16 +1824,13 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
             />
           </div>
           <div className="flex flex-col">
-            <Text className="text-passive-1 mb-1 text-xs font-medium">Per page</Text>
+            <Text className="text-passive-1 mb-1 text-xs font-medium">{t('adminUserFilterPerPage')}</Text>
             <Dropdown
-              label="Users per page"
-              items={[
-                { label: '100', value: '100' },
-                { label: '250', value: '250' },
-                { label: '500', value: '500' },
-                { label: '1000', value: '1000' },
-                { label: '1500', value: '1500' },
-              ]}
+              label={t('adminUserFilterPerPage')}
+              items={[100, 250, 500, 1000, 1500].map((size) => ({
+                label: formatCount.format(size),
+                value: String(size),
+              }))}
               value={String(pageSize)}
               onChange={(value) => {
                 setPageSize(Number(value))
@@ -1827,18 +1838,24 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
               }}
             />
           </div>
-          <Button small label="Refresh" onClick={() => void loadUsers()} disabled={listLoading} />
+          <Button
+            small
+            label={t('adminUserDirectoryRefresh')}
+            onClick={() => void loadUsers()}
+            disabled={listLoading}
+          />
           {!listLoading && !listError && (
-            <Text className="text-passive-1 ml-auto pb-1.5 text-xs">
-              {total.toLocaleString()} {filtersActive ? 'matching ' : ''}
-              {total === 1 ? 'user' : 'users'}
+            <Text className="text-passive-1 ms-auto pb-1.5 text-xs">
+              {filtersActive
+                ? t('adminUserDirectoryMatching', { count: total })
+                : t('adminUserDirectoryTotal', { count: total })}
             </Text>
           )}
         </div>
 
         {activeFilterChips.length > 0 && (
           <div className="border-border mt-3 flex flex-wrap items-center gap-2 border-t pt-3">
-            <Text className="text-passive-1 text-xs">Filtering:</Text>
+            <Text className="text-passive-1 text-xs">{t('adminUserFilterActive')}</Text>
             {activeFilterChips.map((chip) => (
               <span
                 key={chip.key}
@@ -1851,7 +1868,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
               className="text-info cursor-pointer border-0 bg-transparent p-0 text-xs underline"
               onClick={clearFilters}
             >
-              Clear filters
+              {t('adminUserFilterClear')}
             </button>
           </div>
         )}
@@ -1859,18 +1876,20 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
       <div className="mt-3">
         {listLoading ? (
-          <Spinner className="h-5 w-5" />
+          <Spinner className="h-5 w-5" label={t('common:loading')} />
         ) : listError ? (
-          <Text className="text-danger">{listError}</Text>
+          <div role="alert">
+            <Text className="text-danger">{t(listError)}</Text>
+          </div>
         ) : rows.length === 0 ? (
           <div className="border-border flex flex-col items-start gap-2 rounded-md border p-4">
-            <Text>{filtersActive ? 'No users match these filters.' : 'No users yet.'}</Text>
+            <Text>{filtersActive ? t('adminUserDirectoryNoMatch') : t('adminUserDirectoryEmpty')}</Text>
             {filtersActive && (
               <button
                 className="text-info cursor-pointer border-0 bg-transparent p-0 text-sm underline"
                 onClick={clearFilters}
               >
-                Clear filters
+                {t('adminUserFilterClear')}
               </button>
             )}
           </div>
@@ -2100,10 +2119,14 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
       <HorizontalSeparator classes="my-4" />
 
-      <Title>Manage user by email</Title>
-      <Subtitle>Look up a user by email to manage their per-user feature flags.</Subtitle>
+      <Title>{t('adminUserLookupTitle')}</Title>
+      <Subtitle>{t('adminUserLookupDescription')}</Subtitle>
       <div className="mt-3 flex items-center gap-3">
+        <label className="sr-only" htmlFor={lookupEmailId}>
+          {t('account:email')}
+        </label>
         <DecoratedInput
+          id={lookupEmailId}
           className={{ container: 'flex-grow' }}
           placeholder="user@example.com"
           value={email}
@@ -2111,9 +2134,9 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
           onEnter={() => void lookupUser()}
           type="email"
         />
-        <Button label="Look up" onClick={() => void lookupUser()} disabled={lookingUp} />
+        <Button label={t('adminUserLookupAction')} onClick={() => void lookupUser()} disabled={lookingUp} />
       </div>
-      {lookingUp && <Spinner className="mt-3 h-5 w-5" />}
+      {lookingUp && <Spinner className="mt-3 h-5 w-5" label={t('adminUserLookupLoading')} />}
 
       {user && (
         <div className="mt-4">

@@ -770,7 +770,7 @@ describe('collapsed', () => {
       // And one of them is the block-style gallery's overflow, whose open flag
       // lives inside the gallery where the toolbar cannot read it. ORing the
       // toolbar's own "is open" flags together would have missed exactly this.
-      expect(held.filter((label) => /more block styles$/.test(label))).toHaveLength(1)
+      expect(held.filter((label) => /^More block styles \(\d+\)$/.test(label))).toHaveLength(1)
     })
 
     it('keeps clipboard dropdowns in the Home panel, where their open state holds the panel', async () => {

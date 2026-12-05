@@ -4,7 +4,8 @@
  * owned by a concurrent change and must stay untouched.
  */
 
-import { AdminUsersFilterState } from './adminHelpers'
+import type { TFunction } from 'i18next'
+import type { AdminUsersFilterState } from './adminHelpers'
 
 export type AdminUsersActiveFilterChip = {
   /** The filter-state key the chip describes (also used as the React key). */
@@ -13,10 +14,20 @@ export type AdminUsersActiveFilterChip = {
   label: string
 }
 
-const SUBSCRIPTION_LABELS: Record<Exclude<AdminUsersFilterState['subscription'], 'any'>, string> = {
-  active: 'Active subscription',
-  inactive: 'Inactive subscription',
-  none: 'No subscription',
+export const SUBSCRIPTION_LABEL_KEYS = {
+  active: 'adminUserFilterSubActive',
+  inactive: 'adminUserFilterSubInactive',
+  none: 'adminUserFilterSubNone',
+} as const
+
+export const BAN_LABEL_KEYS = {
+  yes: 'adminUserFilterBannedOnly',
+  no: 'adminUserFilterNotBanned',
+} as const
+
+const formatDate = (date: string, language?: string): string => {
+  const parsed = new Date(date)
+  return Number.isNaN(parsed.getTime()) ? date : parsed.toLocaleDateString(language, { timeZone: 'UTC' })
 }
 
 /**
@@ -24,27 +35,37 @@ const SUBSCRIPTION_LABELS: Record<Exclude<AdminUsersFilterState['subscription'],
  * same order the controls appear in the bar. Empty array = nothing filtering
  * (mirrors adminUsersFiltersAreEmpty).
  */
-export const describeAdminUsersActiveFilters = (filters: AdminUsersFilterState): AdminUsersActiveFilterChip[] => {
+export const describeAdminUsersActiveFilters = (
+  filters: AdminUsersFilterState,
+  t: TFunction<'settings'>,
+  language?: string,
+): AdminUsersActiveFilterChip[] => {
   const chips: AdminUsersActiveFilterChip[] = []
 
   const email = filters.email.trim()
   if (email !== '') {
-    chips.push({ key: 'email', label: `Email contains "${email}"` })
+    chips.push({ key: 'email', label: t('adminUserFilterEmailChip', { email }) })
   }
   if (filters.subscription !== 'any') {
-    chips.push({ key: 'subscription', label: SUBSCRIPTION_LABELS[filters.subscription] })
+    chips.push({ key: 'subscription', label: t(SUBSCRIPTION_LABEL_KEYS[filters.subscription]) })
   }
   if (filters.banned !== 'any') {
-    chips.push({ key: 'banned', label: filters.banned === 'yes' ? 'Banned only' : 'Not banned' })
+    chips.push({ key: 'banned', label: t(BAN_LABEL_KEYS[filters.banned]) })
   }
   if (filters.role !== '') {
-    chips.push({ key: 'role', label: `Role: ${filters.role}` })
+    chips.push({ key: 'role', label: t('adminUserFilterRoleChip', { role: filters.role }) })
   }
   if (filters.createdAfter !== '') {
-    chips.push({ key: 'createdAfter', label: `Created after ${filters.createdAfter}` })
+    chips.push({
+      key: 'createdAfter',
+      label: t('adminUserFilterAfterChip', { date: formatDate(filters.createdAfter, language) }),
+    })
   }
   if (filters.createdBefore !== '') {
-    chips.push({ key: 'createdBefore', label: `Created before ${filters.createdBefore}` })
+    chips.push({
+      key: 'createdBefore',
+      label: t('adminUserFilterBeforeChip', { date: formatDate(filters.createdBefore, language) }),
+    })
   }
 
   return chips

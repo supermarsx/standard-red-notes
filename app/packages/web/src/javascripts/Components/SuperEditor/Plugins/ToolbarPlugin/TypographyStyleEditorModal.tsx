@@ -35,7 +35,7 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { TFunction } from 'i18next'
+import { localizeGalleryBlock } from './localizeGalleryBlock'
 import { classNames, PrefKey } from '@standardnotes/snjs'
 import {
   DEFAULT_TYPOGRAPHY_PROFILE,
@@ -56,12 +56,7 @@ import {
 } from '@/Utils/typographyProfiles'
 import { sanitizeBlockStyle, setProfileBlocks } from '@/Utils/typographyProfileEditor'
 import { BlockStylePreview } from './BlockStyleGallery'
-import {
-  moveGalleryKeyTo,
-  orderGalleryBlocks,
-  reorderGalleryKeys,
-  type GalleryBlockDescriptor,
-} from './typographyGallery'
+import { moveGalleryKeyTo, orderGalleryBlocks, reorderGalleryKeys } from './typographyGallery'
 import { INDENT_STEP, LINE_HEIGHT_PRESETS, SPACING_PRESETS } from './blockFormatting'
 
 type DraftBlocks = Partial<Record<BlockTypeKey, BlockStyle>>
@@ -295,30 +290,6 @@ const LIST_MARKER_ITEMS: Choice[] = [
   ['upper-roman', 'styleEditorUpperRoman'],
   ['none', 'none'],
 ]
-
-const galleryText: Partial<Record<BlockTypeKey, [string, string?]>> = {
-  paragraph: ['normal', 'styleEditorBodySample'],
-  normalSpaced: ['styleEditorSpaced', 'styleEditorSpacedSample'],
-  title: ['notes:title'],
-  accented: ['styleEditorAccented', 'styleEditorAccentSample'],
-  strong: ['styleEditorStrong', 'styleEditorStrongSample'],
-  emphasis: ['styleEditorEmphasis', 'styleEditorEmphasisSample'],
-  quote: ['quote', 'styleEditorQuoteSample'],
-  code: ['codeBlock'],
-  bulletList: ['bulleted', 'styleEditorBulletSample'],
-  numberedList: ['numbered', 'styleEditorNumberSample'],
-  checkList: ['ribbonGroup_checklist', 'checklistItem'],
-}
-
-function localizeGalleryBlock(descriptor: GalleryBlockDescriptor, t: TFunction): GalleryBlockDescriptor {
-  const keys = galleryText[descriptor.key]
-  if (!keys && !/^h[1-6]$/.test(descriptor.key)) {
-    return descriptor
-  }
-  const label = keys ? t(keys[0]) : t('contextHeadingNumber', { level: descriptor.key.slice(1) })
-  const sample = keys?.[1] ? t(keys[1]) : descriptor.key === 'code' ? descriptor.sample : label
-  return { ...descriptor, label, sample }
-}
 
 const isBoxBlock = (key: BlockTypeKey): boolean => key === 'quote' || key === 'code' || key === 'callout'
 const isListBlock = (key: BlockTypeKey): boolean =>

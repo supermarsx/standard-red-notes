@@ -38,6 +38,7 @@ jest.mock('@standardnotes/filepicker', () => ({
 
 import { addToast } from '@standardnotes/toast'
 import { confirmDialog } from '@standardnotes/ui-services'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import AdminUsersTab, { ADMIN_QUOTA_RECOUNT_REREAD_DELAYS_MS } from './AdminUsersTab'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -75,6 +76,7 @@ const makeApplication = (usageReadings: Array<number | null>, uploadBytesLimit: 
   let targetReads = 0
 
   return {
+    serverGetJsonRequest: jest.fn().mockResolvedValue({ ok: true, data: {} }),
     legacyApi: {
       adminGetUserStorageUsage: jest.fn().mockResolvedValue({
         data: {
@@ -139,6 +141,11 @@ type Application = ReturnType<typeof makeApplication>
 
 let container: HTMLElement
 let root: Root
+
+beforeAll(() => {
+  initializeI18n()
+  return changeLanguage('en-US')
+})
 
 const flush = async () => {
   for (let turn = 0; turn < 12; turn++) {

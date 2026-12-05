@@ -271,6 +271,22 @@ describe('AdminServerTab — 6 subtabs mount with content (vanish guard)', () =>
     }
   })
 
+  it('updates a visible server health error without requesting health again', async () => {
+    const application = makeApplication()
+    application.legacyApi.adminGetServerStatus.mockResolvedValue({ error: { message: 'Unavailable' } })
+    await renderTab(application)
+    await clickSubtab('Health & services')
+    expect(container.textContent).toContain('Could not load server status.')
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.textContent).toContain('Não foi possível carregar o estado do servidor.')
+      expect(application.legacyApi.adminGetServerStatus).toHaveBeenCalledTimes(1)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('renders every subtab label', async () => {
     const application = makeApplication()
     await renderTab(application)

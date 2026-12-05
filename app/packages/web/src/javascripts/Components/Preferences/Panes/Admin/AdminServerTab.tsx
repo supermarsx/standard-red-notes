@@ -21,6 +21,7 @@ import TabPanel from '@/Components/Tabs/TabPanel'
 import { useTabState } from '@/Components/Tabs/useTabState'
 import { ToastType, addToast } from '@standardnotes/toast'
 import { resolveWorkflowsPublicUrl } from '@/Components/Workflows/workflowsStatus'
+import englishServerCopy from '@/Internationalization/Resources/en/adminServerShell'
 import AdminEmailDeliveryTab from './AdminEmailDeliveryTab'
 import AdminRevisionPolicy from './AdminRevisionPolicy'
 import AdminEditorBehavior from './AdminEditorBehavior'
@@ -183,7 +184,7 @@ const StatusRow: FunctionComponent<{ name: ReactNode; detail?: ReactNode; chip: 
 const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) => {
   // Second-level tabs inside the Server pane (§2 IA): split the long single
   // scroll into General / Registration / Health / Integrations / Email / Logging.
-  const { t: settingsText } = useTranslation(['settings', 'preferences', 'notes', 'common'])
+  const { t: settingsText } = useTranslation(['settings', 'preferences', 'notes', 'common', 'sharing'])
   const subTab = useTabState({ defaultTab: 'general' })
 
   // Instance-wide switches. Loaded lazily: this component only mounts when the
@@ -197,7 +198,9 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
   // Read-only gateway status: env master switches + gateway/auth health.
   const [serverStatus, setServerStatus] = useState<ServerStatus | null>(null)
   const [statusLoading, setStatusLoading] = useState(false)
-  const [statusError, setStatusError] = useState<string | null>(null)
+  const [statusError, setStatusError] = useState<
+    'adminServerStatusEndpointError' | 'adminServerStatusLoadError' | null
+  >(null)
   // Standard Red Notes: "Copy report" for Health & Services. The report is built
   // on demand rather than held in state so it always reflects the transport and
   // deployment marker AT THE MOMENT OF THE CLICK, which is the only moment the
@@ -328,13 +331,13 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       const response = await application.legacyApi.adminGetServerStatus()
       if (isErrorResponse(response)) {
         noteIfForbidden(response)
-        setStatusError('Could not load server status. The endpoint may not be available on this server.')
+        setStatusError('adminServerStatusEndpointError')
         return
       }
       setServerStatus((response as { data?: ServerStatus }).data ?? null)
     } catch (error) {
       console.error(error)
-      setStatusError('Could not load server status.')
+      setStatusError('adminServerStatusLoadError')
     } finally {
       setStatusLoading(false)
     }
@@ -366,18 +369,18 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       dockerControl,
       transport: transportStatus ? { ...transportStatus, operations: [...transportStatus.operations] } : undefined,
       deploymentMarker,
-      statusError,
+      statusError: statusError && englishServerCopy[statusError],
       isAdmin: true,
     })
 
     try {
-      await navigator.clipboard?.writeText(report)
+      await navigator.clipboard.writeText(report)
       setHealthReportCopied(true)
     } catch {
       setHealthReportCopied(false)
-      addToast({ type: ToastType.Error, message: 'Could not copy the report to the clipboard.' })
+      addToast({ type: ToastType.Error, message: settingsText('sharing:failedToCopyToClipboard') })
     }
-  }, [application, serverStatus, dockerControl, statusError])
+  }, [application, serverStatus, dockerControl, statusError, settingsText])
 
   const loadControllableServices = useCallback(async () => {
     try {
@@ -1230,19 +1233,12 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
               />
             </div>
           </div>
-          <Text>
-            Live reachability of the server's core dependencies, probed on request. The API gateway itself is reachable
-            (this page loaded through it).
-          </Text>
-          <Text className="text-passive-1 mt-1 text-xs">
-            “Copy report” puts this whole page, plus this client's own sync transport and the deployment marker, on the
-            clipboard as text. It reports configuration <em>presence</em> only — never a URL, host, port, token or key —
-            so it is safe to paste into an issue or a support thread.
-          </Text>
+          <Text>{settingsText('adminServerHealthHelp')}</Text>
+          <Text className="text-passive-1 mt-1 text-xs">{settingsText('adminServerReportHelp')}</Text>
           {statusLoading ? (
             <Spinner className="mt-3 h-5 w-5" />
           ) : statusError ? (
-            <Text className="text-danger mt-3">{statusError}</Text>
+            <Text className="text-danger mt-3">{settingsText(statusError)}</Text>
           ) : serverStatus ? (
             <div className="mt-3 flex flex-col">
               {/* Dependency states: one per line, chip aligned right. */}

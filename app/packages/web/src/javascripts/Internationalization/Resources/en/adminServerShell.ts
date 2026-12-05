@@ -1,4 +1,10 @@
 export default {
+  adminServerHealthHelp:
+    'The server checks whether its core dependencies are reachable when you request it. This page was loaded through the API gateway.',
+  adminServerReportHelp:
+    'Copy report includes server health, this client’s sync transport and the deployment marker. It shows whether settings are configured and omits URLs, hosts, ports, tokens and keys.',
+  adminServerStatusEndpointError: 'Could not load server status. The endpoint may not be available on this server.',
+  adminServerStatusLoadError: 'Could not load server status.',
   adminServerHealthy: 'OK',
   adminServerUnavailable: 'Down',
   adminServerHealthTitle: 'Server health',

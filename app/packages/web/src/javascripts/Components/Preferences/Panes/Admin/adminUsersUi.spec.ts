@@ -1,5 +1,12 @@
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { emptyAdminUsersFilterState } from './adminHelpers'
-import { describeAdminUsersActiveFilters } from './adminUsersUi'
+import { describeAdminUsersActiveFilters as describeFilters } from './adminUsersUi'
+
+const i18n = initializeI18n()
+beforeAll(() => changeLanguage('en-US'))
+
+const describeAdminUsersActiveFilters = (filters: Parameters<typeof describeFilters>[0], language = 'en-US') =>
+  describeFilters(filters, i18n.getFixedT(language, 'settings'), language)
 
 describe('describeAdminUsersActiveFilters', () => {
   const base = emptyAdminUsersFilterState()
@@ -14,7 +21,7 @@ describe('describeAdminUsersActiveFilters', () => {
 
   it('describes a trimmed email search', () => {
     expect(describeAdminUsersActiveFilters({ ...base, email: ' a@b.com ' })).toEqual([
-      { key: 'email', label: 'Email contains "a@b.com"' },
+      { key: 'email', label: 'Email contains “a@b.com”' },
     ])
   })
 
@@ -37,10 +44,10 @@ describe('describeAdminUsersActiveFilters', () => {
       label: 'Role: PRO_USER',
     })
     expect(describeAdminUsersActiveFilters({ ...base, createdAfter: '2026-01-01' })[0].label).toBe(
-      'Created after 2026-01-01',
+      'Created after 1/1/2026',
     )
     expect(describeAdminUsersActiveFilters({ ...base, createdBefore: '2026-02-01' })[0].label).toBe(
-      'Created before 2026-02-01',
+      'Created before 2/1/2026',
     )
   })
 
@@ -60,6 +67,16 @@ describe('describeAdminUsersActiveFilters', () => {
       'role',
       'createdAfter',
       'createdBefore',
+    ])
+  })
+
+  it('localizes a search value and date chip without changing the filter data', async () => {
+    await changeLanguage('pt-PT')
+    expect(
+      describeAdminUsersActiveFilters({ ...base, email: ' a@b.com ', createdAfter: '2026-01-02' }, 'pt-PT'),
+    ).toEqual([
+      { key: 'email', label: 'O e-mail contém «a@b.com»' },
+      { key: 'createdAfter', label: 'Criado depois de 02/01/2026' },
     ])
   })
 })
