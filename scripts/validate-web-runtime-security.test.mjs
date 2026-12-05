@@ -1387,7 +1387,7 @@ test("production webpack resolves libsodium and invokes the portable-output asse
   assert.match(portableBundleAssertion, /encodedSchemePattern/);
   assert.match(
     portableBundleAssertion,
-    /path\.extname\(file\)[\s\S]*import\\\.meta/,
+    /path\.extname\(file\)[\s\S]*new Script\(source, \{ filename: relativePath \}\)/,
   );
 });
 
@@ -1448,7 +1448,7 @@ test("portable-output assertion validates script portability and Standard Red CS
     writeFileSync(classicPath, "const broken = import.meta.url;");
     const classicImportMeta = run();
     assert.notEqual(classicImportMeta.status, 0);
-    assert.match(classicImportMeta.stderr, /raw import\.meta/);
+    assert.match(classicImportMeta.stderr, /classic\.js: invalid classic script.*import\.meta/);
 
     writeFileSync(
       classicPath,
@@ -1553,6 +1553,9 @@ const generalPane = read(
 );
 const reloadAppControl = read(
   "app/packages/web/src/javascripts/Components/Preferences/Panes/General/ReloadApp.tsx",
+);
+const reloadAppEnglishCopy = read(
+  "app/packages/web/src/javascripts/Internationalization/Resources/en/syncExtras.ts",
 );
 
 test("activating a new build evicts every previous shell cache and nothing else", async () => {
@@ -1714,17 +1717,17 @@ test("the settings cache reset touches shell caches only, never user-data storag
 
 test("the reload control is mounted in the General preferences pane", () => {
   assert.match(generalPane, /import ReloadApp from '\.\/ReloadApp'/);
+  assert.match(generalPane, /defaultTab: 'general'/);
   assert.match(
     generalPane,
-    /<Updates \/>\s*\n\s*<ReloadApp \/>/,
-    "the control must sit in the default General subtab, unconditionally",
+    /id: 'general',[\s\S]*?content: \(\s*<>[^{}]*(?:\{application\}[^{}]*)*<ReloadApp \/>\s*<\/>/,
+    "the reload control must be mounted in the default General subtab",
   );
-  // Honest copy: users must not fear this deletes their notes.
-  assert.match(reloadAppControl, /Your notes and account are not affected/);
-  assert.match(reloadAppControl, /You will not be signed out/);
-  // Offline is warned about rather than silently destructive.
-  assert.match(reloadAppControl, /You appear to be offline/);
-  assert.match(reloadAppControl, /alerts\.confirm\(/);
+  assert.match(reloadAppControl, /i18nKey="settingsReloadDataSafety"/);
+  assert.match(reloadAppEnglishCopy, /settingsReloadDataSafety:[\s\S]*?Your notes and account are not affected/);
+  assert.match(reloadAppEnglishCopy, /You will not be signed out/);
+  assert.match(reloadAppControl, /alerts\.confirm\(\s*t\(isOffline \? 'settingsReloadConfirmOfflineDescription'/);
+  assert.match(reloadAppEnglishCopy, /settingsReloadConfirmOfflineDescription:[\s\S]*?You appear to be offline/);
 });
 
 // ---------------------------------------------------------------------------
