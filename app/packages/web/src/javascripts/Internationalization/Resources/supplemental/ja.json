@@ -20,6 +20,12 @@
     "recoveryListUnavailable": "一覧を利用できません"
   },
   "editor": {
+    "timelineBlockTitle": "タイムラインのタイトル",
+    "timelineBlockStart": "開始（日付または数値）",
+    "timelineBlockEnd": "終了（日付または数値）",
+    "timelineBlockCustomColor": "バーのカスタム色",
+    "timelineBlockClearColor": "バーの色を解除",
+    "timelineBlockRange": "{{start}}〜{{end}}",
     "mermaidUiViewMode": "表示モード",
     "mermaidUiSourceView": "図のソース表示",
     "mermaidUiView_split": "分割表示",

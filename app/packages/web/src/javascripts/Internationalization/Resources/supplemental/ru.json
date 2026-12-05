@@ -20,6 +20,12 @@
     "recoveryListUnavailable": "Список недоступен"
   },
   "editor": {
+    "timelineBlockTitle": "Название временной шкалы",
+    "timelineBlockStart": "Начало (дата или число)",
+    "timelineBlockEnd": "Конец (дата или число)",
+    "timelineBlockCustomColor": "Пользовательский цвет полосы",
+    "timelineBlockClearColor": "Убрать цвет полосы",
+    "timelineBlockRange": "{{start}} – {{end}}",
     "mermaidUiViewMode": "Режим просмотра",
     "mermaidUiSourceView": "Просмотр исходного кода диаграммы",
     "mermaidUiView_split": "Раздельный вид",

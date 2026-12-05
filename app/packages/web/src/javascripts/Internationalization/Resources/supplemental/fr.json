@@ -20,6 +20,12 @@
     "recoveryListUnavailable": "Liste indisponible"
   },
   "editor": {
+    "timelineBlockTitle": "Titre de la chronologie",
+    "timelineBlockStart": "Début (date ou nombre)",
+    "timelineBlockEnd": "Fin (date ou nombre)",
+    "timelineBlockCustomColor": "Couleur personnalisée de la barre",
+    "timelineBlockClearColor": "Retirer la couleur de la barre",
+    "timelineBlockRange": "{{start}} – {{end}}",
     "mermaidUiViewMode": "Mode d’affichage",
     "mermaidUiSourceView": "Affichage du code du diagramme",
     "mermaidUiView_split": "Divisé",

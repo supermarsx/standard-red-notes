@@ -1,4 +1,10 @@
 const timelineEditor = {
+  timelineBlockTitle: 'Timeline title',
+  timelineBlockStart: 'Start (date or number)',
+  timelineBlockEnd: 'End (date or number)',
+  timelineBlockCustomColor: 'Custom bar color',
+  timelineBlockClearColor: 'Clear bar color',
+  timelineBlockRange: '{{start}} – {{end}}',
   timelineNotePreview: '{{name}} · {{items}}',
   timelineNoteNewItem: 'New item',
   timelineNoteAddItem: 'Add item',

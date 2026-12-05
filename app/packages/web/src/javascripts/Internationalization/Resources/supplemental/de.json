@@ -20,6 +20,12 @@
     "recoveryListUnavailable": "Liste nicht verfügbar"
   },
   "editor": {
+    "timelineBlockTitle": "Titel der Zeitachse",
+    "timelineBlockStart": "Beginn (Datum oder Zahl)",
+    "timelineBlockEnd": "Ende (Datum oder Zahl)",
+    "timelineBlockCustomColor": "Benutzerdefinierte Balkenfarbe",
+    "timelineBlockClearColor": "Balkenfarbe entfernen",
+    "timelineBlockRange": "{{start}} – {{end}}",
     "mermaidUiViewMode": "Ansichtsmodus",
     "mermaidUiSourceView": "Quelltextansicht des Diagramms",
     "mermaidUiView_split": "Geteilt",

@@ -20,6 +20,12 @@
     "recoveryListUnavailable": "Lista indisponível"
   },
   "editor": {
+    "timelineBlockTitle": "Título da linha do tempo",
+    "timelineBlockStart": "Início (data ou número)",
+    "timelineBlockEnd": "Término (data ou número)",
+    "timelineBlockCustomColor": "Cor personalizada da barra",
+    "timelineBlockClearColor": "Remover a cor da barra",
+    "timelineBlockRange": "{{start}} – {{end}}",
     "mermaidUiViewMode": "Modo de visualização",
     "mermaidUiSourceView": "Visualização do código do diagrama",
     "mermaidUiView_split": "Dividida",

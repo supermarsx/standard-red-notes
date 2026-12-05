@@ -20,6 +20,12 @@
     "recoveryListUnavailable": "목록을 사용할 수 없습니다"
   },
   "editor": {
+    "timelineBlockTitle": "타임라인 제목",
+    "timelineBlockStart": "시작 (날짜 또는 숫자)",
+    "timelineBlockEnd": "종료 (날짜 또는 숫자)",
+    "timelineBlockCustomColor": "막대 사용자 지정 색상",
+    "timelineBlockClearColor": "막대 색상 지우기",
+    "timelineBlockRange": "{{start}} – {{end}}",
     "mermaidUiViewMode": "보기 모드",
     "mermaidUiSourceView": "다이어그램 소스 보기",
     "mermaidUiView_split": "분할",

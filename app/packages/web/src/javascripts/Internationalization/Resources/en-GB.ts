@@ -28,6 +28,8 @@ const enGB: typeof en = {
     mermaidUiPresetHelp_monochrome: 'Mermaid’s neutral theme: greys on a white page.',
     timelineNoteSetColor: 'Set colour to {{color}}',
     timelineNoteClearColor: 'Clear {{color}} colour',
+    timelineBlockCustomColor: 'Custom bar colour',
+    timelineBlockClearColor: 'Clear bar colour',
     canvasNoteSetColor: 'Set colour to {{color}}',
     canvasNoteClearColor: 'Clear {{color}} colour',
     kanbanEmptyHelp: 'Add a column to start organising cards.',

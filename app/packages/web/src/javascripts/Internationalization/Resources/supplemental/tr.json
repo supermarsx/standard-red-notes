@@ -20,6 +20,12 @@
     "recoveryListUnavailable": "Liste kullanılamıyor"
   },
   "editor": {
+    "timelineBlockTitle": "Zaman çizelgesi başlığı",
+    "timelineBlockStart": "Başlangıç (tarih veya sayı)",
+    "timelineBlockEnd": "Bitiş (tarih veya sayı)",
+    "timelineBlockCustomColor": "Özel çubuk rengi",
+    "timelineBlockClearColor": "Çubuk rengini kaldır",
+    "timelineBlockRange": "{{start}} – {{end}}",
     "mermaidUiViewMode": "Görünüm modu",
     "mermaidUiSourceView": "Diyagram kaynak görünümü",
     "mermaidUiView_split": "Bölünmüş",

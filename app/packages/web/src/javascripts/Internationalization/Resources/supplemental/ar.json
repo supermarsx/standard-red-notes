@@ -20,6 +20,12 @@
     "recoveryListUnavailable": "القائمة غير متاحة"
   },
   "editor": {
+    "timelineBlockTitle": "عنوان المخطط الزمني",
+    "timelineBlockStart": "البدء (تاريخ أو رقم)",
+    "timelineBlockEnd": "الانتهاء (تاريخ أو رقم)",
+    "timelineBlockCustomColor": "لون شريط مخصّص",
+    "timelineBlockClearColor": "إزالة لون الشريط",
+    "timelineBlockRange": "من {{start}} إلى {{end}}",
     "mermaidUiViewMode": "وضع العرض",
     "mermaidUiSourceView": "عرض مصدر المخطط",
     "mermaidUiView_split": "عرض مقسوم",

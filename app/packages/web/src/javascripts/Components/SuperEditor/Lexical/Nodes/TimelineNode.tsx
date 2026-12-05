@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import {
   $getNodeByKey,
   DecoratorNode,
@@ -11,7 +11,9 @@ import {
   Spread,
 } from 'lexical'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
+import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
+import i18n from '@/Internationalization/i18n'
 
 /**
  * A single timeline item. `start`/`end` are either ISO date strings (e.g.
@@ -34,6 +36,8 @@ export type TimelineData = {
 }
 
 const uid = () => Math.random().toString(36).slice(2, 9)
+const ORDINAL = /^-?\d+(\.\d+)?$/
+const CIVIL_DATE = /^\d{4}-\d{2}-\d{2}$/
 
 export const DEFAULT_TIMELINE_TITLE = 'Timeline'
 
@@ -41,16 +45,25 @@ export const TIMELINE_VERSION = 1
 
 /** A small palette offered as quick-pick swatches for each bar. */
 export const TIMELINE_COLOR_PRESETS = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7'] as const
+const COLOR_LABELS = {
+  '#ef4444': 'kanbanColorRed',
+  '#f59e0b': 'kanbanColorAmber',
+  '#22c55e': 'kanbanColorGreen',
+  '#3b82f6': 'kanbanColorBlue',
+  '#a855f7': 'kanbanColorPurple',
+} as const satisfies Record<(typeof TIMELINE_COLOR_PRESETS)[number], string>
 
 /** True for `#rgb`/`#rrggbb` hex strings; anything else is treated as "no color". */
 function isValidHexColor(value: unknown): value is string {
   return typeof value === 'string' && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value)
 }
 
-const DEFAULT_TIMELINE: TimelineData = {
-  version: TIMELINE_VERSION,
-  title: DEFAULT_TIMELINE_TITLE,
-  items: [],
+function createStarterTimeline(): TimelineData {
+  return {
+    version: TIMELINE_VERSION,
+    title: i18n.isInitialized ? i18n.t('editor:blockTimeline') : DEFAULT_TIMELINE_TITLE,
+    items: [],
+  }
 }
 
 /**
@@ -68,7 +81,7 @@ export function toAxisValue(value: string | number | undefined | null): number {
       return NaN
     }
     // Prefer a pure number (ordinal) when the string is fully numeric.
-    if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
+    if (ORDINAL.test(trimmed)) {
       return Number(trimmed)
     }
     const time = Date.parse(trimmed)
@@ -137,27 +150,35 @@ export function computeAxisRange(items: TimelineItem[]): { min: number; max: num
   return { min: Math.min(...values), max: Math.max(...values) }
 }
 
-/** Human-readable rendering of a start/end value (date or ordinal). */
-function formatAxisLabel(value: string | number): string {
+type AxisFormatters = {
+  number: Intl.NumberFormat
+  civilDate: Intl.DateTimeFormat
+  localDate: Intl.DateTimeFormat
+}
+
+/** Format visible values in the active locale. With no formatter, preserve the plain-text export. */
+function formatAxisLabel(value: string | number, formatters?: AxisFormatters): string {
   if (typeof value === 'number') {
-    return String(value)
+    return formatters?.number.format(value) ?? String(value)
   }
   const trimmed = value.trim()
   if (trimmed === '') {
     return ''
   }
-  if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
-    return trimmed
+  if (ORDINAL.test(trimmed)) {
+    const ordinal = Number(trimmed)
+    return formatters && Number.isFinite(ordinal) ? formatters.number.format(ordinal) : trimmed
   }
   const time = Date.parse(trimmed)
   if (Number.isNaN(time)) {
     return trimmed
   }
   // Render bare ISO dates (YYYY-MM-DD) without a spurious timezone shift.
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    return trimmed
+  const date = new Date(time)
+  if (CIVIL_DATE.test(trimmed)) {
+    return formatters && date.toISOString().slice(0, 10) === trimmed ? formatters.civilDate.format(date) : trimmed
   }
-  return new Date(time).toLocaleDateString()
+  return formatters?.localDate.format(date) ?? date.toLocaleDateString()
 }
 
 /** Coerce a start/end coming from JSON into a string|number, defaulting to ''. */
@@ -210,6 +231,16 @@ function clone(data: TimelineData): TimelineData {
 /** Exported only so render specs can mount the real widget (cf. GanttChartComponent). */
 export function TimelineComponent({ data, nodeKey }: { data: TimelineData; nodeKey: NodeKey }): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
+  const { t, i18n: locale } = useTranslation('editor')
+  const language = locale.resolvedLanguage
+  const formatters = useMemo<AxisFormatters>(
+    () => ({
+      number: new Intl.NumberFormat(language, { maximumFractionDigits: 20 }),
+      civilDate: new Intl.DateTimeFormat(language, { dateStyle: 'medium', calendar: 'gregory', timeZone: 'UTC' }),
+      localDate: new Intl.DateTimeFormat(language, { dateStyle: 'medium', calendar: 'gregory' }),
+    }),
+    [language],
+  )
 
   const mutate = useCallback(
     (fn: (draft: TimelineData) => void) => {
@@ -225,30 +256,37 @@ export function TimelineComponent({ data, nodeKey }: { data: TimelineData; nodeK
     [editor, nodeKey],
   )
 
-  const renameTimeline = (title: string) => mutate((d) => (d.title = title))
-  const addItem = () => mutate((d) => d.items.push({ id: uid(), label: 'New item', start: '', end: '' }))
+  const renameTimeline = (title: string) => {
+    if (title !== data.title) {
+      mutate((d) => (d.title = title))
+    }
+  }
+  const addItem = () => mutate((d) => d.items.push({ id: uid(), label: t('timelineNoteNewItem'), start: '', end: '' }))
   const removeItem = (id: string) => mutate((d) => (d.items = d.items.filter((i) => i.id !== id)))
-  const setLabel = (id: string, label: string) =>
+  const setLabel = (item: TimelineItem, label: string) => {
+    if (label === item.label) {
+      return
+    }
     mutate((d) => {
-      const item = d.items.find((i) => i.id === id)
-      if (item) {
-        item.label = label
+      const current = d.items.find((i) => i.id === item.id)
+      if (current) {
+        current.label = label
       }
     })
-  const setStart = (id: string, start: string) =>
+  }
+  const setBound = (item: TimelineItem, bound: 'start' | 'end', value: string) => {
+    // Text inputs display stored ordinal numbers as strings. Blurring an
+    // unchanged input must preserve its original number and skip the edit.
+    if (value === String(item[bound])) {
+      return
+    }
     mutate((d) => {
-      const item = d.items.find((i) => i.id === id)
-      if (item) {
-        item.start = start
+      const current = d.items.find((i) => i.id === item.id)
+      if (current) {
+        current[bound] = value
       }
     })
-  const setEnd = (id: string, end: string) =>
-    mutate((d) => {
-      const item = d.items.find((i) => i.id === id)
-      if (item) {
-        item.end = end
-      }
-    })
+  }
   const setColor = (id: string, color: string | undefined) =>
     mutate((d) => {
       const item = d.items.find((i) => i.id === id)
@@ -276,12 +314,18 @@ export function TimelineComponent({ data, nodeKey }: { data: TimelineData; nodeK
           key={`timeline-title-${nodeKey}`}
           className="text-text min-w-0 flex-grow bg-transparent font-semibold outline-none"
           defaultValue={data.title}
-          placeholder="Timeline title…"
-          aria-label="Timeline title"
+          placeholder={t('timelineBlockTitle')}
+          aria-label={t('timelineBlockTitle')}
+          dir="auto"
           onBlur={(e) => renameTimeline(e.target.value)}
         />
-        <button className="hover:bg-contrast flex-shrink-0 rounded px-2 py-0.5" onClick={addItem} type="button">
-          + Item
+        <button
+          className="hover:bg-contrast flex flex-shrink-0 items-center gap-1 rounded px-2 py-0.5"
+          onClick={addItem}
+          type="button"
+        >
+          <Icon type="add" size="small" />
+          {t('timelineNoteAddItem')}
         </button>
       </div>
 
@@ -291,33 +335,37 @@ export function TimelineComponent({ data, nodeKey }: { data: TimelineData; nodeK
       <div className="overflow-x-auto p-2">
         {data.items.length === 0 ? (
           <div className="text-passive-1 px-1 py-2 text-sm" data-srn-print-exclude="true">
-            No items yet. Use “+ Item” to add one.
+            {t('timelineNoteEmpty')}
           </div>
         ) : (
           <div className="flex min-w-[20rem] flex-col gap-1.5">
             {data.items.map((item) => {
               const layout = layouts.get(item.id) ?? { left: 0, width: 100 }
               const accent = item.color
-              const startLabel = formatAxisLabel(item.start)
-              const endLabel = formatAxisLabel(item.end)
-              const rangeLabel = startLabel && endLabel ? `${startLabel} → ${endLabel}` : startLabel || endLabel || ''
+              const startLabel = formatAxisLabel(item.start, formatters)
+              const endLabel = formatAxisLabel(item.end, formatters)
+              const rangeLabel =
+                startLabel && endLabel
+                  ? t('timelineBlockRange', { start: startLabel, end: endLabel })
+                  : startLabel || endLabel
+              const label = item.label || t('timelineNoteUntitled')
               return (
                 <div key={item.id} className="flex flex-col gap-0.5">
                   <div className="flex items-baseline justify-between gap-2 text-xs">
-                    <span className="text-text min-w-0 truncate font-medium">{item.label || 'Untitled'}</span>
-                    {rangeLabel && <span className="text-passive-1 flex-shrink-0">{rangeLabel}</span>}
+                    <bdi className="text-text min-w-0 truncate font-medium">{label}</bdi>
+                    {rangeLabel && <bdi className="text-passive-1 flex-shrink-0">{rangeLabel}</bdi>}
                   </div>
                   <div className="bg-contrast relative h-5 w-full overflow-hidden rounded">
                     <div
                       className="text-info-contrast absolute top-0 flex h-full items-center rounded px-1.5 text-[0.65rem]"
                       style={{
-                        left: `${layout.left}%`,
+                        insetInlineStart: `${layout.left}%`,
                         width: `${layout.width}%`,
                         // Use the per-bar accent when present; otherwise fall back to
                         // the theme's `info` color so bars read in light AND dark.
                         backgroundColor: accent ?? 'var(--sn-stylekit-info-color)',
                       }}
-                      title={rangeLabel ? `${item.label}: ${rangeLabel}` : item.label}
+                      title={rangeLabel ? `${label} · ${rangeLabel}` : label}
                     />
                   </div>
                 </div>
@@ -338,32 +386,34 @@ export function TimelineComponent({ data, nodeKey }: { data: TimelineData; nodeK
               key={`label-${item.id}`}
               className="border-border bg-default text-foreground focus:border-info min-w-0 flex-grow rounded border px-2 py-1 text-sm outline-none"
               defaultValue={item.label}
-              placeholder="Label…"
-              aria-label="Item label"
-              onBlur={(e) => setLabel(item.id, e.target.value)}
+              placeholder={t('timelineNoteItemLabel')}
+              aria-label={t('timelineNoteItemLabel')}
+              dir="auto"
+              onBlur={(e) => setLabel(item, e.target.value)}
             />
             <input
               key={`start-${item.id}`}
               className="border-border bg-default text-foreground focus:border-info rounded border px-2 py-1 text-sm outline-none"
-              defaultValue={typeof item.start === 'number' ? String(item.start) : item.start}
-              placeholder="Start (date or #)…"
-              aria-label="Item start"
-              onBlur={(e) => setStart(item.id, e.target.value)}
+              defaultValue={String(item.start)}
+              placeholder={t('timelineBlockStart')}
+              aria-label={t('timelineBlockStart')}
+              dir="auto"
+              onBlur={(e) => setBound(item, 'start', e.target.value)}
             />
             <input
               key={`end-${item.id}`}
               className="border-border bg-default text-foreground focus:border-info rounded border px-2 py-1 text-sm outline-none"
-              defaultValue={typeof item.end === 'number' ? String(item.end) : item.end}
-              placeholder="End (date or #)…"
-              aria-label="Item end"
-              onBlur={(e) => setEnd(item.id, e.target.value)}
+              defaultValue={String(item.end)}
+              placeholder={t('timelineBlockEnd')}
+              aria-label={t('timelineBlockEnd')}
+              dir="auto"
+              onBlur={(e) => setBound(item, 'end', e.target.value)}
             />
             <div className="flex items-center gap-1">
               <label
                 className="border-border relative h-5 w-5 flex-shrink-0 cursor-pointer rounded-full border"
                 style={{ backgroundColor: item.color ?? 'transparent' }}
-                title="Pick a custom bar color"
-                data-localize-tooltip=""
+                title={t('timelineBlockCustomColor')}
               >
                 <input
                   key={`color-${item.id}`}
@@ -371,41 +421,43 @@ export function TimelineComponent({ data, nodeKey }: { data: TimelineData; nodeK
                   className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                   value={item.color ?? '#000000'}
                   onChange={(e) => setColor(item.id, e.target.value)}
-                  aria-label="Bar color"
+                  aria-label={t('timelineBlockCustomColor')}
                 />
               </label>
-              {TIMELINE_COLOR_PRESETS.map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  className="border-border h-4 w-4 flex-shrink-0 rounded-full border"
-                  style={{ backgroundColor: preset }}
-                  title={`Set bar color ${preset}`}
-                  aria-label={`Set bar color ${preset}`}
-                  aria-pressed={item.color === preset}
-                  onClick={() => setColor(item.id, preset)}
-                />
-              ))}
+              {TIMELINE_COLOR_PRESETS.map((preset) => {
+                const colorLabel = t('timelineNoteSetColor', { color: t(COLOR_LABELS[preset]) })
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    className="border-border h-4 w-4 flex-shrink-0 rounded-full border"
+                    style={{ backgroundColor: preset }}
+                    title={colorLabel}
+                    aria-label={colorLabel}
+                    aria-pressed={item.color === preset}
+                    onClick={() => setColor(item.id, preset)}
+                  />
+                )
+              })}
               <button
                 type="button"
                 className="text-passive-1 hover:bg-default rounded px-1 text-xs disabled:opacity-40"
                 disabled={!item.color}
                 onClick={() => setColor(item.id, undefined)}
-                title="Clear bar color"
-                data-localize-tooltip=""
+                title={t('timelineBlockClearColor')}
+                aria-label={t('timelineBlockClearColor')}
               >
-                Clear
+                {t('clear')}
               </button>
               {/*
                * Had a name only through `title`; it is a real aria-label now.
                * The glyph carries no state, so it stays decorative.
                */}
               <button
-                aria-label="Delete item"
+                aria-label={t('timelineNoteDeleteItem')}
                 className="text-passive-1 hover:bg-default hover:text-danger flex items-center rounded px-1"
                 onClick={() => removeItem(item.id)}
-                title="Delete item"
-                data-localize-tooltip=""
+                title={t('timelineNoteDeleteItem')}
                 type="button"
               >
                 <Icon type="close" size="small" />
@@ -484,7 +536,7 @@ export class TimelineNode extends DecoratorNode<React.JSX.Element> {
   }
 }
 
-export function $createTimelineNode(data: TimelineData = DEFAULT_TIMELINE): TimelineNode {
+export function $createTimelineNode(data: TimelineData = createStarterTimeline()): TimelineNode {
   return new TimelineNode(data)
 }
 

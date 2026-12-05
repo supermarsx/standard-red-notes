@@ -20,6 +20,12 @@
     "recoveryListUnavailable": "Lijst niet beschikbaar"
   },
   "editor": {
+    "timelineBlockTitle": "Titel van de tijdlijn",
+    "timelineBlockStart": "Begin (datum of getal)",
+    "timelineBlockEnd": "Einde (datum of getal)",
+    "timelineBlockCustomColor": "Aangepaste balkkleur",
+    "timelineBlockClearColor": "Balkkleur wissen",
+    "timelineBlockRange": "{{start}} – {{end}}",
     "mermaidUiViewMode": "Weergavemodus",
     "mermaidUiSourceView": "Bronweergave van diagram",
     "mermaidUiView_split": "Gesplitst",

@@ -20,6 +20,12 @@
     "recoveryListUnavailable": "Список недоступний"
   },
   "editor": {
+    "timelineBlockTitle": "Назва часової шкали",
+    "timelineBlockStart": "Початок (дата або число)",
+    "timelineBlockEnd": "Кінець (дата або число)",
+    "timelineBlockCustomColor": "Власний колір смуги",
+    "timelineBlockClearColor": "Прибрати колір смуги",
+    "timelineBlockRange": "{{start}} – {{end}}",
     "mermaidUiViewMode": "Режим перегляду",
     "mermaidUiSourceView": "Перегляд вихідного коду діаграми",
     "mermaidUiView_split": "Розділений",

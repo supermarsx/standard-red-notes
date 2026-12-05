@@ -20,6 +20,12 @@
     "recoveryListUnavailable": "Lista jest niedostępna"
   },
   "editor": {
+    "timelineBlockTitle": "Tytuł osi czasu",
+    "timelineBlockStart": "Początek (data lub liczba)",
+    "timelineBlockEnd": "Koniec (data lub liczba)",
+    "timelineBlockCustomColor": "Niestandardowy kolor paska",
+    "timelineBlockClearColor": "Usuń kolor paska",
+    "timelineBlockRange": "{{start}} – {{end}}",
     "mermaidUiViewMode": "Tryb widoku",
     "mermaidUiSourceView": "Widok kodu diagramu",
     "mermaidUiView_split": "Podzielony",
