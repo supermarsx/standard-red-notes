@@ -1603,11 +1603,13 @@ const ptPT: LocaleResource = {
     loadingItemsProgress: 'A carregar {{current}}/{{total}} itens...',
     potentiallyOutOfSync: 'Possivelmente dessincronizado',
     syncResolutionTitle: 'Fora de sincronização',
-    syncResolutionMismatch: 'Os dados desta sessão podem diferir dos dados no servidor. A recuperação automática não conseguiu conciliar as diferenças.',
+    syncResolutionMismatch:
+      'Os dados desta sessão podem diferir dos dados no servidor. A recuperação automática não conseguiu conciliar as diferenças.',
     syncResolutionRestart: 'Reiniciar a aplicação',
     syncResolutionRestartDescription: 'Feche a aplicação e volte a abri-la. Isto poderá resolver o problema.',
     syncResolutionSignInAgain: 'Terminar e voltar a iniciar sessão',
-    syncResolutionSignInAgainDescription: 'Descarregue primeiro uma cópia de segurança. Em seguida, termine sessão e volte a iniciá-la para sincronizar novamente com o servidor.',
+    syncResolutionSignInAgainDescription:
+      'Descarregue primeiro uma cópia de segurança. Em seguida, termine sessão e volte a iniciá-la para sincronizar novamente com o servidor.',
     openDisplayOptionsMenu: 'Abrir menu de opções de apresentação',
     displayOptionsMenu: 'Menu de opções de apresentação',
     displayOptions: 'Opções de apresentação',
