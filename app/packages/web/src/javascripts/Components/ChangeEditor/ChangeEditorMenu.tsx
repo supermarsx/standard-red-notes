@@ -454,7 +454,9 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
       noteMutator.noteType = NoteType.Unknown
       noteMutator.editorIdentifier = FlashcardsEditorIdentifier
       if (!recovered || note.text.length === 0) {
-        noteMutator.text = serializeFlashcardsDocument(createFlashcardsStarter())
+        noteMutator.text = serializeFlashcardsDocument(
+          createFlashcardsStarter({ front: t('flashcardsStarterFront'), back: t('flashcardsStarterBack') }),
+        )
       } else {
         noteMutator.text = serializeFlashcardsDocument(parseFlashcardsDocument(note.text).document)
       }
@@ -462,7 +464,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
 
     setCurrentFeature(undefined)
     closeMenu()
-  }, [application, note, closeMenu, copy, confirmReplacement])
+  }, [application, note, closeMenu, copy, confirmReplacement, t])
 
   const selectMap = useCallback(async () => {
     if (!note) {

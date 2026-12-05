@@ -4,6 +4,7 @@ import appUpdateNotice from './pt-PT/appUpdateNotice'
 import notesAndFolders from './pt-PT/notesAndFolders'
 import noteTypeGroups from './pt-PT/noteTypeGroups'
 import noteTypePickerDetails from './pt-PT/noteTypePickerDetails'
+import flashcards from './pt-PT/flashcards'
 import toolbarCommands from './pt-PT/toolbarCommands'
 import ribbonAndChecklist from './pt-PT/ribbonAndChecklist'
 import collaboration from './pt-PT/collaboration'
@@ -1457,6 +1458,7 @@ const ptPT: LocaleResource = {
     ...notesAndFolders,
     ...noteTypeGroups,
     ...noteTypePickerDetails,
+    ...flashcards,
     expandNotesPanel: 'Expandir o painel de notas',
     // ContentListView
     notesAndFiles: 'Notas e ficheiros',

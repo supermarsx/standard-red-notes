@@ -2,11 +2,19 @@ import { classNames, sanitizeHtmlString, SNNote } from '@standardnotes/snjs'
 import { FunctionComponent, useMemo } from 'react'
 import { observer } from 'mobx-react-lite'
 import { useApplication } from '@/Components/ApplicationProvider'
+import { useTranslation } from 'react-i18next'
+import { FlashcardsEditorIdentifier } from '@/Constants/StructuredNoteEditors'
+import { readFlashcardsPreview } from '../NoteView/FlashcardsEditor/FlashcardsDocument'
 
 type Props = {
   item: SNNote
   hidePreview: boolean
   lineLimit?: number
+}
+
+function FlashcardsPreview({ total, known }: { total: number; known: number }) {
+  const { t } = useTranslation('notes')
+  return t('flashcardsSummary', { total, known })
 }
 
 const ListItemNotePreviewText: FunctionComponent<Props> = ({ item, hidePreview, lineLimit = 1 }) => {
@@ -25,6 +33,10 @@ const ListItemNotePreviewText: FunctionComponent<Props> = ({ item, hidePreview, 
     return null
   }
 
+  const flashcards =
+    item.editorIdentifier === FlashcardsEditorIdentifier && item.preview_plain
+      ? readFlashcardsPreview(item.preview_plain)
+      : undefined
   return (
     <div
       dir="auto"
@@ -39,7 +51,9 @@ const ListItemNotePreviewText: FunctionComponent<Props> = ({ item, hidePreview, 
         ></div>
       )}
       {!item.preview_html && item.preview_plain && (
-        <div className={`leading-1.3 line-clamp-${lineLimit} mt-0.5 overflow-hidden`}>{item.preview_plain}</div>
+        <div className={`leading-1.3 line-clamp-${lineLimit} mt-0.5 overflow-hidden`}>
+          {flashcards ? <FlashcardsPreview {...flashcards} /> : item.preview_plain}
+        </div>
       )}
     </div>
   )

@@ -2,6 +2,8 @@ import { WebApplication } from '@/Application/WebApplication'
 import { isPayloadSourceRetrieved } from '@standardnotes/snjs'
 import { classNames } from '@standardnotes/utils'
 import { FunctionComponent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/Internationalization/i18n'
 import { NoteViewController } from '../Controller/NoteViewController'
 import { useEditorPersistenceDebounce } from '../useEditorPersistenceDebounce'
 import Icon from '@/Components/Icon/Icon'
@@ -9,6 +11,7 @@ import {
   Flashcard,
   FlashcardsDocument,
   countKnownCards,
+  encodeFlashcardsPreview,
   createEmptyFlashcardsDocument,
   createFlashcardsId,
   createFlashcardsStarter,
@@ -36,6 +39,7 @@ export const FlashcardsEditor: FunctionComponent<Props> = ({
   customBackgroundColor,
   customTextColor,
 }) => {
+  const { t } = useTranslation('notes')
   const note = useRef(controller.item)
   const initialParse = useMemo(() => parseFlashcardsDocument(controller.item.text), [controller.item.text])
   const [document, setDocument] = useState<FlashcardsDocument>(initialParse.document)
@@ -49,12 +53,11 @@ export const FlashcardsEditor: FunctionComponent<Props> = ({
   const persistDocument = useCallback(
     (doc: FlashcardsDocument) => {
       ignoreNextChange.current = true
-      const known = countKnownCards(doc)
       void controller.saveAndAwaitLocalPropagation({
         text: serializeFlashcardsDocument(doc),
         isUserModified: true,
         previews: {
-          previewPlain: `Flashcards: ${doc.cards.length} ${doc.cards.length === 1 ? 'card' : 'cards'}, ${known} known`,
+          previewPlain: encodeFlashcardsPreview(doc),
           previewHtml: undefined,
         },
       })
@@ -174,13 +177,13 @@ export const FlashcardsEditor: FunctionComponent<Props> = ({
       <div className="border-border bg-contrast flex flex-wrap items-center gap-2 border-b px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
           <Icon type="copy" className="text-info flex-shrink-0" />
-          <span className="truncate text-sm font-bold">Flashcards</span>
+          <span className="truncate text-sm font-bold">{t('noteTypePickerFlashcards')}</span>
           <span className="text-neutral truncate text-xs">
-            {document.cards.length} {document.cards.length === 1 ? 'card' : 'cards'} · {knownCount} known
+            {t('flashcardsSummary', { total: document.cards.length, known: knownCount })}
           </span>
         </div>
-        <div className="ml-auto flex items-center gap-1">
-          <div className="border-border mr-1 flex items-center overflow-hidden rounded border">
+        <div className="ms-auto flex items-center gap-1">
+          <div className="border-border me-1 flex items-center overflow-hidden rounded border">
             <button
               className={classNames(
                 'px-2 py-1 text-sm',
@@ -188,7 +191,7 @@ export const FlashcardsEditor: FunctionComponent<Props> = ({
               )}
               onClick={() => setMode('edit')}
             >
-              Edit
+              {t('flashcardsEdit')}
             </button>
             <button
               className={classNames(
@@ -197,7 +200,7 @@ export const FlashcardsEditor: FunctionComponent<Props> = ({
               )}
               onClick={() => setMode('study')}
             >
-              Study
+              {t('flashcardsStudy')}
             </button>
           </div>
           {mode === 'edit' && (
@@ -205,11 +208,11 @@ export const FlashcardsEditor: FunctionComponent<Props> = ({
               className="hover:bg-default flex items-center gap-1 rounded px-2 py-1 text-sm disabled:opacity-50"
               onClick={addCard}
               disabled={isReadonly}
-              title="Add card"
-              data-localize-tooltip=""
+              title={t('flashcardsAdd')}
+              aria-label={t('flashcardsAdd')}
             >
               <Icon type="add" size="small" />
-              <span className="hidden sm:inline">Card</span>
+              <span className="hidden sm:inline">{t('flashcardsCard')}</span>
             </button>
           )}
         </div>
@@ -217,12 +220,9 @@ export const FlashcardsEditor: FunctionComponent<Props> = ({
 
       {recoveryNotice && (
         <div className="border-warning bg-warning-faded text-accessory-tint-3 flex items-center gap-2 border-b px-3 py-1.5 text-xs">
-          <span>
-            This note's content wasn't recognized as a flashcards deck and a new one was started. Your original text is
-            preserved until you make a change.
-          </span>
-          <button className="ml-auto underline" onClick={() => setRecoveryNotice(false)}>
-            Dismiss
+          <span>{t('flashcardsRecovery')}</span>
+          <button className="ms-auto underline" onClick={() => setRecoveryNotice(false)}>
+            {t('flashcardsDismiss')}
           </button>
         </div>
       )}
@@ -264,17 +264,18 @@ const EditMode: FunctionComponent<EditModeProps> = ({
   onDeleteCard,
   onMoveCard,
 }) => {
+  const { t } = useTranslation('notes')
   if (document.cards.length === 0) {
     return (
       <div className="text-neutral flex h-full flex-col items-center justify-center px-6 text-center text-sm">
-        <p className="font-semibold">No cards yet</p>
-        <p>Add a card to start building your deck.</p>
+        <p className="font-semibold">{t('flashcardsEmpty')}</p>
+        <p>{t('flashcardsEmptyHelp')}</p>
         {!isReadonly && (
           <button
             className="bg-info text-info-contrast mt-3 rounded px-3 py-1.5 text-sm font-semibold hover:opacity-90"
             onClick={onAddCard}
           >
-            Add card
+            {t('flashcardsAdd')}
           </button>
         )}
       </div>
@@ -286,20 +287,19 @@ const EditMode: FunctionComponent<EditModeProps> = ({
       {document.cards.map((card, index) => (
         <div key={card.id} className="border-border bg-default rounded-md border p-3">
           <div className="mb-2 flex items-center gap-2">
-            <span className="text-passive-1 text-xs font-bold">Card {index + 1}</span>
+            <span className="text-passive-1 text-xs font-bold">{t('flashcardsPosition', { position: index + 1 })}</span>
             {(card.knownCount ?? 0) > 0 && (
               <span className="bg-success-faded text-success rounded px-1.5 py-0.5 text-xs">
-                known x{card.knownCount}
+                {t('flashcardsKnownTimes', { times: card.knownCount })}
               </span>
             )}
-            <div className="ml-auto flex items-center gap-1">
+            <div className="ms-auto flex items-center gap-1">
               <button
                 className="hover:bg-contrast rounded p-1 disabled:opacity-30"
                 disabled={isReadonly || index === 0}
                 onClick={() => onMoveCard(card.id, -1)}
-                title="Move card up"
-                data-localize-tooltip=""
-                aria-label="Move card up"
+                title={t('flashcardsUp')}
+                aria-label={t('flashcardsUp')}
               >
                 <Icon type="arrow-up" size="small" />
               </button>
@@ -307,9 +307,8 @@ const EditMode: FunctionComponent<EditModeProps> = ({
                 className="hover:bg-contrast rounded p-1 disabled:opacity-30"
                 disabled={isReadonly || index === document.cards.length - 1}
                 onClick={() => onMoveCard(card.id, 1)}
-                title="Move card down"
-                data-localize-tooltip=""
-                aria-label="Move card down"
+                title={t('flashcardsDown')}
+                aria-label={t('flashcardsDown')}
               >
                 <Icon type="arrow-down" size="small" />
               </button>
@@ -317,9 +316,8 @@ const EditMode: FunctionComponent<EditModeProps> = ({
                 className="text-danger hover:bg-contrast rounded p-1 disabled:opacity-30"
                 disabled={isReadonly}
                 onClick={() => onDeleteCard(card.id)}
-                title="Delete card"
-                data-localize-tooltip=""
-                aria-label="Delete card"
+                title={t('flashcardsDelete')}
+                aria-label={t('flashcardsDelete')}
               >
                 <Icon type="trash" size="small" />
               </button>
@@ -327,23 +325,25 @@ const EditMode: FunctionComponent<EditModeProps> = ({
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             <label className="flex flex-1 flex-col gap-1">
-              <span className="text-passive-1 text-xs">Front</span>
+              <span className="text-passive-1 text-xs">{t('flashcardsFront')}</span>
               <textarea
                 className="border-border bg-contrast text-text focus:border-info w-full resize-none rounded border p-2 text-sm outline-none disabled:opacity-50"
                 rows={3}
                 value={card.front}
-                placeholder="Front (question)"
+                placeholder={t('flashcardsQuestion')}
+                dir="auto"
                 disabled={isReadonly}
                 onChange={(e) => onSetField(card.id, 'front', e.target.value)}
               />
             </label>
             <label className="flex flex-1 flex-col gap-1">
-              <span className="text-passive-1 text-xs">Back</span>
+              <span className="text-passive-1 text-xs">{t('flashcardsBack')}</span>
               <textarea
                 className="border-border bg-contrast text-text focus:border-info w-full resize-none rounded border p-2 text-sm outline-none disabled:opacity-50"
                 rows={3}
                 value={card.back}
-                placeholder="Back (answer)"
+                placeholder={t('flashcardsAnswer')}
+                dir="auto"
                 disabled={isReadonly}
                 onChange={(e) => onSetField(card.id, 'back', e.target.value)}
               />
@@ -357,7 +357,7 @@ const EditMode: FunctionComponent<EditModeProps> = ({
           onClick={onAddCard}
         >
           <Icon type="add" size="small" />
-          Add card
+          {t('flashcardsAdd')}
         </button>
       )}
     </div>
@@ -373,6 +373,7 @@ type StudyModeProps = {
 }
 
 const StudyMode: FunctionComponent<StudyModeProps> = ({ document, onReview, onGoToEdit }) => {
+  const { t } = useTranslation('notes')
   // Build the study queue once per study session entry. We snapshot ordering so
   // marking a card mid-session doesn't reshuffle the position out from under the
   // user; the spaced-repetition-lite ordering is recomputed on each new session
@@ -415,13 +416,13 @@ const StudyMode: FunctionComponent<StudyModeProps> = ({ document, onReview, onGo
   if (document.cards.length === 0) {
     return (
       <div className="text-neutral flex h-full flex-col items-center justify-center px-6 text-center text-sm">
-        <p className="font-semibold">Nothing to study</p>
-        <p>Add some cards first.</p>
+        <p className="font-semibold">{t('flashcardsNoStudy')}</p>
+        <p>{t('flashcardsNoStudyHelp')}</p>
         <button
           className="bg-info text-info-contrast mt-3 rounded px-3 py-1.5 text-sm font-semibold hover:opacity-90"
           onClick={onGoToEdit}
         >
-          Add cards
+          {t('flashcardsAddMany')}
         </button>
       </div>
     )
@@ -433,15 +434,13 @@ const StudyMode: FunctionComponent<StudyModeProps> = ({ document, onReview, onGo
     return (
       <div className="text-neutral flex h-full flex-col items-center justify-center px-6 text-center text-sm">
         <Icon type="check-circle" className="text-success mb-2" size="large" />
-        <p className="font-semibold">Session complete</p>
-        <p>
-          Reviewed {reviewedCount} of {queue.length} · {known} known
-        </p>
+        <p className="font-semibold">{t('flashcardsComplete')}</p>
+        <p>{t('flashcardsReviewed', { reviewed: reviewedCount, total: queue.length, known })}</p>
         <button
           className="bg-info text-info-contrast mt-3 rounded px-3 py-1.5 text-sm font-semibold hover:opacity-90"
           onClick={restart}
         >
-          Study again
+          {t('flashcardsRetry')}
         </button>
       </div>
     )
@@ -451,10 +450,8 @@ const StudyMode: FunctionComponent<StudyModeProps> = ({ document, onReview, onGo
     <div className="mx-auto flex h-full max-w-xl flex-col">
       {/* Progress */}
       <div className="text-passive-1 mb-3 flex items-center justify-between text-xs">
-        <span>
-          Card {position + 1} / {queue.length}
-        </span>
-        <span>{countKnownCards(document)} known</span>
+        <span>{t('flashcardsProgress', { position: position + 1, total: queue.length })}</span>
+        <span>{t('flashcardsKnown', { known: countKnownCards(document) })}</span>
       </div>
       <div className="bg-contrast h-1 w-full overflow-hidden rounded">
         <div className="bg-info h-full transition-all" style={{ width: `${(position / queue.length) * 100}%` }} />
@@ -464,15 +461,17 @@ const StudyMode: FunctionComponent<StudyModeProps> = ({ document, onReview, onGo
       <button
         className="border-border bg-default hover:border-info my-4 flex min-h-[12rem] flex-grow flex-col items-center justify-center rounded-lg border p-6 text-center"
         onClick={() => setFlipped((prev) => !prev)}
-        aria-label={flipped ? 'Show front' : 'Reveal answer'}
+        aria-label={t(flipped ? 'flashcardsShowFront' : 'flashcardsReveal')}
       >
-        <span className="text-passive-1 mb-2 text-xs tracking-wide uppercase">{flipped ? 'Back' : 'Front'}</span>
-        <span className="text-text text-lg break-words whitespace-pre-wrap">
+        <span className="text-passive-1 mb-2 text-xs tracking-wide uppercase">
+          {t(flipped ? 'flashcardsBack' : 'flashcardsFront')}
+        </span>
+        <span className="text-text text-lg break-words whitespace-pre-wrap" dir="auto">
           {(flipped ? current.back : current.front) || (
-            <span className="text-passive-2 italic">{flipped ? '(no answer)' : '(no question)'}</span>
+            <span className="text-passive-2 italic">{t(flipped ? 'flashcardsNoAnswer' : 'flashcardsNoQuestion')}</span>
           )}
         </span>
-        {!flipped && <span className="text-passive-1 mt-3 text-xs">Click to reveal</span>}
+        {!flipped && <span className="text-passive-1 mt-3 text-xs">{t('flashcardsRevealHint')}</span>}
       </button>
 
       {/* Controls */}
@@ -483,14 +482,14 @@ const StudyMode: FunctionComponent<StudyModeProps> = ({ document, onReview, onGo
             onClick={() => handleMark(false)}
           >
             <Icon type="close" size="small" />
-            Again
+            {t('flashcardsAgain')}
           </button>
           <button
             className="bg-success text-success-contrast flex flex-1 items-center justify-center gap-1 rounded px-3 py-2 text-sm font-semibold hover:opacity-90"
             onClick={() => handleMark(true)}
           >
             <Icon type="check" size="small" />
-            Got it
+            {t('flashcardsGotIt')}
           </button>
         </div>
       ) : (
@@ -498,13 +497,19 @@ const StudyMode: FunctionComponent<StudyModeProps> = ({ document, onReview, onGo
           className="border-border bg-contrast hover:border-info rounded border px-3 py-2 text-sm font-semibold"
           onClick={() => setFlipped(true)}
         >
-          Reveal answer
+          {t('flashcardsReveal')}
         </button>
       )}
     </div>
   )
 }
 
-export const initializeFlashcardsNoteText = (): string => serializeFlashcardsDocument(createFlashcardsStarter())
+export const initializeFlashcardsNoteText = (): string =>
+  serializeFlashcardsDocument(
+    createFlashcardsStarter({
+      front: i18n.t('notes:flashcardsStarterFront'),
+      back: i18n.t('notes:flashcardsStarterBack'),
+    }),
+  )
 export const initializeEmptyFlashcardsNoteText = (): string =>
   serializeFlashcardsDocument(createEmptyFlashcardsDocument())

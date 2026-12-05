@@ -35,9 +35,9 @@ export const createEmptyFlashcardsDocument = (): FlashcardsDocument => ({
 })
 
 /** A small starter deck so a fresh Flashcards note isn't a blank slate. */
-export const createFlashcardsStarter = (): FlashcardsDocument => ({
+export const createFlashcardsStarter = (copy: Pick<Flashcard, 'front' | 'back'>): FlashcardsDocument => ({
   version: FLASHCARDS_DOCUMENT_VERSION,
-  cards: [{ id: createFlashcardsId('card'), front: 'Front of the card', back: 'Back of the card' }],
+  cards: [{ id: createFlashcardsId('card'), ...copy }],
 })
 
 const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
@@ -137,6 +137,17 @@ export const serializeFlashcardsDocument = (document: FlashcardsDocument): strin
 /** Number of cards considered "known" (marked Got it at least once). */
 export const countKnownCards = (document: FlashcardsDocument): number =>
   document.cards.reduce((sum, card) => sum + ((card.knownCount ?? 0) > 0 ? 1 : 0), 0)
+
+/** Preserve the preview understood by older clients. Current clients translate it at display time. */
+export function encodeFlashcardsPreview(document: FlashcardsDocument): string {
+  const total = document.cards.length
+  return `Flashcards: ${total} ${total === 1 ? 'card' : 'cards'}, ${countKnownCards(document)} known`
+}
+
+export function readFlashcardsPreview(preview: string): { total: number; known: number } | undefined {
+  const counts = /^Flashcards: (\d+) cards?, (\d+) known$/.exec(preview)
+  return counts ? { total: Number(counts[1]), known: Number(counts[2]) } : undefined
+}
 
 /**
  * Spaced-repetition-lite ordering. Returns the cards in study priority order:

@@ -6,11 +6,13 @@
 import notesAndFolders from './notesAndFolders'
 import { noteTypeGroups } from './noteTypeGroups'
 import noteTypePickerDetails from './noteTypePickerDetails'
+import flashcards from './flashcards'
 
 const notes = {
   ...notesAndFolders,
   ...noteTypeGroups,
   ...noteTypePickerDetails,
+  ...flashcards,
   // ContentListView
   notesAndFiles: 'Notes & Files',
   selectAllItems: 'Select all items',
