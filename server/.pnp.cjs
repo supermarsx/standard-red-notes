@@ -138,7 +138,7 @@ const RAW_RUNTIME_STATE =
           ["@eslint/js", "virtual:55c5a1e208059b7e40598c4b10d331a3c296fb6fd1cb14ca8c0ba8384ec1c86e0c68364ca4feb26a8d186e52a94ddfba7fbda5af8aa67ce7512765c2431ff9c6#npm:10.0.1"],\
           ["@lerna-lite/cli", "virtual:55c5a1e208059b7e40598c4b10d331a3c296fb6fd1cb14ca8c0ba8384ec1c86e0c68364ca4feb26a8d186e52a94ddfba7fbda5af8aa67ce7512765c2431ff9c6#npm:5.9.0"],\
           ["@lerna-lite/list", "npm:5.9.0"],\
-          ["@lerna-lite/publish", "npm:5.9.0"],\
+          ["@lerna-lite/publish", "npm:5.9.1"],\
           ["@lerna-lite/run", "npm:5.9.0"],\
           ["@lerna-lite/version", "npm:5.9.0"],\
           ["@standard-red-notes/server-monorepo", "workspace:."],\
@@ -2077,10 +2077,10 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["virtual:7d769be5a765f38d9d745b540c3124c0783b1c1d112a10ba45c8df87df5da46b651bfd4d4eacf23f34490e37a6cda4e132739d8d1ecc71f2c2827f332d393da0#npm:3.2.0", {\
-        "packageLocation": "./.yarn/__virtual__/@conventional-changelog-git-client-virtual-12f7b493a1/0/cache/@conventional-changelog-git-client-npm-3.2.0-feeacc9ea6-3559b8d7b8.zip/node_modules/@conventional-changelog/git-client/",\
+      ["virtual:8c4c40cc2598bbb436f655e12e7c4e9363dffdb65e456130e0792a4b7a421132a3b85df0d49f3be0797362eaf363f2f034792a8e45545b344edb3c3b0f43550d#npm:3.2.0", {\
+        "packageLocation": "./.yarn/__virtual__/@conventional-changelog-git-client-virtual-fbd672fa3b/0/cache/@conventional-changelog-git-client-npm-3.2.0-feeacc9ea6-3559b8d7b8.zip/node_modules/@conventional-changelog/git-client/",\
         "packageDependencies": [\
-          ["@conventional-changelog/git-client", "virtual:7d769be5a765f38d9d745b540c3124c0783b1c1d112a10ba45c8df87df5da46b651bfd4d4eacf23f34490e37a6cda4e132739d8d1ecc71f2c2827f332d393da0#npm:3.2.0"],\
+          ["@conventional-changelog/git-client", "virtual:8c4c40cc2598bbb436f655e12e7c4e9363dffdb65e456130e0792a4b7a421132a3b85df0d49f3be0797362eaf363f2f034792a8e45545b344edb3c3b0f43550d#npm:3.2.0"],\
           ["@simple-libs/child-process-utils", "npm:2.0.0"],\
           ["@simple-libs/stream-utils", "npm:2.0.0"],\
           ["@types/conventional-commits-filter", null],\
@@ -2576,6 +2576,13 @@ const RAW_RUNTIME_STATE =
           ["@inquirer/ansi", "npm:2.1.1"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:2.1.2", {\
+        "packageLocation": "./.yarn/cache/@inquirer-ansi-npm-2.1.2-b157cd9657-ff17f26b2b.zip/node_modules/@inquirer/ansi/",\
+        "packageDependencies": [\
+          ["@inquirer/ansi", "npm:2.1.2"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["@inquirer/core", [\
@@ -2585,6 +2592,32 @@ const RAW_RUNTIME_STATE =
           ["@inquirer/core", "npm:12.1.1"]\
         ],\
         "linkType": "SOFT"\
+      }],\
+      ["npm:12.1.2", {\
+        "packageLocation": "./.yarn/cache/@inquirer-core-npm-12.1.2-b78efcb86f-d9471e273b.zip/node_modules/@inquirer/core/",\
+        "packageDependencies": [\
+          ["@inquirer/core", "npm:12.1.2"]\
+        ],\
+        "linkType": "SOFT"\
+      }],\
+      ["virtual:3a468a7994840858ec2bc3444e49b2abd35669489b47795a9b2c4da6171d4089edb671453c228acd23936b2054dda0c0f7bdf05f56215df94b7e758b14a35d3a#npm:12.1.2", {\
+        "packageLocation": "./.yarn/__virtual__/@inquirer-core-virtual-32d83d82ec/0/cache/@inquirer-core-npm-12.1.2-b78efcb86f-d9471e273b.zip/node_modules/@inquirer/core/",\
+        "packageDependencies": [\
+          ["@inquirer/ansi", "npm:2.1.2"],\
+          ["@inquirer/core", "virtual:3a468a7994840858ec2bc3444e49b2abd35669489b47795a9b2c4da6171d4089edb671453c228acd23936b2054dda0c0f7bdf05f56215df94b7e758b14a35d3a#npm:12.1.2"],\
+          ["@inquirer/figures", "npm:2.1.1"],\
+          ["@inquirer/type", "virtual:3a468a7994840858ec2bc3444e49b2abd35669489b47795a9b2c4da6171d4089edb671453c228acd23936b2054dda0c0f7bdf05f56215df94b7e758b14a35d3a#npm:4.3.2"],\
+          ["@types/node", null],\
+          ["cli-width", "npm:4.1.0"],\
+          ["fast-string-width", "npm:3.0.2"],\
+          ["fast-wrap-ansi", "npm:0.2.2"],\
+          ["mute-stream", "npm:3.0.0"],\
+          ["signal-exit", "npm:4.1.0"]\
+        ],\
+        "packagePeers": [\
+          "@types/node"\
+        ],\
+        "linkType": "HARD"\
       }],\
       ["virtual:7da7e4385cb5febaae5a8e0bccf49618fb5ad329a16db1e3914569097a8157a559c1c86c764077ebcac97689f1c7e505b979ac6dc511f31315862c5703fbbfa7#npm:12.1.1", {\
         "packageLocation": "./.yarn/__virtual__/@inquirer-core-virtual-58c8e27e38/0/cache/@inquirer-core-npm-12.1.1-fd583e2832-56e1e0993d.zip/node_modules/@inquirer/core/",\
@@ -2614,12 +2647,32 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "SOFT"\
       }],\
+      ["npm:5.2.2", {\
+        "packageLocation": "./.yarn/cache/@inquirer-expand-npm-5.2.2-85a5666b6d-eaab03b78a.zip/node_modules/@inquirer/expand/",\
+        "packageDependencies": [\
+          ["@inquirer/expand", "npm:5.2.2"]\
+        ],\
+        "linkType": "SOFT"\
+      }],\
       ["virtual:da9801cf074e8c890d455558a19b4c11e21f67eb9192e655eddad1af570b478774576fcf5b5581c37d9b4a7c7a205385171ad00f4d0e6cb2da618ad33286030a#npm:5.2.1", {\
         "packageLocation": "./.yarn/__virtual__/@inquirer-expand-virtual-7da7e4385c/0/cache/@inquirer-expand-npm-5.2.1-2db3211fda-214919f531.zip/node_modules/@inquirer/expand/",\
         "packageDependencies": [\
           ["@inquirer/core", "virtual:7da7e4385cb5febaae5a8e0bccf49618fb5ad329a16db1e3914569097a8157a559c1c86c764077ebcac97689f1c7e505b979ac6dc511f31315862c5703fbbfa7#npm:12.1.1"],\
           ["@inquirer/expand", "virtual:da9801cf074e8c890d455558a19b4c11e21f67eb9192e655eddad1af570b478774576fcf5b5581c37d9b4a7c7a205385171ad00f4d0e6cb2da618ad33286030a#npm:5.2.1"],\
           ["@inquirer/type", "virtual:7da7e4385cb5febaae5a8e0bccf49618fb5ad329a16db1e3914569097a8157a559c1c86c764077ebcac97689f1c7e505b979ac6dc511f31315862c5703fbbfa7#npm:4.3.1"],\
+          ["@types/node", null]\
+        ],\
+        "packagePeers": [\
+          "@types/node"\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["virtual:f41c588ca4e4cdc4897991922272c3fdbb240d130b5d8353dc3bcecd2be78df6aff0f02c1810369a6d77bfe0cbb162fccb6be4cb9c58546635f452f26c884b53#npm:5.2.2", {\
+        "packageLocation": "./.yarn/__virtual__/@inquirer-expand-virtual-3a468a7994/0/cache/@inquirer-expand-npm-5.2.2-85a5666b6d-eaab03b78a.zip/node_modules/@inquirer/expand/",\
+        "packageDependencies": [\
+          ["@inquirer/core", "virtual:3a468a7994840858ec2bc3444e49b2abd35669489b47795a9b2c4da6171d4089edb671453c228acd23936b2054dda0c0f7bdf05f56215df94b7e758b14a35d3a#npm:12.1.2"],\
+          ["@inquirer/expand", "virtual:f41c588ca4e4cdc4897991922272c3fdbb240d130b5d8353dc3bcecd2be78df6aff0f02c1810369a6d77bfe0cbb162fccb6be4cb9c58546635f452f26c884b53#npm:5.2.2"],\
+          ["@inquirer/type", "virtual:3a468a7994840858ec2bc3444e49b2abd35669489b47795a9b2c4da6171d4089edb671453c228acd23936b2054dda0c0f7bdf05f56215df94b7e758b14a35d3a#npm:4.3.2"],\
           ["@types/node", null]\
         ],\
         "packagePeers": [\
@@ -2645,12 +2698,32 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "SOFT"\
       }],\
+      ["npm:5.2.2", {\
+        "packageLocation": "./.yarn/cache/@inquirer-input-npm-5.2.2-e601769f90-da0899ee5f.zip/node_modules/@inquirer/input/",\
+        "packageDependencies": [\
+          ["@inquirer/input", "npm:5.2.2"]\
+        ],\
+        "linkType": "SOFT"\
+      }],\
       ["virtual:da9801cf074e8c890d455558a19b4c11e21f67eb9192e655eddad1af570b478774576fcf5b5581c37d9b4a7c7a205385171ad00f4d0e6cb2da618ad33286030a#npm:5.2.1", {\
         "packageLocation": "./.yarn/__virtual__/@inquirer-input-virtual-dd86a407da/0/cache/@inquirer-input-npm-5.2.1-c86481c015-1d1a21c607.zip/node_modules/@inquirer/input/",\
         "packageDependencies": [\
           ["@inquirer/core", "virtual:7da7e4385cb5febaae5a8e0bccf49618fb5ad329a16db1e3914569097a8157a559c1c86c764077ebcac97689f1c7e505b979ac6dc511f31315862c5703fbbfa7#npm:12.1.1"],\
           ["@inquirer/input", "virtual:da9801cf074e8c890d455558a19b4c11e21f67eb9192e655eddad1af570b478774576fcf5b5581c37d9b4a7c7a205385171ad00f4d0e6cb2da618ad33286030a#npm:5.2.1"],\
           ["@inquirer/type", "virtual:7da7e4385cb5febaae5a8e0bccf49618fb5ad329a16db1e3914569097a8157a559c1c86c764077ebcac97689f1c7e505b979ac6dc511f31315862c5703fbbfa7#npm:4.3.1"],\
+          ["@types/node", null]\
+        ],\
+        "packagePeers": [\
+          "@types/node"\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["virtual:f41c588ca4e4cdc4897991922272c3fdbb240d130b5d8353dc3bcecd2be78df6aff0f02c1810369a6d77bfe0cbb162fccb6be4cb9c58546635f452f26c884b53#npm:5.2.2", {\
+        "packageLocation": "./.yarn/__virtual__/@inquirer-input-virtual-91d5884e43/0/cache/@inquirer-input-npm-5.2.2-e601769f90-da0899ee5f.zip/node_modules/@inquirer/input/",\
+        "packageDependencies": [\
+          ["@inquirer/core", "virtual:3a468a7994840858ec2bc3444e49b2abd35669489b47795a9b2c4da6171d4089edb671453c228acd23936b2054dda0c0f7bdf05f56215df94b7e758b14a35d3a#npm:12.1.2"],\
+          ["@inquirer/input", "virtual:f41c588ca4e4cdc4897991922272c3fdbb240d130b5d8353dc3bcecd2be78df6aff0f02c1810369a6d77bfe0cbb162fccb6be4cb9c58546635f452f26c884b53#npm:5.2.2"],\
+          ["@inquirer/type", "virtual:3a468a7994840858ec2bc3444e49b2abd35669489b47795a9b2c4da6171d4089edb671453c228acd23936b2054dda0c0f7bdf05f56215df94b7e758b14a35d3a#npm:4.3.2"],\
           ["@types/node", null]\
         ],\
         "packagePeers": [\
@@ -2664,6 +2737,13 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/@inquirer-select-npm-5.3.1-d0e9d5de6d-286da53ec6.zip/node_modules/@inquirer/select/",\
         "packageDependencies": [\
           ["@inquirer/select", "npm:5.3.1"]\
+        ],\
+        "linkType": "SOFT"\
+      }],\
+      ["npm:5.3.2", {\
+        "packageLocation": "./.yarn/cache/@inquirer-select-npm-5.3.2-77da98b97a-5767c02bb1.zip/node_modules/@inquirer/select/",\
+        "packageDependencies": [\
+          ["@inquirer/select", "npm:5.3.2"]\
         ],\
         "linkType": "SOFT"\
       }],\
@@ -2681,6 +2761,21 @@ const RAW_RUNTIME_STATE =
           "@types/node"\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["virtual:f41c588ca4e4cdc4897991922272c3fdbb240d130b5d8353dc3bcecd2be78df6aff0f02c1810369a6d77bfe0cbb162fccb6be4cb9c58546635f452f26c884b53#npm:5.3.2", {\
+        "packageLocation": "./.yarn/__virtual__/@inquirer-select-virtual-c96c9a9ce5/0/cache/@inquirer-select-npm-5.3.2-77da98b97a-5767c02bb1.zip/node_modules/@inquirer/select/",\
+        "packageDependencies": [\
+          ["@inquirer/ansi", "npm:2.1.2"],\
+          ["@inquirer/core", "virtual:3a468a7994840858ec2bc3444e49b2abd35669489b47795a9b2c4da6171d4089edb671453c228acd23936b2054dda0c0f7bdf05f56215df94b7e758b14a35d3a#npm:12.1.2"],\
+          ["@inquirer/figures", "npm:2.1.1"],\
+          ["@inquirer/select", "virtual:f41c588ca4e4cdc4897991922272c3fdbb240d130b5d8353dc3bcecd2be78df6aff0f02c1810369a6d77bfe0cbb162fccb6be4cb9c58546635f452f26c884b53#npm:5.3.2"],\
+          ["@inquirer/type", "virtual:3a468a7994840858ec2bc3444e49b2abd35669489b47795a9b2c4da6171d4089edb671453c228acd23936b2054dda0c0f7bdf05f56215df94b7e758b14a35d3a#npm:4.3.2"],\
+          ["@types/node", null]\
+        ],\
+        "packagePeers": [\
+          "@types/node"\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["@inquirer/type", [\
@@ -2690,6 +2785,24 @@ const RAW_RUNTIME_STATE =
           ["@inquirer/type", "npm:4.3.1"]\
         ],\
         "linkType": "SOFT"\
+      }],\
+      ["npm:4.3.2", {\
+        "packageLocation": "./.yarn/cache/@inquirer-type-npm-4.3.2-68911ef9b8-5a59c51525.zip/node_modules/@inquirer/type/",\
+        "packageDependencies": [\
+          ["@inquirer/type", "npm:4.3.2"]\
+        ],\
+        "linkType": "SOFT"\
+      }],\
+      ["virtual:3a468a7994840858ec2bc3444e49b2abd35669489b47795a9b2c4da6171d4089edb671453c228acd23936b2054dda0c0f7bdf05f56215df94b7e758b14a35d3a#npm:4.3.2", {\
+        "packageLocation": "./.yarn/__virtual__/@inquirer-type-virtual-24c39a4c8f/0/cache/@inquirer-type-npm-4.3.2-68911ef9b8-5a59c51525.zip/node_modules/@inquirer/type/",\
+        "packageDependencies": [\
+          ["@inquirer/type", "virtual:3a468a7994840858ec2bc3444e49b2abd35669489b47795a9b2c4da6171d4089edb671453c228acd23936b2054dda0c0f7bdf05f56215df94b7e758b14a35d3a#npm:4.3.2"],\
+          ["@types/node", null]\
+        ],\
+        "packagePeers": [\
+          "@types/node"\
+        ],\
+        "linkType": "HARD"\
       }],\
       ["virtual:7da7e4385cb5febaae5a8e0bccf49618fb5ad329a16db1e3914569097a8157a559c1c86c764077ebcac97689f1c7e505b979ac6dc511f31315862c5703fbbfa7#npm:4.3.1", {\
         "packageLocation": "./.yarn/__virtual__/@inquirer-type-virtual-ace58d1fe9/0/cache/@inquirer-type-npm-4.3.1-9c17f1ee22-719d270b3d.zip/node_modules/@inquirer/type/",\
@@ -2930,16 +3043,6 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/@ioredis-commands-npm-2.4.0-468158d32a-b9454a5d32.zip/node_modules/@ioredis/commands/",\
         "packageDependencies": [\
           ["@ioredis/commands", "npm:2.4.0"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["@isaacs/fs-minipass", [\
-      ["npm:4.0.1", {\
-        "packageLocation": "./.yarn/cache/@isaacs-fs-minipass-npm-4.0.1-677026e841-4412e9e671.zip/node_modules/@isaacs/fs-minipass/",\
-        "packageDependencies": [\
-          ["@isaacs/fs-minipass", "npm:4.0.1"],\
-          ["minipass", "npm:7.1.3"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3418,44 +3521,12 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "SOFT"\
       }],\
-      ["virtual:0530b5cd76058ae03ed1428f816f43c66ce6fd78913bdb607a77bddc50f94673a2c3c895a276bf72372140fc46f03dab5a4e5f3527593c9bcdb61cc95c963fa4#npm:5.9.0", {\
-        "packageLocation": "./.yarn/__virtual__/@lerna-lite-cli-virtual-28b61d239e/0/cache/@lerna-lite-cli-npm-5.9.0-f59bf8d03d-de5233ccd7.zip/node_modules/@lerna-lite/cli/",\
+      ["npm:5.9.1", {\
+        "packageLocation": "./.yarn/cache/@lerna-lite-cli-npm-5.9.1-0b97d95926-d52e5b2c3e.zip/node_modules/@lerna-lite/cli/",\
         "packageDependencies": [\
-          ["@lerna-lite/cli", "virtual:0530b5cd76058ae03ed1428f816f43c66ce6fd78913bdb607a77bddc50f94673a2c3c895a276bf72372140fc46f03dab5a4e5f3527593c9bcdb61cc95c963fa4#npm:5.9.0"],\
-          ["@lerna-lite/core", "npm:5.9.0"],\
-          ["@lerna-lite/exec", null],\
-          ["@lerna-lite/init", "npm:5.9.0"],\
-          ["@lerna-lite/list", null],\
-          ["@lerna-lite/npmlog", "npm:5.4.1"],\
-          ["@lerna-lite/publish", "npm:5.9.0"],\
-          ["@lerna-lite/run", null],\
-          ["@lerna-lite/version", "npm:5.9.0"],\
-          ["@lerna-lite/watch", null],\
-          ["@types/lerna-lite__exec", null],\
-          ["@types/lerna-lite__list", null],\
-          ["@types/lerna-lite__publish", null],\
-          ["@types/lerna-lite__run", null],\
-          ["@types/lerna-lite__version", null],\
-          ["@types/lerna-lite__watch", null],\
-          ["dotenv", "npm:18.0.10"],\
-          ["import-local", "npm:3.2.0"],\
-          ["yargs", "npm:18.2.0"]\
+          ["@lerna-lite/cli", "npm:5.9.1"]\
         ],\
-        "packagePeers": [\
-          "@lerna-lite/exec",\
-          "@lerna-lite/list",\
-          "@lerna-lite/publish",\
-          "@lerna-lite/run",\
-          "@lerna-lite/version",\
-          "@lerna-lite/watch",\
-          "@types/lerna-lite__exec",\
-          "@types/lerna-lite__list",\
-          "@types/lerna-lite__publish",\
-          "@types/lerna-lite__run",\
-          "@types/lerna-lite__version",\
-          "@types/lerna-lite__watch"\
-        ],\
-        "linkType": "HARD"\
+        "linkType": "SOFT"\
       }],\
       ["virtual:55c5a1e208059b7e40598c4b10d331a3c296fb6fd1cb14ca8c0ba8384ec1c86e0c68364ca4feb26a8d186e52a94ddfba7fbda5af8aa67ce7512765c2431ff9c6#npm:5.9.0", {\
         "packageLocation": "./.yarn/__virtual__/@lerna-lite-cli-virtual-3078f51b49/0/cache/@lerna-lite-cli-npm-5.9.0-f59bf8d03d-de5233ccd7.zip/node_modules/@lerna-lite/cli/",\
@@ -3466,7 +3537,7 @@ const RAW_RUNTIME_STATE =
           ["@lerna-lite/init", "npm:5.9.0"],\
           ["@lerna-lite/list", "npm:5.9.0"],\
           ["@lerna-lite/npmlog", "npm:5.4.1"],\
-          ["@lerna-lite/publish", "npm:5.9.0"],\
+          ["@lerna-lite/publish", "npm:5.9.1"],\
           ["@lerna-lite/run", "npm:5.9.0"],\
           ["@lerna-lite/version", "npm:5.9.0"],\
           ["@lerna-lite/watch", null],\
@@ -3508,6 +3579,84 @@ const RAW_RUNTIME_STATE =
           ["@lerna-lite/publish", null],\
           ["@lerna-lite/run", null],\
           ["@lerna-lite/version", "npm:5.9.0"],\
+          ["@lerna-lite/watch", null],\
+          ["@types/lerna-lite__exec", null],\
+          ["@types/lerna-lite__list", null],\
+          ["@types/lerna-lite__publish", null],\
+          ["@types/lerna-lite__run", null],\
+          ["@types/lerna-lite__version", null],\
+          ["@types/lerna-lite__watch", null],\
+          ["dotenv", "npm:18.0.10"],\
+          ["import-local", "npm:3.2.0"],\
+          ["yargs", "npm:18.2.0"]\
+        ],\
+        "packagePeers": [\
+          "@lerna-lite/exec",\
+          "@lerna-lite/list",\
+          "@lerna-lite/publish",\
+          "@lerna-lite/run",\
+          "@lerna-lite/version",\
+          "@lerna-lite/watch",\
+          "@types/lerna-lite__exec",\
+          "@types/lerna-lite__list",\
+          "@types/lerna-lite__publish",\
+          "@types/lerna-lite__run",\
+          "@types/lerna-lite__version",\
+          "@types/lerna-lite__watch"\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["virtual:8c4c40cc2598bbb436f655e12e7c4e9363dffdb65e456130e0792a4b7a421132a3b85df0d49f3be0797362eaf363f2f034792a8e45545b344edb3c3b0f43550d#npm:5.9.1", {\
+        "packageLocation": "./.yarn/__virtual__/@lerna-lite-cli-virtual-f43dc27dbe/0/cache/@lerna-lite-cli-npm-5.9.1-0b97d95926-d52e5b2c3e.zip/node_modules/@lerna-lite/cli/",\
+        "packageDependencies": [\
+          ["@lerna-lite/cli", "virtual:8c4c40cc2598bbb436f655e12e7c4e9363dffdb65e456130e0792a4b7a421132a3b85df0d49f3be0797362eaf363f2f034792a8e45545b344edb3c3b0f43550d#npm:5.9.1"],\
+          ["@lerna-lite/core", "npm:5.9.1"],\
+          ["@lerna-lite/exec", null],\
+          ["@lerna-lite/init", "npm:5.9.1"],\
+          ["@lerna-lite/list", null],\
+          ["@lerna-lite/npmlog", "npm:5.4.1"],\
+          ["@lerna-lite/publish", null],\
+          ["@lerna-lite/run", null],\
+          ["@lerna-lite/version", "npm:5.9.1"],\
+          ["@lerna-lite/watch", null],\
+          ["@types/lerna-lite__exec", null],\
+          ["@types/lerna-lite__list", null],\
+          ["@types/lerna-lite__publish", null],\
+          ["@types/lerna-lite__run", null],\
+          ["@types/lerna-lite__version", null],\
+          ["@types/lerna-lite__watch", null],\
+          ["dotenv", "npm:18.0.10"],\
+          ["import-local", "npm:3.2.0"],\
+          ["yargs", "npm:18.2.0"]\
+        ],\
+        "packagePeers": [\
+          "@lerna-lite/exec",\
+          "@lerna-lite/list",\
+          "@lerna-lite/publish",\
+          "@lerna-lite/run",\
+          "@lerna-lite/version",\
+          "@lerna-lite/watch",\
+          "@types/lerna-lite__exec",\
+          "@types/lerna-lite__list",\
+          "@types/lerna-lite__publish",\
+          "@types/lerna-lite__run",\
+          "@types/lerna-lite__version",\
+          "@types/lerna-lite__watch"\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["virtual:b0d7dda6e62c06130802f4919557cf51e07dd0b69f088feae9754d6866efee3409582d1dc363a02cc4d9d1b33cda9f98680eeff84457e053cd1fdcc5632f46a8#npm:5.9.1", {\
+        "packageLocation": "./.yarn/__virtual__/@lerna-lite-cli-virtual-dbf3422927/0/cache/@lerna-lite-cli-npm-5.9.1-0b97d95926-d52e5b2c3e.zip/node_modules/@lerna-lite/cli/",\
+        "packageDependencies": [\
+          ["@lerna-lite/cli", "virtual:b0d7dda6e62c06130802f4919557cf51e07dd0b69f088feae9754d6866efee3409582d1dc363a02cc4d9d1b33cda9f98680eeff84457e053cd1fdcc5632f46a8#npm:5.9.1"],\
+          ["@lerna-lite/core", "npm:5.9.1"],\
+          ["@lerna-lite/exec", null],\
+          ["@lerna-lite/init", "npm:5.9.1"],\
+          ["@lerna-lite/list", null],\
+          ["@lerna-lite/npmlog", "npm:5.4.1"],\
+          ["@lerna-lite/publish", "npm:5.9.1"],\
+          ["@lerna-lite/run", null],\
+          ["@lerna-lite/version", "npm:5.9.1"],\
           ["@lerna-lite/watch", null],\
           ["@types/lerna-lite__exec", null],\
           ["@types/lerna-lite__list", null],\
@@ -3636,6 +3785,28 @@ const RAW_RUNTIME_STATE =
           ["zeptomatch", "npm:2.1.0"]\
         ],\
         "linkType": "HARD"\
+      }],\
+      ["npm:5.9.1", {\
+        "packageLocation": "./.yarn/cache/@lerna-lite-core-npm-5.9.1-f41c588ca4-deff8c5f05.zip/node_modules/@lerna-lite/core/",\
+        "packageDependencies": [\
+          ["@inquirer/expand", "virtual:f41c588ca4e4cdc4897991922272c3fdbb240d130b5d8353dc3bcecd2be78df6aff0f02c1810369a6d77bfe0cbb162fccb6be4cb9c58546635f452f26c884b53#npm:5.2.2"],\
+          ["@inquirer/input", "virtual:f41c588ca4e4cdc4897991922272c3fdbb240d130b5d8353dc3bcecd2be78df6aff0f02c1810369a6d77bfe0cbb162fccb6be4cb9c58546635f452f26c884b53#npm:5.2.2"],\
+          ["@inquirer/select", "virtual:f41c588ca4e4cdc4897991922272c3fdbb240d130b5d8353dc3bcecd2be78df6aff0f02c1810369a6d77bfe0cbb162fccb6be4cb9c58546635f452f26c884b53#npm:5.3.2"],\
+          ["@lerna-lite/core", "npm:5.9.1"],\
+          ["@lerna-lite/npmlog", "npm:5.4.1"],\
+          ["@npmcli/run-script", "npm:10.0.4"],\
+          ["ci-info", "npm:4.5.0"],\
+          ["json5", "npm:2.2.3"],\
+          ["lilconfig", "npm:3.1.5"],\
+          ["npm-package-arg", "npm:13.0.2"],\
+          ["tinyexec", "npm:1.5.0"],\
+          ["verkit", "npm:0.5.0"],\
+          ["write-file-atomic", "npm:7.0.1"],\
+          ["write-json-file", "npm:7.0.0"],\
+          ["yaml", "npm:2.9.1"],\
+          ["zeptomatch", "npm:2.1.0"]\
+        ],\
+        "linkType": "HARD"\
       }]\
     ]],\
     ["@lerna-lite/init", [\
@@ -3644,6 +3815,15 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["@lerna-lite/core", "npm:5.9.0"],\
           ["@lerna-lite/init", "npm:5.9.0"],\
+          ["write-json-file", "npm:7.0.0"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:5.9.1", {\
+        "packageLocation": "./.yarn/cache/@lerna-lite-init-npm-5.9.1-3b804fdc86-39450ee86e.zip/node_modules/@lerna-lite/init/",\
+        "packageDependencies": [\
+          ["@lerna-lite/core", "npm:5.9.1"],\
+          ["@lerna-lite/init", "npm:5.9.1"],\
           ["write-json-file", "npm:7.0.0"]\
         ],\
         "linkType": "HARD"\
@@ -3694,14 +3874,14 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["@lerna-lite/publish", [\
-      ["npm:5.9.0", {\
-        "packageLocation": "./.yarn/cache/@lerna-lite-publish-npm-5.9.0-0530b5cd76-585e917889.zip/node_modules/@lerna-lite/publish/",\
+      ["npm:5.9.1", {\
+        "packageLocation": "./.yarn/cache/@lerna-lite-publish-npm-5.9.1-b0d7dda6e6-fa28f11660.zip/node_modules/@lerna-lite/publish/",\
         "packageDependencies": [\
-          ["@lerna-lite/cli", "virtual:0530b5cd76058ae03ed1428f816f43c66ce6fd78913bdb607a77bddc50f94673a2c3c895a276bf72372140fc46f03dab5a4e5f3527593c9bcdb61cc95c963fa4#npm:5.9.0"],\
-          ["@lerna-lite/core", "npm:5.9.0"],\
+          ["@lerna-lite/cli", "virtual:b0d7dda6e62c06130802f4919557cf51e07dd0b69f088feae9754d6866efee3409582d1dc363a02cc4d9d1b33cda9f98680eeff84457e053cd1fdcc5632f46a8#npm:5.9.1"],\
+          ["@lerna-lite/core", "npm:5.9.1"],\
           ["@lerna-lite/npmlog", "npm:5.4.1"],\
-          ["@lerna-lite/publish", "npm:5.9.0"],\
-          ["@lerna-lite/version", "npm:5.9.0"],\
+          ["@lerna-lite/publish", "npm:5.9.1"],\
+          ["@lerna-lite/version", "npm:5.9.1"],\
           ["@npmcli/arborist", "npm:9.9.4"],\
           ["@npmcli/package-json", "npm:7.0.5"],\
           ["ci-info", "npm:4.5.0"],\
@@ -3710,9 +3890,9 @@ const RAW_RUNTIME_STATE =
           ["npm-package-arg", "npm:13.0.2"],\
           ["npm-packlist", "npm:10.0.4"],\
           ["npm-registry-fetch", "npm:19.1.1"],\
-          ["pacote", "npm:21.5.3"],\
+          ["pacote", "patch:pacote@npm%3A21.5.3#~/.yarn/patches/pacote-21.5.3-tar8.patch::version=21.5.3&hash=f58ea7"],\
           ["ssri", "npm:13.0.1"],\
-          ["tar", "npm:7.5.24"],\
+          ["tar", "npm:8.1.2"],\
           ["verkit", "npm:0.5.0"]\
         ],\
         "linkType": "HARD"\
@@ -3735,12 +3915,37 @@ const RAW_RUNTIME_STATE =
       ["npm:5.9.0", {\
         "packageLocation": "./.yarn/cache/@lerna-lite-version-npm-5.9.0-7d769be5a7-f8a661f6d3.zip/node_modules/@lerna-lite/version/",\
         "packageDependencies": [\
-          ["@conventional-changelog/git-client", "virtual:7d769be5a765f38d9d745b540c3124c0783b1c1d112a10ba45c8df87df5da46b651bfd4d4eacf23f34490e37a6cda4e132739d8d1ecc71f2c2827f332d393da0#npm:3.2.0"],\
+          ["@conventional-changelog/git-client", "virtual:8c4c40cc2598bbb436f655e12e7c4e9363dffdb65e456130e0792a4b7a421132a3b85df0d49f3be0797362eaf363f2f034792a8e45545b344edb3c3b0f43550d#npm:3.2.0"],\
           ["@conventional-changelog/template", "npm:1.4.1"],\
           ["@lerna-lite/cli", "virtual:7d769be5a765f38d9d745b540c3124c0783b1c1d112a10ba45c8df87df5da46b651bfd4d4eacf23f34490e37a6cda4e132739d8d1ecc71f2c2827f332d393da0#npm:5.9.0"],\
           ["@lerna-lite/core", "npm:5.9.0"],\
           ["@lerna-lite/npmlog", "npm:5.4.1"],\
           ["@lerna-lite/version", "npm:5.9.0"],\
+          ["@octokit/plugin-enterprise-rest", "npm:6.0.1"],\
+          ["@octokit/rest", "npm:22.0.1"],\
+          ["conventional-changelog", "npm:8.1.3"],\
+          ["conventional-changelog-angular", "npm:9.4.0"],\
+          ["conventional-changelog-writer", "npm:9.3.0"],\
+          ["conventional-commits-parser", "npm:7.1.4"],\
+          ["conventional-recommended-bump", "npm:12.1.1"],\
+          ["git-url-parse", "npm:16.1.0"],\
+          ["handlebars", "npm:4.7.10"],\
+          ["npm-package-arg", "npm:13.0.2"],\
+          ["verkit", "npm:0.5.0"],\
+          ["write-json-file", "npm:7.0.0"],\
+          ["zeptomatch", "npm:2.1.0"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:5.9.1", {\
+        "packageLocation": "./.yarn/cache/@lerna-lite-version-npm-5.9.1-8c4c40cc25-5bd2ef9b9f.zip/node_modules/@lerna-lite/version/",\
+        "packageDependencies": [\
+          ["@conventional-changelog/git-client", "virtual:8c4c40cc2598bbb436f655e12e7c4e9363dffdb65e456130e0792a4b7a421132a3b85df0d49f3be0797362eaf363f2f034792a8e45545b344edb3c3b0f43550d#npm:3.2.0"],\
+          ["@conventional-changelog/template", "npm:1.4.1"],\
+          ["@lerna-lite/cli", "virtual:8c4c40cc2598bbb436f655e12e7c4e9363dffdb65e456130e0792a4b7a421132a3b85df0d49f3be0797362eaf363f2f034792a8e45545b344edb3c3b0f43550d#npm:5.9.1"],\
+          ["@lerna-lite/core", "npm:5.9.1"],\
+          ["@lerna-lite/npmlog", "npm:5.4.1"],\
+          ["@lerna-lite/version", "npm:5.9.1"],\
           ["@octokit/plugin-enterprise-rest", "npm:6.0.1"],\
           ["@octokit/rest", "npm:22.0.1"],\
           ["conventional-changelog", "npm:8.1.3"],\
@@ -3768,17 +3973,17 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["@mapbox/node-pre-gyp", [\
-      ["npm:2.0.3", {\
-        "packageLocation": "./.yarn/cache/@mapbox-node-pre-gyp-npm-2.0.3-4606feb049-fed553eb8a.zip/node_modules/@mapbox/node-pre-gyp/",\
+      ["patch:@mapbox/node-pre-gyp@npm%3A2.0.3#~/.yarn/patches/@mapbox-node-pre-gyp-2.0.3-tar8.patch::version=2.0.3&hash=1a762c", {\
+        "packageLocation": "./.yarn/cache/@mapbox-node-pre-gyp-patch-07c50dc736-69e7efce17.zip/node_modules/@mapbox/node-pre-gyp/",\
         "packageDependencies": [\
-          ["@mapbox/node-pre-gyp", "npm:2.0.3"],\
+          ["@mapbox/node-pre-gyp", "patch:@mapbox/node-pre-gyp@npm%3A2.0.3#~/.yarn/patches/@mapbox-node-pre-gyp-2.0.3-tar8.patch::version=2.0.3&hash=1a762c"],\
           ["consola", "npm:3.4.2"],\
           ["detect-libc", "npm:2.1.2"],\
           ["https-proxy-agent", "npm:7.0.6"],\
-          ["node-fetch", "virtual:4606feb049377ee5a54506d5a03de8f80318bfa3f34a29f0602ad200641dfc56383695e05e0277c449c784a6954a15c2d6cccf21c22d052d2efd7f566da96a16#npm:2.7.0"],\
+          ["node-fetch", "virtual:07c50dc736ad8bccf4dac5b3b4a241b1475a35b928732228cf356c3bc59c61af1982fc053f89d5c8c477cf41a2e06fef090470881189336177efe7418f9b727c#npm:2.7.0"],\
           ["nopt", "npm:8.1.0"],\
           ["semver", "npm:7.8.6"],\
-          ["tar", "npm:7.5.24"]\
+          ["tar", "npm:8.1.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3835,7 +4040,7 @@ const RAW_RUNTIME_STATE =
           ["npm-package-arg", "npm:13.0.2"],\
           ["npm-pick-manifest", "npm:11.0.3"],\
           ["npm-registry-fetch", "npm:19.1.1"],\
-          ["pacote", "npm:21.5.3"],\
+          ["pacote", "patch:pacote@npm%3A21.5.3#~/.yarn/patches/pacote-21.5.3-tar8.patch::version=21.5.3&hash=f58ea7"],\
           ["parse-conflict-json", "npm:5.0.1"],\
           ["proc-log", "npm:6.1.0"],\
           ["proggy", "npm:4.0.0"],\
@@ -3907,7 +4112,7 @@ const RAW_RUNTIME_STATE =
           ["@npmcli/metavuln-calculator", "npm:9.0.3"],\
           ["cacache", "npm:20.0.4"],\
           ["json-parse-even-better-errors", "npm:5.0.0"],\
-          ["pacote", "npm:21.5.3"],\
+          ["pacote", "patch:pacote@npm%3A21.5.3#~/.yarn/patches/pacote-21.5.3-tar8.patch::version=21.5.3&hash=f58ea7"],\
           ["proc-log", "npm:6.1.0"],\
           ["semver", "npm:7.8.6"]\
         ],\
@@ -3985,7 +4190,7 @@ const RAW_RUNTIME_STATE =
           ["@npmcli/package-json", "npm:7.0.5"],\
           ["@npmcli/promise-spawn", "npm:9.0.2"],\
           ["@npmcli/run-script", "npm:10.0.4"],\
-          ["node-gyp", "npm:12.4.0"],\
+          ["node-gyp", "patch:node-gyp@npm%3A12.4.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=12.4.0&hash=3a62e7"],\
           ["proc-log", "npm:6.1.0"]\
         ],\
         "linkType": "HARD"\
@@ -5165,7 +5370,7 @@ const RAW_RUNTIME_STATE =
           ["detect-libc", "npm:2.1.2"],\
           ["is-glob", "npm:4.0.3"],\
           ["node-addon-api", "npm:7.1.1"],\
-          ["node-gyp", "npm:13.1.0"],\
+          ["node-gyp", "patch:node-gyp@npm%3A13.1.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=13.1.0&hash=3a62e7"],\
           ["picomatch", "npm:4.0.7"]\
         ],\
         "linkType": "HARD"\
@@ -6012,7 +6217,7 @@ const RAW_RUNTIME_STATE =
           ["@eslint/js", "virtual:55c5a1e208059b7e40598c4b10d331a3c296fb6fd1cb14ca8c0ba8384ec1c86e0c68364ca4feb26a8d186e52a94ddfba7fbda5af8aa67ce7512765c2431ff9c6#npm:10.0.1"],\
           ["@lerna-lite/cli", "virtual:55c5a1e208059b7e40598c4b10d331a3c296fb6fd1cb14ca8c0ba8384ec1c86e0c68364ca4feb26a8d186e52a94ddfba7fbda5af8aa67ce7512765c2431ff9c6#npm:5.9.0"],\
           ["@lerna-lite/list", "npm:5.9.0"],\
-          ["@lerna-lite/publish", "npm:5.9.0"],\
+          ["@lerna-lite/publish", "npm:5.9.1"],\
           ["@lerna-lite/run", "npm:5.9.0"],\
           ["@lerna-lite/version", "npm:5.9.0"],\
           ["@standard-red-notes/server-monorepo", "workspace:."],\
@@ -8741,7 +8946,7 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["better-sqlite3", "npm:13.2.0"],\
           ["node-addon-api", "npm:8.9.2"],\
-          ["node-gyp", "npm:13.1.0"]\
+          ["node-gyp", "patch:node-gyp@npm%3A13.1.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=13.1.0&hash=3a62e7"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -8991,15 +9196,6 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/char-regex-npm-1.0.2-ecade5f97f-1ec5c2906a.zip/node_modules/char-regex/",\
         "packageDependencies": [\
           ["char-regex", "npm:1.0.2"]\
-        ],\
-        "linkType": "HARD"\
-      }]\
-    ]],\
-    ["chownr", [\
-      ["npm:3.0.0", {\
-        "packageLocation": "./.yarn/cache/chownr-npm-3.0.0-5275e85d25-b63cb1f73d.zip/node_modules/chownr/",\
-        "packageDependencies": [\
-          ["chownr", "npm:3.0.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -10575,7 +10771,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/unplugged/fsevents-patch-6b67494872/node_modules/fsevents/",\
         "packageDependencies": [\
           ["fsevents", "patch:fsevents@npm%3A2.3.3#optional!builtin<compat/fsevents>::version=2.3.3&hash=df0bf1"],\
-          ["node-gyp", "npm:13.1.0"]\
+          ["node-gyp", "patch:node-gyp@npm%3A13.1.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=13.1.0&hash=3a62e7"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -10795,7 +10991,7 @@ const RAW_RUNTIME_STATE =
       ["npm:1.13.1", {\
         "packageLocation": "./.yarn/unplugged/grpc-tools-npm-1.13.1-006a1c9f04/node_modules/grpc-tools/",\
         "packageDependencies": [\
-          ["@mapbox/node-pre-gyp", "npm:2.0.3"],\
+          ["@mapbox/node-pre-gyp", "patch:@mapbox/node-pre-gyp@npm%3A2.0.3#~/.yarn/patches/@mapbox-node-pre-gyp-2.0.3-tar8.patch::version=2.0.3&hash=1a762c"],\
           ["grpc-tools", "npm:1.13.1"]\
         ],\
         "linkType": "HARD"\
@@ -13041,7 +13237,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/unplugged/node-addon-api-npm-7.1.1-bfb302df19/node_modules/node-addon-api/",\
         "packageDependencies": [\
           ["node-addon-api", "npm:7.1.1"],\
-          ["node-gyp", "npm:13.1.0"]\
+          ["node-gyp", "patch:node-gyp@npm%3A13.1.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=13.1.0&hash=3a62e7"]\
         ],\
         "linkType": "HARD"\
       }],\
@@ -13049,7 +13245,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/unplugged/node-addon-api-npm-8.9.2-ddb0933387/node_modules/node-addon-api/",\
         "packageDependencies": [\
           ["node-addon-api", "npm:8.9.2"],\
-          ["node-gyp", "npm:13.1.0"]\
+          ["node-gyp", "patch:node-gyp@npm%3A13.1.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=13.1.0&hash=3a62e7"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -13062,12 +13258,12 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "SOFT"\
       }],\
-      ["virtual:4606feb049377ee5a54506d5a03de8f80318bfa3f34a29f0602ad200641dfc56383695e05e0277c449c784a6954a15c2d6cccf21c22d052d2efd7f566da96a16#npm:2.7.0", {\
-        "packageLocation": "./.yarn/__virtual__/node-fetch-virtual-6a8c8e35dd/0/cache/node-fetch-npm-2.7.0-587d57004e-b24f8a3dc9.zip/node_modules/node-fetch/",\
+      ["virtual:07c50dc736ad8bccf4dac5b3b4a241b1475a35b928732228cf356c3bc59c61af1982fc053f89d5c8c477cf41a2e06fef090470881189336177efe7418f9b727c#npm:2.7.0", {\
+        "packageLocation": "./.yarn/__virtual__/node-fetch-virtual-6a50f71e87/0/cache/node-fetch-npm-2.7.0-587d57004e-b24f8a3dc9.zip/node_modules/node-fetch/",\
         "packageDependencies": [\
           ["@types/encoding", null],\
           ["encoding", null],\
-          ["node-fetch", "virtual:4606feb049377ee5a54506d5a03de8f80318bfa3f34a29f0602ad200641dfc56383695e05e0277c449c784a6954a15c2d6cccf21c22d052d2efd7f566da96a16#npm:2.7.0"],\
+          ["node-fetch", "virtual:07c50dc736ad8bccf4dac5b3b4a241b1475a35b928732228cf356c3bc59c61af1982fc053f89d5c8c477cf41a2e06fef090470881189336177efe7418f9b727c#npm:2.7.0"],\
           ["whatwg-url", "npm:5.0.0"]\
         ],\
         "packagePeers": [\
@@ -13078,34 +13274,34 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["node-gyp", [\
-      ["npm:12.4.0", {\
-        "packageLocation": "./.yarn/unplugged/node-gyp-npm-12.4.0-f7babd45bd/node_modules/node-gyp/",\
+      ["patch:node-gyp@npm%3A12.4.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=12.4.0&hash=3a62e7", {\
+        "packageLocation": "./.yarn/unplugged/node-gyp-patch-e64acf85b1/node_modules/node-gyp/",\
         "packageDependencies": [\
           ["env-paths", "npm:2.2.1"],\
           ["exponential-backoff", "npm:3.1.3"],\
           ["graceful-fs", "npm:4.2.12"],\
-          ["node-gyp", "npm:12.4.0"],\
+          ["node-gyp", "patch:node-gyp@npm%3A12.4.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=12.4.0&hash=3a62e7"],\
           ["nopt", "npm:9.0.0"],\
           ["proc-log", "npm:6.1.0"],\
           ["semver", "npm:7.8.6"],\
-          ["tar", "npm:7.5.24"],\
+          ["tar", "npm:8.1.2"],\
           ["tinyglobby", "npm:0.2.17"],\
           ["undici", "npm:6.29.1"],\
           ["which", "npm:6.0.1"]\
         ],\
         "linkType": "HARD"\
       }],\
-      ["npm:13.1.0", {\
-        "packageLocation": "./.yarn/unplugged/node-gyp-npm-13.1.0-f9d5b0b5a3/node_modules/node-gyp/",\
+      ["patch:node-gyp@npm%3A13.1.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=13.1.0&hash=3a62e7", {\
+        "packageLocation": "./.yarn/unplugged/node-gyp-patch-a6ca99e905/node_modules/node-gyp/",\
         "packageDependencies": [\
           ["env-paths", "npm:2.2.1"],\
           ["exponential-backoff", "npm:3.1.3"],\
           ["graceful-fs", "npm:4.2.12"],\
-          ["node-gyp", "npm:13.1.0"],\
+          ["node-gyp", "patch:node-gyp@npm%3A13.1.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=13.1.0&hash=3a62e7"],\
           ["nopt", "npm:10.0.1"],\
           ["proc-log", "npm:7.0.0"],\
           ["semver", "npm:7.8.6"],\
-          ["tar", "npm:7.5.24"],\
+          ["tar", "npm:8.1.2"],\
           ["tinyglobby", "npm:0.2.17"],\
           ["undici", "npm:8.14.0"],\
           ["which", "npm:7.0.0"]\
@@ -13483,8 +13679,8 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["pacote", [\
-      ["npm:21.5.3", {\
-        "packageLocation": "./.yarn/cache/pacote-npm-21.5.3-8689ccba7d-df8671f40d.zip/node_modules/pacote/",\
+      ["patch:pacote@npm%3A21.5.3#~/.yarn/patches/pacote-21.5.3-tar8.patch::version=21.5.3&hash=f58ea7", {\
+        "packageLocation": "./.yarn/cache/pacote-patch-4888662ea9-aa1ddacfd4.zip/node_modules/pacote/",\
         "packageDependencies": [\
           ["@gar/promise-retry", "npm:1.0.3"],\
           ["@npmcli/git", "npm:7.0.2"],\
@@ -13499,11 +13695,11 @@ const RAW_RUNTIME_STATE =
           ["npm-packlist", "npm:10.0.4"],\
           ["npm-pick-manifest", "npm:11.0.3"],\
           ["npm-registry-fetch", "npm:19.1.1"],\
-          ["pacote", "npm:21.5.3"],\
+          ["pacote", "patch:pacote@npm%3A21.5.3#~/.yarn/patches/pacote-21.5.3-tar8.patch::version=21.5.3&hash=f58ea7"],\
           ["proc-log", "npm:6.1.0"],\
           ["sigstore", "npm:4.1.1"],\
           ["ssri", "npm:13.0.1"],\
-          ["tar", "npm:7.5.24"]\
+          ["tar", "npm:8.1.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -14771,15 +14967,10 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["tar", [\
-      ["npm:7.5.24", {\
-        "packageLocation": "./.yarn/cache/tar-npm-7.5.24-b10c5a5f74-9156541c8e.zip/node_modules/tar/",\
+      ["npm:8.1.2", {\
+        "packageLocation": "./.yarn/cache/tar-npm-8.1.2-b4bf372c82-f1a8ead507.zip/node_modules/tar/",\
         "packageDependencies": [\
-          ["@isaacs/fs-minipass", "npm:4.0.1"],\
-          ["chownr", "npm:3.0.0"],\
-          ["minipass", "npm:7.1.3"],\
-          ["minizlib", "npm:3.1.0"],\
-          ["tar", "npm:7.5.24"],\
-          ["yallist", "npm:5.0.0"]\
+          ["tar", "npm:8.1.2"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -14804,7 +14995,7 @@ const RAW_RUNTIME_STATE =
           ["bmp-js", "npm:0.1.0"],\
           ["idb-keyval", "npm:6.3.0"],\
           ["is-url", "npm:1.2.4"],\
-          ["node-fetch", "virtual:4606feb049377ee5a54506d5a03de8f80318bfa3f34a29f0602ad200641dfc56383695e05e0277c449c784a6954a15c2d6cccf21c22d052d2efd7f566da96a16#npm:2.7.0"],\
+          ["node-fetch", "virtual:07c50dc736ad8bccf4dac5b3b4a241b1475a35b928732228cf356c3bc59c61af1982fc053f89d5c8c477cf41a2e06fef090470881189336177efe7418f9b727c#npm:2.7.0"],\
           ["opencollective-postinstall", "npm:2.0.3"],\
           ["regenerator-runtime", "npm:0.13.11"],\
           ["tesseract.js", "npm:7.0.0"],\
@@ -14868,6 +15059,13 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/tinyexec-npm-1.4.0-721af5db23-2b92642758.zip/node_modules/tinyexec/",\
         "packageDependencies": [\
           ["tinyexec", "npm:1.4.0"]\
+        ],\
+        "linkType": "HARD"\
+      }],\
+      ["npm:1.5.0", {\
+        "packageLocation": "./.yarn/cache/tinyexec-npm-1.5.0-d5051ca9ec-c191cf7a3d.zip/node_modules/tinyexec/",\
+        "packageDependencies": [\
+          ["tinyexec", "npm:1.5.0"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -16026,13 +16224,6 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/cache/yallist-npm-4.0.0-b493d9e907-4cb02b42b8.zip/node_modules/yallist/",\
         "packageDependencies": [\
           ["yallist", "npm:4.0.0"]\
-        ],\
-        "linkType": "HARD"\
-      }],\
-      ["npm:5.0.0", {\
-        "packageLocation": "./.yarn/cache/yallist-npm-5.0.0-8732dd9f1c-1884d272d4.zip/node_modules/yallist/",\
-        "packageDependencies": [\
-          ["yallist", "npm:5.0.0"]\
         ],\
         "linkType": "HARD"\
       }]\

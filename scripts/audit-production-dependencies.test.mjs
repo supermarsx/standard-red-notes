@@ -436,12 +436,12 @@ test("the app security graph preserves the patched dependency graph", () => {
   assert.match(
     validateAppSecurityGraph(
       appPackage.replace(
-        '"node-gyp@npm:latest": "12.4.0"',
+        '"node-gyp@npm:latest": "patch:node-gyp@npm%3A12.4.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch"',
         '"node-gyp@npm:latest": "9.4.0"',
       ),
       appLock,
     ).join("\n"),
-    /security resolution node-gyp@npm:latest must remain 12\.4\.0/,
+    /security resolution node-gyp@npm:latest must remain patch:node-gyp@npm%3A12\.4\.0/,
   );
   assert.match(
     validateAppSecurityGraph(
@@ -615,8 +615,15 @@ test("every Yarn domain keeps security-sensitive packages on patched floors", ()
       "app/yarn.lock",
       "tar",
       '"tar@npm:^7.4.0, tar@npm:^7.4.3, tar@npm:^7.5.10, tar@npm:^7.5.22, tar@npm:^7.5.4, tar@npm:^7.5.7":',
-      "7.5.22",
-      "7.5.20",
+      "8.0.2",
+      "7.5.24",
+    ],
+    [
+      "server/yarn.lock",
+      "tar",
+      '"tar@npm:^8.0.0":',
+      "8.0.2",
+      "8.0.1",
     ],
   ]) {
     // Synthetic fixtures keep downgrade coverage for supported versions even when

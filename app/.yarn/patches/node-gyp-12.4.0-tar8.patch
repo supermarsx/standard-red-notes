@@ -1,0 +1,32 @@
+diff --git a/lib/install.js b/lib/install.js
+--- a/lib/install.js
++++ b/lib/install.js
+@@ -231,12 +231,22 @@
+                 contentShasums[filename] = checksum
+                 log.verbose('content checksum', filename, checksum)
+               }),
+-              tar.extract({
+-                strip: 1,
+-                cwd: tarExtractDir,
+-                filter: isValid,
+-                onwarn
+-              })
++              async input => {
++                const iterator = input[Symbol.asyncIterator]()
++                let pending = Promise.resolve({ done: false })
++                const next = () => (pending = pending.then(part => part.done ? part : iterator.next()))
++                await tar.extract({
++                  input: { [Symbol.asyncIterator]: () => ({ next }) },
++                  strip: 1,
++                  cwd: tarExtractDir,
++                  filter: isValid,
++                  onwarn
++                })
++                // tar stops at the archive end marker. Hash the entire response.
++                while (!(await next()).done) {
++                  // The checksum transform accounts for each remaining chunk.
++                }
++              }
+             )
+           } catch (err) {
+           // something went wrong downloading the tarball?

@@ -7,6 +7,7 @@ WORKDIR /opt/standard-red-notes
 RUN npm install -g corepack@0.36.0 && corepack enable
 
 COPY package.json yarn.lock .yarnrc.yml ./
+COPY .yarn/patches/ ./.yarn/patches/
 COPY mcp/package.json ./mcp/
 COPY openclaw/package.json ./openclaw/
 

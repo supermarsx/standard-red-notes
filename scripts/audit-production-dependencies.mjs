@@ -567,9 +567,9 @@ const yarnSecurityPatchFloors = Object.freeze({
     }),
   }),
   tar: Object.freeze({
-    minimumMajor: 7,
+    minimumMajor: 8,
     floors: Object.freeze({
-      7: Object.freeze([7, 5, 21]),
+      8: Object.freeze([8, 0, 2]),
     }),
   }),
 });
@@ -677,7 +677,8 @@ export function validateAppSecurityGraph(packageJsonText, lockfile) {
     "lodash-es@npm:4.17.21": "4.18.1",
     "nanoid@npm:3.3.3": "3.3.20",
     "nanoid@npm:4.0.2": "5.1.16",
-    "node-gyp@npm:latest": "12.4.0",
+    "node-gyp@npm:latest":
+      "patch:node-gyp@npm%3A12.4.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch",
     "path-to-regexp@npm:0.1.7": "0.1.13",
     "path-to-regexp@npm:~0.1.12": "0.1.13",
     protobufjs: "7.6.6",
