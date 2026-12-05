@@ -1,4 +1,7 @@
+/** @jest-environment jsdom */
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { ContentType } from '@standardnotes/snjs'
+import { addToast } from '@standardnotes/toast'
 
 import { deleteLargestItem } from './storageItemActions'
 
@@ -34,6 +37,7 @@ const applicationWithItem = (contentType: string) => {
         findItem: jest.fn().mockReturnValue({
           uuid: 'item-uuid',
           content_type: contentType,
+          name: 'draft.pdf',
         }),
       },
       mutator: { deleteItems },
@@ -47,6 +51,11 @@ const applicationWithItem = (contentType: string) => {
 }
 
 describe('deleteLargestItem', () => {
+  beforeAll(async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+  })
+
   it.each([
     ContentType.TYPES.ItemsKey,
     ContentType.TYPES.KeySystemItemsKey,
@@ -77,5 +86,23 @@ describe('deleteLargestItem', () => {
     await expect(deleteLargestItem(application, row(ContentType.TYPES.Note))).resolves.toBe(false)
     expect(deleteItems).not.toHaveBeenCalled()
     expect(sync).not.toHaveBeenCalled()
+  })
+
+  it('uses the active language for a pending file deletion result and preserves the file name', async () => {
+    const { application, deleteFile } = applicationWithItem(ContentType.TYPES.File)
+    let finish!: () => void
+    deleteFile.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finish = resolve
+      }),
+    )
+
+    const deletion = deleteLargestItem(application, row(ContentType.TYPES.File))
+    expect(addToast).toHaveBeenCalledWith({ type: 'loading', message: 'Deleting file “draft.pdf”…' })
+    await changeLanguage('pt-PT')
+    finish()
+
+    await expect(deletion).resolves.toBe(true)
+    expect(addToast).toHaveBeenCalledWith({ type: 'success', message: 'Ficheiro «draft.pdf» eliminado.' })
   })
 })

@@ -45,6 +45,7 @@ import webhookSettings from './webhookSettings'
 import { noteReminderDetails } from './noteReminderDetails'
 import { reminderListDetails } from './reminderListDetails'
 import { deviceStorageDetails } from './deviceStorageDetails'
+import { deviceStorageItems } from './deviceStorageItems'
 
 const settings = {
   ...assistantSelectionTools,
@@ -57,6 +58,7 @@ const settings = {
   ...noteReminderDetails,
   ...reminderListDetails,
   ...deviceStorageDetails,
+  ...deviceStorageItems,
   ...interfaceAppearanceDetails,
   ...customThemeSettings,
   ...assistantConnectionModel,

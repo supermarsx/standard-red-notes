@@ -24,11 +24,12 @@ import { confirmDialog } from '@standardnotes/ui-services'
 import { BYTES_PER_GB, BYTES_PER_MB, resolveStorageCapState, STORAGE_CAP_UNLIMITED } from './storageCap'
 import {
   contentTypeDescription,
-  contentTypeLabel,
   loadCachedSnapshot,
   localizeStorageSource,
   percentOf,
   saveCachedSnapshot,
+  storageNamespaces,
+  translatedContentTypeLabel,
 } from './storageDisplay'
 import { deleteLargestItem, exportLargestItems, openLargestItem } from './storageItemActions'
 import {
@@ -96,8 +97,15 @@ const encodeCustomCap = (amount: string, unit: CapUnit): number | undefined => {
  * a fresh scan runs in the background.
  */
 const Storage: FunctionComponent<Props> = ({ application }: Props) => {
-  const { t, i18n } = useTranslation(['settings', 'common', 'editor'])
+  const { t, i18n } = useTranslation(storageNamespaces)
   const locale = i18n.resolvedLanguage
+  const labelPresentation = useMemo(
+    () => ({
+      untitledNote: t('editor:assistantUntitledNote'),
+      typeLabel: (type: string | undefined) => translatedContentTypeLabel(type, t),
+    }),
+    [t],
+  )
   const displayBytes = (bytes: number) => formatBytes(bytes, locale)
   const percent = useMemo(
     () => new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }),
@@ -295,7 +303,7 @@ const Storage: FunctionComponent<Props> = ({ application }: Props) => {
       // Confirm HERE before deleting user content. System records never reach this
       // handler: both the UI and deleteLargestItem enforce that boundary.
       const found = application.items.findItem(row.uuid)
-      const label = resolveStorageItemLabel(found, row.uuid, row.contentType)
+      const label = resolveStorageItemLabel(found, row.uuid, row.contentType, labelPresentation)
       const localOnly = Boolean(found && 'localOnly' in found && found.localOnly)
       const confirmed = await confirmDialog({
         title: t('deviceStorageDeleteItem'),
@@ -323,7 +331,7 @@ const Storage: FunctionComponent<Props> = ({ application }: Props) => {
         setBusy(false)
       }
     },
-    [application, t],
+    [application, labelPresentation, t],
   )
 
   const handleExport = useCallback(
@@ -501,7 +509,7 @@ const Storage: FunctionComponent<Props> = ({ application }: Props) => {
                   <div key={bucket.contentType}>
                     <div className="flex items-baseline justify-between text-sm lg:text-xs">
                       <span className="font-medium" title={bucket.contentType}>
-                        {contentTypeLabel(bucket.contentType)}
+                        {labelPresentation.typeLabel(bucket.contentType) ?? bucket.contentType}
                       </span>
                       <span className="text-passive-1">
                         {displayBytes(bucket.bytes)} · {t('deviceStorageItemCount', { count: bucket.count })} ·{' '}
@@ -511,7 +519,7 @@ const Storage: FunctionComponent<Props> = ({ application }: Props) => {
                     <div className="bg-passive-3 mt-1 h-1.5 w-full overflow-hidden rounded-full">
                       <div className="bg-info h-full" style={{ width: `${pct}%` }} />
                     </div>
-                    <p className="text-passive-1 mt-1 text-xs">{contentTypeDescription(bucket.contentType)}</p>
+                    <p className="text-passive-1 mt-1 text-xs">{contentTypeDescription(bucket.contentType, t)}</p>
                     <details className="text-passive-1 mt-0.5 text-[0.6875rem]">
                       <summary className="cursor-pointer">{t('deviceStorageStoredType')}</summary>
                       <code>{bucket.contentType}</code>
@@ -570,13 +578,13 @@ const Storage: FunctionComponent<Props> = ({ application }: Props) => {
                 // knows the uuid/content_type (payloads are encrypted), so look up the
                 // decrypted in-memory item to show a real note title / file name / tag.
                 const found = application.items.findItem(item.uuid)
-                const label = resolveStorageItemLabel(found, item.uuid, item.contentType)
+                const label = resolveStorageItemLabel(found, item.uuid, item.contentType, labelPresentation)
 
                 // Compact rows use a TYPE ICON (text label moves to its tooltip). Reuse
                 // the app's getIconForItem mapping when the item is in memory (editor /
                 // file-mime / custom tag icons); fall back to a content-type icon when
                 // it's absent or a type that helper doesn't handle.
-                const typeText = contentTypeLabel(item.contentType)
+                const typeText = labelPresentation.typeLabel(item.contentType) ?? item.contentType
                 let iconType = storageItemIconType(item.contentType)
                 let iconClassName = 'text-neutral'
                 if (found) {

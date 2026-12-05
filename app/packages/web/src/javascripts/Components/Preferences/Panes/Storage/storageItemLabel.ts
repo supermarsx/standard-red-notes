@@ -30,6 +30,11 @@ export interface StorageItemLabel {
   secondary?: string
 }
 
+export type StorageItemLabelPresentation = {
+  untitledNote: string
+  typeLabel: (type: string | undefined) => string | undefined
+}
+
 const UNTITLED_NOTE = 'Untitled note'
 
 /**
@@ -157,17 +162,18 @@ export function resolveStorageItemLabel(
   item: DecryptedItemInterface | ItemInterface | undefined,
   uuid: string,
   contentType?: string,
+  presentation: StorageItemLabelPresentation = { untitledNote: UNTITLED_NOTE, typeLabel: friendlyContentTypeLabel },
 ): StorageItemLabel {
   if (item) {
     if (isNote(item)) {
       const title = item.title.trim()
-      return { primary: title.length > 0 ? title : UNTITLED_NOTE, secondary: uuid }
+      return { primary: title.length > 0 ? title : presentation.untitledNote, secondary: uuid }
     }
 
     if (isFile(item)) {
       const name = (item.name ?? '').trim()
       return {
-        primary: name.length > 0 ? name : (friendlyContentTypeLabel(item.content_type) ?? uuid),
+        primary: name.length > 0 ? name : (presentation.typeLabel(item.content_type) ?? uuid),
         secondary: uuid,
       }
     }
@@ -175,7 +181,7 @@ export function resolveStorageItemLabel(
     if (isTag(item)) {
       const title = item.title.trim()
       return {
-        primary: title.length > 0 ? `# ${title}` : (friendlyContentTypeLabel(item.content_type) ?? uuid),
+        primary: title.length > 0 ? `# ${title}` : (presentation.typeLabel(item.content_type) ?? uuid),
         secondary: uuid,
       }
     }
@@ -185,7 +191,7 @@ export function resolveStorageItemLabel(
     if (title) {
       return { primary: title, secondary: uuid }
     }
-    const friendly = friendlyContentTypeLabel(item.content_type)
+    const friendly = presentation.typeLabel(item.content_type)
     if (friendly) {
       return { primary: friendly, secondary: uuid }
     }
@@ -194,7 +200,7 @@ export function resolveStorageItemLabel(
 
   // Not found in memory (never loaded, deleted, or still encrypted): show a friendly
   // type label with the uuid beneath when we know the type, else just the uuid.
-  const friendly = friendlyContentTypeLabel(contentType)
+  const friendly = presentation.typeLabel(contentType)
   if (friendly) {
     return { primary: friendly, secondary: uuid }
   }

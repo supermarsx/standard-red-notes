@@ -44,78 +44,54 @@ export function localizeStorageSource(source: StorageSource, t: TFunction<'setti
   return { label, description }
 }
 
-/** Map raw content_type strings to friendly display labels. Unknowns pass through. */
-const CONTENT_TYPE_LABELS: Record<string, string> = {
-  Note: 'Notes',
-  Tag: 'Tags',
-  'SN|File': 'Files',
-  'SN|FileSafe|FileMetadata': 'File metadata',
-  'SN|Component': 'Components',
-  'SN|Theme': 'Themes',
-  'SN|ItemsKey': 'Encryption keys',
-  'SN|UserPreferences': 'Preferences',
-  'SN|SmartTag': 'Smart views',
-  SmartView: 'Smart views',
-  'SN|Privileges': 'Privileges',
-  'SN|ExtensionRepo': 'Plugin repos',
-  Unknown: 'Other',
-  Folder: 'Folders',
-  'SN|AssistantChat': 'Assistant conversations',
-  'SN|PrivateComment': 'Private comments',
-  'SN|TrustedContact': 'Trusted contacts',
-  'SN|KeySystemRootKey': 'Vault root keys',
-  'SN|KeySystemItemsKey': 'Vault item keys',
-  'SN|VaultListing': 'Vault information',
-  'SN|RootKey|NoSync': 'Local root key',
-  'SN|EncryptedStorage': 'Encrypted app storage',
-  'SN|Editor': 'Editors',
-  Extension: 'Action extensions',
-  'SN|HistorySession': 'History sessions',
-  'SN|FileSafe|Credentials': 'FileSafe credentials',
-  'SN|FileSafe|Integration': 'FileSafe integrations',
-  'SF|Item': 'Plugin data',
+export const storageNamespaces = ['settings', 'common', 'editor', 'navigation'] as const
+export type StorageTranslation = TFunction<typeof storageNamespaces>
+
+/** Translate known content types while retaining unknown codes for inspection. */
+const CONTENT_TYPE_COPY = {
+  Note: ['navigation:notes', 'deviceStorageTypeDescNotes'],
+  Tag: ['navigation:tags', 'deviceStorageTypeDescTags'],
+  Folder: ['navigation:folders', 'deviceStorageTypeDescFolders'],
+  'SN|File': ['navigation:files', 'deviceStorageTypeDescFiles'],
+  'SN|UserPreferences': ['common:preferences', 'deviceStorageTypeDescPreferences'],
+  'SN|FileSafe|FileMetadata': ['deviceStorageTypeFileMetadata', 'deviceStorageTypeDescFileMetadata'],
+  'SN|Component': ['deviceStorageTypeComponents', 'deviceStorageTypeDescComponents'],
+  'SN|Theme': ['deviceStorageTypeThemes', 'deviceStorageTypeDescThemes'],
+  'SN|ItemsKey': ['deviceStorageTypeItemKeys', 'deviceStorageTypeDescItemKeys'],
+  'SN|SmartTag': ['deviceStorageTypeSmartViews', 'deviceStorageTypeDescSmartViews'],
+  SmartView: ['deviceStorageTypeSmartViews', 'deviceStorageTypeDescSmartViews'],
+  'SN|Privileges': ['deviceStorageTypePrivileges', 'deviceStorageTypeDescPrivileges'],
+  'SN|ExtensionRepo': ['deviceStorageTypePluginRepos', 'deviceStorageTypeDescPluginRepos'],
+  Unknown: ['deviceStorageTypeOther', 'deviceStorageTypeDescOther'],
+  'SN|AssistantChat': ['deviceStorageTypeAssistant', 'deviceStorageTypeDescAssistant'],
+  'SN|PrivateComment': ['deviceStorageTypePrivateComments', 'deviceStorageTypeDescPrivateComments'],
+  'SN|TrustedContact': ['deviceStorageTypeTrustedContacts', 'deviceStorageTypeDescTrustedContacts'],
+  'SN|KeySystemRootKey': ['deviceStorageTypeVaultRootKeys', 'deviceStorageTypeDescVaultRootKeys'],
+  'SN|KeySystemItemsKey': ['deviceStorageTypeVaultItemKeys', 'deviceStorageTypeDescVaultItemKeys'],
+  'SN|VaultListing': ['deviceStorageTypeVaultInfo', 'deviceStorageTypeDescVaultInfo'],
+  'SN|RootKey|NoSync': ['deviceStorageTypeLocalRootKey', 'deviceStorageTypeDescLocalRootKey'],
+  'SN|EncryptedStorage': ['deviceStorageTypeEncryptedAppData', 'deviceStorageTypeDescEncryptedAppData'],
+  'SN|Editor': ['deviceStorageTypeEditors', 'deviceStorageTypeDescEditors'],
+  Extension: ['deviceStorageTypeActions', 'deviceStorageTypeDescActions'],
+  'SN|HistorySession': ['deviceStorageTypeHistorySessions', 'deviceStorageTypeDescHistorySessions'],
+  'SN|FileSafe|Credentials': ['deviceStorageTypeFileSafeCredentials', 'deviceStorageTypeDescFileSafeCredentials'],
+  'SN|FileSafe|Integration': ['deviceStorageTypeFileSafeIntegrations', 'deviceStorageTypeDescFileSafeIntegrations'],
+  'SF|Item': ['deviceStorageTypePluginData', 'deviceStorageTypeDescPluginData'],
+} as const
+
+function contentTypeCopy(contentType: string | undefined) {
+  return contentType && Object.hasOwn(CONTENT_TYPE_COPY, contentType)
+    ? CONTENT_TYPE_COPY[contentType as keyof typeof CONTENT_TYPE_COPY]
+    : undefined
 }
 
-const CONTENT_TYPE_DESCRIPTIONS: Record<string, string> = {
-  Note: 'Your note content, titles and saved note settings.',
-  Tag: 'Labels used to organize notes and their associations.',
-  Folder: 'Folders and their hierarchy for organizing notes.',
-  'SN|AssistantChat': 'Saved AI conversations and their conversation data. This is separate from your notes.',
-  'SN|PrivateComment': 'Comments saved privately for your own account.',
-  'SN|TrustedContact': 'Contact identities and public-key information used for secure sharing.',
-  'SN|KeySystemRootKey': 'Root encryption-key records for vaults and shared key systems.',
-  'SN|KeySystemItemsKey': 'Encryption-key records used to protect items within a vault.',
-  'SN|VaultListing': 'Vault names, membership references and other vault information.',
-  'SN|ItemsKey': 'Encryption keys used to protect your saved items.',
-  'SN|RootKey|NoSync': 'A local root-key record that is not synced as a regular item.',
-  'SN|EncryptedStorage': 'Encrypted internal app data and saved state.',
-  'SN|UserPreferences': 'Your synced account preferences and app settings.',
-  'SN|File': 'Attachment records, including file names and metadata. File bytes can be stored separately.',
-  'SN|FileSafe|FileMetadata': 'Metadata for files managed through the older FileSafe system.',
-  'SN|FileSafe|Credentials': 'Protected credentials for FileSafe storage connections.',
-  'SN|FileSafe|Integration': 'Configuration for connected FileSafe storage services.',
-  'SN|SmartTag': 'Saved filters and rules that build smart views of your notes.',
-  SmartView: 'Saved filters and rules that build smart views of your notes.',
-  'SN|Component': 'Installed plugin and component configuration.',
-  'SN|Editor': 'Installed editor definitions and configuration.',
-  'SN|Theme': 'Installed theme definitions and appearance configuration.',
-  Extension: 'Configuration for extensions that act on your notes.',
-  'SN|ExtensionRepo': 'Sources used to discover and install plugins.',
-  'SN|Privileges': 'Stored access permissions and application privileges.',
-  'SN|HistorySession': 'Records that group saved note changes into history sessions.',
-  'SF|Item': 'Data saved by a plugin or integration.',
-  Unknown: 'Stored items whose original type could not be identified.',
+export function translatedContentTypeLabel(contentType: string | undefined, t: StorageTranslation): string | undefined {
+  const copy = contentTypeCopy(contentType)
+  return copy ? t(copy[0]) : undefined
 }
 
-export function contentTypeLabel(contentType: string): string {
-  return CONTENT_TYPE_LABELS[contentType] ?? contentType
-}
-
-export function contentTypeDescription(contentType: string): string {
-  return (
-    CONTENT_TYPE_DESCRIPTIONS[contentType] ??
-    'Data saved by the app or an installed extension. The stored type is shown for reference.'
-  )
+export function contentTypeDescription(contentType: string, t: StorageTranslation): string {
+  return t(contentTypeCopy(contentType)?.[1] ?? 'deviceStorageTypeDescUnknown')
 }
 
 /** Raw content_type strings, so the pane can match without importing snjs enums. */

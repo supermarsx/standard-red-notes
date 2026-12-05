@@ -13,7 +13,9 @@
 //               decrypted file bytes, zipped via archiveService.zipData/downloadData.
 
 import { WebApplication } from '@/Application/WebApplication'
+import i18n from '@/Internationalization/i18n'
 import { createNoteExport } from '@/Utils/NoteExportUtils'
+import { formatBytes } from '@/Utils/StorageQuota'
 import { confirmDialog } from '@standardnotes/ui-services'
 import {
   DecryptedItemInterface,
@@ -34,7 +36,7 @@ import { isDeletableStorageItem } from './storageItemLabel'
 export async function openLargestItem(application: WebApplication, uuid: string): Promise<boolean> {
   const item = application.items.findItem(uuid)
   if (!item) {
-    addToast({ type: ToastType.Error, message: 'This item is no longer available.' })
+    addToast({ type: ToastType.Error, message: i18n.t('settings:deviceStorageActionUnavailable') })
     return false
   }
 
@@ -53,23 +55,29 @@ export async function openLargestItem(application: WebApplication, uuid: string)
 export async function deleteLargestItem(application: WebApplication, row: StorageLargestItem): Promise<boolean> {
   const item = application.items.findItem(row.uuid)
   if (!item) {
-    addToast({ type: ToastType.Error, message: 'This item is no longer available.' })
+    addToast({ type: ToastType.Error, message: i18n.t('settings:deviceStorageActionUnavailable') })
     return false
   }
 
   if (!isDeletableStorageItem(row.contentType) || !isDeletableStorageItem(item.content_type)) {
     addToast({
       type: ToastType.Error,
-      message: 'This protected app record cannot be deleted from Storage. Use the feature that owns it.',
+      message: i18n.t('settings:deviceStorageActionRecordProtected'),
     })
     return false
   }
 
   if (isFile(item)) {
-    const toastId = addToast({ type: ToastType.Loading, message: `Deleting file "${item.name}"…` })
+    const toastId = addToast({
+      type: ToastType.Loading,
+      message: i18n.t('settings:deviceStorageActionDeletingFile', { name: item.name }),
+    })
     try {
       await application.files.deleteFile(item)
-      addToast({ type: ToastType.Success, message: `Deleted file "${item.name}".` })
+      addToast({
+        type: ToastType.Success,
+        message: i18n.t('settings:deviceStorageActionDeletedFile', { name: item.name }),
+      })
     } finally {
       dismissToast(toastId)
     }
@@ -90,17 +98,7 @@ export async function deleteLargestItem(application: WebApplication, row: Storag
  * decrypted size — and require an explicit confirm above this threshold so a
  * runaway selection can't silently blow up the tab.
  */
-const ExportTotalBytesWarnThreshold = 1.5 * 1024 * 1024 * 1024 // ~1.5 GB
-
-function formatBytesForExport(bytes: number): string {
-  if (bytes >= 1024 * 1024 * 1024) {
-    return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`
-  }
-  if (bytes >= 1024 * 1024) {
-    return `${Math.round(bytes / (1024 * 1024))} MB`
-  }
-  return `${Math.round(bytes / 1024)} KB`
-}
+const ExportTotalBytesWarnThreshold = 1.5 * 1024 * 1024 * 1024
 
 /**
  * A generic exportable item (anything that isn't a Note or File but is still allowed to be
@@ -165,7 +163,7 @@ export async function exportLargestItems(application: WebApplication, rows: Stor
   const { notes, files, others, totalBytes } = resolveExportableItems(application, rows)
   if (notes.length === 0 && files.length === 0 && others.length === 0) {
     // Everything selected was unavailable or non-exportable (an items key / user preferences).
-    addToast({ type: ToastType.Regular, message: 'Selected items can’t be exported.' })
+    addToast({ type: ToastType.Regular, message: i18n.t('settings:deviceStorageActionSelectionUnavailable') })
     return 0
   }
 
@@ -174,19 +172,19 @@ export async function exportLargestItems(application: WebApplication, rows: Stor
   // selection big enough to crash the tab proceeds.
   if (totalBytes > ExportTotalBytesWarnThreshold) {
     const proceed = await confirmDialog({
-      title: 'Large export',
-      text:
-        `This export is about ${formatBytesForExport(totalBytes)}. It must be fully decrypted and zipped in ` +
-        'memory, which can use several gigabytes of RAM and may crash this tab. Continue anyway?',
+      title: i18n.t('settings:deviceStorageActionLargeExport'),
+      text: i18n.t('settings:deviceStorageActionLargeExportHelp', {
+        size: formatBytes(totalBytes, i18n.resolvedLanguage),
+      }),
       confirmButtonStyle: 'danger',
-      confirmButtonText: 'Export anyway',
+      confirmButtonText: i18n.t('settings:deviceStorageActionExportAnyway'),
     })
     if (!proceed) {
       return 0
     }
   }
 
-  const toastId = addToast({ type: ToastType.Loading, message: 'Preparing export…' })
+  const toastId = addToast({ type: ToastType.Loading, message: i18n.t('settings:deviceStorageActionPreparing') })
   try {
     const data: { name: string; content: Blob }[] = []
 
@@ -216,7 +214,7 @@ export async function exportLargestItems(application: WebApplication, rows: Stor
     }
 
     if (data.length === 0) {
-      addToast({ type: ToastType.Error, message: 'Nothing could be exported.' })
+      addToast({ type: ToastType.Error, message: i18n.t('settings:deviceStorageActionNothing') })
       return 0
     }
 
@@ -225,11 +223,14 @@ export async function exportLargestItems(application: WebApplication, rows: Stor
       zipBlob,
       `Standard Red Notes Storage Export - ${application.archiveService.formattedDateForExports()}.zip`,
     )
-    addToast({ type: ToastType.Success, message: `Exported ${data.length} item${data.length === 1 ? '' : 's'}.` })
+    addToast({
+      type: ToastType.Success,
+      message: i18n.t('settings:deviceStorageActionExported', { count: data.length }),
+    })
     return data.length
   } catch (error) {
     console.error(error)
-    addToast({ type: ToastType.Error, message: 'Export failed. Please try again.' })
+    addToast({ type: ToastType.Error, message: i18n.t('settings:deviceStorageActionFailed') })
     return 0
   } finally {
     dismissToast(toastId)

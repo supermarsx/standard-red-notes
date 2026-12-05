@@ -58,6 +58,7 @@ import webhookSettings from './pt-PT/webhookSettings'
 import noteReminderDetails from './pt-PT/noteReminderDetails'
 import reminderListDetails from './pt-PT/reminderListDetails'
 import deviceStorageDetails from './pt-PT/deviceStorageDetails'
+import deviceStorageItems from './pt-PT/deviceStorageItems'
 
 // Português europeu (pt-PT). Uses European Portuguese vocabulary and spelling
 // (e.g. "ficheiros" not "arquivos", "registar" not "cadastrar", "eliminar").
@@ -192,6 +193,7 @@ const ptPT: LocaleResource = {
     ...noteReminderDetails,
     ...reminderListDetails,
     ...deviceStorageDetails,
+    ...deviceStorageItems,
     ...interfaceAppearanceDetails,
     ...customThemeSettings,
     ...assistantConnectionModel,

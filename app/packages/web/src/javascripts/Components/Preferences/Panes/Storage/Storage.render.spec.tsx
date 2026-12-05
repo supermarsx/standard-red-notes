@@ -7,7 +7,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import Storage from './Storage'
 import { BYTES_PER_GB, BYTES_PER_MB } from './storageCap'
-import { saveCachedSnapshot } from './storageDisplay'
+import { cacheKeyFor, saveCachedSnapshot } from './storageDisplay'
 
 jest.mock('@/Hooks/usePreference', () => ({
   __esModule: true,
@@ -50,18 +50,25 @@ it('preserves the custom storage cap, raw stored type and selection during a liv
   })
   saveCachedSnapshot(identifier, {
     totalBytes: BYTES_PER_MB,
-    itemCount: 1,
-    buckets: [{ contentType: 'SN|UnknownFixture', bytes: BYTES_PER_MB, count: 1 }],
+    itemCount: 2,
+    buckets: [
+      { contentType: 'SN|UnknownFixture', bytes: BYTES_PER_MB / 2, count: 1 },
+      { contentType: 'SN|ItemsKey', bytes: BYTES_PER_MB / 2, count: 1 },
+    ],
     sources: [
       { id: 'items', label: 'Items database', bytes: BYTES_PER_MB, count: 1 },
       { id: 'cache:tenant-raw', label: 'Cache — tenant-raw', bytes: BYTES_PER_MB / 2, count: 2 },
     ],
-    largest: [{ uuid: 'fixture-uuid', contentType: 'SN|UnknownFixture', title: 'fixture', bytes: BYTES_PER_MB }],
+    largest: [
+      { uuid: 'fixture-uuid', contentType: 'SN|UnknownFixture', title: 'fixture', bytes: BYTES_PER_MB / 2 },
+      { uuid: 'fixture-key-uuid', contentType: 'SN|ItemsKey', title: 'fixture', bytes: BYTES_PER_MB / 2 },
+    ],
     done: true,
   })
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
+  const cached = localStorage.getItem(cacheKeyFor(identifier))
   try {
     await act(async () => root.render(<Storage application={application} />))
     expect(container.textContent).toContain('1.5 GB used of 2.5 GB limit (60.0%)')
@@ -75,12 +82,16 @@ it('preserves the custom storage cap, raw stored type and selection during a liv
     expect(container.textContent).toContain('Eintragsdatenbank')
     expect(container.textContent).toContain('Cache · tenant-raw')
     expect(container.querySelector('code')?.textContent).toBe('SN|UnknownFixture')
+    expect(container.textContent).toContain('Verschlüsselungsschlüssel zum Schutz gespeicherter Einträge.')
+    expect(container.textContent).toContain('Von der App oder einer installierten Erweiterung gespeicherte Daten.')
+    expect(container.textContent).toContain('fixture-key-uuid')
     expect(container.textContent).toContain('fixture-uuid')
     expect(container.querySelector('input[type="number"]')).toHaveProperty('value', '2.5')
     expect(container.querySelector('input[type="checkbox"]')).toBe(checkbox)
     expect(checkbox.checked).toBe(true)
     expect(setPreference).not.toHaveBeenCalledWith(PrefKey.StorageMaxUsageBytes, expect.anything())
     expect(estimateStorage).toHaveBeenCalledTimes(1)
+    expect(localStorage.getItem(cacheKeyFor(identifier))).toBe(cached)
   } finally {
     await act(async () => root.unmount())
     container.remove()
