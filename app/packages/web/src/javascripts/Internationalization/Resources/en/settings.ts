@@ -25,8 +25,10 @@ import adminIntegrationDetails from './adminIntegrationDetails'
 import adminGroupDetails from './adminGroupDetails'
 import adminEmailDeliveryDetails from './adminEmailDeliveryDetails'
 import sessionControls from './sessionControls'
+import assistantConnectionModel from './assistantConnectionModel'
 
 const settings = {
+  ...assistantConnectionModel,
   ...syncExtras,
   ...generalExtras,
   ...syncDiagnosticsExtras,

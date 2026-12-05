@@ -106,6 +106,8 @@ const enGB: typeof en = {
   },
   settings: {
     ...en.settings,
+    assistantModelCoachText:
+      'An encouraging writing coach. Explain patiently in plain language, recognise progress and offer constructive suggestions.',
     adminIntegrationWorkflowsOverview:
       'Standard Red Notes publishes a link. n8n runs on a separate hostname and manages authentication, authorisation, project isolation, and credentials. Enabling this setting neither creates an n8n account nor grants access to n8n.',
     adminSignupPolicy: 'Registration policy & sign-up caps',

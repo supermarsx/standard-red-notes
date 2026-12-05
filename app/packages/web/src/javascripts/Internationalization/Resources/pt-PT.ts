@@ -34,6 +34,7 @@ import sessionControls from './pt-PT/sessionControls'
 import styleGallery from './pt-PT/styleGallery'
 import mermaidFlowBuilder from './pt-PT/mermaidFlowBuilder'
 import { portugueseTooltips } from './pt-PT/tooltips'
+import assistantConnectionModel from './pt-PT/assistantConnectionModel'
 
 // Português europeu (pt-PT). Uses European Portuguese vocabulary and spelling
 // (e.g. "ficheiros" not "arquivos", "registar" not "cadastrar", "eliminar").
@@ -158,6 +159,7 @@ const ptPT: LocaleResource = {
     labs: 'Laboratórios',
   },
   settings: {
+    ...assistantConnectionModel,
     ...settingsLabels,
     ...paletteCommands,
     ...adminProfilesExtras,

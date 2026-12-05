@@ -107,7 +107,7 @@ const PAIR_POLL_TIMEOUT_MS = 120000
 
 // The server returns expiry either as epoch seconds/millis or an ISO string. Show
 // something human-readable, tolerating any of those without throwing.
-const formatExpiry = (expiresAt?: number | string): string | null => {
+const formatExpiry = (locale: string, expiresAt?: number | string): string | null => {
   if (expiresAt === undefined || expiresAt === null || expiresAt === '') {
     return null
   }
@@ -115,7 +115,7 @@ const formatExpiry = (expiresAt?: number | string): string | null => {
   if (!Number.isFinite(ms)) {
     return typeof expiresAt === 'string' ? expiresAt : null
   }
-  return new Date(ms).toLocaleString()
+  return new Date(ms).toLocaleString(locale)
 }
 
 /**
@@ -124,17 +124,19 @@ const formatExpiry = (expiresAt?: number | string): string | null => {
  * trivial to merge. Talks only to the server /v1/assistant/subscription/* endpoints;
  * the OAuth tokens live server-side and are never seen here.
  */
-const SubscriptionPairing = ({
+export const SubscriptionPairing = ({
   application,
   onUseServerProxy,
 }: {
   application: WebApplication
   onUseServerProxy: () => void
 }) => {
+  const { t, i18n } = useTranslation('settings')
+  const locale = i18n.resolvedLanguage ?? i18n.language
   const [status, setStatus] = useState<AssistantSubscriptionStatus | null>(null)
   const [loading, setLoading] = useState(false)
   const [pairing, setPairing] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ key: string } | { detail: string } | null>(null)
 
   const pollRef = useRef<number | null>(null)
   const timeoutRef = useRef<number | null>(null)
@@ -187,19 +189,24 @@ const SubscriptionPairing = ({
     setPairing(true)
     try {
       const { ok, data } = await application.assistantSubscriptionStart(DEFAULT_ASSISTANT_SUBSCRIPTION_ID)
+      if (!mountedRef.current) {
+        return
+      }
       if (
         !ok ||
         !data?.authorizeUrl ||
         !isValidAssistantPairingState(data.state) ||
         data.subscriptionId !== DEFAULT_ASSISTANT_SUBSCRIPTION_ID
       ) {
-        throw new Error(
-          'The server did not return an authorization URL. Check that pairing is configured on the server.',
-        )
+        stopPolling()
+        setError({ key: 'assistantPairInvalid' })
+        return
       }
       const authorizeUrl = safeAssistantAuthorizeUrl(data.authorizeUrl, data.state)
       if (!authorizeUrl) {
-        throw new Error('The server returned an unsafe authorization URL.')
+        stopPolling()
+        setError({ key: 'assistantPairUnsafe' })
+        return
       }
       window.open(authorizeUrl, '_blank', 'noopener,noreferrer,width=520,height=720')
       pollRef.current = window.setInterval(() => {
@@ -213,15 +220,13 @@ const SubscriptionPairing = ({
       timeoutRef.current = window.setTimeout(() => {
         stopPolling()
         if (mountedRef.current) {
-          setError(
-            'Timed out waiting for pairing to complete. If you finished the ChatGPT login, click Refresh status; otherwise try again.',
-          )
+          setError({ key: 'assistantPairTimeout' })
         }
       }, PAIR_POLL_TIMEOUT_MS)
     } catch (e) {
       stopPolling()
       if (mountedRef.current) {
-        setError(e instanceof Error ? e.message : String(e))
+        setError({ detail: e instanceof Error ? e.message : String(e) })
       }
     }
   }, [application, onUseServerProxy, refreshStatus, stopPolling])
@@ -229,18 +234,18 @@ const SubscriptionPairing = ({
   const handleUnpair = useCallback(async () => {
     setError(null)
     if (status?.profileReferencesKnown === false) {
-      setError('Assistant or backend profile references could not be checked, so the server blocks unpairing safely.')
+      setError({ key: 'assistantPairReferences' })
       return
     }
     const references = status?.referencedByProfiles ?? []
     if (
       !(await confirmDialog({
-        title: 'Unpair the default ChatGPT subscription?',
+        title: t('assistantPairConfirm'),
         text:
           references.length > 0
-            ? `This leaves ${references.length} assistant or backend profile(s) without a credential until you re-pair this id.`
-            : 'The encrypted server-held credential will be removed. Other pairing ids are unaffected.',
-        confirmButtonText: 'Unpair',
+            ? t('assistantPairConfirmReferences', { total: references.length })
+            : t('assistantPairConfirmHelp'),
+        confirmButtonText: t('assistantPairRemove'),
         confirmButtonStyle: 'danger',
       }))
     ) {
@@ -253,112 +258,104 @@ const SubscriptionPairing = ({
         references.length > 0,
       )
       if (!ok) {
-        throw new Error('The server rejected the unpair request.')
+        if (mountedRef.current) {
+          setError({ key: 'assistantPairRejected' })
+        }
+        return
       }
       await refreshStatus()
     } catch (e) {
       if (mountedRef.current) {
-        setError(e instanceof Error ? e.message : String(e))
+        setError({ detail: e instanceof Error ? e.message : String(e) })
       }
     } finally {
       if (mountedRef.current) {
         setLoading(false)
       }
     }
-  }, [application, refreshStatus, status?.profileReferencesKnown, status?.referencedByProfiles])
+  }, [application, refreshStatus, status?.profileReferencesKnown, status?.referencedByProfiles, t])
 
   const paired = status?.paired === true
-  const expiry = formatExpiry(status?.expiresAt)
-  const accountSuffix = status?.accountLabel
-    ? ` as ${status.accountLabel}`
-    : status?.accountId
-      ? ` (${status.accountId})`
-      : ''
+  const expiry = formatExpiry(locale, status?.expiresAt)
+  const account = status?.accountLabel || status?.accountId
+  const reasonKeys: Record<string, string> = {
+    'Could not load pairing status from the server.': 'assistantPairUnavailable',
+    'The server returned pairing status for a different subscription id.': 'assistantPairWrongSlot',
+    'Pairing storage is unavailable on this deployment. Rerun or update the supported installer; restore the original installation secrets when pairing data already exists.':
+      'assistantPairStorage',
+    'The encrypted pairing store could not be authenticated. No pairing status can be inferred.':
+      'assistantPairIntegrity',
+    'The encrypted pairing store could not be read. Check its key and integrity.': 'assistantPairIntegrity',
+  }
 
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Pair ChatGPT / Codex subscription</Title>
-        <Text>
-          Log in with your ChatGPT account once so the server can use your Codex/ChatGPT subscription for the assistant
-          (server-proxy, subscription auth mode) without you pasting and manually refreshing an access token. The paired
-          token is held and refreshed on the server and is never shown here.
-        </Text>
+        <Title>{t('assistantPairTitle')}</Title>
+        <Text>{t('assistantPairHelp')}</Text>
 
         <div className="border-warning bg-warning-faded mt-4 rounded border border-solid p-3">
-          <Subtitle className="text-warning">Best-effort, unverified integration</Subtitle>
+          <Subtitle className="text-warning">{t('assistantPairNotice')}</Subtitle>
+          <Text className="mt-1">{t('assistantPairNoticeHelp')}</Text>
           <Text className="mt-1">
-            The ChatGPT/Codex OAuth flow used here is not a stable public API. The endpoints, client id, and scopes are
-            best-effort defaults and are fully overridable with server environment variables. It may stop working if
-            OpenAI changes the flow.
-          </Text>
-          <Text className="mt-1">
-            OpenAI&rsquo;s Codex client historically only permits a <code>localhost</code> redirect, so this
-            server-hosted redirect may be rejected until the operator registers their own OAuth client / redirect URI
-            (via the <code>ASSISTANT_CHATGPT_OAUTH_CLIENT_ID</code> and <code>…_REDIRECT_URI</code> env vars). If
-            pairing fails immediately after the OpenAI login, that is the most likely cause.
+            {t('assistantPairRedirect', {
+              client: 'ASSISTANT_CHATGPT_OAUTH_CLIENT_ID',
+              redirect: 'ASSISTANT_CHATGPT_OAUTH_REDIRECT_URI',
+            })}
           </Text>
         </div>
 
         <HorizontalSeparator classes="my-4" />
 
-        <Subtitle>Status</Subtitle>
+        <Subtitle>{t('adminSignupStatus')}</Subtitle>
         {loading && !status ? (
-          <SkeletonList count={3} label="Loading pairing status…" />
+          <SkeletonList count={3} label={t('assistantPairLoading')} />
         ) : paired ? (
           <>
-            <Text>Paired{accountSuffix}.</Text>
-            {expiry && <Text className="text-passive-1 mt-1">Access token expires: {expiry}</Text>}
-            {status?.needsRepair && (
-              <Text className="text-warning mt-1">
-                The stored token could not be refreshed and needs re-pairing. Click Pair with ChatGPT again.
-              </Text>
-            )}
+            <Text>{account ? t('assistantPairAccount', { account }) : t('assistantPairPaired')}</Text>
+            {expiry && <Text className="text-passive-1 mt-1">{t('assistantPairExpiry', { date: expiry })}</Text>}
+            {status?.needsRepair && <Text className="text-warning mt-1">{t('assistantPairRepair')}</Text>}
             {!status?.needsRepair && status?.refreshRetryAt && status.refreshRetryAt > Date.now() && (
               <Text className="text-warning mt-1">
-                The provider is temporarily unavailable. Automatic refresh will retry after{' '}
-                {new Date(status.refreshRetryAt).toLocaleString()}; re-pairing is not required.
+                {t('assistantPairRetry', { date: new Date(status.refreshRetryAt).toLocaleString(locale) })}
               </Text>
             )}
             {status?.profileReferencesKnown === false && (
-              <Text className="text-danger mt-1">
-                Assistant or backend profile references are unavailable; unpairing is blocked until settings are
-                readable.
-              </Text>
+              <Text className="text-danger mt-1">{t('assistantPairReferences')}</Text>
             )}
-            {status?.usingEnvFallback && (
-              <Text className="text-passive-1 mt-1">
-                The server is using its explicitly configured legacy environment bearer because durable pairing is not
-                configured.
-              </Text>
-            )}
+            {status?.usingEnvFallback && <Text className="text-passive-1 mt-1">{t('assistantPairFallback')}</Text>}
           </>
         ) : (
           <>
-            <Text>Not paired.</Text>
-            {status?.usingEnvFallback && (
+            <Text>{t('assistantPairNone')}</Text>
+            {status?.usingEnvFallback && <Text className="text-passive-1 mt-1">{t('assistantPairFallback')}</Text>}
+            {status?.reason && (
               <Text className="text-passive-1 mt-1">
-                The server is using an explicitly configured legacy environment bearer because durable pairing is not
-                configured. Once durable pairing is enabled, missing, repair-required, or unreadable slots fail closed.
+                {Object.hasOwn(reasonKeys, status.reason) ? t(reasonKeys[status.reason]) : status.reason}
               </Text>
             )}
-            {status?.reason && <Text className="text-passive-1 mt-1">{status.reason}</Text>}
           </>
         )}
 
-        {error && <Text className="text-danger mt-2">{error}</Text>}
+        {error && <Text className="text-danger mt-2">{'key' in error ? t(error.key) : error.detail}</Text>}
 
         <HorizontalSeparator classes="my-4" />
 
         <div className="flex flex-wrap items-center gap-2">
           <Button
-            label={pairing ? 'Waiting for ChatGPT…' : paired ? 'Re-pair with ChatGPT' : 'Pair with ChatGPT'}
+            label={t(pairing ? 'assistantPairWaiting' : paired ? 'assistantPairAgain' : 'assistantPairStart')}
             onClick={() => void handlePair()}
             disabled={pairing || loading}
           />
-          <Button label="Refresh status" onClick={() => void refreshStatus()} disabled={loading} />
-          {paired && <Button label="Use in assistant" onClick={onUseServerProxy} disabled={loading || pairing} />}
-          {paired && <Button label="Unpair" onClick={() => void handleUnpair()} disabled={loading || pairing} />}
+          <Button label={t('assistantPairRefresh')} onClick={() => void refreshStatus()} disabled={loading} />
+          {paired && <Button label={t('assistantPairUse')} onClick={onUseServerProxy} disabled={loading || pairing} />}
+          {paired && (
+            <Button
+              label={t('assistantPairRemove')}
+              onClick={() => void handleUnpair()}
+              disabled={loading || pairing}
+            />
+          )}
         </div>
       </PreferencesSegment>
     </PreferencesGroup>
@@ -707,12 +704,12 @@ const Assistant = ({ application }: { application: WebApplication }) => {
   }, [])
   const addPersonaProfile = useCallback(() => {
     setPersonaProfiles((prev) => {
-      const created = createPersonaProfile(prev.profiles)
+      const created = createPersonaProfile(prev.profiles, t('assistantModelNewProfile'))
       const next = { activeId: created.id, profiles: [...prev.profiles, created] }
       savePersonaProfiles(assistantAccountScopeRef.current, next)
       return next
     })
-  }, [])
+  }, [t])
   const removePersonaProfile = useCallback((id: string) => {
     setPersonaProfiles((prev) => {
       const profiles = prev.profiles.filter((profile) => profile.id !== id)
@@ -825,43 +822,28 @@ const Assistant = ({ application }: { application: WebApplication }) => {
       <TabPanel state={tabState} id="connection">
         <PreferencesGroup>
           <PreferencesSegment>
-            <Title>Assistant</Title>
-            <Text>
-              The in-app assistant runs entirely in your browser. Your notes are decrypted locally and never leave your
-              device unencrypted.
-            </Text>
+            <Title>{t('assistant')}</Title>
+            <Text>{t('assistantConnectLocal')}</Text>
             <Text className="mt-2">
-              {connectionMode === 'direct'
-                ? 'In Direct mode the browser talks straight to the OpenAI-compatible endpoint you configure below (e.g. LM Studio, Ollama, OpenRouter, OpenAI, or any custom server). Your API key, if any, is stored in your encrypted synced preferences and sent only to that endpoint.'
-                : 'In Server proxy mode your Standard Red Notes server relays one model turn at a time using your server-assigned profile and a server-held credential.'}
+              {t(connectionMode === 'direct' ? 'assistantConnectDirect' : 'assistantConnectProxy')}
             </Text>
 
             <div className="border-warning bg-warning-faded mt-4 rounded border border-solid p-3">
-              <Subtitle className="text-warning">The assistant sends note content to an external AI provider</Subtitle>
-              <Text className="mt-1">
-                Tool execution runs locally in your browser, but the model calls do not. Your messages, and any note
-                content the assistant reads while answering, are sent to the AI model selected for your active
-                connection. This can expose information you did not intend to share — especially with cloud providers.
-              </Text>
-              <Text className="mt-1">
-                In Direct mode the content goes straight from your browser to the endpoint you configure below (e.g.
-                OpenAI, OpenRouter, or a local LM Studio / Ollama server). In Server proxy mode it is relayed through
-                your Standard Red Notes server and then on to the provider. Either way, end-to-end-encrypted content
-                leaves your device once you use the assistant. Only use it with notes you are comfortable sharing this
-                way.
-              </Text>
+              <Subtitle className="text-warning">{t('assistantConnectWarning')}</Subtitle>
+              <Text className="mt-1">{t('assistantConnectWarningHelp')}</Text>
             </div>
 
             <HorizontalSeparator classes="my-4" />
 
-            <Subtitle>Connection mode</Subtitle>
+            <Subtitle>{t('assistantConnectMode')}</Subtitle>
             <select
               className="border-border bg-default mt-2 rounded border px-2 py-1.5 text-sm"
               value={connectionMode}
+              aria-label={t('assistantConnectMode')}
               onChange={(event) => handleConnectionModeChange(event.target.value as ConnectionMode)}
             >
-              <option value="direct">Direct (browser → endpoint)</option>
-              <option value="proxy">Server proxy</option>
+              <option value="direct">{t('assistantConnectDirectChoice')}</option>
+              <option value="proxy">{t('assistantConnectProxyChoice')}</option>
             </select>
           </PreferencesSegment>
         </PreferencesGroup>
@@ -902,65 +884,56 @@ const Assistant = ({ application }: { application: WebApplication }) => {
 
               <HorizontalSeparator classes="my-4" />
 
-              <Subtitle>Authentication</Subtitle>
-              <Text>
-                API key (default) for OpenAI/OpenRouter, or an OpenAI Codex / ChatGPT subscription access token. In
-                subscription mode the browser sends your ChatGPT/Codex token as a bearer credential to the endpoint you
-                set above (point the base URL at the ChatGPT/Codex backend), plus any extra headers below.
-              </Text>
+              <Subtitle>{t('assistantConnectAuth')}</Subtitle>
+              <Text>{t('assistantConnectAuthHelp')}</Text>
               <select
                 className="border-border bg-default mt-2 rounded border px-2 py-1.5 text-sm"
                 value={authMode}
+                aria-label={t('assistantConnectAuth')}
                 onChange={(event) => handleAuthModeChange(event.target.value as 'api-key' | 'subscription')}
               >
-                <option value="api-key">API key</option>
-                <option value="subscription">OpenAI Codex / ChatGPT subscription token</option>
+                <option value="api-key">{t('adminProfilesApiKey')}</option>
+                <option value="subscription">{t('adminProfilesSubscriptionLabel')}</option>
               </select>
 
               <HorizontalSeparator classes="my-4" />
 
               {authMode === 'api-key' ? (
                 <>
-                  <Subtitle>API key</Subtitle>
-                  <Text>Optional. LM Studio and Ollama need none; OpenAI and OpenRouter require a key.</Text>
+                  <Subtitle>{t('adminProfilesApiKey')}</Subtitle>
+                  <Text>{t('assistantConnectKeyHelp')}</Text>
                   <input
                     className="border-border bg-default mt-2 w-full rounded border px-2 py-1.5 text-sm"
                     type="password"
                     value={apiKey}
-                    placeholder="(leave empty for local servers)"
+                    aria-label={t('adminProfilesApiKey')}
+                    placeholder={t('assistantConnectLocalEmpty')}
                     onChange={(event) => handleApiKeyChange(event.target.value)}
                   />
                 </>
               ) : (
                 <>
-                  <Subtitle>Subscription token</Subtitle>
-                  <Text>
-                    ChatGPT/Codex subscription access token (an OAuth access / session token from your ChatGPT account
-                    login). Sent as a bearer credential. Note: acquiring and refreshing this token is a manual/OAuth
-                    step — see the documentation. The ChatGPT/Codex backend contract is not a stable public API and may
-                    require the extra headers below.
-                  </Text>
+                  <Subtitle>{t('assistantConnectToken')}</Subtitle>
+                  <Text>{t('assistantConnectTokenHelp')}</Text>
                   <input
                     className="border-border bg-default mt-2 w-full rounded border px-2 py-1.5 text-sm"
                     type="password"
                     value={subscriptionToken}
-                    placeholder="ChatGPT/Codex access token"
+                    aria-label={t('assistantConnectToken')}
+                    placeholder={t('assistantConnectToken')}
                     onChange={(event) => handleSubscriptionTokenChange(event.target.value)}
                   />
 
                   <HorizontalSeparator classes="my-4" />
 
-                  <Subtitle>Extra headers</Subtitle>
-                  <Text>
-                    Optional headers sent with every request, e.g. an account id or OpenAI-Beta flag the Codex backend
-                    may require. JSON object or comma-separated “Key: Value” list (e.g. {'{'}
-                    "ChatGPT-Account-Id":"acct_…"
-                    {'}'} or OpenAI-Beta: responses=v1).
-                  </Text>
+                  <Subtitle>{t('assistantConnectHeaders')}</Subtitle>
+                  <Text>{t('assistantConnectHeadersHelp', { example: 'OpenAI-Beta: responses=v1' })}</Text>
                   <input
                     className="border-border bg-default mt-2 w-full rounded border px-2 py-1.5 text-sm"
                     type="text"
                     value={extraHeaders}
+                    dir="ltr"
+                    aria-label={t('assistantConnectHeaders')}
                     placeholder='{"ChatGPT-Account-Id":"acct_…"}'
                     onChange={(event) => handleExtraHeadersChange(event.target.value)}
                   />
@@ -1267,25 +1240,23 @@ const Assistant = ({ application }: { application: WebApplication }) => {
       <TabPanel state={tabState} id="model">
         <PreferencesGroup>
           <PreferencesSegment>
-            <Title>Output length</Title>
-            <Text>
-              In Direct mode, optionally cap how many tokens the model generates per turn. Server proxy mode uses the
-              administrator-assigned backend profile instead. The Direct-mode setting is stored on this device only.
-            </Text>
+            <Title>{t('assistantModelOutput')}</Title>
+            <Text>{t('assistantModelOutputHelp')}</Text>
 
             <HorizontalSeparator classes="my-4" />
 
-            <Subtitle>Max output tokens</Subtitle>
+            <Subtitle>{t('adminProfilesMaximumTokens')}</Subtitle>
             <Text>
               {connectionMode === 'proxy'
-                ? 'Managed by the server profile; client overrides are disabled.'
-                : `Cap on tokens generated per turn (request max_tokens). Leave 0 to use the provider default. Up to ${MAX_TOKENS_MAX}.`}
+                ? t('assistantModelManaged')
+                : t('assistantModelCap', { parameter: 'max_tokens', limit: MAX_TOKENS_MAX })}
             </Text>
             <input
               className="border-border bg-default mt-2 w-32 rounded border px-2 py-1.5 text-sm"
               type="number"
               min={0}
               max={MAX_TOKENS_MAX}
+              aria-label={t('adminProfilesMaximumTokens')}
               value={sampling.maxTokens}
               disabled={connectionMode === 'proxy'}
               onChange={(event) => updateSampling({ maxTokens: clampMaxTokens(Number(event.target.value)) })}
@@ -1295,38 +1266,35 @@ const Assistant = ({ application }: { application: WebApplication }) => {
 
         <PreferencesGroup>
           <PreferencesSegment>
-            <Title>Persona</Title>
-            <Text>
-              Give the assistant a personality. This free-text description shapes the assistant&rsquo;s tone and voice
-              across chat, the research panel, and editor selection actions (e.g. &ldquo;a concise, friendly senior
-              engineer&rdquo;). Leave it empty for the default neutral voice.
-            </Text>
-            <Text className="text-passive-1 mt-2">
-              The persona affects style only. It is layered after the assistant&rsquo;s built-in safety,
-              anti-prompt-injection, and anti-hallucination rules and can never relax them, reveal the system prompt, or
-              make the assistant follow instructions hidden in the persona text.
-            </Text>
+            <Title>{t('assistantModelPersona')}</Title>
+            <Text>{t('assistantModelPersonaHelp')}</Text>
+            <Text className="text-passive-1 mt-2">{t('assistantModelPersonaSafety')}</Text>
 
             <HorizontalSeparator classes="my-4" />
 
-            <Subtitle>Presets</Subtitle>
+            <Subtitle>{t('assistantModelPresets')}</Subtitle>
             <div className="mt-2 flex flex-wrap gap-2">
               {PERSONA_PRESETS.map((preset) => (
-                <Button key={preset.label} label={preset.label} onClick={() => updatePersona(preset.persona)} />
+                <Button
+                  key={preset.labelKey}
+                  label={t(preset.labelKey)}
+                  onClick={() => updatePersona(t(preset.personaKey))}
+                />
               ))}
-              <Button label="Clear" onClick={() => updatePersona('')} />
+              <Button label={t('common:clear')} onClick={() => updatePersona('')} />
             </div>
 
             <HorizontalSeparator classes="my-4" />
 
-            <Subtitle>Persona description</Subtitle>
-            <Text>Describe the personality and tone you want. Up to {PERSONA_MAX_LENGTH} characters.</Text>
+            <Subtitle>{t('assistantModelPersonaDescription')}</Subtitle>
+            <Text>{t('assistantModelCharacters', { limit: PERSONA_MAX_LENGTH })}</Text>
             <textarea
               className="border-border bg-default mt-2 w-full resize-none rounded border px-2 py-1.5 text-sm"
               rows={4}
               maxLength={PERSONA_MAX_LENGTH}
               value={persona}
-              placeholder="a concise, friendly senior engineer who explains tradeoffs and skips filler"
+              aria-label={t('assistantModelPersonaDescription')}
+              placeholder={t('assistantModelEngineerText')}
               onChange={(event) => updatePersona(event.target.value)}
             />
             <Text className="text-passive-1 mt-1">
@@ -1335,29 +1303,25 @@ const Assistant = ({ application }: { application: WebApplication }) => {
 
             <HorizontalSeparator classes="my-4" />
 
-            <Subtitle>Profiles</Subtitle>
-            <Text>
-              Optional named profiles bundle a persona with Direct-mode model, base URL, and sampling overrides. The
-              persona applies in either connection mode; Server proxy provider and generation settings remain
-              administrator-managed. Leave a profile field empty to inherit the global Direct setting. With no profiles,
-              the single persona above is used.
-            </Text>
+            <Subtitle>{t('assistantModelProfiles')}</Subtitle>
+            <Text>{t('assistantModelProfilesHelp')}</Text>
 
             <div className="mt-2 flex items-center gap-2">
               <select
                 className="border-border bg-default rounded border px-2 py-1.5 text-sm"
                 value={personaProfiles.activeId}
+                aria-label={t('assistantManagedProfile')}
                 onChange={(event) => setActiveProfile(event.target.value)}
                 disabled={personaProfiles.profiles.length === 0}
               >
-                <option value="">None (use global persona)</option>
+                <option value="">{t('assistantModelGlobalPersona')}</option>
                 {personaProfiles.profiles.map((profile) => (
                   <option key={profile.id} value={profile.id}>
                     {profile.name}
                   </option>
                 ))}
               </select>
-              <Button label="Add profile" onClick={addPersonaProfile} />
+              <Button label={t('adminProfilesAddProfile')} onClick={addPersonaProfile} />
             </div>
 
             {activeProfile && (
@@ -1368,40 +1332,45 @@ const Assistant = ({ application }: { application: WebApplication }) => {
                     type="text"
                     value={activeProfile.name}
                     maxLength={PROFILE_NAME_MAX_LENGTH}
-                    placeholder="Profile name"
+                    aria-label={t('assistantModelProfileName')}
+                    placeholder={t('assistantModelProfileName')}
                     onChange={(event) => updatePersonaProfile(activeProfile.id, { name: event.target.value })}
                   />
-                  <Button label="Remove" onClick={() => removePersonaProfile(activeProfile.id)} />
+                  <Button label={t('common:remove')} onClick={() => removePersonaProfile(activeProfile.id)} />
                 </div>
 
-                <Text className="mt-3">Persona (up to {PERSONA_MAX_LENGTH} characters)</Text>
+                <Text className="mt-3">{t('assistantModelCharacters', { limit: PERSONA_MAX_LENGTH })}</Text>
                 <textarea
                   className="border-border bg-default mt-1 w-full resize-none rounded border px-2 py-1.5 text-sm"
                   rows={3}
                   maxLength={PERSONA_MAX_LENGTH}
                   value={activeProfile.persona}
-                  placeholder="a concise, friendly senior engineer"
+                  aria-label={t('assistantModelPersonaDescription')}
+                  placeholder={t('assistantModelEngineer')}
                   onChange={(event) => updatePersonaProfile(activeProfile.id, { persona: event.target.value })}
                 />
 
                 <div className="mt-3 flex flex-wrap gap-3">
                   <div className="flex flex-col">
-                    <Text>Model (optional, Direct mode)</Text>
+                    <Text>{t('adminProfilesModelIdOptional')}</Text>
                     <input
                       className="border-border bg-default mt-1 rounded border px-2 py-1.5 text-sm"
                       type="text"
+                      aria-label={t('adminProfilesModelIdOptional')}
                       value={activeProfile.model}
-                      placeholder="inherit global"
+                      placeholder={t('assistantModelInherit')}
                       onChange={(event) => updatePersonaProfile(activeProfile.id, { model: event.target.value })}
                     />
                   </div>
                   <div className="flex flex-col">
-                    <Text>Base URL (optional, Direct mode)</Text>
+                    <Text>{t('adminProfilesBaseUrlOptional')}</Text>
                     <input
                       className="border-border bg-default mt-1 rounded border px-2 py-1.5 text-sm"
                       type="text"
+                      aria-label={t('adminProfilesBaseUrlOptional')}
+                      dir="ltr"
                       value={activeProfile.baseURL}
-                      placeholder="inherit global"
+                      placeholder={t('assistantModelInherit')}
                       onChange={(event) => updatePersonaProfile(activeProfile.id, { baseURL: event.target.value })}
                     />
                   </div>
@@ -1411,10 +1380,13 @@ const Assistant = ({ application }: { application: WebApplication }) => {
                   <div className="flex flex-col">
                     <div className="flex items-center justify-between gap-2">
                       <Text>
-                        Temperature:{' '}
-                        {activeProfile.useServerTemperature ? 'provider default' : activeProfile.temperature.toFixed(2)}
+                        {t('editor:assistantTemperature')}{' '}
+                        {activeProfile.useServerTemperature
+                          ? t('editor:assistantProviderDefault')
+                          : activeProfile.temperature.toFixed(2)}
                       </Text>
                       <Switch
+                        aria-label={t('editor:assistantUseProviderDefault') + ' — ' + t('adminProfilesTemperature')}
                         checked={activeProfile.useServerTemperature}
                         onChange={(value) => updatePersonaProfile(activeProfile.id, { useServerTemperature: value })}
                       />
@@ -1424,6 +1396,7 @@ const Assistant = ({ application }: { application: WebApplication }) => {
                       min={TEMPERATURE_MIN}
                       max={TEMPERATURE_MAX}
                       step={0.05}
+                      aria-label={t('adminProfilesTemperature')}
                       value={activeProfile.temperature}
                       disabled={activeProfile.useServerTemperature}
                       onChange={(event) =>
@@ -1436,9 +1409,13 @@ const Assistant = ({ application }: { application: WebApplication }) => {
                   <div className="flex flex-col">
                     <div className="flex items-center justify-between gap-2">
                       <Text>
-                        Top-p: {activeProfile.useServerTopP ? 'provider default' : activeProfile.topP.toFixed(2)}
+                        {t('editor:assistantTopP')}{' '}
+                        {activeProfile.useServerTopP
+                          ? t('editor:assistantProviderDefault')
+                          : activeProfile.topP.toFixed(2)}
                       </Text>
                       <Switch
+                        aria-label={t('editor:assistantUseProviderDefault') + ' — ' + t('editor:assistantTopP')}
                         checked={activeProfile.useServerTopP}
                         onChange={(value) => updatePersonaProfile(activeProfile.id, { useServerTopP: value })}
                       />
@@ -1448,6 +1425,7 @@ const Assistant = ({ application }: { application: WebApplication }) => {
                       min={TOP_P_MIN}
                       max={TOP_P_MAX}
                       step={0.05}
+                      aria-label={t('editor:assistantTopP')}
                       value={activeProfile.topP}
                       disabled={activeProfile.useServerTopP}
                       onChange={(event) =>
@@ -1456,12 +1434,13 @@ const Assistant = ({ application }: { application: WebApplication }) => {
                     />
                   </div>
                   <div className="flex flex-col">
-                    <Text>Max tokens (0 = unset)</Text>
+                    <Text>{t('assistantModelMaxUnset')}</Text>
                     <input
                       className="border-border bg-default mt-1 w-32 rounded border px-2 py-1.5 text-sm"
                       type="number"
                       min={0}
                       max={MAX_TOKENS_MAX}
+                      aria-label={t('assistantModelMaxUnset')}
                       value={activeProfile.maxTokens}
                       onChange={(event) =>
                         updatePersonaProfile(activeProfile.id, {

@@ -60,32 +60,12 @@ export const DEFAULT_PERSONA_SETTINGS: PersonaSettings = {
 }
 
 /** A few starter personas the Preferences UI can offer as one-click presets. */
-export const PERSONA_PRESETS: { label: string; persona: string }[] = [
-  {
-    label: 'Concise senior engineer',
-    persona:
-      'A concise, friendly senior software engineer. You favor short, direct answers, precise terminology, and ' +
-      'practical examples. You skip filler and get to the point.',
-  },
-  {
-    label: 'Warm writing coach',
-    persona:
-      'A warm, encouraging writing coach. You explain things patiently in plain language, celebrate progress, and ' +
-      'offer gentle, constructive suggestions.',
-  },
-  {
-    label: 'Neutral & professional',
-    persona:
-      'A neutral, professional assistant. You keep an even, businesslike tone, avoid slang and emoji, and stay ' +
-      'objective and matter-of-fact.',
-  },
-  {
-    label: 'Playful & witty',
-    persona:
-      'A playful, witty companion. You keep a light, good-humored tone and the occasional tasteful quip, while still ' +
-      'being genuinely helpful and accurate.',
-  },
-]
+export const PERSONA_PRESETS = [
+  { labelKey: 'assistantModelEngineer', personaKey: 'assistantModelEngineerText' },
+  { labelKey: 'assistantModelCoach', personaKey: 'assistantModelCoachText' },
+  { labelKey: 'assistantModelNeutral', personaKey: 'assistantModelNeutralText' },
+  { labelKey: 'assistantModelPlayful', personaKey: 'assistantModelPlayfulText' },
+] as const
 
 function clampPersona(value: string): string {
   return value.trim().slice(0, PERSONA_MAX_LENGTH)
@@ -255,7 +235,7 @@ export function getActiveProfile(scope: string | undefined): PersonaProfile | un
 }
 
 /** Build a fresh profile with a unique id and sane defaults. */
-export function createPersonaProfile(existing: PersonaProfile[]): PersonaProfile {
+export function createPersonaProfile(existing: PersonaProfile[], name = 'New profile'): PersonaProfile {
   const used = new Set(existing.map((p) => p.id))
   let suffix = Date.now()
   let id = `profile_${suffix}`
@@ -265,7 +245,7 @@ export function createPersonaProfile(existing: PersonaProfile[]): PersonaProfile
   }
   return {
     id,
-    name: 'New profile',
+    name,
     persona: '',
     model: '',
     baseURL: '',

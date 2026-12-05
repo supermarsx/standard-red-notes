@@ -3,6 +3,7 @@ import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { ServerManagedAssistantConfiguration } from './ServerManagedAssistantConfiguration'
 import { ServerManagedAssistantConfig } from './useServerManagedAssistantConfig'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -23,7 +24,9 @@ describe('ServerManagedAssistantConfiguration', () => {
   let container: HTMLElement
   let root: Root
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
