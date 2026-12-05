@@ -59,6 +59,7 @@ import assistantSelectionTools from './assistantSelectionTools'
 import { shortcutSettingsDetails } from './shortcutSettingsDetails'
 import appPasswordSettings from './appPasswordSettings'
 import backupDelivery from './backupDelivery'
+import footerStatus from './footerStatus'
 import homeServerSettings from './homeServerSettings'
 import passcodeLock from './passcodeLock'
 import passkeySecurity from './passkeySecurity'
@@ -88,6 +89,7 @@ const settings = {
   ...accountProfile,
   ...accountRecovery,
   ...homeWorkspace,
+  ...footerStatus,
   ...homeServerSettings,
   ...passcodeLock,
   ...passkeySecurity,

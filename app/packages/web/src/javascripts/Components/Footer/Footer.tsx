@@ -10,20 +10,12 @@ import {
   WebAppEvent,
   StatusServiceEvent,
   HttpErrorResponseBody,
-  getErrorMessageFromErrorResponseBody,
 } from '@standardnotes/snjs'
-import {
-  STRING_NEW_UPDATE_READY,
-  STRING_CONFIRM_APP_QUIT_DURING_UPGRADE,
-  STRING_UPGRADE_ACCOUNT_CONFIRM_TEXT,
-  STRING_UPGRADE_ACCOUNT_CONFIRM_TITLE,
-  STRING_UPGRADE_ACCOUNT_CONFIRM_BUTTON,
-} from '@/Constants/Strings'
 import { alertDialog, confirmDialog } from '@standardnotes/ui-services'
 import Icon from '@/Components/Icon/Icon'
 import SyncResolutionMenu from '@/Components/SyncResolutionMenu/SyncResolutionMenu'
-import { Fragment } from 'react'
 import { Translation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { AccountMenuPane } from '../AccountMenu/AccountMenuPane'
 import { EditorEventSource } from '@/Types/EditorEventSource'
 import QuickSettingsButton from './QuickSettingsButton'
@@ -41,6 +33,9 @@ import AssistantUsage from './AssistantUsage'
 import { ToastType, addToast, updateToast, dismissToast } from '@standardnotes/toast'
 import { achievements, METRICS } from '@/Achievements'
 import { getManualSyncModeEnabled, subscribeManualSyncMode } from '@/Utils/ManualSyncSetting'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import i18n from '@/Internationalization/i18n'
+import { formatFooterStatus, type FooterStatusCopy } from './footerStatusCopy'
 
 type Props = {
   application: WebApplication
@@ -58,19 +53,24 @@ type State = {
   offline: boolean
   hasError: boolean
   arbitraryStatusMessage?: string
-  failedSyncError?: string
+  failedSyncError?: { detail?: string }
   manualSyncMode: boolean
   syncingNow: boolean
 }
+
+type FooterStatusSource = 'sync' | 'backup' | 'database'
+type PublishedFooterStatus = { source: FooterStatusSource; copy: FooterStatusCopy; label: string }
 
 class Footer extends AbstractComponent<Props, State> {
   public user?: unknown
   private didCheckForOffline = false
   private completedInitialSync = false
   private showingDownloadStatus = false
-  private syncStatusMessage?: string
+  private publishedStatus?: PublishedFooterStatus
   private downloadCompletionTimeout?: ReturnType<typeof setTimeout>
+  private backupCompletionTimeout?: ReturnType<typeof setTimeout>
   private loadingToastId?: string
+  private loadingToastCopy?: FooterStatusCopy
   private localDataLoadStartedAt?: number
   private static readonly LOADING_TOAST_ID = 'database-load-progress'
   private static readonly LOADING_TOAST_MIN_ITEMS = 300
@@ -100,8 +100,6 @@ class Footer extends AbstractComponent<Props, State> {
     })
 
     this.webEventListenerDestroyer = props.application.addWebEventObserver((event, data) => {
-      const statusService = this.application.status
-
       switch (event) {
         case WebAppEvent.NewUpdateAvailable:
           this.onNewUpdateAvailable()
@@ -113,20 +111,15 @@ class Footer extends AbstractComponent<Props, State> {
           }
           break
         case WebAppEvent.BeganBackupDownload:
-          statusService.setMessage('Saving local backup…')
+          clearTimeout(this.backupCompletionTimeout)
+          this.publishFooterStatus('backup', { key: 'footerBackupSaving' })
           break
         case WebAppEvent.EndedBackupDownload: {
-          const successMessage = 'Successfully saved backup.'
-          const errorMessage = 'Unable to save local backup.'
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          statusService.setMessage((data as any).success ? successMessage : errorMessage)
-
-          const twoSeconds = 2000
-          setTimeout(() => {
-            if (statusService.message === successMessage || statusService.message === errorMessage) {
-              statusService.setMessage('')
-            }
-          }, twoSeconds)
+          const result = data as { success?: boolean } | undefined
+          const key = result?.success ? 'footerBackupSaved' : 'footerBackupFailed'
+          this.publishFooterStatus('backup', { key })
+          clearTimeout(this.backupCompletionTimeout)
+          this.backupCompletionTimeout = setTimeout(() => this.clearFooterStatus('backup', key), 2000)
           break
         }
       }
@@ -136,6 +129,8 @@ class Footer extends AbstractComponent<Props, State> {
   override deinit() {
     this.dismissLoadingToast()
     clearTimeout(this.downloadCompletionTimeout)
+    clearTimeout(this.backupCompletionTimeout)
+    i18n.off('languageChanged', this.refreshLocalizedMessages)
 
     this.removeStatusObserver()
     ;(this.removeStatusObserver as unknown) = undefined
@@ -156,14 +151,19 @@ class Footer extends AbstractComponent<Props, State> {
   override componentDidMount(): void {
     super.componentDidMount()
 
-    this.removeStatusObserver = this.application.status.addEventObserver((event, message) => {
+    const status = this.application.status
+    this.removeStatusObserver = status.addEventObserver((event) => {
       if (event !== StatusServiceEvent.MessageChanged) {
         return
       }
-      if (message !== this.state.arbitraryStatusMessage) {
-        this.setState({ arbitraryStatusMessage: message })
+      if (status.message !== this.state.arbitraryStatusMessage) {
+        this.setState({ arbitraryStatusMessage: status.message })
       }
     })
+    if (status.message) {
+      this.setState({ arbitraryStatusMessage: status.message })
+    }
+    i18n.on('languageChanged', this.refreshLocalizedMessages)
   }
 
   reloadUpgradeStatus() {
@@ -219,7 +219,7 @@ class Footer extends AbstractComponent<Props, State> {
         break
       case ApplicationEvent.CompletedFullSync:
         if (!this.completedInitialSync) {
-          this.publishSyncMessage('')
+          this.clearFooterStatus('sync')
           this.completedInitialSync = true
         }
         if (!this.didCheckForOffline) {
@@ -243,10 +243,7 @@ class Footer extends AbstractComponent<Props, State> {
         this.findErrors()
         this.updateOfflineStatus()
         this.setState({
-          failedSyncError: getErrorMessageFromErrorResponseBody(
-            data as HttpErrorResponseBody,
-            'Sync error. Please try again later.',
-          ),
+          failedSyncError: { detail: (data as HttpErrorResponseBody | undefined)?.error?.message },
         })
         break
       case ApplicationEvent.LocalDataIncrementalLoad:
@@ -259,26 +256,40 @@ class Footer extends AbstractComponent<Props, State> {
         break
       case ApplicationEvent.WillSync:
         if (!this.completedInitialSync) {
-          this.publishSyncMessage('Syncing…')
+          this.publishFooterStatus('sync', { key: 'footerSyncing' })
         }
         break
     }
   }
 
-  /** Routine saves stay quiet and must not erase backup or other footer messages. */
-  private publishSyncMessage(message: string): void {
+  private publishFooterStatus(source: FooterStatusSource, copy: FooterStatusCopy): void {
     const status = this.application.status
-    if (!message) {
-      const previous = this.syncStatusMessage
-      this.syncStatusMessage = undefined
-      if (previous && status.message === previous) {
-        status.setMessage('')
-      }
+    const label = formatFooterStatus(copy)
+    this.publishedStatus = { source, copy, label }
+    if (status.directMessage !== label) {
+      status.setMessage(label)
+    }
+  }
+
+  /** Clear only our matching operation's direct message. Other status messages may still be active. */
+  private clearFooterStatus(source: FooterStatusSource, key?: FooterStatusCopy['key']): void {
+    const current = this.publishedStatus
+    if (!current || current.source !== source || (key && current.copy.key !== key)) {
       return
     }
-    this.syncStatusMessage = message
-    if (status.message !== message) {
-      status.setMessage(message)
+    this.publishedStatus = undefined
+    if (this.application.status.directMessage === current.label) {
+      this.application.status.setMessage('')
+    }
+  }
+
+  private refreshLocalizedMessages = (): void => {
+    const current = this.publishedStatus
+    if (current && this.application.status.directMessage === current.label) {
+      this.publishFooterStatus(current.source, current.copy)
+    }
+    if (this.loadingToastId !== undefined && this.loadingToastCopy) {
+      updateToast(this.loadingToastId, { message: formatFooterStatus(this.loadingToastCopy) })
     }
   }
 
@@ -286,50 +297,45 @@ class Footer extends AbstractComponent<Props, State> {
     const syncStatus = this.application.sync.getSyncStatus()
     const stats = syncStatus.getStats()
     if (syncStatus.hasError()) {
-      this.publishSyncMessage('Unable to Sync')
+      this.publishFooterStatus('sync', { key: 'footerSyncUnavailable' })
     } else if (stats.downloadCount > 20) {
-      const text = `Downloading ${stats.downloadCount} items. Keep app open.`
-      this.publishSyncMessage(text)
+      this.publishFooterStatus('sync', { key: 'footerDownloading', total: stats.downloadCount })
       this.showingDownloadStatus = true
     } else if (this.showingDownloadStatus) {
       this.showingDownloadStatus = false
-      this.publishSyncMessage('Download Complete.')
+      this.publishFooterStatus('sync', { key: 'footerDownloadComplete' })
       clearTimeout(this.downloadCompletionTimeout)
       this.downloadCompletionTimeout = setTimeout(() => {
         this.downloadCompletionTimeout = undefined
-        if (this.syncStatusMessage === 'Download Complete.') {
-          this.publishSyncMessage('')
-        }
+        this.clearFooterStatus('sync', 'footerDownloadComplete')
       }, 2000)
     } else if (stats.uploadTotalCount > 20) {
-      const completionPercentage =
-        stats.uploadCompletionCount === 0 ? 0 : stats.uploadCompletionCount / stats.uploadTotalCount
-
-      const stringPercentage = completionPercentage.toLocaleString(undefined, {
-        style: 'percent',
+      this.publishFooterStatus('sync', {
+        key: 'footerUploading',
+        total: stats.uploadTotalCount,
+        completion: stats.uploadCompletionCount / stats.uploadTotalCount,
       })
-
-      this.publishSyncMessage(`Syncing ${stats.uploadTotalCount} items (${stringPercentage} complete)`)
     } else if (syncStatus.syncInProgress && syncStatus.secondsSinceSyncStart >= 5) {
-      this.publishSyncMessage('Syncing… Taking longer than usual.')
+      this.publishFooterStatus('sync', { key: 'footerSyncDelayed' })
     } else {
-      this.publishSyncMessage('')
+      this.clearFooterStatus('sync')
     }
   }
 
   updateLocalDataStatus() {
-    const statusManager = this.application.status
     const syncStatus = this.application.sync.getSyncStatus()
     const stats = syncStatus.getStats()
     const encryption = this.application.isEncryptionAvailable()
     if (stats.localDataDone) {
-      statusManager.setMessage('')
+      this.clearFooterStatus('database')
       this.dismissLoadingToast()
       return
     }
-    const notesString = `${stats.localDataCurrent}/${stats.localDataTotal} items...`
-    const loadingStatus = encryption ? `Decrypting ${notesString}` : `Loading ${notesString}`
-    statusManager.setMessage(loadingStatus)
+    this.publishFooterStatus('database', {
+      key: encryption ? 'footerDecryptingData' : 'footerLoadingData',
+      current: stats.localDataCurrent,
+      total: stats.localDataTotal,
+    })
     this.updateLoadingToast(stats.localDataCurrent, stats.localDataTotal, encryption)
   }
 
@@ -349,8 +355,8 @@ class Footer extends AbstractComponent<Props, State> {
       return
     }
 
-    const verb = encryption ? 'Decrypting' : 'Loading'
-    const message = `${verb} notes… (${current.toLocaleString()} / ${total.toLocaleString()})`
+    this.loadingToastCopy = { key: encryption ? 'footerDecryptingNotes' : 'footerLoadingNotes', current, total }
+    const message = formatFooterStatus(this.loadingToastCopy)
     const progress = total > 0 ? Math.min(100, Math.floor((current / total) * 100)) : 0
 
     if (this.loadingToastId === undefined) {
@@ -368,6 +374,7 @@ class Footer extends AbstractComponent<Props, State> {
 
   private dismissLoadingToast() {
     this.localDataLoadStartedAt = undefined
+    this.loadingToastCopy = undefined
     if (this.loadingToastId !== undefined) {
       dismissToast(this.loadingToastId)
       this.loadingToastId = undefined
@@ -389,12 +396,12 @@ class Footer extends AbstractComponent<Props, State> {
   securityUpdateClickHandler = async () => {
     if (
       await confirmDialog({
-        title: STRING_UPGRADE_ACCOUNT_CONFIRM_TITLE(),
-        text: STRING_UPGRADE_ACCOUNT_CONFIRM_TEXT(),
-        confirmButtonText: STRING_UPGRADE_ACCOUNT_CONFIRM_BUTTON(),
+        title: i18n.t('settings:footerEncryptionUpgrade'),
+        text: i18n.t('settings:footerEncryptionUpgradeDescription'),
+        confirmButtonText: i18n.t('settings:footerEncryptionUpgradeAction'),
       })
     ) {
-      preventRefreshing(STRING_CONFIRM_APP_QUIT_DURING_UPGRADE(), async () => {
+      preventRefreshing(i18n.t('settings:footerEncryptionUpgradeInProgress'), async () => {
         await this.application.upgradeProtocolVersion()
       }).catch(console.error)
     }
@@ -428,10 +435,10 @@ class Footer extends AbstractComponent<Props, State> {
     achievements.increment(METRICS.manualSyncTotal)
     try {
       await this.application.sync.sync({ isUserInitiated: true })
-      addToast({ type: ToastType.Success, message: 'Sync complete.' })
+      addLocalizedToast({ type: ToastType.Success }, () => ({ message: i18n.t('settings:footerManualSyncComplete') }))
     } catch (error) {
       console.error('Manual sync failed', error)
-      addToast({ type: ToastType.Error, message: 'Sync failed. Check your connection and try again.' })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:footerManualSyncFailed') }))
     } finally {
       this.setState({ syncingNow: false })
     }
@@ -447,13 +454,13 @@ class Footer extends AbstractComponent<Props, State> {
     this.setState({
       newUpdateAvailable: false,
     })
-    this.application.alerts.alert(STRING_NEW_UPDATE_READY).catch(console.error)
+    this.application.alerts.alert(i18n.t('settings:footerUpdateReady')).catch(console.error)
   }
 
   betaMessageClickHandler = () => {
     alertDialog({
-      title: 'You are using a beta version of the app',
-      text: 'If you wish to go back to a stable version, make sure to sign out ' + 'of this beta app first.',
+      title: i18n.t('settings:footerBetaVersion'),
+      text: i18n.t('settings:footerBetaWarning'),
     }).catch(console.error)
   }
 
@@ -469,6 +476,14 @@ class Footer extends AbstractComponent<Props, State> {
   }
 
   override render() {
+    return <Translation ns="settings">{this.renderLocalized}</Translation>
+  }
+
+  private renderLocalized = (t: TFunction<'settings'>) => {
+    const syncError = this.state.failedSyncError
+    const syncErrorMessage = syncError?.detail
+      ? t('footerSyncErrorDetails', { detail: syncError.detail })
+      : t('footerSyncErrorTryAgain')
     return (
       <div className="sn-component">
         <footer
@@ -476,9 +491,9 @@ class Footer extends AbstractComponent<Props, State> {
           className="z-footer-bar border-border bg-contrast text-text hidden h-8 w-full items-center justify-between border-t px-3 select-none md:flex"
         >
           <div className="left flex h-full flex-shrink-0">
-            <div className="sk-app-bar-item z-footer-bar-item relative ml-0 select-none">
+            <div className="sk-app-bar-item z-footer-bar-item relative ms-0 select-none">
               {isStaticDemo ? (
-                <span className="flex h-full items-center text-sm font-semibold">Local demo</span>
+                <span className="flex h-full items-center text-sm font-semibold">{t('footerLocalDemo')}</span>
               ) : (
                 <AccountMenuButton
                   hasError={this.state.hasError}
@@ -507,7 +522,7 @@ class Footer extends AbstractComponent<Props, State> {
               <ConstellationButton application={this.application} />
             </div>
 
-            <div className="z-footer-bar-item relative ml-1.5 select-none">
+            <div className="z-footer-bar-item relative ms-1.5 select-none">
               {!isStaticDemo && <VaultSelectionButton />}
             </div>
             {/*
@@ -516,22 +531,27 @@ class Footer extends AbstractComponent<Props, State> {
               sits above the note the user is reading; the footer is part of the
               layout flow, so these can never overlay content.
             */}
-            <div className="z-footer-bar-item border-border relative ml-3 flex items-center border-l border-solid pl-3 select-none">
+            <div className="z-footer-bar-item border-border relative ms-3 flex items-center border-s border-solid ps-3 select-none">
               <PanelToggleButtons />
             </div>
             {this.state.showBetaWarning && (
-              <Fragment>
-                <div className="z-footer-bar-item border-border relative ml-3 flex items-center border-l border-solid pl-3 select-none">
-                  <a onClick={this.betaMessageClickHandler} className="no-decoration title text-xs font-bold">
-                    You are using a beta version of the app
-                  </a>
-                </div>
-              </Fragment>
+              <div className="z-footer-bar-item border-border relative ms-3 flex items-center border-s border-solid ps-3 select-none">
+                <button
+                  type="button"
+                  onClick={this.betaMessageClickHandler}
+                  className="title cursor-pointer text-xs font-bold"
+                >
+                  {t('footerBetaVersion')}
+                </button>
+              </div>
             )}
           </div>
           <div className="center max-h-full min-w-0 flex-1 overflow-hidden px-4">
             {this.state.arbitraryStatusMessage && (
-              <div className="z-footer-bar-item text-neutral relative max-h-full items-center overflow-hidden text-xs font-bold text-ellipsis whitespace-nowrap select-none">
+              <div
+                role="status"
+                className="z-footer-bar-item text-neutral relative max-h-full items-center overflow-hidden text-xs font-bold text-ellipsis whitespace-nowrap select-none"
+              >
                 {this.state.arbitraryStatusMessage}
               </div>
             )}
@@ -542,7 +562,7 @@ class Footer extends AbstractComponent<Props, State> {
               (whenever the footer is visible); it's compact enough not to crowd
               tablet widths the way the verbose note-stats chip would.
             */}
-            <div className="z-footer-bar-item relative mr-3 flex flex-shrink-0 items-center select-none">
+            <div className="z-footer-bar-item relative me-3 flex flex-shrink-0 items-center select-none">
               <NotesFolderCounter application={this.application} />
             </div>
             {/*
@@ -551,7 +571,7 @@ class Footer extends AbstractComponent<Props, State> {
               only shown on lg+ where there is room; the connection-status dot stays
               visible at all footer widths.
             */}
-            <div className="z-footer-bar-item relative mr-3 hidden flex-shrink-0 items-center select-none lg:flex">
+            <div className="z-footer-bar-item relative me-3 hidden flex-shrink-0 items-center select-none lg:flex">
               <NoteStats application={this.application} />
             </div>
             {/*
@@ -560,81 +580,86 @@ class Footer extends AbstractComponent<Props, State> {
               color. Self-hides when AI hasn't been used and no cap is configured.
               Like NoteStats it is lg+ only to avoid crowding tablet footer widths.
             */}
-            <div className="z-footer-bar-item relative mr-3 hidden flex-shrink-0 items-center select-none lg:flex">
+            <div className="z-footer-bar-item relative me-3 hidden flex-shrink-0 items-center select-none lg:flex">
               {!isStaticDemo && <AssistantUsage application={this.application} />}
             </div>
             {this.state.manualSyncMode && (
-              <div className="z-footer-bar-item relative mr-3 flex flex-shrink-0 items-center select-none">
-                <StyledTooltip label="Manual sync is on — your changes only reach your account when you sync">
+              <div className="z-footer-bar-item relative me-3 flex flex-shrink-0 items-center select-none">
+                <StyledTooltip label={t('footerManualSyncHint')} localizeLabel={false} type="description">
                   <button
+                    type="button"
                     onClick={this.syncNowClickHandler}
                     disabled={this.state.syncingNow}
+                    aria-busy={this.state.syncingNow}
                     className="text-warning hover:bg-contrast flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-bold disabled:opacity-60"
-                    aria-label="Sync now (manual sync mode is on)"
+                    aria-label={t(this.state.syncingNow ? 'footerSyncing' : 'footerManualSyncAction')}
                   >
                     {this.state.syncingNow ? <Spinner className="h-4 w-4" /> : <Icon type="sync" size="small" />}
-                    {this.state.syncingNow ? 'Syncing…' : 'Sync now'}
+                    {t(this.state.syncingNow ? 'footerSyncing' : 'syncNowButton')}
                   </button>
                 </StyledTooltip>
               </div>
             )}
-            <div className="z-footer-bar-item relative mr-3 flex flex-shrink-0 items-center select-none">
+            <div className="z-footer-bar-item relative me-3 flex flex-shrink-0 items-center select-none">
               <ConnectionStatusIndicator application={this.application} />
             </div>
-            {this.state.failedSyncError && (
+            {syncError && (
               <div
-                title={`Sync error: ${this.state.failedSyncError}`}
+                title={syncErrorMessage}
                 className="z-footer-bar-item text-neutral relative flex max-w-[40vw] items-center overflow-hidden text-xs font-bold text-ellipsis whitespace-nowrap select-none"
               >
-                Sync error: {this.state.failedSyncError}
+                {syncErrorMessage}
               </div>
             )}
             {this.state.dataUpgradeAvailable && (
-              <div
+              <button
+                type="button"
                 onClick={this.securityUpdateClickHandler}
-                className="z-footer-bar-item text-success relative flex items-center text-xs font-bold select-none"
+                className="z-footer-bar-item text-success relative flex cursor-pointer items-center text-xs font-bold select-none"
               >
-                Encryption upgrade available.
-              </div>
+                {t('footerEncryptionUpgrade')}
+              </button>
             )}
             {this.state.newUpdateAvailable && (
-              <div
+              <button
+                type="button"
                 onClick={this.newUpdateClickHandler}
-                className="z-footer-bar-item text-info relative ml-3 flex items-center text-xs font-bold select-none"
+                className="z-footer-bar-item text-info relative ms-3 flex cursor-pointer items-center text-xs font-bold select-none"
               >
-                New update available.
-              </div>
+                {t('footerUpdateAvailable')}
+              </button>
             )}
             {(this.state.outOfSync || this.state.showSyncResolution) && (
-              <div className="z-footer-bar-item relative ml-3 flex flex-shrink-0 items-center select-none">
+              <div className="z-footer-bar-item relative ms-3 flex flex-shrink-0 items-center select-none">
                 {this.state.outOfSync && (
                   <button
                     type="button"
                     onClick={this.syncResolutionClickHandler}
                     className="text-warning text-xs font-bold"
                   >
-                    <Translation ns="notes">{(t) => t('potentiallyOutOfSync')}</Translation>
+                    {t('notes:potentiallyOutOfSync')}
                   </button>
                 )}
                 {this.state.showSyncResolution && <SyncResolutionMenu close={this.syncResolutionClickHandler} />}
               </div>
             )}
             {this.state.offline && (
-              <div className="z-footer-bar-item relative ml-3 flex flex-shrink-0 items-center text-xs font-bold select-none">
-                Offline
+              <div className="z-footer-bar-item relative ms-3 flex flex-shrink-0 items-center text-xs font-bold select-none">
+                {t('auth:offline')}
               </div>
             )}
             {this.state.hasPasscode && (
-              <StyledTooltip label="Lock application">
-                <div
+              <StyledTooltip label={t('account:lockApplication')} localizeLabel={false}>
+                <button
+                  type="button"
                   id="lock-item"
                   onClick={this.lockClickHandler}
-                  title="Locks application and wipes unencrypted data from memory."
-                  data-localize-tooltip=""
-                  className="z-footer-bar-item border-border hover:text-info relative ml-3 flex cursor-pointer items-center border-l border-solid pl-2 select-none"
+                  aria-label={t('account:lockApplication')}
+                  title={t('footerLockDescription')}
+                  className="z-footer-bar-item border-border hover:text-info relative ms-3 flex cursor-pointer items-center border-s border-solid ps-2 select-none"
                 >
                   <Icon type="lock-filled" size="custom" className="h-4.5 w-4.5" />
-                </div>
+                </button>
               </StyledTooltip>
             )}
           </div>

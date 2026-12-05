@@ -1,0 +1,35 @@
+const footerStatus = {
+  footerBackupFailed: 'Não foi possível guardar a cópia de segurança local.',
+  footerBackupSaved: 'Cópia de segurança guardada.',
+  footerBackupSaving: 'A guardar a cópia de segurança local…',
+  footerBetaVersion: 'Está a utilizar uma versão beta da aplicação',
+  footerBetaWarning: 'Termine a sessão nesta aplicação beta antes de voltar a uma versão estável.',
+  footerDecryptingData: 'A decifrar {{current, number}}/{{total, number}} itens…',
+  footerDecryptingNotes: 'A decifrar notas… ({{current, number}} / {{total, number}})',
+  footerDownloadComplete: 'Transferência concluída.',
+  footerDownloading: 'A transferir {{total, number}} itens. Mantenha a aplicação aberta.',
+  footerEncryptionUpgrade: 'Atualização de cifragem disponível',
+  footerEncryptionUpgradeAction: 'Atualizar',
+  footerEncryptionUpgradeDescription:
+    'A versão 004 de cifragem está disponível. Reforça a cifragem utilizada pela conta e pelo armazenamento local.',
+  footerEncryptionUpgradeInProgress:
+    'Está em curso uma atualização de cifragem. Se sair da aplicação, poderá perder dados. Tem a certeza de que pretende sair?',
+  footerLoadingData: 'A carregar {{current, number}}/{{total, number}} itens…',
+  footerLoadingNotes: 'A carregar notas… ({{current, number}} / {{total, number}})',
+  footerLocalDemo: 'Demonstração local',
+  footerLockDescription: 'Bloqueia a aplicação e elimina da memória os dados não cifrados.',
+  footerManualSyncAction: 'Sincronizar agora (sincronização manual ativa)',
+  footerManualSyncComplete: 'Sincronização concluída.',
+  footerManualSyncFailed: 'A sincronização falhou. Verifique a ligação e tente novamente.',
+  footerManualSyncHint: 'A sincronização manual está ativa. As alterações só chegam à conta quando sincronizar.',
+  footerSyncDelayed: 'A sincronizar… Está a demorar mais do que o habitual.',
+  footerSyncErrorDetails: 'Erro de sincronização: {{detail}}',
+  footerSyncErrorTryAgain: 'Erro de sincronização. Tente novamente mais tarde.',
+  footerSyncing: 'A sincronizar…',
+  footerSyncUnavailable: 'Não foi possível sincronizar',
+  footerUpdateAvailable: 'Nova atualização disponível',
+  footerUpdateReady: 'Está pronta uma atualização para instalar. Utilize o menu Atualizações para gerir a instalação.',
+  footerUploading: 'A sincronizar {{total, number}} itens ({{percentage}} concluído)',
+}
+
+export default footerStatus

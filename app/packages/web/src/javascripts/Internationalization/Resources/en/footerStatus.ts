@@ -1,0 +1,35 @@
+const footerStatus = {
+  footerBackupFailed: 'Unable to save local backup.',
+  footerBackupSaved: 'Successfully saved backup.',
+  footerBackupSaving: 'Saving local backup…',
+  footerBetaVersion: 'You are using a beta version of the app',
+  footerBetaWarning: 'Sign out of this beta app before going back to a stable version.',
+  footerDecryptingData: 'Decrypting {{current, number}}/{{total, number}} items…',
+  footerDecryptingNotes: 'Decrypting notes… ({{current, number}} / {{total, number}})',
+  footerDownloadComplete: 'Download Complete.',
+  footerDownloading: 'Downloading {{total, number}} items. Keep app open.',
+  footerEncryptionUpgrade: 'Encryption upgrade available',
+  footerEncryptionUpgradeAction: 'Upgrade',
+  footerEncryptionUpgradeDescription:
+    'Encryption version 004 is available. It strengthens the encryption your account and local storage use.',
+  footerEncryptionUpgradeInProgress:
+    'An encryption upgrade is in progress. You may lose data if you quit the app. Are you sure you want to quit?',
+  footerLoadingData: 'Loading {{current, number}}/{{total, number}} items…',
+  footerLoadingNotes: 'Loading notes… ({{current, number}} / {{total, number}})',
+  footerLocalDemo: 'Local demo',
+  footerLockDescription: 'Lock the application and clear unencrypted data from memory.',
+  footerManualSyncAction: 'Sync now (manual sync is on)',
+  footerManualSyncComplete: 'Sync complete.',
+  footerManualSyncFailed: 'Sync failed. Check your connection and try again.',
+  footerManualSyncHint: 'Manual sync is on. Changes only reach your account when you sync.',
+  footerSyncDelayed: 'Syncing… Taking longer than usual.',
+  footerSyncErrorDetails: 'Sync error: {{detail}}',
+  footerSyncErrorTryAgain: 'Sync error. Please try again later.',
+  footerSyncing: 'Syncing…',
+  footerSyncUnavailable: 'Unable to Sync',
+  footerUpdateAvailable: 'New update available',
+  footerUpdateReady: 'An update is ready to install. Use the Updates menu to manage installation.',
+  footerUploading: 'Syncing {{total, number}} items ({{percentage}} complete)',
+}
+
+export default footerStatus

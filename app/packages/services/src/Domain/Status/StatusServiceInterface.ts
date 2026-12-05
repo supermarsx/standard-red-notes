@@ -16,6 +16,7 @@ export interface StatusServiceInterface extends AbstractService<StatusServiceEve
   get totalPreferencesBubbleCount(): number
 
   get message(): string
+  get directMessage(): string | undefined
   setMessage(message: string | undefined): void
   addMessage(message: string): StatusMessageIdentifier
   removeMessage(message: StatusMessageIdentifier): void

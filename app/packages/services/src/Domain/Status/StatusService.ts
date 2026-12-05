@@ -58,6 +58,10 @@ export class StatusService extends AbstractService<StatusServiceEvent, string> i
     return this._message
   }
 
+  get directMessage(): string | undefined {
+    return this.directSetMessage
+  }
+
   setMessage(message: string | undefined): void {
     this.directSetMessage = message
     this.recomputeMessage()

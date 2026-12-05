@@ -104,6 +104,7 @@ import backupDelivery from './pt-PT/backupDelivery'
 import signInFlows from './pt-PT/signInFlows'
 import challengeModal from './pt-PT/challengeModal'
 import challengeHeadings from './pt-PT/challengeHeadings'
+import footerStatus from './pt-PT/footerStatus'
 import homeServerSettings from './pt-PT/homeServerSettings'
 import passcodeLock from './pt-PT/passcodeLock'
 import passkeySecurity from './pt-PT/passkeySecurity'
@@ -259,6 +260,7 @@ const ptPT: LocaleResource = {
     ...accountProfile,
     ...accountRecovery,
     ...homeWorkspace,
+    ...footerStatus,
     ...homeServerSettings,
     ...passcodeLock,
     ...passkeySecurity,
