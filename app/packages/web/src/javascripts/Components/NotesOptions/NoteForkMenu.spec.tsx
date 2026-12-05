@@ -46,7 +46,7 @@ const findMenuItem = (label: string) =>
 async function clickMenuItem(label: string) {
   const item = findMenuItem(label)
   expect(item).toBeDefined()
-  await act(() => item?.click())
+  await act(async () => item?.click())
 }
 
 beforeAll(async () => {
@@ -98,6 +98,16 @@ it('offers the source on a readable fork and checks access again when opened', a
   expect(addToast).toHaveBeenCalledTimes(1)
   expect(mockSelectItem).not.toHaveBeenCalled()
   expect(closeMenu).not.toHaveBeenCalled()
+})
+
+it('navigates to a source that is still available and closes the note menu', async () => {
+  const closeMenu = jest.fn()
+  jest.mocked(resolveForkSourceNote).mockReturnValue(note)
+  await act(() => root.render(<NoteForkMenu note={fork} closeMenu={closeMenu} />))
+  await clickMenuItem('Note forks')
+  await clickMenuItem('Open source note')
+  expect(mockSelectItem).toHaveBeenCalledWith(note.uuid, true)
+  expect(closeMenu).toHaveBeenCalledTimes(1)
 })
 
 it('opens the fork manager without dismissing the note menu', async () => {

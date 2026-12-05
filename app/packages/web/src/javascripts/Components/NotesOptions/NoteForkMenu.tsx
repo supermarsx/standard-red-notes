@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { observer } from 'mobx-react-lite'
 import type { SNNote } from '@standardnotes/snjs'
 import { ToastType, addToast } from '@standardnotes/toast'
 import Icon from '@/Components/Icon/Icon'
@@ -10,7 +11,7 @@ import { ForkManager } from '@/Components/SuperEditor/Review/ForkManager'
 import { canForkNote, forkNote, resolveForkSourceNote } from '@/Components/SuperEditor/Review/noteFork'
 import { iconClass } from './ClassNames'
 
-export default function NoteForkMenu({
+function NoteForkMenu({
   note,
   closeMenu,
   requestDisableClickOutside,
@@ -87,3 +88,5 @@ export default function NoteForkMenu({
     </>
   )
 }
+
+export default observer(NoteForkMenu)
