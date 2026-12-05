@@ -1,5 +1,6 @@
 import { FunctionComponent, useCallback, useState } from 'react'
 import { observer } from 'mobx-react-lite'
+import { Trans, useTranslation } from 'react-i18next'
 import {
   readSharedServerAccessKey,
   persistSharedServerAccessKey,
@@ -24,6 +25,7 @@ import DecoratedInput from '@/Components/Input/DecoratedInput'
  * never synced) and attached as a header on outgoing requests.
  */
 const ServerAccessKey: FunctionComponent = () => {
+  const { t } = useTranslation(['settings', 'common'])
   const [value, setValue] = useState<string>(() => readSharedServerAccessKey() ?? '')
   const [savedKeyPresent, setSavedKeyPresent] = useState<boolean>(() => (readSharedServerAccessKey() ?? '') !== '')
 
@@ -32,7 +34,7 @@ const ServerAccessKey: FunctionComponent = () => {
     if (trimmed.length === 0) {
       clearSharedServerAccessKey()
       setSavedKeyPresent(false)
-      addToast({ type: ToastType.Success, message: 'Server access key cleared on this device.' })
+      addToast({ type: ToastType.Success, message: t('serverAccessKeyCleared') })
       return
     }
 
@@ -41,57 +43,47 @@ const ServerAccessKey: FunctionComponent = () => {
     setSavedKeyPresent(true)
     addToast({
       type: ToastType.Success,
-      message: 'Server access key saved on this device. New requests will include it.',
+      message: t('serverAccessKeySaved'),
     })
-  }, [value])
+  }, [t, value])
 
   const handleClear = useCallback(() => {
     clearSharedServerAccessKey()
     setValue('')
     setSavedKeyPresent(false)
-    addToast({ type: ToastType.Success, message: 'Server access key cleared on this device.' })
-  }, [])
+    addToast({ type: ToastType.Success, message: t('serverAccessKeyCleared') })
+  }, [t])
 
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Server Access Key</Title>
+        <Title>{t('serverAccessKeyTitle')}</Title>
         <Text>
-          Some self-hosted servers require a shared <span className="font-semibold">server access key</span> before they
-          will respond to a client. If your server operator gave you one, enter it here so this device can reach the
-          server.
+          <Trans t={t} i18nKey="serverAccessKeyHelp" />
         </Text>
         <Text className="mt-2">
-          This is an instance-level obfuscation key set by the server operator — it is{' '}
-          <span className="font-semibold">not</span> your account password, and it does{' '}
-          <span className="font-semibold">not</span> provide end-to-end security. Your note content is still protected
-          by end-to-end encryption regardless of this setting. The key is stored only on this device (it is never
-          synced) and is sent as a header with your requests.
+          <Trans t={t} i18nKey="serverAccessKeyPrivacy" />
         </Text>
       </PreferencesSegment>
 
       <HorizontalSeparator classes="my-4" />
 
       <PreferencesSegment>
-        <Subtitle>Key for this device</Subtitle>
+        <Subtitle>{t('serverAccessKeyForDevice')}</Subtitle>
         <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
           <DecoratedInput
             className={{ container: 'min-w-0 flex-grow' }}
             type="password"
-            placeholder="Enter the server access key"
+            aria-label={t('serverAccessKeyForDevice')}
+            placeholder={t('serverAccessKeyPlaceholder')}
+            dir="ltr"
             value={value}
             onChange={(newValue) => setValue(newValue)}
           />
-          <Button className="flex-shrink-0" label="Save" primary onClick={handleSave} />
-          {savedKeyPresent && <Button className="flex-shrink-0" label="Clear" onClick={handleClear} />}
+          <Button className="flex-shrink-0" label={t('common:save')} primary onClick={handleSave} />
+          {savedKeyPresent && <Button className="flex-shrink-0" label={t('common:clear')} onClick={handleClear} />}
         </div>
-        {savedKeyPresent ? (
-          <Text className="mt-2">A server access key is configured on this device and is sent with each request.</Text>
-        ) : (
-          <Text className="mt-2">
-            No server access key is configured. Leave this blank if your server does not require one.
-          </Text>
-        )}
+        <Text className="mt-2">{t(savedKeyPresent ? 'serverAccessKeyConfigured' : 'serverAccessKeyUnconfigured')}</Text>
       </PreferencesSegment>
     </PreferencesGroup>
   )

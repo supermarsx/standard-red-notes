@@ -3244,6 +3244,15 @@
     "linkExpired": "Verlopen"
   },
   "settings": {
+    "serverAccessKeyTitle": "Servertoegangssleutel",
+    "serverAccessKeyHelp": "Sommige zelfgehoste servers reageren pas na ontvangst van een gedeelde <strong>servertoegangssleutel</strong>. Als je serverbeheerder je er een heeft gegeven, voer die hier in om vanaf dit apparaat verbinding te maken.",
+    "serverAccessKeyPrivacy": "Deze sleutel regelt de toegang tot de serverinstantie. Hij is niet het wachtwoord van je account en biedt geen end-to-endbeveiliging. Notities blijven end-to-end versleuteld. De sleutel blijft op dit apparaat staan en wordt meegestuurd in een verzoekheader.",
+    "serverAccessKeyForDevice": "Sleutel voor dit apparaat",
+    "serverAccessKeyPlaceholder": "Voer de servertoegangssleutel in",
+    "serverAccessKeyConfigured": "Op dit apparaat is een servertoegangssleutel ingesteld. Die wordt bij elk verzoek meegestuurd.",
+    "serverAccessKeyUnconfigured": "Er is geen servertoegangssleutel ingesteld. Laat dit veld leeg als je server er geen vereist.",
+    "serverAccessKeySaved": "Sleutel opgeslagen op dit apparaat. Deze wordt bij nieuwe verzoeken meegestuurd.",
+    "serverAccessKeyCleared": "Servertoegangssleutel gewist van dit apparaat.",
     "adminAuditTitle": "Auditlogboek",
     "adminAuditDescription": "Door de server vastgelegde beveiligingsgebeurtenissen, nieuwste eerst. Het auditlogboek vermeldt welke instellingen zijn gewijzigd en laat de waarden weg.",
     "adminAuditShowing": "{{first, number}}–{{last, number}} van {{total, number}} weergegeven",

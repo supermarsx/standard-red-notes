@@ -3779,6 +3779,15 @@
     "linkExpired": "已过期"
   },
   "settings": {
+    "serverAccessKeyTitle": "服务器访问密钥",
+    "serverAccessKeyHelp": "部分自托管服务器需要共享的<strong>服务器访问密钥</strong>才会响应。如果服务器运营方提供了密钥，请在此输入，以便从本设备连接。",
+    "serverAccessKeyPrivacy": "此密钥用于控制对服务器实例的访问。它不是账户密码，也不提供端到端保护。笔记仍受端到端加密保护。密钥保留在本设备上，并通过请求标头发送。",
+    "serverAccessKeyForDevice": "本设备的密钥",
+    "serverAccessKeyPlaceholder": "输入服务器访问密钥",
+    "serverAccessKeyConfigured": "本设备已配置服务器访问密钥，每次请求都会携带该密钥。",
+    "serverAccessKeyUnconfigured": "未配置服务器访问密钥。如果服务器不需要密钥，请留空。",
+    "serverAccessKeySaved": "已将密钥保存到本设备。后续请求将携带该密钥。",
+    "serverAccessKeyCleared": "已清除本设备上的服务器访问密钥。",
     "adminAuditTitle": "审计日志",
     "adminAuditDescription": "服务器记录的安全相关事件，按时间从新到旧排列。审计日志只记录哪些设置发生了变化。",
     "adminAuditShowing": "显示第 {{first, number}}–{{last, number}} 条，共 {{total, number}} 条",

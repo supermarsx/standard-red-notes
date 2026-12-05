@@ -3244,6 +3244,15 @@
     "linkExpired": "Süresi doldu"
   },
   "settings": {
+    "serverAccessKeyTitle": "Sunucu erişim anahtarı",
+    "serverAccessKeyHelp": "Kendi barındırdığınız bazı sunucular yanıt vermeden önce paylaşılan bir <strong>sunucu erişim anahtarı</strong> ister. Sunucu yöneticiniz size bir anahtar verdiyse bu cihazdan bağlanmak için buraya girin.",
+    "serverAccessKeyPrivacy": "Bu anahtar sunucu örneğine erişimi denetler. Hesap parolanız değildir ve uçtan uca güvenlik sağlamaz. Notlar uçtan uca şifreli kalır. Anahtar bu cihazda saklanır ve istek başlığında gönderilir.",
+    "serverAccessKeyForDevice": "Bu cihaz için anahtar",
+    "serverAccessKeyPlaceholder": "Sunucu erişim anahtarını girin",
+    "serverAccessKeyConfigured": "Bu cihaz için bir sunucu erişim anahtarı yapılandırılmıştır ve her istekle gönderilir.",
+    "serverAccessKeyUnconfigured": "Sunucu erişim anahtarı yapılandırılmamış. Sunucunuz anahtar istemiyorsa bu alanı boş bırakın.",
+    "serverAccessKeySaved": "Anahtar bu cihaza kaydedildi. Yeni isteklere eklenecek.",
+    "serverAccessKeyCleared": "Sunucu erişim anahtarı bu cihazdan silindi.",
     "adminAuditTitle": "Denetim günlüğü",
     "adminAuditDescription": "Sunucunun kaydettiği güvenlikle ilgili olaylar, en yeniden en eskiye sıralanır. Denetim günlüğü değişen ayarları belirtir, ancak değerlerini kaydetmez.",
     "adminAuditShowing": "{{total, number}} kayıttan {{first, number}}–{{last, number}} gösteriliyor",

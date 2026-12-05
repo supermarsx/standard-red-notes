@@ -3144,6 +3144,15 @@
     "linkExpired": "Expirado"
   },
   "settings": {
+    "serverAccessKeyTitle": "Chave de acesso ao servidor",
+    "serverAccessKeyHelp": "Alguns servidores auto-hospedados exigem uma <strong>chave de acesso ao servidor</strong> compartilhada para responder. Se o operador do servidor forneceu uma chave, digite-a aqui para se conectar a partir deste dispositivo.",
+    "serverAccessKeyPrivacy": "Essa chave controla o acesso à instância do servidor. Ela não é a senha da sua conta e não fornece proteção de ponta a ponta. As notas continuam criptografadas de ponta a ponta. A chave fica neste dispositivo e é enviada em um cabeçalho da solicitação.",
+    "serverAccessKeyForDevice": "Chave para este dispositivo",
+    "serverAccessKeyPlaceholder": "Digite a chave de acesso ao servidor",
+    "serverAccessKeyConfigured": "Uma chave de acesso ao servidor está configurada neste dispositivo e é enviada com cada solicitação.",
+    "serverAccessKeyUnconfigured": "Nenhuma chave de acesso ao servidor está configurada. Deixe em branco se o servidor não exigir uma chave.",
+    "serverAccessKeySaved": "A chave foi salva neste dispositivo e será incluída nas novas solicitações.",
+    "serverAccessKeyCleared": "A chave de acesso ao servidor foi removida deste dispositivo.",
     "adminAuditTitle": "Registro de auditoria",
     "adminAuditDescription": "Eventos relacionados à segurança registrados pelo servidor, dos mais recentes para os mais antigos. O registro indica quais configurações foram alteradas e omite os valores.",
     "adminAuditShowing": "Mostrando {{first, number}}–{{last, number}} de {{total, number}}",

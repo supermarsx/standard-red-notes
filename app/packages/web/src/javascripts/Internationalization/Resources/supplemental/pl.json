@@ -3312,6 +3312,15 @@
     "linkExpired": "Wygasły"
   },
   "settings": {
+    "serverAccessKeyTitle": "Klucz dostępu do serwera",
+    "serverAccessKeyHelp": "Niektóre samodzielnie hostowane serwery wymagają współdzielonego <strong>klucza dostępu do serwera</strong>. Jeśli administrator serwera podał ci taki klucz, wpisz go tutaj, aby połączyć się z tego urządzenia.",
+    "serverAccessKeyPrivacy": "Ten klucz kontroluje dostęp do instancji serwera. Nie jest hasłem do konta i nie zapewnia ochrony end-to-end. Notatki pozostają szyfrowane end-to-end. Klucz pozostaje na tym urządzeniu i jest wysyłany w nagłówku żądania.",
+    "serverAccessKeyForDevice": "Klucz dla tego urządzenia",
+    "serverAccessKeyPlaceholder": "Wpisz klucz dostępu do serwera",
+    "serverAccessKeyConfigured": "Na tym urządzeniu skonfigurowano klucz, który jest wysyłany wraz z każdym żądaniem.",
+    "serverAccessKeyUnconfigured": "Nie skonfigurowano żadnego klucza. Pozostaw pole puste, jeśli serwer go nie wymaga.",
+    "serverAccessKeySaved": "Klucz zapisano na tym urządzeniu. Będzie dołączany do nowych żądań.",
+    "serverAccessKeyCleared": "Usunięto klucz dostępu do serwera z tego urządzenia.",
     "adminAuditTitle": "Dziennik audytu",
     "adminAuditDescription": "Zdarzenia związane z bezpieczeństwem rejestrowane przez serwer, od najnowszych. Dziennik wskazuje zmienione ustawienia, pomijając ich wartości.",
     "adminAuditShowing": "Wyświetlono {{first, number}}–{{last, number}} z {{total, number}}",

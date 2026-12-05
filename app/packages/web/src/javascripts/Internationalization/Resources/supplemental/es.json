@@ -3278,6 +3278,15 @@
     "linkExpired": "Caducado"
   },
   "settings": {
+    "serverAccessKeyTitle": "Clave de acceso al servidor",
+    "serverAccessKeyHelp": "Algunos servidores autoalojados requieren una <strong>clave de acceso al servidor</strong> compartida para responder. Si el operador te ha dado una, introdúcela aquí para conectar desde este dispositivo.",
+    "serverAccessKeyPrivacy": "Esta clave controla el acceso a la instancia del servidor. No es la contraseña de tu cuenta ni ofrece protección de extremo a extremo. Las notas siguen cifradas de extremo a extremo. La clave permanece en este dispositivo y se envía en una cabecera de las solicitudes.",
+    "serverAccessKeyForDevice": "Clave para este dispositivo",
+    "serverAccessKeyPlaceholder": "Introduce la clave de acceso al servidor",
+    "serverAccessKeyConfigured": "Este dispositivo tiene una clave de acceso al servidor y la envía con cada solicitud.",
+    "serverAccessKeyUnconfigured": "No hay ninguna clave de acceso configurada. Deja el campo en blanco si el servidor no la requiere.",
+    "serverAccessKeySaved": "Clave guardada en este dispositivo. Se incluirá en las nuevas solicitudes.",
+    "serverAccessKeyCleared": "Clave de acceso al servidor eliminada de este dispositivo.",
     "adminAuditTitle": "Registro de auditoría",
     "adminAuditDescription": "Eventos de seguridad registrados por el servidor, del más reciente al más antiguo. El registro indica qué ajustes cambiaron y omite sus valores.",
     "adminAuditShowing": "Mostrando {{first, number}}–{{last, number}} de {{total, number}}",

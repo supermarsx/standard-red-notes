@@ -3779,6 +3779,15 @@
     "linkExpired": "만료됨"
   },
   "settings": {
+    "serverAccessKeyTitle": "서버 접근 키",
+    "serverAccessKeyHelp": "일부 자체 호스팅 서버는 공유 <strong>서버 접근 키</strong>가 있어야 응답합니다. 서버 운영자가 키를 제공했다면 이 기기에서 연결할 수 있도록 여기에 입력하세요.",
+    "serverAccessKeyPrivacy": "이 키는 서버 인스턴스에 대한 접근을 제어합니다. 계정 비밀번호와 별개이며 종단 간 보안을 제공하지 않습니다. 노트는 계속 종단 간 암호화로 보호됩니다. 키는 이 기기에 저장되며 요청 헤더에 포함됩니다.",
+    "serverAccessKeyForDevice": "이 기기의 키",
+    "serverAccessKeyPlaceholder": "서버 접근 키 입력",
+    "serverAccessKeyConfigured": "이 기기에 서버 접근 키가 설정되어 있으며 모든 요청에 포함됩니다.",
+    "serverAccessKeyUnconfigured": "서버 접근 키가 설정되지 않았습니다. 서버에 키가 필요하지 않으면 비워 두세요.",
+    "serverAccessKeySaved": "이 기기에 키를 저장했습니다. 새 요청에 포함됩니다.",
+    "serverAccessKeyCleared": "이 기기에서 서버 접근 키를 삭제했습니다.",
     "adminAuditTitle": "감사 로그",
     "adminAuditDescription": "서버가 기록한 보안 관련 이벤트를 최신순으로 표시합니다. 감사 로그에는 변경된 설정만 기록되며 설정값은 기록되지 않습니다.",
     "adminAuditShowing": "전체 {{total, number}}개 중 {{first, number}}–{{last, number}}개 표시",

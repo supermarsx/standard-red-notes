@@ -3244,6 +3244,15 @@
     "linkExpired": "Abgelaufen"
   },
   "settings": {
+    "serverAccessKeyTitle": "Serverschlüssel",
+    "serverAccessKeyHelp": "Einige selbst gehostete Server antworten erst nach Vorlage eines gemeinsamen <strong>Serverschlüssels</strong>. Wenn Sie vom Serverbetreiber einen Schlüssel erhalten haben, geben Sie ihn hier ein, um dieses Gerät zu verbinden.",
+    "serverAccessKeyPrivacy": "Dieser Schlüssel steuert den Zugriff auf die Serverinstanz. Er ist weder Ihr Kontopasswort noch bietet er Ende-zu-Ende-Sicherheit. Notizen bleiben Ende-zu-Ende-verschlüsselt. Der Schlüssel bleibt auf diesem Gerät und wird im Header von Anfragen mitgesendet.",
+    "serverAccessKeyForDevice": "Schlüssel für dieses Gerät",
+    "serverAccessKeyPlaceholder": "Serverschlüssel eingeben",
+    "serverAccessKeyConfigured": "Auf diesem Gerät ist ein Serverschlüssel eingerichtet. Er wird bei jeder Anfrage mitgesendet.",
+    "serverAccessKeyUnconfigured": "Es ist kein Serverschlüssel eingerichtet. Lassen Sie dieses Feld leer, wenn Ihr Server keinen verlangt.",
+    "serverAccessKeySaved": "Der Serverschlüssel wurde auf diesem Gerät gespeichert. Künftige Anfragen enthalten ihn.",
+    "serverAccessKeyCleared": "Der Serverschlüssel wurde von diesem Gerät entfernt.",
     "adminAuditTitle": "Auditprotokoll",
     "adminAuditDescription": "Vom Server aufgezeichnete sicherheitsrelevante Ereignisse, neueste zuerst. Das Protokoll erfasst, welche Einstellungen geändert wurden, und lässt deren Werte aus.",
     "adminAuditShowing": "{{first, number}}–{{last, number}} von {{total, number}} angezeigt",

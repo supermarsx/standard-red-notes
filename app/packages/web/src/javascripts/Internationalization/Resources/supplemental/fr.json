@@ -3278,6 +3278,15 @@
     "linkExpired": "Expiré"
   },
   "settings": {
+    "serverAccessKeyTitle": "Clé d’accès au serveur",
+    "serverAccessKeyHelp": "Certains serveurs auto-hébergés exigent une <strong>clé d’accès au serveur</strong> partagée pour répondre. Si votre opérateur vous en a fourni une, saisissez-la ici pour vous connecter depuis cet appareil.",
+    "serverAccessKeyPrivacy": "Cette clé contrôle l’accès à l’instance du serveur. Elle est distincte du mot de passe de votre compte et ne fournit pas de protection de bout en bout. Vos notes restent chiffrées de bout en bout. La clé reste sur cet appareil et est envoyée dans un en-tête des requêtes.",
+    "serverAccessKeyForDevice": "Clé pour cet appareil",
+    "serverAccessKeyPlaceholder": "Saisissez la clé d’accès au serveur",
+    "serverAccessKeyConfigured": "Une clé d’accès est configurée sur cet appareil et envoyée à chaque requête.",
+    "serverAccessKeyUnconfigured": "Aucune clé d’accès n’est configurée. Laissez ce champ vide si votre serveur n’en exige pas.",
+    "serverAccessKeySaved": "La clé a été enregistrée sur cet appareil. Elle sera incluse dans les nouvelles requêtes.",
+    "serverAccessKeyCleared": "Clé d’accès au serveur effacée de cet appareil.",
     "adminAuditTitle": "Journal d’audit",
     "adminAuditDescription": "Événements de sécurité enregistrés par le serveur, du plus récent au plus ancien. Le journal indique quels paramètres ont changé et omet leurs valeurs.",
     "adminAuditShowing": "Affichage de {{first, number}} à {{last, number}} sur {{total, number}}",

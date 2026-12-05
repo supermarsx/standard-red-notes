@@ -3247,6 +3247,15 @@
     "linkExpired": "期限切れ"
   },
   "settings": {
+    "serverAccessKeyTitle": "サーバーアクセスキー",
+    "serverAccessKeyHelp": "一部のセルフホストのサーバーは、共有の<strong>サーバーアクセスキー</strong>がある場合にのみ応答します。サーバー管理者からキーを受け取った場合は、このデバイスから接続できるようにここで入力してください。",
+    "serverAccessKeyPrivacy": "このキーはサーバーインスタンスへのアクセスを制御します。アカウントのパスワードとは異なり、エンドツーエンドの保護は提供しません。ノートは引き続きエンドツーエンドで暗号化されます。キーはこのデバイスに保存され、リクエストヘッダーに含まれます。",
+    "serverAccessKeyForDevice": "このデバイスのキー",
+    "serverAccessKeyPlaceholder": "サーバーアクセスキーを入力",
+    "serverAccessKeyConfigured": "このデバイスにサーバーアクセスキーが設定されており、リクエストごとに送信されます。",
+    "serverAccessKeyUnconfigured": "サーバーアクセスキーが設定されていません。サーバーがキーを必要としない場合は空欄のままにしてください。",
+    "serverAccessKeySaved": "このデバイスにキーを保存しました。新しいリクエストに含まれます。",
+    "serverAccessKeyCleared": "このデバイスのサーバーアクセスキーを消去しました。",
     "adminAuditTitle": "監査ログ",
     "adminAuditDescription": "サーバーが記録したセキュリティ関連のイベントを、新しい順に表示します。変更された設定の名前のみを記録し、その値は記録しません。",
     "adminAuditShowing": "{{total, number}} 件中 {{first, number}}～{{last, number}} 件を表示",

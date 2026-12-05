@@ -3278,6 +3278,15 @@
     "linkExpired": "Scaduto"
   },
   "settings": {
+    "serverAccessKeyTitle": "Chiave di accesso al server",
+    "serverAccessKeyHelp": "Alcuni server autogestiti richiedono una <strong>chiave di accesso al server</strong> condivisa per rispondere. Se l’operatore te ne ha fornita una, inseriscila qui per connetterti da questo dispositivo.",
+    "serverAccessKeyPrivacy": "Questa chiave controlla l’accesso all’istanza del server. È distinta dalla password dell’account e non fornisce protezione end-to-end. Le note rimangono crittografate end-to-end. La chiave resta su questo dispositivo e viene inviata in un’intestazione delle richieste.",
+    "serverAccessKeyForDevice": "Chiave per questo dispositivo",
+    "serverAccessKeyPlaceholder": "Inserisci la chiave di accesso al server",
+    "serverAccessKeyConfigured": "Una chiave di accesso è configurata su questo dispositivo e viene inviata a ogni richiesta.",
+    "serverAccessKeyUnconfigured": "Nessuna chiave di accesso è configurata. Lascia vuoto il campo se il server non la richiede.",
+    "serverAccessKeySaved": "Chiave salvata su questo dispositivo. Sarà inclusa nelle nuove richieste.",
+    "serverAccessKeyCleared": "Chiave di accesso al server rimossa da questo dispositivo.",
     "adminAuditTitle": "Registro di audit",
     "adminAuditDescription": "Eventi di sicurezza registrati dal server, dal più recente al meno recente. Il registro indica quali impostazioni sono cambiate e omette i relativi valori.",
     "adminAuditShowing": "Risultati da {{first, number}} a {{last, number}} su {{total, number}}",
