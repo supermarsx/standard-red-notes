@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { ToastType, addToast } from '@standardnotes/toast'
 import { classNames } from '@standardnotes/snjs'
@@ -17,6 +18,7 @@ import { insertTextIntoActiveEditor } from '@/Assistant/insertEditorText'
  * the mic is never auto-enabled.
  */
 const DictationButton = () => {
+  const { t, i18n } = useTranslation('editor')
   // Snapshot the opt-in once on mount; the setting lives in localStorage and is
   // toggled from preferences (a remount surface). Re-read on focus so toggling the
   // preference reflects without a full reload.
@@ -66,17 +68,25 @@ const DictationButton = () => {
         if (!inserted) {
           addToast({
             type: ToastType.Error,
-            message: 'Click into the note text first so dictation can insert there.',
+            message: i18n.t('editor:ribbonDictationFocus'),
           })
         }
       },
       onState: setState,
-      onError: (message) => {
+      onError: (error) => {
+        const message =
+          error.reason === 'recognition'
+            ? i18n.t('editor:ribbonDictationError', { detail: error.detail, interpolation: { escapeValue: false } })
+            : i18n.t(
+                error.reason === 'permission'
+                  ? 'editor:ribbonDictationPermission'
+                  : 'settings:assistantVoiceDictationUnsupported',
+              )
         addToast({ type: ToastType.Error, message })
         handleRef.current = null
       },
     })
-  }, [state, stop])
+  }, [i18n, state, stop])
 
   if (!enabled || !supported) {
     return null
@@ -85,14 +95,14 @@ const DictationButton = () => {
   const listening = state === 'listening'
 
   return (
-    <StyledTooltip label={listening ? 'Stop dictation' : 'Dictate (type by speaking)'}>
+    <StyledTooltip label={t(listening ? 'ribbonStopDictation' : 'ribbonDictate')} localizeLabel={false}>
       <button
         ref={buttonRef}
         className={classNames(
           'hover:bg-contrast flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-solid border-transparent',
           listening ? 'bg-danger text-danger-contrast' : 'text-neutral',
         )}
-        aria-label={listening ? 'Stop dictation' : 'Start dictation'}
+        aria-label={t(listening ? 'ribbonStopDictation' : 'ribbonStartDictation')}
         aria-pressed={listening}
         onClick={toggle}
       >

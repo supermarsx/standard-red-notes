@@ -328,7 +328,7 @@ const ja: LocaleResource = {
     blockTimeline: 'タイムライン',
     blockDataTable: 'データテーブル',
     blockSqlQuery: 'SQLクエリ',
-    blockMermaidDiagram: 'Mermaid図',
+    blockMermaidDiagram: 'Mermaid 図',
     blockGanttChart: 'ガントチャート',
     blockTimingDiagram: 'タイミング図',
     blockMusicStaff: '五線譜',

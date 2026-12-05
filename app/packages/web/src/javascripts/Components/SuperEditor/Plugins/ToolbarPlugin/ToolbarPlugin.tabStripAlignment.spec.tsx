@@ -34,6 +34,7 @@ import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
 import { ToolbarButtonId } from './ToolbarConfig'
 import { loadNoteLayout, resetNoteLayout } from '../../Layout/layoutSettings'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 jest.mock('@/Hooks/useMediaQuery', () => ({
   ...jest.requireActual('@/Hooks/useMediaQuery'),
@@ -165,6 +166,33 @@ const tabStrip = () => bar().querySelector('[role="tablist"][aria-label="Formatt
 const spacer = () => bar().querySelector('[data-super-toolbar-tabs-spacer]') as HTMLElement
 
 describe('ribbon tab strip is centred on the utility bar', () => {
+  it('updates the active ribbon and its command names in place when the language changes', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+    try {
+      await mount()
+      const tools = tabStrip().querySelector<HTMLButtonElement>('[role="tab"][title="Tools"]')!
+      const ai = tabStrip().querySelector<HTMLButtonElement>('[role="tab"][title="AI"]')!
+      await act(async () => tools.click())
+      const byName = (name: string) =>
+        [...container.querySelectorAll('button')].find((button) => {
+          const label = button.getAttribute('aria-labelledby')
+          return label && document.getElementById(label)?.textContent === name
+        })
+      const next = byName('Find next')!
+      expect(next.textContent).toBe('Find next')
+      await act(() => changeLanguage('pt-PT'))
+      expect(ai.title).toBe('IA')
+      expect(tools.title).toBe('Ferramentas')
+      expect(tools.getAttribute('aria-selected')).toBe('true')
+      expect(byName('Localizar seguinte')).toBe(next)
+      expect(next.textContent).toBe('Localizar seguinte')
+      expect(byName('Localizar e substituir na nota')?.textContent).toBe('Localizar e substituir')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('inserts a break and manages it from the Layout ribbon', async () => {
     await mount()
     const layout = Array.from(tabStrip().querySelectorAll('button')).find((button) => button.textContent === 'Layout')!

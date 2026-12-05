@@ -18,6 +18,7 @@ import { createRoot, Root } from 'react-dom/client'
 import { ElementIds } from '@/Constants/ElementIDs'
 import { PRINT_NOTE_VIEW_ATTRIBUTE } from '@/Components/NoteView/Print/PrintNote'
 import DictationButton from '@/Components/AudioRecorder/DictationButton'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -51,7 +52,9 @@ const mountTile = (uuid: string): Tile => {
 
 let root: Root
 
-beforeEach(() => {
+beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   document.body.innerHTML = ''
   onFinalText = undefined
   // StyledTooltip -> useMediaQuery reads window.matchMedia, absent in jsdom.

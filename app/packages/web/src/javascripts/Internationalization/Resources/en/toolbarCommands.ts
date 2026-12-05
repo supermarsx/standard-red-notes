@@ -1,0 +1,15 @@
+export default {
+  ribbonStyleGallery: 'Block style gallery',
+  ribbonFontSizeStepper: 'Decrease or increase font size',
+  ribbonDictate: 'Dictate (type by speaking)',
+  ribbonAITools: 'AI tools',
+  ribbonFindReplaceNote: 'Find and replace in note',
+  ribbonFindReplace: 'Find and replace',
+  ribbonFindNext: 'Find next',
+  ribbonCaption_formatPainter: 'Painter',
+  ribbonStartDictation: 'Start dictation',
+  ribbonStopDictation: 'Stop dictation',
+  ribbonDictationFocus: 'Click in the note text before dictating.',
+  ribbonDictationPermission: 'Allow microphone access to dictate.',
+  ribbonDictationError: 'Speech recognition failed ({{detail}}).',
+}

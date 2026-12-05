@@ -2156,7 +2156,7 @@ const ToolbarPlugin = ({
   const popoverDocumentElement = superEditorPortalTarget(editor.getRootElement())
 
   const openCustomizeDialog = useCallback(() => {
-    showModal(<Translation ns="editor">{(translate) => translate('customizeToolbar')}</Translation>, (onClose) => (
+    showModal(<Translation ns="editor">{(translate) => translate('ribbonCustomize')}</Translation>, (onClose) => (
       <CustomizeToolbarDialog config={toolbarConfig} onChange={(next) => setToolbarConfig(next)} onClose={onClose} />
     ))
   }, [showModal, toolbarConfig, setToolbarConfig])
@@ -2289,27 +2289,30 @@ const ToolbarPlugin = ({
     ) : null,
     [ToolbarButtonId.FormatTableOfContents]: canShowAllItems ? <TableOfContentsFormatButton /> : null,
     [ToolbarButtonId.Search]: canShowAllItems ? (
-      <ToolbarButton name={t('search')} onSelect={() => editor.dispatchCommand(OPEN_SUPER_SEARCH_COMMAND, undefined)}>
+      <ToolbarButton
+        name={t('notes:findInNote')}
+        onSelect={() => editor.dispatchCommand(OPEN_SUPER_SEARCH_COMMAND, undefined)}
+      >
         <Icon type="search" size="custom" className="super-toolbar-icon" />
         <span className="ml-1.5 text-sm leading-none">{t('ribbonGroup_find')}</span>
       </ToolbarButton>
     ) : null,
     [ToolbarButtonId.FindReplace]: canShowAllItems ? (
       <ToolbarButton
-        name="Find &amp; replace in note"
+        name={t('ribbonFindReplaceNote')}
         onSelect={() => editor.dispatchCommand(OPEN_SUPER_SEARCH_REPLACE_COMMAND, undefined)}
       >
         <Icon type="search" size="custom" className="super-toolbar-icon" />
-        <span className="ml-1.5 text-sm leading-none">Find &amp; replace</span>
+        <span className="ml-1.5 text-sm leading-none">{t('ribbonFindReplace')}</span>
       </ToolbarButton>
     ) : null,
     [ToolbarButtonId.FindNext]: canShowAllItems ? (
       <ToolbarButton
-        name="Find next"
+        name={t('ribbonFindNext')}
         onSelect={() => editor.dispatchCommand(SUPER_SEARCH_GO_TO_NEXT_COMMAND, undefined)}
       >
         <Icon type="arrow-down" size="custom" className="super-toolbar-icon" />
-        <span className="ml-1.5 text-sm leading-none">Find next</span>
+        <span className="ml-1.5 text-sm leading-none">{t('ribbonFindNext')}</span>
       </ToolbarButton>
     ) : null,
     [ToolbarButtonId.SelectAll]: canShowAllItems ? (
@@ -2505,7 +2508,7 @@ const ToolbarPlugin = ({
     ),
     [ToolbarButtonId.InlineCode]: (
       <ToolbarButton
-        name={t('inlineCode')}
+        name={t('checklistInlineCode')}
         iconName="inline-code"
         active={isCode}
         onSelect={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'code')}
@@ -2765,7 +2768,7 @@ const ToolbarPlugin = ({
         key="bulletedListControl"
       >
         <ToolbarButton
-          name={t('bulletedList')}
+          name={t('contextBulletedList')}
           iconName="list-bulleted"
           active={blockType === 'bullet'}
           onSelect={() => toggleList('bullet')}
@@ -2792,7 +2795,7 @@ const ToolbarPlugin = ({
         key="numberedListControl"
       >
         <ToolbarButton
-          name={t('numberedList')}
+          name={t('contextNumberedList')}
           iconName="list-numbered"
           active={blockType === 'number'}
           onSelect={() => toggleList('number')}
@@ -2860,7 +2863,7 @@ const ToolbarPlugin = ({
     ),
     [ToolbarButtonId.AlignLeft]: (
       <ToolbarButton
-        name={t('leftAlign')}
+        name={t('alignLeft')}
         iconName="align-left"
         active={elementFormat === 'left'}
         onSelect={() => LeftAlignBlock.onSelect(activeEditor)}
@@ -2868,7 +2871,7 @@ const ToolbarPlugin = ({
     ),
     [ToolbarButtonId.AlignCenter]: (
       <ToolbarButton
-        name={t('centerAlign')}
+        name={t('alignCenter')}
         iconName="align-center"
         active={elementFormat === 'center'}
         onSelect={() => CenterAlignBlock.onSelect(activeEditor)}
@@ -2876,7 +2879,7 @@ const ToolbarPlugin = ({
     ),
     [ToolbarButtonId.AlignRight]: (
       <ToolbarButton
-        name={t('rightAlign')}
+        name={t('alignRight')}
         iconName="align-right"
         active={elementFormat === 'right'}
         onSelect={() => RightAlignBlock.onSelect(activeEditor)}
@@ -2892,14 +2895,14 @@ const ToolbarPlugin = ({
     ),
     [ToolbarButtonId.Indent]: (
       <ToolbarButton
-        name={IndentBlock.name}
+        name={t('settings:shortcutSettingsIndent')}
         iconName={IndentBlock.iconName}
         onSelect={() => IndentBlock.onSelect(editor)}
       />
     ),
     [ToolbarButtonId.Outdent]: (
       <ToolbarButton
-        name={OutdentBlock.name}
+        name={t('settings:shortcutSettingsOutdent')}
         iconName={OutdentBlock.iconName}
         onSelect={() => OutdentBlock.onSelect(editor)}
       />
@@ -3128,7 +3131,7 @@ const ToolbarPlugin = ({
     ),
     [ToolbarButtonId.PageColumns]: (
       <LayoutRibbonButton
-        label={t('columnSettings')}
+        label={t('columns')}
         value={t('layoutColumnCount', { count: noteLayout.columns })}
         icon="format-align-justify"
         open={layoutMenu === 'columns'}
@@ -3151,7 +3154,7 @@ const ToolbarPlugin = ({
     ),
     // Standalone group: opens the Customize Toolbar dialog directly from the bar.
     [ToolbarButtonId.CustomizeToolbar]: (
-      <ToolbarButton name={t('customizeToolbar')} className="w-full justify-center" onSelect={openCustomizeDialog}>
+      <ToolbarButton name={t('ribbonCustomize')} className="w-full justify-center" onSelect={openCustomizeDialog}>
         <div className="flex flex-col items-center justify-center gap-1">
           <Icon type="settings" size="custom" className="h-9 w-9 !text-current md:h-8 md:w-8 [&>path]:!text-current" />
           <span className="text-center text-[10px] leading-none md:text-xs">
@@ -3183,13 +3186,8 @@ const ToolbarPlugin = ({
   )
   const fullRibbon = isEditable || retainWhileReadonly
   const resolvedGroups = fullRibbon ? configuredGroups : readonlyToolbarGroups(configuredGroups)
-  const groupLabel = (group: (typeof resolvedGroups)[number]) =>
-    t(`ribbonGroup_${group.id}`, { defaultValue: group.label })
-  const groupCaption = (group: (typeof resolvedGroups)[number]) => {
-    return group.caption && group.caption !== group.label
-      ? t(`ribbonCaption_${group.id}`, { defaultValue: group.caption })
-      : groupLabel(group)
-  }
+  const groupLabel = (group: (typeof resolvedGroups)[number]) => t(group.labelKey)
+  const groupCaption = (group: (typeof resolvedGroups)[number]) => t(group.captionKey ?? group.labelKey)
   const renderCommand = (id: ToolbarButtonId) => (
     <RibbonCommands key={id} disabled={!contentReady || (!isEditable && !READONLY_TOOLBAR_BUTTONS.has(id))}>
       {buttonRenderers[id]}
@@ -3710,22 +3708,19 @@ const ToolbarPlugin = ({
   const ribbonTabs = [
     ...superGroupTabs
       .filter((tab) => showToolbarControls && (!fullRibbon || tab.id !== 'review') && tab.id !== 'checklistTab')
-      .map((tab) => ({ id: tab.id as string, label: tab.label })),
-    ...(fullRibbon && note && showToolbarControls ? [{ id: 'review', label: 'Review' }] : []),
+      .map((tab) => ({ id: tab.id as string, label: t(tab.labelKey) })),
+    ...(fullRibbon && note && showToolbarControls ? [{ id: 'review', label: t('ribbonTab_review') }] : []),
     ...superGroupTabs
       .filter((tab) => showToolbarControls && tab.id === 'checklistTab')
-      .map((tab) => ({ id: tab.id as string, label: tab.label })),
-    ...(showToolbarControls ? [{ id: 'view', label: 'View' }] : []),
-    ...(formBuilderEnabled && fullRibbon && note && showToolbarControls ? [{ id: 'form', label: 'Form' }] : []),
+      .map((tab) => ({ id: tab.id as string, label: t(tab.labelKey) })),
+    ...(showToolbarControls ? [{ id: 'view', label: t('ribbonTab_view') }] : []),
+    ...(formBuilderEnabled && fullRibbon && note && showToolbarControls
+      ? [{ id: 'form', label: t('ribbonTab_form') }]
+      : []),
     ...(hasContextualTab && showToolbarControls
       ? [{ id: CONTEXTUAL_TAB_ID, label: effectiveContextualWidget!.label }]
       : []),
-  ].map((tab) => {
-    if (tab.id === CONTEXTUAL_TAB_ID) {
-      return tab
-    }
-    return { ...tab, label: t(`ribbonTab_${tab.id}`, { defaultValue: tab.label }) }
-  })
+  ]
   const effectiveTabId =
     activeTabId && ribbonTabs.some((tab) => tab.id === activeTabId) ? activeTabId : (ribbonTabs[0]?.id ?? null)
   const isContextualActive = effectiveTabId === CONTEXTUAL_TAB_ID
@@ -3869,7 +3864,7 @@ const ToolbarPlugin = ({
         onSelect={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'strikethrough')}
       />
       <ToolbarButton
-        name={t('inlineCode')}
+        name={t('checklistInlineCode')}
         iconName="inline-code"
         active={isCode}
         onSelect={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'code')}
@@ -3905,13 +3900,13 @@ const ToolbarPlugin = ({
 
       {/* Lists + block quote. */}
       <ToolbarButton
-        name={t('bulletedList')}
+        name={t('contextBulletedList')}
         iconName="list-bulleted"
         active={blockType === 'bullet'}
         onSelect={() => toggleList('bullet')}
       />
       <ToolbarButton
-        name={t('numberedList')}
+        name={t('contextNumberedList')}
         iconName="list-numbered"
         active={blockType === 'number'}
         onSelect={() => toggleList('number')}
@@ -4640,13 +4635,13 @@ const ToolbarPlugin = ({
           />
           <MenuItemSeparator />
           <ToolbarMenuItem
-            name={t('bulletedList')}
+            name={t('contextBulletedList')}
             iconName="list-bulleted"
             active={blockType === 'bullet'}
             onClick={() => BulletedListBlock.onSelect(editor)}
           />
           <ToolbarMenuItem
-            name={t('numberedList')}
+            name={t('contextNumberedList')}
             iconName="list-numbered"
             active={blockType === 'number'}
             onClick={() => NumberedListBlock.onSelect(editor)}
@@ -4720,19 +4715,19 @@ const ToolbarPlugin = ({
       >
         <Menu a11yLabel={t('alignment')} className="!px-0" onClick={() => setIsAlignmentMenuOpen(false)}>
           <ToolbarMenuItem
-            name={t('leftAlign')}
+            name={t('alignLeft')}
             iconName="align-left"
             active={elementFormat === 'left'}
             onClick={() => LeftAlignBlock.onSelect(editor)}
           />
           <ToolbarMenuItem
-            name={t('centerAlign')}
+            name={t('alignCenter')}
             iconName="align-center"
             active={elementFormat === 'center'}
             onClick={() => CenterAlignBlock.onSelect(editor)}
           />
           <ToolbarMenuItem
-            name={t('rightAlign')}
+            name={t('alignRight')}
             iconName="align-right"
             active={elementFormat === 'right'}
             onClick={() => RightAlignBlock.onSelect(editor)}
@@ -5149,7 +5144,7 @@ const ToolbarPlugin = ({
             }}
           >
             <Icon type="settings" size="small" />
-            {t('customizeToolbar')}
+            {t('ribbonCustomize')}
           </button>
           <button
             type="button"
@@ -5217,7 +5212,7 @@ const ToolbarPlugin = ({
         </div>
       </Popover>
       <Popover
-        title={t('columnSettings')}
+        title={t('columns')}
         anchorElement={pageColumnsAnchorRef}
         open={isEditable && layoutMenu === 'columns'}
         togglePopover={() => closeLayoutMenu('columns')}

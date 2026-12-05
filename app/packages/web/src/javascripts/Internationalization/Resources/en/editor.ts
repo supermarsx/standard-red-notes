@@ -4,6 +4,7 @@
  * locales fall back to these until translated. Keys added here automatically
  * become part of the translatable surface.
  */
+import toolbarCommands from './toolbarCommands'
 import ribbonAndChecklist from './ribbonAndChecklist'
 import assistantExtras from './assistantExtras'
 import layoutExtras from './layoutExtras'
@@ -385,6 +386,7 @@ const editor = {
   columnsWideCenter: 'Wide center column',
   columnsCustom: 'Custom widths',
   ...ribbonAndChecklist,
+  ...toolbarCommands,
   ...assistantExtras,
   ...layoutExtras,
   // Clipboard

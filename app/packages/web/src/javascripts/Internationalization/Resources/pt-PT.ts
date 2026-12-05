@@ -2,6 +2,7 @@ import type { LocaleResource } from './en'
 import notesAndFolders from './pt-PT/notesAndFolders'
 import noteTypeGroups from './pt-PT/noteTypeGroups'
 import noteTypePickerDetails from './pt-PT/noteTypePickerDetails'
+import toolbarCommands from './pt-PT/toolbarCommands'
 import ribbonAndChecklist from './pt-PT/ribbonAndChecklist'
 import collaboration from './pt-PT/collaboration'
 import sharingOverview from './pt-PT/sharingOverview'
@@ -911,6 +912,7 @@ const ptPT: LocaleResource = {
     columnsWideCenter: 'Coluna central larga',
     columnsCustom: 'Larguras personalizadas',
     ...ribbonAndChecklist,
+    ...toolbarCommands,
     collapseToolbar: 'Recolher a barra de ferramentas',
     keepToolbarOpen: 'Manter a barra de ferramentas aberta',
     editStyles: 'Editar estilos',

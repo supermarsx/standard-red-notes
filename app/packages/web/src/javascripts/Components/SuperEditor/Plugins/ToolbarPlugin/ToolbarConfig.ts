@@ -169,16 +169,16 @@ export const isLayoutSentinel = (id: ToolbarButtonId): boolean => LAYOUT_SENTINE
 
 export type ToolbarButtonDescriptor = {
   id: ToolbarButtonId
-  /** Human-readable label shown in the customizer. */
-  label: string
+  /** Translation key for the customizer. IDs stay stable when the display language changes. */
+  labelKey: string
   group: ToolbarGroupId
 }
 
 export type ToolbarGroupDescriptor = {
   id: ToolbarGroupId
-  label: string
+  labelKey: string
   /** Short title shown beneath the group in the toolbar (Office-ribbon style). */
-  caption?: string
+  captionKey?: string
   buttons: ToolbarButtonDescriptor[]
   /**
    * How many rows the group's buttons may wrap onto (1–3). Set by the user's
@@ -212,28 +212,26 @@ export function defaultGroupRows(group: string): number {
 export const DEFAULT_TOOLBAR_GROUPS: ToolbarGroupDescriptor[] = [
   {
     id: ToolbarGroupId.Clipboard,
-    label: 'Clipboard',
-    caption: 'Clipboard',
+    labelKey: 'ribbonGroup_clipboard',
     buttons: [
-      { id: ToolbarButtonId.Cut, label: 'Cut', group: ToolbarGroupId.Clipboard },
-      { id: ToolbarButtonId.Copy, label: 'Copy', group: ToolbarGroupId.Clipboard },
-      { id: ToolbarButtonId.Paste, label: 'Paste', group: ToolbarGroupId.Clipboard },
+      { id: ToolbarButtonId.Cut, labelKey: 'cut', group: ToolbarGroupId.Clipboard },
+      { id: ToolbarButtonId.Copy, labelKey: 'copy', group: ToolbarGroupId.Clipboard },
+      { id: ToolbarButtonId.Paste, labelKey: 'paste', group: ToolbarGroupId.Clipboard },
     ],
   },
   {
     id: ToolbarGroupId.History,
-    label: 'History',
-    caption: 'History',
+    labelKey: 'ribbonGroup_history',
     buttons: [
-      { id: ToolbarButtonId.Undo, label: 'Undo', group: ToolbarGroupId.History },
-      { id: ToolbarButtonId.Redo, label: 'Redo', group: ToolbarGroupId.History },
-      { id: ToolbarButtonId.Print, label: 'Print', group: ToolbarGroupId.History },
+      { id: ToolbarButtonId.Undo, labelKey: 'undo', group: ToolbarGroupId.History },
+      { id: ToolbarButtonId.Redo, labelKey: 'redo', group: ToolbarGroupId.History },
+      { id: ToolbarButtonId.Print, labelKey: 'ribbonPrint', group: ToolbarGroupId.History },
     ],
   },
   {
     id: ToolbarGroupId.BlockStyle,
-    label: 'Block style',
-    caption: 'Block',
+    labelKey: 'ribbonGroup_blockStyle',
+    captionKey: 'ribbonCaption_blockStyle',
     buttons: [
       // Standard Red Notes: the responsive inline block-style gallery bar is the
       // single authoritative "set block type (+ apply active profile's style)"
@@ -241,34 +239,33 @@ export const DEFAULT_TOOLBAR_GROUPS: ToolbarGroupDescriptor[] = [
       // ("Formatting options") was a duplicate way to set the block type and was
       // removed from this group; it survives only on the floating selection
       // mini-toolbar. ToolbarButtonId.BlockStyle is retained for that surface.
-      { id: ToolbarButtonId.TypographyGallery, label: 'Block style gallery', group: ToolbarGroupId.BlockStyle },
+      { id: ToolbarButtonId.TypographyGallery, labelKey: 'ribbonStyleGallery', group: ToolbarGroupId.BlockStyle },
     ],
   },
   {
     id: ToolbarGroupId.ColorFont,
-    label: 'Font',
-    caption: 'Font',
+    labelKey: 'ribbonGroup_colorFont',
     buttons: [
-      { id: ToolbarButtonId.FontFamily, label: 'Font family', group: ToolbarGroupId.ColorFont },
-      { id: ToolbarButtonId.FontWeight, label: 'Font weight', group: ToolbarGroupId.ColorFont },
-      { id: ToolbarButtonId.FontSize, label: 'Font size', group: ToolbarGroupId.ColorFont },
-      { id: ToolbarButtonId.FontSizeStepper, label: 'Font size +/-', group: ToolbarGroupId.ColorFont },
-      { id: ToolbarButtonId.Bold, label: 'Bold', group: ToolbarGroupId.ColorFont },
-      { id: ToolbarButtonId.Italic, label: 'Italic', group: ToolbarGroupId.ColorFont },
-      { id: ToolbarButtonId.Underline, label: 'Underline', group: ToolbarGroupId.ColorFont },
-      { id: ToolbarButtonId.Strikethrough, label: 'Strikethrough', group: ToolbarGroupId.ColorFont },
-      { id: ToolbarButtonId.Subscript, label: 'Subscript', group: ToolbarGroupId.ColorFont },
-      { id: ToolbarButtonId.Superscript, label: 'Superscript', group: ToolbarGroupId.ColorFont },
+      { id: ToolbarButtonId.FontFamily, labelKey: 'fontFamily', group: ToolbarGroupId.ColorFont },
+      { id: ToolbarButtonId.FontWeight, labelKey: 'styleEditorWeight', group: ToolbarGroupId.ColorFont },
+      { id: ToolbarButtonId.FontSize, labelKey: 'fontSize', group: ToolbarGroupId.ColorFont },
+      { id: ToolbarButtonId.FontSizeStepper, labelKey: 'ribbonFontSizeStepper', group: ToolbarGroupId.ColorFont },
+      { id: ToolbarButtonId.Bold, labelKey: 'bold', group: ToolbarGroupId.ColorFont },
+      { id: ToolbarButtonId.Italic, labelKey: 'italic', group: ToolbarGroupId.ColorFont },
+      { id: ToolbarButtonId.Underline, labelKey: 'underline', group: ToolbarGroupId.ColorFont },
+      { id: ToolbarButtonId.Strikethrough, labelKey: 'strikethrough', group: ToolbarGroupId.ColorFont },
+      { id: ToolbarButtonId.Subscript, labelKey: 'subscript', group: ToolbarGroupId.ColorFont },
+      { id: ToolbarButtonId.Superscript, labelKey: 'superscript', group: ToolbarGroupId.ColorFont },
       // Highlight precedes Font color (Word-like ordering).
-      { id: ToolbarButtonId.HighlightColor, label: 'Highlight color', group: ToolbarGroupId.ColorFont },
-      { id: ToolbarButtonId.TextColor, label: 'Text color', group: ToolbarGroupId.ColorFont },
-      { id: ToolbarButtonId.Emphasis, label: 'Emphasis marks', group: ToolbarGroupId.ColorFont },
+      { id: ToolbarButtonId.HighlightColor, labelKey: 'highlightColor', group: ToolbarGroupId.ColorFont },
+      { id: ToolbarButtonId.TextColor, labelKey: 'textColor', group: ToolbarGroupId.ColorFont },
+      { id: ToolbarButtonId.Emphasis, labelKey: 'emphasisMarks', group: ToolbarGroupId.ColorFont },
       // Inline code sits immediately after emphasis marks (its standalone group was dissolved).
-      { id: ToolbarButtonId.InlineCode, label: 'Inline Code', group: ToolbarGroupId.ColorFont },
-      { id: ToolbarButtonId.Outline, label: 'Outline (text stroke)', group: ToolbarGroupId.ColorFont },
-      { id: ToolbarButtonId.Kerning, label: 'Letter spacing / kerning', group: ToolbarGroupId.ColorFont },
-      { id: ToolbarButtonId.WordSpacing, label: 'Word spacing', group: ToolbarGroupId.ColorFont },
-      { id: ToolbarButtonId.ClearTypography, label: 'Clear typography', group: ToolbarGroupId.ColorFont },
+      { id: ToolbarButtonId.InlineCode, labelKey: 'checklistInlineCode', group: ToolbarGroupId.ColorFont },
+      { id: ToolbarButtonId.Outline, labelKey: 'outlineTextStroke', group: ToolbarGroupId.ColorFont },
+      { id: ToolbarButtonId.Kerning, labelKey: 'letterSpacingKerning', group: ToolbarGroupId.ColorFont },
+      { id: ToolbarButtonId.WordSpacing, labelKey: 'wordSpacing', group: ToolbarGroupId.ColorFont },
+      { id: ToolbarButtonId.ClearTypography, labelKey: 'clearTypography', group: ToolbarGroupId.ColorFont },
     ],
     layout: [
       [
@@ -304,29 +301,33 @@ export const DEFAULT_TOOLBAR_GROUPS: ToolbarGroupDescriptor[] = [
   },
   {
     id: ToolbarGroupId.ParagraphList,
-    label: 'Paragraph & lists',
-    caption: 'Paragraph',
+    labelKey: 'ribbonGroup_paragraphList',
+    captionKey: 'ribbonCaption_paragraphList',
     buttons: [
-      { id: ToolbarButtonId.BulletedList, label: 'Bulleted List', group: ToolbarGroupId.ParagraphList },
-      { id: ToolbarButtonId.NumberedList, label: 'Numbered List', group: ToolbarGroupId.ParagraphList },
-      { id: ToolbarButtonId.MultiLevelList, label: 'Multilevel List', group: ToolbarGroupId.ParagraphList },
-      { id: ToolbarButtonId.Quote, label: 'Quote', group: ToolbarGroupId.ParagraphList },
-      { id: ToolbarButtonId.CodeBlock, label: 'Code Block', group: ToolbarGroupId.ParagraphList },
-      { id: ToolbarButtonId.ChangeCase, label: 'Change case', group: ToolbarGroupId.ParagraphList },
-      { id: ToolbarButtonId.SortLines, label: 'Sort & dedupe lines', group: ToolbarGroupId.ParagraphList },
-      { id: ToolbarButtonId.AlignLeft, label: 'Align left', group: ToolbarGroupId.ParagraphList },
-      { id: ToolbarButtonId.AlignCenter, label: 'Align center', group: ToolbarGroupId.ParagraphList },
-      { id: ToolbarButtonId.AlignRight, label: 'Align right', group: ToolbarGroupId.ParagraphList },
-      { id: ToolbarButtonId.AlignJustify, label: 'Align justify', group: ToolbarGroupId.ParagraphList },
-      { id: ToolbarButtonId.Indent, label: 'Indent', group: ToolbarGroupId.ParagraphList },
-      { id: ToolbarButtonId.Outdent, label: 'Outdent', group: ToolbarGroupId.ParagraphList },
+      { id: ToolbarButtonId.BulletedList, labelKey: 'contextBulletedList', group: ToolbarGroupId.ParagraphList },
+      { id: ToolbarButtonId.NumberedList, labelKey: 'contextNumberedList', group: ToolbarGroupId.ParagraphList },
+      { id: ToolbarButtonId.MultiLevelList, labelKey: 'multilevelList', group: ToolbarGroupId.ParagraphList },
+      { id: ToolbarButtonId.Quote, labelKey: 'quote', group: ToolbarGroupId.ParagraphList },
+      { id: ToolbarButtonId.CodeBlock, labelKey: 'codeBlock', group: ToolbarGroupId.ParagraphList },
+      { id: ToolbarButtonId.ChangeCase, labelKey: 'changeCase', group: ToolbarGroupId.ParagraphList },
+      { id: ToolbarButtonId.SortLines, labelKey: 'sortAndDedupeLines', group: ToolbarGroupId.ParagraphList },
+      { id: ToolbarButtonId.AlignLeft, labelKey: 'alignLeft', group: ToolbarGroupId.ParagraphList },
+      { id: ToolbarButtonId.AlignCenter, labelKey: 'alignCenter', group: ToolbarGroupId.ParagraphList },
+      { id: ToolbarButtonId.AlignRight, labelKey: 'alignRight', group: ToolbarGroupId.ParagraphList },
+      { id: ToolbarButtonId.AlignJustify, labelKey: 'justify', group: ToolbarGroupId.ParagraphList },
+      { id: ToolbarButtonId.Indent, labelKey: 'settings:shortcutSettingsIndent', group: ToolbarGroupId.ParagraphList },
       {
-        id: ToolbarButtonId.ParagraphLayout,
-        label: 'Paragraph layout (spacing, indent, shading)',
+        id: ToolbarButtonId.Outdent,
+        labelKey: 'settings:shortcutSettingsOutdent',
         group: ToolbarGroupId.ParagraphList,
       },
-      { id: ToolbarButtonId.ListStyle, label: 'List style', group: ToolbarGroupId.ParagraphList },
-      { id: ToolbarButtonId.FormattingMarks, label: 'Formatting marks', group: ToolbarGroupId.ParagraphList },
+      {
+        id: ToolbarButtonId.ParagraphLayout,
+        labelKey: 'paragraphLayoutTitle',
+        group: ToolbarGroupId.ParagraphList,
+      },
+      { id: ToolbarButtonId.ListStyle, labelKey: 'listStyle', group: ToolbarGroupId.ParagraphList },
+      { id: ToolbarButtonId.FormattingMarks, labelKey: 'formattingMarks', group: ToolbarGroupId.ParagraphList },
     ],
     layout: [
       [
@@ -375,42 +376,41 @@ export const DEFAULT_TOOLBAR_GROUPS: ToolbarGroupDescriptor[] = [
     // keep — the exact shape that has made special-cased-only groups silently
     // vanish from this toolbar before.
     id: ToolbarGroupId.Checklist,
-    label: 'Checklist',
-    caption: 'Checklist',
+    labelKey: 'ribbonGroup_checklist',
     buttons: [
       {
         id: ToolbarButtonId.CompleteAllChecklistItems,
-        label: 'Mark all checklist items completed',
+        labelKey: 'completeAllChecklistItems',
         group: ToolbarGroupId.Checklist,
       },
       {
         id: ToolbarButtonId.CompleteSelectedChecklistItems,
-        label: 'Mark selected checklist items completed',
+        labelKey: 'completeSelectedChecklistItems',
         group: ToolbarGroupId.Checklist,
       },
       {
         id: ToolbarButtonId.UncompleteSelectedChecklistItems,
-        label: 'Mark selected checklist items not completed',
+        labelKey: 'uncompleteSelectedChecklistItems',
         group: ToolbarGroupId.Checklist,
       },
       {
         id: ToolbarButtonId.IndentChecklistItems,
-        label: 'Increase checklist level',
+        labelKey: 'checklistIncreaseLevel',
         group: ToolbarGroupId.Checklist,
       },
       {
         id: ToolbarButtonId.OutdentChecklistItems,
-        label: 'Decrease checklist level',
+        labelKey: 'checklistDecreaseLevel',
         group: ToolbarGroupId.Checklist,
       },
       {
         id: ToolbarButtonId.ChecklistTotal,
-        label: 'Insert checklist total',
+        labelKey: 'checklistTotalInsert',
         group: ToolbarGroupId.Checklist,
       },
       {
         id: ToolbarButtonId.ChecklistSettings,
-        label: 'Checklist settings & recurring tasks',
+        labelKey: 'checklistSettings',
         group: ToolbarGroupId.Checklist,
       },
     ],
@@ -443,9 +443,8 @@ export const DEFAULT_TOOLBAR_GROUPS: ToolbarGroupDescriptor[] = [
     // renderable" filter in ToolbarPlugin on its own — the exact shape that has
     // made special-cased-only groups silently vanish from this toolbar before.
     id: ToolbarGroupId.Diagram,
-    label: 'Diagram',
-    caption: 'Diagram',
-    buttons: [{ id: ToolbarButtonId.InsertMermaid, label: 'Mermaid diagram', group: ToolbarGroupId.Diagram }],
+    labelKey: 'ribbonGroup_diagram',
+    buttons: [{ id: ToolbarButtonId.InsertMermaid, labelKey: 'blockMermaidDiagram', group: ToolbarGroupId.Diagram }],
     // Explicit single row: a `layout`-less one-button group packs identically
     // today, but stating the row keeps this group inside the layout-coverage
     // guard in ToolbarConfig.spec.ts, so a second diagram button added later
@@ -454,8 +453,7 @@ export const DEFAULT_TOOLBAR_GROUPS: ToolbarGroupDescriptor[] = [
   },
   {
     id: ToolbarGroupId.Insert,
-    label: 'Insert',
-    caption: 'Insert',
+    labelKey: 'ribbonGroup_insert',
     // Standard Red Notes: the general Insert dropdown (InsertMenu) and its
     // quick-insert siblings (InsertTable / InsertImageFile / InsertDrawing /
     // InsertEquation / InsertFootnote) were replaced by always-visible captioned
@@ -469,41 +467,40 @@ export const DEFAULT_TOOLBAR_GROUPS: ToolbarGroupDescriptor[] = [
     // "drop groups with nothing renderable" filter (see ToolbarPlugin
     // resolvedGroups) alongside the unconditional Insert keep there.
     buttons: [
-      { id: ToolbarButtonId.Link, label: 'Link', group: ToolbarGroupId.Insert },
-      { id: ToolbarButtonId.NoteFromSelection, label: 'Create note from selection', group: ToolbarGroupId.Insert },
-      { id: ToolbarButtonId.Dictation, label: 'Dictate (speech-to-text)', group: ToolbarGroupId.Insert },
+      { id: ToolbarButtonId.Link, labelKey: 'link', group: ToolbarGroupId.Insert },
+      { id: ToolbarButtonId.NoteFromSelection, labelKey: 'createNoteFromSelectionTitle', group: ToolbarGroupId.Insert },
+      { id: ToolbarButtonId.Dictation, labelKey: 'ribbonDictate', group: ToolbarGroupId.Insert },
     ],
   },
   {
     id: ToolbarGroupId.AI,
-    label: 'AI',
-    caption: 'AI',
-    buttons: [{ id: ToolbarButtonId.AI, label: 'AI tools', group: ToolbarGroupId.AI }],
+    labelKey: 'ribbonGroup_ai',
+    buttons: [{ id: ToolbarButtonId.AI, labelKey: 'ribbonAITools', group: ToolbarGroupId.AI }],
   },
   {
     id: ToolbarGroupId.FormatPainter,
-    label: 'Format painter',
-    caption: 'Painter',
-    buttons: [{ id: ToolbarButtonId.FormatPainter, label: 'Format painter', group: ToolbarGroupId.FormatPainter }],
+    labelKey: 'ribbonGroup_formatPainter',
+    captionKey: 'ribbonCaption_formatPainter',
+    buttons: [
+      { id: ToolbarButtonId.FormatPainter, labelKey: 'ribbonGroup_formatPainter', group: ToolbarGroupId.FormatPainter },
+    ],
   },
   {
     id: ToolbarGroupId.Find,
-    label: 'Find',
-    caption: 'Find',
+    labelKey: 'ribbonGroup_find',
     buttons: [
-      { id: ToolbarButtonId.Search, label: 'Find in note', group: ToolbarGroupId.Find },
-      { id: ToolbarButtonId.FindReplace, label: 'Find & replace in note', group: ToolbarGroupId.Find },
-      { id: ToolbarButtonId.FindNext, label: 'Find next', group: ToolbarGroupId.Find },
+      { id: ToolbarButtonId.Search, labelKey: 'notes:findInNote', group: ToolbarGroupId.Find },
+      { id: ToolbarButtonId.FindReplace, labelKey: 'ribbonFindReplaceNote', group: ToolbarGroupId.Find },
+      { id: ToolbarButtonId.FindNext, labelKey: 'ribbonFindNext', group: ToolbarGroupId.Find },
     ],
   },
   {
     id: ToolbarGroupId.Selection,
-    label: 'Selection',
-    caption: 'Selection',
+    labelKey: 'ribbonGroup_selection',
     buttons: [
-      { id: ToolbarButtonId.SelectAll, label: 'Select all', group: ToolbarGroupId.Selection },
-      { id: ToolbarButtonId.SelectAllText, label: 'Select all text only', group: ToolbarGroupId.Selection },
-      { id: ToolbarButtonId.Deselect, label: 'Deselect all', group: ToolbarGroupId.Selection },
+      { id: ToolbarButtonId.SelectAll, labelKey: 'selectAll', group: ToolbarGroupId.Selection },
+      { id: ToolbarButtonId.SelectAllText, labelKey: 'selectAllText', group: ToolbarGroupId.Selection },
+      { id: ToolbarButtonId.Deselect, labelKey: 'deselectAll', group: ToolbarGroupId.Selection },
     ],
     layout: [
       [ToolbarButtonId.SelectAll],
@@ -513,53 +510,51 @@ export const DEFAULT_TOOLBAR_GROUPS: ToolbarGroupDescriptor[] = [
   },
   {
     id: ToolbarGroupId.TableOfContents,
-    label: 'Table of contents',
-    caption: 'Table of contents',
+    labelKey: 'ribbonGroup_tableOfContents',
     buttons: [
       {
         id: ToolbarButtonId.InsertTableOfContents,
-        label: 'Insert table of contents',
+        labelKey: 'tocInsert',
         group: ToolbarGroupId.TableOfContents,
       },
-      { id: ToolbarButtonId.TableOfContents, label: 'Navigate headings', group: ToolbarGroupId.TableOfContents },
+      { id: ToolbarButtonId.TableOfContents, labelKey: 'tocNavigateHeadings', group: ToolbarGroupId.TableOfContents },
       {
         id: ToolbarButtonId.FormatTableOfContents,
-        label: 'Format table of contents',
+        labelKey: 'tocFormat',
         group: ToolbarGroupId.TableOfContents,
       },
     ],
   },
   {
     id: ToolbarGroupId.Page,
-    label: 'Page setup',
+    labelKey: 'ribbonGroup_page',
     buttons: [
-      { id: ToolbarButtonId.PageSize, label: 'Page size', group: ToolbarGroupId.Page },
-      { id: ToolbarButtonId.PageOrientation, label: 'Orientation', group: ToolbarGroupId.Page },
-      { id: ToolbarButtonId.PageMargins, label: 'Margins', group: ToolbarGroupId.Page },
+      { id: ToolbarButtonId.PageSize, labelKey: 'layoutPageSize', group: ToolbarGroupId.Page },
+      { id: ToolbarButtonId.PageOrientation, labelKey: 'layoutOrientation', group: ToolbarGroupId.Page },
+      { id: ToolbarButtonId.PageMargins, labelKey: 'layoutMargins', group: ToolbarGroupId.Page },
     ],
   },
   {
     id: ToolbarGroupId.PageFlow,
-    label: 'Text flow',
+    labelKey: 'ribbonGroup_pageFlow',
     buttons: [
-      { id: ToolbarButtonId.PageColumns, label: 'Columns', group: ToolbarGroupId.PageFlow },
-      { id: ToolbarButtonId.PageBreaks, label: 'Breaks', group: ToolbarGroupId.PageFlow },
+      { id: ToolbarButtonId.PageColumns, labelKey: 'columns', group: ToolbarGroupId.PageFlow },
+      { id: ToolbarButtonId.PageBreaks, labelKey: 'layoutBreaks', group: ToolbarGroupId.PageFlow },
     ],
   },
   {
     id: ToolbarGroupId.PageDisplay,
-    label: 'Page display',
+    labelKey: 'ribbonGroup_pageDisplay',
     buttons: [
-      { id: ToolbarButtonId.PagedEditing, label: 'Edit on pages', group: ToolbarGroupId.PageDisplay },
-      { id: ToolbarButtonId.PagePreview, label: 'Page preview', group: ToolbarGroupId.PageDisplay },
-      { id: ToolbarButtonId.PageHeaderFooter, label: 'Header & footer', group: ToolbarGroupId.PageDisplay },
+      { id: ToolbarButtonId.PagedEditing, labelKey: 'layoutEditOnPages', group: ToolbarGroupId.PageDisplay },
+      { id: ToolbarButtonId.PagePreview, labelKey: 'layoutPagePreview', group: ToolbarGroupId.PageDisplay },
+      { id: ToolbarButtonId.PageHeaderFooter, labelKey: 'layoutPageBands', group: ToolbarGroupId.PageDisplay },
     ],
   },
   {
     id: ToolbarGroupId.Toolbar,
-    label: 'Toolbar',
-    caption: 'Toolbar',
-    buttons: [{ id: ToolbarButtonId.CustomizeToolbar, label: 'Customize toolbar', group: ToolbarGroupId.Toolbar }],
+    labelKey: 'ribbonGroup_toolbar',
+    buttons: [{ id: ToolbarButtonId.CustomizeToolbar, labelKey: 'ribbonCustomize', group: ToolbarGroupId.Toolbar }],
   },
 ]
 
@@ -580,7 +575,7 @@ export enum ToolbarSuperGroupId {
 
 export type ToolbarSuperGroupDescriptor = {
   id: ToolbarSuperGroupId
-  label: string
+  labelKey: string
   /** The segmented groups (by id) shown when this tab is active, in order. */
   groups: ToolbarGroupId[]
 }
@@ -592,7 +587,7 @@ export type ToolbarSuperGroupDescriptor = {
 export const DEFAULT_SUPER_GROUPS: ToolbarSuperGroupDescriptor[] = [
   {
     id: ToolbarSuperGroupId.Home,
-    label: 'Home',
+    labelKey: 'ribbonTab_home',
     groups: [
       ToolbarGroupId.Clipboard,
       ToolbarGroupId.History,
@@ -602,18 +597,18 @@ export const DEFAULT_SUPER_GROUPS: ToolbarSuperGroupDescriptor[] = [
       ToolbarGroupId.Diagram,
     ],
   },
-  { id: ToolbarSuperGroupId.Insert, label: 'Insert', groups: [ToolbarGroupId.Insert] },
-  { id: ToolbarSuperGroupId.Review, label: 'Review', groups: [ToolbarGroupId.TableOfContents] },
-  { id: ToolbarSuperGroupId.Checklist, label: 'Checklist', groups: [ToolbarGroupId.Checklist] },
+  { id: ToolbarSuperGroupId.Insert, labelKey: 'ribbonTab_insert', groups: [ToolbarGroupId.Insert] },
+  { id: ToolbarSuperGroupId.Review, labelKey: 'ribbonTab_review', groups: [ToolbarGroupId.TableOfContents] },
+  { id: ToolbarSuperGroupId.Checklist, labelKey: 'ribbonTab_checklistTab', groups: [ToolbarGroupId.Checklist] },
   {
     id: ToolbarSuperGroupId.Layout,
-    label: 'Layout',
+    labelKey: 'ribbonTab_layout',
     groups: [ToolbarGroupId.Page, ToolbarGroupId.PageFlow, ToolbarGroupId.PageDisplay],
   },
-  { id: ToolbarSuperGroupId.AI, label: 'AI', groups: [ToolbarGroupId.AI] },
+  { id: ToolbarSuperGroupId.AI, labelKey: 'ribbonTab_ai', groups: [ToolbarGroupId.AI] },
   {
     id: ToolbarSuperGroupId.Tools,
-    label: 'Tools',
+    labelKey: 'ribbonTab_tools',
     groups: [ToolbarGroupId.Find, ToolbarGroupId.Selection, ToolbarGroupId.FormatPainter, ToolbarGroupId.Toolbar],
   },
 ]
@@ -625,7 +620,7 @@ export const DEFAULT_SUPER_GROUPS: ToolbarSuperGroupDescriptor[] = [
  */
 export function groupsBySuperGroup<T extends { id: ToolbarGroupId | string }>(
   groups: T[],
-): { id: ToolbarSuperGroupId; label: string; groups: T[] }[] {
+): { id: ToolbarSuperGroupId; labelKey: string; groups: T[] }[] {
   const byId = new Map(groups.map((group) => [group.id as string, group]))
   const assigned = new Set<string>()
 
@@ -638,7 +633,7 @@ export function groupsBySuperGroup<T extends { id: ToolbarGroupId | string }>(
         assigned.add(groupId)
       }
     }
-    return { id: superGroup.id, label: superGroup.label, groups: tabGroups }
+    return { id: superGroup.id, labelKey: superGroup.labelKey, groups: tabGroups }
   })
 
   // Append any unmapped groups to the first tab so they remain reachable.

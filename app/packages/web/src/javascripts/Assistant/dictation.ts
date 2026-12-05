@@ -12,6 +12,8 @@ import { getSpeechRecognitionCtor } from './transcription'
 
 export type DictationState = 'idle' | 'listening' | 'error'
 
+export type DictationError = { reason: 'unsupported' | 'permission' } | { reason: 'recognition'; detail: string }
+
 export interface DictationOptions {
   /** BCP-47 language hint, e.g. 'en-US'. Empty/undefined lets the browser decide. */
   language?: string
@@ -20,7 +22,7 @@ export interface DictationOptions {
   /** Called with the current interim (not-yet-final) text for a live preview. */
   onInterim?: (text: string) => void
   onState?: (state: DictationState) => void
-  onError?: (message: string) => void
+  onError?: (error: DictationError) => void
 }
 
 export interface DictationHandle {
@@ -41,7 +43,7 @@ const NOOP_HANDLE: DictationHandle = { stop: () => undefined, isListening: () =>
 export function startDictation(options: DictationOptions): DictationHandle {
   const Ctor = getSpeechRecognitionCtor()
   if (!Ctor) {
-    options.onError?.('Speech recognition is not supported in this browser (try a Chromium-based browser).')
+    options.onError?.({ reason: 'unsupported' })
     options.onState?.('error')
     return NOOP_HANDLE
   }
@@ -86,11 +88,11 @@ export function startDictation(options: DictationOptions): DictationHandle {
     }
     if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
       stopped = true
-      options.onError?.('Microphone permission was denied. Allow mic access to dictate.')
+      options.onError?.({ reason: 'permission' })
       options.onState?.('error')
       return
     }
-    options.onError?.(`Speech recognition error: ${event.error}`)
+    options.onError?.({ reason: 'recognition', detail: event.error })
     options.onState?.('error')
   }
 
@@ -111,7 +113,7 @@ export function startDictation(options: DictationOptions): DictationHandle {
   try {
     recognition.start()
   } catch (error) {
-    options.onError?.(error instanceof Error ? error.message : String(error))
+    options.onError?.({ reason: 'recognition', detail: error instanceof Error ? error.message : String(error) })
     options.onState?.('error')
     return NOOP_HANDLE
   }

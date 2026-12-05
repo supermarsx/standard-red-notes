@@ -1,0 +1,15 @@
+export default {
+  ribbonStyleGallery: 'Galeria de estilos de bloco',
+  ribbonFontSizeStepper: 'Diminuir ou aumentar o tamanho do tipo de letra',
+  ribbonDictate: 'Ditar texto por voz',
+  ribbonAITools: 'Ferramentas de IA',
+  ribbonFindReplaceNote: 'Localizar e substituir na nota',
+  ribbonFindReplace: 'Localizar e substituir',
+  ribbonFindNext: 'Localizar seguinte',
+  ribbonCaption_formatPainter: 'Pincel',
+  ribbonStartDictation: 'Iniciar ditado',
+  ribbonStopDictation: 'Parar ditado',
+  ribbonDictationFocus: 'Clique no texto da nota antes de ditar.',
+  ribbonDictationPermission: 'Permita o acesso ao microfone para ditar.',
+  ribbonDictationError: 'Falha no reconhecimento de voz ({{detail}}).',
+}

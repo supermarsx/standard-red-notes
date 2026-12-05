@@ -23,13 +23,6 @@ import {
   ToolbarGroupId,
 } from './ToolbarConfig'
 
-const buttonLabels: Partial<Record<ToolbarButtonId, string>> = {
-  [ToolbarButtonId.ChecklistTotal]: 'checklistTotalInsert',
-  [ToolbarButtonId.InsertTableOfContents]: 'tocInsert',
-  [ToolbarButtonId.TableOfContents]: 'tocNavigateHeadings',
-  [ToolbarButtonId.FormatTableOfContents]: 'tocFormat',
-}
-
 type Props = {
   config: SuperToolbarConfig
   onChange: (config: SuperToolbarConfig) => void
@@ -170,7 +163,7 @@ const CustomizeToolbarDialog = ({ config: rawConfig, onChange, onClose }: Props)
           const buttonOrder = resolveButtonOrder(config, groupId)
           const buttonById = new Map(group.buttons.map((b) => [b.id, b]))
           const currentRows = config.groupRows?.[groupId] ?? defaultGroupRows(groupId)
-          const groupName = t(`ribbonGroup_${group.id}`, { defaultValue: group.label })
+          const groupName = t(group.labelKey)
           return (
             <div key={groupId} className="border-border rounded border">
               <div className="border-border bg-contrast flex items-center justify-between gap-2 border-b px-3 py-2">
@@ -227,7 +220,7 @@ const CustomizeToolbarDialog = ({ config: rawConfig, onChange, onClose }: Props)
                     return null
                   }
                   const isShown = !hidden.has(button.id)
-                  const buttonName = t(buttonLabels[button.id] ?? button.id, { defaultValue: button.label })
+                  const buttonName = t(button.labelKey)
                   return (
                     <div key={button.id} className="flex items-center justify-between gap-3 py-1.5 text-sm">
                       <div className="flex items-center gap-1">

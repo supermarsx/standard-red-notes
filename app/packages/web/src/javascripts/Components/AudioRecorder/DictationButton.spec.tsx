@@ -15,6 +15,7 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import DictationButton from '@/Components/AudioRecorder/DictationButton'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -41,7 +42,9 @@ const MIC_SIGNATURE_PATH = 'M12 14a3 3'
 let container: HTMLElement
 let root: Root
 
-beforeEach(() => {
+beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   // StyledTooltip -> useMediaQuery reads window.matchMedia, absent in jsdom.
   window.matchMedia = ((query: string) => ({
     matches: false,
@@ -70,6 +73,14 @@ const render = () => {
 }
 
 describe('DictationButton idle voice icon', () => {
+  it('updates the accessible name of the existing microphone button on a language change', async () => {
+    render()
+    const mic = container.querySelector('button[aria-label="Start dictation"]')
+    expect(mic).not.toBeNull()
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.querySelector('button[aria-label="Iniciar ditado"]')).toBe(mic)
+  })
+
   it('renders the mic toggle in the idle state', () => {
     render()
     const button = container.querySelector('button[aria-label="Start dictation"]')
