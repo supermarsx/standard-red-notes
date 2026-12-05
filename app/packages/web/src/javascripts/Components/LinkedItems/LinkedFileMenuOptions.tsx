@@ -1,6 +1,7 @@
 import { FilesController } from '@/Controllers/FilesController'
 import { FileItem } from '@standardnotes/snjs'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { FileItemActionType } from '../AttachedFilesPopover/PopoverFileItemAction'
 import { FileContextMenuBackupOption } from '../FileContextMenu/FileContextMenuBackupOption'
 import Icon from '../Icon/Icon'
@@ -16,6 +17,7 @@ type Props = {
 }
 
 const LinkedFileMenuOptions = ({ file, closeMenu, handleFileAction, setIsRenamingFile }: Props) => {
+  const { t } = useTranslation('files')
   const [isFileProtected, setIsFileProtected] = useState(file.protected)
 
   return (
@@ -32,8 +34,8 @@ const LinkedFileMenuOptions = ({ file, closeMenu, handleFileAction, setIsRenamin
           closeMenu()
         }}
       >
-        <Icon type="file" className="text-neutral mr-2" />
-        Preview file
+        <Icon type="file" className="text-neutral me-2" />
+        {t('openFilePreview')}
       </MenuItem>
       <HorizontalSeparator classes="my-1" />
       <MenuSwitchButtonItem
@@ -49,8 +51,8 @@ const LinkedFileMenuOptions = ({ file, closeMenu, handleFileAction, setIsRenamin
           }).catch(console.error)
         }}
       >
-        <Icon type="lock" className="text-neutral mr-2" />
-        Password protect
+        <Icon type="lock" className="text-neutral me-2" />
+        {t('passwordProtect')}
       </MenuSwitchButtonItem>
       <HorizontalSeparator classes="my-1" />
       <MenuItem
@@ -62,8 +64,8 @@ const LinkedFileMenuOptions = ({ file, closeMenu, handleFileAction, setIsRenamin
           closeMenu()
         }}
       >
-        <Icon type="download" className="text-neutral mr-2" />
-        Download
+        <Icon type="download" className="text-neutral me-2" />
+        {t('common:download')}
       </MenuItem>
       <MenuItem
         onClick={() => {
@@ -71,8 +73,8 @@ const LinkedFileMenuOptions = ({ file, closeMenu, handleFileAction, setIsRenamin
           closeMenu()
         }}
       >
-        <Icon type="pencil" className="text-neutral mr-2" />
-        Rename
+        <Icon type="pencil" className="text-neutral me-2" />
+        {t('common:rename')}
       </MenuItem>
       <MenuItem
         onClick={() => {
@@ -83,8 +85,8 @@ const LinkedFileMenuOptions = ({ file, closeMenu, handleFileAction, setIsRenamin
           closeMenu()
         }}
       >
-        <Icon type="trash" className="text-danger mr-2" />
-        <span className="text-danger">Delete permanently</span>
+        <Icon type="trash" className="text-danger me-2" />
+        <span className="text-danger">{t('common:deletePermanently')}</span>
       </MenuItem>
 
       <FileContextMenuBackupOption file={file} />

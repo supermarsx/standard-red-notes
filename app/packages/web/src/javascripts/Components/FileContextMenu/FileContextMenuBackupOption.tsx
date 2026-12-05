@@ -2,13 +2,13 @@ import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import MenuItem from '../Menu/MenuItem'
 import { useApplication } from '../ApplicationProvider'
 import { FileBackupRecord, FileItem } from '@standardnotes/snjs'
-import { dateToStringStyle1 } from '@/Utils/DateUtils'
+import { formatDateForContextMenu } from '@/Utils/DateUtils'
 import { MenuItemIconSize } from '@/Constants/TailwindClassNames'
 import MenuSection from '../Menu/MenuSection'
 import { useTranslation } from 'react-i18next'
 
 export const FileContextMenuBackupOption: FunctionComponent<{ file: FileItem }> = ({ file }) => {
-  const { t } = useTranslation('files')
+  const { t, i18n } = useTranslation('files')
   const application = useApplication()
 
   const [backupInfo, setBackupInfo] = useState<FileBackupRecord | undefined>(undefined)
@@ -51,7 +51,7 @@ export const FileContextMenuBackupOption: FunctionComponent<{ file: FileItem }> 
         >
           <div className="ml-2">
             <div className="text-success font-semibold">
-              {t('backedUpOn', { date: dateToStringStyle1(backupInfo.backedUpOn) })}
+              {t('backedUpOn', { date: formatDateForContextMenu(backupInfo.backedUpOn, i18n.resolvedLanguage) })}
             </div>
             <div className="text-neutral text-xs">{backupAbsolutePath}</div>
           </div>

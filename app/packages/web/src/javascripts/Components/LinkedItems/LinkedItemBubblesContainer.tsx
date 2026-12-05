@@ -3,6 +3,7 @@ import ItemLinkAutocompleteInput from './ItemLinkAutocompleteInput'
 import { LinkingController } from '@/Controllers/LinkingController'
 import LinkedItemBubble from './LinkedItemBubble'
 import { MouseEventHandler, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useResponsiveAppPane } from '../Panes/ResponsivePaneProvider'
 import { ElementIds } from '@/Constants/ElementIDs'
 import { classNames } from '@standardnotes/utils'
@@ -34,6 +35,8 @@ const LinkedItemBubblesContainer = ({ item, linkingController, readonly = false,
   const { toggleAppPane } = useResponsiveAppPane()
 
   const application = useApplication()
+  const { t, i18n } = useTranslation('notes')
+  const numberFormat = useMemo(() => new Intl.NumberFormat(i18n.resolvedLanguage), [i18n.resolvedLanguage])
   const keyboardService = application.keyboardService
 
   const { unlinkItems, activateItem } = linkingController
@@ -126,12 +129,12 @@ const LinkedItemBubblesContainer = ({ item, linkingController, readonly = false,
        */
       application.commands.add(
         'link-items-current',
-        'Link items to current note',
+        t('linkedItemsLinkToCurrentNote'),
         () => keyboardService.triggerCommand(FOCUS_TAGS_INPUT_COMMAND),
         'link',
       ),
     )
-  }, [application.commands, application.itemControllerGroup, item.uuid, keyboardService])
+  }, [application.commands, application.itemControllerGroup, item.uuid, keyboardService, t])
 
   const shortcut = useMemo(
     () => keyboardStringForShortcut(keyboardService.keyboardShortcutForCommand(FOCUS_TAGS_INPUT_COMMAND)),
@@ -216,7 +219,7 @@ const LinkedItemBubblesContainer = ({ item, linkingController, readonly = false,
     />
   )
 
-  const groupLabelClassName = 'mr-0.5 flex-shrink-0 select-none text-xs font-semibold uppercase text-passive-1'
+  const groupLabelClassName = 'me-0.5 flex-shrink-0 select-none text-xs font-semibold uppercase text-passive-1'
 
   return (
     <div ref={containerRef} className={classNames('flex w-full flex-wrap gap-1', className.base)}>
@@ -235,24 +238,23 @@ const LinkedItemBubblesContainer = ({ item, linkingController, readonly = false,
         {noteFolder && (
           <button
             className={classNames(
-              'group border-border flex h-6 flex-shrink-0 cursor-pointer items-center rounded border py-2 pr-2 pl-1',
+              'group border-border flex h-6 flex-shrink-0 cursor-pointer items-center rounded border py-2 ps-1 pe-2',
               'text-text hover:bg-contrast focus:bg-contrast align-middle text-sm lg:text-xs',
             )}
-            title={`Folder: ${noteFolder.title}`}
+            title={t('linkedItemsFolder', { title: noteFolder.title })}
             onClick={() => {
               void navigationController.setSelectedFolder(noteFolder, { userTriggered: true })
             }}
           >
-            <Icon type="folder" className="text-info mr-1 flex-shrink-0" size="small" />
-            <span className="overflow-hidden overflow-ellipsis whitespace-nowrap">{noteFolder.title}</span>
+            <Icon type="folder" className="text-info me-1 flex-shrink-0" size="small" />
+            <bdi className="overflow-hidden overflow-ellipsis whitespace-nowrap">{noteFolder.title}</bdi>
             {!readonly && (
               <a
                 role="button"
-                aria-label="Remove from folder"
-                title="Remove from folder"
-                data-localize-tooltip=""
+                aria-label={t('linkedItemsRemoveFromFolder')}
+                title={t('linkedItemsRemoveFromFolder')}
                 data-remove-from-folder
-                className="-mr-1 ml-2 flex cursor-pointer border-0 bg-transparent p-0"
+                className="ms-2 -me-1 flex cursor-pointer border-0 bg-transparent p-0"
                 onClick={removeFromFolder}
               >
                 <Icon type="close" className="text-neutral hover:text-info" size="small" />
@@ -262,14 +264,12 @@ const LinkedItemBubblesContainer = ({ item, linkingController, readonly = false,
         )}
 
         {(outgoingLinks.length > 0 || !readonly) && (
-          <span
-            className="flex flex-shrink-0 items-center gap-1"
-            title="Items this note links to"
-            data-localize-tooltip=""
-          >
+          <span className="flex flex-shrink-0 items-center gap-1" title={t('linkedItemsOutgoingHint')}>
             <Icon type="link" className="text-passive-1 flex-shrink-0" size="small" />
             <span className={groupLabelClassName}>
-              Links{outgoingLinks.length > 0 ? ` (${outgoingLinks.length})` : ''}
+              {outgoingLinks.length > 0
+                ? t('linkedItemsOutgoingCount', { total: numberFormat.format(outgoingLinks.length) })
+                : t('linkedItemsOutgoing')}
             </span>
           </span>
         )}
@@ -281,19 +281,20 @@ const LinkedItemBubblesContainer = ({ item, linkingController, readonly = false,
             linkingController={linkingController}
             focusPreviousItem={focusPreviousItem}
             setFocusedId={setFocusedId}
-            hoverLabel={`Focus input to add a link (${shortcut})`}
+            hoverLabel={shortcut ? t('linkedItemsFocusInput', { shortcut }) : t('linkedItemsLinkInput')}
             item={item}
           />
         )}
 
         {backlinks.length > 0 && (
           <span
-            className="border-border ml-1 flex flex-shrink-0 items-center gap-1 border-l pl-2"
-            title="Notes and files that link to this note"
-            data-localize-tooltip=""
+            className="border-border ms-1 flex flex-shrink-0 items-center gap-1 border-s ps-2"
+            title={t('linkedItemsIncomingHint')}
           >
             <Icon type="link-off" className="text-passive-1 flex-shrink-0" size="small" />
-            <span className={groupLabelClassName}>Linked By ({backlinks.length})</span>
+            <span className={groupLabelClassName}>
+              {t('linkedItemsIncomingCount', { total: numberFormat.format(backlinks.length) })}
+            </span>
           </span>
         )}
         {backlinks.map(renderBubble)}

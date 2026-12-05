@@ -1,6 +1,7 @@
 import componentRecovery from './pt-PT/componentRecovery'
 import achievementSettings from './pt-PT/achievementSettings'
 import notificationCopy from './pt-PT/notificationCopy'
+import linkedItems from './pt-PT/linkedItems'
 import achievementCatalog from './pt-PT/achievementCatalog'
 import survivorSwitchDetails from './pt-PT/survivorSwitchDetails'
 import documentationChrome from './pt-PT/documentationChrome'
@@ -1521,6 +1522,7 @@ const ptPT: LocaleResource = {
     ocrFailed: 'O OCR falhou. Os dados de idioma podem não ter sido transferidos.',
   },
   notes: {
+    ...linkedItems,
     ...templatesView,
     ...notesAndFolders,
     ...noteTypeGroups,

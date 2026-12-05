@@ -1,5 +1,6 @@
 import { classNames } from '@standardnotes/utils'
 import { ComponentPropsWithoutRef, ForwardedRef, forwardRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import Icon from '../Icon/Icon'
 
 type Props = {
@@ -10,6 +11,7 @@ type Props = {
 
 export const LinkedItemSearchResultsAddTagOption = forwardRef(
   ({ searchQuery, onClickCallback, isFocused, ...props }: Props, ref: ForwardedRef<HTMLButtonElement>) => {
+    const { t } = useTranslation('notes')
     return (
       <button
         className={classNames(
@@ -24,10 +26,10 @@ export const LinkedItemSearchResultsAddTagOption = forwardRef(
         ref={ref}
         {...props}
       >
-        <span className="flex-shrink-0 align-middle text-sm lg:text-xs">Create &amp; add topic</span>{' '}
+        <span className="flex-shrink-0 align-middle text-sm lg:text-xs">{t('linkedItemsCreateTopic')}</span>
         <span
           className={classNames(
-            'inline-flex min-w-0 items-center gap-1 rounded py-1 pr-2 pl-1 align-middle text-xs',
+            'inline-flex min-w-0 items-center gap-1 rounded py-1 ps-1 pe-2 align-middle text-xs',
             'group-hover:bg-info group-hover:text-info-contrast',
             isFocused ? 'bg-info text-info-contrast' : 'bg-contrast text-text',
           )}
@@ -40,7 +42,9 @@ export const LinkedItemSearchResultsAddTagOption = forwardRef(
             )}
             size="small"
           />
-          <span className="min-w-0 overflow-hidden text-ellipsis">{searchQuery}</span>
+          <span className="min-w-0 overflow-hidden text-ellipsis" dir="auto">
+            {searchQuery}
+          </span>
         </span>
       </button>
     )

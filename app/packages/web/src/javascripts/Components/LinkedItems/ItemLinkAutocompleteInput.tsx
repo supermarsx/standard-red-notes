@@ -8,6 +8,7 @@ import {
   useRef,
 } from 'react'
 import { observer } from 'mobx-react-lite'
+import { useTranslation } from 'react-i18next'
 import { classNames } from '@standardnotes/utils'
 import { LinkingController } from '@/Controllers/LinkingController'
 import { ElementIds } from '@/Constants/ElementIDs'
@@ -36,6 +37,7 @@ const ItemLinkAutocompleteInput = forwardRef(
     forwardedRef: ForwardedRef<HTMLInputElement>,
   ) => {
     const application = useApplication()
+    const { t } = useTranslation('notes')
 
     const { getLinkedTagsForItem, linkItems, createAndAddNewTag } = linkingController
 
@@ -88,12 +90,12 @@ const ItemLinkAutocompleteInput = forwardRef(
       <div>
         <form onSubmit={onFormSubmit}>
           <label>
-            <VisuallyHidden>Link topics, notes or files, or move to a folder</VisuallyHidden>
+            <VisuallyHidden>{t('linkedItemsLinkInput')}</VisuallyHidden>
             <Combobox
               store={combobox}
-              placeholder="Link topics, notes, files, folders..."
+              placeholder={t('linkedItemsLinkPlaceholder')}
               className={classNames(
-                `${tagsLinkedToItem.length > 0 ? 'w-80' : 'mr-10 w-70'}`,
+                tagsLinkedToItem.length > 0 ? 'w-80' : 'me-10 w-70',
                 'text-text focus:border-info h-6 w-70 bg-transparent text-sm focus:border-b-2 focus:shadow-none focus:outline-none lg:text-xs',
               )}
               title={hoverLabel}

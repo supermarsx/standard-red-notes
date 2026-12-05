@@ -3,6 +3,7 @@ import { classNames } from '@standardnotes/utils'
 import { KeyboardKey } from '@standardnotes/ui-services'
 import { observer } from 'mobx-react-lite'
 import { KeyboardEventHandler, MouseEventHandler, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ContentType } from '@standardnotes/snjs'
 import Icon from '../Icon/Icon'
 import { ItemLink } from '@/Utils/Items/Search/ItemLink'
@@ -43,6 +44,7 @@ const LinkedItemBubble = ({
 }: Props) => {
   const ref = useRef<HTMLElement | undefined>(undefined)
   const application = useApplication()
+  const { t } = useTranslation('notes')
 
   const [showUnlinkButton, setShowUnlinkButton] = useState(false)
   const unlinkButtonRef = useRef<HTMLElement | undefined>(undefined)
@@ -115,8 +117,8 @@ const LinkedItemBubble = ({
         className={classNames(
           'group cursor-pointer rounded',
           'bg-passive-4-opacity-variant outline-info hover:bg-contrast focus:bg-contrast outline-1 focus:outline',
-          'text-text text-left text-sm whitespace-pre-wrap hover:no-underline focus:no-underline lg:text-xs',
-          'py-1 pr-2 pl-1',
+          'text-text text-start text-sm whitespace-pre-wrap hover:no-underline focus:no-underline lg:text-xs',
+          'py-1 ps-1 pe-2',
           className,
         )}
         onFocus={handleFocus}
@@ -125,19 +127,23 @@ const LinkedItemBubble = ({
         title={tagTitle ? tagTitle.longTitle : link.item.title}
         onKeyDown={onKeyDown}
       >
-        <Icon type={icon} className={classNames('mr-1 inline h-[1.15em] align-text-top', iconClassName)} size="small" />
+        <Icon type={icon} className={classNames('me-1 inline h-[1.15em] align-text-top', iconClassName)} size="small" />
         {tagTitle && <span className="text-passive-1">{tagTitle.titlePrefix}</span>}
         {link.type === 'linked-by' && link.item.content_type !== ContentType.TYPES.Tag && (
-          <span className={!isBidirectional ? 'hidden group-focus:inline' : ''}>Linked By:</span>
+          <span className={classNames('me-1', !isBidirectional && 'hidden group-focus:inline')}>
+            {t('linkedItemsIncoming')}
+          </span>
         )}
-        <span>{getItemTitleInContextOfLinkBubble(link.item, application)}</span>
+        <bdi>{getItemTitleInContextOfLinkBubble(link.item, application)}</bdi>
         {showUnlinkButton && !readonly && (
           <button
             ref={(el) => {
               unlinkButtonRef.current = el as HTMLElement
             }}
             role="button"
-            className="-mr-1 ml-2 inline-flex h-[1.15em] cursor-pointer border-0 bg-transparent p-0 align-middle"
+            aria-label={t('linkedItemsUnlink')}
+            title={t('linkedItemsUnlink')}
+            className="ms-2 -me-1 inline-flex h-[1.15em] cursor-pointer border-0 bg-transparent p-0 align-middle"
             onClick={onUnlinkClick}
           >
             <Icon type="close" className="text-neutral hover:text-info" size="small" />
@@ -153,7 +159,7 @@ const LinkedItemBubble = ({
         ref.current = el as HTMLElement
       }}
       className={classNames(
-        'group bg-passive-4-opacity-variant h-6 cursor-pointer items-center rounded py-2 pr-2 pl-1 align-middle text-sm',
+        'group bg-passive-4-opacity-variant h-6 cursor-pointer items-center rounded py-2 ps-1 pe-2 align-middle text-sm',
         'text-text hover:bg-contrast focus:bg-contrast lg:text-xs',
         inlineFlex ? 'inline-flex' : 'flex',
         className,
@@ -164,14 +170,14 @@ const LinkedItemBubble = ({
       title={tagTitle ? tagTitle.longTitle : link.item.title}
       onKeyDown={onKeyDown}
     >
-      <Icon type={icon} className={classNames('mr-1 flex-shrink-0', iconClassName)} size="small" />
+      <Icon type={icon} className={classNames('me-1 flex-shrink-0', iconClassName)} size="small" />
       <span className="flex items-center overflow-hidden overflow-ellipsis whitespace-nowrap">
         {tagTitle && <span className="text-passive-1">{tagTitle.titlePrefix}</span>}
         <span className="flex items-center gap-1">
           {link.type === 'linked-by' && link.item.content_type !== ContentType.TYPES.Tag && (
-            <span className={!isBidirectional ? 'hidden group-focus:block' : ''}>Linked By:</span>
+            <span className={!isBidirectional ? 'hidden group-focus:block' : ''}>{t('linkedItemsIncoming')}</span>
           )}
-          {getItemTitleInContextOfLinkBubble(link.item, application)}
+          <bdi>{getItemTitleInContextOfLinkBubble(link.item, application)}</bdi>
         </span>
       </span>
       {showUnlinkButton && !readonly && (
@@ -180,7 +186,9 @@ const LinkedItemBubble = ({
             unlinkButtonRef.current = el as HTMLElement
           }}
           role="button"
-          className="-mr-1 ml-2 flex cursor-pointer border-0 bg-transparent p-0"
+          aria-label={t('linkedItemsUnlink')}
+          title={t('linkedItemsUnlink')}
+          className="ms-2 -me-1 flex cursor-pointer border-0 bg-transparent p-0"
           onClick={onUnlinkClick}
         >
           <Icon type="close" className="text-neutral hover:text-info" size="small" />

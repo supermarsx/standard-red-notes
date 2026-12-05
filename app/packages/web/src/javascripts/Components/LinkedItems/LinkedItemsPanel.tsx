@@ -3,6 +3,7 @@ import { classNames } from '@standardnotes/utils'
 import { getLinkingSearchResults } from '@/Utils/Items/Search/getSearchResults'
 import { observer } from 'mobx-react-lite'
 import { useCallback, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useApplication } from '../ApplicationProvider'
 import ClearInputButton from '../ClearInputButton/ClearInputButton'
 import Icon from '../Icon/Icon'
@@ -11,10 +12,10 @@ import LinkedItemSearchResults from './LinkedItemSearchResults'
 import { LinkedItemsSectionItem } from './LinkedItemsSectionItem'
 import { DecryptedItem, SNNote } from '@standardnotes/snjs'
 import { useItemLinks } from '@/Hooks/useItemLinks'
-import { mergeRefs } from '@/Hooks/mergeRefs'
 
 const LinkedItemsPanel = ({ item }: { item: DecryptedItem }) => {
   const application = useApplication()
+  const { t } = useTranslation('notes')
 
   const { linkItems, unlinkItems, activateItem, createAndAddNewTag } = application.linkingController
 
@@ -28,10 +29,9 @@ const LinkedItemsPanel = ({ item }: { item: DecryptedItem }) => {
   const isSearching = !!searchQuery.length
   const { linkedResults, unlinkedItems, shouldShowCreateTag } = getLinkingSearchResults(searchQuery, application, item)
 
-  const focusInput = useCallback((element: HTMLInputElement | null) => {
-    if (element) {
-      element.focus()
-    }
+  const setSearchInput = useCallback((element: HTMLInputElement | null) => {
+    searchInputRef.current = element
+    element?.focus()
   }, [])
 
   const selectAndUploadFiles = async () => {
@@ -48,6 +48,7 @@ const LinkedItemsPanel = ({ item }: { item: DecryptedItem }) => {
   return (
     <div>
       <form
+        onSubmit={(event) => event.preventDefault()}
         className={classNames(
           'bg-default md:translucent-ui:bg-transparent sticky top-0 z-10 px-2.5 pt-2.5',
           linkedResults.length || unlinkedItems.length || notesLinkingToItem.length
@@ -61,13 +62,17 @@ const LinkedItemsPanel = ({ item }: { item: DecryptedItem }) => {
             container: classNames(!isSearching ? 'px-0.5 py-1.5' : 'py-0', 'md:translucent-ui:bg-default'),
             input: 'placeholder:text-passive-0',
           }}
-          placeholder="Search items to link..."
+          aria-label={t('linkedItemsSearch')}
+          placeholder={t('linkedItemsSearch')}
           value={searchQuery}
           onChange={setSearchQuery}
-          ref={mergeRefs([focusInput, searchInputRef])}
+          ref={setSearchInput}
           right={[
             isSearching && (
               <ClearInputButton
+                type="button"
+                aria-label={t('editor:clearSearch')}
+                title={t('editor:clearSearch')}
                 onClick={() => {
                   setSearchQuery('')
                   searchInputRef.current?.focus()
@@ -82,7 +87,9 @@ const LinkedItemsPanel = ({ item }: { item: DecryptedItem }) => {
           <>
             {(!!unlinkedItems.length || shouldShowCreateTag) && (
               <div>
-                <div className="text-menu-item text-passive-0 mt-3 mb-1 px-3 font-semibold uppercase">Unlinked</div>
+                <div className="text-menu-item text-passive-0 mt-3 mb-1 px-3 font-semibold uppercase">
+                  {t('linkedItemsUnlinked')}
+                </div>
                 <LinkedItemSearchResults
                   createAndAddNewTag={createAndAddNewTag}
                   linkItems={linkItems}
@@ -99,7 +106,9 @@ const LinkedItemsPanel = ({ item }: { item: DecryptedItem }) => {
             )}
             {!!linkedResults.length && (
               <div>
-                <div className="text-menu-item text-passive-0 mt-3 mb-1 px-3 font-semibold uppercase">Linked</div>
+                <div className="text-menu-item text-passive-0 mt-3 mb-1 px-3 font-semibold uppercase">
+                  {t('linkedItemsLinked')}
+                </div>
                 <div className="my-1">
                   {linkedResults.map((link) => (
                     <LinkedItemsSectionItem
@@ -119,7 +128,9 @@ const LinkedItemsPanel = ({ item }: { item: DecryptedItem }) => {
           <>
             {!!tagsLinkedToItem.length && (
               <div>
-                <div className="text-menu-item text-passive-0 mt-3 mb-1 px-3 font-semibold uppercase">Linked Tags</div>
+                <div className="text-menu-item text-passive-0 mt-3 mb-1 px-3 font-semibold uppercase">
+                  {t('linkedItemsTopics')}
+                </div>
                 <div className="my-1">
                   {tagsLinkedToItem.map((link) => (
                     <LinkedItemsSectionItem
@@ -136,14 +147,16 @@ const LinkedItemsPanel = ({ item }: { item: DecryptedItem }) => {
             )}
 
             <div>
-              <div className="text-menu-item text-passive-0 mt-3 mb-1 px-3 font-semibold uppercase">Linked Files</div>
+              <div className="text-menu-item text-passive-0 mt-3 mb-1 px-3 font-semibold uppercase">
+                {t('linkedItemsFiles')}
+              </div>
               <div className="my-1">
                 <button
-                  className="text-text hover:bg-info-backdrop hover:text-foreground focus:bg-info-backdrop flex w-full cursor-pointer items-center gap-3 bg-transparent px-3 py-2 text-left text-base focus:shadow-none md:text-sm"
+                  className="text-text hover:bg-info-backdrop hover:text-foreground focus:bg-info-backdrop flex w-full cursor-pointer items-center gap-3 bg-transparent px-3 py-2 text-start text-base focus:shadow-none md:text-sm"
                   onClick={selectAndUploadFiles}
                 >
                   <Icon type="add" />
-                  Upload and link file(s)
+                  {t('linkedItemsUpload')}
                 </button>
                 {filesLinkedToItem.map((link) => (
                   <LinkedItemsSectionItem
@@ -161,7 +174,7 @@ const LinkedItemsPanel = ({ item }: { item: DecryptedItem }) => {
             {!!filesLinkingToItem.length && (
               <div>
                 <div className="text-menu-item text-passive-0 mt-3 mb-1 px-3 font-semibold uppercase">
-                  Files Linking To Current File
+                  {t('linkedItemsFilesIncoming')}
                 </div>
                 <div className="my-1">
                   {filesLinkingToItem.map((link) => (
@@ -179,7 +192,9 @@ const LinkedItemsPanel = ({ item }: { item: DecryptedItem }) => {
             )}
             {!!notesLinkedToItem.length && (
               <div>
-                <div className="text-menu-item text-passive-0 mt-3 mb-1 px-3 font-semibold uppercase">Linked Notes</div>
+                <div className="text-menu-item text-passive-0 mt-3 mb-1 px-3 font-semibold uppercase">
+                  {t('linkedItemsNotes')}
+                </div>
                 <div className="my-1">
                   {notesLinkedToItem.map((link) => (
                     <LinkedItemsSectionItem
@@ -197,7 +212,7 @@ const LinkedItemsPanel = ({ item }: { item: DecryptedItem }) => {
             {!!notesLinkingToItem.length && (
               <div>
                 <div className="text-menu-item text-passive-0 mt-3 mb-1 px-3 font-semibold uppercase">
-                  Notes Linking To This Note
+                  {t('linkedItemsNotesIncoming')}
                 </div>
                 <div className="my-1">
                   {notesLinkingToItem.map((link) => (

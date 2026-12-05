@@ -2,6 +2,12 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import LinkedItemBubblesContainer from './LinkedItemBubblesContainer'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 type MockLink = {
   id: string
@@ -141,7 +147,7 @@ describe('LinkedItemBubblesContainer', () => {
     expect(container.textContent).not.toContain('more...')
   })
 
-  it('keeps outgoing links and backlinks reachable in their labeled groups', () => {
+  it('keeps outgoing links and backlinks reachable when translating their labeled groups', async () => {
     mockLinks = links(2)
     mockLinks.notesLinkingToItem = [{ id: 'backlink-1', item: { uuid: 'backlink-note', content_type: 'Note' } }]
     render()
@@ -149,6 +155,15 @@ describe('LinkedItemBubblesContainer', () => {
     expect(container.textContent).toContain('Links (2)')
     expect(container.textContent).toContain('Linked By (1)')
     expect(container.querySelectorAll('[data-link-id]')).toHaveLength(3)
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.textContent).toContain('Ligações (2)')
+      expect(container.textContent).toContain('Ligações recebidas (1)')
+      expect(container.querySelectorAll('[data-link-id]')).toHaveLength(3)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('keeps the functional inline link input reachable for editable notes', () => {

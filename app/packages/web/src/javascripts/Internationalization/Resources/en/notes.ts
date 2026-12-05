@@ -11,6 +11,7 @@ import noteTypePickerDetails from './noteTypePickerDetails'
 import flashcards from './flashcards'
 import researchLibrary from './researchLibrary'
 import smartViewBuilder from './smartViewBuilder'
+import linkedItems from './linkedItems'
 
 const notes = {
   ...templatesView,
@@ -21,6 +22,7 @@ const notes = {
   ...flashcards,
   ...researchLibrary,
   ...smartViewBuilder,
+  ...linkedItems,
   // ContentListView
   notesAndFiles: 'Notes & Files',
   selectAllItems: 'Select all items',

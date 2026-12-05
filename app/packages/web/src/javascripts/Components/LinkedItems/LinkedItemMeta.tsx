@@ -22,7 +22,7 @@ const LinkedItemMeta = ({ item, searchQuery }: Props) => {
   return (
     <>
       <Icon type={icon} className={classNames('flex-shrink-0', className)} />
-      <div className="min-w-0 flex-grow text-left text-base break-words lg:text-sm">
+      <div className="min-w-0 flex-grow text-start text-base break-words lg:text-sm" dir="auto">
         {tagTitle && <span className="text-passive-1">{tagTitle.titlePrefix}</span>}
         {searchQuery
           ? splitQueryInString(title, searchQuery).map((substring, index) => (
