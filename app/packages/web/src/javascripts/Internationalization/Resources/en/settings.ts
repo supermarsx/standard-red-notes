@@ -48,6 +48,7 @@ import { noteReminderDetails } from './noteReminderDetails'
 import { reminderListDetails } from './reminderListDetails'
 import { deviceStorageDetails } from './deviceStorageDetails'
 import { deviceStorageItems } from './deviceStorageItems'
+import { caldavTokenSettings } from './caldavTokenSettings'
 
 const settings = {
   ...assistantSelectionTools,
@@ -62,6 +63,7 @@ const settings = {
   ...reminderListDetails,
   ...deviceStorageDetails,
   ...deviceStorageItems,
+  ...caldavTokenSettings,
   ...interfaceAppearanceDetails,
   ...customThemeSettings,
   ...assistantConnectionModel,

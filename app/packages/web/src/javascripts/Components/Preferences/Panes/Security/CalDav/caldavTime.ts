@@ -1,5 +1,16 @@
 export const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
+type TemporalField = 'start' | 'due' | 'completion'
+
+export class InvalidCalendarInput extends Error {
+  constructor(
+    readonly field: TemporalField,
+    readonly dateOnly: boolean,
+  ) {
+    super(`Enter a valid ${field} date${dateOnly ? '' : ' and time'}.`)
+  }
+}
+
 function toDatetimeLocalValue(value: string | undefined): string {
   if (!value) {
     return ''
@@ -32,30 +43,35 @@ export function isValidDateOnly(value: string): boolean {
   return !isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
 }
 
-export function formatCalendarValue(value: number | string | null | undefined): string {
+export function formatCalendarValue(
+  value: number | string | null | undefined,
+  presentation: { locale: string | undefined; never: string; unknown: string },
+): string {
   if (value === null || value === undefined || value === '') {
-    return 'Never'
+    return presentation.never
   }
   if (typeof value === 'string' && DATE_ONLY_PATTERN.test(value)) {
-    return isValidDateOnly(value) ? value : 'Unknown'
+    return isValidDateOnly(value)
+      ? new Intl.DateTimeFormat(presentation.locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value))
+      : presentation.unknown
   }
   const date = new Date(value)
-  return isNaN(date.getTime()) ? 'Unknown' : date.toLocaleString()
+  return isNaN(date.getTime()) ? presentation.unknown : date.toLocaleString(presentation.locale)
 }
 
-export function parseTemporalInput(value: string, label: string, dateOnly = false): string | undefined {
+export function parseTemporalInput(value: string, field: TemporalField, dateOnly = false): string | undefined {
   if (!value) {
     return undefined
   }
   if (dateOnly) {
     if (!isValidDateOnly(value)) {
-      throw new Error(`Enter a valid ${label} date.`)
+      throw new InvalidCalendarInput(field, dateOnly)
     }
     return value
   }
   const parsed = new Date(value)
   if (isNaN(parsed.getTime())) {
-    throw new Error(`Enter a valid ${label} date and time.`)
+    throw new InvalidCalendarInput(field, dateOnly)
   }
   return parsed.toISOString()
 }
@@ -65,15 +81,15 @@ export function temporalRangeError(
   due: string | undefined,
   startDateOnly: boolean,
   dueDateOnly: boolean,
-): string | null {
+): 'caldavTokensRangeMixed' | 'caldavTokensRangeOrder' | null {
   if (!start || !due) {
     return null
   }
   if (startDateOnly !== dueDateOnly) {
-    return 'Start and due must both be dates or both include a time.'
+    return 'caldavTokensRangeMixed'
   }
   if (Date.parse(due) <= Date.parse(start)) {
-    return 'Due must be later than start.'
+    return 'caldavTokensRangeOrder'
   }
   return null
 }

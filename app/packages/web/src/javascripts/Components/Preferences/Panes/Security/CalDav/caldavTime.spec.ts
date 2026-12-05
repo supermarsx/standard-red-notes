@@ -11,7 +11,12 @@ describe('CalDAV temporal form helpers', () => {
   it('preserves a date-only value exactly instead of applying a timezone shift', () => {
     expect(temporalInputValue('2026-08-01')).toBe('2026-08-01')
     expect(parseTemporalInput('2026-08-01', 'due', true)).toBe('2026-08-01')
-    expect(formatCalendarValue('2026-08-01')).toBe('2026-08-01')
+    const presentation = { locale: 'pt-PT', never: 'Nunca', unknown: 'Desconhecido' }
+    expect(formatCalendarValue('2026-08-01', presentation)).toBe(
+      new Intl.DateTimeFormat('pt-PT', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date('2026-08-01')),
+    )
+    expect(formatCalendarValue(null, presentation)).toBe('Nunca')
+    expect(formatCalendarValue('2026-02-31', presentation)).toBe('Desconhecido')
   })
 
   it('strictly rejects normalized invalid calendar dates', () => {
@@ -27,8 +32,8 @@ describe('CalDAV temporal form helpers', () => {
   })
 
   it('rejects mixed value types and non-increasing ranges before publication', () => {
-    expect(temporalRangeError('2026-08-01', '2026-08-02T10:00:00Z', true, false)).toMatch(/both/)
-    expect(temporalRangeError('2026-08-02', '2026-08-01', true, true)).toBe('Due must be later than start.')
+    expect(temporalRangeError('2026-08-01', '2026-08-02T10:00:00Z', true, false)).toBe('caldavTokensRangeMixed')
+    expect(temporalRangeError('2026-08-02', '2026-08-01', true, true)).toBe('caldavTokensRangeOrder')
     expect(temporalRangeError('2026-08-01', '2026-08-02', true, true)).toBeNull()
   })
 })

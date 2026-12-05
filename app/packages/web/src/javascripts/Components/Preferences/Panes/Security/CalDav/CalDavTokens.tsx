@@ -2,8 +2,10 @@ import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 're
 import { observer } from 'mobx-react-lite'
 import { SettingName, isErrorResponse } from '@standardnotes/snjs'
 import { ToastType, addToast } from '@standardnotes/toast'
+import { useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
+import i18n from '@/Internationalization/i18n'
 import Button from '@/Components/Button/Button'
 import DecoratedInput from '@/Components/Input/DecoratedInput'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -18,6 +20,7 @@ import {
   DATE_ONLY_PATTERN,
   convertTemporalInputMode,
   formatCalendarValue,
+  InvalidCalendarInput,
   parseTemporalInput,
   temporalInputValue,
   temporalRangeError,
@@ -51,7 +54,25 @@ type PublishedCaldavTodo = {
 const CALDAV_ENABLED_NAME = 'CALDAV_ENABLED'
 const caldavEnabledSettingName = { value: CALDAV_ENABLED_NAME } as unknown as SettingName
 
+const temporalFieldLabels = {
+  start: { date: 'caldavTokensStartDate', dateTime: 'caldavTokensStartDateTime' },
+  due: { date: 'caldavTokensDueDate', dateTime: 'caldavTokensDueDateTime' },
+  completion: { date: 'caldavTokensCompletionDate', dateTime: 'caldavTokensCompletionDate' },
+} as const
+
+function caldavWriteErrorKey(data: unknown, fallback: 'caldavTokensCreateFailed' | 'caldavTokensPublishFailed') {
+  const tag = (data as { error?: { tag?: string } } | undefined)?.error?.tag
+  if (tag === 'caldav-disabled') {
+    return 'caldavTokensServerDisabled'
+  }
+  if (tag === 'caldav-not-allowed') {
+    return 'caldavTokensAccountDisabled'
+  }
+  return fallback
+}
+
 const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
+  const { t } = useTranslation(['settings', 'common', 'editor'])
   const [isLoading, setIsLoading] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const [serverEnabled, setServerEnabled] = useState(false)
@@ -175,9 +196,7 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
       console.error(error)
       addToast({
         type: ToastType.Error,
-        message: next
-          ? 'Failed to enable CalDAV access.'
-          : 'CalDAV tokens may have been revoked, but the account setting could not be disabled.',
+        message: i18n.t(next ? 'settings:caldavTokensEnableFailed' : 'settings:caldavTokensDisableFailed'),
       })
     }
   }, [application, optIn])
@@ -185,21 +204,21 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
   const handleCreate = useCallback(async () => {
     const trimmed = label.trim()
     if (trimmed.length === 0) {
-      addToast({ type: ToastType.Error, message: 'Please enter a label for the CalDAV token.' })
+      addToast({ type: ToastType.Error, message: i18n.t('settings:caldavTokensLabelRequired') })
       return
     }
     setCreating(true)
     try {
       const response = await application.legacyApi.createCaldavToken({ label: trimmed })
       if (isErrorResponse(response)) {
-        const data = response.data as { error?: { message?: string } } | undefined
-        addToast({ type: ToastType.Error, message: data?.error?.message ?? 'Failed to create CalDAV token.' })
+        const key = caldavWriteErrorKey(response.data, 'caldavTokensCreateFailed')
+        addToast({ type: ToastType.Error, message: i18n.t(`settings:${key}`) })
         return
       }
       const data = (response as { data?: { token?: { token?: string } } }).data
       const token = data?.token?.token
       if (!token) {
-        addToast({ type: ToastType.Error, message: 'The server did not return a token.' })
+        addToast({ type: ToastType.Error, message: i18n.t('settings:caldavTokensNoSecret') })
         return
       }
       setCreatedToken(token)
@@ -207,7 +226,7 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
       await loadTokens()
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to create CalDAV token.' })
+      addToast({ type: ToastType.Error, message: i18n.t('settings:caldavTokensCreateFailed') })
     } finally {
       setCreating(false)
     }
@@ -216,9 +235,9 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
   const handleDeleteToken = useCallback(
     async (tokenUuid: string) => {
       const confirmed = await application.alerts.confirm(
-        'Are you sure you want to revoke this CalDAV token? The calendar app using it will lose access.',
-        'Revoke CalDAV Token',
-        'Revoke',
+        i18n.t('settings:caldavTokensRevokeConfirmation'),
+        i18n.t('settings:caldavTokensRevokeTitle'),
+        i18n.t('settings:caldavTokensRevoke'),
       )
       if (!confirmed) {
         return
@@ -226,13 +245,13 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
       try {
         const response = await application.legacyApi.deleteCaldavToken(tokenUuid)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: 'Failed to revoke CalDAV token.' })
+          addToast({ type: ToastType.Error, message: i18n.t('settings:caldavTokensRevokeFailed') })
           return
         }
         await loadTokens()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: 'Failed to revoke CalDAV token.' })
+        addToast({ type: ToastType.Error, message: i18n.t('settings:caldavTokensRevokeFailed') })
       }
     },
     [application, loadTokens],
@@ -254,7 +273,7 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
   const handlePublish = useCallback(async () => {
     const trimmedSummary = summary.trim()
     if (!trimmedSummary) {
-      addToast({ type: ToastType.Error, message: 'Enter a summary for the calendar item.' })
+      addToast({ type: ToastType.Error, message: i18n.t('settings:caldavTokensSummaryRequired') })
       return
     }
     let start: string | undefined
@@ -265,19 +284,28 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
       due = parseTemporalInput(dueLocal, 'due', dueDateOnly)
       completedAt = completed ? parseTemporalInput(completedAtLocal, 'completion') : undefined
     } catch (error) {
-      addToast({ type: ToastType.Error, message: (error as Error).message })
+      const field =
+        error instanceof InvalidCalendarInput
+          ? temporalFieldLabels[error.field][error.dateOnly ? 'date' : 'dateTime']
+          : undefined
+      addToast({
+        type: ToastType.Error,
+        message: field
+          ? i18n.t('settings:caldavTokensInvalidTemporal', { field: i18n.t(`settings:${field}`) })
+          : i18n.t('settings:caldavTokensPublishFailed'),
+      })
       return
     }
     const rangeError = temporalRangeError(start, due, startDateOnly, dueDateOnly)
     if (rangeError) {
-      addToast({ type: ToastType.Error, message: rangeError })
+      addToast({ type: ToastType.Error, message: i18n.t(`settings:${rangeError}`) })
       return
     }
     let parsedPriority: number | undefined
     if (priority !== '') {
       parsedPriority = Number(priority)
       if (!Number.isInteger(parsedPriority) || parsedPriority < 0 || parsedPriority > 9) {
-        addToast({ type: ToastType.Error, message: 'Priority must be a whole number from 0 to 9.' })
+        addToast({ type: ToastType.Error, message: i18n.t('settings:caldavTokensInvalidPriority') })
         return
       }
     }
@@ -294,15 +322,15 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
         ...(parsedPriority !== undefined ? { priority: parsedPriority } : {}),
       })
       if (isErrorResponse(response)) {
-        const data = response.data as { error?: { message?: string } } | undefined
-        addToast({ type: ToastType.Error, message: data?.error?.message ?? 'Failed to publish calendar item.' })
+        const key = caldavWriteErrorKey(response.data, 'caldavTokensPublishFailed')
+        addToast({ type: ToastType.Error, message: i18n.t(`settings:${key}`) })
         return
       }
       clearTodoForm()
       await loadTodos()
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to publish calendar item.' })
+      addToast({ type: ToastType.Error, message: i18n.t('settings:caldavTokensPublishFailed') })
     } finally {
       setPublishing(false)
     }
@@ -340,9 +368,9 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
   const handleUnpublish = useCallback(
     async (todo: PublishedCaldavTodo) => {
       const confirmed = await application.alerts.confirm(
-        `Remove “${todo.summary}” from the plaintext CalDAV feed?`,
-        'Unpublish Calendar Item',
-        'Unpublish',
+        i18n.t('settings:caldavTokensUnpublishConfirmation', { name: todo.summary }),
+        i18n.t('settings:caldavTokensUnpublishTitle'),
+        i18n.t('settings:caldavTokensUnpublish'),
       )
       if (!confirmed) {
         return
@@ -350,7 +378,7 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
       try {
         const response = await application.legacyApi.deleteCaldavTodo(todo.uid)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: 'Failed to unpublish calendar item.' })
+          addToast({ type: ToastType.Error, message: i18n.t('settings:caldavTokensUnpublishFailed') })
           return
         }
         if (editingUid === todo.uid) {
@@ -359,57 +387,50 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
         await loadTodos()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: 'Failed to unpublish calendar item.' })
+        addToast({ type: ToastType.Error, message: i18n.t('settings:caldavTokensUnpublishFailed') })
       }
     },
     [application, clearTodoForm, editingUid, loadTodos],
   )
 
   const canAddData = serverEnabled && optIn && !isLoading
+  const calendarPresentation = {
+    locale: i18n.resolvedLanguage,
+    never: t('never'),
+    unknown: t('caldavTokensUnknownDate'),
+  }
+  const localizedCalendarValue = (value: number | string | null | undefined) =>
+    formatCalendarValue(value, calendarPresentation)
 
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>CalDAV Access</Title>
-        <Text>
-          Publish selected to-dos to a read-only calendar without exposing your encrypted notes. Dedicated calendar
-          tokens are shown once and never contain your account password.
-        </Text>
+        <Title>{t('caldavTokensTitle')}</Title>
+        <Text>{t('caldavTokensIntro')}</Text>
         <div className="border-warning bg-warning-faded mt-3 rounded border border-solid p-3">
-          <Subtitle className="text-warning">Privacy warning: published calendar fields are server-readable</Subtitle>
-          <Text className="mt-1">
-            A published summary, description, start, due date, completion state, and priority leave end-to-end
-            encryption and are stored as plaintext so ordinary CalDAV clients can read them.
-          </Text>
+          <Subtitle className="text-warning">{t('caldavTokensPrivacyTitle')}</Subtitle>
+          <Text className="mt-1">{t('caldavTokensPrivacyHelp')}</Text>
         </div>
 
         {isLoading ? (
-          <Spinner className="mt-3 h-4 w-4" />
+          <div className="mt-3" role="status" aria-label={t('common:loading')}>
+            <Spinner className="h-4 w-4" />
+          </div>
         ) : loadError ? (
           <div className="border-warning bg-warning-faded mt-3 rounded border border-solid p-3">
-            <Subtitle className="text-warning">CalDAV status is unavailable</Subtitle>
-            <Text className="mt-1">
-              The app cleared cached CalDAV status, credentials, and published-item results because one or more server
-              requests failed. Retry before making access decisions.
-            </Text>
-            <Button className="mt-2" label="Retry" onClick={() => void load()} />
+            <Subtitle className="text-warning">{t('caldavTokensStatusUnavailable')}</Subtitle>
+            <Text className="mt-1">{t('caldavTokensStatusHelp')}</Text>
+            <Button className="mt-2" label={t('caldavTokensRetry')} onClick={() => void load()} />
           </div>
         ) : !serverEnabled ? (
-          <Text className="mt-2">
-            CalDAV is disabled on this server. You can still revoke old tokens and delete retained published items
-            below.
-          </Text>
+          <Text className="mt-2">{t('caldavTokensServerDisabled')}</Text>
         ) : (
           <div className="mt-4 flex items-center justify-between">
             <div className="flex flex-col">
-              <Subtitle>Allow CalDAV access</Subtitle>
-              <Text>
-                Turning this off here revokes every current CalDAV token before disabling new publication. An
-                administrator changing the underlying account setting elsewhere cannot dynamically reach an already
-                authenticated Basic client; revoke tokens here as well.
-              </Text>
+              <Subtitle>{t('caldavTokensAllow')}</Subtitle>
+              <Text>{t('caldavTokensAllowHelp')}</Text>
             </div>
-            <Switch onChange={() => void handleToggleOptIn()} checked={optIn} />
+            <Switch aria-label={t('caldavTokensAllow')} onChange={() => void handleToggleOptIn()} checked={optIn} />
           </div>
         )}
       </PreferencesSegment>
@@ -418,22 +439,28 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
         <>
           <HorizontalSeparator classes="my-4" />
           <PreferencesSegment>
-            <Subtitle>{editingUid ? 'Edit published to-do' : 'Publish a to-do'}</Subtitle>
-            <Text className="mb-2">
-              Only these explicit fields leave the encrypted notebook and enter the server-readable calendar store.
-            </Text>
+            <Subtitle>{t(editingUid ? 'caldavTokensEditTodo' : 'caldavTokensPublishTodo')}</Subtitle>
+            <Text className="mb-2">{t('caldavTokensPublishHelp')}</Text>
             <div className="flex flex-col gap-2">
-              <DecoratedInput placeholder="Summary" value={summary} onChange={setSummary} disabled={publishing} />
               <DecoratedInput
-                placeholder="Description (optional)"
+                aria-label={t('caldavTokensSummary')}
+                placeholder={t('caldavTokensSummary')}
+                value={summary}
+                onChange={setSummary}
+                disabled={publishing}
+              />
+              <DecoratedInput
+                aria-label={t('caldavTokensDescription')}
+                placeholder={t('caldavTokensDescription')}
                 value={description}
                 onChange={setDescription}
                 disabled={publishing}
               />
               <div className="flex items-center justify-between">
-                <Text>Start uses a date only</Text>
+                <Text>{t('caldavTokensStartDateOnly')}</Text>
                 <Switch
                   checked={startDateOnly}
+                  aria-label={t('caldavTokensStartDateOnly')}
                   onChange={() => {
                     const next = !startDateOnly
                     setStartLocal((current) => convertTemporalInputMode(current, next))
@@ -442,16 +469,18 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
                 />
               </div>
               <DecoratedInput
-                title={startDateOnly ? 'Start date (optional)' : 'Start date and time (optional)'}
+                aria-label={t(startDateOnly ? 'caldavTokensStartDate' : 'caldavTokensStartDateTime')}
+                title={t(startDateOnly ? 'caldavTokensStartDate' : 'caldavTokensStartDateTime')}
                 type={startDateOnly ? 'date' : 'datetime-local'}
                 value={startLocal}
                 onChange={setStartLocal}
                 disabled={publishing}
               />
               <div className="flex items-center justify-between">
-                <Text>Due uses a date only</Text>
+                <Text>{t('caldavTokensDueDateOnly')}</Text>
                 <Switch
                   checked={dueDateOnly}
+                  aria-label={t('caldavTokensDueDateOnly')}
                   onChange={() => {
                     const next = !dueDateOnly
                     setDueLocal((current) => convertTemporalInputMode(current, next))
@@ -460,24 +489,27 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
                 />
               </div>
               <DecoratedInput
-                title={dueDateOnly ? 'Due date (optional)' : 'Due date and time (optional)'}
+                aria-label={t(dueDateOnly ? 'caldavTokensDueDate' : 'caldavTokensDueDateTime')}
+                title={t(dueDateOnly ? 'caldavTokensDueDate' : 'caldavTokensDueDateTime')}
                 type={dueDateOnly ? 'date' : 'datetime-local'}
                 value={dueLocal}
                 onChange={setDueLocal}
                 disabled={publishing}
               />
               <DecoratedInput
-                title="Priority (0 means unspecified, 1 is highest, 9 is lowest)"
+                title={t('caldavTokensPriorityHelp')}
+                aria-label={t('caldavTokensPriority')}
                 type="number"
-                placeholder="Priority 0–9 (optional)"
+                placeholder={t('caldavTokensPriority')}
                 value={priority}
                 onChange={setPriority}
                 disabled={publishing}
               />
               <div className="flex items-center justify-between">
-                <Text>Completed</Text>
+                <Text>{t('editor:scheduleCompleted')}</Text>
                 <Switch
                   checked={completed}
+                  aria-label={t('editor:scheduleCompleted')}
                   onChange={() => {
                     setCompleted((current) => !current)
                     if (completed) {
@@ -488,7 +520,8 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
               </div>
               {completed && (
                 <DecoratedInput
-                  title="Completion date and time (optional)"
+                  aria-label={t('caldavTokensCompletionDate')}
+                  title={t('caldavTokensCompletionDate')}
                   type="datetime-local"
                   value={completedAtLocal}
                   onChange={setCompletedAtLocal}
@@ -497,36 +530,45 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
               )}
               <div className="flex flex-row gap-2">
                 <Button
-                  label={editingUid ? 'Save changes' : 'Publish'}
+                  label={editingUid ? t('common:save') : t('caldavTokensPublish')}
                   primary
                   disabled={publishing}
                   onClick={() => void handlePublish()}
                 />
-                {editingUid && <Button label="Cancel" disabled={publishing} onClick={clearTodoForm} />}
+                {editingUid && <Button label={t('common:cancel')} disabled={publishing} onClick={clearTodoForm} />}
               </div>
             </div>
           </PreferencesSegment>
 
           <HorizontalSeparator classes="my-4" />
           <PreferencesSegment>
-            <Subtitle>Create a new CalDAV token</Subtitle>
+            <Subtitle>{t('caldavTokensCreate')}</Subtitle>
             <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
               <DecoratedInput
                 className={{ container: 'min-w-0 flex-grow' }}
-                placeholder="Label (e.g. Apple Calendar)"
+                aria-label={t('caldavTokensTokenLabel')}
+                placeholder={t('caldavTokensTokenLabel')}
                 value={label}
                 onChange={setLabel}
                 disabled={creating}
               />
-              <Button className="flex-shrink-0" label="Create" primary disabled={creating} onClick={handleCreate} />
+              <Button
+                className="flex-shrink-0"
+                label={t('common:create')}
+                primary
+                disabled={creating}
+                onClick={handleCreate}
+              />
             </div>
 
             {createdToken && (
               <div className="border-border mt-3 rounded border border-solid p-3">
-                <Subtitle>Copy your new CalDAV token now</Subtitle>
-                <Text className="mb-2">This secret will not be shown again.</Text>
+                <Subtitle>{t('caldavTokensCopySecret')}</Subtitle>
+                <Text className="mb-2">{t('caldavTokensSecretOnce')}</Text>
                 <div className="flex flex-row items-center gap-2">
-                  <code className="bg-contrast rounded px-2 py-1 text-sm break-all select-text">{createdToken}</code>
+                  <code dir="ltr" className="bg-contrast rounded px-2 py-1 text-sm break-all select-text">
+                    {createdToken}
+                  </code>
                   <CopyButton copyValue={createdToken} />
                 </div>
               </div>
@@ -539,12 +581,12 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
         <>
           <HorizontalSeparator classes="my-4" />
           <PreferencesSegment>
-            <Subtitle>Calendar collection URL</Subtitle>
-            <Text className="mb-2">
-              Use any non-empty username and a CalDAV token as the password. Use HTTPS outside a trusted local network.
-            </Text>
+            <Subtitle>{t('caldavTokensUrl')}</Subtitle>
+            <Text className="mb-2">{t('caldavTokensUrlHelp')}</Text>
             <div className="flex flex-row items-center gap-2">
-              <code className="bg-contrast rounded px-2 py-1 text-sm break-all select-text">{subscriptionUrl}</code>
+              <code dir="ltr" className="bg-contrast rounded px-2 py-1 text-sm break-all select-text">
+                {subscriptionUrl}
+              </code>
               <CopyButton copyValue={subscriptionUrl} />
             </div>
           </PreferencesSegment>
@@ -553,8 +595,8 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
 
       <HorizontalSeparator classes="my-4" />
       <PreferencesSegment>
-        <Subtitle>Published plaintext items</Subtitle>
-        {todos.length === 0 && <Text className="mt-2">No to-dos are published to CalDAV.</Text>}
+        <Subtitle>{t('caldavTokensPublished')}</Subtitle>
+        {todos.length === 0 && <Text className="mt-2">{t('caldavTokensNoTodos')}</Text>}
         {todos.map((todo) => (
           <div
             key={todo.uid}
@@ -563,13 +605,23 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
             <div className="flex min-w-0 flex-col">
               <span className="text-base font-medium break-words lg:text-sm">{todo.summary}</span>
               <span className="text-passive-0 text-sm break-words lg:text-xs">
-                {todo.due ? `Due ${formatCalendarValue(todo.due)}` : 'No due date'} · Updated{' '}
-                {formatCalendarValue(todo.updatedAt)}
+                {t('caldavTokensTodoDates', {
+                  due: todo.due
+                    ? t('caldavTokensDueAt', { date: localizedCalendarValue(todo.due) })
+                    : t('caldavTokensNoDue'),
+                  updated: localizedCalendarValue(todo.updatedAt),
+                })}
               </span>
             </div>
             <div className="flex flex-row gap-2">
-              {canAddData && <Button className="flex-shrink-0" label="Edit" onClick={() => handleEditTodo(todo)} />}
-              <Button className="flex-shrink-0" label="Unpublish" onClick={() => void handleUnpublish(todo)} />
+              {canAddData && (
+                <Button className="flex-shrink-0" label={t('common:edit')} onClick={() => handleEditTodo(todo)} />
+              )}
+              <Button
+                className="flex-shrink-0"
+                label={t('caldavTokensUnpublish')}
+                onClick={() => void handleUnpublish(todo)}
+              />
             </div>
           </div>
         ))}
@@ -579,8 +631,8 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
 
       <HorizontalSeparator classes="my-4" />
       <PreferencesSegment>
-        <Subtitle>Your CalDAV tokens</Subtitle>
-        {tokens.length === 0 && <Text className="mt-2">You have no CalDAV tokens.</Text>}
+        <Subtitle>{t('caldavTokensMine')}</Subtitle>
+        {tokens.length === 0 && <Text className="mt-2">{t('caldavTokensNoTokens')}</Text>}
         {tokens.map((token) => (
           <div
             key={token.uuid}
@@ -589,10 +641,17 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
             <div className="flex min-w-0 flex-col">
               <span className="text-base font-medium break-words lg:text-sm">{token.label}</span>
               <span className="text-passive-0 text-sm break-words lg:text-xs">
-                Created {formatCalendarValue(token.createdAt)} · Last used {formatCalendarValue(token.lastUsedAt)}
+                {t('caldavTokensTokenDates', {
+                  created: localizedCalendarValue(token.createdAt),
+                  used: localizedCalendarValue(token.lastUsedAt),
+                })}
               </span>
             </div>
-            <Button className="flex-shrink-0" label="Revoke" onClick={() => void handleDeleteToken(token.uuid)} />
+            <Button
+              className="flex-shrink-0"
+              label={t('caldavTokensRevoke')}
+              onClick={() => void handleDeleteToken(token.uuid)}
+            />
           </div>
         ))}
       </PreferencesSegment>

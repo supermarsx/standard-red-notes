@@ -62,6 +62,7 @@ import noteReminderDetails from './pt-PT/noteReminderDetails'
 import reminderListDetails from './pt-PT/reminderListDetails'
 import deviceStorageDetails from './pt-PT/deviceStorageDetails'
 import deviceStorageItems from './pt-PT/deviceStorageItems'
+import caldavTokenSettings from './pt-PT/caldavTokenSettings'
 
 // Português europeu (pt-PT). Uses European Portuguese vocabulary and spelling
 // (e.g. "ficheiros" not "arquivos", "registar" not "cadastrar", "eliminar").
@@ -198,6 +199,7 @@ const ptPT: LocaleResource = {
     ...reminderListDetails,
     ...deviceStorageDetails,
     ...deviceStorageItems,
+    ...caldavTokenSettings,
     ...interfaceAppearanceDetails,
     ...customThemeSettings,
     ...assistantConnectionModel,

@@ -1,0 +1,73 @@
+const caldavTokenSettings = {
+  caldavTokensTitle: 'Acesso CalDAV',
+  caldavTokensIntro:
+    'Publique tarefas selecionadas num calendário só de leitura. As notas permanecem encriptadas e o CalDAV utiliza tokens próprios em vez da palavra-passe da conta.',
+  caldavTokensPrivacyTitle: 'O servidor pode ler os campos publicados do calendário',
+  caldavTokensPrivacyHelp:
+    'O servidor armazena em texto simples os resumos, descrições, datas de início e de conclusão prevista, estados de conclusão e prioridades publicados. Assim, os clientes CalDAV podem lê-los.',
+  caldavTokensStatusUnavailable: 'Estado do CalDAV indisponível',
+  caldavTokensStatusHelp:
+    'Um ou mais pedidos ao servidor falharam. A aplicação descartou o estado do CalDAV, as listas de tokens e os resultados dos itens publicados em cache. Tente novamente antes de alterar o acesso.',
+  caldavTokensRetry: 'Tentar novamente',
+  caldavTokensServerDisabled:
+    'O CalDAV está desativado neste servidor. Ainda pode revogar tokens antigos e remover itens publicados abaixo.',
+  caldavTokensAccountDisabled: 'O acesso CalDAV está desativado para a sua conta.',
+  caldavTokensAllow: 'Permitir acesso CalDAV',
+  caldavTokensAllowHelp:
+    'Desativar esta opção revoga todos os tokens CalDAV atuais antes de impedir novas publicações. Alterar a definição da conta noutro local pode manter ligados clientes já autenticados por Basic. Revogue os tokens aqui.',
+  caldavTokensEnableFailed: 'Não foi possível ativar o acesso CalDAV.',
+  caldavTokensDisableFailed:
+    'Os tokens CalDAV podem ter sido revogados, mas não foi possível desativar a definição da conta.',
+  caldavTokensEditTodo: 'Editar tarefa publicada',
+  caldavTokensPublishTodo: 'Publicar uma tarefa',
+  caldavTokensPublishHelp: 'O servidor recebe os campos abaixo em texto simples para o calendário CalDAV.',
+  caldavTokensSummary: 'Resumo',
+  caldavTokensDescription: 'Descrição (opcional)',
+  caldavTokensStartDateOnly: 'Utilizar apenas a data de início',
+  caldavTokensStartDate: 'Data de início (opcional)',
+  caldavTokensStartDateTime: 'Data e hora de início (opcional)',
+  caldavTokensDueDateOnly: 'Utilizar apenas a data de conclusão prevista',
+  caldavTokensDueDate: 'Data de conclusão prevista (opcional)',
+  caldavTokensDueDateTime: 'Data e hora de conclusão prevista (opcional)',
+  caldavTokensPriority: 'Prioridade 0–9 (opcional)',
+  caldavTokensPriorityHelp: 'A prioridade 0 indica que não foi especificada, 1 é a mais alta e 9 a mais baixa.',
+  caldavTokensCompletionDate: 'Data e hora de conclusão (opcional)',
+  caldavTokensPublish: 'Publicar',
+  caldavTokensSummaryRequired: 'Introduza um resumo para o item de calendário.',
+  caldavTokensInvalidTemporal: 'Verifique este campo do calendário: {{field}}.',
+  caldavTokensRangeMixed: 'O início e a conclusão prevista devem ser ambos datas simples ou ambos incluir uma hora.',
+  caldavTokensRangeOrder: 'A conclusão prevista deve ser posterior ao início.',
+  caldavTokensInvalidPriority: 'A prioridade tem de ser um número inteiro de 0 a 9.',
+  caldavTokensPublishFailed:
+    'Não foi possível publicar o item de calendário. Verifique os campos e o limite de publicação.',
+  caldavTokensCreate: 'Criar um token CalDAV',
+  caldavTokensTokenLabel: 'Nome (por exemplo, Calendário da Apple)',
+  caldavTokensLabelRequired: 'Introduza um nome para o token CalDAV.',
+  caldavTokensCreateFailed: 'Não foi possível criar o token CalDAV. Verifique o nome e o limite de tokens.',
+  caldavTokensNoSecret: 'O servidor não devolveu um token.',
+  caldavTokensCopySecret: 'Copie agora o novo token CalDAV',
+  caldavTokensSecretOnce: 'Este segredo é apresentado apenas uma vez.',
+  caldavTokensUrl: 'URL da coleção de calendário',
+  caldavTokensUrlHelp:
+    'Introduza um nome de utilizador não vazio e use um token CalDAV como palavra-passe. Utilize HTTPS fora de uma rede local de confiança.',
+  caldavTokensPublished: 'Itens publicados em texto simples',
+  caldavTokensNoTodos: 'Não há tarefas publicadas no CalDAV.',
+  caldavTokensDueAt: 'Conclusão prevista: {{date}}',
+  caldavTokensNoDue: 'Sem data de conclusão prevista',
+  caldavTokensTodoDates: '{{due}} · Atualizado em {{updated}}',
+  caldavTokensMine: 'Os seus tokens CalDAV',
+  caldavTokensNoTokens: 'Ainda não tem tokens CalDAV.',
+  caldavTokensTokenDates: 'Criado em {{created}} · Última utilização: {{used}}',
+  caldavTokensUnknownDate: 'Data desconhecida',
+  caldavTokensRevoke: 'Revogar',
+  caldavTokensRevokeTitle: 'Revogar token CalDAV',
+  caldavTokensRevokeConfirmation:
+    'Revogar este token CalDAV? A aplicação de calendário que o utiliza perderá o acesso.',
+  caldavTokensRevokeFailed: 'Não foi possível revogar o token CalDAV.',
+  caldavTokensUnpublish: 'Retirar publicação',
+  caldavTokensUnpublishTitle: 'Retirar item do calendário publicado',
+  caldavTokensUnpublishConfirmation: 'Retirar «{{name}}» do calendário CalDAV em texto simples?',
+  caldavTokensUnpublishFailed: 'Não foi possível retirar a publicação do item de calendário.',
+}
+
+export default caldavTokenSettings
