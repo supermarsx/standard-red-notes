@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import type { MermaidFlowClassReading } from './MermaidFlowDoc'
 import { setMermaidFlowClassDefinition } from './MermaidFlowEdits'
@@ -21,6 +22,7 @@ const sourceDeclarations = (definition: MermaidFlowClassReading) =>
   definition.styles.map((style) => style.replace(/,/g, '\\,')).join(',')
 
 export default function MermaidFlowBuilderClasses({ classes, disabled, query, edit }: Props) {
+  const { t } = useTranslation(['editor', 'common'])
   const [expanded, setExpanded] = useState(false)
   const [draft, setDraft] = useState<Draft>()
   const [saving, setSaving] = useState(false)
@@ -71,7 +73,9 @@ export default function MermaidFlowBuilderClasses({ classes, disabled, query, ed
 
   return (
     <details className="mb-3 min-w-0 text-xs" onToggle={(event) => setExpanded(event.currentTarget.open)}>
-      <summary className="cursor-pointer font-semibold">Styles ({classes.length})</summary>
+      <summary className="cursor-pointer font-semibold">
+        {t('mermaidFlowStylesCount', { count: classes.length })}
+      </summary>
       {expanded && (
         <div className="mt-1 grid gap-1">
           {!draft && (
@@ -81,13 +85,13 @@ export default function MermaidFlowBuilderClasses({ classes, disabled, query, ed
               disabled={busy}
               onClick={() => open()}
             >
-              + Add style
+              + {t('mermaidFlowAddStyle')}
             </button>
           )}
           {draft && (
             <div className="border-border grid min-w-0 gap-1.5 rounded border p-2">
               <label className="grid gap-0.5">
-                Class name
+                {t('mermaidFlowClassName')}
                 <input
                   className={`${fieldClass} font-mono`}
                   autoFocus={creating}
@@ -103,7 +107,7 @@ export default function MermaidFlowBuilderClasses({ classes, disabled, query, ed
                 />
               </label>
               <label className="grid gap-0.5">
-                Style declarations
+                {t('mermaidFlowStyleDeclarations')}
                 <textarea
                   autoFocus={!creating}
                   className={`${fieldClass} resize-y font-mono`}
@@ -127,25 +131,25 @@ export default function MermaidFlowBuilderClasses({ classes, disabled, query, ed
               </label>
               {duplicate && (
                 <p className="text-danger" role="status">
-                  A style with this name already exists.
+                  {t('mermaidFlowStyleExists')}
                 </p>
               )}
               {stale && !saving && (
                 <p className="text-danger" role="status">
-                  This definition changed in the diagram. Reopen it to edit the current style.
+                  {t('mermaidFlowStyleChanged')}
                 </p>
               )}
               {failed && !stale && (
                 <p className="text-danger" role="status">
-                  Style could not be saved. Your draft is available to edit.
+                  {t('mermaidFlowStyleSaveFailed')}
                 </p>
               )}
               <div className="flex gap-1">
                 <button type="button" className={buttonClass} disabled={!canSave} onClick={() => void save()}>
-                  {creating ? 'Create style' : 'Save style'}
+                  {t(creating ? 'mermaidFlowCreateStyle' : 'mermaidFlowSaveStyle')}
                 </button>
                 <button type="button" className={buttonClass} disabled={saving} onClick={() => setDraft(undefined)}>
-                  Cancel
+                  {t('common:cancel')}
                 </button>
               </div>
             </div>
@@ -165,8 +169,8 @@ export default function MermaidFlowBuilderClasses({ classes, disabled, query, ed
                     type="button"
                     className="hover:bg-contrast rounded p-1 disabled:opacity-50"
                     disabled={busy || !!draft}
-                    aria-label={`Edit style ${definition.id}`}
-                    title="Edit style"
+                    aria-label={t('mermaidFlowEditStyleById', { id: definition.id })}
+                    title={t('mermaidFlowEditStyle')}
                     data-localize-tooltip=""
                     onClick={() => open(definition)}
                   >
@@ -176,7 +180,9 @@ export default function MermaidFlowBuilderClasses({ classes, disabled, query, ed
               ))}
             </ul>
           )}
-          {searching && classes.length > 0 && !visible.length && <p className="text-passive-1">No matching styles.</p>}
+          {searching && classes.length > 0 && !visible.length && (
+            <p className="text-passive-1">{t('mermaidFlowNoMatchingStyles')}</p>
+          )}
         </div>
       )}
     </details>

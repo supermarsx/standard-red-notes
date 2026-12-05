@@ -179,13 +179,24 @@ const blockedBuilder = () => container.querySelector('[data-mermaid-graphical="b
 const byLabel = (label: string) => container.querySelector(`[aria-label="${label}"]`)
 
 it('switches the builder to Russian without changing the open diagram or its shape values', async () => {
-  const diagram = src('graph TD', '  A["Start"]', '  B["End"]', '  A --> B')
+  const diagram = src(
+    'graph TD',
+    '  subgraph Steps["Draft steps"]',
+    '    A["Start"]',
+    '    B["End"]',
+    '  end',
+    '  A --> B',
+    '  classDef hot fill:#f99',
+  )
   await mountWith(diagram)
   const direction = byLabel('Flowchart direction') as HTMLSelectElement
   expect(direction).not.toBeNull()
   await act(() => changeLanguage('ru'))
   try {
     expect(byLabel('Направление блок-схемы')).toHaveProperty('value', direction.value)
+    expect(byLabel('Направление группы Steps')).not.toBeNull()
+    expect(builder()?.textContent).toContain('Стили (1)')
+    expect(builder()?.textContent).toContain('Draft steps')
     const shape = byLabel('Узел 1: Форма') as HTMLSelectElement
     expect(shape.selectedOptions[0].textContent).toBe('Прямоугольник')
     expect(committedSource()).toBe(diagram)

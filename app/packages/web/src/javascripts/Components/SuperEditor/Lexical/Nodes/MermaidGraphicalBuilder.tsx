@@ -5,6 +5,7 @@ import Icon from '@/Components/Icon/Icon'
 import { detectMermaidDiagramType, sanitizeNodeId } from './MermaidGraphBuilder'
 import MermaidFlowBuilderGroups from './MermaidFlowBuilderGroups'
 import MermaidFlowBuilderClasses from './MermaidFlowBuilderClasses'
+import { MermaidFlowDirectionOptions } from './MermaidFlowDirectionOptions'
 import {
   addMermaidFlowLink,
   addMermaidFlowNode,
@@ -14,7 +15,6 @@ import {
   mermaidFlowLabelForEditing,
   mermaidFlowLinkLookOf,
   MERMAID_FLOW_BRACKET_SHAPES,
-  MERMAID_FLOW_DIRECTIONS,
   MERMAID_FLOW_LINK_ENDS,
   MERMAID_FLOW_LINK_STROKES,
   moveMermaidFlowNode,
@@ -38,14 +38,6 @@ const field = 'border-border bg-default text-foreground min-w-0 rounded border p
 const button = 'border-border hover:bg-contrast rounded border px-2 py-1 disabled:opacity-50'
 const row = 'border-border flex min-w-0 flex-col gap-1 rounded border px-1.5 py-1'
 const iconButton = 'hover:bg-contrast rounded p-1'
-
-const directionLabels = {
-  TB: 'mermaidFlowTopToBottom',
-  TD: 'mermaidFlowTopToBottom',
-  BT: 'mermaidFlowBottomToTop',
-  LR: 'mermaidFlowLeftToRight',
-  RL: 'mermaidFlowRightToLeft',
-} as const satisfies Record<MermaidFlowDirection, string>
 
 const shapeLabels = {
   square: 'mermaidFlowShapeSquare',
@@ -240,11 +232,7 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
             value={reading.direction ?? 'TD'}
             onChange={(event) => void edit(setMermaidFlowDirection(event.target.value as MermaidFlowDirection))}
           >
-            {MERMAID_FLOW_DIRECTIONS.map((direction) => (
-              <option key={direction} value={direction}>
-                {t(directionLabels[direction])} ({direction})
-              </option>
-            ))}
+            <MermaidFlowDirectionOptions />
           </select>
         </label>
       </div>

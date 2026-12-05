@@ -35,6 +35,7 @@ import adminLogDetails from './pt-PT/adminLogDetails'
 import sessionControls from './pt-PT/sessionControls'
 import styleGallery from './pt-PT/styleGallery'
 import mermaidFlowBuilder from './pt-PT/mermaidFlowBuilder'
+import mermaidFlowStyleGroups from './pt-PT/mermaidFlowStyleGroups'
 import { portugueseTooltips } from './pt-PT/tooltips'
 import assistantConnectionModel from './pt-PT/assistantConnectionModel'
 
@@ -493,6 +494,7 @@ const ptPT: LocaleResource = {
     ...typographyStyleEditor,
     ...styleGallery,
     ...mermaidFlowBuilder,
+    ...mermaidFlowStyleGroups,
     ...assistantExtras,
     ...layoutExtras,
     ribbonGroup_pageFlow: 'Fluxo de texto',

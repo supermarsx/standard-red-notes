@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
+import { MermaidFlowDirectionOptions } from './MermaidFlowDirectionOptions'
 import type { MermaidFlowDocument, MermaidFlowGroupReading, MermaidFlowReading } from './MermaidFlowDoc'
 import {
   addMermaidFlowGroup,
   mermaidFlowLabelForEditing,
-  MERMAID_FLOW_DIRECTIONS,
   nextMermaidFlowId,
   removeMermaidFlowGroup,
   retitleMermaidFlowGroup,
@@ -30,6 +31,7 @@ const namedOption = (id: string, title?: string) => (title && title !== id ? `${
 type GroupRow = { group: MermaidFlowGroupReading; title: string; parent?: string; depth: number }
 
 function GroupItem({ group, title, parent, depth, disabled, edit }: GroupRow & Pick<Props, 'disabled' | 'edit'>) {
+  const { t } = useTranslation(['editor', 'common'])
   const [draft, setDraft] = useState<string | null>(null)
   const save = () => {
     if (disabled || !draft?.trim()) {
@@ -45,20 +47,20 @@ function GroupItem({ group, title, parent, depth, disabled, edit }: GroupRow & P
     <li
       className="border-border min-w-0 rounded border p-1.5"
       style={{ marginInlineStart: Math.min(depth, 4) * 8 }}
-      aria-label={`Group ${group.id}`}
+      aria-label={t('mermaidFlowGroupById', { id: group.id })}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-1">
         {draft === null ? (
           <>
             <span className="min-w-0 flex-1 font-medium break-words">
               {title || group.id}
-              {title && title !== group.id && <code className="text-passive-1 ml-1 font-normal">{group.id}</code>}
+              {title && title !== group.id && <code className="text-passive-1 ms-1 font-normal">{group.id}</code>}
             </span>
             <button
               type="button"
               className={iconClass}
-              aria-label={`Rename group ${group.id}`}
-              title="Rename group"
+              aria-label={t('mermaidFlowRenameGroupById', { id: group.id })}
+              title={t('mermaidFlowRenameGroup')}
               data-localize-tooltip=""
               disabled={disabled}
               onClick={() => setDraft(title || group.id)}
@@ -72,7 +74,7 @@ function GroupItem({ group, title, parent, depth, disabled, edit }: GroupRow & P
               autoFocus
               rows={Math.min(4, draft.split('\n').length)}
               className={`${fieldClass} flex-1`}
-              aria-label={`Title of group ${group.id}`}
+              aria-label={t('mermaidFlowTitleOfGroup', { id: group.id })}
               value={draft}
               disabled={disabled}
               onChange={(event) => setDraft(event.target.value)}
@@ -88,18 +90,18 @@ function GroupItem({ group, title, parent, depth, disabled, edit }: GroupRow & P
               }}
             />
             <button type="button" className={buttonClass} disabled={disabled || !draft.trim()} onClick={save}>
-              Save
+              {t('common:save')}
             </button>
             <button type="button" className={buttonClass} onClick={() => setDraft(null)}>
-              Cancel
+              {t('common:cancel')}
             </button>
           </>
         )}
         <button
           type="button"
           className={iconClass}
-          aria-label={`Remove group ${group.id}`}
-          title="Remove group and keep its contents"
+          aria-label={t('mermaidFlowRemoveGroupById', { id: group.id })}
+          title={t('mermaidFlowRemoveGroupHelp')}
           data-localize-tooltip=""
           disabled={disabled}
           onClick={() => edit(removeMermaidFlowGroup(group.id))}
@@ -109,24 +111,22 @@ function GroupItem({ group, title, parent, depth, disabled, edit }: GroupRow & P
       </div>
       <div className="mt-1 flex flex-wrap items-center justify-between gap-1">
         <span className="text-passive-1 min-w-0 break-words">
-          {parent && <>In {parent} · </>}
-          {group.nodes.length} {group.nodes.length === 1 ? 'member' : 'members'}
+          {parent && <>{t('mermaidFlowInGroup', { parent })} · </>}
+          {t('mermaidFlowGroupMemberCount', { count: group.nodes.length })}
         </span>
         <label className="flex items-center gap-1">
-          Direction
+          {t('mermaidFlowGroupDirection')}
           <select
             className={fieldClass}
-            aria-label={`Direction of group ${group.id}`}
+            aria-label={t('mermaidFlowDirectionOfGroup', { id: group.id })}
             value={group.dir ?? ''}
             disabled={disabled}
             onChange={(event) =>
               edit(setMermaidFlowGroupDirection(group.id, (event.target.value || null) as MermaidFlowDirection | null))
             }
           >
-            <option value="">Inherit</option>
-            {MERMAID_FLOW_DIRECTIONS.map((direction) => (
-              <option key={direction}>{direction}</option>
-            ))}
+            <option value="">{t('mermaidFlowInheritDirection')}</option>
+            <MermaidFlowDirectionOptions />
           </select>
         </label>
       </div>
@@ -135,6 +135,7 @@ function GroupItem({ group, title, parent, depth, disabled, edit }: GroupRow & P
 }
 
 export default function MermaidFlowBuilderGroups({ reading, document, disabled, query, edit }: Props) {
+  const { t } = useTranslation(['editor', 'common'])
   const [creating, setCreating] = useState(false)
   const [title, setTitle] = useState('')
   const [parent, setParent] = useState('')
@@ -200,9 +201,9 @@ export default function MermaidFlowBuilderGroups({ reading, document, disabled, 
     edit(addMermaidFlowGroup({ id, title: title.trim(), members, parent: parent || null }))
   }
   return (
-    <section aria-label="Groups" className="mb-3 min-w-0 text-xs">
+    <section aria-label={t('mermaidFlowGroups')} className="mb-3 min-w-0 text-xs">
       <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
-        <h3 className="font-semibold">Groups ({rows.length})</h3>
+        <h3 className="font-semibold">{t('mermaidFlowGroupsCount', { count: rows.length })}</h3>
         {!creating && (
           <button
             type="button"
@@ -216,14 +217,14 @@ export default function MermaidFlowBuilderGroups({ reading, document, disabled, 
               setCreating(true)
             }}
           >
-            + Add group
+            + {t('mermaidFlowAddGroup')}
           </button>
         )}
       </div>
       {creating && (
         <div className="border-border mb-1 grid gap-1.5 rounded border p-2">
           <label className="flex flex-col gap-0.5">
-            Group title
+            {t('mermaidFlowGroupTitle')}
             <input
               autoFocus
               className={fieldClass}
@@ -241,7 +242,7 @@ export default function MermaidFlowBuilderGroups({ reading, document, disabled, 
           </label>
           {(rows.length > 0 || parent) && (
             <label className="flex flex-col gap-0.5">
-              Parent group
+              {t('mermaidFlowParentGroup')}
               <select
                 className={fieldClass}
                 value={parent}
@@ -251,10 +252,10 @@ export default function MermaidFlowBuilderGroups({ reading, document, disabled, 
                   setMembers([])
                 }}
               >
-                <option value="">Diagram root</option>
+                <option value="">{t('mermaidFlowRoot')}</option>
                 {parent && !groupIds.has(parent) && (
                   <option value={parent} disabled>
-                    Group removed ({parent})
+                    {t('mermaidFlowGroupRemoved', { id: parent })}
                   </option>
                 )}
                 {rows.map(({ group, title }) => (
@@ -267,7 +268,7 @@ export default function MermaidFlowBuilderGroups({ reading, document, disabled, 
           )}
           {candidates.length > 0 && (
             <fieldset className="min-w-0" disabled={disabled}>
-              <legend>Include nodes</legend>
+              <legend>{t('mermaidFlowIncludeNodes')}</legend>
               <div className="max-h-28 overflow-y-auto">
                 {candidates.map((node) => (
                   <label key={node.id} className="flex items-center gap-1.5">
@@ -289,10 +290,10 @@ export default function MermaidFlowBuilderGroups({ reading, document, disabled, 
           )}
           <div className="flex flex-wrap gap-1">
             <button type="button" className={buttonClass} disabled={!canCreate} onClick={create}>
-              Create group
+              {t('mermaidFlowCreateGroup')}
             </button>
             <button type="button" className={buttonClass} onClick={() => setCreating(false)}>
-              Cancel
+              {t('common:cancel')}
             </button>
           </div>
         </div>
@@ -304,7 +305,9 @@ export default function MermaidFlowBuilderGroups({ reading, document, disabled, 
           ))}
         </ul>
       )}
-      {search && !visible.length && rows.length > 0 && <p className="text-passive-1">No matching groups.</p>}
+      {search && !visible.length && rows.length > 0 && (
+        <p className="text-passive-1">{t('mermaidFlowNoMatchingGroups')}</p>
+      )}
     </section>
   )
 }
