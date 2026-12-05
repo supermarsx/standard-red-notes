@@ -169,7 +169,7 @@ it.each([
 
 const localizedCodes = SUPPORTED_LOCALE_CODES.filter((language) => !language.startsWith('en'))
 const metadataIds = DOC_CATEGORIES.flatMap((category) => [category.id, ...category.pages.map((page) => page.id)])
-const fullyTranslatedBodyLocales = new Set(['pt-PT', 'pt-BR', 'es', 'fr', 'de', 'it', 'nl'])
+const fullyTranslatedBodyLocales = new Set(['pt-PT', 'pt-BR', 'es', 'fr', 'de', 'it', 'nl', 'pl'])
 
 function translatableStrings(block: DocBlock): number {
   switch (block.type) {
