@@ -1,7 +1,8 @@
 import * as React from 'react'
 import { memo, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
-import { detectMermaidDiagramType, MERMAID_DIAGRAM_TYPE_LABELS, sanitizeNodeId } from './MermaidGraphBuilder'
+import { detectMermaidDiagramType, sanitizeNodeId } from './MermaidGraphBuilder'
 import MermaidFlowBuilderGroups from './MermaidFlowBuilderGroups'
 import MermaidFlowBuilderClasses from './MermaidFlowBuilderClasses'
 import {
@@ -27,6 +28,7 @@ import {
   setMermaidFlowDirection,
   setMermaidFlowNodeClasses,
   type MermaidFlowDirection,
+  type MermaidFlowBracketShape,
   type MermaidFlowLinkEnds,
   type MermaidFlowLinkStroke,
 } from './MermaidFlowEdits'
@@ -36,6 +38,48 @@ const field = 'border-border bg-default text-foreground min-w-0 rounded border p
 const button = 'border-border hover:bg-contrast rounded border px-2 py-1 disabled:opacity-50'
 const row = 'border-border flex min-w-0 flex-col gap-1 rounded border px-1.5 py-1'
 const iconButton = 'hover:bg-contrast rounded p-1'
+
+const directionLabels = {
+  TB: 'mermaidFlowTopToBottom',
+  TD: 'mermaidFlowTopToBottom',
+  BT: 'mermaidFlowBottomToTop',
+  LR: 'mermaidFlowLeftToRight',
+  RL: 'mermaidFlowRightToLeft',
+} as const satisfies Record<MermaidFlowDirection, string>
+
+const shapeLabels = {
+  square: 'mermaidFlowShapeSquare',
+  round: 'mermaidFlowShapeRound',
+  stadium: 'mermaidFlowShapeStadium',
+  subroutine: 'mermaidFlowShapeSubroutine',
+  cylinder: 'mermaidFlowShapeCylinder',
+  circle: 'mermaidFlowShapeCircle',
+  diamond: 'mermaidFlowShapeDiamond',
+  hexagon: 'mermaidFlowShapeHexagon',
+  odd: 'mermaidFlowShapeOdd',
+  lean_right: 'mermaidFlowShapeLeanRight',
+  lean_left: 'mermaidFlowShapeLeanLeft',
+  trapezoid: 'mermaidFlowShapeTrapezoid',
+  inv_trapezoid: 'mermaidFlowShapeInverseTrapezoid',
+  doublecircle: 'mermaidFlowShapeDoubleCircle',
+} as const satisfies Record<MermaidFlowBracketShape, string>
+
+const strokeLabels = {
+  normal: 'mermaidFlowStrokeNormal',
+  thick: 'mermaidFlowStrokeThick',
+  dotted: 'mermaidFlowStrokeDotted',
+  invisible: 'mermaidFlowStrokeInvisible',
+} as const satisfies Record<MermaidFlowLinkStroke, string>
+
+const endLabels = {
+  none: 'mermaidFlowEndsNone',
+  arrow: 'mermaidFlowEndsArrow',
+  circle: 'mermaidFlowEndsCircle',
+  cross: 'mermaidFlowEndsCross',
+  'both-arrows': 'mermaidFlowEndsBothArrows',
+  'both-circles': 'mermaidFlowEndsBothCircles',
+  'both-crosses': 'mermaidFlowEndsBothCrosses',
+} as const satisfies Record<MermaidFlowLinkEnds, string>
 
 function DraftField({
   value,
@@ -104,6 +148,7 @@ function DraftField({
 }
 
 function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: (next: string) => void }) {
+  const { t, i18n } = useTranslation('editor')
   const { inspection, editing, error, edit } = useMermaidFlowBuilder(code, onCodeChange)
   const [query, setQuery] = useState('')
   const [replacementSource, setReplacementSource] = useState<string>()
@@ -112,30 +157,31 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
   if (!inspection) {
     return (
       <div className="text-passive-1 p-2 text-xs" role="status">
-        Reading flowchart…
+        {t('mermaidFlowReading')}
       </div>
     )
   }
 
   if (!inspection.ok) {
-    const type = detectMermaidDiagramType(code)
-    const typeLabel = MERMAID_DIAGRAM_TYPE_LABELS[type] ?? 'diagram'
+    const diagramType = detectMermaidDiagramType(code)
     return (
       <div className="w-full p-2 text-xs" data-mermaid-graphical="blocked" data-srn-print-exclude="true">
         <div className="border-warning mb-2 flex items-start gap-2 rounded border p-2">
           <Icon type="warning" size="small" />
           <div>
-            <strong>The visual builder cannot edit this diagram</strong>
-            <p>Use the source editor to edit this {typeLabel}. The visual builder supports flowcharts.</p>
+            <strong>{t('mermaidFlowBlocked')}</strong>
+            {diagramType !== 'unknown' && <code className="ms-2">{diagramType}</code>}
+            <p>{t('mermaidFlowUseSource')}</p>
             <p data-mermaid-blockers="true">
-              {inspection.line ? `Line ${inspection.line}: ` : ''}
-              {inspection.reason}
+              {inspection.line
+                ? t('mermaidFlowErrorAtLine', { line: inspection.line, reason: inspection.reason })
+                : inspection.reason}
             </p>
           </div>
         </div>
         {replacementSource === code ? (
           <div className="flex flex-wrap items-center gap-2">
-            <span>This discards the current source. Undo restores it.</span>
+            <span>{t('mermaidFlowReplaceHelp')}</span>
             <button
               type="button"
               className={button}
@@ -144,15 +190,15 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
                 onCodeChange('graph TD\n  A["A"]')
               }}
             >
-              Discard and start a flowchart
+              {t('mermaidFlowReplaceConfirm')}
             </button>
             <button type="button" className={button} onClick={() => setReplacementSource(undefined)}>
-              Keep my diagram
+              {t('mermaidFlowReplaceCancel')}
             </button>
           </div>
         ) : (
           <button type="button" className={button} onClick={() => setReplacementSource(code)}>
-            Replace it with a new flowchart…
+            {t('mermaidFlowReplace')}
           </button>
         )}
       </div>
@@ -164,6 +210,9 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
   const endpoints = [...new Set([...nodes.map(({ id }) => id), ...groups.map(({ id }) => id)])]
   const groupByNode = new Map(groups.flatMap(({ id, nodes: members }) => members.map((node) => [node, id] as const)))
   const matches = (...values: string[]) => values.join(' ').toLowerCase().includes(search)
+  const fieldInItem = (item: string, field: string) => t('mermaidFlowFieldInItem', { item, field })
+  const actionOnItem = (item: string, action: string) => t('mermaidFlowActionOnItem', { item, action })
+  const numberFormat = new Intl.NumberFormat(i18n.resolvedLanguage)
 
   return (
     <div
@@ -173,26 +222,28 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
     >
       <div className="mb-2 flex min-w-0 flex-wrap items-end gap-2">
         <label className="flex min-w-0 flex-1 flex-col gap-1">
-          Find nodes, links or groups
+          {t('mermaidFlowSearch')}
           <input
             type="search"
             className={field}
-            aria-label="Search diagram builder"
+            aria-label={t('mermaidFlowSearch')}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
         <label className="flex flex-col gap-1">
-          Direction
+          {t('mermaidFlowDirection')}
           <select
             className={field}
-            aria-label="Flowchart direction"
+            aria-label={t('mermaidFlowDirection')}
             disabled={editing}
             value={reading.direction ?? 'TD'}
             onChange={(event) => void edit(setMermaidFlowDirection(event.target.value as MermaidFlowDirection))}
           >
             {MERMAID_FLOW_DIRECTIONS.map((direction) => (
-              <option key={direction}>{direction}</option>
+              <option key={direction} value={direction}>
+                {t(directionLabels[direction])} ({direction})
+              </option>
             ))}
           </select>
         </label>
@@ -215,14 +266,14 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
 
       <section className="mb-3">
         <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-semibold">Nodes ({nodes.length})</h3>
+          <h3 className="font-semibold">{t('mermaidFlowNodes', { count: nodes.length })}</h3>
           <button
             type="button"
             className={button}
             disabled={editing}
             onClick={() => void edit(addMermaidFlowNode({ label: nextMermaidFlowId(reading) }))}
           >
-            + Add node
+            + {t('mermaidFlowAddNode')}
           </button>
         </div>
         <div className="flex flex-col gap-1">
@@ -232,25 +283,25 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
             if (!matches(node.id, label, ...node.classes, group)) {
               return null
             }
-            const name = `Node ${index + 1}`
+            const name = t('mermaidFlowNode', { number: index + 1 })
             const shape = node.type ?? 'square'
             return (
               <fieldset key={node.id} className={row} disabled={editing}>
                 <legend className="sr-only">{name}</legend>
                 <div className="grid grid-cols-2 gap-1">
                   <label className="grid min-w-0 gap-1">
-                    ID
+                    {t('mermaidFlowId')}
                     <DraftField
-                      label={`${name} id`}
+                      label={fieldInItem(name, t('mermaidFlowId'))}
                       value={node.id}
                       commit={(id) => edit(renameMermaidFlowNode(node.id, id.trim() ? sanitizeNodeId(id) : ''))}
                     />
                   </label>
                   <label className="grid min-w-0 gap-1">
-                    Shape
+                    {t('mermaidFlowShape')}
                     <select
                       className={field}
-                      aria-label={`${name} shape`}
+                      aria-label={fieldInItem(name, t('mermaidFlowShape'))}
                       value={shape}
                       onChange={(event) => {
                         const next = event.target.value
@@ -260,31 +311,33 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
                       }}
                     >
                       {!isMermaidFlowBracketShape(shape) && <option value={shape}>{shape}</option>}
-                      {Object.keys(MERMAID_FLOW_BRACKET_SHAPES).map((value) => (
-                        <option key={value}>{value}</option>
+                      {(Object.keys(MERMAID_FLOW_BRACKET_SHAPES) as MermaidFlowBracketShape[]).map((value) => (
+                        <option key={value} value={value}>
+                          {t(shapeLabels[value])}
+                        </option>
                       ))}
                     </select>
                   </label>
                 </div>
                 <label className="grid min-w-0 gap-1">
-                  Label
+                  {t('mermaidFlowLabel')}
                   <DraftField
                     multiline
-                    label={`${name} label`}
+                    label={fieldInItem(name, t('mermaidFlowLabel'))}
                     value={label}
                     commit={(text) => edit(relabelMermaidFlowNode(node.id, text))}
                   />
                 </label>
                 {groups.length > 0 && (
                   <label className="grid min-w-0 gap-1">
-                    Group
+                    {t('mermaidFlowGroup')}
                     <select
                       className={field}
-                      aria-label={`${name} group`}
+                      aria-label={fieldInItem(name, t('mermaidFlowGroup'))}
                       value={group}
                       onChange={(event) => void edit(moveMermaidFlowNode(node.id, event.target.value || null))}
                     >
-                      <option value="">No group</option>
+                      <option value="">{t('mermaidFlowNoGroup')}</option>
                       {groups.map(({ id, title }) => (
                         <option key={id} value={id}>
                           {mermaidFlowLabelForEditing(title) || id}
@@ -297,7 +350,7 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
                   {classes.length > 0 && (
                     <details className="min-w-0">
                       <summary className="cursor-pointer break-words">
-                        {node.classes.length ? node.classes.join(', ') : 'Classes'}
+                        {node.classes.length ? node.classes.join(', ') : t('mermaidFlowClasses')}
                       </summary>
                       {classes.map(({ id }) => (
                         <label key={id} className="flex items-center gap-1">
@@ -320,8 +373,8 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
                     <button
                       type="button"
                       className={iconButton}
-                      aria-label={`Duplicate node ${index + 1}`}
-                      title="Duplicate node"
+                      aria-label={actionOnItem(name, t('mermaidFlowDuplicateNode'))}
+                      title={t('mermaidFlowDuplicateNode')}
                       data-localize-tooltip=""
                       onClick={() => void edit(duplicateMermaidFlowNode(node.id))}
                     >
@@ -330,8 +383,8 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
                     <button
                       type="button"
                       className={iconButton}
-                      aria-label={`Remove node ${index + 1}`}
-                      title="Remove node"
+                      aria-label={actionOnItem(name, t('mermaidFlowRemoveNode'))}
+                      title={t('mermaidFlowRemoveNode')}
                       data-localize-tooltip=""
                       onClick={() => void edit(deleteMermaidFlowNode(node.id))}
                     >
@@ -347,7 +400,7 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
 
       <section>
         <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-semibold">Links ({edges.length})</h3>
+          <h3 className="font-semibold">{t('mermaidFlowLinks', { count: edges.length })}</h3>
           <button
             type="button"
             className={button}
@@ -358,7 +411,7 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
               void edit(addMermaidFlowLink(from.id, last.id))
             }}
           >
-            + Add link
+            + {t('mermaidFlowAddLink')}
           </button>
         </div>
         <div className="flex flex-col gap-1">
@@ -367,17 +420,17 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
             if (!matches(edge.start, edge.end, label)) {
               return null
             }
-            const name = `Edge ${index + 1}`
+            const name = t('mermaidFlowLink', { number: index + 1 })
             const look = mermaidFlowLinkLookOf(edge)
             return (
               <fieldset key={edge.id ?? index} className={row} disabled={editing}>
                 <legend className="sr-only">{name}</legend>
                 <div className="grid grid-cols-2 gap-1">
                   <label className="grid min-w-0 gap-1">
-                    From
+                    {t('mermaidFlowFrom')}
                     <select
                       className={field}
-                      aria-label={`${name} from`}
+                      aria-label={fieldInItem(name, t('mermaidFlowFrom'))}
                       value={edge.start}
                       onChange={(event) => void edit(retargetMermaidFlowLink(index, { from: event.target.value }))}
                     >
@@ -387,10 +440,10 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
                     </select>
                   </label>
                   <label className="grid min-w-0 gap-1">
-                    To
+                    {t('mermaidFlowTo')}
                     <select
                       className={field}
-                      aria-label={`${name} to`}
+                      aria-label={fieldInItem(name, t('mermaidFlowTo'))}
                       value={edge.end}
                       onChange={(event) => void edit(retargetMermaidFlowLink(index, { to: event.target.value }))}
                     >
@@ -400,10 +453,10 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
                     </select>
                   </label>
                   <label className="grid min-w-0 gap-1">
-                    Line
+                    {t('mermaidFlowLineStyle')}
                     <select
                       className={field}
-                      aria-label={`${name} style`}
+                      aria-label={fieldInItem(name, t('mermaidFlowLineStyle'))}
                       value={look?.stroke ?? ''}
                       onChange={(event) =>
                         void edit(
@@ -411,51 +464,57 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
                         )
                       }
                     >
-                      {!look && <option value="">Custom</option>}
+                      {!look && <option value="">{t('mermaidFlowCustom')}</option>}
                       {MERMAID_FLOW_LINK_STROKES.map((style) => (
-                        <option key={style}>{style}</option>
+                        <option key={style} value={style}>
+                          {t(strokeLabels[style])}
+                        </option>
                       ))}
                     </select>
                   </label>
                   <label className="grid min-w-0 gap-1">
-                    Ends
+                    {t('mermaidFlowEnds')}
                     <select
                       className={field}
-                      aria-label={`${name} ends`}
+                      aria-label={fieldInItem(name, t('mermaidFlowEnds'))}
                       value={look?.ends ?? ''}
                       onChange={(event) =>
                         void edit(restyleMermaidFlowLink(index, { ends: event.target.value as MermaidFlowLinkEnds }))
                       }
                     >
-                      {!look && <option value="">Custom</option>}
+                      {!look && <option value="">{t('mermaidFlowCustom')}</option>}
                       {MERMAID_FLOW_LINK_ENDS.map((ends) => (
-                        <option key={ends}>{ends}</option>
+                        <option key={ends} value={ends}>
+                          {t(endLabels[ends])}
+                        </option>
                       ))}
                     </select>
                   </label>
                 </div>
                 <label className="grid min-w-0 gap-1">
-                  Label
+                  {t('mermaidFlowLabel')}
                   <DraftField
                     multiline
-                    label={`${name} label`}
+                    label={fieldInItem(name, t('mermaidFlowLabel'))}
                     value={label}
                     commit={(text) => edit(restyleMermaidFlowLink(index, { label: text }))}
                   />
                 </label>
                 {look && (
                   <label className="flex items-center gap-2">
-                    Minimum link length
+                    {t('mermaidFlowMinimumLength')}
                     <select
                       className={field}
-                      aria-label={`${name} length`}
+                      aria-label={fieldInItem(name, t('mermaidFlowMinimumLength'))}
                       value={look.length}
                       onChange={(event) =>
                         void edit(restyleMermaidFlowLink(index, { length: Number(event.target.value) }))
                       }
                     >
                       {Array.from({ length: 10 }, (_, offset) => offset + 1).map((length) => (
-                        <option key={length}>{length}</option>
+                        <option key={length} value={length}>
+                          {numberFormat.format(length)}
+                        </option>
                       ))}
                     </select>
                   </label>
@@ -464,8 +523,8 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
                   <button
                     type="button"
                     className={iconButton}
-                    aria-label={`Reverse edge ${index + 1}`}
-                    title="Reverse link"
+                    aria-label={actionOnItem(name, t('mermaidFlowReverseLink'))}
+                    title={t('mermaidFlowReverseLink')}
                     data-localize-tooltip=""
                     onClick={() => void edit(retargetMermaidFlowLink(index, { from: edge.end, to: edge.start }))}
                   >
@@ -474,8 +533,8 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
                   <button
                     type="button"
                     className={iconButton}
-                    aria-label={`Duplicate edge ${index + 1}`}
-                    title="Duplicate link"
+                    aria-label={actionOnItem(name, t('mermaidFlowDuplicateLink'))}
+                    title={t('mermaidFlowDuplicateLink')}
                     data-localize-tooltip=""
                     disabled={!look}
                     onClick={() =>
@@ -487,8 +546,8 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
                   <button
                     type="button"
                     className={iconButton}
-                    aria-label={`Remove edge ${index + 1}`}
-                    title="Remove link"
+                    aria-label={actionOnItem(name, t('mermaidFlowRemoveLink'))}
+                    title={t('mermaidFlowRemoveLink')}
                     data-localize-tooltip=""
                     onClick={() => void edit(removeMermaidFlowLink(index))}
                   >

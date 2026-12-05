@@ -13,6 +13,7 @@ import tableOfContents from './tableOfContents'
 import exportNotes from './exportNotes'
 import typographyStyleEditor from './typographyStyleEditor'
 import styleGallery from './styleGallery'
+import mermaidFlowBuilder from './mermaidFlowBuilder'
 
 const editor = {
   ...checklistTotals,
@@ -21,6 +22,7 @@ const editor = {
   ...exportNotes,
   ...typographyStyleEditor,
   ...styleGallery,
+  ...mermaidFlowBuilder,
   trackedChanges: 'Tracked changes',
   trackedChangesOpen: 'Open tracked changes',
   trackedChangesClose: 'Close tracked changes',

@@ -30,6 +30,7 @@ import adminRegistrationDetails from './pt-PT/adminRegistrationDetails'
 import adminIntegrationDetails from './pt-PT/adminIntegrationDetails'
 import sessionControls from './pt-PT/sessionControls'
 import styleGallery from './pt-PT/styleGallery'
+import mermaidFlowBuilder from './pt-PT/mermaidFlowBuilder'
 import { portugueseTooltips } from './pt-PT/tooltips'
 
 // Português europeu (pt-PT). Uses European Portuguese vocabulary and spelling
@@ -482,6 +483,7 @@ const ptPT: LocaleResource = {
     ...exportNotes,
     ...typographyStyleEditor,
     ...styleGallery,
+    ...mermaidFlowBuilder,
     ...assistantExtras,
     ...layoutExtras,
     ribbonGroup_pageFlow: 'Fluxo de texto',

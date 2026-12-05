@@ -1,6 +1,7 @@
 import { act, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useTranslation } from 'react-i18next'
+import Language from '@/Components/Preferences/Panes/General/Language'
 import type { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n, LANGUAGE_STORAGE_KEY, setDeviceLanguageChoice } from './i18n'
 import { saveInterfaceLanguageChoice, useActiveInterfaceLanguage } from './useInterfaceLanguage'
@@ -10,6 +11,8 @@ const application = {
   addEventObserver: () => () => undefined,
   httpOnlyJsonRequest: async () => ({ ok: true, data: {} }),
 } as unknown as WebApplication
+
+jest.mock('@/Components/ApplicationProvider', () => ({ useApplication: () => application }))
 
 function Interface() {
   useActiveInterfaceLanguage(application, true)
@@ -64,5 +67,39 @@ it('changes mounted labels and document language while preserving an unsaved dra
   } finally {
     await act(() => root.unmount())
     setDeviceLanguageChoice('auto')
+  }
+})
+
+it('offers Russian in the actual language picker and applies it to the mounted interface', async () => {
+  initializeI18n()
+  setDeviceLanguageChoice('en-US')
+  await changeLanguage('en-US')
+  const container = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(container)
+  try {
+    await act(() =>
+      root.render(
+        <>
+          <Language />
+          <Interface />
+        </>,
+      ),
+    )
+    const picker = container.querySelector<HTMLButtonElement>('[role="combobox"]')
+    expect(picker).not.toBeNull()
+    await act(() => picker?.click())
+    const russian = Array.from(container.querySelectorAll<HTMLElement>('[role="option"]')).find(
+      (option) => option.textContent === 'Русский',
+    )
+    expect(russian).toBeDefined()
+    await act(() => russian?.click())
+    expect(document.documentElement.lang).toBe('ru')
+    expect(container.querySelector('h1')?.textContent).toBe('Заметки')
+    expect(picker?.textContent).toContain('Русский')
+  } finally {
+    await act(() => root.unmount())
+    container.remove()
+    setDeviceLanguageChoice('auto')
+    await changeLanguage('en-US')
   }
 })

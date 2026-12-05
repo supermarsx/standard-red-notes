@@ -31,6 +31,7 @@ import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin'
 import { $getNodeByKey, $getRoot, type LexicalEditor } from 'lexical'
 import { act, createElement, useEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { $createMermaidNode, $isMermaidNode, MermaidNode } from './MermaidNode'
 import { MERMAID_FLOW_BRACKET_SHAPES } from './MermaidFlowEdits'
 import { COMPLEX_CORPORATE_FLOW } from './MermaidComplexFlow.fixture'
@@ -127,6 +128,11 @@ const mountWith = async (source: string) => {
   })
 }
 
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
+
 beforeEach(() => {
   ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = MockResizeObserver
   window.matchMedia = ((query: string) => ({
@@ -171,6 +177,24 @@ const committedSource = (): string => {
 const builder = () => container.querySelector('[data-mermaid-graphical="true"]')
 const blockedBuilder = () => container.querySelector('[data-mermaid-graphical="blocked"]')
 const byLabel = (label: string) => container.querySelector(`[aria-label="${label}"]`)
+
+it('switches the builder to Russian without changing the open diagram or its shape values', async () => {
+  const diagram = src('graph TD', '  A["Start"]', '  B["End"]', '  A --> B')
+  await mountWith(diagram)
+  const direction = byLabel('Flowchart direction') as HTMLSelectElement
+  expect(direction).not.toBeNull()
+  await act(() => changeLanguage('ru'))
+  try {
+    expect(byLabel('Направление блок-схемы')).toHaveProperty('value', direction.value)
+    const shape = byLabel('Узел 1: Форма') as HTMLSelectElement
+    expect(shape.selectedOptions[0].textContent).toBe('Прямоугольник')
+    expect(committedSource()).toBe(diagram)
+    await choose(shape, 'diamond')
+    expect(committedSource()).toContain('A{"Start"}')
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
 const buttonSaying = (text: string) =>
   Array.from(container.querySelectorAll('button')).find((candidate) => (candidate.textContent ?? '').includes(text))
 
@@ -228,17 +252,17 @@ const pressKey = async (element: Element | null, key: string) => {
 it('searches without changing source and duplicates nodes and links while preserving styles and reversing a link', async () => {
   const original = src('flowchart TD', '  A{Choice} -->|Yes| B[Finish]', '  %% keep this', '  linkStyle 0 stroke:red')
   await mountWith(original)
-  await typeInto(byLabel('Search diagram builder'), 'Finish')
-  expect(byLabel('Node 1 id')).toBeNull()
-  expect(byLabel('Node 2 id')).not.toBeNull()
+  await typeInto(byLabel('Find nodes, links or groups'), 'Finish')
+  expect(byLabel('Node 1: ID')).toBeNull()
+  expect(byLabel('Node 2: ID')).not.toBeNull()
   expect(committedSource()).toBe(original)
-  await click(byLabel('Duplicate node 2'))
-  await typeInto(byLabel('Search diagram builder'), '')
-  expect(byLabel('Node 3 label')).toHaveProperty('value', 'Finish')
-  await click(byLabel('Reverse edge 1'))
+  await click(byLabel('Duplicate node (Node 2)'))
+  await typeInto(byLabel('Find nodes, links or groups'), '')
+  expect(byLabel('Node 3: Label')).toHaveProperty('value', 'Finish')
+  await click(byLabel('Reverse link (Link 1)'))
   expect(committedSource()).toContain('B -->|Yes| A')
-  await click(byLabel('Duplicate edge 1'))
-  expect(byLabel('Edge 2 from')).toHaveProperty('value', 'B')
+  await click(byLabel('Duplicate link (Link 1)'))
+  expect(byLabel('Link 2: From')).toHaveProperty('value', 'B')
   expect(committedSource()).toContain('linkStyle 0 stroke:red')
   expect(committedSource()).toContain('%% keep this')
   expect(committedSource()).toContain('A{Choice}')
@@ -293,15 +317,15 @@ describe('the visual builder puts both halves on screen', () => {
     await mountWith(src('graph TD', '  A["Start"]', '  B["End"]', '  A --> B'))
     for (const label of [
       'Flowchart direction',
-      'Node 1 id',
-      'Node 1 label',
-      'Node 1 shape',
-      'Remove node 1',
-      'Edge 1 from',
-      'Edge 1 style',
-      'Edge 1 to',
-      'Edge 1 label',
-      'Remove edge 1',
+      'Node 1: ID',
+      'Node 1: Label',
+      'Node 1: Shape',
+      'Remove node (Node 1)',
+      'Link 1: From',
+      'Link 1: Line style',
+      'Link 1: To',
+      'Link 1: Label',
+      'Remove link (Link 1)',
     ]) {
       expect([label, byLabel(label) !== null]).toEqual([label, true])
     }
@@ -354,31 +378,31 @@ describe('each visual action writes the source it claims to', () => {
     await click(buttonSaying('Add node'))
     expect(committedSource()).toBe(src('graph TD', '  A["Start"]', '  B[B]'))
     // And the new row is on screen, so the form reflects what it wrote.
-    expect(byLabel('Node 2 id')).not.toBeNull()
+    expect(byLabel('Node 2: ID')).not.toBeNull()
   })
 
   it('adds a link between the two most recent nodes', async () => {
     await mountWith(src('graph TD', '  A["Start"]', '  B["End"]'))
     await click(buttonSaying('Add link'))
     expect(committedSource()).toContain('A --> B')
-    expect(byLabel('Edge 1 from')).not.toBeNull()
+    expect(byLabel('Link 1: From')).not.toBeNull()
   })
 
   it('changes a node label', async () => {
     await mountWith(src('graph TD', '  A["Start"]'))
-    await typeInto(byLabel('Node 1 label'), 'Kick off')
-    await leave(byLabel('Node 1 label'))
+    await typeInto(byLabel('Node 1: Label'), 'Kick off')
+    await leave(byLabel('Node 1: Label'))
     expect(committedSource()).toContain('A["Kick off"]')
   })
 
   it('changes a node shape to each modelled shape', async () => {
     await mountWith(src('graph TD', '  A["Start"]'))
     for (const shape of Object.keys(MERMAID_FLOW_BRACKET_SHAPES)) {
-      await choose(byLabel('Node 1 shape'), shape)
-      expect([shape, (byLabel('Node 1 shape') as HTMLSelectElement).value]).toEqual([shape, shape])
+      await choose(byLabel('Node 1: Shape'), shape)
+      expect([shape, (byLabel('Node 1: Shape') as HTMLSelectElement).value]).toEqual([shape, shape])
     }
     // The last one chosen is in the source, in mermaid's own delimiters.
-    await choose(byLabel('Node 1 shape'), 'diamond')
+    await choose(byLabel('Node 1: Shape'), 'diamond')
     expect(committedSource()).toContain('A{"Start"}')
   })
 
@@ -386,11 +410,11 @@ describe('each visual action writes the source it claims to', () => {
     await mountWith(src('graph TD', '  A["Start"]', '  B["End"]', '  A --> B'))
     const connectors = { normal: '-->', dotted: '-.->', thick: '==>', invisible: '~~~' }
     for (const [style, connector] of Object.entries(connectors)) {
-      await choose(byLabel('Edge 1 style'), style)
+      await choose(byLabel('Link 1: Line style'), style)
       expect(committedSource()).toContain(`A ${connector} B`)
     }
-    await choose(byLabel('Edge 1 style'), 'normal')
-    await choose(byLabel('Edge 1 ends'), 'none')
+    await choose(byLabel('Link 1: Line style'), 'normal')
+    await choose(byLabel('Link 1: End markers'), 'none')
     expect(committedSource()).toContain('A --- B')
   })
 
@@ -402,7 +426,7 @@ describe('each visual action writes the source it claims to', () => {
 
   it('removes a node and the links that touched it', async () => {
     await mountWith(src('graph TD', '  A["Start"]', '  B["End"]', '  A --> B'))
-    await click(byLabel('Remove node 1'))
+    await click(byLabel('Remove node (Node 1)'))
     const source = committedSource()
     expect(source).not.toContain('A["Start"]')
     expect(source).not.toContain('-->')
@@ -411,7 +435,7 @@ describe('each visual action writes the source it claims to', () => {
 
   it('removes a link without touching its nodes', async () => {
     await mountWith(src('graph TD', '  A["Start"]', '  B["End"]', '  A --> B'))
-    await click(byLabel('Remove edge 1'))
+    await click(byLabel('Remove link (Link 1)'))
     const source = committedSource()
     expect(source).toContain('A["Start"]')
     expect(source).toContain('B["End"]')
@@ -425,8 +449,8 @@ describe('each visual action writes the source it claims to', () => {
    */
   it('keeps a link when its node is renamed', async () => {
     await mountWith(src('graph TD', '  A["Start"]', '  B["End"]', '  A -->|go| B'))
-    await typeInto(byLabel('Node 1 id'), 'Kickoff')
-    await pressKey(byLabel('Node 1 id'), 'Enter')
+    await typeInto(byLabel('Node 1: ID'), 'Kickoff')
+    await pressKey(byLabel('Node 1: ID'), 'Enter')
     const source = committedSource()
     expect(source).toContain('Kickoff["Start"]')
     expect(source).toContain('Kickoff -->|go| B')
@@ -444,10 +468,10 @@ describe('a node id is committed once, when the user has finished typing it', ()
    */
   it('renames B to A2 without passing through A', async () => {
     await mountWith(THREE_NODES)
-    await typeKeyByKey(byLabel('Node 2 id'), ['', 'A', 'A2'])
+    await typeKeyByKey(byLabel('Node 2: ID'), ['', 'A', 'A2'])
     // Nothing has reached the diagram yet: three keystrokes, no rename.
     expect(committedSource()).toBe(THREE_NODES)
-    await pressKey(byLabel('Node 2 id'), 'Enter')
+    await pressKey(byLabel('Node 2: ID'), 'Enter')
     expect(committedSource()).toBe(
       src('graph TD', '  A["Start"]', '  A2["End"]', '  C["Other"]', '  A --> A2', '  C --> A'),
     )
@@ -456,63 +480,63 @@ describe('a node id is committed once, when the user has finished typing it', ()
 
   it('commits when the field is left, too', async () => {
     await mountWith(THREE_NODES)
-    await typeInto(byLabel('Node 2 id'), 'Finish')
-    await leave(byLabel('Node 2 id'))
+    await typeInto(byLabel('Node 2: ID'), 'Finish')
+    await leave(byLabel('Node 2: ID'))
     expect(committedSource()).toContain('A --> Finish')
   })
 
   it('refuses an id another node has, says why, and puts the old id back', async () => {
     await mountWith(THREE_NODES)
-    await typeInto(byLabel('Node 2 id'), 'A')
-    await pressKey(byLabel('Node 2 id'), 'Enter')
+    await typeInto(byLabel('Node 2: ID'), 'A')
+    await pressKey(byLabel('Node 2: ID'), 'Enter')
     expect(committedSource()).toBe(THREE_NODES)
-    expect(idField('Node 2 id').value).toBe('B')
+    expect(idField('Node 2: ID').value).toBe('B')
     expect(idRefusal()?.textContent).toContain('A')
     expect(idRefusal()?.getAttribute('role')).toBe('alert')
   })
 
   it('refuses an id that only DIFFERS from another before it is sanitised', async () => {
     await mountWith(src('graph TD', '  a_b["One"]', '  B["Two"]', '  a_b --> B'))
-    await typeInto(byLabel('Node 2 id'), 'a-b')
-    await leave(byLabel('Node 2 id'))
+    await typeInto(byLabel('Node 2: ID'), 'a-b')
+    await leave(byLabel('Node 2: ID'))
     expect(committedSource()).toContain('a_b --> B')
     expect(idRefusal()?.textContent).toContain('a_b')
   })
 
   it('refuses an empty id rather than inventing one', async () => {
     await mountWith(THREE_NODES)
-    await typeInto(byLabel('Node 3 id'), '')
-    await pressKey(byLabel('Node 3 id'), 'Enter')
+    await typeInto(byLabel('Node 3: ID'), '')
+    await pressKey(byLabel('Node 3: ID'), 'Enter')
     expect(committedSource()).toBe(THREE_NODES)
-    expect(idField('Node 3 id').value).toBe('C')
+    expect(idField('Node 3: ID').value).toBe('C')
     expect(idRefusal()?.textContent).toContain('needs a name')
   })
 
   it('shows the id as it was written, not as it was typed', async () => {
     await mountWith(THREE_NODES)
-    await typeInto(byLabel('Node 2 id'), 'my node')
-    await pressKey(byLabel('Node 2 id'), 'Enter')
+    await typeInto(byLabel('Node 2: ID'), 'my node')
+    await pressKey(byLabel('Node 2: ID'), 'Enter')
     expect(committedSource()).toContain('A --> my_node')
-    expect(idField('Node 2 id').value).toBe('my_node')
+    expect(idField('Node 2: ID').value).toBe('my_node')
   })
 
   it('drops what was typed on Escape, and leaving the field then changes nothing', async () => {
     await mountWith(THREE_NODES)
-    await typeInto(byLabel('Node 2 id'), 'A')
-    await pressKey(byLabel('Node 2 id'), 'Escape')
-    expect(idField('Node 2 id').value).toBe('B')
-    await leave(byLabel('Node 2 id'))
+    await typeInto(byLabel('Node 2: ID'), 'A')
+    await pressKey(byLabel('Node 2: ID'), 'Escape')
+    expect(idField('Node 2: ID').value).toBe('B')
+    await leave(byLabel('Node 2: ID'))
     expect(committedSource()).toBe(THREE_NODES)
     expect(idRefusal()).toBeNull()
   })
 
   it('takes the refusal away with the next change that lands', async () => {
     await mountWith(THREE_NODES)
-    await typeInto(byLabel('Node 2 id'), 'A')
-    await pressKey(byLabel('Node 2 id'), 'Enter')
+    await typeInto(byLabel('Node 2: ID'), 'A')
+    await pressKey(byLabel('Node 2: ID'), 'Enter')
     expect(idRefusal()).not.toBeNull()
-    await typeInto(byLabel('Node 2 label'), 'Finish line')
-    await leave(byLabel('Node 2 label'))
+    await typeInto(byLabel('Node 2: Label'), 'Finish line')
+    await leave(byLabel('Node 2: Label'))
     expect(idRefusal()).toBeNull()
   })
 })
@@ -526,7 +550,7 @@ describe('removing a link keeps numbered link styles on the links they styled', 
    */
   it('renumbers the style that followed the removed link', async () => {
     await mountWith(src('flowchart LR', '  A --> B', '  B --> C', '  linkStyle 1 stroke:#f00,stroke-width:4px'))
-    await click(byLabel('Remove edge 1'))
+    await click(byLabel('Remove link (Link 1)'))
     const source = committedSource()
     expect(source).toContain('B --> C')
     expect(source).not.toContain('A --> B')
@@ -536,14 +560,14 @@ describe('removing a link keeps numbered link styles on the links they styled', 
 
   it('removes the style with the link when it styled nothing else', async () => {
     await mountWith(src('flowchart LR', '  A --> B', '  B --> C', '  linkStyle 0 stroke:#f00'))
-    await click(byLabel('Remove edge 1'))
+    await click(byLabel('Remove link (Link 1)'))
     expect(committedSource()).not.toContain('linkStyle')
   })
 
   it('does the same when links go because their node was removed', async () => {
     await mountWith(src('flowchart LR', '  A --> B', '  B --> C', '  C --> D', '  linkStyle 2 stroke:#f00'))
     // Node A takes link 0 with it; the styled link, C --> D, moves from 2 to 1.
-    await click(byLabel('Remove node 1'))
+    await click(byLabel('Remove node (Node 1)'))
     const source = committedSource()
     expect(source).toContain('C --> D')
     expect(source).toContain('linkStyle 1 stroke:#f00')
@@ -625,7 +649,7 @@ describe('a visual edit never silently destroys hand-written source', () => {
 
   it('keeps styling statements and shows the class on its node', async () => {
     await mountWith(src('graph TD', '  A["Start"]', '  B["End"]', '  A --> B', 'classDef hot fill:#f99', 'class A hot'))
-    expect(byLabel('Node 1 id')?.closest('fieldset')?.querySelector('summary')?.textContent).toContain('hot')
+    expect(byLabel('Node 1: ID')?.closest('fieldset')?.querySelector('summary')?.textContent).toContain('hot')
 
     await click(buttonSaying('Add node'))
     const source = committedSource()
@@ -635,7 +659,7 @@ describe('a visual edit never silently destroys hand-written source', () => {
 
   it('removes the class assignment when its node is deleted', async () => {
     await mountWith(src('graph TD', '  A["Start"]', '  B["End"]', '  A --> B', 'class A hot'))
-    await click(byLabel('Remove node 1'))
+    await click(byLabel('Remove node (Node 1)'))
     expect(committedSource()).not.toContain('class A hot')
   })
 })
@@ -653,13 +677,13 @@ describe('what the builder cannot model, it refuses to touch', () => {
     expect(buttonSaying('Add node')).toBeUndefined()
     expect(buttonSaying('Add link')).toBeUndefined()
     expect(byLabel('Flowchart direction')).toBeNull()
-    expect(byLabel('Node 1 id')).toBeNull()
+    expect(byLabel('Node 1: ID')).toBeNull()
   })
 
   it('names the diagram type and what it supports, in the UI', async () => {
     await mountWith(SEQUENCE)
     const text = blockedBuilder()!.textContent ?? ''
-    expect(text).toContain('sequence diagram')
+    expect(blockedBuilder()?.querySelector('code')?.textContent).toBe('sequence')
     expect(text).toContain('flowchart')
     const blockers = container.querySelector('[data-mermaid-blockers="true"]')
     expect(blockers!.textContent).toBeTruthy()
@@ -702,7 +726,7 @@ describe('what the builder cannot model, it refuses to touch', () => {
     expect(committedSource()).toBe(src('graph TD', '  A["A"]'))
     // And the form is now live on the new flowchart.
     expect(builder()).not.toBeNull()
-    expect(byLabel('Node 1 id')).not.toBeNull()
+    expect(byLabel('Node 1: ID')).not.toBeNull()
   })
 
   it('still renders the diagram beside the refusal, so the user can see it', async () => {
@@ -715,7 +739,7 @@ describe('what the builder cannot model, it refuses to touch', () => {
 describe('the round trip runs both ways', () => {
   it('reflects a source edit made outside the builder', async () => {
     await mountWith(src('graph TD', '  A["Start"]'))
-    expect(byLabel('Node 2 id')).toBeNull()
+    expect(byLabel('Node 2: ID')).toBeNull()
     await click(buttonSaying('Add node'))
     const ownSource = committedSource()
 
@@ -733,11 +757,11 @@ describe('the round trip runs both ways', () => {
     })
 
     expect((byLabel('Flowchart direction') as HTMLSelectElement).value).toBe('LR')
-    expect((byLabel('Node 2 id') as HTMLInputElement).value).toBe('Z')
-    expect((byLabel('Node 2 label') as HTMLInputElement).value).toBe('Ship?')
-    expect((byLabel('Node 2 shape') as HTMLSelectElement).value).toBe('diamond')
-    expect((byLabel('Edge 1 style') as HTMLSelectElement).value).toBe('dotted')
-    expect((byLabel('Edge 1 label') as HTMLInputElement).value).toBe('maybe')
+    expect((byLabel('Node 2: ID') as HTMLInputElement).value).toBe('Z')
+    expect((byLabel('Node 2: Label') as HTMLInputElement).value).toBe('Ship?')
+    expect((byLabel('Node 2: Shape') as HTMLSelectElement).value).toBe('diamond')
+    expect((byLabel('Link 1: Line style') as HTMLSelectElement).value).toBe('dotted')
+    expect((byLabel('Link 1: Label') as HTMLInputElement).value).toBe('maybe')
     // Undo may return to a source previously emitted by the form after an external edit.
     await act(async () => {
       editor?.update(
@@ -750,7 +774,7 @@ describe('the round trip runs both ways', () => {
         { discrete: true },
       )
     })
-    expect(byLabel('Node 2 id')).toHaveProperty('value', 'B')
+    expect(byLabel('Node 2: ID')).toHaveProperty('value', 'B')
   })
 
   it('blocks when a source edit turns the diagram into one it cannot model', async () => {
@@ -769,12 +793,12 @@ describe('the round trip runs both ways', () => {
       await Promise.resolve()
     })
     expect(builder()).toBeNull()
-    expect(blockedBuilder()!.textContent).toContain('Gantt chart')
+    expect(blockedBuilder()?.querySelector('code')?.textContent).toBe('gantt')
   })
 
   it('names every modelled shape in the picker, from the shared list', async () => {
     await mountWith(src('graph TD', '  A["Start"]'))
-    const options = Array.from((byLabel('Node 1 shape') as HTMLSelectElement).options)
+    const options = Array.from((byLabel('Node 1: Shape') as HTMLSelectElement).options)
     expect(options.map((option) => option.value)).toEqual(Object.keys(MERMAID_FLOW_BRACKET_SHAPES))
   })
 })
