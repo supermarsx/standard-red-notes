@@ -4,6 +4,7 @@ import { Subtitle, Text } from '@/Components/Preferences/PreferencesComponents/C
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import { FindingCard, StatusChip } from './diagnosticsPresentation'
+import { diagnosticSectionTitle, diagnosticVerdictKeys, useDiagnosticUiCopy } from './diagnosticsUiCopy'
 import {
   blockWorstVerdict,
   BLOCKS_OK,
@@ -15,7 +16,6 @@ import {
   READING_TAG,
   ROW_READINGS,
   verdictCensus,
-  VERDICT_CHIP_LABEL,
   VERDICT_MEANING,
   VERDICT_SEVERITY,
   VERDICTS,
@@ -126,6 +126,7 @@ export function blockOpensByDefault(block: DiagnosticBlock): boolean {
 }
 
 const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => {
+  const { copy } = useDiagnosticUiCopy()
   const worst = blockWorstVerdict(block)
   // The initial value is read ONCE, on mount. It must not be re-applied from the
   // model: the tab re-reads the transport every two seconds and rebuilds these
@@ -161,7 +162,7 @@ const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => 
       <summary className="list-item cursor-pointer">
         <span className="inline-flex flex-wrap items-center gap-3">
           <span className="text-sm font-semibold">{block.heading}</span>
-          <StatusChip verdict={worst} />
+          <StatusChip verdict={worst} label={copy(diagnosticVerdictKeys[worst])} />
           {block.rows.length > 0 && (
             <span className="text-passive-0 text-xs" data-diagnostics-block-counts="true">
               {describeVerdictCensus(verdicts)}
@@ -220,7 +221,7 @@ const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => 
                   {row.value}
                 </td>
                 <td role="cell" className="whitespace-nowrap">
-                  <StatusChip verdict={row.verdict} />
+                  <StatusChip verdict={row.verdict} label={copy(diagnosticVerdictKeys[row.verdict])} />
                 </td>
                 <td role="cell" className="text-passive-0 col-span-3 break-words whitespace-normal">
                   <ReadingTag reading={readingOf(row.value)} />
@@ -244,56 +245,62 @@ const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => 
  * Every status is listed WITH its chip, so the legend is also the one place a
  * reader can see all seven shapes side by side.
  */
-const StatusLegend: FunctionComponent = () => (
-  <details className="mt-1" data-diagnostics-legend="true">
-    <summary className="text-passive-0 cursor-pointer text-xs">What the statuses mean</summary>
-    <ul className="mt-2 flex list-none flex-col gap-1 text-sm">
-      {[...VERDICTS]
-        .sort((left, right) => VERDICT_SEVERITY[right] - VERDICT_SEVERITY[left])
-        .map((verdict) => (
-          <li key={verdict} className="flex flex-wrap items-center gap-2">
-            <StatusChip verdict={verdict} />
-            <span className="text-passive-0">{VERDICT_MEANING[verdict]}</span>
-          </li>
-        ))}
-    </ul>
-    <Text className="mt-2">
-      {`A value in the value column means ${READING_MEANING.answered}. `}
-      {ROW_READINGS.filter((reading) => reading !== 'answered')
-        .map((reading) => `“${READING_TAG[reading]}” means ${READING_MEANING[reading]}`)
-        .join('. ')}
-      {'. Blocks with something to act on are open; the rest are collapsed and nothing is omitted.'}
-    </Text>
-  </details>
-)
+const StatusLegend: FunctionComponent = () => {
+  const { copy } = useDiagnosticUiCopy()
+  return (
+    <details className="mt-1" data-diagnostics-legend="true">
+      <summary className="text-passive-0 cursor-pointer text-xs">{copy('adminDiagUiStatusLegend')}</summary>
+      <ul className="mt-2 flex list-none flex-col gap-1 text-sm">
+        {[...VERDICTS]
+          .sort((left, right) => VERDICT_SEVERITY[right] - VERDICT_SEVERITY[left])
+          .map((verdict) => (
+            <li key={verdict} className="flex flex-wrap items-center gap-2">
+              <StatusChip verdict={verdict} label={copy(diagnosticVerdictKeys[verdict])} />
+              <span className="text-passive-0">{VERDICT_MEANING[verdict]}</span>
+            </li>
+          ))}
+      </ul>
+      <Text className="mt-2">
+        {`A value in the value column means ${READING_MEANING.answered}. `}
+        {ROW_READINGS.filter((reading) => reading !== 'answered')
+          .map((reading) => `“${READING_TAG[reading]}” means ${READING_MEANING[reading]}`)
+          .join('. ')}
+        {'. Blocks with something to act on are open; the rest are collapsed and nothing is omitted.'}
+      </Text>
+    </details>
+  )
+}
 
-const DiagnosticsSection: FunctionComponent<{ model: SectionModel }> = ({ model }) => (
-  <PreferencesSegment>
-    <div data-diagnostics-section={model.id} className="flex flex-col">
-      <div className="flex flex-wrap items-center gap-3">
-        <Subtitle>{model.title}</Subtitle>
-        <StatusChip verdict={model.worstVerdict} />
-        <span className="text-passive-0 text-xs" data-diagnostics-section-counts="true">
-          {describeVerdictCensus(model.counts)}
-        </span>
-      </div>
-      {model.headline !== undefined && (
-        <Text className="mt-1">{`${VERDICT_CHIP_LABEL[model.headline.verdict]}: ${model.headline.title}`}</Text>
-      )}
-      {model.blocks.length === 0 && (
-        <Text className="mt-2">
-          This section produced no blocks, which means nothing it reads was available. No verdict is claimed.
-        </Text>
-      )}
-      {model.blocks.length > 0 && <StatusLegend />}
-      {model.blocks.map((block, index) => (
-        <div key={block.heading}>
-          {index > 0 && <HorizontalSeparator classes="mt-4" />}
-          <BlockView block={block} />
+const DiagnosticsSection: FunctionComponent<{ model: SectionModel }> = ({ model }) => {
+  const { copy } = useDiagnosticUiCopy()
+  return (
+    <PreferencesSegment>
+      <div data-diagnostics-section={model.id} className="flex flex-col">
+        <div className="flex flex-wrap items-center gap-3">
+          <Subtitle>{diagnosticSectionTitle(model.id, copy)}</Subtitle>
+          <StatusChip verdict={model.worstVerdict} label={copy(diagnosticVerdictKeys[model.worstVerdict])} />
+          <span className="text-passive-0 text-xs" data-diagnostics-section-counts="true">
+            {describeVerdictCensus(model.counts)}
+          </span>
         </div>
-      ))}
-    </div>
-  </PreferencesSegment>
-)
+        {model.headline !== undefined && (
+          <Text className="mt-1">{`${copy(diagnosticVerdictKeys[model.headline.verdict])}: ${model.headline.title}`}</Text>
+        )}
+        {model.blocks.length === 0 && (
+          <Text className="mt-2">
+            This section produced no blocks, which means nothing it reads was available. No verdict is claimed.
+          </Text>
+        )}
+        {model.blocks.length > 0 && <StatusLegend />}
+        {model.blocks.map((block, index) => (
+          <div key={block.heading}>
+            {index > 0 && <HorizontalSeparator classes="mt-4" />}
+            <BlockView block={block} />
+          </div>
+        ))}
+      </div>
+    </PreferencesSegment>
+  )
+}
 
 export default DiagnosticsSection

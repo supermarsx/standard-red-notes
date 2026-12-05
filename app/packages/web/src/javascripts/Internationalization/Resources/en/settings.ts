@@ -7,6 +7,7 @@
 import syncExtras from './syncExtras'
 import generalExtras from './generalExtras'
 import syncDiagnosticsExtras from './syncDiagnosticsExtras'
+import adminDiagnosticsUi from './adminDiagnosticsUi'
 import { settingsLabels } from './fileAndPolicyLabels'
 import paletteCommands from './paletteCommands'
 import adminProfilesExtras from './adminProfilesExtras'
@@ -50,6 +51,7 @@ const settings = {
   ...syncExtras,
   ...generalExtras,
   ...syncDiagnosticsExtras,
+  ...adminDiagnosticsUi,
   ...settingsLabels,
   ...paletteCommands,
   ...adminProfilesExtras,

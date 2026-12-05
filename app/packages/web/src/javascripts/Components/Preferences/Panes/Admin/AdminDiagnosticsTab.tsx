@@ -5,6 +5,14 @@ import {
 } from '@/Assistant/assistantHistoryDiagnostics'
 import { getAssistantAccountScope } from '@/Assistant/personaSettings'
 import { FunctionComponent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  diagnosticVerdictKeys,
+  diagnosticSectionTitle,
+  englishDiagnosticText,
+  useDiagnosticUiCopy,
+  type DiagnosticUiKey,
+  type DiagnosticUiMessage,
+} from './diagnosticsUiCopy'
 import { ApplicationEvent, ContentType, isErrorResponse, PrefKey, SettingName } from '@standardnotes/snjs'
 import { convertTimestampToMilliseconds } from '@standardnotes/utils'
 
@@ -25,7 +33,6 @@ import {
   describeDeployment,
   describeTransport,
   diagnose,
-  DIAGNOSIS_LABEL,
   type DiagnosticsReadFailure,
   type SyncDiagnosticsPayload,
   type TransportStatusInput,
@@ -71,7 +78,6 @@ import {
   safeCount,
   safeTokens,
   SECTION_IDS,
-  SECTION_TITLE,
   VERDICT_CHIP_LABEL,
   type SectionId,
   type SectionModel,
@@ -80,7 +86,7 @@ import {
 import DiagnosticsSection from './DiagnosticsSection'
 import { runFileTransferCheck, type FileTransferResult } from './diagnosticFileTransfer'
 import { fileTransferPortFor, readRevisionsOfOneNote, runSyncRound } from './diagnosticRunners'
-import { COVERAGE_SENTENCE, OVERALL_SENTENCE, rankFindings, SOURCE_JOIN, triage } from './diagnosticsTriage'
+import { rankFindings, SOURCE_JOIN, triage } from './diagnosticsTriage'
 import {
   buildWebsocketSection,
   describeLiveSocketCheck,
@@ -302,12 +308,22 @@ const sectionTabId = (id: SectionId): string => `diag-${id}`
  * whole rendered pane emits zero `svg` elements, so that hazard cannot enter here
  * without a test failing first.
  */
-const DIAGNOSTIC_SUBTABS: { id: string; title: string }[] = [
-  { id: 'diag-overview', title: 'Overview' },
-  ...SECTION_IDS.map((id) => ({ id: sectionTabId(id), title: SECTION_TITLE[id] as string })),
-  { id: 'diag-checks', title: 'Checks' },
-  { id: 'diag-report', title: 'Copyable report' },
-]
+const DIAGNOSTIC_SUBTABS = [
+  { id: 'diag-overview', title: 'adminDiagUiOverview' },
+  ...SECTION_IDS.map((section) => ({ id: sectionTabId(section), section })),
+  { id: 'diag-checks', title: 'adminDiagUiChecks' },
+  { id: 'diag-report', title: 'adminDiagUiReport' },
+] as const
+
+const overallKeys = {
+  healthy: 'adminDiagUiOverallOk',
+  degraded: 'adminDiagUiOverallDegraded',
+  broken: 'adminDiagUiOverallBroken',
+  undetermined: 'adminDiagUiOverallUnknown',
+  untested: 'adminDiagUiOverallUntested',
+  'not-applicable': 'adminDiagUiOverallContext',
+  informational: 'adminDiagUiOverallContext',
+} as const satisfies Record<Verdict, DiagnosticUiKey>
 
 /**
  * The clock reading the Browser section needs, or nothing at all.
@@ -451,6 +467,8 @@ const observed = <T,>(read: () => T): T | undefined => {
  * line — see diagnosticsReport.ts and `SafeValue` in diagnosticsSections.ts.
  */
 const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) => {
+  const { copy: ui, t, locale } = useDiagnosticUiCopy()
+  const number = (value: number) => value.toLocaleString(locale)
   const [assistantHistoryRevision, setAssistantHistoryRevision] = useState(0)
   useEffect(
     () => subscribeAssistantHistoryDiagnostics(application, () => setAssistantHistoryRevision((value) => value + 1)),
@@ -495,7 +513,8 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
 
   const [payload, setPayload] = useState<SyncDiagnosticsPayload | undefined>(undefined)
   const [loading, setLoading] = useState(false)
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const [loadErrorMessage, setLoadError] = useState<DiagnosticUiMessage | null>(null)
+  const loadError = loadErrorMessage ? englishDiagnosticText(loadErrorMessage.key, loadErrorMessage.values) : null
   /**
    * The read failure itself, not just its sentence. The status is in hand right
    * here at the call site, and the diagnosis needs it: 401, 403 and 404 exclude
@@ -556,7 +575,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
     done: number
     total: number
   } | null>(null)
-  const [runMessage, setRunMessage] = useState<string | null>(null)
+  const [runMessage, setRunMessage] = useState<DiagnosticUiKey | null>(null)
   const cancelRun = useCallback(() => {
     for (const read of paneReads.current) {
       read.abort()
@@ -568,9 +587,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
     runInFlight.current = false
     setProgress(null)
     setCollectionProgress(null)
-    setRunMessage(
-      'Cancelled. Later checks were not started. Requests already sent may finish; temporary file cleanup continues.',
-    )
+    setRunMessage('adminDiagUiCancelled')
   }, [])
   useEffect(() => {
     mounted.current = true
@@ -663,7 +680,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
         activeRun.current = undefined
         runInFlight.current = false
         setCollectionProgress(null)
-        setRunMessage('Section readings refreshed.')
+        setRunMessage('adminDiagUiReadingsRefreshed')
       } else {
         setCollectionProgress((previous) => (previous ? { ...previous, done: previous.done + 1 } : null))
       }
@@ -699,7 +716,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
       run.timer = setTimeout(() => {
         if (activeRun.current === run) {
           cancelRun()
-          setRunMessage('Section readings timed out. Unfinished results were discarded.')
+          setRunMessage('adminDiagUiReadingsTimedOut')
         }
       }, PANE_READ_DEADLINE_MS)
       setCollectionRevision((previous) => ({ ...previous, [section]: previous[section] + 1 }))
@@ -835,9 +852,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
         setPayload(undefined)
         setClock(undefined)
         setReadFailure({})
-        setLoadError(
-          `The sync diagnostics endpoint did not answer within ${PANE_READ_DEADLINE_MS / 1000} seconds. The server accepted the request and never replied.`,
-        )
+        setLoadError({ key: 'adminDiagUiEndpointTimeout', values: { seconds: String(PANE_READ_DEADLINE_MS / 1000) } })
         return
       }
       if (!response.ok) {
@@ -847,8 +862,8 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
         setReadFailure({ status: response.status })
         setLoadError(
           response.status === 404
-            ? 'This server build does not have the sync diagnostics endpoint yet.'
-            : `The server answered ${response.status} for the diagnostics endpoint.`,
+            ? { key: 'adminDiagUiMissingEndpoint' }
+            : { key: 'adminDiagUiEndpointStatus', values: { status: String(response.status) } },
         )
         return
       }
@@ -868,7 +883,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
       // any status the server could have sent, and gets its own guidance.
       setReadFailure({})
       setClock(undefined)
-      setLoadError('Could not reach the sync diagnostics endpoint.')
+      setLoadError({ key: 'adminDiagUiEndpointUnreachable' })
     } finally {
       paneReads.current.delete(controller)
       if (
@@ -1801,7 +1816,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
   }, [deployment])
   /** The server's capture instant, through the report's own rule. */
   const capturedLabel = useMemo(() => describeCaptureInstant(payload?.capturedAt), [payload])
-  const verdict = useMemo(() => describeTransport(transport), [transport])
+  const verdict = useMemo(() => describeTransport(transport, ui), [transport, ui])
   const diagnosis = useMemo(() => diagnose(payload, transport, readFailure), [payload, transport, readFailure])
 
   /**
@@ -2164,22 +2179,25 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
     <>
       {busy && (
         <div className="mb-2 flex items-center gap-2">
-          <Button onClick={cancelRun}>Cancel diagnostics</Button>
+          <Button onClick={cancelRun}>{ui('adminDiagUiCancel')}</Button>
           {collectionProgress && (
             <span role="status">
-              Refreshing {SECTION_TITLE[collectionProgress.section]}: {collectionProgress.done} of{' '}
-              {collectionProgress.total}
+              {ui('adminDiagUiRefreshing', {
+                section: diagnosticSectionTitle(collectionProgress.section, ui),
+                done: number(collectionProgress.done),
+                total: number(collectionProgress.total),
+              })}
             </span>
           )}
         </div>
       )}
       {runMessage && (
         <p role="status" className="mb-2 text-sm">
-          {runMessage}
+          {ui(runMessage)}
         </p>
       )}
       <PreferencesSegment>
-        <Title>Capability diagnostics</Title>
+        <Title>{ui('adminDiagUiTitle')}</Title>
 
         {/* *** THE ANSWER FIRST, AND IN THREE FORMS. *** One status for the whole
             pane as a word, a shape and a colour, then one sentence saying what the
@@ -2187,17 +2205,19 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
             the element as `data-diagnostics-headline`, which is what a test reads:
             the sentence is copy, the verdict is the fact. */}
         <div className="mt-3 flex flex-wrap items-center gap-3" data-diagnostics-headline={overall}>
-          <StatusChip verdict={overall} large />
-          <span className="text-base font-semibold">{OVERALL_SENTENCE[overall]}</span>
+          <StatusChip verdict={overall} label={ui(diagnosticVerdictKeys[overall])} large />
+          <span className="text-base font-semibold">{ui(overallKeys[overall])}</span>
         </div>
-        <Text className="mt-2">{COVERAGE_SENTENCE}</Text>
+        <Text className="mt-2">{ui('adminDiagUiCoverage')}</Text>
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Button primary onClick={() => void runAllChecks()} disabled={busy}>
-            {progress === null ? 'Run all checks' : `Running ${progress.done + 1} of ${progress.total}…`}
+            {progress === null
+              ? ui('adminDiagUiRunAll')
+              : ui('adminDiagUiRunning', { current: number(progress.done + 1), total: number(progress.total) })}
           </Button>
           <Button onClick={refresh} disabled={loading || busy}>
-            Refresh
+            {ui('adminDiagUiRefresh')}
           </Button>
           {loading && <Spinner className="h-4 w-4" />}
           <span className="text-passive-0 text-sm" data-diagnostics-check-summary="true">
@@ -2212,7 +2232,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
                 style={{ width: `${Math.round((progress.done / Math.max(1, progress.total)) * 100)}%` }}
               />
             </div>
-            <Text className="mt-1">{`Now running: ${CHECKS[progress.current].title}`}</Text>
+            <Text className="mt-1">{ui('adminDiagUiNowRunning', { check: CHECKS[progress.current].title })}</Text>
           </div>
         )}
         {/* WHAT A RUN DOES, BESIDE THE BUTTON THAT STARTS ONE, AND NOWHERE ELSE.
@@ -2222,20 +2242,20 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
         {operatorChecks.length > 0 && (
           <Text className="mt-2">
             <span data-diagnostics-writes="true">
-              {`Run all checks ${operatorChecks
-                .map((id) => CHECKS[id].writes ?? `runs “${CHECKS[id].title}”`)
-                .join(', and ')}. Nothing of yours is read, changed or removed.`}
+              {ui('adminDiagUiRunEffects', {
+                writes: operatorChecks.map((id) => CHECKS[id].writes ?? `runs “${CHECKS[id].title}”`).join(', and '),
+              })}
             </span>
           </Text>
         )}
         <details className="mt-1" data-diagnostics-consent="true">
           <summary className="text-passive-0 cursor-pointer text-xs">
-            {`What “Run all checks” does — ${operatorChecks.length} of the ${RUNNABLE_CHECK_IDS.length} checks it runs write something`}
+            {ui('adminDiagUiConsent', {
+              writes: number(operatorChecks.length),
+              total: number(RUNNABLE_CHECK_IDS.length),
+            })}
           </summary>
-          <Text className="mt-1">
-            It runs every check on the Checks tab, one at a time. The read-only ones already ran when this pane opened.
-            None of them reads, changes or deletes a note or a file of yours. The ones that write anything are:
-          </Text>
+          <Text className="mt-1">{ui('adminDiagUiConsentHelp')}</Text>
           <ul className="mt-1 list-disc pl-5 text-sm">
             {operatorChecks.map((id) => (
               <li key={id}>
@@ -2249,7 +2269,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
         {/* The one-line answer to "what am I on right now", OUTSIDE the panels so
             it is readable from whichever section the operator is in. The full
             transport breakdown is the WebSocket section's and is not restated. */}
-        <Text className="mt-3">{`Transport: ${verdict.label}. ${verdict.detail}`}</Text>
+        <Text className="mt-3">{ui('adminDiagUiTransport', { label: verdict.label, detail: verdict.detail })}</Text>
         {/* *** IDENTITY AND CAPTURE TIME, ON THE PANE AND NOT ONLY IN THE REPORT. ***
             "Which commit is live" and "how old is this reading" are the first two
             questions of every incident. Admitted by exactly the rules the report
@@ -2257,9 +2277,13 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
         <Text className="mt-1">
           {/* The attribute lives on a span rather than on `Text`, which takes only
               `children` and `className` and silently drops anything else. */}
-          <span data-diagnostics-identity="true">{`Build: ${deploymentIdentity} · captured ${capturedLabel}`}</span>
+          <span data-diagnostics-identity="true">
+            {ui('adminDiagUiBuild', { identity: deploymentIdentity, captured: capturedLabel })}
+          </span>
         </Text>
-        {loadError && <Text className="text-danger mt-2">{loadError}</Text>}
+        {loadErrorMessage && (
+          <Text className="text-danger mt-2">{ui(loadErrorMessage.key, loadErrorMessage.values)}</Text>
+        )}
 
         {/* *** ONE LINE PER SECTION: STATUS, COUNTS, AND WHY. *** Each line carries
             the WORST verdict anything in that section reported — never a summary
@@ -2284,10 +2308,10 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
                 className="border-border flex flex-wrap items-start gap-x-4 gap-y-1 border-t py-2"
               >
                 <div className="w-32 flex-shrink-0" data-diagnostics-router-cell="status">
-                  <StatusChip verdict={model.worstVerdict} />
+                  <StatusChip verdict={model.worstVerdict} label={ui(diagnosticVerdictKeys[model.worstVerdict])} />
                 </div>
                 <div className="w-56 flex-shrink-0 font-semibold" data-diagnostics-router-cell="title">
-                  {model.title}
+                  {diagnosticSectionTitle(id, ui)}
                 </div>
                 <div className="text-passive-0 min-w-0 flex-1 basis-64">
                   <div className="text-xs" data-diagnostics-router-cell="counts">
@@ -2297,7 +2321,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
                 </div>
                 <div className="flex-shrink-0" data-diagnostics-router-cell="open">
                   <Button small onClick={() => setActiveTab(sectionTabId(id))}>
-                    Open
+                    {t('common:open')}
                   </Button>
                 </div>
               </div>
@@ -2312,10 +2336,10 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
           `browser` here would collide with a future top-level tab of the same
           name and break both. */}
       <div className="border-border bg-default mb-4 overflow-x-auto rounded-md border">
-        <TabList state={tabState} className="flex min-w-max" aria-label="Diagnostics sections">
-          {DIAGNOSTIC_SUBTABS.map(({ id, title }) => (
-            <Tab key={id} id={id} className="whitespace-nowrap first:rounded-tl-md">
-              {title}
+        <TabList state={tabState} className="flex min-w-max" aria-label={ui('adminDiagUiSections')}>
+          {DIAGNOSTIC_SUBTABS.map((tab) => (
+            <Tab key={tab.id} id={tab.id} className="whitespace-nowrap first:rounded-tl-md">
+              {'section' in tab ? diagnosticSectionTitle(tab.section, ui) : ui(tab.title)}
             </Tab>
           ))}
         </TabList>
@@ -2323,23 +2347,21 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
 
       <TabPanel state={tabState} id="diag-overview">
         <PreferencesSegment>
-          <Subtitle>What needs attention</Subtitle>
+          <Subtitle>{ui('adminDiagUiAttention')}</Subtitle>
           {ranked.actions.length === 0 ? (
             <Text className="mt-1">
-              {BLOCKS_OK[overall]
-                ? 'No finding needs action. What keeps the headline off OK is a row rather than a finding: the summary above names it, section by section.'
-                : 'Nothing. No section raised a finding that is not working, degraded, untested or unknown.'}
+              {BLOCKS_OK[overall] ? ui('adminDiagUiNoActionsWithRows') : ui('adminDiagUiNoActions')}
             </Text>
           ) : (
             <>
-              <Text className="mt-1">
-                Worst first, one entry per fact however many sections saw it. Each says what is wrong and ONE thing to
-                do; the steps and the reasoning are folded under it.
-              </Text>
+              <Text className="mt-1">{ui('adminDiagUiAttentionHelp')}</Text>
               <ol className="mt-3 flex flex-col gap-2" data-diagnostics-attention="true">
                 {ranked.actions.map((entry) => (
                   <li key={entry.finding.code}>
-                    <FindingCard finding={entry.finding} source={`Seen in: ${entry.sources.join(SOURCE_JOIN)}`} />
+                    <FindingCard
+                      finding={entry.finding}
+                      source={ui('adminDiagUiSource', { sources: entry.sources.join(SOURCE_JOIN) })}
+                    />
                   </li>
                 ))}
               </ol>
@@ -2349,12 +2371,15 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
           {ranked.context.length > 0 && (
             <details className="mt-4" data-diagnostics-context="true">
               <summary className="cursor-pointer text-sm font-semibold">
-                {`Context: ${ranked.context.length} finding(s) that are not faults`}
+                {ui('adminDiagUiContext', { count: number(ranked.context.length) })}
               </summary>
               <ul className="mt-2 flex list-none flex-col gap-2">
                 {ranked.context.map((entry) => (
                   <li key={entry.finding.code}>
-                    <FindingCard finding={entry.finding} source={`Seen in: ${entry.sources.join(SOURCE_JOIN)}`} />
+                    <FindingCard
+                      finding={entry.finding}
+                      source={ui('adminDiagUiSource', { sources: entry.sources.join(SOURCE_JOIN) })}
+                    />
                   </li>
                 ))}
               </ul>
@@ -2365,7 +2390,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
 
           {/* Named for what it is about. As a bare "Diagnosis" it read as the
               pane's verdict, a few rows under the headline that IS the verdict. */}
-          <Subtitle>{DIAGNOSIS_LABEL}</Subtitle>
+          <Subtitle>{ui('adminDiagUiDiagnosis')}</Subtitle>
           <Text className="mt-1">
             <span data-diagnostics-lane-diagnosis="true">{diagnosis.headline}</span>
           </Text>
@@ -2390,7 +2415,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
           <div className="mb-3 flex flex-wrap items-center gap-2">
             {id === 'account' || id === 'browser' ? (
               <Button onClick={() => refreshSectionReadings(id)} disabled={busy}>
-                Refresh section readings
+                {ui('adminDiagUiRefreshReadings')}
               </Button>
             ) : (
               <Button
@@ -2402,10 +2427,10 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
                 }
                 disabled={busy}
               >
-                Run section checks
+                {ui('adminDiagUiRunSection')}
               </Button>
             )}
-            {busy && <Button onClick={cancelRun}>Cancel diagnostics</Button>}
+            {busy && <Button onClick={cancelRun}>{ui('adminDiagUiCancel')}</Button>}
           </div>
           {RUNNABLE_CHECK_IDS.some((check) => CHECKS[check].section === id && CHECKS[check].mode === 'operator') && (
             <p data-diagnostics-section-effects className="mb-3 text-sm">
@@ -2420,16 +2445,14 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
 
       <TabPanel state={tabState} id="diag-checks">
         <PreferencesSegment>
-          <Subtitle>Checks</Subtitle>
-          <Text>
-            What this pane tests, as opposed to what it is told. Each check says what running it does BEFORE it runs.
-            The ones marked “read-only” ran when the pane opened; the ones marked “writes” run only from here or from
-            Run all checks. None of them reads, changes or deletes a note or a file of yours.
-          </Text>
+          <Subtitle>{ui('adminDiagUiChecks')}</Subtitle>
+          <Text>{ui('adminDiagUiChecksHelp')}</Text>
           <Text className="mt-2">{summarizeChecks(readings)}</Text>
           <div className="mt-3">
             <Button primary onClick={() => void runAllChecks()} disabled={busy}>
-              {progress === null ? 'Run all checks' : `Running ${progress.done + 1} of ${progress.total}…`}
+              {progress === null
+                ? ui('adminDiagUiRunAll')
+                : ui('adminDiagUiRunning', { current: number(progress.done + 1), total: number(progress.total) })}
             </Button>
           </div>
           {/* EVERY check, listed whether or not it has run. Iterated over the
@@ -2451,23 +2474,29 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
                   className="border-border rounded border p-3"
                 >
                   <div className="flex flex-wrap items-center gap-2">
-                    <StatusChip verdict={row.verdict} />
+                    <StatusChip verdict={row.verdict} label={ui(diagnosticVerdictKeys[row.verdict])} />
                     <span className="text-sm font-semibold">{definition.title}</span>
                     <Chip tone={definition.mode === 'operator' ? 'warn' : 'neutral'}>
-                      {definition.mode === 'operator' ? 'writes' : definition.mode === 'live' ? 'live' : 'read-only'}
+                      {ui(
+                        definition.mode === 'operator'
+                          ? 'adminDiagUiWrites'
+                          : definition.mode === 'live'
+                            ? 'adminDiagUiLive'
+                            : 'adminDiagUiReadOnly',
+                      )}
                     </Chip>
                     {reading.running === true && (
                       <Button small onClick={cancelRun}>
-                        Cancel this check
+                        {ui('adminDiagUiCancelCheck')}
                       </Button>
                     )}
                     {runnable !== undefined && (
                       <Button small onClick={() => void runChecks([runnable], false)} disabled={busy}>
                         {reading.running === true
-                          ? 'Running…'
+                          ? ui('adminDiagUiRunningCheck')
                           : reading.outcome === undefined
-                            ? 'Run this check'
-                            : 'Re-run this check'}
+                            ? ui('adminDiagUiRunCheck')
+                            : ui('adminDiagUiRerunCheck')}
                       </Button>
                     )}
                   </div>
@@ -2475,7 +2504,9 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
                   {reading.outcome !== undefined && (
                     <div className="text-passive-0 mt-1 text-sm">{reading.outcome.detail}</div>
                   )}
-                  <div className="text-passive-0 mt-1 text-sm">{`What it does: ${definition.does}`}</div>
+                  <div className="text-passive-0 mt-1 text-sm">
+                    {ui('adminDiagUiWhatItDoes', { detail: definition.does })}
+                  </div>
                 </li>
               )
             })}
@@ -2485,36 +2516,30 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
 
       <TabPanel state={tabState} id="diag-report">
         <PreferencesSegment>
-          <Subtitle>Copyable report</Subtitle>
-          <Text>
-            The whole diagnosis as markdown, for pasting into an issue or a support conversation — the summary table,
-            what needs attention, the gate, the capability matrix, configuration presence, the checks, and all five
-            sections with a status on every row. It is written on the assumption that it becomes public: it carries
-            variable NAMES, booleans, closed codes, bounded counts and durations, and contains no URL, host, port, token
-            or key — not truncated and not hashed.
-          </Text>
+          <Subtitle>{ui('adminDiagUiReport')}</Subtitle>
+          <Text>{ui('adminDiagUiReportHelp')}</Text>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             {/* The SUMMARY first, and primary. It is what an operator wants in a
                 chat message or an issue title: the status table, the ranked list
                 of what needs attention, and the legend that makes both readable.
                 The whole report is the attachment, not the message. */}
             <Button primary onClick={copySummary}>
-              Copy summary
+              {ui('adminDiagUiCopySummary')}
             </Button>
-            {copied === 'summary' && <Chip tone="good">Summary copied</Chip>}
-            <Button onClick={copyReport}>Copy whole report</Button>
-            {copied === 'report' && <Chip tone="good">Report copied</Chip>}
+            {copied === 'summary' && <Chip tone="good">{ui('adminDiagUiSummaryCopied')}</Chip>}
+            <Button onClick={copyReport}>{ui('adminDiagUiCopyReport')}</Button>
+            {copied === 'report' && <Chip tone="good">{ui('adminDiagUiReportCopied')}</Chip>}
           </div>
           <textarea
             className="border-border bg-default text-text mt-3 h-48 w-full rounded border p-3 font-mono text-xs"
             readOnly
-            aria-label="Diagnostics summary"
+            aria-label={ui('adminDiagUiSummaryLabel')}
             value={summary}
           />
           <textarea
             className="border-border bg-default text-text mt-3 h-96 w-full rounded border p-3 font-mono text-xs"
             readOnly
-            aria-label="Diagnostics report"
+            aria-label={ui('adminDiagUiReportLabel')}
             value={report}
           />
         </PreferencesSegment>

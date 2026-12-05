@@ -7,6 +7,8 @@ import {
 } from '@/Services/SyncTransport/syncTransportProtocol'
 import { LANE_STATE_CARRIER } from '@/Services/SyncTransport/LaneDegradationLedger'
 import type { DeploymentTopology } from './diagnosticRemedies'
+import englishDiagnosticsUi from '@/Internationalization/Resources/en/adminDiagnosticsUi'
+import type { DiagnosticUiCopy, DiagnosticUiKey } from './diagnosticsUiCopy'
 
 /**
  * Standard Red Notes: the model behind the admin Diagnostics tab.
@@ -658,42 +660,49 @@ export type TransportVerdict = {
   detail: string
 }
 
-const TRANSPORT_COPY: Record<SyncTransportState, { label: string; tone: Tone; detail: string }> = {
+const TRANSPORT_COPY: Record<
+  SyncTransportState,
+  { label: string; labelKey?: DiagnosticUiKey; tone: Tone; detailKey: DiagnosticUiKey }
+> = {
   HTTP_ONLY: {
     label: 'HTTP',
     tone: 'warn',
-    detail:
-      'The socket lane was never entered. Every sync, invite and collaboration call goes over plain HTTP requests.',
+    detailKey: 'adminDiagUiTransportHttpOnly',
   },
   CONNECTING: {
-    label: 'Connecting',
+    label: '',
+    labelKey: 'adminDiagUiTransportConnecting',
     tone: 'neutral',
-    detail: 'Opening the socket. Requests are on HTTP until it is authenticated.',
+    detailKey: 'adminDiagUiTransportConnectingHelp',
   },
   AUTHENTICATING: {
-    label: 'Authenticating',
+    label: '',
+    labelKey: 'adminDiagUiTransportAuthenticating',
     tone: 'neutral',
-    detail: 'The socket is open and presenting its ticket. No operations are negotiated yet.',
+    detailKey: 'adminDiagUiTransportAuthenticatingHelp',
   },
   READY: {
     label: 'WebSocket',
     tone: 'good',
-    detail: 'The socket lane is live and carrying the negotiated operations below.',
+    detailKey: 'adminDiagUiTransportReadyHelp',
   },
   DEGRADED: {
-    label: 'WebSocket (degraded)',
+    label: '',
+    labelKey: 'adminDiagUiTransportDegraded',
     tone: 'warn',
-    detail: 'The socket is up but is not carrying everything it should. Individual operations fall back to HTTP.',
+    detailKey: 'adminDiagUiTransportDegradedHelp',
   },
   HTTP_FALLBACK: {
-    label: 'HTTP (fell back)',
+    label: '',
+    labelKey: 'adminDiagUiTransportFallback',
     tone: 'warn',
-    detail: 'The socket lane was attempted and abandoned. Everything is on HTTP until the next attempt.',
+    detailKey: 'adminDiagUiTransportFallbackHelp',
   },
   HALF_OPEN: {
-    label: 'Reconnecting',
+    label: '',
+    labelKey: 'adminDiagUiTransportReconnecting',
     tone: 'warn',
-    detail: 'The socket is being re-established after a failure. Requests are on HTTP in the meantime.',
+    detailKey: 'adminDiagUiTransportReconnectingHelp',
   },
 }
 
@@ -714,21 +723,31 @@ const FALLBACK_REASON_COPY: Record<SyncFallbackReason, string> = SYNC_FALLBACK_R
  * fallback reason it is appended verbatim — those are the transport's own closed
  * codes, not free text from the server — followed by what that code means.
  */
-export function describeTransport(status: TransportStatusInput | undefined): TransportVerdict {
+export function describeTransport(
+  status: TransportStatusInput | undefined,
+  translate?: DiagnosticUiCopy,
+): TransportVerdict {
+  const ui = (key: DiagnosticUiKey) => (translate ? translate(key) : englishDiagnosticsUi[key])
   if (!status) {
     return {
       label: 'HTTP',
       tone: 'warn',
-      detail:
-        'No realtime transport is installed in this client at all, so there is nothing to fall back FROM — every request is an HTTP request.',
+      detail: ui('adminDiagUiTransportUnavailableHelp'),
     }
   }
 
-  const copy = TRANSPORT_COPY[status.state] ?? {
-    label: status.state,
-    tone: 'neutral' as Tone,
-    detail: 'Unrecognised transport state.',
-  }
+  const descriptor = TRANSPORT_COPY[status.state]
+  const copy: TransportVerdict = descriptor
+    ? {
+        label: descriptor.labelKey ? ui(descriptor.labelKey) : descriptor.label,
+        tone: descriptor.tone,
+        detail: ui(descriptor.detailKey),
+      }
+    : {
+        label: status.state,
+        tone: 'neutral',
+        detail: ui('adminDiagUiTransportUnknownHelp'),
+      }
 
   if (!status.fallbackReason) {
     return { ...copy }
@@ -745,18 +764,20 @@ export function describeTransport(status: TransportStatusInput | undefined): Tra
    */
   if (status.state !== 'READY' && syncFallbackDisposition(status.fallbackReason) === 'deferred') {
     return {
-      label: 'HTTP (standing by)',
+      label: ui('adminDiagUiTransportStandby'),
       tone: 'neutral',
-      detail:
-        'Another tab of this account holds the realtime socket, so this tab syncs over HTTP by design and takes the socket over when that tab closes. Expected, and not a fault.',
+      detail: ui('adminDiagUiTransportStandbyHelp'),
     }
   }
 
   const meaning = FALLBACK_REASON_COPY[status.fallbackReason]
+  const reason = translate
+    ? translate('adminDiagUiTransportReason', { reason: status.fallbackReason })
+    : `Reported reason: ${status.fallbackReason}.`
 
   return {
     ...copy,
-    detail: `${copy.detail} Reported reason: ${status.fallbackReason}.${meaning ? ` ${meaning}` : ''}`,
+    detail: `${copy.detail} ${reason}${meaning ? ` ${meaning}` : ''}`,
   }
 }
 

@@ -5,6 +5,7 @@ import type { IconNameToSvgMapping } from '@/Components/Icon/IconNameToSvgMappin
 import { EFFORT_LABEL, type Remedy, type RemedyEffort } from './diagnosticRemedies'
 import { VERDICT_CHIP_LABEL, type DiagnosticFinding, type Verdict } from './diagnosticsSections'
 import type { Tone } from './syncDiagnostics'
+import { diagnosticVerdictKeys, useDiagnosticUiCopy } from './diagnosticsUiCopy'
 
 /**
  * Standard Red Notes: the presentation primitives every diagnostics surface
@@ -210,31 +211,34 @@ export const NO_REMEDY_SENTENCE =
 export const FindingCard: FunctionComponent<{ finding: DiagnosticFinding; source?: string }> = ({
   finding,
   source,
-}) => (
-  <div
-    className="border-border rounded border p-3"
-    data-diagnostics-finding={finding.code}
-    data-diagnostics-finding-status={finding.verdict}
-  >
-    <div className="flex flex-wrap items-center gap-2">
-      <StatusChip verdict={finding.verdict} />
-      <span className="text-sm font-semibold" data-diagnostics-finding-title="true">
-        {finding.title}
-      </span>
-      {source !== undefined && <span className="text-passive-1 text-xs">{source}</span>}
+}) => {
+  const { copy } = useDiagnosticUiCopy()
+  return (
+    <div
+      className="border-border rounded border p-3"
+      data-diagnostics-finding={finding.code}
+      data-diagnostics-finding-status={finding.verdict}
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusChip verdict={finding.verdict} label={copy(diagnosticVerdictKeys[finding.verdict])} />
+        <span className="text-sm font-semibold" data-diagnostics-finding-title="true">
+          {finding.title}
+        </span>
+        {source !== undefined && <span className="text-passive-1 text-xs">{source}</span>}
+      </div>
+      <div className="mt-2 flex flex-wrap items-start gap-2 text-sm" data-diagnostics-finding-action="true">
+        {finding.remedy !== undefined && (
+          <Chip tone={EFFORT_TONE[finding.remedy.effort]}>{EFFORT_LABEL[finding.remedy.effort]}</Chip>
+        )}
+        {finding.remedy?.basis === 'generic' && <Chip tone="warn">{copy('adminDiagUiGenericAdvice')}</Chip>}
+        <span className="min-w-0 flex-1">{finding.remedy?.summary ?? NO_REMEDY_SENTENCE}</span>
+      </div>
+      <details className="mt-2" data-diagnostics-finding-reasoning="true">
+        <summary className="text-passive-0 cursor-pointer text-xs">{copy('adminDiagUiFullSteps')}</summary>
+        <div className="text-passive-0 mt-1 text-sm">{finding.detail}</div>
+        {finding.caveat !== undefined && <div className="text-passive-0 mt-1 text-sm italic">{finding.caveat}</div>}
+        {finding.remedy !== undefined && <RemedyReasoning remedy={finding.remedy} />}
+      </details>
     </div>
-    <div className="mt-2 flex flex-wrap items-start gap-2 text-sm" data-diagnostics-finding-action="true">
-      {finding.remedy !== undefined && (
-        <Chip tone={EFFORT_TONE[finding.remedy.effort]}>{EFFORT_LABEL[finding.remedy.effort]}</Chip>
-      )}
-      {finding.remedy?.basis === 'generic' && <Chip tone="warn">Generic advice</Chip>}
-      <span className="min-w-0 flex-1">{finding.remedy?.summary ?? NO_REMEDY_SENTENCE}</span>
-    </div>
-    <details className="mt-2" data-diagnostics-finding-reasoning="true">
-      <summary className="text-passive-0 cursor-pointer text-xs">Why, and the full steps</summary>
-      <div className="text-passive-0 mt-1 text-sm">{finding.detail}</div>
-      {finding.caveat !== undefined && <div className="text-passive-0 mt-1 text-sm italic">{finding.caveat}</div>}
-      {finding.remedy !== undefined && <RemedyReasoning remedy={finding.remedy} />}
-    </details>
-  </div>
-)
+  )
+}

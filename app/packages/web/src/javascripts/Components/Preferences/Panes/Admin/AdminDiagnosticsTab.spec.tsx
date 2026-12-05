@@ -24,6 +24,12 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+
+beforeAll(() => {
+  initializeI18n()
+  return changeLanguage('en-US')
+})
 
 jest.mock('@standardnotes/toast', () => ({
   addToast: jest.fn(),
@@ -603,6 +609,30 @@ const reportText = (): string =>
 const occurrences = (haystack: string, needle: string): number => haystack.split(needle).length - 1
 
 describe('AdminDiagnosticsTab — the shell', () => {
+  it('updates the visible diagnostics controls without changing the open panel or report bytes', async () => {
+    await renderTab(makeApplication())
+    await openSubtab('Copyable report')
+    const report = reportText()
+    const headline = container.querySelector('[data-diagnostics-headline]')?.getAttribute('data-diagnostics-headline')
+    expect(report).toContain('## Summary')
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.textContent).toContain('Diagnóstico de funcionalidades')
+      expect(container.textContent).toContain('Executar todas as verificações')
+      expect(container.querySelector('#tab-control-diag-report')?.getAttribute('aria-selected')).toBe('true')
+      const localizedReport = activePanel().querySelector<HTMLTextAreaElement>(
+        'textarea[aria-label="Relatório do diagnóstico"]',
+      )
+      expect(localizedReport?.value).toBe(report)
+      expect(container.querySelector('[data-diagnostics-headline]')?.getAttribute('data-diagnostics-headline')).toBe(
+        headline,
+      )
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('renders at all — header, chips, controls and every sub-tab control', async () => {
     const text = await renderTab(makeApplication())
 
