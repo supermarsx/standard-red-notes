@@ -16,6 +16,7 @@ import { RoleName, SettingName } from '@standardnotes/domain-core'
 import { Role } from '@standardnotes/security'
 
 import { TYPES } from '../../Bootstrap/Types'
+import { PAIRING_PAGE_COPY, PAIRING_PAGE_LOCALES, PairingPageLocale } from './AssistantPairingPageCopy'
 import {
   AssistantProviderConfig,
   configuredProviders,
@@ -119,6 +120,7 @@ const ASSISTANT_DEFAULT_MAX_OUTPUT_TOKENS = 4_096
 const ASSISTANT_SSE_KEEPALIVE_MS = 15_000
 const ASSISTANT_ATTEMPT_RETENTION_MS = 7 * 24 * 60 * 60 * 1_000
 const ASSISTANT_ATTEMPT_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/u
+type PairingPageResult = 'notConfigured' | 'providerDeclined' | 'missingParameters' | 'completed' | 'pairingInvalid'
 
 /**
  * Stateless LLM streaming proxy. Standard Notes notes are end-to-end encrypted,
@@ -852,25 +854,30 @@ export class AssistantController extends BaseHttpController {
     const query = request.query as Record<string, string | undefined>
     const state = query.state ?? ''
     const code = query.code ?? ''
+    const acceptedLanguage = request.acceptsLanguages(...PAIRING_PAGE_LOCALES)
+    const locale =
+      acceptedLanguage && Object.hasOwn(PAIRING_PAGE_COPY, acceptedLanguage)
+        ? (acceptedLanguage as PairingPageLocale)
+        : 'en-US'
 
     if (!this.subscriptionCredentialProvider) {
-      this.sendPairingResult(response, 503, false, 'Subscription pairing is not configured.')
+      this.sendPairingResult(response, 503, locale, 'notConfigured')
       return
     }
     if (query.error) {
-      this.sendPairingResult(response, 400, false, 'Authorization was declined or failed at the provider.')
+      this.sendPairingResult(response, 400, locale, 'providerDeclined')
       return
     }
     if (!isValidPairingState(state) || !isValidAuthorizationCode(code)) {
-      this.sendPairingResult(response, 400, false, 'Missing authorization code or state.')
+      this.sendPairingResult(response, 400, locale, 'missingParameters')
       return
     }
 
     try {
       await this.subscriptionCredentialProvider.completePairing(state, code)
-      this.sendPairingResult(response, 200, true, 'Pairing complete. You can close this window.')
+      this.sendPairingResult(response, 200, locale, 'completed')
     } catch {
-      this.sendPairingResult(response, 400, false, 'Pairing failed or the one-time link was no longer valid.')
+      this.sendPairingResult(response, 400, locale, 'pairingInvalid')
     }
   }
 
@@ -1042,28 +1049,38 @@ export class AssistantController extends BaseHttpController {
    * this page never receives an opener reference, sends a cross-window message,
    * embeds upstream text, or returns any credential material.
    */
-  private pairingResultHtml(success: boolean, message: string): string {
-    const safeMessage = message.replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c] as string)
-    return `<!doctype html><html><head><meta charset="utf-8"><title>ChatGPT pairing</title></head>
+  private pairingResultHtml(locale: PairingPageLocale, result: PairingPageResult): string {
+    const copy = PAIRING_PAGE_COPY[locale]
+    const escapeText = (text: string) =>
+      text.replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c] as string)
+    const direction = locale === 'ar' ? 'rtl' : 'ltr'
+    return `<!doctype html><html lang="${locale}" dir="${direction}"><head><meta charset="utf-8"><title>${escapeText(copy.title)}</title></head>
 <body>
-<h2>${success ? 'Pairing complete' : 'Pairing failed'}</h2>
-<p>${safeMessage}</p>
-<p>You may close this tab and return to Standard Red Notes.</p>
+<h2>${escapeText(result === 'completed' ? copy.success : copy.failure)}</h2>
+<p>${escapeText(copy[result])}</p>
+<p>${escapeText(copy.returnToApp)}</p>
 </body></html>`
   }
 
-  private sendPairingResult(response: Response, status: number, success: boolean, message: string): void {
+  private sendPairingResult(
+    response: Response,
+    status: number,
+    locale: PairingPageLocale,
+    result: PairingPageResult,
+  ): void {
     response.setHeader('Cache-Control', 'no-store, max-age=0')
     response.setHeader('Pragma', 'no-cache')
     response.setHeader('Referrer-Policy', 'no-referrer')
     response.setHeader('X-Content-Type-Options', 'nosniff')
     response.setHeader('X-Frame-Options', 'DENY')
     response.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
+    response.setHeader('Content-Language', locale)
+    response.vary('Accept-Language')
     response.setHeader(
       'Content-Security-Policy',
       "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
     )
-    response.status(status).type('html').send(this.pairingResultHtml(success, message))
+    response.status(status).type('html').send(this.pairingResultHtml(locale, result))
   }
 
   // Standard Red Notes: the assistant streaming proxy is the canonical expensive

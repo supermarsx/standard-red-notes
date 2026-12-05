@@ -1,9 +1,10 @@
 import 'reflect-metadata'
 
-import { Request, Response } from 'express'
+import { request as expressRequest, Request, Response } from 'express'
 import { RoleName } from '@standardnotes/domain-core'
 
 import { AssistantController } from './AssistantController'
+import { PAIRING_PAGE_COPY, PAIRING_PAGE_LOCALES, PairingPageLocale } from './AssistantPairingPageCopy'
 import { AssistantProviderConfig } from '../../Service/Assistant/providers/factory'
 import { SubscriptionCredentialProviderInterface } from '../../Service/Assistant/subscription/SubscriptionCredentialProvider'
 import { ServerSettingsResolver } from '../../Service/ServerSettings/ServerSettingsResolver'
@@ -57,7 +58,7 @@ function responseHarness(options?: { uuid?: string; admin?: boolean }): Response
 }
 
 function request(values: Partial<Request>): Request {
-  return { body: {}, query: {}, ...values } as Request
+  return { body: {}, query: {}, headers: {}, acceptsLanguages: expressRequest.acceptsLanguages, ...values } as Request
 }
 
 function providerMock(): jest.Mocked<SubscriptionCredentialProviderInterface> {
@@ -448,20 +449,72 @@ describe('AssistantController subscription pairing contract', () => {
 
     expect(provider.completePairing).toHaveBeenCalledWith(VALID_STATE, 'opaque-code')
     expect(harness.setHeader).toHaveBeenCalledWith('Cache-Control', 'no-store, max-age=0')
+    expect(harness.setHeader).toHaveBeenCalledWith('Pragma', 'no-cache')
     expect(harness.setHeader).toHaveBeenCalledWith('Referrer-Policy', 'no-referrer')
     expect(harness.setHeader).toHaveBeenCalledWith('X-Content-Type-Options', 'nosniff')
     expect(harness.setHeader).toHaveBeenCalledWith('X-Frame-Options', 'DENY')
+    expect(harness.setHeader).toHaveBeenCalledWith('Cross-Origin-Opener-Policy', 'same-origin')
+    expect(harness.vary).toHaveBeenCalledWith('Accept-Language')
+    expect(harness.setHeader).toHaveBeenCalledWith('Content-Language', 'en-US')
     expect(harness.setHeader).toHaveBeenCalledWith(
       'Content-Security-Policy',
       expect.stringContaining("default-src 'none'"),
     )
     const html = String(harness.send.mock.calls[0][0])
+    expect(html).toContain('<html lang="en-US" dir="ltr">')
     expect(html).not.toContain('<script')
     expect(html).not.toContain('window.opener')
     expect(html).not.toContain('postMessage')
     expect(html).not.toContain('never-render-this-token')
     expect(html).not.toContain(VALID_STATE)
     expect(html).not.toContain('opaque-code')
+  })
+
+  it.each(PAIRING_PAGE_LOCALES as PairingPageLocale[])('renders the callback in %s', async (locale) => {
+    const harness = responseHarness()
+    await controller(undefined).subscriptionCallback(
+      request({ headers: { 'accept-language': locale } }),
+      harness.response,
+    )
+
+    expect(harness.status).toHaveBeenCalledWith(503)
+    expect(harness.setHeader).toHaveBeenCalledWith('Content-Language', locale)
+    const html = String(harness.send.mock.calls[0][0])
+    expect(html).toContain(`<html lang="${locale}" dir="${locale === 'ar' ? 'rtl' : 'ltr'}">`)
+    expect(html).toContain(PAIRING_PAGE_COPY[locale].notConfigured)
+  })
+
+  it('uses the preferred supported language and keeps provider failures out of HTML', async () => {
+    const provider = providerMock()
+    provider.completePairing.mockRejectedValue(new Error('PRIVATE_PROVIDER_FAILURE'))
+    const harness = responseHarness()
+    await controller(provider).subscriptionCallback(
+      request({
+        headers: { 'accept-language': 'es;q=0.4, pt-BR;q=0.9, en-US;q=0' },
+        query: { state: VALID_STATE, code: 'opaque-code' },
+      }),
+      harness.response,
+    )
+
+    expect(harness.status).toHaveBeenCalledWith(400)
+    expect(harness.setHeader).toHaveBeenCalledWith('Content-Language', 'pt-BR')
+    const html = String(harness.send.mock.calls[0][0])
+    expect(html).toContain('Falha na vinculação')
+    expect(html).not.toContain('PRIVATE_PROVIDER_FAILURE')
+    expect(html).not.toContain('opaque-code')
+    expect(html).not.toContain(VALID_STATE)
+  })
+
+  it('falls back to English without reflecting unsupported language values', async () => {
+    const harness = responseHarness()
+    await controller(undefined).subscriptionCallback(
+      request({ headers: { 'accept-language': 'unsupported-locale, ar;q=0' } }),
+      harness.response,
+    )
+    expect(harness.setHeader).toHaveBeenCalledWith('Content-Language', 'en-US')
+    const html = String(harness.send.mock.calls[0][0])
+    expect(html).toContain('Subscription pairing is not configured.')
+    expect(html).not.toContain('unsupported-locale')
   })
 
   it('does not render an upstream callback error value', async () => {
