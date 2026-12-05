@@ -6,6 +6,7 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { useLexicalNodeSelection } from '@lexical/react/useLexicalNodeSelection'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { $createFileNode } from '../EncryptedFilePlugin/Nodes/FileUtils'
 import { isIOS } from '@standardnotes/ui-services'
 import Icon from '@/Components/Icon/Icon'
@@ -30,6 +31,8 @@ const MAX_INLINE_PDF_PREVIEW_BYTES = 100 * 1024 * 1024
 const MAX_INLINE_IMAGE_PREVIEW_BYTES = 100 * 1024 * 1024
 export const INLINE_PREVIEW_IDLE_TIMEOUT_MS = 45_000
 export const INLINE_SAVE_IDLE_TIMEOUT_MS = 45_000
+
+type InlineSaveError = 'inlineAttachmentSaveFailed' | 'inlineAttachmentTooLarge' | 'inlineAttachmentSourceTimeout'
 
 type Props = {
   fileName: string | undefined
@@ -68,6 +71,7 @@ const InlineFileComponent = ({
   setFloat,
 }: Props) => {
   const application = useApplication()
+  const { t } = useTranslation('files')
   const [editor] = useLexicalComposerContext()
   const previewWrapperRef = useRef<HTMLDivElement>(null)
   const { isNearViewport, loadNow, setViewportTarget } = useNearViewport()
@@ -99,7 +103,7 @@ const InlineFileComponent = ({
   }, [editor, isSelected, nodeKey, setSelected])
 
   const [isSaving, setIsSaving] = useState(false)
-  const [saveError, setSaveError] = useState<string>()
+  const [saveError, setSaveError] = useState<InlineSaveError>()
   const saveGenerationRef = useRef(0)
   const saveAbortRef = useRef<AbortController | undefined>(undefined)
 
@@ -149,7 +153,7 @@ const InlineFileComponent = ({
         return
       }
       if (!uploadedFile) {
-        setSaveError('This file could not be saved. Please retry.')
+        setSaveError('inlineAttachmentSaveFailed')
         return
       }
 
@@ -159,12 +163,12 @@ const InlineFileComponent = ({
       })
     } catch (error) {
       if (!controller.signal.aborted && saveGenerationRef.current === generation) {
-        const message =
+        const message: InlineSaveError =
           error instanceof BoundedSourceFetchError && error.code === 'size-limit'
-            ? 'This file exceeds the maximum supported attachment size.'
+            ? 'inlineAttachmentTooLarge'
             : error instanceof BoundedSourceFetchError && error.code === 'timeout'
-              ? 'The file source stopped responding. Please retry.'
-              : 'This file could not be saved. Please retry.'
+              ? 'inlineAttachmentSourceTimeout'
+              : 'inlineAttachmentSaveFailed'
         setSaveError(message)
       }
     } finally {
@@ -308,13 +312,13 @@ const InlineFileComponent = ({
             data-inline-preview-deferred="true"
             role="status"
           >
-            <span>Preview loads when this attachment is near the viewport.</span>
+            <span>{t('inlineAttachmentPreviewDeferred')}</span>
             <button
               className="border-border bg-default text-text hover:bg-contrast rounded border px-2.5 py-1.5 text-sm"
               onClick={loadNow}
               type="button"
             >
-              Load preview
+              {t('inlineAttachmentLoadPreview')}
             </button>
           </div>
         ) : previewKind === 'image' && imageSource ? (
@@ -354,7 +358,7 @@ const InlineFileComponent = ({
             fallback={
               <div className="text-passive-1 flex min-h-[12rem] items-center justify-center gap-2" role="status">
                 <Spinner className="h-5 w-5" />
-                Loading preview viewer...
+                {t('inlineAttachmentLoadingViewer')}
               </div>
             }
           >
@@ -368,43 +372,39 @@ const InlineFileComponent = ({
               </div>
             ) : (
               <div className="h-[clamp(16rem,55vh,40rem)] w-full overflow-hidden" data-super-widget-layout="media">
-                <TextPreview
-                  bytes={currentPreviewLoad.bytes}
-                  fileName={fileName ?? 'Untitled file'}
-                  mimeType={mimeType}
-                />
+                <TextPreview bytes={currentPreviewLoad.bytes} fileName={fileName ?? ''} mimeType={mimeType} />
               </div>
             )}
           </Suspense>
         ) : currentPreviewLoad?.status === 'error' ? (
           <div className="border-border text-danger flex min-h-[12rem] flex-col items-center justify-center gap-3 rounded border p-4 text-center">
-            This file could not be previewed safely. You can retry or save it to Files below.
+            {t('inlineAttachmentPreviewFailed')}
             <button
               className="border-border bg-default text-text hover:bg-contrast rounded border px-2.5 py-1.5 text-sm"
               onClick={() => setRetryGeneration((generation) => generation + 1)}
               type="button"
             >
-              Retry preview
+              {t('inlineAttachmentRetryPreview')}
             </button>
           </div>
         ) : requiresFetchedBytes ? (
           <div
             className="text-passive-1 flex min-h-[12rem] items-center justify-center gap-2"
             role="status"
-            aria-label="Loading file preview"
+            aria-label={t('inlineAttachmentLoadingFile')}
           >
             <Spinner className="h-5 w-5" />
-            Loading file preview...
+            {t('inlineAttachmentLoadingFile')}
           </div>
         ) : (
           <div className="border-border text-passive-1 rounded border p-4 text-center">
-            Preview is not available for this file type. You can save it to Files below.
+            {t('inlineAttachmentUnsupported')}
           </div>
         )}
       </div>
       {saveError && (
         <div className="text-danger mx-auto mt-2 text-center text-sm" role="alert">
-          {saveError}
+          {t(saveError)}
         </div>
       )}
       <button
@@ -424,12 +424,12 @@ const InlineFileComponent = ({
         {isSaving ? (
           <>
             <Spinner className="h-4 w-4" />
-            Saving...
+            {t('inlineAttachmentSaving')}
           </>
         ) : (
           <>
             <Icon type="download" />
-            {saveError ? 'Retry save' : 'Save to Files'}
+            {t(saveError ? 'inlineAttachmentRetrySave' : 'inlineAttachmentSaveToFiles')}
           </>
         )}
       </button>

@@ -2,15 +2,12 @@
  * @jest-environment jsdom
  */
 import { WebApplication } from '@/Application/WebApplication'
-import { ContentType, FileItem } from '@standardnotes/snjs'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { ContentType, FileDownloadProgress, FileItem } from '@standardnotes/snjs'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import FilePreview, { PREVIEW_TOTAL_DEADLINE_MS } from './FilePreview'
 
-jest.mock('react-i18next', () => {
-  const t = (key: string) => key
-  return { useTranslation: () => ({ t }) }
-})
 jest.mock('./PreviewComponent', () => ({
   __esModule: true,
   default: ({ bytes, file }: { bytes: Uint8Array; file: FileItem }) => {
@@ -47,29 +44,35 @@ describe('FilePreview under local item churn', () => {
   let container: HTMLElement
   let root: Root
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     act(() => root.unmount())
     container.remove()
     jest.clearAllMocks()
+    await changeLanguage('en-US')
   })
 
   const mountPreview = () => {
     let currentFile: FileItem | undefined = baseFile
     const fileObservers: ((event: FileStreamEvent) => void)[] = []
     const downloads: {
-      emit: (chunk: Uint8Array) => Promise<void>
+      emit: (chunk: Uint8Array, progress?: FileDownloadProgress) => Promise<void>
       resolve: (error: undefined) => void
       signal: AbortSignal
     }[] = []
     const downloadFile = jest.fn(
-      (_file: FileItem, emit: (chunk: Uint8Array) => Promise<void>, options: { signal: AbortSignal }) =>
-        new Promise<undefined>((resolve) => downloads.push({ emit, resolve, signal: options.signal })),
+      (
+        _file: FileItem,
+        emit: (chunk: Uint8Array, progress?: FileDownloadProgress) => Promise<void>,
+        options: { signal: AbortSignal },
+      ) => new Promise<undefined>((resolve) => downloads.push({ emit, resolve, signal: options.signal })),
     )
     const application = {
       isAuthorizedToRenderItem: jest.fn(() => true),
@@ -155,6 +158,38 @@ describe('FilePreview under local item churn', () => {
     expect(container.textContent).toContain('decrypted-preview:7,8,9')
   })
 
+  it('updates download progress during a language change without replacing the transfer or rendered preview', async () => {
+    const { application, downloadFile, downloads } = mountPreview()
+    await act(async () => root.render(createElement(FilePreview, { application, file: baseFile })))
+    const firstChunk = new Uint8Array([1, 2])
+    await act(() =>
+      downloads[0].emit(firstChunk, {
+        encryptedFileSize: 64,
+        encryptedBytesDownloaded: 32,
+        encryptedBytesRemaining: 32,
+        percentComplete: 50,
+        source: 'memcache',
+      }),
+    )
+    expect(container.textContent).toContain('Loading file “notes.txt” from cache')
+
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.textContent).toContain('A carregar o ficheiro «notes.txt» da cache')
+    expect(downloads[0].signal.aborted).toBe(false)
+    expect(downloadFile).toHaveBeenCalledTimes(1)
+    expect([...firstChunk]).toEqual([1, 2])
+
+    await act(async () => {
+      await downloads[0].emit(new Uint8Array([3]))
+      downloads[0].resolve(undefined)
+    })
+    const preview = container.querySelector('[data-preview-name="notes.txt"]')
+    expect(preview?.textContent).toBe('decrypted-preview:1,2,3')
+    await act(() => changeLanguage('en-US'))
+    expect(container.querySelector('[data-preview-name="notes.txt"]')).toBe(preview)
+    expect(downloadFile).toHaveBeenCalledTimes(1)
+  })
+
   it('still restarts when the stored payload really is replaced', async () => {
     const { application, downloadFile, downloads, publish } = mountPreview()
 
@@ -188,7 +223,7 @@ describe('FilePreview under local item churn', () => {
       await publish({ ...baseFile, remoteIdentifier: 'churn-remote-v3' } as FileItem)
 
       expect(downloadFile).toHaveBeenCalledTimes(callsBeforeDeadline)
-      expect(container.textContent).toContain('filePreviewKeptRestarting')
+      expect(container.textContent).toContain('The file record kept changing while the preview was loading')
       expect(container.textContent).not.toContain('spinner')
     } finally {
       jest.useRealTimers()

@@ -6,10 +6,12 @@
 import { filesLabels } from './fileAndPolicyLabels'
 import cameraCapture from './cameraCapture'
 import fileTopics from './fileTopics'
+import inlineAttachmentPreview from './inlineAttachmentPreview'
 
 const files = {
   ...filesLabels,
   ...fileTopics,
+  ...inlineAttachmentPreview,
   ...cameraCapture,
   searchAttachmentContents: 'Search file contents',
   attachmentSearchQuery: 'Text to find',

@@ -5,6 +5,7 @@ import { createRoot, Root } from 'react-dom/client'
 import InlineFileComponent, { INLINE_PREVIEW_IDLE_TIMEOUT_MS, INLINE_SAVE_IDLE_TIMEOUT_MS } from './InlineFileComponent'
 import { InlineFileNode } from './InlineFileNode'
 import { MAX_LOCAL_FILE_SIZE } from '@/Constants/Constants'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 const mockEditor = {
   registerCommand: jest.fn(() => jest.fn()),
@@ -75,7 +76,9 @@ describe('InlineFileComponent PDF preview', () => {
   let originalFetch: typeof globalThis.fetch
   let originalIntersectionObserver: typeof IntersectionObserver | undefined
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
@@ -89,12 +92,13 @@ describe('InlineFileComponent PDF preview', () => {
     URL.revokeObjectURL = jest.fn()
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     act(() => root.unmount())
     container.remove()
     globalThis.fetch = originalFetch
     ;(globalThis as { IntersectionObserver?: typeof IntersectionObserver }).IntersectionObserver =
       originalIntersectionObserver
+    await changeLanguage('en-US')
   })
 
   const renderInline = async ({
@@ -132,6 +136,25 @@ describe('InlineFileComponent PDF preview', () => {
       await Promise.resolve()
     })
   }
+
+  it('updates attachment controls without remounting the loaded preview or fetching it again', async () => {
+    const fetchMock = jest.fn().mockResolvedValue(streamResponse(Uint8Array.from([37, 80, 68, 70])))
+    globalThis.fetch = fetchMock as typeof globalThis.fetch
+    await renderInline({
+      src: 'https://files.example.test/note.pdf',
+      mimeType: 'application/pdf',
+      fileName: 'note.pdf',
+    })
+    const preview = container.querySelector('[data-inline-pdf-bytes="37,80,68,70"]')
+    expect(preview).not.toBeNull()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(container.textContent).toContain('Save to Files')
+
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.textContent).toContain('Guardar em Ficheiros')
+    expect(container.querySelector('[data-inline-pdf-bytes="37,80,68,70"]')).toBe(preview)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
 
   it('loads inline PDF bytes without an object embed or credential/referrer leakage', async () => {
     const bytes = Uint8Array.from([37, 80, 68, 70])
@@ -436,7 +459,7 @@ describe('InlineFileComponent PDF preview', () => {
           .find((button) => button.textContent === 'Save to Files')
           ?.click()
       })
-      expect(container.textContent).toContain('Saving...')
+      expect(container.textContent).toContain('Saving…')
 
       await act(async () => {
         jest.advanceTimersByTime(INLINE_SAVE_IDLE_TIMEOUT_MS)
@@ -447,7 +470,7 @@ describe('InlineFileComponent PDF preview', () => {
       expect(signal?.aborted).toBe(true)
       expect(container.querySelector('[role="alert"]')?.textContent).toContain('stopped responding')
       expect(container.textContent).toContain('Retry save')
-      expect(container.textContent).not.toContain('Saving...')
+      expect(container.textContent).not.toContain('Saving…')
     } finally {
       jest.useRealTimers()
     }
@@ -480,7 +503,7 @@ describe('InlineFileComponent PDF preview', () => {
 
     expect(signal?.aborted).toBe(true)
     expect(mockApplication.filesController.uploadNewFile).not.toHaveBeenCalled()
-    expect(container.textContent).not.toContain('Saving...')
+    expect(container.textContent).not.toContain('Saving…')
     expect(container.querySelector('[role="alert"]')).toBeNull()
   })
 })

@@ -1,6 +1,6 @@
 import type { WebApplication } from '@/Application/WebApplication'
 import { concatenateUint8Arrays } from '@/Utils'
-import { ContentType, FileDownloadProgress, FileItem, fileProgressToHumanReadableString } from '@standardnotes/snjs'
+import { ContentType, FileDownloadProgress, FileItem } from '@standardnotes/snjs'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import Spinner from '@/Components/Spinner/Spinner'
 import FilePreviewError from './FilePreviewError'
@@ -37,6 +37,20 @@ type Props = {
 type DownloadedPreview = {
   identity: string
   bytes: Uint8Array
+}
+
+type PreviewDownloadError =
+  { key: 'filePreviewKeptRestarting' | 'filePreviewTooLarge' | 'errorLoadingFile' } | { detail: string }
+
+const previewDownloadProgressCopy = {
+  network: 'inlineAttachmentDownloading',
+  memcache: 'inlineAttachmentDownloadingCache',
+  local: 'inlineAttachmentDownloadingBackup',
+} as const
+
+function previewDownloadError(error: unknown): PreviewDownloadError {
+  const detail = sanitizeFileErrorDetail(error)
+  return detail === undefined ? { key: 'errorLoadingFile' } : { detail }
 }
 
 /**
@@ -147,7 +161,7 @@ const FilePreview = ({
   setFloat,
   isImageSelected,
 }: Props) => {
-  const { t } = useTranslation('files')
+  const { t, i18n } = useTranslation('files')
   const authoritativeFile = useAuthoritativeFile(application, file)
   const isAuthorized = useItemAuthorization(application, authoritativeFile)
   const authorizationRef = useRef(isAuthorized)
@@ -180,7 +194,7 @@ const FilePreview = ({
   const [downloadProgress, setDownloadProgress] = useState<FileDownloadProgress | undefined>()
   const [downloadedPreview, setDownloadedPreview] = useState<DownloadedPreview>()
   const [retryGeneration, setRetryGeneration] = useState(0)
-  const [downloadError, setDownloadError] = useState<string>()
+  const [downloadError, setDownloadError] = useState<PreviewDownloadError>()
   const downloadedBytes =
     downloadIdentity !== undefined && downloadedPreview?.identity === downloadIdentity
       ? downloadedPreview.bytes
@@ -223,7 +237,7 @@ const FilePreview = ({
     if (deadlineAtRef.current !== 0 && Date.now() >= deadlineAtRef.current) {
       setIsDownloading(false)
       setDownloadProgress(undefined)
-      setDownloadError(t('filePreviewKeptRestarting'))
+      setDownloadError({ key: 'filePreviewKeptRestarting' })
       return
     }
     if (deadlineAtRef.current === 0) {
@@ -333,7 +347,7 @@ const FilePreview = ({
           }
           if (exceededPreviewLimit) {
             wipeChunks(chunks)
-            setDownloadError(t('filePreviewTooLarge'))
+            setDownloadError({ key: 'filePreviewTooLarge' })
             return
           }
 
@@ -354,7 +368,7 @@ const FilePreview = ({
             if (outcome.kind === 'thrown' && !isAbortLikeError(failure)) {
               console.error(failure)
             }
-            setDownloadError(sanitizeFileErrorDetail(failure) ?? t('errorLoadingFile'))
+            setDownloadError(previewDownloadError(failure))
             return
           }
 
@@ -395,7 +409,7 @@ const FilePreview = ({
       console.error(error)
       setIsDownloading(false)
       setDownloadProgress(undefined)
-      setDownloadError(sanitizeFileErrorDetail(error) ?? t('errorLoadingFile'))
+      setDownloadError(previewDownloadError(error))
     })
 
     return () => {
@@ -404,16 +418,7 @@ const FilePreview = ({
       activeAbortController?.abort()
       wipeChunks(activeChunks)
     }
-  }, [
-    application,
-    downloadIdentity,
-    canPreviewFile,
-    downloadedBytes,
-    isAuthorized,
-    previewByteLimit,
-    retryGeneration,
-    t,
-  ])
+  }, [application, downloadIdentity, canPreviewFile, downloadedBytes, isAuthorized, previewByteLimit, retryGeneration])
 
   const authorizeCurrentFile = useCallback(async () => {
     const currentFile = application.items.findItem<FileItem>(file.uuid)
@@ -457,18 +462,30 @@ const FilePreview = ({
     )
   }
 
+  const errorMessage = downloadError
+    ? 'key' in downloadError
+      ? t(downloadError.key)
+      : downloadError.detail
+    : authoritativeFile && isFilePreviewable(authoritativeFile) && !canPreviewFile
+      ? t('filePreviewTooLarge')
+      : undefined
+
   return isDownloading ? (
     <div className="flex flex-grow flex-col items-center justify-center">
       <div className="flex items-center">
-        <Spinner className="mr-3 h-5 w-5" />
+        <Spinner className="me-3 h-5 w-5" />
         {downloadProgress && (
-          <div className="text-base font-semibold">{Math.floor(downloadProgress.percentComplete)}%</div>
+          <div className="text-base font-semibold">
+            {new Intl.NumberFormat(i18n.resolvedLanguage ?? i18n.language, { style: 'percent' }).format(
+              Math.floor(downloadProgress.percentComplete) / 100,
+            )}
+          </div>
         )}
       </div>
       {downloadProgress ? (
         <span className="mt-3">
-          {fileProgressToHumanReadableString(downloadProgress, authoritativeFile?.name ?? file.name, {
-            showPercent: false,
+          {t(previewDownloadProgressCopy[downloadProgress.source], {
+            name: authoritativeFile?.name ?? file.name,
           })}
         </span>
       ) : (
@@ -500,12 +517,7 @@ const FilePreview = ({
       filesController={application.filesController}
       tryAgainCallback={retryPreview}
       isFilePreviewable={canPreviewFile}
-      errorMessage={
-        downloadError ??
-        (authoritativeFile && isFilePreviewable(authoritativeFile) && !canPreviewFile
-          ? t('filePreviewTooLarge')
-          : undefined)
-      }
+      errorMessage={errorMessage}
     />
   )
 }

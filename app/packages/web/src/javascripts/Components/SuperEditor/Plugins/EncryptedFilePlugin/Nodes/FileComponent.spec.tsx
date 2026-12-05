@@ -3,6 +3,7 @@
 import { FileItem } from '@standardnotes/snjs'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import FileComponent from './FileComponent'
 
 const mockEditor = {
@@ -37,7 +38,6 @@ jest.mock('@/Components/FilePreview/FilePreview', () => ({
 }))
 jest.mock('mobx-react-lite', () => ({ observer: <T,>(component: T) => component }))
 jest.mock('@/Components/Icon/Icon', () => ({ __esModule: true, default: () => null }))
-jest.mock('@standardnotes/filepicker', () => ({ formatSizeToReadableString: () => '1 KB' }))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -74,7 +74,9 @@ describe('FileComponent live attachment recovery', () => {
     })
   }
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
@@ -96,13 +98,14 @@ describe('FileComponent live attachment recovery', () => {
     }
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     if (mounted) {
       act(() => root.unmount())
     }
     container.remove()
     ;(globalThis as { IntersectionObserver?: typeof IntersectionObserver }).IntersectionObserver =
       originalIntersectionObserver
+    await changeLanguage('en-US')
   })
 
   it('recovers when a synced FileItem arrives later, falls back without IntersectionObserver, and clears on removal', async () => {
@@ -120,14 +123,20 @@ describe('FileComponent live attachment recovery', () => {
       await Promise.resolve()
     })
 
-    expect(container.querySelector('[data-file-preview="file-1"]')).not.toBeNull()
+    const preview = container.querySelector('[data-file-preview="file-1"]')
+    expect(preview).not.toBeNull()
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.querySelector('[aria-label="Recolher ficheiro"]')?.getAttribute('aria-expanded')).toBe('true')
+    expect(container.querySelector('[data-file-preview="file-1"]')).toBe(preview)
+    expect(mockApplication.items.streamItems).toHaveBeenCalledTimes(1)
+    expect(mockEditor.update).not.toHaveBeenCalled()
 
     const removed = currentFile
     currentFile = undefined
     act(() => streamObserver({ changed: [], inserted: [], removed: [removed] }))
 
     expect(container.querySelector('[data-file-preview]')).toBeNull()
-    expect(container.textContent).toContain('Unable to find file file-1')
+    expect(container.textContent).toContain('Não foi possível encontrar o ficheiro file-1')
   })
 
   it('disposes the FileItem stream subscription', () => {

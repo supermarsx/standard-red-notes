@@ -1,0 +1,27 @@
+const inlineAttachmentPreview = {
+  inlineAttachmentPreviewDeferred: 'Preview loads when this attachment is near the viewport.',
+  inlineAttachmentLoadPreview: 'Load preview',
+  inlineAttachmentLoadingViewer: 'Loading preview viewer…',
+  inlineAttachmentPreviewFailed: 'This file could not be previewed safely. You can retry or save it to Files below.',
+  inlineAttachmentRetryPreview: 'Retry preview',
+  inlineAttachmentLoadingFile: 'Loading file preview…',
+  inlineAttachmentUnsupported: 'Preview is not available for this file type. You can save it to Files below.',
+  inlineAttachmentSaveFailed: 'This file could not be saved. Please retry.',
+  inlineAttachmentTooLarge: 'This file exceeds the maximum supported attachment size.',
+  inlineAttachmentSourceTimeout: 'The file source stopped responding. Please retry.',
+  inlineAttachmentSaving: 'Saving…',
+  inlineAttachmentRetrySave: 'Retry save',
+  inlineAttachmentSaveToFiles: 'Save to Files',
+  inlineAttachmentUploading: 'Uploading file “{{name}}”… ({{percent}})',
+  inlineAttachmentUploadProgress: 'File upload progress',
+  inlineAttachmentMissingFile: 'Unable to find file {{id}}',
+  inlineAttachmentExpand: 'Expand file preview',
+  inlineAttachmentExpandName: 'Expand “{{name}}”',
+  inlineAttachmentZoomablePreview: 'Double-click to open zoomable preview',
+  inlineAttachmentCollapse: 'Collapse file',
+  inlineAttachmentDownloading: 'Downloading file “{{name}}”',
+  inlineAttachmentDownloadingCache: 'Loading file “{{name}}” from cache',
+  inlineAttachmentDownloadingBackup: 'Loading file “{{name}}” from backup',
+}
+
+export default inlineAttachmentPreview
