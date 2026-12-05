@@ -1,5 +1,7 @@
 import { FunctionComponent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type adminUserFeatures from '@/Internationalization/Resources/en/adminUserFeatures'
+import { NextcloudBackupFrequency } from '@/Components/Preferences/Panes/Backups/NextcloudBackupSettings'
 import {
   type AdminUserFeatureFlagsResponse,
   type AdminUserStorageUsage,
@@ -227,22 +229,42 @@ type AdminStorageReading =
 /** True only while the pane holds figures it actually read for this user. */
 const storageWasRead = (reading: AdminStorageReading): boolean => reading.state === 'reported'
 
+type AdminStorageText = (
+  key: keyof typeof adminUserFeatures | 'deviceStorageUnlimited',
+  values?: Record<string, string>,
+) => string
+
+const formatNextcloudFrequency = (frequency: string | null, t: AdminStorageText): string => {
+  switch (frequency) {
+    case NextcloudBackupFrequency.Daily:
+      return t('adminUserFeatureFrequencyDaily')
+    case NextcloudBackupFrequency.Weekly:
+      return t('adminUserFeatureFrequencyWeekly')
+    case NextcloudBackupFrequency.Monthly:
+      return t('adminUserFeatureFrequencyMonthly')
+    case NextcloudBackupFrequency.Disabled:
+      return t('adminUserFeatureFrequencyDisabled')
+    default:
+      return frequency || t('adminUserFeatureNotSet')
+  }
+}
+
 /**
  * The usage half of the readout. Only a figure the server actually sent prints as
  * a size; every other answer says what happened instead of naming a quantity.
  */
-const describeStorageUsage = (reading: AdminStorageReading): string => {
+const describeStorageUsage = (reading: AdminStorageReading, t: AdminStorageText): string => {
   if (reading.state === 'not-attempted') {
-    return 'not read yet'
+    return t('adminUserFeatureNotRead')
   }
   if (reading.state === 'loading') {
-    return 'reading…'
+    return t('adminUserFeatureReading')
   }
   if (reading.state === 'failed') {
-    return 'could not be read'
+    return t('adminUserFeatureReadFailed')
   }
   if (reading.state === 'unsupported') {
-    return 'not reported by this server'
+    return t('adminUserFeatureUnsupported')
   }
   /**
    * *** `hasSubscription` IS NOT CONSULTED HERE, AND USED TO BE. ***
@@ -260,22 +282,25 @@ const describeStorageUsage = (reading: AdminStorageReading): string => {
    * subscription row, so this was every account. All seven of this pane's storage
    * cases passed `hasSubscription: true`, which is why it survived.
    */
-  return describeAdminStorageUsed(reading.storage.uploadBytesUsed).label
+  const used = describeAdminStorageUsed(reading.storage.uploadBytesUsed)
+  if (used.state === 'not-reported') return t('adminUserFeatureNotReported')
+  if (used.state === 'invalid') return t('adminUserFeatureInvalid', { value: String(reading.storage.uploadBytesUsed) })
+  return used.label
 }
 
 /** The limit half of the readout, under the same rule. */
-const describeStorageLimit = (reading: AdminStorageReading): string => {
+const describeStorageLimit = (reading: AdminStorageReading, t: AdminStorageText): string => {
   if (reading.state === 'not-attempted') {
-    return 'not read yet'
+    return t('adminUserFeatureNotRead')
   }
   if (reading.state === 'loading') {
-    return 'reading…'
+    return t('adminUserFeatureReading')
   }
   if (reading.state === 'failed') {
-    return 'could not be read'
+    return t('adminUserFeatureReadFailed')
   }
   if (reading.state === 'unsupported') {
-    return 'not reported by this server'
+    return t('adminUserFeatureUnsupported')
   }
   const limit = describeAdminStorageLimit(reading.storage.uploadBytesLimit)
   /**
@@ -292,8 +317,13 @@ const describeStorageLimit = (reading: AdminStorageReading): string => {
    * unconditionally, overwriting a real stored allowance with a guess.
    */
   if (!reading.storage.hasSubscription && limit.state === 'not-set') {
-    return 'Unlimited (none stored, no subscription record)'
+    return t('adminUserFeatureUnlimitedNoRecord')
   }
+  if (limit.state === 'unlimited') return t('deviceStorageUnlimited')
+  if (limit.state === 'not-set') return t('adminUserFeatureNotSet')
+  if (limit.state === 'invalid')
+    return t('adminUserFeatureInvalid', { value: String(reading.storage.uploadBytesLimit) })
+  if (limit.state === 'no-allowance') return t('adminUserFeatureNoAllowance')
   return limit.label
 }
 
@@ -302,18 +332,20 @@ const describeStorageLimit = (reading: AdminStorageReading): string => {
  * This is the line that stops an unread figure from passing for a measurement,
  * and it is also where a measured zero says it is one.
  */
-const describeStorageEvidence = (reading: AdminStorageReading): string | null => {
+const describeStorageEvidence = (reading: AdminStorageReading, t: AdminStorageText): string | null => {
   if (reading.state === 'not-attempted') {
-    return 'These figures have not been read for this user yet.'
+    return t('adminUserFeatureEvidenceNotRead')
   }
   if (reading.state === 'loading') {
-    return 'Reading this user’s storage figures from the server…'
+    return t('adminUserFeatureEvidenceReading')
   }
   if (reading.state === 'failed') {
-    return `The read failed${reading.message ? ` (${reading.message})` : ''}, so neither figure above is a measurement.`
+    return reading.message
+      ? t('adminUserFeatureEvidenceFailedDetail', { detail: reading.message })
+      : t('adminUserFeatureEvidenceFailed')
   }
   if (reading.state === 'unsupported') {
-    return 'This server answered without any storage figures for this user, so neither figure above is a measurement.'
+    return t('adminUserFeatureEvidenceUnsupported')
   }
   const used = describeAdminStorageUsed(reading.storage.uploadBytesUsed)
   const limit = describeAdminStorageLimit(reading.storage.uploadBytesLimit)
@@ -328,36 +360,28 @@ const describeStorageEvidence = (reading: AdminStorageReading): string | null =>
    * whether there are any; the two figures speak for themselves below.
    */
   if (!reading.storage.hasSubscription) {
-    notes.push(
-      'This account has no subscription record, so its figures are kept under the account’s own uuid (the normal arrangement when entitlements are included rather than provisioned). That is where the server read them from.',
-    )
+    notes.push(t('adminUserFeatureEvidenceAccountScope'))
   }
 
   if (used.state === 'not-reported') {
-    notes.push(
-      'The server holds no FILE_UPLOAD_BYTES_USED figure for this user, so the usage above is NOT a measured zero. That counter is written only when an upload succeeds, and upload tokens are issued with zero bytes used until it exists — so an account whose uploads have never worked looks exactly like an account with no files. Recalculate storage quota below measures it from the files actually stored.',
-    )
+    notes.push(t('adminUserFeatureEvidenceCounterMissing'))
   } else if (used.state === 'invalid') {
-    notes.push('The server sent a usage figure that cannot be a size. Recalculate storage quota below replaces it.')
+    notes.push(t('adminUserFeatureEvidenceCounterInvalid'))
   } else if (reading.storage.uploadBytesUsed === 0) {
-    notes.push('The server reports zero stored file bytes for this user — a measured zero, not a missing figure.')
+    notes.push(t('adminUserFeatureEvidenceCounterZero'))
   }
 
   if (limit.state === 'not-set' && !reading.storage.hasSubscription) {
     // The row-less case has a DIFFERENT effective allowance from the subscribed
     // one, so it gets a different sentence. CreateValetToken's free branch mints
     // -1 when nothing is stored; the plan default never enters it.
-    notes.push(
-      'No per-user limit is stored and this account has no subscription record, so upload tokens are minted with an unlimited allowance. Set an explicit limit to cap it.',
-    )
+    notes.push(t('adminUserFeatureEvidenceDefaultUnlimited'))
   } else if (limit.state === 'not-set') {
-    notes.push(
-      'No per-user limit is stored, so the subscription plan’s own default applies. That default is 0 bytes — every upload refused — for a plan whose role grants no file-storage permission, so this is not the same as an unlimited allowance. Set an explicit limit, or Unlimited, to settle it.',
-    )
+    notes.push(t('adminUserFeatureEvidencePlanLimit'))
   } else if (limit.state === 'no-allowance') {
-    notes.push('A stored limit of 0 bytes refuses every upload. That is an allowance of nothing, not an absent limit.')
+    notes.push(t('adminUserFeatureEvidenceNoAllowance'))
   } else if (limit.state === 'invalid') {
-    notes.push('The stored limit cannot be a size; -1 is the only value the files server reads as unlimited.')
+    notes.push(t('adminUserFeatureEvidenceLimitInvalid'))
   }
 
   return notes.length === 0 ? null : notes.join(' ')
@@ -419,6 +443,7 @@ type Props = {
 const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden, email, setEmail, user, setUser }) => {
   const { t, i18n } = useTranslation(['settings', 'account', 'common'])
   const usageText: AdminUsageText = (key, values) => t(key, { ...values })
+  const storageText: AdminStorageText = (key, values) => t(key, { ...values })
   const filterId = useId()
   const lookupEmailId = useId()
   const language = i18n.resolvedLanguage
@@ -466,6 +491,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
   // this user" stay four different facts rather than collapsing into one value
   // that then printed as a measurement.
   const [storageReading, setStorageReading] = useState<AdminStorageReading>({ state: 'not-attempted' })
+  const storageEvidence = describeStorageEvidence(storageReading, storageText)
   /**
    * The SELECTED user's stored NOTE bytes — the other half of their space, and the
    * half no endpoint published for anybody but the caller until the syncing server
@@ -1309,7 +1335,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
     if (!storageWasRead(storageReading)) {
       addToast({
         type: ToastType.Error,
-        message: 'This user’s current storage limit has not been read, so a new one cannot be saved yet.',
+        message: t('adminUserFeatureSaveUnread'),
       })
       return
     }
@@ -1321,7 +1347,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
     } else {
       const amount = Number(storageLimitValue)
       if (!Number.isFinite(amount) || amount <= 0) {
-        addToast({ type: ToastType.Error, message: 'Enter a storage limit greater than zero, or choose Unlimited.' })
+        addToast({ type: ToastType.Error, message: t('adminUserFeatureSaveInvalid') })
         return
       }
       bytesValue = String(
@@ -1337,19 +1363,19 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
         bytesValue,
       )
       if (isErrorResponse(response)) {
-        addToast({ type: ToastType.Error, message: 'Failed to update storage limit.' })
+        addToast({ type: ToastType.Error, message: t('adminUserFeatureSaveFailed') })
         return
       }
-      addToast({ type: ToastType.Success, message: 'Storage limit saved. It applies to new uploads.' })
+      addToast({ type: ToastType.Success, message: t('adminUserFeatureSaveSuccess') })
       // Re-read so the display reflects the canonical stored value.
       await loadFlags(user.uuid)
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to update storage limit.' })
+      addToast({ type: ToastType.Error, message: t('adminUserFeatureSaveFailed') })
     } finally {
       setSavingStorageLimit(false)
     }
-  }, [application, user, storageLimitUnit, storageLimitValue, storageReading, loadFlags])
+  }, [application, user, storageLimitUnit, storageLimitValue, storageReading, loadFlags, t])
 
   const applyBan = useCallback(async () => {
     if (!user) {
@@ -2227,6 +2253,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                   <Text>{t('adminUserUsageAccessHelp')}</Text>
                 </div>
                 <Switch
+                  aria-label={t('adminUserBulkAiAccess')}
                   checked={aiEnabled}
                   disabled={savingAiEnabled}
                   onChange={(checked) => void toggleAiEnabled(checked)}
@@ -2376,10 +2403,11 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
               <div className="flex items-center justify-between gap-2">
                 <div className="flex flex-col">
-                  <Subtitle>Collaboration</Subtitle>
-                  <Text>Allow this user to create shared vaults and invite collaborators.</Text>
+                  <Subtitle>{t('adminUserBulkCollaboration')}</Subtitle>
+                  <Text>{t('adminUserFeatureCollaborationHelp')}</Text>
                 </div>
                 <Switch
+                  aria-label={t('adminUserBulkCollaboration')}
                   checked={collaborationEnabled}
                   onChange={(checked) =>
                     void toggleUserFlag(
@@ -2387,7 +2415,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                       checked,
                       setCollaborationEnabled,
                       collaborationEnabled,
-                      'Failed to update collaboration access.',
+                      t('adminUserFeatureCollaborationFailed'),
                     )
                   }
                 />
@@ -2397,14 +2425,11 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
               <div className="flex items-center justify-between gap-2">
                 <div className="flex flex-col">
-                  <Subtitle>Live sync (LIVE_SYNC_ENABLED)</Subtitle>
-                  <Text>
-                    Push real-time updates to this user&apos;s other devices. Disabling keeps manual sync working: their
-                    socket still carries invitations, collaboration and API calls, and note syncing falls back to HTTP
-                    with the code LIVE_SYNC_DISABLED.
-                  </Text>
+                  <Subtitle>{t('adminUserBulkLiveSync')}</Subtitle>
+                  <Text>{t('adminUserFeatureLiveSyncHelp')}</Text>
                 </div>
                 <Switch
+                  aria-label={t('adminUserBulkLiveSync')}
                   checked={liveSyncEnabled}
                   onChange={(checked) =>
                     void toggleUserFlag(
@@ -2412,7 +2437,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                       checked,
                       setLiveSyncEnabled,
                       liveSyncEnabled,
-                      'Failed to update live sync access.',
+                      t('adminUserFeatureLiveSyncFailed'),
                     )
                   }
                 />
@@ -2422,15 +2447,11 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
               <div className="flex items-center justify-between gap-2">
                 <div className="flex flex-col">
-                  <Subtitle>Server-side OCR</Subtitle>
-                  <Text>
-                    Allow this user to run PDF OCR on the server. WARNING: server OCR uploads decrypted PDF page images
-                    to the server, which <strong>leaves end-to-end encryption</strong> (the server can read that
-                    content), like the AI assistant. Browser OCR stays on the user's device and is unaffected. Requires
-                    the OCR_SERVER_ENABLED operator switch. Off by default.
-                  </Text>
+                  <Subtitle>{t('adminUserBulkOcr')}</Subtitle>
+                  <Text>{t('adminUserFeatureOcrHelp')}</Text>
                 </div>
                 <Switch
+                  aria-label={t('adminUserBulkOcr')}
                   checked={ocrServerAllowed}
                   onChange={(checked) =>
                     void toggleUserFlag(
@@ -2438,7 +2459,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                       checked,
                       setOcrServerAllowed,
                       ocrServerAllowed,
-                      'Failed to update server OCR access.',
+                      t('adminUserFeatureOcrFailed'),
                     )
                   }
                 />
@@ -2448,15 +2469,11 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
               <div className="flex items-center justify-between gap-2">
                 <div className="flex flex-col">
-                  <Subtitle>Workflows</Subtitle>
-                  <Text>
-                    Reveal the operator-configured n8n link to this user. n8n still requires its own account, login, and
-                    authorization; this switch does not provision or revoke n8n access. Any Standard Red Notes MCP
-                    credential is created and stored separately by an operator. Requires the WORKFLOWS_ENABLED operator
-                    switch. Off by default.
-                  </Text>
+                  <Subtitle>{t('workflows')}</Subtitle>
+                  <Text>{t('adminUserFeatureWorkflowsHelp')}</Text>
                 </div>
                 <Switch
+                  aria-label={t('workflows')}
                   checked={workflowsEnabled}
                   onChange={(checked) =>
                     void toggleUserFlag(
@@ -2464,7 +2481,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                       checked,
                       setWorkflowsEnabled,
                       workflowsEnabled,
-                      'Failed to update workflows access.',
+                      t('adminUserFeatureWorkflowsFailed'),
                     )
                   }
                 />
@@ -2474,28 +2491,19 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
               <div className="flex items-center justify-between gap-2">
                 <div className="flex flex-col">
-                  <Subtitle>Nextcloud backups</Subtitle>
-                  <Text>
-                    Allow scheduled encrypted backups of this user's data to their configured Nextcloud. Backups are
-                    end-to-end <strong>ciphertext</strong> &mdash; the content stays private and neither this server nor
-                    Nextcloud can read it. However, the dedicated Nextcloud{' '}
-                    <strong>app password is server-stored</strong> and grants Nextcloud file access, and the upload{' '}
-                    <strong>timing and size are exposed</strong> to the server and Nextcloud. Use a dedicated{' '}
-                    <strong>low-privilege Nextcloud app password</strong>. Requires the NEXTCLOUD_BACKUPS_ENABLED
-                    operator switch and the user's own URL/folder/frequency/app-password setup. Off by default.
-                  </Text>
+                  <Subtitle>{t('adminUserBulkNextcloud')}</Subtitle>
+                  <Text>{t('adminUserFeatureNextcloudHelp')}</Text>
                   <Text className="mt-1">
-                    Current state: cadence{' '}
-                    <strong>
-                      {nextcloudBackupFrequency && nextcloudBackupFrequency !== ''
-                        ? nextcloudBackupFrequency
-                        : 'not set'}
-                    </strong>
-                    , app password <strong>{nextcloudAppPasswordConfigured ? 'configured' : 'not configured'}</strong>.
-                    (The app password itself is never shown.)
+                    {t('adminUserFeatureNextcloudStatus', {
+                      frequency: formatNextcloudFrequency(nextcloudBackupFrequency, storageText),
+                      status: t(
+                        nextcloudAppPasswordConfigured ? 'adminUserTableConfigured' : 'adminUserTableNotConfigured',
+                      ),
+                    })}
                   </Text>
                 </div>
                 <Switch
+                  aria-label={t('adminUserBulkNextcloud')}
                   checked={nextcloudBackupAllowed}
                   onChange={(checked) =>
                     void toggleUserFlag(
@@ -2503,7 +2511,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                       checked,
                       setNextcloudBackupAllowed,
                       nextcloudBackupAllowed,
-                      'Failed to update Nextcloud backup access.',
+                      t('adminUserFeatureNextcloudFailed'),
                     )
                   }
                 />
@@ -2512,7 +2520,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
               <HorizontalSeparator classes="my-3" />
 
               <div className="border-border bg-default rounded-lg border p-4">
-                <Title>Storage</Title>
+                <Title>{t('storage')}</Title>
                 <AdminUserRevisionPolicy
                   application={application}
                   userUuid={user.uuid}
@@ -2530,27 +2538,27 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                 <HorizontalSeparator classes="my-3" />
 
                 <div className="flex flex-col gap-2">
-                  <Subtitle>File upload allowance</Subtitle>
+                  <Subtitle>{t('adminUserFeatureAllowance')}</Subtitle>
                   <div data-test-id="admin-storage-readout">
                     <Text>
-                      Upload quota counter: <strong>{describeStorageUsage(storageReading)}</strong>, limit:{' '}
-                      <strong>{describeStorageLimit(storageReading)}</strong>.
+                      {t('adminUserFeatureReadout', {
+                        used: describeStorageUsage(storageReading, storageText),
+                        limit: describeStorageLimit(storageReading, storageText),
+                      })}
                     </Text>
                   </div>
-                  <Text className="text-passive-1 text-xs">
-                    The server-reported upload quota counter may differ from the measured uploaded file data above.
-                  </Text>
+                  <Text className="text-passive-1 text-xs">{t('adminUserFeatureCounterDifference')}</Text>
                   {/* The evidence behind those two labels. Without it a figure the
                     server never sent reads exactly like one it measured. */}
-                  {storageReading.state === 'failed' && describeStorageEvidence(storageReading) !== null && (
+                  {storageReading.state === 'failed' && storageEvidence !== null && (
                     <div data-test-id="admin-storage-evidence">
-                      <Text className="text-passive-1">{describeStorageEvidence(storageReading)}</Text>
+                      <Text className="text-passive-1">{storageEvidence}</Text>
                     </div>
                   )}
                   {storageReading.state === 'failed' && (
                     <div>
                       <Button
-                        label="Retry storage read"
+                        label={t('adminUserFeatureRetry')}
                         onClick={() => {
                           if (user) {
                             void loadFlags(user.uuid)
@@ -2575,18 +2583,19 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                   <div className="mt-1 flex items-center gap-3">
                     <DecoratedInput
                       className={{ container: 'w-28' }}
-                      placeholder="e.g. 5"
+                      aria-label={t('adminUserFeatureLimitAmount')}
+                      placeholder={t('adminUserFeatureLimitExample')}
                       value={storageLimitUnit === 'unlimited' ? '' : storageLimitValue}
                       onChange={setStorageLimitValue}
                       type="number"
                       disabled={storageLimitUnit === 'unlimited' || !storageWasRead(storageReading)}
                     />
                     <Dropdown
-                      label="Storage limit unit"
+                      label={t('adminUserFeatureLimitUnit')}
                       items={[
                         { label: 'MB', value: 'MB' },
                         { label: 'GB', value: 'GB' },
-                        { label: 'Unlimited', value: 'unlimited' },
+                        { label: t('deviceStorageUnlimited'), value: 'unlimited' },
                       ]}
                       value={storageLimitUnit}
                       onChange={(value) => setStorageLimitUnit(value as 'MB' | 'GB' | 'unlimited')}
@@ -2594,28 +2603,21 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                     {/* Named apart from the AI request limit's own "Save limit"
                       above: two identically labelled buttons on one screen. */}
                     <Button
-                      label="Save storage limit"
+                      label={t('adminUserFeatureSaveLimit')}
                       onClick={() => void saveStorageLimit()}
                       disabled={savingStorageLimit || flagsLoading || !storageWasRead(storageReading)}
                     />
                   </div>
                   <details className="text-passive-1 mt-2 text-xs">
-                    <summary className="cursor-pointer">About the upload allowance</summary>
-                    <Text>
-                      Maximum total size of this user's files stored on the server. A new limit applies to new uploads;
-                      upload tokens issued before the change keep the previous limit until they expire. Notes and saved
-                      revisions are not charged against it.
-                    </Text>
-                    {storageReading.state !== 'failed' && describeStorageEvidence(storageReading) !== null && (
+                    <summary className="cursor-pointer">{t('adminUserFeatureAllowanceAbout')}</summary>
+                    <Text>{t('adminUserFeatureAllowanceDetail')}</Text>
+                    {storageReading.state !== 'failed' && storageEvidence !== null && (
                       <div data-test-id="admin-storage-evidence">
-                        <Text className="text-passive-1">{describeStorageEvidence(storageReading)}</Text>
+                        <Text className="text-passive-1">{storageEvidence}</Text>
                       </div>
                     )}
                     {storageReading.state === 'reported' && !storageReading.storage.hasSubscription && (
-                      <Text className="text-passive-1 text-xs">
-                        This account has no subscription record, so its limit is stored under the account’s own uuid.
-                        With none stored, upload tokens are minted with an unlimited allowance.
-                      </Text>
+                      <Text className="text-passive-1 text-xs">{t('adminUserFeatureAllowanceNoRecord')}</Text>
                     )}
                   </details>
                 </div>

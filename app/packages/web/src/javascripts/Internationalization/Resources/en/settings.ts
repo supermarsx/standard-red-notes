@@ -27,6 +27,7 @@ import adminUserDirectory from './adminUserDirectory'
 import adminUserAccess from './adminUserAccess'
 import adminUserMetering from './adminUserMetering'
 import adminUserRestrictions from './adminUserRestrictions'
+import adminUserFeatures from './adminUserFeatures'
 import assistantBehavior from './assistantBehavior'
 import assistantDirectModels from './assistantDirectModels'
 import adminRegistrationDetails from './adminRegistrationDetails'
@@ -100,6 +101,7 @@ const settings = {
   ...adminUserAccess,
   ...adminUserMetering,
   ...adminUserRestrictions,
+  ...adminUserFeatures,
   ...assistantBehavior,
   ...assistantDirectModels,
   ...adminRegistrationDetails,

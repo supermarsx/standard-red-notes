@@ -602,6 +602,37 @@ describe('AdminUsersTab — durable AI access control', () => {
 })
 
 describe('AdminUsersTab — authoritative per-user usage', () => {
+  it('switches storage evidence and feature labels without overwriting a draft storage limit', async () => {
+    const application = makeApplication()
+    application.legacyApi.adminGetUserFeatureFlags.mockResolvedValue({
+      data: {
+        flags: { NEXTCLOUD_BACKUP_FREQUENCY: 'weekly' },
+        nextcloudAppPasswordConfigured: true,
+        storage: { hasSubscription: false, uploadBytesUsed: 0, uploadBytesLimit: 5 * 1024 * 1024 },
+      },
+    })
+    await renderTab(application)
+    const draft = storageLimitInput()
+    expect(draft?.value).toBe('5')
+    await setInputValue(draft as HTMLInputElement, '12')
+    expect(storageReadout()).toContain('5 MB')
+    const calls = application.legacyApi.adminGetUserFeatureFlags.mock.calls.length
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.querySelector('input[aria-label="Valor do limite de armazenamento"]')).toBe(draft)
+      expect(draft?.value).toBe('12')
+      expect(storageReadout()).toContain('Contador da quota de carregamento: 0 B, limite: 5 MB.')
+      expect(storageEvidence()).toContain('O valor foi medido.')
+      expect(buttonWithText('Guardar limite de armazenamento')?.disabled).toBe(false)
+      expect(container.textContent).toContain('Frequência atual: Semanal.')
+      expect(container.textContent).toContain('LIVE_SYNC_DISABLED')
+      expect(container.textContent).toContain('OCR_SERVER_ENABLED')
+      expect(application.legacyApi.adminGetUserFeatureFlags).toHaveBeenCalledTimes(calls)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('renders rolling token limits, retained events, and persisted storage usage/quota', async () => {
     const application = makeApplication()
     application.legacyApi.adminGetUserUsage.mockResolvedValueOnce({
