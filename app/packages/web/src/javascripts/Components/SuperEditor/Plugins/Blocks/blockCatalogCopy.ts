@@ -9,6 +9,7 @@ const BLOCK_NAME_I18N_KEYS: Record<string, string> = {
   Callout: 'blockCallout',
   Comment: 'blockComment',
   Divider: 'blockDivider',
+  'Page break': 'layoutBreak_page',
   Collapsible: 'blockCollapsible',
   Symbol: 'blockSymbol',
   'Bulleted List': 'bulletedList',
@@ -44,6 +45,12 @@ const BLOCK_NAME_I18N_KEYS: Record<string, string> = {
   'Current date and time': 'blockCurrentDateTime',
   'Current time': 'blockCurrentTime',
   'Current date': 'blockCurrentDate',
+  Indent: 'settings:shortcutSettingsIndent',
+  Outdent: 'settings:shortcutSettingsOutdent',
+  'Align left': 'alignLeft',
+  'Align center': 'alignCenter',
+  'Align right': 'alignRight',
+  'Align justify': 'justify',
 }
 
 export const translateBlockName = (name: string, t: (key: string) => string): string => {

@@ -52,3 +52,28 @@ it('matches a displayed Kanban name after a language switch and continues to acc
     await changeLanguage('en-US')
   }
 })
+
+it('matches page breaks and shipment tracking by their current localized names', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const container = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(container)
+
+  try {
+    await act(() => root.render(<BlockPickerMenuPlugin />))
+    await act(() => mockSearch('saut de page'))
+    expect(mockOptions).toHaveLength(0)
+    await act(() => changeLanguage('fr'))
+    expect(mockOptions.map((option) => option.key)).toContain('Page break')
+    await act(() => mockSearch('suivi de colis'))
+    expect(mockOptions.map((option) => option.key)).toContain('Shipment Tracking')
+    await act(() => changeLanguage('ru'))
+    expect(mockOptions).toHaveLength(0)
+    await act(() => mockSearch('разрыв страницы'))
+    expect(mockOptions.map((option) => option.key)).toContain('Page break')
+  } finally {
+    act(() => root.unmount())
+    container.remove()
+    await changeLanguage('en-US')
+  }
+})
