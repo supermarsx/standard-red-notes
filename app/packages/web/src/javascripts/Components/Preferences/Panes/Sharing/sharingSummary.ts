@@ -33,16 +33,16 @@ export function deriveVaultRole(flags: { isOwner: boolean; isAdmin: boolean; isR
 }
 
 /** Human label for a role, for display in the overview. */
-export function formatVaultRole(role: VaultRole): string {
+export function formatVaultRole(role: VaultRole, t: (key: string) => string): string {
   switch (role) {
     case 'owner':
-      return 'Owner'
+      return t('overviewOwner')
     case 'admin':
-      return 'Admin'
+      return t('permission_admin')
     case 'readonly':
-      return 'Read-only'
+      return t('permission_read')
     default:
-      return 'Member'
+      return t('overviewMember')
   }
 }
 
@@ -65,22 +65,23 @@ export type SharedItemLike = {
 
 export type SharedItemGroup = {
   contentType: string
-  label: string
   count: number
   items: SharedItemLike[]
 }
 
 /** Friendly plural label for the content types we surface in the overview. */
-export function labelForContentType(contentType: string): string {
+export function labelForContentType(contentType: string, t: (key: string) => string): string {
   switch (contentType) {
     case 'Note':
-      return 'Notes'
+      return t('navigation:notes')
+    case 'Folder':
+      return t('navigation:folders')
     case 'Tag':
-      return 'Folders & Tags'
+      return t('navigation:tags')
     case 'SN|File':
-      return 'Files'
+      return t('navigation:files')
     case 'SN|SmartView':
-      return 'Smart Views'
+      return t('navigation:smartViews')
     default:
       return contentType
   }
@@ -111,13 +112,12 @@ export function groupSharedItemsByType(items: SharedItemLike[]): SharedItemGroup
   return [...byType.entries()]
     .map(([contentType, groupItems]) => ({
       contentType,
-      label: labelForContentType(contentType),
       count: groupItems.length,
       items: [...groupItems].sort((a, b) => (a.title || '').localeCompare(b.title || '')),
     }))
     .sort((a, b) => {
       const delta = orderOf(a.contentType) - orderOf(b.contentType)
-      return delta !== 0 ? delta : a.label.localeCompare(b.label)
+      return delta !== 0 ? delta : a.contentType.localeCompare(b.contentType)
     })
 }
 

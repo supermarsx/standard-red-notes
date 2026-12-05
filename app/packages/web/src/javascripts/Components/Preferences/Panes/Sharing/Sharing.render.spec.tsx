@@ -18,6 +18,7 @@
  * panel path, not re-testing the collaboration overview. The Shares child is
  * stubbed with a sentinel (its own render is covered elsewhere).
  */
+import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 
@@ -60,7 +61,9 @@ const makeApplication = () =>
 let container: HTMLElement
 let root: Root
 
-beforeEach(() => {
+beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -90,6 +93,60 @@ const clickTab = async (title: string) => {
 }
 
 describe('Sharing pane renders its two subtabs', () => {
+  it('relabels fetched vaults and invitations without refetching or changing member identities', async () => {
+    const vault = { uuid: 'v1', name: 'Team Atlas', systemIdentifier: 'vault-system', isSharedVaultListing: () => true }
+    const member = { uuid: 'membership', user_uuid: 'colleague', permission: 'write' }
+    const invite = { uuid: 'invite-1', permission: 'read' }
+    const record = { trusted: true, invite, message: { data: { metadata: { name: 'Incoming Atlas' } } } }
+    const getMembers = jest.fn(async () => [member])
+    const confirm = jest.fn(async () => false)
+    const app = makeApplication()
+    Object.assign(app, {
+      hasAccount: () => true,
+      featuresController: { isEntitledToSharedVaults: () => true },
+      contacts: { getAllContacts: () => [{ contactUuid: 'colleague', name: 'Ada Santos' }] },
+      vaults: { getVaults: () => [vault] },
+      alerts: { confirm },
+      vaultUsers: {
+        ...app.vaultUsers,
+        getSharedVaultUsersFromServer: getMembers,
+        isCurrentUserSharedVaultOwner: () => true,
+        isCurrentUserSharedVaultAdmin: () => true,
+        isCurrentUserReadonlyVaultMember: () => false,
+        isVaultUserOwner: () => false,
+      },
+      vaultInvites: {
+        ...app.vaultInvites,
+        getCachedPendingInviteRecords: () => [record],
+        getOutboundInvites: async () => [],
+      },
+      items: {
+        ...app.items,
+        items: [
+          { uuid: 'note1', title: 'Untitled', content_type: 'Note', key_system_identifier: 'vault-system' },
+          { uuid: 'note2', title: '', content_type: 'Note', key_system_identifier: 'vault-system' },
+        ],
+      },
+    })
+    await act(async () => root.render(createElement(Sharing, { application: app })))
+    expect(container.textContent).toContain('Sharing and collaboration')
+    const fetches = getMembers.mock.calls.length
+    await act(() => changeLanguage('pt-PT'))
+    expect(tabButtons()[0].textContent).toBe('Cofres partilhados')
+    expect(container.textContent).toContain('Proprietário')
+    expect(container.textContent).toContain('Leitura e escrita')
+    expect(container.textContent).toContain('Ada Santos')
+    expect(container.textContent).toContain('Incoming Atlas')
+    expect(container.textContent).toContain('Team Atlas')
+    expect(container.textContent).toContain('Untitled')
+    expect(container.textContent).toContain('Sem título')
+    expect(container.textContent).toContain('Itens partilhados: 2')
+    const decline = Array.from(container.querySelectorAll('button')).find((b) => b.textContent === 'Recusar')!
+    await act(async () => decline.click())
+    expect(confirm).toHaveBeenLastCalledWith('Recusar este convite para o cofre?')
+    expect(getMembers).toHaveBeenCalledTimes(fetches)
+  })
+
   it('(a) shows both subtab titles in the tab bar', async () => {
     await render()
     const titles = tabButtons().map((b) => (b.textContent ?? '').trim())

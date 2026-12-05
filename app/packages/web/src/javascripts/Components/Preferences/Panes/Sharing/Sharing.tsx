@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
@@ -31,6 +32,7 @@ import {
   deriveVaultRole,
   formatVaultRole,
   groupSharedItemsByType,
+  labelForContentType,
   SharedItemGroup,
   VaultRole,
 } from './sharingSummary'
@@ -44,14 +46,16 @@ type SharedVaultOverview = {
 }
 
 /** Best-effort display title for a shared item (note title, tag name...). */
-function itemTitle(item: DecryptedItemInterface): string {
+function itemTitle(item: DecryptedItemInterface): string | undefined {
   const title = (item as { title?: string }).title
-  return title && title.length > 0 ? title : 'Untitled'
+  return title
 }
 
 type SharingPaneProps = Pick<PreferencesProps, 'application'>
 
 const SharedVaultsOverview = observer(({ application }: SharingPaneProps) => {
+  const { t, i18n } = useTranslation('sharing')
+  const numbers = useMemo(() => new Intl.NumberFormat(i18n.resolvedLanguage), [i18n.resolvedLanguage])
   const hasAccount = application.hasAccount()
   const isSharedVaultsEnabled = application.featuresController.isEntitledToSharedVaults()
 
@@ -70,11 +74,11 @@ const SharedVaultsOverview = observer(({ application }: SharingPaneProps) => {
   const nameForUser = useCallback(
     (userUuid: string): string => {
       if (userUuid === selfUuid) {
-        return 'You'
+        return t('account:you')
       }
       return contactsByUuid.get(userUuid)?.name || userUuid
     },
-    [contactsByUuid, selfUuid],
+    [contactsByUuid, selfUuid, t],
   )
 
   const refresh = useCallback(async () => {
@@ -162,75 +166,75 @@ const SharedVaultsOverview = observer(({ application }: SharingPaneProps) => {
       if (result.isFailed()) {
         await application.alerts.alert(result.getError())
       } else {
-        addToast({ type: ToastType.Success, message: 'Invite accepted' })
+        addToast({ type: ToastType.Success, message: t('overviewAccepted') })
         void refresh()
       }
     },
-    [application.alerts, application.vaultInvites, refresh],
+    [application.alerts, application.vaultInvites, refresh, t],
   )
 
   const declineInvite = useCallback(
     async (record: InviteRecord) => {
-      if (!(await application.alerts.confirm('Decline this vault invite?'))) {
+      if (!(await application.alerts.confirm(t('overviewDeclineConfirm')))) {
         return
       }
       const result = await application.vaultInvites.deleteInvite(record.invite)
       if (isClientDisplayableError(result)) {
         await application.alerts.alert(result.text)
       } else {
-        addToast({ type: ToastType.Success, message: 'Invite declined' })
+        addToast({ type: ToastType.Success, message: t('overviewDeclined') })
         void refresh()
       }
     },
-    [application.alerts, application.vaultInvites, refresh],
+    [application.alerts, application.vaultInvites, refresh, t],
   )
 
   const cancelOutboundInvite = useCallback(
     async (invite: SharedVaultInviteServerHash) => {
-      if (!(await application.alerts.confirm('Cancel this pending invite?'))) {
+      if (!(await application.alerts.confirm(t('overviewCancelConfirm')))) {
         return
       }
       const result = await application.vaultInvites.deleteInvite(invite)
       if (isClientDisplayableError(result)) {
         await application.alerts.alert(result.text)
       } else {
-        addToast({ type: ToastType.Success, message: 'Invite cancelled' })
+        addToast({ type: ToastType.Success, message: t('overviewCancelled') })
         void refresh()
       }
     },
-    [application.alerts, application.vaultInvites, refresh],
+    [application.alerts, application.vaultInvites, refresh, t],
   )
 
   const removeMember = useCallback(
     async (vault: SharedVaultListingInterface, member: SharedVaultUserServerHash) => {
-      if (!(await application.alerts.confirm(`Remove ${nameForUser(member.user_uuid)} from this vault?`))) {
+      if (!(await application.alerts.confirm(t('overviewRemoveConfirm', { name: nameForUser(member.user_uuid) })))) {
         return
       }
       const result = await application.vaultUsers.removeUserFromSharedVault(vault, member.user_uuid)
       if (result.isFailed()) {
         await application.alerts.alert(result.getError())
       } else {
-        addToast({ type: ToastType.Success, message: 'Member removed' })
+        addToast({ type: ToastType.Success, message: t('overviewRemoved') })
         void refresh()
       }
     },
-    [application.alerts, application.vaultUsers, nameForUser, refresh],
+    [application.alerts, application.vaultUsers, nameForUser, refresh, t],
   )
 
   const leaveVault = useCallback(
     async (vault: SharedVaultListingInterface) => {
-      if (!(await application.alerts.confirm('Leave this shared vault? You will lose access to its items.'))) {
+      if (!(await application.alerts.confirm(t('overviewLeaveConfirm')))) {
         return
       }
       const result = await application.vaultUsers.leaveSharedVault(vault)
       if (isClientDisplayableError(result)) {
         await application.alerts.alert(result.text)
       } else {
-        addToast({ type: ToastType.Success, message: 'Left vault' })
+        addToast({ type: ToastType.Success, message: t('overviewLeft') })
         void refresh()
       }
     },
-    [application.alerts, application.vaultUsers, refresh],
+    [application.alerts, application.vaultUsers, refresh, t],
   )
 
   const openVaultsPane = useCallback(() => {
@@ -246,10 +250,8 @@ const SharedVaultsOverview = observer(({ application }: SharingPaneProps) => {
     return (
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>Account update required</Title>
-          <Subtitle>
-            To use sharing, update your account to the latest encryption version (from the Vaults pane).
-          </Subtitle>
+          <Title>{t('accountUpdateRequired')}</Title>
+          <Subtitle>{t('vaultProtocol')}</Subtitle>
         </PreferencesSegment>
       </PreferencesGroup>
     )
@@ -259,13 +261,9 @@ const SharedVaultsOverview = observer(({ application }: SharingPaneProps) => {
     return (
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>Sharing</Title>
-          <Subtitle>Shared vaults let you collaborate on notes with trusted contacts.</Subtitle>
-          <Text className="mt-2">
-            {hasAccount
-              ? 'Shared vaults are not enabled for your plan.'
-              : 'Sign in to an account to use shared vaults and collaboration.'}
-          </Text>
+          <Title>{t('settings:sharing')}</Title>
+          <Subtitle>{t('overviewAbout')}</Subtitle>
+          <Text className="mt-2">{hasAccount ? t('overviewPlan') : t('overviewSignIn')}</Text>
         </PreferencesSegment>
       </PreferencesGroup>
     )
@@ -276,75 +274,63 @@ const SharedVaultsOverview = observer(({ application }: SharingPaneProps) => {
       {/* Disclosure / honesty banner */}
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>Sharing &amp; Collaboration</Title>
-          <Subtitle>An overview of what you share and who you collaborate with.</Subtitle>
+          <Title>{t('overviewTitle')}</Title>
+          <Subtitle>{t('overviewLead')}</Subtitle>
           <div className="border-border bg-contrast mt-2.5 rounded border p-3 text-sm">
             <div className="mb-1.5 flex items-center gap-2 font-semibold">
               <Icon type="info" size="small" />
-              How collaboration works
+              {t('overviewHow')}
             </div>
-            <ul className="ml-4 list-disc space-y-1">
-              <li>
-                Notes in a shared vault support <strong>live, character-by-character co-editing</strong> with end-to-end
-                encryption — edits appear in real time for everyone with the note open.
-              </li>
-              <li>
-                Collaborative editing of <strong>folder, tag, and workspace metadata is not yet supported</strong> and
-                is planned for a future update. Those still sync normally, just without live co-editing.
-              </li>
-              <li>
-                Your server can see vault <strong>membership</strong> and <strong>when</strong> an encrypted edit
-                happens (timing/relay metadata), but never the <strong>titles, contents, or cursors</strong> — those
-                stay encrypted on your devices.
-              </li>
+            <ul className="ms-4 list-disc space-y-1">
+              {(['overviewLive', 'overviewSync', 'overviewPrivacy'] as const).map((key) => (
+                <li key={key}>
+                  <Trans t={t} i18nKey={key} components={{ strong: <strong /> }} />
+                </li>
+              ))}
             </ul>
           </div>
-          <Button className="mt-3" label="Manage vaults, contacts & invites" onClick={openVaultsPane} />
+          <Button className="mt-3" label={t('overviewManage')} onClick={openVaultsPane} />
         </PreferencesSegment>
       </PreferencesGroup>
 
       {/* What's shared — the lead, genuinely new visibility */}
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>What you're sharing</Title>
+          <Title>{t('overviewSharing')}</Title>
           <Subtitle>
             {totalSharedItems > 0
-              ? `${totalSharedItems} item${totalSharedItems === 1 ? '' : 's'} across ${overviews.length} shared vault${
-                  overviews.length === 1 ? '' : 's'
-                }.`
-              : 'Items you move into a shared vault appear here.'}
+              ? t('overviewCounts', { items: totalSharedItems, vaults: overviews.length })
+              : t('overviewItemsHelp')}
           </Subtitle>
-          {overviews.length === 0 && (
-            <Text className="mt-2">
-              You aren't a member of any shared vaults yet. Create one or accept an invite to start collaborating.
-            </Text>
-          )}
+          {overviews.length === 0 && <Text className="mt-2">{t('overviewNoVaults')}</Text>}
           {overviews.map((overview) => (
             <div key={overview.vault.uuid} className="border-border mt-3 rounded border p-3">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <Icon type="safe-square" size="small" />
                 <span className="font-semibold">{overview.vault.name}</span>
                 <span className="bg-info text-info-contrast rounded px-1.5 py-0.5 text-xs">
-                  {formatVaultRole(overview.role)}
+                  {formatVaultRole(overview.role, t)}
                 </span>
               </div>
               {overview.itemGroups.length === 0 ? (
-                <Text className="text-passive-1">No items shared in this vault yet.</Text>
+                <Text className="text-passive-1">{t('overviewEmpty')}</Text>
               ) : (
                 <div className="space-y-2">
                   {overview.itemGroups.map((group) => (
                     <div key={group.contentType}>
                       <div className="text-passive-0 text-xs font-semibold tracking-wide uppercase">
-                        {group.label} ({group.count})
+                        {labelForContentType(group.contentType, t)} ({numbers.format(group.count)})
                       </div>
                       <ul className="mt-1 space-y-0.5">
                         {group.items.slice(0, 8).map((item) => (
                           <li key={item.uuid} className="text-text truncate text-sm">
-                            {item.title || 'Untitled'}
+                            {item.title || t('untitled')}
                           </li>
                         ))}
                         {group.items.length > 8 && (
-                          <li className="text-passive-1 text-xs">+{group.items.length - 8} more…</li>
+                          <li className="text-passive-1 text-xs">
+                            {t('overviewMore', { total: group.items.length - 8 })}
+                          </li>
                         )}
                       </ul>
                     </div>
@@ -360,27 +346,30 @@ const SharedVaultsOverview = observer(({ application }: SharingPaneProps) => {
       {incomingInvites.length > 0 && (
         <PreferencesGroup>
           <PreferencesSegment>
-            <Title>Pending invites for you</Title>
+            <Title>{t('incomingInvites')}</Title>
             <div className="mt-2 space-y-3">
               {incomingInvites.map((record) => {
                 const meta = record.message.data.metadata
-                const permission = application.vaultUsers.getFormattedMemberPermission(record.invite.permission)
+                const permission = t(`permission_${record.invite.permission}`, {
+                  defaultValue: t('permission_unknown'),
+                })
                 return (
                   <div key={record.invite.uuid} className="border-border rounded border p-3">
                     <div className="text-sm font-semibold">{meta.name}</div>
                     {meta.description && <div className="text-passive-1 text-sm">{meta.description}</div>}
-                    <div className="text-passive-1 mt-1 text-xs">Permission: {permission}</div>
+                    <div className="text-passive-1 mt-1 text-xs">
+                      {t('permissionLabel')} {permission}
+                    </div>
                     {record.trusted ? (
                       <div className="mt-2 flex gap-2">
-                        <Button small label="Accept" onClick={() => acceptInvite(record)} />
-                        <Button small label="Decline" onClick={() => declineInvite(record)} />
+                        <Button small label={t('overviewAccept')} onClick={() => acceptInvite(record)} />
+                        <Button small label={t('decline')} onClick={() => declineInvite(record)} />
                       </div>
                     ) : (
                       <div className="text-passive-1 mt-2 text-xs">
-                        Sender isn't a trusted contact yet. Add them as a trusted contact from the Vaults pane to
-                        accept.
+                        {t('overviewUntrusted')}
                         <div className="mt-2">
-                          <Button small label="Decline" onClick={() => declineInvite(record)} />
+                          <Button small label={t('decline')} onClick={() => declineInvite(record)} />
                         </div>
                       </div>
                     )}
@@ -396,8 +385,8 @@ const SharedVaultsOverview = observer(({ application }: SharingPaneProps) => {
       {overviews.length > 0 && (
         <PreferencesGroup>
           <PreferencesSegment>
-            <Title>Vaults &amp; collaborators</Title>
-            <Subtitle>Who you're collaborating with. Full contact management lives in the Vaults pane.</Subtitle>
+            <Title>{t('overviewCollaborators')}</Title>
+            <Subtitle>{t('overviewContactsHelp')}</Subtitle>
             <div className="mt-2 space-y-4">
               {overviews.map((overview) => (
                 <div key={overview.vault.uuid} className="border-border rounded border p-3">
@@ -405,11 +394,16 @@ const SharedVaultsOverview = observer(({ application }: SharingPaneProps) => {
                     <div className="flex items-center gap-2">
                       <span className="font-semibold">{overview.vault.name}</span>
                       <span className="bg-info text-info-contrast rounded px-1.5 py-0.5 text-xs">
-                        {formatVaultRole(overview.role)}
+                        {formatVaultRole(overview.role, t)}
                       </span>
                     </div>
                     {canLeaveVault(overview.role) && (
-                      <Button small colorStyle="danger" label="Leave" onClick={() => leaveVault(overview.vault)} />
+                      <Button
+                        small
+                        colorStyle="danger"
+                        label={t('overviewLeave')}
+                        onClick={() => leaveVault(overview.vault)}
+                      />
                     )}
                   </div>
 
@@ -423,12 +417,16 @@ const SharedVaultsOverview = observer(({ application }: SharingPaneProps) => {
                             <Icon type="user" size="small" />
                             <span className="truncate text-sm">{nameForUser(member.user_uuid)}</span>
                             <span className="text-passive-1 text-xs">
-                              {application.vaultUsers.getFormattedMemberPermission(member.permission)}
-                              {isOwnerMember ? ' · Owner' : ''}
+                              {t(`permission_${member.permission}`, { defaultValue: t('permission_unknown') })}
+                              {isOwnerMember ? ` · ${t('overviewOwner')}` : ''}
                             </span>
                           </div>
                           {canRemoveMembers(overview.role) && !isOwnerMember && !isSelf && (
-                            <Button small label="Remove" onClick={() => removeMember(overview.vault, member)} />
+                            <Button
+                              small
+                              label={t('common:remove')}
+                              onClick={() => removeMember(overview.vault, member)}
+                            />
                           )}
                         </div>
                       )
@@ -438,13 +436,13 @@ const SharedVaultsOverview = observer(({ application }: SharingPaneProps) => {
                   {overview.outboundInvites.length > 0 && (
                     <div className="border-border mt-2.5 border-t pt-2">
                       <div className="text-passive-0 text-xs font-semibold tracking-wide uppercase">
-                        Pending invites sent
+                        {t('overviewSent')}
                       </div>
                       <div className="mt-1 space-y-1.5">
                         {overview.outboundInvites.map((invite) => (
                           <div key={invite.uuid} className="flex items-center justify-between gap-2">
                             <span className="text-passive-1 truncate text-sm">{nameForUser(invite.user_uuid)}</span>
-                            <Button small label="Cancel" onClick={() => cancelOutboundInvite(invite)} />
+                            <Button small label={t('common:cancel')} onClick={() => cancelOutboundInvite(invite)} />
                           </div>
                         ))}
                       </div>
@@ -470,18 +468,19 @@ const SharedVaultsOverview = observer(({ application }: SharingPaneProps) => {
  *    disabled (the menu entry is now registered unconditionally).
  */
 const Sharing = ({ application }: SharingPaneProps) => {
+  const { t } = useTranslation('sharing')
   const tabState = useTabState({ defaultTab: 'vaults' })
 
   const tabs: PreferencesSubtab[] = [
     {
       id: 'vaults',
-      title: 'Shared vaults',
+      title: t('sharedVaults'),
       icon: 'safe-square',
       content: <SharedVaultsOverview application={application} />,
     },
     {
       id: 'links',
-      title: 'Share links',
+      title: t('shareLinks'),
       icon: 'link',
       content: <Shares application={application} />,
     },

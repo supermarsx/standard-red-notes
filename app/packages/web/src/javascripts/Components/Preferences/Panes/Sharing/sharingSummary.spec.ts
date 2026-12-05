@@ -42,20 +42,20 @@ describe('role-based permissions', () => {
   })
 
   it('formats role labels', () => {
-    expect(formatVaultRole('owner')).toBe('Owner')
-    expect(formatVaultRole('readonly')).toBe('Read-only')
+    expect(formatVaultRole('owner', (key) => key)).toBe('overviewOwner')
+    expect(formatVaultRole('readonly', (key) => key)).toBe('permission_read')
   })
 })
 
 describe('labelForContentType', () => {
   it('maps known content types to friendly labels', () => {
-    expect(labelForContentType('Note')).toBe('Notes')
-    expect(labelForContentType('Tag')).toBe('Folders & Tags')
-    expect(labelForContentType('SN|File')).toBe('Files')
+    expect(labelForContentType('Note', (key) => key)).toBe('navigation:notes')
+    expect(labelForContentType('Tag', (key) => key)).toBe('navigation:tags')
+    expect(labelForContentType('SN|File', (key) => key)).toBe('navigation:files')
   })
 
   it('passes unknown types through unchanged', () => {
-    expect(labelForContentType('SN|Component')).toBe('SN|Component')
+    expect(labelForContentType('SN|Component', (key) => key)).toBe('SN|Component')
   })
 })
 
@@ -71,7 +71,6 @@ describe('groupSharedItemsByType', () => {
     const groups = groupSharedItemsByType(items)
     const notes = groups.find((g) => g.contentType === 'Note')
     expect(notes?.count).toBe(2)
-    expect(notes?.label).toBe('Notes')
   })
 
   it('orders groups Notes, then Folders & Tags, then Files', () => {

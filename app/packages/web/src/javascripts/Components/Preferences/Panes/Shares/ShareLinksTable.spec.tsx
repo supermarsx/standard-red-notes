@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import ShareLinksTable, { ShareLinkRow } from './ShareLinksTable'
@@ -15,7 +16,9 @@ const share = (index: number, patch: Partial<ShareLinkRow> = {}): ShareLinkRow =
   ...patch,
 })
 let container: HTMLDivElement, root: Root
-beforeEach(() => {
+beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
@@ -38,6 +41,28 @@ const change = (label: string, value: string) =>
     field.dispatchEvent(new Event(field.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }))
   })
 
+it('preserves filters, entered text and revoke targets when translating a mounted history table', async () => {
+  const onRevoke = jest.fn()
+  act(() =>
+    root.render(createElement(ShareLinksTable, { shares: [share(1), share(2, { type: 'tag' })], now, onRevoke })),
+  )
+  change('Share link type', 'note')
+  change('Search share links', 'Document')
+  const search = container.querySelector<HTMLInputElement>('input[type=search]')!
+  await act(() => changeLanguage('pt-PT'))
+  expect(container.querySelector('input[type=search]')).toBe(search)
+  expect(search.value).toBe('Document')
+  expect(search.getAttribute('aria-label')).toBe('Pesquisar ligações de partilha')
+  const type = container.querySelector<HTMLSelectElement>('select[aria-label="Tipo de ligação de partilha"]')!
+  expect(type.value).toBe('note')
+  expect(type.selectedOptions[0].textContent).toBe('Nota')
+  expect(rows()).toHaveLength(1)
+  expect(rows()[0].textContent).toContain('Document 1')
+  expect(rows()[0].textContent).toContain(new Date(now - 60_000).toLocaleString('pt-PT'))
+  act(() => container.querySelector<HTMLButtonElement>('button[aria-label="Revogar Document 1"]')!.click())
+  expect(onRevoke).toHaveBeenCalledWith('share-1')
+})
+
 it('combines status, type, policy and search filters, with clear filters restoring history', () => {
   const shares = [
     share(1),
@@ -51,7 +76,7 @@ it('combines status, type, policy and search filters, with clear filters restori
   click('Active (2)')
   expect(rows()).toHaveLength(2)
   change('Share link type', 'tag')
-  change('Share link policy', 'one-time')
+  change('Share link access policy', 'one-time')
   expect(rows()).toHaveLength(1)
   change('Search share links', 'missing')
   expect(rows()).toHaveLength(0)

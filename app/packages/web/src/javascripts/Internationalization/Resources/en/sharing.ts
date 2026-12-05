@@ -4,9 +4,11 @@
  * these until translated.
  */
 import collaboration from './collaboration'
+import sharingOverview from './sharingOverview'
 
 const sharing = {
   ...collaboration,
+  ...sharingOverview,
   vaultSelectionMenu: 'Vault selection menu',
   vaultOptionsMenu: 'Vault options menu',
   vaultOptions: 'Vault options',

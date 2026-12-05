@@ -105,6 +105,7 @@ const enGB: typeof en = {
   },
   sharing: {
     ...en.sharing,
+    overviewCancelled: 'Invite cancelled',
     accessLoadFailed: 'Could not load sharing access. Reopen this dialogue to try again.',
   },
   settings: {

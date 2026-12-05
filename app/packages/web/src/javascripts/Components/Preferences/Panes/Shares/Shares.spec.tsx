@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
 import { act, createElement, ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 
@@ -27,6 +28,8 @@ import { shareExpiresAt } from './shareExpiry'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 it('changes Active to Expired at the calculated boundary without requiring a cleanup flag or another HTTP request', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   const share = {
     uuid: 'share',
     type: 'note',
@@ -45,7 +48,7 @@ it('changes Active to Expired at the calculated boundary without requiring a cle
   try {
     await act(async () => root.render(createElement(Shares, { application: { legacyApi: { listShares } } as never })))
     expect(container.querySelector('tbody tr')?.textContent).toContain('Active')
-    expect(container.textContent).toContain(`Expires ${new Date(expiry).toLocaleString()}`)
+    expect(container.textContent).toContain(new Date(expiry).toLocaleString('en-US'))
     await act(async () => jest.advanceTimersByTimeAsync(1))
     expect(container.querySelector('tbody tr')?.textContent).toContain('Expired')
     expect(container.querySelector('button[aria-label^="Revoke "]')).toBeNull()
