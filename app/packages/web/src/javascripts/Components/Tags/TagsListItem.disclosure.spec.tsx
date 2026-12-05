@@ -73,6 +73,10 @@ it('preserves topic disclosure across late children, rapid reversals and remount
     expect(toggle().getAttribute('aria-expanded')).toBe('true')
     expect(container.textContent).toContain('Topic B')
     expect(select).not.toHaveBeenCalled()
+    await act(() => changeLanguage('pt-PT'))
+    expect(toggle().getAttribute('aria-label')).toBe('Recolher Topic A')
+    expect(toggle().title).toBe('Recolher Topic A')
+    expect(container.textContent).toContain('Topic B')
     await act(async () => row().click())
     expect(select).toHaveBeenCalledTimes(1)
   } finally {

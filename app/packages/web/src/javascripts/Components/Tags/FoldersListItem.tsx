@@ -85,6 +85,7 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
     const premiumModal = usePremiumModal()
 
     const [showChildren, setShowChildren] = useState(folder.expanded)
+    const disclosureLabel = t(showChildren ? 'collapseFolder' : 'expandFolder', { title })
 
     const [isBeingDraggedOver, setIsBeingDraggedOver] = useState(false)
     // Standard Red Notes: when true, dropping reorders the dragged folder to sit
@@ -411,7 +412,8 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
                   type="button"
                   tabIndex={FOCUSABLE_BUT_NOT_TABBABLE}
                   aria-expanded={showChildren}
-                  aria-label={t(showChildren ? 'collapseFolder' : 'expandFolder', { title })}
+                  aria-label={disclosureLabel}
+                  title={disclosureLabel}
                   className={`flex items-center justify-center rounded focus:shadow-inner pointer-coarse:min-h-[2rem] pointer-coarse:min-w-[2rem] ${
                     showChildren ? 'cursor-n-resize' : 'cursor-s-resize'
                   } ${showChildren ? 'opened' : 'closed'} `}

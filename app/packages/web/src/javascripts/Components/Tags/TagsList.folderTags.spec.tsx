@@ -3,6 +3,7 @@ import { initializeI18n } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ApplicationEvent, ContentType } from '@standardnotes/snjs'
+import { NavigationController } from '@/Controllers/Navigation/NavigationController'
 import TagsList from './TagsList'
 
 jest.mock('@/Components/Icon/Icon', () => ({ __esModule: true, default: () => null }))
@@ -47,18 +48,28 @@ describe('folder tags in the navigation sidebar', () => {
     }))
     const locked = new Set(['locked', 'parent'])
     const setSelectedFolder = jest.fn(async () => undefined)
-    const setFolderExpanded = jest.fn()
+    const persisted = new Map<string, { expanded: boolean }>()
+    const setFolderExpanded = jest.fn(NavigationController.prototype.setFolderExpanded)
     let notifyProtection: (event: ApplicationEvent) => Promise<void>
     let notifyNotes: (event: { changed: { uuid: string }[]; inserted: []; removed: [] }) => void
     const navigationController = {
       folders: [folder, child],
       allLocalRootFolders: [folder],
       allLocalFlatTags: tags,
-      getFolderChildren: (candidate: typeof folder) => (candidate.uuid === folder.uuid ? [child] : []),
+      getFolderChildren(candidate: typeof folder) {
+        return candidate.uuid === folder.uuid ? this.folders.filter((item) => item.uuid === child.uuid) : []
+      },
       getFolderNotesCount: () => 0,
       isFolderHidden: () => false,
       setSelectedFolder,
       setFolderExpanded,
+      _changeAndSaveItem: {
+        execute: async (item: typeof folder, mutate: (stored: { expanded: boolean }) => void) => {
+          const stored = { expanded: item.expanded }
+          mutate(stored)
+          persisted.set(item.uuid, stored)
+        },
+      },
     }
     Object.assign(mockApplication, {
       items: {
@@ -138,6 +149,18 @@ describe('folder tags in the navigation sidebar', () => {
       act(() => disclosure('Collapse Projects')!.click())
       expect(setFolderExpanded).toHaveBeenLastCalledWith(folder, false, true)
       expect(disclosure('Expand Projects')?.getAttribute('aria-expanded')).toBe('false')
+      expect(disclosure('Expand Projects')?.title).toBe('Expand Projects')
+
+      act(() => disclosure('Expand Projects')!.click())
+      const restoredParent = { ...folder, ...persisted.get(folder.uuid) }
+      const restoredChild = { ...child, ...persisted.get(child.uuid) }
+      navigationController.folders = [restoredParent, restoredChild]
+      navigationController.allLocalRootFolders = [restoredParent]
+      await act(async () => root.render(createElement(TagsList, { type: 'folders', key: 'restored' })))
+      expect(disclosure('Collapse Projects')?.getAttribute('aria-expanded')).toBe('true')
+      expect(disclosure('Expand Clients')?.getAttribute('aria-expanded')).toBe('false')
+      expect(container.textContent).toContain('Clients')
+      expect(container.textContent).not.toContain('Invoice')
     } finally {
       act(() => root.unmount())
       container.remove()

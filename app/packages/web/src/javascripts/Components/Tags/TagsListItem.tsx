@@ -104,6 +104,7 @@ export const TagsListItem: FunctionComponent<Props> = observer(
     const premiumModal = usePremiumModal()
 
     const [showChildren, setShowChildren] = useState(tag.expanded)
+    const disclosureLabel = t(showChildren ? 'collapseFolder' : 'expandFolder', { title })
 
     const [isBeingDraggedOver, setIsBeingDraggedOver] = useState(false)
     // Standard Red Notes: top-edge hover during a tag drag = reorder before this
@@ -505,7 +506,8 @@ export const TagsListItem: FunctionComponent<Props> = observer(
                   type="button"
                   tabIndex={FOCUSABLE_BUT_NOT_TABBABLE}
                   aria-expanded={showChildren}
-                  aria-label={t(showChildren ? 'collapseFolder' : 'expandFolder', { title })}
+                  aria-label={disclosureLabel}
+                  title={disclosureLabel}
                   className={`flex items-center justify-center rounded focus:shadow-inner pointer-coarse:min-h-[2rem] pointer-coarse:min-w-[2rem] ${
                     showChildren ? 'cursor-n-resize' : 'cursor-s-resize'
                   } ${showChildren ? 'opened' : 'closed'} `}
@@ -531,7 +533,7 @@ export const TagsListItem: FunctionComponent<Props> = observer(
             </div>
           </div>
 
-          {tag.conflictOf && <div className="text-danger -mt-1 text-[0.625rem] font-bold">Conflicted Copy</div>}
+          {tag.conflictOf && <div className="text-danger -mt-1 text-[0.625rem] font-bold">{t('conflictedCopy')}</div>}
         </div>
         {isAddingSubtag && (
           <div
