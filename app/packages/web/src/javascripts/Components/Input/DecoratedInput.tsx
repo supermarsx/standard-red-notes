@@ -20,6 +20,7 @@ const getClassNames = (hasLeftDecorations: boolean, hasRightDecorations: boolean
 const DecoratedInput = forwardRef(
   (
     {
+      'aria-label': ariaLabel,
       autocomplete = false,
       spellcheck = true,
       className,
@@ -74,6 +75,7 @@ const DecoratedInput = forwardRef(
         )}
 
         <input
+          aria-label={ariaLabel}
           autoComplete={autocomplete ? 'on' : 'off'}
           autoCorrect={autocomplete ? 'on' : 'off'}
           autoCapitalize={autocomplete ? 'on' : 'off'}

@@ -1,12 +1,20 @@
-import { sanitizeHtmlString } from '@standardnotes/utils'
+import { escapeHtmlString, sanitizeHtmlString } from '@standardnotes/utils'
 import { SKAlert } from '@standardnotes/styles'
+
+type AlertActionLabels = { confirm: string; cancel: string; acknowledge: string }
+
+let getAlertActionLabels = (): AlertActionLabels => ({ confirm: 'Confirm', cancel: 'Cancel', acknowledge: 'OK' })
+
+export function configureAlertActionLabels(resolve: () => AlertActionLabels): void {
+  getAlertActionLabels = resolve
+}
 
 /** @returns a promise resolving to true if the user confirmed, false if they canceled */
 export function confirmDialog({
   text,
   title,
-  confirmButtonText = 'Confirm',
-  cancelButtonText = 'Cancel',
+  confirmButtonText,
+  cancelButtonText,
   confirmButtonStyle = 'info',
 }: {
   text: string
@@ -15,20 +23,21 @@ export function confirmDialog({
   cancelButtonText?: string
   confirmButtonStyle?: 'danger' | 'info'
 }) {
+  const actionLabels = getAlertActionLabels()
   return new Promise<boolean>((resolve) => {
     const alert = new SKAlert({
       title: title && sanitizeHtmlString(title),
       text: sanitizeHtmlString(text),
       buttons: [
         {
-          text: cancelButtonText,
+          text: cancelButtonText ?? escapeHtmlString(actionLabels.cancel),
           style: 'default',
           action() {
             resolve(false)
           },
         },
         {
-          text: confirmButtonText,
+          text: confirmButtonText ?? escapeHtmlString(actionLabels.confirm),
           style: confirmButtonStyle,
           primary: true,
           action() {
@@ -44,7 +53,7 @@ export function confirmDialog({
 export function alertDialog({
   title,
   text,
-  closeButtonText = 'OK',
+  closeButtonText,
 }: {
   title?: string
   text: string
@@ -56,7 +65,7 @@ export function alertDialog({
       text: sanitizeHtmlString(text),
       buttons: [
         {
-          text: closeButtonText,
+          text: closeButtonText ?? escapeHtmlString(getAlertActionLabels().acknowledge),
           style: 'default',
           action: resolve,
         },

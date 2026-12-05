@@ -15,10 +15,10 @@ describe('session activity presentation', () => {
   it('never fabricates last seen from a metadata update or current session flag', () => {
     expect(presentSessionActivity(session(), 10)).toMatchObject({
       active: false,
-      statusLabel: 'Activity unavailable',
-      lastSeenText: 'Activity unavailable',
+      statusKey: 'sessionActivityUnavailable',
+      lastSeen: { kind: 'sessionActivityUnavailable' },
     })
-    expect(presentSessionActivity(session({ last_seen_at: null }), 10).lastSeenText).toBe('Not yet observed')
+    expect(presentSessionActivity(session({ last_seen_at: null }), 10).lastSeen.kind).toBe('sessionNotObserved')
   })
   it('ages a server-clock snapshot even when the client clock is years ahead', () => {
     const snapshot = session({
@@ -27,8 +27,11 @@ describe('session activity presentation', () => {
       active: true,
     })
     const received = Date.parse('2099-01-01T00:00:00Z')
-    expect(presentSessionActivity(snapshot, received, received).statusLabel).toBe('Active recently')
-    expect(presentSessionActivity(snapshot, received + 90_001, received).statusLabel).toBe('Inactive')
+    expect(presentSessionActivity(snapshot, received, received).statusKey).toBe('sessionActiveRecently')
+    expect(presentSessionActivity(snapshot, received + 90_001, received)).toMatchObject({
+      statusKey: 'sessionInactive',
+      lastSeen: { kind: 'minutes', value: 2 },
+    })
   })
   it('does not infer activity when the backend explicitly marks inactive or returns invalid dates', () => {
     expect(

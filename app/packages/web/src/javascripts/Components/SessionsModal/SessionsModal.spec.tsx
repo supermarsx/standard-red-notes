@@ -3,6 +3,7 @@ import { act, createElement, ReactNode } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import SessionsModal from './SessionsModal'
 import type { WebApplication } from '@/Application/WebApplication'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 jest.mock('../Modal/ModalOverlay', () => ({
   __esModule: true,
   default: ({ children }: { children: ReactNode }) => createElement('div', null, children),
@@ -18,6 +19,10 @@ jest.mock('../AlertDialog/AlertDialog', () => ({
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 describe('session/device management', () => {
+  beforeAll(() => {
+    initializeI18n()
+    return changeLanguage('en-US')
+  })
   let container: HTMLElement
   let root: Root
   beforeEach(() => {
@@ -85,5 +90,25 @@ describe('session/device management', () => {
     expect(container.textContent).toContain('Other browser')
     const button = Array.from(container.querySelectorAll('button')).find((entry) => entry.textContent === 'Revoke')!
     expect(button.disabled).toBe(false)
+  })
+
+  it('updates an open revocation confirmation when the interface language changes', async () => {
+    const revokeSession = jest.fn()
+    await render(revokeSession)
+    await act(async () => container.querySelector('button')?.click())
+    const dialog = container.querySelector('[role=alertdialog]')
+    expect(dialog?.textContent).toContain('Revoke this session?')
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(dialog?.textContent).toContain('Revogar esta sessão?')
+      expect(dialog?.querySelector('[aria-label="Fechar"]')).not.toBeNull()
+      const cancel = [...(dialog?.querySelectorAll('button') ?? [])].find((button) => button.textContent === 'Cancelar')
+      expect(cancel).toBeDefined()
+      await act(async () => cancel?.click())
+      expect(container.querySelector('[role=alertdialog]')).toBeNull()
+      expect(revokeSession).not.toHaveBeenCalled()
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 })

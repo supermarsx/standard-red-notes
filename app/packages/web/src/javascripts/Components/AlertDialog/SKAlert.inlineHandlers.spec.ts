@@ -18,6 +18,10 @@
  */
 
 import { SKAlert } from '@standardnotes/styles/src/Alert/Alert'
+import { alertDialog, confirmDialog } from '@standardnotes/ui-services'
+import { changeLanguage, initializeI18n, localizeAlertActions } from '@/Internationalization/i18n'
+
+jest.mock('@standardnotes/styles', () => jest.requireActual('@standardnotes/styles/src/Alert/Alert'))
 
 const inlineHandlerAttributes = (root: ParentNode): string[] => {
   const found: string[] = []
@@ -34,6 +38,32 @@ const inlineHandlerAttributes = (root: ParentNode): string[] => {
 describe('SKAlert inline event handlers', () => {
   afterEach(() => {
     document.body.innerHTML = ''
+  })
+
+  it('uses the current interface language for alert actions and accepts explicit button text', async () => {
+    initializeI18n()
+    localizeAlertActions()
+    await changeLanguage('pt-PT')
+    const confirmation = confirmDialog({ text: 'Example' })
+    expect(document.querySelector('#button-0')?.textContent?.trim()).toBe('Cancelar')
+    const confirmButton = document.querySelector<HTMLButtonElement>('#button-1')
+    expect(confirmButton?.textContent?.trim()).toBe('Confirmar')
+    confirmButton?.click()
+    await expect(confirmation).resolves.toBe(true)
+
+    await changeLanguage('es')
+    const alert = alertDialog({ text: 'Example' })
+    const acknowledgeButton = document.querySelector<HTMLButtonElement>('#button-0')
+    expect(acknowledgeButton?.textContent?.trim()).toBe('Aceptar')
+    acknowledgeButton?.click()
+    await alert
+
+    const customAlert = alertDialog({ text: 'Example', closeButtonText: 'Custom action' })
+    const customButton = document.querySelector<HTMLButtonElement>('#button-0')
+    expect(customButton?.textContent?.trim()).toBe('Custom action')
+    customButton?.click()
+    await customAlert
+    await changeLanguage('en-US')
   })
 
   it('presents a dialog whose markup carries NO inline event-handler attribute', () => {

@@ -6,11 +6,10 @@ import { useEffect, useState } from 'react'
 import Button from '@/Components/Button/Button'
 import {
   countSessionDevices,
-  formatSessionDate,
   presentActivity,
   presentSessionActivity,
-  sessionDeviceLabel,
 } from '@/Components/SessionsModal/sessionPresentation'
+import { useSessionCopy } from '@/Components/SessionsModal/useSessionCopy'
 
 const AdminUserSessions = ({
   application,
@@ -23,15 +22,16 @@ const AdminUserSessions = ({
   noteIfForbidden: (response: { status?: number }) => void
   refreshRevision?: number
 }) => {
+  const { t, formatActivity, formatDate, deviceLabel } = useSessionCopy()
   const [snapshot, setSnapshot] = useState<{ userUuid: string; sessions: SessionListEntry[]; receivedAt: number }>()
   const [refresh, setRefresh] = useState(0)
   const [now, setNow] = useState(Date.now())
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(false)
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    setError('')
+    setError(false)
     void (async () => {
       try {
         const response = await application.legacyApi.getAdminUserSessions(userUuid)
@@ -41,7 +41,7 @@ const AdminUserSessions = ({
         noteIfForbidden(response)
         if (isErrorResponse(response) || !Array.isArray(response.data)) {
           setSnapshot(undefined)
-          setError('Sessions could not be loaded. Refresh to try again.')
+          setError(true)
           return
         }
         const receivedAt = Date.now()
@@ -50,7 +50,7 @@ const AdminUserSessions = ({
       } catch {
         if (!cancelled) {
           setSnapshot(undefined)
-          setError('Sessions could not be loaded. Refresh to try again.')
+          setError(true)
         }
       } finally {
         if (!cancelled) {
@@ -79,67 +79,71 @@ const AdminUserSessions = ({
     ),
   ).size
   return (
-    <section aria-label="User sessions and devices" className="border-border my-4 border-b pb-4">
+    <section aria-label={t('sessionTitle')} className="border-border my-4 border-b pb-4">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="font-semibold">Open sessions and devices</h3>
-        <Button small label="Refresh sessions" disabled={loading} onClick={() => setRefresh((value) => value + 1)} />
+        <h3 className="font-semibold">{t('sessionTitle')}</h3>
+        <Button small label={t('sessionRefresh')} disabled={loading} onClick={() => setRefresh((value) => value + 1)} />
       </div>
-      <p className="text-passive-1 mt-1 text-xs">
-        Open sessions are unexpired sign-ins. Activity is authenticated contact within two minutes.
-      </p>
-      {loading && <SkeletonList count={4} label="Loading sessions…" />}
+      <p className="text-passive-1 mt-1 text-xs">{t('sessionActivityHelp')}</p>
+      {loading && <SkeletonList count={4} label={t('sessionLoading')} />}
       {error && (
         <p role="alert" className="text-danger">
-          {error}
+          {t('sessionLoadError')}
         </p>
       )}
       {sessions && (
         <>
           <p className="mt-2 text-xs">
-            {sessions.length} open sessions · {countSessionDevices(sessions)} observed devices · {activeDevices} active
-            recently
+            {t('sessionCount', { count: sessions.length })} ·{' '}
+            {t('sessionDeviceCount', { count: countSessionDevices(sessions) })} ·{' '}
+            {t('sessionActiveCount', { count: activeDevices })}
           </p>
-          {!sessions.length && <p>No open sessions.</p>}
+          {!sessions.length && <p>{t('sessionEmpty')}</p>}
           <ul className="divide-border mt-2 divide-y text-xs">
             {sessions.map((session, index) => {
               const activity = presentSessionActivity(session, now, receivedAt)
+              const activityCopy = formatActivity(activity)
+              const deviceName = deviceLabel(session)
               const devices = session.devices
               const deviceCount =
                 devices === undefined
-                  ? 'Not reported'
-                  : `${devices.length} ${devices.length === 1 ? 'profile' : 'profiles'}`
+                  ? t('sessionProfilesNotReported')
+                  : t('sessionProfileCount', { count: devices.length })
               return (
                 <li key={session.uuid} className="py-2">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <details className="min-w-0 flex-1">
                       <summary
                         className="cursor-pointer list-inside truncate font-medium"
-                        aria-label={`Session ${index + 1} details: ${sessionDeviceLabel(session)}`}
+                        aria-label={t('sessionDetailsAria', { index: index + 1, device: deviceName })}
                       >
-                        {sessionDeviceLabel(session)}
-                        {session.current ? ' · Current session' : ''}
+                        {deviceName}
+                        {session.current && <> · {t('sessionCurrent')}</>}
                       </summary>
-                      <div className="text-passive-1 mt-2 space-y-1 pl-3">
+                      <div className="text-passive-1 mt-2 space-y-1 ps-3">
                         <p>
-                          Signed in: {formatSessionDate(session.created_at)} · Expires:{' '}
-                          {formatSessionDate(session.refresh_expiration)}
+                          {t('sessionSignedIn', { time: formatDate(session.created_at) })} ·{' '}
+                          {t('sessionExpires', { time: formatDate(session.refresh_expiration) })}
                         </p>
-                        {session.ip_address && <p>IP: {session.ip_address}</p>}
+                        {session.ip_address && <p>{t('sessionIp', { address: session.ip_address })}</p>}
                         {devices === undefined ? (
-                          <p>Device observations not reported.</p>
+                          <p>{t('sessionDeviceInfoMissing')}</p>
                         ) : devices.length === 0 ? (
-                          <p>No device observations yet.</p>
+                          <p>{t('sessionDeviceInfoEmpty')}</p>
                         ) : (
-                          <ul aria-label={`Observed profiles for session ${index + 1}`}>
+                          <ul aria-label={t('sessionObservedProfiles', { index: index + 1 })}>
                             {devices.map((device, deviceIndex) => {
-                              const status = presentActivity(
-                                { ...device, activity_checked_at: session.activity_checked_at },
-                                now,
-                                receivedAt,
+                              const status = formatActivity(
+                                presentActivity(
+                                  { ...device, activity_checked_at: session.activity_checked_at },
+                                  now,
+                                  receivedAt,
+                                ),
                               )
                               return (
                                 <li key={device.device_id}>
-                                  Profile {deviceIndex + 1} · {status.statusLabel} · Last seen: {status.lastSeenText}
+                                  {t('sessionProfile', { index: deviceIndex + 1 })} · {status.status} ·{' '}
+                                  {status.lastSeen}
                                 </li>
                               )
                             })}
@@ -150,10 +154,10 @@ const AdminUserSessions = ({
                     <span
                       className={`shrink-0 rounded px-1.5 py-0.5 ${activity.active ? 'bg-info text-info-contrast' : 'bg-contrast text-passive-1'}`}
                     >
-                      {activity.statusLabel}
+                      {activityCopy.status}
                     </span>
-                    <span className="text-passive-1">Last seen: {activity.lastSeenText}</span>
-                    <span className="text-passive-1" aria-label={`Session ${index + 1} observed profiles`}>
+                    <span className="text-passive-1">{activityCopy.lastSeen}</span>
+                    <span className="text-passive-1" aria-label={t('sessionObservedProfiles', { index: index + 1 })}>
                       {deviceCount}
                     </span>
                   </div>

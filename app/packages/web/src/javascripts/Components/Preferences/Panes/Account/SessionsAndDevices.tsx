@@ -6,16 +6,14 @@ import Spinner from '@/Components/Spinner/Spinner'
 import { Text, Title } from '../../PreferencesComponents/Content'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
-import {
-  countSessionDevices,
-  presentSessionActivity,
-  sessionDeviceLabel,
-} from '@/Components/SessionsModal/sessionPresentation'
+import { countSessionDevices, presentSessionActivity } from '@/Components/SessionsModal/sessionPresentation'
+import { useSessionCopy } from '@/Components/SessionsModal/useSessionCopy'
 
 export default function SessionsAndDevices({ application }: { application: WebApplication }) {
+  const { t, formatActivity, deviceLabel } = useSessionCopy()
   const [sessions, setSessions] = useState<SessionListEntry[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(false)
   const [receivedAt, setReceivedAt] = useState(Date.now())
   const [now, setNow] = useState(Date.now())
   const load = useCallback(async () => {
@@ -23,15 +21,15 @@ export default function SessionsAndDevices({ application }: { application: WebAp
     try {
       const response = await application.getSessions()
       if (isErrorResponse(response) || !Array.isArray(response.data)) {
-        setError('Could not load sessions and devices. Try refreshing.')
+        setError(true)
       } else {
         setSessions(response.data)
         setReceivedAt(Date.now())
         setNow(Date.now())
-        setError('')
+        setError(false)
       }
     } catch {
-      setError('Could not load sessions and devices. Try refreshing.')
+      setError(true)
     } finally {
       setLoading(false)
     }
@@ -45,40 +43,39 @@ export default function SessionsAndDevices({ application }: { application: WebAp
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Open sessions and devices</Title>
-        <Text>
-          Review your sign-ins and the browser profiles or devices using them. Active recently means activity within the
-          last two minutes.
-        </Text>
+        <Title>{t('sessionTitle')}</Title>
+        <Text>{t('sessionAccountHelp')}</Text>
         {loading && (
           <div role="status" className="mt-3 flex items-center gap-2">
             <Spinner className="h-3 w-3" />
-            Loading sessions
+            {t('sessionLoading')}
           </div>
         )}
         {error && (
           <p role="alert" className="text-danger mt-3">
-            {error}
+            {t('sessionLoadError')}
           </p>
         )}
         {!loading && !error && (
           <>
             <p className="mt-3 font-semibold">
-              {sessions.length} open {sessions.length === 1 ? 'session' : 'sessions'} ·{' '}
-              {devicesKnown ? `${countSessionDevices(sessions)} observed devices` : 'Device activity unavailable'}
+              {t('sessionCount', { count: sessions.length })} ·{' '}
+              {devicesKnown
+                ? t('sessionDeviceCount', { count: countSessionDevices(sessions) })
+                : t('sessionDeviceInfoMissing')}
             </p>
-            {sessions.length === 0 && <p>No open sessions were returned.</p>}
+            {sessions.length === 0 && <p>{t('sessionEmpty')}</p>}
             <ul className="divide-border mt-2 divide-y">
               {sessions.map((session) => {
-                const activity = presentSessionActivity(session, now, receivedAt)
+                const activity = formatActivity(presentSessionActivity(session, now, receivedAt))
                 return (
                   <li key={session.uuid} className="py-2">
                     <p className="font-semibold">
-                      {sessionDeviceLabel(session)}
-                      {session.current && ' · Current session'}
+                      {deviceLabel(session)}
+                      {session.current && <> · {t('sessionCurrent')}</>}
                     </p>
                     <p>
-                      {activity.statusLabel} · Last seen: {activity.lastSeenText}
+                      {activity.status} · {activity.lastSeen}
                     </p>
                   </li>
                 )
@@ -87,8 +84,8 @@ export default function SessionsAndDevices({ application }: { application: WebAp
           </>
         )}
         <div className="mt-3 flex flex-wrap gap-3">
-          <Button label="Manage sessions and devices" onClick={() => application.openSessionsModal()} />
-          <Button label="Refresh" disabled={loading} onClick={() => void load()} />
+          <Button label={t('sessionManage')} onClick={() => application.openSessionsModal()} />
+          <Button label={t('sessionRefresh')} disabled={loading} onClick={() => void load()} />
         </div>
       </PreferencesSegment>
     </PreferencesGroup>

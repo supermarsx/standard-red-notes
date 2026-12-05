@@ -20,11 +20,11 @@ import adminUserLookup from './adminUserLookup'
 import adminUserDirectory from './adminUserDirectory'
 import assistantBehavior from './assistantBehavior'
 import assistantDirectModels from './assistantDirectModels'
+import adminRegistrationDetails from './adminRegistrationDetails'
+import adminIntegrationDetails from './adminIntegrationDetails'
+import sessionControls from './sessionControls'
 
 const settings = {
-  ...assistantDirectModels,
-  ...assistantBehavior,
-  ...adminUserDirectory,
   ...syncExtras,
   ...generalExtras,
   ...syncDiagnosticsExtras,
@@ -38,6 +38,12 @@ const settings = {
   ...adminSecurityExtras,
   ...adminSecurityHelp,
   ...adminUserLookup,
+  ...adminUserDirectory,
+  ...assistantBehavior,
+  ...assistantDirectModels,
+  ...adminRegistrationDetails,
+  ...adminIntegrationDetails,
+  ...sessionControls,
   localDatabaseLoadFailed:
     'This browser could not load your locally stored notes. Close any other tabs for this app and reload this page. Keep site data to preserve any unsynced notes.',
   importPlanTitle: 'Review import',

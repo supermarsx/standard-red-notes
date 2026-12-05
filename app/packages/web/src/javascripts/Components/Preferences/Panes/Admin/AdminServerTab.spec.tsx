@@ -63,6 +63,7 @@ jest.mock('@/Components/Dropdown/Dropdown', () => {
 
 import AdminServerTab from './AdminServerTab'
 import { confirmDialog } from '@standardnotes/ui-services'
+import { addToast } from '@standardnotes/toast'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -248,7 +249,14 @@ const setSelectValue = async (select: HTMLSelectElement, value: string) => {
 
 describe('AdminServerTab — 6 subtabs mount with content (vanish guard)', () => {
   it('updates registration labels while preserving the active subtab', async () => {
-    await renderTab(makeApplication())
+    const application = makeApplication()
+    application.legacyApi.adminGetServerSettings.mockResolvedValue({
+      data: {
+        settings: { ...SETTINGS, registration: { ...SETTINGS.registration, emailConfirmationEnabled: true } },
+        sources: {},
+      },
+    })
+    await renderTab(application)
     await clickSubtab('Registration & signups')
 
     try {
@@ -257,6 +265,14 @@ describe('AdminServerTab — 6 subtabs mount with content (vanish guard)', () =>
       expect(container.querySelector('[aria-label="Desativar novos registos"]')).not.toBeNull()
       expect(container.textContent).toContain('DISABLE_USER_REGISTRATION')
       expect(container.textContent).toContain('Predefinição')
+      expect(container.textContent).toContain('Limites de contas e janela de registo')
+      expect(container.textContent).toContain('no local da ligação de verificação')
+      expect(
+        Array.from(container.querySelectorAll('code')).some((code) => code.textContent === '{{confirmation_url}}'),
+      ).toBe(true)
+      await clickButtonExact('Criar ligação de convite')
+      expect(application.legacyApi.adminCreateInviteLink).toHaveBeenCalledWith(expect.objectContaining({ maxUses: 1 }))
+      expect(container.textContent).toContain('/?invite=')
 
       await clickSubtab('Estado e serviços')
       expect(container.textContent).toContain('Estado do servidor')
@@ -266,6 +282,43 @@ describe('AdminServerTab — 6 subtabs mount with content (vanish guard)', () =>
       await act(() => changeLanguage('en-GB'))
       expect(tabWithText('Registration & sign-ups')?.getAttribute('aria-selected')).toBe('true')
       expect(container.querySelector('[aria-label="Disable new sign-ups"]')).not.toBeNull()
+      expect(container.textContent).toContain('Account limits & sign-up window')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
+  it('localizes integration controls, help, and validation on an active tab', async () => {
+    const application = makeApplication()
+    await renderTab(application)
+    await clickSubtab('Integrations')
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(tabWithText('Integrações')?.getAttribute('aria-selected')).toBe('true')
+      expect(container.querySelector('input[aria-label="OCR no servidor"]')).not.toBeNull()
+      expect(container.textContent).toContain('saem da encriptação de ponta a ponta')
+      expect(
+        Array.from(container.querySelectorAll('code')).some((code) => code.textContent === '/v1/ocr/recognize'),
+      ).toBe(true)
+      expect(container.textContent).toContain('Extrair texto (OCR)')
+
+      const maxPages = container.querySelector<HTMLInputElement>('input[aria-label="Máximo de páginas por pedido"]')
+      if (!maxPages) {
+        throw new Error('Missing localized OCR page limit field')
+      }
+
+      await setInputValue(maxPages, '1.5')
+      await clickButtonNearInput(maxPages, 'Guardar')
+      expect(addToast).toHaveBeenLastCalledWith({
+        type: 'error',
+        message: 'O máximo de páginas tem de ser um número inteiro.',
+      })
+      expect(application.legacyApi.adminSetServerSettings).not.toHaveBeenCalled()
+
+      await setInputValue(maxPages, '12')
+      await clickButtonNearInput(maxPages, 'Guardar')
+      expect(application.legacyApi.adminSetServerSettings).toHaveBeenCalledWith({ ocr: { maxPages: 12 } })
     } finally {
       await act(() => changeLanguage('en-US'))
     }
@@ -384,11 +437,18 @@ describe('AdminServerTab — new config forms round-trip a partial PUT', () => {
     await renderTab(application)
     await clickSubtab('Logging')
 
-    const select = container.querySelector<HTMLSelectElement>('select[aria-label="Server log level"]')
-    expect(select).not.toBeNull()
-    await setSelectValue(select as HTMLSelectElement, 'debug')
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(tabWithText('Registos do servidor')?.getAttribute('aria-selected')).toBe('true')
+      const select = container.querySelector<HTMLSelectElement>('select[aria-label="Nível dos registos do servidor"]')
+      expect(select).not.toBeNull()
+      expect(select?.querySelector('option[value="debug"]')?.textContent).toBe('debug')
+      await setSelectValue(select as HTMLSelectElement, 'debug')
 
-    expect(application.legacyApi.adminSetServerSettings).toHaveBeenCalledWith({ logging: { level: 'debug' } })
+      expect(application.legacyApi.adminSetServerSettings).toHaveBeenCalledWith({ logging: { level: 'debug' } })
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 })
 

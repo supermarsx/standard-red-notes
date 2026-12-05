@@ -1,6 +1,7 @@
 import { FocusEventHandler, KeyboardEventHandler, ReactNode } from 'react'
 
 export type DecoratedInputProps = {
+  'aria-label'?: string
   autocomplete?: boolean
   autofocus?: boolean
   spellcheck?: boolean

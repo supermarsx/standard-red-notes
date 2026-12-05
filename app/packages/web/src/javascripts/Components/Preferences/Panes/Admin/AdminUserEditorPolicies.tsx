@@ -11,7 +11,7 @@ export default function AdminUserEditorPolicies({
   application: WebApplication
   userUuid: string
 }) {
-  const { t } = useTranslation('settings')
+  const { t } = useTranslation(['settings', 'sharing'])
   const [policy, setPolicy] = useState<UserEditorPolicy>()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<'load' | 'save'>()
@@ -65,11 +65,11 @@ export default function AdminUserEditorPolicies({
     ['showLegacyNoteTypes', t('showLegacyNoteTypes'), t('hideForAccount'), t('showForAccount')],
     ['formBuilderEnabled', t('formBuilder'), t('hideForAccount'), t('showForAccount')],
     ['hideSingleTab', t('singleTabBar'), t('showForAccount'), t('hideForAccount')],
-    ['useSkeletonLoaders', t('loadingAppearance'), t('loadingAppearanceSpinners'), t('loadingAppearanceSkeletons')],
+    ['useSkeletonLoaders', t('loadingAppearance'), t('accountPolicySpinners'), t('accountPolicySkeletons')],
   ] as const
 
   return (
-    <section className="border-border my-3 rounded border p-3">
+    <section aria-label={t('accountEditorPolicies')} className="border-border my-3 rounded border p-3">
       <Subtitle>{t('accountEditorPolicies')}</Subtitle>
       <Text>{t('accountEditorPoliciesHelp')}</Text>
       {fields.map(([key, label, off, on]) => (

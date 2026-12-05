@@ -106,7 +106,43 @@ const enGB: typeof en = {
   },
   settings: {
     ...en.settings,
-    "assistantEndpointBaseHelp": "Enter an OpenAI-compatible API root, such as {{example}}. A host or full {{route}} URL is normalised automatically. Use HTTPS except for localhost or 127.0.0.1.",
+    adminIntegrationWorkflowsOverview:
+      'Standard Red Notes publishes a link. n8n runs on a separate hostname and manages authentication, authorisation, project isolation, and credentials. Enabling this setting neither creates an n8n account nor grants access to n8n.',
+    adminSignupPolicy: 'Registration policy & sign-up caps',
+    adminSignupSignupCaps: 'Sign-up rate caps',
+    adminSignupIpCap: 'Per-IP sign-ups',
+    adminSignupInviteOnly: 'Invite-only sign-ups',
+    adminSignupNoPending: 'No sign-ups are awaiting approval.',
+    adminSignupAccountLimits: 'Account limits & sign-up window',
+    adminSignupSignupWindow: 'Sign-up window',
+    adminSignupOpenTimeLabel: 'Sign-up window opens at (UTC)',
+    adminSignupCloseTimeLabel: 'Sign-up window closes at (UTC)',
+    adminSignupRejectTitle: 'Reject this sign-up?',
+    adminSignupRejectSignup: 'Reject sign-up',
+    adminSignupIpWindow: 'Per-IP sign-up window',
+    adminSignupDeviceWindow: 'Per-device sign-up window',
+    adminSignupPolicyUnavailable:
+      'Editable server settings are not available on this server (the /v1/admin/server-settings endpoint is missing). Update the server to manage the registration policy and sign-up caps from here.',
+    adminSignupRoleHelp:
+      'The role assigned to every account created through self-service sign-up. New sign-ups are never given the admin role.',
+    adminSignupCapsHelp:
+      'Limit how many new accounts can be created. Enforced server-side on top of the anti-abuse rate limits (Security tab). A cap of 0 or blank means unlimited. Enforcement fails open — a cache outage never blocks legitimate sign-ups.',
+    adminSignupEmailConfirmationHelp:
+      'When on, a new sign-up is emailed a single-use verification link and must confirm before the gate below applies. Existing accounts are unaffected (they are treated as already confirmed). Requires SMTP to be configured and the base URL below set so the link is absolute.',
+    adminSignupInviteOnlyHelp:
+      'When on, registration requires a valid, unused invite URL created below. Missing or invalid invites are refused. This is a hard gate — if the server cannot verify an invite it fails closed (refuses), so sign-ups stay restricted even during a database blip.',
+    adminSignupQueueHelp:
+      'When on, a new sign-up is created but cannot sign in until an admin approves it below. Existing accounts are unaffected. Sign-ups made through an admin invite link above are auto-approved (issuing the link is itself the vetting step).',
+    adminSignupQueueUnavailable:
+      'The approval queue is not available on this server. Update the server image to review pending sign-ups from here.',
+    adminSignupAccountLimitsHelp:
+      'A global cap on total accounts, an optional open/close window for sign-ups, and the per-user quota for self-serve referral invites. Saved values override the matching environment variable until cleared.',
+    adminSignupMaxAccountsHelp:
+      'Hard cap on the total number of accounts on this instance. 0 or blank means unlimited. Enforcement fails open — a counting error never blocks a sign-up.',
+    adminSignupSignupWindowHelp:
+      'Allow sign-ups only between an open and a close time. Leave a side blank to leave it open-ended; leave both blank for always-open. Times are in UTC and evaluated against the server clock. Set them relative to the UTC time shown below. If the server clock is wrong, the window shifts with it.',
+    assistantEndpointBaseHelp:
+      'Enter an OpenAI-compatible API root, such as {{example}}. A host or full {{route}} URL is normalised automatically. Use HTTPS except for localhost or 127.0.0.1.',
     assistantTabBehavior: 'Behaviour',
     assistantPermissionAskHelp: 'Every read, search, navigation and change waits for your decision in the chat.',
     indexingSearchBehavior: 'Search behaviour',

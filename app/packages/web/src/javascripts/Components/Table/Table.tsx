@@ -1,6 +1,7 @@
 import { classNames } from '@standardnotes/snjs'
 import { KeyboardKey } from '@standardnotes/ui-services'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useApplication } from '../ApplicationProvider'
 import Icon from '../Icon/Icon'
 import { useContextMenuEvent } from '@/Hooks/useContextMenuEvent'
@@ -181,6 +182,7 @@ function TableRow<Data>({
 const PageScrollThreshold = 200
 
 function Table<Data>({ table }: { table: TableType<Data> }) {
+  const { t } = useTranslation('dialogs')
   const application = useApplication()
   const gridRef = useRef<HTMLDivElement>(null)
   const [pendingFocus, setPendingFocus] = useState<{ rowIndex: number; colIndex: number } | null>(null)
@@ -491,7 +493,9 @@ function Table<Data>({ table }: { table: TableType<Data> }) {
     <div className="block min-h-0 overflow-auto" onScroll={onScroll}>
       {showSelectionActions && selectedRows.length >= 2 && (
         <div className="border-border bg-default sticky top-0 z-[2] flex items-center justify-between border-b px-3 py-2">
-          <span className="text-info-0 text-sm font-medium">{selectedRows.length} selected</span>
+          <span className="text-info-0 text-sm font-medium">
+            {t('tableSelectedRows', { count: selectedRows.length, defaultValue: 'Selected rows: {{count, number}}' })}
+          </span>
           {selectedRows.length > 0 && selectionActions}
         </div>
       )}

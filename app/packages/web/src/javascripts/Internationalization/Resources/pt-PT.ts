@@ -22,15 +22,20 @@ import typographyStyleEditor from './pt-PT/typographyStyleEditor'
 import adminSecurityExtras from './pt-PT/adminSecurityExtras'
 import adminSecurityHelp from './pt-PT/adminSecurityHelp'
 import adminUserLookup from './pt-PT/adminUserLookup'
-import styleGallery from './pt-PT/styleGallery'
-import { portugueseTooltips } from './pt-PT/tooltips'
 import adminUserDirectory from './pt-PT/adminUserDirectory'
 import assistantBehavior from './pt-PT/assistantBehavior'
 import assistantDirectModels from './pt-PT/assistantDirectModels'
+import dialogs from './pt-PT/dialogs'
+import adminRegistrationDetails from './pt-PT/adminRegistrationDetails'
+import adminIntegrationDetails from './pt-PT/adminIntegrationDetails'
+import sessionControls from './pt-PT/sessionControls'
+import styleGallery from './pt-PT/styleGallery'
+import { portugueseTooltips } from './pt-PT/tooltips'
 
 // Português europeu (pt-PT). Uses European Portuguese vocabulary and spelling
 // (e.g. "ficheiros" not "arquivos", "registar" not "cadastrar", "eliminar").
 const ptPT: LocaleResource = {
+  dialogs,
   tooltips: portugueseTooltips,
   common: {
     save: 'Guardar',
@@ -150,9 +155,6 @@ const ptPT: LocaleResource = {
     labs: 'Laboratórios',
   },
   settings: {
-    ...assistantDirectModels,
-    ...assistantBehavior,
-    ...adminUserDirectory,
     ...settingsLabels,
     ...paletteCommands,
     ...adminProfilesExtras,
@@ -163,6 +165,12 @@ const ptPT: LocaleResource = {
     ...adminSecurityExtras,
     ...adminSecurityHelp,
     ...adminUserLookup,
+    ...adminUserDirectory,
+    ...assistantBehavior,
+    ...assistantDirectModels,
+    ...adminRegistrationDetails,
+    ...adminIntegrationDetails,
+    ...sessionControls,
     ...syncExtras,
     ...generalExtras,
     ...syncDiagnosticsExtras,
@@ -463,7 +471,7 @@ const ptPT: LocaleResource = {
       'Mostra a estrutura do conteúdo enquanto carrega. Desative para usar indicadores circulares.',
     loadingPreferenceSaveFailed: 'Não foi possível guardar a preferência de carregamento.',
     loadingAppearanceUserChoice: 'Deixar cada utilizador escolher',
-    loadingAppearanceSkeletons: 'Usar pré-visualizações para todos',
+    loadingAppearanceSkeletons: 'Usar marcadores de conteúdo temporários para todos',
     loadingAppearanceSpinners: 'Usar indicadores circulares para todos',
     editorPreferenceSaveFailed: 'Não foi possível guardar a preferência do editor.',
   },

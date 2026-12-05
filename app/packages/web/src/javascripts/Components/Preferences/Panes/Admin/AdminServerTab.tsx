@@ -1,4 +1,4 @@
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { FunctionComponent, ReactNode, useCallback, useEffect, useState } from 'react'
 import { buildHealthReport } from './healthReport'
@@ -21,6 +21,8 @@ import TabPanel from '@/Components/Tabs/TabPanel'
 import { useTabState } from '@/Components/Tabs/useTabState'
 import { ToastType, addToast } from '@standardnotes/toast'
 import { resolveWorkflowsPublicUrl } from '@/Components/Workflows/workflowsStatus'
+import englishIntegrations from '@/Internationalization/Resources/en/adminIntegrationDetails'
+import englishRegistration from '@/Internationalization/Resources/en/adminRegistrationDetails'
 import englishServerCopy from '@/Internationalization/Resources/en/adminServerShell'
 import AdminEmailDeliveryTab from './AdminEmailDeliveryTab'
 import AdminRevisionPolicy from './AdminRevisionPolicy'
@@ -53,7 +55,6 @@ import {
   formatUtcClock,
   inviteLinkAbsoluteUrl,
   inviteLinkStatusChipClass,
-  inviteLinkStatusLabel,
   inviteLinkUsesLabel,
   isoToDatetimeLocalUtc,
   serviceActionDialogCopy,
@@ -96,18 +97,31 @@ type ServerSettingsPatch = AdminSetServerSettingsPartial & {
 // Standard Red Notes: friendly labels for the assignable default-registration
 // roles (must match the server's canonical role labels). Any unknown role name
 // falls back to the raw value so a server revision cannot blank the selector.
-const REGISTRATION_ROLE_LABELS: Record<string, string> = {
-  CORE_USER: 'Core user',
-  PRO_USER: 'Full user',
-  VAULTS_USER: 'Vaults user',
+const registrationDefaults = {
+  ...englishRegistration,
+  'account:email': 'Email',
+  'common:save': 'Save',
+  adminProfilesRetry: 'Retry',
+  adminProfilesSaving: 'Saving…',
 }
-const registrationRoleLabel = (role: string): string => REGISTRATION_ROLE_LABELS[role] ?? role
+
+const REGISTRATION_ROLE_KEYS = {
+  CORE_USER: 'adminSignupCore',
+  PRO_USER: 'adminSignupFull',
+  VAULTS_USER: 'adminSignupVaults',
+} as const
 
 const REGISTRATION_DOMAIN_MODE_ITEMS = [
-  { label: 'Off — allow any email domain', value: 'off' },
-  { label: 'Allowlist — only listed domains may register', value: 'allowlist' },
-  { label: 'Blocklist — listed domains may not register', value: 'blocklist' },
-]
+  { key: 'adminSignupAnyDomain', value: 'off' },
+  { key: 'adminSignupAllowedDomains', value: 'allowlist' },
+  { key: 'adminSignupBlockedDomains', value: 'blocklist' },
+] as const
+const INVITE_STATUS_KEYS = {
+  active: 'adminSignupActive',
+  revoked: 'adminSignupRevoked',
+  expired: 'adminSignupExpired',
+  exhausted: 'adminSignupExhausted',
+} as const
 
 type ServerStatus = {
   services?: ServerService[]
@@ -184,7 +198,28 @@ const StatusRow: FunctionComponent<{ name: ReactNode; detail?: ReactNode; chip: 
 const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) => {
   // Second-level tabs inside the Server pane (§2 IA): split the long single
   // scroll into General / Registration / Health / Integrations / Email / Logging.
-  const { t: settingsText } = useTranslation(['settings', 'preferences', 'notes', 'common', 'sharing'])
+  const { t: settingsText, i18n } = useTranslation(['settings', 'preferences', 'notes', 'common', 'sharing', 'files'])
+  const integrationText = useCallback(
+    (key: keyof typeof englishIntegrations) => settingsText(key, { defaultValue: englishIntegrations[key] }),
+    [settingsText],
+  )
+  const registrationText = useCallback(
+    (key: keyof typeof registrationDefaults, values?: Record<string, string>) => {
+      const defaultValue = values
+        ? registrationDefaults[key].replace(
+            /\{\{(\w+)\}\}/g,
+            (placeholder, name: string) => values[name] ?? placeholder,
+          )
+        : registrationDefaults[key]
+      return settingsText(key, { ...values, defaultValue })
+    },
+    [settingsText],
+  )
+  const registrationRoleLabel = (role: string): string => {
+    const key = REGISTRATION_ROLE_KEYS[role as keyof typeof REGISTRATION_ROLE_KEYS]
+    return Object.hasOwn(REGISTRATION_ROLE_KEYS, role) ? registrationText(key) : role
+  }
+  const locale = i18n.resolvedLanguage ?? i18n.language
   const subTab = useTabState({ defaultTab: 'general' })
 
   // Instance-wide switches. Loaded lazily: this component only mounts when the
@@ -229,7 +264,8 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
   const [settingsSources, setSettingsSources] = useState<Record<string, string> | null>(null)
   const [settingsLoading, setSettingsLoading] = useState(false)
   const [settingsNotAvailable, setSettingsNotAvailable] = useState(false)
-  const [settingsError, setSettingsError] = useState<string | null>(null)
+  const [settingsLoadFailed, setSettingsLoadFailed] = useState(false)
+  const settingsError = settingsLoadFailed ? settingsText('adminServerSettingsLoadFailed') : null
   const [updateCheckUrl, setUpdateCheckUrl] = useState('')
   // Standard Red Notes: PLUGINS gallery repo base URL. The gateway proxies the
   // repo server-side so the browse-plugins gallery loads same-origin under the
@@ -543,7 +579,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
 
   const loadServerSettings = useCallback(async () => {
     setSettingsLoading(true)
-    setSettingsError(null)
+    setSettingsLoadFailed(false)
     try {
       const response = await application.legacyApi.adminGetServerSettings()
       if (isErrorResponse(response)) {
@@ -552,7 +588,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         if (Number(response.status) === 404) {
           setSettingsNotAvailable(true)
         } else {
-          setSettingsError('Could not load the editable server settings.')
+          setSettingsLoadFailed(true)
         }
         return
       }
@@ -560,7 +596,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       applySettingsView((response as { data?: AdminServerSettingsResponse }).data)
     } catch (error) {
       console.error(error)
-      setSettingsError('Could not load the editable server settings.')
+      setSettingsLoadFailed(true)
     } finally {
       setSettingsLoading(false)
     }
@@ -648,7 +684,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         const response = await application.legacyApi.adminSetServerSettings(partial as AdminSetServerSettingsPartial)
         if (isErrorResponse(response)) {
           noteIfForbidden(response)
-          addToast({ type: ToastType.Error, message: 'Failed to save the server setting.' })
+          addToast({ type: ToastType.Error, message: settingsText('adminServerSettingsSaveFailed') })
           return false
         }
         applySettingsView((response as { data?: AdminServerSettingsResponse }).data)
@@ -656,74 +692,85 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         return true
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: 'Failed to save the server setting.' })
+        addToast({ type: ToastType.Error, message: settingsText('adminServerSettingsSaveFailed') })
         return false
       } finally {
         setSettingsSaving(false)
       }
     },
-    [application, noteIfForbidden, applySettingsView],
+    [application, noteIfForbidden, applySettingsView, settingsText],
   )
 
   const saveUpdateCheckUrl = useCallback(async () => {
     const update = buildUrlSettingUpdate(updateCheckUrl)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: update.error })
+      addToast({ type: ToastType.Error, message: settingsText('adminServerEnterUrl') })
       return
     }
     await saveServerSettings(
       { updateCheck: { url: update.value } },
-      update.value === null ? 'Update check URL cleared.' : 'Update check URL saved.',
+      settingsText(update.value === null ? 'adminServerSettingCleared' : 'adminServerSettingSaved', {
+        setting: settingsText('adminServerUpdateCheckUrl'),
+      }),
     )
-  }, [updateCheckUrl, saveServerSettings])
+  }, [updateCheckUrl, saveServerSettings, settingsText])
 
   const savePluginsRepoUrl = useCallback(async () => {
     const update = buildUrlSettingUpdate(pluginsRepoUrl)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: update.error })
+      addToast({ type: ToastType.Error, message: settingsText('adminServerEnterUrl') })
       return
     }
     await saveServerSettings(
       { plugins: { repoUrl: update.value } },
-      update.value === null ? 'Plugins repository URL cleared.' : 'Plugins repository URL saved.',
+      settingsText(update.value === null ? 'adminServerSettingCleared' : 'adminServerSettingSaved', {
+        setting: settingsText('adminServerPluginsRepo'),
+      }),
     )
-  }, [pluginsRepoUrl, saveServerSettings])
+  }, [pluginsRepoUrl, saveServerSettings, settingsText])
 
   const togglePluginsSameOriginRendering = useCallback(
     async (nextValue: boolean) => {
       await saveServerSettings(
         { plugins: { sameOriginRendering: nextValue } },
-        nextValue ? 'Same-origin plugin rendering enabled.' : 'Same-origin plugin rendering disabled.',
+        settingsText(nextValue ? 'adminServerSettingEnabled' : 'adminServerSettingDisabled', {
+          setting: settingsText('adminServerPluginSameOrigin'),
+        }),
       )
     },
-    [saveServerSettings],
+    [saveServerSettings, settingsText],
   )
 
   const toggleNextcloudBackups = useCallback(
     async (nextValue: boolean) => {
       await saveServerSettings(
         { nextcloudBackups: { enabled: nextValue } },
-        nextValue ? 'Nextcloud backups enabled server-wide.' : 'Nextcloud backups disabled server-wide.',
+        settingsText(nextValue ? 'adminServerSettingEnabled' : 'adminServerSettingDisabled', {
+          setting: settingsText('adminServerNextcloudBackups'),
+        }),
       )
     },
-    [saveServerSettings],
+    [saveServerSettings, settingsText],
   )
 
   const saveRegistrationDefaultRole = useCallback(
     async (role: string) => {
-      await saveServerSettings({ registration: { defaultRole: role } }, 'Default role for new users saved.')
+      await saveServerSettings(
+        { registration: { defaultRole: role } },
+        registrationText('adminSignupSaved', { setting: registrationText('adminSignupRole') }),
+      )
     },
-    [saveServerSettings],
+    [saveServerSettings, registrationText],
   )
 
   const saveRegistrationDomainMode = useCallback(
     async (mode: string) => {
       await saveServerSettings(
         { registration: { domainMode: mode as 'off' | 'allowlist' | 'blocklist' } },
-        'Email-domain policy mode saved.',
+        registrationText('adminSignupSaved', { setting: registrationText('adminSignupEmailDomainMode') }),
       )
     },
-    [saveServerSettings],
+    [saveServerSettings, registrationText],
   )
 
   const saveRegistrationDomainList = useCallback(async () => {
@@ -731,28 +778,33 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       .split(/[\s,]+/)
       .map((entry) => entry.trim())
       .filter((entry) => entry.length > 0)
-    await saveServerSettings({ registration: { domainList: list } }, 'Email-domain list saved.')
-  }, [domainListText, saveServerSettings])
+    await saveServerSettings(
+      { registration: { domainList: list } },
+      registrationText('adminSignupSaved', { setting: registrationText('adminSignupDomains') }),
+    )
+  }, [domainListText, saveServerSettings, registrationText])
 
   // Standard Red Notes: EMAIL CONFIRMATION (part 2) save handlers.
   const saveEmailConfirmationEnabled = useCallback(
     async (enabled: boolean) => {
       await saveServerSettings(
         { registration: { emailConfirmationEnabled: enabled } },
-        enabled ? 'Email confirmation enabled for new signups.' : 'Email confirmation disabled.',
+        enabled
+          ? registrationText('adminSignupOn', { setting: registrationText('adminSignupEmailConfirmation') })
+          : registrationText('adminSignupOff', { setting: registrationText('adminSignupEmailConfirmation') }),
       )
     },
-    [saveServerSettings],
+    [saveServerSettings, registrationText],
   )
 
   const saveEmailConfirmationGating = useCallback(
     async (mode: string) => {
       await saveServerSettings(
         { registration: { emailConfirmationGating: mode as 'block_signin' | 'warn' } },
-        'Confirmation gating mode saved.',
+        registrationText('adminSignupSaved', { setting: registrationText('adminSignupConfirmationGatingMode') }),
       )
     },
-    [saveServerSettings],
+    [saveServerSettings, registrationText],
   )
 
   const saveEmailConfirmationTemplates = useCallback(async () => {
@@ -764,9 +816,9 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
           emailConfirmationBaseUrl: confirmationBaseUrl.trim(),
         },
       },
-      'Confirmation email template saved.',
+      registrationText('adminSignupSaved', { setting: registrationText('adminSignupEmailConfirmation') }),
     )
-  }, [confirmationSubject, confirmationBody, confirmationBaseUrl, saveServerSettings])
+  }, [confirmationSubject, confirmationBody, confirmationBaseUrl, saveServerSettings, registrationText])
 
   // Standard Red Notes: SIGNUP CAPS (t50) save handlers. Each is its own
   // save-on-button row PUTting a partial registration patch (blank/0 max =
@@ -774,72 +826,84 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
   const saveSignupsPerIpMax = useCallback(async () => {
     const update = buildSignupCapUpdate(signupsPerIpMax)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: update.error })
+      addToast({ type: ToastType.Error, message: registrationText('adminSignupCapInvalid') })
       return
     }
     await saveServerSettings(
       { registration: { signupsPerIpMax: update.value } },
-      update.value === null ? 'Per-IP signup cap cleared (unlimited).' : 'Per-IP signup cap saved.',
+      update.value === null
+        ? registrationText('adminSignupCapCleared', { setting: registrationText('adminSignupIpCap') })
+        : registrationText('adminSignupSaved', { setting: registrationText('adminSignupIpCap') }),
     )
-  }, [signupsPerIpMax, saveServerSettings])
+  }, [signupsPerIpMax, saveServerSettings, registrationText])
 
   const saveSignupsPerIpWindow = useCallback(async () => {
     const update = buildSignupWindowUpdate(signupsPerIpWindowHours)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: update.error })
+      addToast({ type: ToastType.Error, message: registrationText('adminSignupWindowInvalid') })
       return
     }
     await saveServerSettings(
       { registration: { signupsPerIpWindowHours: update.value } },
-      update.value === null ? 'Per-IP window reset to default.' : 'Per-IP window saved.',
+      update.value === null
+        ? registrationText('adminSignupReset', { setting: registrationText('adminSignupIpWindow') })
+        : registrationText('adminSignupSaved', { setting: registrationText('adminSignupIpWindow') }),
     )
-  }, [signupsPerIpWindowHours, saveServerSettings])
+  }, [signupsPerIpWindowHours, saveServerSettings, registrationText])
 
   const saveSignupsPerWeekMax = useCallback(async () => {
     const update = buildSignupCapUpdate(signupsPerWeekMax)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: update.error })
+      addToast({ type: ToastType.Error, message: registrationText('adminSignupCapInvalid') })
       return
     }
     await saveServerSettings(
       { registration: { signupsPerWeekMax: update.value } },
-      update.value === null ? 'Weekly signup cap cleared (unlimited).' : 'Weekly signup cap saved.',
+      update.value === null
+        ? registrationText('adminSignupCapCleared', { setting: registrationText('adminSignupWeekCap') })
+        : registrationText('adminSignupSaved', { setting: registrationText('adminSignupWeekCap') }),
     )
-  }, [signupsPerWeekMax, saveServerSettings])
+  }, [signupsPerWeekMax, saveServerSettings, registrationText])
 
   const saveSignupsPerDeviceMax = useCallback(async () => {
     const update = buildSignupCapUpdate(signupsPerDeviceMax)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: update.error })
+      addToast({ type: ToastType.Error, message: registrationText('adminSignupCapInvalid') })
       return
     }
     await saveServerSettings(
       { registration: { signupsPerDeviceMax: update.value } },
-      update.value === null ? 'Per-device signup cap cleared (unlimited).' : 'Per-device signup cap saved.',
+      update.value === null
+        ? registrationText('adminSignupCapCleared', { setting: registrationText('adminSignupDeviceCap') })
+        : registrationText('adminSignupSaved', { setting: registrationText('adminSignupDeviceCap') }),
     )
-  }, [signupsPerDeviceMax, saveServerSettings])
+  }, [signupsPerDeviceMax, saveServerSettings, registrationText])
 
   const saveSignupsPerDeviceWindow = useCallback(async () => {
     const update = buildSignupWindowUpdate(signupsPerDeviceWindowHours)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: update.error })
+      addToast({ type: ToastType.Error, message: registrationText('adminSignupWindowInvalid') })
       return
     }
     await saveServerSettings(
       { registration: { signupsPerDeviceWindowHours: update.value } },
-      update.value === null ? 'Per-device window reset to default.' : 'Per-device window saved.',
+      update.value === null
+        ? registrationText('adminSignupReset', { setting: registrationText('adminSignupDeviceWindow') })
+        : registrationText('adminSignupSaved', { setting: registrationText('adminSignupDeviceWindow') }),
     )
-  }, [signupsPerDeviceWindowHours, saveServerSettings])
+  }, [signupsPerDeviceWindowHours, saveServerSettings, registrationText])
 
   // Standard Red Notes: INVITE-URL signup control (t69) toggles + config saves.
   const saveInviteOnly = useCallback(
     async (enabled: boolean) => {
       await saveServerSettings(
         { registration: { inviteOnly: enabled } },
-        enabled ? 'Invite-only signups enabled — a valid invite URL is now required.' : 'Invite-only signups disabled.',
+        enabled
+          ? registrationText('adminSignupOn', { setting: registrationText('adminSignupInviteOnly') })
+          : registrationText('adminSignupOff', { setting: registrationText('adminSignupInviteOnly') }),
       )
     },
-    [saveServerSettings],
+    [saveServerSettings, registrationText],
   )
 
   const saveApprovalRequired = useCallback(
@@ -847,67 +911,82 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       await saveServerSettings(
         { registration: { approvalRequired: enabled } },
         enabled
-          ? 'Approval required — new signups are held pending until an admin approves.'
-          : 'Approval requirement disabled.',
+          ? registrationText('adminSignupOn', { setting: registrationText('adminSignupQueue') })
+          : registrationText('adminSignupOff', { setting: registrationText('adminSignupQueue') }),
       )
     },
-    [saveServerSettings],
+    [saveServerSettings, registrationText],
   )
 
   const saveMaxTotalAccounts = useCallback(async () => {
     const update = buildMaxTotalAccountsUpdate(maxTotalAccounts)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: update.error })
+      addToast({ type: ToastType.Error, message: registrationText('adminSignupTotalInvalid') })
       return
     }
     await saveServerSettings(
       { registration: { maxTotalAccounts: update.value } },
-      update.value === null ? 'Total-accounts cap reset to default.' : 'Total-accounts cap saved.',
+      update.value === null
+        ? registrationText('adminSignupReset', { setting: registrationText('adminSignupMaxAccounts') })
+        : registrationText('adminSignupSaved', { setting: registrationText('adminSignupMaxAccounts') }),
     )
-  }, [maxTotalAccounts, saveServerSettings])
+  }, [maxTotalAccounts, saveServerSettings, registrationText])
 
   const saveInvitesPerUser = useCallback(async () => {
     const update = buildInvitesPerUserUpdate(invitesPerUser)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: update.error })
+      addToast({ type: ToastType.Error, message: registrationText('adminSignupInvitesInvalid') })
       return
     }
     await saveServerSettings(
       { registration: { invitesPerUser: update.value } },
-      update.value === null ? 'Per-user invite quota reset to default.' : 'Per-user invite quota saved.',
+      update.value === null
+        ? registrationText('adminSignupReset', { setting: registrationText('adminSignupInvitesPerUser') })
+        : registrationText('adminSignupSaved', { setting: registrationText('adminSignupInvitesPerUser') }),
     )
-  }, [invitesPerUser, saveServerSettings])
+  }, [invitesPerUser, saveServerSettings, registrationText])
 
   const saveSignupsOpenAt = useCallback(async () => {
     const update = datetimeLocalUtcToISO(signupsOpenAt)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: update.error })
+      addToast({ type: ToastType.Error, message: registrationText('adminSignupDateInvalid') })
       return
     }
     await saveServerSettings(
       { registration: { signupsOpenAt: update.value } },
-      update.value === null ? 'Signup window open time cleared.' : 'Signup window open time saved.',
+      update.value === null
+        ? registrationText('adminSignupCleared', { setting: registrationText('adminSignupOpenTime') })
+        : registrationText('adminSignupSaved', { setting: registrationText('adminSignupOpenTime') }),
     )
-  }, [signupsOpenAt, saveServerSettings])
+  }, [signupsOpenAt, saveServerSettings, registrationText])
 
   const saveSignupsCloseAt = useCallback(async () => {
     const update = datetimeLocalUtcToISO(signupsCloseAt)
     if (!update.ok) {
-      addToast({ type: ToastType.Error, message: update.error })
+      addToast({ type: ToastType.Error, message: registrationText('adminSignupDateInvalid') })
       return
     }
     await saveServerSettings(
       { registration: { signupsCloseAt: update.value } },
-      update.value === null ? 'Signup window close time cleared.' : 'Signup window close time saved.',
+      update.value === null
+        ? registrationText('adminSignupCleared', { setting: registrationText('adminSignupCloseTime') })
+        : registrationText('adminSignupSaved', { setting: registrationText('adminSignupCloseTime') }),
     )
-  }, [signupsCloseAt, saveServerSettings])
+  }, [signupsCloseAt, saveServerSettings, registrationText])
 
   // Standard Red Notes: create an invite link. On success the raw token + path are
   // shown EXACTLY ONCE (held in createdInviteLink) and the list is refreshed.
   const createInviteLink = useCallback(async () => {
     const body = buildCreateInviteLinkBody(inviteForm)
     if (!body.ok) {
-      addToast({ type: ToastType.Error, message: body.error })
+      addToast({
+        type: ToastType.Error,
+        message: registrationText(
+          body.error === englishRegistration.adminSignupMaxUsesInvalid
+            ? 'adminSignupMaxUsesInvalid'
+            : 'adminSignupExpiryInvalid',
+        ),
+      })
       return
     }
     setCreatingInviteLink(true)
@@ -917,22 +996,22 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         noteIfForbidden(response)
         const message =
           (response as { data?: { error?: { message?: string } } }).data?.error?.message ??
-          'Failed to create the invite link.'
+          registrationText('adminSignupInviteCreateFailed')
         addToast({ type: ToastType.Error, message })
         return
       }
       const created = (response as { data?: { inviteLink?: AdminInviteLinkCreated } }).data?.inviteLink ?? null
       setCreatedInviteLink(created)
       setInviteForm(emptyCreateInviteLinkForm())
-      addToast({ type: ToastType.Success, message: 'Invite link created. Copy the URL now — it is shown only once.' })
+      addToast({ type: ToastType.Success, message: registrationText('adminSignupInviteCreated') })
       void loadInviteLinks()
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to create the invite link.' })
+      addToast({ type: ToastType.Error, message: registrationText('adminSignupInviteCreateFailed') })
     } finally {
       setCreatingInviteLink(false)
     }
-  }, [application, inviteForm, noteIfForbidden, loadInviteLinks])
+  }, [application, inviteForm, noteIfForbidden, loadInviteLinks, registrationText])
 
   const copyCreatedInviteUrl = useCallback(async () => {
     if (!createdInviteLink) {
@@ -941,20 +1020,20 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
     const url = inviteLinkAbsoluteUrl(window.location.origin, createdInviteLink.path)
     try {
       await navigator.clipboard.writeText(url)
-      addToast({ type: ToastType.Success, message: 'Invite URL copied.' })
+      addToast({ type: ToastType.Success, message: registrationText('adminSignupInviteCopied') })
     } catch {
-      addToast({ type: ToastType.Error, message: 'Could not copy — select the URL and copy it manually.' })
+      addToast({ type: ToastType.Error, message: registrationText('adminSignupInviteCopyFailed') })
     }
-  }, [createdInviteLink])
+  }, [createdInviteLink, registrationText])
 
   const revokeInviteLink = useCallback(
     async (link: AdminInviteLinkView) => {
       const confirmed = await confirmDialog({
-        title: 'Revoke this invite link?',
-        text: `Revoking${
-          link.label ? ` "${link.label}"` : ' this link'
-        } permanently disables it — anyone who still has the URL can no longer sign up with it. This cannot be undone.`,
-        confirmButtonText: 'Revoke link',
+        title: registrationText('adminSignupRevokeTitle'),
+        text: link.label
+          ? registrationText('adminSignupRevokeNamedPrompt', { label: link.label })
+          : registrationText('adminSignupRevokePrompt'),
+        confirmButtonText: registrationText('adminSignupRevokeLabel'),
         confirmButtonStyle: 'danger',
       })
       if (!confirmed) {
@@ -965,19 +1044,19 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         const response = await application.legacyApi.adminRevokeInviteLink(link.uuid)
         if (isErrorResponse(response)) {
           noteIfForbidden(response)
-          addToast({ type: ToastType.Error, message: 'Failed to revoke the invite link.' })
+          addToast({ type: ToastType.Error, message: registrationText('adminSignupInviteRevokeFailed') })
           return
         }
-        addToast({ type: ToastType.Success, message: 'Invite link revoked.' })
+        addToast({ type: ToastType.Success, message: registrationText('adminSignupInviteRevoked') })
         void loadInviteLinks()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: 'Failed to revoke the invite link.' })
+        addToast({ type: ToastType.Error, message: registrationText('adminSignupInviteRevokeFailed') })
       } finally {
         setRevokingInviteUuid(null)
       }
     },
-    [application, noteIfForbidden, loadInviteLinks],
+    [application, noteIfForbidden, loadInviteLinks, registrationText],
   )
 
   // Standard Red Notes: APPROVAL QUEUE actions. Approve flips the access gate;
@@ -989,27 +1068,33 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         const response = await application.legacyApi.approveUser(row.uuid)
         if (isErrorResponse(response)) {
           noteIfForbidden(response)
-          addToast({ type: ToastType.Error, message: `Failed to approve ${row.email}.` })
+          addToast({
+            type: ToastType.Error,
+            message: registrationText('adminSignupApprovalFailed', { email: row.email }),
+          })
           return
         }
-        addToast({ type: ToastType.Success, message: `Approved ${row.email}.` })
+        addToast({ type: ToastType.Success, message: registrationText('adminSignupApproved', { email: row.email }) })
         void loadPendingUsers()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: `Failed to approve ${row.email}.` })
+        addToast({
+          type: ToastType.Error,
+          message: registrationText('adminSignupApprovalFailed', { email: row.email }),
+        })
       } finally {
         setPendingActionInFlight(null)
       }
     },
-    [application, noteIfForbidden, loadPendingUsers],
+    [application, noteIfForbidden, loadPendingUsers, registrationText],
   )
 
   const rejectPendingUser = useCallback(
     async (row: AdminPendingUserRow) => {
       const confirmed = await confirmDialog({
-        title: 'Reject this signup?',
-        text: `Rejecting "${row.email}" permanently deletes the pending account. They can register again later. Continue?`,
-        confirmButtonText: 'Reject signup',
+        title: registrationText('adminSignupRejectTitle'),
+        text: registrationText('adminSignupRejectPrompt', { email: row.email }),
+        confirmButtonText: registrationText('adminSignupRejectSignup'),
         confirmButtonStyle: 'danger',
       })
       if (!confirmed) {
@@ -1020,28 +1105,34 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         const response = await application.legacyApi.rejectUser(row.uuid)
         if (isErrorResponse(response)) {
           noteIfForbidden(response)
-          addToast({ type: ToastType.Error, message: `Failed to reject ${row.email}.` })
+          addToast({
+            type: ToastType.Error,
+            message: registrationText('adminSignupRejectionFailed', { email: row.email }),
+          })
           return
         }
-        addToast({ type: ToastType.Success, message: `Rejected ${row.email}.` })
+        addToast({ type: ToastType.Success, message: registrationText('adminSignupRejected', { email: row.email }) })
         void loadPendingUsers()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: `Failed to reject ${row.email}.` })
+        addToast({
+          type: ToastType.Error,
+          message: registrationText('adminSignupRejectionFailed', { email: row.email }),
+        })
       } finally {
         setPendingActionInFlight(null)
       }
     },
-    [application, noteIfForbidden, loadPendingUsers],
+    [application, noteIfForbidden, loadPendingUsers, registrationText],
   )
 
   // Standard Red Notes: runtime LOG VERBOSITY (t50). Saves immediately on change;
   // the server applies it to the gateway + auth loggers within the poll interval.
   const saveLoggingLevel = useCallback(
     async (level: string) => {
-      await saveServerSettings({ logging: { level } }, `Server log level set to "${level}".`)
+      await saveServerSettings({ logging: { level } }, settingsText('adminLoggingSaved', { level }))
     },
-    [saveServerSettings],
+    [saveServerSettings, settingsText],
   )
 
   // Standard Red Notes: OCR + workflows save handlers. A blank text/number field
@@ -1060,76 +1151,91 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
     async (nextValue: boolean) => {
       await saveServerSettings(
         { ocr: { serverEnabled: nextValue } },
-        nextValue ? 'Server-side OCR enabled.' : 'Server-side OCR disabled.',
+        registrationText(nextValue ? 'adminSignupOn' : 'adminSignupOff', { setting: settingsText('adminSecurityOcr') }),
       )
     },
-    [saveServerSettings],
+    [registrationText, saveServerSettings, settingsText],
   )
 
   const toggleOcrClientEnabled = useCallback(
     async (nextValue: boolean) => {
       await saveServerSettings(
         { ocr: { clientEnabled: nextValue } },
-        nextValue ? 'Browser (on-device) OCR enabled.' : 'Browser (on-device) OCR disabled.',
+        registrationText(nextValue ? 'adminSignupOn' : 'adminSignupOff', {
+          setting: integrationText('adminIntegrationBrowser'),
+        }),
       )
     },
-    [saveServerSettings],
+    [integrationText, registrationText, saveServerSettings],
   )
 
   const saveOcrDefaultLanguage = useCallback(async () => {
     const trimmed = ocrDefaultLanguage.trim()
     await saveServerSettings(
       { ocr: { defaultLanguage: trimmed === '' ? null : trimmed } },
-      trimmed === '' ? 'Server OCR default language cleared.' : 'Server OCR default language saved.',
+      registrationText(trimmed === '' ? 'adminSignupCleared' : 'adminSignupSaved', {
+        setting: integrationText('adminIntegrationServerLanguage'),
+      }),
     )
-  }, [ocrDefaultLanguage, saveServerSettings])
+  }, [ocrDefaultLanguage, integrationText, registrationText, saveServerSettings])
 
   const saveOcrClientDefaultLanguage = useCallback(async () => {
     const trimmed = ocrClientDefaultLanguage.trim()
     await saveServerSettings(
       { ocr: { clientDefaultLanguage: trimmed === '' ? null : trimmed } },
-      trimmed === '' ? 'Browser OCR default language cleared.' : 'Browser OCR default language saved.',
+      registrationText(trimmed === '' ? 'adminSignupCleared' : 'adminSignupSaved', {
+        setting: integrationText('adminIntegrationBrowserLanguage'),
+      }),
     )
-  }, [ocrClientDefaultLanguage, saveServerSettings])
+  }, [ocrClientDefaultLanguage, integrationText, registrationText, saveServerSettings])
 
   const saveOcrMaxPages = useCallback(async () => {
     const value = parseIntegerOrClear(ocrMaxPages)
     if (value === undefined) {
-      addToast({ type: ToastType.Error, message: 'Max pages must be a whole number.' })
+      addToast({ type: ToastType.Error, message: integrationText('adminIntegrationMaxPagesError') })
       return
     }
     await saveServerSettings(
       { ocr: { maxPages: value } },
-      value === null ? 'Server OCR page limit cleared.' : 'Server OCR page limit saved.',
+      registrationText(value === null ? 'adminSignupCleared' : 'adminSignupSaved', {
+        setting: integrationText('adminIntegrationMaxPages'),
+      }),
     )
-  }, [ocrMaxPages, parseIntegerOrClear, saveServerSettings])
+  }, [ocrMaxPages, parseIntegerOrClear, integrationText, registrationText, saveServerSettings])
 
   const saveOcrMaxImageBytes = useCallback(async () => {
     const value = parseIntegerOrClear(ocrMaxImageBytes)
     if (value === undefined) {
-      addToast({ type: ToastType.Error, message: 'Max image size must be a whole number of bytes.' })
+      addToast({ type: ToastType.Error, message: integrationText('adminIntegrationMaxBytesError') })
       return
     }
     await saveServerSettings(
       { ocr: { maxImageBytes: value } },
-      value === null ? 'Server OCR image-size limit cleared.' : 'Server OCR image-size limit saved.',
+      registrationText(value === null ? 'adminSignupCleared' : 'adminSignupSaved', {
+        setting: integrationText('adminIntegrationMaxBytes'),
+      }),
     )
-  }, [ocrMaxImageBytes, parseIntegerOrClear, saveServerSettings])
+  }, [ocrMaxImageBytes, parseIntegerOrClear, integrationText, registrationText, saveServerSettings])
 
   const toggleWorkflowsEnabled = useCallback(
     async (nextValue: boolean) => {
       await saveServerSettings(
         { workflows: { enabled: nextValue } },
-        nextValue ? 'Workflows (n8n) enabled.' : 'Workflows (n8n) disabled.',
+        registrationText(nextValue ? 'adminSignupOn' : 'adminSignupOff', {
+          setting: integrationText('adminIntegrationWorkflowService'),
+        }),
       )
     },
-    [saveServerSettings],
+    [integrationText, registrationText, saveServerSettings],
   )
 
   const saveWorkflowsPublicUrl = useCallback(async () => {
     const trimmed = workflowsPublicUrl.trim()
     if (trimmed === '') {
-      await saveServerSettings({ workflows: { publicUrl: null } }, 'Public n8n URL cleared.')
+      await saveServerSettings(
+        { workflows: { publicUrl: null } },
+        registrationText('adminSignupCleared', { setting: integrationText('adminIntegrationPublicUrl') }),
+      )
       return
     }
     const apiHost = application.getHost.execute().getValue()
@@ -1138,13 +1244,15 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
     if (!safeUrl) {
       addToast({
         type: ToastType.Error,
-        message:
-          'Use a distinct HTTPS hostname with no credentials, query, or fragment. HTTP is allowed only on a different explicit loopback hostname for development.',
+        message: integrationText('adminIntegrationPublicUrlError'),
       })
       return
     }
-    await saveServerSettings({ workflows: { publicUrl: safeUrl } }, 'Public n8n URL saved.')
-  }, [application, workflowsPublicUrl, saveServerSettings])
+    await saveServerSettings(
+      { workflows: { publicUrl: safeUrl } },
+      registrationText('adminSignupSaved', { setting: integrationText('adminIntegrationPublicUrl') }),
+    )
+  }, [application, workflowsPublicUrl, integrationText, registrationText, saveServerSettings])
 
   const toggleRegistration = useCallback(
     async (nextValue: boolean) => {
@@ -1436,18 +1544,16 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       {/* ================= GENERAL ================= */}
       <TabPanel state={subTab} id="general">
         <PreferencesSegment>
-          <Title>Feature master switches</Title>
-          <Text>
-            Read-only view of the operator-level switches configured in the server's environment. Per-user access is
-            managed on the Users tab; a feature is live for a user only when BOTH the master switch and the user's flag
-            allow it. Changing these requires editing the server environment and redeploying.
-          </Text>
+          <Title>{settingsText('adminServerMasterSwitches')}</Title>
+          <Text>{settingsText('adminServerMasterSwitchesHelp')}</Text>
           {statusLoading ? (
             <Spinner className="mt-3 h-5 w-5" />
           ) : (
             <div className="mt-3 flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
-                <Text>Server-side OCR (OCR_SERVER_ENABLED)</Text>
+                <Text>
+                  {settingsText('adminSecurityOcr')} <bdi>(OCR_SERVER_ENABLED)</bdi>
+                </Text>
                 <StateChip
                   state={masterSwitches ? Boolean(masterSwitches.ocrServerEnabled) : null}
                   on={settingsText('common:on')}
@@ -1455,7 +1561,9 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 />
               </div>
               <div className="flex items-center justify-between gap-2">
-                <Text>Workflows / n8n (WORKFLOWS_ENABLED)</Text>
+                <Text>
+                  {settingsText('adminSecurityWorkflows')} <bdi>(WORKFLOWS_ENABLED)</bdi>
+                </Text>
                 <StateChip
                   state={masterSwitches ? Boolean(masterSwitches.workflowsEnabled) : null}
                   on={settingsText('common:on')}
@@ -1464,7 +1572,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
               </div>
               <div className="flex items-center justify-between gap-2">
                 <Text>
-                  AI assistant providers
+                  {settingsText('adminSecurityAiProviders')}
                   {masterSwitches?.assistantConfigured && masterSwitches.assistantProviders?.length
                     ? ` (${masterSwitches.assistantProviders.join(', ')})`
                     : ''}
@@ -1477,8 +1585,10 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
               </div>
               <div className="flex items-center justify-between gap-2">
                 <Text>
-                  Update check (UPDATE_CHECK_URL)
-                  {masterSwitches?.currentVersion ? ` — current version ${masterSwitches.currentVersion}` : ''}
+                  {settingsText('adminServerUpdateCheck')} <bdi>(UPDATE_CHECK_URL)</bdi>
+                  {masterSwitches?.currentVersion && (
+                    <> · {settingsText('adminServerCurrentVersion', { version: masterSwitches.currentVersion })}</>
+                  )}
                 </Text>
                 <StateChip
                   state={masterSwitches ? Boolean(masterSwitches.updateCheckConfigured) : null}
@@ -1487,7 +1597,9 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 />
               </div>
               <div className="flex items-center justify-between gap-2">
-                <Text>Nextcloud backups (NEXTCLOUD_BACKUPS_ENABLED)</Text>
+                <Text>
+                  {settingsText('adminServerNextcloudBackups')} <bdi>(NEXTCLOUD_BACKUPS_ENABLED)</bdi>
+                </Text>
                 <StateChip
                   state={envFlags.nextcloudBackupsEnabled}
                   on={settingsText('common:on')}
@@ -1505,32 +1617,35 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
           server environment and redeploying. They govern how the real client IP is
           derived for rate limiting, IP allow/block lists and session security. */}
         <PreferencesSegment>
-          <Title>Client IP resolution</Title>
-          <Text>
-            How the server derives each request's real client IP (used for rate limiting, IP allow/block lists and the
-            IP recorded on sessions). These are read-only boot settings; only trust forwarded headers when this instance
-            is actually behind a proxy that sets them and strips inbound copies. Changing them requires editing the
-            server environment and redeploying.
-          </Text>
+          <Title>{settingsText('adminServerClientIp')}</Title>
+          <Text>{settingsText('adminServerClientIpHelp')}</Text>
           {statusLoading ? (
             <Spinner className="mt-3 h-5 w-5" />
           ) : (
             <div className="divide-border border-border mt-3 divide-y rounded border px-3">
               <StatusRow
-                name="Trusted proxy (TRUST_PROXY)"
-                detail="Which upstream hops Express trusts for X-Forwarded-* headers"
+                name={
+                  <>
+                    {settingsText('adminServerTrustedProxy')} <bdi>(TRUST_PROXY)</bdi>
+                  </>
+                }
+                detail={settingsText('adminServerTrustedProxyHelp', { header: 'X-Forwarded-*' })}
                 chip={
                   <span className="bg-passive-4 text-foreground inline-block rounded px-2 py-0.5 text-xs font-bold whitespace-nowrap">
-                    {network?.trustProxy ?? 'Default (loopback/private)'}
+                    {network?.trustProxy ?? settingsText('adminServerProxyDefault')}
                   </span>
                 }
               />
               <StatusRow
-                name="Trusted client-IP header (CLIENT_IP_HEADER)"
-                detail="Named header read for the client IP, when set by a trusted proxy"
+                name={
+                  <>
+                    {settingsText('adminServerClientIpHeader')} <bdi>(CLIENT_IP_HEADER)</bdi>
+                  </>
+                }
+                detail={settingsText('adminServerClientIpHeaderHelp')}
                 chip={
                   <span className="bg-passive-4 text-foreground inline-block rounded px-2 py-0.5 text-xs font-bold whitespace-nowrap">
-                    {network?.clientIpHeader ?? 'Off (request.ip only)'}
+                    {network?.clientIpHeader ?? settingsText('adminServerIpHeaderDisabled', { property: 'request.ip' })}
                   </span>
                 }
               />
@@ -1541,38 +1656,32 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         <HorizontalSeparator classes="my-4" />
 
         <PreferencesSegment>
-          <Title>Server settings</Title>
-          <Text>
-            Editable, persisted server settings. A saved value <strong>overrides the environment variable</strong> until
-            it is cleared; the chip next to each setting shows where its active value comes from.
-          </Text>
+          <Title>{settingsText('adminServerSettingsTitle')}</Title>
+          <Text>{settingsText('adminServerSettingsHelp')}</Text>
           {settingsLoading ? (
             <Spinner className="mt-3 h-5 w-5" />
           ) : settingsNotAvailable ? (
             <Text className="mt-3">
-              Editable server settings are not available on this server (the /v1/admin/server-settings endpoint is
-              missing). Update the server to manage the update-check URL and Nextcloud backups from here.
+              {settingsText('adminServerSettingsUnavailable', { endpoint: '/v1/admin/server-settings' })}
             </Text>
           ) : settingsError ? (
             <>
               <Text className="text-danger mt-3">{settingsError}</Text>
               <div className="mt-2">
-                <Button label="Retry" onClick={() => void loadServerSettings()} />
+                <Button label={settingsText('adminProfilesRetry')} onClick={() => void loadServerSettings()} />
               </div>
             </>
           ) : (
             <div className="mt-3 flex flex-col gap-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <Subtitle>Update check URL</Subtitle>
+                  <Subtitle>{settingsText('adminServerUpdateCheckUrl')}</Subtitle>
                   <SettingSourceChip sources={settingsSources} keys={['updateCheck.url', 'updateCheckUrl']} />
                 </div>
-                <Text className="mt-1 text-xs">
-                  Where the server looks for new releases; used by Preferences → General → Updates. Leave empty and save
-                  to clear the override.
-                </Text>
+                <Text className="mt-1 text-xs">{settingsText('adminServerUpdateCheckUrlHelp')}</Text>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <DecoratedInput
+                    aria-label={settingsText('adminServerUpdateCheckUrl')}
                     className={{ container: 'w-96 max-w-full' }}
                     placeholder="https://example.com/releases.json"
                     value={updateCheckUrl}
@@ -1581,7 +1690,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                     disabled={settingsSaving}
                   />
                   <Button
-                    label={settingsSaving ? 'Saving…' : 'Save'}
+                    label={settingsText(settingsSaving ? 'adminProfilesSaving' : 'common:save')}
                     onClick={() => void saveUpdateCheckUrl()}
                     disabled={settingsSaving}
                   />
@@ -1590,17 +1699,15 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
 
               <div>
                 <div className="flex items-center gap-2">
-                  <Subtitle>Plugins repository URL</Subtitle>
+                  <Subtitle>{settingsText('adminServerPluginsRepo')}</Subtitle>
                   <SettingSourceChip sources={settingsSources} keys={['plugins.repoUrl', 'pluginsRepoUrl']} />
                 </div>
                 <Text className="mt-1 text-xs">
-                  Base URL of the plugins (extensions) repository powering Preferences → Plugins → Browse. The server
-                  fetches <code>{'<url>/packages.json'}</code> and returns it to the app from this origin (so the strict
-                  CSP is satisfied — no external CDN fetch). Leave empty and save to clear the override (falls back to
-                  the Standard Notes repository).
+                  {settingsText('adminServerPluginsRepoHelp', { file: 'packages.json' })}
                 </Text>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <DecoratedInput
+                    aria-label={settingsText('adminServerPluginsRepo')}
                     className={{ container: 'w-96 max-w-full' }}
                     placeholder="https://raw.githubusercontent.com/standardnotes/plugins/main/cdn/dist"
                     value={pluginsRepoUrl}
@@ -1609,7 +1716,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                     disabled={settingsSaving}
                   />
                   <Button
-                    label={settingsSaving ? 'Saving…' : 'Save'}
+                    label={settingsText(settingsSaving ? 'adminProfilesSaving' : 'common:save')}
                     onClick={() => void savePluginsRepoUrl()}
                     disabled={settingsSaving}
                   />
@@ -1619,28 +1726,24 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
               <div className="flex items-center justify-between gap-4">
                 <div className="flex min-w-0 flex-col">
                   <div className="flex items-center gap-2">
-                    <Subtitle>Same-origin plugin rendering</Subtitle>
+                    <Subtitle>{settingsText('adminServerPluginSameOrigin')}</Subtitle>
                     <SettingSourceChip
                       sources={settingsSources}
                       keys={['plugins.sameOriginRendering', 'pluginsSameOriginRendering']}
                     />
                   </div>
                   <Text className="mt-1 text-xs">
-                    Render externally-hosted plugin components from the repository above by serving their files through
-                    this server under <code>/v1/plugins/component/…</code>, so the plugin&apos;s iframe loads
-                    same-origin and the strict Content-Security-Policy (<code>frame-src &apos;self&apos;</code>) allows
-                    it — no CSP change. Only files under the configured repository URL are ever served (SSRF-guarded).{' '}
-                    <strong>Security note:</strong> this serves third-party plugin code from this server&apos;s origin.
-                    The plugin still runs in a sandboxed iframe with no access to your notes&apos; origin (it
-                    communicates only through the plugin message API), but enabling this is a trust decision — leave it
-                    off unless you trust the configured repository. When off, external plugins remain blocked by the CSP
-                    as before.
+                    {settingsText('adminServerPluginSameOriginHelp', {
+                      endpoint: '/v1/plugins/component/…',
+                      directive: "frame-src 'self'",
+                    })}
                   </Text>
                 </div>
                 {settingsSaving ? (
                   <Spinner className="h-5 w-5 shrink-0" />
                 ) : (
                   <Switch
+                    aria-label={settingsText('adminServerPluginSameOrigin')}
                     checked={Boolean(serverSettings?.plugins?.sameOriginRendering)}
                     onChange={(checked) => void togglePluginsSameOriginRendering(checked)}
                   />
@@ -1650,21 +1753,19 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
               <div className="flex items-center justify-between gap-4">
                 <div className="flex min-w-0 flex-col">
                   <div className="flex items-center gap-2">
-                    <Subtitle>Nextcloud backups</Subtitle>
+                    <Subtitle>{settingsText('adminServerNextcloudBackups')}</Subtitle>
                     <SettingSourceChip
                       sources={settingsSources}
                       keys={['nextcloudBackups.enabled', 'nextcloudBackupsEnabled']}
                     />
                   </div>
-                  <Text className="mt-1 text-xs">
-                    Master switch for scheduled Nextcloud backups on this instance. Per-user opt-ins still apply: a
-                    user's backups run only when this switch AND their own opt-in are enabled (see the Users tab).
-                  </Text>
+                  <Text className="mt-1 text-xs">{settingsText('adminServerNextcloudHelp')}</Text>
                 </div>
                 {settingsSaving ? (
                   <Spinner className="h-5 w-5 shrink-0" />
                 ) : (
                   <Switch
+                    aria-label={settingsText('adminServerNextcloudBackups')}
                     checked={Boolean(serverSettings?.nextcloudBackups?.enabled)}
                     onChange={(checked) => void toggleNextcloudBackups(checked)}
                   />
@@ -1708,23 +1809,17 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         <HorizontalSeparator classes="my-4" />
 
         <PreferencesSegment>
-          <Title>Registration policy &amp; signup caps</Title>
-          <Text>
-            Who may create an account, and how many new accounts are allowed. Saved values override the matching
-            environment variables until cleared; the chip by each control shows where its active value comes from.
-          </Text>
+          <Title>{registrationText('adminSignupPolicy')}</Title>
+          <Text>{registrationText('adminSignupPolicyHelp')}</Text>
           {settingsLoading ? (
             <Spinner className="mt-3 h-5 w-5" />
           ) : settingsNotAvailable ? (
-            <Text className="mt-3">
-              Editable server settings are not available on this server (the /v1/admin/server-settings endpoint is
-              missing). Update the server to manage the registration policy and signup caps from here.
-            </Text>
+            <Text className="mt-3">{registrationText('adminSignupPolicyUnavailable')}</Text>
           ) : settingsError ? (
             <>
               <Text className="text-danger mt-3">{settingsError}</Text>
               <div className="mt-2">
-                <Button label="Retry" onClick={() => void loadServerSettings()} />
+                <Button label={registrationText('adminProfilesRetry')} onClick={() => void loadServerSettings()} />
               </div>
             </>
           ) : (
@@ -1733,16 +1828,13 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
               <div className="flex flex-col gap-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <Subtitle>Default role for new users</Subtitle>
+                    <Subtitle>{registrationText('adminSignupRole')}</Subtitle>
                     <SettingSourceChip sources={settingsSources} keys={['registration.defaultRole']} />
                   </div>
-                  <Text className="mt-1 text-xs">
-                    The role assigned to every account created through self-service sign-up. New signups are never given
-                    the admin role.
-                  </Text>
+                  <Text className="mt-1 text-xs">{registrationText('adminSignupRoleHelp')}</Text>
                   <div className="mt-2 w-96 max-w-full">
                     <Dropdown
-                      label="Default role for new users"
+                      label={registrationText('adminSignupRole')}
                       items={(
                         serverSettings?.registration?.assignableRoles ?? ['CORE_USER', 'PRO_USER', 'VAULTS_USER']
                       ).map((role) => ({ label: registrationRoleLabel(role), value: role }))}
@@ -1755,26 +1847,24 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
 
                 <div>
                   <div className="flex items-center gap-2">
-                    <Subtitle>Email-domain policy</Subtitle>
+                    <Subtitle>{registrationText('adminSignupEmailDomainPolicy')}</Subtitle>
                     <SettingSourceChip sources={settingsSources} keys={['registration.domainMode']} />
                   </div>
-                  <Text className="mt-1 text-xs">
-                    Restrict which email domains may sign up. In <strong>allowlist</strong> mode only the listed domains
-                    may register; in <strong>blocklist</strong> mode the listed domains are refused. A listed domain
-                    also matches its subdomains (e.g. <code>example.com</code> matches <code>mail.example.com</code>).
-                    Matching is case-insensitive.
-                  </Text>
+                  <Text className="mt-1 text-xs">{registrationText('adminSignupDomainPolicyHelp')}</Text>
                   <div className="mt-2 w-96 max-w-full">
                     <Dropdown
-                      label="Email-domain policy mode"
-                      items={REGISTRATION_DOMAIN_MODE_ITEMS}
+                      label={registrationText('adminSignupEmailDomainMode')}
+                      items={REGISTRATION_DOMAIN_MODE_ITEMS.map(({ key, value }) => ({
+                        label: registrationText(key),
+                        value,
+                      }))}
                       value={serverSettings?.registration?.domainMode ?? 'off'}
                       onChange={(mode) => void saveRegistrationDomainMode(mode)}
                       disabled={settingsSaving}
                     />
                   </div>
                   <div className="mt-3 flex items-center gap-2">
-                    <Text className="text-passive-1 text-xs font-medium">Domains</Text>
+                    <Text className="text-passive-1 text-xs font-medium">{registrationText('adminSignupDomains')}</Text>
                     <SettingSourceChip sources={settingsSources} keys={['registration.domainList']} />
                   </div>
                   <textarea
@@ -1784,13 +1874,14 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                     onChange={(event) => setDomainListText(event.target.value)}
                     disabled={settingsSaving}
                   />
-                  <Text className="text-passive-1 mt-1 text-xs">
-                    One domain per line (or comma-separated). The list applies to both allowlist and blocklist modes and
-                    is ignored while the mode is Off.
-                  </Text>
+                  <Text className="text-passive-1 mt-1 text-xs">{registrationText('adminSignupDomainListHelp')}</Text>
                   <div className="mt-2">
                     <Button
-                      label={settingsSaving ? 'Saving…' : 'Save domains'}
+                      label={
+                        settingsSaving
+                          ? registrationText('adminProfilesSaving')
+                          : registrationText('adminSignupSaveDomains')
+                      }
                       onClick={() => void saveRegistrationDomainList()}
                       disabled={settingsSaving}
                     />
@@ -1800,38 +1891,36 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 {/* Standard Red Notes: SIGNUP CAPS (t50). Admin-owned overlay keys
                   enforced auth-side; a max of 0/blank = unlimited. */}
                 <div className="border-border border-t pt-4">
-                  <Subtitle>Signup rate caps</Subtitle>
-                  <Text className="mt-1 text-xs">
-                    Limit how many new accounts can be created. Enforced server-side on top of the anti-abuse rate
-                    limits (Security tab). A cap of 0 or blank means unlimited. Enforcement fails open — a cache outage
-                    never blocks legitimate signups.
-                  </Text>
+                  <Subtitle>{registrationText('adminSignupSignupCaps')}</Subtitle>
+                  <Text className="mt-1 text-xs">{registrationText('adminSignupCapsHelp')}</Text>
 
                   <div className="mt-3 flex flex-col gap-4">
                     {/* Per-IP cap + window */}
                     <div>
                       <div className="flex items-center gap-2">
-                        <Text className="text-passive-1 text-xs font-medium">Per-IP signups</Text>
+                        <Text className="text-passive-1 text-xs font-medium">
+                          {registrationText('adminSignupIpCap')}
+                        </Text>
                         <SettingSourceChip sources={settingsSources} keys={['registration.signupsPerIpMax']} />
                       </div>
-                      <Text className="text-passive-1 mt-1 text-xs">
-                        Maximum new accounts allowed from one client IP within the rolling window.
-                      </Text>
+                      <Text className="text-passive-1 mt-1 text-xs">{registrationText('adminSignupIpCapHelp')}</Text>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
                         <DecoratedInput
                           className={{ container: 'w-32 max-w-full' }}
-                          placeholder="0 (unlimited)"
+                          placeholder={registrationText('adminSignupUnlimited')}
                           value={signupsPerIpMax}
                           onChange={setSignupsPerIpMax}
                           onEnter={() => void saveSignupsPerIpMax()}
                           disabled={settingsSaving}
                         />
                         <Button
-                          label={settingsSaving ? 'Saving…' : 'Save'}
+                          label={
+                            settingsSaving ? registrationText('adminProfilesSaving') : registrationText('common:save')
+                          }
                           onClick={() => void saveSignupsPerIpMax()}
                           disabled={settingsSaving}
                         />
-                        <Text className="text-passive-1 text-xs">within</Text>
+                        <Text className="text-passive-1 text-xs">{registrationText('adminSignupWithin')}</Text>
                         <DecoratedInput
                           className={{ container: 'w-24 max-w-full' }}
                           placeholder="24"
@@ -1840,9 +1929,13 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                           onEnter={() => void saveSignupsPerIpWindow()}
                           disabled={settingsSaving}
                         />
-                        <Text className="text-passive-1 text-xs">hours</Text>
+                        <Text className="text-passive-1 text-xs">{registrationText('adminSignupHours')}</Text>
                         <Button
-                          label={settingsSaving ? 'Saving…' : 'Save window'}
+                          label={
+                            settingsSaving
+                              ? registrationText('adminProfilesSaving')
+                              : registrationText('adminSignupSaveWindow')
+                          }
                           onClick={() => void saveSignupsPerIpWindow()}
                           disabled={settingsSaving}
                         />
@@ -1853,23 +1946,25 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                     {/* Per-week global cap */}
                     <div>
                       <div className="flex items-center gap-2">
-                        <Text className="text-passive-1 text-xs font-medium">Per-week (whole instance)</Text>
+                        <Text className="text-passive-1 text-xs font-medium">
+                          {registrationText('adminSignupWeekCap')}
+                        </Text>
                         <SettingSourceChip sources={settingsSources} keys={['registration.signupsPerWeekMax']} />
                       </div>
-                      <Text className="text-passive-1 mt-1 text-xs">
-                        Global cap on new accounts created across the whole instance in any rolling 7-day period.
-                      </Text>
+                      <Text className="text-passive-1 mt-1 text-xs">{registrationText('adminSignupWeekCapHelp')}</Text>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
                         <DecoratedInput
                           className={{ container: 'w-40 max-w-full' }}
-                          placeholder="0 (unlimited)"
+                          placeholder={registrationText('adminSignupUnlimited')}
                           value={signupsPerWeekMax}
                           onChange={setSignupsPerWeekMax}
                           onEnter={() => void saveSignupsPerWeekMax()}
                           disabled={settingsSaving}
                         />
                         <Button
-                          label={settingsSaving ? 'Saving…' : 'Save'}
+                          label={
+                            settingsSaving ? registrationText('adminProfilesSaving') : registrationText('common:save')
+                          }
                           onClick={() => void saveSignupsPerWeekMax()}
                           disabled={settingsSaving}
                         />
@@ -1879,31 +1974,31 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                     {/* Per-device SOFT cap + window */}
                     <div>
                       <div className="flex items-center gap-2">
-                        <Text className="text-passive-1 text-xs font-medium">Per-device (soft)</Text>
+                        <Text className="text-passive-1 text-xs font-medium">
+                          {registrationText('adminSignupDeviceCap')}
+                        </Text>
                         <SettingSourceChip sources={settingsSources} keys={['registration.signupsPerDeviceMax']} />
                       </div>
                       <Text className="text-passive-1 mt-1 text-xs">
-                        Maximum new accounts per browser within the window.{' '}
-                        <strong>Best-effort, per-browser and bypassable:</strong> it relies on a device id the client
-                        sends, which the client fully controls (incognito, another browser or a script defeats it), so
-                        it is a speed-bump, <strong>not</strong> a security boundary. Native apps send no device id, so
-                        this cap does not apply there.
+                        {registrationText('adminSignupDeviceCapHelp')}
                       </Text>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
                         <DecoratedInput
                           className={{ container: 'w-32 max-w-full' }}
-                          placeholder="0 (unlimited)"
+                          placeholder={registrationText('adminSignupUnlimited')}
                           value={signupsPerDeviceMax}
                           onChange={setSignupsPerDeviceMax}
                           onEnter={() => void saveSignupsPerDeviceMax()}
                           disabled={settingsSaving}
                         />
                         <Button
-                          label={settingsSaving ? 'Saving…' : 'Save'}
+                          label={
+                            settingsSaving ? registrationText('adminProfilesSaving') : registrationText('common:save')
+                          }
                           onClick={() => void saveSignupsPerDeviceMax()}
                           disabled={settingsSaving}
                         />
-                        <Text className="text-passive-1 text-xs">within</Text>
+                        <Text className="text-passive-1 text-xs">{registrationText('adminSignupWithin')}</Text>
                         <DecoratedInput
                           className={{ container: 'w-24 max-w-full' }}
                           placeholder="24"
@@ -1912,9 +2007,13 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                           onEnter={() => void saveSignupsPerDeviceWindow()}
                           disabled={settingsSaving}
                         />
-                        <Text className="text-passive-1 text-xs">hours</Text>
+                        <Text className="text-passive-1 text-xs">{registrationText('adminSignupHours')}</Text>
                         <Button
-                          label={settingsSaving ? 'Saving…' : 'Save window'}
+                          label={
+                            settingsSaving
+                              ? registrationText('adminProfilesSaving')
+                              : registrationText('adminSignupSaveWindow')
+                          }
                           onClick={() => void saveSignupsPerDeviceWindow()}
                           disabled={settingsSaving}
                         />
@@ -1931,7 +2030,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 <div className="border-border border-t pt-4">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <Subtitle>Require email confirmation</Subtitle>
+                      <Subtitle>{registrationText('adminSignupEmailConfirmation')}</Subtitle>
                       <SettingSourceChip sources={settingsSources} keys={['registration.emailConfirmationEnabled']} />
                     </div>
                     <Switch
@@ -1939,17 +2038,15 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                       onChange={(checked) => void saveEmailConfirmationEnabled(checked)}
                     />
                   </div>
-                  <Text className="mt-1 text-xs">
-                    When on, a new signup is emailed a single-use verification link and must confirm before the gate
-                    below applies. Existing accounts are unaffected (they are treated as already confirmed). Requires
-                    SMTP to be configured and the base URL below set so the link is absolute.
-                  </Text>
+                  <Text className="mt-1 text-xs">{registrationText('adminSignupEmailConfirmationHelp')}</Text>
 
                   {serverSettings?.registration?.emailConfirmationEnabled && (
                     <div className="mt-4 flex flex-col gap-4">
                       <div>
                         <div className="flex items-center gap-2">
-                          <Text className="text-passive-1 text-xs font-medium">Gating mode</Text>
+                          <Text className="text-passive-1 text-xs font-medium">
+                            {registrationText('adminSignupGatingMode')}
+                          </Text>
                           <SettingSourceChip
                             sources={settingsSources}
                             keys={['registration.emailConfirmationGating']}
@@ -1957,13 +2054,13 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                         </div>
                         <div className="mt-1 w-96 max-w-full">
                           <Dropdown
-                            label="Confirmation gating mode"
+                            label={registrationText('adminSignupConfirmationGatingMode')}
                             items={(serverSettings?.registration?.gatingModes ?? ['block_signin', 'warn']).map(
                               (mode) => ({
                                 label:
                                   mode === 'block_signin'
-                                    ? 'Block sign-in until confirmed'
-                                    : 'Warn only (allow sign-in)',
+                                    ? registrationText('adminSignupBlockSignin')
+                                    : registrationText('adminSignupWarnSignin'),
                                 value: mode,
                               }),
                             )}
@@ -1976,7 +2073,9 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
 
                       <div>
                         <div className="flex items-center gap-2">
-                          <Text className="text-passive-1 text-xs font-medium">Web app base URL</Text>
+                          <Text className="text-passive-1 text-xs font-medium">
+                            {registrationText('adminSignupWebUrl')}
+                          </Text>
                           <SettingSourceChip
                             sources={settingsSources}
                             keys={['registration.emailConfirmationBaseUrl']}
@@ -1994,7 +2093,9 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
 
                       <div>
                         <div className="flex items-center gap-2">
-                          <Text className="text-passive-1 text-xs font-medium">Email subject</Text>
+                          <Text className="text-passive-1 text-xs font-medium">
+                            {registrationText('adminSignupEmailSubject')}
+                          </Text>
                           <SettingSourceChip
                             sources={settingsSources}
                             keys={['registration.emailConfirmationSubject']}
@@ -2011,7 +2112,9 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
 
                       <div>
                         <div className="flex items-center gap-2">
-                          <Text className="text-passive-1 text-xs font-medium">Email body</Text>
+                          <Text className="text-passive-1 text-xs font-medium">
+                            {registrationText('adminSignupEmailBody')}
+                          </Text>
                           <SettingSourceChip sources={settingsSources} keys={['registration.emailConfirmationBody']} />
                         </div>
                         <textarea
@@ -2021,14 +2124,22 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                           disabled={settingsSaving}
                         />
                         <Text className="text-passive-1 mt-1 text-xs">
-                          Use <code>{'{{confirmation_url}}'}</code> where the verification link should appear. If
-                          omitted, the link is appended automatically.
+                          <Trans
+                            t={settingsText}
+                            i18nKey="adminSignupEmailBodyHelp"
+                            defaults={englishRegistration.adminSignupEmailBodyHelp}
+                            components={{ token: <code>{'{{confirmation_url}}'}</code> }}
+                          />
                         </Text>
                       </div>
 
                       <div>
                         <Button
-                          label={settingsSaving ? 'Saving…' : 'Save confirmation email'}
+                          label={
+                            settingsSaving
+                              ? registrationText('adminProfilesSaving')
+                              : registrationText('adminSignupSaveConfirmation')
+                          }
                           onClick={() => void saveEmailConfirmationTemplates()}
                           disabled={settingsSaving}
                         />
@@ -2047,7 +2158,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         <PreferencesSegment>
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Title>Invite-only signups</Title>
+              <Title>{registrationText('adminSignupInviteOnly')}</Title>
               <SettingSourceChip sources={settingsSources} keys={['registration.inviteOnly']} />
             </div>
             {settingsLoading ? (
@@ -2059,29 +2170,18 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
               />
             )}
           </div>
-          <Text className="mt-1 text-xs">
-            When on, registration requires a valid, unused invite URL created below. Missing or invalid invites are
-            refused. This is a hard gate — if the server cannot verify an invite it fails closed (refuses), so signups
-            stay restricted even during a database blip.
-          </Text>
+          <Text className="mt-1 text-xs">{registrationText('adminSignupInviteOnlyHelp')}</Text>
 
-          <Subtitle className="mt-4">Create an invite link</Subtitle>
+          <Subtitle className="mt-4">{registrationText('adminSignupCreateInviteHeading')}</Subtitle>
           {inviteLinksNotAvailable ? (
-            <Text className="text-passive-1 mt-2 text-xs">
-              Invite-link management is not available on this server. Update the server image to create and manage
-              invite links from here.
-            </Text>
+            <Text className="text-passive-1 mt-2 text-xs">{registrationText('adminSignupInviteUnavailable')}</Text>
           ) : (
             <>
-              <Text className="mt-1 text-xs">
-                Set how many accounts the link may create (1 = single-use, more = a batch), an optional expiry, and
-                optional label / role / email-domain lock. The URL is shown <strong>once</strong> right after you create
-                it — copy it then.
-              </Text>
+              <Text className="mt-1 text-xs">{registrationText('adminSignupInviteCreateHelp')}</Text>
               <div className="mt-3 flex flex-col gap-3">
                 <div className="flex flex-wrap items-end gap-3">
                   <label className="text-passive-1 flex flex-col text-xs">
-                    Max uses
+                    {registrationText('adminSignupMaxUses')}
                     <DecoratedInput
                       className={{ container: 'mt-1 w-28' }}
                       placeholder="1"
@@ -2091,10 +2191,10 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                     />
                   </label>
                   <label className="text-passive-1 flex flex-col text-xs">
-                    Expiry (hours, blank = never)
+                    {registrationText('adminSignupInviteExpiry')}
                     <DecoratedInput
                       className={{ container: 'mt-1 w-44' }}
-                      placeholder="never"
+                      placeholder={registrationText('adminSignupNever')}
                       value={inviteForm.expiresInHours}
                       onChange={(expiresInHours) => setInviteForm((form) => ({ ...form, expiresInHours }))}
                       disabled={creatingInviteLink}
@@ -2102,10 +2202,10 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                   </label>
                 </div>
                 <label className="text-passive-1 flex flex-col text-xs">
-                  Label (optional note)
+                  {registrationText('adminSignupInviteLabel')}
                   <DecoratedInput
                     className={{ container: 'mt-1 w-96 max-w-full' }}
-                    placeholder="e.g. Design team, spring cohort"
+                    placeholder={registrationText('adminSignupInviteExample')}
                     value={inviteForm.label}
                     onChange={(label) => setInviteForm((form) => ({ ...form, label }))}
                     disabled={creatingInviteLink}
@@ -2113,12 +2213,12 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 </label>
                 <div className="flex flex-wrap items-end gap-3">
                   <div className="text-passive-1 flex flex-col text-xs">
-                    Role for accounts from this link
+                    {registrationText('adminSignupInviteRole')}
                     <div className="mt-1 w-64 max-w-full">
                       <Dropdown
-                        label="Role for accounts from this link"
+                        label={registrationText('adminSignupInviteRole')}
                         items={[
-                          { label: 'Instance default role', value: '' },
+                          { label: registrationText('adminSignupInstanceRole'), value: '' },
                           ...(
                             serverSettings?.registration?.assignableRoles ?? ['CORE_USER', 'PRO_USER', 'VAULTS_USER']
                           ).map((role) => ({ label: registrationRoleLabel(role), value: role })),
@@ -2130,7 +2230,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                     </div>
                   </div>
                   <label className="text-passive-1 flex flex-col text-xs">
-                    Email-domain lock (optional)
+                    {registrationText('adminSignupDomainLockOptional')}
                     <DecoratedInput
                       className={{ container: 'mt-1 w-64 max-w-full' }}
                       placeholder="example.com"
@@ -2143,7 +2243,11 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 <div>
                   <Button
                     primary
-                    label={creatingInviteLink ? 'Creating…' : 'Create invite link'}
+                    label={
+                      creatingInviteLink
+                        ? registrationText('adminSignupCreating')
+                        : registrationText('adminSignupCreateInvite')
+                    }
                     onClick={() => void createInviteLink()}
                     disabled={creatingInviteLink}
                   />
@@ -2155,38 +2259,38 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 <div className="border-info bg-info-backdrop mt-4 rounded border p-3">
                   <div className="flex items-center gap-2">
                     <Icon type="info" size="medium" className="text-info" />
-                    <Subtitle>Copy this invite URL now — it is shown only once</Subtitle>
+                    <Subtitle>{registrationText('adminSignupCopyOnce')}</Subtitle>
                   </div>
-                  <Text className="mt-1 text-xs">
-                    For security the URL (which contains the secret token) is never stored or shown again. If you lose
-                    it, revoke this link and create a new one.
-                  </Text>
+                  <Text className="mt-1 text-xs">{registrationText('adminSignupInviteSecretHelp')}</Text>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <code className="border-border bg-default text-foreground max-w-full overflow-x-auto rounded border px-2 py-1 text-xs whitespace-nowrap">
                       {inviteLinkAbsoluteUrl(window.location.origin, createdInviteLink.path)}
                     </code>
-                    <Button label="Copy URL" onClick={() => void copyCreatedInviteUrl()} />
-                    <Button label="Dismiss" onClick={() => setCreatedInviteLink(null)} />
+                    <Button
+                      label={registrationText('adminSignupCopyUrl')}
+                      onClick={() => void copyCreatedInviteUrl()}
+                    />
+                    <Button label={registrationText('adminSignupDismiss')} onClick={() => setCreatedInviteLink(null)} />
                   </div>
                 </div>
               )}
 
-              <Subtitle className="mt-5">Existing invite links</Subtitle>
+              <Subtitle className="mt-5">{registrationText('adminSignupExistingLinks')}</Subtitle>
               {inviteLinksLoading ? (
                 <Spinner className="mt-2 h-5 w-5" />
               ) : inviteLinks.length === 0 ? (
-                <Text className="text-passive-1 mt-2 text-xs">No invite links yet.</Text>
+                <Text className="text-passive-1 mt-2 text-xs">{registrationText('adminSignupNoInviteLinks')}</Text>
               ) : (
                 <div className="mt-2 overflow-x-auto">
                   <table className="w-full min-w-[40rem] text-left text-sm">
                     <thead>
                       <tr className="border-border text-passive-1 border-b text-xs">
-                        <th className="py-2 pr-3 font-medium">Label</th>
-                        <th className="py-2 pr-3 font-medium">Uses</th>
-                        <th className="py-2 pr-3 font-medium">Status</th>
-                        <th className="py-2 pr-3 font-medium">Expires</th>
-                        <th className="py-2 pr-3 font-medium">Domain lock</th>
-                        <th className="py-2 pr-3 font-medium">Created</th>
+                        <th className="py-2 pr-3 font-medium">{registrationText('adminSignupLabel')}</th>
+                        <th className="py-2 pr-3 font-medium">{registrationText('adminSignupUses')}</th>
+                        <th className="py-2 pr-3 font-medium">{registrationText('adminSignupStatus')}</th>
+                        <th className="py-2 pr-3 font-medium">{registrationText('adminSignupExpires')}</th>
+                        <th className="py-2 pr-3 font-medium">{registrationText('adminSignupDomainLock')}</th>
+                        <th className="py-2 pr-3 font-medium">{registrationText('adminSignupCreated')}</th>
                         <th className="py-2 pr-3 font-medium"></th>
                       </tr>
                     </thead>
@@ -2197,7 +2301,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                           <tr key={link.uuid}>
                             <td className="py-2 pr-3">{link.label && link.label.trim() !== '' ? link.label : '—'}</td>
                             <td className="py-2 pr-3 tabular-nums">
-                              {inviteLinkUsesLabel(link.usedCount, link.maxUses)}
+                              {inviteLinkUsesLabel(link.usedCount, link.maxUses, locale)}
                             </td>
                             <td className="py-2 pr-3">
                               <span
@@ -2205,14 +2309,18 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                                   link.status,
                                 )}`}
                               >
-                                {inviteLinkStatusLabel(link.status)}
+                                {Object.hasOwn(INVITE_STATUS_KEYS, link.status)
+                                  ? registrationText(INVITE_STATUS_KEYS[link.status])
+                                  : (link.status ?? registrationText('adminSignupUnknown'))}
                               </span>
                             </td>
-                            <td className="py-2 pr-3 text-xs">{formatInviteLinkDate(link.expiresAt, 'Never')}</td>
+                            <td className="py-2 pr-3 text-xs">
+                              {formatInviteLinkDate(link.expiresAt, registrationText('adminSignupNever'), locale)}
+                            </td>
                             <td className="py-2 pr-3 text-xs">
                               {link.allowedDomain && link.allowedDomain.trim() !== '' ? link.allowedDomain : '—'}
                             </td>
-                            <td className="py-2 pr-3 text-xs">{formatInviteLinkDate(link.createdAt)}</td>
+                            <td className="py-2 pr-3 text-xs">{formatInviteLinkDate(link.createdAt, '—', locale)}</td>
                             <td className="py-2 pr-3">
                               {link.status !== 'revoked' && (
                                 <div className="flex items-center gap-2">
@@ -2220,7 +2328,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                                   <Button
                                     small
                                     colorStyle="danger"
-                                    label="Revoke"
+                                    label={registrationText('adminSignupRevoke')}
                                     disabled={rowBusy}
                                     onClick={() => void revokeInviteLink(link)}
                                   />
@@ -2244,7 +2352,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         <PreferencesSegment>
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Title>Approval queue</Title>
+              <Title>{registrationText('adminSignupQueue')}</Title>
               <SettingSourceChip sources={settingsSources} keys={['registration.approvalRequired']} />
             </div>
             {settingsLoading ? (
@@ -2256,29 +2364,22 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
               />
             )}
           </div>
-          <Text className="mt-1 text-xs">
-            When on, a new signup is created but cannot sign in until an admin approves it below. Existing accounts are
-            unaffected. Signups made through an admin invite link above are auto-approved (issuing the link is itself
-            the vetting step).
-          </Text>
+          <Text className="mt-1 text-xs">{registrationText('adminSignupQueueHelp')}</Text>
 
-          <Subtitle className="mt-4">Pending approvals</Subtitle>
+          <Subtitle className="mt-4">{registrationText('adminSignupPending')}</Subtitle>
           {pendingUsersNotAvailable ? (
-            <Text className="text-passive-1 mt-2 text-xs">
-              The approval queue is not available on this server. Update the server image to review pending signups from
-              here.
-            </Text>
+            <Text className="text-passive-1 mt-2 text-xs">{registrationText('adminSignupQueueUnavailable')}</Text>
           ) : pendingUsersLoading ? (
             <Spinner className="mt-2 h-5 w-5" />
           ) : pendingUsers.length === 0 ? (
-            <Text className="text-passive-1 mt-2 text-xs">No signups are awaiting approval.</Text>
+            <Text className="text-passive-1 mt-2 text-xs">{registrationText('adminSignupNoPending')}</Text>
           ) : (
             <div className="mt-2 overflow-x-auto">
               <table className="w-full min-w-[32rem] text-left text-sm">
                 <thead>
                   <tr className="border-border text-passive-1 border-b text-xs">
-                    <th className="py-2 pr-3 font-medium">Email</th>
-                    <th className="py-2 pr-3 font-medium">Requested</th>
+                    <th className="py-2 pr-3 font-medium">{registrationText('account:email')}</th>
+                    <th className="py-2 pr-3 font-medium">{registrationText('adminSignupRequested')}</th>
                     <th className="py-2 pr-3 font-medium"></th>
                   </tr>
                 </thead>
@@ -2290,21 +2391,21 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                     return (
                       <tr key={row.uuid}>
                         <td className="py-2 pr-3">{row.email}</td>
-                        <td className="py-2 pr-3 text-xs">{formatInviteLinkDate(row.createdAt)}</td>
+                        <td className="py-2 pr-3 text-xs">{formatInviteLinkDate(row.createdAt, '—', locale)}</td>
                         <td className="py-2 pr-3">
                           <div className="flex items-center gap-2">
                             {rowBusy && <Spinner className="h-4 w-4" />}
                             <Button
                               small
                               colorStyle="success"
-                              label="Approve"
+                              label={registrationText('adminSignupApprove')}
                               disabled={rowBusy}
                               onClick={() => void approvePendingUser(row)}
                             />
                             <Button
                               small
                               colorStyle="danger"
-                              label="Reject"
+                              label={registrationText('adminSignupReject')}
                               disabled={rowBusy}
                               onClick={() => void rejectPendingUser(row)}
                             />
@@ -2323,23 +2424,17 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
 
         {/* ===== Standard Red Notes: account limits + signup window (t69) ===== */}
         <PreferencesSegment>
-          <Title>Account limits &amp; signup window</Title>
-          <Text>
-            A global cap on total accounts, an optional open/close window for signups, and the per-user quota for
-            self-serve referral invites. Saved values override the matching environment variable until cleared.
-          </Text>
+          <Title>{registrationText('adminSignupAccountLimits')}</Title>
+          <Text>{registrationText('adminSignupAccountLimitsHelp')}</Text>
           {settingsLoading ? (
             <Spinner className="mt-3 h-5 w-5" />
           ) : settingsNotAvailable ? (
-            <Text className="mt-3">
-              Editable server settings are not available on this server (the /v1/admin/server-settings endpoint is
-              missing).
-            </Text>
+            <Text className="mt-3">{registrationText('adminSignupAccountLimitsUnavailable')}</Text>
           ) : settingsError ? (
             <>
               <Text className="text-danger mt-3">{settingsError}</Text>
               <div className="mt-2">
-                <Button label="Retry" onClick={() => void loadServerSettings()} />
+                <Button label={registrationText('adminProfilesRetry')} onClick={() => void loadServerSettings()} />
               </div>
             </>
           ) : (
@@ -2347,24 +2442,23 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
               {/* Global max-total-accounts cap */}
               <div>
                 <div className="flex items-center gap-2">
-                  <Text className="text-passive-1 text-xs font-medium">Maximum total accounts</Text>
+                  <Text className="text-passive-1 text-xs font-medium">
+                    {registrationText('adminSignupMaxAccounts')}
+                  </Text>
                   <SettingSourceChip sources={settingsSources} keys={['registration.maxTotalAccounts']} />
                 </div>
-                <Text className="text-passive-1 mt-1 text-xs">
-                  Hard cap on the total number of accounts on this instance. 0 or blank means unlimited. Enforcement
-                  fails open — a counting error never blocks a signup.
-                </Text>
+                <Text className="text-passive-1 mt-1 text-xs">{registrationText('adminSignupMaxAccountsHelp')}</Text>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <DecoratedInput
                     className={{ container: 'w-40 max-w-full' }}
-                    placeholder="0 (no cap)"
+                    placeholder={registrationText('adminSignupNoCap')}
                     value={maxTotalAccounts}
                     onChange={setMaxTotalAccounts}
                     onEnter={() => void saveMaxTotalAccounts()}
                     disabled={settingsSaving}
                   />
                   <Button
-                    label={settingsSaving ? 'Saving…' : 'Save'}
+                    label={settingsSaving ? registrationText('adminProfilesSaving') : registrationText('common:save')}
                     onClick={() => void saveMaxTotalAccounts()}
                     disabled={settingsSaving}
                   />
@@ -2373,26 +2467,21 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
 
               {/* Signup window (UTC) */}
               <div className="border-border border-t pt-4">
-                <Subtitle>Signup window</Subtitle>
-                <Text className="text-passive-1 mt-1 text-xs">
-                  Allow signups only between an open and a close time. Leave a side blank to leave it open-ended; leave
-                  both blank for always-open. <strong>Times are in UTC</strong> and evaluated against the server clock —
-                  set them relative to the UTC time shown below. (If the server clock is wrong, the window shifts with
-                  it.)
-                </Text>
+                <Subtitle>{registrationText('adminSignupSignupWindow')}</Subtitle>
+                <Text className="text-passive-1 mt-1 text-xs">{registrationText('adminSignupSignupWindowHelp')}</Text>
                 <Text className="text-info mt-1 text-xs font-medium">
-                  Current UTC time (this browser): {formatUtcClock(utcNowMs)}
+                  {registrationText('adminSignupBrowserUtc', { time: formatUtcClock(utcNowMs) })}
                 </Text>
 
                 <div className="mt-3 flex flex-wrap items-end gap-4">
                   <div className="text-passive-1 flex flex-col text-xs">
                     <div className="flex items-center gap-2">
-                      Opens at (UTC)
+                      {registrationText('adminSignupOpenTime')}
                       <SettingSourceChip sources={settingsSources} keys={['registration.signupsOpenAt']} />
                     </div>
                     <input
                       type="datetime-local"
-                      aria-label="Signup window opens at (UTC)"
+                      aria-label={registrationText('adminSignupOpenTimeLabel')}
                       className="border-border bg-default text-foreground mt-1 rounded border p-2 text-sm"
                       value={signupsOpenAt}
                       onChange={(event) => setSignupsOpenAt(event.target.value)}
@@ -2400,19 +2489,23 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                     />
                     <Button
                       className="mt-2 self-start"
-                      label={settingsSaving ? 'Saving…' : 'Save open time'}
+                      label={
+                        settingsSaving
+                          ? registrationText('adminProfilesSaving')
+                          : registrationText('adminSignupSaveOpen')
+                      }
                       onClick={() => void saveSignupsOpenAt()}
                       disabled={settingsSaving}
                     />
                   </div>
                   <div className="text-passive-1 flex flex-col text-xs">
                     <div className="flex items-center gap-2">
-                      Closes at (UTC)
+                      {registrationText('adminSignupCloseTime')}
                       <SettingSourceChip sources={settingsSources} keys={['registration.signupsCloseAt']} />
                     </div>
                     <input
                       type="datetime-local"
-                      aria-label="Signup window closes at (UTC)"
+                      aria-label={registrationText('adminSignupCloseTimeLabel')}
                       className="border-border bg-default text-foreground mt-1 rounded border p-2 text-sm"
                       value={signupsCloseAt}
                       onChange={(event) => setSignupsCloseAt(event.target.value)}
@@ -2420,7 +2513,11 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                     />
                     <Button
                       className="mt-2 self-start"
-                      label={settingsSaving ? 'Saving…' : 'Save close time'}
+                      label={
+                        settingsSaving
+                          ? registrationText('adminProfilesSaving')
+                          : registrationText('adminSignupSaveClose')
+                      }
                       onClick={() => void saveSignupsCloseAt()}
                       disabled={settingsSaving}
                     />
@@ -2431,24 +2528,23 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
               {/* Per-user self-serve invite quota */}
               <div className="border-border border-t pt-4">
                 <div className="flex items-center gap-2">
-                  <Text className="text-passive-1 text-xs font-medium">Invites per user</Text>
+                  <Text className="text-passive-1 text-xs font-medium">
+                    {registrationText('adminSignupInvitesPerUser')}
+                  </Text>
                   <SettingSourceChip sources={settingsSources} keys={['registration.invitesPerUser']} />
                 </div>
-                <Text className="text-passive-1 mt-1 text-xs">
-                  How many active invite links each normal user may hold, letting them invite others without an admin. 0
-                  or blank disables self-serve referral invites (only admins can create links).
-                </Text>
+                <Text className="text-passive-1 mt-1 text-xs">{registrationText('adminSignupPerUserHelp')}</Text>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <DecoratedInput
                     className={{ container: 'w-40 max-w-full' }}
-                    placeholder="0 (disabled)"
+                    placeholder={registrationText('adminSignupDisabled')}
                     value={invitesPerUser}
                     onChange={setInvitesPerUser}
                     onEnter={() => void saveInvitesPerUser()}
                     disabled={settingsSaving}
                   />
                   <Button
-                    label={settingsSaving ? 'Saving…' : 'Save'}
+                    label={settingsSaving ? registrationText('adminProfilesSaving') : registrationText('common:save')}
                     onClick={() => void saveInvitesPerUser()}
                     disabled={settingsSaving}
                   />
@@ -2463,36 +2559,39 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       <TabPanel state={subTab} id="integrations">
         {settingsLoading || settingsNotAvailable || settingsError || !serverSettings ? (
           <PreferencesSegment>
-            <Title>Integrations</Title>
+            <Title>{settingsText('adminServerIntegrationsTab')}</Title>
             {settingsLoading ? (
-              <SkeletonList count={3} className="mt-3" label="Loading integration settings…" />
+              <SkeletonList count={3} className="mt-3" label={integrationText('adminIntegrationLoading')} />
             ) : (
-              <Text className="text-passive-1 mt-3">
-                Integration settings (OCR, Workflows) are unavailable until this server reports editable settings.
-              </Text>
+              <Text className="text-passive-1 mt-3">{integrationText('adminIntegrationUnavailable')}</Text>
             )}
           </PreferencesSegment>
         ) : (
           <>
             <PreferencesSegment>
-              <Title>OCR (text extraction)</Title>
+              <Title>{integrationText('adminIntegrationOcrTitle')}</Title>
               <Text>
-                Two independent OCR paths. <strong>Server-side OCR</strong> uploads decrypted PDF page images to this
-                server for recognition — that content <strong>leaves end-to-end encryption</strong>, exactly like the AI
-                assistant, so it is off by default and additionally gated per user (Users tab).{' '}
-                <strong>Browser OCR</strong> runs entirely on the device and never leaves it. Server-side changes apply
-                immediately; browser-OCR changes apply on the next page load.
+                <Trans
+                  t={settingsText}
+                  i18nKey="adminIntegrationOcrOverview"
+                  defaults={englishIntegrations.adminIntegrationOcrOverview}
+                  components={{ server: <strong />, boundary: <strong />, browser: <strong /> }}
+                />
               </Text>
               <div className="mt-3 flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex min-w-0 flex-col">
                     <div className="flex items-center gap-2">
-                      <Subtitle>Server-side OCR</Subtitle>
+                      <Subtitle>{settingsText('adminSecurityOcr')}</Subtitle>
                       <SettingSourceChip sources={settingsSources} keys={['ocr.serverEnabled']} />
                     </div>
                     <Text className="mt-1 text-xs">
-                      Master switch for the <code>/v1/ocr/recognize</code> endpoint (OCR_SERVER_ENABLED). A user must
-                      also be allowed on the Users tab before it is offered to them.
+                      <Trans
+                        t={settingsText}
+                        i18nKey="adminIntegrationServerHelp"
+                        defaults={englishIntegrations.adminIntegrationServerHelp}
+                        components={{ endpoint: <code>/v1/ocr/recognize</code>, flag: <bdi>OCR_SERVER_ENABLED</bdi> }}
+                      />
                     </Text>
                   </div>
                   {settingsSaving ? (
@@ -2500,6 +2599,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                   ) : (
                     <Switch
                       checked={Boolean(serverSettings?.ocr?.serverEnabled)}
+                      aria-label={settingsText('adminSecurityOcr')}
                       onChange={(checked) => void toggleOcrServerEnabled(checked)}
                     />
                   )}
@@ -2507,24 +2607,29 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
 
                 <div>
                   <div className="flex items-center gap-2">
-                    <Subtitle>Server OCR default language</Subtitle>
+                    <Subtitle>{integrationText('adminIntegrationServerLanguage')}</Subtitle>
                     <SettingSourceChip sources={settingsSources} keys={['ocr.defaultLanguage']} />
                   </div>
                   <Text className="mt-1 text-xs">
-                    Tesseract language code used when a request does not specify one (e.g. <code>eng</code> or{' '}
-                    <code>eng+deu</code>). Leave empty and save to clear the override.
+                    <Trans
+                      t={settingsText}
+                      i18nKey="adminIntegrationLanguageHelp"
+                      defaults={englishIntegrations.adminIntegrationLanguageHelp}
+                      components={{ single: <code>eng</code>, multiple: <code>eng+deu</code> }}
+                    />
                   </Text>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <DecoratedInput
                       className={{ container: 'w-48 max-w-full' }}
                       placeholder="eng"
                       value={ocrDefaultLanguage}
+                      aria-label={integrationText('adminIntegrationServerLanguage')}
                       onChange={setOcrDefaultLanguage}
                       onEnter={() => void saveOcrDefaultLanguage()}
                       disabled={settingsSaving}
                     />
                     <Button
-                      label={settingsSaving ? 'Saving…' : 'Save'}
+                      label={settingsSaving ? settingsText('adminProfilesSaving') : settingsText('common:save')}
                       onClick={() => void saveOcrDefaultLanguage()}
                       disabled={settingsSaving}
                     />
@@ -2534,7 +2639,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 <div className="flex flex-wrap gap-6">
                   <div>
                     <div className="flex items-center gap-2">
-                      <Subtitle>Max pages / request</Subtitle>
+                      <Subtitle>{integrationText('adminIntegrationMaxPages')}</Subtitle>
                       <SettingSourceChip sources={settingsSources} keys={['ocr.maxPages']} />
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -2542,16 +2647,21 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                         className={{ container: 'w-32 max-w-full' }}
                         placeholder="50"
                         value={ocrMaxPages}
+                        aria-label={integrationText('adminIntegrationMaxPages')}
                         onChange={setOcrMaxPages}
                         onEnter={() => void saveOcrMaxPages()}
                         disabled={settingsSaving}
                       />
-                      <Button label="Save" onClick={() => void saveOcrMaxPages()} disabled={settingsSaving} />
+                      <Button
+                        label={settingsText('common:save')}
+                        onClick={() => void saveOcrMaxPages()}
+                        disabled={settingsSaving}
+                      />
                     </div>
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <Subtitle>Max image bytes / page</Subtitle>
+                      <Subtitle>{integrationText('adminIntegrationMaxBytes')}</Subtitle>
                       <SettingSourceChip sources={settingsSources} keys={['ocr.maxImageBytes']} />
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -2559,11 +2669,16 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                         className={{ container: 'w-40 max-w-full' }}
                         placeholder="12582912"
                         value={ocrMaxImageBytes}
+                        aria-label={integrationText('adminIntegrationMaxBytes')}
                         onChange={setOcrMaxImageBytes}
                         onEnter={() => void saveOcrMaxImageBytes()}
                         disabled={settingsSaving}
                       />
-                      <Button label="Save" onClick={() => void saveOcrMaxImageBytes()} disabled={settingsSaving} />
+                      <Button
+                        label={settingsText('common:save')}
+                        onClick={() => void saveOcrMaxImageBytes()}
+                        disabled={settingsSaving}
+                      />
                     </div>
                   </div>
                 </div>
@@ -2573,12 +2688,17 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex min-w-0 flex-col">
                     <div className="flex items-center gap-2">
-                      <Subtitle>Browser (on-device) OCR</Subtitle>
+                      <Subtitle>{integrationText('adminIntegrationBrowser')}</Subtitle>
                       <SettingSourceChip sources={settingsSources} keys={['ocr.clientEnabled']} />
                     </div>
                     <Text className="mt-1 text-xs">
-                      Offers the client-side "Extract text (OCR)" action (OCR_ENABLED). Nothing leaves the device.
-                      Applies on the next page load.
+                      <Trans
+                        t={settingsText}
+                        i18nKey="adminIntegrationBrowserHelp"
+                        defaults={englishIntegrations.adminIntegrationBrowserHelp}
+                        components={{ flag: <bdi>OCR_ENABLED</bdi> }}
+                        values={{ action: settingsText('files:extractTextOcr') }}
+                      />
                     </Text>
                   </div>
                   {settingsSaving ? (
@@ -2586,6 +2706,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                   ) : (
                     <Switch
                       checked={Boolean(serverSettings?.ocr?.clientEnabled)}
+                      aria-label={integrationText('adminIntegrationBrowser')}
                       onChange={(checked) => void toggleOcrClientEnabled(checked)}
                     />
                   )}
@@ -2593,7 +2714,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
 
                 <div>
                   <div className="flex items-center gap-2">
-                    <Subtitle>Browser OCR default language</Subtitle>
+                    <Subtitle>{integrationText('adminIntegrationBrowserLanguage')}</Subtitle>
                     <SettingSourceChip sources={settingsSources} keys={['ocr.clientDefaultLanguage']} />
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -2601,12 +2722,13 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                       className={{ container: 'w-48 max-w-full' }}
                       placeholder="eng"
                       value={ocrClientDefaultLanguage}
+                      aria-label={integrationText('adminIntegrationBrowserLanguage')}
                       onChange={setOcrClientDefaultLanguage}
                       onEnter={() => void saveOcrClientDefaultLanguage()}
                       disabled={settingsSaving}
                     />
                     <Button
-                      label={settingsSaving ? 'Saving…' : 'Save'}
+                      label={settingsSaving ? settingsText('adminProfilesSaving') : settingsText('common:save')}
                       onClick={() => void saveOcrClientDefaultLanguage()}
                       disabled={settingsSaving}
                     />
@@ -2617,22 +2739,22 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
 
             <HorizontalSeparator classes="my-4" />
             <PreferencesSegment>
-              <Title>Workflows (external n8n service)</Title>
-              <Text>
-                Standard Red Notes publishes a link only. n8n runs on a separate hostname and performs its own
-                authentication, authorization, project isolation, and credential management. Enabling this setting does
-                not provision an n8n account or grant access to n8n.
-              </Text>
+              <Title>{integrationText('adminIntegrationWorkflowsTitle')}</Title>
+              <Text>{integrationText('adminIntegrationWorkflowsOverview')}</Text>
               <div className="mt-3 flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex min-w-0 flex-col">
                     <div className="flex items-center gap-2">
-                      <Subtitle>Workflows enabled</Subtitle>
+                      <Subtitle>{integrationText('adminIntegrationWorkflowsEnabled')}</Subtitle>
                       <SettingSourceChip sources={settingsSources} keys={['workflows.enabled']} />
                     </div>
                     <Text className="mt-1 text-xs">
-                      Discovery master switch (WORKFLOWS_ENABLED). A user must also be enabled on the Users tab. This
-                      controls visibility of the external link, not n8n authorization.
+                      <Trans
+                        t={settingsText}
+                        i18nKey="adminIntegrationWorkflowsHelp"
+                        defaults={englishIntegrations.adminIntegrationWorkflowsHelp}
+                        components={{ flag: <bdi>WORKFLOWS_ENABLED</bdi> }}
+                      />
                     </Text>
                   </div>
                   {settingsSaving ? (
@@ -2640,6 +2762,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                   ) : (
                     <Switch
                       checked={Boolean(serverSettings?.workflows?.enabled)}
+                      aria-label={integrationText('adminIntegrationWorkflowsEnabled')}
                       onChange={(checked) => void toggleWorkflowsEnabled(checked)}
                     />
                   )}
@@ -2647,27 +2770,33 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
 
                 <div>
                   <div className="flex items-center gap-2">
-                    <Subtitle>Public n8n URL</Subtitle>
+                    <Subtitle>{integrationText('adminIntegrationPublicUrl')}</Subtitle>
                     <SettingSourceChip sources={settingsSources} keys={['workflows.publicUrl']} />
                   </div>
                   <Text className="mt-1 text-xs">
-                    Browser-facing WORKFLOWS_PUBLIC_URL. Use a distinct HTTPS hostname with n8n&apos;s own login and
-                    TLS. The hostname cannot match the app or API hostname, even on another port. If COOKIE_DOMAIN spans
-                    subdomains, place n8n outside that cookie scope. Explicit loopback HTTP is development-only.
-                    PUBLIC_URL must also identify this Standard Red Notes deployment. Leave empty and save to clear the
-                    override.
+                    <Trans
+                      t={settingsText}
+                      i18nKey="adminIntegrationPublicUrlHelp"
+                      defaults={englishIntegrations.adminIntegrationPublicUrlHelp}
+                      components={{
+                        workflowsUrl: <bdi>WORKFLOWS_PUBLIC_URL</bdi>,
+                        cookies: <bdi>COOKIE_DOMAIN</bdi>,
+                        publicUrl: <bdi>PUBLIC_URL</bdi>,
+                      }}
+                    />
                   </Text>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <DecoratedInput
                       className={{ container: 'w-96 max-w-full' }}
                       placeholder="https://automation.example.net"
                       value={workflowsPublicUrl}
+                      aria-label={integrationText('adminIntegrationPublicUrl')}
                       onChange={setWorkflowsPublicUrl}
                       onEnter={() => void saveWorkflowsPublicUrl()}
                       disabled={settingsSaving}
                     />
                     <Button
-                      label={settingsSaving ? 'Saving…' : 'Save'}
+                      label={settingsSaving ? settingsText('adminProfilesSaving') : settingsText('common:save')}
                       onClick={() => void saveWorkflowsPublicUrl()}
                       disabled={settingsSaving}
                     />
@@ -2676,23 +2805,27 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
 
                 {serverSettings?.workflows?.legacyConfigurationPresent ? (
                   <div className="border-warning rounded border p-3" role="alert">
-                    <div className="font-semibold">Legacy proxy configuration detected</div>
+                    <div className="font-semibold">{integrationText('adminIntegrationLegacyTitle')}</div>
                     <Text className="mt-1 text-xs">
-                      Old n8nUrl, editor-path, or editor-cookie settings were loaded for compatibility but are ignored.
-                      Saving the public URL removes those persisted fields. Remove obsolete WORKFLOWS_N8N_URL,
-                      WORKFLOWS_UI_BASE_PATH, WORKFLOWS_UI_TOKEN_TTL_SECONDS, and WORKFLOWS_DATA_PATH environment
-                      values.
+                      <Trans
+                        t={settingsText}
+                        i18nKey="adminIntegrationLegacyHelp"
+                        defaults={englishIntegrations.adminIntegrationLegacyHelp}
+                        components={{
+                          legacyUrl: <bdi>n8nUrl</bdi>,
+                          n8nUrl: <bdi>WORKFLOWS_N8N_URL</bdi>,
+                          basePath: <bdi>WORKFLOWS_UI_BASE_PATH</bdi>,
+                          tokenTtl: <bdi>WORKFLOWS_UI_TOKEN_TTL_SECONDS</bdi>,
+                          dataPath: <bdi>WORKFLOWS_DATA_PATH</bdi>,
+                        }}
+                      />
                     </Text>
                   </div>
                 ) : null}
 
                 <div className="border-warning rounded border p-3">
-                  <div className="font-semibold">Credential boundary</div>
-                  <Text className="mt-1 text-xs">
-                    n8n workflows can read or modify everything allowed by credentials stored in n8n. For Standard Red
-                    Notes, create a separate revocable, least-privilege MCP credential and never place it in a URL,
-                    workflow source, expression, or log.
-                  </Text>
+                  <div className="font-semibold">{integrationText('adminIntegrationCredentialsTitle')}</div>
+                  <Text className="mt-1 text-xs">{integrationText('adminIntegrationCredentialsHelp')}</Text>
                 </div>
               </div>
             </PreferencesSegment>
@@ -2719,7 +2852,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       {/* ================= LOGGING ================= */}
       <TabPanel state={subTab} id="revisions">
         <PreferencesSegment>
-          <Title>Revision history</Title>
+          <Title>{settingsText('notes:openRevisionHistory')}</Title>
           <AdminRevisionPolicy application={application} noteIfForbidden={noteIfForbidden} />
         </PreferencesSegment>
       </TabPanel>
@@ -2731,39 +2864,37 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       </TabPanel>
       <TabPanel state={subTab} id="logging">
         <PreferencesSegment>
-          <Title>Logging</Title>
-          <Text>
-            Runtime log verbosity for the server. Changing this alters <strong>what the server writes</strong> to its
-            logs and takes effect within about 30 seconds — no restart or redeploy. This is distinct from the level
-            filter on the Logs tab, which only changes which already-written lines are displayed.
-          </Text>
+          <Title>{settingsText('adminServerLoggingTab')}</Title>
+          <Text>{settingsText('adminLoggingHelp')}</Text>
           {settingsLoading ? (
             <Spinner className="mt-3 h-5 w-5" />
           ) : settingsNotAvailable ? (
             <Text className="mt-3">
-              Editable server settings are not available on this server (the /v1/admin/server-settings endpoint is
-              missing), so the log level cannot be changed from here.
+              {settingsText('adminLoggingUnavailable', { endpoint: '/v1/admin/server-settings' })}
             </Text>
           ) : settingsError ? (
             <>
               <Text className="text-danger mt-3">{settingsError}</Text>
               <div className="mt-2">
-                <Button label="Retry" onClick={() => void loadServerSettings()} />
+                <Button label={settingsText('adminProfilesRetry')} onClick={() => void loadServerSettings()} />
               </div>
             </>
           ) : (
             <div className="mt-3 flex flex-col gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <Subtitle>Log level</Subtitle>
+                  <Subtitle>{settingsText('adminLoggingLevel')}</Subtitle>
                   <SettingSourceChip sources={settingsSources} keys={['logging.level']} />
                 </div>
                 <Text className="mt-1 text-xs">
-                  From least to most verbose: error, warn, info, http, verbose, debug, silly. The default is info.
+                  {settingsText('adminLoggingLevelHelp', {
+                    levels: LOG_LEVEL_OPTIONS.join(', '),
+                    defaultLevel: 'info',
+                  })}
                 </Text>
                 <div className="mt-2 w-96 max-w-full">
                   <Dropdown
-                    label="Server log level"
+                    label={settingsText('adminLoggingLevelLabel')}
                     items={LOG_LEVEL_OPTIONS.map((level) => ({ label: level, value: level }))}
                     value={serverSettings?.logging?.level ?? 'info'}
                     onChange={(level) => void saveLoggingLevel(level)}
@@ -2772,13 +2903,12 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 </div>
               </div>
               <Text className="text-passive-1 text-xs">
-                Scope: in the bundled multi-process server, this updates the <strong>api-gateway</strong> (including its
-                in-process WebSocket gateway), <strong>auth</strong>, <strong>syncing</strong>, <strong>files</strong>,
-                and <strong>revisions</strong> loggers, including their worker processes. The all-in-one home server
-                updates those named service loggers and its outer <strong>home-server</strong> logger together. Each
-                process reads the shared <code>SERVER_SETTINGS_PATH</code> at boot and polls it every 30 seconds. The
-                web client, MCP, n8n, database, cache, and supervisord keep their own logging configuration. A custom
-                deployment only updates processes that can read the same settings overlay.
+                {settingsText('adminLoggingScope', {
+                  gateway: 'api-gateway',
+                  services: 'auth, syncing, files, revisions',
+                  home: 'home-server',
+                  path: 'SERVER_SETTINGS_PATH',
+                })}
               </Text>
             </div>
           )}

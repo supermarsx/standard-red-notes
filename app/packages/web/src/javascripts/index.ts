@@ -20,8 +20,9 @@ setMobileTextSizeAdjust(document.documentElement, '100%')
 
 // i18n: initialize the translation framework once, before any component renders,
 // so the very first paint is already localized and the <html lang/dir> is set.
-import { initializeI18n } from './Internationalization/i18n'
+import { initializeI18n, localizeAlertActions } from './Internationalization/i18n'
 initializeI18n()
+localizeAlertActions()
 
 // The commit this bundle was built from, pinned into the ENTRY chunk and stamped
 // on <html>. The import is the point: a module first reached from a lazy chunk

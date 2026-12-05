@@ -1,0 +1,43 @@
+const sessionControls = {
+  sessionTitle: 'Open sessions and devices',
+  sessionActivityHelp:
+    'Open sessions are sign-ins that haven’t expired. Sessions with authenticated activity in the last two minutes appear as active.',
+  sessionAccountHelp:
+    'Review your sign-ins and the browser profiles or devices using them. Sessions with authenticated activity in the last two minutes appear as active.',
+  sessionRefresh: 'Refresh sessions',
+  sessionLoading: 'Loading sessions…',
+  sessionLoadError: 'Could not load sessions and devices. Try refreshing.',
+  sessionEmpty: 'No open sessions.',
+  sessionCount: 'Open sessions: {{count, number}}',
+  sessionDeviceCount: 'Observed devices: {{count, number}}',
+  sessionActiveCount: 'Active recently: {{count, number}}',
+  sessionProfilesNotReported: 'Not reported',
+  sessionProfileCount: 'Profiles: {{count, number}}',
+  sessionDetailsAria: 'Session {{index, number}} details: {{device}}',
+  sessionCurrent: 'Current session',
+  sessionSignedIn: 'Signed in: {{time}}',
+  sessionExpires: 'Expires: {{time}}',
+  sessionIp: 'IP address: {{address}}',
+  sessionDeviceInfoMissing: 'Device observations not reported.',
+  sessionDeviceInfoEmpty: 'No device observations yet.',
+  sessionObservedProfiles: 'Session {{index, number}} observed profiles',
+  sessionProfile: 'Profile {{index, number}}',
+  sessionActivityUnavailable: 'Activity unavailable',
+  sessionActiveRecently: 'Active recently',
+  sessionInactive: 'Inactive',
+  sessionNotObserved: 'Not yet observed',
+  sessionJustNow: 'Just now',
+  sessionLastSeen: 'Last seen: {{time}}',
+  sessionDateUnavailable: 'Unavailable',
+  sessionUnknownDevice: 'Unknown device',
+  sessionManage: 'Manage sessions and devices',
+  sessionRevoke: 'Revoke',
+  sessionRevokeTitle: 'Revoke this session?',
+  sessionRevokeError: 'Could not revoke the session. Try again.',
+  sessionRevokeHelp:
+    'The associated app will be signed out and all data removed from the device when it is next launched. You can sign back in on that device at any time.',
+  accountPolicySpinners: 'Use spinners',
+  accountPolicySkeletons: 'Use skeleton placeholders',
+}
+
+export default sessionControls

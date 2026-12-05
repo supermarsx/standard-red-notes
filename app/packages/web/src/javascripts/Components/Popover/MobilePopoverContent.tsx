@@ -1,6 +1,7 @@
 import { useDisableBodyScrollOnMobile } from '@/Hooks/useDisableBodyScrollOnMobile'
 import { classNames } from '@standardnotes/snjs'
 import { ReactNode, useCallback, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import Portal from '../Portal/Portal'
 import MobileModalAction from '../Modal/MobileModalAction'
 import { MobileModalAnimationOptions, useModalAnimation } from '../Modal/useModalAnimation'
@@ -36,6 +37,7 @@ const MobilePopoverContent = ({
   className?: string
   forceFullHeightOnMobile?: boolean
 }) => {
+  const { t } = useTranslation('common')
   const isMobileScreen = useMediaQuery(MutuallyExclusiveMediaQueryBreakpoints.sm)
   const [isMounted, setPopoverElement, element] = useModalAnimation(open, isMobileScreen)
   const [, setUnderlayElement] = useLifecycleAnimation({
@@ -202,7 +204,7 @@ const MobilePopoverContent = ({
             <div />
             <div className="flex items-center justify-center font-semibold">{title}</div>
             <MobileModalAction type="primary" slot="right" action={requestClose}>
-              Done
+              {t('done', { defaultValue: 'Done' })}
             </MobileModalAction>
           </MobileModalHeader>
           <div className={classNames('bg-passive-5 h-full overflow-y-auto overscroll-none', className)}>{children}</div>

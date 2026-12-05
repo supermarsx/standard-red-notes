@@ -2,10 +2,15 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import type { WebApplication } from '@/Application/WebApplication'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import SessionsAndDevices from './SessionsAndDevices'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 describe('account sessions and devices', () => {
+  beforeAll(() => {
+    initializeI18n()
+    return changeLanguage('en-US')
+  })
   let container: HTMLElement
   let root: Root
   beforeEach(() => {
@@ -50,8 +55,8 @@ describe('account sessions and devices', () => {
       }),
       openSessionsModal,
     )
-    expect(container.textContent).toContain('1 open session')
-    expect(container.textContent).toContain('1 observed devices')
+    expect(container.textContent).toContain('Open sessions: 1')
+    expect(container.textContent).toContain('Observed devices: 1')
     expect(container.textContent).toContain('Active recently')
     expect(container.textContent).toContain('Current session')
     expect(container.textContent).not.toContain('opaque-hidden-id')
@@ -64,7 +69,7 @@ describe('account sessions and devices', () => {
   })
   it('does not replace missing last seen with updated_at on older servers', async () => {
     await render(jest.fn().mockResolvedValue({ status: 200, data: [row] }))
-    expect(container.textContent).toContain('Device activity unavailable')
+    expect(container.textContent).toContain('Device observations not reported.')
     expect(container.textContent).toContain('Last seen: Activity unavailable')
     expect(container.textContent).not.toContain('2099')
   })
@@ -75,7 +80,9 @@ describe('account sessions and devices', () => {
       .mockResolvedValueOnce({ status: 200, data: [] })
     await render(getSessions)
     expect(container.querySelector('[role=alert]')?.textContent).toContain('Try refreshing')
-    const refresh = Array.from(container.querySelectorAll('button')).find((button) => button.textContent === 'Refresh')!
+    const refresh = Array.from(container.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Refresh sessions',
+    )!
     expect(refresh.disabled).toBe(false)
     await act(async () => {
       refresh.click()

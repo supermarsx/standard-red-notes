@@ -2,6 +2,7 @@ import { useMediaQuery, MutuallyExclusiveMediaQueryBreakpoints } from '@/Hooks/u
 import { useAvailableSafeAreaPadding } from '@/Hooks/useSafeAreaPadding'
 import { classNames } from '@standardnotes/snjs'
 import { ReactNode, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Button from '../Button/Button'
 import Icon from '../Icon/Icon'
 import Popover from '../Popover/Popover'
@@ -39,6 +40,7 @@ const Modal = ({
   customFooter,
   children,
 }: Props) => {
+  const { t } = useTranslation(['common', 'auth'])
   const sortedActions = useMemo(
     () =>
       actions
@@ -120,6 +122,7 @@ const Modal = ({
                 <>
                   <MobileModalAction
                     type="secondary"
+                    aria-label={t('auth:advancedOptions', { defaultValue: 'Advanced options' })}
                     action={() => setShowAdvanced((show) => !show)}
                     slot="left"
                     ref={advancedOptionRef}
@@ -129,7 +132,7 @@ const Modal = ({
                     </div>
                   </MobileModalAction>
                   <Popover
-                    title="Advanced"
+                    title={t('auth:advancedOptions', { defaultValue: 'Advanced options' })}
                     open={showAdvanced}
                     anchorElement={advancedOptionRef}
                     disableMobileFullscreenTakeover={true}
@@ -162,7 +165,12 @@ const Modal = ({
               <span className="overflow-hidden text-ellipsis whitespace-nowrap">{title}</span>
             </div>
             <div className="hidden items-center gap-2 md:flex">
-              <button tabIndex={0} className="hover:bg-contrast ml-2 rounded p-1 font-bold" onClick={close}>
+              <button
+                type="button"
+                aria-label={t('close', { defaultValue: 'Close' })}
+                className="hover:bg-contrast ml-2 rounded p-1 font-bold"
+                onClick={close}
+              >
                 <Icon type="close" />
               </button>
             </div>

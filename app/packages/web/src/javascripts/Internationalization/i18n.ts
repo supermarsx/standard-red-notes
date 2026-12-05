@@ -1,4 +1,5 @@
 import i18n, { type i18n as I18nInstance } from 'i18next'
+import { configureAlertActionLabels } from '@standardnotes/ui-services'
 import { initReactI18next } from 'react-i18next'
 import { buildI18nResources, DEFAULT_NAMESPACE, NAMESPACES } from './Resources'
 import {
@@ -130,3 +131,11 @@ export const changeLanguage = async (requestedLanguage: string): Promise<void> =
 }
 
 export default i18n
+
+export function localizeAlertActions(): void {
+  configureAlertActionLabels(() => ({
+    confirm: i18n.t('common:confirm'),
+    cancel: i18n.t('common:cancel'),
+    acknowledge: i18n.t('dialogs:acknowledge'),
+  }))
+}

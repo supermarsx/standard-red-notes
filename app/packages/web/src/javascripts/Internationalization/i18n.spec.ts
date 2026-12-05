@@ -88,7 +88,8 @@ describe('i18n foundation', () => {
   it('fills every supported catalog on demand and preserves existing translations', async () => {
     const instance = await createInstance()
     const failures: string[] = []
-    const tokens = (value: string) => (value.match(/\{\{[^{}]+\}\}|\{(?:page|total)\}/g) ?? []).sort().join(' ')
+    const tokens = (value: string) =>
+      (value.match(/\{\{[^{}]+\}\}|\{(?:page|total)\}|<\/?[a-z][A-Za-z0-9]*\/?>/g) ?? []).sort().join(' ')
     const english = en as Record<string, Record<string, string>>
 
     await Promise.all(

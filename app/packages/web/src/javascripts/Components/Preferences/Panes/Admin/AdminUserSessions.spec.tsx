@@ -1,10 +1,15 @@
 /** @jest-environment jsdom */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import AdminUserSessions from './AdminUserSessions'
 jest.mock('@standardnotes/snjs', () => ({ isErrorResponse: (value: { error?: unknown }) => Boolean(value.error) }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 let container: HTMLDivElement, root: Root
+beforeAll(() => {
+  initializeI18n()
+  return changeLanguage('en-US')
+})
 beforeEach(() => {
   container = document.createElement('div')
   document.body.appendChild(container)
@@ -49,9 +54,9 @@ it('shows distinct open sessions and exact device counts with server-clock activ
   }
   await render(api)
   expect(api.getAdminUserSessions).toHaveBeenCalledWith('user-a')
-  expect(container.textContent).toContain('2 open sessions · 1 observed devices · 1 active recently')
+  expect(container.textContent).toContain('Open sessions: 2 · Observed devices: 1 · Active recently: 1')
   await act(async () => jest.advanceTimersByTime(150_000))
-  expect(container.textContent).toContain('0 active recently')
+  expect(container.textContent).toContain('Active recently: 0')
   expect(container.textContent).toContain('Inactive')
 })
 it('never displays the previous user response after selection changes', async () => {
@@ -107,7 +112,7 @@ it('keeps each session compact with visible status and collapsed details without
     const row = element.parentElement!
     expect(row.querySelector('span')?.textContent).toBe('Active recently')
     expect(row.textContent).toContain('Last seen: Just now')
-    expect(row.querySelector('[aria-label$="observed profiles"]')?.textContent).toBe('1 profile')
+    expect(row.querySelector('span[aria-label$="observed profiles"]')?.textContent).toBe('Profiles: 1')
   }
   expect(details[0].querySelector('summary')?.textContent).toContain('Current session')
   expect(details[0].querySelector('summary')?.getAttribute('aria-label')).toBe('Session 1 details: Firefox on Linux')
@@ -127,11 +132,33 @@ it('distinguishes missing observations from an observed empty profile list', asy
       ],
     }),
   })
-  const counts = [...container.querySelectorAll('[aria-label$="observed profiles"]')].map(
+  const counts = [...container.querySelectorAll('span[aria-label$="observed profiles"]')].map(
     (element) => element.textContent,
   )
-  expect(counts).toEqual(['Not reported', '0 profiles'])
+  expect(counts).toEqual(['Not reported', 'Profiles: 0'])
   expect(container.textContent).toContain('Activity unavailable')
   expect(container.textContent).toContain('Device observations not reported.')
   expect(container.textContent).toContain('No device observations yet.')
+})
+
+it('relabels already loaded session details and formats elapsed activity without another request', async () => {
+  const api = {
+    getAdminUserSessions: jest.fn().mockResolvedValue({
+      data: [{ ...session('tracked', 'observed'), device_info: '', activity_checked_at: '2026-10-14T12:01:00Z' }],
+    }),
+  }
+  await render(api)
+  expect(container.textContent).toContain('Last seen: 1 minute ago')
+  try {
+    await act(() => changeLanguage('pt-PT'))
+    const relative = new Intl.RelativeTimeFormat('pt-PT').format(-1, 'minute')
+    expect(container.textContent).toContain(`Última atividade: ${relative}`)
+    expect(container.querySelector('summary')?.getAttribute('aria-label')).toBe(
+      'Detalhes da sessão 1: Dispositivo desconhecido',
+    )
+    expect(container.querySelector('details')?.textContent).toContain('Início de sessão:')
+    expect(api.getAdminUserSessions).toHaveBeenCalledTimes(1)
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
 })

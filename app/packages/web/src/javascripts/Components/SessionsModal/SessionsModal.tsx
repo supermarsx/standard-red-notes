@@ -1,6 +1,5 @@
 import {
   SNApplication,
-  SessionStrings,
   UuidString,
   SessionListEntry,
   isErrorResponse,
@@ -15,25 +14,22 @@ import Icon from '../Icon/Icon'
 import Modal, { ModalAction } from '../Modal/Modal'
 import ModalOverlay from '../Modal/ModalOverlay'
 import AlertDialog from '../AlertDialog/AlertDialog'
-import {
-  countSessionDevices,
-  formatSessionDate,
-  presentActivity,
-  presentSessionActivity,
-  sessionDeviceLabel,
-} from './sessionPresentation'
+import { countSessionDevices, presentActivity, presentSessionActivity } from './sessionPresentation'
+import { useSessionCopy } from './useSessionCopy'
 
 type Session = SessionListEntry & {
   revoking?: true
 }
 
+type SessionError = { detail: string } | { key: 'sessionLoadError' | 'sessionRevokeError' }
+
 function useSessions(
   application: SNApplication,
-): [Session[], () => void, boolean, (uuid: UuidString) => Promise<void>, string, number] {
+): [Session[], () => void, boolean, (uuid: UuidString) => Promise<void>, SessionError | undefined, number] {
   const [sessions, setSessions] = useState<Session[]>([])
   const [lastRefreshDate, setLastRefreshDate] = useState(Date.now())
   const [refreshing, setRefreshing] = useState(true)
-  const [errorMessage, setErrorMessage] = useState('')
+  const [error, setError] = useState<SessionError>()
   const [receivedAt, setReceivedAt] = useState(Date.now())
 
   useEffect(() => {
@@ -42,21 +38,18 @@ function useSessions(
 
       const response = await application.getSessions()
       if (isErrorResponse(response)) {
-        if (response.data?.error?.message) {
-          setErrorMessage(response.data?.error.message)
-        } else {
-          setErrorMessage('An unknown error occured while loading sessions.')
-        }
+        const detail = response.data?.error?.message
+        setError(detail ? { detail } : { key: 'sessionLoadError' })
       } else {
         const sessions = response.data as SessionListEntry[]
         setSessions(sessions)
         setReceivedAt(Date.now())
-        setErrorMessage('')
+        setError(undefined)
       }
 
       setRefreshing(false)
     })().catch(() => {
-      setErrorMessage('Could not load sessions. Try refreshing.')
+      setError({ key: 'sessionLoadError' })
       setRefreshing(false)
     })
   }, [application, lastRefreshDate])
@@ -71,7 +64,7 @@ function useSessions(
     const responsePromise = Promise.resolve()
       .then(() => application.revokeSession(uuid))
       .catch(() => {
-        setErrorMessage('Could not revoke the session. Try again.')
+        setError({ key: 'sessionRevokeError' })
         return undefined
       })
 
@@ -87,9 +80,8 @@ function useSessions(
     if (!response) {
       setSessions(sessionsBeforeRevoke)
     } else if (isErrorResponse(response)) {
-      setErrorMessage(
-        getErrorFromErrorResponse(response).message || 'An unknown error occured while revoking the session.',
-      )
+      const detail = getErrorFromErrorResponse(response).message
+      setError(detail ? { detail } : { key: 'sessionRevokeError' })
 
       setSessions(sessionsBeforeRevoke)
     } else {
@@ -98,13 +90,14 @@ function useSessions(
     }
   }
 
-  return [sessions, refresh, refreshing, revokeSession, errorMessage, receivedAt]
+  return [sessions, refresh, refreshing, revokeSession, error, receivedAt]
 }
 
 const SessionsModalContent: FunctionComponent<{
   application: WebApplication
 }> = ({ application }) => {
-  const [sessions, refresh, refreshing, revokeSession, errorMessage, receivedAt] = useSessions(application)
+  const { t, formatActivity, formatDate, deviceLabel } = useSessionCopy()
+  const [sessions, refresh, refreshing, revokeSession, error, receivedAt] = useSessions(application)
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30_000)
@@ -122,95 +115,97 @@ const SessionsModalContent: FunctionComponent<{
   const sessionModalActions = useMemo(
     (): ModalAction[] => [
       {
-        label: 'Close',
+        label: t('common:close'),
         onClick: application.closeSessionsModal,
         type: 'cancel',
         mobileSlot: 'left',
       },
       {
-        label: 'Refresh',
+        label: t('sessionRefresh'),
         onClick: refresh,
         type: 'primary',
         mobileSlot: 'right',
       },
     ],
-    [refresh, application.closeSessionsModal],
+    [refresh, application.closeSessionsModal, t],
   )
 
   return (
     <>
-      <Modal title="Open sessions and devices" close={application.closeSessionsModal} actions={sessionModalActions}>
+      <Modal title={t('sessionTitle')} close={application.closeSessionsModal} actions={sessionModalActions}>
         <div className="px-4 py-4">
-          <p>
-            Open sessions are unexpired sign-ins. Active recently means authenticated activity within the last two
-            minutes.
-          </p>
+          <p>{t('sessionActivityHelp')}</p>
           {refreshing ? (
             <div className="flex items-center gap-2">
               <Spinner className="h-3 w-3" />
-              <h2 className="sk-p sessions-modal-refreshing">Loading sessions</h2>
+              <h2 className="sk-p sessions-modal-refreshing">{t('sessionLoading')}</h2>
             </div>
           ) : (
             <>
-              {errorMessage && (
+              {error && (
                 <div role="alert" className="sk-p bold">
-                  {errorMessage}
+                  {'detail' in error ? error.detail : t(error.key)}
                 </div>
               )}
               {sessions.length > 0 && (
                 <>
                   <p className="my-3 font-semibold">
-                    {sessions.length} open sessions ·{' '}
+                    {t('sessionCount', { count: sessions.length })} ·{' '}
                     {sessions.every((session) => Array.isArray(session.devices))
-                      ? `${countSessionDevices(sessions)} observed devices`
-                      : 'Device activity unavailable'}
+                      ? t('sessionDeviceCount', { count: countSessionDevices(sessions) })
+                      : t('sessionDeviceInfoMissing')}
                   </p>
                   <ul className="divide-border divide-y">
-                    {sessions.map((session) => (
-                      <li key={session.uuid} className="py-3">
-                        <h2 className="text-base font-bold">{sessionDeviceLabel(session)}</h2>
-                        {session.ip_address && <p>IP {session.ip_address}</p>}
-                        <p>Signed in on {formatSessionDate(session.created_at)}</p>
-                        <p>
-                          {presentSessionActivity(session, now, receivedAt).statusLabel} · Last seen:{' '}
-                          {presentSessionActivity(session, now, receivedAt).lastSeenText}
-                        </p>
-                        {session.refresh_expiration && (
-                          <p>Session expires {formatSessionDate(session.refresh_expiration)}</p>
-                        )}
-                        {session.devices?.length ? (
-                          <ul className="my-2 pl-3">
-                            {session.devices.map((device, index) => {
-                              const activity = presentActivity(
-                                { ...device, activity_checked_at: session.activity_checked_at },
-                                now,
-                                receivedAt,
-                              )
-                              return (
-                                <li key={device.device_id}>
-                                  Device {index + 1}: {activity.statusLabel} · Last seen: {activity.lastSeenText}
-                                </li>
-                              )
-                            })}
-                          </ul>
-                        ) : (
-                          <p>No device activity observed for this session.</p>
-                        )}
-                        {session.current ? (
-                          <span className="text-info font-bold">Current session</span>
-                        ) : (
-                          <Button
-                            primary
-                            small
-                            colorStyle="danger"
-                            disabled={session.revoking}
-                            onClick={() => setRevokingSessionUuid(session.uuid)}
-                          >
-                            <span>Revoke</span>
-                          </Button>
-                        )}
-                      </li>
-                    ))}
+                    {sessions.map((session) => {
+                      const activity = formatActivity(presentSessionActivity(session, now, receivedAt))
+                      return (
+                        <li key={session.uuid} className="py-3">
+                          <h2 className="text-base font-bold">{deviceLabel(session)}</h2>
+                          {session.ip_address && <p>{t('sessionIp', { address: session.ip_address })}</p>}
+                          <p>{t('sessionSignedIn', { time: formatDate(session.created_at) })}</p>
+                          <p>
+                            {activity.status} · {activity.lastSeen}
+                          </p>
+                          {session.refresh_expiration && (
+                            <p>{t('sessionExpires', { time: formatDate(session.refresh_expiration) })}</p>
+                          )}
+                          {session.devices?.length ? (
+                            <ul className="my-2 ps-3">
+                              {session.devices.map((device, index) => {
+                                const activity = formatActivity(
+                                  presentActivity(
+                                    { ...device, activity_checked_at: session.activity_checked_at },
+                                    now,
+                                    receivedAt,
+                                  ),
+                                )
+                                return (
+                                  <li key={device.device_id}>
+                                    {t('sessionProfile', { index: index + 1 })} · {activity.status} ·{' '}
+                                    {activity.lastSeen}
+                                  </li>
+                                )
+                              })}
+                            </ul>
+                          ) : (
+                            <p>{t(session.devices ? 'sessionDeviceInfoEmpty' : 'sessionDeviceInfoMissing')}</p>
+                          )}
+                          {session.current ? (
+                            <span className="text-info font-bold">{t('sessionCurrent')}</span>
+                          ) : (
+                            <Button
+                              primary
+                              small
+                              colorStyle="danger"
+                              disabled={session.revoking}
+                              onClick={() => setRevokingSessionUuid(session.uuid)}
+                            >
+                              <span>{t('sessionRevoke')}</span>
+                            </Button>
+                          )}
+                        </li>
+                      )
+                    })}
                   </ul>
                 </>
               )}
@@ -221,17 +216,21 @@ const SessionsModalContent: FunctionComponent<{
       {confirmRevokingSessionUuid && (
         <AlertDialog closeDialog={closeRevokeConfirmationDialog}>
           <div className="flex items-center justify-between text-lg font-bold">
-            {SessionStrings.RevokeTitle}
-            <button className="hover:bg-contrast rounded p-1 font-bold" onClick={closeRevokeConfirmationDialog}>
+            {t('sessionRevokeTitle')}
+            <button
+              aria-label={t('common:close')}
+              className="hover:bg-contrast rounded p-1 font-bold"
+              onClick={closeRevokeConfirmationDialog}
+            >
               <Icon type="close" />
             </button>
           </div>
           <div className="sk-panel-row">
-            <p className="text-foreground text-base lg:text-sm">{SessionStrings.RevokeText}</p>
+            <p className="text-foreground text-base lg:text-sm">{t('sessionRevokeHelp')}</p>
           </div>
           <div className="mt-4 flex justify-end gap-2">
             <Button ref={cancelRevokeRef} onClick={closeRevokeSessionAlert}>
-              <span>{SessionStrings.RevokeCancelButton}</span>
+              <span>{t('common:cancel')}</span>
             </Button>
             <Button
               primary
@@ -241,7 +240,7 @@ const SessionsModalContent: FunctionComponent<{
                 revokeSession(confirmRevokingSessionUuid).catch(console.error)
               }}
             >
-              <span>{SessionStrings.RevokeConfirmButton}</span>
+              <span>{t('sessionRevoke')}</span>
             </Button>
           </div>
         </AlertDialog>

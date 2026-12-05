@@ -1162,7 +1162,8 @@ export const inviteLinkStatusChipClass = (status: string | null | undefined): st
 }
 
 /** "used / max" label for an invite link's uses cell. */
-export const inviteLinkUsesLabel = (usedCount: number, maxUses: number): string => `${usedCount}/${maxUses}`
+export const inviteLinkUsesLabel = (usedCount: number, maxUses: number, locale?: string): string =>
+  locale ? `${usedCount.toLocaleString(locale)}/${maxUses.toLocaleString(locale)}` : `${usedCount}/${maxUses}`
 
 /**
  * Absolute invite URL for the admin to hand out, composed from the current
@@ -1328,12 +1329,12 @@ export const formatUtcClock = (ms: number): string => {
 }
 
 /** Human date-time for an invite-link expiry / created cell; blank/never -> 'Never'/'—'. */
-export const formatInviteLinkDate = (value: string | null | undefined, whenEmpty = '—'): string => {
+export const formatInviteLinkDate = (value: string | null | undefined, whenEmpty = '—', locale?: string): string => {
   if (!value) {
     return whenEmpty
   }
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(locale)
 }
 
 // ---------------------------------------------------------------------------
