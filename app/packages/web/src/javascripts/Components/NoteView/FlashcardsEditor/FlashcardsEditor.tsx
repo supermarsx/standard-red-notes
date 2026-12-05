@@ -378,7 +378,7 @@ const StudyMode: FunctionComponent<StudyModeProps> = ({ document, onReview, onGo
   // marking a card mid-session doesn't reshuffle the position out from under the
   // user; the spaced-repetition-lite ordering is recomputed on each new session
   // (and reflected next time Study is opened) via orderCardsForStudy.
-  const queue = useMemo(() => orderCardsForStudy(document.cards).map((c) => c.id), [])
+  const [queue] = useState(() => orderCardsForStudy(document.cards).map((c) => c.id))
   const [position, setPosition] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const [reviewedCount, setReviewedCount] = useState(0)
