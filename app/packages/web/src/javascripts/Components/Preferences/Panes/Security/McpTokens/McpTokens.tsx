@@ -3,6 +3,7 @@ import { observer } from 'mobx-react-lite'
 import { isErrorResponse } from '@standardnotes/snjs'
 import { SNWebCrypto } from '@standardnotes/sncrypto-web'
 import { ToastType, addToast } from '@standardnotes/toast'
+import { Trans, useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -34,17 +35,16 @@ type McpToken = {
 
 type McpTokenScope = 'read-only' | 'read-write'
 
-const formatDate = (value: string | null): string => {
-  if (!value) {
-    return 'Never'
-  }
-  const date = new Date(value)
-  return isNaN(date.getTime()) ? 'Unknown' : date.toLocaleString()
-}
+const scopeLabelKeys = {
+  'read-only': 'sharing:permission_read',
+  'read-write': 'sharing:permission_write',
+} as const satisfies Record<McpTokenScope, string>
 
 const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
+  const { t, i18n } = useTranslation(['settings', 'common', 'sharing', 'navigation'])
   const [mcpTokens, setMcpTokens] = useState<McpToken[]>([])
   const [loading, setLoading] = useState(false)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [label, setLabel] = useState('')
   const [scope, setScope] = useState<McpTokenScope>('read-only')
   const [scopeTagUuids, setScopeTagUuids] = useState<string[]>([])
@@ -52,17 +52,28 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
   const [createdToken, setCreatedToken] = useState<string | null>(null)
 
   const tags = useMemo(() => application.items.getDisplayableTags(), [application])
+  const formatDate = (value: string | null): string => {
+    if (!value) {
+      return t('never')
+    }
+    const date = new Date(value)
+    return Number.isNaN(date.getTime()) ? t('sessionDateUnavailable') : date.toLocaleString(i18n.resolvedLanguage)
+  }
 
   const loadMcpTokens = useCallback(async () => {
     setLoading(true)
+    setLoadFailed(false)
     try {
       const response = await application.legacyApi.listMcpTokens()
-      if (!isErrorResponse(response)) {
-        const data = (response as { data?: { mcpTokens?: McpToken[] } }).data
-        setMcpTokens(data?.mcpTokens ?? [])
+      if (isErrorResponse(response)) {
+        setLoadFailed(true)
+        return
       }
+      const data = (response as { data?: { mcpTokens?: McpToken[] } }).data
+      setMcpTokens(data?.mcpTokens ?? [])
     } catch (error) {
       console.error(error)
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
@@ -81,7 +92,11 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
   const handleCreate = useCallback(async () => {
     const trimmed = label.trim()
     if (trimmed.length === 0) {
-      addToast({ type: ToastType.Error, message: 'Please enter a label for the MCP token.' })
+      addToast({ type: ToastType.Error, message: t('mcpTokenMissingLabel') })
+      return
+    }
+    if (trimmed.length > 255) {
+      addToast({ type: ToastType.Error, message: t('mcpTokenLabelTooLong', { limit: 255 }) })
       return
     }
 
@@ -96,7 +111,7 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
       if (itemsKeys.length === 0) {
         addToast({
           type: ToastType.Error,
-          message: 'No encryption keys are available on this account, so a usable MCP token cannot be created.',
+          message: t('mcpTokenKeysUnavailable'),
         })
         return
       }
@@ -120,15 +135,14 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
       })
 
       if (isErrorResponse(response)) {
-        const data = response.data as { error?: { message?: string } } | undefined
-        addToast({ type: ToastType.Error, message: data?.error?.message ?? 'Failed to create MCP token.' })
+        addToast({ type: ToastType.Error, message: t('mcpTokenCreateFailed') })
         return
       }
 
       const data = (response as { data?: { token?: string } }).data
       const serverToken = data?.token
       if (!serverToken) {
-        addToast({ type: ToastType.Error, message: 'The server did not return a token.' })
+        addToast({ type: ToastType.Error, message: t('mcpTokenMissingSecret') })
         return
       }
 
@@ -143,18 +157,18 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
       await loadMcpTokens()
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to create MCP token.' })
+      addToast({ type: ToastType.Error, message: t('mcpTokenCreateFailed') })
     } finally {
       setCreating(false)
     }
-  }, [application, label, scope, scopeTagUuids, loadMcpTokens])
+  }, [application, label, scope, scopeTagUuids, loadMcpTokens, t])
 
   const handleDelete = useCallback(
     async (mcpTokenId: string) => {
       const confirmed = await application.alerts.confirm(
-        'Are you sure you want to revoke this MCP token? The MCP bridge using it will immediately lose access.',
-        'Revoke MCP Token',
-        'Revoke',
+        t('mcpTokenRevokePrompt'),
+        t('mcpTokenRevokeTitle'),
+        t('sessionRevoke'),
       )
       if (!confirmed) {
         return
@@ -163,85 +177,67 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
       try {
         const response = await application.legacyApi.deleteMcpToken(mcpTokenId)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: 'Failed to revoke MCP token.' })
+          addToast({ type: ToastType.Error, message: t('mcpTokenRevokeFailed') })
           return
         }
         await loadMcpTokens()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: 'Failed to revoke MCP token.' })
+        addToast({ type: ToastType.Error, message: t('mcpTokenRevokeFailed') })
       }
     },
-    [application, loadMcpTokens],
+    [application, loadMcpTokens, t],
   )
 
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>MCP Tokens</Title>
-        <Text>
-          MCP tokens let the headless MCP bridge access your notes without your account email and password. Your notes
-          stay end-to-end encrypted: when you create a token, this browser wraps your account's encryption keys under a
-          secret that is appended to the token and never sent to the server. The server only ever stores ciphertext.
-        </Text>
-        <Text className="mt-2">
-          The full token is shown once at creation and never again. Revoke a token to immediately cut off the bridge
-          using it.
-        </Text>
+        <Title>{t('mcpTokenTitle')}</Title>
+        <Text>{t('mcpTokenDescription')}</Text>
+        <Text className="mt-2">{t('mcpTokenOneTimeHelp')}</Text>
 
         <div className="border-warning bg-warning-faded mt-4 rounded border border-solid p-3">
-          <Subtitle className="text-warning">The full token can decrypt and read your notes</Subtitle>
-          <Text className="mt-1">
-            This token grants the MCP bridge programmatic, decrypting access to your notes within the scope you choose
-            (read-only or read-write, optionally limited to selected tags). Because the full token carries the wrapped
-            key material needed to decrypt your content, anyone who obtains it can read your notes — not just the bridge
-            you intended. Keep the full token secret, and revoke it immediately if it is leaked or no longer needed.
-          </Text>
+          <Subtitle className="text-warning">{t('mcpTokenWarningTitle')}</Subtitle>
+          <Text className="mt-1">{t('mcpTokenWarning')}</Text>
         </div>
       </PreferencesSegment>
 
       <HorizontalSeparator classes="my-4" />
 
       <PreferencesSegment>
-        <Subtitle>Create a new MCP token</Subtitle>
+        <Subtitle>{t('mcpTokenCreate')}</Subtitle>
         <div className="mt-2 flex flex-col gap-2">
           <DecoratedInput
-            placeholder="Label (e.g. MCP Bridge)"
+            aria-label={t('appPasswordLabel')}
+            placeholder={t('appPasswordLabelPlaceholder')}
             value={label}
             onChange={(value) => setLabel(value)}
             disabled={creating}
           />
 
-          <div className="mt-1 flex flex-col">
-            <Subtitle>Scope</Subtitle>
-            <label className="mt-1 flex items-center text-sm">
-              <input
-                className="mr-2"
-                type="radio"
-                name="mcp-token-scope"
-                checked={scope === 'read-only'}
-                onChange={() => setScope('read-only')}
-                disabled={creating}
-              />
-              Read-only
-            </label>
-            <label className="flex items-center text-sm">
-              <input
-                className="mr-2"
-                type="radio"
-                name="mcp-token-scope"
-                checked={scope === 'read-write'}
-                onChange={() => setScope('read-write')}
-                disabled={creating}
-              />
-              Read-write
-            </label>
-          </div>
+          <fieldset className="mt-1 flex flex-col">
+            <legend>
+              <Subtitle>{t('mcpTokenScope')}</Subtitle>
+            </legend>
+            {(['read-only', 'read-write'] as const).map((value) => (
+              <label key={value} className="mt-1 flex items-center gap-2 text-sm">
+                <input
+                  type="radio"
+                  name="mcp-token-scope"
+                  value={value}
+                  checked={scope === value}
+                  onChange={() => setScope(value)}
+                  disabled={creating}
+                />
+                {t(scopeLabelKeys[value])}
+              </label>
+            ))}
+          </fieldset>
 
           <div className="mt-1 flex flex-col">
-            <Subtitle>Limit to tags (optional)</Subtitle>
-            <Text className="mb-2">Leave all unchecked to grant access to all notes.</Text>
-            {tags.length === 0 && <Text>You have no tags.</Text>}
+            <Subtitle>{t('mcpTokenLimitTopics')}</Subtitle>
+            <Text className="mb-2">{t('mcpTokenLimitTopicsHelp')}</Text>
+            {tags.length === 0 && <Text>{t('mcpTokenNoTopics')}</Text>}
             {tags.map((tag) => (
               <Checkbox
                 key={tag.uuid}
@@ -255,22 +251,27 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
           </div>
 
           <div>
-            <Button label="Create" primary disabled={creating} onClick={handleCreate} />
+            <Button label={t('common:create')} primary disabled={creating} onClick={handleCreate} />
           </div>
         </div>
 
         {createdToken && (
           <div className="border-border mt-3 rounded border border-solid p-3">
-            <Subtitle>Copy your new MCP token now</Subtitle>
+            <Subtitle>{t('mcpTokenCopy')}</Subtitle>
             <Text className="mb-2">
-              Copy now — it grants decrypting access and won't be shown again. Set it as STANDARD_RED_NOTES_MCP_TOKEN in
-              the MCP bridge.
+              <Trans
+                t={t}
+                i18nKey="mcpTokenCopyHelp"
+                components={{ tokenVariable: <code dir="ltr">STANDARD_RED_NOTES_MCP_TOKEN</code> }}
+              />
             </Text>
             <div className="flex flex-row items-center gap-2">
-              <code className="bg-contrast rounded px-2 py-1 text-sm break-all select-text">{createdToken}</code>
+              <code dir="ltr" className="bg-contrast rounded px-2 py-1 text-sm break-all select-text">
+                {createdToken}
+              </code>
               <CopyButton copyValue={createdToken} />
             </div>
-            <Button className="mt-3" label="Done" onClick={() => setCreatedToken(null)} />
+            <Button className="mt-3" label={t('common:done')} onClick={() => setCreatedToken(null)} />
           </div>
         )}
       </PreferencesSegment>
@@ -278,9 +279,15 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
       <HorizontalSeparator classes="my-4" />
 
       <PreferencesSegment>
-        <Subtitle>Your MCP tokens</Subtitle>
-        {loading && <Spinner className="mt-2 h-4 w-4" />}
-        {!loading && mcpTokens.length === 0 && <Text className="mt-2">You have no MCP tokens.</Text>}
+        <Subtitle>{t('mcpTokenList')}</Subtitle>
+        {loading && <Spinner className="mt-2 h-4 w-4" label={t('common:loading')} />}
+        {!loading && loadFailed && (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Text>{t('mcpTokenLoadFailed')}</Text>
+            <Button label={t('brandingRetry')} onClick={loadMcpTokens} />
+          </div>
+        )}
+        {!loading && !loadFailed && mcpTokens.length === 0 && <Text className="mt-2">{t('mcpTokenEmpty')}</Text>}
         {!loading &&
           mcpTokens.map((mcpToken) => (
             <div
@@ -288,18 +295,30 @@ const McpTokens: FunctionComponent<Props> = ({ application }: Props) => {
               className="border-border mt-2 flex flex-col gap-2 rounded border border-solid p-3 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex min-w-0 flex-col">
-                <span className="text-base font-medium break-words lg:text-sm">{mcpToken.label}</span>
-                <span className="text-passive-0 text-sm break-words lg:text-xs">
-                  {mcpToken.scope} ·{' '}
-                  {mcpToken.scopeTagUuids && mcpToken.scopeTagUuids.length > 0
-                    ? `${mcpToken.scopeTagUuids.length} tag(s)`
-                    : 'all notes'}
+                <span className="text-base font-medium break-words lg:text-sm">
+                  <bdi>{mcpToken.label}</bdi>
                 </span>
                 <span className="text-passive-0 text-sm break-words lg:text-xs">
-                  Created {formatDate(mcpToken.createdAt)} · Last used {formatDate(mcpToken.lastUsedAt)}
+                  {mcpToken.scope === 'read-only' || mcpToken.scope === 'read-write'
+                    ? t(scopeLabelKeys[mcpToken.scope])
+                    : mcpToken.scope}
+                  {' · '}
+                  {mcpToken.scopeTagUuids?.length
+                    ? t('mcpTokenTopicCount', { total: mcpToken.scopeTagUuids.length })
+                    : t('navigation:allNotes')}
+                </span>
+                <span className="text-passive-0 text-sm break-words lg:text-xs">
+                  {t('mcpTokenDates', {
+                    created: formatDate(mcpToken.createdAt),
+                    lastUsed: formatDate(mcpToken.lastUsedAt),
+                  })}
                 </span>
               </div>
-              <Button className="flex-shrink-0" label="Revoke" onClick={() => handleDelete(mcpToken.uuid)} />
+              <Button
+                className="flex-shrink-0"
+                label={t('sessionRevoke')}
+                onClick={() => handleDelete(mcpToken.uuid)}
+              />
             </div>
           ))}
       </PreferencesSegment>
