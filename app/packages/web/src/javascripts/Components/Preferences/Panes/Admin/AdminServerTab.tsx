@@ -36,6 +36,7 @@ import {
   AdminServerSettingsResponse,
   CreateInviteLinkForm,
   DockerControl,
+  AdminServiceText,
   LOG_LEVEL_OPTIONS,
   ServerService,
   ServiceControlAction,
@@ -50,6 +51,7 @@ import {
   dockerContainerLabel,
   dockerRestartDialogCopy,
   emptyCreateInviteLinkForm,
+  englishAdminServiceText,
   formatInviteLinkDate,
   formatServiceLatency,
   formatUtcClock,
@@ -59,7 +61,6 @@ import {
   isoToDatetimeLocalUtc,
   serviceActionDialogCopy,
   serviceActionIsSelfInterrupting,
-  serviceActionPastTense,
   serviceControlProgramFor,
   serviceLatencyClass,
   serviceStatusChipClass,
@@ -72,6 +73,12 @@ type Props = {
   application: WebApplication
   noteIfForbidden: (response: { status?: number }) => void
 }
+
+const serviceActionFeedback = {
+  start: { failed: 'adminServiceStartFailed', succeeded: 'adminServiceStarted' },
+  stop: { failed: 'adminServiceStopFailed', succeeded: 'adminServiceStopped' },
+  restart: { failed: 'adminServiceRestartFailed', succeeded: 'adminServiceRestarted' },
+} as const
 
 // The snjs client's PUT param type for /v1/admin/server-settings.
 type AdminSetServerSettingsPartial = Parameters<WebApplication['legacyApi']['adminSetServerSettings']>[0]
@@ -194,6 +201,10 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
   // Second-level tabs inside the Server pane (§2 IA): split the long single
   // scroll into General / Registration / Health / Integrations / Email / Logging.
   const { t: settingsText, i18n } = useTranslation(['settings', 'preferences', 'notes', 'common', 'sharing', 'files'])
+  const serviceText = useCallback<AdminServiceText>(
+    (key, values) => settingsText(key, { ...values, defaultValue: englishAdminServiceText(key, values) }),
+    [settingsText],
+  )
   const integrationText = useCallback(
     (key: keyof typeof englishIntegrations) => settingsText(key, { defaultValue: englishIntegrations[key] }),
     [settingsText],
@@ -448,7 +459,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
 
   const runServiceAction = useCallback(
     async (name: string, action: ServiceControlAction) => {
-      const { title, text, confirmButtonText } = serviceActionDialogCopy(name, action)
+      const { title, text, confirmButtonText } = serviceActionDialogCopy(name, action, serviceText)
       const confirmed = await confirmDialog({ title, text, confirmButtonText, confirmButtonStyle: 'danger' })
       if (!confirmed) {
         return
@@ -458,6 +469,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       // The in-process WebSocket gateway maps to the api-gateway PROGRAM under the
       // hood (it runs inside that process); every other row is identity.
       const program = serviceControlProgramFor(name)
+      const feedback = serviceActionFeedback[action]
       const key = `${name}:${action}`
       setServiceActionInFlight(key)
       try {
@@ -468,12 +480,12 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
           noteIfForbidden(response)
           if (Number(response.status) === 404) {
             setServiceControlSupported(false)
-            addToast({ type: ToastType.Error, message: 'Service control is not available on this server.' })
+            addToast({ type: ToastType.Error, message: serviceText('adminServiceUnavailable') })
             return
           }
           const message =
             (response as { data?: { error?: { message?: string } } }).data?.error?.message ??
-            `Failed to ${action} ${name}.`
+            serviceText(feedback.failed, { name })
           addToast({ type: ToastType.Error, message })
           return
         }
@@ -481,22 +493,22 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         if (selfInterrupt) {
           addToast({
             type: ToastType.Success,
-            message: 'API gateway restart requested — your connection will drop briefly. Reload the page in a moment.',
+            message: serviceText('adminServiceGatewayRequested'),
           })
         } else {
-          addToast({ type: ToastType.Success, message: `${serviceActionPastTense(action)} ${name}.` })
+          addToast({ type: ToastType.Success, message: serviceText(feedback.succeeded, { name }) })
           // Refresh the status + availability now that the process changed state.
           void loadServerStatus()
           void loadControllableServices()
         }
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: `Failed to ${action} ${name}.` })
+        addToast({ type: ToastType.Error, message: serviceText(feedback.failed, { name }) })
       } finally {
         setServiceActionInFlight(null)
       }
     },
-    [application, noteIfForbidden, loadServerStatus, loadControllableServices],
+    [application, noteIfForbidden, loadServerStatus, loadControllableServices, serviceText],
   )
 
   // Standard Red Notes: restart an infrastructure CONTAINER (Redis/DB) through the
@@ -504,13 +516,14 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
   // proxy unreachable) degrades to a clear toast, never a crash.
   const runContainerRestart = useCallback(
     async (name: string) => {
-      const { title, text, confirmButtonText } = dockerRestartDialogCopy(name)
+      const { title, text, confirmButtonText } = dockerRestartDialogCopy(name, serviceText)
       const confirmed = await confirmDialog({ title, text, confirmButtonText, confirmButtonStyle: 'danger' })
       if (!confirmed) {
         return
       }
 
       const key = `container:${name}`
+      const label = dockerContainerLabel(name, serviceText)
       setContainerActionInFlight(key)
       try {
         const response = await application.legacyApi.adminRestartContainer(name)
@@ -518,22 +531,22 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
           noteIfForbidden(response)
           const message =
             (response as { data?: { error?: { message?: string } } }).data?.error?.message ??
-            `Failed to restart ${dockerContainerLabel(name)}.`
+            serviceText('adminServiceRestartFailed', { name: label })
           addToast({ type: ToastType.Error, message })
           // Re-sync capability so a now-unreachable proxy hides the controls.
           void loadControllableServices()
           return
         }
-        addToast({ type: ToastType.Success, message: `Restarted ${dockerContainerLabel(name)}.` })
+        addToast({ type: ToastType.Success, message: serviceText('adminServiceRestarted', { name: label }) })
         void loadServerStatus()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: `Failed to restart ${dockerContainerLabel(name)}.` })
+        addToast({ type: ToastType.Error, message: serviceText('adminServiceRestartFailed', { name: label }) })
       } finally {
         setContainerActionInFlight(null)
       }
     },
-    [application, noteIfForbidden, loadServerStatus, loadControllableServices],
+    [application, noteIfForbidden, loadServerStatus, loadControllableServices, serviceText],
   )
 
   const applySettingsView = useCallback((data: AdminServerSettingsResponse | undefined) => {
@@ -1383,16 +1396,16 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 When off (the default) nothing renders. */}
               {dockerControl?.available && dockerControl.containers.length > 0 ? (
                 <>
-                  <Subtitle className="mt-4 mb-2">Infrastructure containers</Subtitle>
+                  <Subtitle className="mt-4 mb-2">{serviceText('adminServiceContainers')}</Subtitle>
                   <div className="divide-border border-border divide-y rounded border px-3">
                     {dockerControl.containers.map((container) => {
                       const rowBusy = containerActionInFlight === `container:${container}`
                       return (
                         <div key={container} className="flex items-center justify-between gap-4 py-2">
                           <div className="flex min-w-0 flex-col">
-                            <Text>{dockerContainerLabel(container)}</Text>
+                            <Text>{dockerContainerLabel(container, serviceText)}</Text>
                             <Text className="text-passive-1 text-xs">
-                              Restarts the whole container via the docker-socket-proxy
+                              {serviceText('adminServiceDockerRestartHelp')}
                             </Text>
                           </div>
                           <div className="flex shrink-0 items-center gap-2">
@@ -1400,7 +1413,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                             <Button
                               small
                               colorStyle="danger"
-                              label="Restart"
+                              label={serviceText('adminServiceRestart')}
                               disabled={rowBusy}
                               onClick={() => void runContainerRestart(container)}
                             />
@@ -1409,20 +1422,15 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                       )
                     })}
                   </div>
-                  <Text className="text-passive-1 mt-2 text-xs">
-                    Restarting the database or cache briefly interrupts every service that depends on it.
-                  </Text>
+                  <Text className="text-passive-1 mt-2 text-xs">{serviceText('adminServiceDockerWarning')}</Text>
                 </>
               ) : dockerControl?.enabled && !dockerControl.available ? (
-                <Text className="text-passive-1 mt-3 text-xs">
-                  Container restart is enabled but the docker-socket-proxy is not reachable, so restarting Redis/MariaDB
-                  is not available right now.
-                </Text>
+                <Text className="text-passive-1 mt-3 text-xs">{serviceText('adminServiceDockerUnavailable')}</Text>
               ) : null}
 
               {services.length > 0 && (
                 <>
-                  <Subtitle className="mt-4 mb-2">All services</Subtitle>
+                  <Subtitle className="mt-4 mb-2">{serviceText('adminServiceServices')}</Subtitle>
                   <div className="divide-border border-border divide-y rounded border px-3">
                     {services.map((service) => {
                       const chip = (
@@ -1431,7 +1439,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                             service.status,
                           )}`}
                         >
-                          {serviceStatusLabel(service.status)}
+                          {serviceStatusLabel(service.status, serviceText)}
                         </span>
                       )
 
@@ -1448,10 +1456,8 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                       const rowBusy =
                         serviceActionInFlight !== null && serviceActionInFlight.startsWith(`${service.name}:`)
                       // Friendly label for the in-process WebSocket gateway.
-                      const displayName = isWsGateway ? 'WebSocket gateway' : service.name
-                      const wsDetail = isWsGateway
-                        ? 'Realtime sync — runs inside the API gateway process'
-                        : service.detail
+                      const displayName = isWsGateway ? serviceText('adminServiceWebsocket') : service.name
+                      const wsDetail = isWsGateway ? serviceText('adminServiceWebsocketDetail') : service.detail
                       const latency = formatServiceLatency(service.responseTimeMs)
 
                       return (
@@ -1480,7 +1486,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                                   <Button
                                     small
                                     colorStyle="success"
-                                    label="Start"
+                                    label={serviceText('adminServiceStart')}
                                     disabled={rowBusy}
                                     onClick={() => void runServiceAction(service.name, 'start')}
                                   />
@@ -1488,7 +1494,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                                 <Button
                                   small
                                   colorStyle="warning"
-                                  label="Restart"
+                                  label={serviceText('adminServiceRestart')}
                                   disabled={rowBusy}
                                   onClick={() => void runServiceAction(service.name, 'restart')}
                                 />
@@ -1498,7 +1504,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                                   <Button
                                     small
                                     colorStyle="danger"
-                                    label="Stop"
+                                    label={serviceText('adminServiceStop')}
                                     disabled={rowBusy}
                                     onClick={() => void runServiceAction(service.name, 'stop')}
                                   />
@@ -1511,20 +1517,11 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                     })}
                   </div>
                   {!serviceControlSupported ? (
-                    <Text className="text-passive-1 mt-2 text-xs">
-                      Service lifecycle controls are not available on this server (the /v1/admin/services endpoint is
-                      missing). Update the server image to restart/stop/start services from here.
-                    </Text>
+                    <Text className="text-passive-1 mt-2 text-xs">{serviceText('adminServiceNoEndpoint')}</Text>
                   ) : !serviceControlAvailable ? (
-                    <Text className="text-passive-1 mt-2 text-xs">
-                      Service lifecycle controls require a newer server image: supervisorctl cannot reach supervisord on
-                      this deployment, so restart/stop/start are disabled.
-                    </Text>
+                    <Text className="text-passive-1 mt-2 text-xs">{serviceText('adminServiceNoSupervisor')}</Text>
                   ) : (
-                    <Text className="text-passive-1 mt-2 text-xs">
-                      Restarting a service briefly interrupts what it powers. Restarting the API gateway will drop your
-                      admin connection for a few seconds.
-                    </Text>
+                    <Text className="text-passive-1 mt-2 text-xs">{serviceText('adminServiceApiRestartWarn')}</Text>
                   )}
                 </>
               )}

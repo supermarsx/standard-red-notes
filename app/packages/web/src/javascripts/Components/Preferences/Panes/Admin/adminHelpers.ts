@@ -6,6 +6,7 @@
  */
 
 import type { TFunction } from 'i18next'
+import englishServiceControls from '@/Internationalization/Resources/en/adminServiceControls'
 
 // The server clamps the users-list page size to this maximum.
 export const ADMIN_USERS_MAX_LIMIT = 1500
@@ -631,17 +632,27 @@ export const serviceStatusChipClass = (status: string | null | undefined): strin
   }
 }
 
+export type AdminServiceText = (
+  key: keyof typeof englishServiceControls | 'adminServerRedisCache',
+  values?: Record<string, string>,
+) => string
+
+export const englishAdminServiceText: AdminServiceText = (key, values) => {
+  const copy = key === 'adminServerRedisCache' ? 'Redis cache' : englishServiceControls[key]
+  return copy.replace(/\{\{(\w+)\}\}/g, (original, name: string) => values?.[name] ?? original)
+}
+
 /** Short label shown inside a service chip. */
-export const serviceStatusLabel = (status: string | null | undefined): string => {
+export const serviceStatusLabel = (status: string | null | undefined, t = englishAdminServiceText): string => {
   switch (status) {
     case 'ok':
       return 'OK'
     case 'degraded':
-      return 'Degraded'
+      return t('adminServiceDegraded')
     case 'down':
-      return 'Down'
+      return t('adminServiceDown')
     default:
-      return 'Unknown'
+      return t('adminServiceUnknown')
   }
 }
 
@@ -699,42 +710,43 @@ export const serviceActionPastTense = (action: ServiceControlAction): string => 
 export const serviceActionDialogCopy = (
   name: string,
   action: ServiceControlAction,
+  t = englishAdminServiceText,
 ): { title: string; text: string; confirmButtonText: string } => {
   // The in-process WebSocket gateway: make clear this restarts the api-gateway
   // process it runs inside (and therefore drops the admin's own connection).
   if (name === WS_GATEWAY_SERVICE && action === 'restart') {
     return {
-      title: 'Restart the WebSocket gateway?',
-      text: 'The realtime WebSocket gateway runs inside the API gateway process, so restarting it restarts the API gateway. Your admin connection will drop for a few seconds and realtime sync briefly reconnects. You may need to reload this page afterwards. Continue?',
-      confirmButtonText: 'Restart gateway',
+      title: t('adminServiceRestartWsTitle'),
+      text: t('adminServiceRestartWsConfirm'),
+      confirmButtonText: t('adminServiceRestartGateway'),
     }
   }
   if (serviceActionIsSelfInterrupting(name, action)) {
     return {
-      title: 'Restart the API gateway?',
-      text: `Restarting "${name}" will drop your admin connection for a few seconds while it comes back up. You may need to reload this page afterwards. Continue?`,
-      confirmButtonText: 'Restart gateway',
+      title: t('adminServiceRestartApiTitle'),
+      text: t('adminServiceRestartApiConfirm', { name }),
+      confirmButtonText: t('adminServiceRestartGateway'),
     }
   }
 
   switch (action) {
     case 'restart':
       return {
-        title: `Restart ${name}?`,
-        text: `Restarting "${name}" will briefly interrupt anything it is serving (for example, restarting auth will briefly interrupt sign-ins). Continue?`,
-        confirmButtonText: 'Restart',
+        title: t('adminServiceRestartTitle', { name }),
+        text: t('adminServiceRestartConfirm', { name }),
+        confirmButtonText: t('adminServiceRestart'),
       }
     case 'stop':
       return {
-        title: `Stop ${name}?`,
-        text: `Stopping "${name}" takes it OFFLINE until you start it again. Features it powers will fail while it is stopped. Continue?`,
-        confirmButtonText: 'Stop',
+        title: t('adminServiceStopTitle', { name }),
+        text: t('adminServiceStopConfirm', { name }),
+        confirmButtonText: t('adminServiceStop'),
       }
     case 'start':
       return {
-        title: `Start ${name}?`,
-        text: `Start the stopped "${name}" service so it can serve requests again?`,
-        confirmButtonText: 'Start',
+        title: t('adminServiceStartTitle', { name }),
+        text: t('adminServiceStartConfirm', { name }),
+        confirmButtonText: t('adminServiceStart'),
       }
   }
 }
@@ -753,24 +765,30 @@ export type DockerControl = {
 }
 
 /** Friendly labels for the allowlisted infrastructure containers. */
-const DOCKER_CONTAINER_LABELS: Record<string, string> = {
-  cache: 'Redis cache',
-  db: 'Database (MariaDB)',
+const DOCKER_CONTAINER_LABELS: Partial<Record<string, Parameters<AdminServiceText>[0]>> = {
+  cache: 'adminServerRedisCache',
+  db: 'adminServiceDockerDb',
 }
 
 /** Human label for an allowlisted container name, falling back to the raw name. */
-export const dockerContainerLabel = (name: string): string => DOCKER_CONTAINER_LABELS[name] ?? name
+export const dockerContainerLabel = (name: string, t = englishAdminServiceText): string => {
+  const key = Object.hasOwn(DOCKER_CONTAINER_LABELS, name) ? DOCKER_CONTAINER_LABELS[name] : undefined
+  return key ? t(key) : name
+}
 
 /**
  * DANGER-confirm copy for restarting an infrastructure container. Restarting the
  * database or cache briefly interrupts every service that depends on it.
  */
-export const dockerRestartDialogCopy = (name: string): { title: string; text: string; confirmButtonText: string } => {
-  const label = dockerContainerLabel(name)
+export const dockerRestartDialogCopy = (
+  name: string,
+  t = englishAdminServiceText,
+): { title: string; text: string; confirmButtonText: string } => {
+  const label = dockerContainerLabel(name, t)
   return {
-    title: `Restart ${label}?`,
-    text: `Restarting the "${label}" container briefly takes it offline while it comes back up. Sign-ins, sync and anything that depends on it will fail for a few seconds. This restarts the whole container (not a single process). Continue?`,
-    confirmButtonText: 'Restart',
+    title: t('adminServiceRestartTitle', { name: label }),
+    text: t('adminServiceDockerConfirm', { name: label }),
+    confirmButtonText: t('adminServiceRestart'),
   }
 }
 

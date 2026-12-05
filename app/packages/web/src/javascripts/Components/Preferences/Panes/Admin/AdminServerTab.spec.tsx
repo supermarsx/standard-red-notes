@@ -142,6 +142,8 @@ const makeApplication = (
       .mockResolvedValue({ data: { services: [], masterSwitches: {}, health: {}, network: {} } }),
     adminGetServerSettings: jest.fn().mockResolvedValue({ data: { settings: SETTINGS, sources: {} } }),
     adminListServices: jest.fn().mockResolvedValue({ data: { available: false, programs: [], docker: {} } }),
+    adminControlService: jest.fn(),
+    adminRestartContainer: jest.fn(),
     adminSetServerSettings: jest.fn().mockResolvedValue({ data: { settings: SETTINGS, sources: {} } }),
     adminTestEmailDelivery: jest.fn().mockResolvedValue({ data: { ok: true } }),
     // t69 invite-link management + approval queue.
@@ -335,6 +337,55 @@ describe('AdminServerTab — 6 subtabs mount with content (vanish guard)', () =>
       await act(() => changeLanguage('pt-PT'))
       expect(container.textContent).toContain('Não foi possível carregar o estado do servidor.')
       expect(application.legacyApi.adminGetServerStatus).toHaveBeenCalledTimes(1)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
+  it('updates service status, lifecycle controls and confirmation while keeping the health tab open', async () => {
+    const application = makeApplication()
+    application.legacyApi.adminGetServerStatus.mockResolvedValue({
+      data: {
+        services: [
+          { name: 'auth', status: 'down', detail: 'Health check returned 503' },
+          { name: 'websocket-gateway', status: 'ok' },
+        ],
+        health: {},
+      },
+    })
+    application.legacyApi.adminListServices.mockResolvedValue({
+      data: {
+        available: true,
+        programs: ['api-gateway', 'auth'],
+        docker: { enabled: true, available: true, containers: ['db'] },
+      },
+    })
+    await renderTab(application)
+    await clickSubtab('Health & services')
+    expect(container.textContent).toContain('Infrastructure containers')
+    expect(buttonWithExactText('Start')).toBeDefined()
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.textContent).toContain('Contentores de infraestrutura')
+      expect(container.textContent).toContain('Base de dados (MariaDB)')
+      expect(container.textContent).toContain('Todos os serviços')
+      expect(container.textContent).toContain('Indisponível')
+      expect(container.textContent).toContain('Health check returned 503')
+      expect(buttonWithExactText('Start')).toBeUndefined()
+      const start = buttonWithExactText('Iniciar')
+      expect(start).toBeDefined()
+
+      mockedConfirmDialog.mockResolvedValueOnce(false)
+      await act(async () => start?.click())
+      expect(mockedConfirmDialog).toHaveBeenLastCalledWith({
+        title: 'Iniciar auth?',
+        text: 'Iniciar o serviço «auth» para que volte a responder a pedidos?',
+        confirmButtonText: 'Iniciar',
+        confirmButtonStyle: 'danger',
+      })
+      expect(application.legacyApi.adminControlService).not.toHaveBeenCalled()
+      expect(application.legacyApi.adminListServices).toHaveBeenCalledTimes(1)
     } finally {
       await act(() => changeLanguage('en-US'))
     }
