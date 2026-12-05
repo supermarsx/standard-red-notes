@@ -1,8 +1,9 @@
 import { observer } from 'mobx-react-lite'
 import { Fragment, FunctionComponent, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useListKeyboardNavigation } from '@/Hooks/useListKeyboardNavigation'
 import HistoryListItem from './HistoryListItem'
-import { previewHistoryEntryTitle } from './utils'
+import { formatDateAsMonthYearString, previewHistoryEntryTitle, revisionGroupKey } from './utils'
 import { RevisionMetadata } from '@standardnotes/snjs'
 import { NoteHistoryController } from '@/Controllers/NoteHistory/NoteHistoryController'
 import Spinner from '@/Components/Spinner/Spinner'
@@ -14,6 +15,8 @@ type RemoteHistoryListProps = {
 
 const RemoteHistoryList: FunctionComponent<RemoteHistoryListProps> = ({ noteHistoryController, onSelectRevision }) => {
   const { remoteHistory, isFetchingRemoteHistory, selectRemoteRevision, selectedEntry } = noteHistoryController
+  const { t, i18n } = useTranslation('notes')
+  const locale = i18n.resolvedLanguage
 
   const [listElement, setListElement] = useState<HTMLDivElement | null>(null)
 
@@ -28,13 +31,17 @@ const RemoteHistoryList: FunctionComponent<RemoteHistoryListProps> = ({ noteHist
       }`}
       ref={setListElement}
     >
-      {isFetchingRemoteHistory && <Spinner className="h-5 w-5" />}
+      {isFetchingRemoteHistory && (
+        <span role="status" aria-label={t('loadingRevisionHistory')}>
+          <Spinner className="h-5 w-5" />
+        </span>
+      )}
       {remoteHistory?.map((group) => {
         if (group.entries && group.entries.length) {
           return (
-            <Fragment key={group.title}>
+            <Fragment key={revisionGroupKey(group.title)}>
               <div className="text-passive-0 mt-2.5 mb-1 px-3 text-sm font-semibold uppercase select-none">
-                {group.title}
+                {typeof group.title === 'string' ? t(group.title) : formatDateAsMonthYearString(group.title, locale)}
               </div>
               {group.entries.map((entry) => (
                 <HistoryListItem
@@ -47,15 +54,15 @@ const RemoteHistoryList: FunctionComponent<RemoteHistoryListProps> = ({ noteHist
                 >
                   <div className="flex flex-grow items-center justify-between">
                     <div>
-                      <div>{previewHistoryEntryTitle(entry)}</div>
+                      <div>{previewHistoryEntryTitle(entry, locale)}</div>
                       {entry.automatic_checkpoint && (
                         <div className="text-passive-0 mt-0.5 text-xs">
-                          Automatic checkpoint · {entry.coalesced_changes ?? 1} combined saves
+                          {t('reviewHistoryCheckpoint', { count: entry.coalesced_changes ?? 1 })}
                         </div>
                       )}
                       {entry.edited_by_uuid && (
                         <div className="text-passive-0 mt-0.5 text-xs">
-                          edited by {entry.edited_by_uuid.slice(0, 8)}
+                          {t('reviewHistoryEditedBy', { author: entry.edited_by_uuid.slice(0, 8) })}
                         </div>
                       )}
                     </div>
@@ -69,7 +76,7 @@ const RemoteHistoryList: FunctionComponent<RemoteHistoryListProps> = ({ noteHist
         }
       })}
       {!remoteHistoryLength && !isFetchingRemoteHistory && (
-        <div className="text-passive-0 text-sm select-none">No remote history found</div>
+        <div className="text-passive-0 text-sm select-none">{t('reviewHistoryNoRemote')}</div>
       )}
     </div>
   )

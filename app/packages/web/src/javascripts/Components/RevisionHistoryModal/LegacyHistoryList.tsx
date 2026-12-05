@@ -1,5 +1,6 @@
 import { Action } from '@standardnotes/snjs'
 import { FunctionComponent, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useListKeyboardNavigation } from '@/Hooks/useListKeyboardNavigation'
 import HistoryListItem from './HistoryListItem'
 import { NoteHistoryController } from '@/Controllers/NoteHistory/NoteHistoryController'
@@ -12,6 +13,7 @@ type Props = {
 
 const LegacyHistoryList: FunctionComponent<Props> = ({ legacyHistory, noteHistoryController, onSelectRevision }) => {
   const { selectLegacyRevision, selectedEntry } = noteHistoryController
+  const { t } = useTranslation('notes')
 
   const [listElement, setListElement] = useState<HTMLDivElement | null>(null)
 
@@ -41,7 +43,7 @@ const LegacyHistoryList: FunctionComponent<Props> = ({ legacyHistory, noteHistor
           </HistoryListItem>
         )
       })}
-      {!legacyHistory?.length && <div className="text-passive-0 text-sm select-none">No legacy history found</div>}
+      {!legacyHistory?.length && <div className="text-passive-0 text-sm select-none">{t('reviewHistoryNoLegacy')}</div>}
     </div>
   )
 }

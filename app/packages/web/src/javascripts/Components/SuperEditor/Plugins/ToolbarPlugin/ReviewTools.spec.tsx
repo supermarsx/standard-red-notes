@@ -134,7 +134,7 @@ it('pairs every visible Review action with a compact decorative icon and visible
   const view = await mount()
   try {
     for (const label of [
-      'Show comments',
+      'Show comments panel',
       'New comment on selection',
       'Show comment indicators',
       'Purge my comments',
@@ -159,7 +159,7 @@ it('keeps purge actions in one Comments group, stacking on narrow screens and us
   mockOwner = true
   const view = await mount()
   try {
-    const group = view.element.querySelector('[role="group"][aria-label="Comment tools"]')!
+    const group = view.element.querySelector('[role="group"][aria-label="Comments"]')!
     expect(group.querySelectorAll('button')).toHaveLength(5)
     expect(group.querySelector('[aria-label="Purge my comments"]')).not.toBeNull()
     expect(group.querySelector('[aria-label="Purge all comments"]')).not.toBeNull()
@@ -171,6 +171,42 @@ it('keeps purge actions in one Comments group, stacking on narrow screens and us
     expect(view.element.querySelector('[aria-label="Remove comments"]')).toBeNull()
   } finally {
     await view.close()
+  }
+})
+
+it('updates a visible Review error and the distinct purge confirmations in the active language', async () => {
+  mockOwner = true
+  const view = await mount()
+  try {
+    mockApplication.setPreference.mockRejectedValueOnce(new Error('Unavailable'))
+    await view.click('Show comment indicators')
+    const alert = () => view.element.querySelector('[role="alert"]')?.textContent
+    expect(alert()).toBe('Comment display preference could not be saved.')
+
+    await act(() => changeLanguage('pt-PT'))
+    expect(alert()).toBe('Não foi possível guardar a preferência de apresentação dos comentários.')
+
+    mockApplication.alerts.confirm.mockResolvedValueOnce(false)
+    await view.click('Eliminar os meus comentários')
+    expect(mockApplication.alerts.confirm).toHaveBeenLastCalledWith(
+      expect.stringContaining('As respostas de outras pessoas são mantidas.'),
+      'Eliminar os seus comentários nesta nota?',
+      'Eliminar comentários',
+      expect.anything(),
+    )
+
+    mockApplication.alerts.confirm.mockResolvedValueOnce(false)
+    await view.click('Eliminar todos os comentários')
+    expect(mockApplication.alerts.confirm).toHaveBeenLastCalledWith(
+      expect.stringContaining('Os comentários privados de outras pessoas são mantidos.'),
+      'Eliminar todos os comentários nesta nota?',
+      'Eliminar comentários',
+      expect.anything(),
+    )
+    expect(mutatePrivateNoteComments).not.toHaveBeenCalled()
+  } finally {
+    await view.close()
+    await changeLanguage('en-US')
   }
 })
 
@@ -261,9 +297,7 @@ it('the owner can purge all shared comments while clearing only their own privat
   try {
     await view.click('Purge all comments')
     expect(mockApplication.notesController.purgeNoteComments).toHaveBeenCalledWith(mockNote, 'all', mockIdentity)
-    expect(mockApplication.alerts.confirm.mock.calls[0][0]).toContain(
-      'Other people’s private comments are not affected',
-    )
+    expect(mockApplication.alerts.confirm.mock.calls[0][0]).toContain('Other people’s private comments are kept')
   } finally {
     await view.close()
   }

@@ -1,8 +1,9 @@
 import { RevisionType } from '@/Components/RevisionHistoryModal/RevisionType'
 import { writeCollaborationRevisionStamp } from '@/Components/SuperEditor/Collaboration/CollaborationRevisionStamp'
 import { sortRevisionListIntoGroups } from '@/Components/RevisionHistoryModal/utils'
-import { STRING_RESTORE_LOCKED_ATTEMPT } from '@/Constants/Strings'
+import englishReviewCopy from '@/Internationalization/Resources/en/reviewRibbon'
 import { confirmDialog } from '@standardnotes/ui-services'
+import i18n from 'i18next'
 import {
   Action,
   ActionVerb,
@@ -35,6 +36,14 @@ import {
   RevisionContentState,
 } from './Types'
 import { ItemListController } from '../ItemList/ItemListController'
+
+function revisionMessage(key: keyof typeof englishReviewCopy, title?: string): string {
+  if (i18n.isInitialized) {
+    return i18n.t(`notes:${key}`, { title })
+  }
+  const message = englishReviewCopy[key]
+  return title === undefined ? message : message.replace('{{title}}', () => title)
+}
 
 export class NoteHistoryController {
   private deallocated = false
@@ -652,13 +661,13 @@ export class NoteHistoryController {
     const originalNote = this.items.findItem<SNNote>(revision.payload.uuid)
 
     if (originalNote?.locked) {
-      this.alerts.alert(STRING_RESTORE_LOCKED_ATTEMPT).catch(console.error)
+      this.alerts.alert(revisionMessage('reviewHistoryRestoreLocked')).catch(console.error)
       return
     }
 
     const generation = this.lifecycleGeneration
     const didConfirm = await confirmDialog({
-      text: "Are you sure you want to replace the current note's contents with what you see in this preview?",
+      text: revisionMessage('reviewHistoryRestoreConfirm'),
       confirmButtonStyle: 'danger',
     })
 
@@ -707,10 +716,11 @@ export class NoteHistoryController {
       return
     }
 
+    const title = revision.payload.content.title
     const duplicatedItem = await this.mutator.duplicateItem(originalNote, false, {
       ...revision.payload.content,
       passcodeProtected: needsPasscode ? true : undefined,
-      title: revision.payload.content.title ? revision.payload.content.title + ' (copy)' : undefined,
+      title: title ? revisionMessage('reviewHistoryCopyTitle', title) : undefined,
     })
 
     if (!this.isLifecycleCurrent(generation)) {
@@ -728,11 +738,11 @@ export class NoteHistoryController {
     }
     const generation = this.lifecycleGeneration
     const shouldDelete = await this.alerts.confirm(
-      'Are you sure you want to delete this revision?',
-      'Delete revision?',
-      'Delete revision',
+      revisionMessage('reviewHistoryDeleteConfirm'),
+      revisionMessage('reviewHistoryDeleteTitle'),
+      revisionMessage('reviewHistoryDeleteRevision'),
       ButtonType.Danger,
-      'Cancel',
+      i18n.isInitialized ? i18n.t('common:cancel') : 'Cancel',
     )
 
     if (!shouldDelete || !this.isLifecycleCurrent(generation) || !this.note) {

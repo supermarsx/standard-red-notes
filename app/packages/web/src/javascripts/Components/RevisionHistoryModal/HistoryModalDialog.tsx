@@ -2,6 +2,7 @@ import { getPlatformString } from '@/Utils'
 import { classNames } from '@standardnotes/utils'
 import { Dialog, useDialogStore } from '@ariakit/react'
 import { ForwardedRef, forwardRef, ReactNode, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { mergeRefs } from '@/Hooks/mergeRefs'
 import { DialogWithClose } from '@/Utils/CloseOpenModalsAndPopovers'
 
@@ -11,6 +12,7 @@ type Props = {
 }
 
 const HistoryModalDialog = forwardRef(({ children, onDismiss }: Props, ref: ForwardedRef<HTMLDivElement>) => {
+  const { t } = useTranslation('notes')
   const dialog = useDialogStore({
     open: true,
   })
@@ -27,7 +29,7 @@ const HistoryModalDialog = forwardRef(({ children, onDismiss }: Props, ref: Forw
   return (
     <Dialog
       store={dialog}
-      aria-label="Note revision history"
+      aria-label={t('openRevisionHistory')}
       ref={mergeRefs([addCloseMethod, ref])}
       className="z-modal fixed top-0 left-0 h-full w-full"
     >

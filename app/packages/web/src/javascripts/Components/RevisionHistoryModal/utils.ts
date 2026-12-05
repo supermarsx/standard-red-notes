@@ -11,22 +11,24 @@ export type LegacyHistoryEntry = {
 
 type RevisionEntry = RevisionMetadata | NoteHistoryEntry | LegacyHistoryEntry
 
+export type HistoryGroupTitle = 'reviewHistoryToday' | 'reviewHistoryThisWeek' | 'reviewHistoryOlder' | Date
+
 export type ListGroup<EntryType extends RevisionEntry> = {
-  title: string
+  title: HistoryGroupTitle
   entries: EntryType[] | undefined
 }
 
 export type RemoteRevisionListGroup = ListGroup<RevisionMetadata>
 export type SessionRevisionListGroup = ListGroup<NoteHistoryEntry>
 
-export const formatDateAsMonthYearString = (date: Date) => {
-  return date.toLocaleDateString(undefined, {
+export const formatDateAsMonthYearString = (date: Date, locale?: string) => {
+  return date.toLocaleDateString(locale, {
     month: 'long',
     year: 'numeric',
   })
 }
 
-const getRevisionEntryDate = (entry: RevisionEntry): Date => {
+export const getRevisionEntryDate = (entry: RevisionEntry): Date => {
   const createdAt = (entry as RevisionMetadata).created_at
   if (createdAt) {
     return new Date(createdAt)
@@ -39,6 +41,10 @@ const getRevisionEntryDate = (entry: RevisionEntry): Date => {
   }
 
   return noteEntry.payload.created_at
+}
+
+export function revisionGroupKey(title: HistoryGroupTitle): string {
+  return typeof title === 'string' ? title : `${title.getFullYear()}-${title.getMonth()}`
 }
 
 export const getGroupIndexForEntry = (entry: RevisionEntry, groups: ListGroup<RevisionEntry>[]) => {
@@ -59,14 +65,14 @@ export const getGroupIndexForEntry = (entry: RevisionEntry, groups: ListGroup<Re
     return groups.findIndex((group) => group.title === GROUP_TITLE_YEAR)
   }
 
-  const formattedEntryMonthYear = formatDateAsMonthYearString(entryDate)
+  const entryMonthKey = revisionGroupKey(entryDate)
 
-  return groups.findIndex((group) => group.title === formattedEntryMonthYear)
+  return groups.findIndex((group) => revisionGroupKey(group.title) === entryMonthKey)
 }
 
-const GROUP_TITLE_TODAY = 'Today'
-const GROUP_TITLE_WEEK = 'This Week'
-const GROUP_TITLE_YEAR = 'More Than A Year Ago'
+const GROUP_TITLE_TODAY = 'reviewHistoryToday'
+const GROUP_TITLE_WEEK = 'reviewHistoryThisWeek'
+const GROUP_TITLE_YEAR = 'reviewHistoryOlder'
 
 export const sortRevisionListIntoGroups = <EntryType extends RevisionEntry>(revisionList: EntryType[] | undefined) => {
   const sortedGroups: ListGroup<EntryType>[] = [
@@ -95,7 +101,7 @@ export const sortRevisionListIntoGroups = <EntryType extends RevisionEntry>(revi
       sortedGroups[groupIndex]?.entries?.push(entry)
     } else {
       addBeforeLastGroup({
-        title: formatDateAsMonthYearString(getRevisionEntryDate(entry)),
+        title: getRevisionEntryDate(entry),
         entries: [entry],
       })
     }
@@ -104,6 +110,6 @@ export const sortRevisionListIntoGroups = <EntryType extends RevisionEntry>(revi
   return sortedGroups
 }
 
-export const previewHistoryEntryTitle = (revision: RevisionMetadata | LegacyHistoryEntry) => {
-  return new Date(revision.created_at).toLocaleString()
+export const previewHistoryEntryTitle = (revision: RevisionMetadata | LegacyHistoryEntry, locale?: string) => {
+  return new Date(revision.created_at).toLocaleString(locale)
 }

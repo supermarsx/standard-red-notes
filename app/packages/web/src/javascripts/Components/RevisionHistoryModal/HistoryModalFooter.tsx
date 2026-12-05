@@ -2,6 +2,7 @@ import { NoteHistoryController } from '@/Controllers/NoteHistory/NoteHistoryCont
 import { RevisionMetadata } from '@standardnotes/snjs'
 import { observer } from 'mobx-react-lite'
 import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Button from '@/Components/Button/Button'
 import Spinner from '@/Components/Spinner/Spinner'
 
@@ -12,10 +13,12 @@ type Props = {
 }
 
 const HistoryModalFooter = ({ dismissModal, noteHistoryController, readonly = false }: Props) => {
+  const { t } = useTranslation(['notes', 'common'])
   const { selectedRevision, restoreRevision, restoreRevisionAsCopy, selectedEntry, deleteRemoteRevision } =
     noteHistoryController
 
   const [isDeletingRevision, setIsDeletingRevision] = useState(false)
+  const [deleteFailed, setDeleteFailed] = useState(false)
 
   const restoreSelectedRevision = useCallback(() => {
     if (selectedRevision) {
@@ -37,27 +40,44 @@ const HistoryModalFooter = ({ dismissModal, noteHistoryController, readonly = fa
     }
 
     setIsDeletingRevision(true)
-    await deleteRemoteRevision(selectedEntry as RevisionMetadata)
-    setIsDeletingRevision(false)
+    setDeleteFailed(false)
+    try {
+      await deleteRemoteRevision(selectedEntry as RevisionMetadata)
+    } catch {
+      setDeleteFailed(true)
+    } finally {
+      setIsDeletingRevision(false)
+    }
   }, [deleteRemoteRevision, selectedEntry])
 
   return (
     <div className="border-border flex min-h-6 flex-shrink-0 flex-wrap items-center gap-2.5 border-t border-solid px-2.5 py-2 md:justify-between">
-      <Button className="py-1.35" label="Close" onClick={dismissModal} />
+      <Button className="py-1.35" label={t('common:close')} onClick={dismissModal} />
       {selectedRevision && selectedEntry && !readonly && (
         <>
           {(selectedEntry as RevisionMetadata).uuid && (
-            <Button className="md:ml-auto" onClick={deleteSelectedRevision}>
-              {isDeletingRevision ? <Spinner className="my-1 h-3 w-3" /> : 'Delete this revision'}
+            <Button
+              className="md:ms-auto"
+              onClick={deleteSelectedRevision}
+              disabled={isDeletingRevision}
+              aria-busy={isDeletingRevision}
+              aria-label={t('reviewHistoryDeleteRevision')}
+            >
+              {isDeletingRevision ? <Spinner className="my-1 h-3 w-3" /> : t('reviewHistoryDeleteRevision')}
             </Button>
           )}
           <Button
-            className={!(selectedEntry as RevisionMetadata).uuid ? 'md:ml-auto' : ''}
-            label="Restore as a copy"
+            className={!(selectedEntry as RevisionMetadata).uuid ? 'md:ms-auto' : ''}
+            label={t('reviewHistoryRestoreCopy')}
             onClick={restoreAsCopy}
           />
-          <Button className="" label="Restore version" onClick={restoreSelectedRevision} primary />
+          <Button className="" label={t('reviewHistoryRestore')} onClick={restoreSelectedRevision} primary />
         </>
+      )}
+      {deleteFailed && (
+        <p role="alert" className="text-danger w-full text-sm">
+          {t('reviewHistoryDeleteFailed')}
+        </p>
       )}
     </div>
   )

@@ -20,6 +20,7 @@ import { CaptionManager } from '../../Captions/CaptionManager'
 import { CrossReferenceTools } from '../../References/CrossReferenceTools'
 
 type SharingDialog = 'noteAccess' | 'share'
+type ReviewError = 'reviewPurgeFailed' | 'reviewCommentIndicatorsFailed'
 
 function ReviewActionLabel({ icon, label }: { icon: ComponentProps<typeof Icon>['type']; label: string }) {
   return (
@@ -41,14 +42,14 @@ export function ReviewTools({
   trackedChanges?: TrackedChangesControls
 }) {
   const application = useApplication()
-  const { t } = useTranslation(['notes', 'sharing', 'editor'])
+  const { t } = useTranslation(['notes', 'sharing', 'editor', 'settings'])
   const [editor] = useLexicalComposerContext()
   const controls = useEditorControlsState()
   const indicators = showCommentIndicators(usePreference(COMMENT_INDICATORS_PREF_KEY))
   const [busy, setBusy] = useState(false)
   const canEdit = useRef(editable)
   canEdit.current = editable
-  const [error, setError] = useState('')
+  const [error, setError] = useState<ReviewError>()
   const [sharing, setSharing] = useState<{ noteUuid: string; dialog: SharingDialog }>()
   const canOpenSharing = (current: SNNote, dialog: SharingDialog) => {
     if (
@@ -72,9 +73,9 @@ export function ReviewTools({
     }
   }
   const currentNote = application.items.findItem<SNNote>(note.uuid)
-  const revisionsLabel = t('revisionsGroup', { defaultValue: 'Revisions' })
-  const historyLabel = t('openRevisionHistory', { defaultValue: 'Revision history' })
-  const compareLabel = t('compareNoteChanges', { defaultValue: 'Compare changes' })
+  const revisionsLabel = t('revisionsGroup')
+  const historyLabel = t('openRevisionHistory')
+  const compareLabel = t('compareNoteChanges')
   const canReview = Boolean(currentNote && application.isAuthorizedToRenderItem(currentNote))
   const openRevisions = (startComparing: boolean) => {
     const current = application.items.findItem<SNNote>(note.uuid)
@@ -82,24 +83,23 @@ export function ReviewTools({
       application.historyModalController.openModal(current, startComparing)
     }
   }
-  const sharingLabel = t('shareMenu', { defaultValue: 'Share' })
-  const accessLabel = t('sharing:manageNoteAccessMenu', { defaultValue: 'Manage note access…' })
-  const linkLabel = t('createShareLink', { defaultValue: 'Create share link' })
+  const sharingLabel = t('shareMenu')
+  const accessLabel = t('sharing:manageNoteAccessMenu')
+  const linkLabel = t('createShareLink')
+  const commentIndicatorsLabel = t('settings:settingsCommentIndicators')
   const owner = canPurgeAllNoteComments(application, note)
   const purge = async (scope: 'mine' | 'all') => {
     if (busy || !canEdit.current) {
       return
     }
     setBusy(true)
-    setError('')
+    setError(undefined)
     try {
       const sessionUser = application.sessions.getUser()
       const confirmed = await application.alerts.confirm(
-        scope === 'all'
-          ? 'Permanently remove every shared comment on this note and your private comments? Other people’s private comments are not affected. This cannot be undone.'
-          : 'Permanently remove the shared comments you authored on this note and your private comments? Replies written by other people are kept. This cannot be undone.',
-        scope === 'all' ? 'Purge all comments on this note?' : 'Purge your comments on this note?',
-        'Purge comments',
+        t(scope === 'all' ? 'reviewPurgeAllWarning' : 'reviewPurgeOwnWarning'),
+        t(scope === 'all' ? 'reviewPurgeAllTitle' : 'reviewPurgeOwnTitle'),
+        t('reviewPurgeConfirm'),
         ButtonType.Danger,
       )
       if (!confirmed || !canEdit.current || !editor.isEditable()) {
@@ -126,7 +126,7 @@ export function ReviewTools({
       await mutatePrivateNoteComments(application, current.uuid, () => [])
       await application.notesController.purgeNoteComments(current, scope, identity)
     } catch {
-      setError('Some comments could not be removed. Check the sidebar and try again.')
+      setError('reviewPurgeFailed')
     } finally {
       setBusy(false)
     }
@@ -214,14 +214,18 @@ export function ReviewTools({
       </div>
       <ForkNoteTools note={note} />
       <ProofreadingTools />
-      <div role="group" aria-label="Comment tools" className={group}>
+      <div role="group" aria-label={t('editor:viewCommentsTitle')} className={group}>
         <div className="super-ribbon-commands grid grid-cols-1 items-start justify-items-start gap-x-1.5 gap-y-0.5 sm:grid-flow-col sm:grid-cols-none sm:grid-rows-3">
-          <ToolbarButton name="Show comments" aria-label="Show comments" onSelect={() => controls.openComments()}>
-            <ReviewActionLabel icon="comment" label="Show comments" />
+          <ToolbarButton
+            name={t('editor:viewOpenComments')}
+            aria-label={t('editor:viewOpenComments')}
+            onSelect={() => controls.openComments()}
+          >
+            <ReviewActionLabel icon="comment" label={t('editor:viewOpenComments')} />
           </ToolbarButton>
           <ToolbarButton
-            name="New comment on selection"
-            aria-label="New comment on selection"
+            name={t('reviewNewSelectionComment')}
+            aria-label={t('reviewNewSelectionComment')}
             disabled={!editable}
             onSelect={() =>
               editor.dispatchCommand(CAPTURE_COMMENT_ANCHOR_COMMAND, (anchor) =>
@@ -229,46 +233,46 @@ export function ReviewTools({
               )
             }
           >
-            <ReviewActionLabel icon="pencil-filled" label="New comment" />
+            <ReviewActionLabel icon="pencil-filled" label={t('reviewNewComment')} />
           </ToolbarButton>
           <ToolbarButton
-            name="Show comment indicators"
-            aria-label="Show comment indicators"
+            name={commentIndicatorsLabel}
+            aria-label={commentIndicatorsLabel}
             aria-pressed={indicators}
             active={indicators}
             onSelect={() => {
               void application
                 .setPreference(COMMENT_INDICATORS_PREF_KEY, !indicators)
-                .catch(() => setError('Comment display preference could not be saved.'))
+                .catch(() => setError('reviewCommentIndicatorsFailed'))
             }}
           >
-            <ReviewActionLabel icon={indicators ? 'eye' : 'eye-off'} label="Comment indicators" />
+            <ReviewActionLabel icon={indicators ? 'eye' : 'eye-off'} label={t('reviewCommentIndicators')} />
           </ToolbarButton>
           <ToolbarButton
-            name="Purge my comments"
-            aria-label="Purge my comments"
+            name={t('reviewPurgeOwn')}
+            aria-label={t('reviewPurgeOwn')}
             disabled={busy || !editable}
             onSelect={() => {
               void purge('mine')
             }}
           >
-            <ReviewActionLabel icon="trash" label="Purge my comments" />
+            <ReviewActionLabel icon="trash" label={t('reviewPurgeOwn')} />
           </ToolbarButton>
           {owner && (
             <ToolbarButton
-              name="Purge all comments (note owner)"
-              aria-label="Purge all comments"
+              name={t('reviewPurgeAllOwner')}
+              aria-label={t('reviewPurgeAll')}
               disabled={busy || !editable}
               onSelect={() => {
                 void purge('all')
               }}
             >
-              <ReviewActionLabel icon="trash-sweep" label="Purge all comments" />
+              <ReviewActionLabel icon="trash-sweep" label={t('reviewPurgeAll')} />
             </ToolbarButton>
           )}
         </div>
         <span aria-hidden className={caption}>
-          Comments
+          {t('editor:viewCommentsTitle')}
         </span>
       </div>
       <div role="group" aria-label={sharingLabel} className={group}>
@@ -305,7 +309,7 @@ export function ReviewTools({
       )}
       {error && (
         <span role="alert" className="text-danger max-w-56 text-xs">
-          {error}
+          {t(error)}
         </span>
       )}
     </>

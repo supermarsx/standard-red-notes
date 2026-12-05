@@ -12,13 +12,13 @@ const HistoryListItem: FunctionComponent<HistoryListItemProps> = ({ children, is
   return (
     <button
       tabIndex={FOCUSABLE_BUT_NOT_TABBABLE}
-      className={`text-text hover:bg-contrast hover:text-foreground focus:bg-info-backdrop flex w-full cursor-pointer items-center border-0 bg-transparent px-3 py-2.5 text-left text-sm focus:shadow-none ${
+      className={`text-text hover:bg-contrast hover:text-foreground focus:bg-info-backdrop flex w-full cursor-pointer items-center border-0 bg-transparent px-3 py-2.5 text-start text-sm focus:shadow-none ${
         isSelected ? 'bg-info-backdrop' : ''
       }`}
       onClick={onClick}
       data-selected={isSelected}
     >
-      <RadioIndicator checked={isSelected} className="mr-2" />
+      <RadioIndicator checked={isSelected} className="me-2" />
       {children}
     </button>
   )

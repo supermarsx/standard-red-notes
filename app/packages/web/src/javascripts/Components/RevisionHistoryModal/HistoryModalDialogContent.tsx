@@ -1,5 +1,6 @@
 import { observer } from 'mobx-react-lite'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import HistoryListContainer from './HistoryListContainer'
 import { RevisionHistoryModalContentProps } from './RevisionHistoryModalProps'
 import HistoryModalFooter from './HistoryModalFooter'
@@ -20,6 +21,7 @@ const HistoryModalDialogContent = ({
   startComparing = false,
 }: RevisionHistoryModalContentProps) => {
   const application = useApplication()
+  const { t } = useTranslation(['notes', 'common'])
 
   const [noteHistoryController] = useState(
     () =>
@@ -58,13 +60,20 @@ const HistoryModalDialogContent = ({
   return (
     <>
       <MobileModalHeader className="border-border items-center border-b px-2 py-1 md:hidden">
-        <MobileModalAction type="secondary" action={toggleTabMenu} slot="left" ref={tabOptionRef}>
+        <MobileModalAction
+          type="secondary"
+          action={toggleTabMenu}
+          slot="left"
+          ref={tabOptionRef}
+          aria-label={t('reviewHistoryViews')}
+          aria-expanded={showTabMenu}
+        >
           <div className="border-border rounded-full border p-0.5">
             <Icon type="more" />
           </div>
         </MobileModalAction>
         <Popover
-          title="Advanced"
+          title={t('reviewHistoryViews')}
           open={showTabMenu}
           anchorElement={tabOptionRef}
           disableMobileFullscreenTakeover={true}
@@ -80,7 +89,7 @@ const HistoryModalDialogContent = ({
             }}
             className="hover:bg-contrast focus:bg-info-backdrop p-1.5 text-base font-semibold focus:shadow-none focus:outline-none"
           >
-            List
+            {t('reviewHistoryList')}
           </button>
           <button
             onClick={() => {
@@ -89,12 +98,12 @@ const HistoryModalDialogContent = ({
             }}
             className="hover:bg-contrast focus:bg-info-backdrop p-1.5 text-base font-semibold focus:shadow-none focus:outline-none"
           >
-            Content
+            {t('reviewHistoryContents')}
           </button>
         </Popover>
-        <div className="text-center text-base font-semibold">History</div>
+        <div className="text-center text-base font-semibold">{t('openRevisionHistory')}</div>
         <MobileModalAction type="primary" slot="right" action={dismissModal}>
-          Done
+          {t('common:done')}
         </MobileModalAction>
       </MobileModalHeader>
       <div className="flex min-h-0 flex-grow">

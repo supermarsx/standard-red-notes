@@ -1,8 +1,10 @@
 import { Fragment, FunctionComponent, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useListKeyboardNavigation } from '@/Hooks/useListKeyboardNavigation'
 import HistoryListItem from './HistoryListItem'
 import { observer } from 'mobx-react-lite'
 import { NoteHistoryController } from '@/Controllers/NoteHistory/NoteHistoryController'
+import { formatDateAsMonthYearString, getRevisionEntryDate, revisionGroupKey } from './utils'
 
 type Props = {
   noteHistoryController: NoteHistoryController
@@ -11,6 +13,8 @@ type Props = {
 
 const SessionHistoryList: FunctionComponent<Props> = ({ noteHistoryController, onSelectRevision }) => {
   const { sessionHistory, selectedRevision, selectSessionRevision } = noteHistoryController
+  const { t, i18n } = useTranslation('notes')
+  const locale = i18n.resolvedLanguage
 
   const [listElement, setListElement] = useState<HTMLDivElement | null>(null)
 
@@ -31,9 +35,9 @@ const SessionHistoryList: FunctionComponent<Props> = ({ noteHistoryController, o
       {sessionHistory?.map((group) => {
         if (group.entries && group.entries.length) {
           return (
-            <Fragment key={group.title}>
+            <Fragment key={revisionGroupKey(group.title)}>
               <div className="text-passive-0 mt-2.5 mb-1 px-3 text-sm font-semibold uppercase select-none">
-                {group.title}
+                {typeof group.title === 'string' ? t(group.title) : formatDateAsMonthYearString(group.title, locale)}
               </div>
               {group.entries.map((entry, index) => (
                 <HistoryListItem
@@ -44,7 +48,7 @@ const SessionHistoryList: FunctionComponent<Props> = ({ noteHistoryController, o
                     onSelectRevision()
                   }}
                 >
-                  {entry.previewTitle()}
+                  {getRevisionEntryDate(entry).toLocaleString(locale)}
                 </HistoryListItem>
               ))}
             </Fragment>
@@ -53,7 +57,7 @@ const SessionHistoryList: FunctionComponent<Props> = ({ noteHistoryController, o
           return null
         }
       })}
-      {!sessionHistoryLength && <div className="text-passive-0 text-sm select-none">No session history found</div>}
+      {!sessionHistoryLength && <div className="text-passive-0 text-sm select-none">{t('reviewHistoryNoSession')}</div>}
     </div>
   )
 }

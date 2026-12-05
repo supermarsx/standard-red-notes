@@ -12,6 +12,7 @@ import flashcards from './flashcards'
 import researchLibrary from './researchLibrary'
 import smartViewBuilder from './smartViewBuilder'
 import linkedItems from './linkedItems'
+import reviewRibbon from './reviewRibbon'
 import splitNote from './splitNote'
 import narration from './narration'
 
@@ -25,6 +26,7 @@ const notes = {
   ...researchLibrary,
   ...smartViewBuilder,
   ...linkedItems,
+  ...reviewRibbon,
   ...splitNote,
   ...narration,
   // ContentListView
