@@ -2,11 +2,23 @@ import {
   CANVAS_DOCUMENT_VERSION,
   CanvasDocument,
   createEmptyCanvasDocument,
+  encodeCanvasPreview,
   parseCanvasDocument,
+  readCanvasPreview,
   serializeCanvasDocument,
 } from './CanvasDocument'
 
 describe('CanvasDocument', () => {
+  it('round-trips the older-client preview into numeric counts used for localization', () => {
+    const canvas = createEmptyCanvasDocument()
+    canvas.nodes.push({ id: 'card', x: 0, y: 0, width: 200, height: 100, text: '' })
+    expect(encodeCanvasPreview(canvas)).toBe('Canvas: 1 cards, 0 connections')
+    expect(readCanvasPreview(encodeCanvasPreview(canvas))).toEqual({ cards: 1, connections: 0 })
+    expect(readCanvasPreview('Canvas: 2 cards, 1 connections')).toEqual({ cards: 2, connections: 1 })
+    expect(readCanvasPreview('Canvas: 99999999999999999999 cards, 0 connections')).toBeUndefined()
+    expect(readCanvasPreview('Ordinary preview')).toBeUndefined()
+  })
+
   describe('createEmptyCanvasDocument', () => {
     it('creates a versioned empty document', () => {
       const doc = createEmptyCanvasDocument()

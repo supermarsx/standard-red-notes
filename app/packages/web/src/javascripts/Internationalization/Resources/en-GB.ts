@@ -19,6 +19,8 @@ const enGB: typeof en = {
     mapClearColor: 'Clear {{color}} colour',
     timelineNoteSetColor: 'Set colour to {{color}}',
     timelineNoteClearColor: 'Clear {{color}} colour',
+    canvasNoteSetColor: 'Set colour to {{color}}',
+    canvasNoteClearColor: 'Clear {{color}} colour',
     kanbanEmptyHelp: 'Add a column to start organising cards.',
     kanbanSetColumnColor: 'Set column colour to {{color}}',
     kanbanCustomColumnColor: 'Pick a custom column colour',

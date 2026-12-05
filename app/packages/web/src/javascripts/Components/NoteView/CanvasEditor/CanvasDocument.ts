@@ -46,6 +46,18 @@ export const createEmptyCanvasDocument = (): CanvasDocument => ({
   edges: [],
 })
 
+/** Older clients display this text directly. Current clients translate the counts on read. */
+export function encodeCanvasPreview(document: CanvasDocument): string {
+  return `Canvas: ${document.nodes.length} cards, ${document.edges.length} connections`
+}
+
+export function readCanvasPreview(preview: string): { cards: number; connections: number } | undefined {
+  const match = /^Canvas: (\d+) cards, (\d+) connections$/.exec(preview)
+  const cards = Number(match?.[1])
+  const connections = Number(match?.[2])
+  return Number.isSafeInteger(cards) && Number.isSafeInteger(connections) ? { cards, connections } : undefined
+}
+
 const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 
 const isValidSide = (value: unknown): value is CanvasNodeSide =>

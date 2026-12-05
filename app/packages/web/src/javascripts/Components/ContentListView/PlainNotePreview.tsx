@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import {
   BaseEditorIdentifier,
   CalendarEditorIdentifier,
+  CanvasEditorIdentifier,
   FlashcardsEditorIdentifier,
   KanbanEditorIdentifier,
   MapEditorIdentifier,
@@ -9,6 +10,7 @@ import {
 } from '@/Constants/StructuredNoteEditors'
 import { readBasePreview } from '../NoteView/BaseEditor/BaseDocument'
 import { readCalendarPreview } from '../NoteView/CalendarEditor/CalendarDocument'
+import { readCanvasPreview } from '../NoteView/CanvasEditor/CanvasDocument'
 import { readFlashcardsPreview } from '../NoteView/FlashcardsEditor/FlashcardsDocument'
 import { readKanbanPreview } from '../NoteView/KanbanEditor/KanbanDocument'
 import { readMapPreview } from '../NoteView/MapEditor/MapDocument'
@@ -27,6 +29,15 @@ function BasePreview({ columns, filters }: { columns: number; filters: number })
 function CalendarPreview({ count }: { count: number }) {
   const { t } = useTranslation('settings')
   return t('calendarEditorPreview', { count })
+}
+
+function CanvasPreview({ cards, connections }: { cards: number; connections: number }) {
+  const { t } = useTranslation(['editor', 'notes'])
+  return t('canvasNotePreview', {
+    name: t('notes:noteTypePickerCanvas'),
+    cards: t('canvasNoteCardCount', { count: cards }),
+    connections: t('canvasNoteConnectionCount', { count: connections }),
+  })
 }
 
 function KanbanPreview({ columns, cards }: { columns: number; cards: number }) {
@@ -78,6 +89,11 @@ export default function PlainNotePreview({
       const calendar = readCalendarPreview(preview)
       if (calendar) {
         text = <CalendarPreview {...calendar} />
+      }
+    } else if (editorIdentifier === CanvasEditorIdentifier) {
+      const canvas = readCanvasPreview(preview)
+      if (canvas) {
+        text = <CanvasPreview {...canvas} />
       }
     } else if (editorIdentifier === KanbanEditorIdentifier) {
       const kanban = readKanbanPreview(preview)

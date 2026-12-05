@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { NoteViewController } from '../Controller/NoteViewController'
 import { useEditorPersistenceDebounce } from '../useEditorPersistenceDebounce'
 import Icon from '@/Components/Icon/Icon'
@@ -21,6 +22,7 @@ import {
   CanvasNodeSide,
   createCanvasId,
   createEmptyCanvasDocument,
+  encodeCanvasPreview,
   parseCanvasDocument,
   serializeCanvasDocument,
 } from './CanvasDocument'
@@ -46,7 +48,14 @@ type Props = {
   customTextColor?: string
 }
 
-const NODE_COLORS = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899']
+const NODE_COLORS = [
+  { color: '#ef4444', label: 'notes:paletteRed' },
+  { color: '#f59e0b', label: 'notes:paletteOrange' },
+  { color: '#10b981', label: 'notes:paletteGreen' },
+  { color: '#3b82f6', label: 'notes:paletteBlue' },
+  { color: '#8b5cf6', label: 'notes:palettePurple' },
+  { color: '#ec4899', label: 'notes:palettePink' },
+] as const
 
 const sideAnchor = (node: CanvasNode, side: CanvasNodeSide): { x: number; y: number } => {
   switch (side) {
@@ -104,6 +113,9 @@ export const CanvasEditor: FunctionComponent<Props> = ({
   customBackgroundColor,
   customTextColor,
 }) => {
+  const { t, i18n } = useTranslation(['editor', 'notes', 'common'])
+  const locale = i18n.resolvedLanguage
+  const formatZoom = useMemo(() => new Intl.NumberFormat(locale, { style: 'percent' }), [locale])
   const note = useRef(controller.item)
   const initialParse = useMemo(() => parseCanvasDocument(controller.item.text), [controller.item.text])
   const [document, setDocument] = useState<CanvasDocument>(initialParse.document)
@@ -127,7 +139,7 @@ export const CanvasEditor: FunctionComponent<Props> = ({
         text: serializeCanvasDocument(doc),
         isUserModified: true,
         previews: {
-          previewPlain: `Canvas: ${doc.nodes.length} cards, ${doc.edges.length} connections`,
+          previewPlain: encodeCanvasPreview(doc),
           previewHtml: undefined,
         },
       })
@@ -518,53 +530,54 @@ export const CanvasEditor: FunctionComponent<Props> = ({
       className="relative h-full w-full flex-grow overflow-hidden"
       style={{ backgroundColor: customBackgroundColor, color: customTextColor }}
     >
-      {/* Toolbar */}
-      <div className="border-border bg-default absolute top-2 left-2 z-10 flex flex-wrap items-center gap-1 rounded-md border p-1 shadow-sm">
-        <button
-          className="hover:bg-contrast flex items-center gap-1 rounded px-2 py-1 text-sm disabled:opacity-50"
-          onClick={addNodeAtCenter}
-          disabled={isReadonly}
-          title="Add card"
-          data-localize-tooltip=""
-        >
-          <Icon type="add" size="small" />
-          <span className="hidden sm:inline">Card</span>
-        </button>
-        <button
-          className="hover:bg-contrast flex items-center gap-1 rounded px-2 py-1 text-sm disabled:opacity-50"
-          onClick={deleteSelection}
-          disabled={isReadonly || !selection}
-          title="Delete selected"
-          data-localize-tooltip=""
-        >
-          <Icon type="trash" size="small" />
-        </button>
-        <div className="bg-border mx-1 h-5 w-px" />
-        <button
-          className="hover:bg-contrast flex items-center gap-1 rounded px-2 py-1 text-sm"
-          onClick={fitToContent}
-          title="Fit to content"
-          data-localize-tooltip=""
-        >
-          <Icon type="menu-arrow-down-alt" size="small" />
-          <span className="hidden sm:inline">Fit</span>
-        </button>
-        <span className="text-passive-1 px-1 text-xs">{Math.round(viewport.zoom * 100)}%</span>
-      </div>
-
-      {recoveryNotice && (
-        <div className="border-warning bg-warning-faded text-accessory-tint-3 absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded-md border px-3 py-1.5 text-xs">
-          This note's content wasn't recognized as a canvas and a new board was started. Your original text is preserved
-          until you make a change.
-          <button className="ml-2 underline" onClick={() => setRecoveryNotice(false)}>
-            Dismiss
+      <div className="pointer-events-none absolute inset-x-2 top-2 z-10 flex flex-col items-start gap-2">
+        <div className="border-border bg-default pointer-events-auto flex flex-wrap items-center gap-1 rounded-md border p-1 shadow-sm">
+          <button
+            className="hover:bg-contrast flex items-center gap-1 rounded px-2 py-1 text-sm disabled:opacity-50"
+            onClick={addNodeAtCenter}
+            disabled={isReadonly}
+            title={t('canvasNoteAddCard')}
+            aria-label={t('canvasNoteAddCard')}
+          >
+            <Icon type="add" size="small" />
+            <span className="hidden sm:inline">{t('canvasNoteAddCard')}</span>
           </button>
+          <button
+            className="hover:bg-contrast flex items-center gap-1 rounded px-2 py-1 text-sm disabled:opacity-50"
+            onClick={deleteSelection}
+            disabled={isReadonly || !selection}
+            title={t('canvasNoteDeleteSelection')}
+            aria-label={t('canvasNoteDeleteSelection')}
+          >
+            <Icon type="trash" size="small" />
+          </button>
+          <div className="bg-border mx-1 h-5 w-px" />
+          <button
+            className="hover:bg-contrast flex items-center gap-1 rounded px-2 py-1 text-sm"
+            onClick={fitToContent}
+            title={t('canvasNoteFitContent')}
+            aria-label={t('canvasNoteFitContent')}
+          >
+            <Icon type="menu-arrow-down-alt" size="small" />
+            <span className="hidden sm:inline">{t('canvasNoteFitContent')}</span>
+          </button>
+          <span className="text-passive-1 px-1 text-xs">{formatZoom.format(viewport.zoom)}</span>
         </div>
-      )}
+        {recoveryNotice && (
+          <div className="border-warning bg-warning-faded text-accessory-tint-3 pointer-events-auto flex max-w-lg items-start gap-2 self-center rounded-md border px-3 py-1.5 text-xs">
+            <span role="status">{t('canvasNoteRecoveryNotice')}</span>
+            <button className="shrink-0 underline" onClick={() => setRecoveryNotice(false)}>
+              {t('common:close')}
+            </button>
+          </div>
+        )}
+      </div>
 
       <div
         ref={containerRef}
         tabIndex={0}
+        role="region"
+        aria-label={t('notes:noteTypePickerCanvas')}
         className="canvas-editor-surface h-full w-full touch-none outline-none"
         style={{ cursor: dragState.current?.type === 'pan' ? 'grabbing' : 'grab' }}
         onPointerDown={onBackgroundPointerDown}
@@ -651,7 +664,7 @@ export const CanvasEditor: FunctionComponent<Props> = ({
                   top: node.y,
                   width: node.width,
                   height: node.height,
-                  borderLeft: node.color ? `4px solid ${node.color}` : undefined,
+                  borderInlineStart: node.color ? `4px solid ${node.color}` : undefined,
                 }}
                 onPointerDown={(e) => onNodePointerDown(e, node)}
                 onDoubleClick={(e) => {
@@ -669,29 +682,39 @@ export const CanvasEditor: FunctionComponent<Props> = ({
                     onChange={(e) => setNodeText(node.id, e.target.value)}
                     onBlur={() => setEditingNodeId(null)}
                     onPointerDown={(e) => e.stopPropagation()}
-                    placeholder="Type..."
+                    placeholder={t('canvasNoteCardText')}
+                    aria-label={t('canvasNoteCardText')}
+                    dir="auto"
                   />
                 ) : (
-                  <div className="h-full w-full flex-grow overflow-auto p-2 text-sm break-words whitespace-pre-wrap">
-                    {node.text || <span className="text-passive-2">Empty card</span>}
+                  <div
+                    className="h-full w-full flex-grow overflow-auto p-2 text-sm break-words whitespace-pre-wrap"
+                    dir="auto"
+                  >
+                    {node.text || <span className="text-passive-2">{t('canvasNoteEmptyCard')}</span>}
                   </div>
                 )}
 
                 {selected && !isReadonly && (
                   <>
                     {/* Color swatches */}
-                    <div className="bg-default absolute -top-7 left-0 flex gap-1 rounded p-0.5 shadow-sm">
-                      {NODE_COLORS.map((color) => (
-                        <button
-                          key={color}
-                          className="border-border h-4 w-4 rounded-full border"
-                          style={{ backgroundColor: color }}
-                          onPointerDown={(e) => e.stopPropagation()}
-                          onClick={() => setNodeColor(node.id, node.color === color ? undefined : color)}
-                          title="Set color"
-                          data-localize-tooltip=""
-                        />
-                      ))}
+                    <div className="bg-default absolute start-0 -top-7 flex gap-1 rounded p-0.5 shadow-sm">
+                      {NODE_COLORS.map(({ color, label }) => {
+                        const selected = node.color === color
+                        const action = t(selected ? 'canvasNoteClearColor' : 'canvasNoteSetColor', { color: t(label) })
+                        return (
+                          <button
+                            key={color}
+                            className="border-border h-4 w-4 rounded-full border"
+                            style={{ backgroundColor: color }}
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onClick={() => setNodeColor(node.id, selected ? undefined : color)}
+                            title={action}
+                            aria-label={action}
+                            aria-pressed={selected}
+                          />
+                        )
+                      })}
                     </div>
 
                     {/* Connection handles */}
@@ -722,8 +745,8 @@ export const CanvasEditor: FunctionComponent<Props> = ({
         {document.nodes.length === 0 && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             <div className="text-passive-1 text-center text-sm">
-              <p className="font-semibold">Empty canvas</p>
-              <p>Double-click anywhere or use the toolbar to add a card.</p>
+              <p className="font-semibold">{t('canvasNoteEmpty')}</p>
+              {!isReadonly && <p>{t('canvasNoteEmptyHelp')}</p>}
             </div>
           </div>
         )}
