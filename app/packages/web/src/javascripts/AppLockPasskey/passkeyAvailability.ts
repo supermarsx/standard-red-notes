@@ -3,6 +3,8 @@ export type WebAuthnRuntime = {
   PublicKeyCredential?: unknown
 }
 
+type WebAuthnUnavailableReason = 'passkeyBrowserRequired' | 'passkeySecureContextRequired' | 'passkeyWebAuthnRequired'
+
 /**
  * Return the concrete browser prerequisite that prevents a WebAuthn ceremony.
  * `isSecureContext` may be absent in a test/legacy runtime; modern browsers
@@ -10,17 +12,17 @@ export type WebAuthnRuntime = {
  */
 export function getWebAuthnUnavailableReason(
   runtime: WebAuthnRuntime | null = typeof window === 'undefined' ? null : window,
-): string | undefined {
+): WebAuthnUnavailableReason | undefined {
   if (runtime === null) {
-    return 'Passkey registration is available only after the app has loaded in a browser or desktop window.'
+    return 'passkeyBrowserRequired'
   }
 
   if (runtime.isSecureContext === false) {
-    return 'Passkeys require a secure HTTPS connection (or localhost). Open this server over HTTPS and try again.'
+    return 'passkeySecureContextRequired'
   }
 
   if (runtime.PublicKeyCredential === undefined) {
-    return 'This browser or device does not provide WebAuthn passkey support. Try a current browser with passkeys enabled.'
+    return 'passkeyWebAuthnRequired'
   }
 
   return undefined
@@ -35,14 +37,14 @@ export function getAccountPasskeyRegistrationUnavailableReason({
   isSignedIn: boolean
   isFullU2FClient: boolean
   is2FAEnabled: boolean
-  webAuthnUnavailableReason: string | undefined
-}): string | undefined {
+  webAuthnUnavailableReason: WebAuthnUnavailableReason | undefined
+}) {
   if (!isSignedIn) {
-    return 'Sign in or register for an account before adding a passkey or security key.'
+    return 'passkeySignInRequired'
   }
 
   if (!isFullU2FClient) {
-    return 'Account passkeys and security keys can currently be added only from the web app.'
+    return 'passkeyWebAppRequired'
   }
 
   if (webAuthnUnavailableReason) {
@@ -50,7 +52,7 @@ export function getAccountPasskeyRegistrationUnavailableReason({
   }
 
   if (!is2FAEnabled) {
-    return 'Enable two-factor authentication before adding a passkey or security key.'
+    return 'passkeyTwoFactorRequired'
   }
 
   return undefined

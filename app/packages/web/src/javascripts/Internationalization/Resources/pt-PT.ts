@@ -73,6 +73,7 @@ import interfaceAppearanceDetails from './pt-PT/interfaceAppearanceDetails'
 import assistantSelectionTools from './pt-PT/assistantSelectionTools'
 import shortcutSettingsDetails from './pt-PT/shortcutSettingsDetails'
 import appPasswordSettings from './pt-PT/appPasswordSettings'
+import passkeySecurity from './pt-PT/passkeySecurity'
 import totpSettings from './pt-PT/totpSettings'
 import inviteSettings from './pt-PT/inviteSettings'
 import recentNotesSettings from './pt-PT/recentNotesSettings'
@@ -216,6 +217,7 @@ const ptPT: LocaleResource = {
     ...assistantSelectionTools,
     ...shortcutSettingsDetails,
     ...appPasswordSettings,
+    ...passkeySecurity,
     ...totpSettings,
     ...inviteSettings,
     ...recentNotesSettings,

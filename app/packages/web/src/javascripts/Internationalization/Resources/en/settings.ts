@@ -52,6 +52,7 @@ import interfaceAppearanceDetails from './interfaceAppearanceDetails'
 import assistantSelectionTools from './assistantSelectionTools'
 import { shortcutSettingsDetails } from './shortcutSettingsDetails'
 import appPasswordSettings from './appPasswordSettings'
+import passkeySecurity from './passkeySecurity'
 import totpSettings from './totpSettings'
 import inviteSettings from './inviteSettings'
 import recentNotesSettings from './recentNotesSettings'
@@ -69,6 +70,7 @@ const settings = {
   ...assistantSelectionTools,
   ...shortcutSettingsDetails,
   ...appPasswordSettings,
+  ...passkeySecurity,
   ...totpSettings,
   ...inviteSettings,
   ...recentNotesSettings,

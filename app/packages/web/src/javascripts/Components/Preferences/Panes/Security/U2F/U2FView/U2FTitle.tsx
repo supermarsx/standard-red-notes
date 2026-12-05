@@ -1,17 +1,11 @@
 import { FunctionComponent } from 'react'
-import { observer } from 'mobx-react-lite'
+import { useTranslation } from 'react-i18next'
 
 import { Title } from '@/Components/Preferences/PreferencesComponents/Content'
-import { useApplication } from '@/Components/ApplicationProvider'
 
 const U2FTitle: FunctionComponent = () => {
-  const application = useApplication()
-
-  if (application.sessions.getUser() === undefined) {
-    return <Title>Passkeys & security key authentication not available</Title>
-  }
-
-  return <Title>Passkeys & security key authentication</Title>
+  const { t } = useTranslation('settings')
+  return <Title>{t('passkeyAccountTitle')}</Title>
 }
 
-export default observer(U2FTitle)
+export default U2FTitle

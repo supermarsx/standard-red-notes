@@ -1,5 +1,6 @@
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { observer } from 'mobx-react-lite'
+import { useTranslation } from 'react-i18next'
 
 import PreferencesGroup from '@/Components/Preferences/PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
@@ -24,35 +25,44 @@ type Props = {
 }
 
 const U2FView: FunctionComponent<Props> = ({ application, is2FAEnabled, loadAuthenticatorsCallback }) => {
+  const { t } = useTranslation('settings')
   const [showDeviceAddingModal, setShowDeviceAddingModal] = useState(false)
   const [devices, setDevices] = useState<Array<{ id: string; name: string }>>([])
-  const [error, setError] = useState('')
-  const registrationUnavailableReason = getAccountPasskeyRegistrationUnavailableReason({
+  const [error, setError] = useState<'passkeyListFailed' | 'passkeyDeleteFailed' | null>(null)
+  const unavailableReason = getAccountPasskeyRegistrationUnavailableReason({
     isSignedIn: application.sessions.getUser() !== undefined,
     isFullU2FClient: application.isFullU2FClient,
     is2FAEnabled,
     webAuthnUnavailableReason: getWebAuthnUnavailableReason(),
   })
+  const registrationUnavailableReason = unavailableReason && t(unavailableReason)
 
   const handleAddDeviceClick = useCallback(() => {
     setShowDeviceAddingModal(true)
   }, [])
 
+  const handleDeviceDeleteError = useCallback(() => setError('passkeyDeleteFailed'), [])
+
   const loadAuthenticatorDevices = useCallback(async () => {
     const authenticatorListOrError = await application.listAuthenticators.execute()
     if (authenticatorListOrError.isFailed()) {
-      setError(authenticatorListOrError.getError())
+      console.error('Unable to load account passkeys', authenticatorListOrError.getError())
+      setError('passkeyListFailed')
 
       return
     }
 
     const authenticatorList = authenticatorListOrError.getValue()
+    setError(null)
     setDevices(authenticatorList)
     loadAuthenticatorsCallback(authenticatorList)
   }, [setError, setDevices, application, loadAuthenticatorsCallback])
 
   useEffect(() => {
-    loadAuthenticatorDevices().catch(console.error)
+    loadAuthenticatorDevices().catch((error) => {
+      console.error('Unable to load account passkeys', error)
+      setError('passkeyListFailed')
+    })
   }, [loadAuthenticatorDevices])
 
   return (
@@ -65,18 +75,22 @@ const U2FView: FunctionComponent<Props> = ({ application, is2FAEnabled, loadAuth
           </div>
         </PreferencesSegment>
         <PreferencesSegment classes="mt-2">
-          {error && <div className="text-danger">{error}</div>}
+          {error && (
+            <div className="text-danger" role="alert">
+              {t(error)}
+            </div>
+          )}
           <U2FDevicesList
             application={application}
             devices={devices}
-            onError={setError}
+            onDeleteFailed={handleDeviceDeleteError}
             onDeviceDeleted={loadAuthenticatorDevices}
           />
           <Button
             className="mt-1"
             disabled={registrationUnavailableReason !== undefined}
             disabledReason={registrationUnavailableReason}
-            label="Add Passkey or Security Key"
+            label={t('passkeyAddAccount')}
             primary
             onClick={handleAddDeviceClick}
           />

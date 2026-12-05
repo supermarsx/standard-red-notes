@@ -1,5 +1,6 @@
 import { FunctionComponent, useCallback, useState } from 'react'
 import { observer } from 'mobx-react-lite'
+import { useTranslation } from 'react-i18next'
 import { AddAuthenticator } from '@standardnotes/snjs'
 
 import DecoratedInput from '@/Components/Input/DecoratedInput'
@@ -15,9 +16,12 @@ type Props = {
 
 const U2FAddDeviceView: FunctionComponent<Props> = ({ addAuthenticator, onDeviceAddingModalToggle, onDeviceAdded }) => {
   const application = useApplication()
+  const { t } = useTranslation(['settings', 'common'])
 
   const [deviceName, setDeviceName] = useState('')
-  const [errorMessage, setErrorMessage] = useState('')
+  const [error, setError] = useState<
+    'passkeyNameRequired' | 'passkeySignInRequired' | 'passkeyRegistrationFailed' | null
+  >(null)
 
   const handleDeviceNameChange = useCallback((deviceName: string) => {
     setDeviceName(deviceName)
@@ -25,28 +29,30 @@ const U2FAddDeviceView: FunctionComponent<Props> = ({ addAuthenticator, onDevice
 
   const handleAddDeviceClick = useCallback(async () => {
     if (!deviceName) {
-      setErrorMessage('Device name is required')
+      setError('passkeyNameRequired')
       return
     }
 
     const user = application.sessions.getUser()
     if (user === undefined) {
-      setErrorMessage('User not found')
+      setError('passkeySignInRequired')
       return
     }
 
+    setError(null)
     const authenticatorAddedOrError = await addAuthenticator.execute({
       userUuid: user.uuid,
       authenticatorName: deviceName,
     })
     if (authenticatorAddedOrError.isFailed()) {
-      setErrorMessage(authenticatorAddedOrError.getError())
+      console.error('Unable to register account passkey', authenticatorAddedOrError.getError())
+      setError('passkeyRegistrationFailed')
       return
     }
 
     onDeviceAddingModalToggle(false)
     await onDeviceAdded()
-  }, [deviceName, setErrorMessage, application, addAuthenticator, onDeviceAddingModalToggle, onDeviceAdded])
+  }, [deviceName, application, addAuthenticator, onDeviceAddingModalToggle, onDeviceAdded])
 
   const closeModal = () => {
     onDeviceAddingModalToggle(false)
@@ -56,22 +62,18 @@ const U2FAddDeviceView: FunctionComponent<Props> = ({ addAuthenticator, onDevice
 
   return (
     <Modal
-      title="Add Passkey or Security Key"
+      title={t('passkeyAddAccount')}
       close={closeModal}
       actions={[
         {
-          label: 'Cancel',
+          label: t('common:cancel'),
           type: 'cancel',
           onClick: closeModal,
           mobileSlot: 'left',
           hidden: !isMobileScreen,
         },
         {
-          label: (
-            <>
-              Add <span className="hidden md:inline">Device</span>
-            </>
-          ),
+          label: t('common:add'),
           type: 'primary',
           onClick: handleAddDeviceClick,
           mobileSlot: 'right',
@@ -79,9 +81,9 @@ const U2FAddDeviceView: FunctionComponent<Props> = ({ addAuthenticator, onDevice
       ]}
     >
       <div className="flex px-4 py-4">
-        <div className="ml-4 flex flex-grow flex-col gap-1">
+        <div className="ms-4 flex flex-grow flex-col gap-1">
           <label htmlFor="u2f-device-name" className="mb-2 text-sm font-semibold">
-            Passkey or Device Name
+            {t('passkeyDeviceName')}
           </label>
           <DecoratedInput
             autofocus
@@ -91,7 +93,11 @@ const U2FAddDeviceView: FunctionComponent<Props> = ({ addAuthenticator, onDevice
             onChange={handleDeviceNameChange}
             onEnter={handleAddDeviceClick}
           />
-          {errorMessage && <div className="text-danger mt-1.5">{errorMessage}</div>}
+          {error && (
+            <div className="text-danger mt-1.5" role="alert">
+              {t(error)}
+            </div>
+          )}
         </div>
       </div>
     </Modal>

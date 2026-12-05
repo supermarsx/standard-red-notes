@@ -1,4 +1,5 @@
 import { FunctionComponent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Text } from '@/Components/Preferences/PreferencesComponents/Content'
 
 type Props = {
@@ -6,14 +7,11 @@ type Props = {
 }
 
 const U2FDescription: FunctionComponent<Props> = ({ unavailableReason }) => {
+  const { t } = useTranslation('settings')
   return (
     <div>
-      <Text>
-        Authenticate with a passkey (Touch ID, Windows Hello, your phone) or a hardware security key such as a YubiKey.
-        A passkey is a strong WebAuthn authentication factor; your account password is still required to decrypt your
-        data.
-      </Text>
-      {unavailableReason && <Text className="text-warning italic">Registration unavailable: {unavailableReason}</Text>}
+      <Text>{t('passkeyAccountHelp')}</Text>
+      {unavailableReason && <Text className="text-warning italic">{unavailableReason}</Text>}
     </div>
   )
 }

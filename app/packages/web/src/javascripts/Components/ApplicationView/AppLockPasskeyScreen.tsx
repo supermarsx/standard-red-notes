@@ -1,4 +1,5 @@
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { WebApplication } from '@/Application/WebApplication'
 import { ProtectedIllustration } from '@standardnotes/icons'
 import Button from '@/Components/Button/Button'
@@ -33,8 +34,11 @@ type Props = {
  * be used as a recovery factor to disable an unavailable passkey.
  */
 const AppLockPasskeyScreen: FunctionComponent<Props> = ({ application, onUnlocked }) => {
+  const { t } = useTranslation('settings')
   const [isAuthenticating, setIsAuthenticating] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<
+    'passkeyVerificationFailed' | 'passkeyDisableRetry' | 'passkeyDisableFailed' | null
+  >(null)
   const isMobileScreen = useMediaQuery(MutuallyExclusiveMediaQueryBreakpoints.sm)
 
   const attempt = useCallback(async () => {
@@ -45,7 +49,7 @@ const AppLockPasskeyScreen: FunctionComponent<Props> = ({ application, onUnlocke
       if (success) {
         onUnlocked()
       } else {
-        setError('Passkey verification was cancelled or failed. Please try again.')
+        setError('passkeyVerificationFailed')
       }
     } finally {
       setIsAuthenticating(false)
@@ -54,9 +58,9 @@ const AppLockPasskeyScreen: FunctionComponent<Props> = ({ application, onUnlocke
 
   const useVerifiedPasscode = useCallback(async () => {
     const confirmed = await application.alerts.confirm(
-      'Use your verified app passcode and disable the passkey lock on this device?',
-      'Use passcode instead?',
-      'Use passcode',
+      t('passkeyDisableConfirm'),
+      t('passkeyUsePasscodeTitle'),
+      t('passkeyUsePasscode'),
     )
     if (!confirmed) {
       return
@@ -69,15 +73,15 @@ const AppLockPasskeyScreen: FunctionComponent<Props> = ({ application, onUnlocke
       if (disabled) {
         onUnlocked()
       } else {
-        setError('The passkey lock could not be disabled. Lock and unlock the app with your passcode, then try again.')
+        setError('passkeyDisableRetry')
       }
     } catch (error) {
       console.error('Unable to disable app-lock passkey after passcode verification', error)
-      setError('The passkey lock could not be disabled. Please try again.')
+      setError('passkeyDisableFailed')
     } finally {
       setIsAuthenticating(false)
     }
-  }, [application, onUnlocked])
+  }, [application, onUnlocked, t])
 
   // Auto-prompt once on mount so the OS passkey dialog appears immediately.
   useEffect(() => {
@@ -96,19 +100,21 @@ const AppLockPasskeyScreen: FunctionComponent<Props> = ({ application, onUnlocke
         !isMobileScreen && 'shadow-overlay-light',
       )}
     >
-      <Modal title="Unlock with passkey" close={() => {}} customHeader={<></>} customFooter={<></>}>
+      <Modal title={t('passkeyUnlock')} close={() => {}} customHeader={<></>} customFooter={<></>}>
         <div className="flex min-h-0 w-full flex-grow flex-col items-center overflow-auto p-8">
           <ProtectedIllustration className="mb-4 h-30 w-30 flex-shrink-0" />
-          <div className="mb-3 max-w-76 text-center text-lg font-bold">Unlock with passkey</div>
-          <div className="break-word mb-4 max-w-76 text-center text-sm">
-            Verify with your passkey to unlock this app on this device.
-          </div>
-          {error && <div className="text-danger mb-3 max-w-76 text-center text-sm">{error}</div>}
+          <div className="mb-3 max-w-76 text-center text-lg font-bold">{t('passkeyUnlock')}</div>
+          <div className="break-word mb-4 max-w-76 text-center text-sm">{t('passkeyUnlockHelp')}</div>
+          {error && (
+            <div className="text-danger mb-3 max-w-76 text-center text-sm" role="alert">
+              {t(error)}
+            </div>
+          )}
           <Button primary disabled={isAuthenticating} className="mb-2 min-w-76" onClick={() => void attempt()}>
-            {isAuthenticating ? 'Waiting for passkey…' : 'Unlock with passkey'}
+            {t(isAuthenticating ? 'passkeyWaiting' : 'passkeyUnlock')}
           </Button>
           <Button disabled={isAuthenticating} className="min-w-76" onClick={() => void useVerifiedPasscode()}>
-            Use verified passcode instead
+            {t('passkeyUseVerifiedPasscode')}
           </Button>
         </div>
       </Modal>

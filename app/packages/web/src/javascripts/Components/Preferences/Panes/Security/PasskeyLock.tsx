@@ -1,17 +1,18 @@
 import { observer } from 'mobx-react-lite'
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { WebApplication } from '@/Application/WebApplication'
 import { Title, Text } from '@/Components/Preferences/PreferencesComponents/Content'
 import PreferencesGroup from '@/Components/Preferences/PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
 import Button from '@/Components/Button/Button'
-import { addToast, ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { ApplicationEvent } from '@standardnotes/snjs'
 import {
   getAppLockPasskeyCredential,
   getAppLockPasskeyUnavailableReason,
   hasAppLockPasscodeFallback,
-  isAppLockPasskeySupported,
   registerAppLockPasskey,
   removeAppLockPasskey,
 } from '@/AppLockPasskey/appLockPasskeyService'
@@ -32,8 +33,8 @@ type Props = {
  * set) remains in force as the fallback.
  */
 const PasskeyLock = ({ application }: Props) => {
+  const { t, i18n } = useTranslation('settings')
   const unavailableReason = getAppLockPasskeyUnavailableReason(application)
-  const supported = isAppLockPasskeySupported(application)
   const [hasPasskey, setHasPasskey] = useState(() => getAppLockPasskeyCredential(application) !== null)
   const [hasPasscodeFallback, setHasPasscodeFallback] = useState(() => hasAppLockPasscodeFallback(application))
   const [isRegistering, setIsRegistering] = useState(false)
@@ -50,10 +51,7 @@ const PasskeyLock = ({ application }: Props) => {
 
   const onRegister = useCallback(async () => {
     if (!hasAppLockPasscodeFallback(application)) {
-      addToast({
-        type: ToastType.Error,
-        message: 'Set an app passcode before registering a passkey so you keep a recovery method.',
-      })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:passkeyPasscodeRequired') }))
       return
     }
 
@@ -62,65 +60,44 @@ const PasskeyLock = ({ application }: Props) => {
       const credential = await registerAppLockPasskey(application)
       if (credential) {
         refresh()
-        addToast({
-          type: ToastType.Success,
-          message: 'Passkey registered. You can now unlock the app with your passkey.',
-        })
+        addLocalizedToast({ type: ToastType.Success }, () => ({ message: i18n.t('settings:passkeyRegistered') }))
       } else {
-        addToast({
-          type: ToastType.Error,
-          message: 'Passkey registration was cancelled or failed.',
-        })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:passkeyRegistrationFailed') }))
       }
     } finally {
       setIsRegistering(false)
     }
-  }, [application, refresh])
+  }, [application, refresh, i18n])
 
   const onRemove = useCallback(async () => {
     const confirmed = await application.alerts.confirm(
-      'Remove the passkey used to unlock this app on this device? You will still be able to unlock with your passcode.',
-      'Remove passkey?',
-      'Remove passkey',
+      t('passkeyRemoveConfirm'),
+      t('passkeyRemoveTitle'),
+      t('passkeyRemove'),
     )
     if (!confirmed) {
       return
     }
     await removeAppLockPasskey(application)
     refresh()
-    addToast({
-      type: ToastType.Success,
-      message: 'Passkey removed.',
-    })
-  }, [application, refresh])
+    addLocalizedToast({ type: ToastType.Success }, () => ({ message: i18n.t('settings:passkeyRemoved') }))
+  }, [application, refresh, i18n, t])
 
-  const registrationDisabledReason =
-    unavailableReason ??
-    (!hasPasscodeFallback
-      ? 'Set an app passcode first. The passcode is required as a recovery method if the passkey becomes unavailable.'
-      : undefined)
+  const registrationDisabledReason = unavailableReason ?? (!hasPasscodeFallback ? 'passkeyPasscodeRequired' : undefined)
 
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Unlock with passkey</Title>
-        <Text className="mb-3">
-          Register a passkey (Touch ID, Windows Hello, or a security key) to unlock this app on this device. This is a
-          local access gate only: it controls access to the app UI on this device and does not change your encryption
-          keys. Your app passcode remains the recovery method if the passkey becomes unavailable.
-        </Text>
+        <Title>{t('passkeyUnlock')}</Title>
+        <Text className="mb-3">{t('passkeyLocalHelp')}</Text>
 
         {!hasPasskey && (
           <>
-            {registrationDisabledReason && (
-              <Text className="text-warning mb-3">
-                Passkey registration is unavailable: {registrationDisabledReason}
-              </Text>
-            )}
+            {registrationDisabledReason && <Text className="text-warning mb-3">{t(registrationDisabledReason)}</Text>}
             <Button
-              label={isRegistering ? 'Waiting for passkey…' : 'Register passkey'}
-              disabled={isRegistering || !supported || !hasPasscodeFallback}
-              disabledReason={registrationDisabledReason}
+              label={t(isRegistering ? 'passkeyWaiting' : 'passkeyRegister')}
+              disabled={isRegistering || Boolean(registrationDisabledReason)}
+              disabledReason={registrationDisabledReason && t(registrationDisabledReason)}
               onClick={onRegister}
               primary
             />
@@ -129,12 +106,8 @@ const PasskeyLock = ({ application }: Props) => {
 
         {hasPasskey && (
           <>
-            <Text className="mb-3">
-              {hasPasscodeFallback
-                ? 'A passkey is registered. You can use it to unlock the app on this device.'
-                : 'A passkey credential is stored but inactive because no recovery passcode is set.'}
-            </Text>
-            <Button colorStyle="danger" label="Remove passkey" onClick={onRemove} />
+            <Text className="mb-3">{t(hasPasscodeFallback ? 'passkeyRegistered' : 'passkeyInactive')}</Text>
+            <Button colorStyle="danger" label={t('passkeyRemove')} onClick={onRemove} />
           </>
         )}
       </PreferencesSegment>

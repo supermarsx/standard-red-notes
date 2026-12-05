@@ -1,5 +1,6 @@
 import { FunctionComponent, useCallback } from 'react'
 import { observer } from 'mobx-react-lite'
+import { useTranslation } from 'react-i18next'
 
 import { Subtitle } from '@/Components/Preferences/PreferencesComponents/Content'
 import { WebApplication } from '@/Application/WebApplication'
@@ -10,10 +11,11 @@ type Props = {
   application: WebApplication
   devices: Array<{ id: string; name: string }>
   onDeviceDeleted: () => Promise<void>
-  onError: (error: string) => void
+  onDeleteFailed: () => void
 }
 
-const U2FDevicesList: FunctionComponent<Props> = ({ application, devices, onError, onDeviceDeleted }) => {
+const U2FDevicesList: FunctionComponent<Props> = ({ application, devices, onDeleteFailed, onDeviceDeleted }) => {
+  const { t } = useTranslation(['settings', 'common'])
   const handleDeleteButtonOnClick = useCallback(
     async (authenticatorId: string) => {
       const deleteAuthenticatorOrError = await application.deleteAuthenticator.execute({
@@ -21,30 +23,33 @@ const U2FDevicesList: FunctionComponent<Props> = ({ application, devices, onErro
       })
 
       if (deleteAuthenticatorOrError.isFailed()) {
-        onError(deleteAuthenticatorOrError.getError())
+        console.error('Unable to delete account passkey', deleteAuthenticatorOrError.getError())
+        onDeleteFailed()
 
         return
       }
 
       await onDeviceDeleted()
     },
-    [application, onDeviceDeleted, onError],
+    [application, onDeviceDeleted, onDeleteFailed],
   )
 
   return (
     <div>
       {devices.length > 0 && (
         <>
-          <Subtitle>Devices</Subtitle>
+          <Subtitle>{t('passkeyDevices')}</Subtitle>
           <div className="divide-border flex flex-grow flex-col divide-y">
             {devices.map((device) => (
               <div className="flex items-center py-2" key={`device-${device.id}`}>
                 <Icon type="security" />
-                <div className="mr-auto ml-2 text-sm">{device.name}</div>
+                <div className="ms-2 me-auto text-sm" dir="auto">
+                  {device.name}
+                </div>
                 <Button
                   small
                   key={device.id}
-                  label="Delete"
+                  label={t('common:delete')}
                   onClick={async () => handleDeleteButtonOnClick(device.id)}
                 ></Button>
               </div>

@@ -2,23 +2,25 @@ import { getAccountPasskeyRegistrationUnavailableReason, getWebAuthnUnavailableR
 
 describe('passkey availability', () => {
   it('explains insecure and unsupported WebAuthn runtimes', () => {
-    expect(getWebAuthnUnavailableReason(null)).toContain('loaded')
-    expect(getWebAuthnUnavailableReason({ isSecureContext: false, PublicKeyCredential: {} })).toContain('HTTPS')
-    expect(getWebAuthnUnavailableReason({ isSecureContext: true })).toContain('does not provide WebAuthn')
+    expect(getWebAuthnUnavailableReason(null)).toBe('passkeyBrowserRequired')
+    expect(getWebAuthnUnavailableReason({ isSecureContext: false, PublicKeyCredential: {} })).toBe(
+      'passkeySecureContextRequired',
+    )
+    expect(getWebAuthnUnavailableReason({ isSecureContext: true })).toBe('passkeyWebAuthnRequired')
     expect(getWebAuthnUnavailableReason({ isSecureContext: true, PublicKeyCredential: {} })).toBeUndefined()
   })
 
   it.each([
-    [{ isSignedIn: false, isFullU2FClient: true, is2FAEnabled: true }, 'Sign in'],
-    [{ isSignedIn: true, isFullU2FClient: false, is2FAEnabled: true }, 'web app'],
-    [{ isSignedIn: true, isFullU2FClient: true, is2FAEnabled: false }, 'two-factor authentication'],
-  ])('explains the account registration blocker', (state, expectedText) => {
+    [{ isSignedIn: false, isFullU2FClient: true, is2FAEnabled: true }, 'passkeySignInRequired'],
+    [{ isSignedIn: true, isFullU2FClient: false, is2FAEnabled: true }, 'passkeyWebAppRequired'],
+    [{ isSignedIn: true, isFullU2FClient: true, is2FAEnabled: false }, 'passkeyTwoFactorRequired'],
+  ])('identifies the account registration blocker', (state, expectedReason) => {
     expect(
       getAccountPasskeyRegistrationUnavailableReason({
         ...state,
         webAuthnUnavailableReason: undefined,
       }),
-    ).toContain(expectedText)
+    ).toBe(expectedReason)
   })
 
   it('surfaces a browser prerequisite before the 2FA prerequisite', () => {
@@ -27,9 +29,9 @@ describe('passkey availability', () => {
         isSignedIn: true,
         isFullU2FClient: true,
         is2FAEnabled: false,
-        webAuthnUnavailableReason: 'Secure context required.',
+        webAuthnUnavailableReason: 'passkeySecureContextRequired',
       }),
-    ).toBe('Secure context required.')
+    ).toBe('passkeySecureContextRequired')
   })
 
   it('allows account registration only when every prerequisite is met', () => {

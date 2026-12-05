@@ -75,9 +75,9 @@ export function isAppLockPasskeySupported(application: WebApplication): boolean 
 }
 
 /** A user-facing explanation for every known app-lock passkey blocker. */
-export function getAppLockPasskeyUnavailableReason(application: WebApplication): string | undefined {
+export function getAppLockPasskeyUnavailableReason(application: WebApplication) {
   if (application.isNativeMobileWeb()) {
-    return 'Passkey app lock is not used in the mobile app. Use the mobile biometric lock instead.'
+    return 'passkeyMobileBiometric'
   }
 
   return getWebAuthnUnavailableReason()
