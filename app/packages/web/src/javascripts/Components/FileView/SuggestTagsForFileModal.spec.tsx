@@ -48,10 +48,9 @@ jest.mock('@/Components/FileDragNDropProvider', () => ({
   useFileDragNDrop: () => ({ addDragTarget: () => undefined, removeDragTarget: () => undefined }),
 }))
 jest.mock('@/Hooks/useItemVaultInfo', () => ({ useItemVaultInfo: () => ({ vault: undefined }) }))
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
-
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import SuggestTagsForFileModal from './SuggestTagsForFileModal'
 import FileViewWithoutProtection from './FileViewWithoutProtection'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -95,6 +94,11 @@ const makeApp = (existingTags: { title: string }[] = []) =>
 let container: HTMLElement
 let root: Root
 let originalAnimate: typeof Element.prototype.animate
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -164,8 +168,8 @@ const setInputValue = (input: HTMLInputElement, value: string) => {
 describe('SuggestTagsForFileModal', () => {
   it('renders the file-tailored exposure warning and the Suggest topics button', () => {
     renderModal()
-    expect(document.body.textContent).toContain('Suggesting topics sends this file')
-    expect(document.body.textContent).toContain('never sent')
+    expect(document.body.textContent).toContain('the file name, type, size, your existing tag names')
+    expect(document.body.textContent).toContain('only text and metadata')
     expect(findButton('Suggest topics')).toBeDefined()
     // Nothing applied on mount.
     expect(findOrCreateTagMock).not.toHaveBeenCalled()
@@ -214,7 +218,7 @@ describe('SuggestTagsForFileModal', () => {
 
     expect(document.body.textContent).toContain('(existing tag)')
     // Exposure copy reflects that only metadata was sent for this file.
-    expect(document.body.textContent).toContain('only its name and type were sent')
+    expect(document.body.textContent).toContain('The request uses metadata and existing tag names.')
   })
 
   it('drops a rapid double-confirm — the tag path runs exactly ONCE (t74 re-entrancy guard)', async () => {
@@ -272,6 +276,36 @@ describe('SuggestTagsForFileModal', () => {
     })
     expect(findOrCreateTagMock).toHaveBeenCalledWith('personal')
     expect(addTagToItemMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('updates the disclosure and selected count without rerunning suggestions or changing the draft', async () => {
+    extractFileTextForTagsMock.mockResolvedValue({ text: 'quarterly figures', onlyMetadataAvailable: false })
+    suggestTagsForFileMock.mockResolvedValue(['invoices', '2024'])
+    renderModal()
+    await act(async () => findButton('Suggest topics')!.click())
+
+    const choices = document.body.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')
+    const draft = document.body.querySelector<HTMLInputElement>('input[type="text"]')!
+    await act(async () => {
+      choices[0].click()
+      setInputValue(draft, 'Draft topic')
+      draft.focus()
+    })
+
+    try {
+      await act(async () => changeLanguage('fr'))
+      expect(document.body.textContent).toContain('les noms de vos étiquettes existantes')
+      expect(findButton('Ajouter 1 sujet')).toBeDefined()
+      expect(draft.getAttribute('aria-label')).toBe('Ajouter votre propre sujet')
+      expect(draft.value).toBe('Draft topic')
+      expect(document.activeElement).toBe(draft)
+      expect(choices[0].checked).toBe(false)
+      expect(choices[1].checked).toBe(true)
+      expect(suggestTagsForFileMock).toHaveBeenCalledTimes(1)
+      expect(findOrCreateTagMock).not.toHaveBeenCalled()
+    } finally {
+      await act(async () => changeLanguage('en-US'))
+    }
   })
 })
 

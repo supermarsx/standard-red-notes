@@ -5,9 +5,11 @@
  */
 import { filesLabels } from './fileAndPolicyLabels'
 import cameraCapture from './cameraCapture'
+import fileTopics from './fileTopics'
 
 const files = {
   ...filesLabels,
+  ...fileTopics,
   ...cameraCapture,
   searchAttachmentContents: 'Search file contents',
   attachmentSearchQuery: 'Text to find',

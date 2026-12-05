@@ -127,7 +127,11 @@ const FileViewWithoutProtection = ({ application, file }: FileViewProps) => {
             <div className="flex items-center gap-3">
               {!isReadonly && <LinkedItemsButton linkingController={application.linkingController} />}
               {!isReadonly && (
-                <RoundIconButton label="Suggest topics" onClick={() => setSuggestTagsOpen(true)} icon="dashboard" />
+                <RoundIconButton
+                  label={t('fileTopicsSuggest')}
+                  onClick={() => setSuggestTagsOpen(true)}
+                  icon="dashboard"
+                />
               )}
               <RoundIconButton
                 label={t('fileInformationPanel')}

@@ -3,6 +3,8 @@ import { observer } from 'mobx-react-lite'
 import { FileItem, SNTag } from '@standardnotes/snjs'
 import { formatSizeToReadableString } from '@standardnotes/filepicker'
 import { ToastType, addToast } from '@standardnotes/toast'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/Internationalization/i18n'
 import { WebApplication } from '@/Application/WebApplication'
 import Modal from '../Modal/Modal'
 import ModalOverlay from '../Modal/ModalOverlay'
@@ -27,7 +29,11 @@ type Suggestion = {
 }
 
 const SuggestTagsForFileModalContent = observer(({ application, file, close }: Omit<Props, 'isOpen'>) => {
-  const aiAvailability = useMemo(() => getSelectionAIAvailability(application), [application])
+  const { t } = useTranslation(['files', 'common', 'settings'])
+  const aiAvailability = useMemo(
+    () => getSelectionAIAvailability(application, (key) => t(`settings:${key}`)),
+    [application, t],
+  )
 
   // Snapshot of the user's existing displayable tags, used both to seed the prompt
   // (prefer reuse) and to mark suggestions that map to an existing tag.
@@ -146,13 +152,16 @@ const SuggestTagsForFileModalContent = observer(({ application, file, close }: O
       await application.sync.sync()
       addToast({
         type: ToastType.Success,
-        message: `Added ${chosen.length} ${chosen.length === 1 ? 'topic' : 'topics'} to this file.`,
+        message: i18n.t('files:fileTopicsAdded', { count: chosen.length }),
       })
       close()
     } catch (err) {
       addToast({
         type: ToastType.Error,
-        message: err instanceof Error ? `Could not add topics: ${err.message}` : 'Could not add topics.',
+        message:
+          err instanceof Error
+            ? i18n.t('files:fileTopicsApplyErrorDetail', { detail: err.message })
+            : i18n.t('files:fileTopicsApplyError'),
       })
     } finally {
       applyingRef.current = false
@@ -165,18 +174,18 @@ const SuggestTagsForFileModalContent = observer(({ application, file, close }: O
 
   return (
     <Modal
-      title="Suggest topics"
+      title={t('fileTopicsSuggest')}
       className="p-4"
       close={close}
       actions={[
         {
-          label: 'Cancel',
+          label: t('common:cancel'),
           type: 'cancel',
           onClick: close,
           mobileSlot: 'left',
         },
         {
-          label: applying ? 'Adding…' : `Add ${chosen.length} ${chosen.length === 1 ? 'topic' : 'topics'}`,
+          label: applying ? t('fileTopicsApplying') : t('fileTopicsApply', { count: chosen.length }),
           type: 'primary',
           onClick: () => void applyTags(),
           disabled: chosen.length === 0 || applying || busy,
@@ -187,20 +196,12 @@ const SuggestTagsForFileModalContent = observer(({ application, file, close }: O
       <div className="flex flex-col gap-4">
         {/* Data-exposure notice tailored to files — honest about what leaves the device. */}
         <div className="border-warning bg-warning-faded rounded border border-solid p-3 text-sm">
-          <div className="text-warning font-semibold">Suggesting topics sends file details to an AI</div>
-          <p className="mt-1">
-            Suggesting topics sends this file&rsquo;s name, type, and any readable text (extracted on your device) to
-            the AI provider you configured. Encrypted file contents that can&rsquo;t be read as text are never sent. No
-            topics are added until you confirm below.
-          </p>
-          {onlyMetadata === true && (
+          <div className="text-warning font-semibold">{t('fileTopicsDisclosureTitle')}</div>
+          <p className="mt-1">{t('fileTopicsDisclosure')}</p>
+          {onlyMetadata !== null && (
             <p className="mt-1 font-semibold">
-              For this file only its name and type were sent — its contents couldn&rsquo;t be read as text on your
-              device.
+              {t(onlyMetadata ? 'fileTopicsMetadataOnly' : 'fileTopicsReadableText')}
             </p>
-          )}
-          {onlyMetadata === false && (
-            <p className="mt-1 font-semibold">For this file its name, type, and readable text were sent.</p>
           )}
         </div>
 
@@ -211,31 +212,39 @@ const SuggestTagsForFileModalContent = observer(({ application, file, close }: O
             disabled={!aiAvailability.available || busy || applying}
           >
             <Icon type="dashboard" size="small" />
-            {reading ? 'Reading file…' : generating ? 'Suggesting…' : ranOnce ? 'Suggest again' : 'Suggest topics'}
+            {t(
+              reading
+                ? 'fileTopicsReading'
+                : generating
+                  ? 'fileTopicsGenerating'
+                  : ranOnce
+                    ? 'fileTopicsRetry'
+                    : 'fileTopicsSuggest',
+            )}
           </button>
         </div>
 
-        {!aiAvailability.available && <p className="text-passive-0 text-xs">{aiAvailability.reason}</p>}
-        {error && <p className="text-danger text-sm">Could not suggest topics: {error}</p>}
-        {noSuggestions && (
-          <p className="text-passive-0 text-sm">
-            No good topic suggestions for this file. You can still add your own below.
+        {!aiAvailability.available && (
+          <p className="text-passive-0 text-xs">
+            {aiAvailability.reason ?? t('settings:assistantSelectionUnavailable')}
           </p>
         )}
+        {error && <p className="text-danger text-sm">{t('fileTopicsSuggestError', { detail: error })}</p>}
+        {noSuggestions && <p className="text-passive-0 text-sm">{t('fileTopicsEmpty')}</p>}
 
         {suggestions.length > 0 && (
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-semibold">Choose which topics to add</span>
+            <span className="text-sm font-semibold">{t('fileTopicsChoose')}</span>
             {suggestions.map((suggestion, index) => (
               <label key={`${suggestion.name}-${index}`} className="flex cursor-pointer items-center gap-2 text-sm">
                 <input type="checkbox" checked={suggestion.selected} onChange={() => toggle(index)} />
                 <span className="flex items-center gap-1.5">
                   <Icon type="hashtag" size="small" className="text-neutral" />
-                  {suggestion.name}
+                  <bdi>{suggestion.name}</bdi>
                   {suggestion.existing ? (
-                    <span className="text-passive-0 text-xs">(existing tag)</span>
+                    <span className="text-passive-0 text-xs">{t('fileTopicsExisting')}</span>
                   ) : (
-                    <span className="text-info text-xs">(new tag)</span>
+                    <span className="text-info text-xs">{t('fileTopicsNew')}</span>
                   )}
                 </span>
               </label>
@@ -245,13 +254,15 @@ const SuggestTagsForFileModalContent = observer(({ application, file, close }: O
 
         {/* Add-your-own row: a manual topic path that still applies only on confirm. */}
         <div className="flex flex-col gap-1">
-          <span className="text-sm font-semibold">Add your own topic</span>
+          <span className="text-sm font-semibold">{t('fileTopicsCustom')}</span>
           <div className="flex items-center gap-2">
             <input
               className="input flex-grow text-sm"
               type="text"
               value={customTag}
-              placeholder="Type a topic and press Add"
+              dir="auto"
+              aria-label={t('fileTopicsCustom')}
+              placeholder={t('fileTopicsCustomHint')}
               onChange={(event) => setCustomTag(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
@@ -265,7 +276,7 @@ const SuggestTagsForFileModalContent = observer(({ application, file, close }: O
               onClick={addCustomTag}
               disabled={!customTag.trim() || applying}
             >
-              Add
+              {t('common:add')}
             </button>
           </div>
         </div>
