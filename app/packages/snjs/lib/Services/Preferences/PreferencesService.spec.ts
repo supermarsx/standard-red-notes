@@ -62,12 +62,13 @@ function createHarness(
   let storedLocal: LocalPreferences = { ...initialLocal }
   const synced = new Map(initialSynced)
   let modifiedAt = 1
+  let preferenceUuid = 'user-preferences'
   let itemObserver: (() => void) | undefined
   let syncObserver: ((event: SyncEvent) => void) | undefined
 
   const createPreferences = () =>
     ({
-      uuid: 'user-preferences',
+      uuid: preferenceUuid,
       userModifiedDate: new Date(modifiedAt++),
       getPref: (key: PrefKey) => synced.get(key),
     }) as unknown as SNUserPrefs
@@ -87,7 +88,7 @@ function createHarness(
       itemObserver = observer
       return () => undefined
     }),
-    findItem: jest.fn(() => undefined),
+    findItem: jest.fn((uuid: string) => (uuid === preferences.uuid ? preferences : undefined)),
   } as unknown as ItemManager
 
   const mutator = {
@@ -128,6 +129,11 @@ function createHarness(
     sync: sync as jest.Mocked<SyncService>,
     getStoredLocal: () => storedLocal,
     emitSyncEvent: (event: SyncEvent) => syncObserver?.(event),
+    replacePreferencesSingleton: (uuid: string) => {
+      preferenceUuid = uuid
+      preferences = createPreferences()
+      itemObserver?.()
+    },
     setSyncedValue: (key: PrefKey, value: unknown) => {
       synced.set(key, value)
       preferences = createPreferences()
@@ -187,6 +193,27 @@ describe('PreferencesService concurrent immutable item writes', () => {
     harness.service.deinit()
     await write
     expect(harness.mutator.changeItem).not.toHaveBeenCalled()
+  })
+
+  it('does not replay a queued recent-note write when first sync replaces guest preferences', async () => {
+    const harness = await ready()
+    const history = [{ uuid: 'local-recent-note', openedAt: 123 }]
+    const pending = harness.service.setValue(PrefKey.RecentNotesHistory, history)
+    harness.replacePreferencesSingleton('account-preferences')
+
+    await pending
+    expect(harness.mutator.changeItem).not.toHaveBeenCalled()
+    expect(harness.synced.has(PrefKey.RecentNotesHistory)).toBe(false)
+
+    harness.emitSyncEvent(SyncEvent.SyncCompletedWithAllItemsUploaded)
+    await flushAsyncWork()
+    await harness.service.setValue(PrefKey.RecentNotesHistory, [{ uuid: 'account-note', openedAt: 456 }])
+
+    expect(harness.mutator.changeItem).toHaveBeenCalledWith(
+      expect.objectContaining({ uuid: 'account-preferences' }),
+      expect.any(Function),
+    )
+    expect(harness.synced.get(PrefKey.RecentNotesHistory)).toEqual([{ uuid: 'account-note', openedAt: 456 }])
   })
 })
 

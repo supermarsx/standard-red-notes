@@ -232,9 +232,16 @@ export class PreferencesService
       if (this.deinitialized || this.preferences?.uuid !== preferenceUuid) {
         return
       }
+      const currentItem = this.items.findItem<SNUserPrefs>(preferenceUuid)
+      if (!currentItem) {
+        // First sync can retire the guest singleton before preferences reload.
+        // Let reload select the replacement without replaying the guest write.
+        this.shouldReload = true
+        return
+      }
       // Every preference lives in the same immutable item. Concurrent mutations
       // otherwise read the same snapshot and the last emission loses other keys.
-      const updated = (await this.mutator.changeItem<UserPrefsMutator>(this.preferences, (m) => {
+      const updated = (await this.mutator.changeItem<UserPrefsMutator>(currentItem, (m) => {
         m.setPref(key, value)
       })) as SNUserPrefs
       if (!this.deinitialized && this.preferences?.uuid === preferenceUuid) {
