@@ -1,0 +1,118 @@
+/** @jest-environment jsdom */
+import { act, type ReactNode } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { FeatureStatus, NativeFeatureIdentifier, NoteType, PrefKey, type SNNote } from '@standardnotes/snjs'
+import type { WebApplication } from '@/Application/WebApplication'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { CalendarEditorIdentifier } from '@/Constants/StructuredNoteEditors'
+import ApplicationProvider from '../ApplicationProvider'
+import NewNoteDefaults from '../Preferences/Panes/General/NewNoteDefaults'
+import ChangeEditorMenu from './ChangeEditorMenu'
+
+jest.mock('../Popover/Popover', () => ({ __esModule: true, default: () => null }))
+jest.mock('../Modal/ModalOverlay', () => ({
+  __esModule: true,
+  default: ({ children, isOpen }: { children: ReactNode; isOpen: boolean }) => (isOpen ? children : null),
+}))
+jest.mock('../SuperEditor/SuperNoteImporter', () => ({ SuperNoteImporter: () => null }))
+jest.mock('../SuperEditor/SuperNoteConverter', () => ({ __esModule: true, default: () => null }))
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+const plain = NativeFeatureIdentifier.TYPES.PlainEditor
+const makeApplication = () => ({
+  getPreference: (_key: unknown, fallback: unknown) => fallback,
+  setPreference: jest.fn().mockResolvedValue(undefined),
+  features: { isExperimentalFeature: () => false, getFeatureStatus: () => FeatureStatus.Entitled },
+  componentManager: {
+    getDefaultEditorIdentifier: () => plain,
+    thirdPartyComponentsForArea: () => [],
+    editorForNote: () => undefined,
+  },
+  alerts: { confirm: jest.fn().mockResolvedValue(false) },
+  changeAndSaveItem: { execute: jest.fn() },
+  itemListController: { insertCurrentIfTemplate: jest.fn() },
+  items: { streamItems: () => () => undefined },
+})
+
+let container: HTMLDivElement
+let root: Root
+
+beforeAll(() => {
+  initializeI18n()
+  return changeLanguage('en-US')
+})
+
+beforeEach(() => {
+  window.matchMedia = (query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    dispatchEvent: () => true,
+  })
+  container = document.createElement('div')
+  document.body.appendChild(container)
+  root = createRoot(container)
+})
+
+afterEach(async () => {
+  await act(async () => root.unmount())
+  container.remove()
+  await changeLanguage('en-US')
+})
+
+it('preserves the non-empty note confirmation from the Planning group across a language switch', async () => {
+  const application = makeApplication()
+  const note = { noteType: NoteType.Plain, editorIdentifier: plain, text: 'Keep my writing', locked: false } as SNNote
+  await act(async () => {
+    root.render(
+      <ChangeEditorMenu application={application as unknown as WebApplication} note={note} closeMenu={jest.fn()} />,
+    )
+  })
+
+  const selected = container.querySelector('[role="menuitemradio"][aria-checked="true"]')
+  expect(selected?.textContent).toContain('Plain Text')
+  const calendar = [...container.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')].find(
+    (button) => button.textContent === 'Calendar',
+  )
+  expect(calendar?.closest('li')?.parentElement?.parentElement?.textContent).toContain('Planning')
+
+  await act(() => changeLanguage('pt-PT'))
+  expect(calendar?.closest('li')?.parentElement?.parentElement?.textContent).toContain('Planeamento')
+  await act(async () => calendar?.click())
+  expect(application.alerts.confirm).toHaveBeenCalledWith(
+    expect.stringContaining('replace its current content'),
+    'Switch to Calendar?',
+    'Switch to Calendar',
+  )
+  expect(application.changeAndSaveItem.execute).not.toHaveBeenCalled()
+  expect(application.itemListController.insertCurrentIfTemplate).not.toHaveBeenCalled()
+})
+
+it('selects a structured default through the grouped settings dropdown', async () => {
+  const fixture = makeApplication()
+  const application = fixture as unknown as WebApplication
+  await act(async () => {
+    root.render(
+      <ApplicationProvider application={application}>
+        <NewNoteDefaults />
+      </ApplicationProvider>,
+    )
+  })
+  const picker = [...container.querySelectorAll<HTMLElement>('[role="combobox"]')].find(
+    (combobox) => combobox.textContent === 'Plain Text',
+  )
+  expect(picker).toBeDefined()
+  await act(async () => picker?.click())
+  const calendar = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+    (option) => option.textContent === 'Calendar',
+  )
+  expect(calendar?.closest('[role="group"]')?.textContent).toContain('Planning')
+  await act(async () => calendar?.click())
+  expect(fixture.setPreference).toHaveBeenCalledWith(PrefKey.DefaultEditorIdentifier, CalendarEditorIdentifier)
+  expect(picker?.textContent).toBe('Calendar')
+})

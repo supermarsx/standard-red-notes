@@ -17,11 +17,10 @@ import { observer } from 'mobx-react-lite'
 import { ChangeEventHandler, FunctionComponent, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Dropdown from '@/Components/Dropdown/Dropdown'
-import { DropdownItem } from '@/Components/Dropdown/DropdownItem'
 import { WebApplication } from '@/Application/WebApplication'
 import { AnyTag } from '@/Controllers/Navigation/AnyTagType'
 import { PreferenceMode } from './PreferenceMode'
-import { EditorOption, getDropdownItemsForAllEditors } from '@/Utils/DropdownItemsForEditors'
+import { EditorOption, getDropdownItemsForAllEditors, groupEditorDropdownItems } from '@/Utils/DropdownItemsForEditors'
 import { classNames } from '@standardnotes/utils'
 import { NoteTitleFormatOptions } from './NoteTitleFormatOptions'
 import { usePremiumModal } from '@/Hooks/usePremiumModal'
@@ -60,7 +59,7 @@ const NewNotePreferences: FunctionComponent<Props> = ({
     ? application.getPreference(PrefKey.SystemViewPreferences)?.[selectedTag.uuid as SystemViewId]
     : selectedTag.preferences
 
-  const [editorItems, setEditorItems] = useState<DropdownItem[]>([])
+  const [editorItems, setEditorItems] = useState<EditorOption[]>([])
   const [defaultEditorIdentifier, setDefaultEditorIdentifier] = useState<string>(
     NativeFeatureIdentifier.TYPES.PlainEditor,
   )
@@ -189,7 +188,7 @@ const NewNotePreferences: FunctionComponent<Props> = ({
             disabled={disabled}
             fullWidth={true}
             label={t('selectDefaultNoteType')}
-            items={editorItems}
+            groups={groupEditorDropdownItems(editorItems, t)}
             value={defaultEditorIdentifier}
             onChange={(value) => selectEditorForNewNoteDefault(value as EditorOption['value'])}
           />

@@ -1,12 +1,22 @@
 import Icon from '@/Components/Icon/Icon'
 import { DropdownItem } from './DropdownItem'
 import { classNames } from '@standardnotes/snjs'
-import { Select, SelectItem, SelectLabel, SelectPopover, SelectStoreProps, useSelectStore } from '@ariakit/react'
+import {
+  Select,
+  SelectGroup,
+  SelectGroupLabel,
+  SelectItem,
+  SelectLabel,
+  SelectPopover,
+  SelectStoreProps,
+  useSelectStore,
+} from '@ariakit/react'
 import { KeyboardKey } from '@standardnotes/ui-services'
+
+export type DropdownGroup = { id: string; label: string; items: readonly DropdownItem[] }
 
 type DropdownProps = {
   label: string
-  items: DropdownItem[]
   value: string
   onChange: (value: string) => void
   disabled?: boolean
@@ -19,13 +29,14 @@ type DropdownProps = {
   popoverPlacement?: SelectStoreProps['placement']
   showLabel?: boolean
   portal?: boolean
-}
+} & ({ items: readonly DropdownItem[]; groups?: never } | { groups: readonly DropdownGroup[]; items?: never })
 
 const Dropdown = ({
   label,
   value,
   onChange,
   items,
+  groups,
   disabled,
   fullWidth,
   classNameOverride = {},
@@ -41,7 +52,25 @@ const Dropdown = ({
 
   const isExpanded = select.useState('open')
 
-  const currentItem = items.find((item) => item.value === value)
+  const currentItem =
+    items?.find((item) => item.value === value) ??
+    groups?.flatMap((group) => group.items).find((item) => item.value === value)
+
+  const renderItem = (item: DropdownItem) => (
+    <SelectItem
+      className="group text-text hover:bg-contrast hover:text-foreground [&[data-active-item]]:bg-info [&[data-active-item]]:text-info-contrast flex min-w-0 cursor-pointer items-center overflow-hidden bg-transparent px-3 py-1.5 text-sm"
+      key={item.value}
+      value={item.value}
+      disabled={item.disabled}
+    >
+      {item.icon ? (
+        <div className="me-3 flex shrink-0">
+          <Icon type={item.icon} className={item.iconClassName ?? ''} size="small" />
+        </div>
+      ) : null}
+      <div className="truncate text-base lg:text-sm">{item.label}</div>
+    </SelectItem>
+  )
 
   return (
     <div
@@ -68,7 +97,7 @@ const Dropdown = ({
       >
         <div className="flex min-w-0 items-center overflow-hidden">
           {currentItem?.icon ? (
-            <div className="mr-2 flex shrink-0">
+            <div className="me-2 flex shrink-0">
               <Icon type={currentItem.icon} className={currentItem.iconClassName ?? ''} size="small" />
             </div>
           ) : null}
@@ -84,21 +113,16 @@ const Dropdown = ({
         )}
         portal={portal}
       >
-        {items.map((item) => (
-          <SelectItem
-            className="group text-text hover:bg-contrast hover:text-foreground [&[data-active-item]]:bg-info [&[data-active-item]]:text-info-contrast flex min-w-0 cursor-pointer items-center overflow-hidden bg-transparent px-3 py-1.5 text-sm"
-            key={item.value}
-            value={item.value}
-            disabled={item.disabled}
-          >
-            {item.icon ? (
-              <div className="mr-3 flex shrink-0">
-                <Icon type={item.icon} className={item.iconClassName ?? ''} size="small" />
-              </div>
-            ) : null}
-            <div className="truncate text-base lg:text-sm">{item.label}</div>
-          </SelectItem>
-        ))}
+        {groups
+          ? groups.map((group) => (
+              <SelectGroup key={group.id} className="border-border border-t pt-1 first:border-t-0 first:pt-0">
+                <SelectGroupLabel className="text-passive-0 px-3 py-1 text-xs font-semibold">
+                  {group.label}
+                </SelectGroupLabel>
+                {group.items.map(renderItem)}
+              </SelectGroup>
+            ))
+          : items?.map(renderItem)}
       </SelectPopover>
     </div>
   )

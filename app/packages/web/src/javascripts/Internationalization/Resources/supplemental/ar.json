@@ -1470,7 +1470,17 @@
     "researchBibliographyCount_zero": "{{count}} الإشارات في النتائج الحالية",
     "researchBibliographyCount_two": "{{count}} الإشارات في النتائج الحالية",
     "researchBibliographyCount_few": "{{count}} الإشارات في النتائج الحالية",
-    "researchBibliographyCount_many": "{{count}} الإشارات في النتائج الحالية"
+    "researchBibliographyCount_many": "{{count}} الإشارات في النتائج الحالية",
+    "noteTypeGroupWriting": "الكتابة",
+    "noteTypeGroupPlanning": "التخطيط",
+    "noteTypeGroupTables": "الجداول وقواعد البيانات",
+    "noteTypeGroupVisual": "التفكير البصري",
+    "noteTypeGroupStudy": "الدراسة",
+    "noteTypeGroupDevelopment": "التطوير",
+    "noteTypeGroupSecurity": "الأمان",
+    "noteTypeGroupInstalled": "المحرّرات المثبّتة",
+    "chooseNoteType": "اختر نوع الملاحظة",
+    "recommendedNoteType": "موصى به"
   },
   "files": {
     "searchAttachmentContents": "البحث عن الملفات",

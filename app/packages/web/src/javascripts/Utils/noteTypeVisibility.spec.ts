@@ -1,10 +1,15 @@
 /** @jest-environment jsdom */
-import { NativeFeatureIdentifier, FeatureStatus } from '@standardnotes/snjs'
+import { NativeFeatureIdentifier, FeatureStatus, NoteType } from '@standardnotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
-import { structuredNoteEditors } from '@/Constants/StructuredNoteEditors'
+import {
+  CalendarEditorIdentifier,
+  CanvasEditorIdentifier,
+  JsSandboxEditorIdentifier,
+  structuredNoteEditors,
+} from '@/Constants/StructuredNoteEditors'
 import { legacyNoteTypesVisible, refreshEditorBehavior } from '@/View/editorBehavior'
 import { createEditorMenuGroups } from './createEditorMenuGroups'
-import { getDropdownItemsForAllEditors } from './DropdownItemsForEditors'
+import { getDropdownItemsForAllEditors, groupEditorDropdownItems } from './DropdownItemsForEditors'
 import { isLegacyNoteEditor, visibleDefaultEditor } from './noteTypeVisibility'
 
 const types = NativeFeatureIdentifier.TYPES
@@ -22,6 +27,12 @@ function fixture() {
       getDefaultEditorIdentifier,
       thirdPartyComponentsForArea: () => [
         { identifier: types.DeprecatedMarkdownMathEditor, displayName: 'Markdown with Math' },
+        {
+          identifier: 'local.test.editor',
+          uuid: '59ca8ef7-1554-49e3-96f9-c012d5c503a0',
+          displayName: 'Custom writing',
+          noteType: NoteType.RichText,
+        },
       ],
     },
   } as unknown as WebApplication
@@ -42,6 +53,32 @@ it('hides all eight legacy editors from creation pickers, including installed co
   expect(defaults.map(({ value }) => value)).toEqual(
     expect.arrayContaining(structuredNoteEditors.map(({ identifier }) => identifier)),
   )
+})
+
+it('groups installed editors by origin and structured editors by purpose, with every option available once', () => {
+  const { application } = fixture()
+  const nativeGroups = createEditorMenuGroups(application, true)
+  expect(nativeGroups.find(({ id }) => id === 'writing')?.items[0].uiFeature.featureIdentifier).toBe(types.SuperEditor)
+  expect(
+    nativeGroups
+      .find(({ id }) => id === 'planning')
+      ?.items.some(({ uiFeature }) => uiFeature.noteType === NoteType.Task),
+  ).toBe(true)
+  expect(
+    nativeGroups.find(({ id }) => id === 'installed')?.items.map(({ uiFeature }) => uiFeature.featureIdentifier),
+  ).toEqual(['local.test.editor'])
+  expect(nativeGroups.find(({ id }) => id === 'study')).toBeUndefined()
+
+  const defaults = getDropdownItemsForAllEditors(application)
+  const groups = groupEditorDropdownItems(defaults, (label) => label)
+  const idsFor = (id: string) => groups.find((group) => group.id === id)?.items.map(({ value }) => value)
+  expect(idsFor('planning')).toContain(CalendarEditorIdentifier)
+  expect(idsFor('visual')).toContain(CanvasEditorIdentifier)
+  expect(idsFor('development')).toContain(JsSandboxEditorIdentifier)
+  expect(idsFor('installed')).toEqual(['local.test.editor'])
+  const groupedIds = groups.flatMap(({ items }) => items.map(({ value }) => value))
+  expect(groupedIds.sort()).toEqual(defaults.map(({ value }) => value).sort())
+  expect(new Set(groupedIds).size).toBe(groupedIds.length)
 })
 
 it('uses Red Note for a hidden legacy default, preserving the saved choice and respecting admin overrides', async () => {

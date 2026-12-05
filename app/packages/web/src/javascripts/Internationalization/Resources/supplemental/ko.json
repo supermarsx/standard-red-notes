@@ -1706,7 +1706,17 @@
     "newFolder": "새로운 폴더",
     "currentStreak": "현재 스트리크",
     "dayWithCount_one": "하루",
-    "dayWithCount_other": "하루"
+    "dayWithCount_other": "하루",
+    "noteTypeGroupWriting": "글쓰기",
+    "noteTypeGroupPlanning": "계획",
+    "noteTypeGroupTables": "표 및 데이터베이스",
+    "noteTypeGroupVisual": "시각적 사고",
+    "noteTypeGroupStudy": "학습",
+    "noteTypeGroupDevelopment": "개발",
+    "noteTypeGroupSecurity": "보안",
+    "noteTypeGroupInstalled": "설치된 편집기",
+    "chooseNoteType": "노트 유형 선택",
+    "recommendedNoteType": "추천"
   },
   "files": {
     "searchAttachmentContents": "검색 파일 콘텐츠",

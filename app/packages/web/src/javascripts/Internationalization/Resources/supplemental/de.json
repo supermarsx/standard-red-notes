@@ -1415,7 +1415,17 @@
     "loadingRevisionHistory": "Laden Revision Geschichte",
     "loadingRevision": "Laden Revision",
     "loadingRevisionComparison": "Ladenvergleich",
-    "expandNotesPanel": "Erweiterung des Notizen Panels"
+    "expandNotesPanel": "Erweiterung des Notizen Panels",
+    "noteTypeGroupWriting": "Schreiben",
+    "noteTypeGroupPlanning": "Planung",
+    "noteTypeGroupTables": "Tabellen und Datenbanken",
+    "noteTypeGroupVisual": "Visuelles Denken",
+    "noteTypeGroupStudy": "Lernen",
+    "noteTypeGroupDevelopment": "Entwicklung",
+    "noteTypeGroupSecurity": "Sicherheit",
+    "noteTypeGroupInstalled": "Installierte Editoren",
+    "chooseNoteType": "Notiztyp auswählen",
+    "recommendedNoteType": "Empfohlen"
   },
   "files": {
     "searchAttachmentContents": "Suchfil Inhalte",

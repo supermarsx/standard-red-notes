@@ -11,9 +11,11 @@ import { WebApplicationInterface } from '@standardnotes/ui-services'
 import { classNames } from '@standardnotes/snjs'
 import { isStructuredNoteEditor, structuredNoteEditors } from '@/Constants/StructuredNoteEditors'
 import { isLegacyNoteEditor } from './noteTypeVisibility'
+import { getEditorPickerGroupId, groupEditorChoices, type EditorPickerGroupId } from './editorPickerGroups'
 
 export type EditorOption = DropdownItem & {
   value: string
+  groupId: EditorPickerGroupId
 }
 
 export function getDropdownItemsForAllEditors(
@@ -31,6 +33,7 @@ export function getDropdownItemsForAllEditors(
         return {
           label: editor.name,
           value: editor.identifier,
+          groupId: getEditorPickerGroupId(editor.identifier, editor.note_type),
           id: NativeFeatureIdentifier.create(editor.identifier).getValue(),
           ...(iconType ? { icon: iconType } : null),
           ...(tint
@@ -53,7 +56,8 @@ export function getDropdownItemsForAllEditors(
         return (
           !isStructuredNoteEditor(component.identifier) &&
           (showLegacy || !isLegacyNoteEditor(component.identifier)) &&
-          (!nativeFeature || nativeFeature.deprecated)
+          (!nativeFeature || nativeFeature.deprecated) &&
+          !options.some((option) => option.value === component.identifier)
         )
       })
       .map((editor): EditorOption => {
@@ -62,17 +66,34 @@ export function getDropdownItemsForAllEditors(
         return {
           label: editor.displayName,
           value: editor.identifier,
+          groupId: getEditorPickerGroupId(
+            editor.identifier,
+            editor.noteType,
+            FindNativeFeature(editor.identifier) === undefined,
+          ),
           ...(iconType ? { icon: iconType } : null),
           ...(tint ? { iconClassName: `text-accessory-tint-${tint}` } : null),
         }
       }),
   )
 
-  options.push(...structuredNoteEditors.map(({ identifier, label, icon }) => ({ label, value: identifier, icon })))
+  options.push(
+    ...structuredNoteEditors.map(({ identifier, label, icon }) => ({
+      label,
+      value: identifier,
+      icon,
+      groupId: getEditorPickerGroupId(identifier),
+    })),
+  )
 
   options.sort((a, b) => {
     return a.label.toLowerCase() < b.label.toLowerCase() ? -1 : 1
   })
 
   return options
+}
+
+export function groupEditorDropdownItems(items: readonly EditorOption[], translate: (key: string) => string) {
+  const grouped = groupEditorChoices(items, (item) => item.groupId)
+  return grouped.map(({ id, labelKey, items }) => ({ id, label: translate(labelKey), items }))
 }

@@ -1430,7 +1430,17 @@
     "minuteCount_many": "{{count}} minutos",
     "matchesVaultRule_many": "{{count}} Las notas existentes coinciden con esta regla.",
     "conflictingVaultRules_many": "{{count}} notas se ajustan a las reglas de la vault conflictiva y mantendrán su vault actual.",
-    "researchBibliographyCount_many": "{{count}} Referencias en los resultados actuales"
+    "researchBibliographyCount_many": "{{count}} Referencias en los resultados actuales",
+    "noteTypeGroupWriting": "Escritura",
+    "noteTypeGroupPlanning": "Planificación",
+    "noteTypeGroupTables": "Tablas y bases de datos",
+    "noteTypeGroupVisual": "Pensamiento visual",
+    "noteTypeGroupStudy": "Estudio",
+    "noteTypeGroupDevelopment": "Desarrollo",
+    "noteTypeGroupSecurity": "Seguridad",
+    "noteTypeGroupInstalled": "Editores instalados",
+    "chooseNoteType": "Elige un tipo de nota",
+    "recommendedNoteType": "Recomendado"
   },
   "files": {
     "searchAttachmentContents": "Buscar archivos de contenido",

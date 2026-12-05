@@ -4,9 +4,11 @@
  * locales fall back to these until translated.
  */
 import notesAndFolders from './notesAndFolders'
+import { noteTypeGroups } from './noteTypeGroups'
 
 const notes = {
   ...notesAndFolders,
+  ...noteTypeGroups,
   // ContentListView
   notesAndFiles: 'Notes & Files',
   selectAllItems: 'Select all items',

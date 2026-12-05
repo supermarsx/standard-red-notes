@@ -1445,7 +1445,17 @@
     "conflictingVaultRules_few": "{{count}} записів відповідає суперечливим правилам вауту і буде зберігати їх поточний ваут.",
     "conflictingVaultRules_many": "{{count}} записів відповідає суперечливим правилам вауту і буде зберігати їх поточний ваут.",
     "researchBibliographyCount_few": "{{count}} Референти в поточних результатах",
-    "researchBibliographyCount_many": "{{count}} Референти в поточних результатах"
+    "researchBibliographyCount_many": "{{count}} Референти в поточних результатах",
+    "noteTypeGroupWriting": "Письмо",
+    "noteTypeGroupPlanning": "Планування",
+    "noteTypeGroupTables": "Таблиці й бази даних",
+    "noteTypeGroupVisual": "Візуальне мислення",
+    "noteTypeGroupStudy": "Навчання",
+    "noteTypeGroupDevelopment": "Розробка",
+    "noteTypeGroupSecurity": "Безпека",
+    "noteTypeGroupInstalled": "Встановлені редактори",
+    "chooseNoteType": "Виберіть тип нотатки",
+    "recommendedNoteType": "Рекомендовано"
   },
   "files": {
     "searchAttachmentContents": "Пошук файлів",

@@ -1415,7 +1415,17 @@
     "loadingRevisionHistory": "Yükleme revizyon geçmişi",
     "loadingRevision": "Yükleme revizyonu",
     "loadingRevisionComparison": "Yükleme Karşılaştırması",
-    "expandNotesPanel": "Not Paneli Genişletme"
+    "expandNotesPanel": "Not Paneli Genişletme",
+    "noteTypeGroupWriting": "Yazma",
+    "noteTypeGroupPlanning": "Planlama",
+    "noteTypeGroupTables": "Tablolar ve veritabanları",
+    "noteTypeGroupVisual": "Görsel düşünme",
+    "noteTypeGroupStudy": "Çalışma",
+    "noteTypeGroupDevelopment": "Geliştirme",
+    "noteTypeGroupSecurity": "Güvenlik",
+    "noteTypeGroupInstalled": "Yüklü düzenleyiciler",
+    "chooseNoteType": "Not türü seçin",
+    "recommendedNoteType": "Önerilen"
   },
   "files": {
     "searchAttachmentContents": "arama dosyası içeriği",

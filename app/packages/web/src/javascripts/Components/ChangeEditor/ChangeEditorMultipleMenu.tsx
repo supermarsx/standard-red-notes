@@ -5,6 +5,7 @@ import { WebApplication } from '@/Application/WebApplication'
 import { STRING_EDIT_LOCKED_ATTEMPT } from '@/Constants/Strings'
 import { usePremiumModal } from '@/Hooks/usePremiumModal'
 import { createEditorMenuGroups } from '@/Utils/createEditorMenuGroups'
+import { getIconAndTintForNoteType } from '@/Utils/Items/Icons/getIconAndTintForNoteType'
 import {
   UIFeature,
   EditorFeatureDescription,
@@ -18,14 +19,11 @@ import { useCallback, useMemo, useState } from 'react'
 import Icon from '../Icon/Icon'
 import Menu from '../Menu/Menu'
 import MenuItem from '../Menu/MenuItem'
-import { EditorMenuGroup } from '../NotesOptions/EditorMenuGroup'
 import { EditorMenuItem } from '../NotesOptions/EditorMenuItem'
 import { SuperNoteImporter } from '../SuperEditor/SuperNoteImporter'
 import { Pill } from '../Preferences/PreferencesComponents/Content'
 import ModalOverlay from '../Modal/ModalOverlay'
 import MenuSection from '../Menu/MenuSection'
-
-const getGroupId = (group: EditorMenuGroup) => group.title.toLowerCase().replace(/\s/, '-')
 
 type Props = {
   application: WebApplication
@@ -116,8 +114,6 @@ const ChangeEditorMultipleMenu = ({ application, notes, setDisableClickOutside }
     ],
   )
 
-  const groupsWithItems = groups.filter((group) => group.items && group.items.length)
-
   const showSuperImporter = itemToBeSelected?.uiFeature.noteType === NoteType.Super && confirmationQueue.length > 0
 
   const closeCurrentSuperNoteImporter = useCallback(() => {
@@ -145,10 +141,11 @@ const ChangeEditorMultipleMenu = ({ application, notes, setDisableClickOutside }
 
   return (
     <>
-      <Menu a11yLabel="Change note type">
-        {groupsWithItems.map((group) => (
-          <MenuSection key={getGroupId(group)}>
+      <Menu a11yLabel={t('changeNoteType')}>
+        {groups.map((group) => (
+          <MenuSection key={group.id} title={t(group.labelKey)}>
             {group.items.map((item) => {
+              const [icon, tint] = getIconAndTintForNoteType(item.uiFeature.noteType)
               const onClickEditorItem = () => {
                 handleMenuSelection(item).catch(console.error)
               }
@@ -160,7 +157,7 @@ const ChangeEditorMultipleMenu = ({ application, notes, setDisableClickOutside }
                 >
                   <div className="flex flex-grow items-center justify-between">
                     <div className={'flex items-center'}>
-                      {group.icon && <Icon type={group.icon} className={`mr-2 ${group.iconClassName}`} />}
+                      <Icon type={icon} className={`me-2 shrink-0 text-accessory-tint-${tint}`} />
                       {item.uiFeature.displayName}
                       {isLegacyNoteEditor(item.uiFeature.featureIdentifier) && (
                         <Pill className="ms-1.5 px-1.5 py-0.5" style="info">

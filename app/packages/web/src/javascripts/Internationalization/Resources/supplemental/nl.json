@@ -1415,7 +1415,17 @@
     "loadingRevisionHistory": "Loading Revision geschiedenis",
     "loadingRevision": "Loading Revision",
     "loadingRevisionComparison": "Loading vergelijking",
-    "expandNotesPanel": "Uitbreiding van de notenpanel"
+    "expandNotesPanel": "Uitbreiding van de notenpanel",
+    "noteTypeGroupWriting": "Schrijven",
+    "noteTypeGroupPlanning": "Planning",
+    "noteTypeGroupTables": "Tabellen en databases",
+    "noteTypeGroupVisual": "Visueel denken",
+    "noteTypeGroupStudy": "Studie",
+    "noteTypeGroupDevelopment": "Ontwikkeling",
+    "noteTypeGroupSecurity": "Beveiliging",
+    "noteTypeGroupInstalled": "Geïnstalleerde editors",
+    "chooseNoteType": "Kies een notitietype",
+    "recommendedNoteType": "Aanbevolen"
   },
   "files": {
     "searchAttachmentContents": "Zoekbestand inhoud",

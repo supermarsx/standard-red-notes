@@ -1706,7 +1706,17 @@
     "newFolder": "新文件夹",
     "currentStreak": "目前流动",
     "dayWithCount_one": "天",
-    "dayWithCount_other": "日子"
+    "dayWithCount_other": "日子",
+    "noteTypeGroupWriting": "写作",
+    "noteTypeGroupPlanning": "规划",
+    "noteTypeGroupTables": "表格和数据库",
+    "noteTypeGroupVisual": "视觉思维",
+    "noteTypeGroupStudy": "学习",
+    "noteTypeGroupDevelopment": "开发",
+    "noteTypeGroupSecurity": "安全",
+    "noteTypeGroupInstalled": "已安装的编辑器",
+    "chooseNoteType": "选择笔记类型",
+    "recommendedNoteType": "推荐"
   },
   "files": {
     "searchAttachmentContents": "搜索文件内容",

@@ -1416,7 +1416,17 @@
     "loadingRevision": "充電レビュー",
     "loadingRevisionComparison": "負荷比較",
     "expandNotesPanel": "広告パネル",
-    "dayWithCount_one": "昼間"
+    "dayWithCount_one": "昼間",
+    "noteTypeGroupWriting": "文章作成",
+    "noteTypeGroupPlanning": "計画",
+    "noteTypeGroupTables": "表とデータベース",
+    "noteTypeGroupVisual": "ビジュアル思考",
+    "noteTypeGroupStudy": "学習",
+    "noteTypeGroupDevelopment": "開発",
+    "noteTypeGroupSecurity": "セキュリティ",
+    "noteTypeGroupInstalled": "インストール済みのエディター",
+    "chooseNoteType": "ノートの種類を選択",
+    "recommendedNoteType": "おすすめ"
   },
   "files": {
     "searchAttachmentContents": "ファイル検索コンテンツ",

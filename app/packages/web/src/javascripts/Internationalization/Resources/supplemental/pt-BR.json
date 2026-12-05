@@ -1289,7 +1289,17 @@
     "minuteCount_many": "{{count}} minutos",
     "matchesVaultRule_many": "{{count}} notas existentes correspondem a esta regra.",
     "conflictingVaultRules_many": "{{count}} notas correspondem a regras em conflito e permanecerão no cofre atual.",
-    "researchBibliographyCount_many": "{{count}} Referências nos resultados atuais"
+    "researchBibliographyCount_many": "{{count}} Referências nos resultados atuais",
+    "noteTypeGroupWriting": "Escrita",
+    "noteTypeGroupPlanning": "Planejamento",
+    "noteTypeGroupTables": "Tabelas e bancos de dados",
+    "noteTypeGroupVisual": "Pensamento visual",
+    "noteTypeGroupStudy": "Estudo",
+    "noteTypeGroupDevelopment": "Desenvolvimento",
+    "noteTypeGroupSecurity": "Segurança",
+    "noteTypeGroupInstalled": "Editores instalados",
+    "chooseNoteType": "Escolha um tipo de nota",
+    "recommendedNoteType": "Recomendado"
   },
   "files": {
     "searchAttachmentContents": "Conteúdo de arquivo de busca",

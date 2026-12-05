@@ -6,9 +6,9 @@ import { Subtitle, Title } from '../../PreferencesComponents/Content'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 import { ChangeEventHandler, useCallback, useEffect, useRef, useState } from 'react'
-import { DropdownItem } from '@/Components/Dropdown/DropdownItem'
+import { useTranslation } from 'react-i18next'
 import { useApplication } from '@/Components/ApplicationProvider'
-import { EditorOption, getDropdownItemsForAllEditors } from '@/Utils/DropdownItemsForEditors'
+import { EditorOption, getDropdownItemsForAllEditors, groupEditorDropdownItems } from '@/Utils/DropdownItemsForEditors'
 import {
   FeatureStatus,
   NativeFeatureIdentifier,
@@ -29,10 +29,11 @@ const HelpPageUrl = 'https://day.js.org/docs/en/display/format#list-of-all-avail
 
 const NewNoteDefaults = () => {
   const application = useApplication()
+  const { t } = useTranslation('notes')
   const premiumModal = usePremiumModal()
   const { showLegacyNoteTypes } = useEditorBehavior(application)
 
-  const [editorItems, setEditorItems] = useState<DropdownItem[]>([])
+  const [editorItems, setEditorItems] = useState<EditorOption[]>([])
   useEffect(() => {
     setEditorItems(getDropdownItemsForAllEditors(application, showLegacyNoteTypes))
   }, [application, showLegacyNoteTypes])
@@ -129,14 +130,14 @@ const NewNoteDefaults = () => {
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>New Note Defaults</Title>
+        <Title>{t('newNoteDefaults')}</Title>
         <div className="mt-2">
           <div>
-            <Subtitle>Note Type</Subtitle>
+            <Subtitle>{t('noteType')}</Subtitle>
             <div className="mt-2">
               <Dropdown
-                label="Select the default note type"
-                items={editorItems}
+                label={t('selectDefaultNoteType')}
+                groups={groupEditorDropdownItems(editorItems, t)}
                 value={defaultEditorIdentifier}
                 onChange={(value) => selectEditorForNewNoteDefault(value as EditorOption['value'])}
               />

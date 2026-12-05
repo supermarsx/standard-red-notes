@@ -1445,7 +1445,17 @@
     "conflictingVaultRules_few": "{{count}} notatek odpowiadają zasadom waltu sprzecznego i będą utrzymywać ich bieżący waltu.",
     "conflictingVaultRules_many": "{{count}} notatek odpowiadają zasadom waltu sprzecznego i będą utrzymywać ich bieżący waltu.",
     "researchBibliographyCount_few": "{{count}} Referencje w aktualnych wynikach",
-    "researchBibliographyCount_many": "{{count}} Referencje w aktualnych wynikach"
+    "researchBibliographyCount_many": "{{count}} Referencje w aktualnych wynikach",
+    "noteTypeGroupWriting": "Pisanie",
+    "noteTypeGroupPlanning": "Planowanie",
+    "noteTypeGroupTables": "Tabele i bazy danych",
+    "noteTypeGroupVisual": "Myślenie wizualne",
+    "noteTypeGroupStudy": "Nauka",
+    "noteTypeGroupDevelopment": "Programowanie",
+    "noteTypeGroupSecurity": "Bezpieczeństwo",
+    "noteTypeGroupInstalled": "Zainstalowane edytory",
+    "chooseNoteType": "Wybierz typ notatki",
+    "recommendedNoteType": "Zalecane"
   },
   "files": {
     "searchAttachmentContents": "Wyszukiwanie zawartości plików",

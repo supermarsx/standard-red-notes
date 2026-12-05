@@ -1,4 +1,17 @@
-import { isStructuredNoteEditor } from '@/Constants/StructuredNoteEditors'
+import {
+  BaseEditorIdentifier,
+  CalendarEditorIdentifier,
+  CanvasEditorIdentifier,
+  FlashcardsEditorIdentifier,
+  isStructuredNoteEditor,
+  JsSandboxEditorIdentifier,
+  KanbanEditorIdentifier,
+  MapEditorIdentifier,
+  structuredNoteEditors,
+  TimelineEditorIdentifier,
+  WebSandboxEditorIdentifier,
+  type StructuredNoteEditorIdentifier,
+} from '@/Constants/StructuredNoteEditors'
 import { useTranslation } from 'react-i18next'
 import { useEditorBehavior } from '@/View/editorBehavior'
 import { isLegacyNoteEditor } from '@/Utils/noteTypeVisibility'
@@ -21,9 +34,10 @@ import {
   PrefDefaults,
 } from '@standardnotes/snjs'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
-import { EditorMenuGroup } from '@/Components/NotesOptions/EditorMenuGroup'
 import { EditorMenuItem } from '@/Components/NotesOptions/EditorMenuItem'
-import { createEditorMenuGroups } from '../../Utils/createEditorMenuGroups'
+import { createEditorMenuItems, getEditorMenuItemGroup } from '@/Utils/createEditorMenuGroups'
+import { getEditorPickerGroupId, groupEditorChoices } from '@/Utils/editorPickerGroups'
+import { getIconAndTintForNoteType } from '@/Utils/Items/Icons/getIconAndTintForNoteType'
 import { reloadFont } from '../NoteView/FontFunctions'
 import { SuperNoteImporter } from '../SuperEditor/SuperNoteImporter'
 import MenuRadioButtonItem from '../Menu/MenuRadioButtonItem'
@@ -31,46 +45,38 @@ import { Pill } from '../Preferences/PreferencesComponents/Content'
 import ModalOverlay from '../Modal/ModalOverlay'
 import SuperNoteConverter from '../SuperEditor/SuperNoteConverter'
 import MenuSection from '../Menu/MenuSection'
-import { CanvasEditorIdentifier } from '../NoteView/CanvasEditor/CanvasEditor'
 import {
   parseCanvasDocument,
   serializeCanvasDocument,
   createEmptyCanvasDocument,
 } from '../NoteView/CanvasEditor/CanvasDocument'
-import { BaseEditorIdentifier } from '../NoteView/BaseEditor/BaseEditor'
 import { parseBaseDocument, serializeBaseDocument, createEmptyBaseDocument } from '../NoteView/BaseEditor/BaseDocument'
-import { JsSandboxEditorIdentifier, WebSandboxEditorIdentifier } from '../NoteView/SandboxEditor/SandboxEditor'
 import {
   parseSandboxDocument,
   serializeSandboxDocument,
   createJsSandboxStarter,
   createWebSandboxStarter,
 } from '../NoteView/SandboxEditor/SandboxDocument'
-import { CalendarEditorIdentifier } from '../NoteView/CalendarEditor/CalendarEditor'
 import {
   parseCalendarDocument,
   serializeCalendarDocument,
   createEmptyCalendarDocument,
 } from '../NoteView/CalendarEditor/CalendarDocument'
-import { KanbanEditorIdentifier } from '../NoteView/KanbanEditor/KanbanEditor'
 import {
   parseKanbanDocument,
   serializeKanbanDocument,
   createKanbanStarter,
 } from '../NoteView/KanbanEditor/KanbanDocument'
-import { TimelineEditorIdentifier } from '../NoteView/TimelineEditor/TimelineEditor'
 import {
   parseTimelineDocument,
   serializeTimelineDocument,
   createEmptyTimelineDocument,
 } from '../NoteView/TimelineEditor/TimelineDocument'
-import { FlashcardsEditorIdentifier } from '../NoteView/FlashcardsEditor/FlashcardsEditor'
 import {
   parseFlashcardsDocument,
   serializeFlashcardsDocument,
   createFlashcardsStarter,
 } from '../NoteView/FlashcardsEditor/FlashcardsDocument'
-import { MapEditorIdentifier } from '../NoteView/MapEditor/MapEditor'
 import { parseMapDocument, serializeMapDocument, createMindMapStarter } from '../NoteView/MapEditor/MapDocument'
 
 type ChangeEditorMenuProps = {
@@ -81,8 +87,6 @@ type ChangeEditorMenuProps = {
   setDisableClickOutside?: (value: boolean) => void
 }
 
-const getGroupId = (group: EditorMenuGroup) => group.title.toLowerCase().replace(/\s/, '-')
-
 const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
   application,
   closeMenu,
@@ -92,29 +96,19 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
 }) => {
   const { showLegacyNoteTypes } = useEditorBehavior(application)
   const { t } = useTranslation('notes')
-  const [groups, setGroups] = useState<EditorMenuGroup[]>([])
+  const [editorItems, setEditorItems] = useState<EditorMenuItem[]>([])
   const [unableToFindEditor, setUnableToFindEditor] = useState(false)
 
   const reloadGroups = useCallback(() => {
-    const groups = createEditorMenuGroups(application, showLegacyNoteTypes)
-    setGroups(groups)
+    const items = createEditorMenuItems(application, showLegacyNoteTypes)
+    setEditorItems(items)
 
     if (
       note?.editorIdentifier &&
       !isStructuredNoteEditor(note.editorIdentifier) &&
       (showLegacyNoteTypes || !isLegacyNoteEditor(note.editorIdentifier))
     ) {
-      let didFindEditor = false
-      for (const group of groups) {
-        for (const item of group.items) {
-          if (item.uiFeature.featureIdentifier === note.editorIdentifier) {
-            didFindEditor = true
-            break
-          }
-        }
-      }
-
-      setUnableToFindEditor(!didFindEditor)
+      setUnableToFindEditor(!items.some((item) => item.uiFeature.featureIdentifier === note.editorIdentifier))
     } else {
       setUnableToFindEditor(false)
     }
@@ -198,8 +192,6 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
     [application],
   )
 
-  const isCanvasSelected = note?.editorIdentifier === CanvasEditorIdentifier
-
   const selectCanvas = useCallback(async () => {
     if (!note) {
       return
@@ -240,8 +232,6 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
     closeMenu()
   }, [application, note, closeMenu])
 
-  const isBaseSelected = note?.editorIdentifier === BaseEditorIdentifier
-
   const selectBase = useCallback(async () => {
     if (!note) {
       return
@@ -281,9 +271,6 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
     setCurrentFeature(undefined)
     closeMenu()
   }, [application, note, closeMenu])
-
-  const isJsSandboxSelected = note?.editorIdentifier === JsSandboxEditorIdentifier
-  const isWebSandboxSelected = note?.editorIdentifier === WebSandboxEditorIdentifier
 
   const selectSandbox = useCallback(
     async (identifier: typeof JsSandboxEditorIdentifier | typeof WebSandboxEditorIdentifier) => {
@@ -332,8 +319,6 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
     [application, note, closeMenu],
   )
 
-  const isCalendarSelected = note?.editorIdentifier === CalendarEditorIdentifier
-
   const selectCalendar = useCallback(async () => {
     if (!note) {
       return
@@ -373,8 +358,6 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
     setCurrentFeature(undefined)
     closeMenu()
   }, [application, note, closeMenu])
-
-  const isKanbanSelected = note?.editorIdentifier === KanbanEditorIdentifier
 
   const selectKanban = useCallback(async () => {
     if (!note) {
@@ -416,8 +399,6 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
     closeMenu()
   }, [application, note, closeMenu])
 
-  const isTimelineSelected = note?.editorIdentifier === TimelineEditorIdentifier
-
   const selectTimeline = useCallback(async () => {
     if (!note) {
       return
@@ -458,8 +439,6 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
     closeMenu()
   }, [application, note, closeMenu])
 
-  const isFlashcardsSelected = note?.editorIdentifier === FlashcardsEditorIdentifier
-
   const selectFlashcards = useCallback(async () => {
     if (!note) {
       return
@@ -499,8 +478,6 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
     setCurrentFeature(undefined)
     closeMenu()
   }, [application, note, closeMenu])
-
-  const isMapSelected = note?.editorIdentifier === MapEditorIdentifier
 
   const selectMap = useCallback(async () => {
     if (!note) {
@@ -651,15 +628,63 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
     setDisableClickOutside?.(false)
   }
 
+  const structuredActions: Record<StructuredNoteEditorIdentifier, () => Promise<void>> = {
+    [CanvasEditorIdentifier]: selectCanvas,
+    [BaseEditorIdentifier]: selectBase,
+    [JsSandboxEditorIdentifier]: () => selectSandbox(JsSandboxEditorIdentifier),
+    [WebSandboxEditorIdentifier]: () => selectSandbox(WebSandboxEditorIdentifier),
+    [CalendarEditorIdentifier]: selectCalendar,
+    [KanbanEditorIdentifier]: selectKanban,
+    [TimelineEditorIdentifier]: selectTimeline,
+    [FlashcardsEditorIdentifier]: selectFlashcards,
+    [MapEditorIdentifier]: selectMap,
+  }
+  const choices = [
+    ...editorItems.map((item) => {
+      const { uiFeature } = item
+      const [icon, tint] = getIconAndTintForNoteType(uiFeature.noteType)
+      const identifier = uiFeature.featureIdentifier
+      const featured = identifier === NativeFeatureIdentifier.TYPES.SuperEditor
+      const checked = isSelected(item)
+      return {
+        identifier,
+        label: uiFeature.displayName,
+        description: uiFeature.description,
+        groupId: getEditorMenuItemGroup(item),
+        icon,
+        iconClassName: `text-accessory-tint-${tint}`,
+        checked,
+        featured,
+        legacy: isLegacyNoteEditor(identifier),
+        recommended: featured && !checked && recommendSuper,
+        select: () => handleMenuSelection(item),
+      }
+    }),
+    ...structuredNoteEditors.map(({ identifier, label, icon, description }) => ({
+      identifier,
+      label,
+      description,
+      groupId: getEditorPickerGroupId(identifier),
+      icon,
+      iconClassName: 'text-neutral',
+      checked: note?.editorIdentifier === identifier,
+      featured: false,
+      legacy: false,
+      recommended: false,
+      select: structuredActions[identifier],
+    })),
+  ]
+  const groups = groupEditorChoices(choices, (choice) => choice.groupId)
+
   return (
     <>
-      <Menu className="pt-0.5 pb-1" a11yLabel="Change note type menu">
+      <Menu className="pt-0.5 pb-1" a11yLabel={t('changeNoteType')}>
         <MenuSection>
-          <div className="py-3 pr-4 md:pt-0 md:pb-1">
+          <div className="py-3 pe-4 md:pt-0 md:pb-1">
             <div className="px-3">
-              <h2 className="text-base font-bold">Choose a note type</h2>
+              <h2 className="text-base font-bold">{t('chooseNoteType')}</h2>
               {unableToFindEditor && (
-                <p className="text-warning mr-2 pt-1 text-xs">
+                <p className="text-warning me-2 pt-1 text-xs">
                   Unable to find system editor for this note. Open Preferences → Plugins to reinstall this editor.
                 </p>
               )}
@@ -667,188 +692,34 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
           </div>
         </MenuSection>
 
-        {groups
-          .filter((group) => group.items && group.items.length)
-          .map((group) => {
-            const groupId = getGroupId(group)
-
-            return (
-              <MenuSection key={groupId}>
-                {group.items.map((menuItem) => {
-                  const onClickEditorItem = () => {
-                    handleMenuSelection(menuItem).catch(console.error)
-                  }
-
-                  return (
-                    <MenuRadioButtonItem
-                      key={menuItem.uiFeature.uniqueIdentifier.value}
-                      onClick={onClickEditorItem}
-                      className={'flex-row-reversed py-2'}
-                      checked={isSelected(menuItem)}
-                      info={menuItem.uiFeature.description}
-                    >
-                      <div className="flex flex-grow items-center justify-between">
-                        <div className={`flex items-center ${group.featured ? 'font-bold' : ''}`}>
-                          {group.icon && <Icon type={group.icon} className={`mr-2 ${group.iconClassName}`} />}
-                          {menuItem.uiFeature.displayName}
-                          {isLegacyNoteEditor(menuItem.uiFeature.featureIdentifier) && (
-                            <Pill className="ms-1.5 px-1.5 py-0.5" style="info">
-                              {t('legacyEditorBadge')}
-                            </Pill>
-                          )}
-                          {menuItem.uiFeature.featureIdentifier === NativeFeatureIdentifier.TYPES.SuperEditor &&
-                            !isSelected(menuItem) &&
-                            recommendSuper && (
-                              <Pill className="px-1.5 py-0.5 text-[0.5625rem]" style="info">
-                                Recommended
-                              </Pill>
-                            )}
-                        </div>
-                      </div>
-                    </MenuRadioButtonItem>
-                  )
-                })}
-              </MenuSection>
-            )
-          })}
-
-        <MenuSection>
-          <MenuRadioButtonItem
-            onClick={() => {
-              selectCanvas().catch(console.error)
-            }}
-            className={'flex-row-reversed py-2'}
-            checked={isCanvasSelected}
-            info={'An infinite board for arranging cards and connecting them with edges.'}
-          >
-            <div className="flex flex-grow items-center justify-between">
-              <div className="flex items-center">
-                <Icon type="editor" className="text-neutral mr-2" />
-                Canvas
-              </div>
-            </div>
-          </MenuRadioButtonItem>
-          <MenuRadioButtonItem
-            onClick={() => {
-              selectBase().catch(console.error)
-            }}
-            className={'flex-row-reversed py-2'}
-            checked={isBaseSelected}
-            info={'A database/table view over your notes with columns, filters, and sorting.'}
-          >
-            <div className="flex flex-grow items-center justify-between">
-              <div className="flex items-center">
-                <Icon type="hashtag" className="text-neutral mr-2" />
-                Base
-              </div>
-            </div>
-          </MenuRadioButtonItem>
-          <MenuRadioButtonItem
-            onClick={() => {
-              selectSandbox(JsSandboxEditorIdentifier).catch(console.error)
-            }}
-            className={'flex-row-reversed py-2'}
-            checked={isJsSandboxSelected}
-            info={'A jsfiddle-like JavaScript playground with a captured console, run in an isolated sandbox.'}
-          >
-            <div className="flex flex-grow items-center justify-between">
-              <div className="flex items-center">
-                <Icon type="code" className="text-neutral mr-2" />
-                JS Sandbox
-              </div>
-            </div>
-          </MenuRadioButtonItem>
-          <MenuRadioButtonItem
-            onClick={() => {
-              selectSandbox(WebSandboxEditorIdentifier).catch(console.error)
-            }}
-            className={'flex-row-reversed py-2'}
-            checked={isWebSandboxSelected}
-            info={'A codepen-like HTML/CSS/JS playground with a live rendered preview, run in an isolated sandbox.'}
-          >
-            <div className="flex flex-grow items-center justify-between">
-              <div className="flex items-center">
-                <Icon type="code" className="text-neutral mr-2" />
-                Web App Sandbox
-              </div>
-            </div>
-          </MenuRadioButtonItem>
-          <MenuRadioButtonItem
-            onClick={() => {
-              selectCalendar().catch(console.error)
-            }}
-            className={'flex-row-reversed py-2'}
-            checked={isCalendarSelected}
-            info={'A month calendar for scheduling and tracking dated events.'}
-          >
-            <div className="flex flex-grow items-center justify-between">
-              <div className="flex items-center">
-                <Icon type="clock" className="text-neutral mr-2" />
-                Calendar
-              </div>
-            </div>
-          </MenuRadioButtonItem>
-          <MenuRadioButtonItem
-            onClick={() => {
-              selectKanban().catch(console.error)
-            }}
-            className={'flex-row-reversed py-2'}
-            checked={isKanbanSelected}
-            info={'A board of columns and cards for tracking work, with drag and move-between-columns.'}
-          >
-            <div className="flex flex-grow items-center justify-between">
-              <div className="flex items-center">
-                <Icon type="dashboard" className="text-neutral mr-2" />
-                Kanban Board
-              </div>
-            </div>
-          </MenuRadioButtonItem>
-          <MenuRadioButtonItem
-            onClick={() => {
-              selectTimeline().catch(console.error)
-            }}
-            className={'flex-row-reversed py-2'}
-            checked={isTimelineSelected}
-            info={'A Gantt-like waterfall of items plotted by their start and end dates.'}
-          >
-            <div className="flex flex-grow items-center justify-between">
-              <div className="flex items-center">
-                <Icon type="history" className="text-neutral mr-2" />
-                Timeline
-              </div>
-            </div>
-          </MenuRadioButtonItem>
-          <MenuRadioButtonItem
-            onClick={() => {
-              selectFlashcards().catch(console.error)
-            }}
-            className={'flex-row-reversed py-2'}
-            checked={isFlashcardsSelected}
-            info={'A deck of front/back cards with an edit mode and a spaced-repetition-lite study mode.'}
-          >
-            <div className="flex flex-grow items-center justify-between">
-              <div className="flex items-center">
-                <Icon type="copy" className="text-neutral mr-2" />
-                Flashcards
-              </div>
-            </div>
-          </MenuRadioButtonItem>
-          <MenuRadioButtonItem
-            onClick={() => {
-              selectMap().catch(console.error)
-            }}
-            className={'flex-row-reversed py-2'}
-            checked={isMapSelected}
-            info={'A node-graph canvas for family trees, mind maps, and diagrams with draggable linked nodes.'}
-          >
-            <div className="flex flex-grow items-center justify-between">
-              <div className="flex items-center">
-                <Icon type="share" className="text-neutral mr-2" />
-                Map
-              </div>
-            </div>
-          </MenuRadioButtonItem>
-        </MenuSection>
+        {groups.map((group) => (
+          <MenuSection key={group.id} title={t(group.labelKey)}>
+            {group.items.map((choice) => (
+              <MenuRadioButtonItem
+                key={choice.identifier}
+                onClick={() => void choice.select().catch(console.error)}
+                className="flex-row-reversed py-2"
+                checked={choice.checked}
+                info={choice.description}
+              >
+                <div className={`flex min-w-0 flex-grow items-center gap-2 ${choice.featured ? 'font-bold' : ''}`}>
+                  <Icon type={choice.icon} className={`shrink-0 ${choice.iconClassName}`} />
+                  <span>{choice.label}</span>
+                  {choice.legacy && (
+                    <Pill className="px-1.5 py-0.5" style="info">
+                      {t('legacyEditorBadge')}
+                    </Pill>
+                  )}
+                  {choice.recommended && (
+                    <Pill className="px-1.5 py-0.5 text-[0.5625rem]" style="info">
+                      {t('recommendedNoteType')}
+                    </Pill>
+                  )}
+                </div>
+              </MenuRadioButtonItem>
+            ))}
+          </MenuSection>
+        ))}
       </Menu>
       <ModalOverlay isOpen={showSuperNoteImporter} close={closeSuperNoteImporter}>
         {note && (
