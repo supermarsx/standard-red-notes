@@ -72,11 +72,15 @@ test('Node build contracts have their own mandatory runner without excluding app
       new RegExp(pattern.replace('<rootDir>', '/web')).test(`/web/${path}`),
     )
   assert.equal(ignored('scripts/GuardTextSizeAdjust.test.cjs'), true)
+  assert.equal(ignored('scripts/standard-sheets-patch/cleanThemeCss.test.mjs'), true)
   assert.equal(ignored('scripts/WebpackBuildLimits.test.cjs'), true)
   assert.equal(ignored('scripts/CssAssetExtraction.test.cjs'), true)
   assert.equal(ignored('src/javascripts/example.spec.tsx'), false)
   assert.equal(ignored('src/javascripts/example.test.ts'), false)
-  assert.equal(scripts['lint:css-compat'], 'node --test scripts/GuardTextSizeAdjust.test.cjs')
+  assert.equal(
+    scripts['lint:css-compat'],
+    'node --test scripts/GuardTextSizeAdjust.test.cjs scripts/standard-sheets-patch/cleanThemeCss.test.mjs',
+  )
   assert.equal(
     scripts['lint:build-config'],
     'node --test scripts/WebpackBuildLimits.test.cjs scripts/CssAssetExtraction.test.cjs',
