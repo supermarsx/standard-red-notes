@@ -642,6 +642,19 @@ describe('AdminUsersTab — authoritative per-user usage', () => {
     // Both storage figures now go through adminHelpers' binary formatter.
     expect(storageReadout()).toContain('2 KB')
     expect(storageReadout()).toContain('4 KB')
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.querySelector('section[aria-label="Utilização de tokens de IA"]')).not.toBeNull()
+      expect(container.textContent).toContain('120 tokens de 300 tokens')
+      expect(container.textContent).toContain('1 evento de utilização registado.')
+      expect(container.textContent).toContain(new Date('2026-08-13T11:00:00.000Z').toLocaleString('pt-PT'))
+      expect(container.textContent).toContain('Recalcular quota de armazenamento')
+      expect(buttonWithText('Corrigir quota')).toBeDefined()
+      expect(application.legacyApi.adminGetUserUsage).toHaveBeenCalledTimes(1)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 })
 

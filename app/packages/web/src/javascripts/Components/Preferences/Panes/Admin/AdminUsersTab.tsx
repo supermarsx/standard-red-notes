@@ -24,6 +24,7 @@ import {
 import { BAN_LABEL_KEYS, describeAdminUsersActiveFilters, SUBSCRIPTION_LABEL_KEYS } from './adminUsersUi'
 import { canonicalRoleLabel } from './adminRolesUi'
 import {
+  type AdminUsageText,
   adminTokenUsageProgress,
   describeAdminTokenRollOff,
   describeAdminTokenWindow,
@@ -139,16 +140,16 @@ type AdminQuotaRecountStatus =
   | { state: 'unchanged'; used: string }
   | { state: 'unread' }
 
-const describeQuotaRecount = (status: AdminQuotaRecountStatus): string => {
+const describeQuotaRecount = (status: AdminQuotaRecountStatus, t: AdminUsageText, seconds: string): string => {
   switch (status.state) {
     case 'watching':
-      return `Recount requested. The stored usage still reads ${status.used}; this panel re-reads it for up to ${ADMIN_QUOTA_RECOUNT_WINDOW_SECONDS} seconds.`
+      return t('adminUserUsageQuotaWatching', { used: status.used, seconds })
     case 'changed':
-      return `Recount requested. The stored usage read ${status.usedBefore} before it and ${status.usedNow} after it.`
+      return t('adminUserUsageQuotaChanged', { before: status.usedBefore, now: status.usedNow })
     case 'unchanged':
-      return `Recount requested. ${ADMIN_QUOTA_RECOUNT_WINDOW_SECONDS} seconds later the stored usage still read ${status.used}. Either that was already right or the recount has not finished: select this user again to re-read it.`
+      return t('adminUserUsageQuotaUnchanged', { used: status.used, seconds })
     case 'unread':
-      return 'Recount requested, but the usage could not be re-read just now. Select this user again to re-read it.'
+      return t('adminUserUsageQuotaUnread')
   }
 }
 
@@ -382,16 +383,24 @@ const TokenWindowSummary: FunctionComponent<{
   label: string
   window: AdminUserTokenUsageWindow
 }> = ({ label, window }) => {
+  const { t, i18n } = useTranslation('settings')
+  const language = i18n.resolvedLanguage
+  const usageText: AdminUsageText = (key, values) => t(key, { ...values })
   const progress = adminTokenUsageProgress(window)
 
   return (
     <div className="border-border flex min-w-0 flex-col gap-1 rounded border p-3">
       <Text className="text-xs font-semibold">{label}</Text>
-      <Text className="tabular-nums">{describeAdminTokenWindow(window)}</Text>
+      <Text className="tabular-nums">{describeAdminTokenWindow(window, usageText, language)}</Text>
       {progress !== null && (
-        <progress aria-label={`${label} token limit used`} className="h-2 w-full" max={100} value={progress} />
+        <progress
+          aria-label={t('adminUserUsageProgress', { window: label })}
+          className="h-2 w-full"
+          max={100}
+          value={progress}
+        />
       )}
-      <Text className="text-passive-1 text-xs">{describeAdminTokenRollOff(window)}</Text>
+      <Text className="text-passive-1 text-xs">{describeAdminTokenRollOff(window, usageText, language)}</Text>
     </div>
   )
 }
@@ -409,6 +418,7 @@ type Props = {
 
 const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden, email, setEmail, user, setUser }) => {
   const { t, i18n } = useTranslation(['settings', 'account', 'common'])
+  const usageText: AdminUsageText = (key, values) => t(key, { ...values })
   const filterId = useId()
   const lookupEmailId = useId()
   const language = i18n.resolvedLanguage
@@ -477,7 +487,9 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
   const [savingTokenLimit, setSavingTokenLimit] = useState<'five-hour' | 'weekly' | null>(null)
   const [userUsage, setUserUsage] = useState<AdminUserUsageResponse | null>(null)
   const [usageLoading, setUsageLoading] = useState(false)
-  const [usageError, setUsageError] = useState<string | null>(null)
+  const [usageError, setUsageError] = useState<
+    'adminUserUsageUnavailableHere' | 'adminUserUsageInvalidResponse' | 'adminUserUsageLoadFailed' | null
+  >(null)
 
   const [banned, setBanned] = useState(false)
   const [banningInProgress, setBanningInProgress] = useState(false)
@@ -608,20 +620,20 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
         if (isErrorResponse(response)) {
           noteIfForbidden(response)
           setUserUsage(null)
-          setUsageError('Usage data is not available on this server.')
+          setUsageError('adminUserUsageUnavailableHere')
           return
         }
         const data = (response as { data?: AdminUserUsageResponse }).data
         if (!data || data.userUuid !== userUuid) {
           setUserUsage(null)
-          setUsageError('The server returned an invalid usage response.')
+          setUsageError('adminUserUsageInvalidResponse')
           return
         }
         setUserUsage(data)
       } catch (error) {
         console.error(error)
         setUserUsage(null)
-        setUsageError('Usage data could not be loaded.')
+        setUsageError('adminUserUsageLoadFailed')
       } finally {
         setUsageLoading(false)
       }
@@ -1164,23 +1176,23 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
         const persistedEnabled = persistedFlags[AI_ENABLED] !== 'false'
         setAiEnabled(persistedEnabled)
         if (persistedEnabled !== nextValue) {
-          addToast({ type: ToastType.Error, message: 'AI access did not persist. The server value was restored.' })
+          addToast({ type: ToastType.Error, message: t('adminUserUsageAccessReverted') })
           return
         }
         addToast({
           type: ToastType.Success,
-          message: `AI access ${nextValue ? 'enabled' : 'disabled'}.`,
+          message: t(nextValue ? 'adminUserUsageAccessOn' : 'adminUserUsageAccessOff'),
         })
       } catch (error) {
         console.error(error)
         setAiEnabled(previous)
-        addToast({ type: ToastType.Error, message: 'Failed to update AI access.' })
+        addToast({ type: ToastType.Error, message: t('adminUserUsageAccessFailed') })
       } finally {
         aiSaveInFlight.current = false
         setSavingAiEnabled(false)
       }
     },
-    [application, user, aiEnabled],
+    [application, user, aiEnabled, t],
   )
 
   const toggleUserFlag = useCallback(
@@ -1222,7 +1234,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
     }
     const rawValue = aiRequestLimit.trim()
     if (rawValue !== '' && (!/^\d+$/.test(rawValue) || !Number.isSafeInteger(Number(rawValue)))) {
-      addToast({ type: ToastType.Error, message: 'Enter a whole-number request limit, or 0 to inherit.' })
+      addToast({ type: ToastType.Error, message: t('adminUserUsageDailyInvalid') })
       return
     }
     setSavingLimit(true)
@@ -1233,31 +1245,30 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
         rawValue === '' || rawValue === '0' ? null : rawValue,
       )
       if (isErrorResponse(response)) {
-        addToast({ type: ToastType.Error, message: 'Failed to update AI request limit.' })
+        addToast({ type: ToastType.Error, message: t('adminUserUsageDailyError') })
         return
       }
-      addToast({ type: ToastType.Success, message: 'AI request limit saved.' })
+      addToast({ type: ToastType.Success, message: t('adminUserUsageDailySaved') })
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to update AI request limit.' })
+      addToast({ type: ToastType.Error, message: t('adminUserUsageDailyError') })
     } finally {
       setSavingLimit(false)
     }
-  }, [application, user, aiRequestLimit])
+  }, [application, user, aiRequestLimit, t])
 
   const saveTokenLimit = useCallback(
     async (
       settingName: typeof AI_FIVE_HOUR_TOKEN_LIMIT | typeof AI_WEEKLY_TOKEN_LIMIT,
       rawInput: string,
       window: 'five-hour' | 'weekly',
-      label: string,
     ) => {
       if (!user) {
         return
       }
       const rawValue = rawInput.trim()
       if (rawValue !== '' && (!/^\d+$/.test(rawValue) || !Number.isSafeInteger(Number(rawValue)))) {
-        addToast({ type: ToastType.Error, message: `Enter a whole-number ${label} token limit, or 0 to inherit.` })
+        addToast({ type: ToastType.Error, message: t('adminUserUsageTokenLimitInvalid') })
         return
       }
       setSavingTokenLimit(window)
@@ -1268,7 +1279,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
           rawValue === '' || rawValue === '0' ? null : rawValue,
         )
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: `Failed to update the ${label} token limit.` })
+          addToast({ type: ToastType.Error, message: t('adminUserUsageTokenLimitError') })
           return
         }
         const savedValue = rawValue === '' || rawValue === '0' ? '' : rawValue
@@ -1277,15 +1288,15 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
         } else {
           setSavedAiWeeklyTokenLimit(savedValue)
         }
-        addToast({ type: ToastType.Success, message: `${label} token limit saved.` })
+        addToast({ type: ToastType.Success, message: t('adminUserUsageTokenLimitSaved') })
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: `Failed to update the ${label} token limit.` })
+        addToast({ type: ToastType.Error, message: t('adminUserUsageTokenLimitError') })
       } finally {
         setSavingTokenLimit(null)
       }
     },
-    [application, user],
+    [application, user, t],
   )
 
   const saveStorageLimit = useCallback(async () => {
@@ -1695,9 +1706,9 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       return
     }
     const confirmed = await confirmDialog({
-      title: 'Recalculate storage quota',
-      text: `Recalculate the storage usage counter for ${user.email} from their actually stored files? Useful when the displayed usage has drifted (e.g. after failed uploads).`,
-      confirmButtonText: 'Recalculate',
+      title: t('adminUserUsageQuotaTitle'),
+      text: t('adminUserUsageQuotaConfirm', { email: user.email }),
+      confirmButtonText: t('adminUserUsageQuotaConfirmAction'),
       confirmButtonStyle: 'info',
     })
     if (!confirmed) {
@@ -1712,13 +1723,13 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       const response = await application.legacyApi.adminFixUserQuota(user.uuid)
       if (isErrorResponse(response)) {
         const message = (response as { data?: { error?: { message?: string } } }).data?.error?.message
-        addToast({ type: ToastType.Error, message: message ?? 'Failed to fix storage quota.' })
+        addToast({ type: ToastType.Error, message: message ?? t('adminUserUsageQuotaFailed') })
         return
       }
       // The server has ACCEPTED the request, which is all this can say: see
       // ADMIN_QUOTA_RECOUNT_REREAD_DELAYS_MS. What was read afterwards goes on
       // the panel, under the button, where it stays.
-      addToast({ type: ToastType.Success, message: `Recount requested for ${user.email}.` })
+      addToast({ type: ToastType.Success, message: t('adminUserUsageQuotaRequested', { email: user.email }) })
       if (panelAtRequest !== flagsLoadGeneration.current) {
         // The panel was loaded again while the request was in flight: another
         // user is on it now, or this one afresh. Reading THIS user's figures
@@ -1753,11 +1764,11 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       void watchQuotaRecount(user.uuid, storage.uploadBytesUsed, generation)
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to fix storage quota.' })
+      addToast({ type: ToastType.Error, message: t('adminUserUsageQuotaFailed') })
     } finally {
       setFixingQuota(false)
     }
-  }, [application, user, storageReading, loadFlags, patchUserRow, watchQuotaRecount])
+  }, [application, user, storageReading, loadFlags, patchUserRow, watchQuotaRecount, t])
 
   return (
     <PreferencesSegment>
@@ -2212,8 +2223,8 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
             <>
               <div className="mt-3 flex items-center justify-between gap-2">
                 <div className="flex flex-col">
-                  <Subtitle>AI access</Subtitle>
-                  <Text>Allow this user to use AI-powered features.</Text>
+                  <Subtitle>{t('adminUserBulkAiAccess')}</Subtitle>
+                  <Text>{t('adminUserUsageAccessHelp')}</Text>
                 </div>
                 <Switch
                   checked={aiEnabled}
@@ -2225,67 +2236,60 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
               <HorizontalSeparator classes="my-3" />
 
               <div className="flex flex-col gap-2">
-                <Subtitle>Daily AI request limit</Subtitle>
-                <Text>
-                  Maximum assistant requests allowed for this user per UTC day. Leave blank or set 0 to inherit the
-                  server-wide daily limit (unlimited when the server-wide limit is 0).
-                </Text>
+                <Subtitle>{t('adminUserUsageDailyTitle')}</Subtitle>
+                <Text>{t('adminUserUsageDailyHelp')}</Text>
                 <div className="mt-1 flex items-center gap-3">
                   <DecoratedInput
                     className={{ container: 'w-40' }}
-                    placeholder="e.g. 1000"
+                    placeholder={t('adminUserUsageDailyExample')}
                     value={aiRequestLimit}
                     onChange={setAiRequestLimit}
                     type="number"
                   />
-                  <Button label="Save limit" onClick={() => void saveRequestLimit()} disabled={savingLimit} />
+                  <Button
+                    label={t('adminUserUsageSaveLimit')}
+                    onClick={() => void saveRequestLimit()}
+                    disabled={savingLimit}
+                  />
                 </div>
               </div>
 
               <HorizontalSeparator classes="my-3" />
 
               <div className="flex flex-col gap-3">
-                <Subtitle>Per-user AI token limits</Subtitle>
-                <Text>
-                  Optional rolling token ceilings for this user. Each window is independent: leave blank or set 0 to
-                  inherit the matching server-wide limit. When both request and token limits are configured, both must
-                  allow the request. Failed or cancelled requests do not consume either allowance.
-                </Text>
+                <Subtitle>{t('adminUserUsageTokenLimits')}</Subtitle>
+                <Text>{t('adminUserUsageTokenLimitsHelp')}</Text>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <div className="flex flex-col gap-2">
-                    <Text className="text-xs font-semibold">Rolling 5 hours</Text>
+                    <Text className="text-xs font-semibold">{t('adminUserUsageFiveHours')}</Text>
                     <div className="flex items-center gap-3">
                       <DecoratedInput
                         className={{ container: 'w-40' }}
-                        placeholder="Inherit"
+                        placeholder={t('adminUserUsageInherit')}
                         value={aiFiveHourTokenLimit}
                         onChange={setAiFiveHourTokenLimit}
                         type="number"
                       />
                       <Button
-                        label={savingTokenLimit === 'five-hour' ? 'Saving…' : 'Save'}
-                        onClick={() =>
-                          void saveTokenLimit(AI_FIVE_HOUR_TOKEN_LIMIT, aiFiveHourTokenLimit, 'five-hour', '5-hour')
-                        }
+                        label={savingTokenLimit === 'five-hour' ? t('adminUserUsageSaving') : t('common:save')}
+                        onClick={() => void saveTokenLimit(AI_FIVE_HOUR_TOKEN_LIMIT, aiFiveHourTokenLimit, 'five-hour')}
                         disabled={savingTokenLimit !== null}
                       />
                     </div>
                   </div>
                   <div className="flex flex-col gap-2">
-                    <Text className="text-xs font-semibold">Rolling 7 days</Text>
+                    <Text className="text-xs font-semibold">{t('adminUserUsageSevenDays')}</Text>
                     <div className="flex items-center gap-3">
                       <DecoratedInput
                         className={{ container: 'w-40' }}
-                        placeholder="Inherit"
+                        placeholder={t('adminUserUsageInherit')}
                         value={aiWeeklyTokenLimit}
                         onChange={setAiWeeklyTokenLimit}
                         type="number"
                       />
                       <Button
-                        label={savingTokenLimit === 'weekly' ? 'Saving…' : 'Save'}
-                        onClick={() =>
-                          void saveTokenLimit(AI_WEEKLY_TOKEN_LIMIT, aiWeeklyTokenLimit, 'weekly', 'weekly')
-                        }
+                        label={savingTokenLimit === 'weekly' ? t('adminUserUsageSaving') : t('common:save')}
+                        onClick={() => void saveTokenLimit(AI_WEEKLY_TOKEN_LIMIT, aiWeeklyTokenLimit, 'weekly')}
                         disabled={savingTokenLimit !== null}
                       />
                     </div>
@@ -2295,19 +2299,18 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
               <HorizontalSeparator classes="my-3" />
 
-              <section aria-label="AI token usage" className="border-border flex flex-col gap-3 rounded border p-3">
+              <section
+                aria-label={t('adminUserUsageTitle')}
+                className="border-border flex flex-col gap-3 rounded border p-3"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 flex-col">
-                    <Subtitle>AI token usage</Subtitle>
-                    <Text>
-                      SRN-side usage for the rolling 5-hour and 7-day limits. Counts can be provider-reported or
-                      estimated; they are not provider billing data. Positive per-user overrides above are reflected in
-                      these effective limits.
-                    </Text>
+                    <Subtitle>{t('adminUserUsageTitle')}</Subtitle>
+                    <Text>{t('adminUserUsageDetail')}</Text>
                   </div>
                   <Button
                     small
-                    label="Refresh usage"
+                    label={t('adminUserUsageRefresh')}
                     onClick={() => void loadUserUsage(user.uuid)}
                     disabled={usageLoading}
                   />
@@ -2316,26 +2319,25 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                 {usageLoading && !userUsage ? (
                   <Spinner className="h-5 w-5" />
                 ) : usageError ? (
-                  <Text>{usageError}</Text>
+                  <Text>{t(usageError)}</Text>
                 ) : userUsage ? (
                   <>
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                       <TokenWindowSummary
-                        label="Rolling 5 hours"
+                        label={t('adminUserUsageFiveHours')}
                         window={withPerUserTokenLimit(userUsage.tokens.fiveHour, savedAiFiveHourTokenLimit)}
                       />
                       <TokenWindowSummary
-                        label="Rolling 7 days"
+                        label={t('adminUserUsageSevenDays')}
                         window={withPerUserTokenLimit(userUsage.tokens.weekly, savedAiWeeklyTokenLimit)}
                       />
                     </div>
 
                     <div className="flex flex-col gap-1">
-                      <Text className="text-xs font-semibold">Retained usage events</Text>
+                      <Text className="text-xs font-semibold">{t('adminUserUsageEvents')}</Text>
                       <Text className="text-passive-1 text-xs">
-                        {describeAdminUsageHistory(userUsage.history)} Only rolling seven-day events are retained; this
-                        is not lifetime history. A rolling window does not reset all at once—its oldest events fall away
-                        individually.
+                        {describeAdminUsageHistory(userUsage.history, usageText, language)}{' '}
+                        {t('adminUserUsageEventsHelp')}
                       </Text>
                     </div>
 
@@ -2344,8 +2346,8 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                         <table className="w-full text-left text-xs">
                           <thead className="border-border border-b">
                             <tr>
-                              <th className="px-3 py-2 font-semibold">Time</th>
-                              <th className="px-3 py-2 text-right font-semibold">Metered tokens</th>
+                              <th className="px-3 py-2 font-semibold">{t('adminUserUsageTime')}</th>
+                              <th className="px-3 py-2 text-right font-semibold">{t('adminUserUsageMeteredTokens')}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -2355,10 +2357,10 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                                 key={`${event.occurredAt}-${index}`}
                               >
                                 <td className="px-3 py-2 whitespace-nowrap">
-                                  {new Date(event.occurredAt).toLocaleString()}
+                                  {new Date(event.occurredAt).toLocaleString(language)}
                                 </td>
                                 <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">
-                                  {formatAdminTokenCount(event.tokens)}
+                                  {formatAdminTokenCount(event.tokens, usageText, language)}
                                 </td>
                               </tr>
                             ))}
@@ -2837,16 +2839,19 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
 
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 flex-col">
-                  <Subtitle>Recalculate storage quota</Subtitle>
+                  <Subtitle>{t('adminUserUsageQuotaTitle')}</Subtitle>
                   <Text>
-                    Recomputes the "storage used" counter from this user's actually stored files. Use when the usage
-                    shown above looks wrong (e.g. after interrupted uploads). The server may finish a moment after it
-                    accepts the request, so this panel keeps re-reading the usage for up to{' '}
-                    {ADMIN_QUOTA_RECOUNT_WINDOW_SECONDS} seconds afterwards.
+                    {t('adminUserUsageQuotaHelp', { seconds: countFormat.format(ADMIN_QUOTA_RECOUNT_WINDOW_SECONDS) })}
                   </Text>
                   {quotaRecount !== null && (
                     <div data-test-id="admin-quota-recount-status" role="status">
-                      <Text className="text-passive-1">{describeQuotaRecount(quotaRecount)}</Text>
+                      <Text className="text-passive-1">
+                        {describeQuotaRecount(
+                          quotaRecount,
+                          usageText,
+                          countFormat.format(ADMIN_QUOTA_RECOUNT_WINDOW_SECONDS),
+                        )}
+                      </Text>
                     </div>
                   )}
                 </div>
@@ -2856,7 +2861,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                   disabled={fixingQuota}
                 >
                   <Icon type="tune" size="small" />
-                  Fix quota
+                  {t('adminUserUsageQuotaAction')}
                 </Button>
               </div>
 
