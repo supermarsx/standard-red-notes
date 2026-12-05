@@ -3,7 +3,9 @@ import {
   KanbanDocument,
   countCards,
   createEmptyKanbanDocument,
+  encodeKanbanPreview,
   parseKanbanDocument,
+  readKanbanPreview,
   serializeKanbanDocument,
 } from './KanbanDocument'
 
@@ -12,6 +14,13 @@ describe('KanbanDocument', () => {
     it('creates a versioned empty document', () => {
       expect(createEmptyKanbanDocument()).toEqual({ version: KANBAN_DOCUMENT_VERSION, title: '', columns: [] })
     })
+  })
+
+  it('decodes both current and legacy list-preview counts without interpreting custom preview text', () => {
+    expect(readKanbanPreview(encodeKanbanPreview(createEmptyKanbanDocument()))).toEqual({ columns: 0, cards: 0 })
+    expect(readKanbanPreview('Kanban: 1 columns, 1 card')).toEqual({ columns: 1, cards: 1 })
+    expect(readKanbanPreview('Kanban: 9999999999999999 columns, 1 card')).toBeUndefined()
+    expect(readKanbanPreview('An ordinary note preview')).toBeUndefined()
   })
 
   describe('serialize/parse round-trip', () => {

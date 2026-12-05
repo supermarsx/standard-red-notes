@@ -26,6 +26,7 @@ import shortcutHelp from './shortcutHelp'
 import adminServerShell from './adminServerShell'
 import adminServiceControls from './adminServiceControls'
 import calendarAggregate from './calendarAggregate'
+import calendarEditor from './calendarEditor'
 import bookmarkAggregate from './bookmarkAggregate'
 import dashboard from './dashboard'
 import constellation from './constellation'
@@ -267,6 +268,7 @@ const settings = {
   reminders: 'Reminders',
   calendar: 'Calendar',
   ...calendarAggregate,
+  ...calendarEditor,
   todos: 'Todos',
   lockAndClear: 'Lock the app and clear unencrypted data from memory',
   openAssistant: 'Open AI assistant',

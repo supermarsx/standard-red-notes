@@ -3,9 +3,18 @@ import { FunctionComponent, useMemo } from 'react'
 import { observer } from 'mobx-react-lite'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { useTranslation } from 'react-i18next'
-import { BaseEditorIdentifier, FlashcardsEditorIdentifier } from '@/Constants/StructuredNoteEditors'
+import {
+  BaseEditorIdentifier,
+  CalendarEditorIdentifier,
+  FlashcardsEditorIdentifier,
+  KanbanEditorIdentifier,
+  MapEditorIdentifier,
+} from '@/Constants/StructuredNoteEditors'
 import { readBasePreview } from '../NoteView/BaseEditor/BaseDocument'
+import { readCalendarPreview } from '../NoteView/CalendarEditor/CalendarDocument'
 import { readFlashcardsPreview } from '../NoteView/FlashcardsEditor/FlashcardsDocument'
+import { readKanbanPreview } from '../NoteView/KanbanEditor/KanbanDocument'
+import { readMapPreview } from '../NoteView/MapEditor/MapDocument'
 
 type Props = {
   item: SNNote
@@ -21,6 +30,29 @@ function FlashcardsPreview({ total, known }: { total: number; known: number }) {
 function BasePreview({ columns, filters }: { columns: number; filters: number }) {
   const { t } = useTranslation('editor')
   return t('basePreview', { name: t('notes:noteTypePickerBase'), columns, filters })
+}
+
+function CalendarPreview({ count }: { count: number }) {
+  const { t } = useTranslation('settings')
+  return t('calendarEditorPreview', { count })
+}
+
+function KanbanPreview({ columns, cards }: { columns: number; cards: number }) {
+  const { t } = useTranslation(['editor', 'notes'])
+  return t('kanbanPreview', {
+    label: t('notes:noteTypePickerKanban'),
+    columns: t('kanbanColumnCount', { count: columns }),
+    cards: t('kanbanCardCount', { count: cards }),
+  })
+}
+
+function MapPreview({ nodes, links }: { nodes: number; links: number }) {
+  const { t } = useTranslation(['editor', 'notes'])
+  return t('mapPreview', {
+    name: t('notes:noteTypePickerMap'),
+    nodes: t('mapNodeCount', { count: nodes }),
+    links: t('mapLinkCount', { count: links }),
+  })
 }
 
 const ListItemNotePreviewText: FunctionComponent<Props> = ({ item, hidePreview, lineLimit = 1 }) => {
@@ -50,6 +82,21 @@ const ListItemNotePreviewText: FunctionComponent<Props> = ({ item, hidePreview, 
       const flashcards = readFlashcardsPreview(item.preview_plain)
       if (flashcards) {
         text = <FlashcardsPreview {...flashcards} />
+      }
+    } else if (item.editorIdentifier === CalendarEditorIdentifier) {
+      const calendar = readCalendarPreview(item.preview_plain)
+      if (calendar) {
+        text = <CalendarPreview {...calendar} />
+      }
+    } else if (item.editorIdentifier === KanbanEditorIdentifier) {
+      const kanban = readKanbanPreview(item.preview_plain)
+      if (kanban) {
+        text = <KanbanPreview {...kanban} />
+      }
+    } else if (item.editorIdentifier === MapEditorIdentifier) {
+      const map = readMapPreview(item.preview_plain)
+      if (map) {
+        text = <MapPreview {...map} />
       }
     }
   }

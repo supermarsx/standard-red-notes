@@ -80,7 +80,8 @@ import {
   serializeFlashcardsDocument,
   createFlashcardsStarter,
 } from '../NoteView/FlashcardsEditor/FlashcardsDocument'
-import { parseMapDocument, serializeMapDocument, createMindMapStarter } from '../NoteView/MapEditor/MapDocument'
+import { parseMapDocument, serializeMapDocument } from '../NoteView/MapEditor/MapDocument'
+import { createLocalizedMindMapStarter } from '../NoteView/MapEditor/MapStarterCopy'
 
 type ChangeEditorMenuProps = {
   application: WebApplication
@@ -382,7 +383,13 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
       noteMutator.noteType = NoteType.Unknown
       noteMutator.editorIdentifier = KanbanEditorIdentifier
       if (!recovered || note.text.length === 0) {
-        noteMutator.text = serializeKanbanDocument(createKanbanStarter())
+        noteMutator.text = serializeKanbanDocument(
+          createKanbanStarter([
+            t('editor:kanbanStarterTodo'),
+            t('editor:kanbanStarterInProgress'),
+            t('editor:kanbanStarterDone'),
+          ]),
+        )
       } else {
         noteMutator.text = serializeKanbanDocument(parseKanbanDocument(note.text).document)
       }
@@ -390,7 +397,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
 
     setCurrentFeature(undefined)
     closeMenu()
-  }, [application, note, closeMenu, copy, confirmReplacement])
+  }, [application, note, closeMenu, copy, confirmReplacement, t])
 
   const selectTimeline = useCallback(async () => {
     if (!note) {
@@ -492,7 +499,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
       noteMutator.noteType = NoteType.Unknown
       noteMutator.editorIdentifier = MapEditorIdentifier
       if (!recovered || note.text.length === 0) {
-        noteMutator.text = serializeMapDocument(createMindMapStarter())
+        noteMutator.text = serializeMapDocument(createLocalizedMindMapStarter())
       } else {
         noteMutator.text = serializeMapDocument(parseMapDocument(note.text).document)
       }

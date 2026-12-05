@@ -41,14 +41,12 @@ export const createEmptyKanbanDocument = (): KanbanDocument => ({
 })
 
 /** A small starter board so a fresh Kanban note isn't a blank slate. */
-export const createKanbanStarter = (): KanbanDocument => ({
+export const createKanbanStarter = (
+  titles: readonly [string, string, string] = ['To Do', 'In Progress', 'Done'],
+): KanbanDocument => ({
   version: KANBAN_DOCUMENT_VERSION,
   title: '',
-  columns: [
-    { id: createKanbanId('col'), title: 'To Do', cards: [] },
-    { id: createKanbanId('col'), title: 'In Progress', cards: [] },
-    { id: createKanbanId('col'), title: 'Done', cards: [] },
-  ],
+  columns: titles.map((title) => ({ id: createKanbanId('col'), title, cards: [] })),
 })
 
 const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
@@ -161,6 +159,23 @@ export const serializeKanbanDocument = (document: KanbanDocument): string => {
 /** Total card count across all columns (used for previews). */
 export const countCards = (document: KanbanDocument): number =>
   document.columns.reduce((sum, column) => sum + column.cards.length, 0)
+
+/** Older clients display this text directly. Current clients translate the counts on read. */
+export function encodeKanbanPreview(document: KanbanDocument): string {
+  const columns = document.columns.length
+  const cards = countCards(document)
+  return `Kanban: ${columns} ${columns === 1 ? 'column' : 'columns'}, ${cards} ${cards === 1 ? 'card' : 'cards'}`
+}
+
+export function readKanbanPreview(preview: string): { columns: number; cards: number } | undefined {
+  const counts = /^Kanban: (\d+) columns?, (\d+) cards?$/.exec(preview)
+  if (!counts) {
+    return undefined
+  }
+  const columns = Number(counts[1])
+  const cards = Number(counts[2])
+  return Number.isSafeInteger(columns) && Number.isSafeInteger(cards) ? { columns, cards } : undefined
+}
 
 let idCounter = 0
 /** Lightweight unique id generator for columns/cards (no crypto dependency). */

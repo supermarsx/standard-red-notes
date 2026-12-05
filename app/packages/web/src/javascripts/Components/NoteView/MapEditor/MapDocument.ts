@@ -43,6 +43,23 @@ export const createEmptyMapDocument = (): MapDocument => ({
   edges: [],
 })
 
+/** Older clients display this text directly. Current clients translate the counts on read. */
+export function encodeMapPreview(document: MapDocument): string {
+  const nodes = document.nodes.length
+  const links = document.edges.length
+  return `Map: ${nodes} ${nodes === 1 ? 'node' : 'nodes'}, ${links} ${links === 1 ? 'link' : 'links'}`
+}
+
+export function readMapPreview(preview: string): { nodes: number; links: number } | undefined {
+  const counts = /^Map: (\d+) nodes?, (\d+) links?$/.exec(preview)
+  if (!counts) {
+    return undefined
+  }
+  const nodes = Number(counts[1])
+  const links = Number(counts[2])
+  return Number.isSafeInteger(nodes) && Number.isSafeInteger(links) ? { nodes, links } : undefined
+}
+
 const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 
 const isString = (value: unknown): value is string => typeof value === 'string'
@@ -279,45 +296,44 @@ export const connectNodes = (doc: MapDocument, from: string, to: string): MapDoc
 // --- templates -------------------------------------------------------------
 
 /** Central root with radial children — a mind map starter. */
-export const createMindMapStarter = (): MapDocument => {
+export const createMindMapStarter = (labels: { root: string; topic: (index: number) => string }): MapDocument => {
   const cx = 400
   const cy = 300
-  const root: MapNode = { id: createMapId('node'), text: 'Central idea', x: cx, y: cy, color: 'info' }
-  const branchLabels = ['Topic 1', 'Topic 2', 'Topic 3', 'Topic 4']
+  const root: MapNode = { id: createMapId('node'), text: labels.root, x: cx, y: cy, color: 'info' }
+  const branchCount = 4
   const radius = 200
   const nodes: MapNode[] = [root]
   const edges: MapEdge[] = []
-  branchLabels.forEach((label, index) => {
-    const angle = (index / branchLabels.length) * Math.PI * 2 - Math.PI / 2
+  for (let index = 0; index < branchCount; index += 1) {
+    const angle = (index / branchCount) * Math.PI * 2 - Math.PI / 2
     const child: MapNode = {
       id: createMapId('node'),
-      text: label,
+      text: labels.topic(index + 1),
       x: Math.round(cx + Math.cos(angle) * radius),
       y: Math.round(cy + Math.sin(angle) * radius),
     }
     nodes.push(child)
     edges.push({ from: root.id, to: child.id })
-  })
+  }
   return normalizeMapDocument(nodes, edges)
 }
 
 /** Top root with generational children — a family-tree starter. */
-export const createFamilyTreeStarter = (): MapDocument => {
-  const root: MapNode = { id: createMapId('node'), text: 'You', x: 400, y: 120, color: 'info' }
-  const parentLabels = ['Parent', 'Parent']
+export const createFamilyTreeStarter = (labels: { root: string; parent: string }): MapDocument => {
+  const root: MapNode = { id: createMapId('node'), text: labels.root, x: 400, y: 120, color: 'info' }
   const nodes: MapNode[] = [root]
   const edges: MapEdge[] = []
-  parentLabels.forEach((label, index) => {
+  for (const x of [280, 520]) {
     const child: MapNode = {
       id: createMapId('node'),
-      text: label,
-      x: 280 + index * 240,
+      text: labels.parent,
+      x,
       y: 280,
       parentId: root.id,
     }
     nodes.push(child)
     edges.push({ from: root.id, to: child.id })
-  })
+  }
   return normalizeMapDocument(nodes, edges)
 }
 

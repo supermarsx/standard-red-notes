@@ -1,0 +1,31 @@
+const mapEditor = {
+  mapPreview: '{{name}} · {{nodes}} · {{links}}',
+  mapPickConnection: 'Choose a node to connect…',
+  mapResetView: 'Reset view',
+  mapArrangeTree: 'Auto-arrange as a tree',
+  mapAddNode: 'Add node',
+  mapRecoveryNotice:
+    'This note’s content could not be read as a map. Its original text is kept until you edit the map.',
+  mapEmpty: 'Empty map',
+  mapEmptyHelp: 'Start with a template or add a node to build your own map.',
+  mapMindTemplate: 'Mind map',
+  mapFamilyTemplate: 'Family tree',
+  mapBlankNode: 'Blank node',
+  mapNodeLabel: 'Node label',
+  mapEditLabel: 'Edit label',
+  mapAddChild: 'Add child node',
+  mapConnect: 'Connect to another node',
+  mapSetColor: 'Set color to {{color}}',
+  mapClearColor: 'Clear {{color}} color',
+  mapDeleteNode: 'Delete node',
+  mapStarterCentralIdea: 'Central idea',
+  mapStarterTopic: 'Topic {{index, number}}',
+  mapStarterYou: 'You',
+  mapStarterParent: 'Parent',
+  mapNodeCount_one: '{{count, number}} node',
+  mapLinkCount_one: '{{count, number}} link',
+  mapNodeCount_other: '{{count, number}} nodes',
+  mapLinkCount_other: '{{count, number}} links',
+}
+
+export default mapEditor

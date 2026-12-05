@@ -1,0 +1,33 @@
+const mapEditor = {
+  mapPreview: '{{name}} · {{nodes}} · {{links}}',
+  mapPickConnection: 'Escolha um nó para ligar…',
+  mapResetView: 'Repor a vista',
+  mapArrangeTree: 'Organizar automaticamente em árvore',
+  mapAddNode: 'Adicionar nó',
+  mapRecoveryNotice:
+    'Não foi possível ler o conteúdo desta nota como um mapa. O texto original é mantido até editar o mapa.',
+  mapEmpty: 'Mapa vazio',
+  mapEmptyHelp: 'Comece com um modelo ou adicione um nó para criar o seu próprio mapa.',
+  mapMindTemplate: 'Mapa mental',
+  mapFamilyTemplate: 'Árvore genealógica',
+  mapBlankNode: 'Nó em branco',
+  mapNodeLabel: 'Rótulo do nó',
+  mapEditLabel: 'Editar rótulo',
+  mapAddChild: 'Adicionar nó filho',
+  mapConnect: 'Ligar a outro nó',
+  mapSetColor: 'Definir cor para {{color}}',
+  mapClearColor: 'Remover a cor {{color}}',
+  mapDeleteNode: 'Eliminar nó',
+  mapStarterCentralIdea: 'Ideia central',
+  mapStarterTopic: 'Tópico {{index, number}}',
+  mapStarterYou: 'Você',
+  mapStarterParent: 'Progenitor',
+  mapNodeCount_one: '{{count, number}} nó',
+  mapLinkCount_one: '{{count, number}} ligação',
+  mapNodeCount_other: '{{count, number}} nós',
+  mapLinkCount_other: '{{count, number}} ligações',
+  mapNodeCount_many: '{{count, number}} nós',
+  mapLinkCount_many: '{{count, number}} ligações',
+}
+
+export default mapEditor

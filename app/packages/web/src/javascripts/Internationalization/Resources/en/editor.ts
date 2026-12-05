@@ -5,6 +5,7 @@
  * become part of the translatable surface.
  */
 import toolbarCommands from './toolbarCommands'
+import kanbanEditor from './kanbanEditor'
 import ribbonAndChecklist from './ribbonAndChecklist'
 import assistantExtras from './assistantExtras'
 import layoutExtras from './layoutExtras'
@@ -19,8 +20,10 @@ import typographyStyleEditor from './typographyStyleEditor'
 import styleGallery from './styleGallery'
 import mermaidFlowBuilder from './mermaidFlowBuilder'
 import mermaidFlowStyleGroups from './mermaidFlowStyleGroups'
+import mapEditor from './mapEditor'
 
 const editor = {
+  ...kanbanEditor,
   ...checklistTotals,
   ...checklistSettings,
   ...tableOfContents,
@@ -32,6 +35,7 @@ const editor = {
   ...styleGallery,
   ...mermaidFlowBuilder,
   ...mermaidFlowStyleGroups,
+  ...mapEditor,
   trackedChanges: 'Tracked changes',
   trackedChangesOpen: 'Open tracked changes',
   trackedChangesClose: 'Close tracked changes',

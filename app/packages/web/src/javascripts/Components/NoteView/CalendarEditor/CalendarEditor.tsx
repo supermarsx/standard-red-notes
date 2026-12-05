@@ -1,9 +1,11 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { classNames } from '@standardnotes/utils'
 import { FunctionComponent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { NoteViewController } from '../Controller/NoteViewController'
 import { useEditorPersistenceDebounce } from '../useEditorPersistenceDebounce'
 import Icon from '@/Components/Icon/Icon'
+import { getLocaleDescriptor } from '@/Internationalization/Locales'
 import {
   CalendarDocument,
   CalendarEvent,
@@ -19,39 +21,32 @@ import {
   mergeCalendarDocuments,
   parseCalendarDocument,
   serializeCalendarDocument,
+  toIsoDate,
   todayIso,
 } from './CalendarDocument'
+import { calendarDate, createCalendarFormatters } from './calendarPresentation'
 import { downloadICS } from '@/Utils/ICS/downloadICS'
 import { calendarEventToICS } from '@/Utils/ICS/icsAdapters'
 
 /** Identifier stored in `note.editorIdentifier` to mark a note as a Calendar note. */
 export { CalendarEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 
-const EVENT_COLORS = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899']
+const EVENT_COLORS = [
+  ['#ef4444', 'notes:paletteRed'],
+  ['#f59e0b', 'notes:paletteOrange'],
+  ['#10b981', 'notes:paletteGreen'],
+  ['#3b82f6', 'notes:paletteBlue'],
+  ['#8b5cf6', 'notes:palettePurple'],
+  ['#ec4899', 'notes:palettePink'],
+] as const
 
-const RECURRENCE_OPTIONS: { value: '' | CalendarRecurrenceFreq; label: string }[] = [
-  { value: '', label: 'Does not repeat' },
-  { value: 'daily', label: 'Daily' },
-  { value: 'weekly', label: 'Weekly' },
-  { value: 'monthly', label: 'Monthly' },
-  { value: 'yearly', label: 'Yearly' },
-]
-
-const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-const MONTH_LABELS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-]
+const RECURRENCE_OPTIONS = [
+  ['', 'calendarEditorNoRepeat'],
+  ['daily', 'editor:scheduleRepeat_daily'],
+  ['weekly', 'editor:scheduleRepeat_weekly'],
+  ['monthly', 'editor:scheduleRepeat_monthly'],
+  ['yearly', 'editor:scheduleRepeat_yearly'],
+] as const
 
 type Props = {
   application: WebApplication
@@ -67,6 +62,9 @@ export const CalendarEditor: FunctionComponent<Props> = ({
   customBackgroundColor,
   customTextColor,
 }) => {
+  const { t, i18n } = useTranslation(['settings', 'editor', 'notes'])
+  const locale = getLocaleDescriptor(i18n.language).code
+  const format = useMemo(() => createCalendarFormatters(locale), [locale])
   const note = useRef(controller.item)
   const initialParse = useMemo(() => parseCalendarDocument(controller.item.text), [controller.item.text])
   const [document, setDocument] = useState<CalendarDocument>(initialParse.document)
@@ -329,8 +327,12 @@ export const CalendarEditor: FunctionComponent<Props> = ({
     }
     const noteTitle = note.current.title
     const noteUuid = note.current.uuid
-    downloadICS(document.events.map((event) => calendarEventToICS(event, noteUuid, noteTitle)))
-  }, [document.events])
+    const labels = {
+      untitled: t('calendarAggregateUntitledEvent'),
+      source: (title: string) => t('calendarEditorExportSource', { title }),
+    }
+    downloadICS(document.events.map((event) => calendarEventToICS(event, noteUuid, noteTitle, labels)))
+  }, [document.events, t])
 
   return (
     <div
@@ -342,43 +344,39 @@ export const CalendarEditor: FunctionComponent<Props> = ({
         <div className="flex min-w-0 items-center gap-2">
           <Icon type="clock" className="text-info flex-shrink-0" />
           <span className="truncate text-sm font-bold">
-            {MONTH_LABELS[view.month]} {view.year}
+            {format.month(calendarDate(toIsoDate(view.year, view.month, 1)))}
           </span>
         </div>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ms-auto flex items-center gap-1">
           <button
             className="hover:bg-default rounded p-1"
             onClick={() => goToMonth(-1)}
-            title="Previous month"
-            data-localize-tooltip=""
-            aria-label="Previous month"
+            title={t('calendarAggregatePreviousMonth')}
+            aria-label={t('calendarAggregatePreviousMonth')}
           >
-            <Icon type="chevron-left" size="small" />
+            <Icon type="chevron-left" size="small" className="rtl:rotate-180" />
           </button>
           <button
             className="hover:bg-default rounded px-2 py-1 text-sm"
             onClick={goToToday}
-            title="Go to today"
-            data-localize-tooltip=""
+            title={t('calendarAggregateGoToToday')}
           >
-            Today
+            {t('calendarAggregateToday')}
           </button>
           <button
             className="hover:bg-default rounded p-1"
             onClick={() => goToMonth(1)}
-            title="Next month"
-            data-localize-tooltip=""
-            aria-label="Next month"
+            title={t('calendarAggregateNextMonth')}
+            aria-label={t('calendarAggregateNextMonth')}
           >
-            <Icon type="chevron-right" size="small" />
+            <Icon type="chevron-right" size="small" className="rtl:rotate-180" />
           </button>
           <button
             className="hover:bg-default rounded p-1 disabled:opacity-40"
             onClick={exportICS}
             disabled={document.events.length === 0}
-            title="Export this calendar's events to .ics"
-            data-localize-tooltip=""
-            aria-label="Export to .ics"
+            title={t('calendarEditorExport')}
+            aria-label={t('calendarEditorExport')}
           >
             <Icon type="download" size="small" />
           </button>
@@ -387,12 +385,9 @@ export const CalendarEditor: FunctionComponent<Props> = ({
 
       {recoveryNotice && (
         <div className="border-warning bg-warning-faded text-accessory-tint-3 flex items-center gap-2 border-b px-3 py-1.5 text-xs">
-          <span>
-            This note's content wasn't recognized as a calendar and a new one was started. Your original text is
-            preserved until you make a change.
-          </span>
-          <button className="ml-auto underline" onClick={() => setRecoveryNotice(false)}>
-            Dismiss
+          <span role="status">{t('calendarEditorRecoveryNotice')}</span>
+          <button className="ms-auto underline" onClick={() => setRecoveryNotice(false)}>
+            {t('notes:flashcardsDismiss')}
           </button>
         </div>
       )}
@@ -400,10 +395,15 @@ export const CalendarEditor: FunctionComponent<Props> = ({
       {/* Month grid (scrolls on small screens). */}
       <div className="min-h-0 flex-grow overflow-auto p-2">
         <div className="grid grid-cols-7 gap-px">
-          {WEEKDAY_LABELS.map((label) => (
-            <div key={label} className="text-passive-1 px-1 py-1 text-center text-xs font-bold tracking-wide uppercase">
-              <span className="hidden sm:inline">{label}</span>
-              <span className="sm:hidden">{label.charAt(0)}</span>
+          {format.weekdays.map(({ day, full, short, narrow }) => (
+            <div key={day} className="text-passive-1 px-1 py-1 text-center text-xs font-bold tracking-wide uppercase">
+              <span className="sr-only">{full}</span>
+              <span aria-hidden="true" className="hidden sm:inline">
+                {short}
+              </span>
+              <span aria-hidden="true" className="sm:hidden">
+                {narrow}
+              </span>
             </div>
           ))}
           {grid.map((cell) => {
@@ -416,21 +416,24 @@ export const CalendarEditor: FunctionComponent<Props> = ({
                 onClick={() => onDayClick(cell.date)}
                 onDoubleClick={() => addEvent(cell.date)}
                 className={classNames(
-                  'flex min-h-[3.5rem] flex-col items-stretch rounded border p-1 text-left align-top transition-colors sm:min-h-[5rem]',
+                  'flex min-h-[3.5rem] flex-col items-stretch rounded border p-1 text-start align-top transition-colors sm:min-h-[5rem]',
                   cell.inMonth ? 'bg-default' : 'bg-contrast text-passive-2',
                   isSelected ? 'border-info' : 'border-border',
                   'hover:border-info',
                 )}
-                title={cell.inMonth ? 'Click to view, double-click to add an event' : undefined}
-                data-localize-tooltip=""
+                aria-pressed={isSelected}
+                aria-current={isToday ? 'date' : undefined}
+                title={cell.inMonth && !isReadonly ? t('calendarEditorDayHint') : undefined}
               >
+                <span className="sr-only">{format.date(calendarDate(cell.date))}</span>
                 <span
+                  aria-hidden="true"
                   className={classNames(
                     'mb-0.5 inline-flex h-5 w-5 items-center justify-center self-start rounded-full text-xs',
                     isToday ? 'bg-info text-info-contrast font-bold' : 'text-passive-1',
                   )}
                 >
-                  {cell.day}
+                  {format.dayNumber(cell.day)}
                 </span>
                 <span className="flex flex-col gap-0.5 overflow-hidden">
                   {dayEvents.slice(0, 3).map((occ) => (
@@ -441,15 +444,16 @@ export const CalendarEditor: FunctionComponent<Props> = ({
                         backgroundColor: occ.event.color ?? 'var(--sn-stylekit-info-color)',
                         color: '#ffffff',
                       }}
-                      title={occ.event.recurrence ? 'Recurring event' : undefined}
-                      data-localize-tooltip=""
+                      title={occ.event.recurrence ? t('calendarEditorRecurringEvent') : undefined}
                     >
-                      {occ.time ? `${occ.time} ` : ''}
-                      {occ.event.title || 'Untitled'}
+                      {occ.time && <>{format.time(occ.time)} </>}
+                      <bdi>{occ.event.title || t('calendarAggregateUntitledEvent')}</bdi>
                     </span>
                   ))}
                   {dayEvents.length > 3 && (
-                    <span className="text-passive-1 px-1 text-[0.625rem]">+{dayEvents.length - 3} more</span>
+                    <span className="text-passive-1 px-1 text-[0.625rem]">
+                      {t('calendarAggregateMore', { count: dayEvents.length - 3 })}
+                    </span>
                   )}
                 </span>
               </button>
@@ -462,7 +466,9 @@ export const CalendarEditor: FunctionComponent<Props> = ({
       {selectedDate && (
         <div className="border-border bg-default max-h-[40%] overflow-auto border-t px-3 py-3">
           <div className="mb-2 flex items-center justify-between">
-            <h3 className="text-sm font-bold">{selectedDate}</h3>
+            <h3 className="text-sm font-bold">
+              <time dateTime={selectedDate}>{format.date(calendarDate(selectedDate))}</time>
+            </h3>
             <div className="flex items-center gap-2">
               {!isReadonly && (
                 <button
@@ -470,22 +476,21 @@ export const CalendarEditor: FunctionComponent<Props> = ({
                   onClick={() => addEvent(selectedDate)}
                 >
                   <Icon type="add" size="small" />
-                  Add event
+                  {t('calendarEditorAddEvent')}
                 </button>
               )}
               <button
                 className="hover:bg-contrast rounded p-1"
                 onClick={() => setSelectedDate(null)}
-                aria-label="Close day"
-                title="Close"
-                data-localize-tooltip=""
+                aria-label={t('calendarAggregateCloseDay')}
+                title={t('calendarAggregateCloseDay')}
               >
                 <Icon type="close" size="small" />
               </button>
             </div>
           </div>
           {selectedEvents.length === 0 && selectedRecurringHits.length === 0 ? (
-            <p className="text-passive-1 text-xs">No events on this day.</p>
+            <p className="text-passive-1 text-xs">{t('calendarEditorNoEvents')}</p>
           ) : (
             <ul className="flex flex-col gap-3">
               {selectedEvents.map((event) => {
@@ -497,7 +502,9 @@ export const CalendarEditor: FunctionComponent<Props> = ({
                       <input
                         className="border-border bg-default text-text min-w-0 flex-grow rounded border px-2 py-1 text-sm disabled:opacity-50"
                         value={event.title}
-                        placeholder="Event title"
+                        placeholder={t('calendarEditorEventTitle')}
+                        aria-label={t('calendarEditorEventTitle')}
+                        dir="auto"
                         disabled={isReadonly}
                         onChange={(e) => updateEvent(event.id, { title: e.target.value })}
                       />
@@ -505,9 +512,8 @@ export const CalendarEditor: FunctionComponent<Props> = ({
                         className="text-danger hover:bg-contrast rounded p-1 disabled:opacity-30"
                         disabled={isReadonly}
                         onClick={() => deleteEvent(event.id)}
-                        title="Delete event"
-                        data-localize-tooltip=""
-                        aria-label="Delete event"
+                        title={t('calendarEditorDeleteEvent')}
+                        aria-label={t('calendarEditorDeleteEvent')}
                       >
                         <Icon type="trash" size="small" />
                       </button>
@@ -515,6 +521,8 @@ export const CalendarEditor: FunctionComponent<Props> = ({
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <input
                         type="date"
+                        lang={locale}
+                        aria-label={t('calendarEditorEventDate')}
                         className="border-border bg-default text-text rounded border px-2 py-1 text-xs disabled:opacity-50"
                         value={event.date}
                         disabled={isReadonly}
@@ -532,16 +540,17 @@ export const CalendarEditor: FunctionComponent<Props> = ({
                           disabled={isReadonly}
                           onChange={(e) => setEventAllDay(event, e.target.checked)}
                         />
-                        All day
+                        {t('calendarEditorAllDay')}
                       </label>
                       {timed && (
                         <input
                           type="time"
+                          lang={locale}
                           className="border-border bg-default text-text rounded border px-2 py-1 text-xs disabled:opacity-50"
                           value={time}
                           disabled={isReadonly}
                           onChange={(e) => e.target.value && setEventTime(event, e.target.value)}
-                          aria-label="Event time"
+                          aria-label={t('calendarEditorEventTime')}
                         />
                       )}
                     </div>
@@ -550,7 +559,7 @@ export const CalendarEditor: FunctionComponent<Props> = ({
                         className="border-border bg-default text-text rounded border px-2 py-1 text-xs disabled:opacity-50"
                         value={event.recurrence?.freq ?? ''}
                         disabled={isReadonly}
-                        aria-label="Repeat"
+                        aria-label={t('editor:scheduleRepeatField')}
                         onChange={(e) =>
                           setEventRecurrence(
                             event,
@@ -559,31 +568,32 @@ export const CalendarEditor: FunctionComponent<Props> = ({
                           )
                         }
                       >
-                        {RECURRENCE_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
+                        {RECURRENCE_OPTIONS.map(([value, key]) => (
+                          <option key={value} value={value}>
+                            {t(key)}
                           </option>
                         ))}
                       </select>
                       {event.recurrence && (
                         <label className="flex items-center gap-1">
-                          every
+                          {t('editor:scheduleEveryField')}
                           <input
                             type="number"
+                            lang={locale}
                             min={1}
                             max={365}
                             className="border-border bg-default text-text w-14 rounded border px-2 py-1 text-xs disabled:opacity-50"
                             value={event.recurrence.interval ?? 1}
                             disabled={isReadonly}
-                            aria-label="Repeat interval"
+                            aria-label={t('calendarEditorRepeatInterval')}
                             onChange={(e) =>
                               setEventRecurrence(event, event.recurrence?.freq ?? 'daily', Number(e.target.value) || 1)
                             }
                           />
                         </label>
                       )}
-                      <div className="ml-auto flex items-center gap-1">
-                        {EVENT_COLORS.map((color) => (
+                      <div className="ms-auto flex items-center gap-1">
+                        {EVENT_COLORS.map(([color, name]) => (
                           <button
                             key={color}
                             className={classNames(
@@ -592,9 +602,9 @@ export const CalendarEditor: FunctionComponent<Props> = ({
                             )}
                             style={{ backgroundColor: color }}
                             disabled={isReadonly}
-                            title="Set color"
-                            data-localize-tooltip=""
-                            aria-label={`Set color ${color}`}
+                            title={t('calendarEditorSetColor', { color: t(name) })}
+                            aria-label={t('calendarEditorSetColor', { color: t(name) })}
+                            aria-pressed={event.color === color}
                             onClick={() => updateEvent(event.id, { color: event.color === color ? undefined : color })}
                           />
                         ))}
@@ -610,10 +620,12 @@ export const CalendarEditor: FunctionComponent<Props> = ({
                 >
                   <Icon type="restore" size="small" className="flex-shrink-0" />
                   <span className="truncate">
-                    {occ.time ? `${occ.time} ` : ''}
-                    {occ.event.title || 'Untitled'}
+                    {occ.time && <>{format.time(occ.time)} </>}
+                    <bdi>{occ.event.title || t('calendarAggregateUntitledEvent')}</bdi>
                   </span>
-                  <span className="ml-auto whitespace-nowrap">(repeats from {occ.event.date})</span>
+                  <span className="ms-auto whitespace-nowrap">
+                    {t('calendarEditorRepeatsFrom', { date: format.date(calendarDate(occ.event.date)) })}
+                  </span>
                 </li>
               ))}
             </ul>

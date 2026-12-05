@@ -7,6 +7,7 @@ import { WebApplication } from '@/Application/WebApplication'
 import Icon from '@/Components/Icon/Icon'
 import { AppPaneId } from '../Panes/AppPaneMetadata'
 import { buildMonthGrid, todayIso } from '../NoteView/CalendarEditor/CalendarDocument'
+import { calendarDate, createCalendarFormatters } from '../NoteView/CalendarEditor/calendarPresentation'
 import { AggregatedCalendarEvent, collectAllCalendarEvents, indexCalendarEventsByDate } from './allCalendarEvents'
 import { downloadICS } from '@/Utils/ICS/downloadICS'
 import { calendarEventToICS } from '@/Utils/ICS/icsAdapters'
@@ -21,29 +22,10 @@ type Props = {
 
 const RECOMPUTE_THROTTLE_MS = 1500
 
-const dateFromCalendarDay = (date: string): Date => new Date(`${date}T00:00:00Z`)
-
 const CalendarAggregateView = forwardRef<HTMLDivElement, Props>(({ application, className, id, children }, ref) => {
   const { t, i18n } = useTranslation('settings')
   const locale = getLocaleDescriptor(i18n.language).code
-  const { weekdays, formatMonth, formatDate, formatDayNumber } = useMemo(() => {
-    // The grid and saved events use Gregorian days. Format those days in the
-    // interface language without shifting them into the device's time zone.
-    const format = (options: Intl.DateTimeFormatOptions) =>
-      new Intl.DateTimeFormat(locale, { ...options, calendar: 'gregory', timeZone: 'UTC' }).format
-    const fullWeekday = format({ weekday: 'long' })
-    const shortWeekday = format({ weekday: 'short' })
-    const narrowWeekday = format({ weekday: 'narrow' })
-    return {
-      weekdays: Array.from({ length: 7 }, (_, index) => {
-        const day = new Date(Date.UTC(2024, 0, index + 7))
-        return { day: day.getUTCDay(), full: fullWeekday(day), short: shortWeekday(day), narrow: narrowWeekday(day) }
-      }),
-      formatMonth: format({ month: 'long', year: 'numeric' }),
-      formatDate: format({ dateStyle: 'full' }),
-      formatDayNumber: new Intl.NumberFormat(locale, { useGrouping: false }).format,
-    }
-  }, [locale])
+  const format = useMemo(() => createCalendarFormatters(locale), [locale])
   const [events, setEvents] = useState<AggregatedCalendarEvent[]>(() =>
     collectAllCalendarEvents(application.items.getItems<SNNote>(ContentType.TYPES.Note)),
   )
@@ -99,10 +81,10 @@ const CalendarAggregateView = forwardRef<HTMLDivElement, Props>(({ application, 
     () =>
       grid.map((cell) => ({
         ...cell,
-        label: formatDate(dateFromCalendarDay(cell.date)),
-        dayNumber: formatDayNumber(cell.day),
+        label: format.date(calendarDate(cell.date)),
+        dayNumber: format.dayNumber(cell.day),
       })),
-    [grid, formatDate, formatDayNumber],
+    [grid, format],
   )
   const monthDate = new Date(0)
   monthDate.setUTCFullYear(view.year, view.month, 1)
@@ -147,8 +129,12 @@ const CalendarAggregateView = forwardRef<HTMLDivElement, Props>(({ application, 
     if (events.length === 0) {
       return
     }
-    downloadICS(events.map(({ event, note }) => calendarEventToICS(event, note.uuid, note.title)))
-  }, [events])
+    const labels = {
+      untitled: untitledEvent,
+      source: (title: string) => t('calendarEditorExportSource', { title }),
+    }
+    downloadICS(events.map(({ event, note }) => calendarEventToICS(event, note.uuid, note.title, labels)))
+  }, [events, t, untitledEvent])
 
   return (
     <div
@@ -160,7 +146,7 @@ const CalendarAggregateView = forwardRef<HTMLDivElement, Props>(({ application, 
         <div className="flex min-w-0 items-center gap-2">
           <Icon type="history" className="text-info flex-shrink-0" />
           <span className="truncate text-base font-bold">
-            {t('calendar')} <span className="text-passive-1">· {formatMonth(monthDate)}</span>
+            {t('calendar')} <span className="text-passive-1">· {format.month(monthDate)}</span>
           </span>
         </div>
         <div className="flex items-center gap-1">
@@ -215,7 +201,7 @@ const CalendarAggregateView = forwardRef<HTMLDivElement, Props>(({ application, 
 
       <div className="min-h-0 flex-grow overflow-auto p-2">
         <div className="grid grid-cols-7 gap-px">
-          {weekdays.map(({ day, full, short, narrow }) => (
+          {format.weekdays.map(({ day, full, short, narrow }) => (
             <div key={day} className="text-passive-1 px-1 py-1 text-center text-xs font-bold tracking-wide uppercase">
               <span className="sr-only">{full}</span>
               <span aria-hidden="true" className="hidden sm:inline">
@@ -282,7 +268,7 @@ const CalendarAggregateView = forwardRef<HTMLDivElement, Props>(({ application, 
         <div className="border-border bg-default max-h-[40%] overflow-auto border-t px-3 py-3">
           <div className="mb-2 flex items-center justify-between">
             <h3 className="text-sm font-bold">
-              <time dateTime={selectedDate}>{formatDate(dateFromCalendarDay(selectedDate))}</time>
+              <time dateTime={selectedDate}>{format.date(calendarDate(selectedDate))}</time>
             </h3>
             <button
               className="hover:bg-contrast rounded p-1"

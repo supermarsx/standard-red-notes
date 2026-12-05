@@ -33,11 +33,17 @@ export const calendarRecurrenceToICS = (recurrence: CalendarRecurrence | undefin
  * exports. The UID namespaces the source note so the same event id across two
  * notes never collides in the exported file.
  */
-export const calendarEventToICS = (event: CalendarEvent, noteUuid: string, noteTitle?: string): ICSEvent => {
+export const calendarEventToICS = (
+  event: CalendarEvent,
+  noteUuid: string,
+  noteTitle?: string,
+  labels?: { untitled: string; source: (title: string) => string },
+): ICSEvent => {
+  const trimmedTitle = noteTitle?.trim()
   const base: ICSEvent = {
     uid: `${noteUuid}-${event.id}@standard-red-notes`,
-    title: event.title || 'Untitled',
-    description: noteTitle?.trim() ? `From: ${noteTitle.trim()}` : undefined,
+    title: event.title || labels?.untitled || 'Untitled',
+    description: trimmedTitle ? (labels?.source(trimmedTitle) ?? `From: ${trimmedTitle}`) : undefined,
     recurrence: calendarRecurrenceToICS(event.recurrence),
   }
 

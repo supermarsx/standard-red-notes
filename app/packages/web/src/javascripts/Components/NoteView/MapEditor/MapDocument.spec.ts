@@ -9,9 +9,11 @@ import {
   createFamilyTreeStarter,
   createMindMapStarter,
   deleteNode,
+  encodeMapPreview,
   moveNode,
   normalizeMapDocument,
   parseMapDocument,
+  readMapPreview,
   serializeMapDocument,
   setNodeColor,
   setNodeText,
@@ -21,6 +23,15 @@ const doc = (nodes: MapDocument['nodes'], edges: MapDocument['edges'] = []): Map
   normalizeMapDocument(nodes, edges)
 
 describe('MapDocument', () => {
+  it('round-trips an older-client preview into numeric counts for localization', () => {
+    const map = doc([{ id: 'root', x: 0, y: 0, text: '' }])
+    expect(encodeMapPreview(map)).toBe('Map: 1 node, 0 links')
+    expect(readMapPreview(encodeMapPreview(map))).toEqual({ nodes: 1, links: 0 })
+    expect(readMapPreview('Map: 2 nodes, 1 link')).toEqual({ nodes: 2, links: 1 })
+    expect(readMapPreview('Map: 99999999999999999999 nodes, 0 links')).toBeUndefined()
+    expect(readMapPreview('Ordinary preview')).toBeUndefined()
+  })
+
   describe('parseMapDocument', () => {
     it('returns an empty map (recovered) for empty/whitespace/null/undefined', () => {
       for (const input of ['', '   ', null, undefined]) {
@@ -238,9 +249,10 @@ describe('MapDocument', () => {
 
   describe('templates', () => {
     it('createMindMapStarter builds a central root with radial children connected by edges', () => {
-      const map = createMindMapStarter()
+      const map = createMindMapStarter({ root: 'Idée centrale', topic: (index) => `Sujet ${index}` })
       expect(map.nodes.length).toBeGreaterThan(1)
       const root = map.nodes[0]
+      expect(map.nodes.map(({ text }) => text)).toEqual(['Idée centrale', 'Sujet 1', 'Sujet 2', 'Sujet 3', 'Sujet 4'])
       // every non-root node has an edge to root, and no parentId (free graph)
       expect(map.edges).toHaveLength(map.nodes.length - 1)
       for (const edge of map.edges) {
@@ -250,9 +262,11 @@ describe('MapDocument', () => {
     })
 
     it('createFamilyTreeStarter builds a top root with parentId children (tree)', () => {
-      const map = createFamilyTreeStarter()
+      const map = createFamilyTreeStarter({ root: 'Vous', parent: 'Parent' })
       const root = map.nodes[0]
       const children = map.nodes.filter((n) => n.parentId === root.id)
+      expect(root.text).toBe('Vous')
+      expect(children.map(({ text }) => text)).toEqual(['Parent', 'Parent'])
       expect(children.length).toBeGreaterThan(0)
       expect(children.every((c) => c.y > root.y)).toBe(true)
     })

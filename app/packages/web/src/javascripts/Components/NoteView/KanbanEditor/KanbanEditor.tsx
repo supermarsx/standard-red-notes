@@ -1,6 +1,8 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { isPayloadSourceRetrieved } from '@standardnotes/snjs'
 import { classNames } from '@standardnotes/utils'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/Internationalization/i18n'
 import {
   DragEvent as ReactDragEvent,
   FunctionComponent,
@@ -21,6 +23,7 @@ import {
   createEmptyKanbanDocument,
   createKanbanId,
   createKanbanStarter,
+  encodeKanbanPreview,
   parseKanbanDocument,
   serializeKanbanDocument,
 } from './KanbanDocument'
@@ -28,7 +31,14 @@ import {
 /** Identifier stored in `note.editorIdentifier` to mark a note as a Kanban board. */
 export { KanbanEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 
-const COLUMN_COLORS = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899']
+const COLUMN_COLORS = [
+  { color: '#ef4444', label: 'kanbanColorRed' },
+  { color: '#f59e0b', label: 'kanbanColorAmber' },
+  { color: '#10b981', label: 'kanbanColorGreen' },
+  { color: '#3b82f6', label: 'kanbanColorBlue' },
+  { color: '#8b5cf6', label: 'kanbanColorPurple' },
+  { color: '#ec4899', label: 'kanbanColorPink' },
+] as const
 
 type Props = {
   application: WebApplication
@@ -46,6 +56,10 @@ export const KanbanEditor: FunctionComponent<Props> = ({
   customBackgroundColor,
   customTextColor,
 }) => {
+  const { t, i18n: translationInstance } = useTranslation(['editor', 'notes'])
+  const isRtl = translationInstance.dir() === 'rtl'
+  const language = translationInstance.resolvedLanguage
+  const numberFormat = useMemo(() => new Intl.NumberFormat(language), [language])
   const note = useRef(controller.item)
   const initialParse = useMemo(() => parseKanbanDocument(controller.item.text), [controller.item.text])
   const [document, setDocument] = useState<KanbanDocument>(initialParse.document)
@@ -60,12 +74,11 @@ export const KanbanEditor: FunctionComponent<Props> = ({
   const persistDocument = useCallback(
     (doc: KanbanDocument) => {
       ignoreNextChange.current = true
-      const cards = countCards(doc)
       void controller.saveAndAwaitLocalPropagation({
         text: serializeKanbanDocument(doc),
         isUserModified: true,
         previews: {
-          previewPlain: `Kanban: ${doc.columns.length} columns, ${cards} ${cards === 1 ? 'card' : 'cards'}`,
+          previewPlain: encodeKanbanPreview(doc),
           previewHtml: undefined,
         },
       })
@@ -117,9 +130,9 @@ export const KanbanEditor: FunctionComponent<Props> = ({
     }
     updateDocument((doc) => ({
       ...doc,
-      columns: [...doc.columns, { id: createKanbanId('col'), title: 'New column', cards: [] }],
+      columns: [...doc.columns, { id: createKanbanId('col'), title: t('kanbanNewColumn'), cards: [] }],
     }))
-  }, [isReadonly, updateDocument])
+  }, [isReadonly, t, updateDocument])
 
   const renameColumn = useCallback(
     (columnId: string, title: string) => {
@@ -284,33 +297,33 @@ export const KanbanEditor: FunctionComponent<Props> = ({
       <div className="border-border bg-contrast flex flex-wrap items-center gap-2 border-b px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
           <Icon type="dashboard" className="text-info flex-shrink-0" />
-          <span className="truncate text-sm font-bold">Kanban</span>
+          <span className="truncate text-sm font-bold">{t('notes:noteTypePickerKanban')}</span>
           <span className="text-neutral truncate text-xs">
-            {document.columns.length} columns · {countCards(document)} cards
+            {t('kanbanSummary', {
+              columns: t('kanbanColumnCount', { count: document.columns.length }),
+              cards: t('kanbanCardCount', { count: countCards(document) }),
+            })}
           </span>
         </div>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ms-auto flex items-center gap-1">
           <button
             className="hover:bg-default flex items-center gap-1 rounded px-2 py-1 text-sm disabled:opacity-50"
             onClick={addColumn}
             disabled={isReadonly}
-            title="Add column"
-            data-localize-tooltip=""
+            title={t('kanbanAddColumn')}
+            aria-label={t('kanbanAddColumn')}
           >
             <Icon type="add" size="small" />
-            <span className="hidden sm:inline">Column</span>
+            <span className="hidden sm:inline">{t('kanbanColumn')}</span>
           </button>
         </div>
       </div>
 
       {recoveryNotice && (
         <div className="border-warning bg-warning-faded text-accessory-tint-3 flex items-center gap-2 border-b px-3 py-1.5 text-xs">
-          <span>
-            This note's content wasn't recognized as a kanban board and a new one was started. Your original text is
-            preserved until you make a change.
-          </span>
-          <button className="ml-auto underline" onClick={() => setRecoveryNotice(false)}>
-            Dismiss
+          <span>{t('kanbanRecoveryNotice')}</span>
+          <button className="ms-auto underline" onClick={() => setRecoveryNotice(false)}>
+            {t('kanbanDismiss')}
           </button>
         </div>
       )}
@@ -319,14 +332,14 @@ export const KanbanEditor: FunctionComponent<Props> = ({
       <div className="min-h-0 flex-grow overflow-auto p-3">
         {document.columns.length === 0 ? (
           <div className="text-neutral flex h-full flex-col items-center justify-center px-6 text-center text-sm">
-            <p className="font-semibold">No columns yet</p>
-            <p>Add a column to start organizing cards.</p>
+            <p className="font-semibold">{t('kanbanNoColumns')}</p>
+            <p>{t('kanbanEmptyHelp')}</p>
             {!isReadonly && (
               <button
                 className="bg-info text-info-contrast mt-3 rounded px-3 py-1.5 text-sm font-semibold hover:opacity-90"
                 onClick={addColumn}
               >
-                Add column
+                {t('kanbanAddColumn')}
               </button>
             )}
           </div>
@@ -357,38 +370,37 @@ export const KanbanEditor: FunctionComponent<Props> = ({
                   <input
                     className="text-text focus:bg-contrast min-w-0 flex-grow rounded bg-transparent px-1 py-0.5 text-sm font-bold outline-none disabled:opacity-50"
                     value={column.title}
-                    placeholder="Column title"
+                    dir="auto"
+                    placeholder={t('kanbanColumnTitle')}
+                    aria-label={t('kanbanColumnTitle')}
                     disabled={isReadonly}
                     onChange={(e) => renameColumn(column.id, e.target.value)}
                   />
-                  <span className="text-passive-1 text-xs">{column.cards.length}</span>
+                  <span className="text-passive-1 text-xs">{numberFormat.format(column.cards.length)}</span>
                   <button
                     className="hover:bg-contrast rounded p-1 disabled:opacity-30"
                     disabled={isReadonly || columnIndex === 0}
                     onClick={() => moveColumn(column.id, -1)}
-                    title="Move column left"
-                    data-localize-tooltip=""
-                    aria-label="Move column left"
+                    title={t('kanbanMoveColumnEarlier')}
+                    aria-label={t('kanbanMoveColumnEarlier')}
                   >
-                    <Icon type="chevron-left" size="small" />
+                    <Icon type={isRtl ? 'chevron-right' : 'chevron-left'} size="small" />
                   </button>
                   <button
                     className="hover:bg-contrast rounded p-1 disabled:opacity-30"
                     disabled={isReadonly || columnIndex === document.columns.length - 1}
                     onClick={() => moveColumn(column.id, 1)}
-                    title="Move column right"
-                    data-localize-tooltip=""
-                    aria-label="Move column right"
+                    title={t('kanbanMoveColumnLater')}
+                    aria-label={t('kanbanMoveColumnLater')}
                   >
-                    <Icon type="chevron-right" size="small" />
+                    <Icon type={isRtl ? 'chevron-left' : 'chevron-right'} size="small" />
                   </button>
                   <button
                     className="text-danger hover:bg-contrast rounded p-1 disabled:opacity-30"
                     disabled={isReadonly}
                     onClick={() => deleteColumn(column.id)}
-                    title="Delete column"
-                    data-localize-tooltip=""
-                    aria-label="Delete column"
+                    title={t('kanbanDeleteColumn')}
+                    aria-label={t('kanbanDeleteColumn')}
                   >
                     <Icon type="trash" size="small" />
                   </button>
@@ -397,7 +409,7 @@ export const KanbanEditor: FunctionComponent<Props> = ({
                 {/* Column color swatches */}
                 {!isReadonly && (
                   <div className="border-border flex items-center gap-1 border-b px-2 py-1">
-                    {COLUMN_COLORS.map((color) => (
+                    {COLUMN_COLORS.map(({ color, label }) => (
                       <button
                         key={color}
                         className={classNames(
@@ -405,9 +417,9 @@ export const KanbanEditor: FunctionComponent<Props> = ({
                           column.color === color ? 'border-info' : 'border-border',
                         )}
                         style={{ backgroundColor: color }}
-                        title="Set column color"
-                        data-localize-tooltip=""
-                        aria-label={`Set column color ${color}`}
+                        title={t('kanbanSetColumnColor', { color: t(label) })}
+                        aria-label={t('kanbanSetColumnColor', { color: t(label) })}
+                        aria-pressed={column.color === color}
                         onClick={() => setColumnColor(column.id, column.color === color ? undefined : color)}
                       />
                     ))}
@@ -431,7 +443,9 @@ export const KanbanEditor: FunctionComponent<Props> = ({
                         className="text-text w-full resize-none bg-transparent text-sm outline-none disabled:opacity-50"
                         rows={2}
                         value={card.text}
-                        placeholder="Card text"
+                        dir="auto"
+                        placeholder={t('kanbanCardText')}
+                        aria-label={t('kanbanCardText')}
                         disabled={isReadonly}
                         onChange={(e) => setCardText(column.id, card.id, e.target.value)}
                       />
@@ -441,28 +455,25 @@ export const KanbanEditor: FunctionComponent<Props> = ({
                             className="hover:bg-default rounded p-1 disabled:opacity-30"
                             disabled={columnIndex === 0}
                             onClick={() => moveCardToColumn(card.id, column.id, -1)}
-                            title="Move card to previous column"
-                            data-localize-tooltip=""
-                            aria-label="Move card to previous column"
+                            title={t('kanbanMoveCardPrevious')}
+                            aria-label={t('kanbanMoveCardPrevious')}
                           >
-                            <Icon type="arrow-left" size="small" />
+                            <Icon type={isRtl ? 'arrow-right' : 'arrow-left'} size="small" />
                           </button>
                           <button
                             className="hover:bg-default rounded p-1 disabled:opacity-30"
                             disabled={columnIndex === document.columns.length - 1}
                             onClick={() => moveCardToColumn(card.id, column.id, 1)}
-                            title="Move card to next column"
-                            data-localize-tooltip=""
-                            aria-label="Move card to next column"
+                            title={t('kanbanMoveCardNext')}
+                            aria-label={t('kanbanMoveCardNext')}
                           >
-                            <Icon type="arrow-right" size="small" />
+                            <Icon type={isRtl ? 'arrow-left' : 'arrow-right'} size="small" />
                           </button>
                           <button
                             className="text-danger hover:bg-default rounded p-1"
                             onClick={() => deleteCard(column.id, card.id)}
-                            title="Delete card"
-                            data-localize-tooltip=""
-                            aria-label="Delete card"
+                            title={t('kanbanDeleteCard')}
+                            aria-label={t('kanbanDeleteCard')}
                           >
                             <Icon type="trash" size="small" />
                           </button>
@@ -476,7 +487,7 @@ export const KanbanEditor: FunctionComponent<Props> = ({
                       onClick={() => addCard(column.id)}
                     >
                       <Icon type="add" size="small" />
-                      Add card
+                      {t('kanbanAddCard')}
                     </button>
                   )}
                 </div>
@@ -489,5 +500,16 @@ export const KanbanEditor: FunctionComponent<Props> = ({
   )
 }
 
-export const initializeKanbanNoteText = (): string => serializeKanbanDocument(createKanbanStarter())
+export const initializeKanbanNoteText = (): string =>
+  serializeKanbanDocument(
+    createKanbanStarter(
+      i18n.isInitialized
+        ? [
+            i18n.t('editor:kanbanStarterTodo'),
+            i18n.t('editor:kanbanStarterInProgress'),
+            i18n.t('editor:kanbanStarterDone'),
+          ]
+        : undefined,
+    ),
+  )
 export const initializeEmptyKanbanNoteText = (): string => serializeKanbanDocument(createEmptyKanbanDocument())

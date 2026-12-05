@@ -1,6 +1,7 @@
 import { act } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { WebApplication } from '@/Application/WebApplication'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { NoteViewController } from '../Controller/NoteViewController'
 import { CUSTOM_EDITOR_PERSIST_DEBOUNCE_MS } from '../useEditorPersistenceDebounce'
 import {
@@ -35,6 +36,11 @@ const event = (id: string, title: string): CalendarEvent => ({ id, date: today, 
 describe('CalendarEditor and a note that changes underneath it', () => {
   let container: HTMLDivElement
   let root: Root
+
+  beforeAll(async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+  })
 
   beforeEach(() => {
     jest.useFakeTimers()

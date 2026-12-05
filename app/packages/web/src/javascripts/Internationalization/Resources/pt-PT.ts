@@ -1,4 +1,5 @@
 import componentRecovery from './pt-PT/componentRecovery'
+import kanbanEditor from './pt-PT/kanbanEditor'
 import achievementSettings from './pt-PT/achievementSettings'
 import notificationCopy from './pt-PT/notificationCopy'
 import linkedItems from './pt-PT/linkedItems'
@@ -47,6 +48,7 @@ import shortcutHelp from './pt-PT/shortcutHelp'
 import adminServerShell from './pt-PT/adminServerShell'
 import adminServiceControls from './pt-PT/adminServiceControls'
 import calendarAggregate from './pt-PT/calendarAggregate'
+import calendarEditor from './pt-PT/calendarEditor'
 import bookmarkAggregate from './pt-PT/bookmarkAggregate'
 import dashboard from './pt-PT/dashboard'
 import constellation from './pt-PT/constellation'
@@ -73,6 +75,7 @@ import sessionControls from './pt-PT/sessionControls'
 import styleGallery from './pt-PT/styleGallery'
 import mermaidFlowBuilder from './pt-PT/mermaidFlowBuilder'
 import mermaidFlowStyleGroups from './pt-PT/mermaidFlowStyleGroups'
+import mapEditor from './pt-PT/mapEditor'
 import { portugueseTooltips } from './pt-PT/tooltips'
 import assistantConnectionModel from './pt-PT/assistantConnectionModel'
 import adminCodexPairing from './pt-PT/adminCodexPairing'
@@ -479,6 +482,7 @@ const ptPT: LocaleResource = {
     reminders: 'Lembretes',
     calendar: 'Calendário',
     ...calendarAggregate,
+    ...calendarEditor,
     todos: 'Tarefas',
     lockAndClear: 'Bloquear a aplicação e limpar os dados não encriptados da memória',
     openAssistant: 'Abrir o assistente de IA',
@@ -594,6 +598,7 @@ const ptPT: LocaleResource = {
     editorPreferenceSaveFailed: 'Não foi possível guardar a preferência do editor.',
   },
   editor: {
+    ...kanbanEditor,
     blockZoomFocused: 'Em foco: {{label}}',
     blockZoomShortcut: '{{action}} ({{key}})',
     blockZoomExit: 'Sair do modo de foco',
@@ -614,6 +619,7 @@ const ptPT: LocaleResource = {
     ...styleGallery,
     ...mermaidFlowBuilder,
     ...mermaidFlowStyleGroups,
+    ...mapEditor,
     ...assistantExtras,
     ...layoutExtras,
     ribbonGroup_pageFlow: 'Fluxo de texto',

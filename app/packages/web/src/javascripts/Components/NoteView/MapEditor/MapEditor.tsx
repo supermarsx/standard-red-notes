@@ -1,6 +1,7 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { isPayloadSourceRetrieved } from '@standardnotes/snjs'
 import { classNames } from '@standardnotes/utils'
+import { useTranslation } from 'react-i18next'
 import {
   FunctionComponent,
   PointerEvent as ReactPointerEvent,
@@ -21,15 +22,15 @@ import {
   autoArrangeTree,
   connectNodes,
   createEmptyMapDocument,
-  createFamilyTreeStarter,
-  createMindMapStarter,
   deleteNode,
+  encodeMapPreview,
   moveNode,
   parseMapDocument,
   serializeMapDocument,
   setNodeColor,
   setNodeText,
 } from './MapDocument'
+import { createLocalizedFamilyTreeStarter, createLocalizedMindMapStarter } from './MapStarterCopy'
 
 /** Identifier stored in `note.editorIdentifier` to mark a note as a Map. */
 export { MapEditorIdentifier } from '@/Constants/StructuredNoteEditors'
@@ -37,7 +38,14 @@ export { MapEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 const NODE_WIDTH = 140
 const NODE_HEIGHT = 56
 
-const NODE_COLORS = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899']
+const NODE_COLORS = [
+  { color: '#ef4444', label: 'notes:paletteRed' },
+  { color: '#f59e0b', label: 'notes:paletteOrange' },
+  { color: '#10b981', label: 'notes:paletteGreen' },
+  { color: '#3b82f6', label: 'notes:paletteBlue' },
+  { color: '#8b5cf6', label: 'notes:palettePurple' },
+  { color: '#ec4899', label: 'notes:palettePink' },
+] as const
 
 type Props = {
   application: WebApplication
@@ -57,6 +65,9 @@ export const MapEditor: FunctionComponent<Props> = ({
   customBackgroundColor,
   customTextColor,
 }) => {
+  const { t, i18n } = useTranslation(['editor', 'notes', 'files', 'common'])
+  const locale = i18n.resolvedLanguage
+  const formatZoom = useMemo(() => new Intl.NumberFormat(locale, { style: 'percent' }), [locale])
   const note = useRef(controller.item)
   const initialParse = useMemo(() => parseMapDocument(controller.item.text), [controller.item.text])
   const [document, setDocument] = useState<MapDocument>(initialParse.document)
@@ -82,9 +93,7 @@ export const MapEditor: FunctionComponent<Props> = ({
         text: serializeMapDocument(doc),
         isUserModified: true,
         previews: {
-          previewPlain: `Map: ${doc.nodes.length} ${doc.nodes.length === 1 ? 'node' : 'nodes'}, ${
-            doc.edges.length
-          } ${doc.edges.length === 1 ? 'link' : 'links'}`,
+          previewPlain: encodeMapPreview(doc),
           previewHtml: undefined,
         },
       })
@@ -219,7 +228,8 @@ export const MapEditor: FunctionComponent<Props> = ({
       if (isReadonly) {
         return
       }
-      updateDocument(() => (template === 'mindmap' ? createMindMapStarter() : createFamilyTreeStarter()))
+      const starter = template === 'mindmap' ? createLocalizedMindMapStarter() : createLocalizedFamilyTreeStarter()
+      updateDocument(() => starter)
     },
     [isReadonly, updateDocument],
   )
@@ -349,32 +359,32 @@ export const MapEditor: FunctionComponent<Props> = ({
       <div className="border-border bg-contrast flex flex-wrap items-center gap-2 border-b px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
           <Icon type="share" className="text-info flex-shrink-0" />
-          <span className="truncate text-sm font-bold">Map</span>
+          <span className="truncate text-sm font-bold">{t('notes:noteTypePickerMap')}</span>
           <span className="text-neutral truncate text-xs">
-            {document.nodes.length} {document.nodes.length === 1 ? 'node' : 'nodes'} · {document.edges.length}{' '}
-            {document.edges.length === 1 ? 'link' : 'links'}
+            {t('mapNodeCount', { count: document.nodes.length })} ·{' '}
+            {t('mapLinkCount', { count: document.edges.length })}
           </span>
         </div>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ms-auto flex items-center gap-1">
           {connectFrom && (
-            <span className="bg-info-faded text-info mr-1 rounded px-2 py-0.5 text-xs">Pick a node to connect…</span>
+            <span role="status" className="bg-info-faded text-info me-1 rounded px-2 py-0.5 text-xs">
+              {t('mapPickConnection')}
+            </span>
           )}
           <button
             className="hover:bg-default rounded p-1"
             onClick={() => setZoom((z) => Math.max(0.3, +(z - 0.1).toFixed(2)))}
-            title="Zoom out"
-            data-localize-tooltip=""
-            aria-label="Zoom out"
+            title={t('files:zoomOut')}
+            aria-label={t('files:zoomOut')}
           >
             <Icon type="subtract" size="small" />
           </button>
-          <span className="text-passive-1 w-10 text-center text-xs">{Math.round(zoom * 100)}%</span>
+          <span className="text-passive-1 min-w-10 text-center text-xs">{formatZoom.format(zoom)}</span>
           <button
             className="hover:bg-default rounded p-1"
             onClick={() => setZoom((z) => Math.min(2.5, +(z + 0.1).toFixed(2)))}
-            title="Zoom in"
-            data-localize-tooltip=""
-            aria-label="Zoom in"
+            title={t('files:zoomIn')}
+            aria-label={t('files:zoomIn')}
           >
             <Icon type="add" size="small" />
           </button>
@@ -384,9 +394,8 @@ export const MapEditor: FunctionComponent<Props> = ({
               setZoom(1)
               setPan({ x: 0, y: 0 })
             }}
-            title="Reset view"
-            data-localize-tooltip=""
-            aria-label="Reset view"
+            title={t('mapResetView')}
+            aria-label={t('mapResetView')}
           >
             <Icon type="restore" size="small" />
           </button>
@@ -396,20 +405,19 @@ export const MapEditor: FunctionComponent<Props> = ({
                 className="hover:bg-default rounded p-1 disabled:opacity-50"
                 onClick={handleAutoArrange}
                 disabled={isEmpty}
-                title="Auto-arrange as tree"
-                data-localize-tooltip=""
-                aria-label="Auto-arrange as tree"
+                title={t('mapArrangeTree')}
+                aria-label={t('mapArrangeTree')}
               >
                 <Icon type="menu-arrow-down-alt" size="small" />
               </button>
               <button
                 className="hover:bg-default flex items-center gap-1 rounded px-2 py-1 text-sm"
                 onClick={handleAddNode}
-                title="Add node"
-                data-localize-tooltip=""
+                title={t('mapAddNode')}
+                aria-label={t('mapAddNode')}
               >
                 <Icon type="add" size="small" />
-                <span className="hidden sm:inline">Node</span>
+                <span className="hidden sm:inline">{t('mapAddNode')}</span>
               </button>
             </>
           )}
@@ -418,12 +426,9 @@ export const MapEditor: FunctionComponent<Props> = ({
 
       {recoveryNotice && (
         <div className="border-warning bg-warning-faded text-accessory-tint-3 flex items-center gap-2 border-b px-3 py-1.5 text-xs">
-          <span>
-            This note's content wasn't recognized as a map and a new one was started. Your original text is preserved
-            until you make a change.
-          </span>
-          <button className="ml-auto underline" onClick={() => setRecoveryNotice(false)}>
-            Dismiss
+          <span role="status">{t('mapRecoveryNotice')}</span>
+          <button className="ms-auto underline" onClick={() => setRecoveryNotice(false)}>
+            {t('common:close')}
           </button>
         </div>
       )}
@@ -503,34 +508,40 @@ type EmptyStateProps = {
   onAddNode: () => void
 }
 
-const EmptyState: FunctionComponent<EmptyStateProps> = ({ isReadonly, onTemplate, onAddNode }) => (
-  <div className="text-neutral flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-sm">
-    <p className="font-semibold">Empty map</p>
-    <p>Start from a template, or add a node and build it yourself.</p>
-    {!isReadonly && (
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <button
-          className="bg-info text-info-contrast rounded px-3 py-1.5 text-sm font-semibold hover:opacity-90"
-          onClick={() => onTemplate('mindmap')}
-        >
-          Mind map
-        </button>
-        <button
-          className="bg-info text-info-contrast rounded px-3 py-1.5 text-sm font-semibold hover:opacity-90"
-          onClick={() => onTemplate('family')}
-        >
-          Family tree
-        </button>
-        <button
-          className="border-border bg-contrast hover:border-info rounded border px-3 py-1.5 text-sm font-semibold"
-          onClick={onAddNode}
-        >
-          Blank node
-        </button>
-      </div>
-    )}
-  </div>
-)
+const EmptyState: FunctionComponent<EmptyStateProps> = ({ isReadonly, onTemplate, onAddNode }) => {
+  const { t } = useTranslation('editor')
+
+  return (
+    <div className="text-neutral flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-sm">
+      <p className="font-semibold">{t('mapEmpty')}</p>
+      {!isReadonly && (
+        <>
+          <p>{t('mapEmptyHelp')}</p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <button
+              className="bg-info text-info-contrast rounded px-3 py-1.5 text-sm font-semibold hover:opacity-90"
+              onClick={() => onTemplate('mindmap')}
+            >
+              {t('mapMindTemplate')}
+            </button>
+            <button
+              className="bg-info text-info-contrast rounded px-3 py-1.5 text-sm font-semibold hover:opacity-90"
+              onClick={() => onTemplate('family')}
+            >
+              {t('mapFamilyTemplate')}
+            </button>
+            <button
+              className="border-border bg-contrast hover:border-info rounded border px-3 py-1.5 text-sm font-semibold"
+              onClick={onAddNode}
+            >
+              {t('mapBlankNode')}
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
 
 // --- node box --------------------------------------------------------------
 
@@ -565,6 +576,7 @@ const MapNodeBox: FunctionComponent<MapNodeBoxProps> = ({
   onSetColor,
   onDelete,
 }) => {
+  const { t } = useTranslation(['editor', 'notes'])
   const accent = node.color
   return (
     <div className="absolute" style={{ left: node.x, top: node.y, width: NODE_WIDTH }} onPointerDown={onPointerDown}>
@@ -574,7 +586,7 @@ const MapNodeBox: FunctionComponent<MapNodeBoxProps> = ({
           selected || connectSource ? 'border-info' : 'border-border',
         )}
         style={{
-          borderLeft: accent ? `4px solid ${accent}` : undefined,
+          borderInlineStart: accent ? `4px solid ${accent}` : undefined,
           cursor: isReadonly ? 'default' : 'move',
         }}
       >
@@ -585,7 +597,9 @@ const MapNodeBox: FunctionComponent<MapNodeBoxProps> = ({
               className="bg-contrast text-text w-full resize-none rounded p-1 text-xs outline-none"
               rows={2}
               value={node.text}
-              placeholder="Label"
+              placeholder={t('mapNodeLabel')}
+              aria-label={t('mapNodeLabel')}
+              dir="auto"
               onChange={(event) => onChangeText(event.target.value)}
               onBlur={onStopEditing}
               onPointerDown={(event) => event.stopPropagation()}
@@ -597,8 +611,8 @@ const MapNodeBox: FunctionComponent<MapNodeBoxProps> = ({
               }}
             />
           ) : (
-            <span className="text-text block text-xs break-words">
-              {node.text || <span className="text-passive-2 italic">Label</span>}
+            <span className="text-text block text-xs break-words" dir="auto">
+              {node.text || <span className="text-passive-2 italic">{t('mapNodeLabel')}</span>}
             </span>
           )}
         </div>
@@ -609,52 +623,50 @@ const MapNodeBox: FunctionComponent<MapNodeBoxProps> = ({
           <button
             className="hover:bg-default rounded p-1"
             onClick={onStartEditing}
-            title="Edit label"
-            data-localize-tooltip=""
-            aria-label="Edit label"
+            title={t('mapEditLabel')}
+            aria-label={t('mapEditLabel')}
           >
             <Icon type="pencil" size="small" />
           </button>
           <button
             className="hover:bg-default rounded p-1"
             onClick={onAddChild}
-            title="Add child"
-            data-localize-tooltip=""
-            aria-label="Add child"
+            title={t('mapAddChild')}
+            aria-label={t('mapAddChild')}
           >
             <Icon type="add" size="small" />
           </button>
           <button
             className={classNames('hover:bg-default rounded p-1', connectSource && 'bg-info text-info-contrast')}
             onClick={onConnect}
-            title="Connect to another node"
-            data-localize-tooltip=""
-            aria-label="Connect to another node"
+            title={t('mapConnect')}
+            aria-label={t('mapConnect')}
+            aria-pressed={connectSource}
           >
             <Icon type="link" size="small" />
           </button>
           <div className="flex items-center gap-0.5">
-            {NODE_COLORS.map((color) => (
-              <button
-                key={color}
-                className={classNames(
-                  'h-4 w-4 rounded-full border',
-                  node.color === color ? 'border-info' : 'border-border',
-                )}
-                style={{ backgroundColor: color }}
-                onClick={() => onSetColor(node.color === color ? undefined : color)}
-                title="Set color"
-                data-localize-tooltip=""
-                aria-label={`Set color ${color}`}
-              />
-            ))}
+            {NODE_COLORS.map(({ color, label }) => {
+              const isSelected = node.color === color
+              const colorAction = t(isSelected ? 'mapClearColor' : 'mapSetColor', { color: t(label) })
+              return (
+                <button
+                  key={color}
+                  className={classNames('h-4 w-4 rounded-full border', isSelected ? 'border-info' : 'border-border')}
+                  style={{ backgroundColor: color }}
+                  onClick={() => onSetColor(isSelected ? undefined : color)}
+                  title={colorAction}
+                  aria-label={colorAction}
+                  aria-pressed={isSelected}
+                />
+              )
+            })}
           </div>
           <button
             className="text-danger hover:bg-default rounded p-1"
             onClick={onDelete}
-            title="Delete node"
-            data-localize-tooltip=""
-            aria-label="Delete node"
+            title={t('mapDeleteNode')}
+            aria-label={t('mapDeleteNode')}
           >
             <Icon type="trash" size="small" />
           </button>
@@ -664,5 +676,5 @@ const MapNodeBox: FunctionComponent<MapNodeBoxProps> = ({
   )
 }
 
-export const initializeMapNoteText = (): string => serializeMapDocument(createMindMapStarter())
+export const initializeMapNoteText = (): string => serializeMapDocument(createLocalizedMindMapStarter())
 export const initializeEmptyMapNoteText = (): string => serializeMapDocument(createEmptyMapDocument())

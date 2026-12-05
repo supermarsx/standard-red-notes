@@ -14,6 +14,10 @@ const enGB: typeof en = {
   },
   editor: {
     ...en.editor,
+    mapSetColor: 'Set colour to {{color}}',
+    mapClearColor: 'Clear {{color}} colour',
+    kanbanEmptyHelp: 'Add a column to start organising cards.',
+    kanbanSetColumnColor: 'Set column colour to {{color}}',
     styleEditorSwatch: 'Choose colour for {{field}}',
     styleEditorBorderColor: 'Border colour',
     styleEditorMarkerColor: 'Marker colour',
@@ -113,8 +117,10 @@ const enGB: typeof en = {
   },
   settings: {
     ...en.settings,
+    calendarEditorSetColor: 'Set colour to {{color}}',
     accountProfileOrganization: 'Organisation',
-    homeWelcomeHelp: 'Choose a note as your home page, or add cards that open your favourite notes, folders, and views.',
+    homeWelcomeHelp:
+      'Choose a note as your home page, or add cards that open your favourite notes, folders, and views.',
     homeCustomize: 'Customise home',
     homeCustomizeAction: 'Customise',
     homeMissingNote: 'Choose a home note in Customise home.',

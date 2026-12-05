@@ -863,6 +863,11 @@ export const toIsoDate = (year: number, month: number, day: number): string =>
 /** ISO YYYY-MM-DD for "today" (local time). */
 export const todayIso = (now: Date = new Date()): string => toIsoDate(now.getFullYear(), now.getMonth(), now.getDate())
 
+export function readCalendarPreview(preview: string): { count: number } | undefined {
+  const match = /^Calendar: (\d+) events?$/.exec(preview)
+  return match ? { count: Number(match[1]) } : undefined
+}
+
 /**
  * Build a 6-row x 7-col (42 cell) month grid for the given year/month (0-based).
  * Leading cells are filled from the previous month, trailing from the next, so
