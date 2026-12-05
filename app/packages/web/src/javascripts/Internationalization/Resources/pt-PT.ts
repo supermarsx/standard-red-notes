@@ -6,6 +6,7 @@ import documentationChrome from './pt-PT/documentationChrome'
 import type { LocaleResource } from './en'
 import appUpdateNotice from './pt-PT/appUpdateNotice'
 import notesAndFolders from './pt-PT/notesAndFolders'
+import audioRecorder from './pt-PT/audioRecorder'
 import noteTypeGroups from './pt-PT/noteTypeGroups'
 import noteTypePickerDetails from './pt-PT/noteTypePickerDetails'
 import flashcards from './pt-PT/flashcards'
@@ -1485,6 +1486,7 @@ const ptPT: LocaleResource = {
     ...notesAndFolders,
     ...noteTypeGroups,
     ...noteTypePickerDetails,
+    ...audioRecorder,
     ...flashcards,
     ...researchLibrary,
     expandNotesPanel: 'Expandir o painel de notas',

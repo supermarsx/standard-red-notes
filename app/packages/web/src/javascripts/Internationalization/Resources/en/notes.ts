@@ -4,6 +4,7 @@
  * locales fall back to these until translated.
  */
 import notesAndFolders from './notesAndFolders'
+import audioRecorder from './audioRecorder'
 import { noteTypeGroups } from './noteTypeGroups'
 import noteTypePickerDetails from './noteTypePickerDetails'
 import flashcards from './flashcards'
@@ -11,6 +12,7 @@ import researchLibrary from './researchLibrary'
 
 const notes = {
   ...notesAndFolders,
+  ...audioRecorder,
   ...noteTypeGroups,
   ...noteTypePickerDetails,
   ...flashcards,

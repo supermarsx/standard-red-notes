@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { SNNote } from '@standardnotes/snjs'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
 import { WebApplication } from '@/Application/WebApplication'
 import { FilesController } from '@/Controllers/FilesController'
 import { AudioRecorder } from '@/Controllers/Moments/AudioRecorder'
 import { formatDateAndTimeForNote } from '@/Utils/DateUtils'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import Modal from '../Modal/Modal'
 import ModalOverlay from '../Modal/ModalOverlay'
 import Icon from '../Icon/Icon'
@@ -26,18 +28,29 @@ type Props = {
   close: () => void
 }
 
-function formatDuration(ms: number): string {
-  const totalSeconds = Math.floor(ms / 1000)
-  const minutes = Math.floor(totalSeconds / 60)
-  const seconds = totalSeconds % 60
-  return `${minutes}:${seconds.toString().padStart(2, '0')}`
-}
+const phaseLabels = {
+  idle: 'audioRecorderIdle',
+  recording: 'audioRecorderRecording',
+  paused: 'audioRecorderPaused',
+  recorded: 'audioRecorderReady',
+} as const
 
 function extensionFor(blob: Blob): string {
   return inferFileName(blob).replace(/^recording/, '')
 }
 
 const AudioRecorderContent = observer(({ application, filesController, note, close }: Omit<Props, 'isOpen'>) => {
+  const { t, i18n } = useTranslation(['notes', 'common', 'settings'])
+  const locale = i18n.resolvedLanguage ?? i18n.language
+  const [minutesFormat, secondsFormat] = useMemo(
+    () => [
+      new Intl.NumberFormat(locale, { useGrouping: false }),
+      new Intl.NumberFormat(locale, { minimumIntegerDigits: 2 }),
+    ],
+    [locale],
+  )
+  const transcriptId = useId()
+  const unavailableId = useId()
   const sttAvailability = useMemo(() => getSttAvailability(application), [application])
   const sttDecision = useMemo(() => decideSttBackend(sttAvailability), [sttAvailability])
   // Resolved STT model id; empty string means the request omits `model` and the
@@ -49,11 +62,11 @@ const AudioRecorderContent = observer(({ application, filesController, note, clo
   const [phase, setPhase] = useState<'idle' | 'recording' | 'paused' | 'recorded'>('idle')
   const [elapsed, setElapsed] = useState(0)
   const [recorded, setRecorded] = useState<Blob | null>(null)
-  const [permissionError, setPermissionError] = useState<string | null>(null)
+  const [permissionError, setPermissionError] = useState<'denied' | { detail: string } | null>(null)
 
   const [transcribing, setTranscribing] = useState(false)
   const [transcript, setTranscript] = useState('')
-  const [transcribeError, setTranscribeError] = useState<string | null>(null)
+  const [transcribeError, setTranscribeError] = useState<'empty' | { detail: string } | null>(null)
   const abortRef = useRef<AbortController | null>(null)
 
   const recordedUrl = useMemo(() => (recorded ? URL.createObjectURL(recorded) : null), [recorded])
@@ -94,13 +107,11 @@ const AudioRecorderContent = observer(({ application, filesController, note, clo
     try {
       await recorder.initialize()
     } catch (error) {
-      const message =
+      setPermissionError(
         error instanceof DOMException && error.name === 'NotAllowedError'
-          ? 'Microphone permission was denied. Allow mic access to record.'
-          : error instanceof Error
-            ? error.message
-            : String(error)
-      setPermissionError(message)
+          ? 'denied'
+          : { detail: error instanceof Error ? error.message : String(error) },
+      )
       return
     }
     recorderRef.current = recorder
@@ -153,13 +164,13 @@ const AudioRecorderContent = observer(({ application, filesController, note, clo
     } else {
       const uploaded = await filesController.uploadNewFile(file, { note })
       if (!uploaded) {
-        addToast({ type: ToastType.Error, message: 'Could not save the recording.' })
+        addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('notes:audioRecorderSaveFailed') }))
         return
       }
     }
-    addToast({ type: ToastType.Success, message: 'Recording attached to note.' })
+    addLocalizedToast({ type: ToastType.Success }, () => ({ message: i18n.t('notes:audioRecorderSaved') }))
     close()
-  }, [recorded, note, filesController, close])
+  }, [recorded, note, filesController, close, i18n])
 
   const transcribe = useCallback(async () => {
     if (!recorded || sttDecision.backend !== 'model') {
@@ -174,10 +185,10 @@ const AudioRecorderContent = observer(({ application, filesController, note, clo
       const text = await transcribeWithModel(application, recorded, { signal: controller.signal })
       setTranscript(text)
       if (!text) {
-        setTranscribeError('The endpoint returned an empty transcript.')
+        setTranscribeError('empty')
       }
     } catch (error) {
-      setTranscribeError(error instanceof Error ? error.message : String(error))
+      setTranscribeError({ detail: error instanceof Error ? error.message : String(error) })
     } finally {
       setTranscribing(false)
       abortRef.current = null
@@ -192,35 +203,33 @@ const AudioRecorderContent = observer(({ application, filesController, note, clo
     // tile renders the same editor ids, and an unscoped insert lands in the first one.
     const ok = insertTextIntoActiveEditor(transcript.trim() + ' ', { noteUuid: note.uuid })
     if (ok) {
-      addToast({ type: ToastType.Success, message: 'Transcript inserted into the note.' })
+      addLocalizedToast({ type: ToastType.Success }, () => ({ message: i18n.t('notes:audioRecorderInserted') }))
       close()
     } else {
-      addToast({
-        type: ToastType.Error,
-        message: 'Could not find a focused editor. Click in the note, then insert.',
-      })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('notes:audioRecorderEditorMissing') }))
     }
-  }, [transcript, note, close])
+  }, [transcript, note, close, i18n])
 
   const copyTranscript = useCallback(async () => {
     try {
-      await navigator?.clipboard?.writeText(transcript)
-      addToast({ type: ToastType.Success, message: 'Transcript copied.' })
+      await navigator.clipboard.writeText(transcript)
+      addLocalizedToast({ type: ToastType.Success }, () => ({ message: i18n.t('notes:audioRecorderCopied') }))
     } catch {
-      addToast({ type: ToastType.Error, message: 'Could not copy to clipboard.' })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('settings:copyToClipboardFailed') }))
     }
-  }, [transcript])
+  }, [transcript, i18n])
 
   const canTranscribe = sttDecision.backend === 'model'
+  const elapsedSeconds = Math.floor(elapsed / 1000)
 
   return (
     <Modal
-      title="Record audio"
+      title={t('audioRecorderTitle')}
       className="p-4"
       close={close}
       actions={[
         {
-          label: 'Close',
+          label: t('common:close'),
           type: 'cancel',
           onClick: () => {
             recorderRef.current?.cancel()
@@ -234,37 +243,36 @@ const AudioRecorderContent = observer(({ application, filesController, note, clo
       <div className="flex flex-col gap-4">
         {!supported && (
           <div className="border-danger bg-danger-faded rounded border border-solid p-3 text-sm">
-            Audio recording is not supported in this browser.
+            {t('audioRecorderUnsupported')}
           </div>
         )}
 
         {/* Data-exposure notice for transcription. */}
         {canTranscribe && (
           <div className="border-warning bg-warning-faded rounded border border-solid p-3 text-sm">
-            <div className="text-warning font-semibold">Transcription sends audio to your AI endpoint</div>
-            <p className="mt-1">
-              Choosing “Transcribe” uploads this recording to your configured Direct-mode AI endpoint (
+            <div className="text-warning font-semibold">{t('audioRecorderPrivacyHeading')}</div>
+            <p className="mt-1">{t('audioRecorderPrivacyHelp')}</p>
+            <p>
               {transcriptionModel ? (
-                <>
-                  model <code>{transcriptionModel}</code>
-                </>
+                <Trans
+                  t={t}
+                  i18nKey="audioRecorderModel"
+                  components={{ modelId: <code dir="ltr">{transcriptionModel}</code> }}
+                />
               ) : (
-                <>using the server’s default model</>
+                t('audioRecorderModelDefault')
               )}
-              ) for speech-to-text. Saving the recording to the note does not send it anywhere except your own Standard
-              Red Notes file storage.
             </p>
           </div>
         )}
 
         {/* Recorder controls */}
         <div className="border-border flex flex-col items-center gap-3 rounded border p-4">
-          <div className="font-mono text-3xl tabular-nums">{formatDuration(elapsed)}</div>
-          <div className="text-passive-0 text-xs">
-            {phase === 'recording' && 'Recording…'}
-            {phase === 'paused' && 'Paused'}
-            {phase === 'recorded' && 'Recorded. Save to note or transcribe.'}
-            {phase === 'idle' && 'Press Record to start.'}
+          <div className="font-mono text-3xl tabular-nums" dir="ltr">
+            {minutesFormat.format(Math.floor(elapsedSeconds / 60))}:{secondsFormat.format(elapsedSeconds % 60)}
+          </div>
+          <div className="text-passive-0 text-xs" aria-live="polite">
+            {t(phaseLabels[phase])}
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-2">
@@ -275,7 +283,7 @@ const AudioRecorderContent = observer(({ application, filesController, note, clo
                 disabled={!supported}
               >
                 <Icon type="mic" size="small" />
-                Record
+                {t('audioRecorderRecord')}
               </button>
             )}
             {phase === 'recording' && (
@@ -285,14 +293,14 @@ const AudioRecorderContent = observer(({ application, filesController, note, clo
                   onClick={pauseRecording}
                 >
                   <Icon type="menu-close" size="small" />
-                  Pause
+                  {t('audioRecorderPause')}
                 </button>
                 <button
                   className="bg-danger text-danger-contrast flex items-center gap-1 rounded px-3 py-1.5 text-sm font-semibold"
                   onClick={() => void stopRecording()}
                 >
                   <Icon type="close" size="small" />
-                  Stop
+                  {t('audioRecorderStop')}
                 </button>
               </>
             )}
@@ -303,14 +311,14 @@ const AudioRecorderContent = observer(({ application, filesController, note, clo
                   onClick={resumeRecording}
                 >
                   <Icon type="forward-ios" size="small" />
-                  Resume
+                  {t('audioRecorderResume')}
                 </button>
                 <button
                   className="bg-danger text-danger-contrast flex items-center gap-1 rounded px-3 py-1.5 text-sm font-semibold"
                   onClick={() => void stopRecording()}
                 >
                   <Icon type="close" size="small" />
-                  Stop
+                  {t('audioRecorderStop')}
                 </button>
               </>
             )}
@@ -320,12 +328,16 @@ const AudioRecorderContent = observer(({ application, filesController, note, clo
                 onClick={discard}
               >
                 <Icon type="trash-filled" size="small" />
-                Discard
+                {t('audioRecorderDiscard')}
               </button>
             )}
           </div>
 
-          {permissionError && <p className="text-danger text-sm">{permissionError}</p>}
+          {permissionError && (
+            <p className="text-danger text-sm" role="alert">
+              {permissionError === 'denied' ? t('audioRecorderMicDenied') : permissionError.detail}
+            </p>
+          )}
         </div>
 
         {/* Playback + actions for a finished recording */}
@@ -338,25 +350,34 @@ const AudioRecorderContent = observer(({ application, filesController, note, clo
                 onClick={() => void saveToNote()}
               >
                 <Icon type="link" size="small" />
-                Save to note
+                {t('audioRecorderSave')}
               </button>
               <button
                 className="border-border flex items-center gap-1 rounded border px-3 py-1.5 text-sm disabled:opacity-50"
                 onClick={() => void transcribe()}
                 disabled={!canTranscribe || transcribing}
-                title={canTranscribe ? undefined : sttDecision.reason}
+                aria-describedby={canTranscribe ? undefined : unavailableId}
               >
                 <Icon type="dashboard" size="small" />
-                {transcribing ? 'Transcribing…' : 'Transcribe'}
+                {t(transcribing ? 'audioRecorderTranscribing' : 'audioRecorderTranscribe')}
               </button>
             </div>
             {!canTranscribe && (
-              <p className="text-passive-0 text-xs">
-                Recorded-audio transcription needs a Direct-mode AI endpoint with a <code>/audio/transcriptions</code>{' '}
-                route. For on-device speech-to-text, use live Dictation instead (Chromium browsers).
+              <p className="text-passive-0 text-xs" id={unavailableId}>
+                <Trans
+                  t={t}
+                  i18nKey="audioRecorderUnavailable"
+                  components={{ route: <code dir="ltr">/audio/transcriptions</code> }}
+                />
               </p>
             )}
-            {transcribeError && <p className="text-danger text-sm">Could not transcribe: {transcribeError}</p>}
+            {transcribeError && (
+              <p className="text-danger text-sm" role="alert">
+                {transcribeError === 'empty'
+                  ? t('audioRecorderEmpty')
+                  : t('audioRecorderFailed', { detail: transcribeError.detail })}
+              </p>
+            )}
           </div>
         )}
 
@@ -364,17 +385,21 @@ const AudioRecorderContent = observer(({ application, filesController, note, clo
         {(transcript || transcribing) && (
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between">
-              <label className="text-sm font-semibold">Transcript</label>
+              <label className="text-sm font-semibold" htmlFor={transcriptId}>
+                {t('audioRecorderTranscript')}
+              </label>
               <button className="text-info text-xs hover:underline" onClick={() => void copyTranscript()}>
-                Copy
+                {t('common:copy')}
               </button>
             </div>
             <textarea
+              id={transcriptId}
+              dir="auto"
               className="border-border bg-default max-h-48 w-full resize-y rounded border px-2 py-1.5 text-sm"
               rows={5}
               value={transcript}
               onChange={(event) => setTranscript(event.target.value)}
-              placeholder={transcribing ? 'Transcribing…' : ''}
+              placeholder={transcribing ? t('audioRecorderTranscribing') : ''}
             />
             <div>
               <button
@@ -383,7 +408,7 @@ const AudioRecorderContent = observer(({ application, filesController, note, clo
                 disabled={!transcript.trim()}
               >
                 <Icon type="add" size="small" />
-                Insert into note
+                {t('audioRecorderInsert')}
               </button>
             </div>
           </div>

@@ -1,0 +1,35 @@
+const audioRecorder = {
+  audioRecorderTitle: 'Record audio',
+  audioRecorderUnsupported: 'This browser does not support audio recording.',
+  audioRecorderPrivacyHeading: 'Transcription sends audio to your AI endpoint',
+  audioRecorderPrivacyHelp:
+    'Transcribe sends this recording to your configured Direct-mode AI endpoint for speech-to-text. Saving the recording to a note stores it as an encrypted file attachment.',
+  audioRecorderModel: 'Transcription model: <modelId />.',
+  audioRecorderModelDefault: 'Transcription uses the server’s default model.',
+  audioRecorderMicDenied: 'Allow microphone access to record.',
+  audioRecorderSaveFailed: 'Could not save the recording.',
+  audioRecorderSaved: 'Recording attached to the note.',
+  audioRecorderInserted: 'Transcript inserted into the note.',
+  audioRecorderEditorMissing: 'Click inside the note to focus the editor, then insert the transcript.',
+  audioRecorderCopied: 'Transcript copied.',
+  audioRecorderIdle: 'Press Record to start.',
+  audioRecorderRecording: 'Recording…',
+  audioRecorderPaused: 'Paused',
+  audioRecorderReady: 'Recording ready.',
+  audioRecorderRecord: 'Record',
+  audioRecorderPause: 'Pause',
+  audioRecorderStop: 'Stop',
+  audioRecorderResume: 'Resume',
+  audioRecorderDiscard: 'Discard',
+  audioRecorderSave: 'Save to note',
+  audioRecorderTranscribe: 'Transcribe',
+  audioRecorderTranscribing: 'Transcribing…',
+  audioRecorderUnavailable:
+    'Recorded audio transcription requires a Direct-mode endpoint with an <route /> route. To dictate as you speak, use live Dictation in a browser that supports it.',
+  audioRecorderTranscript: 'Transcript',
+  audioRecorderInsert: 'Insert into note',
+  audioRecorderEmpty: 'The endpoint returned an empty transcript.',
+  audioRecorderFailed: 'Could not transcribe: {{detail}}',
+}
+
+export default audioRecorder
