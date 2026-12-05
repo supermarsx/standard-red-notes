@@ -1,4 +1,6 @@
 import ToolbarButton from './ToolbarButton'
+import editorLabels from '@/Internationalization/Resources/en/editor'
+import type { RibbonLabelKey } from './ToolbarConfig'
 import { recurringSubtasksEnabled } from '@/View/editorBehavior'
 import { $insertTableColumnOnPhysicalSide } from '../TableCellActionMenuPlugin/tableDirection'
 import './Ribbon.scss'
@@ -3186,8 +3188,9 @@ const ToolbarPlugin = ({
   )
   const fullRibbon = isEditable || retainWhileReadonly
   const resolvedGroups = fullRibbon ? configuredGroups : readonlyToolbarGroups(configuredGroups)
-  const groupLabel = (group: (typeof resolvedGroups)[number]) => t(group.labelKey)
-  const groupCaption = (group: (typeof resolvedGroups)[number]) => t(group.captionKey ?? group.labelKey)
+  const ribbonLabel = (key: RibbonLabelKey) => t(key, { defaultValue: editorLabels[key] })
+  const groupLabel = (group: (typeof resolvedGroups)[number]) => ribbonLabel(group.labelKey)
+  const groupCaption = (group: (typeof resolvedGroups)[number]) => ribbonLabel(group.captionKey ?? group.labelKey)
   const renderCommand = (id: ToolbarButtonId) => (
     <RibbonCommands key={id} disabled={!contentReady || (!isEditable && !READONLY_TOOLBAR_BUTTONS.has(id))}>
       {buttonRenderers[id]}
@@ -3708,14 +3711,14 @@ const ToolbarPlugin = ({
   const ribbonTabs = [
     ...superGroupTabs
       .filter((tab) => showToolbarControls && (!fullRibbon || tab.id !== 'review') && tab.id !== 'checklistTab')
-      .map((tab) => ({ id: tab.id as string, label: t(tab.labelKey) })),
-    ...(fullRibbon && note && showToolbarControls ? [{ id: 'review', label: t('ribbonTab_review') }] : []),
+      .map((tab) => ({ id: tab.id as string, label: ribbonLabel(tab.labelKey) })),
+    ...(fullRibbon && note && showToolbarControls ? [{ id: 'review', label: ribbonLabel('ribbonTab_review') }] : []),
     ...superGroupTabs
       .filter((tab) => showToolbarControls && tab.id === 'checklistTab')
-      .map((tab) => ({ id: tab.id as string, label: t(tab.labelKey) })),
-    ...(showToolbarControls ? [{ id: 'view', label: t('ribbonTab_view') }] : []),
+      .map((tab) => ({ id: tab.id as string, label: ribbonLabel(tab.labelKey) })),
+    ...(showToolbarControls ? [{ id: 'view', label: ribbonLabel('ribbonTab_view') }] : []),
     ...(formBuilderEnabled && fullRibbon && note && showToolbarControls
-      ? [{ id: 'form', label: t('ribbonTab_form') }]
+      ? [{ id: 'form', label: ribbonLabel('ribbonTab_form') }]
       : []),
     ...(hasContextualTab && showToolbarControls
       ? [{ id: CONTEXTUAL_TAB_ID, label: effectiveContextualWidget!.label }]

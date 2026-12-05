@@ -9,6 +9,10 @@
  * rendered buttons — never rename an existing id, only add/deprecate.
  */
 
+import type editorLabels from '@/Internationalization/Resources/en/editor'
+
+export type RibbonLabelKey = keyof typeof editorLabels
+
 /** Stable group ids, in their default left-to-right order. */
 export enum ToolbarGroupId {
   Clipboard = 'clipboard',
@@ -176,9 +180,9 @@ export type ToolbarButtonDescriptor = {
 
 export type ToolbarGroupDescriptor = {
   id: ToolbarGroupId
-  labelKey: string
+  labelKey: RibbonLabelKey
   /** Short title shown beneath the group in the toolbar (Office-ribbon style). */
-  captionKey?: string
+  captionKey?: RibbonLabelKey
   buttons: ToolbarButtonDescriptor[]
   /**
    * How many rows the group's buttons may wrap onto (1–3). Set by the user's
@@ -575,7 +579,7 @@ export enum ToolbarSuperGroupId {
 
 export type ToolbarSuperGroupDescriptor = {
   id: ToolbarSuperGroupId
-  labelKey: string
+  labelKey: RibbonLabelKey
   /** The segmented groups (by id) shown when this tab is active, in order. */
   groups: ToolbarGroupId[]
 }
@@ -620,7 +624,7 @@ export const DEFAULT_SUPER_GROUPS: ToolbarSuperGroupDescriptor[] = [
  */
 export function groupsBySuperGroup<T extends { id: ToolbarGroupId | string }>(
   groups: T[],
-): { id: ToolbarSuperGroupId; labelKey: string; groups: T[] }[] {
+): { id: ToolbarSuperGroupId; labelKey: RibbonLabelKey; groups: T[] }[] {
   const byId = new Map(groups.map((group) => [group.id as string, group]))
   const assigned = new Set<string>()
 
