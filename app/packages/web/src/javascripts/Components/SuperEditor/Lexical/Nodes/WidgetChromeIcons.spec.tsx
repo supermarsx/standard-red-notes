@@ -146,6 +146,11 @@ const expectNoIconNameInText = () => {
 // ===================== Calendar =====================
 
 describe('Calendar block renders icons, not characters', () => {
+  beforeAll(async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+  })
+
   const mountCalendar = async () => {
     await act(async () => {
       root.render(createElement(CalendarComponent, { data: CALENDAR_DATA, nodeKey: 'cal-node' }))
@@ -224,6 +229,27 @@ describe('Calendar block renders icons, not characters', () => {
       await Promise.resolve()
     })
     expectNoIconNameInText()
+  })
+
+  it('updates locale labels without losing the selected day or the event draft', async () => {
+    await mountCalendar()
+    await act(async () => dayButton(DAY).click())
+    const input = one('input[data-srn-calendar-event-date]') as HTMLInputElement
+    input.value = 'Draft'
+    input.focus()
+
+    try {
+      await act(async () => changeLanguage('pt-PT'))
+      expect(one('input[data-srn-calendar-event-date]')).toBe(input)
+      expect(input.dataset.srnCalendarEventDate).toBe(DAY_KEY)
+      expect(input.placeholder).toBe('Adicionar um evento…')
+      expect(input.value).toBe('Draft')
+      expect(document.activeElement).toBe(input)
+      expect(one('button[aria-label="Eliminar evento: Standup"]')).not.toBeNull()
+      expect(one('time').getAttribute('datetime')).toBe(DAY_KEY)
+    } finally {
+      await act(async () => changeLanguage('en-US'))
+    }
   })
 })
 

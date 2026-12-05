@@ -80,6 +80,7 @@ import mermaidFlowStyleGroups from './pt-PT/mermaidFlowStyleGroups'
 import mermaidUi from './pt-PT/mermaidUi'
 import mapEditor from './pt-PT/mapEditor'
 import timelineEditor from './pt-PT/timelineEditor'
+import editorWidgets from './pt-PT/editorWidgets'
 import canvasEditor from './pt-PT/canvasEditor'
 import { portugueseTooltips } from './pt-PT/tooltips'
 import assistantConnectionModel from './pt-PT/assistantConnectionModel'
@@ -646,6 +647,7 @@ const ptPT: LocaleResource = {
     ...mermaidUi,
     ...mapEditor,
     ...timelineEditor,
+    ...editorWidgets,
     ...canvasEditor,
     ...assistantExtras,
     ...layoutExtras,

@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { useCallback, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import {
   $getNodeByKey,
   DecoratorNode,
@@ -92,24 +93,6 @@ const SANDBOX_TRUSTED = SANDBOX_DEFAULT
  */
 const IFRAME_ALLOW = 'clipboard-write; fullscreen; encrypted-media; picture-in-picture; autoplay'
 
-/**
- * Plain-language warning shown on the click-to-load placeholder card. Embedding
- * an arbitrary website is meaningfully riskier than the YouTube/Vimeo embed, so
- * we surface the tradeoffs up front and require an explicit opt-in to load.
- */
-const RISK_WARNING =
-  'Embedding a website can be dangerous. It loads third-party code directly inside the app, which can track you, ' +
-  'run arbitrary scripts, and may attempt to compromise the application or your privacy. The page is loaded straight ' +
-  'from that site, so it is not end-to-end encrypted or protected by Standard Notes. ' +
-  'Use website embeds sparingly and only when strictly necessary — prefer safer options first, such as a plain link, ' +
-  'a screenshot/image, or a built-in embed (YouTube, Vimeo, tweet) where available. ' +
-  'Only embed sites you fully trust (and note that many block embedding, so it may not load).'
-
-/** Short caution shown at the insert/edit step, before a URL is even added. */
-const INSERT_WARNING =
-  'Caution: embedding an external website runs third-party code in the app and can hurt your privacy and security. ' +
-  'Use it sparingly and only when truly needed — prefer a link, an image, or a built-in embed instead.'
-
 function clampHeight(height: number | undefined): number {
   if (!height || Number.isNaN(height)) {
     return DEFAULT_HEIGHT
@@ -119,6 +102,7 @@ function clampHeight(height: number | undefined): number {
 
 function WebEmbedComponent({ data, nodeKey }: { data: WebEmbedData; nodeKey: NodeKey }): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
+  const { t } = useTranslation(['editor', 'common'])
   const safeUrl = sanitizeWebEmbedUrl(data.url)
   const [draft, setDraft] = useState(data.url)
   const [editing, setEditing] = useState(!safeUrl)
@@ -170,7 +154,7 @@ function WebEmbedComponent({ data, nodeKey }: { data: WebEmbedData; nodeKey: Nod
         data-super-widget-layout="media"
       >
         <div className="border-border text-passive-1 flex items-center justify-between border-b px-2 py-1 text-xs">
-          <span className="font-semibold">Embed website</span>
+          <span className="font-semibold">{t('blockEmbedWebsite')}</span>
         </div>
         <div className="p-2">
           <div
@@ -178,11 +162,13 @@ function WebEmbedComponent({ data, nodeKey }: { data: WebEmbedData; nodeKey: Nod
             data-srn-print-exclude="true"
           >
             <Icon type="warning" className="mt-0.5 flex-shrink-0" />
-            <p className="break-words">{INSERT_WARNING}</p>
+            <p className="break-words">{t('webEmbedInsertWarning')}</p>
           </div>
           <input
             className="border-border bg-default text-foreground focus:border-info w-full rounded border px-2 py-1 text-sm outline-none"
-            placeholder="Paste a website URL (https://…) to embed"
+            dir="ltr"
+            aria-label={t('webEmbedUrlLabel')}
+            placeholder={t('webEmbedUrlHint')}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
@@ -194,7 +180,7 @@ function WebEmbedComponent({ data, nodeKey }: { data: WebEmbedData; nodeKey: Nod
           />
           {draft.trim() && !sanitizeWebEmbedUrl(draft) ? (
             <div className="text-danger mt-1 text-xs" data-srn-print-exclude="true">
-              Enter a valid external HTTPS website URL. Standard Notes pages cannot be embedded.
+              {t('webEmbedInvalidUrl')}
             </div>
           ) : null}
           <button
@@ -203,7 +189,7 @@ function WebEmbedComponent({ data, nodeKey }: { data: WebEmbedData; nodeKey: Nod
             disabled={!sanitizeWebEmbedUrl(draft)}
             onClick={() => commit(draft)}
           >
-            Add website
+            {t('webEmbedAdd')}
           </button>
         </div>
       </div>
@@ -218,8 +204,14 @@ function WebEmbedComponent({ data, nodeKey }: { data: WebEmbedData; nodeKey: Nod
     >
       <div className="border-border text-passive-1 flex items-center justify-between border-b px-2 py-1 text-xs">
         <span className="flex min-w-0 items-center font-semibold">
-          <Icon type="window" className="mr-1.5 flex-shrink-0" />
-          <span className="truncate">{safeUrl || 'Embed website'}</span>
+          <Icon type="window" className="me-1.5 flex-shrink-0" />
+          {safeUrl ? (
+            <bdi dir="ltr" className="truncate">
+              {safeUrl}
+            </bdi>
+          ) : (
+            <span>{t('blockEmbedWebsite')}</span>
+          )}
         </span>
         <span className="flex flex-shrink-0 items-center gap-1">
           {safeUrl ? (
@@ -229,22 +221,21 @@ function WebEmbedComponent({ data, nodeKey }: { data: WebEmbedData; nodeKey: Nod
               target="_blank"
               rel="noopener noreferrer"
               className="hover:bg-contrast flex items-center rounded px-2 py-0.5"
-              title="Open in a new tab"
-              data-localize-tooltip=""
+              title={t('webEmbedOpenInTab')}
             >
-              <Icon type="open-in" className="mr-1" />
-              Open
+              <Icon type="open-in" className="me-1" />
+              {t('webEmbedOpen')}
             </a>
           ) : null}
           <button type="button" className="hover:bg-contrast rounded px-2 py-0.5" onClick={() => setEditing(true)}>
-            Edit
+            {t('common:edit')}
           </button>
         </span>
       </div>
 
       {!safeUrl ? (
         <div className="text-danger p-2 text-sm" data-srn-print-exclude="true">
-          Enter a valid external HTTPS website URL. Standard Notes pages cannot be embedded.
+          {t('webEmbedInvalidUrl')}
         </div>
       ) : !loaded ? (
         /* Risk-alert placeholder card: shown FIRST instead of an auto-loaded
@@ -253,9 +244,11 @@ function WebEmbedComponent({ data, nodeKey }: { data: WebEmbedData; nodeKey: Nod
           <div className="border-warning bg-warning-faded text-foreground flex items-start gap-2 rounded border p-2 text-sm">
             <Icon type="warning" className="text-warning mt-0.5 flex-shrink-0" />
             <div>
-              <div className="text-warning font-semibold">Embedding a website can be dangerous</div>
-              <p className="text-passive-0 mt-1 break-words">{RISK_WARNING}</p>
-              <p className="text-passive-1 mt-1 text-xs break-all">{safeUrl}</p>
+              <div className="text-warning font-semibold">{t('webEmbedWarningTitle')}</div>
+              <p className="text-passive-0 mt-1 break-words">{t('webEmbedWarning')}</p>
+              <p dir="ltr" className="text-passive-1 mt-1 text-start text-xs break-all">
+                {safeUrl}
+              </p>
             </div>
           </div>
           <label className="text-passive-0 mt-2 flex items-start gap-2 text-xs">
@@ -265,10 +258,7 @@ function WebEmbedComponent({ data, nodeKey }: { data: WebEmbedData; nodeKey: Nod
               checked={!!data.trusted}
               onChange={(event) => setTrusted(event.target.checked)}
             />
-            <span>
-              Trust this site. Only enable for sites you control or fully trust — the embed still runs cross-origin, so
-              it cannot read your note.
-            </span>
+            <span>{t('webEmbedTrust')}</span>
           </label>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <button
@@ -276,7 +266,7 @@ function WebEmbedComponent({ data, nodeKey }: { data: WebEmbedData; nodeKey: Nod
               className="bg-info text-info-contrast rounded px-3 py-1 text-sm"
               onClick={() => setLoaded(true)}
             >
-              Load page
+              {t('webEmbedLoad')}
             </button>
             <a
               href={safeUrl}
@@ -284,7 +274,7 @@ function WebEmbedComponent({ data, nodeKey }: { data: WebEmbedData; nodeKey: Nod
               rel="noopener noreferrer"
               className="border-border hover:bg-contrast rounded border px-3 py-1 text-sm"
             >
-              Open in a new tab instead
+              {t('webEmbedOpenInstead')}
             </a>
           </div>
         </div>
@@ -301,7 +291,7 @@ function WebEmbedComponent({ data, nodeKey }: { data: WebEmbedData; nodeKey: Nod
                 SANDBOX_DEFAULT). no-referrer avoids leaking the note URL; lazy
                 loading defers the fetch until scrolled into view. */}
             <iframe
-              title={`Embedded website: ${safeUrl}`}
+              title={t('webEmbedFrameTitle', { url: safeUrl })}
               src={safeUrl}
               className="h-full w-full border-0"
               sandbox={data.trusted ? SANDBOX_TRUSTED : SANDBOX_DEFAULT}
@@ -313,11 +303,14 @@ function WebEmbedComponent({ data, nodeKey }: { data: WebEmbedData; nodeKey: Nod
           {/* We cannot reliably detect X-Frame-Options / CSP frame-ancestors
               denial from script, so we always surface this fallback hint. */}
           <p className="text-passive-1 mt-1 text-xs" data-srn-print-exclude="true">
-            If the page is blank, the site blocks embedding —{' '}
-            <a href={safeUrl} target="_blank" rel="noopener noreferrer" className="underline">
-              open it in a new tab
-            </a>
-            .
+            <Trans
+              ns="editor"
+              t={t}
+              i18nKey="webEmbedBlankHelp"
+              components={{
+                externalLink: <a href={safeUrl} target="_blank" rel="noopener noreferrer" className="underline" />,
+              }}
+            />
           </p>
         </div>
       )}

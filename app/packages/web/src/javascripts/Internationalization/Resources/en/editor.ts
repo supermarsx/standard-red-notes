@@ -23,6 +23,7 @@ import mermaidFlowStyleGroups from './mermaidFlowStyleGroups'
 import mermaidUi from './mermaidUi'
 import mapEditor from './mapEditor'
 import timelineEditor from './timelineEditor'
+import editorWidgets from './editorWidgets'
 import canvasEditor from './canvasEditor'
 
 const editor = {
@@ -41,6 +42,7 @@ const editor = {
   ...mermaidUi,
   ...mapEditor,
   ...timelineEditor,
+  ...editorWidgets,
   ...canvasEditor,
   trackedChanges: 'Tracked changes',
   trackedChangesOpen: 'Open tracked changes',

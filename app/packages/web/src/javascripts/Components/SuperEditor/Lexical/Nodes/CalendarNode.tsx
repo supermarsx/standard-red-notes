@@ -1,5 +1,6 @@
 import * as React from 'react'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   $getNodeByKey,
   DecoratorNode,
@@ -12,6 +13,7 @@ import {
 } from 'lexical'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import Icon from '@/Components/Icon/Icon'
+import { calendarDate, createCalendarFormatters } from '@/Components/NoteView/CalendarEditor/calendarPresentation'
 import {
   PrintableCalendarSnapshot,
   registerPrintableCalendar,
@@ -21,22 +23,6 @@ import {
 export type CalendarData = { events: Record<string, string[]> }
 
 const DEFAULT_CALENDAR: CalendarData = { events: {} }
-
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-]
 
 function dateKey(year: number, month: number, day: number): string {
   return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
@@ -69,6 +55,9 @@ export function applyLiveCalendarEdit(
 /** Exported only so render specs can mount the real widget (cf. GanttChartComponent). */
 export function CalendarComponent({ data, nodeKey }: { data: CalendarData; nodeKey: NodeKey }): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
+  const { t, i18n } = useTranslation(['settings', 'editor'])
+  const locale = i18n.resolvedLanguage ?? 'en-US'
+  const format = useMemo(() => createCalendarFormatters(locale), [locale])
   const now = new Date()
   const [view, setView] = useState({ year: now.getFullYear(), month: now.getMonth() })
   const [selected, setSelected] = useState<string | null>(null)
@@ -153,33 +142,29 @@ export function CalendarComponent({ data, nodeKey }: { data: CalendarData; nodeK
          * button, where a control's name belongs.
          */}
         <button
-          aria-label="Previous month"
+          aria-label={t('calendarAggregatePreviousMonth')}
           className="hover:bg-contrast flex items-center rounded px-2 py-0.5"
           onClick={() => shiftMonth(-1)}
-          title="Previous month"
-          data-localize-tooltip=""
+          title={t('calendarAggregatePreviousMonth')}
           type="button"
         >
-          <Icon type="chevron-left" size="small" />
+          <Icon type="chevron-left" size="small" className="rtl:rotate-180" />
         </button>
-        <span className="font-semibold">
-          {MONTHS[view.month]} {view.year}
-        </span>
+        <span className="font-semibold">{format.month(calendarDate(dateKey(view.year, view.month, 1)))}</span>
         <button
-          aria-label="Next month"
+          aria-label={t('calendarAggregateNextMonth')}
           className="hover:bg-contrast flex items-center rounded px-2 py-0.5"
           onClick={() => shiftMonth(1)}
-          title="Next month"
-          data-localize-tooltip=""
+          title={t('calendarAggregateNextMonth')}
           type="button"
         >
-          <Icon type="chevron-right" size="small" />
+          <Icon type="chevron-right" size="small" className="rtl:rotate-180" />
         </button>
       </div>
       <div className="text-passive-1 grid grid-cols-7 gap-px p-1 text-center text-[0.65rem]">
-        {WEEKDAYS.map((w) => (
-          <div key={w} className="py-0.5 font-semibold">
-            {w}
+        {format.weekdays.map(({ day, short, full }) => (
+          <div key={day} className="py-0.5 font-semibold" title={full}>
+            {short}
           </div>
         ))}
         {cells.map((day, i) => {
@@ -194,12 +179,15 @@ export function CalendarComponent({ data, nodeKey }: { data: CalendarData; nodeK
             <button
               key={key}
               type="button"
+              aria-label={format.date(calendarDate(key))}
+              aria-pressed={isSelected}
+              aria-current={isToday ? 'date' : undefined}
               onClick={() => setSelected(isSelected ? null : key)}
               className={`hover:bg-contrast flex aspect-square flex-col items-center justify-center rounded text-xs ${
                 isSelected ? 'bg-info text-info-contrast' : isToday ? 'ring-info ring-1' : ''
               }`}
             >
-              <span>{day}</span>
+              <span>{format.dayNumber(day)}</span>
               {count > 0 && (
                 <span className={`mt-0.5 h-1 w-1 rounded-full ${isSelected ? 'bg-info-contrast' : 'bg-info'}`} />
               )}
@@ -209,11 +197,15 @@ export function CalendarComponent({ data, nodeKey }: { data: CalendarData; nodeK
       </div>
       {selected && (
         <div className="border-border border-t p-2 text-sm">
-          <div className="mb-1 font-semibold">{selected}</div>
+          <div className="mb-1 font-semibold">
+            <time dateTime={selected}>{format.date(calendarDate(selected))}</time>
+          </div>
           <ul className="mb-2 flex flex-col gap-1">
             {(data.events[selected] ?? []).map((event, index) => (
               <li key={index} className="bg-contrast flex items-center justify-between gap-2 rounded px-2 py-1">
-                <span className="text-foreground min-w-0 break-words">{event}</span>
+                <span dir="auto" className="text-foreground min-w-0 break-words">
+                  {event}
+                </span>
                 {/*
                  * Also nameless before — one multiplication sign was the whole
                  * content. The name carries the event text because a day can
@@ -221,11 +213,10 @@ export function CalendarComponent({ data, nodeKey }: { data: CalendarData; nodeK
                  * announce identically, leaving no way to tell them apart.
                  */}
                 <button
-                  aria-label={`Delete event: ${event}`}
+                  aria-label={t('editor:calendarWidgetDeleteNamedEvent', { event })}
                   className="text-passive-1 hover:text-danger flex flex-shrink-0 items-center"
                   onClick={() => removeEvent(selected, index)}
-                  title="Delete event"
-                  data-localize-tooltip=""
+                  title={t('calendarEditorDeleteEvent')}
                   type="button"
                 >
                   <Icon type="close" size="small" />
@@ -238,7 +229,9 @@ export function CalendarComponent({ data, nodeKey }: { data: CalendarData; nodeK
             data-srn-calendar-event-date={selected}
             data-srn-calendar-event-input="true"
             className="border-border bg-default text-foreground focus:border-info w-full rounded border px-2 py-1 text-sm outline-none"
-            placeholder="Add an event, press Enter…"
+            dir="auto"
+            aria-label={t('calendarEditorAddEvent')}
+            placeholder={t('editor:calendarWidgetAddEventHint')}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 addEvent(selected, e.currentTarget.value)
