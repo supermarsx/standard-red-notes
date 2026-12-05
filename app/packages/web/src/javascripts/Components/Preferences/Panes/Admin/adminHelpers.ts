@@ -1349,10 +1349,13 @@ export type LogEntry = {
 }
 
 /** UTC is explicit so administrators in different timezones compare the same instant. */
-export const formatLogTimestampUTC = (value: string | null | undefined): string => {
+export const formatLogTimestampUTC = (
+  value: string | null | undefined,
+  unavailable = 'Timestamp unavailable',
+): string => {
   const timestamp = absoluteLogTimestamp(value)
   if (!Number.isFinite(timestamp)) {
-    return 'Timestamp unavailable'
+    return unavailable
   }
   return `${new Date(timestamp).toISOString().replace('T', ' ').replace('Z', '')} UTC`
 }

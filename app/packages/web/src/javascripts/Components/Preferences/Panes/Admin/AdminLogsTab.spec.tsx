@@ -2,6 +2,7 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { ApplicationEvent } from '@standardnotes/snjs'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import AdminLogsTab from './AdminLogsTab'
 
 jest.mock('@standardnotes/snjs', () => ({
@@ -39,6 +40,11 @@ jest.mock('@/Components/Dropdown/Dropdown', () => ({
 let container: HTMLDivElement
 let root: Root
 let unmounted: boolean
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
+
 beforeEach(() => {
   jest.useFakeTimers()
   jest.setSystemTime(new Date('2026-10-14T12:00:00.000Z'))
@@ -126,6 +132,34 @@ it('defaults to newest-first, displays full UTC timestamps, and sends a rolling 
   await select('Log time window', '15')
   expect(fetch).toHaveBeenLastCalledWith(expect.objectContaining({ order: 'asc', since: '2026-10-14T11:45:00.000Z' }))
   expect(container.textContent!.indexOf('older line')).toBeLessThan(container.textContent!.indexOf('newest line'))
+})
+
+it('translates the active controls without changing the query, UTC timestamp, log level or payload', async () => {
+  const fetch = jest.fn().mockResolvedValue({
+    data: {
+      entries: [
+        { timestamp: '2026-10-14T11:00:00Z', service: 'auth', level: 'warn', message: 'raw payload' },
+        { timestamp: null, level: null, service: null, message: 'legacy payload' },
+      ],
+    },
+  })
+  await render(setup(fetch))
+  await select('Log chronological order', 'asc')
+
+  try {
+    await act(() => changeLanguage('pt-PT'))
+    const levelFilter = container.querySelector('select[aria-label="Filtrar por nível"]')
+    expect(levelFilter?.querySelector('option[value="warn"]')?.textContent).toBe('Aviso')
+    expect(
+      container.querySelector<HTMLSelectElement>('select[aria-label="Ordem cronológica dos registos"]')?.value,
+    ).toBe('asc')
+    expect(container.textContent).toContain('Data e hora indisponíveis')
+    expect(container.textContent).toContain('2026-10-14 11:00:00.000 UTC')
+    expect(container.textContent).toContain('[WARN] auth: raw payload')
+    expect(fetch).toHaveBeenCalledTimes(2)
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
 })
 
 it('does not overlap auto-refresh, queues the latest changed query, and discards the stale response', async () => {

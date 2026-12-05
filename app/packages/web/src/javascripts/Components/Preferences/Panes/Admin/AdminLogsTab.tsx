@@ -1,4 +1,6 @@
 import { FunctionComponent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import englishLogCopy from '@/Internationalization/Resources/en/adminLogDetails'
 import { ApplicationEvent, isErrorResponse } from '@standardnotes/snjs'
 
 import { WebApplication } from '@/Application/WebApplication'
@@ -25,45 +27,42 @@ type Props = {
 }
 
 // The server clamps to 500; offer the common tail sizes.
-const LIMIT_OPTIONS = [
-  { label: '100 lines', value: '100' },
-  { label: '200 lines', value: '200' },
-  { label: '500 lines', value: '500' },
-]
+const LIMIT_OPTIONS = [100, 200, 500] as const
 
 const LEVEL_OPTIONS = [
-  { label: 'All levels', value: '' },
-  { label: 'Error', value: 'error' },
-  { label: 'Warn', value: 'warn' },
-  { label: 'Info', value: 'info' },
+  { key: 'adminLogAllLevels', value: '' },
+  { key: 'adminLogError', value: 'error' },
+  { key: 'adminLogWarn', value: 'warn' },
+  { key: 'adminLogInfo', value: 'info' },
   { label: 'HTTP', value: 'http' },
-  { label: 'Verbose', value: 'verbose' },
-  { label: 'Debug', value: 'debug' },
-  { label: 'Silly', value: 'silly' },
-  { label: 'Trace', value: 'trace' },
-  { label: 'Fatal', value: 'fatal' },
-]
+  { key: 'adminLogVerbose', value: 'verbose' },
+  { key: 'adminLogDebug', value: 'debug' },
+  { key: 'adminLogSilly', value: 'silly' },
+  { key: 'adminLogTrace', value: 'trace' },
+  { key: 'adminLogFatal', value: 'fatal' },
+] as const
 
 const FORMAT_OPTIONS = [
-  { label: 'Plain text (.log)', value: 'log' },
+  { key: 'adminLogPlain', value: 'log' },
   { label: 'JSON (.json)', value: 'json' },
-]
+] as const
 
 const ALL_SERVICES = ''
 const ORDER_OPTIONS = [
-  { label: 'Newest first', value: 'desc' },
-  { label: 'Oldest first', value: 'asc' },
-]
+  { key: 'adminLogNewest', value: 'desc' },
+  { key: 'adminLogOldest', value: 'asc' },
+] as const
 const WINDOW_OPTIONS = [
-  { label: 'Retained log tail', value: 'all' },
-  { label: 'Last 15 minutes', value: '15' },
-  { label: 'Last hour', value: '60' },
-  { label: 'Last 24 hours', value: '1440' },
-]
+  { key: 'adminLogRetained', value: 'all' },
+  { key: 'adminLogLastMinutes', count: 15, value: '15' },
+  { key: 'adminLogLastHour', value: '60' },
+  { key: 'adminLogLastHours', count: 24, value: '1440' },
+] as const
 type Query = { limit: string; service: string; level: string; order: 'asc' | 'desc'; search: string; window: string }
 
 // After this long, tell the user the wait is expected rather than a hang.
 const SLOW_HINT_MS = 8000
+const AUTO_REFRESH_SECONDS = 15
 
 /**
  * Admin logs: a read-only tail of the server logs across all services, newest
@@ -80,11 +79,38 @@ const SLOW_HINT_MS = 8000
  * replacing current rows or notifying the parent after sign-out or unmount.
  */
 const AdminLogsTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) => {
+  const { t, i18n } = useTranslation(['settings', 'common'])
+  const locale = i18n.resolvedLanguage ?? i18n.language
+  const copy = useCallback(
+    (key: keyof typeof englishLogCopy, values?: Record<string, string>) =>
+      t(key, {
+        ...values,
+        defaultValue: englishLogCopy[key].replace(
+          /\{\{(\w+)\}\}/g,
+          (original, name: string) => values?.[name] ?? original,
+        ),
+      }),
+    [t],
+  )
+  const number = (value: number) => value.toLocaleString(locale)
+  const translatedOptions = (
+    options: readonly (
+      | { readonly key: keyof typeof englishLogCopy; readonly value: string; readonly count?: number }
+      | { readonly label: string; readonly value: string }
+    )[],
+  ) =>
+    options.map((option) => ({
+      value: option.value,
+      label:
+        'key' in option
+          ? copy(option.key, option.count === undefined ? undefined : { number: number(option.count) })
+          : option.label,
+    }))
   const [entries, setEntries] = useState<LogEntry[]>([])
   const [truncated, setTruncated] = useState(false)
   const [loading, setLoading] = useState(false)
   const [slowHint, setSlowHint] = useState(false)
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<'adminLogAvailable' | 'adminLogFailed' | null>(null)
 
   const [limit, setLimit] = useState('200')
   const [service, setService] = useState(ALL_SERVICES)
@@ -154,7 +180,7 @@ const AdminLogsTab: FunctionComponent<Props> = ({ application, noteIfForbidden }
         }
         if (isErrorResponse(response)) {
           noteIfForbidden(response)
-          setLoadError('Server logs are not available on this server.')
+          setLoadError('adminLogAvailable')
           setEntries([])
           setTruncated(false)
           return
@@ -167,7 +193,7 @@ const AdminLogsTab: FunctionComponent<Props> = ({ application, noteIfForbidden }
         if (!isCurrent()) {
           return
         }
-        setLoadError('Could not load server logs.')
+        setLoadError('adminLogFailed')
         setEntries([])
       } finally {
         busyRef.current = false
@@ -251,7 +277,7 @@ const AdminLogsTab: FunctionComponent<Props> = ({ application, noteIfForbidden }
       if (!busyRef.current && !document.hidden) {
         void load(latestQueryRef.current)
       }
-    }, 15_000)
+    }, AUTO_REFRESH_SECONDS * 1000)
     return () => clearInterval(timer)
   }, [autoRefresh, load])
 
@@ -265,12 +291,12 @@ const AdminLogsTab: FunctionComponent<Props> = ({ application, noteIfForbidden }
       }
     }
     return [
-      { label: 'All services', value: ALL_SERVICES },
+      { label: copy('adminLogAllServices'), value: ALL_SERVICES },
       ...Array.from(names)
         .sort((a, b) => a.localeCompare(b))
         .map((name) => ({ label: name, value: name })),
     ]
-  }, [entries])
+  }, [entries, copy])
 
   const visibleEntries = useMemo(
     () =>
@@ -297,16 +323,12 @@ const AdminLogsTab: FunctionComponent<Props> = ({ application, noteIfForbidden }
   // keeps the existing lines visible under a subtle indicator instead.
   const showSkeleton = loading && entries.length === 0 && !loadError
   const showRefreshing = loading && entries.length > 0
+  const timestampUnavailable = copy('adminLogTimestampUnavailable')
 
   return (
     <PreferencesSegment>
-      <Title>Server logs</Title>
-      <Text>
-        Read-only retained tail across services. Timestamps use UTC; legacy lines without a timestamp are marked
-        unavailable. Search and filters query the retained tail, rather than the complete history. Logs may contain
-        operational detail; treat them as sensitive. The limit selects the newest matching lines; ordering controls how
-        those selected lines display.
-      </Text>
+      <Title>{copy('adminLogTitle')}</Title>
+      <Text>{copy('adminLogIntro')}</Text>
 
       {/* Compact, aligned toolbar: the server-side query controls (service /
           level / limit) group on the left, the client-side message search grows
@@ -315,9 +337,9 @@ const AdminLogsTab: FunctionComponent<Props> = ({ application, noteIfForbidden }
       <div className="border-border mt-3 rounded-md border p-3">
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex flex-col">
-            <Text className="text-passive-1 mb-1 text-xs font-medium">Service</Text>
+            <Text className="text-passive-1 mb-1 text-xs font-medium">{copy('adminLogService')}</Text>
             <Dropdown
-              label="Log service filter"
+              label={copy('adminLogServiceFilter')}
               items={serviceOptions}
               value={service}
               onChange={setService}
@@ -325,93 +347,108 @@ const AdminLogsTab: FunctionComponent<Props> = ({ application, noteIfForbidden }
             />
           </div>
           <div className="flex flex-col">
-            <Text className="text-passive-1 mb-1 text-xs font-medium">Level</Text>
+            <Text className="text-passive-1 mb-1 text-xs font-medium">{copy('adminLogLevel')}</Text>
             <Dropdown
-              label="Log level filter"
-              items={LEVEL_OPTIONS}
+              label={copy('adminLogLevelFilter')}
+              items={translatedOptions(LEVEL_OPTIONS)}
               value={level}
               onChange={setLevel}
               disabled={loading}
             />
           </div>
           <div className="flex flex-col">
-            <Text className="text-passive-1 mb-1 text-xs font-medium">Limit</Text>
-            <Dropdown label="Log limit" items={LIMIT_OPTIONS} value={limit} onChange={setLimit} disabled={loading} />
+            <Text className="text-passive-1 mb-1 text-xs font-medium">{copy('adminLogLimit')}</Text>
+            <Dropdown
+              label={copy('adminLogLimitFilter')}
+              items={LIMIT_OPTIONS.map((value) => ({
+                value: String(value),
+                label: copy('adminLogLines', { number: number(value) }),
+              }))}
+              value={limit}
+              onChange={setLimit}
+              disabled={loading}
+            />
           </div>
           <div className="flex min-w-[220px] flex-grow flex-col">
-            <Text className="text-passive-1 mb-1 text-xs font-medium">Search messages</Text>
+            <Text className="text-passive-1 mb-1 text-xs font-medium">{copy('adminLogSearch')}</Text>
             <DecoratedInput
               className={{ container: 'w-full' }}
-              placeholder="Search retained messages…"
+              aria-label={copy('adminLogSearch')}
+              placeholder={copy('adminLogSearchPlaceholder')}
               value={textFilter}
               onChange={(value) => setTextFilter(value.slice(0, 256))}
             />
           </div>
           <Dropdown
-            label="Log chronological order"
-            items={ORDER_OPTIONS}
+            label={copy('adminLogChronology')}
+            items={translatedOptions(ORDER_OPTIONS)}
             value={order}
             onChange={(value) => setOrder(value as 'asc' | 'desc')}
           />
-          <Dropdown label="Log time window" items={WINDOW_OPTIONS} value={timeWindow} onChange={setTimeWindow} />
-          <Button label="Refresh" onClick={() => void load(latestQueryRef.current)} disabled={loading} />
+          <Dropdown
+            label={copy('adminLogWindowFilter')}
+            items={translatedOptions(WINDOW_OPTIONS)}
+            value={timeWindow}
+            onChange={setTimeWindow}
+          />
           <Button
-            label={autoRefresh ? 'Pause auto-refresh' : 'Start auto-refresh'}
+            label={copy('adminLogRefresh')}
+            onClick={() => void load(latestQueryRef.current)}
+            disabled={loading}
+          />
+          <Button
+            label={copy(autoRefresh ? 'adminLogPause' : 'adminLogStart')}
             onClick={() => setAutoRefresh(!autoRefresh)}
           />
         </div>
 
         <div className="border-border mt-3 flex flex-wrap items-end gap-3 border-t pt-3">
           <div className="flex flex-col">
-            <Text className="text-passive-1 mb-1 text-xs font-medium">Export format</Text>
+            <Text className="text-passive-1 mb-1 text-xs font-medium">{copy('adminLogExport')}</Text>
             <Dropdown
-              label="Log export format"
-              items={FORMAT_OPTIONS}
+              label={copy('adminLogExportFilter')}
+              items={translatedOptions(FORMAT_OPTIONS)}
               value={exportFormat}
               onChange={(value) => setExportFormat(value as LogExportFormat)}
               disabled={loading}
             />
           </div>
-          <Button label="Download" onClick={downloadLogs} disabled={loading || visibleEntries.length === 0} />
-          <Text className="text-passive-1 ml-auto max-w-xs pb-1.5 text-xs">
-            Exports the lines currently shown (service, level and text filters applied).
-          </Text>
+          <Button
+            label={t('common:download', { defaultValue: 'Download' })}
+            onClick={downloadLogs}
+            disabled={loading || visibleEntries.length === 0}
+          />
+          <Text className="text-passive-1 ml-auto max-w-xs pb-1.5 text-xs">{copy('adminLogExportHelp')}</Text>
         </div>
       </div>
       <Text className="text-passive-1 mt-2 text-xs">
-        {autoRefresh ? 'Refreshes every 15 seconds while visible.' : 'Auto-refresh paused.'}
-        {lastLoadedAt && ` Last refreshed: ${formatLogTimestampUTC(lastLoadedAt)}.`}
+        {autoRefresh ? copy('adminLogRefreshEvery', { number: number(AUTO_REFRESH_SECONDS) }) : copy('adminLogPaused')}
+        {lastLoadedAt && ` ${copy('adminLogLastRefresh', { timestamp: formatLogTimestampUTC(lastLoadedAt) })}`}
       </Text>
 
-      {truncated && !loading && !loadError && (
-        <Text className="mt-2 text-xs">
-          The retained output exceeds this limit. Narrow the service, level, time window or message search.
-        </Text>
-      )}
+      {truncated && !loading && !loadError && <Text className="mt-2 text-xs">{copy('adminLogTruncated')}</Text>}
 
       <HorizontalSeparator classes="my-3" />
 
       {showRefreshing && (
         <div className="mb-2 flex items-center gap-2" role="status" aria-live="polite">
           <Spinner className="h-3 w-3" />
-          <Subtitle>Refreshing…</Subtitle>
+          <Subtitle>{copy('adminLogRefreshing')}</Subtitle>
         </div>
       )}
 
       {showSkeleton ? (
         <div className="border-border bg-contrast rounded border p-2">
-          <Text className="text-passive-1 mb-2 text-xs">Loading server logs…</Text>
-          <SkeletonList count={10} label="Loading server logs" rowClassName="max-w-full" />
-          {slowHint && (
-            <Text className="text-passive-1 mt-2 text-xs">Still loading… large log files can take a moment.</Text>
-          )}
+          <Text className="text-passive-1 mb-2 text-xs">{copy('adminLogLoading')}</Text>
+          <SkeletonList count={10} label={copy('adminLogLoadingLabel')} rowClassName="max-w-full" />
+          {slowHint && <Text className="text-passive-1 mt-2 text-xs">{copy('adminLogSlow')}</Text>}
         </div>
       ) : loadError ? (
-        <Text className="text-danger">{loadError}</Text>
+        <Text className="text-danger">{copy(loadError)}</Text>
       ) : entries.length === 0 ? (
-        <Text>No log entries.</Text>
+        <Text>{copy('adminLogEmpty')}</Text>
       ) : visibleEntries.length === 0 ? (
-        <Text>No log entries match “{textFilter}”.</Text>
+        <Text>{copy('adminLogNoMatch', { search: textFilter })}</Text>
       ) : (
         <div className="border-border bg-contrast max-h-[28rem] overflow-auto rounded border p-2 font-mono text-xs">
           {visibleEntries.map((entry, index) => (
@@ -419,7 +456,7 @@ const AdminLogsTab: FunctionComponent<Props> = ({ application, noteIfForbidden }
               key={`${entry.timestamp ?? ''}-${index}`}
               className={`py-0.5 break-words whitespace-pre-wrap ${logLevelColorClass(entry.level)}`}
             >
-              <span className="text-passive-1">{formatLogTimestampUTC(entry.timestamp)} </span>
+              <span className="text-passive-1">{formatLogTimestampUTC(entry.timestamp, timestampUnavailable)} </span>
               {entry.level && <span className="font-bold">[{entry.level.toUpperCase()}] </span>}
               {entry.service && <span className="text-passive-0">{entry.service}: </span>}
               {entry.message}
@@ -430,9 +467,9 @@ const AdminLogsTab: FunctionComponent<Props> = ({ application, noteIfForbidden }
 
       {!showSkeleton && !loadError && entries.length > 0 && (
         <Subtitle className="mt-2">
-          Showing {visibleEntries.length}
-          {visibleEntries.length !== entries.length ? ` of ${entries.length}` : ''} line
-          {entries.length === 1 ? '' : 's'}.
+          {visibleEntries.length === entries.length
+            ? copy('adminLogCount', { number: number(visibleEntries.length) })
+            : copy('adminLogCountTotal', { visible: number(visibleEntries.length), total: number(entries.length) })}
         </Subtitle>
       )}
     </PreferencesSegment>
