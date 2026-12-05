@@ -69,6 +69,7 @@ import { adminAiConfiguration } from './adminAiConfiguration'
 import { deviceStorageItems } from './deviceStorageItems'
 import { caldavTokenSettings } from './caldavTokenSettings'
 import { accountProfile } from './accountProfile'
+import { homeWorkspace } from './homeWorkspace'
 
 const settings = {
   ...styleProfileTransfer,
@@ -76,6 +77,7 @@ const settings = {
   ...shortcutSettingsDetails,
   ...appPasswordSettings,
   ...accountProfile,
+  ...homeWorkspace,
   ...passkeySecurity,
   ...totpSettings,
   ...inviteSettings,

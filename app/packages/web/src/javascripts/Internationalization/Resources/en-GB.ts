@@ -114,6 +114,11 @@ const enGB: typeof en = {
   settings: {
     ...en.settings,
     accountProfileOrganization: 'Organisation',
+    homeWelcomeHelp: 'Choose a note as your home page, or add cards that open your favourite notes, folders, and views.',
+    homeCustomize: 'Customise home',
+    homeCustomizeAction: 'Customise',
+    homeMissingNote: 'Choose a home note in Customise home.',
+    homeEmptyCards: 'Add note or topic cards in Customise home.',
     passkeyVerificationFailed: 'Passkey verification was cancelled or failed. Try again.',
     passkeyRegistrationFailed: 'Passkey registration was cancelled or failed.',
     codexPairInvalidStateOrCode: 'The pairing state or authorisation code is invalid.',

@@ -1,17 +1,20 @@
 import { WebApplication } from '@/Application/WebApplication'
 import Icon from '@/Components/Icon/Icon'
-import { isTag, SmartView, SNTag, VectorIconNameOrEmoji } from '@standardnotes/snjs'
+import { SmartView, SNTag, VectorIconNameOrEmoji } from '@standardnotes/snjs'
 import { naturalSort } from '@standardnotes/utils'
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   createHomeCardId,
   HomeCard,
   HomeCardKind,
   HomeConfig,
   HomeMode,
+  HOME_CARD_KINDS,
   HOME_MODES,
   reorderCards,
 } from './homeConfigStorage'
+import { defaultIconForCard, resolveHomeCardTarget } from './runHomeCard'
 
 type Props = {
   application: WebApplication
@@ -20,18 +23,27 @@ type Props = {
   onDone: () => void
 }
 
-const MODE_LABELS: Record<HomeMode, string> = {
-  default: 'Default (a simple welcome page)',
-  note: 'A single note as my home page',
-  cards: 'A grid of cards I choose',
-}
+const MODE_KEYS = {
+  default: 'homeModeDefault',
+  note: 'homeModeNote',
+  cards: 'homeModeCards',
+} as const satisfies Record<HomeMode, string>
 
-const KIND_LABELS: Record<HomeCardKind, string> = {
-  note: 'Opens a specific note',
-  tag: 'Goes to a topic / folder / view',
-}
+const KIND_KEYS = {
+  note: 'homeCardOpensNote',
+  tag: 'homeCardOpensTopic',
+} as const satisfies Record<HomeCardKind, string>
 
-const ICON_CHOICES: VectorIconNameOrEmoji[] = ['notes', 'hashtag', 'star', 'pencil', 'archive', 'link', 'pin', 'info']
+const ICON_CHOICES = [
+  ['notes', 'homeIconNotes'],
+  ['hashtag', 'homeIconHashtag'],
+  ['star', 'homeIconStar'],
+  ['pencil', 'homeIconPencil'],
+  ['archive', 'homeIconArchive'],
+  ['link', 'homeIconLink'],
+  ['pin', 'homeIconPin'],
+  ['info', 'homeIconInfo'],
+] as const
 
 const selectClassName =
   'rounded border border-border bg-default px-2 py-1.5 text-sm text-text focus:border-info focus:outline-none'
@@ -42,6 +54,7 @@ const selectClassName =
  * the feature. Every change is pushed up via `onChange` and persisted live.
  */
 const HomeCustomizeEditor = ({ application, config, onChange, onDone }: Props) => {
+  const { t } = useTranslation(['settings', 'common', 'notes'])
   const [draftKind, setDraftKind] = useState<HomeCardKind>('note')
   const [draftTarget, setDraftTarget] = useState('')
   const [draftLabel, setDraftLabel] = useState('')
@@ -55,12 +68,8 @@ const HomeCustomizeEditor = ({ application, config, onChange, onDone }: Props) =
 
   const notes = useMemo(() => naturalSort(application.items.getDisplayableNotes(), 'title'), [application])
 
-  const cardTargetOptions = useMemo(() => {
-    if (draftKind === 'note') {
-      return notes.map((note) => ({ uuid: note.uuid, title: note.title || 'Untitled note' }))
-    }
-    return tags.map((tag) => ({ uuid: tag.uuid, title: isTag(tag) ? tag.title : tag.title }))
-  }, [draftKind, notes, tags])
+  const cardTargetOptions = draftKind === 'note' ? notes : tags
+  const untitled = (kind: HomeCardKind) => t(kind === 'note' ? 'recentNotesUntitled' : 'commandPaletteUntitled')
 
   const setMode = (mode: HomeMode) => {
     onChange({ ...config, mode })
@@ -94,25 +103,25 @@ const HomeCustomizeEditor = ({ application, config, onChange, onDone }: Props) =
     onChange({ ...config, cards: reorderCards(config.cards, index, direction) })
   }
 
-  const titleForTarget = (uuid: string): string => {
-    const item = application.items.findItem(uuid) as { title?: string } | undefined
-    return item?.title || 'Missing item'
+  const labelForCard = (card: HomeCard): string => {
+    const item = resolveHomeCardTarget(application, card)
+    return card.label || (item ? item.title || untitled(card.kind) : t('homeMissingItem'))
   }
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-text text-sm font-bold">Customize home</h2>
+        <h2 className="text-text text-sm font-bold">{t('homeCustomize')}</h2>
         <button
           className="bg-info text-info-contrast rounded px-3 py-1.5 text-sm font-semibold hover:brightness-125"
           onClick={onDone}
         >
-          Done
+          {t('common:done')}
         </button>
       </div>
 
       <label className="text-passive-0 flex flex-col gap-1 text-xs">
-        What should home show?
+        {t('homeModePrompt')}
         <select
           className={selectClassName}
           value={config.mode}
@@ -120,7 +129,7 @@ const HomeCustomizeEditor = ({ application, config, onChange, onDone }: Props) =
         >
           {HOME_MODES.map((mode) => (
             <option key={mode} value={mode}>
-              {MODE_LABELS[mode]}
+              {t(MODE_KEYS[mode])}
             </option>
           ))}
         </select>
@@ -128,16 +137,16 @@ const HomeCustomizeEditor = ({ application, config, onChange, onDone }: Props) =
 
       {config.mode === 'note' && (
         <label className="text-passive-0 flex flex-col gap-1 text-xs">
-          Home note
+          {t('homeNoteLabel')}
           <select
             className={selectClassName}
             value={config.noteUuid ?? ''}
             onChange={(event) => setHomeNote(event.target.value)}
           >
-            <option value="">Select a note…</option>
+            <option value="">{t('homePickNote')}</option>
             {notes.map((note) => (
               <option key={note.uuid} value={note.uuid}>
-                {note.title || 'Untitled note'}
+                {note.title || untitled('note')}
               </option>
             ))}
           </select>
@@ -147,27 +156,25 @@ const HomeCustomizeEditor = ({ application, config, onChange, onDone }: Props) =
       {config.mode === 'cards' && (
         <div className="flex flex-col gap-3">
           <div>
-            <div className="text-text mb-2 text-sm font-semibold">Your cards</div>
+            <div className="text-text mb-2 text-sm font-semibold">{t('homeCardList')}</div>
             {config.cards.length === 0 ? (
-              <div className="text-passive-0 text-xs">No cards yet. Add one below.</div>
+              <div className="text-passive-0 text-xs">{t('homeCardListEmpty')}</div>
             ) : (
               <ul className="flex flex-col gap-1">
                 {config.cards.map((card, index) => (
                   <li key={card.id} className="border-border flex items-center gap-2 rounded border px-2 py-1.5">
-                    <Icon
-                      type={(card.icon as VectorIconNameOrEmoji) || (card.kind === 'note' ? 'notes' : 'hashtag')}
-                      size="small"
-                      className="flex-shrink-0"
-                    />
+                    <Icon type={card.icon || defaultIconForCard(card)} size="small" className="flex-shrink-0" />
                     <div className="min-w-0 flex-grow">
-                      <div className="text-text truncate text-sm">{card.label || titleForTarget(card.targetUuid)}</div>
-                      <div className="text-passive-0 truncate text-xs">{KIND_LABELS[card.kind]}</div>
+                      <div className="text-text truncate text-sm" dir="auto">
+                        {labelForCard(card)}
+                      </div>
+                      <div className="text-passive-0 truncate text-xs">{t(KIND_KEYS[card.kind])}</div>
                     </div>
                     <button
                       className="hover:bg-contrast rounded p-1 disabled:opacity-40"
                       onClick={() => moveCard(index, -1)}
                       disabled={index === 0}
-                      aria-label="Move card up"
+                      aria-label={t('homeCardMoveUp')}
                     >
                       <Icon type="chevron-up" size="small" />
                     </button>
@@ -175,14 +182,14 @@ const HomeCustomizeEditor = ({ application, config, onChange, onDone }: Props) =
                       className="hover:bg-contrast rounded p-1 disabled:opacity-40"
                       onClick={() => moveCard(index, 1)}
                       disabled={index === config.cards.length - 1}
-                      aria-label="Move card down"
+                      aria-label={t('homeCardMoveDown')}
                     >
                       <Icon type="chevron-down" size="small" />
                     </button>
                     <button
                       className="hover:bg-contrast rounded p-1"
                       onClick={() => removeCard(card.id)}
-                      aria-label="Remove card"
+                      aria-label={t('homeCardRemove')}
                     >
                       <Icon type="trash" size="small" />
                     </button>
@@ -193,10 +200,10 @@ const HomeCustomizeEditor = ({ application, config, onChange, onDone }: Props) =
           </div>
 
           <div className="border-border flex flex-col gap-2 border-t pt-3">
-            <div className="text-text text-sm font-semibold">Add a card</div>
+            <div className="text-text text-sm font-semibold">{t('homeCardAdd')}</div>
 
             <label className="text-passive-0 flex flex-col gap-1 text-xs">
-              Card type
+              {t('homeCardType')}
               <select
                 className={selectClassName}
                 value={draftKind}
@@ -206,53 +213,54 @@ const HomeCustomizeEditor = ({ application, config, onChange, onDone }: Props) =
                   setDraftIcon(event.target.value === 'note' ? 'notes' : 'hashtag')
                 }}
               >
-                {(Object.keys(KIND_LABELS) as HomeCardKind[]).map((kind) => (
+                {HOME_CARD_KINDS.map((kind) => (
                   <option key={kind} value={kind}>
-                    {KIND_LABELS[kind]}
+                    {t(KIND_KEYS[kind])}
                   </option>
                 ))}
               </select>
             </label>
 
             <label className="text-passive-0 flex flex-col gap-1 text-xs">
-              {draftKind === 'note' ? 'Note' : 'Topic / folder / view'}
+              {t(draftKind === 'note' ? 'homeKindNote' : 'homeKindTopic')}
               <select
                 className={selectClassName}
                 value={draftTarget}
                 onChange={(event) => setDraftTarget(event.target.value)}
               >
-                <option value="">Select…</option>
+                <option value="">{t('homeSelect')}</option>
                 {cardTargetOptions.map((option) => (
                   <option key={option.uuid} value={option.uuid}>
-                    {option.title}
+                    {option.title || untitled(draftKind)}
                   </option>
                 ))}
               </select>
             </label>
 
             <label className="text-passive-0 flex flex-col gap-1 text-xs">
-              Label (optional)
+              {t('homeCardLabel')}
               <input
                 className={selectClassName}
                 type="text"
+                dir="auto"
                 value={draftLabel}
-                placeholder="Defaults to the target name"
+                placeholder={t('homeCardLabelPlaceholder')}
                 onChange={(event) => setDraftLabel(event.target.value)}
               />
             </label>
 
             <div className="text-passive-0 flex flex-col gap-1 text-xs">
-              Icon
+              {t('notes:iconLabel')}
               <div className="flex flex-wrap gap-1">
-                {ICON_CHOICES.map((icon) => (
+                {ICON_CHOICES.map(([icon, labelKey]) => (
                   <button
-                    key={icon as string}
+                    key={icon}
                     className={
                       'hover:bg-contrast rounded border p-1.5 ' +
                       (draftIcon === icon ? 'border-info bg-info-backdrop' : 'border-border')
                     }
                     onClick={() => setDraftIcon(icon)}
-                    aria-label={`Use ${icon} icon`}
+                    aria-label={t(labelKey)}
                     aria-pressed={draftIcon === icon}
                   >
                     <Icon type={icon} size="small" />
@@ -266,7 +274,7 @@ const HomeCustomizeEditor = ({ application, config, onChange, onDone }: Props) =
               onClick={addCard}
               disabled={!draftTarget}
             >
-              Add card
+              {t('homeCardAdd')}
             </button>
           </div>
         </div>

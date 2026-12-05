@@ -1,5 +1,6 @@
 import { forwardRef, ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import { observer } from 'mobx-react-lite'
+import { useTranslation } from 'react-i18next'
 import { ApplicationEvent, ContentType, isNote, PrefKey, SNNote, VectorIconNameOrEmoji } from '@standardnotes/snjs'
 import { classNames } from '@standardnotes/utils'
 import { WebApplication } from '@/Application/WebApplication'
@@ -9,13 +10,7 @@ import usePreference from '@/Hooks/usePreference'
 import { useResponsiveAppPane } from '../Panes/ResponsivePaneProvider'
 import { AppPaneId } from '../Panes/AppPaneMetadata'
 import { HomeCard, HomeConfig, loadHomeConfig, pruneMissingTargets, saveHomeConfig } from './homeConfigStorage'
-import {
-  defaultIconForCard,
-  defaultLabelForCard,
-  openHomeNote,
-  resolveHomeCardTarget,
-  runHomeCard,
-} from './runHomeCard'
+import { defaultIconForCard, openHomeNote, resolveHomeCardTarget, runHomeCard } from './runHomeCard'
 import HomeCustomizeEditor from './HomeCustomizeEditor'
 
 type Props = {
@@ -38,21 +33,25 @@ const HomeCardTile = observer(
     card: HomeCard
     onActivate: (card: HomeCard) => void
   }) => {
+    const { t } = useTranslation('settings')
     const target = resolveHomeCardTarget(application, card)
     if (!target) {
       // Deleted-target handling: silently skip so the grid stays clean.
       return null
     }
     const icon = (card.icon as VectorIconNameOrEmoji) || defaultIconForCard(card)
-    const label = card.label || defaultLabelForCard(application, card)
+    const label =
+      card.label || target.title || t(card.kind === 'note' ? 'recentNotesUntitled' : 'commandPaletteUntitled')
     return (
       <button
-        className="border-border bg-default hover:bg-contrast focus:bg-contrast flex flex-col items-start gap-2 rounded-md border p-4 text-left shadow-sm focus:outline-none"
+        className="border-border bg-default hover:bg-contrast focus:bg-contrast flex flex-col items-start gap-2 rounded-md border p-4 text-start shadow-sm focus:outline-none"
         onClick={() => onActivate(card)}
       >
         <Icon type={icon} className="text-info flex-shrink-0" size="medium" />
-        <span className="text-text truncate text-sm font-semibold">{label}</span>
-        <span className="text-passive-1 text-xs">{card.kind === 'note' ? 'Note' : 'Topic / view'}</span>
+        <span className="text-text truncate text-sm font-semibold" dir="auto">
+          {label}
+        </span>
+        <span className="text-passive-1 text-xs">{t(card.kind === 'note' ? 'homeKindNote' : 'homeKindTopic')}</span>
       </button>
     )
   },
@@ -60,6 +59,7 @@ const HomeCardTile = observer(
 HomeCardTile.displayName = 'HomeCardTile'
 
 const HomeView = forwardRef<HTMLDivElement, Props>(({ application, className, id, children }, ref) => {
+  const { t } = useTranslation('settings')
   const { presentPane } = useResponsiveAppPane()
   const showBranding = usePreference(PrefKey.ShowInAppBranding) === true
 
@@ -163,7 +163,7 @@ const HomeView = forwardRef<HTMLDivElement, Props>(({ application, className, id
       if (!homeNote) {
         return (
           <div className="border-border bg-default text-passive-1 rounded-md border px-4 py-8 text-center text-sm">
-            No home note is set (or it was deleted). Use “Customize home” to pick one.
+            {t('homeMissingNote')}
           </div>
         )
       }
@@ -171,19 +171,23 @@ const HomeView = forwardRef<HTMLDivElement, Props>(({ application, className, id
       return (
         <article className="border-border bg-default rounded-md border p-6">
           <div className="mb-4 flex items-center justify-between gap-2">
-            <h1 className="text-text truncate text-xl font-bold">{homeNote.title || 'Untitled note'}</h1>
+            <h1 className="text-text truncate text-xl font-bold" dir="auto">
+              {homeNote.title || t('recentNotesUntitled')}
+            </h1>
             <button
               className="bg-info text-info-contrast flex flex-shrink-0 items-center gap-1.5 rounded px-3 py-1.5 text-sm font-semibold hover:brightness-125"
               onClick={() => openHomeNoteInEditor(homeNote)}
             >
               <Icon type="pencil" size="small" />
-              Open in editor
+              {t('homeOpenEditor')}
             </button>
           </div>
           {text.trim().length === 0 ? (
-            <div className="text-passive-1 text-sm">This note is empty.</div>
+            <div className="text-passive-1 text-sm">{t('homeEmptyNote')}</div>
           ) : (
-            <pre className="text-text font-sans text-sm break-words whitespace-pre-wrap">{text}</pre>
+            <pre className="text-text font-sans text-sm break-words whitespace-pre-wrap" dir="auto">
+              {text}
+            </pre>
           )}
         </article>
       )
@@ -193,7 +197,7 @@ const HomeView = forwardRef<HTMLDivElement, Props>(({ application, className, id
       if (config.cards.length === 0) {
         return (
           <div className="border-border bg-default text-passive-1 rounded-md border px-4 py-8 text-center text-sm">
-            No cards yet. Use “Customize home” to add note and tag cards.
+            {t('homeEmptyCards')}
           </div>
         )
       }
@@ -210,16 +214,13 @@ const HomeView = forwardRef<HTMLDivElement, Props>(({ application, className, id
     return (
       <div className="border-border bg-default flex flex-col items-center justify-center rounded-md border px-4 py-16 text-center">
         {showBranding && <BrandMark size={48} className="mb-3" />}
-        <h1 className="text-text text-lg font-bold">Welcome home</h1>
-        <p className="text-passive-1 mt-1 max-w-md text-sm">
-          Make this page yours: pin a note as your landing page, or build a grid of cards that jump straight to your
-          favorite notes, folders, and views.
-        </p>
+        <h1 className="text-text text-lg font-bold">{t('homeWelcome')}</h1>
+        <p className="text-passive-1 mt-1 max-w-md text-sm">{t('homeWelcomeHelp')}</p>
         <button
           className="bg-info text-info-contrast mt-4 rounded px-4 py-2 text-sm font-semibold hover:brightness-125"
           onClick={() => setIsEditing(true)}
         >
-          Customize home
+          {t('homeCustomize')}
         </button>
       </div>
     )
@@ -229,31 +230,29 @@ const HomeView = forwardRef<HTMLDivElement, Props>(({ application, className, id
     <div
       id={id}
       ref={ref}
-      className={classNames(className, 'border-border bg-default flex h-full flex-col overflow-hidden border-l')}
+      className={classNames(className, 'border-border bg-default flex h-full flex-col overflow-hidden border-s')}
     >
       <div className="border-border bg-contrast flex items-center justify-between border-b px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">
           <Icon type="window" className="text-info flex-shrink-0" />
-          <span className="text-base font-bold">Home</span>
+          <span className="text-base font-bold">{t('home')}</span>
         </div>
         <div className="flex items-center gap-1">
           {!isEditing && (
             <button
               className="hover:bg-default flex items-center gap-1.5 rounded px-2 py-1 text-sm"
               onClick={() => setIsEditing(true)}
-              title="Customize home"
-              data-localize-tooltip=""
+              title={t('homeCustomize')}
             >
               <Icon type="tune" size="small" />
-              Customize
+              {t('homeCustomizeAction')}
             </button>
           )}
           <button
             className="hover:bg-default rounded p-1"
             onClick={() => application.paneController.closeViewTab(AppPaneId.Home)}
-            aria-label="Close home"
-            title="Close"
-            data-localize-tooltip=""
+            aria-label={t('homeClose')}
+            title={t('homeClose')}
           >
             <Icon type="close" />
           </button>

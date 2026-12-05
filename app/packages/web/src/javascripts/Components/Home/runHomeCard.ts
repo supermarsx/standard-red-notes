@@ -60,10 +60,3 @@ export async function openHomeNote(application: WebApplication, note: SNNote): P
 export function defaultIconForCard(card: HomeCard): VectorIconNameOrEmoji {
   return card.kind === 'note' ? 'notes' : 'hashtag'
 }
-
-/** A derived label per card when the user hasn't set one. */
-export function defaultLabelForCard(application: WebApplication, card: HomeCard): string {
-  const target = resolveHomeCardTarget(application, card)
-  const targetTitle = (target && 'title' in target ? (target as { title?: string }).title : undefined) || 'Untitled'
-  return targetTitle
-}
