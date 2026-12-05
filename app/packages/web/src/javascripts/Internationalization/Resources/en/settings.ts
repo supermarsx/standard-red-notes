@@ -23,6 +23,7 @@ import adminProfileDetails from './adminProfileDetails'
 import shortcutHelp from './shortcutHelp'
 import adminServerShell from './adminServerShell'
 import adminServiceControls from './adminServiceControls'
+import calendarAggregate from './calendarAggregate'
 import constellation from './constellation'
 import searchIndexing from './searchIndexing'
 import adminSecurityExtras from './adminSecurityExtras'
@@ -247,6 +248,7 @@ const settings = {
   notificationCount_other: '{{count}} notifications',
   reminders: 'Reminders',
   calendar: 'Calendar',
+  ...calendarAggregate,
   todos: 'Todos',
   lockAndClear: 'Lock the app and clear unencrypted data from memory',
   openAssistant: 'Open AI assistant',
