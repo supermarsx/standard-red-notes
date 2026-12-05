@@ -49,6 +49,7 @@ import {
   $findMatchingParent,
   $getNearestNodeOfType,
   $getNearestBlockElementAncestorOrThrow,
+  $insertNodeToNearestRoot,
 } from '@lexical/utils'
 import { $isLinkNode, TOGGLE_LINK_COMMAND, LinkNode } from '@lexical/link'
 import {
@@ -138,7 +139,6 @@ import {
   resolvePageSize,
   saveNoteLayout,
 } from '../../Layout/layoutSettings'
-import { $insertNodeToNearestRoot } from '@lexical/utils'
 import { $createPageBreakNode, PAGE_BREAK_KINDS, type PageBreakKind } from '../../Lexical/Nodes/PageBreakNode'
 import {
   CustomPageMarginFields,
@@ -684,9 +684,13 @@ const ToolbarPlugin = ({
   const equationSelection = useSelectedEquation(activeEditor)
   const openEquationEditor = useCallback(
     (key: string, owner: typeof editor) => {
-      if (!isEditable || !owner.isEditable()) return false
+      if (!isEditable || !owner.isEditable()) {
+        return false
+      }
       const equation = readEquation(owner, key)
-      if (!equation) return false
+      if (!equation) {
+        return false
+      }
       showModal(t('equationEdit'), (onClose) => (
         <EquationEditorDialog
           editor={owner}
@@ -2166,11 +2170,15 @@ const ToolbarPlugin = ({
     const captured = breakSelection.current
     breakSelection.current = null
     closeLayoutMenu('breaks')
-    if (!isEditable || captured?.editor !== activeEditor || !activeEditor.isEditable()) return
+    if (!isEditable || captured?.editor !== activeEditor || !activeEditor.isEditable()) {
+      return
+    }
     activeEditor.update(() => {
       const selection = captured.selection
       if ($isRangeSelection(selection)) {
-        if (!$getNodeByKey(selection.anchor.key) || !$getNodeByKey(selection.focus.key)) return
+        if (!$getNodeByKey(selection.anchor.key) || !$getNodeByKey(selection.focus.key)) {
+          return
+        }
         $setSelection(selection)
       }
       $insertNodeToNearestRoot($createPageBreakNode(kind))
@@ -3560,7 +3568,9 @@ const ToolbarPlugin = ({
         break
       }
       case ContextualWidgetKind.Equation: {
-        if (!equationSelection) break
+        if (!equationSelection) {
+          break
+        }
         const { key, display, canConvert } = equationSelection
         const actions = [
           <ToolbarButton
@@ -3578,7 +3588,9 @@ const ToolbarPlugin = ({
             iconName="copy"
             onSelect={() => {
               const equation = readEquation(activeEditor, key)
-              if (equation) copyTextToClipboard(equation.source, t('equationCopied'))
+              if (equation) {
+                copyTextToClipboard(equation.source, t('equationCopied'))
+              }
             }}
           />,
         ]
@@ -3591,7 +3603,9 @@ const ToolbarPlugin = ({
             iconName={display ? 'code-tags' : 'align-center'}
             disabled={!isEditable || !canConvert}
             onSelect={() => {
-              if (activeEditor.isEditable()) activeEditor.update(() => $convertEquation(key), { tag: HISTORY_PUSH_TAG })
+              if (activeEditor.isEditable()) {
+                activeEditor.update(() => $convertEquation(key), { tag: HISTORY_PUSH_TAG })
+              }
             }}
           />
         )
@@ -3656,7 +3670,9 @@ const ToolbarPlugin = ({
         onSelect={enterZoom}
       />
     )
-    if (effectiveContextualWidget.kind !== ContextualWidgetKind.Equation) contextualButtons.push(zoomButton)
+    if (effectiveContextualWidget.kind !== ContextualWidgetKind.Equation) {
+      contextualButtons.push(zoomButton)
+    }
 
     // Segmented (ribbon) rendering: widgets that did not declare their own
     // captioned segments above (image/link/code/block) fall back to a single
@@ -5113,7 +5129,9 @@ const ToolbarPlugin = ({
                 <NotePageLayoutSettings
                   noteUuid={activeNoteUuid}
                   onChange={(patch) => {
-                    if (activeEditor.isEditable()) updateNoteLayout(patch)
+                    if (activeEditor.isEditable()) {
+                      updateNoteLayout(patch)
+                    }
                   }}
                 />
               ))
@@ -5214,7 +5232,9 @@ const ToolbarPlugin = ({
         <div
           className="max-h-[min(65vh,32rem)] w-full overflow-y-auto px-3 py-2 md:w-[min(20rem,calc(100vw-2rem))]"
           onKeyDown={(event) => {
-            if (event.key !== 'Escape') event.stopPropagation()
+            if (event.key !== 'Escape') {
+              event.stopPropagation()
+            }
           }}
         >
           <PageColumnFields layout={noteLayout} onChange={updateNoteLayout} showPresetOptions={isMobile} />

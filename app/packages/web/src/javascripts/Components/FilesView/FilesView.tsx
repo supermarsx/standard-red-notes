@@ -125,9 +125,9 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
   const language = i18n.resolvedLanguage
   const getLocalizedFileType = useCallback(
     (file: FileItem) =>
-      getFileTypeLabel(file, (extension) =>
-        extension ? t('files:fileTypeByExtension', { extension }) : t('files:fileTypeUnknown'),
-      ),
+      getFileTypeLabel(file, (extension) => {
+        return extension ? t('files:fileTypeByExtension', { extension }) : t('files:fileTypeUnknown')
+      }),
     [t],
   )
   const { itemListController } = application
@@ -212,13 +212,12 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
     () => filterItemsByFolder(files, folderFilter, navigationController) as FileItem[],
     [files, folderFilter, navigationController, navigationController.folders],
   )
-  const visibleFiles = useMemo(
-    () =>
-      searchQuery.trim()
-        ? folderFiles.filter((file) => fileMatchesQuery(file, searchQuery, getLocalizedFileType))
-        : folderFiles,
-    [folderFiles, getLocalizedFileType, searchQuery],
-  )
+  const visibleFiles = useMemo(() => {
+    if (!searchQuery.trim()) {
+      return folderFiles
+    }
+    return folderFiles.filter((file) => fileMatchesQuery(file, searchQuery, getLocalizedFileType))
+  }, [folderFiles, getLocalizedFileType, searchQuery])
 
   // Drop any selection entries whose file no longer exists OR is filtered out.
   useEffect(() => {
@@ -436,7 +435,16 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
         hidden: isSmallBreakpoint || isMediumBreakpoint || isLargeBreakpoint,
       },
     ],
-    [getLocalizedFileType, isLargeBreakpoint, isMediumBreakpoint, isSmallBreakpoint, language, openFile, t],
+    [
+      application,
+      getLocalizedFileType,
+      isLargeBreakpoint,
+      isMediumBreakpoint,
+      isSmallBreakpoint,
+      language,
+      openFile,
+      t,
+    ],
   )
 
   const getRowId = useCallback((file: FileItem) => file.uuid, [])

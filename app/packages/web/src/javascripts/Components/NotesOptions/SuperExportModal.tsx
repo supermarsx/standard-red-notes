@@ -35,8 +35,12 @@ const ModalContent = observer(() => {
     const inspect = async () => {
       const result: ReturnType<typeof exportPreflight> = { warnings: [], blockers: [], preserved: [] }
       for (const note of notes) {
-        if (!active) return
-        if (note.noteType !== NoteType.Super) continue
+        if (!active) {
+          return
+        }
+        if (note.noteType !== NoteType.Super) {
+          continue
+        }
         if (!application.isAuthorizedToRenderItem(note)) {
           result.blockers.push('exportPreflightAccess')
           continue
@@ -47,7 +51,9 @@ const ModalContent = observer(() => {
             result.blockers.push('exportPreflightAccess')
             continue
           }
-          if (!text && isLiteNote(note)) result.blockers.push('exportPreflightBodyUnavailable')
+          if (!text && isLiteNote(note)) {
+            result.blockers.push('exportPreflightBodyUnavailable')
+          }
           const noteReport = exportPreflight(text, loadNoteLayout(note.uuid), superNoteExportFormat)
           result.warnings.push(...noteReport.warnings)
           result.blockers.push(...noteReport.blockers)
@@ -56,7 +62,9 @@ const ModalContent = observer(() => {
           result.blockers.push('exportPreflightBodyUnavailable')
         }
       }
-      if (active) setCheck({ notes, format: superNoteExportFormat, result })
+      if (active) {
+        setCheck({ notes, format: superNoteExportFormat, result })
+      }
     }
     void inspect()
     return () => {
@@ -105,7 +113,9 @@ const ModalContent = observer(() => {
           type: 'primary',
           disabled: !report || report.blockers.length > 0,
           onClick: () => {
-            if (!report || report.blockers.length) return
+            if (!report || report.blockers.length) {
+              return
+            }
             void notesController.downloadSelectedNotes()
             notesController.closeSuperExportModal()
           },
