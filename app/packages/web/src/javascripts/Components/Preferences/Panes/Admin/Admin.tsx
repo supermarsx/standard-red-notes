@@ -85,9 +85,7 @@ const Admin: FunctionComponent<Props> = ({ application }: Props) => {
         <PreferencesGroup>
           <PreferencesSegment>
             <Title>{t('admin')}</Title>
-            <Text>
-              You do not have administrator access. This panel is only available to users with the internal team role.
-            </Text>
+            <Text>{t('adminAccessRequired')}</Text>
           </PreferencesSegment>
         </PreferencesGroup>
       </PreferencesPane>
@@ -99,22 +97,15 @@ const Admin: FunctionComponent<Props> = ({ application }: Props) => {
       {adminRoleMissingOnServer && (
         <PreferencesGroup>
           <PreferencesSegment>
-            <Title>Admin access not active on the server yet</Title>
-            <Text>
-              Your session doesn&apos;t carry the admin role yet &mdash; sign out and back in, or wait for the session
-              to refresh, then reopen this pane.
-            </Text>
+            <Title>{t('adminAccessPending')}</Title>
+            <Text>{t('adminAccessRefresh')}</Text>
           </PreferencesSegment>
         </PreferencesGroup>
       )}
       <PreferencesGroup>
         <PreferencesSegment>
           <Title>{t('administrator')}</Title>
-          <Text>
-            You are signed in with the internal team (admin) role. Use the tools below to manage other users' access to
-            AI features and to control whether new signups are allowed. All actions are re-verified against your role on
-            the server.
-          </Text>
+          <Text>{t('adminPanelHelp')}</Text>
         </PreferencesSegment>
       </PreferencesGroup>
 

@@ -11,7 +11,9 @@ jest.mock('@/Diary/diaryService', () => ({
   openOrCreateDiaryEntry: jest.fn(),
 }))
 
-import { GLOBAL_COMMANDS } from './GlobalCommands'
+import i18next from 'i18next'
+import { buildI18nResources } from '@/Internationalization/Resources'
+import { GLOBAL_COMMANDS, registerGlobalCommands } from './GlobalCommands'
 import { AppPaneId } from '../Panes/AppPaneMetadata'
 
 describe('GLOBAL_COMMANDS — a single Files entry', () => {
@@ -49,4 +51,26 @@ describe('GLOBAL_COMMANDS — a single Files entry', () => {
 
     expect(command?.keywords).toEqual(expect.arrayContaining(['navigate', 'attachments']))
   })
+})
+
+it('registers translated command titles while retaining stable command IDs', async () => {
+  const instance = i18next.createInstance()
+  await instance.init({ resources: buildI18nResources(), lng: 'pt-PT', fallbackLng: false })
+  const dispose = jest.fn()
+  const add = jest.fn(() => dispose)
+  const application = { commands: { add }, hasPasscode: () => false }
+
+  const unregister = registerGlobalCommands(application as never, (id, defaultValue) =>
+    instance.t(`settings:commandTitle_${id}`, { defaultValue }),
+  )
+
+  expect(add).toHaveBeenCalledWith(
+    'global-open-files',
+    'Abrir ficheiros',
+    expect.any(Function),
+    'attachment-file',
+    undefined,
+  )
+  unregister()
+  expect(dispose).toHaveBeenCalledTimes(add.mock.calls.length)
 })

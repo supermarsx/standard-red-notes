@@ -10,11 +10,12 @@
  * have repeatedly failed to establish in this directory.
  *
  * The copy is asserted too, not as decoration: the subsection is where a user is
- * told that a generated occurrence brings no subtasks with it and that a month-end
+ * told when a generated occurrence includes subtasks and that a month-end
  * deadline's intent is not passed down. Both are deliberate behaviours the user
  * cannot otherwise discover, so silently losing the sentence is a real defect.
  */
 import { act } from 'react'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { createRoot, Root } from 'react-dom/client'
 import { ChecklistSubsection, ChecklistSubsectionProps } from './ChecklistSubsection'
 import { CHECKLIST_GENERATE_CAP_DEFAULT, CHECKLIST_GENERATE_CAP_MAX } from '../../Checklist/checklistBackfill'
@@ -24,6 +25,11 @@ import { EMPTY_CHECKLIST_GENERATION_RESULT } from '../../Checklist/checklistGene
 
 let container: HTMLElement
 let root: Root
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 beforeEach(() => {
   container = document.createElement('div')
@@ -141,14 +147,19 @@ describe('ChecklistSubsection renders every control it is supposed to host', () 
 
   it('offers restore plus the three bulk-completion actions, each wired to its own callback', async () => {
     await mount()
-    for (const label of ['Restore completed', 'Complete all', 'Complete selected', 'Uncomplete selected']) {
+    for (const label of [
+      'Restore completed tasks',
+      'Mark all items completed',
+      'Mark selected items completed',
+      'Mark selected items not completed',
+    ]) {
       expect(button(label)).toBeDefined()
     }
 
-    await act(async () => button('Restore completed')!.click())
-    await act(async () => button('Complete all')!.click())
-    await act(async () => button('Complete selected')!.click())
-    await act(async () => button('Uncomplete selected')!.click())
+    await act(async () => button('Restore completed tasks')!.click())
+    await act(async () => button('Mark all items completed')!.click())
+    await act(async () => button('Mark selected items completed')!.click())
+    await act(async () => button('Mark selected items not completed')!.click())
 
     expect(calls.restore).toBe(1)
     expect(calls.completeAll).toBe(1)
@@ -158,15 +169,15 @@ describe('ChecklistSubsection renders every control it is supposed to host', () 
 
   it('disables the completion actions with no checklist selected, and says why', async () => {
     await mount({ hasChecklistSelection: false })
-    expect(button('Complete all')!.disabled).toBe(true)
-    expect(button('Complete selected')!.disabled).toBe(true)
-    expect(button('Uncomplete selected')!.disabled).toBe(true)
-    expect(card().textContent).toContain('Put the caret in a checklist')
+    expect(button('Mark all items completed')!.disabled).toBe(true)
+    expect(button('Mark selected items completed')!.disabled).toBe(true)
+    expect(button('Mark selected items not completed')!.disabled).toBe(true)
+    expect(card().textContent).toContain('Place the cursor in a checklist')
   })
 
   it('reflects and changes the auto-generate setting', async () => {
     await mount({ autoGenerate: false })
-    const input = checkbox('Write down missed occurrences')
+    const input = checkbox('Auto-generate missed recurrences')
     expect(input.checked).toBe(false)
 
     await act(async () => input.click())
@@ -203,33 +214,43 @@ describe('ChecklistSubsection renders every control it is supposed to host', () 
     expect(resultLine()).toBeNull()
   })
 
+  it('updates the controls and the last generation result when the interface language changes', async () => {
+    await mount({ lastGeneration: { examined: 4, tasks: 2, generated: 7, summaries: 1, advanced: 2 } })
+    try {
+      await act(() => changeLanguage('de'))
+      expect(button('Jetzt erstellen')).toBeDefined()
+      expect(resultLine()?.textContent).toContain('Erstellte Wiederholungen: 7. Betroffene Aufgaben: 2.')
+      expect(resultLine()?.textContent).toContain('Sammelaufgaben für ältere Wiederholungen über dem Limit: 1.')
+      expect(capInput().labels?.[0]?.textContent).toBe(initializeI18n().t('prefsRecurrenceCap', { ns: 'settings' }))
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('says plainly that nothing was owed when a pass changed nothing', async () => {
     await mount({ lastGeneration: { ...EMPTY_CHECKLIST_GENERATION_RESULT, examined: 2 } })
-    expect(resultLine()!.textContent).toContain('Nothing was owed')
-    expect(resultLine()!.textContent).toContain('2 recurring tasks')
+    expect(resultLine()!.textContent).toContain('No missed occurrences')
+    expect(resultLine()!.textContent).toContain('Recurring tasks checked: 2')
   })
 
   it('reports what a pass actually generated, including the cap summaries', async () => {
     await mount({ lastGeneration: { examined: 4, tasks: 2, generated: 7, summaries: 1, advanced: 2 } })
     const text = resultLine()!.textContent ?? ''
-    expect(text).toContain('Generated 7 occurrences across 2 tasks')
-    expect(text).toContain('1 summary')
+    expect(text).toContain('Occurrences generated: 7. Tasks affected: 2')
+    expect(text).toContain('Summary tasks for older occurrences beyond the limit: 1')
   })
 
-  it('states that subtasks of a generated occurrence are not reproduced', async () => {
+  it('explains when generated occurrences include subtasks', async () => {
     await mount()
     const text = card().textContent ?? ''
-    expect(text).toContain('Subtasks of a generated occurrence are')
-    expect(text).toContain('not')
-    expect(text).toContain('reproduced')
+    expect(text).toContain('include nested subtasks when enabled in account settings and on the recurring task')
   })
 
   it("states that a month-end deadline's intent is not passed down to subtasks", async () => {
     await mount()
     const text = card().textContent ?? ''
-    expect(text).toContain('month-end deadline keeps its own day')
-    expect(text).toContain('that intent is not passed')
-    expect(text).toContain('anchored on its own date')
+    expect(text).toContain('month-end deadline keeps its original day')
+    expect(text).toContain('keeps its own original day')
   })
 
   it('explains that the cap does not drop older occurrences silently', async () => {
@@ -239,6 +260,6 @@ describe('ChecklistSubsection renders every control it is supposed to host', () 
 
   it('says Generate now ignores the automatic toggle', async () => {
     await mount({ autoGenerate: false })
-    expect(card().textContent).toContain('even with the setting above off')
+    expect(card().textContent).toContain('even with automatic generation turned off')
   })
 })

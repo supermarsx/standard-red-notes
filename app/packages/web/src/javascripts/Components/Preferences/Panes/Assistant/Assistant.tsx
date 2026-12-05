@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+import { useAdminProfileCopy } from '@/Internationalization/useAdminProfileCopy'
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import TelegramBridgeSetting from './TelegramBridgeSetting'
 import AssistantWebAccessSetting from './AssistantWebAccessSetting'
@@ -414,6 +416,9 @@ const ASSISTANT_PERMISSION_OPTIONS: Array<{
 ]
 
 const Assistant = ({ application }: { application: WebApplication }) => {
+  const { i18n } = useTranslation()
+  const creditCopy = useAdminProfileCopy()
+  const creditPresentation = { copy: creditCopy, locale: i18n?.resolvedLanguage ?? i18n?.language }
   const tabState = useTabState({ defaultTab: 'connection' })
   const [assistantAccountScope, setAssistantAccountScope] = useState(() => getAssistantAccountScope(application))
   const assistantAccountScopeRef = useRef(assistantAccountScope)
@@ -1076,15 +1081,16 @@ const Assistant = ({ application }: { application: WebApplication }) => {
                 exposes nothing new and never involves the server. Shown for every
                 endpoint, so the majority that publish nothing read as deliberate.
               */}
-              <Subtitle>Remaining credit</Subtitle>
-              <Text>
-                Only a few providers publish a balance an API key can read. Checked only when you ask — never
-                automatically.
-              </Text>
+              <Subtitle>{creditCopy('adminProfilesCredit')}</Subtitle>
+              <Text>{creditCopy('adminProfilesDirectCreditsHelp')}</Text>
               <div className="mt-2 flex items-center gap-2">
                 {directCreditsSupported && (
                   <Button
-                    label={checkingCredits ? 'Checking…' : 'Check credits'}
+                    label={
+                      checkingCredits
+                        ? creditCopy('adminProfilesCheckingCredits', { provider: directCreditsProvider })
+                        : creditCopy('adminProfilesCheckCredits')
+                    }
                     onClick={() => void handleCheckCredits()}
                     disabled={checkingCredits}
                   />
@@ -1093,12 +1099,16 @@ const Assistant = ({ application }: { application: WebApplication }) => {
                 <div data-test-id="direct-credits-status">
                   <Text className="text-passive-1 text-xs">
                     {!directCreditsSupported
-                      ? describeCreditsResult({ status: 'unsupported', provider: directCreditsProvider })
+                      ? describeCreditsResult(
+                          { status: 'unsupported', provider: directCreditsProvider },
+                          undefined,
+                          creditPresentation,
+                        )
                       : checkingCredits
-                        ? `Checking ${directCreditsProvider}…`
+                        ? creditCopy('adminProfilesCheckingCredits', { provider: directCreditsProvider })
                         : directCredits
-                          ? describeCreditsResult(directCredits)
-                          : 'Not checked yet.'}
+                          ? describeCreditsResult(directCredits, undefined, creditPresentation)
+                          : creditCopy('adminProfilesCreditNotChecked')}
                   </Text>
                 </div>
               </div>

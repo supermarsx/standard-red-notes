@@ -10,6 +10,8 @@
  * `apiKey: null`.
  */
 
+import { defaultAdminProfileCopy, type AdminProfileCopy } from '@/Internationalization/adminProfileCopy'
+
 export type AiProfileProviderKind = 'anthropic' | 'openai-compatible' | 'ollama' | 'codex-subscription'
 
 /** A profile as returned by the masked admin server-settings view. */
@@ -84,7 +86,6 @@ export type ProfileRow = {
 
 export type ProviderOption = {
   value: AiProfileProviderKind
-  label: string
   /** Whether a base URL field is meaningful for this provider. */
   supportsBaseUrl: boolean
   /** Whether server-side remote model discovery is available. */
@@ -92,57 +93,65 @@ export type ProviderOption = {
   /** Whether a credential (key/token) is expected. */
   keyRequired: boolean
   /** Field label for the secret input. */
-  keyLabel: string
+  keyLabel: Parameters<AdminProfileCopy>[0]
   /** Placeholder hint for the base URL. */
   baseUrlPlaceholder?: string
-  notes?: string
+  notes?: Parameters<AdminProfileCopy>[0]
 }
 
 export const PROFILE_PROVIDER_OPTIONS: ProviderOption[] = [
   {
     value: 'anthropic',
-    label: 'Anthropic (Claude)',
     supportsBaseUrl: false,
     supportsModelDiscovery: true,
     keyRequired: true,
-    keyLabel: 'Anthropic API key',
+    keyLabel: 'adminProfilesAnthropicKey',
   },
   {
     value: 'openai-compatible',
-    label: 'OpenAI-compatible',
     supportsBaseUrl: true,
     supportsModelDiscovery: true,
     keyRequired: false,
-    keyLabel: 'API key (local servers may accept any)',
+    keyLabel: 'adminProfilesCompatibleKey',
     baseUrlPlaceholder: 'https://api.openai.com/v1',
-    notes: 'OpenAI, OpenRouter, Groq, LM Studio, Ollama (OpenAI route), or any OpenAI-compatible server.',
+    notes: 'adminProfilesCompatibleProviders',
   },
   {
     value: 'ollama',
-    label: 'Ollama (native API)',
     supportsBaseUrl: true,
     supportsModelDiscovery: true,
     keyRequired: false,
-    keyLabel: 'Not required',
+    keyLabel: 'adminProfilesKeyNotRequired',
     baseUrlPlaceholder: 'http://localhost:11434',
   },
   {
     value: 'codex-subscription',
-    label: 'ChatGPT / Codex subscription',
     supportsBaseUrl: true,
     supportsModelDiscovery: false,
     keyRequired: false,
-    keyLabel: 'Encrypted subscription pairing',
+    keyLabel: 'adminProfilesEncryptedPairing',
     baseUrlPlaceholder: 'https://chatgpt.com/backend-api/codex',
-    notes:
-      'Uses only the encrypted ChatGPT/Codex pairing store. Inline subscription tokens are rejected and never used.',
+    notes: 'adminProfilesSecurePairing',
   },
 ]
 
 export const providerOption = (kind: AiProfileProviderKind): ProviderOption =>
   PROFILE_PROVIDER_OPTIONS.find((option) => option.value === kind) ?? PROFILE_PROVIDER_OPTIONS[0]
 
-export const providerLabel = (kind: AiProfileProviderKind): string => providerOption(kind).label
+export const providerLabel = (kind: string, copy: AdminProfileCopy = defaultAdminProfileCopy): string => {
+  switch (kind) {
+    case 'openai-compatible':
+      return copy('adminProfilesCompatibleOpenAi')
+    case 'ollama':
+      return copy('adminProfilesNativeOllama')
+    case 'codex-subscription':
+      return copy('adminProfilesSubscriptionLabel')
+    case 'anthropic':
+      return 'Anthropic (Claude)'
+    default:
+      return kind
+  }
+}
 
 export type ProfileBackendView = {
   id: string
@@ -163,15 +172,15 @@ const validateOptionalNumber = (
   label: string,
   minimum: number,
   maximum: number,
-  integer = false,
+  integer: boolean,
+  copy: AdminProfileCopy,
 ): string | undefined => {
   const parsed = parsedOptionalNumber(value)
   if (parsed === undefined) {
     return undefined
   }
   if (!Number.isFinite(parsed) || parsed < minimum || parsed > maximum || (integer && !Number.isInteger(parsed))) {
-    const kind = integer ? 'whole number' : 'number'
-    return `${label} must be a ${kind} from ${minimum} to ${maximum}.`
+    return copy(integer ? 'adminProfilesRangeInteger' : 'adminProfilesRangeNumber', { label, minimum, maximum })
   }
   return undefined
 }
@@ -231,63 +240,78 @@ export type ProfileValidation = { ok: true } | { ok: false; error: string }
 const isHttpUrl = (value: string): boolean => /^https?:\/\/.+/i.test(value.trim())
 
 /** Validates a single row before it is included in a save. */
-export const validateProfileRow = (row: ProfileRow, backendProfiles: ProfileBackendView[] = []): ProfileValidation => {
+export const validateProfileRow = (
+  row: ProfileRow,
+  backendProfiles: ProfileBackendView[] = [],
+  copy: AdminProfileCopy = defaultAdminProfileCopy,
+): ProfileValidation => {
   if (row.name.trim() === '') {
-    return { ok: false, error: 'Each profile needs a name.' }
+    return { ok: false, error: copy('adminProfilesNameRequired') }
   }
+  const { name } = row
   const option = providerOption(row.provider)
   const usesBackend = row.backendProfileId.trim() !== ''
   const selectedBackend = usesBackend
     ? backendProfiles.find((backend) => backend.id === row.backendProfileId.trim())
     : undefined
   if (usesBackend && !selectedBackend) {
-    return { ok: false, error: `${row.name || 'Profile'}: select an available backend profile.` }
+    return { ok: false, error: copy('adminProfilesSelectBackend', { name }) }
   }
   if (!usesBackend && row.baseUrl.trim() !== '' && !isHttpUrl(row.baseUrl)) {
-    return { ok: false, error: `${row.name || 'Profile'}: base URL must be a full http(s):// URL.` }
+    return { ok: false, error: copy('adminProfilesInvalidUrl', { name }) }
   }
   if (!usesBackend && !option.supportsBaseUrl && row.baseUrl.trim() !== '') {
-    return { ok: false, error: `${row.name}: ${option.label} does not use a base URL.` }
+    return {
+      ok: false,
+      error: copy('adminProfilesProviderNoUrl', { name, provider: providerLabel(row.provider, copy) }),
+    }
   }
   if (!usesBackend && row.provider === 'codex-subscription' && row.newKey.trim() !== '') {
     return {
       ok: false,
-      error: `${row.name || 'Profile'}: pair the subscription below instead of storing a token in the profile.`,
+      error: copy('adminProfilesPairInsteadOfToken', { name }),
     }
   }
   const effectiveModel = row.model.trim() || selectedBackend?.model?.trim() || ''
   if (row.enabled && effectiveModel === '') {
     return {
       ok: false,
-      error:
-        `${row.name || 'Profile'}: set a model on this assistant profile` +
-        (usesBackend ? ' or set a default model on its selected backend.' : '.'),
+      error: copy(usesBackend ? 'adminProfilesSetProfileOrBackendModel' : 'adminProfilesSetProfileModel', { name }),
     }
   }
-  const temperatureError = validateOptionalNumber(row.temperature, `${row.name || 'Profile'} temperature`, 0, 2)
+  const temperatureError = validateOptionalNumber(
+    row.temperature,
+    `${name} ${copy('adminProfilesTemperatureField')}`,
+    0,
+    2,
+    false,
+    copy,
+  )
   if (temperatureError) {
     return { ok: false, error: temperatureError }
   }
-  const topPError = validateOptionalNumber(row.topP, `${row.name || 'Profile'} top-p`, 0, 1)
+  const topPError = validateOptionalNumber(row.topP, `${name} top-p`, 0, 1, false, copy)
   if (topPError) {
     return { ok: false, error: topPError }
   }
   const contextWindowError = validateOptionalNumber(
     row.contextWindowTokens ?? '',
-    'Context window tokens',
+    copy('adminProfilesContextTokensField'),
     1,
     1_000_000_000,
     true,
+    copy,
   )
   if (contextWindowError) {
     return { ok: false, error: contextWindowError }
   }
   const maxOutputTokensError = validateOptionalNumber(
     row.maxOutputTokens,
-    `${row.name || 'Profile'} maximum output tokens`,
+    `${name} ${copy('adminProfilesOutputTokensField')}`,
     1,
     200_000,
     true,
+    copy,
   )
   if (maxOutputTokensError) {
     return { ok: false, error: maxOutputTokensError }
@@ -300,19 +324,20 @@ export const validateProfileRows = (
   rows: ProfileRow[],
   defaultProfileId: string | null,
   backendProfiles: ProfileBackendView[] = [],
+  copy: AdminProfileCopy = defaultAdminProfileCopy,
 ): ProfileValidation => {
   for (const row of rows) {
-    const result = validateProfileRow(row, backendProfiles)
+    const result = validateProfileRow(row, backendProfiles, copy)
     if (!result.ok) {
       return result
     }
   }
   if (defaultProfileId && !rows.some((row) => row.id === defaultProfileId)) {
-    return { ok: false, error: 'The default profile must be one of the listed profiles.' }
+    return { ok: false, error: copy('adminProfilesDefaultMustExist') }
   }
   const enabled = rows.filter((row) => row.enabled)
   if (rows.length > 0 && enabled.length === 0) {
-    return { ok: false, error: 'At least one profile must be enabled.' }
+    return { ok: false, error: copy('adminProfilesOneMustBeEnabled') }
   }
   return { ok: true }
 }
@@ -380,8 +405,8 @@ export const buildProfilesUpdate = (
 })
 
 /** Human summary of a profile row for the collapsed list view. */
-export const profileSummary = (row: ProfileRow): string => {
-  const parts = [providerLabel(row.provider)]
+export const profileSummary = (row: ProfileRow, copy: AdminProfileCopy = defaultAdminProfileCopy): string => {
+  const parts = [providerLabel(row.provider, copy)]
   if (row.model.trim() !== '') {
     parts.push(row.model.trim())
   }

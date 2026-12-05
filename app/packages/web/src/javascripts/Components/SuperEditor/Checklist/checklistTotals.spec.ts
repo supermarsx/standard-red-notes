@@ -8,6 +8,7 @@ import { $createChecklistTotalNode } from '../Lexical/Nodes/ChecklistTotalNode'
 import {
   $calculateChecklistTotals,
   $ensureChecklistTotalId,
+  formatChecklistMoney,
   normalizeChecklistTotal,
   parseChecklistAmounts,
   parseChecklistTotalKeyword,
@@ -16,6 +17,21 @@ import {
 import { $setChecklistPerPerson, $setChecklistPersonalTick } from './checklistPersonalTicks'
 
 const config = normalizeChecklistTotal()
+
+describe('checklist total presentation', () => {
+  it('formats negative fractions and large exact amounts with the active decimal and grouping symbols', () => {
+    expect(formatChecklistMoney(BigInt(-5), '', 'de')).toBe('-0,05')
+    expect(formatChecklistMoney(BigInt('900719925474099312'), '', 'de')).toBe('9.007.199.254.740.993,12')
+  })
+
+  it('translates an unset title and preserves explicitly saved titles', () => {
+    const empty = { currencies: [], count: 0 }
+    const label = (key: string) => (key === 'checklistTotalDefaultTitle' ? '合計' : '金額なし')
+    expect(checklistTotalsText(empty, config, label, 'ja')).toBe('合計: 金額なし')
+    expect(checklistTotalsText(empty, normalizeChecklistTotal({ title: 'Total' }), label, 'ja')).toBe('Total: 金額なし')
+  })
+})
+
 describe('checklist price recognition', () => {
   it.each([
     ['Milk (2.50)', '', '250'],

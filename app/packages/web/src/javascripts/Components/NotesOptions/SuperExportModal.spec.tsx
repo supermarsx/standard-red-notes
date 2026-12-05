@@ -17,6 +17,7 @@ import { createRoot, Root } from 'react-dom/client'
 import { PrefKey, PrefDefaults } from '@standardnotes/snjs'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import SuperExportModal from './SuperExportModal'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -48,6 +49,11 @@ let container: HTMLElement
 let root: Root
 let originalAnimate: typeof Element.prototype.animate
 
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
+
 beforeEach(() => {
   ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = MockResizeObserver
   // Report prefers-reduced-motion so the modal's enter animation short-circuits
@@ -77,16 +83,16 @@ beforeEach(() => {
   root = createRoot(container)
 })
 
-afterEach(() => {
-  act(() => root.unmount())
+afterEach(async () => {
+  await act(async () => root.unmount())
   container.remove()
   document.body.querySelectorAll('[data-dialog-portal]').forEach((el) => el.remove())
   Element.prototype.animate = originalAnimate
 })
 
-const render = (exportFormat: string) => {
+const render = async (exportFormat: string) => {
   const fakeApp = makeFakeApp(exportFormat)
-  act(() => {
+  await act(async () => {
     root.render(
       createElement(ApplicationProvider, {
         application: fakeApp,
@@ -105,21 +111,37 @@ it('keeps a valid default export format', () => {
 })
 
 describe('SuperExportModal odt export option', () => {
-  it('renders the OpenDocument (.odt) option as the selected format label', () => {
-    render('odt')
+  it('renders the OpenDocument (.odt) option as the selected format label', async () => {
+    await render('odt')
     // The dialog portal is appended to document.body.
     expect(document.body.textContent).toContain('OpenDocument (.odt)')
   })
 
-  it('renders the odt-specific hint when odt is selected', () => {
-    render('odt')
+  it('renders the odt-specific hint when odt is selected', async () => {
+    await render('odt')
     expect(document.body.textContent).toContain('OpenDocument Text file (.odt)')
   })
 
-  it('does NOT show the odt hint for a different format (guards the hint is conditional)', () => {
-    render('md')
+  it('does NOT show the odt hint for a different format (guards the hint is conditional)', async () => {
+    await render('md')
     expect(document.body.textContent).not.toContain('OpenDocument Text file (.odt)')
     // ...but the modal itself still rendered.
     expect(document.body.textContent).toContain('Choose export format')
+  })
+
+  it('updates the visible text and dialog name when the language changes', async () => {
+    await render('odt')
+    const dialog = document.body.querySelector('[role="dialog"][aria-label="Export notes"]')
+    expect(dialog).not.toBeNull()
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(dialog?.getAttribute('aria-label')).toBe('Exportar notas')
+      expect(dialog?.textContent).toContain('Escolher o formato de exportação')
+      expect(dialog?.textContent).toContain('ficheiro de texto OpenDocument (.odt)')
+      expect(dialog?.textContent).toContain('Cancelar')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 })

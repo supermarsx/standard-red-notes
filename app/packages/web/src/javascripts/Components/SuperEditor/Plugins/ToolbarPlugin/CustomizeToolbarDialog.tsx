@@ -23,6 +23,13 @@ import {
   ToolbarGroupId,
 } from './ToolbarConfig'
 
+const buttonLabels: Partial<Record<ToolbarButtonId, string>> = {
+  [ToolbarButtonId.ChecklistTotal]: 'checklistTotalInsert',
+  [ToolbarButtonId.InsertTableOfContents]: 'tocInsert',
+  [ToolbarButtonId.TableOfContents]: 'tocNavigateHeadings',
+  [ToolbarButtonId.FormatTableOfContents]: 'tocFormat',
+}
+
 type Props = {
   config: SuperToolbarConfig
   onChange: (config: SuperToolbarConfig) => void
@@ -220,7 +227,7 @@ const CustomizeToolbarDialog = ({ config: rawConfig, onChange, onClose }: Props)
                     return null
                   }
                   const isShown = !hidden.has(button.id)
-                  const buttonName = t(button.id, { defaultValue: button.label })
+                  const buttonName = t(buttonLabels[button.id] ?? button.id, { defaultValue: button.label })
                   return (
                     <div key={button.id} className="flex items-center justify-between gap-3 py-1.5 text-sm">
                       <div className="flex items-center gap-1">

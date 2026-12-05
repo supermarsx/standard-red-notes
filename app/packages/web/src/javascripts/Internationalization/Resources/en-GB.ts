@@ -14,6 +14,16 @@ const enGB: typeof en = {
   },
   editor: {
     ...en.editor,
+    checklistMonthEndHelp:
+      'A month-end deadline keeps its original day where possible: 31 January becomes 28 February, then 31 March. A subtask that repeats on its parent’s schedule keeps its own original day.',
+    tocColors: 'Contents colours',
+    tocTitleColor: 'Title colour',
+    tocSubtitleColor: 'Subtitle colour',
+    tocEntryColor: 'Entry colour',
+    tocTypographyColors: 'Typography and colours',
+    checklistTotalRecognize: 'Recognise amounts',
+    checklistTotalHelp:
+      'Currencies are totalled separately. Ordinary quantities and dates are ignored. Per-person checklists use your completion marks.',
     layoutBand_header_autoColor: 'Use automatic header colour',
     layoutBand_footer_autoColor: 'Use automatic footer colour',
     contextSummarizeAI: 'Summarise with AI',
@@ -92,6 +102,13 @@ const enGB: typeof en = {
   },
   settings: {
     ...en.settings,
+    adminPanelHelp:
+      'Manage users’ access to AI features and control whether new sign-ups are allowed. The server verifies your admin role for every action.',
+    adminProfilesProfilesDescription:
+      'Define assistant behaviour and choose either an embedded provider connection or a reusable backend profile. One assistant profile is the default. API keys are write-only. Changes here save as a set — click Save profiles to persist.',
+    commandPaletteSearch: 'Search notes, files and commands…',
+    'commandTitle_global-open-diary-entry': 'Open today’s diary entry',
+    'commandTitle_global-empty-trash': 'Empty bin',
     syncSelectivePreUpload:
       'Choose which notes stay local before the first upload. Previously synchronised notes may already have an encrypted copy on the server.',
     'syncTransportReason_save-refused':

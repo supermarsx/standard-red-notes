@@ -1,3 +1,4 @@
+import { useAdminProfileCopy } from '@/Internationalization/useAdminProfileCopy'
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -7,6 +8,7 @@ import Button from '@/Components/Button/Button'
 import DecoratedInput from '@/Components/Input/DecoratedInput'
 import { ToastType, addToast } from '@standardnotes/toast'
 import { AdminBackendProfileView } from './adminHelpers'
+import { providerLabel } from './aiProfiles'
 import {
   BACKEND_PROVIDER_OPTIONS,
   BackendProfilePayload,
@@ -35,6 +37,7 @@ const signatureOf = (backends: AdminBackendProfileView[]): string => JSON.string
  * never prefilled (the server reports only a "configured" boolean).
  */
 const BackendProfilesSection: FunctionComponent<Props> = ({ backendProfiles, busy, onSave }) => {
+  const copy = useAdminProfileCopy()
   const signature = useMemo(() => signatureOf(backendProfiles), [backendProfiles])
   const [rows, setRows] = useState<BackendProfileRow[]>(() => backendProfiles.map(maskedBackendToRow))
   const [dirty, setDirty] = useState(false)
@@ -61,62 +64,65 @@ const BackendProfilesSection: FunctionComponent<Props> = ({ backendProfiles, bus
   }, [])
 
   const handleSave = useCallback(async () => {
-    const validation = validateBackendRows(rows)
+    const validation = validateBackendRows(rows, copy)
     if (!validation.ok) {
       addToast({ type: ToastType.Error, message: validation.error })
       return
     }
     await onSave(buildBackendProfilesUpdate(rows))
-  }, [rows, onSave])
+  }, [rows, onSave, copy])
 
   return (
     <PreferencesSegment>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Title>Backend profiles</Title>
+        <Title>{copy('adminProfilesBackends')}</Title>
         <div className="flex items-center gap-2">
-          <Button label="Add API-key backend" onClick={() => addBackend('api-key')} disabled={busy} />
-          <Button label="Add subscription backend" onClick={() => addBackend('subscription')} disabled={busy} />
+          <Button label={copy('adminProfilesAddKeyBackend')} onClick={() => addBackend('api-key')} disabled={busy} />
           <Button
-            label={busy ? 'Saving…' : 'Save backends'}
+            label={copy('adminProfilesAddSubscriptionBackend')}
+            onClick={() => addBackend('subscription')}
+            disabled={busy}
+          />
+          <Button
+            label={busy ? copy('adminProfilesSaving') : copy('adminProfilesSaveBackends')}
             primary
             onClick={() => void handleSave()}
             disabled={busy || !dirty}
           />
         </div>
       </div>
-      <Text className="mt-1">
-        Reusable provider/connection configs that assistant profiles reference. An <strong>API-key backend</strong>{' '}
-        holds a provider + base URL + model + write-only key; a <strong>subscription backend</strong> names a paired
-        ChatGPT/Codex subscription (pair it with the wizard below). Save as a set.
-      </Text>
+      <Text className="mt-1">{copy('adminProfilesBackendsDescription')}</Text>
 
-      {rows.length === 0 && (
-        <Text className="text-passive-1 mt-3">
-          No backend profiles defined yet — existing single-provider/assistant configs still work unchanged.
-        </Text>
-      )}
+      {rows.length === 0 && <Text className="text-passive-1 mt-3">{copy('adminProfilesBackendsEmpty')}</Text>}
 
       {rows.map((row) => (
         <div key={row.id} className="border-border mt-3 rounded border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Subtitle>{row.name.trim() === '' ? 'Untitled backend' : row.name}</Subtitle>
+              <Subtitle>{row.name.trim() === '' ? copy('adminProfilesUntitledBackend') : row.name}</Subtitle>
               <span className="bg-passive-3 text-foreground rounded px-2 py-0.5 text-xs font-bold">
-                {row.type === 'subscription' ? 'Subscription' : 'API key'}
+                {row.type === 'subscription' ? copy('adminProfilesSubscription') : copy('adminProfilesApiKey')}
               </span>
               {row.keyConfigured && (
-                <span className="bg-success text-success-contrast rounded px-2 py-0.5 text-xs font-bold">Key set</span>
+                <span className="bg-success text-success-contrast rounded px-2 py-0.5 text-xs font-bold">
+                  {copy('adminProfilesKeySet')}
+                </span>
               )}
             </div>
-            <Button label="Delete" colorStyle="danger" onClick={() => deleteBackend(row.id)} disabled={busy} />
+            <Button
+              label={copy('common:delete')}
+              colorStyle="danger"
+              onClick={() => deleteBackend(row.id)}
+              disabled={busy}
+            />
           </div>
 
           <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
             <div>
-              <label className="text-sm font-semibold">Name</label>
+              <label className="text-sm font-semibold">{copy('adminProfilesName')}</label>
               <DecoratedInput
                 className={{ container: 'mt-1' }}
-                placeholder="e.g. Team Anthropic"
+                placeholder={copy('adminProfilesBackendNameExample')}
                 value={row.name}
                 onChange={(value) => mutateRow(row.id, { name: value })}
                 disabled={busy}
@@ -126,7 +132,7 @@ const BackendProfilesSection: FunctionComponent<Props> = ({ backendProfiles, bus
             {row.type === 'api-key' ? (
               <>
                 <div>
-                  <label className="text-sm font-semibold">Provider</label>
+                  <label className="text-sm font-semibold">{copy('adminProfilesProvider')}</label>
                   <select
                     className="border-border bg-default text-foreground mt-1 w-full rounded border px-2 py-1.5"
                     value={row.provider}
@@ -137,14 +143,14 @@ const BackendProfilesSection: FunctionComponent<Props> = ({ backendProfiles, bus
                   >
                     {BACKEND_PROVIDER_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>
-                        {option.label}
+                        {providerLabel(option.value, copy)}
                       </option>
                     ))}
                   </select>
                 </div>
                 {backendProviderSupportsBaseUrl(row.provider) && (
                   <div>
-                    <label className="text-sm font-semibold">Base URL</label>
+                    <label className="text-sm font-semibold">{copy('adminProfilesBaseUrl')}</label>
                     <DecoratedInput
                       className={{ container: 'mt-1' }}
                       placeholder="https://…"
@@ -155,29 +161,31 @@ const BackendProfilesSection: FunctionComponent<Props> = ({ backendProfiles, bus
                   </div>
                 )}
                 <div>
-                  <label className="text-sm font-semibold">Default model</label>
+                  <label className="text-sm font-semibold">{copy('adminProfilesDefaultModel')}</label>
                   <DecoratedInput
                     className={{ container: 'mt-1' }}
-                    placeholder="Model id (optional)"
+                    placeholder={copy('adminProfilesModelIdOptional')}
                     value={row.model}
                     onChange={(value) => mutateRow(row.id, { model: value })}
                     disabled={busy}
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-semibold">API key</label>
+                  <label className="text-sm font-semibold">{copy('adminProfilesApiKey')}</label>
                   <div className="mt-1 flex items-center gap-2">
                     <DecoratedInput
                       className={{ container: 'flex-1' }}
                       type="password"
-                      placeholder={row.keyConfigured ? 'Set a new key (leave blank to keep)' : 'Set key (write-only)'}
+                      placeholder={
+                        row.keyConfigured ? copy('adminProfilesKeyReplace') : copy('adminProfilesKeyWriteOnly')
+                      }
                       value={row.newKey}
                       onChange={(value) => mutateRow(row.id, { newKey: value, clearKey: false })}
                       disabled={busy}
                     />
                     {row.keyConfigured && (
                       <Button
-                        label={row.clearKey ? 'Will clear' : 'Clear key'}
+                        label={row.clearKey ? copy('adminProfilesKeyWillClear') : copy('adminProfilesKeyClear')}
                         colorStyle={row.clearKey ? 'danger' : 'default'}
                         onClick={() => mutateRow(row.id, { clearKey: !row.clearKey, newKey: '' })}
                         disabled={busy}
@@ -189,17 +197,17 @@ const BackendProfilesSection: FunctionComponent<Props> = ({ backendProfiles, bus
             ) : (
               <>
                 <div>
-                  <label className="text-sm font-semibold">Subscription id</label>
+                  <label className="text-sm font-semibold">{copy('adminProfilesSubscriptionId')}</label>
                   <DecoratedInput
                     className={{ container: 'mt-1' }}
-                    placeholder="e.g. default or team-a"
+                    placeholder={copy('adminProfilesSubscriptionIdExample')}
                     value={row.subscriptionId}
                     onChange={(value) => mutateRow(row.id, { subscriptionId: value })}
                     disabled={busy}
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-semibold">Base URL (optional)</label>
+                  <label className="text-sm font-semibold">{copy('adminProfilesBaseUrlOptional')}</label>
                   <DecoratedInput
                     className={{ container: 'mt-1' }}
                     placeholder="https://chatgpt.com/backend-api/codex"
@@ -209,35 +217,31 @@ const BackendProfilesSection: FunctionComponent<Props> = ({ backendProfiles, bus
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-semibold">Default model</label>
+                  <label className="text-sm font-semibold">{copy('adminProfilesDefaultModel')}</label>
                   <DecoratedInput
                     className={{ container: 'mt-1' }}
-                    placeholder="Model id (required unless the assistant overrides it)"
+                    placeholder={copy('adminProfilesModelIdRequired')}
                     value={row.model}
                     onChange={(value) => mutateRow(row.id, { model: value })}
                     disabled={busy}
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <Text className="text-passive-1 text-xs">
-                    Uses the paired subscription credential whose id matches above. Pair it with the wizard below (the
-                    id you enter when adding a pairing must match this subscription id).
-                  </Text>
+                  <Text className="text-passive-1 text-xs">{copy('adminProfilesSubscriptionHelp')}</Text>
                 </div>
               </>
             )}
           </div>
 
           <details className="border-border bg-contrast mt-3 rounded border px-3 py-2">
-            <summary className="cursor-pointer text-sm font-semibold select-none">Advanced transport controls</summary>
-            <Text className="text-passive-1 mt-2 text-xs">
-              Backend-level connection behavior shared by every assistant profile that references this backend.
-              Generation controls remain on each assistant profile.
-            </Text>
+            <summary className="cursor-pointer text-sm font-semibold select-none">
+              {copy('adminProfilesTransportAdvanced')}
+            </summary>
+            <Text className="text-passive-1 mt-2 text-xs">{copy('adminProfilesTransportHelp')}</Text>
             <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
               {backendUsesOpenAiWireProtocol(row) && (
                 <div>
-                  <label className="text-sm font-semibold">OpenAI wire protocol</label>
+                  <label className="text-sm font-semibold">{copy('adminProfilesWireProtocol')}</label>
                   <select
                     className="border-border bg-default text-foreground mt-1 w-full rounded border px-2 py-1.5 text-sm"
                     value={row.wireProtocol}
@@ -249,41 +253,38 @@ const BackendProfilesSection: FunctionComponent<Props> = ({ backendProfiles, bus
                     <option value="chat-completions">Chat Completions</option>
                     <option value="responses">Responses</option>
                   </select>
-                  <Text className="text-passive-1 mt-1 text-xs">
-                    Subscription backends normally use Responses; most local OpenAI-compatible servers use Chat
-                    Completions.
-                  </Text>
+                  <Text className="text-passive-1 mt-1 text-xs">{copy('adminProfilesWireProtocolHelp')}</Text>
                 </div>
               )}
               <div>
-                <label className="text-sm font-semibold">Request timeout (ms)</label>
+                <label className="text-sm font-semibold">{copy('adminProfilesTimeout')}</label>
                 <input
                   className="border-border bg-default text-foreground mt-1 w-full rounded border px-2 py-1.5 text-sm"
                   type="number"
                   min="1000"
                   max="600000"
                   step="1000"
-                  placeholder="60000 (server default)"
+                  placeholder={copy('adminProfilesServerDefaultValue', { value: '60000' })}
                   value={row.timeoutMs}
                   onChange={(event) => mutateRow(row.id, { timeoutMs: event.target.value })}
                   disabled={busy}
                 />
-                <Text className="text-passive-1 mt-1 text-xs">1–600 seconds for one upstream attempt.</Text>
+                <Text className="text-passive-1 mt-1 text-xs">{copy('adminProfilesTimeoutHelp')}</Text>
               </div>
               <div>
-                <label className="text-sm font-semibold">Maximum retries</label>
+                <label className="text-sm font-semibold">{copy('adminProfilesRetries')}</label>
                 <input
                   className="border-border bg-default text-foreground mt-1 w-full rounded border px-2 py-1.5 text-sm"
                   type="number"
                   min="0"
                   max="10"
                   step="1"
-                  placeholder="2 (server default)"
+                  placeholder={copy('adminProfilesServerDefaultValue', { value: '2' })}
                   value={row.maxRetries}
                   onChange={(event) => mutateRow(row.id, { maxRetries: event.target.value })}
                   disabled={busy}
                 />
-                <Text className="text-passive-1 mt-1 text-xs">0 disables retries; maximum 10.</Text>
+                <Text className="text-passive-1 mt-1 text-xs">{copy('adminProfilesRetriesHelp')}</Text>
               </div>
             </div>
           </details>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { $getNodeByKey, $getSelection, $nodesOfType, SKIP_DOM_SELECTION_TAG } from 'lexical'
 import Popover from '@/Components/Popover/Popover'
@@ -15,7 +16,15 @@ type Target = { key: string; format: TableOfContentsFormat }
 
 /** Edits the persisted index block, rather than changing the navigation popover. */
 export default function TableOfContentsFormatButton() {
+  const { t, i18n } = useTranslation('editor')
   const [editor] = useLexicalComposerContext()
+  const contents = t('tocName', { defaultValue: 'Table of contents' })
+  const fieldLabel = (label: string) =>
+    t('tocFieldLabel', {
+      defaultValue: `Table of contents ${label.toLowerCase()}`,
+      scope: contents,
+      field: i18n.language?.startsWith('en') ? label.toLowerCase() : label,
+    })
   const anchor = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [targets, setTargets] = useState<Target[]>([])
@@ -75,7 +84,7 @@ export default function TableOfContentsFormatButton() {
       <label className="flex flex-col gap-1">
         {label}
         <input
-          aria-label={`Table of contents ${label.toLowerCase()}`}
+          aria-label={fieldLabel(label)}
           type="number"
           min={min}
           max={max}
@@ -98,7 +107,7 @@ export default function TableOfContentsFormatButton() {
       <label className="flex flex-col gap-1">
         {label}
         <select
-          aria-label={`Table of contents ${label.toLowerCase()}`}
+          aria-label={fieldLabel(label)}
           className={fieldClass}
           value={target.format[key]}
           onChange={(event) => change({ [key]: event.target.value })}
@@ -117,7 +126,7 @@ export default function TableOfContentsFormatButton() {
         {label}
         <span className="flex items-center gap-2">
           <input
-            aria-label={`Table of contents ${label.toLowerCase()}`}
+            aria-label={fieldLabel(label)}
             type="color"
             value={target.format[key] || '#808080'}
             onChange={(event) => change({ [key]: event.target.value })}
@@ -125,13 +134,16 @@ export default function TableOfContentsFormatButton() {
           <button
             type="button"
             className="text-info text-xs underline"
-            aria-label={`Use theme ${label.toLowerCase()}`}
+            aria-label={t('tocThemeApply', {
+              defaultValue: `Use theme ${label.toLowerCase()}`,
+              field: i18n.language?.startsWith('en') ? label.toLowerCase() : label,
+            })}
             onClick={(event) => {
               event.preventDefault()
               change({ [key]: '' })
             }}
           >
-            Use theme
+            {t('tocUseTheme', { defaultValue: 'Use theme' })}
           </button>
         </span>
       </label>
@@ -139,17 +151,17 @@ export default function TableOfContentsFormatButton() {
   return (
     <>
       <ToolbarButton
-        name="Format table of contents"
+        name={t('tocFormat', { defaultValue: 'Format table of contents' })}
         disabled={!target}
         ref={anchor}
         active={open}
         onSelect={() => setOpen(!open)}
       >
         <Icon type="pencil-filled" size="small" />
-        <span className="ml-1.5 text-sm">Format</span>
+        <span className="ml-1.5 text-sm">{t('tocFormatAction', { defaultValue: 'Format' })}</span>
       </ToolbarButton>
       <Popover
-        title="Format table of contents"
+        title={t('tocFormat', { defaultValue: 'Format table of contents' })}
         anchorElement={anchor}
         open={open}
         togglePopover={() => setOpen(!open)}
@@ -174,37 +186,37 @@ export default function TableOfContentsFormatButton() {
           }}
         >
           {!target ? (
-            <p>Insert a table of contents first.</p>
+            <p>{t('tocInsertFirst', { defaultValue: 'Insert a table of contents first.' })}</p>
           ) : (
             <>
               {targets.length > 1 && (
                 <label className="flex flex-col gap-1">
-                  Table of contents
+                  {t('tocName', { defaultValue: 'Table of contents' })}
                   <select
-                    aria-label="Table of contents to format"
+                    aria-label={t('tocSelectIndex', { defaultValue: 'Table of contents to format' })}
                     className={fieldClass}
                     value={targetKey}
                     onChange={(event) => setTargetKey(event.target.value)}
                   >
                     {targets.map(({ key, format }, index) => (
                       <option value={key} key={key}>
-                        {format.title.trim() || 'Table of contents'} ({index + 1})
+                        {format.title.trim() || contents} ({index + 1})
                       </option>
                     ))}
                   </select>
                 </label>
               )}
               <label className="flex flex-col gap-1">
-                Heading depth
+                {t('tocHeadingDepth', { defaultValue: 'Heading depth' })}
                 <select
-                  aria-label="Table of contents heading depth"
+                  aria-label={fieldLabel(t('tocHeadingDepth', { defaultValue: 'Heading depth' }))}
                   className={fieldClass}
                   value={target.format.maxLevel}
                   onChange={(event) => change({ maxLevel: Number(event.target.value) })}
                 >
                   {[1, 2, 3, 4, 5, 6].map((level) => (
                     <option key={level} value={level}>
-                      Heading 1{level > 1 ? ` through ${level}` : ''}
+                      {level === 1 ? 'H1' : `H1–H${level}`}
                     </option>
                   ))}
                 </select>
@@ -215,7 +227,7 @@ export default function TableOfContentsFormatButton() {
                   checked={target.format.numbered}
                   onChange={(event) => change({ numbered: event.target.checked })}
                 />
-                Number entries
+                {t('tocNumbered', { defaultValue: 'Number entries' })}
               </label>
               <label className="flex items-center gap-2">
                 <input
@@ -223,12 +235,12 @@ export default function TableOfContentsFormatButton() {
                   checked={target.format.showTitle}
                   onChange={(event) => change({ showTitle: event.target.checked })}
                 />
-                Show title
+                {t('tocShowTitle', { defaultValue: 'Show title' })}
               </label>
               <label className="flex flex-col gap-1">
-                Title
+                {t('tocTitle', { defaultValue: 'Title' })}
                 <input
-                  aria-label="Table of contents title"
+                  aria-label={fieldLabel(t('tocTitle', { defaultValue: 'Title' }))}
                   className={fieldClass}
                   maxLength={256}
                   value={target.format.title}
@@ -236,39 +248,42 @@ export default function TableOfContentsFormatButton() {
                 />
               </label>
               <label className="flex flex-col gap-1">
-                Subtitle <span className="text-passive-1 text-xs">Optional</span>
+                {t('tocSubtitle', { defaultValue: 'Subtitle' })}{' '}
+                <span className="text-passive-1 text-xs">{t('tocOptional', { defaultValue: 'Optional' })}</span>
                 <textarea
-                  aria-label="Table of contents subtitle"
+                  aria-label={fieldLabel(t('tocSubtitle', { defaultValue: 'Subtitle' }))}
                   className={fieldClass}
                   rows={2}
                   maxLength={1000}
                   value={target.format.subtitle}
-                  placeholder="Add a short description…"
+                  placeholder={t('tocDescriptionPlaceholder', { defaultValue: 'Add a short description…' })}
                   onChange={(event) => change({ subtitle: event.target.value })}
                 />
               </label>
               <details className="border-border border-t pt-2">
-                <summary className="cursor-pointer font-semibold">Typography and colors</summary>
+                <summary className="cursor-pointer font-semibold">
+                  {t('tocTypographyColors', { defaultValue: 'Typography and colors' })}
+                </summary>
                 <div className="mt-3 flex flex-col gap-3">
-                  {selectField('font', 'Font', [
-                    ['document', 'Document font'],
-                    ['sans', 'Sans serif'],
-                    ['serif', 'Serif'],
-                    ['mono', 'Monospace'],
+                  {selectField('font', t('tocFont', { defaultValue: 'Font' }), [
+                    ['document', t('tocDocumentFont', { defaultValue: 'Document font' })],
+                    ['sans', t('tocFontSans', { defaultValue: 'Sans serif' })],
+                    ['serif', t('tocFontSerif', { defaultValue: 'Serif' })],
+                    ['mono', t('tocFontMono', { defaultValue: 'Monospace' })],
                   ])}
-                  {selectField('alignment', 'Alignment', [
-                    ['start', 'Start'],
-                    ['center', 'Center'],
-                    ['end', 'End'],
+                  {selectField('alignment', t('tocAlignment', { defaultValue: 'Alignment' }), [
+                    ['start', t('tocStart', { defaultValue: 'Start' })],
+                    ['center', t('tocCenter', { defaultValue: 'Center' })],
+                    ['end', t('tocEnd', { defaultValue: 'End' })],
                   ])}
                   <div className="grid grid-cols-2 gap-3">
-                    {numberField('titleSize', 'Title size', 8, 48)}
-                    {numberField('subtitleSize', 'Subtitle size', 8, 32)}
-                    {numberField('entrySize', 'Entry size', 8, 32)}
-                    {selectField('titleWeight', 'Title weight', [
-                      ['normal', 'Normal'],
-                      ['semibold', 'Semibold'],
-                      ['bold', 'Bold'],
+                    {numberField('titleSize', t('tocTitleSize', { defaultValue: 'Title size' }), 8, 48)}
+                    {numberField('subtitleSize', t('tocSubtitleSize', { defaultValue: 'Subtitle size' }), 8, 32)}
+                    {numberField('entrySize', t('tocEntrySize', { defaultValue: 'Entry size' }), 8, 32)}
+                    {selectField('titleWeight', t('tocTitleWeight', { defaultValue: 'Title weight' }), [
+                      ['normal', t('tocNormal', { defaultValue: 'Normal' })],
+                      ['semibold', t('tocSemibold', { defaultValue: 'Semibold' })],
+                      ['bold', t('tocBold', { defaultValue: 'Bold' })],
                     ])}
                   </div>
                   <label className="flex items-center gap-2">
@@ -277,7 +292,7 @@ export default function TableOfContentsFormatButton() {
                       checked={target.format.titleItalic}
                       onChange={(event) => change({ titleItalic: event.target.checked })}
                     />
-                    Italic title
+                    {t('tocItalicTitle', { defaultValue: 'Italic title' })}
                   </label>
                   <label className="flex items-center gap-2">
                     <input
@@ -285,29 +300,31 @@ export default function TableOfContentsFormatButton() {
                       checked={target.format.uppercaseTitle}
                       onChange={(event) => change({ uppercaseTitle: event.target.checked })}
                     />
-                    Uppercase title
+                    {t('tocUppercaseTitle', { defaultValue: 'Uppercase title' })}
                   </label>
-                  {colorField('titleColor', 'Title color')}
-                  {colorField('subtitleColor', 'Subtitle color')}
-                  {colorField('entryColor', 'Entry color')}
+                  {colorField('titleColor', t('tocTitleColor', { defaultValue: 'Title color' }))}
+                  {colorField('subtitleColor', t('tocSubtitleColor', { defaultValue: 'Subtitle color' }))}
+                  {colorField('entryColor', t('tocEntryColor', { defaultValue: 'Entry color' }))}
                 </div>
               </details>
               <details className="border-border border-t pt-2">
-                <summary className="cursor-pointer font-semibold">Layout and spacing</summary>
+                <summary className="cursor-pointer font-semibold">
+                  {t('tocLayoutSpacing', { defaultValue: 'Layout and spacing' })}
+                </summary>
                 <div className="mt-3 flex flex-col gap-3">
-                  {selectField('appearance', 'Appearance', [
-                    ['card', 'Bordered card'],
-                    ['plain', 'Plain text'],
+                  {selectField('appearance', t('tocAppearance', { defaultValue: 'Appearance' }), [
+                    ['card', t('tocBorderedCard', { defaultValue: 'Bordered card' })],
+                    ['plain', t('tocPlainText', { defaultValue: 'Plain text' })],
                   ])}
-                  {numberField('indentation', 'Nested heading indent', 0, 64)}
-                  {numberField('entrySpacing', 'Entry spacing', 0, 24)}
+                  {numberField('indentation', t('tocNestedIndent', { defaultValue: 'Nested heading indent' }), 0, 64)}
+                  {numberField('entrySpacing', t('tocEntrySpacing', { defaultValue: 'Entry spacing' }), 0, 24)}
                   <label className="flex items-center gap-2">
                     <input
                       type="checkbox"
                       checked={target.format.wrapEntries}
                       onChange={(event) => change({ wrapEntries: event.target.checked })}
                     />
-                    Wrap long entries
+                    {t('tocWrapEntries', { defaultValue: 'Wrap entries' })}
                   </label>
                 </div>
               </details>
@@ -323,9 +340,11 @@ export default function TableOfContentsFormatButton() {
                   })
                 }
               >
-                Reset formatting
+                {t('tocResetFormat', { defaultValue: 'Reset formatting' })}
               </button>
-              <p className="text-passive-1 text-xs">Entries update automatically when headings change.</p>
+              <p className="text-passive-1 text-xs">
+                {t('tocUpdateHint', { defaultValue: 'Entries update automatically when headings change.' })}
+              </p>
             </>
           )}
         </div>

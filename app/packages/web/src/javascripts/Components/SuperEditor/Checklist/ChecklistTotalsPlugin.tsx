@@ -14,6 +14,7 @@ import Popover from '@/Components/Popover/Popover'
 import { ChecklistTotalSettings } from './ChecklistTotalSettings'
 import { $createChecklistTotalNode } from '../Lexical/Nodes/ChecklistTotalNode'
 import { $ensureChecklistTotalId, DEFAULT_CHECKLIST_TOTAL, parseChecklistTotalKeyword } from './checklistTotals'
+import { useChecklistTotalTranslation } from './useChecklistTotalTranslation'
 
 export function ChecklistTotalsPlugin() {
   const [editor] = useLexicalComposerContext()
@@ -43,6 +44,7 @@ export function ChecklistTotalsPlugin() {
 }
 
 export function InsertChecklistTotalButton() {
+  const { label } = useChecklistTotalTranslation()
   const [editor] = useLexicalComposerContext()
   const [open, setOpen] = useState(false)
   const [config, setConfig] = useState(DEFAULT_CHECKLIST_TOTAL)
@@ -65,13 +67,18 @@ export function InsertChecklistTotalButton() {
   }
   return (
     <>
-      <ToolbarButton name="Insert checklist total" aria-label="Insert checklist total" ref={anchor} onSelect={show}>
+      <ToolbarButton
+        name={label('checklistTotalInsert')}
+        aria-label={label('checklistTotalInsert')}
+        ref={anchor}
+        onSelect={show}
+      >
         <span className="font-semibold" aria-hidden="true">
           Σ
         </span>
       </ToolbarButton>
       <Popover
-        title="Insert checklist total"
+        title={label('checklistTotalInsert')}
         open={open}
         togglePopover={() => setOpen(false)}
         anchorElement={anchor}
@@ -80,7 +87,11 @@ export function InsertChecklistTotalButton() {
       >
         <ChecklistTotalSettings value={config} onChange={setConfig} />
         <p className="text-passive-1 px-3 text-xs">
-          Or type {'{{total:document}}'}, {'{{total:section:done}}'} or {'{{total:sections:Food,Travel:open}}'}.
+          {label('checklistTotalKeywordHint', {
+            document: '{{total:document}}',
+            section: '{{total:section:done}}',
+            sections: '{{total:sections:Food,Travel:open}}',
+          })}
         </p>
         <button
           type="button"
@@ -121,7 +132,7 @@ export function InsertChecklistTotalButton() {
             setOpen(false)
           }}
         >
-          Insert live total
+          {label('checklistTotalInsertLive')}
         </button>
       </Popover>
     </>

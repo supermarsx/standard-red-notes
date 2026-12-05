@@ -17,7 +17,7 @@ const ModalContent = observer(() => {
   const application = useApplication()
   const notesController = application.notesController
   const notes = notesController.selectedNotes
-  const { t } = useTranslation('editor')
+  const { t } = useTranslation(['editor', 'common'])
 
   const superNoteExportFormat = usePreference(PrefKey.SuperNoteExportFormat)
   const superNoteExportEmbedBehavior = usePreference(PrefKey.SuperNoteExportEmbedBehavior)
@@ -90,18 +90,18 @@ const ModalContent = observer(() => {
 
   return (
     <Modal
-      title="Export notes"
+      title={t('exportNotesTitle')}
       className="p-4"
       close={notesController.closeSuperExportModal}
       actions={[
         {
-          label: 'Cancel',
+          label: t('common:cancel'),
           type: 'cancel',
           onClick: notesController.closeSuperExportModal,
           mobileSlot: 'left',
         },
         {
-          label: 'Export',
+          label: t('common:export'),
           type: 'primary',
           disabled: !report || report.blockers.length > 0,
           onClick: () => {
@@ -115,16 +115,16 @@ const ModalContent = observer(() => {
     >
       <div className="mb-2">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <div className="text-base">Choose export format {notes.length > 1 ? 'for Super notes' : ''}</div>
+          <div className="text-base">{t(notes.length > 1 ? 'exportChooseSuperFormat' : 'exportChooseFormat')}</div>
           <Dropdown
-            label="Export format"
+            label={t('exportFormatLabel')}
             items={[
               { label: 'Super (.json)', value: 'json' },
               { label: 'Markdown (.md)', value: 'md' },
               { label: 'HTML', value: 'html' },
               { label: 'Word (.docx)', value: 'docx' },
               { label: 'OpenDocument (.odt)', value: 'odt' },
-              { label: 'Plain text (.txt)', value: 'txt' },
+              { label: t('exportPlainTextFormat'), value: 'txt' },
               { label: 'PDF', value: 'pdf' },
             ]}
             value={superNoteExportFormat}
@@ -139,31 +139,16 @@ const ModalContent = observer(() => {
             }}
           />
         </div>
-        {superNoteExportFormat === 'md' && (
-          <div className="text-passive-0 mt-2 text-xs">
-            Note that conversion to Markdown is not lossless. Some features like collapsible blocks and formatting like
-            superscript/subscript may not be correctly converted.
-          </div>
-        )}
-        {superNoteExportFormat === 'docx' && (
-          <div className="text-passive-0 mt-2 text-xs">
-            Exports a Word document (.docx) with structured formatting that opens faithfully in Word, LibreOffice,
-            Google Docs and Pages. Mermaid diagrams are included as images; other interactive blocks may use text.
-          </div>
-        )}
+        {superNoteExportFormat === 'md' && <div className="text-passive-0 mt-2 text-xs">{t('exportMarkdownHint')}</div>}
+        {superNoteExportFormat === 'docx' && <div className="text-passive-0 mt-2 text-xs">{t('exportWordHint')}</div>}
         {superNoteExportFormat === 'odt' && (
-          <div className="text-passive-0 mt-2 text-xs">
-            Exports an OpenDocument Text file (.odt) that opens in LibreOffice, OpenOffice, Word and Google Docs. Some
-            interactive blocks use text; Mermaid diagrams are included as images.
-          </div>
+          <div className="text-passive-0 mt-2 text-xs">{t('exportOpenDocumentHint')}</div>
         )}
         {(superNoteExportFormat as string) === 'txt' && (
-          <div className="text-passive-0 mt-2 text-xs">Exports plain text with all formatting removed.</div>
+          <div className="text-passive-0 mt-2 text-xs">{t('exportPlainTextHint')}</div>
         )}
         {['docx', 'odt', 'pdf'].includes(superNoteExportFormat) && (
-          <div className="text-passive-0 mt-2 text-xs">
-            Headers, footers and page numbers follow this note&apos;s Page layout (toolbar → Page → Header/Footer).
-          </div>
+          <div className="text-passive-0 mt-2 text-xs">{t('exportPageLayoutHint')}</div>
         )}
       </div>
       <section aria-label={t('exportPreflight')} className="border-border mt-3 rounded border p-3 text-sm">
@@ -192,16 +177,16 @@ const ModalContent = observer(() => {
       </section>
       {superNoteExportFormat === 'pdf' && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-          <div className="text-base">Page size</div>
+          <div className="text-base">{t('layoutPageSize')}</div>
           <Dropdown
-            label="Page size"
+            label={t('layoutPageSize')}
             items={
               [
                 { label: 'A3', value: 'A3' },
                 { label: 'A4', value: 'A4' },
-                { label: 'Letter', value: 'LETTER' },
-                { label: 'Legal', value: 'LEGAL' },
-                { label: 'Tabloid', value: 'TABLOID' },
+                { label: t('layoutPaper_letter'), value: 'LETTER' },
+                { label: t('layoutPaper_legal'), value: 'LEGAL' },
+                { label: t('layoutPaper_tabloid'), value: 'TABLOID' },
               ] satisfies {
                 label: string
                 value: PrefValue[PrefKey.SuperNoteExportPDFPageSize]
@@ -232,19 +217,21 @@ const ModalContent = observer(() => {
             }}
             className="!flex items-center"
           >
-            <span className="ml-2">Export with frontmatter</span>
+            <span className="ms-2">{t('exportFrontmatter')}</span>
           </Switch>
         </div>
       )}
       {canShowEmbeddedFileOptions && someNotesHaveEmbeddedFiles && (
         <div className="mt-4 mb-2 flex flex-wrap items-center justify-between gap-2">
-          <div className="text-base">Embedded files</div>
+          <div className="text-base">{t('exportEmbeddedFiles')}</div>
           <Dropdown
-            label="Embedded files"
+            label={t('exportEmbeddedFiles')}
             items={[
-              { label: 'Inline', value: 'inline' },
-              { label: 'Export separately', value: 'separate' },
-            ].concat(superNoteExportFormat !== 'md' ? [{ label: 'Keep as reference', value: 'reference' }] : [])}
+              { label: t('exportEmbeddedInline'), value: 'inline' },
+              { label: t('exportEmbeddedSeparate'), value: 'separate' },
+            ].concat(
+              superNoteExportFormat !== 'md' ? [{ label: t('exportEmbeddedReference'), value: 'reference' }] : [],
+            )}
             value={superNoteExportEmbedBehavior}
             onChange={(value) => {
               void application.setPreference(
@@ -262,9 +249,11 @@ const ModalContent = observer(() => {
 const SuperExportModal = () => {
   const application = useApplication()
   const notesController = application.notesController
+  const { t } = useTranslation('editor')
 
   return (
     <ModalOverlay
+      aria-label={t('exportNotesTitle')}
       isOpen={notesController.shouldShowSuperExportModal}
       close={notesController.closeSuperExportModal}
       className="md:max-w-xl"

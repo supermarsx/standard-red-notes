@@ -1,4 +1,5 @@
 import { FunctionComponent } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   CHECKLIST_GENERATE_CAP_MAX,
   CHECKLIST_GENERATE_CAP_MIN,
@@ -62,27 +63,27 @@ export const ChecklistSubsection: FunctionComponent<ChecklistSubsectionProps> = 
   onGenerateNow,
   lastGeneration,
 }) => {
+  const { t, i18n } = useTranslation(['editor', 'settings'])
+  const number = new Intl.NumberFormat(i18n.language)
   const actionClassName =
     'border-border bg-default hover:bg-contrast focus:border-info rounded-md border px-2 py-1 text-xs disabled:cursor-default disabled:opacity-50 disabled:hover:bg-default'
 
   return (
     <div className="border-border rounded-md border p-3" data-super-toolbar-checklist-subsection="">
-      <div className="text-sm font-medium">Checklists</div>
+      <div className="text-sm font-medium">{t('ribbonGroup_checklist')}</div>
 
       <label className="mt-2 flex items-center gap-2 text-sm">
         <input type="checkbox" checked={autoMoveCompleted} onChange={onToggleAutoMoveCompleted} />
-        Move completed tasks out of the way
+        {t('checklistMoveCompleted')}
       </label>
-      <p className="text-passive-1 mt-1 text-xs">
-        A ticked row sinks below the ones still open, in the checklist it belongs to.
-      </p>
+      <p className="text-passive-1 mt-1 text-xs">{t('checklistMoveCompletedHelp')}</p>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button type="button" className={actionClassName} onClick={onRestoreCompleted}>
-          Restore completed
+          {t('restoreCompletedTasks')}
         </button>
         <button type="button" className={actionClassName} onClick={onCompleteAll} disabled={!hasChecklistSelection}>
-          Complete all
+          {t('completeAllChecklistItems')}
         </button>
         <button
           type="button"
@@ -90,7 +91,7 @@ export const ChecklistSubsection: FunctionComponent<ChecklistSubsectionProps> = 
           onClick={onCompleteSelected}
           disabled={!hasChecklistSelection}
         >
-          Complete selected
+          {t('completeSelectedChecklistItems')}
         </button>
         <button
           type="button"
@@ -98,17 +99,15 @@ export const ChecklistSubsection: FunctionComponent<ChecklistSubsectionProps> = 
           onClick={onUncompleteSelected}
           disabled={!hasChecklistSelection}
         >
-          Uncomplete selected
+          {t('uncompleteSelectedChecklistItems')}
         </button>
       </div>
       <p className="text-passive-1 mt-1 text-xs">
-        {hasChecklistSelection
-          ? 'These act on the checklist your selection is in, not the whole note.'
-          : 'Put the caret in a checklist to enable the completion actions. Restore also needs one.'}
+        {hasChecklistSelection ? t('checklistSelectionScope') : t('noChecklistItemsSelected')}
       </p>
 
       <div className="border-border mt-3 rounded-md border p-3">
-        <div className="text-sm font-medium">Recurring tasks</div>
+        <div className="text-sm font-medium">{t('prefsRecurrenceTitle', { ns: 'settings' })}</div>
 
         <label className="mt-2 flex items-center gap-2 text-sm">
           <input
@@ -116,23 +115,19 @@ export const ChecklistSubsection: FunctionComponent<ChecklistSubsectionProps> = 
             checked={autoGenerate}
             onChange={(event) => onAutoGenerateChange(event.target.checked)}
           />
-          Write down missed occurrences
+          {t('prefsRecurrenceCatchUp', { ns: 'settings' })}
         </label>
-        <p className="text-passive-1 mt-1 text-xs">
-          A recurring task completed late, or never completed, otherwise skips straight to its next occurrence and the
-          ones it owed disappear. With this on, each owed occurrence becomes a plain dated task beneath it.
-        </p>
+        <p className="text-passive-1 mt-1 text-xs">{t('prefsRecurrenceCatchUpHelp', { ns: 'settings' })}</p>
 
         <div className="mt-2 flex items-center justify-between gap-2">
           <label className="text-passive-1 text-xs" htmlFor="checklist-generate-cap">
-            At most, per pass
+            {t('prefsRecurrenceCap', { ns: 'settings' })}
           </label>
           <input
             id="checklist-generate-cap"
             type="number"
             min={CHECKLIST_GENERATE_CAP_MIN}
             max={CHECKLIST_GENERATE_CAP_MAX}
-            aria-label="Most occurrences to generate at once"
             value={generateCap}
             onChange={(event) => {
               const parsed = parseInt(event.target.value, 10)
@@ -144,41 +139,35 @@ export const ChecklistSubsection: FunctionComponent<ChecklistSubsectionProps> = 
           />
         </div>
         <p className="text-passive-1 mt-1 text-xs">
-          Older occurrences past this many are not dropped silently — they are recorded as one summary task saying how
-          many were missed and when.
+          {t('prefsRecurrenceCapHelp', {
+            ns: 'settings',
+            min: number.format(CHECKLIST_GENERATE_CAP_MIN),
+            max: number.format(CHECKLIST_GENERATE_CAP_MAX),
+          })}
         </p>
 
         <div className="mt-2 flex items-center gap-2">
           <button type="button" className={actionClassName} onClick={onGenerateNow}>
-            Generate now
+            {t('checklistGenerateNow')}
           </button>
-          <span className="text-passive-1 text-xs">Runs over this note, even with the setting above off.</span>
+          <span className="text-passive-1 text-xs">{t('checklistGenerateNowHelp')}</span>
         </div>
         {lastGeneration !== null && (
-          <p className="mt-1 text-xs" data-super-toolbar-checklist-generation-result="">
+          <p role="status" className="mt-1 text-xs" data-super-toolbar-checklist-generation-result="">
             {lastGeneration.generated === 0 && lastGeneration.summaries === 0 && lastGeneration.advanced === 0
-              ? `Nothing was owed. Looked at ${lastGeneration.examined} recurring ${
-                  lastGeneration.examined === 1 ? 'task' : 'tasks'
-                }.`
-              : `Generated ${lastGeneration.generated} ${
-                  lastGeneration.generated === 1 ? 'occurrence' : 'occurrences'
-                } across ${lastGeneration.tasks} ${lastGeneration.tasks === 1 ? 'task' : 'tasks'}` +
-                (lastGeneration.summaries > 0
-                  ? `, plus ${lastGeneration.summaries} ${
-                      lastGeneration.summaries === 1 ? 'summary' : 'summaries'
-                    } for what the cap left out`
-                  : '') +
-                '.'}
+              ? t('checklistGenerationNone', { examined: number.format(lastGeneration.examined) })
+              : t('checklistGenerationResult', {
+                  generated: number.format(lastGeneration.generated),
+                  tasks: number.format(lastGeneration.tasks),
+                })}
+            {lastGeneration.summaries > 0 && (
+              <> {t('checklistGenerationSummaries', { summaries: number.format(lastGeneration.summaries) })}</>
+            )}
           </p>
         )}
 
-        <p className="text-passive-1 mt-2 text-xs">
-          Generated occurrences include nested subtasks when enabled in account settings and on the recurring item.
-        </p>
-        <p className="text-passive-1 mt-1 text-xs">
-          A month-end deadline keeps its own day — Jan 31 becomes Feb 28, then Mar 31 — but that intent is not passed
-          down: a subtask that takes up its parent&apos;s cadence stays anchored on its own date.
-        </p>
+        <p className="text-passive-1 mt-2 text-xs">{t('checklistGenerationSubtasks')}</p>
+        <p className="text-passive-1 mt-1 text-xs">{t('checklistMonthEndHelp')}</p>
       </div>
     </div>
   )

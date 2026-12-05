@@ -1,3 +1,4 @@
+import { useAdminProfileCopy, type AdminProfileCopy } from '@/Internationalization/useAdminProfileCopy'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { isErrorResponse } from '@standardnotes/snjs'
 import { ToastType, addToast } from '@standardnotes/toast'
@@ -9,7 +10,7 @@ import DecoratedInput from '@/Components/Input/DecoratedInput'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
 import Spinner from '@/Components/Spinner/Spinner'
-import { AdminServerSettings, settingSource, settingSourceChipClass, settingSourceLabel } from './adminHelpers'
+import { AdminServerSettings, settingSource, settingSourceChipClass } from './adminHelpers'
 import EmailDeliveryControlPlane, { EmailDeliveryControlPlaneAvailability } from './EmailDeliveryControlPlane'
 
 type EmailDeliveryPatch = Parameters<WebApplication['legacyApi']['adminSetServerSettings']>[0]
@@ -27,21 +28,26 @@ type Props = {
   saveSettings: (partial: EmailDeliveryPatch, successMessage: string) => Promise<boolean>
 }
 
-const TLS_ITEMS = [
-  { label: 'STARTTLS (recommended, usually port 587)', value: 'starttls' },
-  { label: 'Implicit TLS (usually port 465)', value: 'implicit' },
-  { label: 'Insecure private relay (no TLS)', value: 'insecure' },
+const tlsItems = (copy: AdminProfileCopy) => [
+  { label: copy('adminProfilesEmailStartTLS'), value: 'starttls' },
+  { label: copy('adminProfilesEmailImplicitTLS'), value: 'implicit' },
+  { label: copy('adminProfilesEmailNoTLS'), value: 'insecure' },
 ]
 
 const SourceChip: FunctionComponent<{ sources: Record<string, string> | null; keyName: string }> = ({
   sources,
   keyName,
 }) => {
+  const copy = useAdminProfileCopy()
   const source = settingSource(sources, keyName)
 
   return (
     <span className={`rounded px-2 py-0.5 text-xs font-bold ${settingSourceChipClass(source)}`}>
-      {settingSourceLabel(source)}
+      {source === 'env'
+        ? copy('adminProfilesSourceEnvironment')
+        : source === 'persisted'
+          ? copy('adminProfilesSourceSaved')
+          : copy('adminProfilesDefault')}
     </span>
   )
 }
@@ -72,6 +78,7 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
   onRetry,
   saveSettings,
 }) => {
+  const copy = useAdminProfileCopy()
   const [host, setHost] = useState('')
   const [port, setPort] = useState('587')
   const [username, setUsername] = useState('')
@@ -81,7 +88,7 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
   const [tlsMode, setTlsMode] = useState<'implicit' | 'starttls' | 'insecure'>('starttls')
   const [testRecipient, setTestRecipient] = useState('')
   const [testing, setTesting] = useState(false)
-  const [testResult, setTestResult] = useState<string | null>(null)
+  const [testResult, setTestResult] = useState<'invalid' | 'failed' | 'accepted' | null>(null)
   const [controlPlaneAvailability, setControlPlaneAvailability] =
     useState<EmailDeliveryControlPlaneAvailability>('probing')
 
@@ -103,7 +110,7 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
   const save = async (): Promise<void> => {
     const parsedPort = Number(port)
     if (!Number.isSafeInteger(parsedPort) || parsedPort < 1 || parsedPort > 65_535) {
-      addToast({ type: ToastType.Error, message: 'SMTP port must be an integer between 1 and 65535.' })
+      addToast({ type: ToastType.Error, message: copy('adminProfilesEmailPortInvalid') })
       return
     }
 
@@ -117,7 +124,7 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
         ...(password.length > 0 ? { password } : clearPassword ? { password: null } : {}),
       },
     }
-    const saved = await saveSettings(patch, 'Email delivery settings saved.')
+    const saved = await saveSettings(patch, copy('adminProfilesEmailSaved'))
     if (saved) {
       setPassword('')
       setClearPassword(false)
@@ -126,7 +133,7 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
 
   const testDelivery = async (): Promise<void> => {
     if (!/^\S+@\S+$/.test(testRecipient.trim())) {
-      setTestResult('Enter a valid recipient email address.')
+      setTestResult('invalid')
       return
     }
     setTesting(true)
@@ -135,12 +142,12 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
       const response = await application.legacyApi.adminTestEmailDelivery(testRecipient.trim())
       if (isErrorResponse(response)) {
         noteIfForbidden(response)
-        setTestResult('The test failed. Check the SMTP settings and the server logs.')
+        setTestResult('failed')
         return
       }
-      setTestResult('The SMTP server accepted the test email.')
+      setTestResult('accepted')
     } catch {
-      setTestResult('The test failed. Check the SMTP settings and the server logs.')
+      setTestResult('failed')
     } finally {
       setTesting(false)
     }
@@ -148,12 +155,8 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
 
   return (
     <PreferencesSegment>
-      <Title>Email delivery</Title>
-      <Text>
-        Configure outbound email for sign-in and account messages, email backups, and published reminders. Supported
-        servers can route through ordered SMTP and provider API profiles; compatible single-server deployments fall back
-        to one SMTP connection. Saved changes take effect on the next send.
-      </Text>
+      <Title>{copy('adminProfilesEmailDelivery')}</Title>
+      <Text>{copy('adminProfilesEmailDescription')}</Text>
 
       <EmailDeliveryControlPlane
         application={application}
@@ -163,22 +166,17 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
 
       {controlPlaneAvailability === 'unavailable' ? (
         <div className="border-border mt-7 border-t pt-5">
-          <Subtitle>Compatible single-SMTP configuration</Subtitle>
-          <Text className="mt-1 text-xs">
-            This fallback is used only because the server does not expose relay-profile management. Values saved here
-            override matching environment settings.
-          </Text>
+          <Subtitle>{copy('adminProfilesEmailConfig')}</Subtitle>
+          <Text className="mt-1 text-xs">{copy('adminProfilesEmailConfigHelp')}</Text>
 
           {loading ? (
             <Spinner className="mt-3 h-5 w-5" />
           ) : unavailable ? (
-            <Text className="mt-3">
-              Email delivery settings are unavailable on this server. Update the server first.
-            </Text>
+            <Text className="mt-3">{copy('adminProfilesEmailUnavailable')}</Text>
           ) : error ? (
             <div className="mt-3">
               <Text className="text-danger">{error}</Text>
-              <Button className="mt-2" label="Retry" onClick={onRetry} />
+              <Button className="mt-2" label={copy('adminProfilesRetry')} onClick={onRetry} />
             </div>
           ) : (
             <div className="mt-4 flex max-w-3xl flex-col gap-4">
@@ -187,10 +185,15 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
                   emailDelivery?.configured ? 'border-success bg-success-faded' : 'border-border bg-passive-5'
                 }`}
               >
-                <Subtitle>{emailDelivery?.configured ? 'Ready to send' : 'Not configured'}</Subtitle>
+                <Subtitle>
+                  {emailDelivery?.configured
+                    ? copy('adminProfilesEmailReady')
+                    : copy('adminProfilesEmailNotConfigured')}
+                </Subtitle>
                 <Text className="mt-1 text-xs">
-                  Password: {emailDelivery?.passwordConfigured ? 'configured (write-only)' : 'not configured'}.
-                  Passwords and raw provider errors are never returned to this page.
+                  {emailDelivery?.passwordConfigured
+                    ? copy('adminProfilesEmailPasswordSetStatus')
+                    : copy('adminProfilesEmailPasswordMissingStatus')}
                 </Text>
               </div>
 
@@ -198,7 +201,7 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
                 <div>
                   <FieldLabel
                     htmlFor="email-smtp-host"
-                    label="SMTP host"
+                    label={copy('adminProfilesEmailHost')}
                     sources={sources}
                     sourceKey="emailDelivery.host"
                   />
@@ -213,7 +216,7 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
                 <div>
                   <FieldLabel
                     htmlFor="email-smtp-port"
-                    label="SMTP port"
+                    label={copy('adminProfilesEmailPort')}
                     sources={sources}
                     sourceKey="emailDelivery.port"
                   />
@@ -228,7 +231,7 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
                 <div>
                   <FieldLabel
                     htmlFor="email-smtp-username"
-                    label="Username"
+                    label={copy('auth:username')}
                     sources={sources}
                     sourceKey="emailDelivery.username"
                   />
@@ -243,14 +246,18 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
                 <div>
                   <FieldLabel
                     htmlFor="email-smtp-password"
-                    label="Password (write-only)"
+                    label={copy('adminProfilesEmailPassword')}
                     sources={sources}
                     sourceKey="emailDelivery.password"
                   />
                   <DecoratedInput
                     id="email-smtp-password"
                     type="password"
-                    placeholder={emailDelivery?.passwordConfigured ? 'Leave blank to preserve' : 'Enter password'}
+                    placeholder={
+                      emailDelivery?.passwordConfigured
+                        ? copy('adminProfilesEmailPreservePassword')
+                        : copy('adminProfilesEmailEnterPassword')
+                    }
                     value={password}
                     onChange={(value) => {
                       setPassword(value)
@@ -262,7 +269,9 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
                   />
                   <div className="mt-2 flex items-center gap-2">
                     <Button
-                      label={clearPassword ? 'Cancel password clear' : 'Clear saved password'}
+                      label={
+                        clearPassword ? copy('adminProfilesEmailCancelClear') : copy('adminProfilesEmailClearPassword')
+                      }
                       onClick={() => {
                         setClearPassword((value) => !value)
                         setPassword('')
@@ -270,16 +279,14 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
                       disabled={saving || !emailDelivery?.passwordConfigured}
                     />
                     {clearPassword ? (
-                      <Text className="text-warning text-xs">
-                        The saved override will be cleared on Save; an environment password may become active.
-                      </Text>
+                      <Text className="text-warning text-xs">{copy('adminProfilesEmailClearWarning')}</Text>
                     ) : null}
                   </div>
                 </div>
                 <div>
                   <FieldLabel
                     htmlFor="email-smtp-from"
-                    label="From identity"
+                    label={copy('adminProfilesEmailFrom')}
                     sources={sources}
                     sourceKey="emailDelivery.from"
                   />
@@ -293,12 +300,12 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
                 </div>
                 <div>
                   <div className="mb-1 flex flex-wrap items-center gap-2">
-                    <label className="text-sm font-semibold">TLS mode</label>
+                    <label className="text-sm font-semibold">{copy('adminProfilesEmailTlsMode')}</label>
                     <SourceChip sources={sources} keyName="emailDelivery.tlsMode" />
                   </div>
                   <Dropdown
-                    label="SMTP TLS mode"
-                    items={TLS_ITEMS}
+                    label={copy('adminProfilesEmailSmtpTls')}
+                    items={tlsItems(copy)}
                     value={tlsMode}
                     onChange={(value) => setTlsMode(value as typeof tlsMode)}
                     disabled={saving}
@@ -308,27 +315,22 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
 
               {tlsMode === 'insecure' ? (
                 <div className="border-danger bg-danger-faded rounded border p-3" role="alert">
-                  <Subtitle>Insecure transport exposes email and credentials</Subtitle>
-                  <Text className="mt-1 text-xs">
-                    The server accepts this mode only for an explicitly trusted loopback, private-IP, localhost, or
-                    <code>.localhost</code> relay. Public and unresolved internal hostnames are rejected.
-                  </Text>
+                  <Subtitle>{copy('adminProfilesEmailInsecure')}</Subtitle>
+                  <Text className="mt-1 text-xs">{copy('adminProfilesEmailInsecureHelp')}</Text>
                 </div>
               ) : null}
 
               <div>
                 <Button
-                  label={saving ? 'Saving…' : 'Save email delivery'}
+                  label={saving ? copy('adminProfilesSaving') : copy('adminProfilesEmailSave')}
                   onClick={() => void save()}
                   disabled={saving}
                 />
               </div>
 
               <div className="border-border mt-2 border-t pt-4">
-                <Subtitle>Send a test email</Subtitle>
-                <Text className="mt-1 text-xs">
-                  Uses the currently saved effective settings. The result is deliberately redacted.
-                </Text>
+                <Subtitle>{copy('adminProfilesEmailTestTitle')}</Subtitle>
+                <Text className="mt-1 text-xs">{copy('adminProfilesEmailTestHelp')}</Text>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <DecoratedInput
                     className={{ container: 'w-96 max-w-full' }}
@@ -339,14 +341,20 @@ const AdminEmailDeliveryTab: FunctionComponent<Props> = ({
                     disabled={testing}
                   />
                   <Button
-                    label={testing ? 'Sending…' : 'Send test'}
+                    label={testing ? copy('adminProfilesEmailSending') : copy('adminProfilesEmailSendTest')}
                     onClick={() => void testDelivery()}
                     disabled={testing || !emailDelivery?.configured}
                   />
                 </div>
                 {testResult ? (
                   <div role="status">
-                    <Text className="mt-2 text-xs">{testResult}</Text>
+                    <Text className="mt-2 text-xs">
+                      {testResult === 'invalid'
+                        ? copy('adminProfilesEmailRecipientInvalid')
+                        : testResult === 'failed'
+                          ? copy('adminProfilesEmailTestFailed')
+                          : copy('adminProfilesEmailTestSuccess')}
+                    </Text>
                   </div>
                 ) : null}
               </div>

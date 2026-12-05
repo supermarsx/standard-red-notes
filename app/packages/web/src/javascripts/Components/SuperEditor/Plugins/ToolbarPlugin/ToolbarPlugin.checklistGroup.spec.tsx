@@ -31,7 +31,18 @@ import {
   LexicalEditor,
 } from 'lexical'
 import { createRoot, Root } from 'react-dom/client'
-import { LocalPrefDefaults, PrefDefaults, PrefKey } from '@standardnotes/snjs'
+import {
+  ContentType,
+  DecryptedPayload,
+  FillItemContent,
+  LocalPrefDefaults,
+  type NoteContent,
+  PayloadSource,
+  PayloadTimestampDefaults,
+  PrefDefaults,
+  PrefKey,
+  SNNote,
+} from '@standardnotes/snjs'
 import { BlocksEditorComposer } from '../../BlocksEditorComposer'
 import ToolbarPlugin from './ToolbarPlugin'
 import { ChecklistTotalsPlugin } from '../../Checklist/ChecklistTotalsPlugin'
@@ -81,6 +92,18 @@ class MockResizeObserver {
   disconnect(): void {}
 }
 
+const note = new SNNote(
+  new DecryptedPayload<NoteContent>(
+    {
+      uuid: 'note-1',
+      content_type: ContentType.TYPES.Note,
+      content: FillItemContent<NoteContent>({ title: 'Checklist', text: '' }),
+      ...PayloadTimestampDefaults(),
+    },
+    PayloadSource.Constructor,
+  ),
+)
+
 const fakeApp = {
   // Docks the ribbon so every group renders (rather than the floating
   // selection mini-toolbar).
@@ -104,7 +127,7 @@ const fakeApp = {
   sessions: { getUser: () => ({ uuid: 'alice' }), isCurrentSessionReadOnly: () => false },
   vaults: { getItemVault: () => undefined },
   items: {
-    findItem: () => ({ uuid: 'note-1' }),
+    findItem: () => note,
     streamItems: () => () => undefined,
     addObserver: () => () => undefined,
   },
@@ -149,7 +172,7 @@ const mount = async (withChecklist = true, readonly = false, selectChecklist = t
               }
             }}
           >
-            <ToolbarPlugin noteUuid="note-1" note={{ uuid: 'note-1' } as never} />
+            <ToolbarPlugin noteUuid={note.uuid} note={note} />
             <ListPlugin />
             <TabIndentationPlugin />
             <ChecklistTotalsPlugin />

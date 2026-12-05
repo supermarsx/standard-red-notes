@@ -13,6 +13,7 @@ import {
   SerializedLexicalNode,
   SKIP_DOM_SELECTION_TAG,
 } from 'lexical'
+import { useTranslation } from 'react-i18next'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { TableOfContentsPlugin, TableOfContentsEntry } from '@lexical/react/LexicalTableOfContentsPlugin'
 import { $readTocHeadings, orderTocHeadings } from '../Utils/tableOfContentsOutline'
@@ -149,6 +150,7 @@ function TableOfContentsList({
   editor: LexicalEditor
   format: TableOfContentsFormat
 }): React.JSX.Element {
+  const { t } = useTranslation('editor')
   const visible = new Set(entries.map(([key]) => key))
   const headings = editor
     .getEditorState()
@@ -158,7 +160,7 @@ function TableOfContentsList({
   if (headings.length === 0) {
     return (
       <div className="text-passive-1 px-3 py-2 text-sm" data-srn-print-exclude="true">
-        No headings found
+        {t('tocNoHeadings', { defaultValue: 'No headings found' })}
       </div>
     )
   }
@@ -209,6 +211,7 @@ function TableOfContentsComponent({
   format: TableOfContentsFormat
   nodeKey: NodeKey
 }): React.JSX.Element {
+  const { t } = useTranslation('editor')
   const [editor] = useLexicalComposerContext()
   const select = () =>
     editor.update(
@@ -231,7 +234,7 @@ function TableOfContentsComponent({
       className={`focus-visible:ring-info my-2 outline-none focus-visible:ring-2 ${format.appearance === 'card' ? 'border-border bg-default rounded border' : ''}`}
       tabIndex={0}
       role="group"
-      aria-label="Table of contents block"
+      aria-label={t('tocBlock', { defaultValue: 'Table of contents block' })}
       onFocus={select}
       onMouseDown={(event) => {
         if (!(event.target as Element).closest('button')) {

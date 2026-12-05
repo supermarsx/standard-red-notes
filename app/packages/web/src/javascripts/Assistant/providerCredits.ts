@@ -23,6 +23,8 @@
  * keep in sync with server providers/credits.ts
  */
 
+import { defaultAdminProfileCopy, type AdminProfileCopy } from '@/Internationalization/adminProfileCopy'
+
 export type CreditsProviderKind = 'anthropic' | 'openai-compatible' | 'ollama' | 'codex-subscription'
 
 export type CreditsFailureReason = 'unauthorized' | 'rate-limited' | 'network' | 'timeout' | 'unreadable'
@@ -351,9 +353,9 @@ export const asCreditsResult = (payload: unknown): CreditsResult | null => {
 }
 
 /** Formats an amount, falling back when the runtime rejects the currency code. */
-export const formatCreditsAmount = (amount: number, currency: string): string => {
+export const formatCreditsAmount = (amount: number, currency: string, locale?: string): string => {
   try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount)
+    return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount)
   } catch {
     return `${amount.toFixed(2)} ${currency}`
   }
@@ -363,24 +365,30 @@ export const formatCreditsAmount = (amount: number, currency: string): string =>
  * How long ago the figure was read. A number with no statement of its age is a
  * trap, so every successful result is rendered with this alongside it.
  */
-export const formatCreditsAge = (fetchedAt: string, now: Date = new Date()): string => {
+type CreditsPresentation = { copy?: AdminProfileCopy; locale?: string }
+
+export const formatCreditsAge = (
+  fetchedAt: string,
+  now: Date = new Date(),
+  { copy = defaultAdminProfileCopy, locale }: CreditsPresentation = {},
+): string => {
   const stamp = Date.parse(fetchedAt)
   if (!Number.isFinite(stamp)) {
-    return 'checked just now'
+    return copy('adminProfilesCreditsNow')
   }
   const seconds = Math.max(0, Math.round((now.getTime() - stamp) / 1000))
   if (seconds < 60) {
-    return 'checked just now'
+    return copy('adminProfilesCreditsNow')
   }
   const minutes = Math.round(seconds / 60)
   if (minutes < 60) {
-    return `checked ${minutes} min ago`
+    return copy('adminProfilesCreditsMinutes', { minutes: minutes.toLocaleString(locale) })
   }
   const hours = Math.round(minutes / 60)
   if (hours < 24) {
-    return `checked ${hours} h ago`
+    return copy('adminProfilesCreditsHours', { hours: hours.toLocaleString(locale) })
   }
-  return `checked on ${new Date(stamp).toLocaleDateString()}`
+  return copy('adminProfilesCreditsDate', { date: new Date(stamp).toLocaleDateString(locale) })
 }
 
 /**
@@ -388,38 +396,50 @@ export const formatCreditsAge = (fetchedAt: string, now: Date = new Date()): str
  * purpose: "this provider has no such API", "no key is configured" and "the
  * lookup failed" must never collapse into one blank or one wrong claim.
  */
-export const describeCreditsResult = (result: CreditsResult, now: Date = new Date()): string => {
+export const describeCreditsResult = (
+  result: CreditsResult,
+  now: Date = new Date(),
+  { copy = defaultAdminProfileCopy, locale }: CreditsPresentation = {},
+): string => {
+  const { provider } = result
   switch (result.status) {
     case 'unsupported':
-      return `${result.provider} does not publish a credit balance that an API key can read.`
+      return copy('adminProfilesCreditsUnsupported', { provider })
     case 'not-configured':
-      return `No API key is configured for ${result.provider}, so there is no balance to check.`
+      return copy('adminProfilesCreditsNotConfigured', { provider })
     case 'unavailable':
       switch (result.reason) {
         case 'unauthorized':
-          return `${result.provider} rejected the configured API key.`
+          return copy('adminProfilesCreditsUnauthorized', { provider })
         case 'rate-limited':
-          return `${result.provider} is rate-limiting this lookup. Try again shortly.`
+          return copy('adminProfilesCreditsRateLimited', { provider })
         case 'timeout':
-          return `${result.provider} did not respond in time.`
+          return copy('adminProfilesCreditsTimeout', { provider })
         case 'network':
-          return `Could not reach ${result.provider}.`
+          return copy('adminProfilesCreditsNetwork', { provider })
         case 'unreadable':
         default:
-          return `${result.provider} returned a balance in an unexpected format.`
+          return copy('adminProfilesCreditsUnreadable', { provider })
       }
     case 'ok':
     default: {
-      const age = formatCreditsAge(result.fetchedAt, now)
+      const age = formatCreditsAge(result.fetchedAt, now, { copy, locale })
+      const usage = result.usage === null ? undefined : formatCreditsAmount(result.usage, result.currency, locale)
+      // Older servers only send prose for these two known provider observations.
+      const note =
+        result.note === defaultAdminProfileCopy('adminProfilesCreditsNoLimit')
+          ? copy('adminProfilesCreditsNoLimit')
+          : result.note === defaultAdminProfileCopy('adminProfilesCreditsInsufficient')
+            ? copy('adminProfilesCreditsInsufficient')
+            : result.note
       if (result.remaining === null) {
-        const spent =
-          result.usage === null ? '' : ` ${formatCreditsAmount(result.usage, result.currency)} used to date.`
-        const note = result.note ?? `${result.provider} reports no remaining balance for this key.`
-        return `${note}${spent} (${age})`
+        const spent = usage === undefined ? '' : ` ${copy('adminProfilesCreditsUsedToDate', { amount: usage })}`
+        return `${note ?? copy('adminProfilesCreditsNoBalance', { provider })}${spent} (${age})`
       }
-      const spent = result.usage === null ? '' : ` · ${formatCreditsAmount(result.usage, result.currency)} used`
-      const note = result.note ? ` ${result.note}` : ''
-      return `${formatCreditsAmount(result.remaining, result.currency)} remaining on ${result.provider}${spent} (${age})${note}`
+      const amount = formatCreditsAmount(result.remaining, result.currency, locale)
+      const balance = copy('adminProfilesCreditsRemaining', { amount, provider })
+      const spent = usage === undefined ? '' : ` · ${copy('adminProfilesCreditsUsed', { amount: usage })}`
+      return `${balance}${spent} (${age})${note ? ` ${note}` : ''}`
     }
   }
 }

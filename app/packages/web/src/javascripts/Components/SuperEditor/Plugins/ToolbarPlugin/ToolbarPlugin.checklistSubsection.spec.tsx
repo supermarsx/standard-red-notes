@@ -24,6 +24,7 @@
  * enum member would be visible immediately.
  */
 import { act } from 'react'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { $createListItemNode, $createListNode } from '@lexical/list'
 import { $createTextNode, $getRoot } from 'lexical'
 import { createRoot, Root } from 'react-dom/client'
@@ -125,6 +126,11 @@ const fakeApp = {
 let container: HTMLElement
 let root: Root
 
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
+
 beforeEach(() => {
   ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = MockResizeObserver
   // jsdom has no matchMedia, and the Popover's own hooks call it directly rather
@@ -218,12 +224,12 @@ describe('the Checklists subsection is reachable from the real toolbar', () => {
     await openSubsection()
 
     expect(cardCheckbox('Move completed tasks out of the way')).toBeTruthy()
-    expect(cardCheckbox('Write down missed occurrences')).toBeTruthy()
+    expect(cardCheckbox('Auto-generate missed recurrences')).toBeTruthy()
     for (const label of [
-      'Restore completed',
-      'Complete all',
-      'Complete selected',
-      'Uncomplete selected',
+      'Restore completed tasks',
+      'Mark all items completed',
+      'Mark selected items completed',
+      'Mark selected items not completed',
       'Generate now',
     ]) {
       expect(cardButton(label)).toBeDefined()
@@ -235,9 +241,8 @@ describe('the Checklists subsection is reachable from the real toolbar', () => {
     await mount()
     await openSubsection()
     const text = card()!.textContent ?? ''
-    expect(text).toContain('Subtasks of a generated occurrence are')
-    expect(text).toContain('reproduced')
-    expect(text).toContain('month-end deadline keeps its own day')
+    expect(text).toContain('include nested subtasks when enabled in account settings and on the recurring task')
+    expect(text).toContain('month-end deadline keeps its original day')
   })
 })
 
@@ -249,7 +254,7 @@ describe('the subsection reads and writes the two synced preferences by their li
     // Both differ from the hardcoded defaults (on, 12). Reading through
     // `PrefKey.ChecklistAutoGenerateRecurrences` would pass `undefined` to
     // getPreference, miss both branches of the fake, and render the defaults.
-    expect(cardCheckbox('Write down missed occurrences').checked).toBe(STORED_AUTO_GENERATE)
+    expect(cardCheckbox('Auto-generate missed recurrences').checked).toBe(STORED_AUTO_GENERATE)
     expect(capInput().value).toBe(String(STORED_CAP))
   })
 
@@ -258,7 +263,7 @@ describe('the subsection reads and writes the two synced preferences by their li
     await openSubsection()
 
     await act(async () => {
-      cardCheckbox('Write down missed occurrences').click()
+      cardCheckbox('Auto-generate missed recurrences').click()
       await Promise.resolve()
     })
 
@@ -299,7 +304,7 @@ describe('Generate now runs the shared generation pass', () => {
     // An empty note owes nothing; the pass must say so rather than claim work.
     const result = card()!.querySelector('[data-super-toolbar-checklist-generation-result]')
     expect(result).not.toBeNull()
-    expect(result!.textContent).toContain('Nothing was owed')
+    expect(result!.textContent).toContain('No missed occurrences')
     // And it must not have written a preference as a side effect.
     expect(writes).toEqual([])
   })

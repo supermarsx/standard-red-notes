@@ -185,7 +185,7 @@ const NavigationSidebar = ({ noteUuid }: { noteUuid?: string }) => {
       <button
         type="button"
         aria-label={t('viewOpenToc', { defaultValue: 'Show table of contents' })}
-        title={t('viewTableOfContents', { defaultValue: 'Table of contents' })}
+        title={t('tocName', { defaultValue: 'Table of contents' })}
         className="border-border bg-default text-info absolute top-2 right-2 z-20 flex h-8 w-8 items-center justify-center rounded-md border shadow-sm"
         onClick={() => persistNavigation({ visible: true })}
       >
@@ -202,7 +202,7 @@ const NavigationSidebar = ({ noteUuid }: { noteUuid?: string }) => {
     <aside
       data-navigation-sidebar="true"
       ref={geometry.panel}
-      aria-label={t('viewTableOfContents', { defaultValue: 'Table of contents' })}
+      aria-label={t('tocName', { defaultValue: 'Table of contents' })}
       data-outline-placement={floating ? 'floating' : side}
       className={classNames(
         'border-border bg-default flex min-h-0 flex-shrink-0 flex-col border',
@@ -245,7 +245,7 @@ const NavigationSidebar = ({ noteUuid }: { noteUuid?: string }) => {
       >
         <div className="flex min-w-0 items-center gap-2">
           <Icon type="list-bulleted" className="text-info flex-shrink-0" size="small" />
-          <span className="truncate text-sm font-bold">{t('viewTocGroup', { defaultValue: 'Contents' })}</span>
+          <span className="truncate text-sm font-bold">{t('tocShortContents', { defaultValue: 'Contents' })}</span>
         </div>
         <button
           className="hover:bg-default rounded p-1"
@@ -273,7 +273,7 @@ const NavigationSidebar = ({ noteUuid }: { noteUuid?: string }) => {
       <div className="min-h-0 flex-grow overflow-y-auto py-1">
         {outline.headings.length === 0 ? (
           <div className="text-passive-1 px-3 py-4 text-center text-xs">
-            {t('viewNoHeadings', { defaultValue: 'No headings yet.' })}
+            {t('tocNoHeadings', { defaultValue: 'No headings yet.' })}
           </div>
         ) : (
           <ul>

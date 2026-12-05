@@ -11,6 +11,9 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { useApplicationOrNull } from '@/Components/ApplicationProvider'
 import Popover from '@/Components/Popover/Popover'
 import { ChecklistTotalSettings } from '../../Checklist/ChecklistTotalSettings'
+import { useChecklistTotalTranslation } from '../../Checklist/useChecklistTotalTranslation'
+import i18n from 'i18next'
+import english from '@/Internationalization/Resources/en/checklistTotals'
 import {
   $calculateChecklistTotals,
   checklistTotalsText,
@@ -22,7 +25,8 @@ function ChecklistTotal({ nodeKey, config }: { nodeKey: string; config: Checklis
   const [editor] = useLexicalComposerContext()
   const application = useApplicationOrNull()
   const selfUuid = application?.sessions.getUser()?.uuid
-  const [text, setText] = useState('Total')
+  const { label, locale } = useChecklistTotalTranslation()
+  const [text, setText] = useState(() => config.title || label('checklistTotalDefaultTitle'))
   const [editing, setEditing] = useState(false)
   const [editable, setEditable] = useState(editor.isEditable())
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -30,14 +34,16 @@ function ChecklistTotal({ nodeKey, config }: { nodeKey: string; config: Checklis
     const refresh = () =>
       editor
         .getEditorState()
-        .read(() => setText(checklistTotalsText($calculateChecklistTotals(nodeKey, config, selfUuid), config)))
+        .read(() =>
+          setText(checklistTotalsText($calculateChecklistTotals(nodeKey, config, selfUuid), config, label, locale)),
+        )
     refresh()
     return editor.registerUpdateListener(({ dirtyElements, dirtyLeaves }) => {
       if (dirtyElements.size || dirtyLeaves.size) {
         refresh()
       }
     })
-  }, [editor, nodeKey, config, selfUuid])
+  }, [editor, nodeKey, config, selfUuid, label, locale])
   useEffect(() => editor.registerEditableListener(setEditable), [editor])
   return (
     <span
@@ -50,17 +56,17 @@ function ChecklistTotal({ nodeKey, config }: { nodeKey: string; config: Checklis
       {editable && (
         <button
           type="button"
-          aria-label="Configure checklist total"
+          aria-label={label('checklistTotalConfigureAria')}
           className="text-info text-xs underline"
           ref={buttonRef}
           onClick={() => setEditing(!editing)}
           data-srn-print-exclude="true"
         >
-          Configure
+          {label('checklistTotalConfigure')}
         </button>
       )}
       <Popover
-        title="Checklist total"
+        title={label('checklistTotalTitle')}
         open={editing && editable}
         togglePopover={() => setEditing(false)}
         anchorElement={buttonRef}
@@ -125,6 +131,8 @@ export class ChecklistTotalNode extends DecoratorNode<JSX.Element> {
     element.textContent = checklistTotalsText(
       $calculateChecklistTotals(this.getKey(), this.getLatest().__config),
       this.getLatest().__config,
+      i18n.isInitialized ? (key) => i18n.t(key, { ns: 'editor', defaultValue: english[key] }) : undefined,
+      i18n.language,
     )
     return { element }
   }

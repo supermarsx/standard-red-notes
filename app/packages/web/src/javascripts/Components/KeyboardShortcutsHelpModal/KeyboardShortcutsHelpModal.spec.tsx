@@ -1,0 +1,68 @@
+/** @jest-environment jsdom */
+import { act, type ReactNode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { KeyboardService, TOGGLE_KEYBOARD_SHORTCUTS_MODAL } from '@standardnotes/ui-services'
+import { Environment, Platform } from '@standardnotes/snjs'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import KeyboardShortcutsHelpModal from './KeyboardShortcutsHelpModal'
+import type { ModalAction } from '../Modal/Modal'
+
+jest.mock('../Modal/ModalOverlay', () => ({
+  __esModule: true,
+  default: ({ isOpen, children }: { isOpen: boolean; children: ReactNode }) => isOpen && children,
+}))
+jest.mock('../Modal/Modal', () => ({
+  __esModule: true,
+  default: ({ title, actions, children }: { title: string; actions: ModalAction[]; children: ReactNode }) => (
+    <div role="dialog" aria-label={title}>
+      {children}
+      <button onClick={actions[0].onClick}>{actions[0].label}</button>
+    </div>
+  ),
+}))
+
+it('keeps the registered shortcut working while a language change updates its open help and category labels', async () => {
+  const i18n = initializeI18n()
+  await changeLanguage('en-US')
+  const keyboard = new KeyboardService(Platform.WindowsWeb, Environment.Web)
+  const other = keyboard.registerExternalKeyboardShortcutHelpItem({
+    category: 'Super notes',
+    description: 'Custom command',
+    platform: Platform.WindowsWeb,
+    key: 'q',
+  })
+  const container = document.createElement('div')
+  const root = createRoot(container)
+  const shortcut = async () => {
+    await act(async () => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', ctrlKey: true, bubbles: true }))
+    })
+  }
+  try {
+    await act(async () => root.render(<KeyboardShortcutsHelpModal keyboardService={keyboard} />))
+    const registeredHelp = keyboard
+      .getRegisteredKeyboardShorcutHelpItems()
+      .find((item) => item.command === TOGGLE_KEYBOARD_SHORTCUTS_MODAL)
+    expect(registeredHelp?.category).toBe('General')
+    await shortcut()
+    expect(container.querySelector('[role=dialog]')?.getAttribute('aria-label')).toBe('Keyboard shortcuts')
+    await act(() => changeLanguage('ja'))
+    const dialog = container.querySelector('[role=dialog]')
+    expect(dialog?.getAttribute('aria-label')).toBe(i18n.t('auth:keyboardShortcuts'))
+    expect(Array.from(container.querySelectorAll('h3'), (heading) => heading.textContent)).toEqual([
+      'スーパーノート',
+      '一般',
+    ])
+    expect(dialog?.textContent).toContain('キーボードショートカットのヘルプを表示または非表示にする')
+    expect(dialog?.textContent).toContain('Custom command')
+    expect(container.querySelector('button')?.textContent).toBe('キャンセル')
+    expect(keyboard.getRegisteredKeyboardShorcutHelpItems()).toContain(registeredHelp)
+    expect(keyboard.keyboardShortcutForCommand(TOGGLE_KEYBOARD_SHORTCUTS_MODAL)?.key).toBe('/')
+    await shortcut()
+    expect(container.querySelector('[role=dialog]')).toBeNull()
+  } finally {
+    await act(async () => root.unmount())
+    other()
+    keyboard.deinit()
+  }
+})

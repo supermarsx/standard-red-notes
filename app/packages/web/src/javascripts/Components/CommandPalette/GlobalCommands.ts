@@ -1,3 +1,4 @@
+import commandTitles from '@/Internationalization/Resources/en/paletteCommands'
 import { IconType } from '@standardnotes/snjs'
 import {
   CHANGE_EDITOR_COMMAND,
@@ -58,10 +59,12 @@ function openAppPaneTab(pane: AppPaneId): (application: WebApplication) => void 
   }
 }
 
-export const GLOBAL_COMMANDS: GlobalCommand[] = [
+type CommandId<Key = keyof typeof commandTitles> = Key extends `commandTitle_${infer Id}` ? Id : never
+type CommandDefinition = Omit<GlobalCommand, 'title'> & { id: CommandId }
+
+const commandDefinitions: CommandDefinition[] = [
   {
     id: 'global-named-workspaces',
-    title: 'Manage named workspaces',
     keywords: ['tabs', 'snapshot', 'restore', 'workspace'],
     icon: 'folder',
     run: (application) =>
@@ -69,7 +72,6 @@ export const GLOBAL_COMMANDS: GlobalCommand[] = [
   },
   {
     id: 'global-reopen-closed-tab',
-    title: 'Reopen recently closed tab',
     keywords: ['workspace', 'undo', 'tab'],
     icon: 'clock',
     isAvailable: (application) => application.workspaceStartupService?.canReopenClosedItem() === true,
@@ -78,7 +80,6 @@ export const GLOBAL_COMMANDS: GlobalCommand[] = [
   // --- Creation -----------------------------------------------------------
   {
     id: 'global-create-note',
-    title: 'New note',
     keywords: ['create', 'add', 'compose'],
     icon: 'add',
     shortcut: CREATE_NEW_NOTE_KEYBOARD_COMMAND,
@@ -86,7 +87,6 @@ export const GLOBAL_COMMANDS: GlobalCommand[] = [
   },
   {
     id: 'global-create-tag',
-    title: 'New topic or folder',
     keywords: ['create', 'add', 'folder'],
     icon: 'folder',
     shortcut: CREATE_NEW_TAG_COMMAND,
@@ -94,7 +94,6 @@ export const GLOBAL_COMMANDS: GlobalCommand[] = [
   },
   {
     id: 'global-create-note-current-tag',
-    title: 'New note in current topic',
     keywords: ['create', 'add', 'tag', 'topic', 'folder', 'here'],
     icon: 'add-text',
     // createNewNote files the note under the currently selected regular tag (and
@@ -103,7 +102,6 @@ export const GLOBAL_COMMANDS: GlobalCommand[] = [
   },
   {
     id: 'global-open-diary-entry',
-    title: "Open today's diary entry",
     keywords: ['diary', 'journal', 'today', 'daily'],
     icon: 'pencil-off',
     run: (application) => void openOrCreateDiaryEntry(application),
@@ -112,7 +110,6 @@ export const GLOBAL_COMMANDS: GlobalCommand[] = [
   // --- Navigation / search ------------------------------------------------
   {
     id: 'global-focus-search',
-    title: 'Search notes',
     keywords: ['find', 'filter', 'focus'],
     icon: 'search',
     shortcut: SEARCH_KEYBOARD_COMMAND,
@@ -120,14 +117,12 @@ export const GLOBAL_COMMANDS: GlobalCommand[] = [
   },
   {
     id: 'global-clear-search',
-    title: 'Clear search filter',
     keywords: ['reset', 'cancel', 'find', 'filter'],
     icon: 'clear-circle-filled',
     run: (application) => application.itemListController.clearFilterText(),
   },
   {
     id: 'global-go-home',
-    title: 'Go to all notes',
     keywords: ['home', 'navigate'],
     icon: 'notes',
     run: (application) => void application.navigationController.selectHomeNavigationView(),
@@ -137,7 +132,6 @@ export const GLOBAL_COMMANDS: GlobalCommand[] = [
   // entries named for the same thing landed the user in two different file UIs.
   {
     id: 'global-open-constellation',
-    title: 'Open constellation graph',
     keywords: ['graph', 'stars', 'links', 'visualize'],
     icon: 'asterisk',
     run: () => openOrFocusConstellationWindow(),
@@ -146,35 +140,30 @@ export const GLOBAL_COMMANDS: GlobalCommand[] = [
   // --- Views (aggregate / dashboard panes) --------------------------------
   {
     id: 'global-open-dashboard',
-    title: 'Open Dashboard',
     keywords: ['view', 'overview', 'summary', 'home'],
     icon: 'dashboard',
     run: openAppPaneTab(AppPaneId.Dashboard),
   },
   {
     id: 'global-open-reminders',
-    title: 'Open Reminders',
     keywords: ['view', 'alerts', 'due', 'notifications'],
     icon: 'clock',
     run: openAppPaneTab(AppPaneId.Reminders),
   },
   {
     id: 'global-open-calendar',
-    title: 'Open Calendar',
     keywords: ['view', 'dates', 'schedule', 'agenda'],
     icon: 'history',
     run: openAppPaneTab(AppPaneId.Calendar),
   },
   {
     id: 'global-open-todos',
-    title: 'Open Todos',
     keywords: ['view', 'tasks', 'checklist', 'to-do'],
     icon: 'tasks',
     run: openAppPaneTab(AppPaneId.Todos),
   },
   {
     id: 'global-open-files',
-    title: 'Open Files',
     // 'navigate' / 'go to' carried over from the removed 'global-go-files' so the
     // palette still answers the same searches now that this is the only Files entry.
     keywords: ['attachments', 'gallery', 'uploads', 'documents', 'navigate', 'go to'],
@@ -185,7 +174,6 @@ export const GLOBAL_COMMANDS: GlobalCommand[] = [
   // --- Editor -------------------------------------------------------------
   {
     id: 'global-change-editor',
-    title: 'Change note type / editor',
     keywords: ['switch', 'editor', 'super', 'markdown', 'plain'],
     icon: 'dashboard',
     shortcut: CHANGE_EDITOR_COMMAND,
@@ -195,7 +183,6 @@ export const GLOBAL_COMMANDS: GlobalCommand[] = [
   // --- Appearance ---------------------------------------------------------
   {
     id: 'global-toggle-dark-mode',
-    title: 'Toggle dark mode',
     keywords: ['theme', 'appearance', 'light'],
     icon: 'themes',
     shortcut: TOGGLE_DARK_MODE_COMMAND,
@@ -203,7 +190,6 @@ export const GLOBAL_COMMANDS: GlobalCommand[] = [
   },
   {
     id: 'global-open-appearance',
-    title: 'Open Appearance preferences',
     keywords: ['theme', 'settings', 'font', 'editor width'],
     icon: 'themes',
     run: openPreferencesPane('appearance'),
@@ -212,7 +198,6 @@ export const GLOBAL_COMMANDS: GlobalCommand[] = [
   // --- Preferences (deep links) ------------------------------------------
   {
     id: 'global-open-preferences',
-    title: 'Open Preferences',
     keywords: ['settings', 'options', 'config'],
     icon: 'settings',
     shortcut: OPEN_PREFERENCES_COMMAND,
@@ -220,49 +205,42 @@ export const GLOBAL_COMMANDS: GlobalCommand[] = [
   },
   {
     id: 'global-open-pref-general',
-    title: 'Open General preferences',
     keywords: ['settings', 'account', 'defaults', 'language'],
     icon: 'settings',
     run: openPreferencesPane('general'),
   },
   {
     id: 'global-open-pref-account',
-    title: 'Open Account preferences',
     keywords: ['settings', 'subscription', 'email', 'profile', 'sign'],
     icon: 'account-circle',
     run: openPreferencesPane('account'),
   },
   {
     id: 'global-open-pref-security',
-    title: 'Open Security preferences',
     keywords: ['settings', 'passcode', 'encryption', 'protections'],
     icon: 'security',
     run: openPreferencesPane('security'),
   },
   {
     id: 'global-open-pref-backups',
-    title: 'Open Backups preferences',
     keywords: ['settings', 'export', 'data'],
     icon: 'restore',
     run: openPreferencesPane('backups'),
   },
   {
     id: 'global-open-pref-assistant',
-    title: 'Open Assistant preferences',
     keywords: ['settings', 'ai', 'narration'],
     icon: 'dashboard',
     run: openPreferencesPane('assistant'),
   },
   {
     id: 'global-open-pref-accessibility',
-    title: 'Open Accessibility preferences',
     keywords: ['settings', 'spellcheck', 'a11y'],
     icon: 'accessibility',
     run: openPreferencesPane('accessibility'),
   },
   {
     id: 'global-open-pref-conflicts',
-    title: 'Open Sync Conflicts',
     keywords: ['settings', 'sync', 'duplicate', 'resolve'],
     icon: 'sync',
     // Sync conflicts now live as a section within the unified Sync pane.
@@ -270,14 +248,12 @@ export const GLOBAL_COMMANDS: GlobalCommand[] = [
   },
   {
     id: 'global-open-pref-achievements',
-    title: 'Open Achievements',
     keywords: ['settings', 'badges', 'progress', 'stats', 'gamification'],
     icon: 'star',
     run: openPreferencesPane('achievements'),
   },
   {
     id: 'global-open-pref-shortcuts',
-    title: 'Open Keyboard Shortcuts preferences',
     keywords: ['settings', 'keys', 'hotkeys', 'bindings'],
     icon: 'keyboard',
     run: openPreferencesPane('shortcuts'),
@@ -286,14 +262,12 @@ export const GLOBAL_COMMANDS: GlobalCommand[] = [
   // --- Import / Export ----------------------------------------------------
   {
     id: 'global-open-import',
-    title: 'Import data…',
     keywords: ['upload', 'csv', 'evernote', 'google keep', 'backup', 'restore'],
     icon: 'upload',
     run: (application) => application.importModalController.setIsVisible(true),
   },
   {
     id: 'global-open-export',
-    title: 'Export data…',
     keywords: ['download', 'backup', 'save', 'decrypted', 'encrypted'],
     icon: 'download',
     run: (application) => application.exportModalController.setIsVisible(true),
@@ -302,7 +276,6 @@ export const GLOBAL_COMMANDS: GlobalCommand[] = [
   // --- Sync ---------------------------------------------------------------
   {
     id: 'global-sync-now',
-    title: 'Sync now',
     keywords: ['sync', 'refresh', 'push', 'pull', 'manual', 'update'],
     icon: 'sync',
     // Explicit user-initiated sync. Always runs, even when Manual sync mode is on.
@@ -313,7 +286,6 @@ export const GLOBAL_COMMANDS: GlobalCommand[] = [
   },
   {
     id: 'global-open-pref-sync',
-    title: 'Open Sync preferences',
     keywords: ['settings', 'manual', 'local-only', 'selective'],
     icon: 'sync',
     run: openPreferencesPane('sync'),
@@ -322,14 +294,12 @@ export const GLOBAL_COMMANDS: GlobalCommand[] = [
   // --- Maintenance / security --------------------------------------------
   {
     id: 'global-empty-trash',
-    title: 'Empty trash',
     keywords: ['delete', 'clear', 'permanently'],
     icon: 'trash',
     run: (application) => void application.notesController.emptyTrash(),
   },
   {
     id: 'global-lock-application',
-    title: 'Lock application',
     keywords: ['passcode', 'secure', 'sign out screen'],
     icon: 'lock',
     isAvailable: (application) => application.hasPasscode(),
@@ -339,7 +309,6 @@ export const GLOBAL_COMMANDS: GlobalCommand[] = [
   // --- Help ---------------------------------------------------------------
   {
     id: 'global-keyboard-shortcuts',
-    title: 'Show keyboard shortcuts',
     keywords: ['help', 'keys', 'hotkeys', 'bindings'],
     icon: 'keyboard',
     shortcut: TOGGLE_KEYBOARD_SHORTCUTS_MODAL,
@@ -347,12 +316,20 @@ export const GLOBAL_COMMANDS: GlobalCommand[] = [
   },
 ]
 
+export const GLOBAL_COMMANDS: GlobalCommand[] = commandDefinitions.map((command) => ({
+  ...command,
+  title: commandTitles[`commandTitle_${command.id}`],
+}))
+
 /**
  * Register every available global command with the application's CommandService
  * so it appears in the palette (searchable, recents-tracked). Returns a
  * disposer that unregisters all of them.
  */
-export function registerGlobalCommands(application: WebApplication): () => void {
+export function registerGlobalCommands(
+  application: WebApplication,
+  localize: (id: string, title: string) => string = (_, title) => title,
+): () => void {
   const disposers: Array<() => void> = []
   for (const command of GLOBAL_COMMANDS) {
     if (command.isAvailable && !command.isAvailable(application)) {
@@ -361,7 +338,7 @@ export function registerGlobalCommands(application: WebApplication): () => void 
     disposers.push(
       application.commands.add(
         command.id,
-        command.title,
+        localize(command.id, command.title),
         () => command.run(application),
         command.icon,
         command.shortcut,

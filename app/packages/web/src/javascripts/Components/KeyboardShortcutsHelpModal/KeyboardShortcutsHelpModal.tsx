@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import english from '@/Internationalization/Resources/en/shortcutHelp'
 import Modal, { ModalAction } from '../Modal/Modal'
 import ModalOverlay from '../Modal/ModalOverlay'
 import {
@@ -28,16 +30,26 @@ const createGroupedItems = (items: KeyboardShortcutHelpItem[]): GroupedItems => 
   }, groupedItems)
 }
 
-const Item = ({ item }: { item: KeyboardShortcutHelpItem }) => {
+const categoryLabels: Record<KeyboardShortcutCategory, string> = {
+  'Current note': 'notes:diffCurrentNote',
+  Formatting: 'editor:trackedChangesFormatting',
+  'Super notes': 'settings:shortcutHelpSuperNotes',
+  'Notes list': 'settings:shortcutHelpNotesList',
+  General: 'preferences:general',
+}
+
+const Item = ({ item, description }: { item: KeyboardShortcutHelpItem; description: string }) => {
   return (
     <div className="flex items-center gap-2 px-4 py-2.5">
-      <div>{item.description}</div>
-      <KeyboardShortcutIndicator className="ml-auto" shortcut={item} small={false} dimmed={false} />
+      <div>{description}</div>
+      <KeyboardShortcutIndicator className="ms-auto" shortcut={item} small={false} dimmed={false} />
     </div>
   )
 }
 
 const KeyboardShortcutsModal = ({ keyboardService }: { keyboardService: KeyboardService }) => {
+  const { t } = useTranslation()
+  const toggleLabel = t('settings:shortcutHelpToggle', { defaultValue: english.shortcutHelpToggle })
   const [isOpen, setIsOpen] = useState(false)
   const [items, setItems] = useState(() => createGroupedItems(keyboardService.getRegisteredKeyboardShorcutHelpItems()))
 
@@ -49,7 +61,7 @@ const KeyboardShortcutsModal = ({ keyboardService }: { keyboardService: Keyboard
     return keyboardService.addCommandHandler({
       command: TOGGLE_KEYBOARD_SHORTCUTS_MODAL,
       category: 'General',
-      description: 'Toggle keyboard shortcuts help',
+      description: english.shortcutHelpToggle,
       onKeyDown: () => {
         setItems(createGroupedItems(keyboardService.getRegisteredKeyboardShorcutHelpItems()))
         setIsOpen((open) => !open)
@@ -60,25 +72,35 @@ const KeyboardShortcutsModal = ({ keyboardService }: { keyboardService: Keyboard
   const actions = useMemo(
     (): ModalAction[] => [
       {
-        label: 'Cancel',
+        label: t('common:cancel', { defaultValue: 'Cancel' }),
         onClick: close,
         type: 'cancel',
         mobileSlot: 'left',
       },
     ],
-    [close],
+    [close, t],
   )
 
   return (
     <ModalOverlay isOpen={isOpen} close={close}>
-      <Modal title="Keyboard shortcuts" close={close} actions={actions}>
+      <Modal
+        title={t('auth:keyboardShortcuts', { defaultValue: 'Keyboard shortcuts' })}
+        close={close}
+        actions={actions}
+      >
         {Object.entries(items).map(
           ([category, items]) =>
             items.length > 0 && (
               <div key={category}>
-                <div className="p-4 pt-4 pb-0.5 text-base font-semibold capitalize">{category}</div>
-                {items.map((item, index) => (
-                  <Item item={item} key={index} />
+                <h3 className="p-4 pt-4 pb-0.5 text-base font-semibold">
+                  {t(categoryLabels[category as KeyboardShortcutCategory], { defaultValue: category })}
+                </h3>
+                {items.map((item) => (
+                  <Item
+                    item={item}
+                    description={item.command === TOGGLE_KEYBOARD_SHORTCUTS_MODAL ? toggleLabel : item.description}
+                    key={item.id}
+                  />
                 ))}
               </div>
             ),

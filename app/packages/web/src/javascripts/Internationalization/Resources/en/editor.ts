@@ -7,8 +7,16 @@
 import ribbonAndChecklist from './ribbonAndChecklist'
 import assistantExtras from './assistantExtras'
 import layoutExtras from './layoutExtras'
+import checklistTotals from './checklistTotals'
+import checklistSettings from './checklistSettings'
+import tableOfContents from './tableOfContents'
+import exportNotes from './exportNotes'
 
 const editor = {
+  ...checklistTotals,
+  ...checklistSettings,
+  ...tableOfContents,
+  ...exportNotes,
   trackedChanges: 'Tracked changes',
   trackedChangesOpen: 'Open tracked changes',
   trackedChangesClose: 'Close tracked changes',

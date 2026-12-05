@@ -1,4 +1,5 @@
 import { FunctionComponent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { NavigationSettings, NoteLayout } from '../../Layout/layoutSettings'
 import { NAVIGATION_LAYOUT_CHANGED_EVENT } from '../NavigationSidebarPlugin/NavigationSidebarPlugin'
 
@@ -22,6 +23,7 @@ export const NavigationLayoutSubsection: FunctionComponent<NavigationLayoutSubse
   navigation,
   onChange,
 }) => {
+  const { t } = useTranslation('editor')
   return (
     <div className="border-border mt-3 rounded-md border p-3">
       <label className="flex items-center gap-2 text-sm font-medium">
@@ -30,10 +32,12 @@ export const NavigationLayoutSubsection: FunctionComponent<NavigationLayoutSubse
           checked={navigation.visible}
           onChange={(event) => onChange({ visible: event.target.checked })}
         />
-        Navigation sidebar
+        {t('tocNavigationSidebar', { defaultValue: 'Navigation sidebar' })}
       </label>
       <p className="text-passive-1 mt-1 text-xs">
-        Shows a live outline of headings and bookmarks beside the editor (on-screen only).
+        {t('tocNavigationHint', {
+          defaultValue: 'Shows a live outline of headings and bookmarks beside the editor (on-screen only).',
+        })}
       </p>
       {navigation.visible && (
         <label className="text-passive-1 mt-2 flex items-center gap-2 text-xs">
@@ -42,7 +46,7 @@ export const NavigationLayoutSubsection: FunctionComponent<NavigationLayoutSubse
             checked={navigation.showBookmarks}
             onChange={(event) => onChange({ showBookmarks: event.target.checked })}
           />
-          Show bookmarks in the sidebar
+          {t('tocBookmarksSidebar', { defaultValue: 'Show bookmarks in the sidebar' })}
         </label>
       )}
     </div>

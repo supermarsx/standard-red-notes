@@ -443,7 +443,7 @@ const BLOCK_NAME_I18N_KEYS: Record<string, string> = {
   'Inline Equation': 'blockInlineEquation',
   Footnote: 'blockFootnote',
   Bookmark: 'blockBookmark',
-  'Table of Contents': 'tableOfContents',
+  'Table of Contents': 'tocDefaultTitle',
   'Generate cryptographically secure password': 'blockGeneratePassword',
   Clock: 'blockClock',
   'Current date and time': 'blockCurrentDateTime',
@@ -2260,27 +2260,30 @@ const ToolbarPlugin = ({
     ),
     [ToolbarButtonId.TableOfContents]: canShowAllItems ? (
       <ToolbarButton
-        name={t('tableOfContents')}
+        name={t('tocName', { defaultValue: 'Table of Contents' })}
         iconName="toc"
         active={isTOCOpen}
         onSelect={() => setIsTOCOpen(!isTOCOpen)}
         ref={tocAnchorRef}
       >
         <Icon type="toc" size="small" />
-        <span className="ml-1.5 text-sm">Navigate headings</span>
+        <span className="ml-1.5 text-sm">{t('tocNavigateHeadings', { defaultValue: 'Navigate headings' })}</span>
       </ToolbarButton>
     ) : null,
     [ToolbarButtonId.InsertTableOfContents]: canShowAllItems ? (
-      <ToolbarButton name="Insert table of contents" onSelect={() => TableOfContentsBlock.onSelect(editor)}>
+      <ToolbarButton
+        name={t('tocInsert', { defaultValue: 'Insert table of contents' })}
+        onSelect={() => TableOfContentsBlock.onSelect(editor)}
+      >
         <Icon type="toc" size="small" />
-        <span className="ml-1.5 text-sm">Insert</span>
+        <span className="ml-1.5 text-sm">{t('tocInsertAction', { defaultValue: 'Insert' })}</span>
       </ToolbarButton>
     ) : null,
     [ToolbarButtonId.FormatTableOfContents]: canShowAllItems ? <TableOfContentsFormatButton /> : null,
     [ToolbarButtonId.Search]: canShowAllItems ? (
       <ToolbarButton name={t('search')} onSelect={() => editor.dispatchCommand(OPEN_SUPER_SEARCH_COMMAND, undefined)}>
         <Icon type="search" size="custom" className="super-toolbar-icon" />
-        <span className="ml-1.5 text-sm leading-none">Find</span>
+        <span className="ml-1.5 text-sm leading-none">{t('ribbonGroup_find')}</span>
       </ToolbarButton>
     ) : null,
     [ToolbarButtonId.FindReplace]: canShowAllItems ? (
@@ -2519,7 +2522,7 @@ const ToolbarPlugin = ({
       >
         <div className="flex flex-col items-center justify-center gap-1">
           <Icon type="pencil" size="custom" className="h-9 w-9 !text-current md:h-8 md:w-8 [&>path]:!text-current" />
-          <span className="text-center text-[10px] leading-none md:text-xs">Format painter</span>
+          <span className="text-center text-[10px] leading-none md:text-xs">{t('ribbonGroup_formatPainter')}</span>
         </div>
       </ToolbarButton>
     ),
@@ -2978,12 +2981,11 @@ const ToolbarPlugin = ({
     // is note- or account-wide and does not need a checklist under the caret.
     [ToolbarButtonId.ChecklistSettings]: (
       <ToolbarButton
+        aria-label={t('checklistSettings')}
         name={
           <>
-            <div className="mb-1 font-semibold">Checklist settings</div>
-            <div className="max-w-[35ch] text-xs">
-              Completion behaviour, restore, and the recurring-task settings with &quot;Generate now&quot;.
-            </div>
+            <div className="mb-1 font-semibold">{t('checklistSettings')}</div>
+            <div className="max-w-[35ch] text-xs">{t('checklistSettingsTooltip')}</div>
           </>
         }
         iconName="tune"
@@ -3337,7 +3339,10 @@ const ToolbarPlugin = ({
   // Decorators have their own node-selection listeners; prefer their current
   // selection over context retained from the previous text range.
   const effectiveContextualWidget: ContextualWidget | null = tocSelection
-    ? { kind: ContextualWidgetKind.TableOfContents, label: 'Table of contents' }
+    ? {
+        kind: ContextualWidgetKind.TableOfContents,
+        label: t('tocName', { defaultValue: 'Table of contents' }),
+      }
     : mermaidSelection
       ? { kind: ContextualWidgetKind.Mermaid, label: 'Mermaid' }
       : equationSelection
@@ -4516,7 +4521,7 @@ const ToolbarPlugin = ({
         )}
       </div>
       <Popover
-        title={t('tableOfContentsLower')}
+        title={t('tocName')}
         anchorElement={tocAnchorRef}
         open={isTOCOpen}
         togglePopover={() => setIsTOCOpen(!isTOCOpen)}
@@ -4534,11 +4539,11 @@ const ToolbarPlugin = ({
           {(tableOfContents) => {
             const headings = tableOfContents.filter(([, text]) => text.trim().length > 0)
             if (!headings.length) {
-              return <div className="py-2 text-center">{t('noHeadingsFound')}</div>
+              return <div className="py-2 text-center">{t('tocNoHeadings')}</div>
             }
 
             return (
-              <Menu a11yLabel={t('tableOfContentsLower')} className="!px-0">
+              <Menu a11yLabel={t('tocName')} className="!px-0">
                 {headings.map(([key, text, tag]) => {
                   const level = parseInt(tag.slice(1)) || 1
                   return (
@@ -5498,7 +5503,7 @@ const ToolbarPlugin = ({
           and pure, so its render path is exercised directly in jsdom); everything
           here is wiring. */}
       <Popover
-        title="Checklist settings"
+        title={t('checklistSettings')}
         anchorElement={checklistSettingsAnchorRef}
         open={isEditable && isChecklistSettingsMenuOpen}
         togglePopover={() => setIsChecklistSettingsMenuOpen(!isChecklistSettingsMenuOpen)}

@@ -1,4 +1,9 @@
 export const settingsLabels = {
+  adminAccessRequired: 'The admin panel is available to accounts with the internal team role.',
+  adminAccessPending: 'Admin access is pending',
+  adminAccessRefresh: 'Sign out and back in, or wait for your session to refresh, then reopen this panel.',
+  adminPanelHelp:
+    'Manage users’ access to AI features and control whether new signups are allowed. The server verifies your admin role for every action.',
   editorPolicySaveError: 'The editor policy could not be saved.',
   contactDiscoveryMutualOnly: 'Mutual adding only',
   contactDiscoveryApprovalAndMutual: 'Allow approval requests and mutual adding',

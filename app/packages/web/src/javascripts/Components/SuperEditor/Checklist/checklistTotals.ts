@@ -2,6 +2,8 @@ import { $getRoot, $getNodeByKey, $getState, $setState, createState, $isElementN
 import { $isListNode, $isListItemNode, type ListNode } from '@lexical/list'
 import { $isHeadingNode } from '@lexical/rich-text'
 import { $getChecklistCheckedForUser } from './checklistPersonalTicks'
+import english from '@/Internationalization/Resources/en/checklistTotals'
+import type { ChecklistTotalLabel } from './useChecklistTotalTranslation'
 
 export type ChecklistTotalConfig = {
   title: string
@@ -16,7 +18,7 @@ export type ChecklistTotalConfig = {
   checklistId?: string
 }
 export const DEFAULT_CHECKLIST_TOTAL: ChecklistTotalConfig = {
-  title: 'Total',
+  title: '',
   scope: 'checklist',
   sections: [],
   display: 'breakdown',
@@ -28,7 +30,7 @@ export const DEFAULT_CHECKLIST_TOTAL: ChecklistTotalConfig = {
 }
 export function normalizeChecklistTotal(value: Partial<ChecklistTotalConfig> = {}): ChecklistTotalConfig {
   return {
-    title: typeof value.title === 'string' ? value.title.slice(0, 120) : 'Total',
+    title: typeof value.title === 'string' ? value.title.slice(0, 120) : '',
     scope: ['checklist', 'section', 'sections', 'document'].includes(value.scope ?? '') ? value.scope! : 'checklist',
     sections: Array.isArray(value.sections)
       ? value.sections
@@ -255,21 +257,34 @@ export function $calculateChecklistTotals(
   return { count, currencies: [...totals.values()].sort((a, b) => a.currency.localeCompare(b.currency)) }
 }
 
-export function formatChecklistMoney(minor: bigint, currency: string): string {
+export function formatChecklistMoney(minor: bigint, currency: string, locale?: string): string {
   const absolute = minor < BigInt(0) ? -minor : minor
-  const decimal = new Intl.NumberFormat().formatToParts(1.1).find((part) => part.type === 'decimal')?.value ?? '.'
-  const amount = `${minor < BigInt(0) ? '-' : ''}${(absolute / BigInt(100)).toLocaleString()}${decimal}${String(absolute % BigInt(100)).padStart(2, '0')}`
-  return currency ? `${currency} ${amount}` : amount
+  const integer = minor / BigInt(100)
+  const fraction = (absolute % BigInt(100)).toLocaleString(locale, { minimumIntegerDigits: 2, useGrouping: false })
+  return new Intl.NumberFormat(locale, {
+    ...(currency ? { style: 'currency', currency, currencyDisplay: 'code' } : {}),
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+    .formatToParts(minor < BigInt(0) && integer === BigInt(0) ? -0 : integer)
+    .map((part) => (part.type === 'fraction' ? fraction : part.value))
+    .join('')
 }
 
-export function checklistTotalsText(total: ChecklistTotals, config: ChecklistTotalConfig): string {
+export function checklistTotalsText(
+  total: ChecklistTotals,
+  config: ChecklistTotalConfig,
+  label: ChecklistTotalLabel = (key) => english[key],
+  locale?: string,
+): string {
   const lines = total.currencies.map((sum) => {
-    const money = (value: bigint) => formatChecklistMoney(value, sum.currency)
-    return config.display === 'breakdown'
-      ? `All ${money(sum.all)} · Done ${money(sum.done)} · Not done ${money(sum.open)}`
-      : `${config.display === 'done' ? 'Done' : config.display === 'open' ? 'Not done' : 'All'} ${money(sum[config.display])}`
+    const groups = config.display === 'breakdown' ? (['all', 'done', 'open'] as const) : [config.display]
+    const captions = { all: 'checklistTotalAll', done: 'checklistTotalDone', open: 'checklistTotalOpen' } as const
+    return groups
+      .map((group) => `${label(captions[group])} ${formatChecklistMoney(sum[group], sum.currency, locale)}`)
+      .join(' · ')
   })
-  return `${config.title || 'Total'}: ${lines.join(' / ') || 'No matching amounts'}`
+  return `${config.title || label('checklistTotalDefaultTitle')}: ${lines.join(' / ') || label('checklistTotalEmpty')}`
 }
 
 export function parseChecklistTotalKeyword(text: string): ChecklistTotalConfig | undefined {

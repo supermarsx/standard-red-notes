@@ -9,6 +9,8 @@
  */
 
 import { AdminBackendProfileView } from './adminHelpers'
+import { defaultAdminProfileCopy, type AdminProfileCopy } from '@/Internationalization/adminProfileCopy'
+import { providerLabel } from './aiProfiles'
 
 export type BackendProfileType = 'api-key' | 'subscription'
 export type BackendApiKeyProvider = 'anthropic' | 'openai-compatible' | 'ollama'
@@ -52,10 +54,10 @@ export type BackendProfileRow = {
   clearKey: boolean
 }
 
-export const BACKEND_PROVIDER_OPTIONS: { value: BackendApiKeyProvider; label: string; supportsBaseUrl: boolean }[] = [
-  { value: 'anthropic', label: 'Anthropic (Claude)', supportsBaseUrl: false },
-  { value: 'openai-compatible', label: 'OpenAI-compatible', supportsBaseUrl: true },
-  { value: 'ollama', label: 'Ollama (native API)', supportsBaseUrl: true },
+export const BACKEND_PROVIDER_OPTIONS: { value: BackendApiKeyProvider; supportsBaseUrl: boolean }[] = [
+  { value: 'anthropic', supportsBaseUrl: false },
+  { value: 'openai-compatible', supportsBaseUrl: true },
+  { value: 'ollama', supportsBaseUrl: true },
 ]
 
 export const backendProviderSupportsBaseUrl = (provider: BackendApiKeyProvider): boolean =>
@@ -128,38 +130,43 @@ const isValidSubscriptionId = (value: string): boolean =>
   !unsafeRecordKeys.has(value) &&
   /^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$/.test(value)
 
-export const validateBackendRow = (row: BackendProfileRow): BackendValidation => {
+export const validateBackendRow = (
+  row: BackendProfileRow,
+  copy: AdminProfileCopy = defaultAdminProfileCopy,
+): BackendValidation => {
   if (row.name.trim() === '') {
-    return { ok: false, error: 'Each backend profile needs a name.' }
+    return { ok: false, error: copy('adminProfilesBackendNameRequired') }
   }
+  const { name } = row
   if (row.baseUrl.trim() !== '' && !isHttpUrl(row.baseUrl)) {
-    return { ok: false, error: `${row.name || 'Backend'}: base URL must be a full http(s):// URL.` }
+    return { ok: false, error: copy('adminProfilesInvalidUrl', { name }) }
   }
   if (row.type === 'subscription' && !isValidSubscriptionId(row.subscriptionId)) {
     return {
       ok: false,
-      error:
-        `${row.name || 'Backend'}: subscription id must be 1–128 ASCII letters, numbers, dots, underscores, or ` +
-        'hyphens, must begin and end with a letter or number, and must not be a reserved object-property name.',
+      error: copy('adminProfilesInvalidSubscription', { name }),
     }
   }
   if (row.wireProtocol !== 'chat-completions' && row.wireProtocol !== 'responses') {
-    return { ok: false, error: `${row.name || 'Backend'}: select a supported OpenAI wire protocol.` }
+    return { ok: false, error: copy('adminProfilesInvalidWireProtocol', { name }) }
   }
   const timeoutMs = parsedOptionalInteger(row.timeoutMs)
   if (timeoutMs !== undefined && (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1_000 || timeoutMs > 600_000)) {
-    return { ok: false, error: `${row.name || 'Backend'}: request timeout must be 1000–600000 milliseconds.` }
+    return { ok: false, error: copy('adminProfilesInvalidTimeout', { name }) }
   }
   const maxRetries = parsedOptionalInteger(row.maxRetries)
   if (maxRetries !== undefined && (!Number.isSafeInteger(maxRetries) || maxRetries < 0 || maxRetries > 10)) {
-    return { ok: false, error: `${row.name || 'Backend'}: maximum retries must be a whole number from 0 to 10.` }
+    return { ok: false, error: copy('adminProfilesInvalidRetries', { name }) }
   }
   return { ok: true }
 }
 
-export const validateBackendRows = (rows: BackendProfileRow[]): BackendValidation => {
+export const validateBackendRows = (
+  rows: BackendProfileRow[],
+  copy: AdminProfileCopy = defaultAdminProfileCopy,
+): BackendValidation => {
   for (const row of rows) {
-    const result = validateBackendRow(row)
+    const result = validateBackendRow(row, copy)
     if (!result.ok) {
       return result
     }
@@ -212,9 +219,9 @@ export const buildBackendProfilesUpdate = (
 })
 
 /** Short label for a backend option in a reference dropdown. */
-export const backendOptionLabel = (backend: AdminBackendProfileView): string => {
+export const backendOptionLabel = (backend: AdminBackendProfileView, copy: AdminProfileCopy): string => {
   if (backend.type === 'subscription') {
-    return `${backend.name} (subscription${backend.subscriptionId ? ` · ${backend.subscriptionId}` : ''})`
+    return `${backend.name} (${copy('adminProfilesSubscription')}${backend.subscriptionId ? ` · ${backend.subscriptionId}` : ''})`
   }
-  return `${backend.name} (${backend.provider ?? 'api-key'})`
+  return `${backend.name} (${backend.provider ? providerLabel(backend.provider, copy) : copy('adminProfilesApiKey')})`
 }

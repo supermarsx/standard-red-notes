@@ -8,6 +8,14 @@ import syncExtras from './pt-PT/syncExtras'
 import generalExtras from './pt-PT/generalExtras'
 import syncDiagnosticsExtras from './pt-PT/syncDiagnosticsExtras'
 import { filesLabels, settingsLabels } from './pt-PT/fileAndPolicyLabels'
+import checklistTotals from './pt-PT/checklistTotals'
+import checklistSettings from './pt-PT/checklistSettings'
+import tableOfContents from './pt-PT/tableOfContents'
+import paletteCommands from './pt-PT/paletteCommands'
+import adminProfilesExtras from './pt-PT/adminProfilesExtras'
+import adminProfileDetails from './pt-PT/adminProfileDetails'
+import exportNotes from './pt-PT/exportNotes'
+import shortcutHelp from './pt-PT/shortcutHelp'
 import { portugueseTooltips } from './pt-PT/tooltips'
 
 // Português europeu (pt-PT). Uses European Portuguese vocabulary and spelling
@@ -133,6 +141,10 @@ const ptPT: LocaleResource = {
   },
   settings: {
     ...settingsLabels,
+    ...paletteCommands,
+    ...adminProfilesExtras,
+    ...adminProfileDetails,
+    ...shortcutHelp,
     ...syncExtras,
     ...generalExtras,
     ...syncDiagnosticsExtras,
@@ -438,6 +450,10 @@ const ptPT: LocaleResource = {
     editorPreferenceSaveFailed: 'Não foi possível guardar a preferência do editor.',
   },
   editor: {
+    ...checklistTotals,
+    ...checklistSettings,
+    ...tableOfContents,
+    ...exportNotes,
     ...assistantExtras,
     ...layoutExtras,
     ribbonGroup_pageFlow: 'Fluxo de texto',
