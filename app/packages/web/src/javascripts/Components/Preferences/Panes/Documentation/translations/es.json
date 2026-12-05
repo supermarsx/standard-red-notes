@@ -239,5 +239,46 @@
       "Borrar los datos locales",
       "Como último recurso, borra la base de datos del dispositivo."
     ]
+  },
+  "bodies": {
+    "getting-started/welcome": [
+      "Standard Red Notes es una aplicación privada de notas con cifrado de extremo a extremo. Las notas se cifran en tu dispositivo antes de llegar al servidor, por lo que solo tú puedes leerlas. La aplicación es gratuita, puede alojarse en tu propio servidor e incluye todas las funciones en un único plan.",
+      "Standard Red Notes es una versión independiente derivada de Standard Notes. Mantiene el cifrado de extremo a extremo y el alojamiento propio, y añade funciones de IA y colaboración. Cuenta con un asistente integrado y acciones para mejorar, resumir o ampliar el texto seleccionado. También incluye bóvedas compartidas, edición conjunta en tiempo real y un grafo de las notas enlazadas.",
+      "Qué incluye",
+      "Todos los editores y tipos de notas: texto enriquecido, el editor de bloques Super, Markdown, código, hojas de cálculo, listas de verificación y diagramas.",
+      "Notas, etiquetas, carpetas anidadas y vistas inteligentes sin límite.",
+      "Archivos adjuntos con cifrado de extremo a extremo.",
+      "Autenticación de dos factores con una aplicación de autenticación o con un enlace de un solo uso enviado por correo electrónico.",
+      "Copias de seguridad cifradas e importación y exportación en formato nativo y Markdown.",
+      "Asistente de IA opcional que puede funcionar íntegramente con un modelo local.",
+      "Alojamiento propio, sincronización entre dispositivos, bóvedas compartidas y colaboración en tiempo real.",
+      "El cifrado de extremo a extremo refuerza la privacidad de tus notas y hace que proteger tu contraseña sea aún más importante. Lee «Cómo funciona el cifrado de extremo a extremo» y «Tu contraseña y tu clave» antes de guardar información importante."
+    ],
+    "getting-started/create-first-note": [
+      "Haz clic en el botón «+» (Crear una nota nueva), en la parte superior de la lista de notas.",
+      "Escribe un título. Después, pulsa Tab o haz clic en el cuerpo de la nota para empezar a escribir.",
+      "Abre el menú de opciones de la nota con el icono «…» o de información. Desde ahí puedes cambiar el tipo de nota, fijarla, destacarla o protegerla.",
+      "Las notas nuevas usan el editor predeterminado. Puedes cambiar el editor de cada nota en cualquier momento o elegir otro editor predeterminado en Preferencias → General.",
+      "Al cambiar el tipo de nota, el contenido se convierte siempre que sea posible. Al pasar entre formatos muy distintos (por ejemplo, de una hoja de cálculo a texto sin formato), puede perderse el formato. Duplica primero la nota si quieres conservar el original."
+    ],
+    "getting-started/interface-tour": [
+      "La aplicación tiene tres paneles principales, de izquierda a derecha:",
+      "Navegación: tus vistas (Todas las notas, Destacadas, Archivos y Papelera), etiquetas y vistas inteligentes.",
+      "Lista de notas: las notas de la vista seleccionada y las opciones de ordenación y búsqueda.",
+      "Editor: la nota abierta y sus opciones.",
+      "En pantallas estrechas se muestra un panel cada vez. Usa el gesto de volver para desplazarte entre ellos. Puedes contraer los paneles y activar el modo de concentración para escribir sin distracciones."
+    ],
+    "getting-started/no-account": [
+      "Puedes usar Standard Red Notes sin crear una cuenta. Las notas se guardan en una base de datos local cifrada y permanecen en tu dispositivo. Esta opción es útil para probar la aplicación o trabajar siempre sin conexión.",
+      "Cuando quieras sincronizar entre dispositivos o guardar una copia de seguridad fuera del dispositivo, crea una cuenta e inicia sesión. Las notas que ya tienes se cifran y se envían a tu servidor durante la primera sincronización.",
+      "Sin una cuenta, el servidor no guarda una copia de tus notas. Si borras los datos locales de la aplicación o pierdes el dispositivo, perderás las notas. Exporta una copia de seguridad cifrada con regularidad."
+    ],
+    "getting-started/account-setup": [
+      "Abre el menú de la cuenta y elige Crear cuenta, o Iniciar sesión si ya tienes una.",
+      "Confirma la dirección del servidor de sincronización. Si usas alojamiento propio, indica la URL de tu servidor.",
+      "Introduce tu correo electrónico y una contraseña segura y crea la cuenta.",
+      "La contraseña sirve para derivar tus claves de cifrado y el servidor no puede revelarla. Elige una contraseña larga y única, guárdala en un gestor de contraseñas y comprueba que puedes restaurar tus copias de seguridad. Si más adelante activas la recuperación de la cuenta, protege también el código de recuperación independiente.",
+      "Para usar otro dispositivo, instala la aplicación, configura el mismo servidor de sincronización e inicia sesión con las mismas credenciales. Las notas cifradas se descargan y se descifran en el dispositivo."
+    ]
   }
 }

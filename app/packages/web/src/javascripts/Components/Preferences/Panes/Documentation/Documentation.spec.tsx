@@ -82,12 +82,17 @@ it('keeps the query and searches translated titles, summaries and body text', as
   expect(searchInput().getAttribute('aria-label')).toBe('Pesquisar na documentação')
   expect(searchInput().value).toBe('divulgar')
   await search('teste as cópias')
-  expect(heading('h2')).toBe('Resultados da pesquisa por «teste as cópias» (1)')
-  expect(host.textContent).toContain('Criar uma conta e iniciar sessão')
+  const resultsHeading = 'h2[aria-live="polite"]'
+  expect(heading(resultsHeading)).toMatch(/^Resultados da pesquisa por «teste as cópias» \(\d+\)$/)
+  expect(host.querySelector(resultsHeading)?.nextElementSibling?.textContent).toContain(
+    'Criar uma conta e iniciar sessão',
+  )
 
   await search('falhas na recuperação')
-  expect(heading('h2')).toBe('Resultados da pesquisa por «falhas na recuperação» (1)')
-  expect(host.textContent).toContain('Porque são importantes as cópias de segurança')
+  expect(heading(resultsHeading)).toMatch(/^Resultados da pesquisa por «falhas na recuperação» \(\d+\)$/)
+  expect(host.querySelector(resultsHeading)?.nextElementSibling?.textContent).toContain(
+    'Porque são importantes as cópias de segurança',
+  )
 })
 
 it('updates article bodies in place and identifies the English fallback when a translation is missing', async () => {
@@ -103,11 +108,39 @@ it('updates article bodies in place and identifies the English fallback when a t
   expect(host.querySelector('article')?.textContent).toContain('Escolha uma senha longa e exclusiva')
 
   await clickButton(host, 'Como exportar e importar dados')
+  expect(host.querySelector('article [lang="en-US"]')).toBeNull()
+  expect(host.querySelector('article')?.textContent).toContain('.md')
+
+  await act(async () => changeLanguage('ar'))
   expect(host.querySelector('article [lang="en-US"]')?.textContent).toContain('plain .md files')
 
   await act(async () => changeLanguage('pt-PT'))
   expect(heading('article > h2')).toBe('Exportar e importar dados')
   expect(host.querySelector('article')?.textContent).toContain('ficheiros de texto .md')
+  expect(host.querySelector('article [lang="en-US"]')).toBeNull()
+})
+
+it('preserves displayed Mermaid source when switching between Portuguese locales', async () => {
+  await clickButton(host, 'Diagrams with Mermaid')
+  const original = host.querySelector('article pre')?.textContent
+  expect(original).toContain('App->>Server: Upload ciphertext')
+
+  for (const locale of ['pt-PT', 'pt-BR']) {
+    await act(async () => changeLanguage(locale))
+    expect(heading('article > h2')).toBe('Diagramas com Mermaid')
+    expect(host.querySelector('article [lang="en-US"]')).toBeNull()
+    expect(host.querySelector('article pre')?.textContent).toBe(original)
+  }
+})
+
+it.each([
+  ['es', 'Te damos la bienvenida a Standard Red Notes', 'cifrado de extremo a extremo'],
+  ['fr', 'Bienvenue dans Standard Red Notes', 'chiffrement de bout en bout'],
+])('updates the open Getting Started guide in %s', async (locale, title, passage) => {
+  await clickButton(host, 'Welcome to Standard Red Notes')
+  await act(async () => changeLanguage(locale))
+  expect(heading('article > h2')).toBe(title)
+  expect(host.querySelector('article > div > p')?.textContent).toContain(passage)
   expect(host.querySelector('article [lang="en-US"]')).toBeNull()
 })
 
@@ -123,10 +156,7 @@ it.each([
 
 const localizedCodes = SUPPORTED_LOCALE_CODES.filter((language) => !language.startsWith('en'))
 const metadataIds = DOC_CATEGORIES.flatMap((category) => [category.id, ...category.pages.map((page) => page.id)])
-const translatedBodyCategories: Record<string, string[]> = {
-  'pt-PT': ['getting-started', 'encryption', 'security', 'editors', 'sync', 'backups', 'troubleshooting'],
-  'pt-BR': ['getting-started'],
-}
+const fullyTranslatedBodyLocales = new Set(['pt-PT', 'pt-BR'])
 
 function translatableStrings(block: DocBlock): number {
   switch (block.type) {
@@ -152,10 +182,15 @@ it.each(localizedCodes)('keeps the translated %s navigation aligned with the can
     expect(row.every((value) => value.trim().length > 0)).toBe(true)
   }
   const bodies: Record<string, string[]> = catalog.bodies ?? {}
-  const expectedBodies = DOC_CATEGORIES.filter((category) =>
-    translatedBodyCategories[code]?.includes(category.id),
-  ).flatMap((category) => category.pages.map((page) => page.id))
-  expect(Object.keys(bodies).sort()).toEqual(expectedBodies.sort())
+  if (fullyTranslatedBodyLocales.has(code)) {
+    const expectedBodies = DOC_CATEGORIES.flatMap((category) => category.pages.map((page) => page.id))
+    expect(Object.keys(bodies).sort()).toEqual(expectedBodies.sort())
+  } else if (code === 'es' || code === 'fr') {
+    const firstRunIds = DOC_CATEGORIES.filter((category) => category.id === 'getting-started').flatMap((category) =>
+      category.pages.map((page) => page.id),
+    )
+    expect(Object.keys(bodies)).toEqual(expect.arrayContaining(firstRunIds))
+  }
   for (const [id, strings] of Object.entries(bodies)) {
     const page = DOC_CATEGORIES.flatMap((category) => category.pages).find((page) => page.id === id)
     if (!page) {

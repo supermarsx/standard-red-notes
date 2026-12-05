@@ -248,5 +248,46 @@
       "Effacer les données locales",
       "Effacez la base de données de l’appareil en dernier recours."
     ]
+  },
+  "bodies": {
+    "getting-started/welcome": [
+      "Standard Red Notes est une application privée de prise de notes avec chiffrement de bout en bout. Vos notes sont chiffrées sur votre appareil avant d’arriver au serveur, si bien que vous seul pouvez les lire. L’application est gratuite et auto-hébergeable. Elle donne accès à toutes les fonctionnalités sans formule payante.",
+      "Standard Red Notes est une version indépendante dérivée de Standard Notes. Elle conserve le chiffrement de bout en bout et l’auto-hébergement, et y ajoute des fonctions d’IA et de collaboration. Elle intègre un assistant et des actions pour améliorer, résumer ou développer le texte sélectionné, ainsi que des coffres partagés, l’édition conjointe en temps réel et une vue en graphe des notes liées.",
+      "Les fonctionnalités incluses",
+      "Tous les éditeurs et types de notes : texte enrichi, éditeur par blocs Super, Markdown, code, tableur, listes de contrôle et diagrammes.",
+      "Notes, étiquettes, dossiers imbriqués et vues intelligentes sans limite.",
+      "Pièces jointes chiffrées de bout en bout.",
+      "Authentification à deux facteurs via une application d’authentification ou un lien à usage unique envoyé par e-mail.",
+      "Sauvegardes chiffrées, importation et exportation au format natif et Markdown.",
+      "Assistant IA facultatif, capable de fonctionner entièrement avec un modèle local.",
+      "Auto-hébergement, synchronisation entre appareils, coffres partagés et collaboration en temps réel.",
+      "Le chiffrement de bout en bout renforce la confidentialité de vos notes et rend la protection de votre mot de passe d’autant plus importante. Lisez « Fonctionnement du chiffrement de bout en bout » et « Votre mot de passe et votre clé » avant de stocker des informations importantes."
+    ],
+    "getting-started/create-first-note": [
+      "Cliquez sur le bouton « + » (Créer une nouvelle note) en haut de la liste des notes.",
+      "Saisissez un titre. Appuyez ensuite sur Tab ou cliquez dans le corps de la note pour commencer à écrire.",
+      "Ouvrez le menu des options avec l’icône « … » ou d’information. Vous pouvez ensuite changer le type de note, l’épingler, l’ajouter aux favoris ou la protéger.",
+      "Une nouvelle note utilise votre éditeur par défaut. Vous pouvez changer l’éditeur d’une note à tout moment ou choisir un autre éditeur par défaut dans Préférences → Général.",
+      "Lorsque vous changez le type d’une note, son contenu est converti dans la mesure du possible. Le passage entre des formats très différents (par exemple d’un tableur au texte brut) peut faire perdre la mise en forme. Dupliquez d’abord la note si vous souhaitez conserver l’original."
+    ],
+    "getting-started/interface-tour": [
+      "L’application comprend trois panneaux principaux, de gauche à droite :",
+      "Navigation : vos vues (Toutes les notes, Favoris, Fichiers, Corbeille), vos étiquettes et vos vues intelligentes.",
+      "Liste des notes : les notes de la vue sélectionnée, avec les options de tri et de recherche.",
+      "Éditeur : la note ouverte et ses options.",
+      "Sur un écran étroit, les panneaux s’affichent l’un après l’autre. Utilisez le geste de retour pour passer d’un panneau à l’autre. Vous pouvez réduire les panneaux et activer le mode de concentration pour écrire sans distraction."
+    ],
+    "getting-started/no-account": [
+      "Vous pouvez utiliser Standard Red Notes sans créer de compte. Les notes sont stockées dans une base de données locale chiffrée et restent sur votre appareil. Cette option permet d’essayer l’application ou de travailler exclusivement hors ligne.",
+      "Pour synchroniser vos notes entre appareils ou conserver une sauvegarde ailleurs que sur votre appareil, créez un compte et connectez-vous. Vos notes locales sont chiffrées et transférées vers le serveur lors de la première synchronisation.",
+      "Sans compte, le serveur ne conserve aucune copie de vos notes. Si vous effacez les données locales de l’application ou perdez votre appareil, vous perdez vos notes. Exportez régulièrement une sauvegarde chiffrée."
+    ],
+    "getting-started/account-setup": [
+      "Ouvrez le menu du compte et choisissez Créer un compte, ou Se connecter si vous avez déjà un compte.",
+      "Vérifiez l’adresse du serveur de synchronisation. Si vous utilisez l’auto-hébergement, indiquez l’URL de votre serveur.",
+      "Saisissez votre adresse e-mail et un mot de passe robuste, puis créez le compte.",
+      "Votre mot de passe sert à dériver vos clés de chiffrement et le serveur ne peut pas le révéler. Choisissez un mot de passe long et unique, conservez-le dans un gestionnaire de mots de passe et vérifiez que vous pouvez restaurer vos sauvegardes. Si vous activez ensuite la récupération de compte, protégez aussi le code de récupération généré séparément.",
+      "Pour utiliser un autre appareil, installez l’application, configurez le même serveur de synchronisation et connectez-vous avec les mêmes identifiants. Vos notes chiffrées seront téléchargées puis déchiffrées sur l’appareil."
+    ]
   }
 }

@@ -497,6 +497,197 @@
       "Use uma nota do tipo lista de verificação ou um bloco de lista de verificação numa nota Super para acompanhar tarefas. Assinale os itens à medida que os conclui. Dependendo do editor, pode agrupar ou ocultar os itens concluídos.",
       "Numa nota Super, selecione um item para abrir o friso Lista de verificação. Organizar permite mover as tarefas concluídas para o fim da seleção, para o fim da secção do título atual ou para uma secção Tarefas concluídas. As definições das tarefas são conservadas e as subtarefas acompanham a tarefa de que dependem. As subtarefas concluídas podem ser movidas para o fim da sua própria lista. As caixas de seleção individuais continuam ativas porque o estado de conclusão não é partilhado.",
       "Combine uma nota diária com blocos de lista de verificação para gerir tarefas numa agenda simples."
+    ],
+    "organization/tags": [
+      "As etiquetas agrupam notas relacionadas. Pode atribuir várias etiquetas à mesma nota. Também pode aninhar etiquetas para criar uma hierarquia de pastas. Arraste uma etiqueta para cima de outra para a aninhar.",
+      "Crie uma etiqueta com o botão de adição no painel de navegação.",
+      "Arraste uma nota para uma etiqueta ou adicione etiquetas nas opções da nota.",
+      "Arraste uma etiqueta para dentro de outra para a aninhar como subpasta."
+    ],
+    "organization/smart-views": [
+      "As vistas inteligentes são filtros dinâmicos que pode guardar. Defina regras, como mostrar notas com uma determinada etiqueta, de um certo tipo ou marcadas como favoritas. A vista apresenta sempre as notas que cumprem os critérios.",
+      "Use vistas inteligentes como «Sem etiqueta», «Favoritos», «Ficheiros» ou «Atualizadas recentemente» para acompanhar essas notas sem atualizar a lista manualmente."
+    ],
+    "organization/pinning": [
+      "Fixar",
+      "Mantém a nota no topo da lista.",
+      "Marcar como favorita",
+      "Assinala a nota como importante e inclui-a na vista Favoritos.",
+      "Arquivar",
+      "Retira a nota da lista principal e mantém-na no arquivo.",
+      "Mover para o lixo",
+      "Move a nota para o lixo. Esvazie o lixo para a eliminar definitivamente.",
+      "Esvaziar o lixo é irreversível. Depois de a eliminação sincronizar, só poderá recuperar notas eliminadas se estiverem numa cópia de segurança."
+    ],
+    "organization/search": [
+      "Use a caixa de pesquisa acima da lista de notas para filtrar por título e conteúdo na vista atual. A pesquisa é feita no dispositivo, sobre os seus dados decifrados, para ser rápida e privada.",
+      "Combine a pesquisa com uma vista inteligente ou uma etiqueta para procurar apenas num conjunto de notas."
+    ],
+    "organization/note-options": [
+      "O menu de opções da nota reúne as ações que pode aplicar a cada nota:",
+      "Mudar o tipo de nota ou o editor.",
+      "Fixar, marcar como favorita ou arquivar a nota.",
+      "Proteger a nota, exigindo autenticação para a abrir.",
+      "Alternar a pré-visualização na lista, a verificação ortográfica e a largura do editor.",
+      "Duplicar, exportar ou mover a nota para o lixo."
+    ],
+    "files/uploading": [
+      "Arraste um ficheiro para uma nota ou use a opção de anexar na barra de ferramentas do editor ou no menu da nota.",
+      "O ficheiro é cifrado no seu dispositivo e carregado para o servidor.",
+      "Consulte todos os carregamentos na vista Ficheiros. Pode associar cada ficheiro a uma ou mais notas.",
+      "Ao abrir ficheiros, estes são transferidos e decifrados no dispositivo, tal como as notas.",
+      "A aplicação só aceita uma transferência se receber e autenticar todos os blocos cifrados indicados e se o marcador final autenticado estiver exatamente no fim. Dados truncados, demasiado grandes, malformados ou adulterados são indicados como erro. Um ficheiro autenticado sem conteúdo continua a ser válido."
+    ],
+    "files/encryption": [
+      "O conteúdo dos ficheiros é protegido com cifragem de ponta a ponta. O servidor guarda apenas os dados cifrados. Os limites de carregamento e de armazenamento dependem da configuração do servidor. Num servidor próprio, é o administrador que define esses limites.",
+      "Esta versão emite tokens de ficheiros ilimitados para contas gratuitas. Pode carregar ficheiros sem subscrição. Os limites práticos dependem do seu servidor e armazenamento."
+    ],
+    "self-hosting/overview": [
+      "O Standard Red Notes foi concebido para alojamento próprio. Se usar um servidor seu, os dados cifrados e os metadados de sincronização ficam numa infraestrutura que controla. Pode definir os seus próprios limites sem recorrer a subscrições.",
+      "A instalação incluída coordena vários contentores: a aplicação (interface web estática e ponto de entrada), o servidor (sincronização, autenticação, ficheiros, revisões e gateway da API, que inclui a gateway em tempo real), uma base de dados, uma cache e um emulador local de SNS/SQS."
+    ],
+    "self-hosting/architecture": [
+      "Aplicação",
+      "O cliente web estático e o ponto de entrada. O nginx serve a interface e encaminha a API, os ficheiros e o socket em tempo real através da mesma origem.",
+      "Servidor",
+      "Executa a autenticação, a sincronização, os ficheiros, as revisões e a gateway da API sob o mesmo supervisor. Guarda os dados cifrados e autentica os utilizadores. Este contentor não publica portas próprias.",
+      "Gateway em tempo real",
+      "É executada dentro do processo da gateway da API e responde na mesma porta, através do caminho /sockets do ponto de entrada.",
+      "Base de dados",
+      "Guarda elementos cifrados e metadados das contas.",
+      "Cache",
+      "Guarda as sessões, o estado temporário e o estado partilhado de que a gateway em tempo real precisa.",
+      "Todos os pedidos chegam ao navegador a partir da mesma origem, pelo que não é preciso configurar credenciais entre origens. O cliente usa a sua própria origem como servidor de sincronização predefinido e, para ficheiros, segue o endereço anunciado pelo servidor."
+    ],
+    "self-hosting/cookies-auth": [
+      "Nas sessões do navegador, o servidor autentica os pedidos através de cookies que cria ao iniciar sessão: um cookie access-token e um cookie refresh-token. O cliente tem de os enviar, e o servidor tem de os aceitar. Se as definições não forem adequadas à instalação, os pedidos autenticados falham.",
+      "Definições principais",
+      "COOKIE_DOMAIN",
+      "Deixe em branco para restringir o cookie ao anfitrião e utilizá-lo com localhost, um nome de anfitrião sem domínio ou um endereço IP. Defina-o apenas numa instalação HTTPS com um domínio real.",
+      "COOKIE_SECURE",
+      "Defina false para alojamento próprio por HTTP sem cifragem, ou true quando servir a aplicação por HTTPS.",
+      "COOKIE_SAME_SITE",
+      "Lax é adequado se a aplicação e a API pertencerem ao mesmo site. None exige Secure.",
+      "CORS",
+      "A instalação incluída usa a mesma origem para a aplicação e a API e dispensa esta configuração. O servidor devolve a origem configurada e aceita credenciais quando aloja um cliente noutra origem.",
+      "Se vir repetidamente o erro 401 «Invalid login credentials» e a consola do navegador indicar que os cookies foram «rejected for invalid domain», o domínio do cookie não corresponde ao anfitrião. Deixe o domínio em branco (host-only) em instalações baseadas em localhost ou IP."
+    ],
+    "self-hosting/smtp": [
+      "Na instalação completa com Redis, um administrador pode criar e definir a prioridade de perfis SMTP, SendGrid, Mailgun e AWS SES em Preferências → Administração → Servidor → Envio de e-mail. Escolha se, em caso de falha, a tentativa pode passar para o perfil seguinte que esteja ativo e defina um limite separado para cada retransmissor, por exemplo, 100 mensagens por 60 segundos. As alterações à configuração são aplicadas de imediato.",
+      "Pode escrever os segredos, mas não voltará a vê-los. Estes são cifrados com uma chave derivada da chave de cifragem existente no servidor. Guarde primeiro e depois use «Enviar teste com dados ocultados». Atualizar fila mostra apenas o estado da entrega e metadados operacionais expurgados e permite repetir ou descartar tarefas elegíveis. Atualizar registos mostra os resultados e a duração das tentativas, também sem dados sensíveis. Nenhuma vista mostra os destinatários ou o conteúdo das mensagens.",
+      "A fila repete tentativas após falhas temporárias. Se esgotar as tentativas, pode mover a tarefa para o estado dead. A aceitação pela fila é durável e idempotente, mas o fornecedor entrega a mensagem pelo menos uma vez: um tempo limite com resultado indefinido pode levar a uma entrega duplicada. A instalação individual ou doméstica com armazenamento em memória mantém uma ligação SMTP direta, sem os controlos avançados de retransmissão e da fila. O Redis Cluster também usa esse modo SMTP compatível.",
+      "A autenticação por ligação de utilização única requer um retransmissor funcional. Os códigos de verificação nunca são apresentados numa resposta não autenticada da API nem no ecrã de início de sessão."
+    ],
+    "self-hosting/updating": [
+      "Quando alterar a configuração ou obter código novo, volte a criar a imagem afetada e recrie o contentor. Se apenas alterou a configuração, normalmente basta recriar o contentor. Se alterou o código, volte a compilar a imagem primeiro.",
+      "Recrie um serviço de cada vez (por exemplo, apenas o servidor ou apenas a aplicação) para minimizar interrupções. Guarde uma cópia de segurança recente antes de atualizações maiores."
+    ],
+    "assistant/overview": [
+      "Abra o assistente na barra de ferramentas para conversar sobre as suas notas e trabalhar com elas. Pode pesquisar, resumir, preparar novas notas, editar as existentes e ajudar a organizá-las.",
+      "As ações do friso de IA abrem uma conversa com o texto selecionado ou, se não houver seleção, com a nota atual. Se o contexto corresponder ao da conversa atual, ela é reutilizada. Um contexto diferente abre uma nova conversa. O grupo Lista de verificação permite organizar ou categorizar itens, melhorar a formulação das tarefas ou dividir tarefas grandes em passos mais pequenos. Em vez de substituir texto diretamente no editor, o assistente segue as permissões e o processo de revisão de alterações habituais.",
+      "Quando tem sessão iniciada, o histórico de conversas é cifrado na conta e sincronizado como os restantes elementos entre separadores, navegadores e dispositivos, incluindo por socket, quando disponível. Abrir uma conversa recebida de outro dispositivo não inicia outra execução de IA. O histórico apresenta conversas sem retirar o foco. Clicar com o botão do meio oculta o separador de uma conversa e mantém o trabalho em curso. Eliminar uma conversa remove o histórico sincronizado e cria um marcador de eliminação cifrado para impedir que um ponto de restauro anterior o recupere.",
+      "O contexto e as permissões das ferramentas ficam acima da caixa de mensagem. O contexto pode incluir a seleção de texto atual em vez da nota inteira. Na secção de utilização, abaixo da caixa de mensagem, aparecem os números de tokens de entrada e saída comunicados pelo fornecedor. A percentagem da janela de contexto só é apresentada se o fornecedor indicar o limite. Quando o limite está indisponível, a aplicação não o estima. Os totais de tokens apresentados correspondem à vista de conversa aberta.",
+      "O assistente opera na sua conta e trabalha com as notas decifradas localmente, na sessão do navegador."
+    ],
+    "assistant/providers": [
+      "Em Preferências → Assistente, escolha uma ligação e um modelo. Pode utilizar servidores locais (LM Studio ou Ollama) e pontos de acesso compatíveis com a OpenAI, como OpenAI, OpenRouter ou um servidor personalizado.",
+      "Escolha um fornecedor ou uma ligação.",
+      "Defina o URL base. Para um servidor local, indique o endereço do seu dispositivo.",
+      "Adicione uma chave de API se o fornecedor a exigir. Normalmente, os servidores locais não precisam dela.",
+      "Use «Consultar modelos» para carregar os modelos disponíveis no ponto de acesso e selecione um.",
+      "Pode ligar-se diretamente a um ponto de acesso a partir da aplicação ou usar o servidor Standard Red Notes como intermediário. Consulte «Modos de ligação direta e por proxy do servidor» para conhecer as diferenças."
+    ],
+    "assistant/connection": [
+      "O assistente pode aceder a um modelo de duas formas. No modo Direto, o navegador comunica diretamente com um ponto de acesso compatível com a OpenAI. No modo Proxy do servidor, o servidor Standard Red Notes encaminha a conversa com uma chave própria, que não é guardada nos seus dispositivos.",
+      "Modo Direto",
+      "A aplicação liga-se diretamente a um ponto de acesso compatível com a OpenAI: por exemplo, LM Studio (http://localhost:1234/v1), Ollama (http://localhost:11434/v1), OpenRouter, OpenAI ou qualquer URL base personalizado. Se o ponto de acesso exigir uma chave de API, esta é guardada nas suas preferências cifradas e sincronizadas e só é enviada para esse destino. Prima «Consultar modelos» para obter a lista de /models do ponto de acesso e escolher um modelo.",
+      "Modo Proxy do servidor",
+      "No modo Proxy do servidor, o servidor Standard Red Notes encaminha um pedido ao modelo de cada vez com credenciais guardadas no servidor. Os dispositivos cliente não recebem as credenciais. Um administrador configura os perfis do assistente e atribui-os a utilizadores ou funções. A aplicação apresenta em modo só de leitura o perfil efetivo da sua sessão, o fornecedor e o modelo. As preferências locais de fornecedor e modelo do modo Direto não substituem a atribuição do servidor.",
+      "Em modo proxy, o servidor pode impor um limite diário de pedidos por utilizador. A aplicação apresenta a utilização atual face a esse limite.",
+      "Modo",
+      "Onde fica a chave, quem paga e que limites se aplicam",
+      "Direto",
+      "A chave, quando necessária, fica nas preferências cifradas e sincronizadas e só é enviada ao ponto de acesso. A ligação e o pagamento são feitos diretamente ao fornecedor. A aplicação não impõe limites.",
+      "Proxy do servidor",
+      "A chave fica no servidor e não é guardada nos dispositivos cliente. A conta do servidor paga ao fornecedor e pode impor limites diários de pedidos por utilizador. A aplicação apresenta a utilização."
+    ],
+    "assistant/capabilities": [
+      "Enquanto o assistente trabalha numa tarefa, pode orientá-lo, pará-lo, pôr pedidos seguintes em fila e acompanhar a forma como divide tarefas maiores em etapas.",
+      "Escolha Conversa, Agente, Plano, Investigação ou Investigação aprofundada junto a Contexto e Ferramentas, acima da caixa de mensagem. O modo Investigação lê até três páginas Web. A investigação aprofundada pesquisa, lê e resume fontes em várias rondas. Os limites predefinidos são 600 páginas distintas e 90 minutos. Em Definições → Assistente → Pesquisa, pode reduzir o número máximo de fontes ou definir um limite de tempo até 120 minutos. A execução pode terminar mais cedo se já houver dados suficientes ou se as fontes se esgotarem. Mantenha o separador aberto. O botão Parar cancela a execução, e recarregar a página não a retoma. As pesquisas e as leituras de páginas aparecem no resumo das ferramentas. As fontes e os detalhes da investigação ficam na secção Fontes, recolhida abaixo do relatório. O acesso à Web segue as permissões Permitir, Seguro ou Estrito. As pesquisas públicas são formuladas com base no tema e em dados públicos, sem usar o contexto de notas privadas nem imagens anexadas. O texto obtido é enviado ao fornecedor de IA configurado. Os relatórios permanecem na conversa até escolher «Guardar resultados numa nota» e confirmar se quer criar uma nota ou acrescentar a uma existente. Para acrescentar relatórios muito grandes a notas formatadas, é necessário criar uma nova nota. Se o relatório completo exceder os limites de armazenamento da conversa, guarde-o numa nota antes de fechar o separador. «Sem nota» não lê notas. «Nova nota» seleciona um novo destino e só cria a nota quando confirmar.",
+      "Todos os modos usam separadores de conversa com nome. Mude de modo na conversa atual ou abra outra conversa para uma investigação separada. As investigações anteriores voltam a abrir na mesma interface de conversa. Fechar um separador mantém a conversa guardada no Histórico. Eliminar a conversa para a execução. Recarregar a página não retoma um pedido em curso. No cabeçalho, use «Abrir assistente num separador do editor» para continuar a conversa atual junto dos separadores de notas. A linha compacta de estado para 5 h e para a semana apresenta a utilização de tokens da conta e o momento em que os limites são repostos. Expanda Utilização para ver os dados de entrada, saída e contexto comunicados pelo fornecedor. Os administradores podem indicar a capacidade de contexto documentada do modelo selecionado no perfil de IA. Os valores desconhecidos são identificados como tal, sem estimativas. Pode anexar até três ficheiros de texto UTF-8 de 32 KiB cada. As imagens JPEG, PNG e WebP são redimensionadas no dispositivo quando a entrada de imagens está explicitamente ativada para um modelo e adaptador compatíveis. Os anexos são enviados ao fornecedor de IA e guardados com o histórico cifrado da conversa. PDF e documentos do Office não são suportados. Os limites dos anexos e pedidos impedem mensagens demasiado grandes no socket.",
+      "As respostas são apresentadas em Markdown por predefinição. Use Markdown ou Texto simples em cada resposta para mudar de vista. Ao copiar uma mensagem, o texto original é mantido. A atividade das ferramentas para cada resposta é reunida num resumo de progresso compacto e expansível, acima da resposta, com os resultados e o número de alterações. Expanda-o para ver cada ação, os seus detalhes, as diferenças e os controlos Desfazer e Refazer.",
+      "O botão Alterações da IA no friso do editor lê o histórico guardado nos dados cifrados da nota. As alterações do título e do corpo, as substituições completas de notas Super, as alterações estruturais a listas de verificação ou blocos e a criação de notas com conteúdo ficam registadas com a ferramenta e a execução de origem e com cópias que permitem reverter as alterações. O conteúdo e o histórico são guardados em conjunto. Se o conteúdo não mudar, não é criada uma entrada. O histórico conserva até 12 alterações durante 90 dias, sujeito ao limite de armazenamento cifrado. Não é possível reconstituir ações antigas que não tenham sido registadas. Aceitar e Dispensar mantêm o conteúdo. Desfazer não substitui edições posteriores. As ações em comentários, etiquetas e lembretes usam armazenamento separado e não aparecem neste painel como alterações do conteúdo.",
+      "Uma ação recusada interrompe a execução atual e mostra o motivo na conversa. Isto inclui aprovações recusadas, notas de só de leitura ou bloqueadas, pedidos fora do contexto e recusas decorrentes da política de acesso à Internet do servidor. Após uma recusa de permissão, as ferramentas seguintes e os pedidos em fila não são iniciados automaticamente. Corrija a permissão de acesso ou a escolha de aprovação antes de iniciar outro pedido.",
+      "Quando há um fornecedor de pesquisa configurado, os modos Agente, Investigação e Investigação aprofundada podem pesquisar na Internet e ler páginas através do servidor. Em Definições → Assistente → Pesquisa, uma preferência cifrada da conta permite desativar o acesso à Internet em todas as conversas. Administração → IA → Acesso à Internet controla o acesso em todo o servidor e está ativado por predefinição. Se o desativar, as pesquisas na Web e a leitura de páginas são recusadas antes de qualquer pedido externo. Uma preferência da conta não pode contrariar a política do servidor. As aprovações da Web aplicam-se em todos os modos: Permitir (predefinição) pesquisa e lê páginas sem aprovações individuais. Seguro pede aprovação para cada pesquisa, lê automaticamente os URL devolvidos e pede confirmação para outros URL. Estrito pede aprovação para cada pesquisa e leitura. Nenhuma escolha substitui as definições de acesso à Internet da conta ou do servidor. A pesquisa de notas continua disponível com o acesso à Internet desativado. As ferramentas de pesquisa pública também permitem restringir pesquisas a GitHub, GitLab, Codeberg, Bitbucket, SourceHut, npm e PyPI, com indicações para procurar repositórios, código, problemas, versões e documentação. Estas pesquisas usam o índice público configurado e não recorrem às APIs autenticadas dos repositórios nem fazem pesquisas exaustivas de código. A leitura de páginas pode procurar texto literal e devolver até dez excertos curtos. Todas as ferramentas usam o mesmo proxy do servidor e seguem a mesma política de acesso à Web. As pesquisas públicas não suportam repositórios privados nem automatização JavaScript no navegador. As ferramentas nativas das APIs do GitHub e GitLab também leem ficheiros de repositórios, problemas, pull requests ou merge requests, comentários de discussão, ficheiros alterados e notas de lançamento. A pesquisa Crossref e a consulta de DOI fornecem metadados académicos. Os PDF públicos podem ser lidos por página com o PDFium incluído (5 MiB e até 20 páginas por chamada; documentos digitalizados precisam de OCR). Pode consultar novas versões a pedido, sem uma subscrição em segundo plano. As definições de pesquisa do assistente também oferecem uma ponte opcional para um bot privado do Telegram. Emparelhe com um código válido durante dez minutos, peça ao assistente que leia a caixa de entrada e aprove as respostas. O bot não fica a executar sem supervisão e as notas cifradas não são expostas automaticamente. Os administradores têm de configurar as credenciais do bot e o respetivo webhook.",
+      "Pode dispensar o lembrete de exposição de dados no pequeno botão de fechar. Escolha Uma vez, 15 dias ou Nunca. A escolha guardada aplica-se à área de trabalho do assistente desta conta, neste navegador. Ocultar o lembrete não altera os requisitos de aprovação nem os destinos das mensagens, dos excertos de notas e das pesquisas na Web.",
+      "Orientar: enquanto o assistente trabalha, escreva uma mensagem e prima Orientar resposta (ou Enter) para acrescentar instruções durante a tarefa. O assistente ajusta o próximo passo sem reiniciar e a sua mensagem fica assinalada com «↳ Orientação».",
+      "Interromper: use Parar junto de Pedido atual, no topo da conversa ou nos controlos da mensagem. A geração é interrompida e as orientações pendentes e mensagens em fila são eliminadas. «A parar…» permanece visível enquanto termina uma gravação já iniciada. Pode rever ou desfazer edições concluídas em Alterações da IA.",
+      "Colocar na fila: as mensagens que escrever durante uma execução ficam em fila e são processadas automaticamente, pela ordem de chegada, quando a execução terminar. Pode consultar e remover as mensagens em fila.",
+      "Delegar: para uma tarefa longa, o assistente pode passar uma subtarefa bem definida a um subagente com as mesmas ferramentas e continuar a partir do resumo desse subagente. Os subagentes não podem voltar a delegar.",
+      "Plano e tarefas: para trabalhos com vários passos, o assistente escreve uma lista breve de tarefas, apresentada em direto em «Plano» (○ pendente, ◐ em curso, ✓ concluída), e atualiza-a à medida que avança.",
+      "Depois de premir Enviar, a mensagem aparece localmente com o estado «A preparar…» enquanto terminam as verificações da nota e da conversa partilhada. O pedido ao fornecedor só começa depois de a mensagem ser guardada. Uma conversa nova sem mensagens enviadas fica como rascunho na vista atual do assistente. O modo selecionado e o título são guardados com a primeira mensagem, evitando entradas vazias no histórico sincronizado. Se falhar o armazenamento ao guardar uma conversa, o erro mantém-se visível até poder tentar novamente.",
+      "Pode continuar sem esperar que o assistente termine. Oriente-o para corrigir o rumo de imediato ou ponha o pedido seguinte em fila para o executar automaticamente."
+    ],
+    "assistant/retrieval-search": [
+      "O assistente tem uma ferramenta de pesquisa por relevância que ordena excertos de todas as suas notas e os utiliza para responder a perguntas sem ter de ler cada nota. A classificação (BM25) é calculada inteiramente no navegador. O conteúdo não é enviado para um servidor durante a pesquisa, preservando a cifragem de ponta a ponta.",
+      "Pesquisa na lista de notas com IA",
+      "Preferências → Assistente inclui a opção «Pesquisa com IA», desativada por predefinição. Se a ativar, a pesquisa na lista de notas usa a mesma ordenação local por relevância em vez da ordenação por correspondência de texto. O processamento continua local e privado. A pesquisa mantém a correspondência exata até ativar esta opção.",
+      "A pesquisa de excertos e a pesquisa com IA são executadas inteiramente no dispositivo. O conteúdo das notas não é enviado para ser classificado, preservando a cifragem de ponta a ponta."
+    ],
+    "assistant/privacy": [
+      "O assistente liga-se ao fornecedor que configurar. Com um fornecedor local, como LM Studio ou Ollama, os pedidos e o conteúdo das notas ficam no seu computador. Com um fornecedor alojado externamente, o conteúdo enviado é processado por esse terceiro segundo os seus termos.",
+      "Se a privacidade for a prioridade, utilize um modelo local. Escolha com cuidado as notas que partilha com um fornecedor alojado externamente."
+    ],
+    "collaboration/vaults": [
+      "Um cofre partilhado é uma coleção de notas a que outras contas têm acesso. Os membros e as chaves são geridos para que só os membros possam decifrar o conteúdo do cofre. O servidor continua sem acesso ao conteúdo decifrado.",
+      "Adicione pessoas ao cofre através dos contactos e depois coloque no cofre as notas que pretende partilhar."
+    ],
+    "collaboration/contacts": [
+      "Os contactos representam as pessoas com quem colabora. Ao adicionar um contacto, troca as informações públicas necessárias para lhe partilhar conteúdo cifrado. Verifique a identidade do contacto através de um canal de confiança antes de partilhar informação sensível.",
+      "A verificação protege contra a usurpação de identidade. Confirme a identidade da pessoa fora da aplicação, pessoalmente ou através de outro canal de confiança."
+    ],
+    "collaboration/realtime": [
+      "Na colaboração em tempo real, os membros de um cofre partilhado com permissões atuais de escrita ou administração, incluindo quem criou a nota, podem editar a mesma nota em conjunto e ver a presença dos colaboradores, os comentários cifrados e as atualizações em direto. As alterações são cifradas em cada cliente e seguem pela gateway alojada no servidor próprio, que encaminha os dados cifrados sem os poder ler.",
+      "Se um colaborador ativo estiver acima ou abaixo da parte visível do editor, aparece uma seta colorida de 22 píxeis na extremidade correspondente. Passe o rato pela seta para ver o nome ou clique para saltar para a posição do colaborador sem mover o seu cursor de texto. O editor não segue os colaboradores automaticamente.",
+      "O friso Rever abre o painel lateral de comentários. Em cada comentário novo, escolha quem o pode ver (apenas o próprio autor ou os membros da nota) e a que fica associado (a toda a nota, a um item da lista de verificação, ao texto selecionado ou à secção do título). As respostas herdam as definições da conversa. Alterar as opções do rascunho não filtra nem modifica os comentários guardados. Pode dispensar de forma permanente a explicação sobre comentários privados. Escreva @self para mencionar a conta com que iniciou sessão. As ferramentas de comentários do assistente seguem as mesmas regras de acesso e confirmação. Notificar outros membros é opcional.",
+      "Os comentários ao texto selecionado ou a uma secção guardam a citação exata e a posição. Se o documento mudar antes de enviar o comentário, o rascunho conserva-se para poder voltar a selecionar o texto. Se edições posteriores afastarem a citação da posição registada, o indicador visual é ocultado para evitar que fique associado a texto sem relação.",
+      "Os membros do cofre com acesso só de leitura e as sessões de conta ou MCP só de leitura não podem entrar no canal em tempo real. A sincronização cifrada habitual continua disponível e podem ver o conteúdo autorizado pelas permissões do cofre. Se o canal em tempo real estiver indisponível, os editores continuam a guardar e a sincronizar as notas com a cifragem habitual.",
+      "O canal em tempo real está ativado por predefinição em todas as instalações, incluindo o contentor integrado e a instalação LXC. Estas usam um só processo para todas as ligações por socket. O canal funciona nesse processo e dispensa um servidor Redis externo. O estado em tempo real não é mantido após reiniciar. Os colaboradores voltam a entrar na sala e a sincronizar, e as edições e comentários continuam guardados pela sincronização cifrada habitual. Um servidor Redis externo só é necessário se executar várias réplicas da gateway sobre a mesma base de dados.",
+      "Se as atualizações em direto pararem e a sincronização normal continuar a funcionar, o administrador pode consultar Definições → Administração → Diagnóstico. A secção Estado em tempo real indica se o processo que respondeu tem uma gateway associada, se a ponte de notificações está a transmitir alterações, se o canal de colaboração está estabelecido e quantas notificações foram enviadas desde o arranque da gateway. Estes dados são informativos. A disponibilidade do servidor é avaliada independentemente desta secção, pelo que o servidor pode estar operacional mesmo quando a comunicação em tempo real está degradada."
+    ],
+    "automation/mcp-overview": [
+      "A ponte MCP é um servidor Model Context Protocol que liga um agente de IA à sua conta Standard Red Notes. É executada sem interface gráfica, inicia sessão no seu servidor e disponibiliza ferramentas para o agente trabalhar com as notas.",
+      "A ponte usa as credenciais que lhe indicar e funciona em modo só de leitura por predefinição. Tem de ativar explicitamente a escrita."
+    ],
+    "automation/mcp-setup": [
+      "Configure a ponte com o URL do servidor e as credenciais da conta. Se a conta o exigir, indique também o código 2FA. Ative a escrita apenas se quiser que o agente faça alterações. Em seguida, ligue à ponte um cliente compatível com MCP.",
+      "Use uma conta dedicada para a ponte ou escolha cuidadosamente a conta que lhe atribui. Mantenha a escrita desativada até confiar no funcionamento da automatização."
+    ],
+    "automation/capabilities": [
+      "Ler e pesquisar notas e etiquetas.",
+      "Criar notas ou editar as existentes quando a escrita estiver ativada.",
+      "Organizar notas, aplicando etiquetas, fixando-as ou movendo-as.",
+      "Sincronizar continuamente para acompanhar as alterações dos colaboradores.",
+      "O agente usa a mesma sincronização cifrada que os outros clientes. Decifra o conteúdo no dispositivo com as credenciais que lhe fornecer."
+    ],
+    "automation/http-api": [
+      "O servidor próprio disponibiliza toda a API HTTP do Standard Notes pela sua gateway: início de sessão PKCE, sincronização, elementos e ficheiros, definições, sessões, autenticação de dois fatores, colaboração e os recursos acrescentados nesta versão, como palavras-passe de aplicações, tokens MCP revogáveis, ligações públicas de partilha e o proxy do assistente de IA.",
+      "A referência completa está no ficheiro docs/API.md do repositório, com uma ligação na secção «API» do README. A referência inclui o URL base e as versões, o modelo de autenticação, um guia com curl e todos os pontos de acesso agrupados por área.",
+      "Como as notas têm cifragem de ponta a ponta, os dados dos elementos são cifrados. A forma mais simples de usar um cliente com o mesmo comportamento é a CLI srn-client incluída, que inicia sessão e utiliza o protocolo de chaves dos elementos para que as alterações sejam sincronizadas com a mesma cifragem que na aplicação."
+    ],
+    "shortcuts/common": [
+      "As teclas dependem do sistema. Em geral, a tecla Ctrl no Windows e no Linux corresponde a Cmd no macOS. Abaixo estão as ações mais usadas.",
+      "Criar nova nota",
+      "Ctrl/Cmd + Alt + N",
+      "Pesquisar notas",
+      "Ctrl/Cmd + F (na lista de notas)",
+      "Nota seguinte ou anterior",
+      "Teclas de seta na lista de notas",
+      "Alternar o modo de concentração",
+      "Consulte Preferências → Atalhos",
+      "Fixar, marcar como favorita e outras ações",
+      "Menu de opções da nota",
+      "Abra Preferências → Atalhos para consultar a lista completa e personalizável para o seu sistema."
     ]
   }
 }
