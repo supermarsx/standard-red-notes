@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { WebApplication } from '@/Application/WebApplication'
 import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
 import { ACHIEVEMENTS } from '@/Achievements/achievementDefinitions'
+import { achievementDescription, achievementName } from '@/Achievements/achievementCopy'
 import { achievementUnlockToastIcon } from '@/Achievements/AchievementTrophy'
 import {
   listAchievementNotifications,
@@ -441,8 +442,8 @@ export class NotificationsController extends AbstractViewController {
         // The achievement's NAME is the subtitle (shown on every surface,
         // including the titles-only popover); the description stays in the
         // message so the name is never repeated twice in the same row.
-        subtitle: definition.name,
-        message: definition.description || definition.name,
+        subtitle: achievementName(definition),
+        message: achievementDescription(definition) || achievementName(definition),
         level: 'info',
         icon: achievementUnlockToastIcon(definition),
         action: {

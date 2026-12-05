@@ -16,6 +16,7 @@ import { ToastType } from '@standardnotes/toast'
 import i18n from 'i18next'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import achievementSettings from '@/Internationalization/Resources/en/achievementSettings'
+import { achievementName } from './achievementCopy'
 
 import {
   ACHIEVEMENTS,
@@ -178,7 +179,7 @@ class AchievementsServiceImpl {
         // Tier-colored trophy instead of the generic success tick-circle.
         addLocalizedToast({ type: ToastType.Success, icon: achievementUnlockToastIcon(def) }, () => ({
           message: i18n.isInitialized
-            ? i18n.t('settings:achievementUnlockedToast', { name: def.name })
+            ? i18n.t('settings:achievementUnlockedToast', { name: achievementName(def) })
             : achievementSettings.achievementUnlockedToast.replace('{{name}}', def.name),
         }))
       } catch {

@@ -5,6 +5,8 @@
  * truth: other locales fall back to these until translated.
  */
 import appUpdateNotice from './appUpdateNotice'
+import { ACHIEVEMENTS } from '@/Achievements/achievementDefinitions'
+import { achievementDescriptionKey, achievementNameKey } from '@/Achievements/achievementCopy'
 import achievementSettings from './achievementSettings'
 import survivorSwitchDetails from './survivorSwitchDetails'
 import documentationChrome from './documentationChrome'
@@ -311,6 +313,12 @@ const settings = {
   searchIndexing: 'Search & Indexing',
   achievements: 'Achievements',
   ...achievementSettings,
+  ...Object.fromEntries(
+    ACHIEVEMENTS.flatMap(({ id, name, description }) => [
+      [achievementNameKey(id), name],
+      [achievementDescriptionKey(id), description],
+    ]),
+  ),
   ...documentationChrome,
   storage: 'Storage',
   inviteFriends: 'Invite friends',

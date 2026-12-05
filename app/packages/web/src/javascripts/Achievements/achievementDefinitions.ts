@@ -11,8 +11,8 @@
  * NOT revealed in the UI (shown as "???") nor to the AI assistant until it is
  * unlocked, at which point the full details appear.
  *
- * Copy is intentionally plain English here (no i18n) — the Internationalization
- * effort owns translation separately and must not be touched by this subsystem.
+ * The English names and descriptions provide the baseline for translations and
+ * the names accepted by older assistant conversations.
  */
 
 export type AchievementDefinition = {

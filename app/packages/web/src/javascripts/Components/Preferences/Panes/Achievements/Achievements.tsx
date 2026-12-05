@@ -12,6 +12,7 @@ import Switch from '@/Components/Switch/Switch'
 
 import { achievements, ACHIEVEMENT_CATEGORIES, METRICS, useAchievements } from '@/Achievements'
 import { AchievementProgressEntry } from '@/Achievements/AchievementsService'
+import { achievementDescription, achievementName } from '@/Achievements/achievementCopy'
 
 type Props = {
   application: WebApplication
@@ -83,8 +84,8 @@ const AchievementTile: FunctionComponent<{
   const { def, current, unlocked, unlockedAt } = entry
   const isMystery = def.hidden && !unlocked
 
-  const name = isMystery ? '???' : def.name
-  const description = isMystery ? t('achievementHiddenHelp') : def.description
+  const name = isMystery ? '???' : achievementName(def)
+  const description = isMystery ? t('achievementHiddenHelp') : achievementDescription(def)
   const clampedCurrent = Math.min(current, def.threshold)
   const percent = def.threshold > 0 ? Math.round((clampedCurrent / def.threshold) * 100) : 0
   const unlockedDate = recordTimestamps ? formatUnlockedAt(i18n.resolvedLanguage ?? i18n.language, unlockedAt) : null
@@ -97,7 +98,7 @@ const AchievementTile: FunctionComponent<{
       className={`group relative flex flex-col gap-1.5 rounded-md border border-solid p-2.5 transition-shadow hover:z-10 ${
         unlocked ? 'border-info/40 bg-default shadow-sm' : 'border-border bg-contrast'
       } ${individuallyEnabled ? '' : 'opacity-60'}`}
-      title={isMystery ? t('achievementHidden') : `${def.name} — ${def.description}`}
+      title={isMystery ? t('achievementHidden') : `${name} — ${description}`}
     >
       <div className="flex items-center gap-2">
         <Icon

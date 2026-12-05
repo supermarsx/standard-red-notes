@@ -1,5 +1,6 @@
 import componentRecovery from './pt-PT/componentRecovery'
 import achievementSettings from './pt-PT/achievementSettings'
+import achievementCatalog from './pt-PT/achievementCatalog'
 import survivorSwitchDetails from './pt-PT/survivorSwitchDetails'
 import documentationChrome from './pt-PT/documentationChrome'
 import type { LocaleResource } from './en'
@@ -205,6 +206,7 @@ const ptPT: LocaleResource = {
   },
   settings: {
     ...achievementSettings,
+    ...achievementCatalog,
     ...documentationChrome,
     ...assistantSelectionTools,
     ...shortcutSettingsDetails,

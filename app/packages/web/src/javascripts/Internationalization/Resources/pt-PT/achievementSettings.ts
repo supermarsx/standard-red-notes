@@ -1,4 +1,12 @@
 const achievementSettings = {
+  achievementToolReset: 'O progresso e as datas de desbloqueio de todas as conquistas foram repostos.',
+  achievementToolInvalidEnabled: 'Indique um valor booleano em «enabled»: true para ativar ou false para desativar.',
+  achievementToolEnabled: 'Ativado: {{name}}.',
+  achievementToolDisabled: 'Desativado: {{name}}.',
+  achievementToolTargetMissing: 'Indique o ID ou o nome da conquista em «achievement».',
+  achievementToolTargetUnknown: 'Nenhuma conquista corresponde a «{{query}}».',
+  achievementToolSettingUnknown:
+    '«setting» desconhecido. Utilize «system», «toasts», «timestamps», «achievement» ou «reset».',
   achievementIntro:
     'Ganhe medalhas ao escrever, associar notas, alterar definições e muito mais. O progresso fica guardado neste dispositivo.',
   achievementSummary: '{{unlocked, number}} de {{total, number}} desbloqueadas',

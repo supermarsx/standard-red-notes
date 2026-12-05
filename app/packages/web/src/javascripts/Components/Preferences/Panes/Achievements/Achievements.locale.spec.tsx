@@ -51,6 +51,15 @@ it('relabels the pane, counts and dates while keeping the filter and category di
     expect(findButton('Tempo na aplicação').getAttribute('aria-expanded')).toBe('false')
     expect(container.textContent).toContain('1 de 3 desbloqueadas')
     await act(() => findButton('Tempo na aplicação').click())
+    expect(container.textContent).toContain('Escrita com Experiência')
+    expect(container.textContent).toContain('Um ano com a sua conta.')
+    await act(() => findButton('Todas (').click())
+    expect(container.textContent).not.toContain('Fóssil Digital')
+    expect(
+      [...container.querySelectorAll('[title]')].some((element) =>
+        element.getAttribute('title')?.includes('Fóssil Digital'),
+      ),
+    ).toBe(false)
     const formattedDate = new Date('2026-01-03T12:00:00.000Z').toLocaleDateString('pt-PT')
     expect(container.textContent).toContain(`Desbloqueada em ${formattedDate}`)
   } finally {

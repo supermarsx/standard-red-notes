@@ -55,7 +55,10 @@ import {
   WEB_SEARCH_KINDS,
 } from './webTools'
 import { assistantInternetAccessEnabled } from './assistantInternetAccess'
-import { achievements, ACHIEVEMENTS } from '@/Achievements'
+import { achievements } from '@/Achievements'
+import { achievementName } from '@/Achievements/achievementCopy'
+import achievementSettings from '@/Internationalization/Resources/en/achievementSettings'
+import i18n from 'i18next'
 import { AssistantToolConfirmation } from './assistantPresentation'
 import { SUPER_TOOLBAR_AUTO_HIDE_PREF_KEY } from '@/Components/SuperEditor/Plugins/ToolbarPlugin/ToolbarAutoHidePreference'
 import {
@@ -2112,12 +2115,12 @@ export class AssistantTools implements ToolSession {
       .filter((p) => p.current > 0)
       .sort((a, b) => b.current / b.def.threshold - a.current / a.def.threshold)
       .slice(0, 5)
-      .map((p) => ({ name: p.def.name, current: p.current, threshold: p.def.threshold }))
+      .map((p) => ({ name: achievementName(p.def), current: p.current, threshold: p.def.threshold }))
 
     return {
       unlockedCount: unlocked.length,
       total,
-      unlocked: unlocked.map((p) => p.def.name),
+      unlocked: unlocked.map((p) => achievementName(p.def)),
       topInProgress: inProgress,
       hiddenLockedRemaining: hiddenLockedCount,
     }
@@ -2131,69 +2134,70 @@ export class AssistantTools implements ToolSession {
    */
   private configureAchievements(args: Record<string, unknown>) {
     const setting = String(args.setting ?? '')
+    const text = (key: keyof typeof achievementSettings, values: Record<string, string> = {}) => {
+      if (i18n.isInitialized) {
+        return i18n.t(`settings:${key}`, values)
+      }
+      return achievementSettings[key].replace(/\{\{(\w+)\}\}/g, (original, name: string) => values[name] ?? original)
+    }
 
     if (setting === 'reset') {
       achievements.resetAll()
       return {
         ok: true,
-        message: 'All achievement progress and unlock dates were reset.',
+        message: text('achievementToolReset'),
         config: achievements.getConfig(),
       }
     }
 
     if (typeof args.enabled !== 'boolean') {
-      return { ok: false, message: "Provide a boolean 'enabled' (true to turn on, false to turn off)." }
+      return { ok: false, message: text('achievementToolInvalidEnabled') }
     }
     const enabled = args.enabled
+    const outcome = (name: string) => ({
+      ok: true,
+      message: text(enabled ? 'achievementToolEnabled' : 'achievementToolDisabled', { name }),
+      config: achievements.getConfig(),
+    })
 
     switch (setting) {
       case 'system':
         achievements.setMasterEnabled(enabled)
-        return {
-          ok: true,
-          message: `Achievements ${enabled ? 'enabled' : 'disabled'}.`,
-          config: achievements.getConfig(),
-        }
+        return outcome(i18n.isInitialized ? i18n.t('settings:achievements') : 'Achievements')
       case 'toasts':
         achievements.setShowUnlockToasts(enabled)
-        return {
-          ok: true,
-          message: `Unlock notifications ${enabled ? 'enabled' : 'disabled'}.`,
-          config: achievements.getConfig(),
-        }
+        return outcome(text('achievementNotifications'))
       case 'timestamps':
         achievements.setRecordTimestamps(enabled)
-        return {
-          ok: true,
-          message: `Recording of unlock date/time ${enabled ? 'enabled' : 'disabled'}.`,
-          config: achievements.getConfig(),
-        }
+        return outcome(text('achievementRecordTime'))
       case 'achievement': {
         const query = String(args.achievement ?? '').trim()
         if (!query) {
-          return { ok: false, message: "Provide the 'achievement' id or name to enable/disable." }
+          return { ok: false, message: text('achievementToolTargetMissing') }
         }
-        const lower = query.toLowerCase()
+        const discoverable = achievements.getProgress().filter(({ def, unlocked }) => unlocked || !def.hidden)
+        const canonicalQuery = query.toLowerCase()
+        const sameName = new Intl.Collator(i18n.resolvedLanguage ?? i18n.language, {
+          usage: 'search',
+          sensitivity: 'accent',
+        })
         const match =
-          ACHIEVEMENTS.find((a) => a.id === query) ?? ACHIEVEMENTS.find((a) => a.name.toLowerCase() === lower)
+          discoverable.find(({ def }) => def.id === query) ??
+          discoverable.find(
+            ({ def }) =>
+              def.name.toLowerCase() === canonicalQuery || sameName.compare(achievementName(def), query) === 0,
+          )
         if (!match) {
-          // Suggest only non-hidden names so still-secret achievements stay a surprise.
-          const suggestions = ACHIEVEMENTS.filter((a) => !a.hidden)
-            .slice(0, 12)
-            .map((a) => a.name)
-          return { ok: false, message: `No achievement matched "${query}".`, knownNames: suggestions }
+          const suggestions = discoverable.slice(0, 12).map(({ def }) => achievementName(def))
+          return { ok: false, message: text('achievementToolTargetUnknown', { query }), knownNames: suggestions }
         }
-        achievements.setAchievementEnabled(match.id, enabled)
-        return {
-          ok: true,
-          message: `Achievement "${match.name}" ${enabled ? 'enabled' : 'disabled'}.`,
-          config: achievements.getConfig(),
-        }
+        achievements.setAchievementEnabled(match.def.id, enabled)
+        return outcome(achievementName(match.def))
       }
       default:
         return {
           ok: false,
-          message: "Unknown 'setting'. Use 'system', 'toasts', 'timestamps', 'achievement', or 'reset'.",
+          message: text('achievementToolSettingUnknown'),
         }
     }
   }

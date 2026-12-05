@@ -119,7 +119,10 @@ describe('achievement unlock notification names the achievement', () => {
     try {
       await act(() => changeLanguage('pt-PT'))
       expect(container.textContent).toContain('Conquista desbloqueada')
-      expect(container.textContent).toContain(FIRST.name)
+      expect(container.textContent).toContain('Escrita com Experiência')
+      expect(controller.notifications.find((notification) => notification.id === id)?.message).toBe(
+        'Um ano com a sua conta.',
+      )
       expect(controller.isRead(id)).toBe(true)
     } finally {
       await act(() => changeLanguage('en-US'))

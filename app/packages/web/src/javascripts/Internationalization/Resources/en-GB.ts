@@ -129,6 +129,9 @@ const enGB: typeof en = {
     assistantPairInvalid: 'The server did not return a valid authorisation URL. Check its pairing configuration.',
     assistantPairUnsafe: 'The server returned an unsafe authorisation URL.',
     achievementCategoryOrganization: 'Organising',
+    ...{
+      'achievementDescription_interior-decorator': 'Customise your appearance settings.',
+    },
     appearanceColorScheme: 'Colour scheme',
     assistantActionOrganizeChecklist: 'Organise checklist',
     assistantActionCategorizeTasks: 'Categorise items',

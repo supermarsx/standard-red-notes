@@ -1,4 +1,11 @@
 const achievementSettings = {
+  achievementToolReset: 'All achievement progress and unlock dates were reset.',
+  achievementToolInvalidEnabled: 'Provide a boolean for ‘enabled’: true to turn on, false to turn off.',
+  achievementToolEnabled: 'Enabled: {{name}}.',
+  achievementToolDisabled: 'Disabled: {{name}}.',
+  achievementToolTargetMissing: 'Provide an achievement ID or name in ‘achievement’.',
+  achievementToolTargetUnknown: 'No achievement matched “{{query}}”.',
+  achievementToolSettingUnknown: 'Unknown ‘setting’. Use ‘system’, ‘toasts’, ‘timestamps’, ‘achievement’, or ‘reset’.',
   achievementIntro:
     'Earn badges for writing, linking notes, changing settings, and more. Your progress lives on this device.',
   achievementSummary: '{{unlocked, number}} of {{total, number}} unlocked',
