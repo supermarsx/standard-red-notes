@@ -151,7 +151,9 @@ function registerAppEventListeners(args: {
   })
 
   app.on('open-url', (event, url) => {
-    if (!isDesktopDeepLink(url)) return
+    if (!isDesktopDeepLink(url)) {
+      return
+    }
     event.preventDefault()
     state.deepLinkUrl = url
     focusWindow(state)

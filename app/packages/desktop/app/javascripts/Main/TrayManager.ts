@@ -29,7 +29,9 @@ export function createTrayManager(window: Electron.BrowserWindow, store: Store):
   }
 
   function destroyTrayIcon() {
-    if (!tray || !updateContextMenu) return
+    if (!tray || !updateContextMenu) {
+      return
+    }
 
     window.off('hide', updateContextMenu)
     window.off('focus', updateContextMenu)
@@ -49,7 +51,9 @@ export function createTrayManager(window: Electron.BrowserWindow, store: Store):
     },
 
     createTrayIcon() {
-      if (tray) return
+      if (tray) {
+        return
+      }
       tray = new Tray(desktopIconPath(256))
       stopWatchingIcon = watchDesktopIcon(256, (icon) => tray?.setImage(icon))
       tray.setToolTip(AppName)
