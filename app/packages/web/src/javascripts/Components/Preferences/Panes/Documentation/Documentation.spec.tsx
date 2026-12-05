@@ -124,7 +124,7 @@ it.each([
 const localizedCodes = SUPPORTED_LOCALE_CODES.filter((language) => !language.startsWith('en'))
 const metadataIds = DOC_CATEGORIES.flatMap((category) => [category.id, ...category.pages.map((page) => page.id)])
 const translatedBodyCategories: Record<string, string[]> = {
-  'pt-PT': ['getting-started', 'encryption', 'security', 'sync', 'backups', 'troubleshooting'],
+  'pt-PT': ['getting-started', 'encryption', 'security', 'editors', 'sync', 'backups', 'troubleshooting'],
   'pt-BR': ['getting-started'],
 }
 
