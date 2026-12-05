@@ -20,6 +20,7 @@ import adminDiagnosticsChecks from './pt-PT/adminDiagnosticsChecks'
 import { filesLabels, settingsLabels } from './pt-PT/fileAndPolicyLabels'
 import checklistTotals from './pt-PT/checklistTotals'
 import checklistSettings from './pt-PT/checklistSettings'
+import dataTable from './pt-PT/dataTable'
 import tableOfContents from './pt-PT/tableOfContents'
 import paletteCommands from './pt-PT/paletteCommands'
 import adminProfilesExtras from './pt-PT/adminProfilesExtras'
@@ -545,6 +546,7 @@ const ptPT: LocaleResource = {
     ...checklistTotals,
     ...checklistSettings,
     ...tableOfContents,
+    ...dataTable,
     ...exportNotes,
     ...typographyStyleEditor,
     ...styleGallery,

@@ -1,6 +1,8 @@
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { ReactElement, useEffect, useRef, useState } from 'react'
-import type { EChartsType } from 'echarts'
+import type { EChartsOption, EChartsType } from 'echarts'
 import { ColumnType, numericValue } from './DataTableCellTypes'
 
 export type DataTableChartType = 'bar' | 'line' | 'pie'
@@ -24,7 +26,8 @@ const buildOption = (
   types: ColumnType[],
   config: DataTableChartConfig,
   textColor: string,
-): any => {
+  t: TFunction,
+): EChartsOption => {
   const { type, xColumn, yColumns } = config
   const baseText = { color: textColor }
 
@@ -46,7 +49,7 @@ const buildOption = (
 
   const categories = rows.map((row) => row[xColumn] ?? '')
   const series = yColumns.map((col) => ({
-    name: columns[col] ?? `Series ${col + 1}`,
+    name: columns[col] || t('dataTableSeriesNumber', { number: col + 1 }),
     type,
     data: rows.map((row) => {
       const value = numericValue(row[col] ?? '', types[col] ?? 'number')
@@ -71,7 +74,9 @@ const buildOption = (
  * editor's other heavy visualization blocks).
  */
 export default function DataTableChart({ columns, rows, types, config }: Props): ReactElement {
+  const { t } = useTranslation('editor')
   const containerRef = useRef<HTMLDivElement>(null)
+  const chartRef = useRef<EChartsType | null>(null)
   const [lib, setLib] = useState<typeof import('echarts') | null>(null)
   const [failed, setFailed] = useState(false)
 
@@ -102,22 +107,30 @@ export default function DataTableChart({ columns, rows, types, config }: Props):
     if (!lib || !container) {
       return
     }
-    const textColor = getComputedStyle(container).color || '#000'
     const chart: EChartsType = lib.init(container, undefined, { renderer: 'svg' })
-    chart.setOption(buildOption(columns, rows, types, config, textColor))
+    chartRef.current = chart
     const resizeObserver = new ResizeObserver(() => chart.resize())
     resizeObserver.observe(container)
     return () => {
       resizeObserver.disconnect()
+      chartRef.current = null
       chart.dispose()
     }
+  }, [lib, config.type])
+
+  useEffect(() => {
+    if (!chartRef.current || !containerRef.current) {
+      return
+    }
+    const color = getComputedStyle(containerRef.current).color || '#000'
+    chartRef.current.setOption(buildOption(columns, rows, types, config, color, t), { replaceMerge: ['series'] })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lib, signature])
+  }, [lib, signature, t])
 
   if (failed) {
     return (
       <div className="text-passive-1 p-3 text-sm" data-srn-print-exclude="true">
-        Could not load the charting library.
+        {t('dataTableChartFailed')}
       </div>
     )
   }
@@ -126,7 +139,7 @@ export default function DataTableChart({ columns, rows, types, config }: Props):
     <div className="relative w-full">
       {!lib && (
         <div data-srn-print-exclude="true">
-          <SkeletonList count={3} className="p-3" rowClassName="h-9" label="Loading chart…" />
+          <SkeletonList count={3} className="p-3" rowClassName="h-9" label={t('dataTableChartLoading')} />
         </div>
       )}
       <div ref={containerRef} className="text-text h-80 w-full" />

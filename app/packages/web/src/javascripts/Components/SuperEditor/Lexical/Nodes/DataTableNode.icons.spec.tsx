@@ -34,7 +34,9 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { DataTableComponent, DataTableData } from './DataTableNode'
+import { $getRoot, createEditor } from 'lexical'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { $createDataTableNode, DataTableComponent, DataTableData, DataTableNode } from './DataTableNode'
 import { IdentifiedTable } from './dataTableRelations'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -62,6 +64,9 @@ const mockEditor = {
 }
 
 jest.mock('@lexical/react/LexicalComposerContext', () => ({ useLexicalComposerContext: () => [mockEditor] }))
+jest.mock('echarts', () => {
+  throw new Error('test chart import failure')
+})
 
 class MockResizeObserver {
   observe(): void {}
@@ -100,7 +105,9 @@ const ICON_NAMES = [
 let container: HTMLElement
 let root: Root
 
-beforeEach(() => {
+beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = MockResizeObserver
   window.matchMedia = ((query: string) => ({
     matches: false,
@@ -148,6 +155,75 @@ const glyphIn = (element: HTMLElement): SVGElement => {
 }
 
 describe('Data table block renders icons, not characters', () => {
+  it('switches language in the open table without replacing a draft, link, filter, or chart configuration', async () => {
+    const data: DataTableData = {
+      ...DATA,
+      columns: ['Author name', 'Owner', 'Confirmed', 'Amount'],
+      rows: [
+        ['Alpha', 'k1', 'true', '1234.5'],
+        ['Beta', 'k1', 'false', '3'],
+      ],
+      columnTypes: ['text', 'text', 'boolean', 'number'],
+      chart: { type: 'bar', xColumn: 0, yColumns: [] },
+    }
+    const original = JSON.stringify(data)
+    await mount(data)
+    const sort = one('button[aria-label="Sort by this column (not sorted)"]')
+    await act(async () => sort.click())
+    const filters = all('button').find((button) => button.textContent === 'Filters')!
+    await act(async () => filters.click())
+    const filter = one('input[placeholder="Filter…"]') as HTMLInputElement
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(filter, 'Alpha')
+      filter.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const header = one('input[value="Author name"]') as HTMLInputElement
+    header.value = 'Draft Δ'
+    const empty = one('td button[title^="Linked row"]')
+    const writes = jest.spyOn(mockEditor, 'update')
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(one('input[value="Author name"]')).toBe(header)
+      expect(header.value).toBe('Draft Δ')
+      expect(one('input[placeholder="Filtrar…"]')).toBe(filter)
+      expect(filter.value).toBe('Alpha')
+      expect(sort.getAttribute('aria-label')).toBe('Ordenar por esta coluna (ordem crescente)')
+      expect(empty.title).toContain('Linha associada')
+      expect(empty.textContent).toBe('Target row one')
+      expect(container.textContent).toContain('Linhas apresentadas: 1 de 2')
+      expect(container.textContent).toContain('Escolha pelo menos uma coluna para as séries do gráfico.')
+      expect(container.textContent).toContain('Sim')
+      expect(container.textContent).toContain(new Intl.NumberFormat('pt-PT').format(1234.5))
+      expect(JSON.stringify(data)).toBe(original)
+      expect(writes).not.toHaveBeenCalled()
+    } finally {
+      writes.mockRestore()
+    }
+  })
+
+  it('updates a chart load error when the language changes', async () => {
+    await mount({ ...DATA, chart: { type: 'line', xColumn: 0, yColumns: [1] } })
+    expect(container.textContent).toContain('Could not load the charting library.')
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.textContent).toContain('Não foi possível carregar a biblioteca de gráficos.')
+  })
+
+  it('localizes a newly inserted table once and preserves its serialized headers on later language changes', async () => {
+    await changeLanguage('pt-PT')
+    const editor = createEditor({ nodes: [DataTableNode] })
+    editor.update(
+      () => {
+        $getRoot().append($createDataTableNode())
+      },
+      { discrete: true },
+    )
+    const stored = editor.getEditorState().toJSON()
+    const original = editor.getEditorState().read(() => ($getRoot().getFirstChild() as DataTableNode).getData())
+    expect(original.columns).toEqual(['Nome', 'Estado', 'Notas'])
+    await changeLanguage('en-US')
+    expect(editor.parseEditorState(JSON.stringify(stored)).toJSON()).toEqual(stored)
+  })
+
   it('mounts the real widget at all, so every assertion below has something to read', async () => {
     await mount()
     expect(one('[data-datatable-block="true"]')).not.toBeNull()

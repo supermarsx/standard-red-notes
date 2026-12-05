@@ -1,4 +1,6 @@
 import * as React from 'react'
+import { useTranslation } from 'react-i18next'
+import i18next from 'i18next'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   $getNodeByKey,
@@ -19,6 +21,7 @@ import {
   ColumnTypeSetting,
   COLUMN_TYPES,
   compareCellValues,
+  createDataTableCellFormatter,
   detectColumnType,
   formatCellValue,
 } from './DataTableCellTypes'
@@ -137,12 +140,12 @@ const setTypeSetting = (data: DataTableData, col: number, setting: ColumnTypeSet
   data.columnTypes = types
 }
 
-const TYPE_LABEL: Record<ColumnType, string> = {
-  text: 'Text',
-  number: 'Number',
-  currency: 'Currency',
-  date: 'Date',
-  boolean: 'Boolean',
+const TYPE_LABEL_KEY: Record<ColumnType, string> = {
+  text: 'dataTableText',
+  number: 'dataTableNumber',
+  currency: 'dataTableCurrency',
+  date: 'dataTableDate',
+  boolean: 'dataTableBoolean',
 }
 
 // Zero represents the unpaginated "All" option.
@@ -152,6 +155,7 @@ const PAGE_SIZES = [10, 25, 50, 100, 0]
 export function getDataTablePrintSnapshot(
   data: DataTableData,
   tableMap?: ReadonlyMap<string, IdentifiedTable>,
+  formatValue: (raw: string, type: ColumnType) => string = formatCellValue,
 ): PrintableDataTableSnapshot {
   const effectiveTypes = data.columns.map((_, columnIndex) => {
     const setting = typeSettingAt(data, columnIndex)
@@ -166,7 +170,7 @@ export function getDataTablePrintSnapshot(
         const link = linkConfigAt(data.links, columnIndex)
         return link && tableMap
           ? resolveLink(raw, link, tableMap).display
-          : formatCellValue(raw, effectiveTypes[columnIndex] ?? 'text')
+          : formatValue(raw, effectiveTypes[columnIndex] ?? 'text')
       }),
     ),
   }
@@ -218,17 +222,6 @@ function SortIndicatorIcon({ direction }: { direction: 'asc' | 'desc' | null }):
   return <Icon type="arrows-vertical" size="small" />
 }
 
-/** Human-readable sort state for the header button's accessible name. */
-function sortStateLabel(direction: 'asc' | 'desc' | null): string {
-  if (direction === 'asc') {
-    return 'sorted ascending'
-  }
-  if (direction === 'desc') {
-    return 'sorted descending'
-  }
-  return 'not sorted'
-}
-
 /**
  * Cell renderer for a "link" (foreign-key) column. Resolves the stored key
  * against the target table: shows the resolved label as a clickable chip when
@@ -259,6 +252,7 @@ function LinkCell({
   rowIndex: number
   columnIndex: number
 }): React.JSX.Element {
+  const { t } = useTranslation('editor')
   const target = tableMap.get(config.targetTableId)
   const resolution = resolveLink(raw, config, tableMap)
   const options = target ? linkOptionsFor(target, config) : []
@@ -268,12 +262,13 @@ function LinkCell({
       <div className="bg-contrast flex flex-col gap-1 p-1">
         {options.length > 0 && (
           <select
+            aria-label={t('dataTablePickRow')}
             autoFocus
             className="border-border bg-default text-foreground focus:border-info w-full rounded border px-1 py-0.5 outline-none"
             defaultValue={options.some((o) => o.value === raw) ? raw : ''}
             onChange={(e) => onCommit(e.target.value)}
           >
-            <option value="">— pick a row —</option>
+            <option value="">{t('dataTablePickRow')}</option>
             {options.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
@@ -285,7 +280,7 @@ function LinkCell({
           data-srn-datatable-column-index={columnIndex}
           data-srn-datatable-row-index={rowIndex}
           className="border-border bg-default text-foreground focus:border-info w-full rounded border px-1 py-0.5 outline-none"
-          placeholder="or type a key…"
+          placeholder={t('dataTableTypeKey')}
           defaultValue={raw}
           autoFocus={options.length === 0}
           onBlur={(e) => onCommit(e.target.value)}
@@ -306,6 +301,7 @@ function LinkCell({
       <button
         type="button"
         className="text-passive-2 hover:bg-contrast block w-full px-2 py-1 text-start outline-none"
+        aria-label={t('dataTableEditLink')}
         onClick={onStartEdit}
       >
         {' '}
@@ -319,8 +315,7 @@ function LinkCell({
       className="hover:bg-contrast flex w-full items-center gap-1 px-2 py-1 text-start outline-none"
       onClick={onStartEdit}
       onDoubleClick={() => resolution.matched && onScrollToTable(config.targetTableId)}
-      title={resolution.matched ? 'Linked row — double-click to open target table' : 'Unresolved link (raw value)'}
-      data-localize-tooltip=""
+      title={t(resolution.matched ? 'dataTableLinkedRow' : 'dataTableUnresolved')}
     >
       {resolution.matched ? (
         <span className="bg-info-backdrop text-info inline-flex items-center gap-1 rounded px-1.5 py-px">
@@ -344,6 +339,12 @@ function LinkCell({
 /** Exported only so render specs can mount the real widget (cf. GanttChartComponent). */
 export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nodeKey: NodeKey }): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
+  const { t, i18n } = useTranslation('editor')
+  const formatValue = useMemo(() => {
+    const labels = { yes: t('common:yes'), no: t('common:no') }
+    const locale = i18n.resolvedLanguage ?? i18n.language
+    return createDataTableCellFormatter(locale, labels)
+  }, [i18n.resolvedLanguage, i18n.language, t])
 
   const mutate = useCallback(
     (fn: (draft: DataTableData) => void) => {
@@ -387,6 +388,8 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
   const tableMap = useMemo(() => buildTableMap(otherTables), [otherTables])
   const printDataRef = useRef(data)
   printDataRef.current = data
+  const printFormatRef = useRef(formatValue)
+  printFormatRef.current = formatValue
   const printTableMapRef = useRef(tableMap)
   printTableMapRef.current = tableMap
   const registeredPrintElement = useRef<HTMLElement | null>(null)
@@ -397,7 +400,10 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
     registeredPrintElement.current = element
     if (element) {
       registerPrintableDataTable(element, () =>
-        applyLiveDataTableEdits(getDataTablePrintSnapshot(printDataRef.current, printTableMapRef.current), element),
+        applyLiveDataTableEdits(
+          getDataTablePrintSnapshot(printDataRef.current, printTableMapRef.current, printFormatRef.current),
+          element,
+        ),
       )
     }
   }, [])
@@ -450,7 +456,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
         term.length === 0 ||
         cells.some((cell, c) => {
           const raw = (cell ?? '').toLowerCase()
-          const formatted = formatCellValue(cell ?? '', effectiveTypes[c] ?? 'text').toLowerCase()
+          const formatted = formatValue(cell ?? '', effectiveTypes[c] ?? 'text').toLowerCase()
           return raw.includes(term) || formatted.includes(term)
         })
       if (!matchesSearch) {
@@ -462,7 +468,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
           return true
         }
         const raw = (cells[c] ?? '').toLowerCase()
-        const formatted = formatCellValue(cells[c] ?? '', effectiveTypes[c] ?? 'text').toLowerCase()
+        const formatted = formatValue(cells[c] ?? '', effectiveTypes[c] ?? 'text').toLowerCase()
         return raw.includes(f) || formatted.includes(f)
       })
       if (matchesColumnFilters) {
@@ -470,7 +476,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
       }
     })
     return out
-  }, [rows, columns, search, filters, effectiveTypes])
+  }, [rows, columns, search, filters, effectiveTypes, formatValue])
 
   const sortedRows = useMemo(() => {
     if (!sort) {
@@ -505,7 +511,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
   const removeRow = (row: number) => mutate((d) => d.rows.splice(row, 1))
   const addColumn = () =>
     mutate((d) => {
-      d.columns.push(`Column ${d.columns.length + 1}`)
+      d.columns.push(t('dataTableColumnName', { number: d.columns.length + 1 }))
       d.rows.forEach((r) => r.push(''))
       if (d.columnTypes) {
         d.columnTypes.push('auto')
@@ -585,6 +591,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
       return null
     })
 
+  const sortLabelKey = { asc: 'dataTableSortAsc', desc: 'dataTableSortDesc', none: 'dataTableSortNone' } as const
   const sortDirectionFor = (col: number): 'asc' | 'desc' | null => (sort?.col === col ? sort.dir : null)
 
   // ----- chart config -----
@@ -607,10 +614,11 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
       data-super-widget-layout="data"
     >
       <div className="border-border text-passive-1 flex flex-wrap items-center gap-1 border-b px-2 py-1 text-xs">
-        <span className="me-1 font-semibold">Data table</span>
+        <span className="me-1 font-semibold">{t('blockDataTable')}</span>
         <input
           className="border-border bg-default text-foreground focus:border-info min-w-0 flex-grow rounded border px-2 py-0.5 outline-none"
-          placeholder="Search…"
+          placeholder={t('dataTableSearch')}
+          aria-label={t('common:search')}
           value={search}
           onChange={(e) => {
             setSearch(e.target.value)
@@ -619,30 +627,28 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
         />
         <button
           className={`hover:bg-contrast rounded px-2 py-0.5 ${showFilters ? 'bg-contrast text-info' : ''}`}
+          aria-pressed={showFilters}
           onClick={() => setShowFilters((v) => !v)}
           type="button"
         >
-          Filters
+          {t('search:filters')}
         </button>
         <button
           className={`hover:bg-contrast rounded px-2 py-0.5 ${chart ? 'bg-contrast text-info' : ''}`}
+          aria-pressed={Boolean(chart)}
           onClick={toggleChart}
           type="button"
         >
-          Chart
+          {t('dataTableChart')}
         </button>
         <button className="hover:bg-contrast rounded px-2 py-0.5" onClick={addColumn} type="button">
-          + Column
+          {t('dataTableAddColumn')}
         </button>
         <button className="hover:bg-contrast rounded px-2 py-0.5" onClick={addRow} type="button">
-          + Row
+          {t('dataTableAddRow')}
         </button>
         {linkedIds.length > 0 && (
-          <span
-            className="text-info ms-auto flex items-center gap-1"
-            title="Tables this base links to"
-            data-localize-tooltip=""
-          >
+          <span className="text-info ms-auto flex items-center gap-1" title={t('dataTableLinkedTables')}>
             {/*
              * Decorative: the linked table names are rendered as buttons right
              * beside it and the span's own title names the group.
@@ -674,29 +680,28 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                       <input
                         className="text-text min-w-0 flex-grow bg-transparent px-2 py-1 text-start font-semibold outline-none"
                         dir="auto"
+                        aria-label={t('dataTableColumnName', { number: c + 1 })}
                         defaultValue={col}
                         key={`hi-${c}-${col}`}
                         onBlur={(e) => setHeader(c, e.target.value)}
                       />
                       <button
-                        aria-label={`Sort by this column (${sortStateLabel(sortDirectionFor(c))})`}
+                        aria-label={t(sortLabelKey[sortDirectionFor(c) ?? 'none'])}
                         className="text-passive-1 hover:text-info flex items-center px-1"
                         onClick={() => toggleSort(c)}
-                        title="Sort by this column"
-                        data-localize-tooltip=""
+                        title={t('dataTableSort')}
                         type="button"
                       >
                         <SortIndicatorIcon direction={sortDirectionFor(c)} />
                       </button>
                       <button
-                        aria-label={keyColumn === c ? 'Primary/label column' : 'Set as primary/label column'}
+                        aria-label={t(keyColumn === c ? 'dataTablePrimary' : 'dataTableSetPrimary')}
                         aria-pressed={keyColumn === c}
                         className={`hover:text-info flex items-center px-1 ${
                           keyColumn === c ? 'text-info' : 'text-passive-2'
                         }`}
                         onClick={() => setKeyColumn(c)}
-                        title={keyColumn === c ? 'Primary/label column' : 'Set as primary/label column'}
-                        data-localize-tooltip=""
+                        title={t(keyColumn === c ? 'dataTablePrimary' : 'dataTableSetPrimary')}
                         type="button"
                       >
                         {/*
@@ -709,24 +714,22 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                         {keyColumn === c ? <Icon type="star-filled" size="small" /> : <Icon type="star" size="small" />}
                       </button>
                       <button
-                        aria-label="Configure link to another table"
+                        aria-label={t('dataTableConfigureLink')}
                         aria-expanded={linkConfigCol === c}
                         className={`hover:text-info flex items-center px-1 ${
                           isLinkColumn(c) ? 'text-info' : linkConfigCol === c ? 'text-info' : 'text-passive-2'
                         }`}
                         onClick={() => setLinkConfigCol((v) => (v === c ? null : c))}
-                        title="Configure link (foreign key) to another table"
-                        data-localize-tooltip=""
+                        title={t('dataTableLinkHelp')}
                         type="button"
                       >
                         <Icon type="link" size="small" />
                       </button>
                       <button
-                        aria-label="Delete column"
+                        aria-label={t('deleteColumn')}
                         className="text-passive-1 hover:text-danger flex items-center px-1"
                         onClick={() => removeColumn(c)}
-                        title="Delete column"
-                        data-localize-tooltip=""
+                        title={t('deleteColumn')}
                         type="button"
                       >
                         <Icon type="close" size="small" />
@@ -737,18 +740,21 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                         className="border-border bg-default text-passive-1 rounded border px-1 py-px text-[10px] tracking-wide uppercase outline-none disabled:opacity-50"
                         value={typeSettingAt(data, c)}
                         onChange={(e) => setColumnType(c, e.target.value as ColumnTypeSetting)}
-                        title={isLinkColumn(c) ? 'Type ignored for link columns' : 'Column type'}
-                        data-localize-tooltip=""
+                        title={t(isLinkColumn(c) ? 'dataTableIgnoredType' : 'dataTableColumnType')}
                         disabled={isLinkColumn(c)}
                       >
-                        <option value="auto">Auto · {TYPE_LABEL[effectiveTypes[c] ?? 'text']}</option>
-                        {COLUMN_TYPES.map((t) => (
-                          <option key={t} value={t}>
-                            {TYPE_LABEL[t]}
+                        <option value="auto">
+                          {t('dataTableAuto', { type: t(TYPE_LABEL_KEY[effectiveTypes[c] ?? 'text']) })}
+                        </option>
+                        {COLUMN_TYPES.map((type) => (
+                          <option key={type} value={type}>
+                            {t(TYPE_LABEL_KEY[type])}
                           </option>
                         ))}
                       </select>
-                      {isLinkColumn(c) && <span className="text-info text-[10px] tracking-wide uppercase">Link</span>}
+                      {isLinkColumn(c) && (
+                        <span className="text-info text-[10px] tracking-wide uppercase">{t('dataTableLink')}</span>
+                      )}
                     </div>
                     {linkConfigCol === c && (
                       <div className="border-border bg-default text-passive-1 flex flex-col gap-1 border-t px-2 py-1 text-[11px] font-normal normal-case">
@@ -756,13 +762,13 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                           const cfg = linkConfigAt(links, c)
                           const targets = otherTables
                           if (targets.length === 0) {
-                            return <span>No other data tables in this note to link to.</span>
+                            return <span>{t('dataTableNoTargets')}</span>
                           }
                           const targetTable = cfg ? tableMap.get(cfg.targetTableId) : undefined
                           return (
                             <>
                               <label className="flex items-center justify-between gap-1">
-                                <span>Link to</span>
+                                <span>{t('dataTableLinkTo')}</span>
                                 <select
                                   className="border-border bg-default text-foreground min-w-0 flex-grow rounded border px-1 py-px outline-none"
                                   value={cfg?.targetTableId ?? ''}
@@ -777,7 +783,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                                     setLink(c, { targetTableId: id, targetKeyColumn: kc, displayColumn: kc })
                                   }}
                                 >
-                                  <option value="">— none (plain column) —</option>
+                                  <option value="">{t('dataTablePlainColumn')}</option>
                                   {targets.map((t) => (
                                     <option key={t.id} value={t.id}>
                                       {tableLabel(t.id)}
@@ -788,7 +794,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                               {cfg && targetTable && (
                                 <>
                                   <label className="flex items-center justify-between gap-1">
-                                    <span>Key column</span>
+                                    <span>{t('dataTableKeyColumn')}</span>
                                     <select
                                       className="border-border bg-default text-foreground min-w-0 flex-grow rounded border px-1 py-px outline-none"
                                       value={cfg.targetKeyColumn}
@@ -796,13 +802,13 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                                     >
                                       {targetTable.columns.map((name, i) => (
                                         <option key={i} value={i}>
-                                          {name || `Column ${i + 1}`}
+                                          {name || t('dataTableColumnName', { number: i + 1 })}
                                         </option>
                                       ))}
                                     </select>
                                   </label>
                                   <label className="flex items-center justify-between gap-1">
-                                    <span>Display column</span>
+                                    <span>{t('dataTableDisplayColumn')}</span>
                                     <select
                                       className="border-border bg-default text-foreground min-w-0 flex-grow rounded border px-1 py-px outline-none"
                                       value={cfg.displayColumn ?? cfg.targetKeyColumn}
@@ -810,7 +816,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                                     >
                                       {targetTable.columns.map((name, i) => (
                                         <option key={i} value={i}>
-                                          {name || `Column ${i + 1}`}
+                                          {name || t('dataTableColumnName', { number: i + 1 })}
                                         </option>
                                       ))}
                                     </select>
@@ -826,7 +832,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                       <div className="px-2 pb-1">
                         <input
                           className="border-border bg-default text-foreground focus:border-info w-full rounded border px-1 py-px text-xs font-normal outline-none"
-                          placeholder="Filter…"
+                          placeholder={t('dataTableFilter')}
                           value={filterFor(c)}
                           onChange={(e) => {
                             const next = [...filters]
@@ -899,7 +905,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                           } ${raw.trim().length === 0 ? 'text-passive-2' : 'text-foreground'}`}
                           onClick={() => setEditing({ row: idx, col: c })}
                         >
-                          {raw.trim().length === 0 ? ' ' : formatCellValue(raw, type)}
+                          {raw.trim().length === 0 ? ' ' : formatValue(raw, type)}
                         </button>
                       )}
                     </td>
@@ -907,11 +913,10 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                 })}
                 <td className="border-border border text-center align-middle">
                   <button
-                    aria-label="Delete row"
+                    aria-label={t('deleteRow')}
                     className="text-passive-1 hover:text-danger flex w-full items-center justify-center px-1"
                     onClick={() => removeRow(idx)}
-                    title="Delete row"
-                    data-localize-tooltip=""
+                    title={t('deleteRow')}
                     type="button"
                   >
                     <Icon type="close" size="small" />
@@ -922,7 +927,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
             {pagedRows.length === 0 && (
               <tr>
                 <td className="text-passive-1 px-2 py-3 text-center text-sm" colSpan={columns.length + 1}>
-                  No matching rows
+                  {t('dataTableNoRows')}
                 </td>
               </tr>
             )}
@@ -932,12 +937,13 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
 
       <div className="border-border text-passive-1 flex flex-wrap items-center gap-2 border-t px-2 py-1 text-xs">
         <span>
-          {sortedRows.length} {sortedRows.length === 1 ? 'row' : 'rows'}
-          {sortedRows.length !== rows.length ? ` (of ${rows.length})` : ''}
+          {sortedRows.length === rows.length
+            ? t('dataTableRowsTotal', { count: rows.length })
+            : t('dataTableRowsFiltered', { visible: sortedRows.length, total: rows.length })}
         </span>
         <div className="ms-auto flex items-center gap-2">
           <label className="flex items-center gap-1">
-            Rows
+            {t('dataTablePerPage')}
             <select
               className="border-border bg-default rounded border px-1 py-px outline-none"
               value={rowsPerPage}
@@ -945,7 +951,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
             >
               {PAGE_SIZES.map((size) => (
                 <option key={size} value={size}>
-                  {size === 0 ? 'All' : size}
+                  {size === 0 ? t('checklistTotalAll') : size}
                 </option>
               ))}
             </select>
@@ -957,7 +963,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                * content was a single-glyph character, so the names below are new.
                */}
               <button
-                aria-label="Previous page"
+                aria-label={t('settings:adminUserTablePrevious')}
                 className="hover:bg-contrast flex items-center rounded px-2 py-0.5 disabled:opacity-40"
                 onClick={() => setPage(Math.max(0, currentPage - 1))}
                 disabled={currentPage === 0}
@@ -969,7 +975,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                 {currentPage + 1} / {totalPages}
               </span>
               <button
-                aria-label="Next page"
+                aria-label={t('settings:adminUserTableNext')}
                 className="hover:bg-contrast flex items-center rounded px-2 py-0.5 disabled:opacity-40"
                 onClick={() => setPage(Math.min(totalPages - 1, currentPage + 1))}
                 disabled={currentPage >= totalPages - 1}
@@ -986,19 +992,19 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
         <div className="border-border border-t p-2">
           <div className="text-passive-1 mb-2 flex flex-wrap items-center gap-2 text-xs">
             <label className="flex items-center gap-1">
-              Type
+              {t('dataTableChartType')}
               <select
                 className="border-border bg-default rounded border px-1 py-px outline-none"
                 value={chart.type}
                 onChange={(e) => setChart({ ...chart, type: e.target.value as DataTableChartType })}
               >
-                <option value="bar">Bar</option>
-                <option value="line">Line</option>
-                <option value="pie">Pie</option>
+                <option value="bar">{t('dataTableBar')}</option>
+                <option value="line">{t('dataTableLine')}</option>
+                <option value="pie">{t('dataTablePie')}</option>
               </select>
             </label>
             <label className="flex items-center gap-1">
-              {chart.type === 'pie' ? 'Labels' : 'X axis'}
+              {t(chart.type === 'pie' ? 'dataTableLabels' : 'dataTableXAxis')}
               <select
                 className="border-border bg-default rounded border px-1 py-px outline-none"
                 value={chart.xColumn}
@@ -1006,13 +1012,13 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
               >
                 {columns.map((name, c) => (
                   <option key={c} value={c}>
-                    {name || `Column ${c + 1}`}
+                    {name || t('dataTableColumnName', { number: c + 1 })}
                   </option>
                 ))}
               </select>
             </label>
             <div className="flex items-center gap-1">
-              <span>{chart.type === 'pie' ? 'Value' : 'Series'}</span>
+              <span>{t(chart.type === 'pie' ? 'dataTableValue' : 'dataTableSeries')}</span>
               {columns.map((name, c) => (
                 <label key={c} className="flex items-center gap-0.5">
                   <input
@@ -1032,7 +1038,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
                       }
                     }}
                   />
-                  {name || `Column ${c + 1}`}
+                  {name || t('dataTableColumnName', { number: c + 1 })}
                 </label>
               ))}
             </div>
@@ -1045,7 +1051,7 @@ export function DataTableComponent({ data, nodeKey }: { data: DataTableData; nod
               config={chart}
             />
           ) : (
-            <div className="text-passive-1 p-3 text-sm">Pick at least one series column to chart.</div>
+            <div className="text-passive-1 p-3 text-sm">{t('dataTableSelectSeries')}</div>
           )}
         </div>
       )}
@@ -1112,8 +1118,14 @@ export class DataTableNode extends DecoratorNode<React.JSX.Element> {
   }
 }
 
-export function $createDataTableNode(data: DataTableData = DEFAULT_DATATABLE): DataTableNode {
-  return new DataTableNode(data)
+export function $createDataTableNode(data?: DataTableData): DataTableNode {
+  if (data) {
+    return new DataTableNode(data)
+  }
+  const columns = i18next.isInitialized
+    ? [i18next.t('notes:nameLabel'), i18next.t('editor:trackedChangesStatusFilter'), i18next.t('navigation:notes')]
+    : DEFAULT_DATATABLE.columns
+  return new DataTableNode({ ...clone(DEFAULT_DATATABLE), columns: [...columns] })
 }
 
 export function $isDataTableNode(node: LexicalNode | null | undefined): node is DataTableNode {

@@ -131,38 +131,54 @@ export const detectColumnType = (values: string[]): ColumnType => {
   return 'text'
 }
 
-export const formatCellValue = (raw: string, type: ColumnType, locale?: string): string => {
-  if (raw.trim().length === 0) {
-    return ''
-  }
-  switch (type) {
-    case 'number': {
-      const n = parseNumberValue(raw)
-      return n === null ? raw : new Intl.NumberFormat(locale, { maximumFractionDigits: 20 }).format(n)
+export function createDataTableCellFormatter(locale?: string, booleanLabels = { yes: 'Yes', no: 'No' }) {
+  let number: Intl.NumberFormat | undefined
+  let currency: Intl.NumberFormat | undefined
+  let date: Intl.DateTimeFormat | undefined
+  return (raw: string, type: ColumnType): string => {
+    if (raw.trim().length === 0) {
+      return ''
     }
-    case 'currency': {
-      const parsed = parseCurrencyValue(raw)
-      if (!parsed) {
-        return raw
+    switch (type) {
+      case 'number': {
+        const value = parseNumberValue(raw)
+        if (value === null) {
+          return raw
+        }
+        number ??= new Intl.NumberFormat(locale, { maximumFractionDigits: 20 })
+        return number.format(value)
       }
-      const formatted = new Intl.NumberFormat(locale, {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      }).format(Math.abs(parsed.value))
-      return parsed.value < 0 ? `-${parsed.symbol}${formatted}` : `${parsed.symbol}${formatted}`
+      case 'currency': {
+        const parsed = parseCurrencyValue(raw)
+        if (!parsed) {
+          return raw
+        }
+        currency ??= new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        const amount = currency.format(Math.abs(parsed.value))
+        return `${parsed.value < 0 ? '-' : ''}${parsed.symbol}${amount}`
+      }
+      case 'date': {
+        const value = parseDateValue(raw)
+        if (!value) {
+          return raw
+        }
+        date ??= new Intl.DateTimeFormat(locale)
+        return date.format(value)
+      }
+      case 'boolean': {
+        const value = parseBooleanValue(raw)
+        return value === null ? raw : value ? booleanLabels.yes : booleanLabels.no
+      }
+      default:
+        return raw
     }
-    case 'date': {
-      const date = parseDateValue(raw)
-      return date ? new Intl.DateTimeFormat(locale).format(date) : raw
-    }
-    case 'boolean': {
-      const bool = parseBooleanValue(raw)
-      return bool === null ? raw : bool ? 'Yes' : 'No'
-    }
-    default:
-      return raw
   }
 }
+
+const defaultCellFormatter = createDataTableCellFormatter()
+
+export const formatCellValue = (raw: string, type: ColumnType, locale?: string): string =>
+  (locale ? createDataTableCellFormatter(locale) : defaultCellFormatter)(raw, type)
 
 /** Numeric value used for sorting/charting; NaN when not parseable as the type. */
 export const numericValue = (raw: string, type: ColumnType): number => {

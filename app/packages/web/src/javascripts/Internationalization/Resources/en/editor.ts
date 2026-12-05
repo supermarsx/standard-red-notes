@@ -10,6 +10,7 @@ import assistantExtras from './assistantExtras'
 import layoutExtras from './layoutExtras'
 import checklistTotals from './checklistTotals'
 import checklistSettings from './checklistSettings'
+import dataTable from './dataTable'
 import tableOfContents from './tableOfContents'
 import exportNotes from './exportNotes'
 import typographyStyleEditor from './typographyStyleEditor'
@@ -21,6 +22,7 @@ const editor = {
   ...checklistTotals,
   ...checklistSettings,
   ...tableOfContents,
+  ...dataTable,
   ...exportNotes,
   ...typographyStyleEditor,
   ...styleGallery,
