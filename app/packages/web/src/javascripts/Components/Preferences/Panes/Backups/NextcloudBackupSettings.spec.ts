@@ -28,19 +28,20 @@ describe('NextcloudBackupSettingName', () => {
 
 describe('getNextcloudBackupValidationError', () => {
   it.each([
-    [{ url: 'http://cloud.example' }, /require HTTPS/],
-    [{ url: 'https://user:password@cloud.example' }, /Remove credentials/],
-    [{ url: 'https://cloud.example?tenant=one' }, /without a query/],
-    [{ url: 'https://cloud.example#settings' }, /without a query/],
-    [{ folder: 'Backups//Notes' }, /safe folder path/],
-    [{ folder: 'Backups/../Notes' }, /safe folder path/],
-    [{ appPassword: ' password ' }, /leading or trailing whitespace/],
-    [{ url: '' }, /HTTPS Nextcloud base URL/],
-    [{ appPassword: '', appPasswordIsSet: false }, /dedicated, low-privilege/],
-  ] as Array<[Partial<NextcloudBackupDraft>, RegExp]>)(
+    [{ url: 'not a URL' }, 'nextcloudBackupErrorInvalidUrl'],
+    [{ url: 'http://cloud.example' }, 'nextcloudBackupErrorHttps'],
+    [{ url: 'https://user:password@cloud.example' }, 'nextcloudBackupErrorCredentialsInUrl'],
+    [{ url: 'https://cloud.example?tenant=one' }, 'nextcloudBackupErrorQueryOrFragment'],
+    [{ url: 'https://cloud.example#settings' }, 'nextcloudBackupErrorQueryOrFragment'],
+    [{ folder: 'Backups//Notes' }, 'nextcloudBackupErrorFolder'],
+    [{ folder: 'Backups/../Notes' }, 'nextcloudBackupErrorFolder'],
+    [{ appPassword: ' password ' }, 'nextcloudBackupErrorPasswordWhitespace'],
+    [{ url: '' }, 'nextcloudBackupErrorMissingUrl'],
+    [{ appPassword: '', appPasswordIsSet: false }, 'nextcloudBackupErrorMissingPassword'],
+  ] as Array<[Partial<NextcloudBackupDraft>, ReturnType<typeof getNextcloudBackupValidationError>]>)(
     'rejects unsafe or incomplete configuration %#',
     (change, error) => {
-      expect(getNextcloudBackupValidationError({ ...completeDraft, ...change })).toMatch(error)
+      expect(getNextcloudBackupValidationError({ ...completeDraft, ...change })).toBe(error)
     },
   )
 
@@ -223,7 +224,7 @@ describe('saveNextcloudBackupSettings', () => {
     expect(result).toMatchObject({
       success: false,
       effectiveFrequency: NextcloudBackupFrequency.Disabled,
-      validationError: expect.stringMatching(/HTTPS/),
+      validationError: 'nextcloudBackupErrorHttps',
     })
     expect(update).not.toHaveBeenCalled()
   })

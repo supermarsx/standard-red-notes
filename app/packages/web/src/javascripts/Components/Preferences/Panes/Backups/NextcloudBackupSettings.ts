@@ -35,10 +35,10 @@ export type SaveNextcloudBackupSettingsResult = {
   appPasswordSaved: boolean
   effectiveFrequency: NextcloudFrequency
   failedSetting?: string
-  validationError?: string
+  validationError?: ReturnType<typeof getNextcloudBackupValidationError>
 }
 
-export function getNextcloudBackupValidationError(draft: NextcloudBackupDraft): string | undefined {
+export function getNextcloudBackupValidationError(draft: NextcloudBackupDraft) {
   const url = draft.url.trim()
   const folder = draft.folder.trim()
   const suppliedPassword = draft.appPassword
@@ -49,16 +49,16 @@ export function getNextcloudBackupValidationError(draft: NextcloudBackupDraft): 
     try {
       parsed = new URL(url)
     } catch {
-      return 'Enter a valid Nextcloud base URL.'
+      return 'nextcloudBackupErrorInvalidUrl'
     }
     if (parsed.protocol !== 'https:') {
-      return 'Nextcloud backups require HTTPS; HTTP would expose the app password.'
+      return 'nextcloudBackupErrorHttps'
     }
     if (parsed.username !== '' || parsed.password !== '') {
-      return 'Remove credentials from the Nextcloud URL and use the app-password field.'
+      return 'nextcloudBackupErrorCredentialsInUrl'
     }
     if (parsed.search !== '' || parsed.hash !== '' || /[?#]/.test(url)) {
-      return 'Use the final Nextcloud base URL without a query or fragment.'
+      return 'nextcloudBackupErrorQueryOrFragment'
     }
   }
 
@@ -74,20 +74,20 @@ export function getNextcloudBackupValidationError(draft: NextcloudBackupDraft): 
           containsControlCharacter(segment),
       )
     ) {
-      return 'Use a safe folder path without empty, dot, dot-dot, backslash, or control-character segments.'
+      return 'nextcloudBackupErrorFolder'
     }
   }
 
   if (suppliedPassword !== '' && suppliedPassword.trim() !== suppliedPassword) {
-    return 'Remove leading or trailing whitespace from the app password.'
+    return 'nextcloudBackupErrorPasswordWhitespace'
   }
 
   if (isEnabled) {
     if (url === '') {
-      return 'Enter the final HTTPS Nextcloud base URL before enabling backups.'
+      return 'nextcloudBackupErrorMissingUrl'
     }
     if (!draft.appPasswordIsSet && suppliedPassword === '') {
-      return 'Enter a dedicated, low-privilege Nextcloud app password before enabling backups.'
+      return 'nextcloudBackupErrorMissingPassword'
     }
   }
 

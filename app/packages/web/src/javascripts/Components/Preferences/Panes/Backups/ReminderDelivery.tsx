@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { ToastType, addToast } from '@standardnotes/toast'
+import { useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
+import i18n from '@/Internationalization/i18n'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
@@ -14,10 +16,6 @@ import {
   DELIVERY_CHANNELS,
   DeliveryChannel,
   PublishedReminder,
-  channelLabel,
-  destinationHint,
-  destinationLabel,
-  destinationPlaceholder,
   getDeliveryConfig,
   getReminderDeliveryConfig,
   getReminderDeliveryOptIn,
@@ -31,12 +29,26 @@ type Props = {
   application: WebApplication
 }
 
-const formatDateTime = (iso: string): string => {
-  const date = new Date(iso)
-  return Number.isNaN(date.getTime()) ? 'Unknown' : date.toLocaleString()
-}
+const destinationFields = {
+  whatsapp: {
+    label: 'reminderDeliveryPhone',
+    hint: 'reminderDeliveryPhoneHelp',
+    placeholder: '+15551234567',
+  },
+  telegram: {
+    label: 'reminderDeliveryTelegramId',
+    hint: 'reminderDeliveryTelegramHelp',
+    placeholder: '123456789',
+  },
+  email: {
+    label: 'reminderDeliveryEmail',
+    hint: 'reminderDeliveryEmailHelp',
+    placeholder: 'you@example.com',
+  },
+} as const satisfies Record<DeliveryChannel, { label: string; hint: string; placeholder: string }>
 
 const ReminderDelivery = ({ application }: Props) => {
+  const { t } = useTranslation(['settings', 'account', 'common'])
   const hasAccount = application.hasAccount()
 
   const [isLoading, setIsLoading] = useState(false)
@@ -52,6 +64,8 @@ const ReminderDelivery = ({ application }: Props) => {
 
   const destinationError =
     destination.trim().length > 0 || destinationTouched ? validateDestination(channel, destination) : null
+  const destinationField = destinationFields[channel]
+  const channelLabels = { whatsapp: 'WhatsApp', telegram: 'Telegram', email: t('account:email') }
 
   const load = useCallback(async () => {
     if (!hasAccount) {
@@ -93,7 +107,7 @@ const ReminderDelivery = ({ application }: Props) => {
     const ok = await setReminderDeliveryOptIn(application, next)
     if (!ok) {
       setOptIn(!next)
-      addToast({ type: ToastType.Error, message: 'Failed to update reminder delivery opt-in.' })
+      addToast({ type: ToastType.Error, message: i18n.t('settings:reminderDeliveryOptInFailed') })
       return
     }
     // Opting in unlocks the server delivery config; opting out disables delivery.
@@ -117,7 +131,7 @@ const ReminderDelivery = ({ application }: Props) => {
     if (deliveryEnabled) {
       const error = validateDestination(channel, trimmed)
       if (error) {
-        addToast({ type: ToastType.Error, message: error })
+        addToast({ type: ToastType.Error, message: i18n.t(`settings:${error}`) })
         return
       }
     }
@@ -129,13 +143,13 @@ const ReminderDelivery = ({ application }: Props) => {
         enabled: deliveryEnabled,
       })
       if (!saved) {
-        addToast({ type: ToastType.Error, message: 'Failed to save reminder delivery settings.' })
+        addToast({ type: ToastType.Error, message: i18n.t('settings:reminderDeliverySaveFailed') })
         return
       }
       setChannel(saved.channel)
       setDestination(saved.destination)
       setDeliveryEnabled(saved.enabled)
-      addToast({ type: ToastType.Success, message: 'Reminder delivery settings saved.' })
+      addToast({ type: ToastType.Success, message: i18n.t('settings:reminderDeliverySaved') })
       setPublished(await listPublishedReminders(application))
     } finally {
       setSaving(false)
@@ -149,67 +163,56 @@ const ReminderDelivery = ({ application }: Props) => {
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Reminder delivery</Title>
-        <Text className="mb-3">
-          When a reminder is due, the server can deliver it over WhatsApp, Telegram, or email. Unlike in-app reminders
-          &mdash; which stay end-to-end encrypted in your note &mdash; a reminder delivered this way has its time and
-          text sent to the server in plaintext (it leaves end-to-end encryption) so it can be delivered. While delivery
-          is enabled below, every reminder you set or update is published to the server for delivery; turn delivery off
-          to stop sharing new reminders. Your notes themselves always stay encrypted. Delivery also requires your server
-          operator to have enabled and configured this feature. Turning account access off cancels pending deliveries
-          when they have not already reached a provider, then erases the server&apos;s published reminder history and
-          saved destination.
-        </Text>
+        <Title>{t('reminderDeliveryTitle')}</Title>
+        <Text className="mb-3">{t('reminderDeliveryDescription')}</Text>
 
         {isLoading ? (
-          <Spinner className="mt-2 h-4 w-4" />
+          <Spinner className="mt-2 h-4 w-4" label={t('common:loading')} />
         ) : !serverEnabled && !optIn ? (
-          <Text className="mt-2">Reminder delivery is not enabled on this server.</Text>
+          <Text className="mt-2">{t('reminderDeliveryUnavailable')}</Text>
         ) : (
           <>
-            {!serverEnabled && (
-              <Text className="mb-3">
-                The operator has disabled new reminder delivery. You can still revoke your existing opt-in and erase its
-                server-readable data below.
-              </Text>
-            )}
+            {!serverEnabled && <Text className="mb-3">{t('reminderDeliveryRevocationOnly')}</Text>}
             <div className="flex items-center justify-between">
               <div className="flex flex-col">
-                <Subtitle>Allow reminder delivery</Subtitle>
-                <Text>
-                  Turn this off to cancel pending work and erase published reminder text, history, and the saved
-                  destination from the server. A delivery already in flight must finish before opt-out can complete.
-                </Text>
+                <Subtitle>{t('reminderDeliveryOptIn')}</Subtitle>
+                <Text>{t('reminderDeliveryOptInHelp')}</Text>
               </div>
-              <Switch onChange={() => void handleToggleOptIn()} checked={optIn} />
+              <Switch
+                aria-label={t('reminderDeliveryOptIn')}
+                onChange={() => void handleToggleOptIn()}
+                checked={optIn}
+              />
             </div>
 
             {serverEnabled && optIn && (
               <div className="mt-4 flex flex-col gap-3">
                 <div className="flex flex-col">
-                  <Subtitle>Delivery channel</Subtitle>
-                  <div className="mt-1 flex flex-col">
+                  <Subtitle>{t('reminderDeliveryChannel')}</Subtitle>
+                  <div className="mt-1 flex flex-col" role="radiogroup" aria-label={t('reminderDeliveryChannel')}>
                     {DELIVERY_CHANNELS.map((option) => (
                       <label key={option} className="flex items-center text-sm">
                         <input
-                          className="mr-2"
+                          className="me-2"
                           type="radio"
                           name="reminder-delivery-channel"
                           checked={channel === option}
                           onChange={() => setChannel(option)}
                           disabled={saving}
                         />
-                        {channelLabel(option)}
+                        {channelLabels[option]}
                       </label>
                     ))}
                   </div>
                 </div>
 
                 <div className="flex flex-col">
-                  <Subtitle>{destinationLabel(channel)}</Subtitle>
+                  <Subtitle>{t(destinationField.label)}</Subtitle>
                   <DecoratedInput
                     className={{ container: 'mt-1' }}
-                    placeholder={destinationPlaceholder(channel)}
+                    aria-label={t(destinationField.label)}
+                    dir="ltr"
+                    placeholder={destinationField.placeholder}
                     value={destination}
                     onChange={(value) => {
                       setDestination(value)
@@ -217,16 +220,17 @@ const ReminderDelivery = ({ application }: Props) => {
                     }}
                     disabled={saving}
                   />
-                  <Text className="text-passive-0 mt-1">{destinationHint(channel)}</Text>
-                  {destinationError && <Text className="text-danger mt-1">{destinationError}</Text>}
+                  <Text className="text-passive-0 mt-1">{t(destinationField.hint)}</Text>
+                  {destinationError && <Text className="text-danger mt-1">{t(destinationError)}</Text>}
                 </div>
 
                 <div className="flex items-center justify-between">
                   <div className="flex flex-col">
-                    <Subtitle>Enable delivery</Subtitle>
-                    <Text>Deliver due reminders you publish to the channel above.</Text>
+                    <Subtitle>{t('reminderDeliveryEnable')}</Subtitle>
+                    <Text>{t('reminderDeliveryEnableHelp')}</Text>
                   </div>
                   <Switch
+                    aria-label={t('reminderDeliveryEnable')}
                     onChange={() => setDeliveryEnabled((current) => !current)}
                     checked={deliveryEnabled}
                     disabled={saving}
@@ -234,33 +238,45 @@ const ReminderDelivery = ({ application }: Props) => {
                 </div>
 
                 <div>
-                  <Button label="Save" primary disabled={saving} onClick={handleSave} />
+                  <Button label={t('common:save')} primary disabled={saving} onClick={handleSave} />
                 </div>
 
                 <div className="mt-2">
-                  <Subtitle>Reminders published for delivery</Subtitle>
-                  <Text className="text-passive-0 mb-1">
-                    These are the reminders currently shared with the server for delivery.
-                  </Text>
+                  <Subtitle>{t('reminderDeliveryPublished')}</Subtitle>
+                  <Text className="text-passive-0 mb-1">{t('reminderDeliveryPublishedHelp')}</Text>
                   {published.length === 0 ? (
-                    <Text className="mt-1">No reminders have been published for delivery.</Text>
+                    <Text className="mt-1">{t('reminderDeliveryEmpty')}</Text>
                   ) : (
-                    published.map((reminder) => (
-                      <div
-                        key={reminder.id}
-                        className="border-border mt-2 flex flex-row items-center justify-between rounded border border-solid p-3"
-                      >
-                        <div className="flex min-w-0 flex-col">
-                          <span className="text-base font-medium break-words lg:text-sm">{reminder.message}</span>
-                          <span className="text-passive-0 text-sm break-words lg:text-xs">
-                            Due: {formatDateTime(reminder.dueAtUtc)}
-                          </span>
-                          <span className="text-passive-0 text-sm break-words lg:text-xs">
-                            {reminder.sent ? 'Delivered' : reminder.error ? `Pending — ${reminder.error}` : 'Pending'}
-                          </span>
+                    published.map((reminder) => {
+                      const date = new Date(reminder.dueAtUtc)
+                      const formattedDate = Number.isNaN(date.getTime())
+                        ? t('reminderDeliveryUnknownDate')
+                        : date.toLocaleString(i18n.resolvedLanguage)
+                      return (
+                        <div
+                          key={reminder.id}
+                          className="border-border mt-2 flex flex-row items-center justify-between rounded border border-solid p-3"
+                        >
+                          <div className="flex min-w-0 flex-col">
+                            <span className="text-base font-medium break-words lg:text-sm" dir="auto">
+                              {reminder.message}
+                            </span>
+                            <span className="text-passive-0 text-sm break-words lg:text-xs">
+                              {t('reminderDeliveryDue', { date: `\u2068${formattedDate}\u2069` })}
+                            </span>
+                            <span className="text-passive-0 text-sm break-words lg:text-xs">
+                              {t(reminder.sent ? 'reminderDeliveryDelivered' : 'reminderDeliveryPending')}
+                              {!reminder.sent && reminder.error && (
+                                <>
+                                  {' '}
+                                  — <bdi>{reminder.error}</bdi>
+                                </>
+                              )}
+                            </span>
+                          </div>
                         </div>
-                      </div>
-                    ))
+                      )
+                    })
                   )}
                 </div>
               </div>

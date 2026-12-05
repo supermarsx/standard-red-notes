@@ -67,82 +67,34 @@ export type PublishedReminder = {
 
 // ---- pure helpers (unit-tested) ----
 
-/** Human label for a channel. */
-export function channelLabel(channel: DeliveryChannel): string {
-  switch (channel) {
-    case 'whatsapp':
-      return 'WhatsApp'
-    case 'telegram':
-      return 'Telegram'
-    case 'email':
-      return 'Email'
-  }
-}
-
-/** Label for the destination field, appropriate to the channel. */
-export function destinationLabel(channel: DeliveryChannel): string {
-  switch (channel) {
-    case 'whatsapp':
-      return 'Phone number'
-    case 'telegram':
-      return 'Telegram chat ID'
-    case 'email':
-      return 'Email address'
-  }
-}
-
-/** Placeholder text for the destination field, appropriate to the channel. */
-export function destinationPlaceholder(channel: DeliveryChannel): string {
-  switch (channel) {
-    case 'whatsapp':
-      return '+15551234567'
-    case 'telegram':
-      return '123456789'
-    case 'email':
-      return 'you@example.com'
-  }
-}
-
-/** One-line helper text explaining what to enter for the channel. */
-export function destinationHint(channel: DeliveryChannel): string {
-  switch (channel) {
-    case 'whatsapp':
-      return 'Your phone number in international format, with country code (e.g. +15551234567).'
-    case 'telegram':
-      return 'The numeric chat ID of your chat with the server’s Telegram bot (message the bot, then use a tool like @userinfobot to find your ID).'
-    case 'email':
-      return 'The email address reminders should be sent to. It does not have to be your account email.'
-  }
-}
-
 /**
  * Light client-side validation of a destination for a channel. Returns an error
- * message when invalid, or null when acceptable. The server is authoritative;
+ * translation key when invalid, or null when acceptable. The server is authoritative;
  * this only catches obvious mistakes before a round-trip.
  */
-export function validateDestination(channel: DeliveryChannel, destination: string): string | null {
+export function validateDestination(channel: DeliveryChannel, destination: string) {
   const value = destination.trim()
   if (value.length === 0) {
-    return `A ${destinationLabel(channel).toLowerCase()} is required.`
+    return 'reminderDeliveryDestinationRequired'
   }
   switch (channel) {
     case 'whatsapp': {
       // E.164-ish: optional leading +, 7–15 digits.
       if (!/^\+?[0-9]{7,15}$/.test(value)) {
-        return 'Enter a valid phone number in international format, e.g. +15551234567.'
+        return 'reminderDeliveryInvalidPhone'
       }
       return null
     }
     case 'telegram': {
       // Telegram chat ids are numeric (may be negative for groups).
       if (!/^-?[0-9]{1,20}$/.test(value)) {
-        return 'Enter a numeric Telegram chat ID.'
+        return 'reminderDeliveryInvalidTelegram'
       }
       return null
     }
     case 'email': {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-        return 'Enter a valid email address.'
+        return 'reminderDeliveryInvalidEmail'
       }
       return null
     }

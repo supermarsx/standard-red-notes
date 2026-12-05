@@ -1,9 +1,5 @@
 import { WebApplication } from '@/Application/WebApplication'
 import {
-  channelLabel,
-  destinationHint,
-  destinationLabel,
-  destinationPlaceholder,
   isDeliveryChannel,
   maybePublishReminderForDelivery,
   maybeUnpublishReminderForDelivery,
@@ -13,35 +9,12 @@ import {
 } from './reminderDelivery'
 
 /**
- * Standard Red Notes: tests for the pure reminder-delivery helpers (channel
- * labels + destination validation) and for the automatic publish/unpublish gate
+ * Standard Red Notes: tests for the pure reminder-delivery helpers and for the automatic publish/unpublish gate
  * NotesController fires on every reminder save/clear. The remaining API/settings
  * wrappers are thin error-swallowing pass-throughs.
  */
 
 describe('reminderDelivery pure helpers', () => {
-  describe('channelLabel', () => {
-    it('maps each channel to a human label', () => {
-      expect(channelLabel('whatsapp')).toBe('WhatsApp')
-      expect(channelLabel('telegram')).toBe('Telegram')
-      expect(channelLabel('email')).toBe('Email')
-    })
-  })
-
-  describe('destinationLabel / destinationPlaceholder', () => {
-    it('gives a channel-appropriate label', () => {
-      expect(destinationLabel('whatsapp')).toBe('Phone number')
-      expect(destinationLabel('telegram')).toBe('Telegram chat ID')
-      expect(destinationLabel('email')).toBe('Email address')
-    })
-
-    it('gives a channel-appropriate placeholder', () => {
-      expect(destinationPlaceholder('whatsapp')).toContain('+')
-      expect(destinationPlaceholder('email')).toContain('@')
-      expect(destinationPlaceholder('telegram')).toMatch(/[0-9]/)
-    })
-  })
-
   describe('isDeliveryChannel', () => {
     it('accepts the three real channels and rejects anything else', () => {
       expect(isDeliveryChannel('whatsapp')).toBe(true)
@@ -55,14 +28,14 @@ describe('reminderDelivery pure helpers', () => {
 
   describe('validateDestination', () => {
     it('requires a non-empty destination', () => {
-      expect(validateDestination('whatsapp', '')).toMatch(/required/i)
-      expect(validateDestination('email', '   ')).toMatch(/required/i)
+      expect(validateDestination('whatsapp', '')).toBe('reminderDeliveryDestinationRequired')
+      expect(validateDestination('email', '   ')).toBe('reminderDeliveryDestinationRequired')
     })
 
     it('validates WhatsApp phone numbers', () => {
       expect(validateDestination('whatsapp', '+15551234567')).toBeNull()
       expect(validateDestination('whatsapp', '15551234567')).toBeNull()
-      expect(validateDestination('whatsapp', '+1 555 123')).not.toBeNull()
+      expect(validateDestination('whatsapp', '+1 555 123')).toBe('reminderDeliveryInvalidPhone')
       expect(validateDestination('whatsapp', 'abc')).not.toBeNull()
       expect(validateDestination('whatsapp', '123')).not.toBeNull()
     })
@@ -70,22 +43,14 @@ describe('reminderDelivery pure helpers', () => {
     it('validates Telegram chat ids as numeric (optionally negative)', () => {
       expect(validateDestination('telegram', '123456789')).toBeNull()
       expect(validateDestination('telegram', '-1001234567890')).toBeNull()
-      expect(validateDestination('telegram', '@handle')).not.toBeNull()
+      expect(validateDestination('telegram', '@handle')).toBe('reminderDeliveryInvalidTelegram')
       expect(validateDestination('telegram', '12.3')).not.toBeNull()
     })
 
     it('validates email addresses', () => {
       expect(validateDestination('email', 'you@example.com')).toBeNull()
-      expect(validateDestination('email', 'not-an-email')).not.toBeNull()
+      expect(validateDestination('email', 'not-an-email')).toBe('reminderDeliveryInvalidEmail')
       expect(validateDestination('email', 'a@b')).not.toBeNull()
-    })
-  })
-
-  describe('destinationHint', () => {
-    it('gives a channel-appropriate hint', () => {
-      expect(destinationHint('whatsapp')).toMatch(/country code/i)
-      expect(destinationHint('telegram')).toMatch(/chat id/i)
-      expect(destinationHint('email')).toMatch(/email address/i)
     })
   })
 })

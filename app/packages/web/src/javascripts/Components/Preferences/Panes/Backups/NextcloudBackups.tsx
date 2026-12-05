@@ -1,5 +1,6 @@
-import { STRING_FAILED_TO_UPDATE_USER_SETTING } from '@/Constants/Strings'
+import i18n from '@/Internationalization/i18n'
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { WebApplication } from '@/Application/WebApplication'
 import { observer } from 'mobx-react-lite'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -23,23 +24,28 @@ type Props = {
   application: WebApplication
 }
 
-const FREQUENCY_LABELS: Record<NextcloudFrequency, string> = {
-  disabled: 'No Nextcloud backups',
-  daily: 'Daily',
-  weekly: 'Weekly',
-  monthly: 'Monthly',
-}
+const frequencyLabels = {
+  disabled: 'nextcloudBackupDisabled',
+  daily: 'editor:scheduleRepeat_daily',
+  weekly: 'editor:scheduleRepeat_weekly',
+  monthly: 'editor:scheduleRepeat_monthly',
+} as const satisfies Record<NextcloudFrequency, string>
 
-const frequencyOptions: DropdownItem[] = (Object.keys(FREQUENCY_LABELS) as NextcloudFrequency[]).map((value) => ({
-  value,
-  label: FREQUENCY_LABELS[value],
-}))
+const nextcloudUrlExample = 'https://cloud.example.com'
+const nextcloudFolderExample = 'Backups/StandardNotes'
+
+type LoadError = 'nextcloudBackupSignIn' | 'nextcloudBackupLoadFailed'
+
+type SaveStatus =
+  | { type: 'success'; message: 'nextcloudBackupSavedDisabled' | 'nextcloudBackupSavedEnabled' }
+  | { type: 'error'; message: 'nextcloudBackupSaveFailedDisabled' | 'nextcloudBackupSaveFailedActive' }
 
 const NextcloudBackups = ({ application }: Props) => {
+  const { t } = useTranslation(['settings', 'common', 'editor'])
   const hasAccount = application.hasAccount()
   const [isLoading, setIsLoading] = useState(hasAccount)
   const [hasLoaded, setHasLoaded] = useState(false)
-  const [loadError, setLoadError] = useState<string | undefined>()
+  const [loadError, setLoadError] = useState<LoadError>()
   const [isSaving, setIsSaving] = useState(false)
   const [frequency, setFrequency] = useState<NextcloudFrequency>(NextcloudBackupFrequency.Disabled)
   const [persistedFrequency, setPersistedFrequency] = useState<NextcloudFrequency>(NextcloudBackupFrequency.Disabled)
@@ -47,7 +53,11 @@ const NextcloudBackups = ({ application }: Props) => {
   const [folder, setFolder] = useState('')
   const [appPassword, setAppPassword] = useState('')
   const [appPasswordIsSet, setAppPasswordIsSet] = useState(false)
-  const [saveStatus, setSaveStatus] = useState<{ type: 'success' | 'error'; message: string } | undefined>()
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>()
+  const frequencyOptions: DropdownItem[] = Object.values(NextcloudBackupFrequency).map((value) => ({
+    value,
+    label: t(frequencyLabels[value]),
+  }))
   const validationError = getNextcloudBackupValidationError({
     frequency,
     persistedFrequency,
@@ -59,7 +69,7 @@ const NextcloudBackups = ({ application }: Props) => {
 
   const load = useCallback(async () => {
     if (!application.sessions.getUser()) {
-      setLoadError('Sign in again before changing Nextcloud backup settings.')
+      setLoadError('nextcloudBackupSignIn')
       setHasLoaded(true)
       setIsLoading(false)
       return
@@ -85,7 +95,7 @@ const NextcloudBackups = ({ application }: Props) => {
       setHasLoaded(true)
     } catch (error) {
       console.error(error)
-      setLoadError('Could not load the active Nextcloud backup settings. No changes were made.')
+      setLoadError('nextcloudBackupLoadFailed')
     } finally {
       setIsLoading(false)
     }
@@ -100,7 +110,7 @@ const NextcloudBackups = ({ application }: Props) => {
       await application.settings.updateRawSetting(settingName, payload, sensitive)
       return true
     } catch {
-      application.alerts.alert(STRING_FAILED_TO_UPDATE_USER_SETTING()).catch(console.error)
+      application.alerts.alert(i18n.t('settings:nextcloudBackupUpdateFailed')).catch(console.error)
       return false
     }
   }
@@ -127,16 +137,16 @@ const NextcloudBackups = ({ application }: Props) => {
           type: 'success',
           message:
             result.effectiveFrequency === NextcloudBackupFrequency.Disabled
-              ? 'Nextcloud backup settings saved. Scheduled uploads are disabled.'
-              : 'Nextcloud backup settings saved and scheduling re-enabled safely.',
+              ? 'nextcloudBackupSavedDisabled'
+              : 'nextcloudBackupSavedEnabled',
         })
       } else {
         setSaveStatus({
           type: 'error',
           message:
             result.effectiveFrequency === NextcloudBackupFrequency.Disabled
-              ? 'Saving stopped at the first failed setting. Scheduled uploads remain disabled; correct the error and save again.'
-              : 'Saving stopped before the active configuration was changed. Correct the error and try again.',
+              ? 'nextcloudBackupSaveFailedDisabled'
+              : 'nextcloudBackupSaveFailedActive',
         })
       }
     } finally {
@@ -152,47 +162,35 @@ const NextcloudBackups = ({ application }: Props) => {
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Nextcloud backups</Title>
+        <Title>{t('adminServerNextcloudBackups')}</Title>
 
-        <Text className="mb-3">
-          Upload encrypted backups of all your notes to your own Nextcloud server on the schedule you choose. Your data
-          is uploaded exactly as it is stored on the server: end-to-end encrypted. Nextcloud receives only this
-          ciphertext and cannot read your notes; you will need your account password to decrypt and restore the backup.
-          This is a backup, not a sync replacement. Backups are only uploaded if your server operator has enabled
-          Nextcloud backups.
-        </Text>
+        <Text className="mb-3">{t('nextcloudBackupDescription')}</Text>
 
         <div className="border-danger bg-danger-faded my-3 rounded border p-3" role="alert">
           <span className="border-danger text-danger mb-2 inline-flex rounded-full border px-2 py-0.5 text-xs font-bold tracking-wide uppercase">
-            Security requirement
+            {t('nextcloudBackupSecurity')}
           </span>
-          <Subtitle className="text-danger">HTTPS and a dedicated app password are mandatory</Subtitle>
-          <Text className="mt-1">
-            The Nextcloud app password you enter is stored on the Standard Red Notes server and grants access to your
-            Nextcloud files. Your note content stays end-to-end encrypted (Nextcloud cannot read it), but the app
-            password, the timing of each upload, and the size of each backup file are exposed to whoever controls the
-            server or your Nextcloud instance. Use a dedicated, low-privilege Nextcloud <strong>app password</strong>{' '}
-            &mdash; never your main Nextcloud login password &mdash; and revoke it from Nextcloud at any time to stop
-            uploads. The base URL must use HTTPS and must already be the final URL; redirects are rejected so
-            credentials cannot be forwarded to another origin.
-          </Text>
+          <Subtitle className="text-danger">{t('nextcloudBackupSecurityTitle')}</Subtitle>
+          <Text className="mt-1">{t('nextcloudBackupSecurityDescription')}</Text>
         </div>
 
         {isLoading || (!hasLoaded && !loadError) ? (
-          <Spinner className="h-5 w-5 flex-shrink-0" />
+          <Spinner className="h-5 w-5 flex-shrink-0" label={t('common:loading')} />
         ) : loadError ? (
           <div className="border-danger bg-danger-faded text-danger rounded border p-3" role="alert">
-            <Text>{loadError}</Text>
-            <Button className="mt-3" label="Retry loading settings" onClick={() => void load()} />
+            <Text>{t(loadError)}</Text>
+            <Button className="mt-3" label={t('nextcloudBackupRetry')} onClick={() => void load()} />
           </div>
         ) : (
           <>
             <div className="mb-3">
-              <Subtitle>Nextcloud URL</Subtitle>
-              <Text>The base address of your Nextcloud instance, e.g. https://cloud.example.com</Text>
+              <Subtitle>{t('nextcloudBackupUrl')}</Subtitle>
+              <Text>{t('nextcloudBackupUrlHelp', { example: nextcloudUrlExample })}</Text>
               <div className="mt-2">
                 <DecoratedInput
-                  placeholder="https://cloud.example.com"
+                  aria-label={t('nextcloudBackupUrl')}
+                  dir="ltr"
+                  placeholder={nextcloudUrlExample}
                   value={url}
                   onChange={(value) => {
                     setSaveStatus(undefined)
@@ -204,15 +202,17 @@ const NextcloudBackups = ({ application }: Props) => {
             </div>
 
             <div className="mb-3">
-              <Subtitle>App password</Subtitle>
+              <Subtitle>{t('nextcloudBackupAppPassword')}</Subtitle>
               <Text>
-                A dedicated Nextcloud app password (Settings &rarr; Security &rarr; Devices &amp; sessions). Not your
-                login password.{' '}
-                {appPasswordIsSet ? 'An app password is currently stored.' : 'No app password stored yet.'}
+                {t('nextcloudBackupAppPasswordHelp')}{' '}
+                {t(appPasswordIsSet ? 'nextcloudBackupAppPasswordStored' : 'nextcloudBackupAppPasswordMissing')}
               </Text>
               <div className="mt-2">
                 <DecoratedPasswordInput
-                  placeholder={appPasswordIsSet ? 'Leave blank to keep current app password' : 'Enter app password'}
+                  aria-label={t('nextcloudBackupAppPassword')}
+                  placeholder={t(
+                    appPasswordIsSet ? 'nextcloudBackupAppPasswordKeep' : 'nextcloudBackupAppPasswordEnter',
+                  )}
                   value={appPassword}
                   onChange={(value) => {
                     setSaveStatus(undefined)
@@ -223,14 +223,13 @@ const NextcloudBackups = ({ application }: Props) => {
             </div>
 
             <div className="mb-3">
-              <Subtitle>Folder</Subtitle>
-              <Text>
-                Optional destination folder within your Nextcloud files, e.g. Backups/StandardNotes. Leave blank to
-                upload to your WebDAV account root.
-              </Text>
+              <Subtitle>{t('nextcloudBackupFolder')}</Subtitle>
+              <Text>{t('nextcloudBackupFolderHelp', { example: nextcloudFolderExample })}</Text>
               <div className="mt-2">
                 <DecoratedInput
-                  placeholder="Backups/StandardNotes"
+                  aria-label={t('nextcloudBackupFolder')}
+                  dir="auto"
+                  placeholder={nextcloudFolderExample}
                   value={folder}
                   onChange={(value) => {
                     setSaveStatus(undefined)
@@ -242,11 +241,11 @@ const NextcloudBackups = ({ application }: Props) => {
             </div>
 
             <div className="mb-3">
-              <Subtitle>Frequency</Subtitle>
-              <Text>How often to upload a backup.</Text>
+              <Subtitle>{t('nextcloudBackupFrequency')}</Subtitle>
+              <Text>{t('nextcloudBackupFrequencyHelp')}</Text>
               <div className="mt-2">
                 <Dropdown
-                  label="Select Nextcloud backup frequency"
+                  label={t('nextcloudBackupFrequencySelect')}
                   items={frequencyOptions}
                   value={frequency}
                   onChange={(item) => {
@@ -259,7 +258,7 @@ const NextcloudBackups = ({ application }: Props) => {
 
             {validationError && (
               <div className="border-danger bg-danger-faded text-danger mb-3 rounded border p-3 text-sm" role="alert">
-                <strong>Configuration not saved:</strong> {validationError}
+                <strong>{t('nextcloudBackupUnsaved')}</strong> {t(validationError)}
               </div>
             )}
 
@@ -272,12 +271,12 @@ const NextcloudBackups = ({ application }: Props) => {
                 }`}
                 role={saveStatus.type === 'error' ? 'alert' : 'status'}
               >
-                {saveStatus.message}
+                {t(saveStatus.message)}
               </div>
             )}
 
             <Button
-              label={isSaving ? 'Saving…' : 'Save'}
+              label={t(isSaving ? 'nextcloudBackupSaving' : 'common:save')}
               disabled={isSaving || validationError !== undefined}
               onClick={() => void handleSave()}
             />
