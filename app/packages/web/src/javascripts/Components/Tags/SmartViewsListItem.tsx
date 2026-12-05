@@ -17,22 +17,13 @@ import { classNames } from '@standardnotes/utils'
 import { FOCUSABLE_BUT_NOT_TABBABLE } from '@/Constants/Constants'
 import { useApplication } from '../ApplicationProvider'
 import { navigationTagRowProjection, useNavigationMini } from './navigationMini'
+import { getSystemViewLabelKey } from './systemViewLabelKey'
 
 type Props = {
   view: SmartView
   tagsState: NavigationController
   features: FeaturesController
   setEditingSmartView: (smartView: SmartView) => void
-}
-
-const systemViewLabels: Record<SystemViewId, string> = {
-  [SystemViewId.AllNotes]: 'notes',
-  [SystemViewId.Files]: 'files',
-  [SystemViewId.ArchivedNotes]: 'archived',
-  [SystemViewId.TrashedNotes]: 'trash',
-  [SystemViewId.UntaggedNotes]: 'untagged',
-  [SystemViewId.StarredNotes]: 'starred',
-  [SystemViewId.Conflicts]: 'conflicts',
 }
 
 const PADDING_BASE_PX = 14
@@ -121,7 +112,8 @@ const SmartViewsListItem: FunctionComponent<Props> = ({ view, tagsState, setEdit
 
   // Read before the early return below: hooks must run unconditionally.
   const isMini = useNavigationMini()
-  const displayTitle = isSystemView(view) ? t(systemViewLabels[view.uuid as SystemViewId]) : title
+  const systemViewLabelKey = getSystemViewLabelKey(view.uuid)
+  const displayTitle = systemViewLabelKey ? t(systemViewLabelKey) : title
   const row = navigationTagRowProjection({
     mini: isMini,
     level,

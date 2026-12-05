@@ -99,22 +99,3 @@ export function defaultIconForAction(action: QuickAction): string {
       return 'star'
   }
 }
-
-/** A derived label per action when the user hasn't set one. */
-export function defaultLabelForAction(application: WebApplication, action: QuickAction): string {
-  const target = resolveQuickActionTarget(application, action)
-  const targetTitle = (target && 'title' in target ? (target as { title?: string }).title : undefined) || 'Unknown'
-
-  switch (action.type) {
-    case 'open-note':
-      return targetTitle
-    case 'recent-in':
-      return `Recent in ${targetTitle}`
-    case 'new-note-in':
-      return `New in ${targetTitle}`
-    case 'go-to':
-      return targetTitle
-    default:
-      return targetTitle
-  }
-}

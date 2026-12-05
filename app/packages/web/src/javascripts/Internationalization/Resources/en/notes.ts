@@ -16,6 +16,7 @@ import reviewRibbon from './reviewRibbon'
 import splitNote from './splitNote'
 import narration from './narration'
 import githubPublish from './githubPublish'
+import quickActions from './quickActions'
 import clipper from './clipper'
 
 const notes = {
@@ -32,6 +33,7 @@ const notes = {
   ...splitNote,
   ...narration,
   ...githubPublish,
+  ...quickActions,
   ...clipper,
   // ContentListView
   notesAndFiles: 'Notes & Files',

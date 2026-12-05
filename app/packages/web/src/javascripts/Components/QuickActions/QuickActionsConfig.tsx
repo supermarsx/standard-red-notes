@@ -1,9 +1,12 @@
 import { WebApplication } from '@/Application/WebApplication'
 import Icon from '@/Components/Icon/Icon'
-import { isTag, SmartView, SNTag, VectorIconNameOrEmoji } from '@standardnotes/snjs'
+import { SmartView, SNTag, VectorIconNameOrEmoji } from '@standardnotes/snjs'
 import { naturalSort } from '@standardnotes/utils'
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { quickActionTargetTitle } from './quickActionLabels'
 import { createQuickActionId, QuickAction, QuickActionType, QUICK_ACTION_TYPES } from './quickActionsStorage'
+import { resolveQuickActionTarget } from './runQuickAction'
 
 type Props = {
   application: WebApplication
@@ -11,23 +14,23 @@ type Props = {
   onChange: (actions: QuickAction[]) => void
 }
 
-const TYPE_LABELS: Record<QuickActionType, string> = {
-  'new-note-in': 'Create a new note in…',
-  'recent-in': 'Open most recent note in…',
-  'open-note': 'Open a specific note',
-  'go-to': 'Go to a topic/folder/view',
-}
+const typeLabelKeys = {
+  'new-note-in': 'quickActionsNewType',
+  'recent-in': 'quickActionsRecentType',
+  'open-note': 'quickActionsOpenType',
+  'go-to': 'quickActionsGoType',
+} as const satisfies Record<QuickActionType, string>
 
-const ICON_CHOICES: VectorIconNameOrEmoji[] = [
-  'star',
-  'add',
-  'notes',
-  'restore',
-  'hashtag',
-  'pencil',
-  'archive',
-  'link',
-]
+const iconChoices = [
+  ['star', 'settings:homeIconStar'],
+  ['add', 'quickActionsIconAdd'],
+  ['notes', 'settings:homeIconNotes'],
+  ['restore', 'quickActionsIconHistory'],
+  ['hashtag', 'settings:homeIconHashtag'],
+  ['pencil', 'settings:homeIconPencil'],
+  ['archive', 'settings:homeIconArchive'],
+  ['link', 'settings:homeIconLink'],
+] as const satisfies ReadonlyArray<readonly [VectorIconNameOrEmoji, string]>
 
 /** Whether the action type targets a note (vs a tag/folder/smart view). */
 function targetsNote(type: QuickActionType): boolean {
@@ -35,6 +38,7 @@ function targetsNote(type: QuickActionType): boolean {
 }
 
 const QuickActionsConfig = ({ application, actions, onChange }: Props) => {
+  const { t } = useTranslation(['notes', 'navigation', 'settings'])
   const [draftType, setDraftType] = useState<QuickActionType>('new-note-in')
   const [draftTarget, setDraftTarget] = useState('')
   const [draftLabel, setDraftLabel] = useState('')
@@ -49,11 +53,9 @@ const QuickActionsConfig = ({ application, actions, onChange }: Props) => {
   const notes = useMemo(() => naturalSort(application.items.getDisplayableNotes(), 'title'), [application])
 
   const targetOptions = useMemo(() => {
-    if (targetsNote(draftType)) {
-      return notes.map((note) => ({ uuid: note.uuid, title: note.title || 'Untitled note' }))
-    }
-    return tags.map((tag) => ({ uuid: tag.uuid, title: isTag(tag) ? tag.title : tag.title }))
-  }, [draftType, notes, tags])
+    const targets = targetsNote(draftType) ? notes : tags
+    return targets.map((target) => ({ uuid: target.uuid, title: quickActionTargetTitle(t, target, draftType) }))
+  }, [draftType, notes, tags, t])
 
   const addAction = () => {
     if (!draftTarget) {
@@ -86,34 +88,32 @@ const QuickActionsConfig = ({ application, actions, onChange }: Props) => {
     onChange(next)
   }
 
-  const titleForTarget = (uuid: string): string => {
-    const item = application.items.findItem(uuid) as { title?: string } | undefined
-    return item?.title || 'Missing item'
-  }
-
   const selectClassName =
     'rounded border border-border bg-default px-2 py-1.5 text-sm text-text focus:border-info focus:outline-none'
 
   return (
     <div className="flex max-h-[28rem] w-80 flex-col gap-3 px-3 py-2">
       <div>
-        <div className="text-text mb-2 text-sm font-semibold">Your quick actions</div>
+        <div className="text-text mb-2 text-sm font-semibold">{t('quickActionsYours')}</div>
         {actions.length === 0 ? (
-          <div className="text-passive-0 text-xs">No quick actions yet. Add one below.</div>
+          <div className="text-passive-0 text-xs">{t('quickActionsEmpty')}</div>
         ) : (
           <ul className="flex flex-col gap-1">
             {actions.map((action, index) => (
               <li key={action.id} className="border-border flex items-center gap-2 rounded border px-2 py-1.5">
                 <Icon type={(action.icon as VectorIconNameOrEmoji) || 'star'} size="small" className="flex-shrink-0" />
                 <div className="min-w-0 flex-grow">
-                  <div className="text-text truncate text-sm">{action.label || titleForTarget(action.targetUuid)}</div>
-                  <div className="text-passive-0 truncate text-xs">{TYPE_LABELS[action.type]}</div>
+                  <div className="text-text truncate text-sm" dir="auto">
+                    {action.label ||
+                      quickActionTargetTitle(t, resolveQuickActionTarget(application, action), action.type)}
+                  </div>
+                  <div className="text-passive-0 truncate text-xs">{t(typeLabelKeys[action.type])}</div>
                 </div>
                 <button
                   className="hover:bg-contrast rounded p-1 disabled:opacity-40"
                   onClick={() => moveAction(index, -1)}
                   disabled={index === 0}
-                  aria-label="Move quick action up"
+                  aria-label={t('quickActionsMoveUp')}
                 >
                   <Icon type="chevron-up" size="small" />
                 </button>
@@ -121,14 +121,14 @@ const QuickActionsConfig = ({ application, actions, onChange }: Props) => {
                   className="hover:bg-contrast rounded p-1 disabled:opacity-40"
                   onClick={() => moveAction(index, 1)}
                   disabled={index === actions.length - 1}
-                  aria-label="Move quick action down"
+                  aria-label={t('quickActionsMoveDown')}
                 >
                   <Icon type="chevron-down" size="small" />
                 </button>
                 <button
                   className="hover:bg-contrast rounded p-1"
                   onClick={() => removeAction(action.id)}
-                  aria-label="Remove quick action"
+                  aria-label={t('quickActionsRemove')}
                 >
                   <Icon type="trash" size="small" />
                 </button>
@@ -139,10 +139,10 @@ const QuickActionsConfig = ({ application, actions, onChange }: Props) => {
       </div>
 
       <div className="border-border flex flex-col gap-2 border-t pt-3">
-        <div className="text-text text-sm font-semibold">Add a quick action</div>
+        <div className="text-text text-sm font-semibold">{t('quickActionsAdd')}</div>
 
         <label className="text-passive-0 flex flex-col gap-1 text-xs">
-          Action
+          {t('quickActionsAction')}
           <select
             className={selectClassName}
             value={draftType}
@@ -153,20 +153,20 @@ const QuickActionsConfig = ({ application, actions, onChange }: Props) => {
           >
             {QUICK_ACTION_TYPES.map((type) => (
               <option key={type} value={type}>
-                {TYPE_LABELS[type]}
+                {t(typeLabelKeys[type])}
               </option>
             ))}
           </select>
         </label>
 
         <label className="text-passive-0 flex flex-col gap-1 text-xs">
-          {targetsNote(draftType) ? 'Note' : 'Topic / folder / view'}
+          {t(targetsNote(draftType) ? 'settings:homeKindNote' : 'settings:homeKindTopic')}
           <select
             className={selectClassName}
             value={draftTarget}
             onChange={(event) => setDraftTarget(event.target.value)}
           >
-            <option value="">Select…</option>
+            <option value="">{t('settings:homeSelect')}</option>
             {targetOptions.map((option) => (
               <option key={option.uuid} value={option.uuid}>
                 {option.title}
@@ -176,28 +176,29 @@ const QuickActionsConfig = ({ application, actions, onChange }: Props) => {
         </label>
 
         <label className="text-passive-0 flex flex-col gap-1 text-xs">
-          Label (optional)
+          {t('settings:homeCardLabel')}
           <input
             className={selectClassName}
             type="text"
             value={draftLabel}
-            placeholder="Defaults to the target name"
+            placeholder={t('settings:homeCardLabelPlaceholder')}
+            dir="auto"
             onChange={(event) => setDraftLabel(event.target.value)}
           />
         </label>
 
         <div className="text-passive-0 flex flex-col gap-1 text-xs">
-          Icon
-          <div className="flex flex-wrap gap-1">
-            {ICON_CHOICES.map((icon) => (
+          {t('quickActionsIcon')}
+          <div className="flex flex-wrap gap-1" role="group" aria-label={t('quickActionsIcon')}>
+            {iconChoices.map(([icon, iconLabel]) => (
               <button
-                key={icon as string}
+                key={icon}
                 className={
                   'hover:bg-contrast rounded border p-1.5 ' +
                   (draftIcon === icon ? 'border-info bg-info-backdrop' : 'border-border')
                 }
                 onClick={() => setDraftIcon(icon)}
-                aria-label={`Use ${icon} icon`}
+                aria-label={t(iconLabel)}
                 aria-pressed={draftIcon === icon}
               >
                 <Icon type={icon} size="small" />
@@ -211,7 +212,7 @@ const QuickActionsConfig = ({ application, actions, onChange }: Props) => {
           onClick={addAction}
           disabled={!draftTarget}
         >
-          Add quick action
+          {t('quickActionsAdd')}
         </button>
       </div>
     </div>

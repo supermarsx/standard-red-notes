@@ -5,15 +5,18 @@ import StyledTooltip from '@/Components/StyledTooltip/StyledTooltip'
 import { VectorIconNameOrEmoji } from '@standardnotes/snjs'
 import { classNames } from '@standardnotes/utils'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { defaultQuickActionLabel } from './quickActionLabels'
 import QuickActionsConfig from './QuickActionsConfig'
 import { loadQuickActions, QuickAction, saveQuickActions } from './quickActionsStorage'
-import { defaultIconForAction, defaultLabelForAction, runQuickAction } from './runQuickAction'
+import { defaultIconForAction, resolveQuickActionTarget, runQuickAction } from './runQuickAction'
 
 type Props = {
   application: WebApplication
 }
 
 const QuickActionsBar = ({ application }: Props) => {
+  const { t } = useTranslation(['notes', 'navigation', 'settings'])
   const [actions, setActions] = useState<QuickAction[]>(() => loadQuickActions())
   const [showConfig, setShowConfig] = useState(false)
   const configButtonRef = useRef<HTMLButtonElement>(null)
@@ -35,26 +38,27 @@ const QuickActionsBar = ({ application }: Props) => {
     <div
       className="border-border bg-default flex w-full items-center gap-1 overflow-x-auto border-b px-3 py-1.5"
       role="toolbar"
-      aria-label="Quick actions"
+      aria-label={t('quickActionsToolbar')}
     >
       {actions.length === 0 ? (
         <button
           className="text-passive-0 hover:bg-contrast hover:text-text flex items-center gap-1.5 rounded px-1.5 py-1 text-sm"
           onClick={toggleConfig}
           ref={configButtonRef}
-          aria-label="Add a quick action"
+          aria-label={t('quickActionsAdd')}
         >
           <Icon type="add" size="small" />
-          <span>Add a quick action</span>
+          <span>{t('quickActionsAdd')}</span>
         </button>
       ) : (
         <>
           {actions.map((action) => {
-            const label = action.label || defaultLabelForAction(application, action)
+            const label =
+              action.label || defaultQuickActionLabel(t, resolveQuickActionTarget(application, action), action.type)
             const icon =
               (action.icon as VectorIconNameOrEmoji) || (defaultIconForAction(action) as VectorIconNameOrEmoji)
             return (
-              <StyledTooltip key={action.id} label={label} localizeLabel={!action.label} showOnHover showOnMobile>
+              <StyledTooltip key={action.id} label={label} localizeLabel={false} showOnHover showOnMobile>
                 <button
                   className={classNames(
                     'border-border flex flex-shrink-0 items-center gap-1.5 rounded border px-2 py-1',
@@ -64,17 +68,19 @@ const QuickActionsBar = ({ application }: Props) => {
                   aria-label={label}
                 >
                   <Icon type={icon} size="small" className="flex-shrink-0" />
-                  <span className="max-w-[10rem] truncate">{label}</span>
+                  <span className="max-w-[10rem] truncate" dir="auto">
+                    {label}
+                  </span>
                 </button>
               </StyledTooltip>
             )
           })}
-          <StyledTooltip label="Configure quick actions" showOnHover side="bottom">
+          <StyledTooltip label={t('quickActionsConfigure')} localizeLabel={false} showOnHover side="bottom">
             <button
-              className="text-passive-0 hover:bg-contrast hover:text-text ml-auto flex flex-shrink-0 items-center rounded p-1"
+              className="text-passive-0 hover:bg-contrast hover:text-text ms-auto flex flex-shrink-0 items-center rounded p-1"
               onClick={toggleConfig}
               ref={configButtonRef}
-              aria-label="Configure quick actions"
+              aria-label={t('quickActionsConfigure')}
             >
               <Icon type="tune" size="small" />
             </button>
@@ -87,7 +93,7 @@ const QuickActionsBar = ({ application }: Props) => {
         anchorElement={configButtonRef}
         togglePopover={toggleConfig}
         align="end"
-        title="Configure quick actions"
+        title={t('quickActionsConfigure')}
         className="py-1"
       >
         <QuickActionsConfig application={application} actions={actions} onChange={setActions} />
