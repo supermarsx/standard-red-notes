@@ -4,6 +4,7 @@ import { act, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { I18nextProvider } from 'react-i18next'
 import { buildI18nResources } from '@/Internationalization/Resources'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { CustomPageSizeFields, PageLayoutFields } from './PageLayoutFields'
 import { DEFAULT_NOTE_LAYOUT, normalizeNoteLayout, NoteLayout } from './layoutSettings'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -108,5 +109,41 @@ it('updates mounted page layout labels and preserves page tokens when switching 
     expect(container.textContent).not.toContain('Header underline')
   } finally {
     await act(async () => root.unmount())
+  }
+})
+
+it('relabels paper formats, orientation and custom margins without changing the saved layout', async () => {
+  const i18n = initializeI18n()
+  await changeLanguage('en-US')
+  const container = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(container)
+  const layout = normalizeNoteLayout({ ...DEFAULT_NOTE_LAYOUT, pageSizeId: 'letter', marginId: 'custom' })
+  const onChange = jest.fn()
+
+  try {
+    await act(async () =>
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <PageLayoutFields layout={layout} onChange={onChange} />
+        </I18nextProvider>,
+      ),
+    )
+    expect(container.textContent).toContain('Portrait')
+    expect(container.textContent).toContain('Top margin (mm)')
+
+    await act(async () => changeLanguage('pt-BR'))
+    expect(container.textContent).toContain('Retrato')
+    expect(container.textContent).toContain('Carta (EUA)')
+    expect(container.textContent).toContain('Margem superior (mm)')
+
+    await act(async () => changeLanguage('ja'))
+    expect(container.textContent).toContain('印刷の向き')
+    expect(container.textContent).toContain('US レター')
+    expect(container.textContent).toContain('上余白（mm）')
+    expect(onChange).not.toHaveBeenCalled()
+  } finally {
+    await act(async () => root.unmount())
+    container.remove()
+    await changeLanguage('en-US')
   }
 })
