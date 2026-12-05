@@ -1,6 +1,7 @@
-import { forwardRef, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { forwardRef, ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
-import { ApplicationEvent, ContentType, SNNote, VectorIconNameOrEmoji } from '@standardnotes/snjs'
+import { useTranslation } from 'react-i18next'
+import { ApplicationEvent, ContentType, IconType, SNNote } from '@standardnotes/snjs'
 import { classNames } from '@standardnotes/utils'
 import { WebApplication } from '@/Application/WebApplication'
 import Icon from '@/Components/Icon/Icon'
@@ -18,38 +19,34 @@ type Props = {
 
 const RECOMPUTE_THROTTLE_MS = 1500
 
-/** Human-readable "x days/months/years" age from an epoch ms anchor. */
-function formatAccountAge(firstItemCreated?: number): string {
+function formatAccountAge(firstItemCreated: number | undefined, locale: string | undefined, today: string): string {
   if (!firstItemCreated) {
     return '—'
   }
+  const formatUnit = (value: number, unit: 'day' | 'month' | 'year') =>
+    new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(value)
   const days = Math.max(0, Math.floor((Date.now() - firstItemCreated) / (1000 * 60 * 60 * 24)))
   if (days < 1) {
-    return 'Today'
+    return today
   }
   if (days < 30) {
-    return `${days} day${days === 1 ? '' : 's'}`
+    return formatUnit(days, 'day')
   }
   if (days < 365) {
-    const months = Math.floor(days / 30)
-    return `${months} month${months === 1 ? '' : 's'}`
+    return formatUnit(Math.floor(days / 30), 'month')
   }
   const years = Math.floor(days / 365)
-  const remMonths = Math.floor((days - years * 365) / 30)
-  return remMonths > 0 ? `${years}y ${remMonths}m` : `${years} year${years === 1 ? '' : 's'}`
-}
-
-function formatDate(epochMs?: number): string {
-  if (!epochMs) {
-    return '—'
-  }
-  return formatDateForContextMenu(new Date(epochMs)) ?? '—'
+  const remainingMonths = Math.floor((days - years * 365) / 30)
+  const yearLabel = formatUnit(years, 'year')
+  return remainingMonths > 0
+    ? new Intl.ListFormat(locale).format([yearLabel, formatUnit(remainingMonths, 'month')])
+    : yearLabel
 }
 
 type StatCardProps = {
-  icon: VectorIconNameOrEmoji
+  icon: IconType
   label: string
-  value: string | number
+  value: string
   hint?: string
 }
 
@@ -66,6 +63,12 @@ const StatCard = ({ icon, label, value, hint }: StatCardProps) => (
 
 const DashboardView = forwardRef<HTMLDivElement, Props>(({ application, className, id, children }, ref) => {
   const { presentPane } = useResponsiveAppPane()
+  const { t, i18n } = useTranslation('settings')
+  const headingId = useId()
+  const locale = i18n.resolvedLanguage
+  const number = new Intl.NumberFormat(locale)
+  const formatDate = (epochMs?: number) =>
+    formatDateForContextMenu(epochMs ? new Date(epochMs) : undefined, locale) ?? '—'
 
   // The last-login value comes from a SINGLE sessions fetch, cached for the life
   // of this pane. We never poll it.
@@ -167,105 +170,107 @@ const DashboardView = forwardRef<HTMLDivElement, Props>(({ application, classNam
     [application, presentPane],
   )
 
-  const countCards: StatCardProps[] = useMemo(
-    () => [
-      { icon: 'notes', label: 'Notes', value: stats.noteCount },
-      { icon: 'hashtag', label: 'Topics', value: stats.tagCount },
-      { icon: 'file', label: 'Files', value: stats.fileCount },
-      { icon: 'pin', label: 'Pinned', value: stats.pinnedCount },
-      { icon: 'archive', label: 'Archived', value: stats.archivedCount },
-      { icon: 'trash', label: 'Trashed', value: stats.trashedCount },
-      {
-        icon: 'pencil',
-        label: 'Notes edited',
-        value: stats.editedNoteCount,
-        hint: 'Notes changed since creation',
-      },
-      {
-        icon: 'text',
-        label: 'Total words',
-        value: stats.totalWords.toLocaleString(),
-        hint: 'Approx, across notes',
-      },
-    ],
-    [stats],
-  )
-
-  const activityCards: StatCardProps[] = useMemo(
-    () => [
-      { icon: 'clock', label: 'Last change', value: formatDate(stats.lastChange) },
-      {
-        icon: 'user',
-        label: 'Last login',
-        value: isSignedIn ? formatDate(stats.lastLogin) : 'Offline',
-      },
-      { icon: 'info', label: 'Account age', value: formatAccountAge(stats.firstItemCreated) },
-    ],
-    [stats, isSignedIn],
-  )
+  const countCards: StatCardProps[] = [
+    { icon: 'notes', label: t('navigation:notes'), value: number.format(stats.noteCount) },
+    { icon: 'hashtag', label: t('navigation:tags'), value: number.format(stats.tagCount) },
+    { icon: 'file', label: t('navigation:files'), value: number.format(stats.fileCount) },
+    { icon: 'pin', label: t('dashboardPinned'), value: number.format(stats.pinnedCount) },
+    { icon: 'archive', label: t('navigation:archived'), value: number.format(stats.archivedCount) },
+    { icon: 'trash', label: t('notes:trashed'), value: number.format(stats.trashedCount) },
+    {
+      icon: 'pencil',
+      label: t('dashboardNotesEdited'),
+      value: number.format(stats.editedNoteCount),
+      hint: t('dashboardNotesEditedHint'),
+    },
+    {
+      icon: 'text',
+      label: t('dashboardTotalWords'),
+      value: number.format(stats.totalWords),
+      hint: t('dashboardTotalWordsHint'),
+    },
+  ]
+  const activityCards: StatCardProps[] = [
+    { icon: 'clock', label: t('dashboardLastChange'), value: formatDate(stats.lastChange) },
+    {
+      icon: 'user',
+      label: t('dashboardLastLogin'),
+      value: isSignedIn ? formatDate(stats.lastLogin) : t('auth:offline'),
+    },
+    {
+      icon: 'info',
+      label: t('dashboardAccountAge'),
+      value: formatAccountAge(stats.firstItemCreated, locale, t('dashboardToday')),
+    },
+  ]
 
   return (
     <div
       id={id}
       ref={ref}
-      className={classNames(className, 'border-border bg-default flex h-full flex-col overflow-hidden border-l')}
+      className={classNames(className, 'border-border bg-default flex h-full flex-col overflow-hidden border-s')}
     >
       <div className="border-border bg-contrast flex items-center justify-between border-b px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">
           <Icon type="dashboard" className="text-info flex-shrink-0" />
-          <span className="text-base font-bold">Dashboard</span>
+          <span className="text-base font-bold">{t('navigation:dashboard')}</span>
         </div>
         <button
           className="hover:bg-default rounded p-1"
           onClick={() => application.paneController.closeViewTab(AppPaneId.Dashboard)}
-          aria-label="Close dashboard"
-          title="Close"
-          data-localize-tooltip=""
+          aria-label={t('dashboardClose')}
+          title={t('common:close')}
         >
           <Icon type="close" />
         </button>
       </div>
 
       <div className="flex-grow overflow-y-auto p-4">
-        <section aria-label="Account counts">
-          <h2 className="text-text mb-2 text-sm font-bold">Library</h2>
+        <section aria-labelledby={`${headingId}-library`}>
+          <h2 id={`${headingId}-library`} className="text-text mb-2 text-sm font-bold">
+            {t('dashboardLibrary')}
+          </h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {countCards.map((card) => (
-              <StatCard key={card.label} {...card} />
+              <StatCard key={card.icon} {...card} />
             ))}
           </div>
         </section>
 
-        <section aria-label="Account activity" className="mt-6">
-          <h2 className="text-text mb-2 text-sm font-bold">Activity</h2>
+        <section aria-labelledby={`${headingId}-activity`} className="mt-6">
+          <h2 id={`${headingId}-activity`} className="text-text mb-2 text-sm font-bold">
+            {t('dashboardActivity')}
+          </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {activityCards.map((card) => (
-              <StatCard key={card.label} {...card} />
+              <StatCard key={card.icon} {...card} />
             ))}
           </div>
         </section>
 
-        <section aria-label="Recently edited notes" className="mt-6">
-          <h2 className="text-text mb-2 flex items-center gap-2 text-sm font-bold">
+        <section aria-labelledby={`${headingId}-recent`} className="mt-6">
+          <h2 id={`${headingId}-recent`} className="text-text mb-2 flex items-center gap-2 text-sm font-bold">
             <Icon type="history" className="text-neutral" size="small" />
-            Recent activity
+            {t('dashboardRecentActivity')}
           </h2>
           <div className="border-border bg-default overflow-hidden rounded-md border">
             {stats.recentNotes.length === 0 ? (
-              <div className="text-passive-1 px-4 py-6 text-center text-sm">No recently edited notes yet.</div>
+              <div className="text-passive-1 px-4 py-6 text-center text-sm">{t('dashboardNoRecentNotes')}</div>
             ) : (
               <ul>
                 {stats.recentNotes.map((note) => (
                   <li key={note.uuid} className="border-border border-b last:border-b-0">
                     <button
-                      className="hover:bg-contrast flex w-full flex-col items-start gap-0.5 px-4 py-3 text-left"
+                      className="hover:bg-contrast flex w-full flex-col items-start gap-0.5 px-4 py-3 text-start"
                       onClick={() => openNote(note.uuid)}
                     >
                       <div className="flex w-full items-center justify-between gap-2">
-                        <span className="text-text truncate text-sm font-semibold">{note.title}</span>
+                        <bdi className="text-text truncate text-sm font-semibold">
+                          {note.title || t('recentNotesUntitled')}
+                        </bdi>
                         <span className="text-passive-1 flex-shrink-0 text-xs">{formatDate(note.modified)}</span>
                       </div>
-                      {note.preview && <span className="text-neutral line-clamp-1 text-xs">{note.preview}</span>}
+                      {note.preview && <bdi className="text-neutral line-clamp-1 text-xs">{note.preview}</bdi>}
                     </button>
                   </li>
                 ))}

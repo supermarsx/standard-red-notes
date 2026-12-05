@@ -26,6 +26,7 @@ import adminServerShell from './adminServerShell'
 import adminServiceControls from './adminServiceControls'
 import calendarAggregate from './calendarAggregate'
 import bookmarkAggregate from './bookmarkAggregate'
+import dashboard from './dashboard'
 import constellation from './constellation'
 import searchIndexing from './searchIndexing'
 import adminSecurityExtras from './adminSecurityExtras'
@@ -251,6 +252,7 @@ const settings = {
   home: 'Home',
   bookmarks: 'Bookmarks',
   ...bookmarkAggregate,
+  ...dashboard,
   research: 'Research',
   templates: 'Templates',
   workflows: 'Workflows',

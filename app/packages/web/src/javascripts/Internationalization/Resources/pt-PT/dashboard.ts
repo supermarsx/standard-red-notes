@@ -1,0 +1,16 @@
+export default {
+  dashboardClose: 'Fechar painel',
+  dashboardLibrary: 'Biblioteca',
+  dashboardActivity: 'Atividade',
+  dashboardRecentActivity: 'Atividade recente',
+  dashboardNoRecentNotes: 'Ainda não há notas editadas recentemente.',
+  dashboardPinned: 'Fixadas',
+  dashboardNotesEdited: 'Notas editadas',
+  dashboardNotesEditedHint: 'Notas alteradas desde a criação',
+  dashboardTotalWords: 'Total de palavras',
+  dashboardTotalWordsHint: 'Contagem aproximada em todas as notas',
+  dashboardLastChange: 'Última alteração',
+  dashboardLastLogin: 'Último início de sessão',
+  dashboardAccountAge: 'Idade da conta',
+  dashboardToday: 'Hoje',
+}

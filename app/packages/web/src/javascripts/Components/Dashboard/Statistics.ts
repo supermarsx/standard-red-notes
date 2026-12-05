@@ -173,7 +173,7 @@ export function computeAccountStatistics(
     .slice(0, recentNotesLimit)
     .map((note) => ({
       uuid: note.uuid,
-      title: note.title || 'Untitled',
+      title: note.title ?? '',
       preview: (note.preview_plain || '').slice(0, 120),
       modified: noteModifiedMs(note),
     }))

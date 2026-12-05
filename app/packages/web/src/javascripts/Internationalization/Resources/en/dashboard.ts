@@ -1,0 +1,16 @@
+export default {
+  dashboardClose: 'Close dashboard',
+  dashboardLibrary: 'Library',
+  dashboardActivity: 'Activity',
+  dashboardRecentActivity: 'Recent activity',
+  dashboardNoRecentNotes: 'No recently edited notes yet.',
+  dashboardPinned: 'Pinned',
+  dashboardNotesEdited: 'Notes edited',
+  dashboardNotesEditedHint: 'Notes changed since creation',
+  dashboardTotalWords: 'Total words',
+  dashboardTotalWordsHint: 'Approximate count across notes',
+  dashboardLastChange: 'Last change',
+  dashboardLastLogin: 'Last login',
+  dashboardAccountAge: 'Account age',
+  dashboardToday: 'Today',
+}
