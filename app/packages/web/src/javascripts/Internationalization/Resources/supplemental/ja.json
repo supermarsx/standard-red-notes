@@ -1801,6 +1801,12 @@
     "baseColumns": "列"
   },
   "notes": {
+    "noteTopicsEmptyNote": "このノートは空です。トピックの提案を受け取るにはタイトルまたはテキストを追加してください。",
+    "noteTopicsDisclosureTitle": "提案を依頼するとノートの内容がAIに共有されます",
+    "noteTopicsDisclosure": "提案を依頼すると、設定したAIプロバイダーにノートのタイトル、読み取り可能なテキスト、既存タグの名前が送信されます。トピックは確認後に追加されます。",
+    "noteTopicsEmptySuggestions": "このノートに提案されたトピックはありません。ノートを編集してもう一度お試しください。",
+    "noteTopicsAdded_one": "このノートに {{count, number}} 件のトピックを追加しました。",
+    "noteTopicsAdded_other": "このノートに {{count, number}} 件のトピックを追加しました。",
     "quickActionsToolbar": "クイックアクション",
     "quickActionsConfigure": "クイックアクションを設定",
     "quickActionsYours": "マイクイックアクション",

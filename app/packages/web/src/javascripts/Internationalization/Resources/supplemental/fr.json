@@ -1815,6 +1815,13 @@
     "baseColumns": "Colonnes"
   },
   "notes": {
+    "noteTopicsEmptyNote": "Cette note est vide. Ajoutez un titre ou du texte pour obtenir des suggestions de sujets.",
+    "noteTopicsDisclosureTitle": "La suggestion de sujets partage le contenu de la note avec l’IA",
+    "noteTopicsDisclosure": "Lorsque vous demandez des suggestions, le fournisseur d’IA configuré reçoit le titre et le texte lisible de cette note ainsi que les noms de vos étiquettes existantes. Les sujets sont ajoutés après votre confirmation.",
+    "noteTopicsEmptySuggestions": "Aucun sujet n’a été suggéré pour cette note. Modifiez la note et réessayez.",
+    "noteTopicsAdded_one": "{{count, number}} sujet ajouté à cette note.",
+    "noteTopicsAdded_other": "{{count, number}} sujets ajoutés à cette note.",
+    "noteTopicsAdded_many": "{{count, number}} sujets ajoutés à cette note.",
     "quickActionsToolbar": "Actions rapides",
     "quickActionsConfigure": "Configurer les actions rapides",
     "quickActionsYours": "Vos actions rapides",

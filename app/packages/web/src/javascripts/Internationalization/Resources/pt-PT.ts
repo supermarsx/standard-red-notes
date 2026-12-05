@@ -18,6 +18,7 @@ import appUpdateNotice from './pt-PT/appUpdateNotice'
 import templatesView from './pt-PT/templatesView'
 import notesAndFolders from './pt-PT/notesAndFolders'
 import audioRecorder from './pt-PT/audioRecorder'
+import noteTopics from './pt-PT/noteTopics'
 import noteTypeGroups from './pt-PT/noteTypeGroups'
 import noteTypePickerDetails from './pt-PT/noteTypePickerDetails'
 import flashcards from './pt-PT/flashcards'
@@ -1592,6 +1593,7 @@ const ptPT: LocaleResource = {
     ...noteTypeGroups,
     ...noteTypePickerDetails,
     ...audioRecorder,
+    ...noteTopics,
     ...flashcards,
     ...researchLibrary,
     ...smartViewBuilder,

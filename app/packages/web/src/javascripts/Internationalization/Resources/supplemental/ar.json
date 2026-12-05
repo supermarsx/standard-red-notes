@@ -1853,6 +1853,16 @@
     "baseColumns": "الأعمدة"
   },
   "notes": {
+    "noteTopicsEmptyNote": "هذه الملاحظة فارغة. أضف عنوانًا أو نصًا للحصول على اقتراحات المواضيع.",
+    "noteTopicsDisclosureTitle": "يشارك اقتراح المواضيع محتوى الملاحظة مع الذكاء الاصطناعي",
+    "noteTopicsDisclosure": "عندما تطلب اقتراحات، يتلقى مزوّد الذكاء الاصطناعي الذي أعددته عنوان الملاحظة ونصها القابل للقراءة وأسماء الوسوم الموجودة. تُضاف المواضيع بعد تأكيدك.",
+    "noteTopicsEmptySuggestions": "لم تُقترح مواضيع لهذه الملاحظة. حرّرها وحاول مرة أخرى.",
+    "noteTopicsAdded_one": "أُضيف موضوع واحد إلى هذه الملاحظة ({{count, number}}).",
+    "noteTopicsAdded_other": "أُضيف {{count, number}} موضوع إلى هذه الملاحظة.",
+    "noteTopicsAdded_zero": "المواضيع المضافة إلى هذه الملاحظة: {{count, number}}.",
+    "noteTopicsAdded_two": "أُضيف موضوعان إلى هذه الملاحظة.",
+    "noteTopicsAdded_few": "أُضيفت {{count, number}} مواضيع إلى هذه الملاحظة.",
+    "noteTopicsAdded_many": "أُضيف {{count, number}} موضوعًا إلى هذه الملاحظة.",
     "quickActionsToolbar": "إجراءات سريعة",
     "quickActionsConfigure": "إعداد الإجراءات السريعة",
     "quickActionsYours": "إجراءاتك السريعة",

@@ -6,6 +6,7 @@
 import templatesView from './templatesView'
 import notesAndFolders from './notesAndFolders'
 import audioRecorder from './audioRecorder'
+import noteTopics from './noteTopics'
 import { noteTypeGroups } from './noteTypeGroups'
 import noteTypePickerDetails from './noteTypePickerDetails'
 import flashcards from './flashcards'
@@ -23,6 +24,7 @@ const notes = {
   ...templatesView,
   ...notesAndFolders,
   ...audioRecorder,
+  ...noteTopics,
   ...noteTypeGroups,
   ...noteTypePickerDetails,
   ...flashcards,

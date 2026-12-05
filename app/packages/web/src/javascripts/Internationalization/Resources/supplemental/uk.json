@@ -1829,6 +1829,14 @@
     "baseColumns": "Стовпці"
   },
   "notes": {
+    "noteTopicsEmptyNote": "Ця нотатка порожня. Додайте заголовок або текст, щоб отримати пропозиції.",
+    "noteTopicsDisclosureTitle": "Для пропозиції тем вміст нотатки передається ШІ",
+    "noteTopicsDisclosure": "Коли ви запитуєте пропозиції, налаштований постачальник ШІ отримує заголовок і читабельний текст цієї нотатки, а також назви наявних тегів. Теми додаються після вашого підтвердження.",
+    "noteTopicsEmptySuggestions": "Для цієї нотатки немає запропонованих тем. Відредагуйте нотатку й повторіть спробу.",
+    "noteTopicsAdded_one": "До нотатки додано {{count, number}} тему.",
+    "noteTopicsAdded_other": "До нотатки додано {{count, number}} теми.",
+    "noteTopicsAdded_few": "До нотатки додано {{count, number}} теми.",
+    "noteTopicsAdded_many": "До нотатки додано {{count, number}} тем.",
     "quickActionsToolbar": "Швидкі дії",
     "quickActionsConfigure": "Налаштувати швидкі дії",
     "quickActionsYours": "Ваші швидкі дії",

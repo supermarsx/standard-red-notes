@@ -1801,6 +1801,12 @@
     "baseColumns": "Sütunlar"
   },
   "notes": {
+    "noteTopicsEmptyNote": "Bu not boş. Konu önerileri almak için bir başlık veya metin ekleyin.",
+    "noteTopicsDisclosureTitle": "Konu önerileri not içeriğini yapay zekâyla paylaşır",
+    "noteTopicsDisclosure": "Öneri istediğinizde yapılandırılmış yapay zekâ sağlayıcısına notun başlığı, okunabilir metni ve mevcut etiket adlarınız gönderilir. Konular onayınızdan sonra eklenir.",
+    "noteTopicsEmptySuggestions": "Bu not için konu önerilmedi. Notu düzenleyin ve yeniden deneyin.",
+    "noteTopicsAdded_one": "Bu nota {{count, number}} konu eklendi.",
+    "noteTopicsAdded_other": "Bu nota {{count, number}} konu eklendi.",
     "quickActionsToolbar": "Hızlı işlemler",
     "quickActionsConfigure": "Hızlı işlemleri yapılandır",
     "quickActionsYours": "Hızlı işlemleriniz",

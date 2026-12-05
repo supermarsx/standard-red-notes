@@ -2039,6 +2039,14 @@
     "baseColumns": "Столбцы"
   },
   "notes": {
+    "noteTopicsEmptyNote": "Эта заметка пуста. Добавьте заголовок или текст, чтобы получить предложения.",
+    "noteTopicsDisclosureTitle": "При запросе тем содержимое заметки передаётся ИИ",
+    "noteTopicsDisclosure": "Когда вы запрашиваете предложения, настроенный поставщик ИИ получает заголовок и читаемый текст заметки, а также названия существующих тегов. Темы добавляются после вашего подтверждения.",
+    "noteTopicsEmptySuggestions": "Для этой заметки нет предложенных тем. Отредактируйте заметку и повторите попытку.",
+    "noteTopicsAdded_one": "К заметке добавлена {{count, number}} тема.",
+    "noteTopicsAdded_other": "К заметке добавлено {{count, number}} темы.",
+    "noteTopicsAdded_few": "К заметке добавлено {{count, number}} темы.",
+    "noteTopicsAdded_many": "К заметке добавлено {{count, number}} тем.",
     "quickActionsToolbar": "Быстрые действия",
     "quickActionsConfigure": "Настроить быстрые действия",
     "quickActionsYours": "Ваши быстрые действия",

@@ -1815,6 +1815,13 @@
     "baseColumns": "Columnas"
   },
   "notes": {
+    "noteTopicsEmptyNote": "Esta nota está vacía. Añade un título o texto para obtener sugerencias de temas.",
+    "noteTopicsDisclosureTitle": "Sugerir temas comparte el contenido de la nota con la IA",
+    "noteTopicsDisclosure": "Al solicitar sugerencias, el proveedor de IA que configuraste recibe el título y el texto legible de esta nota y los nombres de tus etiquetas existentes. Los temas se añaden después de que confirmes.",
+    "noteTopicsEmptySuggestions": "No se sugirieron temas para esta nota. Edita la nota y vuelve a intentarlo.",
+    "noteTopicsAdded_one": "Se añadió {{count, number}} tema a esta nota.",
+    "noteTopicsAdded_other": "Se añadieron {{count, number}} temas a esta nota.",
+    "noteTopicsAdded_many": "Se añadieron {{count, number}} temas a esta nota.",
     "quickActionsToolbar": "Acciones rápidas",
     "quickActionsConfigure": "Configurar acciones rápidas",
     "quickActionsYours": "Tus acciones rápidas",

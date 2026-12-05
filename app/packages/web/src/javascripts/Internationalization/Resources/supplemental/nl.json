@@ -1801,6 +1801,12 @@
     "baseColumns": "Kolommen"
   },
   "notes": {
+    "noteTopicsEmptyNote": "Deze notitie is leeg. Voeg een titel of tekst toe om voorstellen te krijgen.",
+    "noteTopicsDisclosureTitle": "Voorstellen delen de inhoud van je notitie met AI",
+    "noteTopicsDisclosure": "Wanneer je voorstellen aanvraagt, ontvangt de ingestelde AI-aanbieder de titel en leesbare tekst van deze notitie en de namen van je bestaande tags. Onderwerpen worden pas na je bevestiging toegevoegd.",
+    "noteTopicsEmptySuggestions": "Er zijn geen onderwerpen voorgesteld voor deze notitie. Bewerk de notitie en probeer het opnieuw.",
+    "noteTopicsAdded_one": "{{count, number}} onderwerp toegevoegd aan deze notitie.",
+    "noteTopicsAdded_other": "{{count, number}} onderwerpen toegevoegd aan deze notitie.",
     "quickActionsToolbar": "Snelle acties",
     "quickActionsConfigure": "Snelle acties instellen",
     "quickActionsYours": "Je snelle acties",

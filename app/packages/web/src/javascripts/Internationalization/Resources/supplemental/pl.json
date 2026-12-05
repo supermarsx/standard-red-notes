@@ -1829,6 +1829,14 @@
     "baseColumns": "Kolumny"
   },
   "notes": {
+    "noteTopicsEmptyNote": "Ta notatka jest pusta. Dodaj tytuł lub tekst, aby uzyskać propozycje tematów.",
+    "noteTopicsDisclosureTitle": "Proponowanie tematów udostępnia treść notatki sztucznej inteligencji",
+    "noteTopicsDisclosure": "Po zgłoszeniu prośby o sugestie wybrany dostawca AI otrzymuje tytuł i czytelny tekst notatki oraz nazwy istniejących tagów. Tematy zostaną dodane po potwierdzeniu.",
+    "noteTopicsEmptySuggestions": "Brak propozycji tematów dla tej notatki. Zmień notatkę i spróbuj ponownie.",
+    "noteTopicsAdded_one": "Do tej notatki dodano {{count, number}} temat.",
+    "noteTopicsAdded_other": "Do tej notatki dodano {{count, number}} tematu.",
+    "noteTopicsAdded_few": "Do tej notatki dodano {{count, number}} tematy.",
+    "noteTopicsAdded_many": "Do tej notatki dodano {{count, number}} tematów.",
     "quickActionsToolbar": "Szybkie działania",
     "quickActionsConfigure": "Skonfiguruj szybkie działania",
     "quickActionsYours": "Twoje szybkie działania",

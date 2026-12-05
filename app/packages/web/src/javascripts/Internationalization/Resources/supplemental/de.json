@@ -1801,6 +1801,12 @@
     "baseColumns": "Spalten"
   },
   "notes": {
+    "noteTopicsEmptyNote": "Diese Notiz ist leer. Fügen Sie einen Titel oder Text hinzu, um Themenvorschläge zu erhalten.",
+    "noteTopicsDisclosureTitle": "Themenvorschläge geben den Notizinhalt an die KI weiter",
+    "noteTopicsDisclosure": "Wenn Sie Vorschläge anfordern, erhält der konfigurierte KI-Anbieter den Titel und lesbaren Text dieser Notiz sowie die Namen Ihrer vorhandenen Tags. Themen werden erst nach Ihrer Bestätigung hinzugefügt.",
+    "noteTopicsEmptySuggestions": "Für diese Notiz wurden keine Themen vorgeschlagen. Bearbeiten Sie die Notiz und versuchen Sie es erneut.",
+    "noteTopicsAdded_one": "{{count, number}} Thema wurde zu dieser Notiz hinzugefügt.",
+    "noteTopicsAdded_other": "{{count, number}} Themen wurden zu dieser Notiz hinzugefügt.",
     "quickActionsToolbar": "Schnellaktionen",
     "quickActionsConfigure": "Schnellaktionen konfigurieren",
     "quickActionsYours": "Deine Schnellaktionen",

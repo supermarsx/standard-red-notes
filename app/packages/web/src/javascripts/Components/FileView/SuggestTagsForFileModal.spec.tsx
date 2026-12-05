@@ -28,7 +28,10 @@ const availabilityMock = jest.fn(() => ({ available: true }) as { available: boo
 jest.mock('@/Assistant/selectionActions', () => ({ getSelectionAIAvailability: () => availabilityMock() }))
 
 const suggestTagsForFileMock = jest.fn()
+const suggestTagsForNoteMock = jest.fn()
 jest.mock('@/Assistant/tagSuggestions', () => ({
+  notePlaintextForTags: (text: string) => text,
+  suggestTagsForNote: (...args: unknown[]) => suggestTagsForNoteMock(...args),
   suggestTagsForFile: (...args: unknown[]) => suggestTagsForFileMock(...args),
 }))
 
@@ -51,6 +54,7 @@ jest.mock('@/Hooks/useItemVaultInfo', () => ({ useItemVaultInfo: () => ({ vault:
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import SuggestTagsModal from '@/Components/NotesOptions/SuggestTagsModal'
 import SuggestTagsForFileModal from './SuggestTagsForFileModal'
 import FileViewWithoutProtection from './FileViewWithoutProtection'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -318,5 +322,42 @@ describe('FileViewWithoutProtection trigger', () => {
     // The RoundIconButton uses its label as aria-label.
     const trigger = document.body.querySelector('button[aria-label="Suggest topics"]')
     expect(trigger).toBeTruthy()
+  })
+})
+
+describe('SuggestTagsModal', () => {
+  it('updates note-specific copy and pluralizes the confirmation without sending another request', async () => {
+    const app = makeApp([{ title: 'Work' }])
+    const note = { title: 'Draft title', text: 'Draft body' } as never
+    suggestTagsForNoteMock.mockResolvedValue(['Work', 'invoices'])
+    act(() => {
+      root.render(
+        withProviders(
+          app,
+          createElement(SuggestTagsModal, { application: app, note, isOpen: true, close: () => undefined }),
+        ),
+      )
+    })
+    await act(async () => findButton('Suggest topics')!.click())
+
+    try {
+      await act(async () => changeLanguage('ru'))
+      expect(document.body.textContent).toContain('заголовок и читаемый текст заметки')
+      expect(document.body.textContent).toContain('названия существующих тегов')
+      expect(findButton('Добавить 2 темы')).toBeDefined()
+      expect(suggestTagsForNoteMock).toHaveBeenCalledTimes(1)
+      expect(suggestTagsForNoteMock.mock.calls[0][1]).toEqual({
+        title: 'Draft title',
+        plaintext: 'Draft body',
+        existingTags: ['Work'],
+      })
+      expect(addTagToItemMock).not.toHaveBeenCalled()
+
+      await act(async () => findButton('Добавить 2 темы')!.click())
+      expect(addTagToItemMock).toHaveBeenCalledTimes(2)
+      expect(addToastMock).toHaveBeenCalledWith(expect.objectContaining({ message: 'К заметке добавлено 2 темы.' }))
+    } finally {
+      await act(async () => changeLanguage('en-US'))
+    }
   })
 })

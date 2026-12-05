@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { SNNote, SNTag } from '@standardnotes/snjs'
 import { ToastType, addToast } from '@standardnotes/toast'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/Internationalization/i18n'
 import { WebApplication } from '@/Application/WebApplication'
 import Modal from '../Modal/Modal'
 import ModalOverlay from '../Modal/ModalOverlay'
@@ -25,7 +27,11 @@ type Suggestion = {
 }
 
 const SuggestTagsModalContent = observer(({ application, note, close }: Omit<Props, 'isOpen'>) => {
-  const aiAvailability = useMemo(() => getSelectionAIAvailability(application), [application])
+  const { t } = useTranslation(['notes', 'files', 'common', 'settings'])
+  const aiAvailability = useMemo(
+    () => getSelectionAIAvailability(application, (key) => t(`settings:${key}`)),
+    [application, t],
+  )
 
   const title = note.title ?? ''
   const plaintext = useMemo(() => notePlaintextForTags(note.text ?? '', note.noteType), [note])
@@ -50,7 +56,7 @@ const SuggestTagsModalContent = observer(({ application, note, close }: Omit<Pro
       return
     }
     if (!plaintext.trim() && !title.trim()) {
-      addToast({ type: ToastType.Regular, message: 'This note is empty — nothing to suggest topics from.' })
+      addToast({ type: ToastType.Regular, message: i18n.t('notes:noteTopicsEmptyNote') })
       return
     }
     setGenerating(true)
@@ -101,13 +107,16 @@ const SuggestTagsModalContent = observer(({ application, note, close }: Omit<Pro
       await application.sync.sync()
       addToast({
         type: ToastType.Success,
-        message: `Added ${chosen.length} ${chosen.length === 1 ? 'topic' : 'topics'} to this note.`,
+        message: i18n.t('notes:noteTopicsAdded', { count: chosen.length }),
       })
       close()
     } catch (err) {
       addToast({
         type: ToastType.Error,
-        message: err instanceof Error ? `Could not add topics: ${err.message}` : 'Could not add topics.',
+        message:
+          err instanceof Error
+            ? i18n.t('files:fileTopicsApplyErrorDetail', { detail: err.message })
+            : i18n.t('files:fileTopicsApplyError'),
       })
     } finally {
       setApplying(false)
@@ -118,18 +127,18 @@ const SuggestTagsModalContent = observer(({ application, note, close }: Omit<Pro
 
   return (
     <Modal
-      title="Suggest topics"
+      title={t('files:fileTopicsSuggest')}
       className="p-4"
       close={close}
       actions={[
         {
-          label: 'Cancel',
+          label: t('common:cancel'),
           type: 'cancel',
           onClick: close,
           mobileSlot: 'left',
         },
         {
-          label: applying ? 'Adding…' : `Add ${chosen.length} ${chosen.length === 1 ? 'topic' : 'topics'}`,
+          label: applying ? t('files:fileTopicsApplying') : t('files:fileTopicsApply', { count: chosen.length }),
           type: 'primary',
           onClick: () => void applyTags(),
           disabled: chosen.length === 0 || applying || generating,
@@ -140,11 +149,8 @@ const SuggestTagsModalContent = observer(({ application, note, close }: Omit<Pro
       <div className="flex flex-col gap-4">
         {/* Data-exposure notice — same pattern as Narrate and the Assistant preferences pane. */}
         <div className="border-warning bg-warning-faded rounded border border-solid p-3 text-sm">
-          <div className="text-warning font-semibold">Suggesting topics sends note content to an AI</div>
-          <p className="mt-1">
-            Generating topic suggestions sends this note&rsquo;s title and text to the AI provider you configured. No
-            topics are added until you confirm below.
-          </p>
+          <div className="text-warning font-semibold">{t('noteTopicsDisclosureTitle')}</div>
+          <p className="mt-1">{t('noteTopicsDisclosure')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -154,31 +160,33 @@ const SuggestTagsModalContent = observer(({ application, note, close }: Omit<Pro
             disabled={!aiAvailability.available || generating || applying}
           >
             <Icon type="dashboard" size="small" />
-            {generating ? 'Suggesting…' : ranOnce ? 'Suggest again' : 'Suggest topics'}
+            {t(
+              generating ? 'files:fileTopicsGenerating' : ranOnce ? 'files:fileTopicsRetry' : 'files:fileTopicsSuggest',
+            )}
           </button>
         </div>
 
-        {!aiAvailability.available && <p className="text-passive-0 text-xs">{aiAvailability.reason}</p>}
-        {error && <p className="text-danger text-sm">Could not suggest topics: {error}</p>}
-        {noSuggestions && (
-          <p className="text-passive-0 text-sm">
-            No good tag suggestions for this note. Try editing the note and suggesting again.
+        {!aiAvailability.available && (
+          <p className="text-passive-0 text-xs">
+            {aiAvailability.reason ?? t('settings:assistantSelectionUnavailable')}
           </p>
         )}
+        {error && <p className="text-danger text-sm">{t('files:fileTopicsSuggestError', { detail: error })}</p>}
+        {noSuggestions && <p className="text-passive-0 text-sm">{t('noteTopicsEmptySuggestions')}</p>}
 
         {suggestions.length > 0 && (
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-semibold">Choose which tags to add</span>
+            <span className="text-sm font-semibold">{t('files:fileTopicsChoose')}</span>
             {suggestions.map((suggestion, index) => (
               <label key={`${suggestion.name}-${index}`} className="flex cursor-pointer items-center gap-2 text-sm">
                 <input type="checkbox" checked={suggestion.selected} onChange={() => toggle(index)} />
                 <span className="flex items-center gap-1.5">
                   <Icon type="hashtag" size="small" className="text-neutral" />
-                  {suggestion.name}
+                  <bdi>{suggestion.name}</bdi>
                   {suggestion.existing ? (
-                    <span className="text-passive-0 text-xs">(existing tag)</span>
+                    <span className="text-passive-0 text-xs">{t('files:fileTopicsExisting')}</span>
                   ) : (
-                    <span className="text-info text-xs">(new tag)</span>
+                    <span className="text-info text-xs">{t('files:fileTopicsNew')}</span>
                   )}
                 </span>
               </label>

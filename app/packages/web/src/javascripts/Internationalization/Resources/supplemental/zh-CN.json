@@ -2011,6 +2011,12 @@
     "baseColumns": "列"
   },
   "notes": {
+    "noteTopicsEmptyNote": "此笔记为空。添加标题或文本后才能获取主题建议。",
+    "noteTopicsDisclosureTitle": "建议主题会向 AI 提供笔记内容",
+    "noteTopicsDisclosure": "请求建议时，您配置的 AI 服务提供商会收到此笔记的标题、可读文本和现有标签名称。确认后才会添加主题。",
+    "noteTopicsEmptySuggestions": "此笔记没有主题建议。请编辑笔记后重试。",
+    "noteTopicsAdded_one": "已为此笔记添加 {{count, number}} 个主题。",
+    "noteTopicsAdded_other": "已为此笔记添加 {{count, number}} 个主题。",
     "quickActionsToolbar": "快捷操作",
     "quickActionsConfigure": "配置快捷操作",
     "quickActionsYours": "你的快捷操作",
