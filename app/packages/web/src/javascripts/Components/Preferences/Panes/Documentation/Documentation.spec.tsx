@@ -162,7 +162,7 @@ it.each([
 
 const localizedCodes = SUPPORTED_LOCALE_CODES.filter((language) => !language.startsWith('en'))
 const metadataIds = DOC_CATEGORIES.flatMap((category) => [category.id, ...category.pages.map((page) => page.id)])
-const fullyTranslatedBodyLocales = new Set(['pt-PT', 'pt-BR', 'es'])
+const fullyTranslatedBodyLocales = new Set(['pt-PT', 'pt-BR', 'es', 'fr'])
 
 function translatableStrings(block: DocBlock): number {
   switch (block.type) {
@@ -190,23 +190,6 @@ it.each(localizedCodes)('keeps the translated %s navigation aligned with the can
   const bodies: Record<string, string[]> = catalog.bodies ?? {}
   if (fullyTranslatedBodyLocales.has(code)) {
     const expectedBodies = DOC_CATEGORIES.flatMap((category) => category.pages.map((page) => page.id))
-    expect(Object.keys(bodies).sort()).toEqual(expectedBodies.sort())
-  } else if (code === 'fr') {
-    const translatedCategories = new Set([
-      'getting-started',
-      'encryption',
-      'security',
-      'editors',
-      'organization',
-      'files',
-      'sync',
-      'backups',
-      'shortcuts',
-      'troubleshooting',
-    ])
-    const expectedBodies = DOC_CATEGORIES.filter((category) => translatedCategories.has(category.id)).flatMap(
-      (category) => category.pages.map((page) => page.id),
-    )
     expect(Object.keys(bodies).sort()).toEqual(expectedBodies.sort())
   } else if (code === 'de') {
     const expectedBodies = DOC_CATEGORIES.filter((category) => category.id === 'getting-started').flatMap((category) =>
