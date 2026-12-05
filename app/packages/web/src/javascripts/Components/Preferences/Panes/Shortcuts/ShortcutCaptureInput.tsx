@@ -1,6 +1,5 @@
 import { classNames, Platform } from '@standardnotes/snjs'
 import {
-  isMacPlatform,
   keyboardCharacterForKeyOrCode,
   keyboardCharacterForModifier,
   KeyboardModifier,
@@ -8,6 +7,7 @@ import {
   SerializedKeyboardShortcut,
 } from '@standardnotes/ui-services'
 import { KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   platform: Platform
@@ -34,8 +34,10 @@ const MODIFIER_KEYS = new Set<string>([
  * Mac doesn't corrupt the character.
  */
 const ShortcutCaptureInput = ({ platform, onCapture, onCancel }: Props) => {
+  const { t } = useTranslation('settings')
   const ref = useRef<HTMLDivElement>(null)
   const [preview, setPreview] = useState<string[]>([])
+  const [modifierRequired, setModifierRequired] = useState(false)
 
   useEffect(() => {
     ref.current?.focus()
@@ -66,9 +68,10 @@ const ShortcutCaptureInput = ({ platform, onCapture, onCancel }: Props) => {
 
       // Keep typing and structural editing keys available; unmodified function keys are safe to assign.
       if (!modifiers.length && !/^F([1-9]|1[0-9]|2[0-4])$/.test(event.key)) {
-        setPreview(['Use Ctrl, Alt or Cmd with a key'])
+        setModifierRequired(true)
         return
       }
+      setModifierRequired(false)
 
       // Ignore standalone modifier presses; wait for an actual key.
       if (MODIFIER_KEYS.has(event.key)) {
@@ -103,7 +106,7 @@ const ShortcutCaptureInput = ({ platform, onCapture, onCancel }: Props) => {
       ref={ref}
       tabIndex={0}
       role="textbox"
-      aria-label="Press the desired key combination"
+      aria-label={t('shortcutSettingsCaptureLabel')}
       onKeyDown={handleKeyDown}
       onBlur={onCancel}
       className={classNames(
@@ -111,7 +114,11 @@ const ShortcutCaptureInput = ({ platform, onCapture, onCancel }: Props) => {
         'border-info bg-default ring-info px-3 py-1.5 text-sm outline-none focus:ring-2',
       )}
     >
-      {preview.length > 0 ? (
+      {modifierRequired ? (
+        <span className="text-passive-1" role="status">
+          {t('shortcutSettingsModifierRequired')}
+        </span>
+      ) : preview.length > 0 ? (
         preview.map((part, index) => (
           <kbd
             key={index}
@@ -121,7 +128,7 @@ const ShortcutCaptureInput = ({ platform, onCapture, onCancel }: Props) => {
           </kbd>
         ))
       ) : (
-        <span className="text-passive-1">{isMacPlatform(platform) ? 'Press keys…' : 'Press keys…'}</span>
+        <span className="text-passive-1">{t('shortcutSettingsCapturePlaceholder')}</span>
       )}
     </div>
   )

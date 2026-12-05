@@ -440,8 +440,8 @@ const nl: LocaleResource = {
     matchCase: 'Hoofdlettergevoelig',
     noResults: 'Geen resultaten',
     matchOfTotal: '{{current}} van {{total}}',
-    previousMatch: 'Vorige overeenkomst',
-    nextMatch: 'Volgende overeenkomst',
+    previousMatch: 'Vorig zoekresultaat',
+    nextMatch: 'Volgend zoekresultaat',
     closeSearch: 'Zoeken sluiten',
     serverOcrDisclosurePrefix:
       'Server-OCR is beschikbaar voor je account. Het verzendt de pagina-afbeeldingen van deze PDF naar de server en',

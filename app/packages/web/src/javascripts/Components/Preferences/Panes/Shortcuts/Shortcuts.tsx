@@ -7,7 +7,9 @@ import {
   KEYBOARD_COMMAND_CATALOG,
   KeyboardShortcutCategory,
   SerializedKeyboardShortcut,
+  ShortcutImportError,
 } from '@standardnotes/ui-services'
+import { useTranslation } from 'react-i18next'
 import PreferencesPane from '../../PreferencesComponents/PreferencesPane'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
@@ -18,6 +20,7 @@ import Button from '@/Components/Button/Button'
 import Icon from '@/Components/Icon/Icon'
 import { KeyboardShortcutIndicator } from '@/Components/KeyboardShortcutIndicator/KeyboardShortcutIndicator'
 import ShortcutCaptureInput from './ShortcutCaptureInput'
+import { shortcutCategoryKeys, shortcutCommandLabel, shortcutNamespaces } from './shortcutLabels'
 
 type Props = {
   application: WebApplication
@@ -32,6 +35,7 @@ const CATEGORY_ORDER: KeyboardShortcutCategory[] = [
 ]
 
 type Row = ConfigurableShortcut & { label: string; category: KeyboardShortcutCategory }
+type TransferStatus = { kind: 'exported' | 'imported' } | { kind: 'failed'; error: unknown }
 
 const ShortcutRow: FunctionComponent<{
   row: Row
@@ -40,36 +44,32 @@ const ShortcutRow: FunctionComponent<{
   onStartCapture: () => void
   onStopCapture: () => void
 }> = ({ row, application, isCapturing, onStartCapture, onStopCapture }) => {
+  const { t } = useTranslation(shortcutNamespaces)
   const keyboardService = application.keyboardService
-  const [conflictLabel, setConflictLabel] = useState<string | null>(null)
-
-  const labelForCommandKey = useCallback((commandKey: string): string => {
-    const entry = KEYBOARD_COMMAND_CATALOG.find((entry) => entry.command.description === commandKey)
-    return entry?.label ?? commandKey
-  }, [])
+  const [conflictingCommand, setConflictingCommand] = useState<string | null>(null)
 
   const handleCapture = useCallback(
     (shortcut: SerializedKeyboardShortcut) => {
       const conflictKey = keyboardService.findConflictingCommandKey(shortcut, row.commandKey)
       if (conflictKey) {
-        setConflictLabel(labelForCommandKey(conflictKey))
+        setConflictingCommand(conflictKey)
         return
       }
-      setConflictLabel(null)
+      setConflictingCommand(null)
       keyboardService.setShortcutOverride(row.commandKey, shortcut)
       achievements.markEvent(METRICS.shortcutsChanged)
       onStopCapture()
     },
-    [keyboardService, row.commandKey, labelForCommandKey, onStopCapture],
+    [keyboardService, row.commandKey, onStopCapture],
   )
 
   const handleCancel = useCallback(() => {
-    setConflictLabel(null)
+    setConflictingCommand(null)
     onStopCapture()
   }, [onStopCapture])
 
   const handleReset = useCallback(() => {
-    setConflictLabel(null)
+    setConflictingCommand(null)
     keyboardService.resetShortcutOverride(row.commandKey)
   }, [keyboardService, row.commandKey])
 
@@ -78,23 +78,23 @@ const ShortcutRow: FunctionComponent<{
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <div className="flex min-w-0 flex-col">
           <span className="text-base lg:text-sm">{row.label}</span>
-          {row.isOverridden && <span className="text-passive-1 text-xs">Customized</span>}
+          {row.isOverridden && <span className="text-passive-1 text-xs">{t('shortcutSettingsCustomized')}</span>}
         </div>
-        <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center gap-2">
+        <div className="ms-auto flex max-w-full min-w-0 flex-wrap items-center gap-2">
           {isCapturing ? (
             <ShortcutCaptureInput platform={application.platform} onCapture={handleCapture} onCancel={handleCancel} />
           ) : (
             <button
               className="border-border bg-default hover:bg-contrast flex min-h-9 items-center gap-1 rounded border px-3 py-1.5"
               onClick={onStartCapture}
-              aria-label={`Change shortcut for ${row.label}`}
+              aria-label={t('shortcutSettingsChangeCommand', { command: row.label })}
             >
               {row.isDisabled ? (
-                'Disabled'
+                t('common:disabled')
               ) : row.effectiveShortcut.key || row.effectiveShortcut.code ? (
                 <KeyboardShortcutIndicator shortcut={row.effectiveShortcut} small={false} dimmed={false} />
               ) : (
-                'Assign shortcut'
+                t('shortcutSettingsAssign')
               )}
             </button>
           )}
@@ -102,9 +102,8 @@ const ShortcutRow: FunctionComponent<{
             <button
               className="text-passive-1 hover:bg-contrast hover:text-text rounded p-1"
               onClick={handleReset}
-              aria-label={`Reset ${row.label} to default`}
-              title="Reset to default"
-              data-localize-tooltip=""
+              aria-label={t('shortcutSettingsResetCommand', { command: row.label })}
+              title={t('shortcutSettingsReset')}
             >
               <Icon type="restore" size="medium" />
             </button>
@@ -113,20 +112,20 @@ const ShortcutRow: FunctionComponent<{
             <button
               type="button"
               className="text-passive-1 hover:bg-contrast rounded p-1 text-xs"
-              aria-label={`Disable ${row.label} shortcut`}
+              aria-label={t('shortcutSettingsDisableCommand', { command: row.label })}
               onClick={() => {
                 keyboardService.setShortcutOverride(row.commandKey, { disabled: true })
                 onStopCapture()
               }}
             >
-              Disable
+              {t('shortcutSettingsDisable')}
             </button>
           )}
         </div>
       </div>
-      {conflictLabel && (
-        <div className="text-danger text-xs">
-          That shortcut is already used by &ldquo;{conflictLabel}&rdquo;. Choose a different combination.
+      {conflictingCommand && (
+        <div className="text-danger text-xs" role="status">
+          {t('shortcutSettingsConflict', { command: shortcutCommandLabel(t, conflictingCommand) })}
         </div>
       )}
     </div>
@@ -134,6 +133,8 @@ const ShortcutRow: FunctionComponent<{
 }
 
 const Shortcuts: FunctionComponent<Props> = ({ application }) => {
+  const { t, i18n } = useTranslation(shortcutNamespaces)
+  const language = i18n.resolvedLanguage
   const keyboardService = application.keyboardService
   const [version, setVersion] = useState(0)
   const [capturingKey, setCapturingKey] = useState<string | null>(null)
@@ -141,7 +142,34 @@ const Shortcuts: FunctionComponent<Props> = ({ application }) => {
   const [categoryFilter, setCategoryFilter] = useState('All')
   const [customizedOnly, setCustomizedOnly] = useState(false)
   const [transfer, setTransfer] = useState('')
-  const [transferMessage, setTransferMessage] = useState('')
+  const [transferStatus, setTransferStatus] = useState<TransferStatus | null>(null)
+
+  const transferMessage = (() => {
+    if (!transferStatus) {
+      return null
+    }
+    if (transferStatus.kind === 'exported') {
+      return t('shortcutSettingsExportReady')
+    }
+    if (transferStatus.kind === 'imported') {
+      return t('shortcutSettingsImportSuccess')
+    }
+    if (transferStatus.kind === 'failed' && transferStatus.error instanceof ShortcutImportError) {
+      const { issue } = transferStatus.error
+      switch (issue.code) {
+        case 'unsupported-format':
+          return t('shortcutSettingsWrongFormat')
+        case 'invalid-shortcut':
+          return t('shortcutSettingsInvalidCommand', { command: shortcutCommandLabel(t, issue.command) })
+        case 'conflict':
+          return t('shortcutSettingsImportConflict', {
+            first: shortcutCommandLabel(t, issue.first),
+            second: shortcutCommandLabel(t, issue.second),
+          })
+      }
+    }
+    return t('shortcutSettingsInvalidImport')
+  })()
 
   // Re-render whenever overrides change (set/reset) so chords update live.
   useEffect(() => {
@@ -165,6 +193,7 @@ const Shortcuts: FunctionComponent<Props> = ({ application }) => {
     const byKey = new Map(configurable.map((item) => [item.commandKey, item]))
 
     const groups = new Map<KeyboardShortcutCategory, Row[]>()
+    const search = query.trim().toLocaleLowerCase(language)
     for (const entry of KEYBOARD_COMMAND_CATALOG) {
       const commandKey = entry.command.description
       if (!commandKey) {
@@ -174,19 +203,21 @@ const Shortcuts: FunctionComponent<Props> = ({ application }) => {
       if (!shortcut) {
         continue
       }
+      const label = shortcutCommandLabel(t, commandKey)
       if (
         (categoryFilter !== 'All' && entry.category !== categoryFilter) ||
         (customizedOnly && !shortcut.isOverridden) ||
-        !entry.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
+        (!label.toLocaleLowerCase(language).includes(search) &&
+          !entry.label.toLocaleLowerCase(language).includes(search))
       ) {
         continue
       }
       const rows = groups.get(entry.category) ?? []
-      rows.push({ ...shortcut, label: entry.label, category: entry.category })
+      rows.push({ ...shortcut, label, category: entry.category })
       groups.set(entry.category, rows)
     }
     return groups
-  }, [keyboardService, version, query, categoryFilter, customizedOnly])
+  }, [keyboardService, version, query, categoryFilter, customizedOnly, t, language])
 
   const hasAnyOverride = useMemo(() => {
     void version
@@ -202,10 +233,8 @@ const Shortcuts: FunctionComponent<Props> = ({ application }) => {
       <PreferencesPane>
         <PreferencesGroup>
           <PreferencesSegment>
-            <Title>Keyboard shortcuts</Title>
-            <Text className="mt-2">
-              Keyboard shortcuts are only available on desktop and web with a physical keyboard.
-            </Text>
+            <Title>{t('auth:keyboardShortcuts')}</Title>
+            <Text className="mt-2">{t('shortcutSettingsDesktopOnly')}</Text>
           </PreferencesSegment>
         </PreferencesGroup>
       </PreferencesPane>
@@ -217,24 +246,20 @@ const Shortcuts: FunctionComponent<Props> = ({ application }) => {
       <PreferencesGroup>
         <PreferencesSegment>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Title>Keyboard shortcuts</Title>
+            <Title>{t('auth:keyboardShortcuts')}</Title>
             <Button
-              label="Reset all to default"
+              label={t('shortcutSettingsResetAll')}
               onClick={handleResetAll}
               disabled={!hasAnyOverride}
               className="min-w-fit"
             />
           </div>
-          <Text className="mt-2">
-            Click a shortcut to record a new key combination. Combinations already used by another command are rejected.
-            Shortcuts are saved separately for each account on this device. Formatting shortcuts apply in the editable
-            note body.
-          </Text>
+          <Text className="mt-2">{t('shortcutSettingsInstructions')}</Text>
           <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2">
             <input
               type="search"
-              aria-label="Search keyboard shortcuts"
-              placeholder="Search actions…"
+              aria-label={t('shortcutSettingsSearch')}
+              placeholder={t('shortcutSettingsSearchPlaceholder')}
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value)
@@ -243,7 +268,7 @@ const Shortcuts: FunctionComponent<Props> = ({ application }) => {
               className="border-border bg-default min-w-0 flex-1 rounded border p-2 text-sm"
             />
             <select
-              aria-label="Shortcut category"
+              aria-label={t('shortcutSettingsCategory')}
               value={categoryFilter}
               onChange={(event) => {
                 setCategoryFilter(event.target.value)
@@ -251,9 +276,11 @@ const Shortcuts: FunctionComponent<Props> = ({ application }) => {
               }}
               className="border-border bg-default max-w-full rounded border p-2 text-sm"
             >
-              <option>All</option>
+              <option value="All">{t('shortcutSettingsAll')}</option>
               {CATEGORY_ORDER.map((category) => (
-                <option key={category}>{category}</option>
+                <option key={category} value={category}>
+                  {t(shortcutCategoryKeys[category])}
+                </option>
               ))}
             </select>
             <label className="flex items-center gap-1 text-xs">
@@ -265,22 +292,19 @@ const Shortcuts: FunctionComponent<Props> = ({ application }) => {
                   setCapturingKey(null)
                 }}
               />
-              Customized only
+              {t('shortcutSettingsCustomizedOnly')}
             </label>
           </div>
           {!grouped.size && (
             <p role="status" className="text-passive-1 mt-3 text-sm">
-              No shortcuts match these filters.
+              {t('shortcutSettingsEmpty')}
             </p>
           )}
           <details className="border-border mt-3 rounded border p-2 text-sm">
-            <summary className="cursor-pointer">Import / export shortcuts</summary>
-            <p className="my-2 text-xs">
-              Export your customized bindings or paste a shortcuts export to replace this account’s bindings. Invalid or
-              conflicting imports leave your settings unchanged.
-            </p>
+            <summary className="cursor-pointer">{t('shortcutSettingsTransfer')}</summary>
+            <p className="my-2 text-xs">{t('shortcutSettingsTransferHelp')}</p>
             <textarea
-              aria-label="Keyboard shortcuts JSON"
+              aria-label={t('shortcutSettingsJson')}
               spellCheck={false}
               rows={5}
               value={transfer}
@@ -292,10 +316,10 @@ const Shortcuts: FunctionComponent<Props> = ({ application }) => {
                 small
                 onClick={() => {
                   setTransfer(keyboardService.exportShortcutOverrides())
-                  setTransferMessage('Export ready. Copy the JSON above.')
+                  setTransferStatus({ kind: 'exported' })
                 }}
               >
-                Export current shortcuts
+                {t('shortcutSettingsExport')}
               </Button>
               <Button
                 small
@@ -303,13 +327,13 @@ const Shortcuts: FunctionComponent<Props> = ({ application }) => {
                 onClick={() => {
                   try {
                     keyboardService.importShortcutOverrides(transfer)
-                    setTransferMessage('Shortcuts imported.')
+                    setTransferStatus({ kind: 'imported' })
                   } catch (error) {
-                    setTransferMessage(error instanceof Error ? error.message : 'Invalid shortcuts export.')
+                    setTransferStatus({ kind: 'failed', error })
                   }
                 }}
               >
-                Import shortcuts
+                {t('shortcutSettingsImport')}
               </Button>
             </div>
             {transferMessage && (
@@ -329,7 +353,7 @@ const Shortcuts: FunctionComponent<Props> = ({ application }) => {
         return (
           <PreferencesGroup key={category}>
             <PreferencesSegment>
-              <Subtitle>{category}</Subtitle>
+              <Subtitle>{t(shortcutCategoryKeys[category])}</Subtitle>
               <div className="mt-1">
                 {rows.map((row, index) => (
                   <div key={row.commandKey}>

@@ -14,6 +14,7 @@ import {
   serializeShortcut,
   shortcutsConflict,
   isValidShortcut,
+  ShortcutImportError,
 } from './KeyboardShortcutOverrides'
 import { descriptionForCommand, KEYBOARD_COMMAND_CATALOG } from './KeyboardCommandCatalog'
 
@@ -301,12 +302,12 @@ export class KeyboardService {
   importShortcutOverrides(json: string): void {
     const data = JSON.parse(json)
     if (data?.version !== 1 || !data.shortcuts || typeof data.shortcuts !== 'object' || Array.isArray(data.shortcuts)) {
-      throw new Error('Choose a keyboard shortcuts export (version 1).')
+      throw new ShortcutImportError({ code: 'unsupported-format' }, 'Choose a keyboard shortcuts export (version 1).')
     }
     const next: KeyboardShortcutOverrides = {}
     for (const [key, value] of Object.entries(data.shortcuts)) {
       if (!KEYBOARD_COMMAND_CATALOG.some((entry) => entry.command.description === key) || !isValidShortcut(value)) {
-        throw new Error(`Invalid shortcut: ${key}`)
+        throw new ShortcutImportError({ code: 'invalid-shortcut', command: key }, `Invalid shortcut: ${key}`)
       }
       next[key] = value
     }
@@ -319,7 +320,10 @@ export class KeyboardService {
     for (let i = 0; i < chords.length; i++) {
       for (let j = i + 1; j < chords.length; j++) {
         if ((next[chords[i].key] || next[chords[j].key]) && shortcutsConflict(chords[i].shortcut, chords[j].shortcut)) {
-          throw new Error(`Conflicting shortcuts: ${chords[i].key} and ${chords[j].key}`)
+          throw new ShortcutImportError(
+            { code: 'conflict', first: chords[i].key, second: chords[j].key },
+            `Conflicting shortcuts: ${chords[i].key} and ${chords[j].key}`,
+          )
         }
       }
     }

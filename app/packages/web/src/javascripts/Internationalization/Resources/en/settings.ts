@@ -33,9 +33,11 @@ import { assistantVoiceDetails } from './assistantVoiceDetails'
 import assistantVoiceSearchActions from './assistantVoiceSearchActions'
 import interfaceAppearanceDetails from './interfaceAppearanceDetails'
 import assistantSelectionTools from './assistantSelectionTools'
+import { shortcutSettingsDetails } from './shortcutSettingsDetails'
 
 const settings = {
   ...assistantSelectionTools,
+  ...shortcutSettingsDetails,
   ...interfaceAppearanceDetails,
   ...customThemeSettings,
   ...assistantConnectionModel,

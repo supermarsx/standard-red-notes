@@ -25,6 +25,21 @@ export type SerializedKeyboardShortcut = {
 /** Map of `Symbol.description` -> overridden chord. */
 export type KeyboardShortcutOverrides = Record<string, SerializedKeyboardShortcut>
 
+export type ShortcutImportIssue =
+  | { code: 'unsupported-format' }
+  | { code: 'invalid-shortcut'; command: string }
+  | { code: 'conflict'; first: string; second: string }
+
+export class ShortcutImportError extends Error {
+  constructor(
+    readonly issue: ShortcutImportIssue,
+    message: string,
+  ) {
+    super(message)
+    this.name = 'ShortcutImportError'
+  }
+}
+
 export const KEYBOARD_SHORTCUT_OVERRIDES_STORAGE_KEY = 'keyboardShortcutOverrides'
 
 export function serializeShortcut(shortcut: KeyboardShortcut): SerializedKeyboardShortcut {

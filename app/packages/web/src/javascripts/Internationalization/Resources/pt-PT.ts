@@ -45,6 +45,7 @@ import assistantVoiceDetails from './pt-PT/assistantVoiceDetails'
 import assistantVoiceSearchActions from './pt-PT/assistantVoiceSearchActions'
 import interfaceAppearanceDetails from './pt-PT/interfaceAppearanceDetails'
 import assistantSelectionTools from './pt-PT/assistantSelectionTools'
+import shortcutSettingsDetails from './pt-PT/shortcutSettingsDetails'
 
 // Português europeu (pt-PT). Uses European Portuguese vocabulary and spelling
 // (e.g. "ficheiros" not "arquivos", "registar" not "cadastrar", "eliminar").
@@ -170,6 +171,7 @@ const ptPT: LocaleResource = {
   },
   settings: {
     ...assistantSelectionTools,
+    ...shortcutSettingsDetails,
     ...interfaceAppearanceDetails,
     ...customThemeSettings,
     ...assistantConnectionModel,
