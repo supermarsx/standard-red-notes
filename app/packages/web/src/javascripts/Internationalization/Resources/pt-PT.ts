@@ -25,6 +25,8 @@ import adminUserLookup from './pt-PT/adminUserLookup'
 import styleGallery from './pt-PT/styleGallery'
 import { portugueseTooltips } from './pt-PT/tooltips'
 import adminUserDirectory from './pt-PT/adminUserDirectory'
+import assistantBehavior from './pt-PT/assistantBehavior'
+import assistantDirectModels from './pt-PT/assistantDirectModels'
 
 // Português europeu (pt-PT). Uses European Portuguese vocabulary and spelling
 // (e.g. "ficheiros" not "arquivos", "registar" not "cadastrar", "eliminar").
@@ -148,6 +150,8 @@ const ptPT: LocaleResource = {
     labs: 'Laboratórios',
   },
   settings: {
+    ...assistantDirectModels,
+    ...assistantBehavior,
     ...adminUserDirectory,
     ...settingsLabels,
     ...paletteCommands,

@@ -4,6 +4,10 @@ import { PrefKey } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { DirectProvider } from './DirectProvider'
 import { directEndpointConfigurationError } from './OpenAICompatibleEndpoint'
+import {
+  englishAssistantProviderIssue,
+  type AssistantProviderIssueCopy,
+} from '@/Internationalization/Resources/en/assistantProviderIssues'
 import { ProxyProvider } from './ProxyProvider'
 import type { AssistantChatRunProof } from './assistantChatRunLease'
 import { Provider } from './types'
@@ -434,11 +438,14 @@ export function createCustomSelectionAction(existing: SelectionAction[]): Select
 }
 
 /** Whether the AI is usable right now, with a reason when it is not. */
-export function getSelectionAIAvailability(application: WebApplication): { available: boolean; reason?: string } {
+export function getSelectionAIAvailability(
+  application: WebApplication,
+  copy: AssistantProviderIssueCopy = englishAssistantProviderIssue,
+): { available: boolean; reason?: string } {
   const mode = application.getPreference(PrefKey.AssistantConnectionMode, 'direct')
   if (mode === 'proxy') {
     if (!application.hasAccount()) {
-      return { available: false, reason: 'Sign in to use the AI assistant.' }
+      return { available: false, reason: copy('assistantProviderSignIn') }
     }
     // An empty provider is intentional: the server resolves the requesting
     // user's assigned profile, then its default profile/provider. Requiring a
@@ -448,9 +455,9 @@ export function getSelectionAIAvailability(application: WebApplication): { avail
   const baseURL = application.getPreference(PrefKey.AssistantBaseUrl, '')
   const model = application.getPreference(PrefKey.AssistantModel, '')
   if (!baseURL || !model) {
-    return { available: false, reason: 'Configure the AI endpoint and model in Preferences → Assistant.' }
+    return { available: false, reason: copy('assistantProviderConfigure') }
   }
-  const endpointError = directEndpointConfigurationError(baseURL)
+  const endpointError = directEndpointConfigurationError(baseURL, copy)
   if (endpointError) {
     return { available: false, reason: endpointError }
   }

@@ -106,6 +106,9 @@ const enGB: typeof en = {
   },
   settings: {
     ...en.settings,
+    "assistantEndpointBaseHelp": "Enter an OpenAI-compatible API root, such as {{example}}. A host or full {{route}} URL is normalised automatically. Use HTTPS except for localhost or 127.0.0.1.",
+    assistantTabBehavior: 'Behaviour',
+    assistantPermissionAskHelp: 'Every read, search, navigation and change waits for your decision in the chat.',
     indexingSearchBehavior: 'Search behaviour',
     adminRegistrationTab: 'Registration & sign-ups',
     adminRegistrationDisable: 'Disable new sign-ups',

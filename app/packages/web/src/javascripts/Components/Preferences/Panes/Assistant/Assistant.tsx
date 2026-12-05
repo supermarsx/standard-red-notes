@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import AssistantBehaviorSettings from './AssistantBehaviorSettings'
 import { useAdminProfileCopy } from '@/Internationalization/useAdminProfileCopy'
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import TelegramBridgeSetting from './TelegramBridgeSetting'
@@ -9,7 +10,7 @@ import {
   getAssistantWebAccessMode,
   ASSISTANT_WEB_ACCESS_MODE_PREF_KEY,
 } from '@/Assistant/assistantWebAccessPolicy'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { ApplicationEvent, isErrorResponse, PrefKey, VectorIconNameOrEmoji } from '@standardnotes/snjs'
 import { AssistantSubscriptionStatus, WebApplication } from '@/Application/WebApplication'
@@ -27,7 +28,6 @@ import Switch from '@/Components/Switch/Switch'
 import Button from '@/Components/Button/Button'
 import {
   createCustomSelectionAction,
-  getSelectionAIAvailability,
   getSelectionActions,
   SelectionAction,
   SelectionActionId,
@@ -79,12 +79,8 @@ import {
   TOP_P_MAX,
   TOP_P_MIN,
 } from '@/Assistant/samplingSettings'
-import { assistantHttpError, assistantNetworkError } from '@/Assistant/AssistantHttpError'
-import {
-  discoverableOpenAICompatibleModelIds,
-  normalizeOpenAICompatibleBaseURL,
-  openAICompatibleEndpointURL,
-} from '@/Assistant/OpenAICompatibleEndpoint'
+import { normalizeOpenAICompatibleBaseURL } from '@/Assistant/OpenAICompatibleEndpoint'
+import { describeDirectModelIssue, discoverDirectModels, type DirectModelIssue } from './discoverDirectModels'
 import { ServerManagedAssistantConfiguration } from './ServerManagedAssistantConfiguration'
 import { useServerManagedAssistantConfig } from './useServerManagedAssistantConfig'
 
@@ -372,51 +368,17 @@ const SubscriptionPairing = ({
 // 2nd-level sub-tabs for the Assistant pane, mirroring the Admin pane's sticky
 // sub-tab bar. Each long stacked section below is wrapped in a TabPanel with the
 // matching id; only the active subtab's sections are mounted at a time.
-const ASSISTANT_TABS: { id: string; title: string; icon: VectorIconNameOrEmoji }[] = [
-  { id: 'connection', title: 'Connection', icon: 'link' },
-  { id: 'behavior', title: 'Behavior', icon: 'tune' },
-  { id: 'model', title: 'Model', icon: 'box' },
-  { id: 'search', title: 'Search', icon: 'search' },
-  { id: 'voice', title: 'Voice', icon: 'mic' },
-  { id: 'actions', title: 'Actions', icon: 'tasks' },
-]
-
-const ASSISTANT_PERMISSION_OPTIONS: Array<{
-  value: AssistantToolPermissionMode
-  label: string
-  description: string
-}> = [
-  {
-    value: 'ask',
-    label: 'Ask before every action',
-    description: 'Every read, search, navigation, and change waits for an inline decision in the chat.',
-  },
-  {
-    value: 'allow-read',
-    label: 'Allow read actions',
-    description: 'Reading and searching may run automatically. Creating, editing, or deleting still asks first.',
-  },
-  {
-    value: 'allow-safe',
-    label: 'Allow safe read and write actions',
-    description: 'Reads and low-risk reversible changes may run automatically. Sensitive or destructive actions ask.',
-  },
-  {
-    value: 'allow-all',
-    label: 'Allow all with safety review',
-    description:
-      'Eligible actions receive a bounded AI safety preflight. Anything destructive, uncertain, or flagged still asks.',
-  },
-  {
-    value: 'bypass',
-    label: 'Bypass confirmations',
-    description:
-      'Runs assistant tools without approval prompts or an AI safety preflight. Account, selected-note context, read-only vault, and tool validation rules still apply.',
-  },
+const ASSISTANT_TABS: { id: string; titleKey: string; icon: VectorIconNameOrEmoji }[] = [
+  { id: 'connection', titleKey: 'assistantTabConnection', icon: 'link' },
+  { id: 'behavior', titleKey: 'assistantTabBehavior', icon: 'tune' },
+  { id: 'model', titleKey: 'adminProfilesModel', icon: 'box' },
+  { id: 'search', titleKey: 'common:search', icon: 'search' },
+  { id: 'voice', titleKey: 'assistantTabVoice', icon: 'mic' },
+  { id: 'actions', titleKey: 'notes:actionsMenu', icon: 'tasks' },
 ]
 
 const Assistant = ({ application }: { application: WebApplication }) => {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation('settings')
   const creditCopy = useAdminProfileCopy()
   const creditPresentation = { copy: creditCopy, locale: i18n?.resolvedLanguage ?? i18n?.language }
   const tabState = useTabState({ defaultTab: 'connection' })
@@ -488,8 +450,9 @@ const Assistant = ({ application }: { application: WebApplication }) => {
   const [serverSearchIndexDefault, setServerSearchIndexDefault] = useState<boolean | undefined>(undefined)
 
   const [availableModels, setAvailableModels] = useState<string[]>([])
-  const [modelsError, setModelsError] = useState<string | null>(null)
+  const [modelsError, setModelsError] = useState<DirectModelIssue | null>(null)
   const [baseURLError, setBaseURLError] = useState<string | null>(null)
+  const baseURLIssueId = useId()
   const [fetchingModels, setFetchingModels] = useState(false)
 
   // Direct-mode remaining credit. On demand only — no timer, no fetch at
@@ -531,14 +494,14 @@ const Assistant = ({ application }: { application: WebApplication }) => {
 
   const handleBaseURLBlur = useCallback(() => {
     try {
-      const normalized = normalizeOpenAICompatibleBaseURL(baseURL)
+      const normalized = normalizeOpenAICompatibleBaseURL(baseURL, (key) => key)
       setBaseURLError(null)
       if (normalized !== baseURL) {
         setBaseURL(normalized)
         void application.setPreference(PrefKey.AssistantBaseUrl, normalized)
       }
     } catch (error) {
-      setBaseURLError(error instanceof Error ? error.message : String(error))
+      setBaseURLError(error instanceof Error ? error.message : 'assistantProviderFullUrl')
     }
   }, [application, baseURL])
 
@@ -611,10 +574,6 @@ const Assistant = ({ application }: { application: WebApplication }) => {
     saveContextualSearchSettings({ enabled: value })
   }, [])
 
-  // Whether a provider is configured at all (reuses the assistant's own check).
-  // Used to warn that contextual search will be visible-disabled without one.
-  const providerAvailability = useMemo(() => getSelectionAIAvailability(application), [application])
-
   const handleSearchIndexToggle = useCallback(
     (value: boolean) => {
       setSearchIndexEnabled(value)
@@ -673,29 +632,12 @@ const Assistant = ({ application }: { application: WebApplication }) => {
     setModelsError(null)
     setFetchingModels(true)
     try {
-      const url = openAICompatibleEndpointURL(baseURL, 'models')
-      const headers: Record<string, string> = {}
       const bearer = authMode === 'subscription' ? subscriptionToken.trim() : apiKey.trim()
-      if (bearer) {
-        headers['Authorization'] = `Bearer ${bearer}`
+      const { models, issue } = await discoverDirectModels(baseURL, bearer)
+      if (models) {
+        setAvailableModels(models)
       }
-      const response = await fetch(url, { headers })
-      if (!response.ok) {
-        throw new Error(await assistantHttpError(response, 'direct'))
-      }
-      const ids = discoverableOpenAICompatibleModelIds(await response.json())
-      setAvailableModels(ids)
-      if (ids.length === 0) {
-        setModelsError('The endpoint returned no models.')
-      }
-    } catch (error) {
-      setModelsError(
-        error instanceof TypeError
-          ? assistantNetworkError(error, 'direct')
-          : error instanceof Error
-            ? error.message
-            : String(error),
-      )
+      setModelsError(issue ?? null)
     } finally {
       setFetchingModels(false)
     }
@@ -871,10 +813,10 @@ const Assistant = ({ application }: { application: WebApplication }) => {
           pattern as the Admin pane. */}
       <div className="border-border bg-default sticky top-0 z-20 mb-4 overflow-x-auto rounded-md border shadow-sm">
         <TabList state={tabState} className="flex min-w-max">
-          {ASSISTANT_TABS.map(({ id, title, icon }) => (
+          {ASSISTANT_TABS.map(({ id, titleKey, icon }) => (
             <Tab key={id} id={id} className="inline-flex items-center gap-1.5 whitespace-nowrap first:rounded-tl-md">
               <Icon type={icon} size="medium" />
-              {title}
+              {t(titleKey)}
             </Tab>
           ))}
         </TabList>
@@ -927,7 +869,7 @@ const Assistant = ({ application }: { application: WebApplication }) => {
         {connectionMode === 'direct' && (
           <PreferencesGroup>
             <PreferencesSegment>
-              <Subtitle>Endpoint presets</Subtitle>
+              <Subtitle>{t('assistantEndpointPresets')}</Subtitle>
               <div className="mt-2 flex flex-wrap gap-2">
                 {PRESETS.map((preset) => (
                   <Button key={preset.label} label={preset.label} onClick={() => handleBaseURLChange(preset.baseURL)} />
@@ -936,21 +878,27 @@ const Assistant = ({ application }: { application: WebApplication }) => {
 
               <HorizontalSeparator classes="my-4" />
 
-              <Subtitle>Base URL</Subtitle>
+              <Subtitle>{t('adminProfilesBaseUrl')}</Subtitle>
               <Text>
-                OpenAI-compatible API root (e.g. http://localhost:1234/v1). A bare host or full /chat/completions URL is
-                normalized automatically. Plain HTTP is limited to localhost or 127.0.0.1; use HTTPS for every other
-                host.
+                {t('assistantEndpointBaseHelp', { example: 'http://localhost:1234/v1', route: '/chat/completions' })}
               </Text>
               <input
                 className="border-border bg-default mt-2 w-full rounded border px-2 py-1.5 text-sm"
                 type="text"
                 value={baseURL}
+                aria-label={t('adminProfilesBaseUrl')}
+                aria-invalid={Boolean(baseURLError)}
+                aria-describedby={baseURLError ? baseURLIssueId : undefined}
+                dir="ltr"
                 placeholder="http://localhost:1234/v1"
                 onChange={(event) => handleBaseURLChange(event.target.value)}
                 onBlur={handleBaseURLBlur}
               />
-              {baseURLError && <Text className="text-danger mt-2">{baseURLError}</Text>}
+              {baseURLError && (
+                <Text className="text-danger mt-2">
+                  <span id={baseURLIssueId}>{t(baseURLError)}</span>
+                </Text>
+              )}
 
               <HorizontalSeparator classes="my-4" />
 
@@ -1021,19 +969,21 @@ const Assistant = ({ application }: { application: WebApplication }) => {
 
               <HorizontalSeparator classes="my-4" />
 
-              <Subtitle>Model</Subtitle>
-              <Text>Identifier of the model to use, or fetch the list the endpoint advertises.</Text>
+              <Subtitle>{t('adminProfilesModel')}</Subtitle>
+              <Text>{t('assistantEndpointModelHelp')}</Text>
               <div className="mt-2 flex items-center gap-2">
                 <input
                   className="border-border bg-default w-full rounded border px-2 py-1.5 text-sm"
                   type="text"
                   value={model}
-                  placeholder="model identifier"
+                  placeholder={t('adminProfilesModelId')}
+                  aria-label={t('adminProfilesModelId')}
+                  dir="auto"
                   onChange={(event) => handleModelChange(event.target.value)}
                 />
                 <Button
                   loading={fetchingModels}
-                  label={fetchingModels ? 'Loading…' : 'Fetch models'}
+                  label={fetchingModels ? t('common:loading') : t('adminProfilesFetchModels')}
                   onClick={() => void handleFetchModels()}
                   disabled={!baseURL || fetchingModels}
                 />
@@ -1049,21 +999,23 @@ const Assistant = ({ application }: { application: WebApplication }) => {
                     void application.setPreference(PrefKey.AssistantImageInputCapability, value)
                   }}
                 />
-                This model and endpoint support image inputs
+                {t('adminProfilesImageInput')}
               </label>
-              <Text className="text-passive-1 mt-1 text-xs">
-                Confirm this in your provider’s model documentation. The declaration applies only to this exact model
-                and endpoint.
-              </Text>
-              {modelsError && <Text className="text-danger mt-2">Could not fetch models: {modelsError}</Text>}
+              <Text className="text-passive-1 mt-1 text-xs">{t('assistantEndpointImageHelp')}</Text>
+              {modelsError && (
+                <Text className="text-danger mt-2">
+                  <span role="status">{describeDirectModelIssue(modelsError, (key, values) => t(key, values))}</span>
+                </Text>
+              )}
               {availableModels.length > 0 && (
                 <select
                   className="border-border bg-default mt-2 w-full rounded border px-2 py-1.5 text-sm"
                   value={availableModels.includes(model) ? model : ''}
+                  aria-label={t('assistantEndpointSelectModel')}
                   onChange={(event) => handleModelChange(event.target.value)}
                 >
                   <option value="" disabled>
-                    Select a model
+                    {t('assistantEndpointSelectModel')}
                   </option>
                   {availableModels.map((id) => (
                     <option key={id} value={id}>
@@ -1124,112 +1076,15 @@ const Assistant = ({ application }: { application: WebApplication }) => {
       </TabPanel>
 
       <TabPanel state={tabState} id="behavior">
-        <PreferencesGroup>
-          <PreferencesSegment>
-            <Subtitle>Assistant action permissions</Subtitle>
-            <Text>
-              Choose which tool actions may run automatically. Decisions that still need you appear inside the chat;
-              hiding the assistant leaves them safely paused until you reopen it, approve or deny, or stop the run.
-            </Text>
-            <select
-              className="border-border bg-default mt-3 w-full rounded border px-2 py-1.5 text-sm"
-              value={toolPermissionMode}
-              onChange={(event) => handleToolPermissionModeChange(event.target.value as AssistantToolPermissionMode)}
-              aria-label="Assistant action permission mode"
-            >
-              {ASSISTANT_PERMISSION_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <Text className="mt-2">
-              {ASSISTANT_PERMISSION_OPTIONS.find((option) => option.value === toolPermissionMode)?.description}
-            </Text>
-          </PreferencesSegment>
-        </PreferencesGroup>
-
-        <PreferencesGroup>
-          <PreferencesSegment>
-            <div className="flex items-center justify-between">
-              <div className="mr-4 flex flex-col">
-                <Subtitle>AI-powered search</Subtitle>
-                <Text>
-                  Rank note-list search results by local relevance (BM25) instead of plain text order. Runs entirely in
-                  your browser over decrypted notes — nothing is sent anywhere. Off by default.
-                </Text>
-              </div>
-              <Switch checked={aiSearch} onChange={handleAiSearchToggle} />
-            </div>
-          </PreferencesSegment>
-        </PreferencesGroup>
-
-        <PreferencesGroup>
-          <PreferencesSegment>
-            <div className="flex items-center justify-between">
-              <div className="mr-4 flex flex-col">
-                <Subtitle>AI contextual search (provider re-ranking)</Subtitle>
-                <Text>
-                  Adds a “Search with AI” action to the search bar. After the normal algorithmic search narrows results,
-                  it sends the top candidates to the effective AI provider for your connection to re-rank them by
-                  semantic relevance to your query. Off by default. Runs only when you click the action (not on every
-                  keystroke).
-                </Text>
-              </div>
-              <Switch checked={contextualSearch} onChange={handleContextualSearchToggle} />
-            </div>
-
-            {contextualSearch && (
-              <div className="border-warning bg-warning-faded mt-4 rounded border border-solid p-3">
-                <Subtitle className="text-warning">
-                  AI contextual search sends note content to your AI provider
-                </Subtitle>
-                <Text className="mt-1">
-                  When you run “Search with AI”, the titles and short snippets of the top ~20 matching notes, together
-                  with your search query, are sent to the effective AI provider for this connection to be re-ranked.
-                  With cloud providers this exposes that content to a third party. Prefer a local model (e.g. LM Studio
-                  / Ollama in Direct mode) to keep it on your device. Only the bounded candidate set is sent — never
-                  your whole library and never full note bodies.
-                </Text>
-                <Text className="text-passive-1 mt-1">
-                  This is provider-dependent re-ranking of a small candidate set, not a semantic index over all your
-                  notes.
-                </Text>
-                {!providerAvailability.available && (
-                  <Text className="text-warning mt-1">
-                    {providerAvailability.reason || 'Configure an AI provider above to use this.'} Until then the action
-                    appears disabled.
-                  </Text>
-                )}
-              </div>
-            )}
-          </PreferencesSegment>
-        </PreferencesGroup>
-
-        <PreferencesGroup>
-          <PreferencesSegment>
-            <Subtitle>Research tools</Subtitle>
-            <Text>
-              Deep Research and Research Mode are always available from their toggle buttons in the assistant header.
-              Nothing runs until you explicitly open a mode and start it.
-            </Text>
-            <div className="border-warning bg-warning-faded mt-4 rounded border border-solid p-3">
-              <Subtitle className="text-warning">Research can send more content to your AI provider</Subtitle>
-              <Text className="mt-1">
-                Deep Research searches your own notes, reads a bounded set, and sends excerpts across several capped
-                model calls before producing a cited report. Research Mode writes a structured note from the model and
-                may be outdated or wrong; verify its claims and sources. Prefer a trusted local provider for sensitive
-                material.
-              </Text>
-              {!providerAvailability.available && (
-                <Text className="text-warning mt-1">
-                  {providerAvailability.reason || 'Configure an AI provider above to use these tools.'}
-                </Text>
-              )}
-            </div>
-          </PreferencesSegment>
-        </PreferencesGroup>
-
+        <AssistantBehaviorSettings
+          application={application}
+          permissionMode={toolPermissionMode}
+          changePermission={handleToolPermissionModeChange}
+          aiSearch={aiSearch}
+          changeAiSearch={handleAiSearchToggle}
+          contextualSearch={contextualSearch}
+          changeContextualSearch={handleContextualSearchToggle}
+        />
         <AgentRuntimeSettings
           key={assistantAccountScope ?? 'unavailable'}
           accountScope={assistantAccountScope}

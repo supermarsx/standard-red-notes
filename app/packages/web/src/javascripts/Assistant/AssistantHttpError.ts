@@ -27,7 +27,7 @@ const jsonErrorDetail = (value: unknown): string | undefined => {
   return cleanDetail(record.message) ?? cleanDetail(record.detail)
 }
 
-const responseDetail = async (response: Response): Promise<string | undefined> => {
+export const assistantProviderResponseDetail = async (response: Response): Promise<string | undefined> => {
   const contentType = response.headers.get('content-type')?.toLowerCase() ?? ''
   if (contentType.includes('application/json') || contentType.includes('+json')) {
     try {
@@ -54,7 +54,7 @@ export type AssistantHttpTarget = 'direct' | 'proxy'
 
 /** Build a bounded, plain-text and actionable HTTP error without echoing HTML. */
 export async function assistantHttpError(response: Response, target: AssistantHttpTarget): Promise<string> {
-  return formatAssistantHttpError(response.status, target, await responseDetail(response))
+  return formatAssistantHttpError(response.status, target, await assistantProviderResponseDetail(response))
 }
 
 /** Same error contract for an already-decoded authenticated socket JSON response. */

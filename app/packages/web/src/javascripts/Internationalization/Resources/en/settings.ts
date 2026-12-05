@@ -18,8 +18,12 @@ import adminSecurityExtras from './adminSecurityExtras'
 import adminSecurityHelp from './adminSecurityHelp'
 import adminUserLookup from './adminUserLookup'
 import adminUserDirectory from './adminUserDirectory'
+import assistantBehavior from './assistantBehavior'
+import assistantDirectModels from './assistantDirectModels'
 
 const settings = {
+  ...assistantDirectModels,
+  ...assistantBehavior,
   ...adminUserDirectory,
   ...syncExtras,
   ...generalExtras,
