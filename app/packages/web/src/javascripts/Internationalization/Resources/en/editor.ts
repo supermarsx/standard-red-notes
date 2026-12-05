@@ -11,12 +11,14 @@ import checklistTotals from './checklistTotals'
 import checklistSettings from './checklistSettings'
 import tableOfContents from './tableOfContents'
 import exportNotes from './exportNotes'
+import typographyStyleEditor from './typographyStyleEditor'
 
 const editor = {
   ...checklistTotals,
   ...checklistSettings,
   ...tableOfContents,
   ...exportNotes,
+  ...typographyStyleEditor,
   trackedChanges: 'Tracked changes',
   trackedChangesOpen: 'Open tracked changes',
   trackedChangesClose: 'Close tracked changes',

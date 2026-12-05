@@ -1,5 +1,6 @@
 import { FunctionComponent, useCallback, useMemo } from 'react'
 import { observer } from 'mobx-react-lite'
+import { useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { IconType, PrefDefaults, PrefKey } from '@standardnotes/snjs'
@@ -13,9 +14,9 @@ import Icon from '@/Components/Icon/Icon'
 import Spinner from '@/Components/Spinner/Spinner'
 import Switch from '@/Components/Switch/Switch'
 import Dropdown from '@/Components/Dropdown/Dropdown'
-import { DropdownItem } from '@/Components/Dropdown/DropdownItem'
 import usePreference from '@/Hooks/usePreference'
 import {
+  DEFAULT_SEARCH_INDEX_SETTINGS,
   MAX_INTERVAL_MINUTES,
   MIN_INTERVAL_MINUTES,
   SearchIndexSchedulerMode,
@@ -26,33 +27,7 @@ type Props = {
   application: WebApplication
 }
 
-const SCHEDULER_ITEMS: DropdownItem[] = [
-  { label: 'On change (keep live)', value: 'on-change' },
-  { label: 'When idle', value: 'idle' },
-  { label: 'Every N minutes', value: 'interval' },
-  { label: 'Manual only', value: 'manual' },
-]
-
-const SCOPE_ITEMS: DropdownItem[] = [
-  { label: 'Index all notes', value: 'all' },
-  { label: 'Only notes with selected tags (whitelist)', value: 'include' },
-  { label: 'Exclude notes with selected tags (blacklist)', value: 'exclude' },
-]
-
 type RunnerStatus = 'disabled' | 'idle' | 'indexing' | 'stopped'
-
-const statusLabel = (status: RunnerStatus): string => {
-  switch (status) {
-    case 'disabled':
-      return 'Disabled'
-    case 'indexing':
-      return 'Indexing…'
-    case 'idle':
-      return 'Idle'
-    case 'stopped':
-      return 'Worker stopped'
-  }
-}
 
 /** Icon + tint that visually mirrors the current runner status. */
 const statusIcon = (status: Exclude<RunnerStatus, 'indexing'>): { type: IconType; className: string } => {
@@ -91,6 +66,7 @@ const NumberPref: FunctionComponent<{
       <Subtitle>{label}</Subtitle>
       <Text>{description}</Text>
       <input
+        aria-label={label}
         className="border-border bg-default mt-2 w-32 rounded border px-2 py-1.5 text-sm"
         type="number"
         min={min}
@@ -116,14 +92,19 @@ const NumberPref: FunctionComponent<{
  * a thin observer + controller of them.
  */
 const SearchIndexing: FunctionComponent<Props> = ({ application }: Props) => {
+  const { t, i18n } = useTranslation(['settings', 'common', 'navigation'])
+  const language = i18n.resolvedLanguage
   const runner = application.searchIndexRunner
   const { settings, status, isRunning, isIndexing, isWorkerKilled, currentJob } = runner
   const indexState = application.itemListController.searchIndexState
 
   const tags = application.items.getDisplayableTags()
   const tagOptions = useMemo(
-    () => tags.map((tag) => ({ uuid: tag.uuid, title: tag.title })).sort((a, b) => a.title.localeCompare(b.title)),
-    [tags],
+    () =>
+      tags
+        .map((tag) => ({ uuid: tag.uuid, title: tag.title }))
+        .sort((a, b) => a.title.localeCompare(b.title, language)),
+    [language, tags],
   )
   const selectedTagIds = useMemo(() => new Set(settings.scope.tagIds), [settings.scope.tagIds])
 
@@ -132,19 +113,15 @@ const SearchIndexing: FunctionComponent<Props> = ({ application }: Props) => {
   const handleStop = useCallback(() => runner.stop(), [runner])
   const handleRebuild = useCallback(() => void runner.rebuildNow(), [runner])
   const handlePurge = useCallback(() => {
-    if (window.confirm('Purge the search index? It will be cleared and rebuilt on the next search or rebuild.')) {
+    if (window.confirm(t('indexingPurgeConfirm'))) {
       runner.purgeIndex()
     }
-  }, [runner])
+  }, [runner, t])
   const handleKillWorker = useCallback(() => {
-    if (
-      window.confirm(
-        'Stop the search indexer worker thread? Indexing halts and search falls back to what is already indexed (and substring search). You can restart the worker at any time.',
-      )
-    ) {
+    if (window.confirm(t('indexingStopWorkerConfirm'))) {
       runner.killWorker()
     }
-  }, [runner])
+  }, [runner, t])
   const handleRestartWorker = useCallback(() => runner.restartWorker(), [runner])
 
   const handleSchedulerModeChange = useCallback(
@@ -179,25 +156,34 @@ const SearchIndexing: FunctionComponent<Props> = ({ application }: Props) => {
     [runner, settings.scope.tagIds],
   )
 
+  const statusLabels = {
+    disabled: t('common:disabled'),
+    indexing: t('indexingRunning'),
+    idle: t('indexingIdle'),
+    stopped: t('indexingWorkerStopped'),
+  }
+  const currentPercent =
+    currentJob && currentJob.total > 0
+      ? new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 0 }).format(
+          currentJob.processed / currentJob.total,
+        )
+      : undefined
+
   return (
     <PreferencesPane>
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>Search &amp; Indexing</Title>
-          <Text>
-            The background indexer keeps a client-side full-text index of your decrypted notes warm so note-list search
-            stays fast on large accounts. Building runs in a background worker thread, off the UI thread, so it never
-            freezes the app. When disabled, search falls back to the on-demand index/substring path.
-          </Text>
+          <Title>{t('searchIndexing')}</Title>
+          <Text>{t('indexingIntro')}</Text>
 
           <HorizontalSeparator classes="my-4" />
 
           <div className="flex items-center justify-between">
-            <div className="mr-4 flex flex-col">
-              <Subtitle>Background indexer</Subtitle>
-              <Text>Master on/off for the background indexer and its scheduler. On by default.</Text>
+            <div className="me-4 flex flex-col">
+              <Subtitle>{t('indexingBackground')}</Subtitle>
+              <Text>{t('indexingBackgroundHelp')}</Text>
             </div>
-            <Switch checked={settings.enabled} onChange={handleEnabledToggle} />
+            <Switch aria-label={t('indexingBackground')} checked={settings.enabled} onChange={handleEnabledToggle} />
           </div>
         </PreferencesSegment>
       </PreferencesGroup>
@@ -206,7 +192,7 @@ const SearchIndexing: FunctionComponent<Props> = ({ application }: Props) => {
         <PreferencesSegment>
           <div className="flex items-center gap-2">
             <Icon type="search" className="text-info" />
-            <Subtitle>Status</Subtitle>
+            <Subtitle>{t('indexingStatus')}</Subtitle>
           </div>
 
           <Text className="mt-1 flex items-center gap-1.5">
@@ -215,43 +201,42 @@ const SearchIndexing: FunctionComponent<Props> = ({ application }: Props) => {
             ) : (
               <Icon type={statusIcon(status).type} size="small" className={statusIcon(status).className} />
             )}
-            State: <span className="font-bold">{statusLabel(status)}</span>
-            {isRunning ? ' · running' : ' · stopped'}
+            <span className="font-bold">{statusLabels[status]}</span>
+            {' · '}
+            {isRunning ? t('indexingSchedulerActive') : t('indexingSchedulerStopped')}
+            {' · '}
             {isWorkerKilled
-              ? ' · worker killed'
+              ? t('indexingWorkerStopped')
               : indexState.isThreaded
-                ? ' · worker thread'
-                : ' · main thread (fallback)'}
+                ? t('indexingWorker')
+                : t('indexingMainThread')}
           </Text>
 
           <Text className="mt-1 flex items-center gap-1.5">
             <Icon type="notes" size="small" className="text-passive-1" />
-            Index:{' '}
             {indexState.isBuilt ? (
-              <span className="font-bold">{indexState.size} notes indexed</span>
+              <span className="font-bold">{t('indexingIndexedCount', { count: indexState.size })}</span>
             ) : (
-              <span>not built yet</span>
+              <span>{t('indexingNotBuilt')}</span>
             )}
-            {isIndexing ? ' · rebuilding…' : ''}
+            {isIndexing && <span>· {t('indexingRebuilding')}</span>}
           </Text>
 
           {/* Live "current job": what the indexer is chewing through right now. */}
           {isIndexing && currentJob && (
             <Text className="mt-1 flex items-center gap-1.5">
               <Spinner className="h-4 w-4" />
-              Current job:{' '}
               <span className="font-bold">
-                indexing {currentJob.processed.toLocaleString()} / {currentJob.total.toLocaleString()} notes
+                {t('indexingJob', { processed: currentJob.processed, total: currentJob.total })}
               </span>
-              {currentJob.total > 0 ? ` · ${Math.round((currentJob.processed / currentJob.total) * 100)}%` : ''}
+              {currentPercent && <span>· {currentPercent}</span>}
             </Text>
           )}
 
           {isWorkerKilled && (
             <Text className="text-danger mt-1 flex items-center gap-1.5">
               <Icon type="warning" size="small" className="text-danger" />
-              The indexer worker thread is stopped. Search uses the existing index / substring fallback until you
-              restart it.
+              {t('indexingWorkerFallback')}
             </Text>
           )}
 
@@ -259,47 +244,44 @@ const SearchIndexing: FunctionComponent<Props> = ({ application }: Props) => {
             <Button onClick={handleStart} disabled={!settings.enabled || isRunning || isWorkerKilled}>
               <span className="flex items-center gap-1.5">
                 <Icon type="sync" size="small" />
-                Start
+                {t('indexingStart')}
               </span>
             </Button>
             <Button onClick={handleStop} disabled={!isRunning}>
               <span className="flex items-center gap-1.5">
                 <Icon type="close" size="small" />
-                Stop
+                {t('indexingStop')}
               </span>
             </Button>
             <Button primary onClick={handleRebuild} disabled={!settings.enabled || isIndexing || isWorkerKilled}>
               <span className="flex items-center gap-1.5">
                 {isIndexing ? <Spinner contrast className="h-4 w-4" /> : <Icon type="sync" size="small" />}
-                {isIndexing ? 'Rebuilding…' : 'Rebuild now'}
+                {isIndexing ? t('indexingRebuilding') : t('indexingRebuild')}
               </span>
             </Button>
             <Button colorStyle="danger" onClick={handlePurge} disabled={isIndexing}>
               <span className="flex items-center gap-1.5">
                 <Icon type="trash" size="small" />
-                Purge index
+                {t('indexingPurge')}
               </span>
             </Button>
           </div>
 
           <HorizontalSeparator classes="my-4" />
 
-          <Subtitle>Worker thread</Subtitle>
-          <Text>
-            The heavy indexing runs in a background Web Worker so it never freezes the UI. Kill it to hard-stop indexing
-            (search keeps working against whatever is already indexed); restart it to resume and rebuild.
-          </Text>
+          <Subtitle>{t('indexingWorker')}</Subtitle>
+          <Text>{t('indexingWorkerHelp')}</Text>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button colorStyle="danger" onClick={handleKillWorker} disabled={isWorkerKilled}>
               <span className="flex items-center gap-1.5">
                 <Icon type="close" size="small" />
-                Kill worker
+                {t('indexingStopWorker')}
               </span>
             </Button>
             <Button primary onClick={handleRestartWorker} disabled={!isWorkerKilled}>
               <span className="flex items-center gap-1.5">
                 <Icon type="restore" size="small" />
-                Restart worker
+                {t('indexingRestartWorker')}
               </span>
             </Button>
           </div>
@@ -308,18 +290,18 @@ const SearchIndexing: FunctionComponent<Props> = ({ application }: Props) => {
 
       <PreferencesGroup>
         <PreferencesSegment>
-          <Subtitle>Scheduler</Subtitle>
-          <Text>
-            How the index is refreshed. <span className="font-semibold">On change</span> keeps it live as you edit notes
-            (incremental). <span className="font-semibold">When idle</span> rebuilds while the app is idle.{' '}
-            <span className="font-semibold">Every N minutes</span> rebuilds periodically.{' '}
-            <span className="font-semibold">Manual only</span> rebuilds solely when you click Rebuild now.
-          </Text>
+          <Subtitle>{t('indexingScheduler')}</Subtitle>
+          <Text>{t('indexingSchedulerHelp')}</Text>
 
           <div className="mt-2 max-w-xs">
             <Dropdown
-              label="Scheduler mode"
-              items={SCHEDULER_ITEMS}
+              label={t('indexingScheduler')}
+              items={[
+                { label: t('indexingOnChange'), value: 'on-change' },
+                { label: t('indexingWhenIdle'), value: 'idle' },
+                { label: t('indexingEveryInterval'), value: 'interval' },
+                { label: t('indexingManual'), value: 'manual' },
+              ]}
               value={settings.schedulerMode === 'off' ? 'manual' : settings.schedulerMode}
               onChange={handleSchedulerModeChange}
               disabled={!settings.enabled}
@@ -329,11 +311,16 @@ const SearchIndexing: FunctionComponent<Props> = ({ application }: Props) => {
 
           {settings.schedulerMode === 'interval' && (
             <div className="mt-3">
-              <Subtitle>Interval (minutes)</Subtitle>
+              <Subtitle>{t('indexingInterval')}</Subtitle>
               <Text>
-                Re-index every N minutes ({MIN_INTERVAL_MINUTES}–{MAX_INTERVAL_MINUTES}). Default 15.
+                {t('indexingIntervalHelp', {
+                  min: MIN_INTERVAL_MINUTES,
+                  max: MAX_INTERVAL_MINUTES,
+                  defaultInterval: DEFAULT_SEARCH_INDEX_SETTINGS.intervalMinutes,
+                })}
               </Text>
               <input
+                aria-label={t('indexingInterval')}
                 className="border-border bg-default mt-2 w-24 rounded border px-2 py-1.5 text-sm"
                 type="number"
                 min={MIN_INTERVAL_MINUTES}
@@ -349,16 +336,17 @@ const SearchIndexing: FunctionComponent<Props> = ({ application }: Props) => {
 
       <PreferencesGroup>
         <PreferencesSegment>
-          <Subtitle>Inclusions &amp; exclusions</Subtitle>
-          <Text>
-            Control which notes are indexed by tag. A whitelist indexes only notes carrying a selected tag; a blacklist
-            drops notes carrying a selected tag. Default indexes everything.
-          </Text>
+          <Subtitle>{t('indexingScope')}</Subtitle>
+          <Text>{t('indexingScopeHelp')}</Text>
 
           <div className="mt-2 max-w-md">
             <Dropdown
-              label="Scope"
-              items={SCOPE_ITEMS}
+              label={t('indexingScope')}
+              items={[
+                { label: t('indexingAllNotes'), value: 'all' },
+                { label: t('indexingTopicInclude'), value: 'include' },
+                { label: t('indexingTopicExclude'), value: 'exclude' },
+              ]}
               value={settings.scope.mode}
               onChange={handleScopeModeChange}
               fullWidth
@@ -367,9 +355,9 @@ const SearchIndexing: FunctionComponent<Props> = ({ application }: Props) => {
 
           {settings.scope.mode !== 'all' && (
             <div className="mt-3">
-              <Subtitle>Tags</Subtitle>
+              <Subtitle>{t('navigation:tags')}</Subtitle>
               {tagOptions.length === 0 ? (
-                <Text className="mt-1">You have no tags yet.</Text>
+                <Text className="mt-1">{t('indexingNoTopics')}</Text>
               ) : (
                 <div className="border-border mt-1 flex max-h-56 flex-col gap-1 overflow-auto rounded border p-2">
                   {tagOptions.map((tag) => (
@@ -385,9 +373,11 @@ const SearchIndexing: FunctionComponent<Props> = ({ application }: Props) => {
                 </div>
               )}
               <Text className="text-passive-1 mt-1">
-                {settings.scope.tagIds.length} tag{settings.scope.tagIds.length === 1 ? '' : 's'} selected
-                {settings.scope.tagIds.length === 0 ? ' — indexing all notes until at least one tag is selected.' : ''}
+                {t('indexingSelectedTopics', { count: settings.scope.tagIds.length })}
               </Text>
+              {settings.scope.tagIds.length === 0 && (
+                <Text className="text-passive-1 mt-1">{t('indexingEmptySelection')}</Text>
+              )}
             </div>
           )}
         </PreferencesSegment>
@@ -395,22 +385,22 @@ const SearchIndexing: FunctionComponent<Props> = ({ application }: Props) => {
 
       <PreferencesGroup>
         <PreferencesSegment>
-          <Subtitle>Limits</Subtitle>
-          <Text>Caps that protect memory and keep indexing fast on large accounts.</Text>
+          <Subtitle>{t('indexingLimits')}</Subtitle>
+          <Text>{t('indexingLimitsHelp')}</Text>
 
           <NumberPref
             application={application}
             prefKey={PrefKey.MaxIndexedNotes}
-            label="Max indexed notes"
-            description={`Skip building the full index when more than this many notes are displayable (substring search still works). Default ${PrefDefaults[PrefKey.MaxIndexedNotes]}.`}
+            label={t('indexingMaxNotes')}
+            description={t('indexingMaxNotesHelp', { limit: PrefDefaults[PrefKey.MaxIndexedNotes] })}
             min={100}
             max={1000000}
           />
           <NumberPref
             application={application}
             prefKey={PrefKey.MaxIndexedBodyLength}
-            label="Max indexed body length (characters)"
-            description={`How many characters of each note's body are fed into the index. Default ${PrefDefaults[PrefKey.MaxIndexedBodyLength]}.`}
+            label={t('indexingMaxBody')}
+            description={t('indexingMaxBodyHelp', { limit: PrefDefaults[PrefKey.MaxIndexedBodyLength] })}
             min={1000}
             max={1000000}
           />
@@ -419,22 +409,22 @@ const SearchIndexing: FunctionComponent<Props> = ({ application }: Props) => {
 
       <PreferencesGroup>
         <PreferencesSegment>
-          <Subtitle>Search behavior</Subtitle>
-          <Text>Tuning for how the index serves queries.</Text>
+          <Subtitle>{t('indexingSearchBehavior')}</Subtitle>
+          <Text>{t('indexingSearchHelp')}</Text>
 
           <NumberPref
             application={application}
             prefKey={PrefKey.SearchMinQueryLength}
-            label="Minimum query length"
-            description={`Queries shorter than this fall back to substring search. Default ${PrefDefaults[PrefKey.SearchMinQueryLength]}.`}
+            label={t('indexingMinQuery')}
+            description={t('indexingMinQueryHelp', { limit: PrefDefaults[PrefKey.SearchMinQueryLength] })}
             min={1}
             max={20}
           />
           <NumberPref
             application={application}
             prefKey={PrefKey.SearchQueryCacheSize}
-            label="Query cache size"
-            description={`How many recent query results the index caches. Default ${PrefDefaults[PrefKey.SearchQueryCacheSize]}.`}
+            label={t('indexingCache')}
+            description={t('indexingCacheHelp', { limit: PrefDefaults[PrefKey.SearchQueryCacheSize] })}
             min={0}
             max={1000}
           />

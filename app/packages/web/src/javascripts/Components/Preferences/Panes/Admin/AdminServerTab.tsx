@@ -141,7 +141,8 @@ const StateChip: FunctionComponent<{
   on?: string
   off?: string
   unknown?: string
-}> = ({ state, on = 'OK', off = 'Down', unknown = 'Unknown' }) => {
+}> = ({ state, on, off, unknown }) => {
+  const { t } = useTranslation('settings')
   const className =
     state === true
       ? 'bg-success text-success-contrast'
@@ -150,7 +151,11 @@ const StateChip: FunctionComponent<{
         : 'bg-passive-4 text-foreground'
   return (
     <span className={`inline-block rounded px-2 py-0.5 text-xs font-bold whitespace-nowrap ${className}`}>
-      {state === true ? on : state === false ? off : unknown}
+      {state === true
+        ? (on ?? t('adminServerHealthy'))
+        : state === false
+          ? (off ?? t('adminServerUnavailable'))
+          : (unknown ?? t('adminProfilesUnknown'))}
     </span>
   )
 }
@@ -178,7 +183,7 @@ const StatusRow: FunctionComponent<{ name: ReactNode; detail?: ReactNode; chip: 
 const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) => {
   // Second-level tabs inside the Server pane (§2 IA): split the long single
   // scroll into General / Registration / Health / Integrations / Email / Logging.
-  const { t: settingsText } = useTranslation(['settings', 'preferences', 'notes'])
+  const { t: settingsText } = useTranslation(['settings', 'preferences', 'notes', 'common'])
   const subTab = useTabState({ defaultTab: 'general' })
 
   // Instance-wide switches. Loaded lazily: this component only mounts when the
@@ -1211,14 +1216,18 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       <TabPanel state={subTab} id="health">
         <PreferencesSegment>
           <div className="flex items-center justify-between gap-2">
-            <Title>Server health</Title>
+            <Title>{settingsText('adminServerHealthTitle')}</Title>
             <div className="flex shrink-0 items-center gap-2">
               <Button
-                label={healthReportCopied ? 'Copied' : 'Copy report'}
+                label={settingsText(healthReportCopied ? 'common:copied' : 'syncDiagCopy')}
                 onClick={() => void copyHealthReport()}
                 disabled={statusLoading}
               />
-              <Button label="Refresh" onClick={() => void loadServerStatus()} disabled={statusLoading} />
+              <Button
+                label={settingsText('adminServerRefresh')}
+                onClick={() => void loadServerStatus()}
+                disabled={statusLoading}
+              />
             </div>
           </div>
           <Text>
@@ -1239,19 +1248,35 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
               {/* Dependency states: one per line, chip aligned right. */}
               <div className="divide-border border-border divide-y rounded border px-3">
                 <StatusRow
-                  name="Auth server"
-                  detail="Accounts, sessions, settings"
-                  chip={<StateChip state={auth ? Boolean(auth.reachable) : null} on="Reachable" off="Unreachable" />}
+                  name={settingsText('adminServerAuth')}
+                  detail={settingsText('adminServerAuthDetails')}
+                  chip={
+                    <StateChip
+                      state={auth ? Boolean(auth.reachable) : null}
+                      on={settingsText('adminServerReachable')}
+                      off={settingsText('adminServerUnreachable')}
+                    />
+                  }
                 />
                 {auth?.reachable && auth.checks && 'db' in auth.checks && (
-                  <StatusRow name="Database" indent chip={<StateChip state={auth.checks.db} />} />
+                  <StatusRow
+                    name={settingsText('adminServerDatabase')}
+                    indent
+                    chip={<StateChip state={auth.checks.db} />}
+                  />
                 )}
                 {auth?.reachable && auth.checks && 'redis' in auth.checks && (
-                  <StatusRow name="Cache (Redis)" indent chip={<StateChip state={auth.checks.redis} />} />
+                  <StatusRow
+                    name={settingsText('adminServerRedisCache')}
+                    indent
+                    chip={<StateChip state={auth.checks.redis} />}
+                  />
                 )}
                 <StatusRow
-                  name="Gateway cache (Redis)"
-                  chip={<StateChip state={gatewayRedis ?? null} unknown="Not configured" />}
+                  name={settingsText('adminServerGatewayRedisCache')}
+                  chip={
+                    <StateChip state={gatewayRedis ?? null} unknown={settingsText('adminProfilesEmailNotConfigured')} />
+                  }
                 />
               </div>
 
@@ -1427,11 +1452,19 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
             <div className="mt-3 flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
                 <Text>Server-side OCR (OCR_SERVER_ENABLED)</Text>
-                <StateChip state={masterSwitches ? Boolean(masterSwitches.ocrServerEnabled) : null} on="On" off="Off" />
+                <StateChip
+                  state={masterSwitches ? Boolean(masterSwitches.ocrServerEnabled) : null}
+                  on={settingsText('common:on')}
+                  off={settingsText('common:off')}
+                />
               </div>
               <div className="flex items-center justify-between gap-2">
                 <Text>Workflows / n8n (WORKFLOWS_ENABLED)</Text>
-                <StateChip state={masterSwitches ? Boolean(masterSwitches.workflowsEnabled) : null} on="On" off="Off" />
+                <StateChip
+                  state={masterSwitches ? Boolean(masterSwitches.workflowsEnabled) : null}
+                  on={settingsText('common:on')}
+                  off={settingsText('common:off')}
+                />
               </div>
               <div className="flex items-center justify-between gap-2">
                 <Text>
@@ -1442,8 +1475,8 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 </Text>
                 <StateChip
                   state={masterSwitches ? Boolean(masterSwitches.assistantConfigured) : null}
-                  on="Configured"
-                  off="Not configured"
+                  on={settingsText('adminServerConfigured')}
+                  off={settingsText('adminProfilesEmailNotConfigured')}
                 />
               </div>
               <div className="flex items-center justify-between gap-2">
@@ -1453,13 +1486,17 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 </Text>
                 <StateChip
                   state={masterSwitches ? Boolean(masterSwitches.updateCheckConfigured) : null}
-                  on="Configured"
-                  off="Not configured"
+                  on={settingsText('adminServerConfigured')}
+                  off={settingsText('adminProfilesEmailNotConfigured')}
                 />
               </div>
               <div className="flex items-center justify-between gap-2">
                 <Text>Nextcloud backups (NEXTCLOUD_BACKUPS_ENABLED)</Text>
-                <StateChip state={envFlags.nextcloudBackupsEnabled} on="On" off="Off" />
+                <StateChip
+                  state={envFlags.nextcloudBackupsEnabled}
+                  on={settingsText('common:on')}
+                  off={settingsText('common:off')}
+                />
               </div>
             </div>
           )}

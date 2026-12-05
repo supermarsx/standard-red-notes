@@ -23,17 +23,32 @@
  * `Dropdown`, and native colour-swatch inputs. Sanitisation +
  * profile-write live in `Utils/typographyProfileEditor`.
  */
-import { CSSProperties, type PointerEvent, ReactNode, useMemo, useRef, useState } from 'react'
+import {
+  createContext,
+  CSSProperties,
+  type PointerEvent,
+  ReactNode,
+  useContext,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { classNames, PrefKey } from '@standardnotes/snjs'
-import type { BlockStyle, BlockTypeKey, TypographyProfile } from '@standardnotes/models'
+import {
+  DEFAULT_TYPOGRAPHY_PROFILE,
+  type BlockStyle,
+  type BlockTypeKey,
+  type TypographyProfile,
+} from '@standardnotes/models'
 import { useApplication } from '@/Components/ApplicationProvider'
 import usePreference from '@/Hooks/usePreference'
 import Icon from '@/Components/Icon/Icon'
 import Modal from '@/Components/Modal/Modal'
 import ModalOverlay from '@/Components/Modal/ModalOverlay'
 import Dropdown from '@/Components/Dropdown/Dropdown'
-import { DropdownItem } from '@/Components/Dropdown/DropdownItem'
 import {
   blockStyleToInlineStyle,
   getProfileBlockStyle,
@@ -41,7 +56,12 @@ import {
 } from '@/Utils/typographyProfiles'
 import { sanitizeBlockStyle, setProfileBlocks } from '@/Utils/typographyProfileEditor'
 import { BlockStylePreview } from './BlockStyleGallery'
-import { GALLERY_BLOCKS, moveGalleryKeyTo, orderGalleryBlocks, reorderGalleryKeys } from './typographyGallery'
+import {
+  moveGalleryKeyTo,
+  orderGalleryBlocks,
+  reorderGalleryKeys,
+  type GalleryBlockDescriptor,
+} from './typographyGallery'
 import { INDENT_STEP, LINE_HEIGHT_PRESETS, SPACING_PRESETS } from './blockFormatting'
 
 type DraftBlocks = Partial<Record<BlockTypeKey, BlockStyle>>
@@ -63,12 +83,21 @@ const cloneBlocks = (profile: TypographyProfile | null): DraftBlocks => {
 
 /* -------------------------------------------------------------- primitives */
 
-const Field = ({ label, children }: { label: string; children: ReactNode }) => (
-  <label className="flex items-center justify-between gap-3 py-1">
-    <span className="text-text flex-shrink-0 text-sm">{label}</span>
-    <span className="flex min-w-0 items-center gap-1.5">{children}</span>
-  </label>
-)
+const FieldInputId = createContext<string | undefined>(undefined)
+
+const Field = ({ label, children }: { label: string; children: ReactNode }) => {
+  const id = useId()
+  return (
+    <div role="group" aria-labelledby={id + '-label'} className="flex items-center justify-between gap-3 py-1">
+      <label id={id + '-label'} htmlFor={id} className="text-text flex-shrink-0 text-sm">
+        {label}
+      </label>
+      <span className="flex min-w-0 items-center gap-1.5">
+        <FieldInputId.Provider value={id}>{children}</FieldInputId.Provider>
+      </span>
+    </div>
+  )
+}
 
 /** A free-text CSS value input; empty string = inherit. */
 const TextControl = ({
@@ -79,15 +108,20 @@ const TextControl = ({
   value: string
   placeholder?: string
   onChange: (value: string) => void
-}) => (
-  <input
-    type="text"
-    value={value}
-    placeholder={placeholder ?? 'inherit'}
-    onChange={(event) => onChange(event.target.value)}
-    className="border-border bg-default text-text focus:border-info w-40 min-w-0 rounded border px-2 py-1 text-sm focus:outline-none"
-  />
-)
+}) => {
+  const { t } = useTranslation('editor')
+  const id = useContext(FieldInputId)
+  return (
+    <input
+      id={id}
+      type="text"
+      value={value}
+      placeholder={placeholder ?? t('styleEditorInherit')}
+      onChange={(event) => onChange(event.target.value)}
+      className="border-border bg-default text-text focus:border-info w-40 min-w-0 rounded border px-2 py-1 text-sm focus:outline-none"
+    />
+  )
+}
 
 /** A text value with quick preset chips (spacing / line-height / indent). */
 const PresetControl = ({
@@ -124,7 +158,16 @@ const PresetControl = ({
 )
 
 /** A colour value: a native swatch (writes hex) plus a text input (accepts var()). */
-const ColorControl = ({ value, onChange }: { value: string; onChange: (value: string) => void }) => {
+const ColorControl = ({
+  value,
+  label,
+  onChange,
+}: {
+  value: string
+  label: string
+  onChange: (value: string) => void
+}) => {
+  const { t } = useTranslation('editor')
   // The native picker only understands hex; fall back to black when the current
   // value is a var()/keyword so the swatch is still usable.
   const swatchValue = /^#[0-9a-fA-F]{3,8}$/.test(value.trim()) ? value.trim() : '#000000'
@@ -132,12 +175,12 @@ const ColorControl = ({ value, onChange }: { value: string; onChange: (value: st
     <span className="flex items-center gap-1.5">
       <input
         type="color"
-        aria-label="Colour swatch"
+        aria-label={t('styleEditorSwatch', { field: label })}
         value={swatchValue}
         onChange={(event) => onChange(event.target.value)}
         className="border-border h-7 w-8 flex-shrink-0 cursor-pointer rounded border bg-transparent p-0"
       />
-      <TextControl value={value} placeholder="inherit" onChange={onChange} />
+      <TextControl value={value} onChange={onChange} />
     </span>
   )
 }
@@ -151,19 +194,29 @@ const SelectControl = ({
 }: {
   label: string
   value: string
-  items: DropdownItem[]
+  items: readonly Choice[]
   onChange: (value: string) => void
-}) => (
-  <Dropdown
-    label={label}
-    value={value}
-    items={items}
-    onChange={onChange}
-    fullWidth
-    popoverPlacement="bottom"
-    classNameOverride={{ wrapper: 'w-40', button: '!min-w-0 !py-1 !text-sm' }}
-  />
-)
+}) => {
+  const { t } = useTranslation('editor')
+  return (
+    <Dropdown
+      label={label}
+      value={value}
+      items={items.map(([value, key]) => ({
+        value,
+        label: !key ? value : value === '400' || value === '700' ? `${value} (${t(key)})` : t(key),
+      }))}
+      onChange={onChange}
+      showLabel
+      fullWidth
+      popoverPlacement="bottom"
+      classNameOverride={{
+        wrapper: 'text-text flex items-center justify-between gap-3 py-1 text-sm',
+        button: '!w-40 !min-w-0 !py-1 !text-sm',
+      }}
+    />
+  )
+}
 
 /** A collapsible group of related controls. */
 const Group = ({ title, defaultOpen, children }: { title: string; defaultOpen?: boolean; children: ReactNode }) => {
@@ -172,8 +225,9 @@ const Group = ({ title, defaultOpen, children }: { title: string; defaultOpen?: 
     <div className="border-border border-b">
       <button
         type="button"
+        aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="text-text hover:bg-contrast flex w-full items-center justify-between px-3 py-2 text-left text-sm font-semibold"
+        className="text-text hover:bg-contrast flex w-full items-center justify-between px-3 py-2 text-start text-sm font-semibold"
       >
         {title}
         <Icon type="chevron-down" size="small" className={classNames('text-passive-1', open ? 'rotate-180' : '')} />
@@ -185,57 +239,86 @@ const Group = ({ title, defaultOpen, children }: { title: string; defaultOpen?: 
 
 /* ----------------------------------------------------------- select option sets */
 
-const inheritFirst = (items: DropdownItem[]): DropdownItem[] => [{ label: 'Inherit', value: '' }, ...items]
-
-const FONT_WEIGHT_ITEMS = inheritFirst(
-  ['300', '400', '500', '600', '700', '800', '900'].map((w) => ({
-    label: w === '400' ? '400 (normal)' : w === '700' ? '700 (bold)' : w,
-    value: w,
-  })),
-)
-const FONT_STYLE_ITEMS = inheritFirst([
-  { label: 'Normal', value: 'normal' },
-  { label: 'Italic', value: 'italic' },
-])
-const TEXT_TRANSFORM_ITEMS = inheritFirst([
-  { label: 'None', value: 'none' },
-  { label: 'UPPERCASE', value: 'uppercase' },
-  { label: 'lowercase', value: 'lowercase' },
-  { label: 'Capitalize', value: 'capitalize' },
-])
-const TEXT_ALIGN_ITEMS = inheritFirst([
-  { label: 'Left', value: 'left' },
-  { label: 'Center', value: 'center' },
-  { label: 'Right', value: 'right' },
-  { label: 'Justify', value: 'justify' },
-])
-const BORDER_STYLE_ITEMS = inheritFirst([
-  { label: 'Solid', value: 'solid' },
-  { label: 'Dashed', value: 'dashed' },
-  { label: 'Dotted', value: 'dotted' },
-  { label: 'Double', value: 'double' },
-  { label: 'None', value: 'none' },
-])
-const BORDER_SIDE_ITEMS: DropdownItem[] = [
-  { label: 'All sides', value: 'all' },
-  { label: 'Start (writing direction)', value: 'inline-start' },
-  { label: 'End (writing direction)', value: 'inline-end' },
-  { label: 'Left', value: 'left' },
-  { label: 'Right', value: 'right' },
-  { label: 'Top', value: 'top' },
-  { label: 'Bottom', value: 'bottom' },
+type Choice = readonly [value: string, labelKey?: string]
+const inherit: Choice = ['', 'styleEditorInherit']
+const FONT_WEIGHT_ITEMS: Choice[] = [
+  inherit,
+  ['300'],
+  ['400', 'normal'],
+  ['500'],
+  ['600'],
+  ['700', 'bold'],
+  ['800'],
+  ['900'],
 ]
-const LIST_MARKER_ITEMS = inheritFirst([
-  { label: 'Disc', value: 'disc' },
-  { label: 'Circle', value: 'circle' },
-  { label: 'Square', value: 'square' },
-  { label: 'Decimal', value: 'decimal' },
-  { label: 'Lower alpha', value: 'lower-alpha' },
-  { label: 'Upper alpha', value: 'upper-alpha' },
-  { label: 'Lower roman', value: 'lower-roman' },
-  { label: 'Upper roman', value: 'upper-roman' },
-  { label: 'None', value: 'none' },
-])
+const FONT_STYLE_ITEMS: Choice[] = [inherit, ['normal', 'normal'], ['italic', 'italic']]
+const TEXT_TRANSFORM_ITEMS: Choice[] = [
+  inherit,
+  ['none', 'none'],
+  ['uppercase', 'uppercase'],
+  ['lowercase', 'lowercase'],
+  ['capitalize', 'styleEditorCapitalize'],
+]
+const TEXT_ALIGN_ITEMS: Choice[] = [
+  inherit,
+  ['left', 'layoutBandAlign_left'],
+  ['center', 'tocCenter'],
+  ['right', 'layoutBandAlign_right'],
+  ['justify', 'justify'],
+]
+const BORDER_STYLE_ITEMS: Choice[] = [
+  inherit,
+  ['solid', 'styleEditorSolid'],
+  ['dashed', 'styleEditorDashed'],
+  ['dotted', 'styleEditorDotted'],
+  ['double', 'styleEditorDouble'],
+  ['none', 'none'],
+]
+const BORDER_SIDE_ITEMS: Choice[] = [
+  ['all', 'styleEditorAllSides'],
+  ['inline-start', 'styleEditorStart'],
+  ['inline-end', 'styleEditorEnd'],
+  ['left', 'layoutBandAlign_left'],
+  ['right', 'layoutBandAlign_right'],
+  ['top', 'styleEditorTop'],
+  ['bottom', 'styleEditorBottom'],
+]
+const LIST_MARKER_ITEMS: Choice[] = [
+  inherit,
+  ['disc', 'styleEditorDisc'],
+  ['circle', 'styleEditorCircle'],
+  ['square', 'styleEditorSquare'],
+  ['decimal', 'styleEditorDecimal'],
+  ['lower-alpha', 'styleEditorLowerAlpha'],
+  ['upper-alpha', 'styleEditorUpperAlpha'],
+  ['lower-roman', 'styleEditorLowerRoman'],
+  ['upper-roman', 'styleEditorUpperRoman'],
+  ['none', 'none'],
+]
+
+const galleryText: Partial<Record<BlockTypeKey, [string, string?]>> = {
+  paragraph: ['normal', 'styleEditorBodySample'],
+  normalSpaced: ['styleEditorSpaced', 'styleEditorSpacedSample'],
+  title: ['notes:title'],
+  accented: ['styleEditorAccented', 'styleEditorAccentSample'],
+  strong: ['styleEditorStrong', 'styleEditorStrongSample'],
+  emphasis: ['styleEditorEmphasis', 'styleEditorEmphasisSample'],
+  quote: ['quote', 'styleEditorQuoteSample'],
+  code: ['codeBlock'],
+  bulletList: ['bulleted', 'styleEditorBulletSample'],
+  numberedList: ['numbered', 'styleEditorNumberSample'],
+  checkList: ['ribbonGroup_checklist', 'checklistItem'],
+}
+
+function localizeGalleryBlock(descriptor: GalleryBlockDescriptor, t: TFunction): GalleryBlockDescriptor {
+  const keys = galleryText[descriptor.key]
+  if (!keys && !/^h[1-6]$/.test(descriptor.key)) {
+    return descriptor
+  }
+  const label = keys ? t(keys[0]) : t('contextHeadingNumber', { level: descriptor.key.slice(1) })
+  const sample = keys?.[1] ? t(keys[1]) : descriptor.key === 'code' ? descriptor.sample : label
+  return { ...descriptor, label, sample }
+}
 
 const isBoxBlock = (key: BlockTypeKey): boolean => key === 'quote' || key === 'code' || key === 'callout'
 const isListBlock = (key: BlockTypeKey): boolean =>
@@ -255,11 +338,24 @@ const ModalContent = ({ close, profileId }: { close: () => void; profileId?: str
   // its `setPreference` writes take effect immediately and are never part of the
   // profile draft, so switching order never touches the style edits in progress.
   const galleryOrder = usePreference(PrefKey.BlockStyleGalleryOrder)
-  const orderedBlocks = useMemo(() => orderGalleryBlocks(galleryOrder), [galleryOrder])
+  const orderedBlocks = useMemo(
+    () => orderGalleryBlocks(galleryOrder).map((block) => localizeGalleryBlock(block, t)),
+    [galleryOrder, t],
+  )
   const [reordering, setReordering] = useState(false)
   const reorderList = useRef<HTMLDivElement>(null)
   const dragging = useRef<{ key: BlockTypeKey; pointer: number } | undefined>(undefined)
   const [dropTarget, setDropTarget] = useState<BlockTypeKey>()
+  const [orderNotice, setOrderNotice] = useState<'reset' | 'error' | { moved: BlockTypeKey; position: number }>()
+
+  const saveOrder = async (keys: BlockTypeKey[], moved?: BlockTypeKey) => {
+    try {
+      await application.setPreference(PrefKey.BlockStyleGalleryOrder, keys)
+      setOrderNotice(moved ? { moved, position: keys.indexOf(moved) + 1 } : 'reset')
+    } catch {
+      setOrderNotice('error')
+    }
+  }
 
   const targetForPointer = (event: PointerEvent<HTMLButtonElement>) => {
     const row = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-style-order-key]')
@@ -278,16 +374,16 @@ const ModalContent = ({ close, profileId }: { close: () => void; profileId?: str
     const target = save ? targetForPointer(event) : undefined
     if (target && target !== source.key) {
       const keys = orderedBlocks.map(({ key }) => key)
-      void application.setPreference(PrefKey.BlockStyleGalleryOrder, moveGalleryKeyTo(keys, source.key, target))
+      void saveOrder(moveGalleryKeyTo(keys, source.key, target), source.key)
     }
   }
 
   const moveBlock = (key: BlockTypeKey, direction: -1 | 1): void => {
     const orderedKeys = orderedBlocks.map((descriptor) => descriptor.key)
-    void application.setPreference(PrefKey.BlockStyleGalleryOrder, reorderGalleryKeys(orderedKeys, key, direction))
+    void saveOrder(reorderGalleryKeys(orderedKeys, key, direction), key)
   }
   const resetOrder = (): void => {
-    void application.setPreference(PrefKey.BlockStyleGalleryOrder, [])
+    void saveOrder([])
   }
 
   // The profile being edited: an explicit `profileId` (P4 — edit ANY profile from
@@ -302,14 +398,14 @@ const ModalContent = ({ close, profileId }: { close: () => void; profileId?: str
   const [draftBlocks, setDraftBlocks] = useState<DraftBlocks>(() => cloneBlocks(targetProfile))
   const [selectedKey, setSelectedKey] = useState<BlockTypeKey>('paragraph')
 
-  const selectedDescriptor = GALLERY_BLOCKS.find((descriptor) => descriptor.key === selectedKey) ?? GALLERY_BLOCKS[0]
+  const selectedDescriptor = orderedBlocks.find((descriptor) => descriptor.key === selectedKey) ?? orderedBlocks[0]
   const draft = draftBlocks[selectedKey] ?? {}
 
   const inlineFor = (key: BlockTypeKey): CSSProperties => {
     // Layer the built-in `baseStyle` (paragraph-variant identity) under the draft
     // so a variant previews correctly before the user overrides anything — the
     // same merge used at apply time and in the toolbar gallery squares.
-    const base = GALLERY_BLOCKS.find((descriptor) => descriptor.key === key)?.baseStyle ?? {}
+    const base = orderedBlocks.find((descriptor) => descriptor.key === key)?.baseStyle ?? {}
     return blockStyleToInlineStyle(sanitizeBlockStyle({ ...base, ...draftBlocks[key] })) as CSSProperties
   }
 
@@ -341,12 +437,18 @@ const ModalContent = ({ close, profileId }: { close: () => void; profileId?: str
 
   return (
     <Modal
-      title={`Edit styles — ${targetProfile ? targetProfile.name : 'Default'}`}
+      title={t('styleEditorTitle', {
+        name:
+          !targetProfile ||
+          (targetProfile.id === DEFAULT_TYPOGRAPHY_PROFILE.id && targetProfile.name === DEFAULT_TYPOGRAPHY_PROFILE.name)
+            ? t('multilevelLevelDefault')
+            : targetProfile.name,
+      })}
       close={close}
       className="p-0"
       actions={[
-        { label: 'Cancel', type: 'cancel', onClick: close, mobileSlot: 'left' },
-        { label: 'Save', type: 'primary', onClick: onSave, mobileSlot: 'right' },
+        { label: t('common:cancel'), type: 'cancel', onClick: close, mobileSlot: 'left' },
+        { label: t('common:save'), type: 'primary', onClick: onSave, mobileSlot: 'right' },
       ]}
     >
       <div className="md:divide-border flex flex-col md:flex-row md:divide-x">
@@ -356,7 +458,7 @@ const ModalContent = ({ close, profileId }: { close: () => void; profileId?: str
             pref immediately (independent of this modal's Save/Cancel). */}
         <div className="border-border flex-shrink-0 border-b p-2 md:w-52 md:border-b-0">
           <div className="mb-1 flex items-center justify-between gap-2 px-1">
-            <span className="text-passive-1 text-xs">Block type</span>
+            <span className="text-passive-1 text-xs">{t('styleEditorBlockType')}</span>
             <button
               type="button"
               aria-pressed={reordering}
@@ -374,6 +476,18 @@ const ModalContent = ({ close, profileId }: { close: () => void; profileId?: str
           </div>
           {reordering ? (
             <div ref={reorderList} className="flex flex-col gap-1">
+              <span role="status" className={orderNotice === 'error' ? 'text-danger text-xs' : 'sr-only'}>
+                {orderNotice === 'reset'
+                  ? t('styleEditorOrderReset')
+                  : orderNotice === 'error'
+                    ? t('styleEditorOrderFailed')
+                    : orderNotice &&
+                      t('styleEditorMoved', {
+                        style: orderedBlocks.find(({ key }) => key === orderNotice.moved)?.label,
+                        position: orderNotice.position,
+                        total: orderedBlocks.length,
+                      })}
+              </span>
               {orderedBlocks.map((descriptor, index) => (
                 <div
                   key={descriptor.key}
@@ -416,7 +530,7 @@ const ModalContent = ({ close, profileId }: { close: () => void; profileId?: str
                   </span>
                   <button
                     type="button"
-                    aria-label={t('moveBlockStyleUp')}
+                    aria-label={`${descriptor.label} · ${t('moveBlockStyleUp')}`}
                     title={t('moveBlockStyleUp')}
                     disabled={index === 0}
                     onClick={() => moveBlock(descriptor.key, -1)}
@@ -426,7 +540,7 @@ const ModalContent = ({ close, profileId }: { close: () => void; profileId?: str
                   </button>
                   <button
                     type="button"
-                    aria-label={t('moveBlockStyleDown')}
+                    aria-label={`${descriptor.label} · ${t('moveBlockStyleDown')}`}
                     title={t('moveBlockStyleDown')}
                     disabled={index === orderedBlocks.length - 1}
                     onClick={() => moveBlock(descriptor.key, 1)}
@@ -488,7 +602,9 @@ const ModalContent = ({ close, profileId }: { close: () => void; profileId?: str
         {/* Right: live preview + grouped controls for the selected block. */}
         <div className="flex min-w-0 flex-grow flex-col">
           <div className="border-border border-b p-3">
-            <div className="text-passive-1 mb-1 text-xs">Live preview · {selectedDescriptor.label}</div>
+            <div className="text-passive-1 mb-1 text-xs">
+              {t('styleEditorPreview', { style: selectedDescriptor.label })}
+            </div>
             <div
               className="flex min-h-16 items-center overflow-hidden rounded px-3 py-2"
               style={{
@@ -501,177 +617,173 @@ const ModalContent = ({ close, profileId }: { close: () => void; profileId?: str
           </div>
 
           <div className="min-h-0 flex-grow overflow-y-auto">
-            <Group title="Typography" defaultOpen>
-              <Field label="Font family">
+            <Group title={t('typographyTitle')} defaultOpen>
+              <Field label={t('fontFamily')}>
                 <TextControl
                   value={get('fontFamily')}
-                  placeholder="e.g. Georgia, serif · google:Inter"
+                  placeholder={t('styleEditorExample', { value: 'Georgia, serif · google:Inter' })}
                   onChange={(v) => setField('fontFamily', v)}
                 />
               </Field>
-              <Field label="Font size">
+              <Field label={t('fontSize')}>
                 <TextControl
                   value={get('fontSize')}
-                  placeholder="e.g. 1rem, 18px"
+                  placeholder={t('styleEditorExample', { value: '1rem, 18px' })}
                   onChange={(v) => setField('fontSize', v)}
                 />
               </Field>
-              <Field label="Font weight">
-                <SelectControl
-                  label="Font weight"
-                  value={get('fontWeight')}
-                  items={FONT_WEIGHT_ITEMS}
-                  onChange={(v) => setField('fontWeight', v)}
-                />
-              </Field>
-              <Field label="Font style">
-                <SelectControl
-                  label="Font style"
-                  value={get('fontStyle')}
-                  items={FONT_STYLE_ITEMS}
-                  onChange={(v) => setField('fontStyle', v)}
-                />
-              </Field>
-              <Field label="Letter spacing">
+              <SelectControl
+                label={t('styleEditorWeight')}
+                value={get('fontWeight')}
+                items={FONT_WEIGHT_ITEMS}
+                onChange={(v) => setField('fontWeight', v)}
+              />
+              <SelectControl
+                label={t('styleEditorFontStyle')}
+                value={get('fontStyle')}
+                items={FONT_STYLE_ITEMS}
+                onChange={(v) => setField('fontStyle', v)}
+              />
+              <Field label={t('styleEditorLetterSpacing')}>
                 <TextControl
                   value={get('letterSpacing')}
-                  placeholder="e.g. 0.02em"
+                  placeholder={t('styleEditorExample', { value: '0.02em' })}
                   onChange={(v) => setField('letterSpacing', v)}
                 />
               </Field>
-              <Field label="Text transform">
-                <SelectControl
-                  label="Text transform"
-                  value={get('textTransform')}
-                  items={TEXT_TRANSFORM_ITEMS}
-                  onChange={(v) => setField('textTransform', v)}
-                />
-              </Field>
-              <Field label="Line height">
+              <SelectControl
+                label={t('styleEditorCase')}
+                value={get('textTransform')}
+                items={TEXT_TRANSFORM_ITEMS}
+                onChange={(v) => setField('textTransform', v)}
+              />
+              <Field label={t('lineSpacing')}>
                 <PresetControl
                   value={get('lineHeight')}
                   presets={LINE_HEIGHT_PRESETS}
-                  placeholder="e.g. 1.5"
+                  placeholder={t('styleEditorExample', { value: '1.5' })}
                   onChange={(v) => setField('lineHeight', v)}
                 />
               </Field>
             </Group>
 
-            <Group title="Colour">
-              <Field label="Text colour">
-                <ColorControl value={get('color')} onChange={(v) => setField('color', v)} />
+            <Group title={t('notes:colorLabel')}>
+              <Field label={t('textColor')}>
+                <ColorControl label={t('textColor')} value={get('color')} onChange={(v) => setField('color', v)} />
               </Field>
-              <Field label="Background">
-                <ColorControl value={get('backgroundColor')} onChange={(v) => setField('backgroundColor', v)} />
+              <Field label={t('notes:backgroundColor')}>
+                <ColorControl
+                  label={t('notes:backgroundColor')}
+                  value={get('backgroundColor')}
+                  onChange={(v) => setField('backgroundColor', v)}
+                />
               </Field>
             </Group>
 
-            <Group title="Spacing & indent">
-              <Field label="Space before">
+            <Group title={t('styleEditorSpacing')}>
+              <Field label={t('spaceBefore')}>
                 <PresetControl
                   value={get('marginTop')}
                   presets={SPACING_PRESETS}
                   onChange={(v) => setField('marginTop', v)}
                 />
               </Field>
-              <Field label="Space after">
+              <Field label={t('spaceAfter')}>
                 <PresetControl
                   value={get('marginBottom')}
                   presets={SPACING_PRESETS}
                   onChange={(v) => setField('marginBottom', v)}
                 />
               </Field>
-              <Field label="Indent left">
+              <Field label={t('styleEditorLeftIndent')}>
                 <PresetControl
                   value={get('paddingLeft')}
                   presets={['0', INDENT_STEP]}
                   onChange={(v) => setField('paddingLeft', v)}
                 />
               </Field>
-              <Field label="Indent right">
+              <Field label={t('styleEditorRightIndent')}>
                 <PresetControl
                   value={get('paddingRight')}
                   presets={['0', INDENT_STEP]}
                   onChange={(v) => setField('paddingRight', v)}
                 />
               </Field>
-              <Field label="First-line indent">
+              <Field label={t('styleEditorFirstIndent')}>
                 <TextControl
                   value={get('textIndent')}
-                  placeholder="e.g. 2em"
+                  placeholder={t('styleEditorExample', { value: '2em' })}
                   onChange={(v) => setField('textIndent', v)}
                 />
               </Field>
-              <Field label="Margin left">
+              <Field label={t('styleEditorLeftMargin')}>
                 <TextControl value={get('marginLeft')} onChange={(v) => setField('marginLeft', v)} />
               </Field>
-              <Field label="Margin right">
+              <Field label={t('styleEditorRightMargin')}>
                 <TextControl value={get('marginRight')} onChange={(v) => setField('marginRight', v)} />
               </Field>
-              <Field label="Indent start">
+              <Field label={t('styleEditorStartIndent')}>
                 <TextControl value={get('paddingInlineStart')} onChange={(v) => setField('paddingInlineStart', v)} />
               </Field>
-              <Field label="Indent end">
+              <Field label={t('styleEditorEndIndent')}>
                 <TextControl value={get('paddingInlineEnd')} onChange={(v) => setField('paddingInlineEnd', v)} />
               </Field>
-              <Field label="Margin start">
+              <Field label={t('styleEditorStartMargin')}>
                 <TextControl value={get('marginInlineStart')} onChange={(v) => setField('marginInlineStart', v)} />
               </Field>
-              <Field label="Margin end">
+              <Field label={t('styleEditorEndMargin')}>
                 <TextControl value={get('marginInlineEnd')} onChange={(v) => setField('marginInlineEnd', v)} />
               </Field>
             </Group>
 
-            <Group title="Alignment">
-              <Field label="Text align">
-                <SelectControl
-                  label="Text align"
-                  value={get('textAlign')}
-                  items={TEXT_ALIGN_ITEMS}
-                  onChange={(v) => setField('textAlign', v)}
-                />
-              </Field>
+            <Group title={t('alignment')}>
+              <SelectControl
+                label={t('alignment')}
+                value={get('textAlign')}
+                items={TEXT_ALIGN_ITEMS}
+                onChange={(v) => setField('textAlign', v)}
+              />
             </Group>
 
             {isBoxBlock(selectedKey) && (
-              <Group title="Box & border">
-                <Field label="Border side">
-                  <SelectControl
-                    label="Border side"
-                    value={get('borderSide') || 'all'}
-                    items={BORDER_SIDE_ITEMS}
-                    onChange={(v) => setField('borderSide', v)}
+              <Group title={t('styleEditorBox')}>
+                <SelectControl
+                  label={t('styleEditorBorderSide')}
+                  value={get('borderSide') || 'all'}
+                  items={BORDER_SIDE_ITEMS}
+                  onChange={(v) => setField('borderSide', v)}
+                />
+                <Field label={t('styleEditorBorderColor')}>
+                  <ColorControl
+                    label={t('styleEditorBorderColor')}
+                    value={get('borderColor')}
+                    onChange={(v) => setField('borderColor', v)}
                   />
                 </Field>
-                <Field label="Border colour">
-                  <ColorControl value={get('borderColor')} onChange={(v) => setField('borderColor', v)} />
-                </Field>
-                <Field label="Border width">
+                <Field label={t('styleEditorBorderWidth')}>
                   <TextControl
                     value={get('borderWidth')}
-                    placeholder="e.g. 4px"
+                    placeholder={t('styleEditorExample', { value: '4px' })}
                     onChange={(v) => setField('borderWidth', v)}
                   />
                 </Field>
-                <Field label="Border style">
-                  <SelectControl
-                    label="Border style"
-                    value={get('borderStyle')}
-                    items={BORDER_STYLE_ITEMS}
-                    onChange={(v) => setField('borderStyle', v)}
-                  />
-                </Field>
-                <Field label="Border radius">
+                <SelectControl
+                  label={t('styleEditorBorderStyle')}
+                  value={get('borderStyle')}
+                  items={BORDER_STYLE_ITEMS}
+                  onChange={(v) => setField('borderStyle', v)}
+                />
+                <Field label={t('styleEditorBorderRadius')}>
                   <TextControl
                     value={get('borderRadius')}
-                    placeholder="e.g. 0.25rem"
+                    placeholder={t('styleEditorExample', { value: '0.25rem' })}
                     onChange={(v) => setField('borderRadius', v)}
                   />
                 </Field>
-                <Field label="Vertical padding">
+                <Field label={t('styleEditorPadding')}>
                   <TextControl
                     value={get('paddingBlock')}
-                    placeholder="e.g. 1rem"
+                    placeholder={t('styleEditorExample', { value: '1rem' })}
                     onChange={(v) => setField('paddingBlock', v)}
                   />
                 </Field>
@@ -679,17 +791,19 @@ const ModalContent = ({ close, profileId }: { close: () => void; profileId?: str
             )}
 
             {isListBlock(selectedKey) && (
-              <Group title="List">
-                <Field label="Marker style">
-                  <SelectControl
-                    label="Marker style"
-                    value={get('listMarkerStyle')}
-                    items={LIST_MARKER_ITEMS}
-                    onChange={(v) => setField('listMarkerStyle', v)}
+              <Group title={t('listStyle')}>
+                <SelectControl
+                  label={t('styleEditorMarker')}
+                  value={get('listMarkerStyle')}
+                  items={LIST_MARKER_ITEMS}
+                  onChange={(v) => setField('listMarkerStyle', v)}
+                />
+                <Field label={t('styleEditorMarkerColor')}>
+                  <ColorControl
+                    label={t('styleEditorMarkerColor')}
+                    value={get('markerColor')}
+                    onChange={(v) => setField('markerColor', v)}
                   />
-                </Field>
-                <Field label="Marker colour">
-                  <ColorControl value={get('markerColor')} onChange={(v) => setField('markerColor', v)} />
                 </Field>
               </Group>
             )}

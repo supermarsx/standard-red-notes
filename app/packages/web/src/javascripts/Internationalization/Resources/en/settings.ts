@@ -13,6 +13,8 @@ import adminProfilesExtras from './adminProfilesExtras'
 import adminProfileDetails from './adminProfileDetails'
 import shortcutHelp from './shortcutHelp'
 import adminServerShell from './adminServerShell'
+import searchIndexing from './searchIndexing'
+import adminSecurityExtras from './adminSecurityExtras'
 
 const settings = {
   ...syncExtras,
@@ -24,6 +26,8 @@ const settings = {
   ...adminProfileDetails,
   ...shortcutHelp,
   ...adminServerShell,
+  ...searchIndexing,
+  ...adminSecurityExtras,
   localDatabaseLoadFailed:
     'This browser could not load your locally stored notes. Close any other tabs for this app and reload this page. Keep site data to preserve any unsynced notes.',
   importPlanTitle: 'Review import',

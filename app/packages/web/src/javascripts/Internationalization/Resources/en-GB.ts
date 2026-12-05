@@ -14,6 +14,10 @@ const enGB: typeof en = {
   },
   editor: {
     ...en.editor,
+    styleEditorSwatch: 'Choose colour for {{field}}',
+    styleEditorBorderColor: 'Border colour',
+    styleEditorMarkerColor: 'Marker colour',
+    styleEditorEmphasisSample: 'Emphasised text',
     checklistMonthEndHelp:
       'A month-end deadline keeps its original day where possible: 31 January becomes 28 February, then 31 March. A subtask that repeats on its parent’s schedule keeps its own original day.',
     tocColors: 'Contents colours',
@@ -102,6 +106,7 @@ const enGB: typeof en = {
   },
   settings: {
     ...en.settings,
+    indexingSearchBehavior: 'Search behaviour',
     adminRegistrationTab: 'Registration & sign-ups',
     adminRegistrationDisable: 'Disable new sign-ups',
     adminRegistrationEnvironmentBlocked: 'The environment setting is enabled and blocks sign-ups.',
