@@ -246,7 +246,7 @@ export const TagsListItem: FunctionComponent<Props> = observer(
 
       if (target) {
         addDragTarget(target, {
-          tooltipText: `Drop your files to upload and link them to topic "${tag.title}"`,
+          tooltipText: t('dropFilesToUpload', { title: tag.title }),
           async callback(file) {
             await linkingController.linkItems(file, tag)
           },
@@ -258,7 +258,7 @@ export const TagsListItem: FunctionComponent<Props> = observer(
           removeDragTarget(target)
         }
       }
-    }, [addDragTarget, linkingController, removeDragTarget, tag])
+    }, [addDragTarget, linkingController, removeDragTarget, tag, t])
 
     const isMini = useNavigationMini()
     const isTagHidden = navigationController.isTagHidden(tag)

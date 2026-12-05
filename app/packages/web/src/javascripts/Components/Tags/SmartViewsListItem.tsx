@@ -48,7 +48,7 @@ const getIconClass = (view: SmartView, isSelected: boolean): string => {
 
 const SmartViewsListItem: FunctionComponent<Props> = ({ view, tagsState, setEditingSmartView }) => {
   const application = useApplication()
-  const { t } = useTranslation('navigation')
+  const { t } = useTranslation(['navigation', 'notes', 'common'])
 
   const [title, setTitle] = useState(view.title || '')
   const inputRef = useRef<HTMLInputElement>(null)
@@ -192,15 +192,17 @@ const SmartViewsListItem: FunctionComponent<Props> = ({ view, tagsState, setEdit
 
       {row.showMenu && !isSystemView(view) && (
         <div className="meta">
-          {view.conflictOf && <div className="text-danger -mt-1 text-[0.625rem] font-bold">Conflicted Copy</div>}
+          {view.conflictOf && (
+            <div className="text-danger -mt-1 text-[0.625rem] font-bold">{t('notes:conflictedCopy')}</div>
+          )}
 
           {isSelected && (
             <div className="menu">
               <a className="item" onClick={onClickEdit}>
-                Edit
+                {t('common:edit')}
               </a>
               <a className="item" onClick={onClickDelete}>
-                Delete
+                {t('common:delete')}
               </a>
             </div>
           )}
