@@ -122,6 +122,8 @@ const makeApplication = () => ({
     adminGetUserEffectivePermissions: jest.fn().mockResolvedValue({
       data: { directRoleNames: [], groupRoleNames: [], effectiveRoleNames: [], effectivePermissionNames: [] },
     }),
+    adminSetUserAdminRole: jest.fn().mockResolvedValue({ data: {} }),
+    adminDeleteUser: jest.fn().mockResolvedValue({ data: {} }),
   },
   sessions: { getUser: () => ({ uuid: 'current-admin-uuid' }) },
 })
@@ -314,6 +316,67 @@ const aiAccessCheckbox = (): HTMLInputElement => {
 }
 
 describe('AdminUsersTab — Suspend + Delete sections mount and the Delete gate works', () => {
+  it('updates the visible permissions and account action dialogs when the language changes', async () => {
+    const application = makeApplication()
+    application.legacyApi.adminGetUserEffectivePermissions.mockResolvedValue({
+      data: {
+        directRoleNames: [],
+        groupRoleNames: [],
+        effectiveRoleNames: [],
+        effectivePermissionNames: ['TEST_PERMISSION'],
+      },
+    })
+    await renderTab(application)
+    const show = buttonWithText('Show permissions')
+    expect(show).toBeDefined()
+    await act(() => show?.click())
+    expect(container.textContent).toContain('TEST_PERMISSION')
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.textContent).toContain('Funções e permissões')
+      expect(container.textContent).toContain('Permissões efetivas: 1')
+      expect(container.textContent).toContain('TEST_PERMISSION')
+      expect(buttonWithText('Ocultar permissões')?.getAttribute('aria-expanded')).toBe('true')
+
+      jest.mocked(confirmDialog).mockResolvedValueOnce(true)
+      const grant = buttonWithText('Conceder acesso de administrador')
+      expect(grant).toBeDefined()
+      await act(async () => grant?.click())
+      expect(confirmDialog).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          title: 'Conceder acesso de administrador',
+          text: expect.stringContaining(TARGET_EMAIL),
+        }),
+      )
+      expect(application.legacyApi.adminSetUserAdminRole).toHaveBeenCalledWith(TARGET_UUID, true)
+      expect(addToast).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          message: 'Função de administrador atribuída. A alteração entra em vigor quando a sessão for atualizada.',
+        }),
+      )
+
+      const input = container.querySelector<HTMLInputElement>(
+        'input[aria-label="Endereço de e-mail da conta para confirmar a eliminação"]',
+      )
+      expect(input).not.toBeNull()
+      expect(buttonWithText('Eliminar conta')?.disabled).toBe(true)
+      await setInputValue(input as HTMLInputElement, TARGET_EMAIL)
+      expect(buttonWithText('Eliminar conta')?.disabled).toBe(false)
+      jest.mocked(confirmDialog).mockResolvedValueOnce(false)
+      await act(async () => buttonWithText('Eliminar conta')?.click())
+      expect(confirmDialog).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          title: 'Eliminar conta',
+          text: expect.stringContaining(`Eliminar permanentemente ${TARGET_EMAIL}?`),
+        }),
+      )
+      expect(application.legacyApi.adminDeleteUser).not.toHaveBeenCalled()
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('renders the Suspend section with a Suspend button', async () => {
     const application = makeApplication()
     await renderTab(application)

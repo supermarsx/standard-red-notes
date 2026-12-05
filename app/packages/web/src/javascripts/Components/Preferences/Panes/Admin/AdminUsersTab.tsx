@@ -1531,9 +1531,9 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       return
     }
     const confirmed = await confirmDialog({
-      title: 'Delete account',
-      text: `Permanently delete ${user.email}? This removes the account and ALL of its notes, files and revisions across every service. This CANNOT be undone. Removal completes across services shortly after you confirm.`,
-      confirmButtonText: 'Delete account',
+      title: t('adminUserAccessDelete'),
+      text: t('adminUserAccessDeleteConfirm', { email: user.email }),
+      confirmButtonText: t('adminUserAccessDelete'),
       confirmButtonStyle: 'danger',
     })
     if (!confirmed) {
@@ -1545,12 +1545,12 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       const response = await application.legacyApi.adminDeleteUser(user.uuid, deleteEmailInput.trim())
       if (isErrorResponse(response)) {
         const message = (response as { data?: { error?: { message?: string } } }).data?.error?.message
-        addToast({ type: ToastType.Error, message: message ?? 'Failed to delete user.' })
+        addToast({ type: ToastType.Error, message: message ?? t('adminUserAccessDeleteError') })
         return
       }
       addToast({
         type: ToastType.Success,
-        message: 'Account deletion requested. Removal completes across services shortly.',
+        message: t('adminUserAccessDeleteSuccess'),
       })
       // Drop the deleted account from the table and clear the manage panel.
       const deletedUuid = user.uuid
@@ -1559,11 +1559,11 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       setUser(undefined)
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to delete user.' })
+      addToast({ type: ToastType.Error, message: t('adminUserAccessDeleteError') })
     } finally {
       setDeletingInProgress(false)
     }
-  }, [application, user, deleteConfirmed, deleteEmailInput, setUser])
+  }, [application, user, deleteConfirmed, deleteEmailInput, setUser, t])
 
   const userIsAdmin = permissions?.directRoleNames.includes(ADMIN_USER) ?? false
 
@@ -1572,13 +1572,12 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       return
     }
     const granting = !userIsAdmin
+    const action = t(granting ? 'adminUserBulkGrant' : 'adminUserBulkRevoke')
 
     const confirmed = await confirmDialog({
-      title: granting ? 'Grant admin role' : 'Revoke admin role',
-      text: granting
-        ? `Grant the admin (internal team) role to ${user.email}? They will gain FULL administrative access to this instance: managing users, bans, groups, server settings and the audit log.`
-        : `Revoke the admin (internal team) role from ${user.email}? They will lose access to this admin panel. (Revoking your own admin role is refused by the server.)`,
-      confirmButtonText: granting ? 'Grant admin' : 'Revoke admin',
+      title: action,
+      text: t(granting ? 'adminUserAccessGrantConfirm' : 'adminUserAccessRevokeConfirm', { email: user.email }),
+      confirmButtonText: action,
       confirmButtonStyle: 'danger',
     })
     if (!confirmed) {
@@ -1590,14 +1589,12 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       const response = await application.legacyApi.adminSetUserAdminRole(user.uuid, granting)
       if (isErrorResponse(response)) {
         const message = (response as { data?: { error?: { message?: string } } }).data?.error?.message
-        addToast({ type: ToastType.Error, message: message ?? 'Failed to update admin role.' })
+        addToast({ type: ToastType.Error, message: message ?? t('adminUserAccessRoleError') })
         return
       }
       addToast({
         type: ToastType.Success,
-        message: granting
-          ? 'Admin role granted. It takes effect when their session refreshes.'
-          : 'Admin role revoked. It takes effect when their session refreshes.',
+        message: t(granting ? 'adminUserAccessGrantSuccess' : 'adminUserAccessRevokeSuccess'),
       })
       // Keep the table's Roles column in sync with the detail editor.
       setRows((current) =>
@@ -1615,11 +1612,11 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       await loadPermissions(user.uuid)
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to update admin role.' })
+      addToast({ type: ToastType.Error, message: t('adminUserAccessRoleError') })
     } finally {
       setAdminRoleInProgress(false)
     }
-  }, [application, user, permissions, userIsAdmin, loadPermissions])
+  }, [application, user, permissions, userIsAdmin, loadPermissions, t])
 
   /**
    * Re-read ONE thing, the selected user's stored usage, and leave the rest of
@@ -2187,9 +2184,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       {user && (
         <div className="mt-4">
           <HorizontalSeparator classes="my-3" />
-          <Subtitle>
-            Editing: {user.email} ({user.uuid})
-          </Subtitle>
+          <Subtitle>{t('adminUserAccessEditing', { email: user.email, uuid: user.uuid })}</Subtitle>
           <AdminUserEditorPolicies key={user.uuid} application={application} userUuid={user.uuid} />
           <AdminUserSessions
             application={application}
@@ -2757,46 +2752,44 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
               <HorizontalSeparator classes="my-3" />
 
               <div className="flex flex-col gap-2">
-                <Subtitle>Roles &amp; permissions</Subtitle>
+                <Subtitle>{t('adminUserAccessRoles')}</Subtitle>
                 {permissions ? (
                   <>
                     <Text>
-                      Direct roles: <strong>{formatRoleNames(permissions.directRoleNames)}</strong>
+                      {t('adminUserAccessDirectRoles', { roles: formatRoleNames(permissions.directRoleNames) })}
                     </Text>
                     {permissions.groupRoleNames.length > 0 && (
                       <Text>
-                        Via groups: <strong>{formatRoleNames(permissions.groupRoleNames)}</strong>
+                        {t('adminUserAccessGroupRoles', { roles: formatRoleNames(permissions.groupRoleNames) })}
                       </Text>
                     )}
                     <Text>
-                      Effective permissions: <strong>{permissions.effectivePermissionNames.length}</strong>{' '}
+                      {t('adminUserAccessPermissionCount', { count: permissions.effectivePermissionNames.length })}{' '}
                       <button
+                        type="button"
+                        aria-expanded={permissionsVisible}
                         className="text-info cursor-pointer border-0 bg-transparent p-0 underline"
                         onClick={() => setPermissionsVisible((current) => !current)}
                       >
-                        {permissionsVisible ? 'hide' : 'show'}
+                        {t(permissionsVisible ? 'adminUserAccessHidePermissions' : 'adminUserAccessShowPermissions')}
                       </button>
                     </Text>
                     {permissionsVisible && (
                       <Text className="text-xs">
                         {permissions.effectivePermissionNames.length > 0
                           ? permissions.effectivePermissionNames.join(', ')
-                          : '(none)'}
+                          : t('adminUserAccessNoPermissions')}
                       </Text>
                     )}
                   </>
                 ) : (
-                  <Text>Effective roles/permissions could not be loaded for this user.</Text>
+                  <Text>{t('adminUserAccessPermissionsUnavailable')}</Text>
                 )}
 
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <div className="flex min-w-0 flex-col">
-                    <Subtitle>Administrator access</Subtitle>
-                    <Text>
-                      {userIsAdmin
-                        ? 'This user holds the admin (internal team) role and has full administrative access.'
-                        : 'Grant the admin (internal team) role to give this user full administrative access, including this panel.'}
-                    </Text>
+                    <Subtitle>{t('adminUserAccessAccess')}</Subtitle>
+                    <Text>{t(userIsAdmin ? 'adminUserAccessHasAccess' : 'adminUserAccessOfferAccess')}</Text>
                   </div>
                   <Button
                     className="inline-flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap"
@@ -2805,7 +2798,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                     disabled={adminRoleInProgress || !permissions}
                   >
                     <Icon type="accessibility" size="small" />
-                    {userIsAdmin ? 'Revoke admin' : 'Grant admin'}
+                    {t(userIsAdmin ? 'adminUserBulkRevoke' : 'adminUserBulkGrant')}
                   </Button>
                 </div>
               </div>
@@ -2847,19 +2840,14 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                   <HorizontalSeparator classes="my-3" />
 
                   <div className="border-danger flex flex-col gap-2 rounded-md border p-3">
-                    <Subtitle>Delete account</Subtitle>
-                    <Text>
-                      <strong>Permanently delete this account.</strong> This removes the account and all of its notes,
-                      files and revisions across every service. It <strong>cannot be undone</strong>. Removal completes
-                      across services shortly after you confirm.
-                    </Text>
-                    <Text>
-                      To confirm, type the user's exact email (<strong>{user.email}</strong>) below.
-                    </Text>
+                    <Subtitle>{t('adminUserAccessDelete')}</Subtitle>
+                    <Text>{t('adminUserAccessDeleteWarning')}</Text>
+                    <Text>{t('adminUserAccessDeleteEnterEmail', { email: user.email })}</Text>
                     <div className="mt-1 flex flex-wrap items-center gap-3">
                       <DecoratedInput
                         className={{ container: 'min-w-[280px] flex-grow' }}
                         placeholder={user.email}
+                        aria-label={t('adminUserAccessDeleteEmail')}
                         value={deleteEmailInput}
                         onChange={setDeleteEmailInput}
                         type="email"
@@ -2871,7 +2859,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                         disabled={!deleteConfirmed || deletingInProgress}
                       >
                         <Icon type="trash" size="small" />
-                        Delete account
+                        {t('adminUserAccessDelete')}
                       </Button>
                     </div>
                   </div>

@@ -20,6 +20,7 @@ import adminSecurityExtras from './adminSecurityExtras'
 import adminSecurityHelp from './adminSecurityHelp'
 import adminUserLookup from './adminUserLookup'
 import adminUserDirectory from './adminUserDirectory'
+import adminUserAccess from './adminUserAccess'
 import assistantBehavior from './assistantBehavior'
 import assistantDirectModels from './assistantDirectModels'
 import adminRegistrationDetails from './adminRegistrationDetails'
@@ -75,6 +76,7 @@ const settings = {
   ...adminSecurityHelp,
   ...adminUserLookup,
   ...adminUserDirectory,
+  ...adminUserAccess,
   ...assistantBehavior,
   ...assistantDirectModels,
   ...adminRegistrationDetails,
