@@ -75,6 +75,7 @@ import sessionControls from './pt-PT/sessionControls'
 import styleGallery from './pt-PT/styleGallery'
 import mermaidFlowBuilder from './pt-PT/mermaidFlowBuilder'
 import mermaidFlowStyleGroups from './pt-PT/mermaidFlowStyleGroups'
+import mermaidUi from './pt-PT/mermaidUi'
 import mapEditor from './pt-PT/mapEditor'
 import timelineEditor from './pt-PT/timelineEditor'
 import canvasEditor from './pt-PT/canvasEditor'
@@ -638,6 +639,7 @@ const ptPT: LocaleResource = {
     ...styleGallery,
     ...mermaidFlowBuilder,
     ...mermaidFlowStyleGroups,
+    ...mermaidUi,
     ...mapEditor,
     ...timelineEditor,
     ...canvasEditor,

@@ -16,6 +16,7 @@
  */
 import { act, useEffect, useState } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import {
   MermaidCustomiseButton,
   MermaidCustomisePanel,
@@ -64,6 +65,11 @@ const Host = ({ initial, notice }: { initial: MermaidStyleEdit; notice?: Mermaid
     />
   )
 }
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 beforeEach(() => {
   container = document.createElement('div')
@@ -147,6 +153,42 @@ const themeSelect = () => byLabel('Diagram theme') as HTMLSelectElement
 const sizeSlider = () => byLabel('Text size, fine') as HTMLInputElement
 const spacingSlider = () => byLabel('Spacing, fine') as HTMLInputElement
 
+it('relabels an open panel and a live refusal while preserving the diagram and control focus', async () => {
+  const source = '%%{init: {"theme":"forest"}}%%\ngraph TD\n  A["Minha etapa"] --> B["مرحلة"]'
+  mount(source)
+  const select = themeSelect()
+  choose(select, 'dark')
+  select.focus()
+  expect(alertBox()?.textContent).toContain('Not changed')
+
+  try {
+    expect(panel().getAttribute('aria-label')).toBe('Customize the diagram')
+    await act(() => changeLanguage('en-GB'))
+    expect(panel().getAttribute('aria-label')).toBe('Customise the diagram')
+    expect(select.querySelector('option[value="redux-color"]')?.textContent).toBe('Redux colour')
+
+    await act(() => changeLanguage('pt-PT'))
+    expect(panel().getAttribute('aria-label')).toBe('Personalizar o diagrama')
+    expect(byLabel('Tema do diagrama')).toBe(select)
+    expect(select.value).toBe('forest')
+    expect(select.selectedOptions[0].textContent).toBe('Floresta')
+    expect(document.activeElement).toBe(select)
+    expect(alertBox()?.textContent).toContain('Alteração não aplicada')
+    expect(alertBox()?.textContent).toContain('Uma diretiva init define theme na linha 1.')
+    expect(held.code).toBe(source)
+    expect(edits).toEqual([])
+
+    await act(() => changeLanguage('ar'))
+    expect(document.documentElement.dir).toBe('rtl')
+    expect(byLabel('سمة المخطط')).toBe(select)
+    expect(select.value).toBe('forest')
+    expect(held.code).toBe(source)
+    expect(edits).toEqual([])
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
+
 describe('what the panel shows for an untouched flowchart', () => {
   beforeEach(() => mount(FLOW))
 
@@ -175,7 +217,7 @@ describe('what the panel shows for an untouched flowchart', () => {
     expect(options.map((option) => option.value)).toEqual(['app', ...MERMAID_LIBRARY_THEMES])
     expect(options.map((option) => option.textContent)).toEqual([
       'App theme',
-      ...MERMAID_LIBRARY_THEMES.map((theme) => MERMAID_LIBRARY_THEME_LABELS[theme]),
+      ...MERMAID_LIBRARY_THEMES.map((theme) => MERMAID_LIBRARY_THEME_LABELS[theme].replace('colour', 'color')),
     ])
     expect(options).toHaveLength(12)
     expect(themeSelect().value).toBe('app')
@@ -497,7 +539,7 @@ describe('a frontmatter the panel cannot keep exactly', () => {
     mount(COMMENTED)
     const notice = standing('frontmatter')
     expect(notice?.textContent).toContain('The diagram’s frontmatter has a YAML comment on line 2.')
-    expect(notice?.textContent).toContain('edit its options in the code')
+    expect(notice?.textContent).toContain('Edit the frontmatter options in the code')
     expect(notice?.textContent).not.toContain('nothing was changed')
     expect(alertBox()).toBeNull()
     // No preset is claimed for a text that cannot be read.
@@ -537,7 +579,7 @@ describe('an init directive that overrides the panel', () => {
   it('is named on the page with the line and the options it decides', () => {
     mount(DIRECTED)
     expect(standing('directive')?.textContent).toBe(
-      'Line 1 of the diagram’s text is an init directive that sets theme, flowchart.curve. It wins over anything chosen here; edit that line to change them.',
+      'The init directive on line 1 sets theme and flowchart.curve and overrides these controls. Edit that line to change those options.',
     )
     // The controls show what the directive makes true.
     expect(themeSelect().value).toBe('forest')
@@ -566,7 +608,7 @@ describe('an init directive that overrides the panel', () => {
 
   it('warns in general terms about a directive it cannot follow', () => {
     mount(`%%{init: {"config":{"curve":"step"}}}%%\n${FLOW}`)
-    expect(standing('directive')?.textContent).toContain('is an init directive this panel cannot read')
+    expect(standing('directive')?.textContent).toContain('The init directive on line 1 is unreadable')
   })
 })
 
@@ -658,8 +700,8 @@ describe('the button that opens the panel', () => {
     // An unmapped icon name renders `<label>themes</label>` in place of an <svg>.
     expect(button.querySelector('svg')).not.toBeNull()
     expect(button.querySelector('label')).toBeNull()
-    expect(button.textContent).toBe('Customise…')
-    expect(button.getAttribute('aria-label')).toBe('Customise the diagram')
+    expect(button.textContent).toBe('Customize…')
+    expect(button.getAttribute('aria-label')).toBe('Customize the diagram')
     click(button)
     expect(anchors).toEqual([button])
   })

@@ -378,12 +378,12 @@ describe('the Mermaid section renders its captioned segments — the vanish guar
     await activateMermaidTab()
     const group = container.querySelector('[data-mermaid-ribbon-control="customise"]')
     expect(group).toBeDefined()
-    const button = group!.querySelector('button[aria-label="Customise the diagram"]')
+    const button = group!.querySelector('button[aria-label="Customize the diagram"]')
     expect(button).not.toBeNull()
     expect(button!.querySelector('svg')).not.toBeNull()
     // A mapping miss renders `<label>themes</label>` in place of the glyph.
     expect(button!.querySelector('label')).toBeNull()
-    expect(button!.textContent).toBe('Customise…')
+    expect(button!.textContent).toBe('Customize…')
     // Closed until it is pressed: the ribbon carries the door, not the room.
     expect(document.querySelector('[data-mermaid-customise="panel"]')).toBeNull()
   })
@@ -507,7 +507,7 @@ describe('the theming controls are inline in the section, not only in its popove
     expect(Array.from(select.options).map((option) => option.value)).toEqual(['app', ...MERMAID_LIBRARY_THEMES])
     expect(Array.from(select.options).map((option) => option.textContent)).toEqual([
       'App theme',
-      ...MERMAID_LIBRARY_THEMES.map((theme) => MERMAID_LIBRARY_THEME_LABELS[theme]),
+      ...MERMAID_LIBRARY_THEMES.map((theme) => MERMAID_LIBRARY_THEME_LABELS[theme].replace('colour', 'color')),
     ])
     expect(select.options).toHaveLength(12)
     // It shows the node's own theme, so the control is not write-only.
@@ -729,7 +729,7 @@ describe('the Mermaid section can BUILD the diagram, not only configure it', () 
     expect(buildSegment()).toBeDefined()
     expect(buildButton('Add a diagram node')).not.toBeNull()
     expect(buildButton('Add a diagram link')).not.toBeNull()
-    expect(buildSegment()!.querySelector('select[aria-label="Diagram flow direction"]')).not.toBeNull()
+    expect(buildSegment()!.querySelector('select[aria-label="Flowchart direction"]')).not.toBeNull()
     // A mapping miss renders `<label>name</label>` in place of the glyph. Both
     // buttons draw one, so this is the probe that notices.
     expect(Array.from(buildSegment()!.querySelectorAll('label')).map((label) => label.textContent)).toEqual([])
@@ -755,7 +755,7 @@ describe('the Mermaid section can BUILD the diagram, not only configure it', () 
 
   it('changes the flow direction from the ribbon', async () => {
     await openSection()
-    const select = buildSegment()!.querySelector('select[aria-label="Diagram flow direction"]') as HTMLSelectElement
+    const select = buildSegment()!.querySelector('select[aria-label="Flowchart direction"]') as HTMLSelectElement
     await setSelectValue(select, 'LR')
     expect(readNode((node) => node.getCode()).split(String.fromCharCode(10))[0]).toBe('graph LR')
   })
@@ -794,7 +794,7 @@ describe('the Mermaid section can BUILD the diagram, not only configure it', () 
     expect(addNode!.disabled).toBe(true)
     expect(addLink!.disabled).toBe(true)
     expect(
-      (buildSegment()!.querySelector('select[aria-label="Diagram flow direction"]') as HTMLSelectElement).disabled,
+      (buildSegment()!.querySelector('select[aria-label="Flowchart direction"]') as HTMLSelectElement).disabled,
     ).toBe(true)
     expect(addNode!.getAttribute('title')).toContain('sequence diagram')
 
@@ -877,7 +877,7 @@ describe('the Mermaid section writes to the selected node, not to a copy of its 
     await insertAndSelectMermaid()
     await activateMermaidTab()
     const centre = Array.from(segment('Diagram alignment')!.querySelectorAll('button')).find(
-      (button) => button.getAttribute('aria-label') === 'Align centre',
+      (button) => button.getAttribute('aria-label') === 'Align center',
     ) as HTMLButtonElement
     await act(async () => {
       centre.click()
@@ -983,7 +983,7 @@ describe('every setting the chart no longer shows is reachable from this section
       'select[aria-label="Maximum diagram height"]',
       'select[aria-label="Diagram theme"]',
       'select[aria-label="Diagram background"]',
-      'button[aria-label="Customise the diagram"]',
+      'button[aria-label="Customize the diagram"]',
       'button[aria-label="Pan and zoom over the diagram"]',
       '[data-mermaid-width-section="true"]',
       'input[aria-label="Diagram width"]',
@@ -1078,7 +1078,7 @@ describe('every setting the chart no longer shows is reachable from this section
 describe('the Customise panel opens from the section and writes to the selected diagram', () => {
   const captionedSegment = (caption: string) => container.querySelector(`[role="group"][aria-label="${caption}"]`)
   const customiseButton = () =>
-    captionedSegment('Customise')!.querySelector('button[aria-label="Customise the diagram"]') as HTMLButtonElement
+    captionedSegment('Customize')!.querySelector('button[aria-label="Customize the diagram"]') as HTMLButtonElement
   const settingsButton = () => captionedSegment('Diagram')!.querySelector('button') as HTMLButtonElement
   /** The popover renders outside `container`, so it is found on the document. */
   const customisePanel = () => document.querySelector('[data-mermaid-customise="panel"]') as HTMLElement | null
@@ -1220,7 +1220,7 @@ describe('the Customise panel opens from the section and writes to the selected 
     await openSection()
     await press(settingsButton())
     expect(settingsPanel()).not.toBeNull()
-    await press(settingsPanel()!.querySelector('button[aria-label="Customise the diagram"]') as HTMLButtonElement)
+    await press(settingsPanel()!.querySelector('button[aria-label="Customize the diagram"]') as HTMLButtonElement)
     expect(settingsPanel()).toBeNull()
     expect(customisePanel()).not.toBeNull()
     expect(settingsButton().getAttribute('aria-expanded')).toBe('true')
@@ -1243,7 +1243,7 @@ describe('the Customise panel opens from the section and writes to the selected 
     expect(flat).toBeDefined()
     await press(flat as HTMLButtonElement)
     expect(settingsPanel()).not.toBeNull()
-    await press(settingsPanel()!.querySelector('button[aria-label="Customise the diagram"]') as HTMLButtonElement)
+    await press(settingsPanel()!.querySelector('button[aria-label="Customize the diagram"]') as HTMLButtonElement)
     expect(customisePanel()).not.toBeNull()
     expect((flat as HTMLButtonElement).getAttribute('aria-expanded')).toBe('true')
     await press(preset('monochrome'))

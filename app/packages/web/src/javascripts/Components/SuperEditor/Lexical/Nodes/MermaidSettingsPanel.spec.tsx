@@ -19,6 +19,7 @@
  */
 import { act } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import {
   MermaidSettingsPanel,
   MermaidSettingsPanelProps,
@@ -71,6 +72,11 @@ const baseProps = (overrides: Partial<MermaidSettingsPanelProps> = {}): MermaidS
   onHeightChange: () => undefined,
   showWidth: true,
   ...overrides,
+})
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
 })
 
 beforeEach(() => {
@@ -157,12 +163,12 @@ describe('both variants render the same controls — only the arrangement differ
     expect(byLabel('Pan and zoom over the diagram')).not.toBeNull()
     // The door to the Customise panel: one entry in the shared list, so both
     // arrangements carry it.
-    expect(byLabel('Customise the diagram')).not.toBeNull()
+    expect(byLabel('Customize the diagram')).not.toBeNull()
     // The BUILD cluster — the one that writes the diagram's source rather than
     // its appearance. It is the control the user reported as missing.
     expect(byLabel('Add a diagram node')).not.toBeNull()
     expect(byLabel('Add a diagram link')).not.toBeNull()
-    expect(byLabel('Diagram flow direction')).not.toBeNull()
+    expect(byLabel('Flowchart direction')).not.toBeNull()
     // The width strip is delegated, not reimplemented.
     expect(container.querySelector('[data-mermaid-width-section="true"]')).not.toBeNull()
   })
@@ -248,7 +254,7 @@ describe('every control writes, and writes only its own field', () => {
     expect(Array.from(select.options).map((option) => option.value)).toEqual(['app', ...MERMAID_LIBRARY_THEMES])
     expect(Array.from(select.options).map((option) => option.textContent)).toEqual([
       'App theme',
-      ...MERMAID_LIBRARY_THEMES.map((theme) => MERMAID_LIBRARY_THEME_LABELS[theme]),
+      ...MERMAID_LIBRARY_THEMES.map((theme) => MERMAID_LIBRARY_THEME_LABELS[theme].replace('colour', 'color')),
     ])
     expect(select.options).toHaveLength(12)
   })
@@ -287,7 +293,7 @@ describe('every control writes, and writes only its own field', () => {
 
   it('the Customise button: asks for the panel, with itself as the thing to hang it off', () => {
     render(baseProps())
-    const button = byLabel('Customise the diagram') as HTMLButtonElement
+    const button = byLabel('Customize the diagram') as HTMLButtonElement
     act(() => button.click())
     expect(customiseRequests).toEqual([{ anchor: button }])
     expect(patches).toEqual([])
@@ -296,9 +302,9 @@ describe('every control writes, and writes only its own field', () => {
 
   it('the Customise button shows as pressed while its panel is open', () => {
     render(baseProps({ customiseOpen: true }))
-    expect((byLabel('Customise the diagram') as HTMLButtonElement).className).toContain('bg-info')
+    expect((byLabel('Customize the diagram') as HTMLButtonElement).className).toContain('bg-info')
     render(baseProps({ customiseOpen: false }))
-    expect((byLabel('Customise the diagram') as HTMLButtonElement).className).not.toContain('bg-info')
+    expect((byLabel('Customize the diagram') as HTMLButtonElement).className).not.toContain('bg-info')
   })
 
   /**
@@ -425,11 +431,11 @@ describe('the maximum height is the configurable cap, in three expressible state
 describe('no control renders its icon name as text (the mapping-miss trap)', () => {
   it('draws a real svg glyph on the Customise button, beside its word', () => {
     render(baseProps({ variant: 'panel' }))
-    const button = byLabel('Customise the diagram') as HTMLButtonElement
+    const button = byLabel('Customize the diagram') as HTMLButtonElement
     expect(button.querySelector('svg')).not.toBeNull()
     // A mapping miss renders `<label>themes</label>` in place of the glyph.
     expect(button.querySelector('label')).toBeNull()
-    expect(button.textContent).toBe('Customise…')
+    expect(button.textContent).toBe('Customize…')
   })
 
   it('draws real svg glyphs for the alignment buttons', () => {

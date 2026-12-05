@@ -1,5 +1,9 @@
 import * as React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
+import { getLocaleDescriptor } from '@/Internationalization/Locales'
+import { mermaidDiagramKind, mermaidRefusalText, mermaidThemeSource } from './mermaidUiCopy'
 import Icon from '@/Components/Icon/Icon'
 import {
   applyMermaidLineStyle,
@@ -11,13 +15,9 @@ import {
   DEFAULT_MERMAID_SPACING,
   DEFAULT_MERMAID_TEXT_SIZE,
   describeMermaidTextSize,
-  describeMermaidThemeSource,
   MAX_MERMAID_SPACING,
   MAX_MERMAID_TEXT_SIZE,
-  MERMAID_LIBRARY_THEME_LABELS,
-  MERMAID_LINE_STYLE_LABELS,
   MERMAID_LINE_STYLES,
-  MERMAID_LOOK_LABELS,
   MERMAID_LOOKS,
   MERMAID_SPACING_LEVELS,
   MERMAID_SPACING_STEP,
@@ -38,12 +38,7 @@ import {
   reshuffleMermaidSketch,
 } from './MermaidConfigCatalog'
 import { keepEditorFocus, MERMAID_GROUP_CLASS, MERMAID_SELECT_CLASS, mermaidSegmentClass } from './MermaidControlStyles'
-import {
-  MERMAID_LIBRARY_THEMES,
-  MERMAID_THEME_MODE_LABELS,
-  type MermaidLibraryTheme,
-  type MermaidThemeMode,
-} from './MermaidSettings'
+import { MERMAID_LIBRARY_THEMES, type MermaidLibraryTheme, type MermaidThemeMode } from './MermaidSettings'
 import {
   describeUnreadableFrontmatter,
   type MermaidConfigRefusal,
@@ -116,6 +111,7 @@ export const MermaidEffectiveThemeSelect: React.FunctionComponent<{
   /** The choice was not written; the reason is for the person. */
   onRefused: (refusal: MermaidConfigRefusal) => void
 }> = ({ code, themeMode, onApply, onRefused }) => {
+  const { t, i18n } = useTranslation('editor')
   const effective = readMermaidEffectiveTheme(readMermaidSourceConfig(code), themeMode)
   let value: string = THEME_SET_IN_TEXT
   if (effective.state === 'app') {
@@ -127,8 +123,8 @@ export const MermaidEffectiveThemeSelect: React.FunctionComponent<{
     <select
       className={MERMAID_SELECT_CLASS}
       value={value}
-      aria-label="Diagram theme"
-      title={describeMermaidThemeSource(effective)}
+      aria-label={t('mermaidUiThemeField')}
+      title={mermaidThemeSource(effective, t, i18n.language)}
       onChange={(event) => {
         const choice = event.target.value
         if (choice === THEME_SET_IN_TEXT) {
@@ -144,13 +140,13 @@ export const MermaidEffectiveThemeSelect: React.FunctionComponent<{
     >
       {effective.state === 'unknown' ? (
         <option value={THEME_SET_IN_TEXT} disabled>
-          Set in the diagram’s text
+          {t('mermaidUiSetInText')}
         </option>
       ) : null}
-      <option value="app">{MERMAID_THEME_MODE_LABELS.app}</option>
+      <option value="app">{t('mermaidUiTheme_app')}</option>
       {MERMAID_LIBRARY_THEMES.map((theme) => (
         <option key={theme} value={theme}>
-          {MERMAID_LIBRARY_THEME_LABELS[theme]}
+          {t(`mermaidUiTheme_${theme}`)}
         </option>
       ))}
     </select>
@@ -166,35 +162,38 @@ export const MermaidCustomiseButton: React.FunctionComponent<{
   open: boolean
   onToggle: (anchor: HTMLElement) => void
   buttonRef?: React.Ref<HTMLButtonElement>
-}> = ({ open, onToggle, buttonRef }) => (
-  <button
-    ref={buttonRef}
-    type="button"
-    className={
-      'border-border flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs ' +
-      (open ? 'bg-info text-info-contrast' : 'hover:bg-contrast')
-    }
-    data-mermaid-customise-button="true"
-    aria-label="Customise the diagram"
-    title="Presets, themes, the hand-drawn look, text size, spacing and line style"
-    data-localize-tooltip=""
-    onMouseDown={keepEditorFocus}
-    onClick={(event) => onToggle(event.currentTarget)}
-  >
-    <Icon type="themes" size="small" />
-    Customise…
-  </button>
-)
+}> = ({ open, onToggle, buttonRef }) => {
+  const { t } = useTranslation('editor')
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      className={
+        'border-border flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs ' +
+        (open ? 'bg-info text-info-contrast' : 'hover:bg-contrast')
+      }
+      data-mermaid-customise-button="true"
+      aria-label={t('mermaidUiCustomiseField')}
+      title={t('mermaidUiCustomiseHelp')}
+
+      onMouseDown={keepEditorFocus}
+      onClick={(event) => onToggle(event.currentTarget)}
+    >
+      <Icon type="themes" size="small" />
+      {t('mermaidUiCustomiseAction')}
+    </button>
+  )
+}
 
 const ROW_CLASS = 'mt-2 flex items-start justify-between gap-2'
 const LABEL_CLASS = 'text-passive-1 shrink-0 pt-0.5'
 const HINT_CLASS = 'text-passive-1 mt-0.5 text-[0.7rem] leading-snug'
 
 /** A control mermaid has no working option for, for this kind of diagram. */
-const Unavailable: React.FunctionComponent<{ label: string; reason: string }> = ({ label, reason }) => (
-  <div className={ROW_CLASS} data-mermaid-customise-row={label} data-mermaid-customise-unavailable="true">
+const Unavailable: React.FunctionComponent<{ id: string; label: string; reason: string }> = ({ id, label, reason }) => (
+  <div className={ROW_CLASS} data-mermaid-customise-row={id} data-mermaid-customise-unavailable="true">
     <span className={LABEL_CLASS}>{label}</span>
-    <span className="text-passive-1 text-right text-[0.7rem] leading-snug">{reason}</span>
+    <span className="text-passive-1 text-end text-[0.7rem] leading-snug">{reason}</span>
   </div>
 )
 
@@ -278,7 +277,7 @@ const CommittedRange: React.FunctionComponent<{
         }}
         onBlur={flush}
       />
-      <output className="text-passive-1 w-24 shrink-0 text-right text-[0.7rem] tabular-nums" aria-hidden="true">
+      <output className="text-passive-1 w-24 shrink-0 text-end text-[0.7rem] tabular-nums" aria-hidden="true">
         {describe(shown)}
       </output>
     </div>
@@ -291,8 +290,21 @@ function numberShown(reading: MermaidControlReading<number>, fallback: number): 
 }
 
 /** The line under a control saying what the text holds that the control does not offer. */
-function describeOther(reading: { state: string; description?: string }, quiet: boolean): string | null {
-  return !quiet && reading.state === 'other' && reading.description !== undefined ? reading.description : null
+function describeOther(
+  reading: MermaidControlReading<unknown>,
+  quiet: boolean,
+  t: TFunction<'editor'>,
+  locale: string,
+): string | null {
+  if (quiet || reading.state !== 'other') {
+    return null
+  }
+  if (locale.startsWith('en')) {
+    return reading.description
+  }
+  return reading.setting
+    ? t('mermaidUiOptionValue', { key: reading.setting.key, value: JSON.stringify(reading.setting.value) })
+    : t('mermaidUiOptionInSource')
 }
 
 /** The value a line-style select shows; empty for a style in the text that it does not list. */
@@ -323,6 +335,16 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
   onApply,
   notice,
 }) => {
+  const { t, i18n } = useTranslation('editor')
+  const locale = getLocaleDescriptor(i18n.language).code
+  const format = useMemo(
+    () => ({
+      percent: new Intl.NumberFormat(locale, { style: 'percent' }).format,
+      number: new Intl.NumberFormat(locale).format,
+      list: new Intl.ListFormat(locale),
+    }),
+    [locale],
+  )
   const [refused, setRefused] = useState<MermaidConfigRefusal | undefined>(notice)
   useEffect(() => {
     if (notice !== undefined) {
@@ -368,15 +390,22 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
 
   const sizeText = (size: number): string => {
     const described = describeMermaidTextSize(kind, size)
-    return described === null ? `${size}` : `${described.percent}% · ${described.pixels}px`
+    return described === null
+      ? format.number(size)
+      : t('mermaidUiTextSizeValue', { percent: format.percent(described.percent / 100), pixels: described.pixels })
   }
+  const offer = (reason: string): string => (locale.startsWith('en') ? reason : t('mermaidUiUnsupportedControl'))
+  const lookOther = describeOther(look, quiet, t, locale)
+  const sizeOther = describeOther(textSize, quiet, t, locale)
+  const spacingOther = describeOther(spacing, quiet, t, locale)
+  const lineOther = describeOther(lineStyle, quiet, t, locale)
 
   return (
     <div
       className="text-xs"
       data-mermaid-customise="panel"
       role="group"
-      aria-label="Customise the diagram"
+      aria-label={t('mermaidUiCustomiseField')}
       onClick={(event) => event.stopPropagation()}
     >
       {/* Reset sits in the header, not at the foot: the popover this panel is
@@ -384,9 +413,9 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
           rest, and the way back must not be the thing that scrolls away. */}
       <div className="flex items-center justify-between gap-2">
         <span>
-          <span className="font-semibold">Customise</span>{' '}
+          <span className="font-semibold">{t('mermaidUiCustomise')}</span>{' '}
           <span className="text-passive-1 text-[0.7rem]" data-mermaid-customise-kind={kind}>
-            {mermaidKindPhrase(kind)}
+            {locale.startsWith('en') ? mermaidKindPhrase(kind) : mermaidDiagramKind(kind, t)}
           </span>
         </span>
         <button
@@ -394,12 +423,12 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
           className="border-border hover:bg-contrast shrink-0 rounded border px-1.5 py-0.5 disabled:opacity-50"
           data-mermaid-customise-reset="true"
           disabled={!mermaidCustomisationCanReset(code, themeMode)}
-          title="Take every option this panel manages out of the diagram’s text, and follow the app’s theme"
-          data-localize-tooltip=""
+          title={t('mermaidUiResetHelp')}
+
           onMouseDown={keepEditorFocus}
           onClick={() => commit(resetMermaidCustomisation(code))}
         >
-          Reset
+          {t('notes:reset')}
         </button>
       </div>
 
@@ -409,15 +438,15 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
           role="alert"
           data-mermaid-customise-refusal={refused.code}
         >
-          <div className="text-danger font-semibold">Not changed</div>
-          <div>{refused.message}</div>
+          <div className="text-danger font-semibold">{t('mermaidUiNotChanged')}</div>
+          <div>{mermaidRefusalText(refused, t, locale)}</div>
           <button
             type="button"
             className="border-border hover:bg-default mt-1 rounded border px-1.5 py-0.5"
             onMouseDown={keepEditorFocus}
             onClick={() => setRefused(undefined)}
           >
-            Dismiss
+            {t('notes:flashcardsDismiss')}
           </button>
         </div>
       ) : null}
@@ -428,8 +457,11 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
           role="note"
           data-mermaid-customise-standing="frontmatter"
         >
-          {frontmatterProblem} The controls below only write into a frontmatter they can keep exactly as it is, so they
-          will leave this one alone; edit its options in the code.
+          {reading.frontmatter.state === 'unreadable' &&
+            (locale.startsWith('en')
+              ? frontmatterProblem
+              : mermaidRefusalText(reading.frontmatter.refusal, t, locale))}{' '}
+          {t('mermaidUiFrontmatterHelp')}
         </div>
       ) : null}
 
@@ -440,17 +472,13 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
           data-mermaid-customise-standing="directive"
         >
           {overrides.unreadable
-            ? `Line ${overrides.line} of the diagram’s text is an init directive this panel cannot read. A directive wins over anything chosen here, so a choice may appear to do nothing.`
-            : `Line ${overrides.line} of the diagram’s text is an init directive that sets ${overrides.keys.join(
-                ', ',
-              )}. It wins over anything chosen here; edit that line to change ${
-                overrides.keys.length === 1 ? 'it' : 'them'
-              }.`}
+            ? t('mermaidUiDirectiveUnreadable', { line: overrides.line })
+            : t('mermaidUiDirectiveOverrides', { line: overrides.line, keys: format.list.format(overrides.keys) })}
         </div>
       ) : null}
 
-      <div className="mt-2" role="group" aria-label="Presets">
-        <div className="text-passive-1">Presets</div>
+      <div className="mt-2" role="group" aria-label={t('mermaidUiPresets')}>
+        <div className="text-passive-1">{t('mermaidUiPresets')}</div>
         <div className="mt-1 grid grid-cols-3 gap-1">
           {presets.map(({ preset, availability }) => (
             <button
@@ -463,11 +491,11 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
               data-mermaid-preset={preset.id}
               aria-pressed={activePreset === preset.id}
               disabled={!availability.available}
-              title={availability.available ? preset.description : availability.reason}
+              title={availability.available ? t(`mermaidUiPresetHelp_${preset.id}`) : offer(availability.reason)}
               onMouseDown={keepEditorFocus}
               onClick={() => commit(applyMermaidStylePreset(code, preset.id))}
             >
-              {preset.label}
+              {t(`mermaidUiPreset_${preset.id}`)}
             </button>
           ))}
         </div>
@@ -477,15 +505,15 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
           }
           return (
             <div key={preset.id} className={HINT_CLASS} data-mermaid-preset-unavailable={preset.id}>
-              {availability.reason}
+              {offer(availability.reason)}
             </div>
           )
         })}
       </div>
 
       <div className={ROW_CLASS} data-mermaid-customise-row="Theme">
-        <span className={LABEL_CLASS}>Theme</span>
-        <div className="min-w-0 text-right">
+        <span className={LABEL_CLASS}>{t('mermaidUiTheme')}</span>
+        <div className="min-w-0 text-end">
           <MermaidEffectiveThemeSelect
             code={code}
             themeMode={themeMode}
@@ -497,20 +525,20 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
           />
           <div className={HINT_CLASS} data-mermaid-theme-source={effectiveTheme.state}>
             {quiet && effectiveTheme.state === 'unknown'
-              ? 'The diagram’s own text may name one.'
-              : describeMermaidThemeSource(effectiveTheme)}
+              ? t('mermaidUiThemeUnknown')
+              : mermaidThemeSource(effectiveTheme, t, locale)}
           </div>
         </div>
       </div>
 
       {look.state === 'unavailable' ? (
-        <Unavailable label="Look" reason={look.reason} />
+        <Unavailable id="Look" label={t('mermaidUiLook')} reason={offer(look.reason)} />
       ) : (
         <div className={ROW_CLASS} data-mermaid-customise-row="Look">
-          <span className={LABEL_CLASS}>Look</span>
-          <div className="min-w-0 text-right">
+          <span className={LABEL_CLASS}>{t('mermaidUiLook')}</span>
+          <div className="min-w-0 text-end">
             <div className="flex items-center justify-end gap-1">
-              <div className={MERMAID_GROUP_CLASS} role="group" aria-label="Diagram look">
+              <div className={MERMAID_GROUP_CLASS} role="group" aria-label={t('mermaidUiLookField')}>
                 {MERMAID_LOOKS.map((candidate) => {
                   const active =
                     look.state === 'set'
@@ -525,7 +553,7 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
                       onMouseDown={keepEditorFocus}
                       onClick={() => commit(applyMermaidLook(code, themeMode, candidate))}
                     >
-                      {MERMAID_LOOK_LABELS[candidate]}
+                      {t(`mermaidUiLook_${candidate}`)}
                     </button>
                   )
                 })}
@@ -534,29 +562,27 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
                 <button
                   type="button"
                   className="border-border hover:bg-contrast rounded border px-1.5 py-0.5"
-                  title="Draw the same diagram with different strokes"
-                  data-localize-tooltip=""
+                  title={t('mermaidUiRedrawHelp')}
+
                   onMouseDown={keepEditorFocus}
                   onClick={() => commit(reshuffleMermaidSketch(code, themeMode))}
                 >
-                  Redraw
+                  {t('mermaidUiRedraw')}
                 </button>
               ) : null}
             </div>
-            {describeOther(look, quiet) !== null ? (
-              <div className={HINT_CLASS}>{describeOther(look, quiet)}</div>
-            ) : null}
+            {lookOther !== null ? <div className={HINT_CLASS}>{lookOther}</div> : null}
           </div>
         </div>
       )}
 
       {textSize.state === 'unavailable' ? (
-        <Unavailable label="Text size" reason={textSize.reason} />
+        <Unavailable id="Text size" label={t('mermaidUiTextSize')} reason={offer(textSize.reason)} />
       ) : (
         <div className="mt-2" data-mermaid-customise-row="Text size">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-passive-1">Text size</span>
-            <div className={MERMAID_GROUP_CLASS} role="group" aria-label="Text size">
+            <span className="text-passive-1">{t('mermaidUiTextSize')}</span>
+            <div className={MERMAID_GROUP_CLASS} role="group" aria-label={t('mermaidUiTextSize')}>
               {MERMAID_TEXT_SIZE_STEPS.map((size) => {
                 const active =
                   textSize.state === 'set'
@@ -572,14 +598,14 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
                     onMouseDown={keepEditorFocus}
                     onClick={() => commit(applyMermaidTextSize(code, themeMode, size))}
                   >
-                    {Math.round((size / DEFAULT_MERMAID_TEXT_SIZE) * 100)}%
+                    {format.percent(size / DEFAULT_MERMAID_TEXT_SIZE)}
                   </button>
                 )
               })}
             </div>
           </div>
           <CommittedRange
-            label="Text size, fine"
+            label={t('mermaidUiTextSizeFine')}
             min={MIN_MERMAID_TEXT_SIZE}
             max={MAX_MERMAID_TEXT_SIZE}
             step={1}
@@ -587,19 +613,17 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
             describe={sizeText}
             onCommit={(size) => commit(applyMermaidTextSize(code, themeMode, size))}
           />
-          {describeOther(textSize, quiet) !== null ? (
-            <div className={HINT_CLASS}>{describeOther(textSize, quiet)}</div>
-          ) : null}
+          {sizeOther !== null ? <div className={HINT_CLASS}>{sizeOther}</div> : null}
         </div>
       )}
 
       {spacing.state === 'unavailable' ? (
-        <Unavailable label="Spacing" reason={spacing.reason} />
+        <Unavailable id="Spacing" label={t('mermaidUiSpacing')} reason={offer(spacing.reason)} />
       ) : (
         <div className="mt-2" data-mermaid-customise-row="Spacing">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-passive-1">Spacing</span>
-            <div className={MERMAID_GROUP_CLASS} role="group" aria-label="Spacing">
+            <span className="text-passive-1">{t('mermaidUiSpacing')}</span>
+            <div className={MERMAID_GROUP_CLASS} role="group" aria-label={t('mermaidUiSpacing')}>
               {MERMAID_SPACING_LEVELS.map((level) => {
                 const active =
                   spacing.state === 'set'
@@ -607,45 +631,49 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
                     : spacing.state === 'default' && level.percent === DEFAULT_MERMAID_SPACING
                 return (
                   <button
-                    key={level.label}
+                    key={level.percent}
                     type="button"
                     className={mermaidSegmentClass(active)}
                     aria-pressed={active}
-                    title={`${level.percent}% of mermaid’s own spacing`}
+                    title={t('mermaidUiSpacingPercent', { percent: format.percent(level.percent / 100) })}
                     onMouseDown={keepEditorFocus}
                     onClick={() => commit(applyMermaidSpacing(code, themeMode, level.percent))}
                   >
-                    {level.label}
+                    {t(
+                      level.percent === 60
+                        ? 'mermaidUiPreset_compact'
+                        : level.percent === 160
+                          ? 'mermaidUiSpacingSpacious'
+                          : 'normal',
+                    )}
                   </button>
                 )
               })}
             </div>
           </div>
           <CommittedRange
-            label="Spacing, fine"
+            label={t('mermaidUiSpacingFine')}
             min={MIN_MERMAID_SPACING}
             max={MAX_MERMAID_SPACING}
             step={MERMAID_SPACING_STEP}
             value={numberShown(spacing, DEFAULT_MERMAID_SPACING)}
-            describe={(percent) => `${percent}%`}
+            describe={(percent) => format.percent(percent / 100)}
             onCommit={(percent) => commit(applyMermaidSpacing(code, themeMode, percent))}
           />
-          {describeOther(spacing, quiet) !== null ? (
-            <div className={HINT_CLASS}>{describeOther(spacing, quiet)}</div>
-          ) : null}
+          {spacingOther !== null ? <div className={HINT_CLASS}>{spacingOther}</div> : null}
         </div>
       )}
 
       {lineStyle.state === 'unavailable' ? (
-        <Unavailable label="Line style" reason={lineStyle.reason} />
+        <Unavailable id="Line style" label={t('mermaidUiLineStyle')} reason={offer(lineStyle.reason)} />
       ) : (
         <div className={ROW_CLASS} data-mermaid-customise-row="Line style">
-          <span className={LABEL_CLASS}>Line style</span>
-          <div className="min-w-0 text-right">
+          <span className={LABEL_CLASS}>{t('mermaidUiLineStyle')}</span>
+          <div className="min-w-0 text-end">
             <select
               className={MERMAID_SELECT_CLASS}
               value={lineStyleShown(lineStyle)}
-              aria-label="Line style"
+              aria-label={t('mermaidUiLineStyle')}
               onChange={(event) => {
                 if (event.target.value !== '') {
                   commit(applyMermaidLineStyle(code, themeMode, event.target.value as MermaidLineStyle))
@@ -654,25 +682,21 @@ export const MermaidCustomisePanel: React.FunctionComponent<MermaidCustomisePane
             >
               {lineStyle.state === 'other' ? (
                 <option value="" disabled>
-                  Set in the diagram’s text
+                  {t('mermaidUiSetInText')}
                 </option>
               ) : null}
               {MERMAID_LINE_STYLES.map((style) => (
                 <option key={style} value={style}>
-                  {MERMAID_LINE_STYLE_LABELS[style]}
+                  {t(`mermaidUiLine_${style}`)}
                 </option>
               ))}
             </select>
-            {describeOther(lineStyle, quiet) !== null ? (
-              <div className={HINT_CLASS}>{describeOther(lineStyle, quiet)}</div>
-            ) : null}
+            {lineOther !== null ? <div className={HINT_CLASS}>{lineOther}</div> : null}
           </div>
         </div>
       )}
 
-      <div className={HINT_CLASS + ' border-border mt-2 border-t pt-1.5'}>
-        Choices are written at the top of the diagram’s own text, so they travel with it.
-      </div>
+      <div className={HINT_CLASS + ' border-border mt-2 border-t pt-1.5'}>{t('mermaidUiStyleStored')}</div>
     </div>
   )
 }

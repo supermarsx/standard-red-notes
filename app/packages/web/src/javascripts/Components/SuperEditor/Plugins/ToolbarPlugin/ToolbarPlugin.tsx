@@ -535,9 +535,9 @@ const CONTEXTUAL_TAB_ID = 'contextual'
  * which once made a single hover take most of a second.
  */
 const MERMAID_RIBBON_GROUPS = [
-  { caption: 'View', keys: ['source', 'fit', 'alignment'] },
-  { caption: 'Build', keys: ['builder'] },
-  { caption: 'Appearance', keys: ['theme', 'background', 'customise'] },
+  { caption: 'mermaidUiView', keys: ['source', 'fit', 'alignment'] },
+  { caption: 'mermaidUiBuild', keys: ['builder'] },
+  { caption: 'mermaidUiAppearance', keys: ['theme', 'background', 'customise'] },
 ] as const
 
 /** Keep the command footprint. Replacing the subtree on permission loss also closes its open portals. */
@@ -3450,11 +3450,11 @@ const ToolbarPlugin = ({
       // holding EVERY setting, so no control can go missing by being split
       // across the two.
       case ContextualWidgetKind.Mermaid: {
-        const mermaidControls = mermaidSettingsControls({ ...mermaidSettingsPanelProps, compact: true })
+        const mermaidControls = mermaidSettingsControls({ ...mermaidSettingsPanelProps, compact: true }, t)
         for (const group of MERMAID_RIBBON_GROUPS) {
           contextualSegments.push({
             key: `ctx-mermaid-${group.caption}`,
-            caption: group.caption,
+            caption: t(group.caption),
             buttons: group.keys.map((key) => {
               const control = mermaidControls.find((candidate) => candidate.key === key)!
               return (
@@ -3467,7 +3467,7 @@ const ToolbarPlugin = ({
                 >
                   {key !== 'builder' && key !== 'customise' && (
                     <span className="text-passive-1 truncate text-xs">
-                      {key === 'background' ? 'Surface' : control.caption}
+                      {key === 'background' ? t('mermaidUiSurface') : control.caption}
                     </span>
                   )}
                   {control.node}
@@ -3478,17 +3478,14 @@ const ToolbarPlugin = ({
         }
         contextualSegments.push({
           key: 'ctx-mermaid-settings',
-          caption: 'Diagram',
+          caption: t('ribbonGroup_diagram'),
           buttons: [
             <ToolbarButton
               key="ctx-mermaid-settings"
               name={
                 <>
-                  <div className="mb-1 font-semibold">Mermaid settings</div>
-                  <div className="max-w-[35ch] text-xs">
-                    Every setting for the selected diagram, the segments beside this one included — plus maximum height,
-                    pan &amp; zoom and width, which live only here.
-                  </div>
+                  <div className="mb-1 font-semibold">{t('mermaidUiSettings')}</div>
+                  <div className="max-w-[35ch] text-xs">{t('mermaidUiSettingsHelp')}</div>
                 </>
               }
               iconName="tune"
@@ -3505,7 +3502,7 @@ const ToolbarPlugin = ({
         contextualButtons.push(
           <ToolbarButton
             key="ctx-mermaid-settings-flat"
-            name="Mermaid settings"
+            name={t('mermaidUiSettings')}
             iconName="tune"
             onSelect={() => setIsMermaidSettingsMenuOpen(!isMermaidSettingsMenuOpen)}
             ref={mermaidSettingsFlatAnchorRef}
@@ -5504,7 +5501,7 @@ const ToolbarPlugin = ({
           props object the inline clusters use, so the condensed and inline halves
           cannot disagree about a single setting. */}
       <Popover
-        title="Mermaid settings"
+        title={t('mermaidUiSettings')}
         anchorElement={mermaidSettingsAnchorRef}
         open={isEditable && isMermaidSettingsMenuOpen && mermaidSelection !== null}
         togglePopover={() => setIsMermaidSettingsMenuOpen(!isMermaidSettingsMenuOpen)}
@@ -5552,7 +5549,7 @@ const ToolbarPlugin = ({
           editor starts — about 115px here, enough to cut this panel's last
           control off behind a scroll. The editor's own top is added back. */}
       <Popover
-        title="Customise diagram"
+        title={t('mermaidUiCustomiseTitle')}
         anchorElement={mermaidCustomise?.anchor ?? null}
         open={isEditable && isMermaidCustomiseOpen}
         togglePopover={() => setMermaidCustomise(null)}

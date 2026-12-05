@@ -603,6 +603,7 @@ describe('the look control', () => {
     expect(read(fm('config:\n  look: neo', FLOW))).toEqual({
       state: 'other',
       description: 'look is "neo" in the diagram’s text',
+      setting: { key: 'look', value: 'neo' },
     })
   })
 })

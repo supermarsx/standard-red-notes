@@ -20,6 +20,7 @@ import typographyStyleEditor from './typographyStyleEditor'
 import styleGallery from './styleGallery'
 import mermaidFlowBuilder from './mermaidFlowBuilder'
 import mermaidFlowStyleGroups from './mermaidFlowStyleGroups'
+import mermaidUi from './mermaidUi'
 import mapEditor from './mapEditor'
 import timelineEditor from './timelineEditor'
 import canvasEditor from './canvasEditor'
@@ -37,6 +38,7 @@ const editor = {
   ...styleGallery,
   ...mermaidFlowBuilder,
   ...mermaidFlowStyleGroups,
+  ...mermaidUi,
   ...mapEditor,
   ...timelineEditor,
   ...canvasEditor,

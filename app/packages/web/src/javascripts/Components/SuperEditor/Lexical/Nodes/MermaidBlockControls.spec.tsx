@@ -18,6 +18,7 @@
  */
 import { act, createElement, createRef } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { measureContainerWidth, MermaidResizeHandle, MermaidWidthSection } from './MermaidBlockControls'
 import { MIN_MERMAID_HEIGHT_PX, MIN_MERMAID_WIDTH_PX } from './MermaidWidth'
 
@@ -25,6 +26,11 @@ import { MIN_MERMAID_HEIGHT_PX, MIN_MERMAID_WIDTH_PX } from './MermaidWidth'
 
 let container: HTMLElement
 let root: Root
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 beforeEach(() => {
   window.matchMedia = ((query: string) => ({

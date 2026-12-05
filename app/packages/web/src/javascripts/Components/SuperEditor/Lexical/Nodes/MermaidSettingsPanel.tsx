@@ -1,5 +1,7 @@
 import * as React from 'react'
 import { useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
+import mermaidUi from '@/Internationalization/Resources/en/mermaidUi'
 import Icon from '@/Components/Icon/Icon'
 import { MermaidWidthSection } from './MermaidBlockControls'
 import {
@@ -18,17 +20,14 @@ import {
   type MermaidFlowDirection,
 } from './MermaidFlowEdits'
 import { detectMermaidDiagramType, MERMAID_DIAGRAM_TYPE_LABELS } from './MermaidGraphBuilder'
+import { mermaidDiagramKind } from './mermaidUiCopy'
 import type { MermaidFlowEdit } from './MermaidOracle'
 import { useMermaidFlowBuilder } from './useMermaidFlowBuilder'
 import {
-  MERMAID_ALIGNMENT_LABELS,
   MERMAID_ALIGNMENTS,
-  MERMAID_BACKGROUND_LABELS,
   MERMAID_BACKGROUNDS,
-  MERMAID_FIT_MODE_LABELS,
   MERMAID_FIT_MODES,
   MERMAID_MAX_HEIGHT_NONE,
-  MERMAID_VIEW_MODE_LABELS,
   MERMAID_VIEW_MODES,
   MermaidAlignment,
   MermaidBackground,
@@ -75,6 +74,14 @@ import { type MermaidConfigRefusal } from './MermaidSourceConfig'
  */
 
 /** Alignment glyph names, mapped explicitly so no unmapped icon name can leak. */
+const FLOW_DIRECTION_KEYS = {
+  TD: 'mermaidFlowTopToBottom',
+  TB: 'mermaidFlowTopToBottom',
+  BT: 'mermaidFlowBottomToTop',
+  LR: 'mermaidFlowLeftToRight',
+  RL: 'mermaidFlowRightToLeft',
+} as const
+
 const ALIGNMENT_ICONS: Record<MermaidAlignment, 'align-left' | 'align-center' | 'align-right'> = {
   left: 'align-left',
   center: 'align-center',
@@ -87,23 +94,24 @@ export const MermaidViewModeGroup: React.FunctionComponent<{
   onChange: (next: MermaidViewMode) => void
   compact?: boolean
 }> = ({ viewMode, onChange, compact }) => {
+  const { t } = useTranslation('editor')
   return compact ? (
-    <div role="group" aria-label="View mode">
+    <div role="group" aria-label={t('mermaidUiViewMode')}>
       <select
         className={SELECT_CLASS}
-        aria-label="Diagram source view"
+        aria-label={t('mermaidUiSourceView')}
         value={viewMode}
         onChange={(event) => onChange(event.target.value as MermaidViewMode)}
       >
         {MERMAID_VIEW_MODES.map((mode) => (
           <option key={mode} value={mode}>
-            {MERMAID_VIEW_MODE_LABELS[mode]}
+            {t(`mermaidUiView_${mode}`)}
           </option>
         ))}
       </select>
     </div>
   ) : (
-    <div className={GROUP_CLASS} role="group" aria-label="View mode">
+    <div className={GROUP_CLASS} role="group" aria-label={t('mermaidUiViewMode')}>
       {MERMAID_VIEW_MODES.map((mode) => (
         <button
           key={mode}
@@ -113,7 +121,7 @@ export const MermaidViewModeGroup: React.FunctionComponent<{
           onMouseDown={keepFocus}
           onClick={() => onChange(mode)}
         >
-          {MERMAID_VIEW_MODE_LABELS[mode]}
+          {t(`mermaidUiView_${mode}`)}
         </button>
       ))}
     </div>
@@ -126,34 +134,35 @@ export const MermaidFitModeGroup: React.FunctionComponent<{
   onChange: (next: MermaidFitMode) => void
   compact?: boolean
 }> = ({ fitMode, onChange, compact }) => {
+  const { t } = useTranslation('editor')
   return compact ? (
-    <div role="group" aria-label="Fit mode">
+    <div role="group" aria-label={t('mermaidUiFitMode')}>
       <select
         className={SELECT_CLASS}
-        aria-label="Diagram fit"
+        aria-label={t('mermaidUiFitMode')}
         value={fitMode}
         onChange={(event) => onChange(event.target.value as MermaidFitMode)}
       >
         {MERMAID_FIT_MODES.map((mode) => (
           <option key={mode} value={mode}>
-            {MERMAID_FIT_MODE_LABELS[mode]}
+            {t(`mermaidUiFit_${mode}`)}
           </option>
         ))}
       </select>
     </div>
   ) : (
-    <div className={GROUP_CLASS} role="group" aria-label="Fit mode">
+    <div className={GROUP_CLASS} role="group" aria-label={t('mermaidUiFitMode')}>
       {MERMAID_FIT_MODES.map((mode) => (
         <button
           key={mode}
           type="button"
           className={segmentClass(fitMode === mode)}
           aria-pressed={fitMode === mode}
-          title={MERMAID_FIT_MODE_LABELS[mode]}
+          title={t(`mermaidUiFit_${mode}`)}
           onMouseDown={keepFocus}
           onClick={() => onChange(mode)}
         >
-          {MERMAID_FIT_MODE_LABELS[mode]}
+          {t(`mermaidUiFit_${mode}`)}
         </button>
       ))}
     </div>
@@ -164,24 +173,29 @@ export const MermaidFitModeGroup: React.FunctionComponent<{
 export const MermaidAlignmentGroup: React.FunctionComponent<{
   alignment: MermaidAlignment
   onChange: (next: MermaidAlignment) => void
-}> = ({ alignment, onChange }) => (
-  <div className={GROUP_CLASS} role="group" aria-label="Diagram alignment">
-    {MERMAID_ALIGNMENTS.map((candidate) => (
-      <button
-        key={candidate}
-        type="button"
-        className={'flex px-1.5 py-1 ' + (alignment === candidate ? 'bg-info text-info-contrast' : 'hover:bg-contrast')}
-        aria-pressed={alignment === candidate}
-        aria-label={MERMAID_ALIGNMENT_LABELS[candidate]}
-        title={MERMAID_ALIGNMENT_LABELS[candidate]}
-        onMouseDown={keepFocus}
-        onClick={() => onChange(candidate)}
-      >
-        <Icon type={ALIGNMENT_ICONS[candidate]} size="small" />
-      </button>
-    ))}
-  </div>
-)
+}> = ({ alignment, onChange }) => {
+  const { t } = useTranslation('editor')
+  return (
+    <div className={GROUP_CLASS} role="group" aria-label={t('mermaidUiAlignment')}>
+      {MERMAID_ALIGNMENTS.map((candidate) => (
+        <button
+          key={candidate}
+          type="button"
+          className={
+            'flex px-1.5 py-1 ' + (alignment === candidate ? 'bg-info text-info-contrast' : 'hover:bg-contrast')
+          }
+          aria-pressed={alignment === candidate}
+          aria-label={t(`mermaidUiAlign_${candidate}`)}
+          title={t(`mermaidUiAlign_${candidate}`)}
+          onMouseDown={keepFocus}
+          onClick={() => onChange(candidate)}
+        >
+          <Icon type={ALIGNMENT_ICONS[candidate]} size="small" />
+        </button>
+      ))}
+    </div>
+  )
+}
 
 /** How the maximum-height setting is being expressed. */
 export type MermaidMaxHeightMode = 'window' | 'none' | 'fixed'
@@ -191,12 +205,6 @@ export function mermaidMaxHeightModeOf(maxHeight: MermaidMaxHeight | undefined):
     return 'none'
   }
   return typeof maxHeight === 'number' ? 'fixed' : 'window'
-}
-
-export const MERMAID_MAX_HEIGHT_MODE_LABELS: Record<MermaidMaxHeightMode, string> = {
-  window: 'Follow window',
-  none: 'No limit',
-  fixed: 'Fixed',
 }
 
 /** A fixed maximum to pre-fill with when the user switches to "Fixed". */
@@ -211,6 +219,7 @@ export const MermaidMaxHeightControl: React.FunctionComponent<{
   maxHeight: MermaidMaxHeight | undefined
   onChange: (next: MermaidMaxHeight | undefined) => void
 }> = ({ maxHeight, onChange }) => {
+  const { t } = useTranslation('editor')
   const mode = mermaidMaxHeightModeOf(maxHeight)
   const setMode = useCallback(
     (next: MermaidMaxHeightMode) => {
@@ -230,12 +239,12 @@ export const MermaidMaxHeightControl: React.FunctionComponent<{
       <select
         className={SELECT_CLASS}
         value={mode}
-        aria-label="Maximum diagram height"
+        aria-label={t('mermaidUiMaxHeightField')}
         onChange={(event) => setMode(event.target.value as MermaidMaxHeightMode)}
       >
         {(['window', 'none', 'fixed'] as MermaidMaxHeightMode[]).map((candidate) => (
           <option key={candidate} value={candidate}>
-            {MERMAID_MAX_HEIGHT_MODE_LABELS[candidate]}
+            {t(`mermaidUiMaxHeight_${candidate}`)}
           </option>
         ))}
       </select>
@@ -247,7 +256,7 @@ export const MermaidMaxHeightControl: React.FunctionComponent<{
           max={MAX_MERMAID_MAX_HEIGHT_PX}
           step={20}
           value={typeof maxHeight === 'number' ? maxHeight : SUGGESTED_FIXED_MERMAID_MAX_HEIGHT_PX}
-          aria-label="Maximum diagram height in pixels"
+          aria-label={t('mermaidUiMaxHeightPixels')}
           onChange={(event) => {
             const parsed = normalizeMermaidMaxHeight(event.target.value)
             if (parsed !== undefined) {
@@ -277,44 +286,48 @@ export const MermaidMaxHeightControl: React.FunctionComponent<{
 export const MermaidBackgroundSelect: React.FunctionComponent<{
   background: MermaidBackground
   onChange: (next: MermaidBackground) => void
-}> = ({ background, onChange }) => (
-  <select
-    className={SELECT_CLASS}
-    value={background}
-    aria-label="Diagram background"
-    title="Paint a surface behind the diagram — automatically when its theme disagrees with the app's, always, or never"
-    data-localize-tooltip=""
-    onChange={(event) => onChange(event.target.value as MermaidBackground)}
-  >
-    {MERMAID_BACKGROUNDS.map((candidate) => (
-      <option key={candidate} value={candidate}>
-        {MERMAID_BACKGROUND_LABELS[candidate]}
-      </option>
-    ))}
-  </select>
-)
+}> = ({ background, onChange }) => {
+  const { t } = useTranslation('editor')
+  return (
+    <select
+      className={SELECT_CLASS}
+      value={background}
+      aria-label={t('mermaidUiBackgroundField')}
+      title={t('mermaidUiBackgroundHelp')}
+      onChange={(event) => onChange(event.target.value as MermaidBackground)}
+    >
+      {MERMAID_BACKGROUNDS.map((candidate) => (
+        <option key={candidate} value={candidate}>
+          {t(`mermaidUiBackground_${candidate}`)}
+        </option>
+      ))}
+    </select>
+  )
+}
 
 /** Wheel-zoom / drag-pan / pinch, and the zoom cluster over the diagram. */
 export const MermaidZoomPanToggle: React.FunctionComponent<{
   zoomPan: boolean
   onChange: (next: boolean) => void
-}> = ({ zoomPan, onChange }) => (
-  <button
-    type="button"
-    className={
-      'border-border rounded border px-1.5 py-0.5 text-xs ' +
-      (zoomPan ? 'bg-info text-info-contrast' : 'hover:bg-contrast')
-    }
-    aria-pressed={zoomPan}
-    aria-label="Pan and zoom over the diagram"
-    onMouseDown={keepFocus}
-    onClick={() => onChange(!zoomPan)}
-    title="Wheel-zoom, drag-pan and the zoom controls over the diagram"
-    data-localize-tooltip=""
-  >
-    {zoomPan ? 'On' : 'Off'}
-  </button>
-)
+}> = ({ zoomPan, onChange }) => {
+  const { t } = useTranslation('editor')
+  return (
+    <button
+      type="button"
+      className={
+        'border-border rounded border px-1.5 py-0.5 text-xs ' +
+        (zoomPan ? 'bg-info text-info-contrast' : 'hover:bg-contrast')
+      }
+      aria-pressed={zoomPan}
+      aria-label={t('mermaidUiPanZoomField')}
+      onMouseDown={keepFocus}
+      onClick={() => onChange(!zoomPan)}
+      title={t('mermaidUiPanZoomHelp')}
+    >
+      {t(zoomPan ? 'common:on' : 'common:off')}
+    </button>
+  )
+}
 
 /**
  * THE BUILD ACTIONS — the operator asked to build a diagram visually "using the
@@ -339,15 +352,21 @@ export const MermaidBuildActions: React.FunctionComponent<{
   viewMode: MermaidViewMode
   onViewModeChange: (next: MermaidViewMode) => void
 }> = ({ code, onCodeChange, viewMode, onViewModeChange, compact }) => {
+  const { t, i18n } = useTranslation('editor')
   const { inspection, editing, error, edit } = useMermaidFlowBuilder(code, onCodeChange)
   const reading = inspection?.reading
   const disabled = editing || !inspection?.ok
   const diagramType = detectMermaidDiagramType(code)
+  const isEnglish = i18n.language?.startsWith('en')
   const blockedReason =
     inspection?.ok === false
       ? diagramType === 'flowchart'
-        ? inspection.reason
-        : `Open this ${MERMAID_DIAGRAM_TYPE_LABELS[diagramType] ?? 'diagram'} in the source editor.`
+        ? isEnglish
+          ? inspection.reason
+          : t('mermaidFlowBlocked')
+        : isEnglish
+          ? `Open this ${MERMAID_DIAGRAM_TYPE_LABELS[diagramType] ?? 'diagram'} in the source editor.`
+          : `${mermaidDiagramKind(diagramType, t)}. ${t('mermaidFlowUseSource')}`
       : undefined
   const apply = async (operation: MermaidFlowEdit) => {
     if ((await edit(operation)) && viewMode !== 'graphical') {
@@ -370,13 +389,12 @@ export const MermaidBuildActions: React.FunctionComponent<{
           }
         }}
         disabled={disabled}
-        title={blockedReason ?? 'Add a node to the diagram'}
-        data-localize-tooltip=""
-        aria-label="Add a diagram node"
+        title={blockedReason ?? t('mermaidUiAddNode')}
+        aria-label={t('mermaidUiAddNode')}
       >
         <span className="flex items-center gap-1">
           <Icon type="add" size="small" />
-          Node
+          {t('mermaidUiNode')}
         </span>
       </button>
       <button
@@ -391,22 +409,20 @@ export const MermaidBuildActions: React.FunctionComponent<{
           }
         }}
         disabled={disabled || !reading?.nodes.length}
-        title={blockedReason ?? 'Link the two most recent nodes'}
-        data-localize-tooltip=""
-        aria-label="Add a diagram link"
+        title={blockedReason ?? t('mermaidUiLinkRecent')}
+        aria-label={t('mermaidUiAddLink')}
       >
         <span className="flex items-center gap-1">
           <Icon type="link" size="small" />
-          Link
+          {t('link')}
         </span>
       </button>
       <select
         className={SELECT_CLASS}
         value={reading?.direction ?? 'TD'}
         disabled={disabled}
-        aria-label="Diagram flow direction"
-        title={blockedReason ?? 'Which way the flowchart runs'}
-        data-localize-tooltip=""
+        aria-label={t('mermaidFlowDirection')}
+        title={blockedReason ?? t('mermaidFlowDirection')}
         onChange={(event) => {
           const direction = event.target.value as MermaidFlowDirection
           void apply(setMermaidFlowDirection(direction))
@@ -414,13 +430,13 @@ export const MermaidBuildActions: React.FunctionComponent<{
       >
         {MERMAID_FLOW_DIRECTIONS.map((direction) => (
           <option key={direction} value={direction}>
-            {direction}
+            {t(FLOW_DIRECTION_KEYS[direction])}
           </option>
         ))}
       </select>
       {error && (
         <span role="alert" className="text-danger text-xs">
-          {error}
+          {isEnglish ? error : t('mermaidUiBuildFailed')}
         </span>
       )}
     </div>
@@ -484,7 +500,10 @@ export type MermaidSettingsPanelProps = {
  * one. Exported so the toolbar's captioned segments can be built from the exact
  * same list rather than a second hand-written one.
  */
-export function mermaidSettingsControls(props: MermaidSettingsPanelProps): {
+export function mermaidSettingsControls(
+  props: MermaidSettingsPanelProps,
+  translate: (key: keyof typeof mermaidUi) => string = (key) => mermaidUi[key],
+): {
   key: string
   caption: string
   node: React.ReactNode
@@ -493,12 +512,12 @@ export function mermaidSettingsControls(props: MermaidSettingsPanelProps): {
   return [
     {
       key: 'source',
-      caption: 'Source',
+      caption: translate('mermaidUiSource'),
       node: <MermaidViewModeGroup viewMode={viewMode} onChange={onViewModeChange} compact={props.compact} />,
     },
     {
       key: 'builder',
-      caption: 'Build',
+      caption: translate('mermaidUiBuild'),
       node: (
         <MermaidBuildActions
           compact={props.compact}
@@ -511,7 +530,7 @@ export function mermaidSettingsControls(props: MermaidSettingsPanelProps): {
     },
     {
       key: 'fit',
-      caption: 'Fit',
+      caption: translate('mermaidUiFit'),
       node: (
         <MermaidFitModeGroup
           fitMode={settings.fitMode}
@@ -522,7 +541,7 @@ export function mermaidSettingsControls(props: MermaidSettingsPanelProps): {
     },
     {
       key: 'maxHeight',
-      caption: 'Max height',
+      caption: translate('mermaidUiMaxHeight'),
       node: (
         <MermaidMaxHeightControl
           maxHeight={settings.maxHeight}
@@ -532,7 +551,7 @@ export function mermaidSettingsControls(props: MermaidSettingsPanelProps): {
     },
     {
       key: 'alignment',
-      caption: 'Align',
+      caption: translate('mermaidUiAlign'),
       node: (
         <MermaidAlignmentGroup
           alignment={settings.alignment}
@@ -542,7 +561,7 @@ export function mermaidSettingsControls(props: MermaidSettingsPanelProps): {
     },
     {
       key: 'theme',
-      caption: 'Theme',
+      caption: translate('mermaidUiTheme'),
       // The theme the diagram is DRAWN in — its own text's, when the text names
       // one — and a choice here is written into that text. See
       // MermaidEffectiveThemeSelect.
@@ -557,7 +576,7 @@ export function mermaidSettingsControls(props: MermaidSettingsPanelProps): {
     },
     {
       key: 'background',
-      caption: 'Background',
+      caption: translate('mermaidUiBackground'),
       node: (
         <MermaidBackgroundSelect
           background={settings.background}
@@ -571,7 +590,7 @@ export function mermaidSettingsControls(props: MermaidSettingsPanelProps): {
       // entry in THIS list, so the settings popover holds it without being told
       // and the ribbon shows it by naming its key.
       key: 'customise',
-      caption: 'Customise',
+      caption: translate('mermaidUiCustomise'),
       node: (
         <MermaidCustomiseButton
           open={props.customiseOpen}
@@ -582,7 +601,7 @@ export function mermaidSettingsControls(props: MermaidSettingsPanelProps): {
     },
     {
       key: 'zoomPan',
-      caption: 'Pan & zoom',
+      caption: translate('mermaidUiPanZoom'),
       node: <MermaidZoomPanToggle zoomPan={settings.zoomPan} onChange={(zoomPan) => onSettingsChange({ zoomPan })} />,
     },
   ]
@@ -590,7 +609,8 @@ export function mermaidSettingsControls(props: MermaidSettingsPanelProps): {
 
 export const MermaidSettingsPanel: React.FunctionComponent<MermaidSettingsPanelProps> = (props) => {
   const { variant, width, onWidthChange, height, onHeightChange, showWidth } = props
-  const controls = mermaidSettingsControls(props)
+  const { t } = useTranslation('editor')
+  const controls = mermaidSettingsControls(props, t)
 
   const widthSection = (
     <MermaidWidthSection

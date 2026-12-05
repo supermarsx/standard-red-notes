@@ -340,7 +340,7 @@ export type MermaidControlReading<T> =
   | { state: 'default' }
   | { state: 'set'; value: T; directiveLine?: number }
   /** The text sets it to something the control does not offer, or in a form the reader will not vouch for. */
-  | { state: 'other'; description: string }
+  | { state: 'other'; description: string; setting?: { key: string; value: MermaidConfigScalar } }
 
 export type MermaidEffectiveTheme =
   /** Follows the application's light or dark theme. */
@@ -437,7 +437,11 @@ function readScaled(
     const written = parseWritten(current.value, scaled.unit)
     const value = written === undefined ? undefined : fromWritten(written, scaled.base)
     if (value === undefined || !accept(value) || (agreed !== undefined && agreed !== value)) {
-      return { state: 'other', description: describeValue(scaled.path, current.value) }
+      return {
+        state: 'other',
+        description: describeValue(scaled.path, current.value),
+        setting: { key: scaled.path.join('.'), value: current.value },
+      }
     }
     agreed = value
   }
@@ -539,7 +543,11 @@ export function readMermaidLook(
   }
   const offered = MERMAID_LOOKS.find((candidate) => candidate === look.value)
   if (offered === undefined) {
-    return { state: 'other', description: describeValue(['look'], look.value) }
+    return {
+      state: 'other',
+      description: describeValue(['look'], look.value),
+      setting: { key: 'look', value: look.value },
+    }
   }
   const fixed = readFixedSketchSeed(reading)
   return {
@@ -566,7 +574,11 @@ export function readMermaidLineStyle(
   }
   const offered = MERMAID_LINE_STYLES.find((candidate) => candidate === curve.value)
   if (offered === undefined) {
-    return { state: 'other', description: describeValue(['flowchart', 'curve'], curve.value) }
+    return {
+      state: 'other',
+      description: describeValue(['flowchart', 'curve'], curve.value),
+      setting: { key: 'flowchart.curve', value: curve.value },
+    }
   }
   return curve.from === 'directive'
     ? { state: 'set', value: offered, directiveLine: curve.line }

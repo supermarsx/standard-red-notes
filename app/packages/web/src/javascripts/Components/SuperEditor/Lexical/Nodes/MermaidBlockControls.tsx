@@ -1,5 +1,7 @@
 import * as React from 'react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { getLocaleDescriptor } from '@/Internationalization/Locales'
 import {
   formatMermaidWidth,
   MAX_MERMAID_HEIGHT_PX,
@@ -43,12 +45,7 @@ import {
  * click inside it never re-enters Lexical's own click handling.
  */
 
-const PRESETS: { label: string; value: string }[] = [
-  { label: '25%', value: '25%' },
-  { label: '50%', value: '50%' },
-  { label: '75%', value: '75%' },
-  { label: '100%', value: '100%' },
-]
+const PRESETS = [25, 50, 75, 100]
 
 export type MermaidWidthSectionProps = {
   /** Whether the strip renders at all; the mount point decides. */
@@ -74,6 +71,9 @@ export function MermaidWidthSection({
   height,
   onHeightChange,
 }: MermaidWidthSectionProps): React.JSX.Element | null {
+  const { t, i18n } = useTranslation('editor')
+  const locale = getLocaleDescriptor(i18n.language).code
+  const formatPercent = useMemo(() => new Intl.NumberFormat(locale, { style: 'percent' }).format, [locale])
   const [draft, setDraft] = useState(width ?? '')
   const [invalid, setInvalid] = useState(false)
 
@@ -121,13 +121,14 @@ export function MermaidWidthSection({
       data-srn-print-exclude="true"
       onClick={(event) => event.stopPropagation()}
     >
-      <span className="font-semibold">Width</span>
+      <span className="font-semibold">{t('mermaidUiWidth')}</span>
       <input
         className={fieldClass}
         value={draft}
         spellCheck={false}
-        placeholder="Fit"
-        aria-label="Diagram width"
+        placeholder={t('mermaidUiFit')}
+        aria-label={t('mermaidUiWidthField')}
+        dir="ltr"
         aria-invalid={invalid}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={(event) => commit(event.target.value)}
@@ -144,23 +145,27 @@ export function MermaidWidthSection({
       />
       {invalid ? (
         <span className="text-danger" role="alert">
-          Use a percentage or pixels, e.g. 50% or 420px.
+          {t('mermaidUiWidthInvalid')}
         </span>
       ) : (
-        <span className="text-passive-2">% or px — empty fits the container</span>
+        <span className="text-passive-2">{t('mermaidUiWidthHelp')}</span>
       )}
 
-      <div className="border-border flex overflow-hidden rounded border" role="group" aria-label="Width presets">
+      <div
+        className="border-border flex overflow-hidden rounded border"
+        role="group"
+        aria-label={t('mermaidUiWidthPresets')}
+      >
         {PRESETS.map((preset) => (
           <button
-            key={preset.value}
+            key={preset}
             type="button"
-            className={'px-1.5 py-0.5 ' + (width === preset.value ? 'bg-info text-info-contrast' : 'hover:bg-contrast')}
-            aria-pressed={width === preset.value}
-            onClick={() => onWidthChange(preset.value)}
+            className={'px-1.5 py-0.5 ' + (width === `${preset}%` ? 'bg-info text-info-contrast' : 'hover:bg-contrast')}
+            aria-pressed={width === `${preset}%`}
+            onClick={() => onWidthChange(`${preset}%`)}
             onMouseDown={(event) => event.preventDefault()}
           >
-            {preset.label}
+            {formatPercent(preset / 100)}
           </button>
         ))}
       </div>
@@ -174,13 +179,12 @@ export function MermaidWidthSection({
         }}
         onMouseDown={(event) => event.preventDefault()}
         disabled={width === undefined && height === undefined}
-        title="Clear the stored size and fit the container again"
-        data-localize-tooltip=""
+        title={t('mermaidUiFitContainerHelp')}
       >
-        Fit to container
+        {t('mermaidUiFitContainer')}
       </button>
 
-      {height !== undefined ? <span className="text-passive-2">Height {height}px</span> : null}
+      {height !== undefined ? <span className="text-passive-2">{t('mermaidUiHeightValue', { height })}</span> : null}
     </div>
   )
 }
@@ -244,6 +248,7 @@ export function MermaidResizeHandle({
   unit,
   onResizeEnd,
 }: MermaidResizeHandleProps): React.JSX.Element | null {
+  const { t } = useTranslation('editor')
   const drag = useRef<{
     startX: number
     startY: number
@@ -337,7 +342,7 @@ export function MermaidResizeHandle({
   return (
     <span
       role="presentation"
-      aria-label="Resize diagram"
+      aria-label={t('mermaidUiResize')}
       data-mermaid-resize-handle="true"
       data-srn-print-exclude="true"
       className="border-info bg-default absolute -right-1 -bottom-1 z-20 h-3.5 w-3.5 rounded-full border-2"
