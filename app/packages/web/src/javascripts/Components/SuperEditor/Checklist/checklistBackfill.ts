@@ -218,6 +218,7 @@ export function checklistOccurrenceSummaryText(
   summary: ChecklistOccurrenceSummary,
   locale?: string,
   timeZone?: string,
+  describe?: (count: number, oldest: string, newest: string) => string,
 ): string | undefined {
   const oldest = normalizeChecklistDueAt(summary.oldestMissedAt)
   const newest = normalizeChecklistDueAt(summary.newestMissedAt)
@@ -226,6 +227,9 @@ export function checklistOccurrenceSummaryText(
   }
   try {
     const format = summaryDateFormatter(locale, timeZone)
+    if (describe) {
+      return describe(summary.missedCount, format.format(new Date(oldest)), format.format(new Date(newest)))
+    }
     if (summary.missedCount === 1) {
       return `1 earlier occurrence was not generated — ${format.format(new Date(oldest))}.`
     }

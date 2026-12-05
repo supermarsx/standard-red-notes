@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 
+import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { ApplicationEvent, FeatureStatus, NoteType, SNNote, SNTag, UuidGenerator } from '@standardnotes/snjs'
@@ -9,6 +10,11 @@ import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
 import TodoView from './TodoView'
 import { CHECKLIST_TODO_ID_STATE_KEY } from '../SuperEditor/Lexical/Nodes/ChecklistItemNode'
 import { DEFAULT_TODO_FILTERS, TODO_FILTERS_PREF_KEY } from './todoFilters'
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 /**
  * Render-path coverage for the Todos general view's array display and its
@@ -300,6 +306,31 @@ describe('Todos array display', () => {
 })
 
 describe('Todos filter bar', () => {
+  it('updates an open folder menu and filtered table in place when the language changes', async () => {
+    const search = control<HTMLInputElement>('Search todos')
+    setInput(search, 'release')
+    selectTags('Work')
+    const persisted = storage.get(TODO_FILTERS_PREF_KEY)
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(control<HTMLInputElement>('Pesquisar tarefas')).toBe(search)
+      expect(search.value).toBe('release')
+      expect(control('Filtrar por pasta ou etiqueta')?.getAttribute('aria-expanded')).toBe('true')
+      expect(multiSelectPanel('tags')?.textContent).toContain('Pastas e etiquetas')
+      expect(multiSelectPanel('tags')?.querySelector<HTMLInputElement>('[aria-label="Work"]')?.checked).toBe(true)
+      expect(container.textContent).toContain('Filtros ativos: 2')
+      expect(visibleTodoText()).toEqual(['Write release notes'])
+      expect(storage.get(TODO_FILTERS_PREF_KEY)).toBe(persisted)
+      await act(() => changeLanguage('ja'))
+      expect(container.querySelector('.font-bold')?.textContent).toBe('タスク')
+      expect(container.querySelector('[title="昇順です。クリックすると降順になります。"]')).not.toBeNull()
+      expect(search.value).toBe('release')
+      expect(storage.get(TODO_FILTERS_PREF_KEY)).toBe(persisted)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('filters as the user types, with no commit step', () => {
     // "m" reaches both Errands rows (milk, plumber); one more character drops
     // to one, with no submit or blur in between.
@@ -330,7 +361,7 @@ describe('Todos filter bar', () => {
     expect(visibleTodoText()).toEqual(['Ship the beta', 'Write release notes'])
     toggleMultiSelectOption('tags', 'Home')
     expect(visibleTodoText()).toEqual(['Ship the beta', 'Buy milk', 'Call the plumber', 'Write release notes'])
-    expect(multiSelectSummary(TAG_FILTER_LABEL)).toContain('2 folders & tags selected')
+    expect(multiSelectSummary(TAG_FILTER_LABEL)).toContain('Folders and tags selected: 2')
 
     // Unticking is symmetrical — the control only ever widens or narrows by one.
     toggleMultiSelectOption('tags', 'Work')
@@ -416,7 +447,7 @@ describe('Todos filter bar', () => {
   it('reorders without hiding when the sort changes', () => {
     setSelect(control<HTMLSelectElement>('Sort by'), 'todo')
     expect(visibleTodoText()).toEqual(['Buy milk', 'Call the plumber', 'Ship the beta', 'Write release notes'])
-    expect(container.textContent).not.toContain('filters active')
+    expect(container.textContent).not.toContain('Active filters:')
   })
 })
 
@@ -426,7 +457,7 @@ describe('Todos empty states', () => {
     expect(visibleTodoText()).toEqual([])
     expect(container.textContent).toContain('No todos match your filters.')
     expect(container.textContent).not.toContain('No todos yet.')
-    expect(container.textContent).toContain('4 todos are hidden by the filter bar above.')
+    expect(container.textContent).toContain('Todos hidden by the filters above: 4')
 
     clickButtonLabelled('Clear filters')
     expect(visibleTodoText()).toHaveLength(4)
@@ -434,9 +465,9 @@ describe('Todos empty states', () => {
 
   it('says how many filters are active and how many rows they admit', () => {
     setSelect(control<HTMLSelectElement>('Filter by source'), 'super')
-    expect(container.textContent).toContain('1 filter active · showing 2 of 4 todos')
+    expect(container.textContent).toContain('Active filters: 1 · Todos shown: 2 of 4')
     setInput(control<HTMLInputElement>('Search todos'), 'ship')
-    expect(container.textContent).toContain('2 filters active · showing 1 of 4 todos')
+    expect(container.textContent).toContain('Active filters: 2 · Todos shown: 1 of 4')
   })
 })
 
@@ -466,7 +497,7 @@ describe('Todos filter persistence', () => {
     expect(control<HTMLSelectElement>('Sort by').value).toBe('todo')
     expect(visibleTodoText()).toEqual(['Ship the beta'])
     // The trap this guards: a restored filter set that quietly hides rows.
-    expect(container.textContent).toContain('3 filters active · showing 1 of 4 todos')
+    expect(container.textContent).toContain('Active filters: 3 · Todos shown: 1 of 4')
   })
 
   it('ignores a corrupted stored value instead of breaking the view', () => {
@@ -476,7 +507,7 @@ describe('Todos filter persistence', () => {
 
     expect(control<HTMLInputElement>('Search todos').value).toBe('')
     expect(visibleTodoText()).toHaveLength(4)
-    expect(container.textContent).not.toContain('filters active')
+    expect(container.textContent).not.toContain('Active filters:')
   })
 
   it('adopts a filter change that arrives from another device', async () => {

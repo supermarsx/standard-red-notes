@@ -1,11 +1,12 @@
+import { useTranslation } from 'react-i18next'
 import { useRef, useState } from 'react'
 import Icon from '@/Components/Icon/Icon'
 import Popover from '../Popover/Popover'
 import {
   activeTodoFilterCount,
   DEFAULT_TODO_FILTERS,
-  DUE_FILTER_LABEL,
-  SOURCE_FILTER_LABEL,
+  DUE_FILTER_KEYS,
+  SOURCE_FILTER_KEYS,
   todoTagLabel,
   type TodoDueFilter,
   type TodoFilters,
@@ -46,11 +47,11 @@ type Props = {
 const SELECT_CLASS =
   'border-border bg-default text-text rounded border px-2 py-1 text-sm focus:border-info focus:outline-none'
 
-const SORT_LABEL: Record<TodoSortKey, string> = {
-  due: 'Due date',
-  todo: 'Todo',
-  note: 'Note',
-  status: 'Status',
+const SORT_KEYS: Record<TodoSortKey, string> = {
+  due: 'todoDueDate',
+  todo: 'todoTask',
+  note: 'settings:importPlanNote',
+  status: 'search:statusLabel',
 }
 
 type MultiSelectOption = { value: string; label: string }
@@ -61,7 +62,7 @@ type MultiSelectProps = {
   /** Heading of the panel; also what the trigger reads when nothing is selected. */
   title: string
   emptyLabel: string
-  unit: { one: string; many: string }
+  selectedLabel: string
   options: MultiSelectOption[]
   selected: string[]
   /** Marks the panel for targeting; two of these can be open in one bar. */
@@ -82,12 +83,13 @@ function MultiSelectFilter({
   ariaLabel,
   title,
   emptyLabel,
-  unit,
+  selectedLabel,
   options,
   selected,
   kind,
   onChange,
 }: MultiSelectProps) {
+  const { t } = useTranslation('editor')
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const selectedSet = new Set(selected)
@@ -99,9 +101,9 @@ function MultiSelectFilter({
     if (selected.length === 1) {
       // The single selection may name something no longer in the data (a folder
       // deleted elsewhere). Say how many rather than rendering a raw uuid.
-      return options.find((option) => option.value === selected[0])?.label ?? `1 ${unit.one} selected`
+      return options.find((option) => option.value === selected[0])?.label ?? selectedLabel
     }
-    return `${selected.length} ${unit.many} selected`
+    return selectedLabel
   }
 
   const toggle = (value: string, checked: boolean) => {
@@ -142,12 +144,12 @@ function MultiSelectFilter({
                 className="text-info rounded px-1 text-xs hover:underline"
                 onClick={() => onChange([])}
               >
-                Clear
+                {t('clear')}
               </button>
             )}
           </div>
           {options.length === 0 ? (
-            <span className="text-passive-2 px-1 py-2 text-xs">Nothing to filter by yet.</span>
+            <span className="text-passive-2 px-1 py-2 text-xs">{t('todoNoOptions')}</span>
           ) : (
             options.map((option) => (
               <label
@@ -201,6 +203,7 @@ export default function TodoFilterBar({
   onChange,
   hierarchy,
 }: Props) {
+  const { t } = useTranslation('editor')
   const activeCount = activeTodoFilterCount(filters)
   const patch = (changes: Partial<TodoFilters>) => onChange({ ...filters, ...changes })
   const clearAll = () => onChange({ ...DEFAULT_TODO_FILTERS, sortBy: filters.sortBy, sortReverse: filters.sortReverse })
@@ -210,24 +213,24 @@ export default function TodoFilterBar({
     <div className="border-border flex flex-col gap-2 border-b px-4 py-2">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex min-w-[160px] flex-1 items-center">
-          <Icon type="search" size="small" className="text-neutral pointer-events-none absolute left-2" />
+          <Icon type="search" size="small" className="text-neutral pointer-events-none absolute start-2" />
           <input
-            className="border-border bg-default text-text focus:border-info w-full rounded border px-2 py-1 pl-7 text-sm focus:outline-none"
+            className="border-border bg-default text-text focus:border-info w-full rounded border px-2 py-1 ps-7 text-sm focus:outline-none"
             value={filters.query}
             onChange={(event) => {
               const query = event.currentTarget.value
               patch({ query })
             }}
-            placeholder="Search todos"
-            aria-label="Search todos"
+            placeholder={t('todoSearch')}
+            aria-label={t('todoSearch')}
           />
         </div>
 
         <MultiSelectFilter
-          ariaLabel="Filter by folder or tag"
-          title={'Folders & tags'}
-          emptyLabel={'All folders & tags'}
-          unit={{ one: 'folder', many: 'folders & tags' }}
+          ariaLabel={t('todoFilterTags')}
+          title={t('todoTags')}
+          emptyLabel={t('todoAllTags')}
+          selectedLabel={t('todoTagsSelected', { n: filters.tagUuids.length })}
           kind="tags"
           // Nested folders are shown by their FULL path: two folders can share a
           // leaf title, and telling them apart is the entire point of nesting.
@@ -238,10 +241,10 @@ export default function TodoFilterBar({
 
         {showGroupFilter && (
           <MultiSelectFilter
-            ariaLabel="Filter by checklist section"
-            title="Checklist sections"
-            emptyLabel="All sections"
-            unit={{ one: 'section', many: 'sections' }}
+            ariaLabel={t('todoFilterSections')}
+            title={t('todoSections')}
+            emptyLabel={t('todoAllSections')}
+            selectedLabel={t('todoSectionsSelected', { n: filters.groupNames.length })}
             kind="groups"
             options={groupOptions.map((name) => ({ value: name, label: name }))}
             selected={filters.groupNames}
@@ -251,32 +254,32 @@ export default function TodoFilterBar({
 
         <select
           className={SELECT_CLASS}
-          aria-label="Filter by source"
+          aria-label={t('todoFilterSource')}
           value={filters.source}
           onChange={(event) => {
             const source = event.currentTarget.value as TodoFilters['source']
             patch({ source })
           }}
         >
-          {(Object.keys(SOURCE_FILTER_LABEL) as TodoSourceFilter[]).map((source) => (
+          {(Object.keys(SOURCE_FILTER_KEYS) as TodoSourceFilter[]).map((source) => (
             <option key={source} value={source}>
-              {SOURCE_FILTER_LABEL[source]}
+              {t(SOURCE_FILTER_KEYS[source])}
             </option>
           ))}
         </select>
 
         <select
           className={SELECT_CLASS}
-          aria-label="Filter by due date"
+          aria-label={t('todoFilterDue')}
           value={filters.due}
           onChange={(event) => {
             const due = event.currentTarget.value as TodoFilters['due']
             patch({ due })
           }}
         >
-          {(Object.keys(DUE_FILTER_LABEL) as TodoDueFilter[]).map((due) => (
+          {(Object.keys(DUE_FILTER_KEYS) as TodoDueFilter[]).map((due) => (
             <option key={due} value={due}>
-              {DUE_FILTER_LABEL[due]}
+              {t(DUE_FILTER_KEYS[due])}
             </option>
           ))}
         </select>
@@ -290,21 +293,21 @@ export default function TodoFilterBar({
               patch({ hideCompleted })
             }}
           />
-          Hide completed
+          {t('todoHideDone')}
         </label>
 
         <select
           className={SELECT_CLASS}
-          aria-label="Sort by"
+          aria-label={t('notes:sortBy')}
           value={filters.sortBy}
           onChange={(event) => {
             const sortBy = event.currentTarget.value as TodoSortKey
             patch({ sortBy })
           }}
         >
-          {(Object.keys(SORT_LABEL) as TodoSortKey[]).map((key) => (
+          {(Object.keys(SORT_KEYS) as TodoSortKey[]).map((key) => (
             <option key={key} value={key}>
-              Sort: {SORT_LABEL[key]}
+              {t('todoSort', { field: t(SORT_KEYS[key]) })}
             </option>
           ))}
         </select>
@@ -312,9 +315,10 @@ export default function TodoFilterBar({
         <button
           type="button"
           className="border-border hover:bg-contrast rounded border px-2 py-1 text-sm"
-          aria-label={filters.sortReverse ? 'Sort ascending' : 'Sort descending'}
-          title={filters.sortReverse ? 'Descending — click for ascending' : 'Ascending — click for descending'}
-          data-localize-tooltip=""
+          aria-label={t(filters.sortReverse ? 'todoAsc' : 'todoDesc')}
+          title={t(filters.sortReverse ? 'descending — click for ascending' : 'ascending — click for descending', {
+            ns: 'tooltips',
+          })}
           onClick={() => patch({ sortReverse: !filters.sortReverse })}
         >
           <Icon type={filters.sortReverse ? 'arrows-sort-down' : 'arrows-sort-up'} size="small" />
@@ -323,45 +327,36 @@ export default function TodoFilterBar({
 
       {hierarchy && (
         <div className="text-passive-1 flex flex-wrap items-center gap-4 text-xs" data-todo-hierarchy-settings="">
-          <label
-            className="flex items-center gap-1.5"
-            title="Headings in a note become sublevels, up to six deep."
-            data-localize-tooltip=""
-          >
+          <label className="flex items-center gap-1.5" title={t('todoHeadingLevelsHelp')}>
             <input
               type="checkbox"
               checked={hierarchy.options.headingLevels}
-              aria-label="Headings create todo sublevels"
+              aria-label={t('todoHeadingLevelsLabel')}
               onChange={(event) => {
                 const headingLevels = event.currentTarget.checked
                 hierarchy.onChange({ ...hierarchy.options, headingLevels })
               }}
             />
-            Heading sublevels
+            {t('todoHeadingLevels')}
           </label>
           <label
             className="flex items-center gap-1.5"
             // A description belongs to a heading section, so with sublevels off
             // there is nothing for one to belong to. Disabled and SAID, rather
             // than a switch that silently does nothing.
-            title={
-              hierarchy.options.headingLevels
-                ? 'Text written under a heading is shown as that section’s description.'
-                : 'Turn Heading sublevels on first — a description belongs to a heading section.'
-            }
-            data-localize-tooltip=""
+            title={t(hierarchy.options.headingLevels ? 'todoHeadingDescriptionsHelp' : 'todoEnableHeadings')}
           >
             <input
               type="checkbox"
               checked={hierarchy.options.headingDescriptions}
               disabled={!hierarchy.options.headingLevels}
-              aria-label="Text after a heading is its description"
+              aria-label={t('todoHeadingDescriptionsLabel')}
               onChange={(event) => {
                 const headingDescriptions = event.currentTarget.checked
                 hierarchy.onChange({ ...hierarchy.options, headingDescriptions })
               }}
             />
-            Heading descriptions
+            {t('todoHeadingDescriptions')}
           </label>
         </div>
       )}
@@ -369,12 +364,9 @@ export default function TodoFilterBar({
       {activeCount > 0 && (
         <div className="text-passive-1 flex flex-wrap items-center gap-2 text-xs" role="status">
           <Icon type="tune" size="small" className="text-info flex-shrink-0" />
-          <span>
-            {activeCount} {activeCount === 1 ? 'filter' : 'filters'} active · showing {visibleCount} of {totalCount}{' '}
-            {totalCount === 1 ? 'todo' : 'todos'}
-          </span>
+          <span>{t('todoFilterStatus', { n: activeCount, visible: visibleCount, total: totalCount })}</span>
           <button type="button" className="text-info rounded px-1 hover:underline" onClick={clearAll}>
-            Clear filters
+            {t('settings:adminUserFilterClear')}
           </button>
         </div>
       )}

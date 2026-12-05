@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 
+import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { WebApplication } from '@/Application/WebApplication'
@@ -10,6 +11,11 @@ import { checklistDueAtToLocalInput } from '../SuperEditor/Checklist/checklistDu
 import { createChecklistRecurrence, type ChecklistRecurrence } from '../SuperEditor/Checklist/checklistRecurrence'
 import type { SuperChecklistTodoPatch, SuperChecklistTodoTarget } from './superChecklistDocument'
 import type { TodoItem } from './allTodos'
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 /**
  * Render-path coverage for a schedule entered as a DATE with no time. A green
@@ -137,6 +143,32 @@ const setValue = (input: HTMLInputElement, value: string) => {
 }
 
 describe('Todo schedule editor date without a time', () => {
+  it('translates an open validation error while preserving the time draft and save target', async () => {
+    const saved: SuperChecklistTodoPatch[] = []
+    const editor = await mountEditor(async (patch) => {
+      saved.push(patch)
+      return true
+    })
+    try {
+      setValue(editor.time, '17:45')
+      await act(async () => editor.save.click())
+      expect(editor.panelText()).toContain('Choose a valid due date.')
+      await act(() => changeLanguage('pt-PT'))
+      expect(editor.panelText()).toContain('Escolha uma data de vencimento válida.')
+      expect(document.querySelector('[role="group"][aria-label="Agendamento de «Buy milk»"]')).not.toBeNull()
+      expect(editor.time).toBe(document.querySelector('input[type="time"]'))
+      expect(editor.time.value).toBe('17:45')
+      expect(saved).toHaveLength(0)
+      setValue(editor.date, '2026-08-20')
+      await act(async () => editor.save.click())
+      expect(saved).toHaveLength(1)
+      expect(checklistDueAtToLocalInput(saved[0].dueAt as string)).toBe('2026-08-20T17:45')
+    } finally {
+      editor.unmount()
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('exposes a separate, optional time field next to the due date', async () => {
     const editor = await mountEditor(() => Promise.resolve(true))
     expect(editor.date).not.toBeNull()

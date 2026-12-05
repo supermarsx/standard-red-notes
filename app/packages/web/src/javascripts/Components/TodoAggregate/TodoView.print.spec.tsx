@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 
+import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { FeatureStatus, NoteType, SNNote, SNTag, UuidGenerator } from '@standardnotes/snjs'
@@ -19,6 +20,11 @@ import {
 } from '../NoteView/Print/PrintNote'
 import { TODO_MAX_INDENT_LEVEL } from './todoFilters'
 import { checklistChain, checklistListNode, superChecklistNoteText, type ChecklistTaskSpec } from './todoLexicalFixture'
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 /**
  * Render-path coverage for printing the Todos view.
@@ -243,6 +249,20 @@ afterEach(() => {
 })
 
 describe('Printing the Todos view', () => {
+  it('prints the current interface language and preserves the filtered note content', async () => {
+    searchFor('milk')
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      const printed = buildSnapshot()
+      expect(printed.querySelector(`#${PRINT_TITLE_ID}`)?.textContent).toBe('Tarefas')
+      expect(printed.querySelector('.srn-print-todo-summary')?.textContent).toContain('pesquisa «milk»')
+      expect(printedTodos(printed).map((row) => row.text)).toEqual(['Buy milk'])
+      expect(printed.textContent).toContain('Groceries')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('prints the todo list instead of refusing because no note is open', () => {
     // The reported bug, at its source: there is no note editor on this view.
     expect(document.getElementById('note-title-editor')).toBeNull()
@@ -454,7 +474,7 @@ describe('Printing heading sections from the Todos view', () => {
 
   it('counts only the todos in the printed summary line', () => {
     // Five printed rows, three todos: a section is structure, not an item.
-    expect(buildSnapshot().querySelector('.srn-print-todo-summary')?.textContent).toBe('3 todos.')
+    expect(buildSnapshot().querySelector('.srn-print-todo-summary')?.textContent).toBe('Todos: 3.')
   })
 
   it('prints flat rows with no sections when the sublevels setting is off', () => {

@@ -172,11 +172,14 @@ export function resolveChecklistDueAtLocalInput(
   return checklistDueAtFromLocalInput(value)
 }
 
-function compactDuration(milliseconds: number): string {
+type DurationUnit = 'day' | 'hour' | 'minute'
+const compactUnit = (amount: number, unit: DurationUnit) => `${amount}${unit[0]}`
+
+function compactDuration(milliseconds: number, unitLabel = compactUnit): string {
   const absolute = Math.max(0, milliseconds)
   const totalMinutes = Math.ceil(absolute / MINUTE_MS)
   if (totalMinutes === 0) {
-    return '0m'
+    return unitLabel(0, 'minute')
   }
   const days = Math.floor(totalMinutes / (DAY_MS / MINUTE_MS))
   const afterDays = totalMinutes % (DAY_MS / MINUTE_MS)
@@ -184,12 +187,12 @@ function compactDuration(milliseconds: number): string {
   const minutes = afterDays % (HOUR_MS / MINUTE_MS)
 
   if (days > 0) {
-    return hours > 0 ? `${days}d ${hours}h` : `${days}d`
+    return hours > 0 ? `${unitLabel(days, 'day')} ${unitLabel(hours, 'hour')}` : unitLabel(days, 'day')
   }
   if (hours > 0) {
-    return minutes > 0 && minutes < 60 ? `${hours}h ${minutes}m` : `${hours}h`
+    return minutes > 0 ? `${unitLabel(hours, 'hour')} ${unitLabel(minutes, 'minute')}` : unitLabel(hours, 'hour')
   }
-  return `${minutes}m`
+  return unitLabel(minutes, 'minute')
 }
 
 function checklistDueFormatter(locale?: string): Intl.DateTimeFormat {
@@ -225,6 +228,7 @@ export function formatChecklistDue(
     remaining: (duration: string) => `${duration} left`,
     summary: (date: string, status: string) => `Due ${date}; ${status}`,
   },
+  unitLabel = compactUnit,
 ): ChecklistDueDisplay | undefined {
   const dueAt = normalizeChecklistDueAt(value)
   if (!dueAt) {
@@ -242,13 +246,13 @@ export function formatChecklistDue(
     relativeLabel = labels.completed()
   } else if (delta <= 0) {
     state = 'overdue'
-    relativeLabel = labels.overdue(compactDuration(Math.abs(delta)))
+    relativeLabel = labels.overdue(compactDuration(Math.abs(delta), unitLabel))
   } else if (delta <= DAY_MS) {
     state = 'due-soon'
-    relativeLabel = labels.remaining(compactDuration(delta))
+    relativeLabel = labels.remaining(compactDuration(delta, unitLabel))
   } else {
     state = 'upcoming'
-    relativeLabel = labels.remaining(compactDuration(delta))
+    relativeLabel = labels.remaining(compactDuration(delta, unitLabel))
   }
 
   return {

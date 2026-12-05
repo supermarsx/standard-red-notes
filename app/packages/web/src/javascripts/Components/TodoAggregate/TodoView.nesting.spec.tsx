@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 
+import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { FeatureStatus, NoteType, SNNote, UuidGenerator } from '@standardnotes/snjs'
@@ -8,6 +9,11 @@ import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
 import TodoView from './TodoView'
 import { superChecklistNoteText, type ChecklistTaskSpec } from './todoLexicalFixture'
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 /**
  * The Todos view against the note shape the EDITOR actually writes.

@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 
+import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { FeatureStatus, NoteType, SNNote, UuidGenerator } from '@standardnotes/snjs'
@@ -9,6 +10,11 @@ import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
 import TodoView from './TodoView'
 import { TODO_MAX_INDENT_LEVEL } from './todoFilters'
 import { checklistChain, checklistListNode, type ChecklistTaskSpec } from './todoLexicalFixture'
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 /**
  * Render-path coverage for nested todos. The filter module proves the tree is
@@ -267,7 +273,7 @@ describe('Todos hierarchy display', () => {
     expect(contextCells.map((cell) => cell.textContent?.trim())).toEqual(['Parent task', 'Child one'])
 
     // …and they are not counted as results.
-    expect(container.textContent).toContain('showing 1 of')
+    expect(container.textContent).toContain('Todos shown: 1 of')
   })
 })
 
@@ -333,7 +339,7 @@ describe('Todos heading sections', () => {
     searchFor('Task B')
     expect(renderedSections().map((section) => section.text)).toEqual(['Project', 'Phase 1'])
     // Four rows on screen, one result: a section is never counted.
-    expect(container.textContent).toContain('showing 1 of')
+    expect(container.textContent).toContain('Todos shown: 1 of')
     expect(container.querySelectorAll('[title$="shown as the parent of a match"]')).toHaveLength(0)
   })
 

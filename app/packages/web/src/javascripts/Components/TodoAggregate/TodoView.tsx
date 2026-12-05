@@ -1,4 +1,6 @@
 import { forwardRef, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { createTodoPresentation, todoBridgeReason } from './todoPresentation'
 import { observer } from 'mobx-react-lite'
 import { ApplicationEvent, ContentType, SNNote } from '@standardnotes/snjs'
 import { classNames } from '@standardnotes/utils'
@@ -49,22 +51,19 @@ import {
   CHECKLIST_DUE_TICK_MS,
   checklistDueAtToLocalInput,
   composeChecklistDueLocalInput,
-  formatChecklistDue,
   resolveChecklistDueAtLocalInput,
   splitChecklistDueLocalInput,
 } from '../SuperEditor/Checklist/checklistDueDate'
 import {
   CHECKLIST_RECURRENCE_MAX_INTERVAL,
   checklistRecurrenceChoice,
-  checklistRecurrenceSummary,
   resolveChecklistRecurrenceForSave,
   type ChecklistRecurrence,
   type ChecklistRecurrenceChoice,
   type ChecklistRecurrenceUnit,
 } from '../SuperEditor/Checklist/checklistRecurrence'
-import { checklistOccurrenceSummaryText } from '../SuperEditor/Checklist/checklistBackfill'
 import { canDisplayTodoNote, canMutateSuperChecklistNote, collectAuthorizedTodoGroups } from './todoAuthorization'
-import { buildTodoPrintBody, TODO_PRINT_TITLE } from './todoPrintProjection'
+import { buildTodoPrintBody } from './todoPrintProjection'
 import { registerPrintableView, unregisterPrintableView } from '../NoteView/Print/PrintableViewRegistry'
 import { createChecklistTodoId } from '../SuperEditor/Lexical/Nodes/ChecklistItemNode'
 import {
@@ -118,12 +117,9 @@ function lifetimeIsCurrent(lifetime: TodoViewLifetime, token: TodoViewLifetimeTo
   return lifetime.application === token.application && lifetime.generation === token.generation
 }
 
-const SOURCE_LABEL: Record<NoteTodos['source'], string> = {
-  super: 'Super checklist',
-  'advanced-checklist': 'Advanced Checklist',
-}
-
 const ProgressBar = ({ completed, total }: { completed: number; total: number }) => {
+  const { i18n } = useTranslation()
+  const number = new Intl.NumberFormat(i18n.language)
   const pct = total === 0 ? 0 : Math.round((completed / total) * 100)
   return (
     <div className="flex items-center gap-2">
@@ -131,7 +127,7 @@ const ProgressBar = ({ completed, total }: { completed: number; total: number })
         <div className="bg-info h-full rounded-full transition-all" style={{ width: `${pct}%` }} />
       </div>
       <span className="text-passive-1 text-xs">
-        {completed}/{total}
+        {number.format(completed)}/{number.format(total)}
       </span>
     </div>
   )
@@ -147,6 +143,7 @@ type TodoScheduleEditorProps = {
 
 /** Exported for the render-path test; TodoView is its only production caller. */
 export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoScheduleEditorProps) {
+  const { t } = useTranslation('editor')
   const persistedChoice = item.recurrence ? checklistRecurrenceChoice(item.recurrence) : undefined
   const [open, setOpen] = useState(false)
   const [dueDraft, setDueDraft] = useState(() =>
@@ -185,7 +182,7 @@ export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoS
     if (target.todoId && openTarget.current?.todoId && target.todoId !== openTarget.current.todoId) {
       openTarget.current = undefined
       setOpen(false)
-      setError('This todo moved while its schedule was open. Reopen it to continue.')
+      setError('todoMoved')
       triggerRef.current?.focus()
     }
   }, [open, resetDraft, target.todoId])
@@ -214,7 +211,7 @@ export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoS
   const save = async () => {
     const expected = openTarget.current
     if (!expected) {
-      setError('Close and reopen the schedule editor before saving.')
+      setError('todoReopenSchedule')
       return
     }
     const dueAt = resolveChecklistDueAtLocalInput(
@@ -222,12 +219,12 @@ export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoS
       expected.dueAt,
     )
     if (!dueAt) {
-      setError('Choose a valid due date. Leave the time blank for 00:00.')
+      setError('todoInvalidDue')
       return
     }
     const choice = recurrenceChoice()
     if (preset !== 'none' && !choice) {
-      setError(`Enter an interval from 1 to ${CHECKLIST_RECURRENCE_MAX_INTERVAL}.`)
+      setError('todoInvalidInterval')
       return
     }
     // The persisted ANCHOR survives a Save that did not move the date.
@@ -241,7 +238,7 @@ export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoS
     // bug back a third time.
     const recurrence = resolveChecklistRecurrenceForSave(choice, dueAt, expected)
     if (choice && !recurrence) {
-      setError('This recurrence could not be created in the current time zone.')
+      setError('todoInvalidZone')
       return
     }
     setError(undefined)
@@ -250,7 +247,7 @@ export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoS
       setOpen(false)
       triggerRef.current?.focus()
     } else {
-      setError('The schedule was not saved. Review the error above, then cancel and reopen before retrying.')
+      setError('todoSaveFailed')
     }
   }
 
@@ -258,7 +255,7 @@ export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoS
     setError(undefined)
     const expected = openTarget.current
     if (!expected) {
-      setError('Close and reopen the schedule editor before clearing.')
+      setError('todoReopenSchedule')
       return
     }
     if (await onSave({ dueAt: null, recurrence: null }, expected)) {
@@ -266,7 +263,7 @@ export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoS
       setOpen(false)
       triggerRef.current?.focus()
     } else {
-      setError('The schedule was not cleared. Review the error above, then cancel and reopen before retrying.')
+      setError('todoClearFailed')
     }
   }
 
@@ -305,14 +302,14 @@ export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoS
         aria-haspopup="dialog"
         onClick={() => void beginEditing()}
       >
-        {opening ? 'Preparing schedule…' : item.dueAt ? 'Edit schedule' : 'Add schedule'}
+        {t(opening ? 'todoPreparing' : item.dueAt ? 'todoEditSchedule' : 'todoAddSchedule')}
       </button>
       {/* A popover, not an inline panel: the row lives in a table cell that
           clips its overflow, and the popover portals out of it. */}
       <Popover
         open={open}
         anchorElement={triggerRef}
-        title={`Schedule for ${item.text}`}
+        title={t('todoScheduleFor', { title: item.text })}
         side="bottom"
         align="start"
         togglePopover={() => {
@@ -322,16 +319,20 @@ export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoS
         }}
         className="p-2"
       >
-        <div className="flex max-w-xl flex-wrap items-end gap-2" role="group" aria-label={`Schedule for ${item.text}`}>
+        <div
+          className="flex max-w-xl flex-wrap items-end gap-2"
+          role="group"
+          aria-label={t('todoScheduleFor', { title: item.text })}
+        >
           <label className="text-passive-1 flex flex-col gap-0.5 text-xs">
-            Due
+            {t('scheduleDueField')}
             <input
               ref={dueInputRef}
               type="date"
               className="border-border bg-default text-text max-w-full rounded border px-1.5 py-0.5 text-xs"
               value={dueDraft.date}
               disabled={busy}
-              aria-label="Due date"
+              aria-label={t('todoDueDate')}
               onChange={(event) => {
                 // Read the value eagerly: React nulls `currentTarget` once the
                 // handler returns, and the updater below runs during render.
@@ -342,15 +343,14 @@ export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoS
           </label>
           {/* Optional on purpose: a date with no time means 00:00 that day. */}
           <label className="text-passive-1 flex flex-col gap-0.5 text-xs">
-            Time (optional)
+            {t('todoTime')}
             <input
               type="time"
               className="border-border bg-default text-text max-w-full rounded border px-1.5 py-0.5 text-xs"
               value={dueDraft.time}
               disabled={busy}
-              aria-label="Due time (optional, defaults to 00:00)"
-              title="Optional — leave blank for 00:00"
-              data-localize-tooltip=""
+              aria-label={t('scheduleDueTime')}
+              title={t('scheduleTimeHint')}
               onChange={(event) => {
                 const time = event.currentTarget.value
                 setDueDraft((draft) => ({ ...draft, time }))
@@ -358,25 +358,25 @@ export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoS
             />
           </label>
           <label className="text-passive-1 flex flex-col gap-0.5 text-xs">
-            Repeat
+            {t('scheduleRepeatField')}
             <select
               className="border-border bg-default text-text rounded border px-1.5 py-0.5 text-xs"
               value={preset}
               disabled={busy}
               onChange={(event) => setPreset(event.currentTarget.value)}
             >
-              <option value="none">Never</option>
-              <option value="daily">Daily</option>
-              <option value="weekdays">Weekdays</option>
-              <option value="weekly">Weekly</option>
-              <option value="monthly">Monthly</option>
-              <option value="yearly">Yearly</option>
-              <option value="custom">Custom interval</option>
+              <option value="none">{t('scheduleRepeat_none')}</option>
+              <option value="daily">{t('scheduleRepeat_daily')}</option>
+              <option value="weekdays">{t('scheduleRepeat_weekdays')}</option>
+              <option value="weekly">{t('scheduleRepeat_weekly')}</option>
+              <option value="monthly">{t('scheduleRepeat_monthly')}</option>
+              <option value="yearly">{t('scheduleRepeat_yearly')}</option>
+              <option value="custom">{t('scheduleRepeat_custom')}</option>
             </select>
           </label>
           {preset === 'custom' && (
             <label className="text-passive-1 flex flex-col gap-0.5 text-xs">
-              Every
+              {t('scheduleEveryField')}
               <span className="flex gap-1">
                 <input
                   type="number"
@@ -393,10 +393,10 @@ export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoS
                   disabled={busy}
                   onChange={(event) => setUnit(event.currentTarget.value as ChecklistRecurrenceUnit)}
                 >
-                  <option value="day">days</option>
-                  <option value="week">weeks</option>
-                  <option value="month">months</option>
-                  <option value="year">years</option>
+                  <option value="day">{t('scheduleUnit_day')}</option>
+                  <option value="week">{t('scheduleUnit_week')}</option>
+                  <option value="month">{t('scheduleUnit_month')}</option>
+                  <option value="year">{t('scheduleUnit_year')}</option>
                 </select>
               </span>
             </label>
@@ -407,7 +407,7 @@ export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoS
             disabled={busy}
             onClick={() => void save()}
           >
-            Save
+            {t('common:save')}
           </button>
           <button
             type="button"
@@ -420,7 +420,7 @@ export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoS
               triggerRef.current?.focus()
             }}
           >
-            Cancel
+            {t('common:cancel')}
           </button>
           {item.dueAt && (
             <button
@@ -429,12 +429,12 @@ export function TodoScheduleEditor({ item, target, busy, onOpen, onSave }: TodoS
               disabled={busy}
               onClick={() => void clear()}
             >
-              Clear schedule
+              {t('scheduleClear')}
             </button>
           )}
           {error && (
             <span className="text-danger basis-full text-xs" role="alert">
-              {error}
+              {t(error, { max: CHECKLIST_RECURRENCE_MAX_INTERVAL })}
             </span>
           )}
         </div>
@@ -474,17 +474,10 @@ function canManageGroup(application: WebApplication, group: NoteTodos): boolean 
   return group.source === 'super' && canMutateSuperChecklistNote(application, group.note)
 }
 
-/**
- * Row text. One wording for the occurrence-summary record, taken from the record
- * itself rather than from the row's stored label, so the view can never state a
- * different count or date range from the one the document holds — and never has to
- * recognise the row by its words.
- */
-function todoRowLabel(item: TodoItem): string {
-  return (item.occurrenceSummary && checklistOccurrenceSummaryText(item.occurrenceSummary)) || item.text
-}
-
 const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id, children }, ref) => {
+  const { t, i18n } = useTranslation('editor')
+  const locale = i18n.resolvedLanguage ?? i18n.language
+  const presentation = useMemo(() => createTodoPresentation(t, locale), [locale, t])
   /**
    * How headings are read out of a note. Both default ON, with the defaults as
    * literals: `PrefDefaults[PrefKey.TodoHeadingLevels]` is `undefined` at runtime
@@ -629,7 +622,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
     async (noteUuid: string, lifetimeToken: TodoViewLifetimeToken, signal: AbortSignal): Promise<TodoOwnerResult> => {
       clearOwnerIdleTimer()
       if (signal.aborted || !lifetimeIsCurrent(lifetimeRef.current, lifetimeToken)) {
-        return { ok: false, reason: 'The account changed before the action could run.' }
+        return { ok: false, reason: 'todoAccountChanged' }
       }
 
       const previousOwnerReleased = await waitForTodoChecklistEditorOwnerRelease(application, {
@@ -637,10 +630,10 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
         signal,
       })
       if (!previousOwnerReleased) {
-        return { ok: false, reason: 'The previous todo update is still being saved.' }
+        return { ok: false, reason: 'todoSaving' }
       }
       if (signal.aborted || !lifetimeIsCurrent(lifetimeRef.current, lifetimeToken)) {
-        return { ok: false, reason: 'The account changed before the action could run.' }
+        return { ok: false, reason: 'todoAccountChanged' }
       }
 
       if (application.itemControllerGroup.hasVisibleChecklistController(noteUuid)) {
@@ -655,7 +648,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
           lifetimeIsCurrent(lifetimeRef.current, lifetimeToken) &&
           canMutateSuperChecklistNote(application, visibleNote)
           ? { ok: true, leaseId: visibleLeaseId }
-          : { ok: false, reason: 'The open source note editor is not ready for this action.' }
+          : { ok: false, reason: 'todoEditorNotReady' }
       }
 
       const registeredOwner = getTodoChecklistEditorOwner(application)
@@ -678,12 +671,12 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
           if (!current.retainOnFailure) {
             closeOwnerImmediately(current)
           }
-          return { ok: false, reason: 'The source note editor did not become ready in time.' }
+          return { ok: false, reason: 'todoTimeout' }
         }
         const note = application.items.findItem<SNNote>(noteUuid)
         return lifetimeIsCurrent(lifetimeRef.current, lifetimeToken) && canMutateSuperChecklistNote(application, note)
           ? { ok: true, leaseId: current.leaseId, detachedOwner: current }
-          : { ok: false, reason: 'This todo is unavailable or read-only.' }
+          : { ok: false, reason: 'todoReadOnly' }
       }
 
       if (current) {
@@ -693,17 +686,17 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
           await current.application.itemControllerGroup.flushAndCloseDetachedNoteController(current.controller)
         } catch {
           current.retainOnFailure = true
-          return { ok: false, reason: 'The previous todo update could not be saved safely.' }
+          return { ok: false, reason: 'todoSaveUnsafe' }
         }
         clearOwnedControllerState(current)
       }
 
       if (signal.aborted || !lifetimeIsCurrent(lifetimeRef.current, lifetimeToken)) {
-        return { ok: false, reason: 'The account changed before the action could run.' }
+        return { ok: false, reason: 'todoAccountChanged' }
       }
       const note = application.items.findItem<SNNote>(noteUuid)
       if (!canMutateSuperChecklistNote(application, note)) {
-        return { ok: false, reason: 'This todo is unavailable or read-only.' }
+        return { ok: false, reason: 'todoReadOnly' }
       }
 
       let detachedController: NoteViewController
@@ -741,16 +734,16 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
           }
         })
       } catch {
-        return { ok: false, reason: 'The source note editor could not be prepared for management.' }
+        return { ok: false, reason: 'todoPrepareFailed' }
       }
       if (signal.aborted || !lifetimeIsCurrent(lifetimeRef.current, lifetimeToken)) {
         application.itemControllerGroup.closeDetachedNoteControllerImmediately(detachedController)
-        return { ok: false, reason: 'The account changed before the action could run.' }
+        return { ok: false, reason: 'todoAccountChanged' }
       }
 
       if (!created) {
         application.itemControllerGroup.closeDetachedNoteControllerImmediately(detachedController)
-        return { ok: false, reason: 'The source note editor could not claim exclusive ownership.' }
+        return { ok: false, reason: 'todoOwnership' }
       }
 
       const ready = await waitForActiveChecklistMutationBridge(application, noteUuid, {
@@ -762,14 +755,14 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
         // No mutation has run through a newly-created owner, so a cold-load
         // timeout has no unsent authoritative state to retain.
         closeOwnerImmediately(created)
-        return { ok: false, reason: 'The source note editor did not become ready in time.' }
+        return { ok: false, reason: 'todoTimeout' }
       }
       const currentNote = application.items.findItem<SNNote>(noteUuid)
       return ownerRef.current === created &&
         lifetimeIsCurrent(lifetimeRef.current, lifetimeToken) &&
         canMutateSuperChecklistNote(application, currentNote)
         ? { ok: true, leaseId: created.leaseId, detachedOwner: created }
-        : { ok: false, reason: 'This todo is unavailable or read-only.' }
+        : { ok: false, reason: 'todoReadOnly' }
     },
     [application, clearOwnedControllerState, clearOwnerIdleTimer, closeOwnerImmediately],
   )
@@ -804,14 +797,14 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
       lifetimeToken: TodoViewLifetimeToken,
     ): Promise<TodoActionResult> => {
       if (!lifetimeIsCurrent(lifetimeRef.current, lifetimeToken)) {
-        return { ok: false, reason: 'The account changed before the action could run.' }
+        return { ok: false, reason: 'todoAccountChanged' }
       }
       const controller = new AbortController()
       ownerWaits.current.add(controller)
       try {
         let ready = await ensureOwner(noteUuid, lifetimeToken, controller.signal)
         if (!lifetimeIsCurrent(lifetimeRef.current, lifetimeToken)) {
-          return { ok: false, reason: 'The account changed before the action could run.' }
+          return { ok: false, reason: 'todoAccountChanged' }
         }
         if (!ready.ok) {
           return ready
@@ -828,7 +821,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
           result = await applyTodoPatch(application, noteUuid, ready.leaseId, target, patch)
         }
         if (!lifetimeIsCurrent(lifetimeRef.current, lifetimeToken)) {
-          return { ok: false, reason: 'The account changed before the action could run.' }
+          return { ok: false, reason: 'todoAccountChanged' }
         }
         if (result.ok && ready.detachedOwner && ownerRef.current === ready.detachedOwner) {
           scheduleOwnerIdleRelease(ready.detachedOwner)
@@ -840,7 +833,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
         ) {
           ready.detachedOwner.retainOnFailure = true
         }
-        return result
+        return result.ok ? result : { ...result, reason: todoBridgeReason(result.reason) }
       } finally {
         ownerWaits.current.delete(controller)
       }
@@ -1070,30 +1063,33 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
    */
   const rows = useMemo(
     () =>
-      todoRowsFromGroups(groups, (note): TodoTag[] =>
-        application.items.getSortedTagsForItem(note).map((tag) => ({
-          uuid: tag.uuid,
-          title: tag.title,
-          // The full ancestor path ItemManager already renders for linked tags.
-          // Without it the filter list cannot tell two folders named "Personal"
-          // under different parents apart — the exact case nesting exists for.
-          longTitle: application.items.getTagLongTitle(tag),
-        })),
+      todoRowsFromGroups(
+        groups,
+        (note): TodoTag[] =>
+          application.items.getSortedTagsForItem(note).map((tag) => ({
+            uuid: tag.uuid,
+            title: tag.title,
+            // The full ancestor path ItemManager already renders for linked tags.
+            // Without it the filter list cannot tell two folders named "Personal"
+            // under different parents apart — the exact case nesting exists for.
+            longTitle: application.items.getTagLongTitle(tag),
+          })),
+        t('sharing:untitled'),
       ),
-    [application, groups],
+    [application, groups, t],
   )
 
-  const tagOptions = useMemo(() => collectTodoTagOptions(rows), [rows])
+  const tagOptions = useMemo(() => collectTodoTagOptions(rows, locale), [locale, rows])
 
   // Almost always empty: only Advanced Checklist notes name their sections. The
   // filter bar hides that control entirely when there is nothing to choose.
-  const groupOptions = useMemo(() => collectTodoGroupOptions(rows), [rows])
+  const groupOptions = useMemo(() => collectTodoGroupOptions(rows, locale), [locale, rows])
 
   // Instant: filtering and sorting are a pure, memoized pass over already-loaded
   // rows (no debounce, no index), like Bookmarks and Templates. Selection and
   // bulk actions stay bound to the UNFILTERED groups, so narrowing the view
   // never silently drops what the user already selected.
-  const matchingRows = useMemo(() => visibleTodoRows(rows, filters, now), [filters, now, rows])
+  const matchingRows = useMemo(() => visibleTodoRows(rows, filters, now, locale), [filters, locale, now, rows])
 
   /**
    * Which rows the user has folded shut. Deliberately NOT persisted and
@@ -1142,7 +1138,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
             )
           } catch {
             if (lifetimeIsCurrent(lifetimeRef.current, lifetimeToken)) {
-              setActionError('The current todo update could not be saved before opening its source note.')
+              setActionError('todoOpenSaveFailed')
             }
             return
           }
@@ -1178,7 +1174,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
         application.paneController.presentPane(AppPaneId.Editor)
       }).catch(() => {
         if (lifetimeIsCurrent(lifetimeRef.current, lifetimeToken)) {
-          setActionError('The source note could not be opened.')
+          setActionError('todoOpenFailed')
         }
       })
     },
@@ -1194,7 +1190,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
           await current.application.itemControllerGroup.flushAndCloseDetachedNoteController(current.controller)
         } catch {
           if (lifetimeIsCurrent(lifetimeRef.current, lifetimeToken)) {
-            setActionError('The current todo update could not be saved before closing Todos.')
+            setActionError('todoCloseSaveFailed')
           }
           return
         }
@@ -1211,7 +1207,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
       const lifetimeToken = captureLifetime(lifetimeRef.current)
       const target = todoTarget(item)
       if (!target || !canManageGroup(application, group)) {
-        setActionError('Open the source note to manage this todo.')
+        setActionError('todoManageInNote')
         return undefined
       }
       if (target.todoId) {
@@ -1227,7 +1223,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
           return undefined
         }
         if (!result.ok || !result.todoId) {
-          setActionError(result.ok ? 'The todo identity could not be saved.' : result.reason)
+          setActionError(result.ok ? 'todoIdentity' : result.reason)
           return undefined
         }
         recompute()
@@ -1255,7 +1251,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
       const lifetimeToken = captureLifetime(lifetimeRef.current)
       const target = expectedTarget ?? todoTarget(item)
       if (!target || !canManageGroup(application, group)) {
-        setActionError('Open the source note to manage this todo.')
+        setActionError('todoManageInNote')
         return false
       }
       const busyKey = selectableTodoKey(group, item) ?? `${group.note.uuid}:${item.id}`
@@ -1306,7 +1302,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
 
       const target = todoTarget(item)
       if (!target || !canManageGroup(application, group)) {
-        setActionError('Open the source note to manage this todo.')
+        setActionError('todoManageInNote')
         return
       }
       const busyKey = `${group.note.uuid}:${item.id}`
@@ -1317,7 +1313,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
           return
         }
         if (!result.ok || !result.todoId) {
-          setActionError(result.ok ? 'The todo identity could not be saved.' : result.reason)
+          setActionError(result.ok ? 'todoIdentity' : result.reason)
           return
         }
         setSelectedKeys((current) => new Set(current).add(todoSelectionKey(group.note.uuid, result.todoId!)))
@@ -1354,7 +1350,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
           }
           const target = todoTarget(item)
           if (!target || !canManageGroup(application, group)) {
-            firstError ??= 'One or more selected todos became read-only.'
+            firstError ??= 'todoBulkReadOnly'
             continue
           }
           const result = await enqueueNoteAction(() => runThroughOwner(group.note.uuid, target, patch, lifetimeToken))
@@ -1385,7 +1381,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
 
     return [
       {
-        name: 'Todo',
+        name: t('todoTask'),
         cell: (row) => {
           const { group, item } = row
           const manageable = canManageGroup(application, group)
@@ -1401,9 +1397,9 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
               // level has to be stated or it would be lost.
               <span
                 className="border-border text-passive-2 flex-shrink-0 rounded border px-1 text-[0.625rem]"
-                title={`Nesting level ${row.depth}`}
+                title={t('todoNesting', { level: row.depth })}
               >
-                L{row.depth}
+                {t('todoLevel', { level: row.depth })}
               </span>
             ) : null
 
@@ -1419,7 +1415,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
            */
           const expandable = expandableRowIds.has(row.id)
           const expanded = !collapsedRowIds.has(row.id)
-          const label = todoRowLabel(item)
+          const label = presentation.rowLabel(item)
           const disclosure = expandable ? (
             <button
               type="button"
@@ -1428,9 +1424,8 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
               // the row itself stays tight — the padding is inside the control.
               className={classNames(TODO_HIT_TARGET, 'text-passive-1 hover:text-text rounded')}
               aria-expanded={expanded}
-              aria-label={expanded ? `Collapse ${label}` : `Expand ${label}`}
-              title={expanded ? 'Collapse' : 'Expand'}
-              data-localize-tooltip=""
+              aria-label={t(expanded ? 'notes:collapseFolder' : 'notes:expandFolder', { title: label })}
+              title={t(expanded ? 'notes:collapseFolder' : 'notes:expandFolder', { title: label })}
               data-todo-disclosure={expanded ? 'expanded' : 'collapsed'}
               onClick={() => toggleRowCollapsed(row.id)}
             >
@@ -1458,7 +1453,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
                   <span className="flex min-w-0 items-center gap-2">
                     <span
                       className="text-text truncate text-sm font-semibold"
-                      title={`Section · heading level ${item.headingLevel}`}
+                      title={t('todoHeading', { level: item.headingLevel })}
                     >
                       {item.text}
                     </span>
@@ -1504,7 +1499,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
                     className="flex-shrink-0"
                     checked={selectionKey ? selectedKeys.has(selectionKey) : false}
                     disabled={busy}
-                    aria-label={`Select ${label}`}
+                    aria-label={t('todoSelect', { title: label })}
                     onChange={(event) => {
                       const checked = event.currentTarget.checked
                       void toggleSelection(group, item, checked)
@@ -1519,7 +1514,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
                   type="button"
                   className={classNames(TODO_HIT_TARGET, 'rounded focus-visible:outline focus-visible:outline-2')}
                   disabled={busy}
-                  aria-label={item.checked ? `Reopen ${label}` : `Mark ${label} complete`}
+                  aria-label={t(item.checked ? 'todoReopenTask' : 'todoMarkComplete', { title: label })}
                   onClick={() => void applyOne(group, item, { checked: !item.checked })}
                 >
                   <Icon
@@ -1546,7 +1541,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
                   // not a result; muting it keeps the two readable apart.
                   row.isMatch ? '' : 'text-passive-2 opacity-70',
                 )}
-                title={row.isMatch ? label : `${label} — shown as the parent of a match`}
+                title={row.isMatch ? label : `${label} — ${t('todoParent')}`}
               >
                 {label}
               </span>
@@ -1556,7 +1551,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
         },
       },
       {
-        name: 'Due',
+        name: t('scheduleDueField'),
         cell: (row) => {
           const { group, item } = row
           const manageable = canManageGroup(application, group)
@@ -1568,8 +1563,8 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
             // record would turn it into the very thing it is a record of.
             return null
           }
-          const due = item.dueAt ? formatChecklistDue(item.dueAt, item.checked, now) : undefined
-          const recurrence = item.recurrence ? checklistRecurrenceSummary(item.recurrence, true) : undefined
+          const due = presentation.due(item, now)
+          const recurrence = presentation.recurrence(item)
           const scheduleTarget = manageable ? todoTarget(item) : undefined
           // One line, not two. Stacking the schedule button under the date was
           // the single biggest contributor to the row height — it alone made
@@ -1589,7 +1584,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
                   {recurrence ? ` · ${recurrence}` : ''}
                 </span>
               ) : (
-                <span className="text-passive-2 truncate text-xs">No due date</span>
+                <span className="text-passive-2 truncate text-xs">{t('todoNoDue')}</span>
               )}
               {scheduleTarget && (
                 <TodoScheduleEditor
@@ -1605,20 +1600,19 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
         },
       },
       {
-        name: 'Note',
+        name: t('settings:importPlanNote'),
         cell: (row) => (
           <div className="flex min-w-0 flex-col">
             <button
               type="button"
-              className="hover:text-info min-w-0 truncate text-left text-sm"
-              title="Open source note"
-              data-localize-tooltip=""
+              className="hover:text-info min-w-0 truncate text-start text-sm"
+              title={t('todoOpenNote')}
               onClick={() => openNote(row.group.note.uuid)}
             >
               {row.noteTitle}
             </button>
             <span className="text-passive-1 text-[0.625rem] tracking-wide uppercase">
-              {SOURCE_LABEL[row.group.source]}
+              {t(row.group.source === 'super' ? 'todoSourceSuper' : 'notes:noteTypePickerAdvancedChecklist')}
               {/* Only Advanced Checklist notes have sections; naming the one a
                   row came from is what makes the section filter legible. */}
               {row.item.groupName ? ` · ${row.item.groupName}` : ''}
@@ -1627,7 +1621,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
         ),
       },
       {
-        name: 'Folders & tags',
+        name: t('todoTags'),
         cell: (row) => {
           return row.tags.length === 0 ? (
             <span className="text-passive-2 text-xs">—</span>
@@ -1662,6 +1656,8 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
     selectedKeys,
     toggleRowCollapsed,
     toggleSelection,
+    presentation,
+    t,
   ])
 
   const table = useTable<TodoRow>({
@@ -1688,24 +1684,24 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
       return
     }
     registerPrintableView(root, () => ({
-      title: TODO_PRINT_TITLE,
+      title: t('settings:todos'),
       body: buildTodoPrintBody({ rows: matchingRows, filters, tagOptions, totalCount: totalTodoRowCount, now }),
     }))
     return () => unregisterPrintableView(root)
-  }, [filters, matchingRows, now, tagOptions, totalTodoRowCount])
+  }, [filters, matchingRows, now, t, tagOptions, totalTodoRowCount])
 
   return (
     <div
       id={id}
       ref={setRootRef}
-      className={classNames(className, 'border-border bg-default flex h-full flex-col overflow-hidden border-l')}
+      className={classNames(className, 'border-border bg-default flex h-full flex-col overflow-hidden border-s')}
     >
       <div className="border-border bg-contrast flex items-center justify-between border-b px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">
           <Icon type="tasks" className="text-info flex-shrink-0" />
-          <span className="text-base font-bold">Todos</span>
+          <span className="text-base font-bold">{t('settings:todos')}</span>
           {total.total > 0 && (
-            <span className="ml-2 hidden sm:block">
+            <span className="ms-2 hidden sm:block">
               <ProgressBar completed={total.completed} total={total.total} />
             </span>
           )}
@@ -1713,9 +1709,8 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
         <button
           className="hover:bg-default rounded p-1"
           onClick={closeTodos}
-          aria-label="Close todos"
-          title="Close"
-          data-localize-tooltip=""
+          aria-label={t('todoClose')}
+          title={t('common:close')}
         >
           <Icon type="close" />
         </button>
@@ -1738,14 +1733,14 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
 
       {selectedTodos.length > 0 && (
         <div className="border-border bg-contrast flex flex-wrap items-center gap-2 border-b px-4 py-2">
-          <span className="text-xs font-semibold">{selectedTodos.length} selected</span>
+          <span className="text-xs font-semibold">{t('notes:selectedCount', { count: selectedTodos.length })}</span>
           <button
             type="button"
             className="border-border hover:bg-default rounded border px-2 py-1 text-xs"
             disabled={bulkBusy}
             onClick={() => void applyBulk({ checked: true })}
           >
-            Complete
+            {t('todoComplete')}
           </button>
           <button
             type="button"
@@ -1753,7 +1748,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
             disabled={bulkBusy}
             onClick={() => void applyBulk({ checked: false })}
           >
-            Reopen
+            {t('todoReopen')}
           </button>
           <button
             type="button"
@@ -1761,36 +1756,32 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
             disabled={bulkBusy}
             onClick={() => void applyBulk({ dueAt: null, recurrence: null })}
           >
-            Clear schedules
+            {t('todoClearSchedules')}
           </button>
           <button
             type="button"
-            className="text-passive-1 hover:text-text ml-auto px-1 text-xs"
+            className="text-passive-1 hover:text-text ms-auto px-1 text-xs"
             disabled={bulkBusy}
             onClick={() => setSelectedKeys(new Set())}
           >
-            Clear selection
+            {t('settings:adminUserBulkClearSelection')}
           </button>
         </div>
       )}
 
       {actionError && (
         <div className="border-danger text-danger border-b px-4 py-2 text-xs" role="alert">
-          {actionError}
+          {t(actionError)}
         </div>
       )}
 
       <div className="flex min-h-0 flex-grow flex-col">
         {rows.length === 0 ? (
-          <div className="text-passive-1 px-4 py-10 text-center text-sm">
-            No todos yet. Add a checklist in a Super note or an Advanced Checklist note.
-          </div>
+          <div className="text-passive-1 px-4 py-10 text-center text-sm">{t('todoEmpty')}</div>
         ) : visibleRows.length === 0 ? (
           <div className="text-passive-1 flex flex-col items-center gap-2 px-4 py-10 text-center text-sm">
-            <span>No todos match your filters.</span>
-            <span className="text-passive-2 text-xs">
-              {totalTodoRowCount} {totalTodoRowCount === 1 ? 'todo is' : 'todos are'} hidden by the filter bar above.
-            </span>
+            <span>{t('todoNoMatches')}</span>
+            <span className="text-passive-2 text-xs">{t('todoHidden', { n: totalTodoRowCount })}</span>
             <button
               type="button"
               className="border-border hover:bg-contrast rounded border px-2 py-1 text-xs"
@@ -1798,7 +1789,7 @@ const TodoView = forwardRef<HTMLDivElement, Props>(({ application, className, id
                 setFilters({ ...DEFAULT_TODO_FILTERS, sortBy: filters.sortBy, sortReverse: filters.sortReverse })
               }
             >
-              Clear filters
+              {t('settings:adminUserFilterClear')}
             </button>
           </div>
         ) : (

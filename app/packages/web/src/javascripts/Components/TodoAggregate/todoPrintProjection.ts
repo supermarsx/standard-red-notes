@@ -1,7 +1,9 @@
+import i18n from '@/Internationalization/i18n'
+import { createTodoPresentation } from './todoPresentation'
 import {
   countTodoMatches,
-  DUE_FILTER_LABEL,
-  SOURCE_FILTER_LABEL,
+  DUE_FILTER_KEYS,
+  SOURCE_FILTER_KEYS,
   todoRowIndentLevel,
   todoTagLabel,
   TODO_MAX_INDENT_LEVEL,
@@ -9,8 +11,6 @@ import {
   type TodoRow,
   type TodoTag,
 } from './todoFilters'
-import { formatChecklistDue } from '../SuperEditor/Checklist/checklistDueDate'
-import { checklistOccurrenceSummaryText } from '../SuperEditor/Checklist/checklistBackfill'
 import { isTodoHeadingItem, isTodoOccurrenceSummaryItem } from './todoHierarchy'
 
 /**
@@ -40,9 +40,6 @@ import { isTodoHeadingItem, isTodoOccurrenceSummaryItem } from './todoHierarchy'
  * exclusion mechanism.
  */
 
-/** Heading of the printed page — the view's own name, not a note title. */
-export const TODO_PRINT_TITLE = 'Todos'
-
 export const TODO_PRINT_LIST_CLASS = 'srn-print-todo-list'
 export const TODO_PRINT_ROW_CLASS = 'srn-print-todo'
 export const TODO_PRINT_SUMMARY_CLASS = 'srn-print-todo-summary'
@@ -60,22 +57,19 @@ export function todoPrintIndentRem(depth: number): number {
   return Math.min(indentLevel, 4) * 0.85 + Math.max(indentLevel - 4, 0) * 0.4
 }
 
-const SOURCE_ROW_LABEL: Record<TodoRow['group']['source'], string> = {
-  super: 'Super checklist',
-  'advanced-checklist': 'Advanced Checklist',
-}
-
 /**
  * One human sentence per ACTIVE filter, in the bar's own order. Empty when
  * nothing is filtering, which is how the caller decides whether to print the
  * omission notice at all.
  */
 export function describeActiveTodoFilters(filters: TodoFilters, tagOptions: TodoTag[]): string[] {
+  const t = i18n.getFixedT(null, 'editor')
+  const list = new Intl.ListFormat(i18n.language, { style: 'short', type: 'unit' })
   const descriptions: string[] = []
 
   const query = filters.query.trim()
   if (query.length > 0) {
-    descriptions.push(`search “${query}”`)
+    descriptions.push(t('todoPrintSearch', { query }))
   }
 
   if (filters.tagUuids.length > 0) {
@@ -84,24 +78,24 @@ export function describeActiveTodoFilters(filters: TodoFilters, tagOptions: Todo
     // todo uses. Count it rather than printing a raw uuid at the reader.
     const named = filters.tagUuids.map((uuid) => labels.get(uuid)).filter((label): label is string => !!label)
     const unnamed = filters.tagUuids.length - named.length
-    const parts = [...named, ...(unnamed > 0 ? [`${unnamed} unavailable`] : [])]
-    descriptions.push(`folders & tags: ${parts.join(', ')}`)
+    const parts = [...named, ...(unnamed > 0 ? [t('todoUnavailable', { n: unnamed })] : [])]
+    descriptions.push(t('todoPrintTags', { value: list.format(parts) }))
   }
 
   if (filters.groupNames.length > 0) {
-    descriptions.push(`checklist sections: ${filters.groupNames.join(', ')}`)
+    descriptions.push(t('todoPrintSections', { value: list.format(filters.groupNames) }))
   }
 
   if (filters.source !== 'all') {
-    descriptions.push(`source: ${SOURCE_FILTER_LABEL[filters.source]}`)
+    descriptions.push(t('todoPrintSource', { value: t(SOURCE_FILTER_KEYS[filters.source]) }))
   }
 
   if (filters.due !== 'all') {
-    descriptions.push(`due: ${DUE_FILTER_LABEL[filters.due]}`)
+    descriptions.push(t('todoPrintDue', { value: t(DUE_FILTER_KEYS[filters.due]) }))
   }
 
   if (filters.hideCompleted) {
-    descriptions.push('completed todos hidden')
+    descriptions.push(t('todoPrintHide'))
   }
 
   return descriptions
@@ -114,11 +108,12 @@ export function todoPrintSummaryText(
   visibleCount: number,
   totalCount: number,
 ): string {
+  const t = i18n.getFixedT(null, 'editor')
   const active = describeActiveTodoFilters(filters, tagOptions)
   if (active.length === 0) {
-    return `${totalCount} ${totalCount === 1 ? 'todo' : 'todos'}.`
+    return t('todoPrintTotal', { n: totalCount })
   }
-  return `Showing ${visibleCount} of ${totalCount} todos — filtered by ${active.join('; ')}.`
+  return t('todoPrintSummary', { visible: visibleCount, total: totalCount, filters: active.join('; ') })
 }
 
 export type TodoPrintProjectionInput = {
@@ -155,6 +150,8 @@ export function buildTodoPrintBody({
   now,
   targetDocument = document,
 }: TodoPrintProjectionInput): HTMLElement {
+  const t = i18n.getFixedT(null, 'editor')
+  const presentation = createTodoPresentation(t, i18n.resolvedLanguage ?? i18n.language)
   const body = targetDocument.createElement('div')
 
   const summary = targetDocument.createElement('p')
@@ -165,7 +162,7 @@ export function buildTodoPrintBody({
   if (rows.length === 0) {
     const empty = targetDocument.createElement('p')
     empty.className = 'srn-print-todo-empty'
-    empty.textContent = 'No todos match the current filters.'
+    empty.textContent = t('todoPrintEmpty')
     body.appendChild(empty)
     return body
   }
@@ -204,7 +201,7 @@ export function buildTodoPrintBody({
       const marker = targetDocument.createElement('span')
       marker.className = 'srn-print-checkbox'
       marker.setAttribute('role', 'img')
-      marker.setAttribute('aria-label', row.item.checked ? 'Checked' : 'Unchecked')
+      marker.setAttribute('aria-label', t(row.item.checked ? 'todoChecked' : 'todoUnchecked'))
       marker.textContent = row.item.checked ? '☒' : '☐'
       entry.appendChild(marker)
     }
@@ -213,14 +210,13 @@ export function buildTodoPrintBody({
     text.className = 'srn-print-todo-text'
     // One wording for the occurrence-summary record, shared with the screen, so
     // paper can never state a different count or a different date range.
-    text.textContent =
-      (row.item.occurrenceSummary && checklistOccurrenceSummaryText(row.item.occurrenceSummary)) || row.item.text
+    text.textContent = presentation.rowLabel(row.item)
     entry.appendChild(text)
 
     if (row.depth > TODO_MAX_INDENT_LEVEL) {
       const level = targetDocument.createElement('span')
       level.className = 'srn-print-todo-level'
-      level.textContent = ` L${row.depth}`
+      level.textContent = ` ${t('todoLevel', { level: row.depth })}`
       entry.appendChild(level)
     }
 
@@ -240,17 +236,17 @@ export function buildTodoPrintBody({
       continue
     }
 
-    const due = row.item.dueAt ? formatChecklistDue(row.item.dueAt, row.item.checked, now) : undefined
+    const due = presentation.due(row.item, now)
     appendMeta(entry, [
       row.noteTitle,
-      SOURCE_ROW_LABEL[row.group.source],
+      t(row.group.source === 'super' ? 'todoSourceSuper' : 'notes:noteTypePickerAdvancedChecklist'),
       ...(row.item.groupName ? [row.item.groupName] : []),
-      ...(due ? [`due ${due.dateLabel}`] : []),
+      ...(due ? [t('todoPrintDate', { date: due.dateLabel })] : []),
       // A record of occurrences that were not generated is not an outstanding
       // task, and on paper nothing else would say so.
-      ...(isTodoOccurrenceSummaryItem(row.item) ? ['a record, not a todo'] : []),
+      ...(isTodoOccurrenceSummaryItem(row.item) ? [t('todoPrintRecord')] : []),
       // Stated in words: on paper a muted color is not a reliable distinction.
-      ...(row.isMatch ? [] : ['shown as the parent of a match']),
+      ...(row.isMatch ? [] : [t('todoParent')]),
     ])
 
     list.appendChild(entry)

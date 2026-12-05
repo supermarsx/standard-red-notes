@@ -50,18 +50,18 @@ export type TodoSortKey = 'due' | 'todo' | 'note' | 'status'
  * because the printed page states which filters are active and must name them
  * with the SAME words the user picked — two label lists would drift silently.
  */
-export const SOURCE_FILTER_LABEL: Record<TodoSourceFilter, string> = {
-  all: 'All sources',
-  super: 'Super checklists',
-  'advanced-checklist': 'Advanced Checklist',
+export const SOURCE_FILTER_KEYS: Record<TodoSourceFilter, string> = {
+  all: 'todoAllSources',
+  super: 'todoFilterSuper',
+  'advanced-checklist': 'notes:noteTypePickerAdvancedChecklist',
 }
 
-export const DUE_FILTER_LABEL: Record<TodoDueFilter, string> = {
-  all: 'Any due date',
-  overdue: 'Overdue',
-  'due-soon': 'Due within 24h',
-  scheduled: 'Scheduled',
-  unscheduled: 'No due date',
+export const DUE_FILTER_KEYS: Record<TodoDueFilter, string> = {
+  all: 'todoAnyDue',
+  overdue: 'todoOverdue',
+  'due-soon': 'todoDueSoon',
+  scheduled: 'todoScheduled',
+  unscheduled: 'todoNoDue',
 }
 
 export const CURRENT_TODO_FILTERS_VERSION = 1
@@ -255,7 +255,11 @@ export function countTodoRows(rows: TodoRow[]): number {
 }
 
 /** Flatten note-grouped todos into rows, attaching each note's tags. */
-export function todoRowsFromGroups(groups: NoteTodos[], tagsForNote: (note: SNNote) => TodoTag[]): TodoRow[] {
+export function todoRowsFromGroups(
+  groups: NoteTodos[],
+  tagsForNote: (note: SNNote) => TodoTag[],
+  untitled = 'Untitled',
+): TodoRow[] {
   const rows: TodoRow[] = []
   for (const group of groups) {
     let tags: TodoTag[]
@@ -265,7 +269,7 @@ export function todoRowsFromGroups(groups: NoteTodos[], tagsForNote: (note: SNNo
       // A tag lookup must never take the whole view down.
       tags = []
     }
-    const noteTitle = group.note.title?.trim() || 'Untitled'
+    const noteTitle = group.note.title?.trim() || untitled
     const rowIdFor = (locator: string) => `${group.note.uuid}:${locator}`
     const present = new Set(group.items.map((item) => item.locator ?? item.id))
     // Depth comes from the parent chain, so it always agrees with the links the
@@ -297,7 +301,7 @@ export function todoRowsFromGroups(groups: NoteTodos[], tagsForNote: (note: SNNo
  * by the full path rather than the leaf title lands each nested folder directly
  * under its parent, so the list reads as the tree it actually is.
  */
-export function collectTodoTagOptions(rows: TodoRow[]): TodoTag[] {
+export function collectTodoTagOptions(rows: TodoRow[], locale?: string): TodoTag[] {
   const byUuid = new Map<string, TodoTag>()
   for (const row of rows) {
     for (const tag of row.tags) {
@@ -306,7 +310,7 @@ export function collectTodoTagOptions(rows: TodoRow[]): TodoTag[] {
       }
     }
   }
-  return Array.from(byUuid.values()).sort((a, b) => todoTagLabel(a).localeCompare(todoTagLabel(b)))
+  return Array.from(byUuid.values()).sort((a, b) => todoTagLabel(a).localeCompare(todoTagLabel(b), locale))
 }
 
 /**
@@ -316,7 +320,7 @@ export function collectTodoTagOptions(rows: TodoRow[]): TodoTag[] {
  * none gets no options — and the filter bar must then offer no control at all
  * rather than a control that can never do anything. See `TodoFilterBar`.
  */
-export function collectTodoGroupOptions(rows: TodoRow[]): string[] {
+export function collectTodoGroupOptions(rows: TodoRow[], locale?: string): string[] {
   const names = new Set<string>()
   for (const row of rows) {
     const name = row.item.groupName
@@ -324,7 +328,7 @@ export function collectTodoGroupOptions(rows: TodoRow[]): string[] {
       names.add(name)
     }
   }
-  return Array.from(names).sort((a, b) => a.localeCompare(b))
+  return Array.from(names).sort((a, b) => a.localeCompare(b, locale))
 }
 
 export type TodoDueBucket = 'overdue' | 'due-soon' | 'later' | 'unscheduled'
@@ -504,8 +508,8 @@ function compareDue(a: TodoRow, b: TodoRow): number {
  * Rows whose parent is not in `rows` are treated as roots, so this is safe on a
  * filtered subset.
  */
-export function sortTodoRows(rows: TodoRow[], filters: TodoFilters): TodoRow[] {
-  const compare = todoRowComparator(filters)
+export function sortTodoRows(rows: TodoRow[], filters: TodoFilters, locale?: string): TodoRow[] {
+  const compare = todoRowComparator(filters, locale)
   const present = new Set(rows.map((row) => row.id))
   const childrenByParent = new Map<string | undefined, TodoRow[]>()
   for (const row of rows) {
@@ -568,7 +572,8 @@ function compareDocumentPosition(a: TodoRow, b: TodoRow): number {
  * every other comparison is reversible. Ties fall back to note title then text
  * so the order is total and stable across renders.
  */
-function todoRowComparator(filters: TodoFilters): (a: TodoRow, b: TodoRow) => number {
+function todoRowComparator(filters: TodoFilters, locale?: string): (a: TodoRow, b: TodoRow) => number {
+  const collator = new Intl.Collator(locale)
   const direction = filters.sortReverse ? -1 : 1
   return (a, b) => {
     // A heading section is STRUCTURE, and structure is not sorted by a key chosen
@@ -599,10 +604,10 @@ function todoRowComparator(filters: TodoFilters): (a: TodoRow, b: TodoRow) => nu
         }
         break
       case 'todo':
-        primary = a.item.text.localeCompare(b.item.text)
+        primary = collator.compare(a.item.text, b.item.text)
         break
       case 'note':
-        primary = a.noteTitle.localeCompare(b.noteTitle)
+        primary = collator.compare(a.noteTitle, b.noteTitle)
         break
       case 'status':
         primary = Number(a.item.checked) - Number(b.item.checked)
@@ -614,17 +619,17 @@ function todoRowComparator(filters: TodoFilters): (a: TodoRow, b: TodoRow) => nu
     if (primary !== 0) {
       return primary * direction
     }
-    const byNote = a.noteTitle.localeCompare(b.noteTitle)
+    const byNote = collator.compare(a.noteTitle, b.noteTitle)
     if (byNote !== 0) {
       return byNote * direction
     }
-    return a.item.text.localeCompare(b.item.text) * direction
+    return collator.compare(a.item.text, b.item.text) * direction
   }
 }
 
 /** Filter then sort, in the order the view renders. */
-export function visibleTodoRows(rows: TodoRow[], filters: TodoFilters, now: number): TodoRow[] {
-  return sortTodoRows(filterTodoRows(rows, filters, now), filters)
+export function visibleTodoRows(rows: TodoRow[], filters: TodoFilters, now: number, locale?: string): TodoRow[] {
+  return sortTodoRows(filterTodoRows(rows, filters, now), filters, locale)
 }
 
 // ---------------------------------------------------------------------------

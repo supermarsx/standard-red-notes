@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 
+import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { SNNote } from '@standardnotes/snjs'
@@ -18,6 +19,11 @@ import {
   todoPrintSummaryText,
 } from './todoPrintProjection'
 import { checklistOccurrenceSummaryText } from '../SuperEditor/Checklist/checklistBackfill'
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 /**
  * Unit coverage for the Todos view's printable projection. `TodoView.print`
@@ -94,8 +100,8 @@ describe('describeActiveTodoFilters', () => {
 
 describe('todoPrintSummaryText', () => {
   it('states the plain count when the page is the whole list', () => {
-    expect(todoPrintSummaryText(DEFAULT_TODO_FILTERS, [], 4, 4)).toBe('4 todos.')
-    expect(todoPrintSummaryText(DEFAULT_TODO_FILTERS, [], 1, 1)).toBe('1 todo.')
+    expect(todoPrintSummaryText(DEFAULT_TODO_FILTERS, [], 4, 4)).toBe('Todos: 4.')
+    expect(todoPrintSummaryText(DEFAULT_TODO_FILTERS, [], 1, 1)).toBe('Todos: 1.')
   })
 
   it('states the omission and its cause the moment anything is filtering', () => {
