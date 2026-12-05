@@ -139,6 +139,7 @@ it('preserves displayed Mermaid source when switching between translated guides'
 })
 
 it.each([
+  ['de', 'Willkommen bei Standard Red Notes', 'Ende-zu-Ende-Verschlüsselung'],
   ['es', 'Te damos la bienvenida a Standard Red Notes', 'cifrado de extremo a extremo'],
   ['fr', 'Bienvenue dans Standard Red Notes', 'chiffrement de bout en bout'],
 ])('updates the open Getting Started guide in %s', async (locale, title, passage) => {
@@ -205,6 +206,11 @@ it.each(localizedCodes)('keeps the translated %s navigation aligned with the can
     ])
     const expectedBodies = DOC_CATEGORIES.filter((category) => translatedCategories.has(category.id)).flatMap(
       (category) => category.pages.map((page) => page.id),
+    )
+    expect(Object.keys(bodies).sort()).toEqual(expectedBodies.sort())
+  } else if (code === 'de') {
+    const expectedBodies = DOC_CATEGORIES.filter((category) => category.id === 'getting-started').flatMap((category) =>
+      category.pages.map((page) => page.id),
     )
     expect(Object.keys(bodies).sort()).toEqual(expectedBodies.sort())
   }

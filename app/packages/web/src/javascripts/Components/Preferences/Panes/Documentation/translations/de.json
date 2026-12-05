@@ -1,12 +1,12 @@
 {
   "metadata": {
-    "getting-started": ["Erste Schritte", "Ihre ersten Notizen, die Oberfläche und die Verwendung von Konten."],
+    "getting-started": ["Erste Schritte", "Deine ersten Notizen, die Oberfläche und die Verwendung von Konten."],
     "getting-started/welcome": [
       "Willkommen bei Standard Red Notes",
       "Eine private, Ende-zu-Ende-verschlüsselte Notiz-App mit kostenlosen Funktionen ohne Tarifgrenzen."
     ],
     "getting-started/create-first-note": [
-      "Ihre erste Notiz erstellen",
+      "Deine erste Notiz erstellen",
       "Erstelle eine Notiz, gib ihr einen Titel und wähle den passenden Editor."
     ],
     "getting-started/interface-tour": [
@@ -30,7 +30,7 @@
       "Notizen werden auf deinem Gerät verschlüsselt. Der Server speichert nur verschlüsselte Daten."
     ],
     "encryption/your-password": [
-      "Ihr Passwort und Ihr Schlüssel",
+      "Dein Passwort und dein Schlüssel",
       "Dein Passwort dient zur Ableitung der Kontoschlüssel. Aktiviere die optionale Wiederherstellung vorab."
     ],
     "encryption/what-server-sees": [
@@ -251,5 +251,46 @@
       "Verwende deinen gespeicherten geheimen Schlüssel, den Sicherungsschlüssel oder einen zuvor eingerichteten E-Mail-Faktor."
     ],
     "troubleshooting/reset": ["Lokale Daten löschen", "Lösche als letzten Ausweg die Datenbank auf dem Gerät."]
+  },
+  "bodies": {
+    "getting-started/welcome": [
+      "Standard Red Notes ist eine private Notiz-App mit Ende-zu-Ende-Verschlüsselung. Deine Notizen werden auf deinem Gerät verschlüsselt, bevor sie einen Server erreichen. So kannst nur du sie lesen. Du kannst die App selbst hosten und alle Funktionen kostenlos nutzen.",
+      "Standard Red Notes ist eine unabhängige Weiterentwicklung von Standard Notes. Die App behält die Ende-zu-Ende-Verschlüsselung und die Möglichkeit zum Selbsthosting bei. Sie ergänzt einen KI-Assistenten, der ausgewählten Text überarbeiten, zusammenfassen oder erweitern kann. Für die Zusammenarbeit gibt es geteilte Tresore, gemeinsames Bearbeiten in Echtzeit und eine Graphansicht für verknüpfte Notizen.",
+      "Was die App bietet",
+      "Alle Editoren und Notiztypen, darunter formatierter Text, der Super-Blockeditor, Markdown, Code, Tabellenkalkulation, Checklisten und Diagramme.",
+      "Unbegrenzt viele Notizen, Themen, verschachtelte Ordner und intelligente Ansichten.",
+      "Ende-zu-Ende-verschlüsselte Dateianhänge.",
+      "Zwei-Faktor-Authentifizierung per Authenticator-App oder Anmeldelink per E-Mail.",
+      "Verschlüsselte Sicherungen sowie Import und Export im app-eigenen Format und in Markdown.",
+      "Einen optionalen KI-Assistenten, den du vollständig mit einem lokalen Modell betreiben kannst.",
+      "Selbsthosting, Synchronisierung zwischen Geräten, geteilte Tresore und Zusammenarbeit in Echtzeit.",
+      "Die Ende-zu-Ende-Verschlüsselung schützt deine Notizen besonders gut. Umso wichtiger ist es, den Zugriff auf dein Passwort zu sichern. Lies „So funktioniert Ende-zu-Ende-Verschlüsselung“ und „Dein Passwort und dein Schlüssel“, bevor du wichtige Inhalte speicherst."
+    ],
+    "getting-started/create-first-note": [
+      "Klicke oben in der Notizliste auf „+“ (Neue Notiz erstellen).",
+      "Gib einen Titel ein und drücke die Tabulatortaste oder klicke in den Textbereich, um zu schreiben.",
+      "Öffne das Menü für Notizoptionen über „…“ oder das Infosymbol, um den Notiztyp zu ändern, die Notiz anzuheften, zu markieren oder zu schützen.",
+      "Eine neue Notiz öffnet sich im Standardeditor. Du kannst den Editor für jede Notiz jederzeit ändern und unter Einstellungen → Allgemein einen anderen Standardeditor auswählen.",
+      "Beim Wechsel des Notiztyps wandelt die App den Inhalt nach Möglichkeit um. Zwischen sehr unterschiedlichen Formaten, etwa von Tabellenkalkulation zu reinem Text, kann Formatierung verloren gehen. Dupliziere die Notiz vorher, wenn du das Original behalten möchtest."
+    ],
+    "getting-started/interface-tour": [
+      "Die App hat von links nach rechts drei Hauptbereiche.",
+      "Navigation für Ansichten (Alle Notizen, Markiert, Dateien, Papierkorb), Themen und intelligente Ansichten.",
+      "Notizliste mit den Notizen der ausgewählten Ansicht sowie Sortierung und Suche.",
+      "Editor für die geöffnete Notiz und ihre Optionen.",
+      "Auf schmalen Bildschirmen liegen die Bereiche hintereinander. Mit der Zurück-Geste wechselst du zwischen ihnen. Du kannst Bereiche einklappen und den Fokusmodus einschalten, um ohne Ablenkung zu schreiben."
+    ],
+    "getting-started/no-account": [
+      "Du kannst Standard Red Notes ohne Konto verwenden. Deine Notizen liegen in einer verschlüsselten Datenbank auf deinem Gerät und bleiben dort. So kannst du die App ausprobieren oder ausschließlich offline arbeiten.",
+      "Erstelle ein Konto und melde dich an, wenn du Notizen auf mehreren Geräten synchronisieren oder eine Kopie außerhalb des Geräts aufbewahren möchtest. Bei der ersten Synchronisierung verschlüsselt die App die vorhandenen lokalen Notizen und lädt sie auf deinen Server.",
+      "Ohne Konto gibt es keine Kopie deiner Notizen auf dem Server. Wenn du die lokalen App-Daten löschst oder das Gerät verlierst, gehen die Notizen verloren. Exportiere regelmäßig eine verschlüsselte Sicherung."
+    ],
+    "getting-started/account-setup": [
+      "Öffne das Kontomenü und wähle „Konto erstellen“. Wenn du schon ein Konto hast, wähle „Anmelden“.",
+      "Prüfe die Adresse des Synchronisierungsservers. Beim Selbsthosting ist das die URL deines Servers.",
+      "Gib deine E-Mail-Adresse und ein starkes Passwort ein und erstelle das Konto.",
+      "Die App nutzt dein Passwort, um deine Verschlüsselungsschlüssel abzuleiten. Der Server kann dir das Passwort nicht mitteilen. Wähle ein langes, einzigartiges Passwort, speichere es in einem Passwortmanager und überprüfe, ob sich deine Sicherungen wiederherstellen lassen. Wenn du später die Kontowiederherstellung aktivierst, bewahre auch den separaten Wiederherstellungscode sicher auf.",
+      "Installiere die App auf dem zweiten Gerät, stelle denselben Synchronisierungsserver ein und melde dich mit denselben Zugangsdaten an. Die App lädt die verschlüsselten Notizen herunter und entschlüsselt sie auf dem Gerät."
+    ]
   }
 }
