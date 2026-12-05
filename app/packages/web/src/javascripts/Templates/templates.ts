@@ -46,7 +46,7 @@ function previewForNote(note: SNNote): string {
 }
 
 /**
- * Collect every template note from the given notes, sorted by title. Pure /
+ * Collect every template note from the given notes. Pure /
  * in-memory — derived from local item state, no server polling (mirrors the
  * Bookmarks aggregate view).
  */
@@ -57,20 +57,28 @@ export function collectTemplates(notes: SNNote[]): TemplateEntry[] {
       continue
     }
     if (noteIsTemplate(note)) {
-      const title = note.title?.trim() || 'Untitled'
+      const title = note.title?.trim() || ''
       result.push({ note, title, preview: previewForNote(note) })
     }
   }
-  return result.sort((a, b) => a.title.localeCompare(b.title))
+  return result
 }
 
-/** Narrow a template list by a free-text query (title + preview). */
-export function filterTemplates(templates: TemplateEntry[], query: string): TemplateEntry[] {
-  const trimmed = query.trim().toLowerCase()
-  if (trimmed.length === 0) {
-    return templates
-  }
-  return templates.filter(
-    (entry) => entry.title.toLowerCase().includes(trimmed) || entry.preview.toLowerCase().includes(trimmed),
-  )
+/** Localized display rows; keep source notes and their titles untouched. */
+export function filterTemplates(
+  templates: TemplateEntry[],
+  query: string,
+  untitled: string,
+  locale: string,
+): TemplateEntry[] {
+  const needle = query.trim().toLocaleLowerCase(locale)
+  const collator = new Intl.Collator(locale)
+  return templates
+    .map((entry) => (entry.title ? entry : { ...entry, title: untitled }))
+    .filter(
+      (entry) =>
+        entry.title.toLocaleLowerCase(locale).includes(needle) ||
+        entry.preview.toLocaleLowerCase(locale).includes(needle),
+    )
+    .sort((a, b) => collator.compare(a.title, b.title))
 }

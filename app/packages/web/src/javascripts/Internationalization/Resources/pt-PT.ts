@@ -6,6 +6,7 @@ import documentationChrome from './pt-PT/documentationChrome'
 import type { LocaleResource } from './en'
 import styleProfileTransfer from './pt-PT/styleProfileTransfer'
 import appUpdateNotice from './pt-PT/appUpdateNotice'
+import templatesView from './pt-PT/templatesView'
 import notesAndFolders from './pt-PT/notesAndFolders'
 import audioRecorder from './pt-PT/audioRecorder'
 import noteTypeGroups from './pt-PT/noteTypeGroups'
@@ -1500,6 +1501,7 @@ const ptPT: LocaleResource = {
     ocrFailed: 'O OCR falhou. Os dados de idioma podem não ter sido transferidos.',
   },
   notes: {
+    ...templatesView,
     ...notesAndFolders,
     ...noteTypeGroups,
     ...noteTypePickerDetails,

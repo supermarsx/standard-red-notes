@@ -3,6 +3,7 @@
  * context menus, status indicators, item actions). Source of truth: other
  * locales fall back to these until translated.
  */
+import templatesView from './templatesView'
 import notesAndFolders from './notesAndFolders'
 import audioRecorder from './audioRecorder'
 import { noteTypeGroups } from './noteTypeGroups'
@@ -12,6 +13,7 @@ import researchLibrary from './researchLibrary'
 import smartViewBuilder from './smartViewBuilder'
 
 const notes = {
+  ...templatesView,
   ...notesAndFolders,
   ...audioRecorder,
   ...noteTypeGroups,

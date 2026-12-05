@@ -533,10 +533,13 @@ const NotesOptions = ({ notes, closeMenu, requestDisableClickOutside }: NotesOpt
               // Standard Red Notes: flag/unflag this note as a reusable template
               // (stored in the note's appData). Templates are listed in the
               // Templates view, from which fresh notes can be spun up.
-              void notesController.setNoteIsTemplate(notes[0], !noteIsTemplate(notes[0]))
+              const save = !noteIsTemplate(notes[0])
+              void notesController.setNoteIsTemplate(notes[0], save).catch(() => {
+                addToast({ type: ToastType.Error, message: t(save ? 'templatesSaveError' : 'templatesRemoveError') })
+              })
               closeMenu()
             }}
-            disabled={areSomeNotesInReadonlySharedVault}
+            disabled={notes[0].locked || areSomeNotesInReadonlySharedVault}
           >
             <Icon type="copy" className={iconClass} />
             {noteIsTemplate(notes[0]) ? t('removeTemplate') : t('saveTemplate')}

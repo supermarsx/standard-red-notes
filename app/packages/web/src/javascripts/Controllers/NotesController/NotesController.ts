@@ -413,7 +413,10 @@ export class NotesController
     const result = await this.rehydrateLiteNotesForMutation([note])
 
     if (result.changed.length === 0) {
-      this.reportBulkNoteFailure(result, 'updated')
+      if (result.failed.length > 0) {
+        console.error('Unable to load note for metadata update', note.uuid)
+        addToast({ type: ToastType.Error, message: i18n.t('notes:noteMetadataUnavailable'), autoClose: true })
+      }
       return
     }
 
