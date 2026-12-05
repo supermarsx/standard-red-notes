@@ -1,4 +1,5 @@
 import { FunctionComponent } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -25,25 +26,23 @@ type Props = {
  * verify UI render paths).
  */
 const AdminLogsContainer: FunctionComponent<Props> = ({ application, noteIfForbidden }) => {
+  const { t } = useTranslation('settings')
   const subTab = useTabState({ defaultTab: 'logs' })
 
   return (
     <>
       <PreferencesSegment>
-        <Title>Logs</Title>
-        <Text>
-          Server logs are the live tail of the running services. Audit logs are the durable record of admin and
-          security-relevant actions.
-        </Text>
+        <Title>{t('adminLogs')}</Title>
+        <Text>{t('adminAuditLogsHelp')}</Text>
         <div className="border-border mt-3 overflow-x-auto border-b">
           <TabList state={subTab} className="flex min-w-max whitespace-nowrap">
             <Tab id="logs" className="inline-flex items-center gap-1.5 !text-xs">
               <Icon type="list-bulleted" size="medium" />
-              Logs
+              {t('adminLogs')}
             </Tab>
             <Tab id="audit" className="inline-flex items-center gap-1.5 !text-xs">
               <Icon type="history" size="medium" />
-              Audit logs
+              {t('adminAuditTab')}
             </Tab>
           </TabList>
         </div>

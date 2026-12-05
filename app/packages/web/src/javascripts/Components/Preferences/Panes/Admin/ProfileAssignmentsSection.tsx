@@ -6,7 +6,9 @@ import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/P
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import Button from '@/Components/Button/Button'
 import DecoratedInput from '@/Components/Input/DecoratedInput'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import i18n from '@/Internationalization/i18n'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { AdminAssignmentsView } from './adminHelpers'
 import { MaskedAiProfile } from './aiProfiles'
 import { CANONICAL_ROLE_NAMES, canonicalRoleLabel } from './adminRolesUi'
@@ -81,7 +83,9 @@ const ProfileAssignmentsSection: FunctionComponent<Props> = ({ profiles, assignm
         continue
       }
       if (row.profileId === '') {
-        addToast({ type: ToastType.Error, message: `Pick a profile for "${row.identifier}".` })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: i18n.t('settings:adminProfileAssignMissingProfile', { identifier: row.identifier }),
+        }))
         return
       }
       users[identifier] = row.profileId
@@ -91,7 +95,7 @@ const ProfileAssignmentsSection: FunctionComponent<Props> = ({ profiles, assignm
 
   const profileOptions = (includeNone: boolean) => (
     <>
-      {includeNone && <option value="">— none —</option>}
+      {includeNone && <option value="">{t('adminProfileAssignDefault')}</option>}
       {enabledProfiles.map((profile) => (
         <option key={profile.id} value={profile.id}>
           {profile.name || profile.id}
@@ -103,34 +107,33 @@ const ProfileAssignmentsSection: FunctionComponent<Props> = ({ profiles, assignm
   return (
     <PreferencesSegment>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Title>Profile assignments</Title>
+        <Title>{t('adminProfileAssignTitle')}</Title>
         <div className="flex items-center gap-2">
-          <Button label="Add user assignment" onClick={addUserRow} disabled={busy} />
+          <Button label={t('adminProfileAssignAddUser')} onClick={addUserRow} disabled={busy} />
           <Button
-            label={busy ? 'Saving…' : 'Save assignments'}
+            label={t(busy ? 'adminProfilesSaving' : 'adminProfileAssignSave')}
             primary
             onClick={() => void handleSave()}
             disabled={busy || !dirty}
           />
         </div>
       </div>
-      <Text className="mt-1">
-        Assign an assistant profile to specific users or to a role. At request time the effective profile is resolved
-        with precedence <strong>user &gt; role &gt; default</strong>. Users are matched by email or uuid.
-      </Text>
+      <Text className="mt-1">{t('adminProfileAssignHelp')}</Text>
 
-      <Subtitle className="mt-4">By user</Subtitle>
-      {userRows.length === 0 && <Text className="text-passive-1 mt-1">No per-user assignments.</Text>}
+      <Subtitle className="mt-4">{t('adminProfileAssignByUser')}</Subtitle>
+      {userRows.length === 0 && <Text className="text-passive-1 mt-1">{t('adminProfileAssignEmpty')}</Text>}
       {userRows.map((row, index) => (
         <div key={index} className="mt-2 flex flex-wrap items-center gap-2">
           <DecoratedInput
             className={{ container: 'w-72' }}
-            placeholder="user email or uuid"
+            placeholder={t('adminProfileAssignUserId')}
+            aria-label={t('adminProfileAssignUserId')}
             value={row.identifier}
             onChange={(value) => mutateUserRow(index, { identifier: value })}
             disabled={busy}
           />
           <select
+            aria-label={t('adminProfileAssignProfile')}
             className="border-border bg-default text-foreground rounded border px-2 py-1.5"
             value={row.profileId}
             onChange={(event) => mutateUserRow(index, { profileId: event.target.value })}
@@ -138,11 +141,11 @@ const ProfileAssignmentsSection: FunctionComponent<Props> = ({ profiles, assignm
           >
             {profileOptions(false)}
           </select>
-          <Button label="Remove" colorStyle="danger" onClick={() => removeUserRow(index)} disabled={busy} />
+          <Button label={t('common:remove')} colorStyle="danger" onClick={() => removeUserRow(index)} disabled={busy} />
         </div>
       ))}
 
-      <Subtitle className="mt-4">By role</Subtitle>
+      <Subtitle className="mt-4">{t('adminProfileAssignByRole')}</Subtitle>
       <div className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-2">
         {CANONICAL_ROLE_NAMES.map((role) => (
           <label key={role} className="border-border flex items-center justify-between gap-2 rounded border p-2">

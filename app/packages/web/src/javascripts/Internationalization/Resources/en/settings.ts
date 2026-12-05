@@ -47,6 +47,8 @@ import adminRegistrationDetails from './adminRegistrationDetails'
 import adminIntegrationDetails from './adminIntegrationDetails'
 import adminGroupDetails from './adminGroupDetails'
 import adminEmailDeliveryDetails from './adminEmailDeliveryDetails'
+import adminAuditUi from './adminAuditUi'
+import adminProfileAssignments from './adminProfileAssignments'
 import adminLogDetails from './adminLogDetails'
 import { editorAppearanceDetails } from './editorAppearanceDetails'
 import sessionControls from './sessionControls'
@@ -145,6 +147,8 @@ const settings = {
   ...adminIntegrationDetails,
   ...adminGroupDetails,
   ...adminEmailDeliveryDetails,
+  ...adminAuditUi,
+  ...adminProfileAssignments,
   ...adminLogDetails,
   ...editorAppearanceDetails,
   ...sessionControls,

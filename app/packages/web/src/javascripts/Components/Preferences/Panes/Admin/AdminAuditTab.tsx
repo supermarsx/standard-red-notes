@@ -1,5 +1,6 @@
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { isErrorResponse } from '@standardnotes/snjs'
+import { Trans, useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -43,9 +44,9 @@ const describeMetadata = (metadata: Record<string, unknown> | null): string => {
   return parts.join(', ')
 }
 
-const formatTimestamp = (createdAt: string): string => {
+const formatTimestamp = (createdAt: string, locale: string | undefined): string => {
   const date = new Date(createdAt)
-  return Number.isNaN(date.getTime()) ? createdAt : date.toLocaleString()
+  return Number.isNaN(date.getTime()) ? createdAt : date.toLocaleString(locale)
 }
 
 type Props = {
@@ -66,11 +67,12 @@ type Props = {
  * identifier.
  */
 const AdminAuditTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) => {
+  const { t, i18n } = useTranslation('settings')
   const [entries, setEntries] = useState<AuditLogEntry[]>([])
   const [total, setTotal] = useState(0)
   const [offset, setOffset] = useState(0)
   const [loading, setLoading] = useState(false)
-  const [loadError, setLoadError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<'adminAuditUnavailable' | 'adminAuditLoadFailed' | null>(null)
   const [exportFormat, setExportFormat] = useState<AuditExportFormat>('csv')
 
   // Filter state (persisted for the life of the tab): render friendly
@@ -89,7 +91,7 @@ const AdminAuditTab: FunctionComponent<Props> = ({ application, noteIfForbidden 
         const response = await application.legacyApi.adminGetAuditLog({ limit: PAGE_SIZE, offset: pageOffset })
         if (isErrorResponse(response)) {
           noteIfForbidden(response)
-          setLoadError('Could not load the audit log. It may not be enabled on this server.')
+          setLoadError('adminAuditUnavailable')
           return
         }
         const data = (
@@ -102,7 +104,7 @@ const AdminAuditTab: FunctionComponent<Props> = ({ application, noteIfForbidden 
         setOffset(data?.offset ?? pageOffset)
       } catch (error) {
         console.error(error)
-        setLoadError('Could not load the audit log.')
+        setLoadError('adminAuditLoadFailed')
       } finally {
         setLoading(false)
       }
@@ -178,58 +180,66 @@ const AdminAuditTab: FunctionComponent<Props> = ({ application, noteIfForbidden 
 
   const hasNewer = offset > 0
   const hasOlder = offset + PAGE_SIZE < total
+  const catalogLabel = (prefix: 'adminAuditAction' | 'adminAuditTarget', id: string): string => {
+    const key = `${prefix}.${id}`
+    const options = { ns: 'settings', keySeparator: false, nsSeparator: false } as const
+    return i18n.exists(key, options) ? t(key, options) : id
+  }
 
   return (
     <PreferencesSegment>
-      <Title>Audit log</Title>
-      <Text>
-        Server-side record of security-relevant events: sign-ins, admin actions (role, ban and setting changes, 2FA
-        resets, quota recalculations) and webhook management. Newest first. Setting values are never recorded — only
-        which setting changed.
-      </Text>
+      <Title>{t('adminAuditTitle')}</Title>
+      <Text>{t('adminAuditDescription')}</Text>
 
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <Button label="Refresh" onClick={() => void loadPage(offset)} disabled={loading} />
+        <Button label={t('adminLogRefresh')} onClick={() => void loadPage(offset)} disabled={loading} />
         {total > 0 && (
           <Text>
-            Showing {entries.length === 0 ? 0 : offset + 1}&ndash;{offset + entries.length} of {total}
+            {t('adminAuditShowing', {
+              first: entries.length === 0 ? 0 : offset + 1,
+              last: entries.length === 0 ? 0 : offset + entries.length,
+              total,
+            })}
           </Text>
         )}
-        <div className="ml-auto flex items-center gap-2">
-          <Text className="text-passive-1 text-xs">Show friendly names</Text>
-          {namesLoading && <Spinner className="h-3 w-3" label="Loading friendly names" />}
-          <Switch checked={showFriendlyNames} onChange={setShowFriendlyNames} />
+        <div className="ms-auto flex items-center gap-2">
+          <Text className="text-passive-1 text-xs">{t('adminAuditFriendlyNames')}</Text>
+          {namesLoading && <Spinner className="h-3 w-3" label={t('adminAuditLoadingNames')} />}
+          <Switch
+            checked={showFriendlyNames}
+            onChange={setShowFriendlyNames}
+            aria-label={t('adminAuditFriendlyNames')}
+          />
         </div>
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <Dropdown
-          label="Audit export format"
+          label={t('adminAuditExportFormat')}
           items={FORMAT_OPTIONS}
           value={exportFormat}
           onChange={(value) => setExportFormat(value as AuditExportFormat)}
           disabled={loading}
         />
-        <Button label="Download" onClick={downloadAudit} disabled={loading || entries.length === 0} />
-        <Text className="text-passive-1 text-xs">
-          Exports the current page ({entries.length} {entries.length === 1 ? 'entry' : 'entries'}). Use the pager to
-          move through pages and download each.
-        </Text>
+        <Button label={t('common:download')} onClick={downloadAudit} disabled={loading || entries.length === 0} />
+        <Text className="text-passive-1 text-xs">{t('adminAuditExportHelp', { count: entries.length })}</Text>
       </div>
 
       <HorizontalSeparator classes="my-3" />
 
       {loading ? (
-        <Spinner className="h-5 w-5" />
+        <Spinner className="h-5 w-5" label={t('common:loading')} />
       ) : loadError ? (
-        <Text className="text-danger">{loadError}</Text>
+        <div role="alert" className="text-danger">
+          {t(loadError)}
+        </div>
       ) : entries.length === 0 ? (
-        <Text>No audit entries yet.</Text>
+        <Text>{t('adminAuditEmpty')}</Text>
       ) : (
         <div className="flex flex-col gap-2">
           {entries.map((entry) => {
             const metadataSummary = describeMetadata(entry.metadata)
-            const actorLabel = entry.actorUuid ? friendlyFor(entry.actorUuid) : 'anonymous'
+            const actorLabel = entry.actorUuid ? friendlyFor(entry.actorUuid) : t('adminAuditAnonymous')
             // Only a "user" target is a person to resolve; other target types
             // (webhook, setting, …) keep their raw identifier.
             const targetLabel =
@@ -237,20 +247,53 @@ const AdminAuditTab: FunctionComponent<Props> = ({ application, noteIfForbidden 
             return (
               <div key={entry.uuid} className="border-border rounded border p-2">
                 <div className="flex items-center justify-between gap-2">
-                  <Subtitle>{entry.action}</Subtitle>
-                  <Text className="text-xs">{formatTimestamp(entry.createdAt)}</Text>
+                  <Subtitle className="min-w-0 wrap-break-word">
+                    <span title={entry.action}>{catalogLabel('adminAuditAction', entry.action)}</span>
+                  </Subtitle>
+                  <Text className="text-xs">
+                    <time dateTime={entry.createdAt}>{formatTimestamp(entry.createdAt, i18n.resolvedLanguage)}</time>
+                  </Text>
                 </div>
-                <Text className="text-xs">
-                  Actor: {actorLabel}
+                <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                  <span>
+                    <Trans
+                      t={t}
+                      i18nKey="adminAuditActor"
+                      values={{ identifier: actorLabel }}
+                      components={{ identifier: <bdi /> }}
+                    />
+                  </span>
                   {entry.targetUuid ? (
-                    <>
-                      {' '}
-                      &rarr; {entry.targetType ?? 'target'} {targetLabel}
-                    </>
+                    <span>
+                      <Trans
+                        t={t}
+                        i18nKey="adminAuditTarget"
+                        values={{
+                          type: entry.targetType
+                            ? catalogLabel('adminAuditTarget', entry.targetType)
+                            : t('adminAuditTargetFallback'),
+                          identifier: targetLabel,
+                        }}
+                        components={{ identifier: <bdi /> }}
+                      />
+                    </span>
                   ) : null}
-                  {entry.ip ? <> &middot; from {entry.ip}</> : null}
-                </Text>
-                {metadataSummary && <Text className="text-xs">{metadataSummary}</Text>}
+                  {entry.ip ? (
+                    <span>
+                      <Trans
+                        t={t}
+                        i18nKey="adminAuditIp"
+                        values={{ ip: entry.ip }}
+                        components={{ address: <bdi dir="ltr" /> }}
+                      />
+                    </span>
+                  ) : null}
+                </div>
+                {metadataSummary && (
+                  <Text className="text-xs">
+                    <bdi>{metadataSummary}</bdi>
+                  </Text>
+                )}
               </div>
             )
           })}
@@ -260,8 +303,8 @@ const AdminAuditTab: FunctionComponent<Props> = ({ application, noteIfForbidden 
       {(hasNewer || hasOlder) && !loading && !loadError && (
         <AdminPagination
           className="mt-3"
-          previousLabel="Newer entries"
-          nextLabel="Older entries"
+          previousLabel={t('adminAuditNewer')}
+          nextLabel={t('adminAuditOlder')}
           previousDisabled={!hasNewer || loading}
           nextDisabled={!hasOlder || loading}
           onPrevious={() => void loadPage(Math.max(0, offset - PAGE_SIZE))}
