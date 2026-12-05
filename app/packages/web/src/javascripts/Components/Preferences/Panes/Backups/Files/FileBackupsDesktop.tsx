@@ -1,6 +1,7 @@
 import { observer } from 'mobx-react-lite'
 import { Title, Text, Subtitle } from '@/Components/Preferences/PreferencesComponents/Content'
 import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Button from '@/Components/Button/Button'
 import Switch from '@/Components/Switch/Switch'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
@@ -18,6 +19,7 @@ type Props = {
 
 const FileBackupsDesktop = ({ backupsService }: Props) => {
   const application = useApplication()
+  const { t } = useTranslation('settings')
   const [backupsEnabled, setBackupsEnabled] = useState(backupsService.isFilesBackupsEnabled())
   const [backupsLocation, setBackupsLocation] = useState(backupsService.getFilesBackupsLocation())
 
@@ -45,19 +47,19 @@ const FileBackupsDesktop = ({ backupsService }: Props) => {
     <>
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>Automatic file backups</Title>
+          <Title>{t('localBackupFilesTitle')}</Title>
 
           <div className="flex items-center justify-between">
-            <div className="mr-10 flex flex-col">
-              <Subtitle>Automatically save encrypted backups of your uploaded files to this computer.</Subtitle>
+            <div className="me-10 flex flex-col">
+              <Subtitle>{t('localBackupFilesHelp')}</Subtitle>
             </div>
-            <Switch onChange={toggleBackups} checked={backupsEnabled} />
+            <Switch aria-label={t('localBackupFilesTitle')} onChange={toggleBackups} checked={backupsEnabled} />
           </div>
 
           {!backupsEnabled && (
             <>
               <HorizontalSeparator classes="mt-2.5 mb-4" />
-              <Text>File backups are not enabled. Enable to choose where your files are backed up.</Text>
+              <Text>{t('localBackupFilesDisabled')}</Text>
             </>
           )}
         </PreferencesSegment>
@@ -68,20 +70,17 @@ const FileBackupsDesktop = ({ backupsService }: Props) => {
 
             <PreferencesSegment>
               <>
-                <Text className="mb-3">
-                  Files backups are enabled. When you upload a new file on any device and open this application, files
-                  will be backed up in encrypted form to:
-                </Text>
+                <Text className="mb-3">{t('localBackupFilesDestination')}</Text>
 
                 <EncryptionStatusItem
-                  status={backupsLocation || 'Not Set'}
+                  status={backupsLocation || t('homeServerLocationUnset')}
                   icon={<Icon type="attachment-file" className="min-h-5 min-w-5" />}
                   checkmark={false}
                 />
 
-                <div className="mt-2.5 flex flex-row">
-                  <Button label="Open Location" className={'mr-3 text-xs'} onClick={openBackupsLocation} />
-                  <Button label="Change Location" className={'mr-3 text-xs'} onClick={changeBackupsLocation} />
+                <div className="mt-2.5 flex flex-wrap gap-3">
+                  <Button label={t('homeServerOpenLocation')} className="text-xs" onClick={openBackupsLocation} />
+                  <Button label={t('homeServerChangeLocation')} className="text-xs" onClick={changeBackupsLocation} />
                 </div>
               </>
             </PreferencesSegment>

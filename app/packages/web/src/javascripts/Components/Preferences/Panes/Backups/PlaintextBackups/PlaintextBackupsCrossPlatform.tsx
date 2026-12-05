@@ -3,10 +3,12 @@ import PreferencesGroup from '@/Components/Preferences/PreferencesComponents/Pre
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
 
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import PlaintextBackupsDesktop from './PlaintextBackupsDesktop'
 import { useApplication } from '@/Components/ApplicationProvider'
 
 const PlaintextBackupsCrossPlatform = () => {
+  const { t } = useTranslation('settings')
   const application = useApplication()
   const fileBackupsService = useMemo(() => application.fileBackups, [application])
 
@@ -16,9 +18,9 @@ const PlaintextBackupsCrossPlatform = () => {
     <>
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>Automatic plaintext backups</Title>
-          <Subtitle>Automatically save backups of all your notes into plaintext, non-encrypted folders.</Subtitle>
-          <Text className="mt-3">To enable plaintext backups, use the Standard Red Notes desktop application.</Text>
+          <Title>{t('localBackupPlaintextTitle')}</Title>
+          <Subtitle>{t('localBackupPlaintextHelp')}</Subtitle>
+          <Text className="mt-3">{t('localBackupDesktopRequired')}</Text>
         </PreferencesSegment>
       </PreferencesGroup>
     </>

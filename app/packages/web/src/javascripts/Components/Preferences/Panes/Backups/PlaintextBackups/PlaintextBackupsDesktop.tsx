@@ -1,6 +1,7 @@
 import { observer } from 'mobx-react-lite'
 import { Title, Text, Subtitle } from '@/Components/Preferences/PreferencesComponents/Content'
 import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Button from '@/Components/Button/Button'
 import Switch from '@/Components/Switch/Switch'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
@@ -15,6 +16,7 @@ type Props = {
 }
 
 const PlaintextBackupsDesktop = ({ backupsService }: Props) => {
+  const { t } = useTranslation('settings')
   const [backupsEnabled, setBackupsEnabled] = useState(backupsService.isPlaintextBackupsEnabled())
   const [backupsLocation, setBackupsLocation] = useState(backupsService.getPlaintextBackupsLocation())
 
@@ -42,21 +44,19 @@ const PlaintextBackupsDesktop = ({ backupsService }: Props) => {
     <>
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>Automatic plaintext backups</Title>
+          <Title>{t('localBackupPlaintextTitle')}</Title>
 
           <div className="flex items-center justify-between">
-            <div className="mr-10 flex flex-col">
-              <Subtitle>
-                Automatically save backups of all your notes to this computer into plaintext, non-encrypted folders.
-              </Subtitle>
+            <div className="me-10 flex flex-col">
+              <Subtitle>{t('localBackupPlaintextHelp')}</Subtitle>
             </div>
-            <Switch onChange={toggleBackups} checked={backupsEnabled} />
+            <Switch aria-label={t('localBackupPlaintextTitle')} onChange={toggleBackups} checked={backupsEnabled} />
           </div>
 
           {!backupsEnabled && (
             <>
               <HorizontalSeparator classes="mt-2.5 mb-4" />
-              <Text>Plaintext backups are not enabled. Enable to choose where your data is backed up.</Text>
+              <Text>{t('localBackupPlaintextDisabled')}</Text>
             </>
           )}
         </PreferencesSegment>
@@ -66,16 +66,16 @@ const PlaintextBackupsDesktop = ({ backupsService }: Props) => {
             <HorizontalSeparator classes="my-4" />
             <PreferencesSegment>
               <>
-                <Text className="mb-3">Plaintext backups are enabled and saved to:</Text>
+                <Text className="mb-3">{t('localBackupPlaintextDestination')}</Text>
                 <EncryptionStatusItem
-                  status={backupsLocation || 'Not Set'}
+                  status={backupsLocation || t('homeServerLocationUnset')}
                   icon={<Icon type="attachment-file" className="min-h-5 min-w-5" />}
                   checkmark={false}
                 />
 
-                <div className="mt-2.5 flex flex-row">
-                  <Button label="Open Location" className={'mr-3 text-xs'} onClick={openBackupsLocation} />
-                  <Button label="Change Location" className={'mr-3 text-xs'} onClick={changeBackupsLocation} />
+                <div className="mt-2.5 flex flex-wrap gap-3">
+                  <Button label={t('homeServerOpenLocation')} className="text-xs" onClick={openBackupsLocation} />
+                  <Button label={t('homeServerChangeLocation')} className="text-xs" onClick={changeBackupsLocation} />
                 </div>
               </>
             </PreferencesSegment>

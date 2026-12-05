@@ -3,6 +3,7 @@ import PreferencesGroup from '@/Components/Preferences/PreferencesComponents/Pre
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
 import { WebApplication } from '@/Application/WebApplication'
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import BackupsDropZone from './BackupsDropZone'
 import FileBackupsDesktop from './FileBackupsDesktop'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
@@ -12,6 +13,7 @@ type Props = {
 }
 
 const FileBackupsCrossPlatform = ({ application }: Props) => {
+  const { t } = useTranslation('settings')
   const fileBackupsService = useMemo(() => application.fileBackups, [application])
 
   return fileBackupsService ? (
@@ -20,9 +22,9 @@ const FileBackupsCrossPlatform = ({ application }: Props) => {
     <>
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>Automatic file backups</Title>
-          <Subtitle>Automatically save encrypted backups of your files.</Subtitle>
-          <Text className="mt-3">To enable file backups, use the Standard Red Notes desktop application.</Text>
+          <Title>{t('localBackupFilesTitle')}</Title>
+          <Subtitle>{t('localBackupFilesHelp')}</Subtitle>
+          <Text className="mt-3">{t('localBackupDesktopRequired')}</Text>
         </PreferencesSegment>
         <HorizontalSeparator classes="my-4" />
         <PreferencesSegment>

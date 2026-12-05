@@ -1,6 +1,7 @@
 import { observer } from 'mobx-react-lite'
 import { Title, Text, Subtitle } from '@/Components/Preferences/PreferencesComponents/Content'
 import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Button from '@/Components/Button/Button'
 import Switch from '@/Components/Switch/Switch'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
@@ -17,6 +18,7 @@ type Props = {
 
 const TextBackupsDesktop = ({ backupsService }: Props) => {
   const application = useApplication()
+  const { t } = useTranslation('settings')
   const [backupsEnabled, setBackupsEnabled] = useState(backupsService.isTextBackupsEnabled())
   const [backupsLocation, setBackupsLocation] = useState(backupsService.getTextBackupsLocation())
 
@@ -48,21 +50,19 @@ const TextBackupsDesktop = ({ backupsService }: Props) => {
     <>
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>Automatic Encrypted Text Backups</Title>
+          <Title>{t('localBackupEncryptedTextTitle')}</Title>
 
           <div className="flex items-center justify-between">
-            <div className="mr-10 flex flex-col">
-              <Subtitle>
-                Automatically save encrypted text backups of all your note and tag data to this computer.
-              </Subtitle>
+            <div className="me-10 flex flex-col">
+              <Subtitle>{t('localBackupEncryptedTextHelp')}</Subtitle>
             </div>
-            <Switch onChange={toggleBackups} checked={backupsEnabled} />
+            <Switch aria-label={t('localBackupEncryptedTextTitle')} onChange={toggleBackups} checked={backupsEnabled} />
           </div>
 
           {!backupsEnabled && (
             <>
               <HorizontalSeparator classes="mt-2.5 mb-4" />
-              <Text>Text backups are not enabled. Enable to choose where your data is backed up.</Text>
+              <Text>{t('localBackupEncryptedTextDisabled')}</Text>
             </>
           )}
         </PreferencesSegment>
@@ -73,27 +73,25 @@ const TextBackupsDesktop = ({ backupsService }: Props) => {
 
             <PreferencesSegment>
               <>
-                <Text className="mb-3">Text backups are enabled and saved to:</Text>
+                <Text className="mb-3">{t('localBackupEncryptedTextDestination')}</Text>
 
                 <EncryptionStatusItem
-                  status={backupsLocation || 'Not Set'}
+                  status={backupsLocation || t('homeServerLocationUnset')}
                   icon={<Icon type="attachment-file" className="min-h-5 min-w-5" />}
                   checkmark={false}
                 />
 
-                <div className="mt-2.5 flex flex-row">
-                  <Button label="Open Location" className={'mr-3 text-xs'} onClick={openBackupsLocation} />
-                  <Button label="Change Location" className={'mr-3 text-xs'} onClick={changeBackupsLocation} />
+                <div className="mt-2.5 flex flex-wrap gap-3">
+                  <Button label={t('homeServerOpenLocation')} className="text-xs" onClick={openBackupsLocation} />
+                  <Button label={t('homeServerChangeLocation')} className="text-xs" onClick={changeBackupsLocation} />
                 </div>
               </>
 
               <HorizontalSeparator classes="my-4" />
 
-              <Text className="mb-3">
-                Backups are saved automatically throughout the day. You can perform a one-time backup now below.
-              </Text>
+              <Text className="mb-3">{t('localBackupRunHelp')}</Text>
               <div className="flex flex-row">
-                <Button label="Perform Backup" className={'mr-3 text-xs'} onClick={performBackup} />
+                <Button label={t('localBackupRun')} className="text-xs" onClick={performBackup} />
               </div>
             </PreferencesSegment>
           </>

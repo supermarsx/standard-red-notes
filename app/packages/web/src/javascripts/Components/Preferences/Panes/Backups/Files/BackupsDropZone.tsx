@@ -1,5 +1,7 @@
 import { Title, Text, Subtitle } from '@/Components/Preferences/PreferencesComponents/Content'
 import { useCallback, useEffect, useMemo, useState, FunctionComponent } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
+import i18n from '@/Internationalization/i18n'
 import Button from '@/Components/Button/Button'
 import { FileBackupMetadataFile, FileBackupsConstantsV1, FileItem, FileHandleRead } from '@standardnotes/snjs'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
@@ -15,6 +17,7 @@ type Props = {
 }
 
 const BackupsDropZone: FunctionComponent<Props> = ({ application }) => {
+  const { t } = useTranslation(['settings', 'common'])
   const [droppedFile, setDroppedFile] = useState<FileBackupMetadataFile | undefined>(undefined)
   const [decryptedFileItem, setDecryptedFileItem] = useState<FileItem | undefined>(undefined)
   const [binaryFile, setBinaryFile] = useState<FileHandleRead | undefined>(undefined)
@@ -51,15 +54,16 @@ const BackupsDropZone: FunctionComponent<Props> = ({ application }) => {
 
     if (result === 'success') {
       void application.alerts.alert(
-        `<strong>${decryptedFileItem.name}</strong> has been successfully decrypted and saved to your chosen directory.`,
+        i18n.t('settings:localBackupFileRestored', {
+          name: decryptedFileItem.name,
+          interpolation: { escapeValue: true },
+        }),
       )
       setBinaryFile(undefined)
       setDecryptedFileItem(undefined)
       setDroppedFile(undefined)
     } else if (result === 'failed') {
-      void application.alerts.alert(
-        'Unable to save file to local directory. This may be caused by failure to decrypt, or failure to save the file locally.',
-      )
+      void application.alerts.alert(i18n.t('settings:localBackupRestoreFailed'))
     }
 
     setIsSavingAsDecrypted(false)
@@ -74,7 +78,7 @@ const BackupsDropZone: FunctionComponent<Props> = ({ application }) => {
       }
 
       if (type === 'binary') {
-        void application.alerts.alert('Please drag the metadata file instead of the encrypted data file.')
+        void application.alerts.alert(i18n.t('settings:localBackupExpectedMetadata'))
         return
       }
 
@@ -141,8 +145,11 @@ const BackupsDropZone: FunctionComponent<Props> = ({ application }) => {
     return (
       <>
         <Text className="mb-2">
-          To decrypt a backup file, drag and drop the file's respective <i>metadata.sn.json</i> file here or select it
-          below.
+          <Trans
+            t={t}
+            i18nKey="localBackupSelectMetadataHelp"
+            components={{ metadata: <code dir="ltr">{FileBackupsConstantsV1.MetadataFileName}</code> }}
+          />
         </Text>
         <Button
           onClick={() => {
@@ -157,7 +164,7 @@ const BackupsDropZone: FunctionComponent<Props> = ({ application }) => {
               .catch(console.error)
           }}
         >
-          Select file
+          {t('localBackupSelectMetadata')}
         </Button>
       </>
     )
@@ -166,11 +173,11 @@ const BackupsDropZone: FunctionComponent<Props> = ({ application }) => {
   return (
     <>
       <PreferencesSegment>
-        {!decryptedFileItem && <Text>Attempting to decrypt metadata file...</Text>}
+        {!decryptedFileItem && <Text>{t('localBackupDecryptingMetadata')}</Text>}
 
         {decryptedFileItem && (
           <>
-            <Title>Backup Decryption</Title>
+            <Title>{t('localBackupDecryptTitle')}</Title>
 
             <EncryptionStatusItem
               status={decryptedFileItem.name}
@@ -182,14 +189,16 @@ const BackupsDropZone: FunctionComponent<Props> = ({ application }) => {
 
             <div className="flex items-center justify-between">
               <div>
-                <Subtitle>1. Choose related data file</Subtitle>
-                <Text className={`em mr-3 text-xs ${binaryFile ? 'success font-bold' : ''}`}>
-                  {droppedFile.file.uuid}/{FileBackupsConstantsV1.BinaryFileName}
+                <Subtitle>{t('localBackupChooseDataStep')}</Subtitle>
+                <Text className={`em me-3 text-xs ${binaryFile ? 'success font-bold' : ''}`}>
+                  <bdi dir="ltr">
+                    {droppedFile.file.uuid}/{FileBackupsConstantsV1.BinaryFileName}
+                  </bdi>
                 </Text>
               </div>
               <div>
                 <Button
-                  label="Choose"
+                  label={t('localBackupChooseData')}
                   className={'min-w-40 px-1 text-xs'}
                   onClick={chooseRelatedBinaryFile}
                   disabled={!!binaryFile}
@@ -200,18 +209,19 @@ const BackupsDropZone: FunctionComponent<Props> = ({ application }) => {
             <HorizontalSeparator classes={'mt-3 mb-3'} />
 
             <div className="flex items-center justify-between">
-              <Subtitle>2. Decrypt and save file to your computer</Subtitle>
+              <Subtitle>{t('localBackupSaveDataStep')}</Subtitle>
 
               <div>
                 <Button
-                  label={isSavingAsDecrypted ? undefined : 'Save'}
+                  label={isSavingAsDecrypted ? undefined : t('common:save')}
+                  aria-label={isSavingAsDecrypted ? t('localBackupSavingDecrypted') : t('common:save')}
                   className={'min-w-40 px-1 text-xs'}
                   onClick={downloadBinaryFileAsDecrypted}
                   disabled={isSavingAsDecrypted || !binaryFile}
                 >
                   {isSavingAsDecrypted && (
                     <div className="flex w-full justify-center">
-                      <Spinner className="h-5 w-5" />
+                      <Spinner label={t('localBackupSavingDecrypted')} className="h-5 w-5" />
                     </div>
                   )}
                 </Button>

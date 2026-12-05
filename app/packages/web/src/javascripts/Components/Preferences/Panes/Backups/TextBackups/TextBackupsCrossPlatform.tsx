@@ -3,6 +3,7 @@ import PreferencesGroup from '@/Components/Preferences/PreferencesComponents/Pre
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
 import { WebApplication } from '@/Application/WebApplication'
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import TextBackupsDesktop from './TextBackupsDesktop'
 
 type Props = {
@@ -10,6 +11,7 @@ type Props = {
 }
 
 const TextBackupsCrossPlatform = ({ application }: Props) => {
+  const { t } = useTranslation('settings')
   const fileBackupsService = useMemo(() => application.fileBackups, [application])
 
   return fileBackupsService ? (
@@ -18,9 +20,9 @@ const TextBackupsCrossPlatform = ({ application }: Props) => {
     <>
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>Automatic text backups</Title>
-          <Subtitle>Automatically save encrypted and decrypted backups of your note and tag data.</Subtitle>
-          <Text className="mt-3">To enable text backups, use the Standard Red Notes desktop application.</Text>
+          <Title>{t('localBackupEncryptedTextTitle')}</Title>
+          <Subtitle>{t('localBackupEncryptedTextHelp')}</Subtitle>
+          <Text className="mt-3">{t('localBackupDesktopRequired')}</Text>
         </PreferencesSegment>
       </PreferencesGroup>
     </>
