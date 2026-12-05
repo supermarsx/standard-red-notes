@@ -16,13 +16,13 @@
  * The gateway enforces a SYMMETRIC 512 KiB cap on ingress AND egress frames
  * (gateway.ts: `rawBytes > maxFrameBytes` closes the socket 1009 before a
  * frame is even parsed). A large SAVE therefore trips the INGRESS cap and
- * never reaches command execution at all -- it cannot be this script's
- * trigger. The trigger here is a large RESULT instead: a corpus is
- * pre-populated over plain HTTP (uncapped) BEFORE the socket opens, then a
- * tiny `SYNC_ITEMS` PULL command (`items: []`, no `sync_token`) asks for it
- * all back. The command frame sent is small; only the COMMITTED answer is
- * oversized, so this reaches the egress path (syncCommandHandler.ts `send()`)
- * and nothing else.
+ * never reaches command execution at all. Seed one large note over HTTP,
+ * then fetch it with a small `SYNC_ITEMS` command (`items: []`, no
+ * `sync_token`). Sync retrieval uses a soft page-byte budget, but always
+ * delivers the first item even when it exceeds that budget. One indivisible
+ * note therefore exercises the socket's oversized-result fallback without
+ * changing production pagination. This client doesn't enable result chunks,
+ * so it exercises the fallback used by legacy clients.
  *
  * The command digest is NOT `JSON.stringify(body)`. The gateway validates it
  * against `digestSyncCommandBody` (websocket-gateway/src/syncProtocol.ts) and
@@ -53,10 +53,8 @@
  *   yarn node e2e/sync-items-oversized.e2e.mjs --self-test
  *
  * Env: BASE, WS_BASE, ORIGIN, REQUIRE_GATEWAY, REQUIRE_SYNC_ITEMS,
- *      GATEWAY_HEALTH_PATH, OVERSIZED_ITEMS, OVERSIZED_ITEM_BYTES.
- *      OVERSIZED_ITEMS/OVERSIZED_ITEM_BYTES size the corpus pre-populated
- *      over HTTP before the pull -- NOT the WebSocket command, which stays
- *      small on purpose.
+ *      GATEWAY_HEALTH_PATH, OVERSIZED_ITEM_BYTES.
+ *      OVERSIZED_ITEM_BYTES is the byte size of the seed before base64 encoding.
  */
 import { WebSocket } from 'ws'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
@@ -71,18 +69,8 @@ const API = '20200115'
 const DEVICE_ID = 'e2e-oversized-' + randomUUID()
 
 const MAX_SYNC_FRAME_BYTES = 512 * 1024
-// Enough pre-existing items that pulling them ALL back in one PULL command
-// cannot fit one frame. Each note body is opaque ciphertext to the server, so
-// size is the only thing that matters. Well under the server's default
-// per-sync page size (300 items) and content-transfer budget (10 MB), so
-// nothing else clamps the pull short of the real trigger.
-const ITEM_BYTES = Number(process.env.OVERSIZED_ITEM_BYTES ?? '32768')
-const ITEM_COUNT = Number(process.env.OVERSIZED_ITEMS ?? '24')
-// The PULL command's requested page size. Comfortably above ITEM_COUNT so the
-// whole corpus comes back in the one page this script inspects, and well
-// under the server's default 300-item ceiling (GetItems clamps a larger ask
-// down to that ceiling itself).
-const PULL_LIMIT = Math.max(ITEM_COUNT, 200)
+// 448 KiB expands to about 597 KiB in base64, above the 512 KiB legacy frame cap.
+const ITEM_BYTES = Number(process.env.OVERSIZED_ITEM_BYTES ?? 448 * 1024)
 
 const sleep = (t) => new Promise((r) => setTimeout(r, t))
 
@@ -243,7 +231,7 @@ function operationsIncludeSyncItems(operations) {
   return Array.isArray(operations) && operations.includes('SYNC_ITEMS')
 }
 
-const isCommittedStatusAnswer = (frame) => frame.type !== 'ERROR' && frame.payload?.status === 'COMMITTED'
+const isCommittedStatusAnswer = (frame) => frame.type === 'STATUS' && frame.payload?.status === 'COMMITTED'
 const hasResultTooLargeCode = (frame) => frame.payload?.code === 'RESULT_TOO_LARGE'
 const omitsResultEntirely = (frame) => frame.payload?.result === undefined
 const matchesCommandIdentity = (frame, commandId, digest) => frame.commandId === commandId && frame.digest === digest
@@ -281,27 +269,28 @@ async function waitForFrame(state, predicate, timeoutMs = 30_000) {
 }
 
 /**
- * Pre-populate the account over plain HTTP -- no `x-sync-command-id`/
- * `-digest` headers, so this is NOT the durable-command path and is not
- * subject to the WebSocket lane's 512 KiB cap at all. This is what makes the
- * corpus possible: a real account with years of notes, or a bulk import,
- * looks exactly like this before it ever opens a realtime socket.
+ * Seed an ordinary note over HTTP before the durable pull. Its ciphertext
+ * can be too large for a legacy WebSocket frame.
  */
-async function seedExistingItems(accessToken, count) {
-  const items = Array.from({ length: count }, () => makeNote())
+async function seedExistingItem(accessToken) {
+  const item = makeNote()
+  const contentBytes = Buffer.byteLength(item.content, 'utf8')
+  if (contentBytes <= MAX_SYNC_FRAME_BYTES) {
+    throw new Error(`Seed note must exceed the legacy frame limit: ${contentBytes} <= ${MAX_SYNC_FRAME_BYTES}`)
+  }
   const r = await api('POST', '/v1/items', {
     token: accessToken,
-    body: { api: API, items, compute_integrity: false },
+    body: { api: API, items: [item], compute_integrity: false },
   })
   if (r.status !== 200) {
     throw new Error(`seed sync failed: ${r.status} ${r.text.slice(0, 300)}`)
   }
   const saved = r.json?.saved_items ?? []
-  check('the pre-populating HTTP sync saves every seed item', saved.length === count, {
+  check('the HTTP sync saves the large seed note', saved.length === 1 && saved[0].uuid === item.uuid, {
     saved: saved.length,
-    expected: count,
+    contentBytes,
   })
-  return items
+  return item
 }
 
 async function main() {
@@ -366,22 +355,11 @@ async function main() {
     process.exit(failures === 0 ? 0 : 1)
   }
 
-  // 3. Pre-populate a corpus over HTTP large enough that pulling it all back
-  //    cannot fit in one frame. This is the actual trigger for an oversized
-  //    RESULT -- an oversized REQUEST would hit the (separate, symmetric)
-  //    INGRESS cap and never reach this code at all.
-  const seedItems = await seedExistingItems(accessToken, ITEM_COUNT)
-  const seedContentBytes = seedItems.reduce((sum, item) => sum + Buffer.byteLength(item.content, 'utf8'), 0)
-  check(
-    'the pre-populated corpus is large enough that pulling it back cannot fit one frame',
-    seedContentBytes > MAX_SYNC_FRAME_BYTES,
-    { seedContentBytes, MAX_SYNC_FRAME_BYTES },
-  )
+  // 3. Seed one note whose ciphertext exceeds the legacy socket frame limit.
+  const seedItem = await seedExistingItem(accessToken)
 
-  // 4. A SMALL `SYNC_ITEMS` PULL command (`items: []`, no `sync_token`) whose
-  //    COMMITTED result -- the whole corpus pulled back -- cannot fit one
-  //    frame.
-  const pullBody = { api: API, items: [], limit: PULL_LIMIT, compute_integrity: false }
+  // 4. Pull the indivisible item using a command far below the ingress cap.
+  const pullBody = { api: API, items: [], limit: 1, compute_integrity: false }
   const digest = commandDigest(pullBody)
   const requestId = `req-${randomUUID()}`
   const commandId = `cmd-${randomUUID()}`
@@ -415,8 +393,7 @@ async function main() {
   // egress frame; an oversized INGRESS frame never reaches an app-level
   // frame at all -- the raw socket message is rejected and the connection is
   // closed 1009 before parsing).
-  check('the oversized answer is not an ERROR frame', answer.type !== 'ERROR', answer.payload?.code)
-  check('the answer reports COMMITTED', isCommittedStatusAnswer(answer), answer.payload?.status)
+  check('the answer is a COMMITTED STATUS frame', isCommittedStatusAnswer(answer), answer.payload?.status)
   check('the answer carries code RESULT_TOO_LARGE', hasResultTooLargeCode(answer), answer.payload?.code)
   check('the answer omits the result entirely', omitsResultEntirely(answer))
   check('the answer keeps the command identity', matchesCommandIdentity(answer, commandId, digest), {
@@ -443,14 +420,13 @@ async function main() {
     command: replay.json?.command,
   })
   const retrieved = replay.json?.retrieved_items ?? []
-  check('HTTP replay returns the whole pulled corpus', retrieved.length === ITEM_COUNT, {
-    returned: retrieved.length,
-    expected: ITEM_COUNT,
-  })
-  const retrievedUuids = new Set(retrieved.map((item) => item.uuid))
   check(
-    'every item pulled over the lane is present in the replay',
-    seedItems.every((item) => retrievedUuids.has(item.uuid)),
+    'HTTP replay returns the complete seed note',
+    retrieved.length === 1 && retrieved[0].uuid === seedItem.uuid && retrieved[0].content === seedItem.content,
+    {
+      returned: retrieved.length,
+      expected: 1,
+    },
   )
   // Idempotent: the journal answers the second replay with the same result.
   const again = await api('POST', '/v1/items', {
@@ -458,10 +434,14 @@ async function main() {
     body: pullBody,
     headers: { 'x-sync-command-id': commandId, 'x-sync-command-digest': digest },
   })
-  check('the replay is idempotent', again.status === 200 && (again.json?.retrieved_items ?? []).length === ITEM_COUNT, {
-    status: again.status,
-    returned: (again.json?.retrieved_items ?? []).length,
-  })
+  check(
+    'the replay is idempotent',
+    again.status === 200 && canonicalSyncJson(again.json) === canonicalSyncJson(replay.json),
+    {
+      status: again.status,
+      returned: (again.json?.retrieved_items ?? []).length,
+    },
+  )
 
   socket.ws.close(1000)
   console.log(failures === 0 ? '\nE2E PASSED' : `\nE2E FAILED (${failures})`)
@@ -525,6 +505,12 @@ function selfTestOversizedAnswerShape() {
 
   const badError = { type: 'ERROR', commandId, digest, payload: { code: 'RESULT_TOO_LARGE' } }
   check('bad frame (ERROR type) is rejected as a COMMITTED answer', !isCommittedStatusAnswer(badError))
+
+  const inlineCommit = { type: 'COMMITTED', commandId, digest, payload: { status: 'COMMITTED' } }
+  check(
+    'an inline COMMITTED frame does not satisfy the oversized fallback contract',
+    !isCommittedStatusAnswer(inlineCommit),
+  )
 
   const badHasResult = {
     type: 'STATUS',
