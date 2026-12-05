@@ -70,6 +70,7 @@ import { adminAiConfiguration } from './adminAiConfiguration'
 import { deviceStorageItems } from './deviceStorageItems'
 import { caldavTokenSettings } from './caldavTokenSettings'
 import { accountProfile } from './accountProfile'
+import { accountRecovery } from './accountRecovery'
 import { homeWorkspace } from './homeWorkspace'
 
 const settings = {
@@ -78,6 +79,7 @@ const settings = {
   ...shortcutSettingsDetails,
   ...appPasswordSettings,
   ...accountProfile,
+  ...accountRecovery,
   ...homeWorkspace,
   ...passkeySecurity,
   ...totpSettings,

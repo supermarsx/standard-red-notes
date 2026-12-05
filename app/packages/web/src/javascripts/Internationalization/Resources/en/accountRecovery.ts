@@ -1,0 +1,40 @@
+export const accountRecovery = {
+  accountRecoveryTitle: 'Account recovery',
+  accountRecoveryDescription:
+    'Account recovery is optional and off by default. When you enable it, the server stores only recovery data encrypted on your device. Your recovery code is the only key to that data and is never sent to the server.',
+  accountRecoveryRiskTitle: 'Understand the risks',
+  accountRecoveryRiskDescription:
+    'Anyone who obtains your recovery code can retrieve and decrypt your stored account keys. Multi-factor authentication still protects server sign-in. A copied code can decrypt the keys offline. Keep separate, tested backups too.',
+  accountRecoveryLegacyTitle: 'Legacy recovery data found',
+  accountRecoveryLegacyDescription:
+    'The current recovery process cannot use this older format. You can delete it without affecting your notes or password.',
+  accountRecoveryPassword: 'Current account password',
+  accountRecoveryPasswordRequired: 'Enter your current account password.',
+  accountRecoveryIncorrectPassword: 'The account password is incorrect.',
+  accountRecoveryUnsafeKeys: 'The active account keys cannot be safely stored for recovery.',
+  accountRecoveryDeleteLegacy: 'Delete legacy recovery data',
+  accountRecoveryDeleteLegacyTitle: 'Delete legacy recovery data?',
+  accountRecoveryDeleteWarning:
+    'This permanently deletes the recovery data stored on the server. All previously issued account recovery codes will stop working.',
+  accountRecoveryEnabled: 'Account recovery is enabled',
+  accountRecoveryDisabled: 'Account recovery is disabled',
+  accountRecoveryEnable: 'Enable account recovery',
+  accountRecoveryEnableInstructions: 'Enter your current account password to create a one-time recovery code.',
+  accountRecoveryReplaceCode: 'Replace recovery code',
+  accountRecoveryReplaceWarning: 'Replacing the code immediately invalidates the previous code.',
+  accountRecoveryDisable: 'Disable account recovery',
+  accountRecoveryDisableTitle: 'Disable account recovery?',
+  accountRecoveryStatusFailed: 'Could not check the account recovery status.',
+  accountRecoveryEnableFailed: 'Could not enable account recovery.',
+  accountRecoveryDisableFailed: 'Could not disable account recovery.',
+  accountRecoverySaveCode: 'Save your new account recovery code',
+  accountRecoveryCodeShownOnce: 'This code is shown once',
+  accountRecoveryCodeWarning:
+    'Save the code in a secure password manager or offline location. The code can decrypt your account keys. Multi-factor authentication is still required for server sign-in. Protect the code and the computer where you use it.',
+  accountRecoveryNewCode: 'New account recovery code',
+  accountRecoveryCopyCode: 'Copy recovery code',
+  accountRecoveryCodeSaved: 'I saved this recovery code somewhere secure',
+  accountRecoveryFinish: 'Finish',
+  accountRecoveryCodeCopied: 'Account recovery code copied.',
+  accountRecoveryCopyFailed: 'Could not copy the recovery code. Select and save it manually.',
+}

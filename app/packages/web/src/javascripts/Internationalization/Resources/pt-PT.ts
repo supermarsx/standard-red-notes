@@ -87,6 +87,7 @@ import totpSettings from './pt-PT/totpSettings'
 import inviteSettings from './pt-PT/inviteSettings'
 import recentNotesSettings from './pt-PT/recentNotesSettings'
 import { accountProfile } from './pt-PT/accountProfile'
+import { accountRecovery } from './pt-PT/accountRecovery'
 import { homeWorkspace } from './pt-PT/homeWorkspace'
 import webhookSettings from './pt-PT/webhookSettings'
 import mcpTokenSettings from './pt-PT/mcpTokenSettings'
@@ -230,6 +231,7 @@ const ptPT: LocaleResource = {
     ...shortcutSettingsDetails,
     ...appPasswordSettings,
     ...accountProfile,
+    ...accountRecovery,
     ...homeWorkspace,
     ...passkeySecurity,
     ...totpSettings,
