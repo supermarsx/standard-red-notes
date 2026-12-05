@@ -55,7 +55,7 @@ const General: FunctionComponent = () => {
       icon: 'pencil',
       content: (
         <>
-          <div className="grid grid-cols-1 items-start gap-x-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-x-6 @min-[64rem]/settings-pane:grid-cols-2">
             <Defaults application={application} />
             <NewNoteDefaults />
             {/*
@@ -70,14 +70,14 @@ const General: FunctionComponent = () => {
             <EditorBehavior />
             <MermaidSourceHighlighting application={application} />
             <CommentsPreferences />
-            <div className="xl:col-span-2">
+            <div className="col-span-full">
               <EditorViewDefaults />
             </div>
-            <div className="xl:col-span-2">
+            <div className="col-span-full">
               <PageLayoutDefaults />
             </div>
             <Spellcheck application={application} />
-            <div className="xl:col-span-2">
+            <div className="col-span-full">
               <SmartViews application={application} featuresController={application.featuresController} />
             </div>
           </div>
@@ -117,7 +117,7 @@ const General: FunctionComponent = () => {
   ]
 
   return (
-    <PreferencesPane>
+    <PreferencesPane twoColumnLayout={tabState.activeTab === 'editor'}>
       <PreferencesSubtabs state={tabState} tabs={tabs} />
     </PreferencesPane>
   )

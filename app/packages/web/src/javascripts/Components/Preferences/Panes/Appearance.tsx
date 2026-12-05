@@ -57,7 +57,7 @@ const Appearance: FunctionComponent<Props> = ({ application }) => {
           </div>
         </PreferencesSegment>
       </PreferencesGroup>
-      <div className="grid grid-cols-1 items-start gap-x-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-x-6 @min-[64rem]/settings-pane:grid-cols-2">
         <InterfaceScale />
         <LoadingPreferences />
         <NoteCovers application={application} />
@@ -83,7 +83,7 @@ const Appearance: FunctionComponent<Props> = ({ application }) => {
   ]
 
   return (
-    <PreferencesPane>
+    <PreferencesPane twoColumnLayout={tabState.activeTab === 'appearance'}>
       <PreferencesSubtabs state={tabState} tabs={tabs} />
     </PreferencesPane>
   )
