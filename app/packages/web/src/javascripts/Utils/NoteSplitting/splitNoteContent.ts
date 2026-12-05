@@ -2,11 +2,14 @@ import { NoteType } from '@standardnotes/snjs'
 import { extractPlaintextFromNoteText } from '@/Utils/NoteStats'
 
 export type SplitMode = 'headings' | 'hr' | 'delimiter'
+type FallbackTitle = (partNumber: number) => string
 
 export type SplitNoteOptions = {
   mode: SplitMode
   /** Required (and used) only when `mode === 'delimiter'`. */
   delimiter?: string
+  /** Localized title for a part that has no usable authored title. */
+  fallbackTitle?: FallbackTitle
   /**
    * The note's type. Super notes have their plaintext extracted before
    * splitting (see {@link splitNoteContent}); plain notes are split as-is.
@@ -34,7 +37,7 @@ const THEMATIC_BREAK_REGEX = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/
  * with any leading Markdown heading markers stripped. Falls back to
  * `Part N` when there is no usable first line.
  */
-function deriveTitle(content: string, partNumber: number): string {
+function deriveTitle(content: string): string | undefined {
   const nonEmptyLines = content
     .split('\n')
     .map((line) => line.trim())
@@ -50,7 +53,7 @@ function deriveTitle(content: string, partNumber: number): string {
     // An empty heading (e.g. "# ") yields no title; fall through to the next line.
   }
 
-  return `Part ${partNumber}`
+  return undefined
 }
 
 /**
@@ -59,7 +62,7 @@ function deriveTitle(content: string, partNumber: number): string {
  * from the corresponding entry (the heading text) rather than the first line;
  * a `null`/empty entry falls back to first-line derivation.
  */
-function buildParts(sections: string[], headingTitles?: (string | null)[]): NotePart[] {
+function buildParts(sections: string[], fallbackTitle: FallbackTitle, headingTitles?: (string | null)[]): NotePart[] {
   const parts: NotePart[] = []
 
   sections.forEach((section, index) => {
@@ -70,7 +73,7 @@ function buildParts(sections: string[], headingTitles?: (string | null)[]): Note
 
     const partNumber = parts.length + 1
     const explicitTitle = headingTitles?.[index]?.trim()
-    const title = explicitTitle && explicitTitle.length > 0 ? explicitTitle : deriveTitle(content, partNumber)
+    const title = explicitTitle || deriveTitle(content) || fallbackTitle(partNumber)
 
     parts.push({ title, content })
   })
@@ -78,7 +81,7 @@ function buildParts(sections: string[], headingTitles?: (string | null)[]): Note
   return parts
 }
 
-function splitByHeadings(text: string): NotePart[] {
+function splitByHeadings(text: string, fallbackTitle: FallbackTitle): NotePart[] {
   const lines = text.split('\n')
 
   const sections: string[] = []
@@ -112,10 +115,10 @@ function splitByHeadings(text: string): NotePart[] {
   }
   flush()
 
-  return buildParts(sections, titles)
+  return buildParts(sections, fallbackTitle, titles)
 }
 
-function splitByThematicBreak(text: string): NotePart[] {
+function splitByThematicBreak(text: string, fallbackTitle: FallbackTitle): NotePart[] {
   const lines = text.split('\n')
   const sections: string[] = []
   let currentLines: string[] = []
@@ -130,13 +133,13 @@ function splitByThematicBreak(text: string): NotePart[] {
   }
   sections.push(currentLines.join('\n'))
 
-  return buildParts(sections)
+  return buildParts(sections, fallbackTitle)
 }
 
-function splitByDelimiter(text: string, delimiter: string): NotePart[] {
+function splitByDelimiter(text: string, delimiter: string, fallbackTitle: FallbackTitle): NotePart[] {
   // A literal string split (not a regex) so users can paste any delimiter.
   const sections = text.split(delimiter)
-  return buildParts(sections)
+  return buildParts(sections, fallbackTitle)
 }
 
 /**
@@ -160,25 +163,26 @@ function splitByDelimiter(text: string, delimiter: string): NotePart[] {
  */
 export function splitNoteContent(text: string, options: SplitNoteOptions): NotePart[] {
   const plaintext = extractPlaintextFromNoteText(text ?? '', options.noteType)
+  const fallbackTitle = options.fallbackTitle ?? ((partNumber: number) => `Part ${partNumber}`)
 
   // Normalize line endings so our line-oriented regexes are predictable.
   const normalized = plaintext.replace(/\r\n?/g, '\n')
 
   switch (options.mode) {
     case 'headings':
-      return splitByHeadings(normalized)
+      return splitByHeadings(normalized, fallbackTitle)
     case 'hr':
-      return splitByThematicBreak(normalized)
+      return splitByThematicBreak(normalized, fallbackTitle)
     case 'delimiter': {
       const delimiter = options.delimiter ?? ''
       if (delimiter.length === 0) {
         // No delimiter to split on: treat the whole note as a single part so
         // the caller can report "nothing to split on".
-        return buildParts([normalized])
+        return buildParts([normalized], fallbackTitle)
       }
-      return splitByDelimiter(normalized, delimiter)
+      return splitByDelimiter(normalized, delimiter, fallbackTitle)
     }
     default:
-      return buildParts([normalized])
+      return buildParts([normalized], fallbackTitle)
   }
 }

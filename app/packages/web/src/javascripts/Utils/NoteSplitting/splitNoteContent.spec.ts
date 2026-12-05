@@ -45,6 +45,20 @@ describe('splitNoteContent', () => {
       expect(parts).toEqual([{ title: 'body line', content: '# \nbody line' }])
     })
 
+    it('uses the localized fallback only for parts with no usable authored title', () => {
+      const fallbackTitle = jest.fn((part) => `Parte ${part}`)
+      const parts = splitNoteContent('#\n# Part 1\nOriginal text', {
+        mode: 'headings',
+        noteType: NoteType.Plain,
+        fallbackTitle,
+      })
+      expect(parts).toEqual([
+        { title: 'Parte 1', content: '#' },
+        { title: 'Part 1', content: '# Part 1\nOriginal text' },
+      ])
+      expect(fallbackTitle).toHaveBeenCalledTimes(1)
+    })
+
     it('returns a single part when there are no headings', () => {
       const text = 'just some text\nwith no headings'
 

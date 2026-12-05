@@ -3,6 +3,7 @@ import kanbanEditor from './pt-PT/kanbanEditor'
 import achievementSettings from './pt-PT/achievementSettings'
 import notificationCopy from './pt-PT/notificationCopy'
 import linkedItems from './pt-PT/linkedItems'
+import splitNote from './pt-PT/splitNote'
 import achievementCatalog from './pt-PT/achievementCatalog'
 import survivorSwitchDetails from './pt-PT/survivorSwitchDetails'
 import documentationChrome from './pt-PT/documentationChrome'
@@ -1562,6 +1563,7 @@ const ptPT: LocaleResource = {
   },
   notes: {
     ...linkedItems,
+    ...splitNote,
     ...templatesView,
     ...notesAndFolders,
     ...noteTypeGroups,

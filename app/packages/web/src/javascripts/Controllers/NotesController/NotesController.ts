@@ -1934,12 +1934,16 @@ export class NotesController
       linkParts: boolean
     },
   ): Promise<SNNote[]> {
-    const parts = this.previewSplitNote(note, { mode: options.mode, delimiter: options.delimiter })
+    const parts = this.previewSplitNote(note, {
+      mode: options.mode,
+      delimiter: options.delimiter,
+      fallbackTitle: (count) => i18n.t('notes:splitNoteFallbackTitle', { count }),
+    })
 
     if (parts.length < 2) {
       addToast({
         type: ToastType.Regular,
-        message: 'There was nothing to split this note on.',
+        message: i18n.t('notes:splitNoteNoMatch'),
       })
       return []
     }
@@ -1994,7 +1998,7 @@ export class NotesController
 
     addToast({
       type: ToastType.Success,
-      message: `Split note into ${createdNotes.length} ${pluralize(createdNotes.length, 'note', 'notes')}.`,
+      message: i18n.t('notes:splitNoteComplete', { count: createdNotes.length }),
     })
 
     return createdNotes

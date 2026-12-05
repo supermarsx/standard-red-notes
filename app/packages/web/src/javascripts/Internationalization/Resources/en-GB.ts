@@ -86,6 +86,7 @@ const enGB: typeof en = {
   },
   notes: {
     ...en.notes,
+    splitNoteTrashWarning: 'The original note will be moved to the Bin.',
     smartViewHintTrashed: 'Whether the note is in the bin',
     smartViewOutsideTrash: 'Notes outside the bin containing “{{topic}}”',
     smartViewOutsideTrashHint: 'Find notes outside the bin whose text contains the given word.',
