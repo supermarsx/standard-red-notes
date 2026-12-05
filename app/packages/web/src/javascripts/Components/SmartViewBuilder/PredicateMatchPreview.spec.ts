@@ -43,8 +43,8 @@ describe('PredicateMatchPreview', () => {
       expect(result.status).toBe('ok')
       expect(result.count).toBe(2)
       expect(result.sampleTitles).toContain('Alpha')
-      // Empty titles are shown as a friendly placeholder.
-      expect(result.sampleTitles).toContain('Untitled')
+      // The view localizes only missing titles, preserving user content.
+      expect(result.sampleTitles).toContain(null)
     })
 
     it('reports an error status (never throws) for an undefined predicate', () => {

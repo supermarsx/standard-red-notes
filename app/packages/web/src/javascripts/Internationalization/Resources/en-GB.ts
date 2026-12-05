@@ -66,6 +66,9 @@ const enGB: typeof en = {
   },
   notes: {
     ...en.notes,
+    smartViewHintTrashed: 'Whether the note is in the bin',
+    smartViewOutsideTrash: 'Notes outside the bin containing “{{topic}}”',
+    smartViewOutsideTrashHint: 'Find notes outside the bin whose text contains the given word.',
     noteTypePickerRichTextDescription: 'Format text, add tables and lists, or customise font sizes and colours.',
     noteTypePickerMarkdownMathDescription:
       'A split-pane Markdown editor with synchronised scrolling, LaTeX support, and syntax highlighting.',

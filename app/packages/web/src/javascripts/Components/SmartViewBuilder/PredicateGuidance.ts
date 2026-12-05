@@ -6,14 +6,10 @@ import { predicateFromJson, PredicateJsonForm } from '@standardnotes/snjs'
  * parse with the real `predicateFromJson` parser (see PredicateGuidance.spec.ts).
  */
 export type PredicatePreset = {
-  label: string
-  description: string
+  labelKey: string
+  descriptionKey: string
+  topic?: string
   predicate: PredicateJsonForm
-  /**
-   * Optional smart-view title suggested when this preset is applied as a
-   * quick-start template. Defaults to `label` when omitted.
-   */
-  title?: string
 }
 
 /**
@@ -22,8 +18,8 @@ export type PredicatePreset = {
  */
 export const getPredicatePresets = (exampleTagTitle = 'todo'): PredicatePreset[] => [
   {
-    label: 'Notes with no topics',
-    description: 'Matches notes that have not been assigned any topics.',
+    labelKey: 'smartViewNoTopics',
+    descriptionKey: 'navigation:untagged',
     predicate: {
       keypath: 'tags',
       operator: 'includes',
@@ -35,8 +31,8 @@ export const getPredicatePresets = (exampleTagTitle = 'todo'): PredicatePreset[]
     },
   },
   {
-    label: 'Pinned notes',
-    description: 'Matches notes that are pinned.',
+    labelKey: 'smartViewPinned',
+    descriptionKey: 'smartViewHintPinned',
     predicate: {
       keypath: 'pinned',
       operator: '=',
@@ -44,8 +40,8 @@ export const getPredicatePresets = (exampleTagTitle = 'todo'): PredicatePreset[]
     },
   },
   {
-    label: 'Starred notes',
-    description: 'Matches notes that are starred.',
+    labelKey: 'smartViewStarred',
+    descriptionKey: 'smartViewHintStarred',
     predicate: {
       keypath: 'starred',
       operator: '=',
@@ -53,8 +49,8 @@ export const getPredicatePresets = (exampleTagTitle = 'todo'): PredicatePreset[]
     },
   },
   {
-    label: 'Modified in the last 7 days',
-    description: 'Matches notes you have edited within the past week.',
+    labelKey: 'smartViewEditedWeek',
+    descriptionKey: 'smartViewHintModified',
     predicate: {
       keypath: 'userModifiedDate',
       operator: '>',
@@ -62,8 +58,9 @@ export const getPredicatePresets = (exampleTagTitle = 'todo'): PredicatePreset[]
     },
   },
   {
-    label: `Notes with topic "${exampleTagTitle}"`,
-    description: 'Matches notes that have the given topic. Replace the value with your own topic name.',
+    labelKey: 'smartViewWithTopic',
+    descriptionKey: 'smartViewWithTopicHint',
+    topic: exampleTagTitle,
     predicate: {
       keypath: 'tags',
       operator: 'includes',
@@ -75,8 +72,9 @@ export const getPredicatePresets = (exampleTagTitle = 'todo'): PredicatePreset[]
     },
   },
   {
-    label: `Untrashed notes containing "${exampleTagTitle}"`,
-    description: 'Matches notes that are not in the trash and whose text contains the given word.',
+    labelKey: 'smartViewOutsideTrash',
+    descriptionKey: 'smartViewOutsideTrashHint',
+    topic: exampleTagTitle,
     predicate: {
       operator: 'and',
       value: [
@@ -94,8 +92,8 @@ export const getPredicatePresets = (exampleTagTitle = 'todo'): PredicatePreset[]
     },
   },
   {
-    label: 'Long notes (over 1000 characters)',
-    description: 'Matches notes whose text is longer than 1000 characters.',
+    labelKey: 'smartViewLong',
+    descriptionKey: 'smartViewHintTextLength',
     predicate: {
       keypath: 'text.length',
       operator: '>',
@@ -103,8 +101,8 @@ export const getPredicatePresets = (exampleTagTitle = 'todo'): PredicatePreset[]
     },
   },
   {
-    label: 'Protected notes',
-    description: 'Matches notes that are protected.',
+    labelKey: 'smartViewProtected',
+    descriptionKey: 'smartViewHintProtected',
     predicate: {
       keypath: 'protected',
       operator: '=',
@@ -112,8 +110,8 @@ export const getPredicatePresets = (exampleTagTitle = 'todo'): PredicatePreset[]
     },
   },
   {
-    label: 'Archived notes',
-    description: 'Matches notes that have been archived.',
+    labelKey: 'smartViewArchived',
+    descriptionKey: 'smartViewHintArchived',
     predicate: {
       keypath: 'archived',
       operator: '=',
@@ -121,8 +119,8 @@ export const getPredicatePresets = (exampleTagTitle = 'todo'): PredicatePreset[]
     },
   },
   {
-    label: 'Notes edited today',
-    description: 'Matches notes you have edited within the last day.',
+    labelKey: 'smartViewEditedToday',
+    descriptionKey: 'smartViewHintModified',
     predicate: {
       keypath: 'userModifiedDate',
       operator: '>',
@@ -136,7 +134,13 @@ export const presetToJsonString = (preset: PredicatePreset): string => JSON.stri
 export type PredicateValidationResult = {
   isValid: boolean
   /** A user-facing explanation of why the predicate is invalid, when applicable. */
-  error?: string
+  errorKey?:
+    | 'smartViewErrorEmpty'
+    | 'smartViewErrorJson'
+    | 'smartViewErrorArray'
+    | 'smartViewErrorObject'
+    | 'smartViewErrorOperator'
+    | 'smartViewErrorParse'
 }
 
 /**
@@ -147,7 +151,7 @@ export type PredicateValidationResult = {
  */
 export const validatePredicateJsonString = (rawJson: string | undefined): PredicateValidationResult => {
   if (!rawJson || rawJson.trim().length === 0) {
-    return { isValid: false, error: 'Enter a predicate to define which notes this smart view should match.' }
+    return { isValid: false, errorKey: 'smartViewErrorEmpty' }
   }
 
   let parsed: unknown
@@ -156,42 +160,38 @@ export const validatePredicateJsonString = (rawJson: string | undefined): Predic
   } catch {
     return {
       isValid: false,
-      error: 'This is not valid JSON. Check for missing quotes, commas, or braces.',
+      errorKey: 'smartViewErrorJson',
     }
   }
 
   if (Array.isArray(parsed)) {
     return {
       isValid: false,
-      error: 'A predicate must be a JSON object with "keypath", "operator", and "value" fields, not an array.',
+      errorKey: 'smartViewErrorArray',
     }
   }
 
   if (typeof parsed !== 'object' || parsed === null) {
     return {
       isValid: false,
-      error: 'A predicate must be a JSON object with "operator" and "value" fields.',
+      errorKey: 'smartViewErrorObject',
     }
   }
 
   if (!('operator' in parsed)) {
     return {
       isValid: false,
-      error: 'The predicate is missing an "operator" field (for example "=", "includes", "and", or "not").',
+      errorKey: 'smartViewErrorOperator',
     }
   }
 
   try {
     const predicate = predicateFromJson(parsed as PredicateJsonForm)
     if (!predicate) {
-      return { isValid: false, error: 'This predicate could not be parsed. Double check the fields and try again.' }
+      return { isValid: false, errorKey: 'smartViewErrorParse' }
     }
     return { isValid: true }
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown error'
-    return {
-      isValid: false,
-      error: `This predicate could not be parsed: ${message}`,
-    }
+  } catch {
+    return { isValid: false, errorKey: 'smartViewErrorParse' }
   }
 }

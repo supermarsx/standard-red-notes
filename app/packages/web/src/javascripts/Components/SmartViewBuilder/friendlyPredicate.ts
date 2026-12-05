@@ -1,5 +1,5 @@
 import { PredicateJsonForm, PredicateOperator } from '@standardnotes/snjs'
-import { PredicateKeypath, PredicateKeypathLabels, PredicateKeypathTypes } from './PredicateKeypaths'
+import { PredicateKeypath, predicateFieldLabelKeys, PredicateKeypathTypes } from './PredicateKeypaths'
 
 /**
  * Pure, side-effect-free helpers that translate the low-level predicate model
@@ -20,75 +20,64 @@ export type PredicateFieldType = (typeof PredicateKeypathTypes)[PredicateKeypath
 
 export type FieldOption = {
   keypath: PredicateKeypath
-  label: string
-  description: string
+  labelKey: string
+  descriptionKey: string
 }
 
 export type FieldGroup = {
-  label: string
+  labelKey: string
   fields: FieldOption[]
 }
 
 /** Short, plain-language explanation of what each field means. */
-const FieldDescriptions: { [k in PredicateKeypath]: string } = {
-  title: 'The note or file title',
-  text: 'The full body text of the note',
-  pinned: 'Whether the note is pinned to the top',
-  starred: 'Whether the note is starred',
-  archived: 'Whether the note is archived',
-  protected: 'Whether the note is protected (needs auth to view)',
-  trashed: 'Whether the note is in the trash',
-  locked: 'Whether the note is locked from editing',
-  created_at: 'The date the note was created',
-  userModifiedDate: 'The date you last edited the note',
-  serverUpdatedAt: 'The date the note last synced to the server',
-  noteType: 'The kind of note (Plain, Super, Markdown, etc.)',
-  editorIdentifier: 'The specific editor assigned to the note',
-  'title.length': 'The number of characters in the title',
-  'text.length': 'The number of characters in the body text',
-  conflict_of: 'Whether the note is a conflicted copy of another note',
-  hidePreview: 'Whether the note preview is hidden in the list',
-  spellcheck: 'Whether spellcheck is enabled for the note',
+const fieldDescriptionKeys: { [k in PredicateKeypath]: string } = {
+  title: 'smartViewHintTitle',
+  text: 'smartViewHintText',
+  pinned: 'smartViewHintPinned',
+  starred: 'smartViewHintStarred',
+  archived: 'smartViewHintArchived',
+  protected: 'smartViewHintProtected',
+  trashed: 'smartViewHintTrashed',
+  locked: 'smartViewHintLocked',
+  created_at: 'smartViewHintCreated',
+  userModifiedDate: 'smartViewHintModified',
+  serverUpdatedAt: 'smartViewHintSynced',
+  noteType: 'smartViewHintType',
+  editorIdentifier: 'smartViewHintEditor',
+  'title.length': 'smartViewHintTitleLength',
+  'text.length': 'smartViewHintTextLength',
+  conflict_of: 'smartViewHintConflict',
+  hidePreview: 'smartViewHintPreview',
+  spellcheck: 'smartViewHintSpell',
 }
 
 /** Ordered category groups shown as <optgroup>s in the field picker. */
-const FIELD_GROUPS: { label: string; keypaths: PredicateKeypath[] }[] = [
-  { label: 'Content', keypaths: ['title', 'text'] },
-  { label: 'Status', keypaths: ['pinned', 'starred', 'archived', 'protected', 'trashed', 'locked'] },
-  { label: 'Dates', keypaths: ['created_at', 'userModifiedDate', 'serverUpdatedAt'] },
-  { label: 'Type', keypaths: ['noteType', 'editorIdentifier'] },
-  { label: 'Advanced', keypaths: ['title.length', 'text.length', 'conflict_of', 'hidePreview', 'spellcheck'] },
+const FIELD_GROUPS: { labelKey: string; keypaths: PredicateKeypath[] }[] = [
+  { labelKey: 'smartViewContent', keypaths: ['title', 'text'] },
+  { labelKey: 'search:statusLabel', keypaths: ['pinned', 'starred', 'archived', 'protected', 'trashed', 'locked'] },
+  { labelKey: 'smartViewDates', keypaths: ['created_at', 'userModifiedDate', 'serverUpdatedAt'] },
+  { labelKey: 'researchLibraryType', keypaths: ['noteType', 'editorIdentifier'] },
+  {
+    labelKey: 'smartViewAdvanced',
+    keypaths: ['title.length', 'text.length', 'conflict_of', 'hidePreview', 'spellcheck'],
+  },
 ]
 
 export const getFieldGroups = (): FieldGroup[] =>
   FIELD_GROUPS.map((group) => ({
-    label: group.label,
+    labelKey: group.labelKey,
     fields: group.keypaths.map((keypath) => ({
       keypath,
-      label: PredicateKeypathLabels[keypath],
-      description: FieldDescriptions[keypath],
+      labelKey: predicateFieldLabelKeys[keypath],
+      descriptionKey: fieldDescriptionKeys[keypath],
     })),
   }))
 
-export const getFieldDescription = (keypath: PredicateKeypath): string => FieldDescriptions[keypath] ?? ''
+export const getFieldDescriptionKey = (keypath: PredicateKeypath): string => fieldDescriptionKeys[keypath] ?? ''
 
 /* -------------------------------------------------------------------------- */
 /* Boolean fields rendered as a plain statement + Yes/No control              */
 /* -------------------------------------------------------------------------- */
-
-const BooleanStatements: Partial<{ [k in PredicateKeypath]: string }> = {
-  pinned: 'Is pinned',
-  starred: 'Is starred',
-  archived: 'Is archived',
-  protected: 'Is protected',
-  trashed: 'Is in the trash',
-  locked: 'Is locked',
-  hidePreview: 'Hides its preview',
-  spellcheck: 'Has spellcheck on',
-}
-
-export const booleanStatementLabel = (keypath: PredicateKeypath): string =>
-  BooleanStatements[keypath] ?? PredicateKeypathLabels[keypath]
 
 /** Normalizes a stored predicate value (boolean or "true"/"false") to a boolean. */
 export const booleanValueIsTrue = (value: unknown): boolean => value === true || value === 'true'
@@ -99,46 +88,44 @@ export const booleanValueIsTrue = (value: unknown): boolean => value === true ||
 
 export type FriendlyOperator = {
   operator: PredicateOperator
-  label: string
-  /** Optional longer explanation, e.g. for the advanced regex option. */
-  hint?: string
+  labelKey: string
 }
 
 /**
  * Maps the raw operator symbols to human phrases appropriate for the field
  * type. Raw symbols ("=", ">", "includes") are never surfaced in the guided
  * path. Booleans and dates use dedicated controls, so they are handled
- * separately (see booleanStatementLabel and the date helpers below).
+ * separately.
  */
 export const friendlyOperatorsForType = (type: PredicateFieldType): FriendlyOperator[] => {
   switch (type) {
     case 'string':
       return [
-        { operator: 'includes', label: 'contains' },
-        { operator: '=', label: 'is exactly' },
-        { operator: 'startsWith', label: 'starts with' },
-        { operator: '!=', label: 'is not' },
-        { operator: 'matches', label: 'matches (regex, advanced)', hint: 'Matches a regular expression' },
+        { operator: 'includes', labelKey: 'smartViewContains' },
+        { operator: '=', labelKey: 'smartViewExact' },
+        { operator: 'startsWith', labelKey: 'smartViewStarts' },
+        { operator: '!=', labelKey: 'smartViewIsNot' },
+        { operator: 'matches', labelKey: 'smartViewRegex' },
       ]
     case 'number':
       return [
-        { operator: '>', label: 'is more than' },
-        { operator: '<', label: 'is less than' },
-        { operator: '=', label: 'equals' },
+        { operator: '>', labelKey: 'smartViewMore' },
+        { operator: '<', labelKey: 'smartViewLess' },
+        { operator: '=', labelKey: 'smartViewEquals' },
       ]
     case 'noteType':
     case 'editorIdentifier':
       return [
-        { operator: '=', label: 'is' },
-        { operator: '!=', label: 'is not' },
+        { operator: '=', labelKey: 'smartViewIs' },
+        { operator: '!=', labelKey: 'smartViewIsNot' },
       ]
     case 'date':
       return [
-        { operator: '>', label: 'is after' },
-        { operator: '<', label: 'is before' },
+        { operator: '>', labelKey: 'smartViewAfter' },
+        { operator: '<', labelKey: 'smartViewBefore' },
       ]
     case 'boolean':
-      return [{ operator: '=', label: 'is' }]
+      return [{ operator: '=', labelKey: 'smartViewIs' }]
   }
 }
 
@@ -158,16 +145,17 @@ export const defaultOperatorForType = (type: PredicateFieldType): PredicateOpera
  */
 export type RelativeDateOption = {
   id: string
-  label: string
+  labelKey: string
+  days?: number
   value: string
 }
 
 export const RelativeDateOptions: RelativeDateOption[] = [
-  { id: 'today', label: 'Today', value: '1.days.ago' },
-  { id: 'last7', label: 'In the last 7 days', value: '7.days.ago' },
-  { id: 'last30', label: 'In the last 30 days', value: '30.days.ago' },
-  { id: 'last90', label: 'In the last 90 days', value: '90.days.ago' },
-  { id: 'thisYear', label: 'In the last year', value: '1.years.ago' },
+  { id: 'today', labelKey: 'smartViewToday', value: '1.days.ago' },
+  { id: 'last7', labelKey: 'smartViewDays', days: 7, value: '7.days.ago' },
+  { id: 'last30', labelKey: 'smartViewDays', days: 30, value: '30.days.ago' },
+  { id: 'last90', labelKey: 'smartViewDays', days: 90, value: '90.days.ago' },
+  { id: 'thisYear', labelKey: 'smartViewYear', value: '1.years.ago' },
 ]
 
 export const DEFAULT_RELATIVE_DATE_VALUE = '7.days.ago'

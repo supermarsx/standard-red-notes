@@ -1,7 +1,6 @@
 import { predicateFromJson } from '@standardnotes/snjs'
-import { PredicateKeypath, PredicateKeypathTypes } from './PredicateKeypaths'
+import { PredicateKeypath, predicateFieldLabelKeys, PredicateKeypathTypes } from './PredicateKeypaths'
 import {
-  booleanStatementLabel,
   booleanValueIsTrue,
   dateModeFromPredicate,
   defaultOperatorForType,
@@ -19,7 +18,13 @@ describe('friendlyPredicate', () => {
     const groups = getFieldGroups()
 
     it('groups fields into human categories', () => {
-      expect(groups.map((group) => group.label)).toEqual(['Content', 'Status', 'Dates', 'Type', 'Advanced'])
+      expect(groups.map((group) => group.labelKey)).toEqual([
+        'smartViewContent',
+        'search:statusLabel',
+        'smartViewDates',
+        'researchLibraryType',
+        'smartViewAdvanced',
+      ])
     })
 
     it('covers every supported keypath exactly once with a label and description', () => {
@@ -30,8 +35,8 @@ describe('friendlyPredicate', () => {
 
       for (const group of groups) {
         for (const field of group.fields) {
-          expect(field.label.length).toBeGreaterThan(0)
-          expect(field.description.length).toBeGreaterThan(0)
+          expect(field.labelKey.length).toBeGreaterThan(0)
+          expect(field.descriptionKey.length).toBeGreaterThan(0)
         }
       }
     })
@@ -40,33 +45,33 @@ describe('friendlyPredicate', () => {
   describe('friendlyOperatorsForType', () => {
     it('maps string operators to plain phrases (no raw symbols in labels)', () => {
       const ops = friendlyOperatorsForType('string')
-      expect(ops.find((op) => op.operator === 'includes')?.label).toBe('contains')
-      expect(ops.find((op) => op.operator === '=')?.label).toBe('is exactly')
-      expect(ops.find((op) => op.operator === 'startsWith')?.label).toBe('starts with')
-      expect(ops.find((op) => op.operator === '!=')?.label).toBe('is not')
+      expect(ops.find((op) => op.operator === 'includes')?.labelKey).toBe('smartViewContains')
+      expect(ops.find((op) => op.operator === '=')?.labelKey).toBe('smartViewExact')
+      expect(ops.find((op) => op.operator === 'startsWith')?.labelKey).toBe('smartViewStarts')
+      expect(ops.find((op) => op.operator === '!=')?.labelKey).toBe('smartViewIsNot')
       // The regex option is clearly labeled as advanced.
-      expect(ops.find((op) => op.operator === 'matches')?.label).toMatch(/regex/i)
+      expect(ops.find((op) => op.operator === 'matches')?.labelKey).toMatch(/regex/i)
     })
 
     it('maps number operators to comparison phrases', () => {
       const ops = friendlyOperatorsForType('number')
-      expect(ops.map((op) => [op.operator, op.label])).toEqual([
-        ['>', 'is more than'],
-        ['<', 'is less than'],
-        ['=', 'equals'],
+      expect(ops.map((op) => [op.operator, op.labelKey])).toEqual([
+        ['>', 'smartViewMore'],
+        ['<', 'smartViewLess'],
+        ['=', 'smartViewEquals'],
       ])
     })
 
     it('maps date operators to before/after phrases', () => {
       const ops = friendlyOperatorsForType('date')
-      expect(ops.find((op) => op.operator === '>')?.label).toBe('is after')
-      expect(ops.find((op) => op.operator === '<')?.label).toBe('is before')
+      expect(ops.find((op) => op.operator === '>')?.labelKey).toBe('smartViewAfter')
+      expect(ops.find((op) => op.operator === '<')?.labelKey).toBe('smartViewBefore')
     })
 
     it('maps type fields to is / is not', () => {
       for (const type of ['noteType', 'editorIdentifier'] as const) {
         const ops = friendlyOperatorsForType(type)
-        expect(ops.map((op) => op.label)).toEqual(['is', 'is not'])
+        expect(ops.map((op) => op.labelKey)).toEqual(['smartViewIs', 'smartViewIsNot'])
       }
     })
 
@@ -74,7 +79,7 @@ describe('friendlyPredicate', () => {
       const rawSymbols = ['=', '!=', '<', '>', '<=', '>=']
       for (const type of ['string', 'number', 'date', 'boolean', 'noteType', 'editorIdentifier'] as const) {
         for (const op of friendlyOperatorsForType(type)) {
-          expect(rawSymbols).not.toContain(op.label)
+          expect(rawSymbols).not.toContain(op.labelKey)
         }
       }
     })
@@ -89,8 +94,8 @@ describe('friendlyPredicate', () => {
 
   describe('boolean helpers', () => {
     it('renders a plain statement label for boolean fields', () => {
-      expect(booleanStatementLabel('pinned')).toBe('Is pinned')
-      expect(booleanStatementLabel('trashed')).toBe('Is in the trash')
+      expect(predicateFieldLabelKeys.pinned).toBe('search:flagPinned')
+      expect(predicateFieldLabelKeys.trashed).toBe('trashed')
     })
 
     it('normalizes boolean and string values', () => {

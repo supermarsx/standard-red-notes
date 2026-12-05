@@ -22,6 +22,7 @@ const PredicateValue = ({ keypath, value, setValue }: Props) => {
 
   return type === 'noteType' ? (
     <select
+      aria-label={t('editor:dataTableValue')}
       className="border-border bg-default focus:outline-info flex-grow rounded border px-2 py-1.5 focus:outline focus:outline-1"
       value={value}
       onChange={(event) => {
@@ -36,6 +37,7 @@ const PredicateValue = ({ keypath, value, setValue }: Props) => {
     </select>
   ) : type === 'editorIdentifier' ? (
     <select
+      aria-label={t('editor:dataTableValue')}
       className="border-border bg-default focus:outline-info flex-grow rounded border px-2 py-1.5 focus:outline focus:outline-1"
       value={value}
       onChange={(event) => {
@@ -54,6 +56,7 @@ const PredicateValue = ({ keypath, value, setValue }: Props) => {
     </select>
   ) : type === 'string' || type === 'date' ? (
     <input
+      aria-label={t('editor:dataTableValue')}
       className="border-border bg-default flex-grow rounded border px-2 py-1.5"
       value={value}
       onChange={(event) => {
@@ -62,17 +65,19 @@ const PredicateValue = ({ keypath, value, setValue }: Props) => {
     />
   ) : type === 'boolean' ? (
     <select
+      aria-label={t('editor:dataTableValue')}
       className="border-border bg-default focus:outline-info flex-grow rounded border px-2 py-1.5 focus:outline focus:outline-1"
       value={value}
       onChange={(event) => {
         setValue(event.target.value)
       }}
     >
-      <option value="true">True</option>
-      <option value="false">False</option>
+      <option value="true">{t('common:yes')}</option>
+      <option value="false">{t('common:no')}</option>
     </select>
   ) : type === 'number' ? (
     <input
+      aria-label={t('editor:dataTableValue')}
       type="number"
       className="border-border bg-default flex-grow rounded border px-2 py-1.5"
       value={value}

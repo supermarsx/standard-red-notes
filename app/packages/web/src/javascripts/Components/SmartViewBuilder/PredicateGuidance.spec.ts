@@ -9,7 +9,7 @@ describe('PredicateGuidance', () => {
       expect(presets.length).toBeGreaterThan(0)
     })
 
-    it.each(presets.map((preset) => [preset.label, preset]))(
+    it.each(presets.map((preset) => [preset.labelKey, preset]))(
       'preset "%s" parses with the real predicate parser',
       (_label, preset) => {
         expect(() => predicateFromJson(preset.predicate)).not.toThrow()
@@ -30,8 +30,8 @@ describe('PredicateGuidance', () => {
 
     it('substitutes the example tag title into tag-related presets', () => {
       const presetsForTag = getPredicatePresets('work')
-      const tagPreset = presetsForTag.find((preset) => preset.label.includes('work'))
-      expect(tagPreset).toBeDefined()
+      const tagPreset = presetsForTag.find((preset) => preset.topic === 'work')
+      expect(tagPreset?.predicate).toMatchObject({ value: { value: 'work' } })
     })
   })
 
@@ -39,31 +39,31 @@ describe('PredicateGuidance', () => {
     it('reports empty input as invalid with a helpful message', () => {
       const result = validatePredicateJsonString('')
       expect(result.isValid).toBe(false)
-      expect(result.error).toMatch(/predicate/i)
+      expect(result.errorKey).toBe('smartViewErrorEmpty')
     })
 
     it('reports malformed JSON as invalid', () => {
       const result = validatePredicateJsonString('{ not valid json')
       expect(result.isValid).toBe(false)
-      expect(result.error).toMatch(/json/i)
+      expect(result.errorKey).toBe('smartViewErrorJson')
     })
 
     it('rejects a top-level array', () => {
       const result = validatePredicateJsonString('["tags", "includes", ["title", "=", "todo"]]')
       expect(result.isValid).toBe(false)
-      expect(result.error).toMatch(/array/i)
+      expect(result.errorKey).toBe('smartViewErrorArray')
     })
 
     it('rejects an object missing an operator', () => {
       const result = validatePredicateJsonString('{ "keypath": "pinned", "value": true }')
       expect(result.isValid).toBe(false)
-      expect(result.error).toMatch(/operator/i)
+      expect(result.errorKey).toBe('smartViewErrorOperator')
     })
 
     it('accepts a valid simple predicate', () => {
       const result = validatePredicateJsonString('{ "keypath": "pinned", "operator": "=", "value": true }')
       expect(result.isValid).toBe(true)
-      expect(result.error).toBeUndefined()
+      expect(result.errorKey).toBeUndefined()
     })
 
     it('accepts a valid compound predicate', () => {

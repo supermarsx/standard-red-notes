@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { useEffect, useState } from 'react'
 import Icon from '../Icon/Icon'
@@ -23,6 +24,7 @@ const DEBOUNCE_MS = 300
 const LiveMatchPreview = ({ controller }: Props) => {
   // Reading toJson() here (inside an observer) tracks the builder's operator +
   // predicates, so this component re-renders whenever the user edits a rule.
+  const { t, i18n } = useTranslation('notes')
   const predicateJson = controller.predicateController.toJson()
   const serialized = JSON.stringify(predicateJson)
 
@@ -54,45 +56,42 @@ const LiveMatchPreview = ({ controller }: Props) => {
         <Icon type="search" size="small" className="text-info flex-shrink-0" />
         <div className="text-sm font-semibold">
           {!isUsable ? (
-            <span className="text-passive-0">Add a condition to preview matches</span>
+            <span className="text-passive-0">{t('smartViewPreview')}</span>
           ) : (
-            <span>
-              Matches <span className="text-info">{result.count}</span> {result.count === 1 ? 'item' : 'items'} right
-              now
-            </span>
+            <span>{t('smartViewMatchCount', { number: result.count.toLocaleString(i18n.language) })}</span>
           )}
         </div>
         {isComputing && <Spinner className="h-3.5 w-3.5" />}
       </div>
 
-      {!isUsable && (
-        <div className="text-passive-1 text-xs">
-          {result?.message ?? 'Choose a field, phrase, and value to see how many notes match.'}
-        </div>
-      )}
+      {!isUsable && <div className="text-passive-1 text-xs">{t('smartViewPreviewHint')}</div>}
 
       {isUsable && result.sampleTitles.length > 0 && (
         <ul className="ml-1 flex flex-col gap-1">
           {result.sampleTitles.map((title, index) => (
             <li key={index} className="text-passive-0 flex items-center gap-1.5 text-sm">
               <Icon type="notes" size="small" className="text-passive-1 flex-shrink-0" />
-              <span className="truncate">{title}</span>
+              <span className="truncate">{title ?? t('sharing:untitled')}</span>
             </li>
           ))}
           {result.count > result.sampleTitles.length && (
-            <li className="text-passive-1 ml-6 text-xs">and {result.count - result.sampleTitles.length} more…</li>
+            <li className="text-passive-1 ml-6 text-xs">
+              {t('smartViewOthers', {
+                number: (result.count - result.sampleTitles.length).toLocaleString(i18n.language),
+              })}
+            </li>
           )}
         </ul>
       )}
 
-      {isUsable && result.count === 0 && (
-        <div className="text-passive-1 text-xs">No items match yet. Try loosening the conditions.</div>
-      )}
+      {isUsable && result.count === 0 && <div className="text-passive-1 text-xs">{t('smartViewNoMatches')}</div>}
 
       {isUsable && result.limited && (
         <div className="text-passive-1 text-xs">
-          Previewing the first {result.scanned.toLocaleString()} of {result.totalAvailable.toLocaleString()} items for
-          speed.
+          {t('smartViewLimit', {
+            scanned: result.scanned.toLocaleString(i18n.language),
+            total: result.totalAvailable.toLocaleString(i18n.language),
+          })}
         </div>
       )}
     </div>

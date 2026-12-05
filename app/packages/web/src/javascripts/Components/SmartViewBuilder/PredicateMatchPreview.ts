@@ -27,14 +27,13 @@ export type MatchPreviewStatus = 'ok' | 'incomplete' | 'error'
 export interface MatchPreviewResult {
   status: MatchPreviewStatus
   count: number
-  sampleTitles: string[]
+  sampleTitles: (string | null)[]
   /** How many items were actually scanned (after any performance cap). */
   scanned: number
   /** How many items were available in memory before the cap. */
   totalAvailable: number
   /** True when the scan was capped and only a subset was evaluated. */
   limited: boolean
-  message?: string
 }
 
 /** Performance cap: never scan more than this many items synchronously. */
@@ -69,9 +68,9 @@ const safeReferencesTags = (predicate: PredicateInterface<DecryptedItemInterface
   }
 }
 
-const readTitle = (item: PreviewItem): string => {
+const readTitle = (item: PreviewItem): string | null => {
   const title = (item as unknown as { title?: unknown }).title
-  return typeof title === 'string' && title.trim().length > 0 ? title : 'Untitled'
+  return typeof title === 'string' && title.trim().length > 0 ? title : null
 }
 
 export interface EvaluateOptions {
@@ -98,7 +97,6 @@ export const evaluatePredicateMatches = (
       scanned: 0,
       totalAvailable,
       limited: false,
-      message: 'Add or complete a condition to preview matches.',
     }
   }
 
@@ -107,7 +105,7 @@ export const evaluatePredicateMatches = (
   const limited = totalAvailable > scanItems.length
 
   let count = 0
-  const sampleTitles: string[] = []
+  const sampleTitles: (string | null)[] = []
 
   for (const item of scanItems) {
     let matched: boolean

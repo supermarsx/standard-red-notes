@@ -18,25 +18,25 @@ export type PredicateKeypath =
   | 'hidePreview'
   | 'spellcheck'
 
-export const PredicateKeypathLabels: { [k in PredicateKeypath]: string } = {
-  title: 'Title',
-  'title.length': 'Title Length',
-  text: 'Text',
-  'text.length': 'Text Length',
-  noteType: 'Note Type',
-  editorIdentifier: 'Editor Identifier',
-  userModifiedDate: 'User Modified Date',
-  serverUpdatedAt: 'Server Updated At',
-  created_at: 'Created At',
-  conflict_of: 'Conflict Of',
-  protected: 'Protected',
-  trashed: 'Trashed',
-  pinned: 'Pinned',
-  archived: 'Archived',
-  locked: 'Locked',
-  starred: 'Starred',
-  hidePreview: 'Hide Preview',
-  spellcheck: 'Spellcheck',
+export const predicateFieldLabelKeys: { [k in PredicateKeypath]: string } = {
+  title: 'title',
+  'title.length': 'smartViewTitleLength',
+  text: 'editor:dataTableText',
+  'text.length': 'smartViewTextLength',
+  noteType: 'noteType',
+  editorIdentifier: 'smartViewEditorId',
+  userModifiedDate: 'dateModified',
+  serverUpdatedAt: 'smartViewLastSync',
+  created_at: 'creationDate',
+  conflict_of: 'smartViewConflictOf',
+  protected: 'protected',
+  trashed: 'trashed',
+  pinned: 'search:flagPinned',
+  archived: 'archived',
+  locked: 'settings:achievementFilterLocked',
+  starred: 'starred',
+  hidePreview: 'smartViewHidePreview',
+  spellcheck: 'smartViewSpellcheck',
 } as const
 
 export const PredicateKeypathTypes: {

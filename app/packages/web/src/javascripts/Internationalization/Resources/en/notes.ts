@@ -9,6 +9,7 @@ import { noteTypeGroups } from './noteTypeGroups'
 import noteTypePickerDetails from './noteTypePickerDetails'
 import flashcards from './flashcards'
 import researchLibrary from './researchLibrary'
+import smartViewBuilder from './smartViewBuilder'
 
 const notes = {
   ...notesAndFolders,
@@ -17,6 +18,7 @@ const notes = {
   ...noteTypePickerDetails,
   ...flashcards,
   ...researchLibrary,
+  ...smartViewBuilder,
   // ContentListView
   notesAndFiles: 'Notes & Files',
   selectAllItems: 'Select all items',

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { useMemo } from 'react'
 import Icon from '../Icon/Icon'
@@ -20,6 +21,7 @@ type Props = {
  * Custom (JSON) tab.
  */
 const QuickStartTemplates = ({ controller }: Props) => {
+  const { t } = useTranslation('notes')
   const templates = useMemo<PredicatePreset[]>(
     () => getPredicatePresets().filter((preset) => isBuilderCompatiblePredicate(preset.predicate)),
     [],
@@ -33,24 +35,22 @@ const QuickStartTemplates = ({ controller }: Props) => {
     <div className="border-border bg-contrast flex flex-col gap-2 rounded-md border px-4 py-3">
       <div className="flex items-center gap-2">
         <Icon type="star" size="small" className="text-info flex-shrink-0" />
-        <div className="text-sm font-semibold">Start from a template</div>
+        <div className="text-sm font-semibold">{t('smartViewTemplates')}</div>
       </div>
-      <div className="text-passive-1 text-xs">
-        Pick a ready-made view to get going, then tweak the conditions below.
-      </div>
+      <div className="text-passive-1 text-xs">{t('smartViewTemplateHint')}</div>
       <div className="flex flex-wrap gap-2">
         {templates.map((preset) => (
           <button
-            key={preset.label}
+            key={preset.labelKey}
             type="button"
-            title={preset.description}
+            title={t(preset.descriptionKey)}
             className="border-border bg-default hover:bg-info hover:text-info-contrast focus:bg-info focus:text-info-contrast flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm focus:outline-none"
             onClick={() => {
-              controller.applyTemplate(preset)
+              controller.applyTemplate(preset, t(preset.labelKey, { topic: preset.topic }))
             }}
           >
             <Icon type="add" size="small" className="flex-shrink-0" />
-            <span>{preset.label}</span>
+            <span>{t(preset.labelKey, { topic: preset.topic })}</span>
           </button>
         ))}
       </div>

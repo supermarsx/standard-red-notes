@@ -46,7 +46,7 @@ export class AddSmartViewModalController {
       insertPreset: action,
       applyTemplate: action,
 
-      customPredicateValidationError: computed,
+      customPredicateValidationErrorKey: computed,
     })
   }
 
@@ -55,10 +55,10 @@ export class AddSmartViewModalController {
    * into the builder rows and, when the user hasn't named the view yet,
    * suggests a title. Only builder-compatible presets should be passed.
    */
-  applyTemplate = (preset: PredicatePreset) => {
+  applyTemplate = (preset: PredicatePreset, suggestedTitle: string) => {
     this.predicateController.loadFromJson(preset.predicate)
     if (!this.title.trim()) {
-      this.setTitle(preset.title ?? preset.label)
+      this.setTitle(suggestedTitle)
     }
   }
 
@@ -74,14 +74,14 @@ export class AddSmartViewModalController {
 
   /**
    * Live validation of the custom JSON the user is typing. Returns the
-   * human-readable error (or undefined when valid/empty) so the UI can show
+   * translation key for an invalid draft so the UI can show
    * inline feedback without the user having to click "Validate".
    */
-  get customPredicateValidationError(): string | undefined {
-    if (this.customPredicateJson === undefined || this.customPredicateJson.length === 0) {
+  get customPredicateValidationErrorKey(): string | undefined {
+    if (this.isCustomJsonValidPredicate !== false) {
       return undefined
     }
-    return validatePredicateJsonString(this.customPredicateJson).error
+    return validatePredicateJsonString(this.customPredicateJson).errorKey
   }
 
   setIsAddingSmartView = (isAddingSmartView: boolean) => {
@@ -132,19 +132,22 @@ export class AddSmartViewModalController {
     this.setIsCustomJsonValidPredicate(undefined)
   }
 
-  saveCurrentSmartView = async () => {
-    this.setIsSaving(true)
-
+  saveCurrentSmartView = async (mode: 'builder' | 'custom') => {
     if (!this.title) {
-      this.setIsSaving(false)
       return
     }
 
-    const predicateJson =
-      this.customPredicateJson && this.isCustomJsonValidPredicate
-        ? JSON.parse(this.customPredicateJson)
-        : this.predicateController.toJson()
-    const predicate = predicateFromJson(predicateJson as PredicateJsonForm)
+    let predicateJson: PredicateJsonForm
+    if (mode === 'custom') {
+      if (!this.customPredicateJson || !this.isCustomJsonValidPredicate) {
+        return
+      }
+      predicateJson = JSON.parse(this.customPredicateJson) as PredicateJsonForm
+    } else {
+      predicateJson = this.predicateController.toJson()
+    }
+    this.setIsSaving(true)
+    const predicate = predicateFromJson(predicateJson)
 
     await this.application.mutator.createSmartView({
       title: this.title,

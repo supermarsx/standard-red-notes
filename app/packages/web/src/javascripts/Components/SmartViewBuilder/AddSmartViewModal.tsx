@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import CompoundPredicateBuilder from '@/Components/SmartViewBuilder/CompoundPredicateBuilder'
 import Icon from '@/Components/Icon/Icon'
 import IconPicker from '@/Components/Icon/IconPicker'
@@ -58,6 +59,7 @@ const ComplexCompoundExampleCode = `{
 `
 
 const AddSmartViewModal = ({ controller, platform }: Props) => {
+  const { t } = useTranslation('notes')
   const {
     isSaving,
     title,
@@ -71,7 +73,7 @@ const AddSmartViewModal = ({ controller, platform }: Props) => {
     setCustomPredicateJson,
     isCustomJsonValidPredicate,
     validateAndPrettifyCustomPredicate,
-    customPredicateValidationError,
+    customPredicateValidationErrorKey,
     insertPreset,
   } = controller
 
@@ -105,7 +107,7 @@ const AddSmartViewModal = ({ controller, platform }: Props) => {
       return
     }
 
-    void saveCurrentSmartView()
+    void saveCurrentSmartView(tabState.activeTab === 'custom' ? 'custom' : 'builder')
   }, [
     isCustomJsonValidPredicate,
     saveCurrentSmartView,
@@ -129,31 +131,34 @@ const AddSmartViewModal = ({ controller, platform }: Props) => {
   const modalActions = useMemo(
     (): ModalAction[] => [
       {
-        label: 'Cancel',
+        label: t('common:cancel'),
         onClick: closeModal,
         disabled: isSaving,
         type: 'cancel',
         mobileSlot: 'left',
       },
       {
-        label: isSaving ? <Spinner className="h-4.5 w-4.5" /> : canSave ? 'Save' : 'Validate',
+        label: isSaving ? <Spinner className="h-4.5 w-4.5" /> : canSave ? t('common:save') : t('smartViewValidate'),
         onClick: save,
         disabled: isSaving,
         mobileSlot: 'right',
         type: 'primary',
       },
     ],
-    [canSave, closeModal, isSaving, save],
+    [canSave, closeModal, isSaving, save, t],
   )
 
   return (
-    <Modal title="Add Smart View" close={closeModal} actions={modalActions}>
+    <Modal title={t('navigation:createNewSmartView')} close={closeModal} actions={modalActions}>
       <div className="px-4 py-4">
         <div className="flex h-full flex-col gap-4">
           <div className="flex items-center gap-2.5">
-            <div className="text-sm font-semibold">Title:</div>
+            <label htmlFor="smart-view-title" className="text-sm font-semibold">
+              {t('title')}
+            </label>
             <input
               className="border-border bg-default md:translucent-ui:bg-transparent rounded border px-2 py-1"
+              id="smart-view-title"
               value={title}
               onChange={(event) => {
                 setTitle(event.target.value)
@@ -162,17 +167,17 @@ const AddSmartViewModal = ({ controller, platform }: Props) => {
             />
           </div>
           <div className="flex items-center gap-2.5">
-            <div className="text-sm font-semibold">Icon:</div>
+            <div className="text-sm font-semibold">{t('smartViewIcon')}</div>
             <button
               className="border-border rounded border p-2"
-              aria-label="Change icon"
+              aria-label={t('smartViewChooseIcon')}
               onClick={toggleIconPicker}
               ref={iconPickerButtonRef}
             >
               <Icon type={icon || SmartViewDefaultIconName} />
             </button>
             <Popover
-              title="Choose icon"
+              title={t('smartViewChooseIcon')}
               open={shouldShowIconPicker}
               anchorElement={iconPickerButtonRef}
               togglePopover={toggleIconPicker}
@@ -193,17 +198,17 @@ const AddSmartViewModal = ({ controller, platform }: Props) => {
             </Popover>
           </div>
           <div className="flex flex-grow flex-col gap-2.5">
-            <div className="text-sm font-semibold">Predicate:</div>
+            <div className="text-sm font-semibold">{t('smartViewRule')}</div>
             <TabsContainer
               className="flex flex-grow flex-col"
               tabs={[
                 {
                   id: 'builder',
-                  title: 'Builder',
+                  title: t('smartViewBuilder'),
                 },
                 {
                   id: 'custom',
-                  title: 'Custom (JSON)',
+                  title: t('smartViewCustom'),
                 },
               ]}
               state={tabState}
@@ -216,13 +221,13 @@ const AddSmartViewModal = ({ controller, platform }: Props) => {
               <TabPanel state={tabState} id="custom" className="flex flex-grow flex-col">
                 <textarea
                   className="bg-default h-full min-h-[10rem] w-full flex-grow resize-none px-2.5 py-1.5 font-mono text-sm"
-                  value={customPredicateJson}
+                  value={customPredicateJson ?? ''}
                   onChange={(event) => {
                     setCustomPredicateJson(event.target.value)
                   }}
                   spellCheck={false}
                   ref={customJsonInputRef}
-                  aria-label="Custom predicate JSON"
+                  aria-label={t('smartViewJsonLabel')}
                   aria-invalid={isCustomJsonValidPredicate === false}
                   aria-describedby="custom-predicate-validation"
                 />
@@ -231,23 +236,19 @@ const AddSmartViewModal = ({ controller, platform }: Props) => {
                   aria-live="polite"
                   className="border-border border-t px-2.5 py-1.5 text-sm"
                 >
-                  {customPredicateJson && isCustomJsonValidPredicate === false && (
+                  {isCustomJsonValidPredicate === false && (
                     <div className="text-danger flex items-start gap-1.5">
                       <Icon type="warning" className="mt-0.5 flex-shrink-0" size="small" />
-                      <span>{customPredicateValidationError ?? 'Invalid predicate. Double check your entry.'}</span>
+                      <span>{t(customPredicateValidationErrorKey ?? 'smartViewErrorParse')}</span>
                     </div>
                   )}
                   {customPredicateJson && isCustomJsonValidPredicate === true && (
                     <div className="text-success flex items-center gap-1.5">
                       <Icon type="check-circle-filled" className="flex-shrink-0" size="small" />
-                      <span>Valid predicate. This smart view is ready to save.</span>
+                      <span>{t('smartViewValid')}</span>
                     </div>
                   )}
-                  {!customPredicateJson && (
-                    <span className="text-passive-0">
-                      Paste a predicate below, or pick an example from the list underneath.
-                    </span>
-                  )}
+                  {!customPredicateJson && <span className="text-passive-0">{t('smartViewPasteHint')}</span>}
                 </div>
               </TabPanel>
             </TabsContainer>
@@ -256,30 +257,19 @@ const AddSmartViewModal = ({ controller, platform }: Props) => {
                 <div className="border-info-backdrop bg-info-backdrop flex flex-col gap-1.5 rounded-md border-2 px-4 py-3">
                   <div className="flex items-center gap-2">
                     <Icon type="info" className="text-info flex-shrink-0" size="small" />
-                    <div className="text-sm font-semibold">What is a smart view?</div>
+                    <div className="text-sm font-semibold">{t('smartViewWhatIs')}</div>
                   </div>
-                  <div className="text-passive-0 text-sm">
-                    A smart view automatically collects every note that matches a rule you define, called a{' '}
-                    <span className="font-semibold">predicate</span>. A predicate is a small JSON object with three
-                    parts: a <span className="font-mono">keypath</span> (the field to look at, such as{' '}
-                    <span className="font-mono">pinned</span> or <span className="font-mono">tags</span>), an{' '}
-                    <span className="font-mono">operator</span> (such as <span className="font-mono">=</span>,{' '}
-                    <span className="font-mono">includes</span>, or <span className="font-mono">{'>'}</span>), and a{' '}
-                    <span className="font-mono">value</span> to compare against. Use{' '}
-                    <span className="font-mono">and</span>, <span className="font-mono">or</span>, and{' '}
-                    <span className="font-mono">not</span> operators to combine several rules. Pick a ready-made example
-                    below to get started, then tweak it.
-                  </div>
+                  <div className="text-passive-0 text-sm">{t('smartViewExplanation')}</div>
                 </div>
 
                 <div className="border-border flex flex-col gap-2 rounded-md border px-4 py-3">
-                  <div className="text-sm font-semibold">Insert an example</div>
+                  <div className="text-sm font-semibold">{t('smartViewInsert')}</div>
                   <div className="flex flex-wrap gap-2">
                     {presets.map((preset) => (
                       <button
-                        key={preset.label}
+                        key={preset.labelKey}
                         type="button"
-                        title={preset.description}
+                        title={t(preset.descriptionKey)}
                         className="border-border bg-default hover:bg-contrast focus:bg-contrast flex items-center gap-1.5 rounded border px-2.5 py-1 text-sm"
                         onClick={() => {
                           insertPreset(preset)
@@ -287,13 +277,11 @@ const AddSmartViewModal = ({ controller, platform }: Props) => {
                         }}
                       >
                         <Icon type="add" size="small" className="flex-shrink-0" />
-                        <span>{preset.label}</span>
+                        <span>{t(preset.labelKey, { topic: preset.topic })}</span>
                       </button>
                     ))}
                   </div>
-                  <div className="text-passive-1 text-xs">
-                    Selecting an example fills the editor above with a valid predicate you can save as-is or edit.
-                  </div>
+                  <div className="text-passive-1 text-xs">{t('smartViewInsertHint')}</div>
                 </div>
 
                 <div className="border-info-backdrop bg-info-backdrop flex flex-col gap-1.5 rounded-md border-2 px-4 py-3">
@@ -301,18 +289,16 @@ const AddSmartViewModal = ({ controller, platform }: Props) => {
                     store={jsonExamplesDisclosure}
                     className="flex items-center justify-between focus:shadow-none focus:outline-none"
                   >
-                    <div className="text-sm font-semibold">Advanced examples</div>
+                    <div className="text-sm font-semibold">{t('smartViewAdvancedExamples')}</div>
                     <Icon type={showingJsonExamples ? 'chevron-up' : 'chevron-down'} />
                   </Disclosure>
                   <DisclosureContent
                     store={jsonExamplesDisclosure}
                     className={classNames(showingJsonExamples && 'flex', 'flex-col gap-2.5')}
                   >
-                    <div className="text-sm font-medium">1. List notes that are conflicted copies of another note:</div>
+                    <div className="text-sm font-medium">{t('smartViewConflictExample')}</div>
                     <CopyableCodeBlock code={ConflictedNotesExampleCode} />
-                    <div className="text-sm font-medium">
-                      2. List notes that have the tag `todo` but not the tag `completed`:
-                    </div>
+                    <div className="text-sm font-medium">{t('smartViewTopicExample')}</div>
                     <CopyableCodeBlock code={ComplexCompoundExampleCode} />
                   </DisclosureContent>
                 </div>
