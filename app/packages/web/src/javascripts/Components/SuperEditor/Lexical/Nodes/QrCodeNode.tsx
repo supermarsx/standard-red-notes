@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { ComponentType, Component, ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { lazyWithRetry } from '@/Utils/lazyWithRetry'
 import {
   $getNodeByKey,
@@ -107,7 +108,10 @@ const QRCodeSVG = lazyWithRetry(() =>
  * level. This boundary turns that crash into a friendly inline message instead
  * of taking down the editor, and resets whenever the encoded text changes.
  */
-class QrRenderBoundary extends Component<{ resetKey: string; children: ReactNode }, { failed: boolean }> {
+class QrRenderBoundary extends Component<
+  { resetKey: string; fallback: string; children: ReactNode },
+  { failed: boolean }
+> {
   state = { failed: false }
 
   static getDerivedStateFromError(): { failed: boolean } {
@@ -123,8 +127,8 @@ class QrRenderBoundary extends Component<{ resetKey: string; children: ReactNode
   render(): ReactNode {
     if (this.state.failed) {
       return (
-        <div className="text-danger text-sm" data-srn-print-exclude="true">
-          The text is too long to fit in a QR code. Try shortening it or lowering the error correction level.
+        <div className="text-danger text-sm" data-srn-print-exclude="true" role="alert">
+          {this.props.fallback}
         </div>
       )
     }
@@ -134,6 +138,8 @@ class QrRenderBoundary extends Component<{ resetKey: string; children: ReactNode
 
 function QrCodeComponent({ data, nodeKey }: { data: QrCodeData; nodeKey: NodeKey }): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
+  const { t, i18n } = useTranslation('editor')
+  const number = new Intl.NumberFormat(i18n.resolvedLanguage ?? i18n.language)
   const [draft, setDraft] = useState(data.text)
   const svgWrapRef = useRef<HTMLDivElement | null>(null)
 
@@ -204,7 +210,7 @@ function QrCodeComponent({ data, nodeKey }: { data: QrCodeData; nodeKey: NodeKey
       data-super-widget-layout="content"
     >
       <div className="border-border text-passive-1 flex items-center justify-between gap-2 border-b px-2 py-1 text-xs">
-        <span className="font-semibold">QR Code</span>
+        <span className="font-semibold">{t('blockQrCode')}</span>
         <div className="flex items-center gap-1">
           {QR_SIZE_PRESETS.map((preset) => (
             <button
@@ -212,10 +218,11 @@ function QrCodeComponent({ data, nodeKey }: { data: QrCodeData; nodeKey: NodeKey
               type="button"
               className="hover:bg-contrast aria-pressed:bg-contrast aria-pressed:text-text rounded px-2 py-0.5"
               aria-pressed={data.size === preset}
-              title={`Set size to ${preset}px`}
+              aria-label={t('qrBlockSetSize', { size: preset })}
+              title={t('qrBlockSetSize', { size: preset })}
               onClick={() => setSize(preset)}
             >
-              {preset}
+              {number.format(preset)}
             </button>
           ))}
         </div>
@@ -227,19 +234,20 @@ function QrCodeComponent({ data, nodeKey }: { data: QrCodeData; nodeKey: NodeKey
             className="border-border bg-default text-foreground focus:border-info w-full resize-y rounded border p-2 text-sm outline-none"
             rows={Math.max(2, Math.min(6, draft.split('\n').length + 1))}
             value={draft}
-            placeholder="Enter a URL or any text to encode…"
-            aria-label="QR code content"
+            dir="auto"
+            placeholder={t('qrBlockContentPlaceholder')}
+            aria-label={t('qrBlockContent')}
             spellCheck={false}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={(e) => commitText(e.target.value)}
           />
           <div className="text-passive-1 flex flex-wrap items-center gap-2 text-xs" data-srn-print-exclude="true">
             <label className="flex items-center gap-1">
-              Error correction
+              {t('qrBlockCorrection')}
               <select
                 className="border-border bg-default text-foreground focus:border-info rounded border px-1 py-0.5 outline-none"
                 value={data.errorCorrection}
-                aria-label="Error correction level"
+                aria-label={t('qrBlockCorrectionLevel')}
                 onChange={(e) => setErrorCorrection(e.target.value as QrErrorCorrection)}
               >
                 {QR_ERROR_CORRECTION_LEVELS.map((level) => (
@@ -254,10 +262,9 @@ function QrCodeComponent({ data, nodeKey }: { data: QrCodeData; nodeKey: NodeKey
               className="hover:bg-contrast rounded px-2 py-0.5 disabled:opacity-40"
               disabled={!trimmed}
               onClick={downloadPng}
-              title="Download the QR code as a PNG image"
-              data-localize-tooltip=""
+              title={t('qrBlockDownloadHelp')}
             >
-              Download PNG
+              {t('qrBlockDownload')}
             </button>
           </div>
         </div>
@@ -265,11 +272,11 @@ function QrCodeComponent({ data, nodeKey }: { data: QrCodeData; nodeKey: NodeKey
         <div className="flex flex-shrink-0 items-center justify-center self-center sm:self-start">
           {trimmed ? (
             <div ref={svgWrapRef} className="rounded bg-white p-2" style={{ width: data.size + 16, maxWidth: '100%' }}>
-              <QrRenderBoundary resetKey={`${trimmed}|${data.errorCorrection}`}>
+              <QrRenderBoundary resetKey={`${trimmed}|${data.errorCorrection}`} fallback={t('qrBlockTooLong')}>
                 <Suspense
                   fallback={
                     <div className="text-passive-1 text-xs" data-srn-print-exclude="true">
-                      Rendering…
+                      {t('qrBlockRendering')}
                     </div>
                   }
                 >
@@ -280,7 +287,7 @@ function QrCodeComponent({ data, nodeKey }: { data: QrCodeData; nodeKey: NodeKey
                     marginSize={0}
                     bgColor="#ffffff"
                     fgColor="#000000"
-                    title="QR code"
+                    title={t('blockQrCode')}
                     style={{ height: 'auto', maxWidth: '100%', width: '100%' }}
                   />
                 </Suspense>
@@ -291,7 +298,7 @@ function QrCodeComponent({ data, nodeKey }: { data: QrCodeData; nodeKey: NodeKey
               className="border-border text-passive-1 flex h-32 w-32 items-center justify-center rounded border border-dashed text-center text-xs"
               data-srn-print-exclude="true"
             >
-              Enter text to generate a QR code
+              {t('qrBlockEmpty')}
             </div>
           )}
         </div>

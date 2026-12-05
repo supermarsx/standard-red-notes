@@ -1,0 +1,32 @@
+const diagramBlocks = {
+  mermaidBlockOpenBuilder: 'Construa este diagrama com caixas e ligações, sem ter de escrever o código',
+  mermaidBlockCloseBuilder: 'Fechar o editor visual e voltar ao código do diagrama',
+  mermaidBlockTemplates: 'Modelos',
+  mermaidBlockInsertTemplate: 'Inserir um modelo de diagrama',
+  mermaidBlockChooseTemplate: 'Escolher…',
+  mermaidBlockOrgChart: 'Organograma',
+  mermaidBlockShareholders: 'Acionistas da empresa',
+  mermaidBlockWorkflow: 'Fluxo de trabalho',
+  mermaidBlockReloadHelp: 'Voltar a desenhar o diagrama',
+  mermaidBlockReload: 'Recarregar',
+  mermaidBlockTemplateConfirm: 'Substituir este diagrama pelo modelo <strong>{{template}}</strong>?',
+  mermaidBlockReplace: 'Substituir o meu diagrama',
+  mermaidBlockOpeningBuilder: 'A abrir o editor visual…',
+  mermaidBlockSource: 'Código Mermaid',
+  mermaidBlockSourcePlaceholder: 'Introduza o código Mermaid…',
+  mermaidBlockEmpty: 'Diagrama vazio',
+  mermaidBlockRenderFailed: 'Não foi possível apresentar o diagrama.',
+  qrBlockSetSize: 'Definir o tamanho para {{size, number}} px',
+  qrBlockContentPlaceholder: 'Introduza um URL ou texto para codificar…',
+  qrBlockContent: 'Conteúdo do código QR',
+  qrBlockCorrection: 'Correção de erros',
+  qrBlockCorrectionLevel: 'Nível de correção de erros',
+  qrBlockDownloadHelp: 'Transferir o código QR como imagem PNG',
+  qrBlockDownload: 'Transferir PNG',
+  qrBlockTooLong:
+    'O texto é demasiado longo para caber num código QR. Encurte-o ou reduza o nível de correção de erros.',
+  qrBlockRendering: 'A gerar…',
+  qrBlockEmpty: 'Introduza texto para gerar um código QR',
+}
+
+export default diagramBlocks

@@ -334,7 +334,7 @@ describe('1. selecting a diagram activates its ribbon tab', () => {
       group.getAttribute('aria-label'),
     )
     // And the door to the Customise panel is on that same first click.
-    expect(container.querySelector('button[aria-label="Customise the diagram"]')).not.toBeNull()
+    expect(container.querySelector('button[aria-label="Customize the diagram"]')).not.toBeNull()
     expect(captions).toEqual(['View', 'Build', 'Appearance', 'Diagram'])
   })
 

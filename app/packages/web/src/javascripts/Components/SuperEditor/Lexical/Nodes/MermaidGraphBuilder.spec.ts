@@ -14,6 +14,7 @@
  *     notably that a rename follows through to every link.
  */
 
+import editorCopy from '@/Internationalization/Resources/en/editor'
 import {
   analyzeMermaidSource,
   appendGraphEdge,
@@ -452,7 +453,7 @@ describe('MERMAID_TEMPLATES', () => {
 
   it('every template has a non-empty source and label', () => {
     for (const t of MERMAID_TEMPLATES) {
-      expect(t.label.length).toBeGreaterThan(0)
+      expect(editorCopy[t.labelKey]).toBeTruthy()
       expect(t.source.length).toBeGreaterThan(0)
     }
   })

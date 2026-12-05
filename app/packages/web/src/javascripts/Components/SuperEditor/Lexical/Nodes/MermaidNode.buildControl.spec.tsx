@@ -36,6 +36,7 @@ import {
 } from 'lexical'
 import { act, createElement, useEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { $createMermaidNode, $isMermaidNode, MermaidNode } from './MermaidNode'
 import { type MermaidViewMode } from './MermaidSettings'
 
@@ -118,6 +119,11 @@ const mount = async ({
   })
 }
 
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
+
 beforeEach(() => {
   ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = MockResizeObserver
   window.matchMedia = ((query: string) => ({
@@ -184,7 +190,7 @@ describe('the Build control is on the diagram itself, with nothing selected', ()
     expect(button).not.toBeNull()
     expect(topBar().contains(button)).toBe(true)
     // The header keeps what it had.
-    expect(topBar().textContent).toContain('Mermaid diagram')
+    expect(topBar().textContent).toContain('Mermaid Diagram')
     expect(topBar().querySelector('select[aria-label="Insert a template diagram"]')).not.toBeNull()
     expect(Array.from(topBar().querySelectorAll('button')).map((candidate) => candidate.textContent)).toEqual([
       'Build',
@@ -320,7 +326,7 @@ describe('a note that cannot be edited', () => {
     expect(topBar()).not.toBeNull()
     expect(buildButton()).toBeNull()
     // The diagram and the rest of its header are still there.
-    expect(topBar().textContent).toContain('Mermaid diagram')
+    expect(topBar().textContent).toContain('Mermaid Diagram')
     expect(Array.from(topBar().querySelectorAll('button')).map((candidate) => candidate.textContent)).toEqual([
       'Reload',
     ])

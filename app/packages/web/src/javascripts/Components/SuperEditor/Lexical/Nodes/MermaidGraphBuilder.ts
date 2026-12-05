@@ -929,21 +929,14 @@ export function danglingExtras(model: MermaidGraphModel): string[] {
   })
 }
 
-/** A starter diagram offered by the Templates dropdown. */
-export interface MermaidTemplate {
-  id: string
-  label: string
-  source: string
-}
-
 /**
  * Curated starter diagrams. Each replaces the entire source when chosen. These
  * are intentionally small and valid so they render immediately.
  */
-export const MERMAID_TEMPLATES: MermaidTemplate[] = [
+export const MERMAID_TEMPLATES = [
   {
     id: 'org-chart',
-    label: 'Org chart',
+    labelKey: 'mermaidBlockOrgChart',
     source: [
       'graph TD',
       '  CEO["CEO"]',
@@ -959,7 +952,7 @@ export const MERMAID_TEMPLATES: MermaidTemplate[] = [
   },
   {
     id: 'shareholders',
-    label: 'Company shareholders',
+    labelKey: 'mermaidBlockShareholders',
     source: [
       'graph TD',
       '  CO["Company"]',
@@ -975,7 +968,7 @@ export const MERMAID_TEMPLATES: MermaidTemplate[] = [
   },
   {
     id: 'process-workflow',
-    label: 'Process workflow',
+    labelKey: 'mermaidBlockWorkflow',
     source: [
       'graph LR',
       '  A["Intake"]',
@@ -992,7 +985,7 @@ export const MERMAID_TEMPLATES: MermaidTemplate[] = [
   },
   {
     id: 'flowchart',
-    label: 'Flowchart',
+    labelKey: 'mermaidUiKind_flowchart',
     source: [
       'graph TD',
       '  A["Start"]',
@@ -1006,7 +999,7 @@ export const MERMAID_TEMPLATES: MermaidTemplate[] = [
   },
   {
     id: 'sequence',
-    label: 'Sequence',
+    labelKey: 'mermaidUiKind_sequence',
     source: [
       'sequenceDiagram',
       '  participant U as User',
@@ -1015,7 +1008,7 @@ export const MERMAID_TEMPLATES: MermaidTemplate[] = [
       '  S-->>U: Response',
     ].join('\n'),
   },
-]
+] as const
 
 /** Looks up a template's source by id, or undefined if unknown. */
 export function getTemplateSource(id: string): string | undefined {

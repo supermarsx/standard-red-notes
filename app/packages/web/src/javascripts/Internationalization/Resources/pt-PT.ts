@@ -92,6 +92,7 @@ import styleGallery from './pt-PT/styleGallery'
 import mermaidFlowBuilder from './pt-PT/mermaidFlowBuilder'
 import mermaidFlowStyleGroups from './pt-PT/mermaidFlowStyleGroups'
 import mermaidUi from './pt-PT/mermaidUi'
+import diagramBlocks from './pt-PT/diagramBlocks'
 import mapEditor from './pt-PT/mapEditor'
 import timelineEditor from './pt-PT/timelineEditor'
 import editorWidgets from './pt-PT/editorWidgets'
@@ -672,6 +673,7 @@ const ptPT: LocaleResource = {
     ...mermaidFlowBuilder,
     ...mermaidFlowStyleGroups,
     ...mermaidUi,
+    ...diagramBlocks,
     ...mapEditor,
     ...timelineEditor,
     ...editorWidgets,

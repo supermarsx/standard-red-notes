@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import {
   $getNodeByKey,
   CLICK_COMMAND,
@@ -99,6 +100,7 @@ function MermaidComponent({
   nodeKey: NodeKey
 }): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
+  const { t } = useTranslation('editor')
   // Local draft so typing in the textarea stays snappy; committed to the node
   // (and debounce-rendered) as it changes.
   const [draft, setDraft] = useState(code)
@@ -428,7 +430,7 @@ function MermaidComponent({
         className="border-border text-passive-1 flex flex-wrap items-center justify-between gap-2 border-b px-2 py-1 text-xs"
         data-mermaid-top-bar="true"
       >
-        <span className="font-semibold">Mermaid diagram</span>
+        <span className="font-semibold">{t('blockMermaidDiagram')}</span>
         <div className="flex flex-wrap items-center gap-2">
           {isEditable ? (
             <button
@@ -440,19 +442,14 @@ function MermaidComponent({
               data-mermaid-build-toggle="true"
               aria-pressed={showGraphical}
               onClick={toggleBuilder}
-              title={
-                showGraphical
-                  ? 'Close the builder and go back to the diagram’s text'
-                  : 'Build this diagram from boxes and links instead of typing its text'
-              }
-              data-localize-tooltip=""
+              title={t(showGraphical ? 'mermaidBlockCloseBuilder' : 'mermaidBlockOpenBuilder')}
             >
               <Icon type="draw" size="small" />
-              Build
+              {t('mermaidUiBuild')}
             </button>
           ) : null}
           <label className="flex items-center gap-1">
-            Templates
+            {t('mermaidBlockTemplates')}
             <select
               className="border-border bg-default text-foreground focus:border-info rounded border px-1 py-0.5 outline-none"
               value=""
@@ -461,14 +458,14 @@ function MermaidComponent({
                   chooseTemplate(e.target.value)
                 }
               }}
-              aria-label="Insert a template diagram"
+              aria-label={t('mermaidBlockInsertTemplate')}
             >
               <option value="" disabled>
-                Choose…
+                {t('mermaidBlockChooseTemplate')}
               </option>
-              {MERMAID_TEMPLATES.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.label}
+              {MERMAID_TEMPLATES.map((template) => (
+                <option key={template.id} value={template.id}>
+                  {t(template.labelKey)}
                 </option>
               ))}
             </select>
@@ -477,10 +474,9 @@ function MermaidComponent({
             type="button"
             className="hover:bg-contrast rounded px-2 py-0.5"
             onClick={reload}
-            title="Re-render the diagram"
-            data-localize-tooltip=""
+            title={t('mermaidBlockReloadHelp')}
           >
-            Reload
+            {t('mermaidBlockReload')}
           </button>
         </div>
       </div>
@@ -496,22 +492,22 @@ function MermaidComponent({
           data-srn-print-exclude="true"
         >
           <span>
-            Replace this diagram with the <strong>{pendingTemplate.label}</strong> template? This{' '}
-            <strong>discards the current source</strong>. Undo restores it.
+            <Trans t={t} i18nKey="mermaidBlockTemplateConfirm" values={{ template: t(pendingTemplate.labelKey) }} />{' '}
+            {t('mermaidFlowReplaceHelp')}
           </span>
           <button
             type="button"
             className="border-danger text-danger hover:bg-contrast rounded border px-2 py-0.5"
             onClick={confirmTemplate}
           >
-            Replace my diagram
+            {t('mermaidBlockReplace')}
           </button>
           <button
             type="button"
             className="border-border hover:bg-contrast rounded border px-2 py-0.5"
             onClick={() => setPendingTemplateId(null)}
           >
-            Keep my diagram
+            {t('mermaidFlowReplaceCancel')}
           </button>
         </div>
       ) : null}
@@ -541,7 +537,7 @@ function MermaidComponent({
             <React.Suspense
               fallback={
                 <div role="status" className="p-3 text-sm">
-                  Opening builder…
+                  {t('mermaidBlockOpeningBuilder')}
                 </div>
               }
             >
@@ -566,7 +562,13 @@ function MermaidComponent({
               without remounting the textarea, so the caret and the undo stack
               survive the switch.
             */}
-            <MermaidCodePane value={draft} onChange={onCodeChange} highlight={highlightSource} />
+            <MermaidCodePane
+              value={draft}
+              onChange={onCodeChange}
+              highlight={highlightSource}
+              placeholder={t('mermaidBlockSourcePlaceholder')}
+              ariaLabel={t('mermaidBlockSource')}
+            />
           </div>
         ) : null}
 
@@ -620,13 +622,14 @@ function MermaidComponent({
             ) : (
               !error && (
                 <div className="text-passive-1 text-sm" data-srn-print-exclude="true">
-                  Empty diagram
+                  {t('mermaidBlockEmpty')}
                 </div>
               )
             )}
             {error ? (
               <div className="text-danger mt-1 text-xs whitespace-pre-wrap" data-srn-print-exclude="true" role="alert">
-                {error}
+                <div>{t('mermaidBlockRenderFailed')}</div>
+                <div dir="auto">{error}</div>
               </div>
             ) : null}
           </div>

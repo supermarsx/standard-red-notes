@@ -21,6 +21,7 @@ import styleGallery from './styleGallery'
 import mermaidFlowBuilder from './mermaidFlowBuilder'
 import mermaidFlowStyleGroups from './mermaidFlowStyleGroups'
 import mermaidUi from './mermaidUi'
+import diagramBlocks from './diagramBlocks'
 import mapEditor from './mapEditor'
 import timelineEditor from './timelineEditor'
 import editorWidgets from './editorWidgets'
@@ -40,6 +41,7 @@ const editor = {
   ...mermaidFlowBuilder,
   ...mermaidFlowStyleGroups,
   ...mermaidUi,
+  ...diagramBlocks,
   ...mapEditor,
   ...timelineEditor,
   ...editorWidgets,

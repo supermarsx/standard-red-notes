@@ -597,6 +597,25 @@ describe('a template does not replace somebody’s diagram without being asked t
     expect(templateConfirmation()?.textContent).toContain('discards the current source')
   })
 
+  it('updates the visible template confirmation while keeping the pending template and authored source', async () => {
+    await mountWith(OWN)
+    const templatePickerElement = templatePicker()
+    await choose(templatePickerElement, 'org-chart')
+    const confirmation = templateConfirmation()
+    expect(confirmation?.querySelector('strong')?.textContent).toBe('Org chart')
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(byLabel('Inserir um modelo de diagrama')).toBe(templatePickerElement)
+      expect(templateConfirmation()).toBe(confirmation)
+      expect(confirmation?.querySelector('strong')?.textContent).toBe('Organograma')
+      expect(confirmation?.textContent).toContain('Substituir este diagrama')
+      expect(committedSource()).toBe(OWN)
+      expect(buttonSaying('Manter o meu diagrama')).not.toBeNull()
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('keeps the diagram on "Keep my diagram"', async () => {
     await mountWith(OWN)
     await choose(templatePicker(), 'org-chart')

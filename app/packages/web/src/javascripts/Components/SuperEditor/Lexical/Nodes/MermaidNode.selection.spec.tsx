@@ -39,6 +39,7 @@ import {
 } from 'lexical'
 import { act, createElement, useEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { $createMermaidNode, $isMermaidNode, MermaidNode } from './MermaidNode'
 
 // Shaped like mermaid@11.16.1's real output: width="100%" + a max-width style +
@@ -109,6 +110,11 @@ function Harness() {
     createElement(CaptureAndSeed),
   )
 }
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 beforeEach(async () => {
   ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = MockResizeObserver
@@ -181,7 +187,7 @@ const settlePreview = async () => {
 describe('the Mermaid block really mounts inside a Lexical editor', () => {
   it('renders the block through the editor, not only in isolation', () => {
     expect(block()).not.toBeNull()
-    expect(container.textContent).toContain('Mermaid diagram')
+    expect(container.textContent).toContain('Mermaid Diagram')
     expect(mermaidKey).not.toBe('')
   })
 })
@@ -235,7 +241,7 @@ describe('the chart container offers no configuration surface at all', () => {
   it('keeps its own header — identity, Templates and Reload', () => {
     const topBar = container.querySelector('[data-mermaid-top-bar="true"]')
     expect(topBar).not.toBeNull()
-    expect(topBar!.textContent).toContain('Mermaid diagram')
+    expect(topBar!.textContent).toContain('Mermaid Diagram')
     expect(topBar!.querySelector('select[aria-label="Insert a template diagram"]')).not.toBeNull()
     expect(Array.from(topBar!.querySelectorAll('button')).some((button) => button.textContent === 'Reload')).toBe(true)
   })
