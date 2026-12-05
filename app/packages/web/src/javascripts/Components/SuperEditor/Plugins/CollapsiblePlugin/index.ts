@@ -23,6 +23,8 @@ import {
   KEY_ARROW_UP_COMMAND,
 } from 'lexical'
 import { useEffect } from 'react'
+import i18n from '@/Internationalization/i18n'
+import englishAccordion from '@/Internationalization/Resources/en/accordion'
 
 import { $isCollapsibleContainerNode, CollapsibleContainerNode } from './CollapsibleContainerNode'
 import { $isCollapsibleContentNode, CollapsibleContentNode } from './CollapsibleContentNode'
@@ -159,7 +161,10 @@ export default function CollapsiblePlugin(): React.JSX.Element | null {
           if (!editor.isEditable()) {
             return false
           }
-          return $insertAccordion(options || {})
+          const defaultTitle = i18n.isInitialized
+            ? i18n.t('editor:accordionDefaultTitle')
+            : englishAccordion.accordionDefaultTitle
+          return $insertAccordion(options || {}, defaultTitle)
         },
         COMMAND_PRIORITY_LOW,
       ),

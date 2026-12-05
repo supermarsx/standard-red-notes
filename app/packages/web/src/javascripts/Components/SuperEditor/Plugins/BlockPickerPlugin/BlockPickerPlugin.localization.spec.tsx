@@ -77,3 +77,24 @@ it('matches page breaks and shipment tracking by their current localized names',
     await changeLanguage('en-US')
   }
 })
+
+it('finds the collapsible block by its localized name without changing the catalog identity', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const container = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(container)
+
+  try {
+    await act(() => root.render(<BlockPickerMenuPlugin />))
+    await act(() => mockSearch('сворачиваемый блок'))
+    expect(mockOptions).toHaveLength(0)
+    await act(() => changeLanguage('ru'))
+    expect(mockOptions.map((option) => option.key)).toContain('Collapsible')
+    await act(() => mockSearch('accordion'))
+    expect(mockOptions.map((option) => option.key)).toContain('Collapsible')
+  } finally {
+    act(() => root.unmount())
+    container.remove()
+    await changeLanguage('en-US')
+  }
+})

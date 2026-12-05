@@ -48,6 +48,7 @@ import fileTopics from './pt-PT/fileTopics'
 import inlineAttachmentPreview from './pt-PT/inlineAttachmentPreview'
 import cameraCapture from './pt-PT/cameraCapture'
 import checklistTotals from './pt-PT/checklistTotals'
+import accordion from './pt-PT/accordion'
 import checklistSettings from './pt-PT/checklistSettings'
 import baseEditor from './pt-PT/baseEditor'
 import todoAggregate from './pt-PT/todoAggregate'
@@ -663,6 +664,7 @@ const ptPT: LocaleResource = {
     contextWidgetImage: 'Imagem',
     contextWidgetMermaid: 'Mermaid',
     ...checklistTotals,
+    ...accordion,
     ...checklistSettings,
     ...tableOfContents,
     ...dataTable,

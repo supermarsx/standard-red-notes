@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   $getNodeByKey,
   $getSelection,
@@ -12,32 +13,35 @@ import Popover from '@/Components/Popover/Popover'
 import ToolbarButton from './ToolbarButton'
 import { INSERT_COLLAPSIBLE_COMMAND } from '../CollapsiblePlugin'
 
+type AccordionInsertError = 'accordionSelectionChanged' | 'accordionSelectionInvalid'
+
 export default function InsertAccordionButton({ editor }: { editor: LexicalEditor }) {
+  const { t } = useTranslation('editor')
   const anchor = useRef<HTMLButtonElement>(null)
   const selection = useRef<BaseSelection | null>(null)
   const [open, setOpen] = useState(false)
-  const [title, setTitle] = useState('Accordion section')
+  const [titleDraft, setTitleDraft] = useState<string>()
   const [wrap, setWrap] = useState(false)
   const [expanded, setExpanded] = useState(true)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<AccordionInsertError>()
   return (
     <>
       <ToolbarButton
         ref={anchor}
-        name="Accordion zone"
-        aria-label="Insert accordion zone"
+        name={t('accordionZone')}
+        aria-label={t('accordionInsert')}
         iconName="details-block"
         aria-haspopup="dialog"
         aria-expanded={open}
         onSelect={() => {
           selection.current = editor.getEditorState().read(() => $getSelection()?.clone() ?? null)
           setWrap($isRangeSelection(selection.current) && !selection.current.isCollapsed())
-          setError('')
+          setError(undefined)
           setOpen(true)
         }}
       />
       <Popover
-        title="Accordion zone"
+        title={t('accordionZone')}
         open={open}
         anchorElement={anchor}
         togglePopover={() => setOpen(false)}
@@ -66,17 +70,21 @@ export default function InsertAccordionButton({ editor }: { editor: LexicalEdito
               () => {
                 const saved = selection.current
                 if ($isRangeSelection(saved) && (!$getNodeByKey(saved.anchor.key) || !$getNodeByKey(saved.focus.key))) {
-                  setError('The selection changed. Close this menu and select the blocks again.')
+                  setError('accordionSelectionChanged')
                   return
                 }
                 $setSelection(saved?.clone() ?? null)
                 if (
-                  editor.dispatchCommand(INSERT_COLLAPSIBLE_COMMAND, { title, open: expanded, wrapSelection: wrap })
+                  editor.dispatchCommand(INSERT_COLLAPSIBLE_COMMAND, {
+                    title: titleDraft,
+                    open: expanded,
+                    wrapSelection: wrap,
+                  })
                 ) {
                   setOpen(false)
                   editor.focus()
                 } else {
-                  setError('Select blocks inside one section to create an accordion zone.')
+                  setError('accordionSelectionInvalid')
                 }
               },
               { tag: HISTORY_PUSH_TAG },
@@ -84,30 +92,31 @@ export default function InsertAccordionButton({ editor }: { editor: LexicalEdito
           }}
         >
           <label className="flex flex-col gap-1 text-sm">
-            Zone title
+            {t('accordionTitle')}
             <input
-              aria-label="Accordion zone title"
+              aria-label={t('accordionTitleLabel')}
+              dir="auto"
               className="border-border bg-default text-text rounded border px-2 py-1"
-              value={title}
+              value={titleDraft ?? t('accordionDefaultTitle')}
               maxLength={256}
-              onChange={(event) => setTitle(event.target.value)}
+              onChange={(event) => setTitleDraft(event.target.value)}
             />
           </label>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={wrap} onChange={(event) => setWrap(event.target.checked)} />
-            Wrap selected blocks
+            {t('accordionWrapSelection')}
           </label>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={expanded} onChange={(event) => setExpanded(event.target.checked)} />
-            Initially expanded
+            {t('accordionInitiallyExpanded')}
           </label>
           {error && (
             <p role="alert" className="text-danger text-xs">
-              {error}
+              {t(error)}
             </p>
           )}
           <button className="bg-info text-info-contrast rounded px-3 py-1 text-sm" type="submit">
-            Add accordion zone
+            {t('accordionAdd')}
           </button>
         </form>
       </Popover>

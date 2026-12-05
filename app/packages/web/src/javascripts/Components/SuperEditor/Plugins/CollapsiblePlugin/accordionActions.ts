@@ -14,7 +14,7 @@ import { $createCollapsibleTitleNode } from './CollapsibleTitleNode'
 export type AccordionOptions = { title?: string; open?: boolean; wrapSelection?: boolean }
 
 /** Whole selected blocks keep their node identity, formatting, widgets and task metadata. */
-export function $insertAccordion(options: AccordionOptions = {}): boolean {
+export function $insertAccordion(options: AccordionOptions, defaultTitle: string): boolean {
   const selection = $getSelection()
   const blocks: LexicalNode[] = []
   if (options.wrapSelection && $isRangeSelection(selection) && !selection.isCollapsed()) {
@@ -56,7 +56,7 @@ export function $insertAccordion(options: AccordionOptions = {}): boolean {
       return false
     }
   }
-  const title = $createTextNode(options.title?.trim().slice(0, 256) || 'Accordion section')
+  const title = $createTextNode(options.title?.trim().slice(0, 256) || defaultTitle)
   const content = $createCollapsibleContentNode()
   const container = $createCollapsibleContainerNode(options.open !== false).append(
     $createCollapsibleTitleNode().append($createParagraphNode().append(title)),

@@ -10,6 +10,7 @@ import ribbonAndChecklist from './ribbonAndChecklist'
 import assistantExtras from './assistantExtras'
 import layoutExtras from './layoutExtras'
 import checklistTotals from './checklistTotals'
+import accordion from './accordion'
 import checklistSettings from './checklistSettings'
 import baseEditor from './baseEditor'
 import todoAggregate from './todoAggregate'
@@ -31,6 +32,7 @@ import tableCellMenu from './tableCellMenu'
 const editor = {
   ...kanbanEditor,
   ...checklistTotals,
+  ...accordion,
   ...checklistSettings,
   ...tableOfContents,
   ...dataTable,
