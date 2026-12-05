@@ -388,6 +388,93 @@
       "Auf unterstützten Web- und Desktop-Clients kannst du die App-Sperre mit einem lokalen Passkey zusätzlich absichern. Richte zuerst einen App-Code ein. Er bleibt die Wiederherstellungsmethode. Nach erfolgreicher Prüfung des Codes kannst du die zusätzliche Passkey-Abfrage deaktivieren.",
       "Der Notizschutz hilft gegen neugierige Blicke und beiläufigen Zugriff. Deine Notizen bleiben unabhängig von dieser Einstellung verschlüsselt."
     ],
+    "editors/note-types": [
+      "Red Note ist der Standardtyp. Im Optionsmenü der Notiz kannst du ihn ändern. Ältere Editoren für Markdown, Checklisten und Code werden angezeigt, wenn du unter Einstellungen → Allgemein → Notizen und Editor die Option „Ältere Notiztypen anzeigen“ aktivierst.",
+      "Red Note",
+      "Ein moderner Blockeditor mit formatierten Blöcken, Tabellen, Checklisten und eingebetteten Diagrammen.",
+      "Formatierter Text",
+      "Klassisch formatierter Text mit Fettdruck, Listen, Links und Bildern.",
+      "Markdown",
+      "Markdown-Quelltext mit Live-Vorschau.",
+      "Code",
+      "Code mit Syntaxhervorhebung und Sprachauswahl.",
+      "Klartext",
+      "Ohne Formatierung, schnell und leicht übertragbar.",
+      "Tabellenkalkulation",
+      "Ein Raster für Tabellendaten und einfache Berechnungen.",
+      "Checkliste oder Aufgaben",
+      "Listen mit Einträgen zum Abhaken.",
+      "Lege den am häufigsten verwendeten Typ unter Einstellungen → Allgemein → Notizen und Editor als Standard fest, damit neue Notizen im passenden Editor starten."
+    ],
+    "editors/super": [
+      "Super ist der Editor mit dem größten Funktionsumfang. Er gliedert den Inhalt in Blöcke wie Absätze, Überschriften, Listen, Checklisten, Tabellen, Codeblöcke und Trennlinien. Gib „/“ ein, um das Blockmenü zu öffnen und einen beliebigen Blocktyp einzufügen.",
+      "Schrägstrichbefehle zum Einfügen und Umwandeln von Blöcken.",
+      "Formatierungen im Text, Links sowie eingebettete Bilder und Dateien.",
+      "Einklappbare Abschnitte, Tabellen und Checklisten in einem Dokument.",
+      "Mermaid-Blöcke für Flussdiagramme und andere Diagramme aus Text.",
+      "Super bietet die zuverlässigste Unterstützung für Mermaid-Diagramme. Die älteren Markdown-Editoren zeigen Mermaid-Diagramme nach Möglichkeit ebenfalls in der Vorschau an.",
+      "Inhaltsverzeichnis",
+      "Öffne im Super-Editor Überprüfung → Inhaltsverzeichnis. „Einfügen“ fügt ein automatisch aktualisiertes Inhaltsverzeichnis zur Notiz hinzu. Die Überschriftennavigation öffnet vorübergehend eine Gliederung, ohne einen Block hinzuzufügen. Beide passen sich automatisch an geänderte Überschriften an. Die Gruppe „Listen“ im Menüband „Einfügen“ zeigt kurze Bezeichnungen neben den Listensymbolen.",
+      "Auf „Start“ stehen die kompakten Aktionen in dieser Reihenfolge: Rückgängig, Wiederholen, Drucken, Ausschneiden, Kopieren, Einfügen und Intelligente Checkliste. Die Menüs für Zwischenablage und Verlauf bleiben an ihren Symbolen. Die Schaltfläche für KI-Änderungen steht ganz rechts im Menüband.",
+      "Unter „Formatieren“ legst du fest, welche Überschriftenebenen im eingefügten Inhaltsverzeichnis erscheinen (Ebenen 1–6), ob die Einträge nummeriert werden und ob der Titel ausgeblendet wird. Wenn eine Notiz mehrere Inhaltsverzeichnisse enthält, wähle das gewünschte Verzeichnis im Auswahlmenü aus. Die Einstellungen werden mit dem jeweiligen Inhaltsverzeichnis gespeichert und zusammen mit der Notiz geteilt. Vorhandene Inhaltsverzeichnisse behalten ihr Aussehen, bis du es änderst.",
+      "Seitenlayout und Standardeinstellungen",
+      "Öffne Layout → Seitengröße → Benutzerdefinierte Seitengröße und gib Breite und Höhe in Millimetern ein (10–2000 mm). Gib zuerst die Maße ein und wähle danach die Ausrichtung. Im Querformat werden Breite und Höhe beim Drucken und Exportieren vertauscht. Im Menüband „Layout“ stellst du auch Seitenränder, Spalten, Seitenzahlen, Kopf- und Fußzeilen sowie die Gliederung auf dem Bildschirm ein.",
+      "Die Vorgaben für alle Layout-Optionen findest du unter Einstellungen → Allgemein → Notizen und Editor → Standard-Seitenlayout. Sie werden in diesem Browser gespeichert und gelten für Notizen ohne eigenes gespeichertes Layout. Notizen mit einem eigenen Layout behalten ihre Einstellungen. Layout → Seitengröße → Notiz auf Standardlayout zurücksetzen entfernt das eigene Layout der Notiz. Die Werkseinstellungen für das Layout setzen die Vorgaben des Browsers zurück, ohne gespeicherte Notizlayouts zu ändern.",
+      "Der Druck aus dem Browser und der Export als DOCX oder ODT unterstützen mehrere Spalten. Der PDF-Export unterstützt derzeit nur eine Spalte und meldet bei mehreren Spalten einen Fehler. Für Seitenränder beim Export mit Seitenaufteilung kannst du physische Maßeinheiten (mm, cm, in, pt, pc, px) oder null angeben. Kopf- und Fußzeilen sowie Seitenzahlen gelten für solche Exporte. Beim Browserdruck gelten die Kopf- und Fußzeileneinstellungen des Browsers. Einstellungen zur Gliederung und zu Lesezeichen wirken sich nur auf die Editoransicht aus. Unter „Layout“ kannst du auch Zeilennummern am linken Rand und eine anklickbare Miniaturübersicht der Notiz rechts anzeigen. Beide sind zunächst deaktiviert, folgen den Seitenlayout-Vorgaben und erscheinen nicht im Export. Die Zeilennummern richten sich nach den sichtbaren umgebrochenen Zeilen und eingeklappten Abschnitten."
+    ],
+    "editors/markdown": [
+      "Es gibt mehrere Markdown-Editoren, von einer schlanken bis zu einer umfangreichen Variante. Sie unterstützen Standard-Markdown mit Live-Vorschau, einschließlich Überschriften, Hervorhebungen, Listen, Links, Bildern, Tabellen und abgegrenzten Codeblöcken.",
+      "In unterstützten Vorschauen werden abgegrenzte Codeblöcke mit der Kennzeichnung mermaid als Diagramme dargestellt."
+    ],
+    "editors/code": [
+      "Der Code-Editor bietet Syntaxhervorhebung für viele Sprachen. Wähle die Sprache in den Bedienelementen des Editors aus. Die Auswahl wird mit der Notiz gespeichert.",
+      "Nutze den Code-Editor für Codeausschnitte, Konfigurationsdateien und Befehlsreferenzen, die gut lesbar und leicht zu kopieren bleiben sollen."
+    ],
+    "editors/spreadsheet": [
+      "Der Tabelleneditor macht aus einer Notiz ein Raster aus Zellen. Es eignet sich für Tabellendaten, einfache Budgets und Listen zur Nachverfolgung. Die Daten werden wie alle anderen Notizen verschlüsselt.",
+      "Für frei gestaltbare Tabellen in einem längeren Dokument ist der Tabellenblock des Super-Editors oft praktischer als eine eigenständige Tabellenkalkulationsnotiz."
+    ],
+    "editors/mermaid": [
+      "Mit Mermaid schreibst du Diagramme als Text. Daraus entstehen Flussdiagramme, Sequenzdiagramme, Gantt-Diagramme und andere Darstellungen. Der Super-Editor hat dafür einen eigenen Mermaid-Block. Ältere Markdown-Editoren zeigen Codeblöcke mit der Kennzeichnung mermaid nach Möglichkeit als Diagramm in der Vorschau an."
+    ],
+    "editors/checklists": [
+      "Verfolge Aufgaben mit einer Checklisten- oder Aufgabennotiz oder mit einem Checklistenblock in einer Super-Notiz. Hake erledigte Einträge ab. Je nach Editor kannst du erledigte Einträge gruppieren oder ausblenden.",
+      "Wähle in einer Super-Notiz einen Checklisteneintrag aus, um das Menüband „Checkliste“ zu öffnen. Unter „Organisieren“ kannst du erledigte Aufgaben innerhalb deiner Auswahl nach unten verschieben, sie ans Ende des aktuellen Überschriftenabschnitts verschieben oder sie in einen eigenen Abschnitt „Erledigte Aufgaben“ verschieben. Die Aufgabeneinstellungen bleiben erhalten, und Unteraufgaben bleiben bei ihrer Hauptaufgabe. Erledigte Unteraufgaben können innerhalb ihrer eigenen Liste nach unten rücken. Persönliche Kontrollkästchen bleiben aktiv, da es bei ihnen keinen gemeinsamen Erledigungsstatus gibt.",
+      "Kombiniere eine tägliche Notiz mit Checklistenblöcken, um Aufgaben in einer einfachen Kalenderstruktur zu verwalten."
+    ],
+    "organization/tags": [
+      "Schlagwörter fassen zusammengehörige Notizen zusammen. Eine Notiz kann mehrere Schlagwörter haben. Du kannst Schlagwörter wie Ordner verschachteln, indem du eines auf ein anderes ziehst.",
+      "Erstelle über die Schaltfläche zum Hinzufügen in der Navigation ein Schlagwort.",
+      "Ziehe eine Notiz auf ein Schlagwort oder füge Schlagwörter in den Notizoptionen hinzu.",
+      "Ziehe ein Schlagwort auf ein anderes, um es wie einen Unterordner zu verschachteln."
+    ],
+    "organization/smart-views": [
+      "Intelligente Ansichten sind gespeicherte, dynamische Filter. Anstatt jede Ansicht von Hand zu pflegen, legst du Regeln fest, zum Beispiel für Notizen mit einem bestimmten Schlagwort, einem bestimmten Typ oder einer Markierung. Die Ansicht zeigt stets die Notizen an, die die Regeln erfüllen.",
+      "Nutze intelligente Ansichten etwa für „Ohne Schlagwörter“, „Markiert“, „Dateien“ oder „Kürzlich aktualisiert“. Die Listen passen sich automatisch an."
+    ],
+    "organization/pinning": [
+      "Anheften",
+      "Hält eine Notiz oben in der Liste.",
+      "Markieren",
+      "Kennzeichnet die Notiz mit einem Stern und zeigt sie in der Ansicht „Markiert“ an.",
+      "Archivieren",
+      "Entfernt die Notiz aus der Hauptliste, ohne sie zu löschen.",
+      "In den Papierkorb verschieben",
+      "Verschiebt die Notiz in den Papierkorb. Leere den Papierkorb, um sie endgültig zu löschen.",
+      "Das Leeren des Papierkorbs lässt sich nicht rückgängig machen. Sobald die Löschung synchronisiert ist, kannst du die Notizen nur aus einer vorhandenen Sicherung wiederherstellen."
+    ],
+    "organization/search": [
+      "Mit dem Suchfeld über der Notizliste kannst du Titel und Inhalte in der aktuellen Ansicht durchsuchen. Die Suche läuft direkt auf deinem Gerät über die entschlüsselten Daten und ist dadurch schnell und privat.",
+      "Kombiniere die Suche mit einer intelligenten Ansicht oder einem Schlagwort, um sie auf bestimmte Notizen zu beschränken."
+    ],
+    "organization/note-options": [
+      "Im Optionsmenü der Notiz findest du die Aktionen für die jeweils geöffnete Notiz:",
+      "Notiztyp oder Editor wechseln.",
+      "Die Notiz anheften, markieren oder archivieren.",
+      "Die Notiz schützen, damit zum Öffnen eine Authentifizierung nötig ist.",
+      "Listenvorschau und Rechtschreibprüfung umschalten oder die Editorbreite ändern.",
+      "Die Notiz duplizieren, exportieren oder in den Papierkorb verschieben."
+    ],
     "files/uploading": [
       "Ziehe eine Datei in eine Notiz oder nutze die Anfügefunktion in der Symbolleiste des Editors oder im Optionsmenü der Notiz.",
       "Die Datei wird auf deinem Gerät verschlüsselt und auf deinen Server hochgeladen.",
@@ -447,6 +534,153 @@
       "Bei einer verschlüsselten Sicherung gibst du das zugehörige Passwort ein.",
       "Prüfe die importierten Notizen und löse eventuelle Duplikate auf.",
       "Beim Import werden Einträge hinzugefügt. Bestehende Daten bleiben erhalten. Wenn du Daten in einem neuen Konto wiederherstellst, importiere sie, bevor du weitere Inhalte hinzufügst. So bleiben die Datenbestände getrennt."
+    ],
+    "self-hosting/overview": [
+      "Standard Red Notes ist für das Selbsthosting ausgelegt. Wenn du deinen eigenen Server betreibst, bleiben die verschlüsselten Daten und die wenigen für die Synchronisierung nötigen Metadaten auf deiner eigenen Infrastruktur. Du legst die Grenzen selbst fest und brauchst kein Abonnement.",
+      "Die mitgelieferte Bereitstellung besteht aus aufeinander abgestimmten Containern: der App mit statischer Weboberfläche und zentralem Zugangspunkt, dem Server für Synchronisierung, Anmeldung, Dateien, Revisionen und das API-Gateway mit integriertem Echtzeit-Gateway, einer Datenbank, einem Cache und einem lokalen SNS/SQS-Emulator."
+    ],
+    "self-hosting/architecture": [
+      "App",
+      "Die App umfasst den statischen Webclient und den zentralen Zugangspunkt. nginx liefert die Oberfläche aus und leitet Anfragen an die API, Dateiübertragungen und die Echtzeit-Socket-Verbindung unter demselben Web-Ursprung weiter.",
+      "Server",
+      "Authentifizierung, Synchronisierung, Dateien, Revisionen und das API-Gateway laufen gemeinsam unter einem Supervisor. Der Server speichert verschlüsselte Daten und authentifiziert dich. Der Container veröffentlicht keine eigenen Ports.",
+      "Echtzeit-Gateway",
+      "Das Echtzeit-Gateway läuft im Prozess des API-Gateways und benötigt keinen eigenen Container. Es antwortet am selben Port über den Pfad /sockets des zentralen Zugangspunkts.",
+      "Datenbank",
+      "Speichert verschlüsselte Elemente und Kontometadaten.",
+      "Cache",
+      "Speichert Sitzungen, kurzlebige Zustände und den gemeinsamen Zustand, den das Echtzeit-Gateway benötigt.",
+      "Der Browser erreicht alle Dienste unter einem einzigen Web-Ursprung. Du musst daher keine Zugangsdaten über mehrere Ursprünge hinweg konfigurieren. Der Client verwendet standardmäßig seinen eigenen Ursprung als Synchronisierungsserver und nutzt für Dateien die vom Server angegebene Adresse."
+    ],
+    "self-hosting/cookies-auth": [
+      "Bei Sitzungen im Browser authentifiziert der Server Anfragen anhand von zwei Sitzungscookies, die er bei der Anmeldung setzt (access-token und refresh-token). Der Client muss diese Cookies mitsenden und der Server muss sie akzeptieren. Wenn die Einstellungen auf einer der beiden Seiten nicht zu deiner Bereitstellung passen, schlagen alle authentifizierten Anfragen fehl.",
+      "Wichtige Einstellungen",
+      "COOKIE_DOMAIN",
+      "Lass den Wert leer, um ein Host-only-Cookie zu verwenden, das mit localhost, einem einfachen Hostnamen oder einer IP-Adresse funktioniert. Setze ihn nur für eine HTTPS-Bereitstellung unter einer regulären Domain.",
+      "COOKIE_SECURE",
+      "Verwende false, wenn du den Dienst über unverschlüsseltes HTTP bereitstellst, und true bei HTTPS.",
+      "COOKIE_SAME_SITE",
+      "Lax eignet sich, wenn App und API auf derselben Site laufen. None erfordert Secure.",
+      "CORS",
+      "Für die mitgelieferte Bereitstellung ist CORS nicht erforderlich, weil App und API denselben Web-Ursprung haben. Wenn du einen Client an einem anderen Ursprung hostest, gibt der Server den konfigurierten Ursprung im Antwortheader zurück und erlaubt die Übermittlung von Anmeldedaten.",
+      "Wenn wiederholt der Fehler 401 „Invalid login credentials“ erscheint und die Browserkonsole Cookies mit „rejected for invalid domain“ ablehnt, passt die Cookie-Domain nicht zu deinem Host. Lass die Domain für localhost oder IP-Adressen leer, damit das Cookie nur für den Host gilt."
+    ],
+    "self-hosting/smtp": [
+      "In der vollständigen Bereitstellung mit Redis kann ein Administrator unter Einstellungen → Admin → Server → E-Mail-Versand Profile für SMTP, SendGrid, Mailgun und AWS SES anlegen und priorisieren. Lege fest, ob nach einem fehlgeschlagenen Versuch das nächste aktive Profil verwendet werden darf. Richte für jedes Relay ein separates Limit ein, etwa 100 Nachrichten in 60 Sekunden. Änderungen an der Konfiguration werden sofort wirksam.",
+      "Geheime Zugangsdaten lassen sich nur eingeben. Sie werden mit einem Schlüssel verschlüsselt, der vom vorhandenen Verschlüsselungsschlüssel des Servers abgeleitet ist. Speichere zuerst und wähle anschließend „Test senden“. „Warteschlange aktualisieren“ zeigt nur den Versandstatus und Betriebsmetadaten mit ausgeblendeten vertraulichen Angaben. Geeignete Aufträge kannst du dort erneut versuchen oder verwerfen. „Protokolle aktualisieren“ zeigt die Ergebnisse und Zeitangaben der Zustellversuche mit ausgeblendeten vertraulichen Angaben. Keine der beiden Ansichten zeigt Empfänger oder Nachrichteninhalte an.",
+      "Bei vorübergehenden Fehlern versucht die Warteschlange den Versand erneut. Sind alle Versuche ausgeschöpft, kann sie den Auftrag in den Status „dead“ verschieben. Die Annahme eines Auftrags ist dauerhaft und idempotent. Für die Zustellung durch Anbieter gilt jedoch eine At-least-once-Semantik: Wenn nach einer Zeitüberschreitung unklar ist, ob der Anbieter die Nachricht bereits zugestellt hat, kann ein Duplikat entstehen. Die Einzelinstanz für den Heimgebrauch mit In-Memory-Speicher verwendet eine einzige direkte SMTP-Verbindung und bietet deshalb keine erweiterten Relay- und Warteschlangenfunktionen. Redis Cluster verwendet ebenfalls diesen kompatiblen SMTP-Weg.",
+      "Wenn kein funktionierendes Relay eingerichtet ist, kannst du die Magic-Link-Anmeldung weder aktivieren noch nutzen. Bestätigungscodes werden niemals in einer nicht authentifizierten API-Antwort oder auf dem Anmeldebildschirm angezeigt."
+    ],
+    "self-hosting/updating": [
+      "Wenn du die Konfiguration änderst oder neuen Code abrufst, baue das betroffene Image neu und erstelle den Container erneut. Bei reinen Konfigurationsänderungen genügt es in der Regel, den Container neu zu erstellen. Bei Codeänderungen musst du zuerst das Image neu bauen.",
+      "Erstelle jeweils nur den Container eines Dienstes neu, zum Beispiel nur den Server oder nur die App. So bleiben Unterbrechungen möglichst kurz. Bewahre vor größeren Aktualisierungen eine aktuelle Sicherung auf."
+    ],
+    "assistant/overview": [
+      "Öffne den Assistenten über die Symbolleiste, um über deine Notizen zu sprechen oder sie zu bearbeiten. Er kann suchen, zusammenfassen, neue Notizen entwerfen, vorhandene ändern und beim Organisieren helfen.",
+      "Aktionen im KI-Menüband öffnen eine Unterhaltung mit dem ausgewählten Text oder mit der aktuellen Notiz, wenn nichts ausgewählt ist. Passt der Kontext zur aktuellen Unterhaltung, wird sie weiterverwendet. Bei anderem Kontext öffnet sich ein neuer Chat. In der Gruppe für Checklisten kannst du Einträge ordnen, kategorisieren, verständlicher formulieren und große Aufgaben in kleinere Schritte teilen. Der Assistent hält dabei die üblichen Werkzeugberechtigungen und die Prüfung von Änderungen ein.",
+      "Wenn du angemeldet bist, wird dein Chatverlauf verschlüsselt im Konto gespeichert und wie andere Elemente zwischen Tabs, Browsern und Geräten synchronisiert. Steht ein Socket zur Verfügung, kann er die Änderungen übertragen. Das Öffnen eines andernorts gespeicherten Chats startet keinen weiteren KI-Vorgang. Der Verlauf zeigt Unterhaltungen an, ohne den Fokus zu verschieben. Ein Mittelklick blendet den Chat-Tab aus und lässt laufende Arbeit weiterlaufen. Löschen entfernt den synchronisierten Verlauf und hinterlegt eine verschlüsselte Löschmarkierung, damit ein älterer Stand ihn nicht wiederherstellt.",
+      "Kontext und Werkzeugberechtigungen stehen über dem Nachrichtenfeld. Als Kontext kannst du die aktuelle Textauswahl verwenden. Unter dem Nachrichtenfeld zeigt die Nutzungsanzeige die vom Anbieter gemeldeten Eingabe- und Ausgabetoken. Der Auslastungsanteil des Kontextfensters erscheint nur, wenn der Anbieter dessen Kapazität meldet. Die angezeigte Token-Summe gilt für die gerade geöffnete Chatansicht.",
+      "Der Assistent arbeitet innerhalb deines Kontos und greift in der aktuellen Browsersitzung lokal auf deine entschlüsselten Notizen zu."
+    ],
+    "assistant/providers": [
+      "Wähle unter Einstellungen → Assistent eine Verbindung und ein Modell. Du kannst einen lokalen Server wie LM Studio oder Ollama oder einen OpenAI-kompatiblen Endpunkt wie OpenAI, OpenRouter oder einen eigenen Server verwenden.",
+      "Wähle einen Anbieter oder eine Verbindung.",
+      "Gib die Basis-URL ein. Bei einem lokalen Server zeigt sie auf deinen Rechner.",
+      "Gib einen API-Schlüssel ein, falls der Anbieter einen verlangt. Lokale Server benötigen meist keinen.",
+      "Rufe mit „Modelle abrufen“ die Modelle des Endpunkts ab und wähle eines aus.",
+      "Die App kann einen Endpunkt direkt ansprechen oder Anfragen über den Standard Red Notes-Server weiterleiten. Unter „Verbindungsmodi“ findest du die Unterschiede."
+    ],
+    "assistant/connection": [
+      "Der Assistent erreicht ein Modell auf zwei Wegen. Im Direktmodus verbindet sich dein Browser unmittelbar mit einem OpenAI-kompatiblen Endpunkt. Im Server-Proxy-Modus leitet der Standard Red Notes-Server die Unterhaltung mit einem dort gespeicherten Schlüssel weiter. Deine Geräte speichern diesen Schlüssel nicht.",
+      "Direktmodus",
+      "Die App verbindet sich direkt mit einem OpenAI-kompatiblen Endpunkt, zum Beispiel LM Studio (http://localhost:1234/v1), Ollama (http://localhost:11434/v1), OpenRouter, OpenAI oder einer eigenen Basis-URL. Benötigt der Endpunkt einen API-Schlüssel, wird er in deinen verschlüsselten, synchronisierten Einstellungen gespeichert und nur an diesen Endpunkt gesendet. Mit „Modelle abrufen“ fragst du die Liste /models des Endpunkts ab und wählst ein Modell.",
+      "Server-Proxy-Modus",
+      "Im Server-Proxy-Modus leitet der Standard Red Notes-Server jeweils einen Modellaufruf mit seinen eigenen Zugangsdaten weiter. Deine Geräte erhalten diese Zugangsdaten nicht. Die Administration konfiguriert Assistentenprofile und weist sie nach Konto oder Rolle zu. Die App zeigt das wirksame Profil, den Anbieter und das Modell für dein angemeldetes Konto an. Änderungen im Direktmodus wirken sich nicht auf die zugewiesene Konfiguration aus.",
+      "Im Proxy-Modus kann der Server die täglichen Anfragen pro Konto begrenzen. Die App zeigt deine aktuelle Nutzung im Verhältnis zu diesem Limit an.",
+      "Modus",
+      "Schlüsselspeicher, Abrechnung und Limits",
+      "Direkt",
+      "Ein eventuell benötigter Schlüssel liegt in deinen verschlüsselten, synchronisierten Einstellungen und wird ausschließlich an den Endpunkt gesendet. Du verbindest dich direkt mit dem Anbieter und bezahlst ihn direkt. Die App legt dafür keine Anfragelimits fest.",
+      "Server-Proxy",
+      "Der Schlüssel liegt ausschließlich auf dem Server. Das Serverkonto bezahlt den Anbieter und kann tägliche Anfragelimits pro Konto durchsetzen. Die App zeigt die Nutzung an."
+    ],
+    "assistant/capabilities": [
+      "Während der Assistent arbeitet, kannst du Anweisungen ergänzen, den Vorgang stoppen, weitere Nachrichten einreihen und verfolgen, wie er größere Aufgaben aufteilt.",
+      "Wähle neben Kontext und Werkzeuge oberhalb des Nachrichtenfelds Chat, Agent, Plan, Recherche oder Tiefenrecherche. Recherche liest bis zu drei Webseiten. Tiefenrecherche sucht, liest und fasst wiederholt Quellen zusammen. Standardmäßig sind 600 unterschiedliche Seiten und 90 Minuten vorgesehen. Unter Einstellungen → Assistent → Suche kannst du die Zahl der Quellen senken und ein Zeitbudget von bis zu 120 Minuten festlegen. Der Vorgang kann früher enden, wenn die Belege ausreichen oder die Quellen erschöpft sind. Lasse den Tab geöffnet. „Stoppen“ bricht den Vorgang ab, ein Neuladen setzt ihn nicht fort. Suchvorgänge und gelesene Seiten erscheinen in der Werkzeugübersicht. Quellen und Recherchedetails stehen unter dem Bericht im eingeklappten Abschnitt „Quellen“. Der Webzugriff folgt den Berechtigungen „Erlauben“, „Sicher“ oder „Strikt“. Öffentliche Suchanfragen beruhen auf deinem Thema und öffentlichen Belegen. Privater Notizkontext und Bildanhänge fließen dabei nicht ein. Abgerufener Text wird an deinen konfigurierten KI-Anbieter gesendet. Berichte bleiben im Chat, bis du „Ergebnisse in einer Notiz speichern“ wählst und eine neue Notiz oder das Anhängen an eine vorhandene bestätigst. Sehr große Ergänzungen zu formatierbaren Notizen benötigen eine neue Notiz. Überschreitet der vollständige Bericht den Chat-Speicher, speichere ihn vor dem Schließen des Tabs in einer Notiz. Mit „Kein Notizkontext“ werden keine Notizen gelesen. „Neue Notiz“ legt ein neues Ziel fest, ohne beim Auswählen bereits eine Notiz anzulegen.",
+      "Alle Modi verwenden benannte Chat-Tabs. Wechsle den Modus in einer Unterhaltung oder öffne für eine separate Untersuchung einen neuen Chat. Vorhandene Recherchen öffnen sich in derselben Chatoberfläche. Schließt du den Tab, bleibt die gespeicherte Unterhaltung im Verlauf. Löschst du sie, endet auch der laufende Vorgang. Ein Neuladen setzt laufende Anfragen nicht fort. Mit „Assistent im Editor-Tab öffnen“ in der Kopfleiste kannst du den aktuellen Chat neben deinen Notiz-Tabs weiterführen. Die kompakte Anzeige für 5 Stunden und die Woche zeigt die Token-Nutzung des Kontos und den Zeitpunkt, zu dem sich das Limit zurücksetzt. Klappe „Nutzung“ aus, um die vom Anbieter gemeldeten Angaben zu Eingabe, Ausgabe und Kontext zu sehen. Die Administration kann die dokumentierte Kontextkapazität des gewählten Modells im KI-Profil hinterlegen. Unbekannte Werte werden als unbekannt angezeigt. Du kannst bis zu drei UTF-8-Textdateien mit jeweils 32 KiB anhängen. JPEG-, PNG- und WebP-Bilder werden lokal verkleinert, wenn die native Bildeingabe ausdrücklich für ein unterstütztes Modell und einen passenden Adapter aktiviert ist. Anhänge werden an den KI-Anbieter gesendet und im verschlüsselten Chatverlauf gespeichert. PDF- und Office-Dokumente werden nicht unterstützt. Größenlimits für Anhänge und Anfragen verhindern zu große Socket-Nachrichten.",
+      "Generierte Antworten werden standardmäßig als Markdown angezeigt. Wähle je Antwort „Markdown“ oder „Text“, um die Ansicht zu wechseln. Beim Kopieren einer Nachricht bleibt ihr Originaltext erhalten. Alle Werkzeugaktivitäten zu einer Antwort erscheinen darüber in einer kompakten, ausklappbaren Übersicht mit Ergebnissen und Änderungszahlen. Klappe sie aus, um einzelne Aktionen, Details, Unterschiede und die Funktionen zum Rückgängigmachen oder Wiederholen zu sehen.",
+      "„KI-Änderungen“ im Editor-Menüband liest den Verlauf aus den verschlüsselten App-Daten der Notiz. Dort werden Änderungen des Assistenten an Titel und Inhalt, vollständige Ersetzungen von Super-Notizen, Änderungen an der Struktur von Checklisten oder Blöcken und das Anlegen nicht leerer Notizen erfasst. Jeder Eintrag enthält Werkzeug, Vorgang und wiederherstellbare Stände. Inhalt und Verlauf werden gemeinsam gespeichert. Unveränderte Inhalte erzeugen keinen Eintrag. Der Verlauf hält bis zu 12 Änderungen für 90 Tage vor, soweit die verschlüsselten Daten in das Größenlimit passen. Ältere, nicht erfasste Aktionen lassen sich daraus nicht rekonstruieren. „Annehmen“ und „Verwerfen“ behalten den Inhalt bei. Rückgängig überschreibt keine späteren Änderungen. Kommentare, Themen und Erinnerungen werden separat gespeichert und erscheinen hier nicht als Inhaltsänderungen.",
+      "Wird eine Aktion abgelehnt, stoppt der aktuelle Assistentenvorgang und zeigt den Grund im Chat an. Dazu zählen verweigerte Freigaben, schreibgeschützte oder gesperrte Notizen, Anfragen außerhalb des gewählten Kontexts und Ablehnungen durch die Internet-Richtlinie des Servers. Nach einer verweigerten Berechtigung starten spätere Werkzeuge und eingereihte Nachrichten nicht automatisch. Korrigiere den Zugriff oder die Freigabe und starte dann eine neue Anfrage.",
+      "Agent, Recherche und Tiefenrecherche können über den Server im Internet suchen und Seiten lesen, wenn ein Suchanbieter konfiguriert ist. Unter Einstellungen → Assistent → Suche kannst du den Internetzugriff über eine verschlüsselte Kontoeinstellung für alle Chats abschalten. Admin → KI → Internetzugriff steuert den Server insgesamt. Der Zugriff ist standardmäßig aktiv. Wird er deaktiviert, lehnt der Server Websuche und Seitenabruf vor jeder Anfrage nach außen ab. Kontoeinstellungen können diese Richtlinie nicht übergehen. Freigaben gelten für alle Modi. „Erlauben“ (Standard) sucht und liest Seiten ohne Einzelfreigabe. „Sicher“ fragt vor jeder Suche, liest die zurückgegebenen URLs automatisch und fragt bei anderen URLs nach. „Strikt“ fragt vor jeder Suche und jedem Seitenabruf nach. Die Freigaben ändern weder den Kontoschalter noch den Serverschalter für den Internetzugriff. Die Suche in Notizen bleibt auch bei abgeschaltetem Internet verfügbar. Die öffentlichen Internet-Werkzeuge unterstützen die auf eine Website beschränkte Suche nach Repositorys, Code, Issues, Releases und Dokumentation bei GitHub, GitLab, Codeberg, Bitbucket, SourceHut, npm und PyPI. Sie verwenden den konfigurierten öffentlichen Suchindex. Authentifizierte Repository-APIs und eine vollständige Codesuche gehören nicht zu dieser Websuche. Beim Lesen einer Seite kannst du nach genauem Wortlaut suchen und bis zu zehn kurze Ausschnitte abrufen. Alle Abrufe folgen demselben Server-Proxy und derselben Webzugriffsrichtlinie. Private Repositorys und JavaScript-Browserautomatisierung werden nicht unterstützt. Separate Werkzeuge für die nativen GitHub- und GitLab-APIs lesen außerdem Repository-Dateien, Issues, Pull Requests oder Merge Requests, Diskussionskommentare, geänderte Dateien und Versionshinweise. Die Crossref-Suche und DOI-Abfragen liefern wissenschaftliche Metadaten. Öffentliche PDFs lassen sich mit der mitgelieferten PDFium-Komponente seitenweise lesen (5 MiB, bis zu 20 Seiten pro Aufruf). Gescannte Dokumente benötigen OCR. Versionsabfragen laufen auf Anforderung. Die Sucheinstellungen bieten zudem eine optionale Verbindung zu einem privaten Telegram-Bot. Kopple ihn mit einem zehn Minuten gültigen Code, bitte den Assistenten, das Postfach zu lesen, und gib Antworten frei. Die Verbindung startet keinen unbeaufsichtigten Bot und legt verschlüsselte Notizen nicht automatisch offen. Die Administration muss Zugangsdaten und Webhook des Bots konfigurieren.",
+      "Über das kleine Schließsymbol kannst du die Erinnerung zur Datenweitergabe vorübergehend oder dauerhaft ausblenden. Wähle „Einmalig“, „15 Tage“ oder „Nie wieder“. Die gemerkte Auswahl gilt für den Assistenten-Arbeitsbereich dieses Kontos in diesem Browser. Sie ändert weder die Freigabepflichten noch die Ziele für Nachrichten, Notizausschnitte und Suchanfragen.",
+      "Antwort anleiten. Schreibe dem Assistenten während der Arbeit eine Nachricht und wähle „Antwort anleiten“ oder drücke die Eingabetaste. Er berücksichtigt die Anweisung beim nächsten Schritt ohne Neustart. Dein Beitrag erscheint mit der Kennzeichnung „↳ Anleitung“.",
+      "Unterbrechen. Verwende „Stoppen“ neben „Aktuelle Anfrage“ oben im Chat oder in den Nachrichtenaktionen. Es stoppt die Generierung und leert ausstehende Anweisungen und Nachrichten. „Wird gestoppt …“ bleibt sichtbar, solange ein bereits begonnener Speichervorgang läuft. Abgeschlossene Notizänderungen kannst du unter „KI-Änderungen“ prüfen oder rückgängig machen.",
+      "Einreihen. Nachrichten, die du während eines laufenden Vorgangs einreihst, werden nach dessen Ende automatisch der Reihe nach ausgeführt. Du kannst sie in der Warteschlange sehen und entfernen.",
+      "Delegieren. Bei einer großen Aufgabe kann der Assistent eine abgegrenzte Teilaufgabe an einen Unteragenten mit denselben Werkzeugen übergeben und mit dessen Zusammenfassung weiterarbeiten. Unteragenten können nicht weiter delegieren.",
+      "Plan und Aufgaben. Bei mehrstufigen Aufgaben erstellt der Assistent eine kurze Checkliste „Plan“, die während der Arbeit aktualisiert wird (○ ausstehend, ◐ in Arbeit, ✓ erledigt).",
+      "Nach dem Senden erscheint deine Nachricht zunächst mit „Wird vorbereitet …“, während Prüfungen für Notizen und geteilte Chats laufen. Die Anfrage an den Anbieter beginnt, sobald der Gesprächsschritt gespeichert ist. Neue, ungesendete Chats bleiben Entwürfe in der Assistentenansicht. Modus und Titel werden mit der ersten Nachricht gespeichert. Der Verlauf bleibt frei von leeren Unterhaltungen. Tritt beim Speichern einer Unterhaltung ein Speicherfehler auf, bleibt die Meldung sichtbar, damit du es bei verfügbarem Speicher erneut versuchen kannst.",
+      "Du kannst die Richtung sofort mit einer Anweisung ändern oder die nächste Anfrage einreihen und automatisch ausführen lassen."
+    ],
+    "assistant/retrieval-search": [
+      "Der Assistent kann Textpassagen aus allen Notizen nach Relevanz ordnen und damit Fragen beantworten, ohne jede Notiz lesen zu müssen. Die Rangfolge (BM25) wird vollständig lokal im Browser berechnet. Dabei wird nichts an einen Server gesendet und die Ende-zu-Ende-Verschlüsselung bleibt gewahrt.",
+      "KI-gestützte Suche in der Notizliste",
+      "Unter Einstellungen → Assistent findest du den standardmäßig ausgeschalteten Schalter „KI-gestützte Suche“. Wenn du ihn aktivierst, ordnet dieselbe lokale Relevanzberechnung die Ergebnisse der Notizliste. Bei ausgeschaltetem Schalter richtet sich die Suche nach der genauen Zeichenfolge.",
+      "Sowohl der Abruf als auch die KI-gestützte Suche laufen vollständig auf deinem Gerät. Die Rangfolge wird ohne Übermittlung von Notizinhalten berechnet. Die Ende-zu-Ende-Verschlüsselung bleibt gewahrt."
+    ],
+    "assistant/privacy": [
+      "Der Assistent spricht den Anbieter an, den du konfiguriert hast. Bei einem lokalen Modellanbieter wie LM Studio oder Ollama bleiben deine Eingaben und Notizinhalte auf deinem Rechner. Bei einem extern gehosteten Anbieter verarbeitet dieser die gesendeten Inhalte nach seinen Bedingungen.",
+      "Wenn Datenschutz Vorrang hat, verwende ein lokales Modell. Wähle bewusst aus, welche Notizen du an einen extern gehosteten Anbieter übermittelst."
+    ],
+    "collaboration/vaults": [
+      "Ein gemeinsamer Tresor enthält Notizen, die du mit anderen Konten teilst. Die Mitgliedschaft und die Schlüssel sind so verwaltet, dass nur Mitglieder den Inhalt des Tresors entschlüsseln können. Der Server sieht weiterhin keine Daten im Klartext.",
+      "Füge dem Tresor Personen aus deinen Kontakten hinzu und lege die Notizen, die du teilen möchtest, darin ab."
+    ],
+    "collaboration/contacts": [
+      "Kontakte sind die Personen, mit denen du zusammenarbeitest. Beim Hinzufügen eines Kontakts tauscht ihr die öffentlichen Informationen aus, die ihr zum Teilen verschlüsselter Inhalte benötigt. Prüfe den Kontakt über einen vertrauenswürdigen Kanal, bevor du vertrauliche Inhalte teilst.",
+      "Die Überprüfung schützt dich davor, dass sich jemand als dein Kontakt ausgibt. Bestätige die Identität des Kontakts persönlich oder über einen anderen vertrauenswürdigen Kommunikationsweg."
+    ],
+    "collaboration/realtime": [
+      "Bei der Zusammenarbeit in Echtzeit können Mitglieder eines gemeinsamen Tresors mit aktuellem Schreib- oder Administratorzugriff, einschließlich der Person, die die Notiz erstellt hat, dieselbe Notiz gleichzeitig bearbeiten. Die App zeigt, wer gerade aktiv ist, überträgt Kommentare verschlüsselt und zeigt Änderungen sofort an. Jeder Client verschlüsselt seine Änderungen. Das selbst gehostete Gateway leitet die verschlüsselten Daten weiter, ohne sie lesen zu können.",
+      "Wenn ein aktiver Mitbearbeiter oberhalb oder unterhalb des sichtbaren Editorbereichs arbeitet, erscheint am entsprechenden Rand ein farbiger Pfeil mit einer Größe von 22 Pixeln. Bewege den Mauszeiger darüber, um den Namen zu sehen, oder klicke darauf, um zur Position zu springen. Deine eigene Einfügemarke bleibt dabei unverändert. Der Editor folgt anderen nicht automatisch.",
+      "„Überprüfung“ öffnet die Seitenleiste für Kommentare. Lege für jeden neuen Kommentar fest, ob ihn nur du oder auch Mitglieder der Notiz sehen und ob er sich auf die ganze Notiz, einen Checklisteneintrag, den markierten Text oder den durch die zugehörige Überschrift abgegrenzten Abschnitt bezieht. Antworten übernehmen die Einstellungen ihres Kommentarverlaufs. Wenn du die Einstellungen eines Entwurfs änderst, werden gespeicherte Kommentare weder gefiltert noch geändert. Den Hinweis zu privaten Kommentaren kannst du dauerhaft ausblenden. Gib @self ein, um auf das Konto zu verweisen, bei dem du angemeldet bist. Die Kommentarwerkzeuge des Assistenten halten dieselben Zugriffs- und Bestätigungsregeln ein. Benachrichtigungen an andere Mitglieder musst du ausdrücklich aktivieren.",
+      "Kommentare zu ausgewähltem Text oder zu einem Abschnitt erfassen ein genaues Zitat samt Position. Falls sich das Dokument vor dem Absenden ändert, bleibt der Entwurf erhalten, damit du den Bezug erneut erfassen kannst. Wenn spätere Änderungen das Zitat von der gespeicherten Position weg verschieben, blendet der Editor die Markierung aus, damit sie nicht auf anderen Text verweist.",
+      "Tresormitglieder mit reinem Lesezugriff sowie schreibgeschützte Konto- oder MCP-Sitzungen können dem Echtzeit-Relay nicht beitreten. Die normale verschlüsselte Synchronisierung bleibt verfügbar. Sie können weiterhin die Inhalte ansehen, für die sie im Tresor eine Berechtigung haben. Wenn das Relay nicht verfügbar ist, speichern und synchronisieren die Clients bearbeitete Notizen weiterhin über das normale verschlüsselte Verfahren.",
+      "Das Echtzeit-Relay ist in jeder Bereitstellung standardmäßig aktiv, auch im All-in-one-Container und bei der LXC-Installation. Dort hält ein einziger Prozess alle Socket-Verbindungen und betreibt das Relay ohne externen Redis-Host. Der Echtzeitzustand wird bei einem Neustart nicht beibehalten. Die Mitbearbeiter treten der Sitzung erneut bei und synchronisieren sich. Änderungen und Kommentare bleiben durch die normale verschlüsselte Synchronisierung erhalten. Ein externer Redis-Host ist nur nötig, wenn mehrere Gateway-Replikate dieselbe Datenbank verwenden.",
+      "Wenn keine Live-Änderungen mehr angezeigt werden, die normale Synchronisierung aber weiterläuft, kann ein Administrator unter Einstellungen → Admin → Diagnosen nachsehen. Der Abschnitt zum Echtzeitstatus zeigt, ob der antwortende Prozess ein Gateway betreibt, ob eine Push-Bridge Änderungsbenachrichtigungen weiterleitet, ob das Kollaborations-Relay verbunden ist und wie viele Push-Nachrichten seit dem Start dieses Gateways versendet wurden. Die Angaben dienen nur der Information und beeinflussen die Bereitschaftsprüfung nicht. Ein betriebsbereiter Server mit eingeschränkten Echtzeitfunktionen ist daher eine erwartbare Kombination."
+    ],
+    "automation/mcp-overview": [
+      "Die MCP-Bridge ist ein Server für das Model Context Protocol, der einen KI-Agenten mit deinem Standard Red Notes-Konto verbindet. Sie läuft ohne grafische Oberfläche, meldet sich bei deinem Server an und stellt dem Agenten Werkzeuge für die Arbeit mit deinen Notizen bereit.",
+      "Die Bridge verwendet die Zugangsdaten, die du ihr gibst. Standardmäßig hat sie nur Lesezugriff. Schreibzugriff musst du ausdrücklich aktivieren."
+    ],
+    "automation/mcp-setup": [
+      "Konfiguriere die Bridge mit der URL deines Servers und deinen Kontozugangsdaten. Wenn dein Konto einen 2FA-Code erfordert, gib auch diesen an. Aktiviere Schreibzugriff nur, wenn der Agent Änderungen vornehmen soll. Verbinde anschließend deinen MCP-fähigen Client mit der Bridge.",
+      "Verwende für die Bridge ein eigenes Konto oder wähle das Konto bewusst aus. Lass Schreibzugriff deaktiviert, bis du dem Arbeitsablauf vertraust."
+    ],
+    "automation/capabilities": [
+      "Notizen und Tags lesen und durchsuchen.",
+      "Neue Notizen erstellen und vorhandene bearbeiten, wenn Schreibzugriff aktiviert ist.",
+      "Notizen organisieren, indem der Agent sie mit Tags versieht, anheftet oder verschiebt.",
+      "Fortlaufend synchronisieren, damit Änderungen anderer Mitbearbeiter sichtbar werden.",
+      "Der Agent verwendet dieselbe verschlüsselte Synchronisierung wie andere Clients. Er entschlüsselt die Daten lokal mit den Zugangsdaten, die du ihm gibst."
+    ],
+    "automation/http-api": [
+      "Dein selbst gehosteter Server stellt die vollständige Standard Notes HTTP-API über sein Gateway bereit. Dazu gehören die Anmeldung mit PKCE, Synchronisierung, Elemente und Dateien, Einstellungen, Sitzungen, Zwei-Faktor-Authentifizierung und Zusammenarbeit. Hinzu kommen die Erweiterungen dieses Forks: App-Passwörter, widerrufbare MCP-Tokens, öffentliche Freigabelinks und der Proxy für den KI-Assistenten.",
+      "Die vollständige Referenz findest du im Projekt-Repository unter docs/API.md. Sie ist auch im Abschnitt „API“ der README verlinkt. Sie beschreibt die Basis-URL, die Versionierung und das Authentifizierungsmodell, enthält eine Anleitung mit curl und führt alle Endpunkte nach Themen geordnet auf.",
+      "Da Notizen Ende-zu-Ende-verschlüsselt sind, bestehen die Nutzdaten der Elemente aus Chiffretext. Die mitgelieferte srn-client CLI ist der einfachste Client, der sich wie die App verhält. Sie verwendet denselben Anmeldeablauf und dasselbe items-key-Protokoll, damit Änderungen genau wie in der App verschlüsselt zurücksynchronisiert werden."
+    ],
+    "shortcuts/common": [
+      "Die genauen Tasten hängen von deinem System ab. Unter Windows oder Linux entspricht Ctrl (Strg) meist der Taste Cmd unter macOS. Hier sind die häufigsten Aktionen.",
+      "Neue Notiz erstellen",
+      "Ctrl/Cmd + Alt + N",
+      "Notizen suchen",
+      "Ctrl/Cmd + F (in der Notizliste)",
+      "Nächste oder vorherige Notiz",
+      "Pfeiltasten in der Notizliste",
+      "Fokusmodus umschalten",
+      "Siehe Einstellungen → Tastenkürzel",
+      "Anheften, markieren und weitere Aktionen",
+      "Über das Optionsmenü der Notiz",
+      "Unter Einstellungen → Tastenkürzel findest du die vollständige, anpassbare Liste für dein System."
     ],
     "troubleshooting/cant-sign-in": [
       "Passwort überprüfen",
