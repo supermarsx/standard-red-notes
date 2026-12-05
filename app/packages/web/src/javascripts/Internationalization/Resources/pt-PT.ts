@@ -1,4 +1,5 @@
 import componentRecovery from './pt-PT/componentRecovery'
+import achievementSettings from './pt-PT/achievementSettings'
 import type { LocaleResource } from './en'
 import appUpdateNotice from './pt-PT/appUpdateNotice'
 import notesAndFolders from './pt-PT/notesAndFolders'
@@ -196,6 +197,7 @@ const ptPT: LocaleResource = {
     labs: 'Laboratórios',
   },
   settings: {
+    ...achievementSettings,
     ...assistantSelectionTools,
     ...shortcutSettingsDetails,
     ...appPasswordSettings,

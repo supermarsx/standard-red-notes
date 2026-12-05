@@ -12,7 +12,10 @@
  * break the feature it is observing.
  */
 
-import { addToast, ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import i18n from 'i18next'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import achievementSettings from '@/Internationalization/Resources/en/achievementSettings'
 
 import {
   ACHIEVEMENTS,
@@ -173,11 +176,11 @@ class AchievementsServiceImpl {
     if (this.config.enabled && this.config.showUnlockToasts) {
       try {
         // Tier-colored trophy instead of the generic success tick-circle.
-        addToast({
-          type: ToastType.Success,
-          message: `Achievement unlocked: ${def.name}`,
-          icon: achievementUnlockToastIcon(def),
-        })
+        addLocalizedToast({ type: ToastType.Success, icon: achievementUnlockToastIcon(def) }, () => ({
+          message: i18n.isInitialized
+            ? i18n.t('settings:achievementUnlockedToast', { name: def.name })
+            : achievementSettings.achievementUnlockedToast.replace('{{name}}', def.name),
+        }))
       } catch {
         // Fire-and-forget: a toast failure must never break instrumentation.
       }

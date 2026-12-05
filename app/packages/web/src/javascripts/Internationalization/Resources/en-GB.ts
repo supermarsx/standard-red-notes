@@ -110,6 +110,7 @@ const enGB: typeof en = {
   },
   settings: {
     ...en.settings,
+    achievementCategoryOrganization: 'Organising',
     appearanceColorScheme: 'Colour scheme',
     assistantActionOrganizeChecklist: 'Organise checklist',
     assistantActionCategorizeTasks: 'Categorise items',

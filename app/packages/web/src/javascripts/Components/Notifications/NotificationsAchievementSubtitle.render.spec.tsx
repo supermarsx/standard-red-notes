@@ -37,6 +37,7 @@ jest.mock('@/Components/Popover/Popover', () => ({
 import { ACHIEVEMENTS } from '@/Achievements/achievementDefinitions'
 import { WebApplication } from '@/Application/WebApplication'
 import { NotificationsController } from '@/Controllers/NotificationsController'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { recordAchievementNotification } from '@/Notifications/achievementNotifications'
 import NotificationsPanel from './NotificationsPanel'
 import NotificationsView from './NotificationsView'
@@ -108,6 +109,23 @@ const renderTab = async (): Promise<void> => {
 }
 
 describe('achievement unlock notification names the achievement', () => {
+  it('updates the unlock notification during a language change and remembers its read state', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+    recordAchievementNotification(FIRST.id)
+    await renderPanel()
+    const id = `achievement:${FIRST.id}`
+    await act(() => controller.markAllRead())
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.textContent).toContain('Conquista desbloqueada')
+      expect(container.textContent).toContain(FIRST.name)
+      expect(controller.isRead(id)).toBe(true)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('renders the achievement name as a subtitle line in the compact popover row', async () => {
     recordAchievementNotification(FIRST.id)
     await renderPanel()

@@ -1,5 +1,6 @@
 import { FunctionComponent, useEffect, useMemo, useState } from 'react'
 import { observer } from 'mobx-react-lite'
+import { useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -9,7 +10,7 @@ import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/P
 import Icon from '@/Components/Icon/Icon'
 import Switch from '@/Components/Switch/Switch'
 
-import { achievements, METRICS, useAchievements } from '@/Achievements'
+import { achievements, ACHIEVEMENT_CATEGORIES, METRICS, useAchievements } from '@/Achievements'
 import { AchievementProgressEntry } from '@/Achievements/AchievementsService'
 
 type Props = {
@@ -18,19 +19,41 @@ type Props = {
 
 type FilterKey = 'all' | 'unlocked' | 'in-progress' | 'locked'
 
-const FILTERS: { key: FilterKey; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'unlocked', label: 'Unlocked' },
-  { key: 'in-progress', label: 'In progress' },
-  { key: 'locked', label: 'Locked' },
-]
+const FILTERS = [
+  { key: 'all', label: 'achievementFilterAll' },
+  { key: 'unlocked', label: 'achievementFilterUnlocked' },
+  { key: 'in-progress', label: 'achievementFilterInProgress' },
+  { key: 'locked', label: 'achievementFilterLocked' },
+] as const
 
-const formatUnlockedAt = (iso?: string): string | null => {
+const categoryLabels = new Map([
+  [ACHIEVEMENT_CATEGORIES.Tenure, 'achievementCategoryTenure'],
+  [ACHIEVEMENT_CATEGORIES.Writing, 'achievementCategoryWriting'],
+  [ACHIEVEMENT_CATEGORIES.Files, 'achievementCategoryFiles'],
+  [ACHIEVEMENT_CATEGORIES.Linking, 'achievementCategoryLinking'],
+  [ACHIEVEMENT_CATEGORIES.Editor, 'achievementCategoryEditor'],
+  [ACHIEVEMENT_CATEGORIES.Safety, 'achievementCategorySafety'],
+  [ACHIEVEMENT_CATEGORIES.Sync, 'achievementCategorySync'],
+  [ACHIEVEMENT_CATEGORIES.Assistant, 'achievementCategoryAssistant'],
+  [ACHIEVEMENT_CATEGORIES.Appearance, 'achievementCategoryAppearance'],
+  [ACHIEVEMENT_CATEGORIES.Backups, 'achievementCategoryBackups'],
+  [ACHIEVEMENT_CATEGORIES.Extensibility, 'achievementCategoryExtensibility'],
+  [ACHIEVEMENT_CATEGORIES.Security, 'achievementCategorySecurity'],
+  [ACHIEVEMENT_CATEGORIES.Mishaps, 'achievementCategoryMishaps'],
+  [ACHIEVEMENT_CATEGORIES.Learning, 'achievementCategoryLearning'],
+  [ACHIEVEMENT_CATEGORIES.Power, 'achievementCategoryPower'],
+  [ACHIEVEMENT_CATEGORIES.Organization, 'achievementCategoryOrganization'],
+  [ACHIEVEMENT_CATEGORIES.Meta, 'achievementCategoryMeta'],
+] as const)
+
+type AchievementCategoryValue = (typeof ACHIEVEMENT_CATEGORIES)[keyof typeof ACHIEVEMENT_CATEGORIES]
+
+const formatUnlockedAt = (locale: string, iso?: string): string | null => {
   if (!iso) {
     return null
   }
   const date = new Date(iso)
-  return isNaN(date.getTime()) ? null : date.toLocaleDateString()
+  return isNaN(date.getTime()) ? null : date.toLocaleDateString(locale)
 }
 
 const isInProgress = (entry: AchievementProgressEntry): boolean =>
@@ -56,14 +79,15 @@ const AchievementTile: FunctionComponent<{
   recordTimestamps: boolean
   individuallyEnabled: boolean
 }> = ({ entry, recordTimestamps, individuallyEnabled }) => {
+  const { t, i18n } = useTranslation('settings')
   const { def, current, unlocked, unlockedAt } = entry
   const isMystery = def.hidden && !unlocked
 
   const name = isMystery ? '???' : def.name
-  const description = isMystery ? 'Hidden — keep using the app to discover it.' : def.description
+  const description = isMystery ? t('achievementHiddenHelp') : def.description
   const clampedCurrent = Math.min(current, def.threshold)
   const percent = def.threshold > 0 ? Math.round((clampedCurrent / def.threshold) * 100) : 0
-  const unlockedDate = recordTimestamps ? formatUnlockedAt(unlockedAt) : null
+  const unlockedDate = recordTimestamps ? formatUnlockedAt(i18n.resolvedLanguage ?? i18n.language, unlockedAt) : null
 
   return (
     <div
@@ -73,8 +97,7 @@ const AchievementTile: FunctionComponent<{
       className={`group relative flex flex-col gap-1.5 rounded-md border border-solid p-2.5 transition-shadow hover:z-10 ${
         unlocked ? 'border-info/40 bg-default shadow-sm' : 'border-border bg-contrast'
       } ${individuallyEnabled ? '' : 'opacity-60'}`}
-      title={isMystery ? 'Hidden achievement' : `${def.name} — ${def.description}`}
-      data-localize-tooltip=""
+      title={isMystery ? t('achievementHidden') : `${def.name} — ${def.description}`}
     >
       <div className="flex items-center gap-2">
         <Icon
@@ -91,6 +114,7 @@ const AchievementTile: FunctionComponent<{
         </span>
         {unlocked && <Icon type="check-circle-filled" size="small" className="text-success flex-shrink-0" />}
         <Switch
+          aria-label={t('achievementToggleEntry', { name: isMystery ? t('achievementHidden') : name })}
           className="flex-shrink-0"
           checked={individuallyEnabled}
           onChange={(checked) => achievements.setAchievementEnabled(def.id, checked)}
@@ -104,14 +128,18 @@ const AchievementTile: FunctionComponent<{
       </p>
 
       {unlocked
-        ? unlockedDate && <div className="text-passive-1 text-[0.625rem] font-semibold">Unlocked {unlockedDate}</div>
+        ? unlockedDate && (
+            <div className="text-passive-1 text-[0.625rem] font-semibold">
+              {t('achievementUnlockDate', { date: unlockedDate })}
+            </div>
+          )
         : !isMystery && (
             <div>
               <div className="bg-passive-3 h-1.5 w-full overflow-hidden rounded-full">
                 <div className="bg-info h-full rounded-full" style={{ width: `${percent}%` }} />
               </div>
               <div className="text-passive-1 mt-0.5 text-[0.625rem] font-semibold">
-                {clampedCurrent.toLocaleString()} / {def.threshold.toLocaleString()}
+                {t('achievementProgress', { current: clampedCurrent, total: def.threshold })}
               </div>
             </div>
           )}
@@ -120,6 +148,7 @@ const AchievementTile: FunctionComponent<{
 }
 
 const Achievements: FunctionComponent<Props> = (_props: Props) => {
+  const { t, i18n } = useTranslation('settings')
   const { progress, config, unlockedCount, total } = useAchievements()
 
   // Count each time the user opens the Achievements pane (drives the
@@ -156,6 +185,9 @@ const Achievements: FunctionComponent<Props> = (_props: Props) => {
   }, [progress, filter])
 
   const overallPercent = total > 0 ? Math.round((unlockedCount / total) * 100) : 0
+  const percentageLabel = new Intl.NumberFormat(i18n.resolvedLanguage ?? i18n.language, { style: 'percent' }).format(
+    overallPercent / 100,
+  )
 
   const toggleCategory = (category: string) =>
     setCollapsed((prev) => {
@@ -172,52 +204,53 @@ const Achievements: FunctionComponent<Props> = (_props: Props) => {
     <PreferencesPane>
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>Achievements</Title>
-          <Text>
-            Earn badges as you use Standard Red Notes — for writing, linking, customizing, syncing, and more. Progress
-            is tracked locally on this device only; nothing is synced or sent to a server.
-          </Text>
+          <Title>{t('achievements')}</Title>
+          <Text>{t('achievementIntro')}</Text>
 
           <div className="border-border bg-contrast mt-4 flex items-center gap-3 rounded-md border border-solid p-4">
             <Icon type="star-filled" size="large" className="text-info flex-shrink-0" />
             <div className="min-w-0 flex-grow">
               <div className="text-text text-lg font-bold">
-                {unlockedCount} / {total} unlocked
+                {t('achievementSummary', { unlocked: unlockedCount, total })}
               </div>
               <div className="bg-passive-3 mt-1 h-2 w-full max-w-xs overflow-hidden rounded-full">
                 <div className="bg-info h-full rounded-full" style={{ width: `${overallPercent}%` }} />
               </div>
             </div>
-            <div className="text-info flex-shrink-0 text-2xl font-bold">{overallPercent}%</div>
+            <div className="text-info flex-shrink-0 text-2xl font-bold">{percentageLabel}</div>
           </div>
 
           <div className="mt-4 flex items-center justify-between">
-            <div className="mr-4 flex flex-col">
-              <Subtitle>Track achievements</Subtitle>
-              <Text className="text-passive-0">
-                Turn the whole achievements system on or off. While off, no new achievements unlock.
-              </Text>
-            </div>
-            <Switch checked={config.enabled} onChange={(checked) => achievements.setMasterEnabled(checked)} />
-          </div>
-
-          <div className="mt-4 flex items-center justify-between">
-            <div className="mr-4 flex flex-col">
-              <Subtitle>Record unlock date &amp; time</Subtitle>
-              <Text className="text-passive-0">When on, each achievement records when it was unlocked.</Text>
+            <div className="me-4 flex flex-col">
+              <Subtitle>{t('achievementTrack')}</Subtitle>
+              <Text className="text-passive-0">{t('achievementTrackHelp')}</Text>
             </div>
             <Switch
+              aria-label={t('achievementTrack')}
+              checked={config.enabled}
+              onChange={(checked) => achievements.setMasterEnabled(checked)}
+            />
+          </div>
+
+          <div className="mt-4 flex items-center justify-between">
+            <div className="me-4 flex flex-col">
+              <Subtitle>{t('achievementRecordTime')}</Subtitle>
+              <Text className="text-passive-0">{t('achievementRecordTimeHelp')}</Text>
+            </div>
+            <Switch
+              aria-label={t('achievementRecordTime')}
               checked={config.recordTimestamps}
               onChange={(checked) => achievements.setRecordTimestamps(checked)}
             />
           </div>
 
           <div className="mt-4 flex items-center justify-between">
-            <div className="mr-4 flex flex-col">
-              <Subtitle>Unlock notifications</Subtitle>
-              <Text className="text-passive-0">Show a notification when you unlock an achievement.</Text>
+            <div className="me-4 flex flex-col">
+              <Subtitle>{t('achievementNotifications')}</Subtitle>
+              <Text className="text-passive-0">{t('achievementNotificationsHelp')}</Text>
             </div>
             <Switch
+              aria-label={t('achievementNotifications')}
               checked={config.showUnlockToasts}
               onChange={(checked) => achievements.setShowUnlockToasts(checked)}
             />
@@ -229,6 +262,7 @@ const Achievements: FunctionComponent<Props> = (_props: Props) => {
               <button
                 key={key}
                 type="button"
+                aria-pressed={filter === key}
                 onClick={() => setFilter(key)}
                 className={`rounded-full border border-solid px-3 py-1 text-xs font-semibold ${
                   filter === key
@@ -236,7 +270,7 @@ const Achievements: FunctionComponent<Props> = (_props: Props) => {
                     : 'border-border bg-default text-passive-0 hover:text-text'
                 }`}
               >
-                {label} ({counts[key]})
+                {t('achievementFilterCount', { label: t(label), countLabel: counts[key] })}
               </button>
             ))}
           </div>
@@ -244,28 +278,29 @@ const Achievements: FunctionComponent<Props> = (_props: Props) => {
 
         {byCategory.length === 0 ? (
           <PreferencesSegment>
-            <div className="text-passive-1 py-6 text-center text-sm">No achievements match this filter.</div>
+            <div className="text-passive-1 py-6 text-center text-sm">{t('achievementEmpty')}</div>
           </PreferencesSegment>
         ) : (
           byCategory.map(([category, entries]) => {
             const isCollapsed = collapsed.has(category)
             const unlockedInCategory = entries.filter((entry) => entry.unlocked).length
+            const label = categoryLabels.get(category as AchievementCategoryValue)
             return (
               <PreferencesSegment key={category}>
                 <button
                   type="button"
                   onClick={() => toggleCategory(category)}
-                  className="hover:bg-contrast mt-3 flex w-full items-center gap-2 rounded px-1 py-1 text-left"
+                  className="hover:bg-contrast mt-3 flex w-full items-center gap-2 rounded px-1 py-1 text-start"
                   aria-expanded={!isCollapsed}
                 >
                   <Icon
                     type={isCollapsed ? 'chevron-right' : 'chevron-down'}
                     size="small"
-                    className="text-passive-1 flex-shrink-0"
+                    className={`text-passive-1 flex-shrink-0 ${isCollapsed ? 'rtl:-scale-x-100' : ''}`}
                   />
-                  <span className="text-text flex-grow font-semibold">{category}</span>
+                  <span className="text-text flex-grow font-semibold">{label ? t(label) : category}</span>
                   <span className="text-passive-1 flex-shrink-0 text-xs font-semibold">
-                    {unlockedInCategory}/{entries.length}
+                    {t('achievementProgress', { current: unlockedInCategory, total: entries.length })}
                   </span>
                 </button>
                 {!isCollapsed && (

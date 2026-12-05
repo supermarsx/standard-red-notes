@@ -18,6 +18,8 @@ import {
 } from '@/Notifications/notificationsSettings'
 import { AbstractViewController } from './Abstract/AbstractViewController'
 import { CommentNotificationReader } from '@/Notifications/commentNotifications'
+import i18n from 'i18next'
+import achievementSettings from '@/Internationalization/Resources/en/achievementSettings'
 
 export type NotificationLevel = 'info' | 'warning' | 'error'
 
@@ -218,6 +220,13 @@ export class NotificationsController extends AbstractViewController {
 
     // New achievement unlocks land in the persisted feed; fold them in live.
     this.disposers.push(subscribeAchievementNotifications(() => this.recompute()))
+    const localize = () => this.recompute()
+    i18n.on('initialized', localize)
+    i18n.on('languageChanged', localize)
+    this.disposers.push(() => {
+      i18n.off('initialized', localize)
+      i18n.off('languageChanged', localize)
+    })
     this.disposers.push(
       reaction(
         () => this.application.autoVaultRulesService?.problems.length ?? 0,
@@ -426,7 +435,9 @@ export class NotificationsController extends AbstractViewController {
       }
       notifications.push({
         id: `${ACHIEVEMENT_NOTIFICATION_PREFIX}${definition.id}`,
-        title: 'Achievement unlocked',
+        title: i18n.isInitialized
+          ? i18n.t('settings:achievementUnlockedTitle')
+          : achievementSettings.achievementUnlockedTitle,
         // The achievement's NAME is the subtitle (shown on every surface,
         // including the titles-only popover); the description stays in the
         // message so the name is never repeated twice in the same row.
@@ -434,7 +445,10 @@ export class NotificationsController extends AbstractViewController {
         message: definition.description || definition.name,
         level: 'info',
         icon: achievementUnlockToastIcon(definition),
-        action: { label: 'View achievement', run: () => application.openPreferences('achievements') },
+        action: {
+          label: i18n.isInitialized ? i18n.t('settings:achievementView') : achievementSettings.achievementView,
+          run: () => application.openPreferences('achievements'),
+        },
         dismissable: true,
       })
     }

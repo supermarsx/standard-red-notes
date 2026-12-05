@@ -5,6 +5,7 @@
  * truth: other locales fall back to these until translated.
  */
 import appUpdateNotice from './appUpdateNotice'
+import achievementSettings from './achievementSettings'
 import caldavDueDates from './caldavDueDates'
 import syncExtras from './syncExtras'
 import generalExtras from './generalExtras'
@@ -302,6 +303,7 @@ const settings = {
   recentNotes: 'Recent Notes',
   searchIndexing: 'Search & Indexing',
   achievements: 'Achievements',
+  ...achievementSettings,
   storage: 'Storage',
   inviteFriends: 'Invite friends',
   preferencesHeader: 'Your preferences for Standard Red Notes',
