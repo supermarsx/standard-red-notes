@@ -1,20 +1,21 @@
 import { NewNoteTitleFormat } from '@standardnotes/snjs'
+import type { NoteTypePickerCopy } from '@/Utils/noteTypePickerCopy'
 
-export const NoteTitleFormatOptions = [
+export const noteTitleFormatOptions = (copy: NoteTypePickerCopy) => [
   {
-    label: 'Current date and time',
+    label: copy('noteTypePickerCurrentDateTime'),
     value: NewNoteTitleFormat.CurrentDateAndTime,
   },
   {
-    label: 'Current note count',
+    label: copy('noteTypePickerCurrentCount'),
     value: NewNoteTitleFormat.CurrentNoteCount,
   },
   {
-    label: 'Custom format',
+    label: copy('noteTypePickerCustomTitle'),
     value: NewNoteTitleFormat.CustomFormat,
   },
   {
-    label: 'Empty',
+    label: copy('noteTypePickerEmptyTitle'),
     value: NewNoteTitleFormat.Empty,
   },
 ]

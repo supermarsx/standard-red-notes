@@ -1,6 +1,7 @@
 import type { LocaleResource } from './en'
 import notesAndFolders from './pt-PT/notesAndFolders'
 import noteTypeGroups from './pt-PT/noteTypeGroups'
+import noteTypePickerDetails from './pt-PT/noteTypePickerDetails'
 import ribbonAndChecklist from './pt-PT/ribbonAndChecklist'
 import collaboration from './pt-PT/collaboration'
 import assistantExtras from './pt-PT/assistantExtras'
@@ -1409,6 +1410,7 @@ const ptPT: LocaleResource = {
   notes: {
     ...notesAndFolders,
     ...noteTypeGroups,
+    ...noteTypePickerDetails,
     expandNotesPanel: 'Expandir o painel de notas',
     // ContentListView
     notesAndFiles: 'Notas e ficheiros',

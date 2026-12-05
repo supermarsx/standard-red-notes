@@ -1,11 +1,5 @@
-import {
-  ContentType,
-  NoteContent,
-  NoteType,
-  SNNote,
-  isUIFeatureAnIframeFeature,
-  spaceSeparatedStrings,
-} from '@standardnotes/snjs'
+import { getNoteTypePickerMetadata, useNoteTypePickerCopy } from '@/Utils/noteTypePickerCopy'
+import { ContentType, NoteContent, NoteType, SNNote, isUIFeatureAnIframeFeature } from '@standardnotes/snjs'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useApplication } from '../ApplicationProvider'
 import IframeFeatureView from '../ComponentView/IframeFeatureView'
@@ -28,6 +22,8 @@ const SuperNoteConverter = ({
 }) => {
   const application = useApplication()
   const { uiFeature } = convertTo
+  const { t, copy } = useNoteTypePickerCopy()
+  const type = getNoteTypePickerMetadata(uiFeature.featureIdentifier, { label: uiFeature.displayName }, copy).label
 
   const format = useMemo(() => {
     if (uiFeature) {
@@ -135,11 +131,8 @@ const SuperNoteConverter = ({
 
   const convertAsIs = useCallback(async () => {
     const confirmed = await application.alerts.confirm(
-      spaceSeparatedStrings(
-        "This option is useful if you want to edit the note's content which is in Super's JSON format directly.",
-        'This format is not human-readable. If you want to convert the note to a human-readable format, please use the "Convert" option instead.',
-      ),
-      'Are you sure?',
+      copy('noteTypePickerExportAsIsHelp'),
+      copy('noteTypePickerAreYouSure'),
     )
     if (!confirmed) {
       return
@@ -150,34 +143,34 @@ const SuperNoteConverter = ({
     await performConvert(note.text)
 
     onComplete()
-  }, [closeDialog, application, note, onComplete, performConvert])
+  }, [closeDialog, application, note, onComplete, performConvert, copy])
 
   const modalActions = useMemo(
     (): ModalAction[] => [
       {
-        label: 'Cancel',
+        label: t('common:cancel'),
         onClick: closeDialog,
         type: 'cancel',
         mobileSlot: 'left',
       },
       {
-        label: 'Convert',
+        label: copy('noteTypePickerConvert'),
         onClick: confirmConvert,
         mobileSlot: 'right',
         type: 'primary',
       },
       {
-        label: 'Convert As-Is',
+        label: copy('noteTypePickerConvertAsIs'),
         onClick: convertAsIs,
         type: 'secondary',
       },
     ],
-    [closeDialog, confirmConvert, convertAsIs],
+    [closeDialog, confirmConvert, convertAsIs, copy, t],
   )
 
   return (
     <Modal
-      title={`Convert to ${uiFeature.displayName}`}
+      title={copy('noteTypePickerConvertTo', { type })}
       close={closeDialog}
       actions={modalActions}
       className="flex flex-col !overflow-hidden"
@@ -185,8 +178,7 @@ const SuperNoteConverter = ({
       {format === 'txt' || format === 'md' ? (
         <div className="border-border flex items-start border-b p-4 text-sm">
           <Icon type="warning" className="mr-2 flex-shrink-0" />
-          Conversion from Super's format to Markdown/Plaintext can be lossy. Please review the converted note before
-          saving.
+          {copy('noteTypePickerExportLossy')}
         </div>
       ) : null}
       {componentViewer ? (
@@ -201,6 +193,7 @@ const SuperNoteConverter = ({
       ) : (
         <div className="h-full min-h-0 overflow-hidden">
           <textarea
+            aria-label={copy('noteTypePickerConversionPreview')}
             readOnly={true}
             className="font-editor bg-default text-editor text-text h-full w-full resize-none border-0 p-4"
             value={convertedContent}

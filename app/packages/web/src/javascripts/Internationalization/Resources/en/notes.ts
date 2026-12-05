@@ -5,10 +5,12 @@
  */
 import notesAndFolders from './notesAndFolders'
 import { noteTypeGroups } from './noteTypeGroups'
+import noteTypePickerDetails from './noteTypePickerDetails'
 
 const notes = {
   ...notesAndFolders,
   ...noteTypeGroups,
+  ...noteTypePickerDetails,
   // ContentListView
   notesAndFiles: 'Notes & Files',
   selectAllItems: 'Select all items',

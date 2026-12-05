@@ -83,11 +83,12 @@ it('preserves the non-empty note confirmation from the Planning group across a l
 
   await act(() => changeLanguage('pt-PT'))
   expect(calendar?.closest('li')?.parentElement?.parentElement?.textContent).toContain('Planeamento')
+  expect(calendar?.textContent).toBe('Calendário')
   await act(async () => calendar?.click())
   expect(application.alerts.confirm).toHaveBeenCalledWith(
-    expect.stringContaining('replace its current content'),
-    'Switch to Calendar?',
-    'Switch to Calendar',
+    expect.stringContaining('substitui o conteúdo atual'),
+    'Mudar para Calendário?',
+    'Mudar para Calendário',
   )
   expect(application.changeAndSaveItem.execute).not.toHaveBeenCalled()
   expect(application.itemListController.insertCurrentIfTemplate).not.toHaveBeenCalled()
@@ -107,12 +108,14 @@ it('selects a structured default through the grouped settings dropdown', async (
     (combobox) => combobox.textContent === 'Plain Text',
   )
   expect(picker).toBeDefined()
+  await act(() => changeLanguage('pt-PT'))
+  expect(picker?.textContent).toBe('Texto simples')
   await act(async () => picker?.click())
   const calendar = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
-    (option) => option.textContent === 'Calendar',
+    (option) => option.textContent === 'Calendário',
   )
-  expect(calendar?.closest('[role="group"]')?.textContent).toContain('Planning')
+  expect(calendar?.closest('[role="group"]')?.textContent).toContain('Planeamento')
   await act(async () => calendar?.click())
   expect(fixture.setPreference).toHaveBeenCalledWith(PrefKey.DefaultEditorIdentifier, CalendarEditorIdentifier)
-  expect(picker?.textContent).toBe('Calendar')
+  expect(picker?.textContent).toBe('Calendário')
 })

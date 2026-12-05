@@ -1,6 +1,6 @@
 import { getDropdownItemsForAllEditors, groupEditorDropdownItems } from '@/Utils/DropdownItemsForEditors'
 import { NoteType } from '@standardnotes/snjs'
-import { useTranslation } from 'react-i18next'
+import { getNoteTypeFilterLabel, useNoteTypePickerCopy } from '@/Utils/noteTypePickerCopy'
 import { useApplication } from '../ApplicationProvider'
 import { PredicateKeypath, PredicateKeypathTypes } from './PredicateKeypaths'
 
@@ -12,11 +12,13 @@ type Props = {
 
 const PredicateValue = ({ keypath, value, setValue }: Props) => {
   const application = useApplication()
-  const { t } = useTranslation('notes')
+  const { t, copy } = useNoteTypePickerCopy()
   const type = PredicateKeypathTypes[keypath]
   // Filters can still find notes stored with any legacy editor.
   const editorGroups =
-    type === 'editorIdentifier' ? groupEditorDropdownItems(getDropdownItemsForAllEditors(application, true), t) : []
+    type === 'editorIdentifier'
+      ? groupEditorDropdownItems(getDropdownItemsForAllEditors(application, true, copy), t)
+      : []
 
   return type === 'noteType' ? (
     <select
@@ -26,9 +28,9 @@ const PredicateValue = ({ keypath, value, setValue }: Props) => {
         setValue(event.target.value)
       }}
     >
-      {Object.entries(NoteType).map(([key, value]) => (
-        <option key={key} value={value}>
-          {key}
+      {Object.values(NoteType).map((value) => (
+        <option key={value} value={value}>
+          {getNoteTypeFilterLabel(value, copy)}
         </option>
       ))}
     </select>

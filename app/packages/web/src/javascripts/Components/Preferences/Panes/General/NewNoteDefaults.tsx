@@ -6,7 +6,7 @@ import { Subtitle, Title } from '../../PreferencesComponents/Content'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 import { ChangeEventHandler, useCallback, useEffect, useRef, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useNoteTypePickerCopy } from '@/Utils/noteTypePickerCopy'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { EditorOption, getDropdownItemsForAllEditors, groupEditorDropdownItems } from '@/Utils/DropdownItemsForEditors'
 import {
@@ -19,7 +19,7 @@ import {
   classNames,
 } from '@standardnotes/snjs'
 import { usePremiumModal } from '@/Hooks/usePremiumModal'
-import { NoteTitleFormatOptions } from '@/Components/ContentListView/Header/NoteTitleFormatOptions'
+import { noteTitleFormatOptions } from '@/Components/ContentListView/Header/NoteTitleFormatOptions'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import { ErrorBoundary } from '@/Utils/ErrorBoundary'
 import { getDayjsFormattedString } from '@/Utils/GetDayjsFormattedString'
@@ -29,14 +29,14 @@ const HelpPageUrl = 'https://day.js.org/docs/en/display/format#list-of-all-avail
 
 const NewNoteDefaults = () => {
   const application = useApplication()
-  const { t } = useTranslation('notes')
+  const { t, copy } = useNoteTypePickerCopy()
   const premiumModal = usePremiumModal()
   const { showLegacyNoteTypes } = useEditorBehavior(application)
 
   const [editorItems, setEditorItems] = useState<EditorOption[]>([])
   useEffect(() => {
-    setEditorItems(getDropdownItemsForAllEditors(application, showLegacyNoteTypes))
-  }, [application, showLegacyNoteTypes])
+    setEditorItems(getDropdownItemsForAllEditors(application, showLegacyNoteTypes, copy))
+  }, [application, showLegacyNoteTypes, copy])
 
   const [defaultEditorIdentifier, setDefaultEditorIdentifier] = useState<string>(
     NativeFeatureIdentifier.TYPES.PlainEditor,
@@ -145,11 +145,11 @@ const NewNoteDefaults = () => {
           </div>
           <HorizontalSeparator classes="my-4" />
           <div>
-            <Subtitle>Title Format</Subtitle>
+            <Subtitle>{t('titleFormat')}</Subtitle>
             <div className="mt-2">
               <Dropdown
-                label="Select the format for the note title"
-                items={NoteTitleFormatOptions}
+                label={t('selectTitleFormat')}
+                items={noteTitleFormatOptions(copy)}
                 value={newNoteTitleFormat}
                 onChange={setNewNoteTitleFormatChange}
               />
@@ -162,14 +162,14 @@ const NewNoteDefaults = () => {
                       'border-passive-3 bg-default md:translucent-ui:bg-transparent w-full min-w-55 rounded border border-solid px-2 py-1.5 text-base md:w-auto lg:text-sm',
                       'focus-within:ring-info focus-within:ring-2',
                     )}
-                    placeholder="e.g. YYYY-MM-DD"
+                    placeholder={t('customFormatPlaceholder')}
                     value={customNoteTitleFormat}
                     onChange={handleCustomFormatInputChange}
                     spellCheck={false}
                   />
                 </div>
                 <div className="text-neutral mt-3">
-                  <span className="font-bold">Preview: </span>
+                  <span className="font-bold">{t('preview')}</span>
                   <ErrorBoundary>
                     <em>{getDayjsFormattedString(undefined, customNoteTitleFormat)}</em>
                   </ErrorBoundary>
@@ -187,9 +187,11 @@ const NewNoteDefaults = () => {
                       }
                     }}
                   >
-                    Options
+                    {t('common:options')}
                   </a>
-                  . Use <code>[]</code> to escape formatting.
+                  {t('useBracketsToEscape')}
+                  <code>[]</code>
+                  {t('toEscapeFormatting')}
                 </div>
               </div>
             )}

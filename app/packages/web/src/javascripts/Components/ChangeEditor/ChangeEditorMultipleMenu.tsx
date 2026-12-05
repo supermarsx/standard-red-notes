@@ -1,8 +1,7 @@
-import { useTranslation } from 'react-i18next'
+import { getNoteTypePickerMetadata, useNoteTypePickerCopy } from '@/Utils/noteTypePickerCopy'
 import { useEditorBehavior } from '@/View/editorBehavior'
 import { isLegacyNoteEditor } from '@/Utils/noteTypeVisibility'
 import { WebApplication } from '@/Application/WebApplication'
-import { STRING_EDIT_LOCKED_ATTEMPT } from '@/Constants/Strings'
 import { usePremiumModal } from '@/Hooks/usePremiumModal'
 import { createEditorMenuGroups } from '@/Utils/createEditorMenuGroups'
 import { getIconAndTintForNoteType } from '@/Utils/Items/Icons/getIconAndTintForNoteType'
@@ -33,7 +32,7 @@ type Props = {
 
 const ChangeEditorMultipleMenu = ({ application, notes, setDisableClickOutside }: Props) => {
   const { showLegacyNoteTypes } = useEditorBehavior(application)
-  const { t } = useTranslation('notes')
+  const { t, copy } = useNoteTypePickerCopy()
   const premiumModal = usePremiumModal()
 
   const [itemToBeSelected, setItemToBeSelected] = useState<EditorMenuItem | undefined>()
@@ -71,12 +70,18 @@ const ChangeEditorMultipleMenu = ({ application, notes, setDisableClickOutside }
           return
         }
 
-        premiumModal.activate(itemToBeSelected.uiFeature.displayName)
+        premiumModal.activate(
+          getNoteTypePickerMetadata(
+            itemToBeSelected.uiFeature.featureIdentifier,
+            { label: itemToBeSelected.uiFeature.displayName },
+            copy,
+          ).label,
+        )
         return
       }
 
       if (hasSelectedLockedNotes) {
-        void application.alerts.alert(STRING_EDIT_LOCKED_ATTEMPT)
+        void application.alerts.alert(copy('noteTypePickerLocked'))
         return
       }
 
@@ -93,7 +98,11 @@ const ChangeEditorMultipleMenu = ({ application, notes, setDisableClickOutside }
       })
 
       if (changeRequiresConfirmation) {
-        const canChange = await application.componentManager.showEditorChangeAlert()
+        const canChange = await application.alerts.confirm(
+          copy('noteTypePickerFormatWarning'),
+          copy('noteTypePickerConfirmTitle'),
+          copy('noteTypePickerConfirmAction'),
+        )
         if (!canChange) {
           return
         }
@@ -111,6 +120,7 @@ const ChangeEditorMultipleMenu = ({ application, notes, setDisableClickOutside }
       premiumModal,
       selectComponent,
       setDisableClickOutside,
+      copy,
     ],
   )
 
@@ -158,7 +168,13 @@ const ChangeEditorMultipleMenu = ({ application, notes, setDisableClickOutside }
                   <div className="flex flex-grow items-center justify-between">
                     <div className={'flex items-center'}>
                       <Icon type={icon} className={`me-2 shrink-0 text-accessory-tint-${tint}`} />
-                      {item.uiFeature.displayName}
+                      {
+                        getNoteTypePickerMetadata(
+                          item.uiFeature.featureIdentifier,
+                          { label: item.uiFeature.displayName },
+                          copy,
+                        ).label
+                      }
                       {isLegacyNoteEditor(item.uiFeature.featureIdentifier) && (
                         <Pill className="ms-1.5 px-1.5 py-0.5" style="info">
                           {t('legacyEditorBadge')}

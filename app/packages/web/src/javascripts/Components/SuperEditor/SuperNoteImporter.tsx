@@ -1,10 +1,10 @@
+import { useNoteTypePickerCopy } from '@/Utils/noteTypePickerCopy'
 import { WebApplication } from '@/Application/WebApplication'
 import { EditorLineHeightValues, LocalPrefKey, NoteType, SNNote } from '@standardnotes/snjs'
 import { CSSProperties, FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 import { ErrorBoundary } from '@/Utils/ErrorBoundary'
 import ImportPlugin from './Plugins/ImportPlugin/ImportPlugin'
 import { NoteViewController } from '../NoteView/Controller/NoteViewController'
-import { spaceSeparatedStrings } from '@standardnotes/utils'
 import Modal, { ModalAction } from '@/Components/Modal/Modal'
 import { BlocksEditor } from './BlocksEditor'
 import { BlocksEditorComposer } from './BlocksEditorComposer'
@@ -30,6 +30,7 @@ function isValidJson(string: string) {
 }
 
 export const SuperNoteImporter: FunctionComponent<Props> = ({ note, application, closeDialog, onComplete }) => {
+  const { t, copy } = useNoteTypePickerCopy()
   const isSeamlessConvert = note.text.length === 0
   const canBeConvertedAsIs = isValidJson(note.text)
   const [lastValue, setLastValue] = useState({ text: '', previewPlain: '' })
@@ -83,12 +84,8 @@ export const SuperNoteImporter: FunctionComponent<Props> = ({ note, application,
 
   const convertAsIs = useCallback(async () => {
     const confirmed = await application.alerts.confirm(
-      spaceSeparatedStrings(
-        "This option is useful if you switched this note's type from Super to another plaintext-based format, and want to return to Super.",
-        'To use this option, the preview in the convert window should display a language format known as JSON.',
-        'If this is not the case, cancel this prompt.',
-      ),
-      'Are you sure?',
+      copy('noteTypePickerImportAsIsHelp'),
+      copy('noteTypePickerAreYouSure'),
     )
     if (!confirmed) {
       return
@@ -99,30 +96,30 @@ export const SuperNoteImporter: FunctionComponent<Props> = ({ note, application,
     await performConvert(note.text, note.preview_plain)
 
     onComplete()
-  }, [closeDialog, application, note, onComplete, performConvert])
+  }, [closeDialog, application, note, onComplete, performConvert, copy])
 
   const modalActions = useMemo(
     (): ModalAction[] => [
       {
-        label: 'Cancel',
+        label: t('common:cancel'),
         onClick: closeDialog,
         type: 'cancel',
         mobileSlot: 'left',
       },
       {
-        label: 'Convert',
+        label: copy('noteTypePickerConvert'),
         onClick: confirmConvert,
         mobileSlot: 'right',
         type: 'primary',
       },
       {
-        label: 'Convert As-Is',
+        label: copy('noteTypePickerConvertAsIs'),
         onClick: convertAsIs,
         type: 'secondary',
         hidden: !canBeConvertedAsIs,
       },
     ],
-    [canBeConvertedAsIs, closeDialog, confirmConvert, convertAsIs],
+    [canBeConvertedAsIs, closeDialog, confirmConvert, convertAsIs, copy, t],
   )
 
   const [lineHeight] = useLocalPreference(LocalPrefKey.EditorLineHeight)
@@ -134,10 +131,13 @@ export const SuperNoteImporter: FunctionComponent<Props> = ({ note, application,
   }
 
   return (
-    <Modal title="Convert to Red Note" close={closeDialog} actions={modalActions}>
+    <Modal
+      title={copy('noteTypePickerConvertTo', { type: copy('noteTypePickerRed') })}
+      close={closeDialog}
+      actions={modalActions}
+    >
       <div className="border-border text-neutral border-b px-4 py-4 text-sm font-normal md:py-3">
-        This preview shows how your note will look as a Red Note. Red Notes use a custom format
-        under the hood. Converting your note will transition it from plaintext to the custom Super format.
+        {copy('noteTypePickerImportPreviewHelp')}
       </div>
       <div
         className="relative w-full px-4 py-4"

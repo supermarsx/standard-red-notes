@@ -15,14 +15,14 @@ import {
 } from '@standardnotes/snjs'
 import { observer } from 'mobx-react-lite'
 import { ChangeEventHandler, FunctionComponent, useCallback, useEffect, useRef, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useNoteTypePickerCopy } from '@/Utils/noteTypePickerCopy'
 import Dropdown from '@/Components/Dropdown/Dropdown'
 import { WebApplication } from '@/Application/WebApplication'
 import { AnyTag } from '@/Controllers/Navigation/AnyTagType'
 import { PreferenceMode } from './PreferenceMode'
 import { EditorOption, getDropdownItemsForAllEditors, groupEditorDropdownItems } from '@/Utils/DropdownItemsForEditors'
 import { classNames } from '@standardnotes/utils'
-import { NoteTitleFormatOptions } from './NoteTitleFormatOptions'
+import { noteTitleFormatOptions } from './NoteTitleFormatOptions'
 import { usePremiumModal } from '@/Hooks/usePremiumModal'
 import { getDayjsFormattedString } from '@/Utils/GetDayjsFormattedString'
 import { ErrorBoundary } from '@/Utils/ErrorBoundary'
@@ -50,7 +50,7 @@ const NewNotePreferences: FunctionComponent<Props> = ({
   changePreferencesCallback,
   disabled,
 }: Props) => {
-  const { t } = useTranslation('notes')
+  const { t, copy } = useNoteTypePickerCopy()
   const premiumModal = usePremiumModal()
   const { showLegacyNoteTypes } = useEditorBehavior(application)
 
@@ -117,8 +117,8 @@ const NewNotePreferences: FunctionComponent<Props> = ({
   }
 
   useEffect(() => {
-    setEditorItems(getDropdownItemsForAllEditors(application, showLegacyNoteTypes))
-  }, [application, showLegacyNoteTypes])
+    setEditorItems(getDropdownItemsForAllEditors(application, showLegacyNoteTypes, copy))
+  }, [application, showLegacyNoteTypes, copy])
 
   const selectEditorForNewNoteDefault = useCallback(
     (value: EditorOption['value']) => {
@@ -201,7 +201,7 @@ const NewNotePreferences: FunctionComponent<Props> = ({
             disabled={disabled}
             fullWidth={true}
             label={t('selectTitleFormat')}
-            items={NoteTitleFormatOptions}
+            items={noteTitleFormatOptions(copy)}
             value={newNoteTitleFormat}
             onChange={setNewNoteTitleFormatChange}
           />

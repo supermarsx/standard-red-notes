@@ -12,6 +12,7 @@ import { classNames } from '@standardnotes/snjs'
 import { isStructuredNoteEditor, structuredNoteEditors } from '@/Constants/StructuredNoteEditors'
 import { isLegacyNoteEditor } from './noteTypeVisibility'
 import { getEditorPickerGroupId, groupEditorChoices, type EditorPickerGroupId } from './editorPickerGroups'
+import { getNoteTypePickerMetadata, type NoteTypePickerCopy } from './noteTypePickerCopy'
 
 export type EditorOption = DropdownItem & {
   value: string
@@ -21,6 +22,7 @@ export type EditorOption = DropdownItem & {
 export function getDropdownItemsForAllEditors(
   application: WebApplicationInterface,
   showLegacy = false,
+  copy?: NoteTypePickerCopy,
 ): EditorOption[] {
   const options: EditorOption[] = []
 
@@ -86,11 +88,13 @@ export function getDropdownItemsForAllEditors(
     })),
   )
 
-  options.sort((a, b) => {
-    return a.label.toLowerCase() < b.label.toLowerCase() ? -1 : 1
-  })
-
-  return options
+  const labeled = copy
+    ? options.map((option) => ({
+        ...option,
+        label: getNoteTypePickerMetadata(option.value, option, copy).label,
+      }))
+    : options
+  return labeled.sort((a, b) => a.label.localeCompare(b.label))
 }
 
 export function groupEditorDropdownItems(items: readonly EditorOption[], translate: (key: string) => string) {

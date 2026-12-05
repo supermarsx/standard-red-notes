@@ -66,6 +66,9 @@ const enGB: typeof en = {
   },
   notes: {
     ...en.notes,
+    noteTypePickerRichTextDescription: 'Format text, add tables and lists, or customise font sizes and colours.',
+    noteTypePickerMarkdownMathDescription:
+      'A split-pane Markdown editor with synchronised scrolling, LaTeX support, and syntax highlighting.',
     organize: 'Organise',
     organizeNoteAI: 'Auto-organise note (AI)',
     organizeAllAI: 'Auto-organise all notes (AI)',

@@ -12,13 +12,16 @@ import {
   WebSandboxEditorIdentifier,
   type StructuredNoteEditorIdentifier,
 } from '@/Constants/StructuredNoteEditors'
-import { useTranslation } from 'react-i18next'
+import {
+  getNoteTypePickerMetadata,
+  getStructuredNotePickerLabel,
+  useNoteTypePickerCopy,
+} from '@/Utils/noteTypePickerCopy'
 import { useEditorBehavior } from '@/View/editorBehavior'
 import { isLegacyNoteEditor } from '@/Utils/noteTypeVisibility'
 import Icon from '@/Components/Icon/Icon'
 import Menu from '@/Components/Menu/Menu'
 import { usePremiumModal } from '@/Hooks/usePremiumModal'
-import { STRING_EDIT_LOCKED_ATTEMPT } from '@/Constants/Strings'
 import { WebApplication } from '@/Application/WebApplication'
 import {
   UIFeature,
@@ -95,7 +98,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
   setDisableClickOutside,
 }) => {
   const { showLegacyNoteTypes } = useEditorBehavior(application)
-  const { t } = useTranslation('notes')
+  const { t, copy } = useNoteTypePickerCopy()
   const [editorItems, setEditorItems] = useState<EditorMenuItem[]>([])
   const [unableToFindEditor, setUnableToFindEditor] = useState(false)
 
@@ -192,12 +195,24 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
     [application],
   )
 
+  const confirmReplacement = useCallback(
+    (identifier: StructuredNoteEditorIdentifier) => {
+      const type = getStructuredNotePickerLabel(identifier, copy)
+      return application.alerts.confirm(
+        copy('noteTypePickerReplaceWarning'),
+        copy('noteTypePickerSwitchTitle', { type }),
+        copy('noteTypePickerSwitchAction', { type }),
+      )
+    },
+    [application.alerts, copy],
+  )
+
   const selectCanvas = useCallback(async () => {
     if (!note) {
       return
     }
     if (note.locked) {
-      application.alerts.alert(STRING_EDIT_LOCKED_ATTEMPT).catch(console.error)
+      application.alerts.alert(copy('noteTypePickerLocked')).catch(console.error)
       return
     }
 
@@ -205,11 +220,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
     // canvas when the existing text isn't already a recoverable canvas doc.
     const { recovered } = parseCanvasDocument(note.text)
     if (!recovered && note.text.length > 0) {
-      const proceed = await application.alerts.confirm(
-        'Switching this note to Canvas will replace its current content with an empty board. This cannot be undone.',
-        'Switch to Canvas?',
-        'Switch to Canvas',
-      )
+      const proceed = await confirmReplacement(CanvasEditorIdentifier)
       if (!proceed) {
         return
       }
@@ -230,14 +241,14 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
 
     setCurrentFeature(undefined)
     closeMenu()
-  }, [application, note, closeMenu])
+  }, [application, note, closeMenu, copy, confirmReplacement])
 
   const selectBase = useCallback(async () => {
     if (!note) {
       return
     }
     if (note.locked) {
-      application.alerts.alert(STRING_EDIT_LOCKED_ATTEMPT).catch(console.error)
+      application.alerts.alert(copy('noteTypePickerLocked')).catch(console.error)
       return
     }
 
@@ -245,11 +256,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
     // when the existing text isn't already a recoverable base definition.
     const { recovered } = parseBaseDocument(note.text)
     if (!recovered && note.text.length > 0) {
-      const proceed = await application.alerts.confirm(
-        'Switching this note to a Base will replace its current content with an empty table definition. This cannot be undone.',
-        'Switch to Base?',
-        'Switch to Base',
-      )
+      const proceed = await confirmReplacement(BaseEditorIdentifier)
       if (!proceed) {
         return
       }
@@ -270,7 +277,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
 
     setCurrentFeature(undefined)
     closeMenu()
-  }, [application, note, closeMenu])
+  }, [application, note, closeMenu, copy, confirmReplacement])
 
   const selectSandbox = useCallback(
     async (identifier: typeof JsSandboxEditorIdentifier | typeof WebSandboxEditorIdentifier) => {
@@ -278,21 +285,15 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
         return
       }
       if (note.locked) {
-        application.alerts.alert(STRING_EDIT_LOCKED_ATTEMPT).catch(console.error)
+        application.alerts.alert(copy('noteTypePickerLocked')).catch(console.error)
         return
       }
-
-      const label = identifier === JsSandboxEditorIdentifier ? 'JS Sandbox' : 'Web App Sandbox'
 
       // Preserve any non-sandbox content: only overwrite note.text with a fresh
       // sandbox when the existing text isn't already a recoverable sandbox doc.
       const { recovered } = parseSandboxDocument(note.text)
       if (!recovered && note.text.length > 0) {
-        const proceed = await application.alerts.confirm(
-          `Switching this note to a ${label} will replace its current content with a blank sandbox. This cannot be undone.`,
-          `Switch to ${label}?`,
-          `Switch to ${label}`,
-        )
+        const proceed = await confirmReplacement(identifier)
         if (!proceed) {
           return
         }
@@ -316,7 +317,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
       setCurrentFeature(undefined)
       closeMenu()
     },
-    [application, note, closeMenu],
+    [application, note, closeMenu, copy, confirmReplacement],
   )
 
   const selectCalendar = useCallback(async () => {
@@ -324,7 +325,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
       return
     }
     if (note.locked) {
-      application.alerts.alert(STRING_EDIT_LOCKED_ATTEMPT).catch(console.error)
+      application.alerts.alert(copy('noteTypePickerLocked')).catch(console.error)
       return
     }
 
@@ -332,11 +333,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
     // calendar when the existing text isn't already a recoverable calendar doc.
     const { recovered } = parseCalendarDocument(note.text)
     if (!recovered && note.text.length > 0) {
-      const proceed = await application.alerts.confirm(
-        'Switching this note to a Calendar will replace its current content with an empty calendar. This cannot be undone.',
-        'Switch to Calendar?',
-        'Switch to Calendar',
-      )
+      const proceed = await confirmReplacement(CalendarEditorIdentifier)
       if (!proceed) {
         return
       }
@@ -357,14 +354,14 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
 
     setCurrentFeature(undefined)
     closeMenu()
-  }, [application, note, closeMenu])
+  }, [application, note, closeMenu, copy, confirmReplacement])
 
   const selectKanban = useCallback(async () => {
     if (!note) {
       return
     }
     if (note.locked) {
-      application.alerts.alert(STRING_EDIT_LOCKED_ATTEMPT).catch(console.error)
+      application.alerts.alert(copy('noteTypePickerLocked')).catch(console.error)
       return
     }
 
@@ -372,11 +369,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
     // board when the existing text isn't already a recoverable kanban doc.
     const { recovered } = parseKanbanDocument(note.text)
     if (!recovered && note.text.length > 0) {
-      const proceed = await application.alerts.confirm(
-        'Switching this note to a Kanban board will replace its current content with an empty board. This cannot be undone.',
-        'Switch to Kanban?',
-        'Switch to Kanban',
-      )
+      const proceed = await confirmReplacement(KanbanEditorIdentifier)
       if (!proceed) {
         return
       }
@@ -397,14 +390,14 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
 
     setCurrentFeature(undefined)
     closeMenu()
-  }, [application, note, closeMenu])
+  }, [application, note, closeMenu, copy, confirmReplacement])
 
   const selectTimeline = useCallback(async () => {
     if (!note) {
       return
     }
     if (note.locked) {
-      application.alerts.alert(STRING_EDIT_LOCKED_ATTEMPT).catch(console.error)
+      application.alerts.alert(copy('noteTypePickerLocked')).catch(console.error)
       return
     }
 
@@ -412,11 +405,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
     // timeline when the existing text isn't already a recoverable timeline doc.
     const { recovered } = parseTimelineDocument(note.text)
     if (!recovered && note.text.length > 0) {
-      const proceed = await application.alerts.confirm(
-        'Switching this note to a Timeline will replace its current content with an empty timeline. This cannot be undone.',
-        'Switch to Timeline?',
-        'Switch to Timeline',
-      )
+      const proceed = await confirmReplacement(TimelineEditorIdentifier)
       if (!proceed) {
         return
       }
@@ -437,14 +426,14 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
 
     setCurrentFeature(undefined)
     closeMenu()
-  }, [application, note, closeMenu])
+  }, [application, note, closeMenu, copy, confirmReplacement])
 
   const selectFlashcards = useCallback(async () => {
     if (!note) {
       return
     }
     if (note.locked) {
-      application.alerts.alert(STRING_EDIT_LOCKED_ATTEMPT).catch(console.error)
+      application.alerts.alert(copy('noteTypePickerLocked')).catch(console.error)
       return
     }
 
@@ -452,11 +441,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
     // starter deck when the existing text isn't already a recoverable deck.
     const { recovered } = parseFlashcardsDocument(note.text)
     if (!recovered && note.text.length > 0) {
-      const proceed = await application.alerts.confirm(
-        'Switching this note to Flashcards will replace its current content with an empty deck. This cannot be undone.',
-        'Switch to Flashcards?',
-        'Switch to Flashcards',
-      )
+      const proceed = await confirmReplacement(FlashcardsEditorIdentifier)
       if (!proceed) {
         return
       }
@@ -477,14 +462,14 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
 
     setCurrentFeature(undefined)
     closeMenu()
-  }, [application, note, closeMenu])
+  }, [application, note, closeMenu, copy, confirmReplacement])
 
   const selectMap = useCallback(async () => {
     if (!note) {
       return
     }
     if (note.locked) {
-      application.alerts.alert(STRING_EDIT_LOCKED_ATTEMPT).catch(console.error)
+      application.alerts.alert(copy('noteTypePickerLocked')).catch(console.error)
       return
     }
 
@@ -492,11 +477,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
     // when the existing text isn't already a recoverable map doc.
     const { recovered } = parseMapDocument(note.text)
     if (!recovered && note.text.length > 0) {
-      const proceed = await application.alerts.confirm(
-        'Switching this note to a Map will replace its current content with an empty map. This cannot be undone.',
-        'Switch to Map?',
-        'Switch to Map',
-      )
+      const proceed = await confirmReplacement(MapEditorIdentifier)
       if (!proceed) {
         return
       }
@@ -517,7 +498,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
 
     setCurrentFeature(undefined)
     closeMenu()
-  }, [application, note, closeMenu])
+  }, [application, note, closeMenu, copy, confirmReplacement])
 
   const handleConversionCompletion = useCallback(
     (item?: EditorMenuItem) => {
@@ -541,7 +522,13 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
           return
         }
 
-        premiumModal.activate(menuItem.uiFeature.displayName)
+        premiumModal.activate(
+          getNoteTypePickerMetadata(
+            menuItem.uiFeature.featureIdentifier,
+            { label: menuItem.uiFeature.displayName },
+            copy,
+          ).label,
+        )
         return
       }
 
@@ -550,7 +537,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
       }
 
       if (note.locked) {
-        application.alerts.alert(STRING_EDIT_LOCKED_ATTEMPT).catch(console.error)
+        application.alerts.alert(copy('noteTypePickerLocked')).catch(console.error)
         return
       }
 
@@ -584,7 +571,11 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
         )
 
         if (changeRequiresAlert) {
-          shouldMakeSelection = await application.componentManager.showEditorChangeAlert()
+          shouldMakeSelection = await application.alerts.confirm(
+            copy('noteTypePickerFormatWarning'),
+            copy('noteTypePickerConfirmTitle'),
+            copy('noteTypePickerConfirmAction'),
+          )
         }
       }
 
@@ -609,6 +600,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
       handleConversionCompletion,
       currentFeature,
       selectComponent,
+      copy,
     ],
   )
 
@@ -648,8 +640,11 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
       const checked = isSelected(item)
       return {
         identifier,
-        label: uiFeature.displayName,
-        description: uiFeature.description,
+        ...getNoteTypePickerMetadata(
+          identifier,
+          { label: uiFeature.displayName, description: uiFeature.description },
+          copy,
+        ),
         groupId: getEditorMenuItemGroup(item),
         icon,
         iconClassName: `text-accessory-tint-${tint}`,
@@ -662,8 +657,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
     }),
     ...structuredNoteEditors.map(({ identifier, label, icon, description }) => ({
       identifier,
-      label,
-      description,
+      ...getNoteTypePickerMetadata(identifier, { label, description }, copy),
       groupId: getEditorPickerGroupId(identifier),
       icon,
       iconClassName: 'text-neutral',
@@ -683,11 +677,7 @@ const ChangeEditorMenu: FunctionComponent<ChangeEditorMenuProps> = ({
           <div className="py-3 pe-4 md:pt-0 md:pb-1">
             <div className="px-3">
               <h2 className="text-base font-bold">{t('chooseNoteType')}</h2>
-              {unableToFindEditor && (
-                <p className="text-warning me-2 pt-1 text-xs">
-                  Unable to find system editor for this note. Open Preferences → Plugins to reinstall this editor.
-                </p>
-              )}
+              {unableToFindEditor && <p className="text-warning me-2 pt-1 text-xs">{copy('noteTypePickerMissing')}</p>}
             </div>
           </div>
         </MenuSection>
