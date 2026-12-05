@@ -18,10 +18,13 @@ type Props = {
  * used instead of a full pane because the notification list is lightweight.
  */
 const NotificationsSectionButton: FunctionComponent<Props> = ({ application }) => {
-  const { t } = useTranslation('settings')
+  const { t, i18n } = useTranslation('settings')
   const label = t('notifications')
   const controller = application.notificationsController
   const count = controller.unreadCount
+  const numberFormat = new Intl.NumberFormat(i18n.resolvedLanguage)
+  const badgeNumber = numberFormat.format(Math.min(count, 99))
+  const countLabel = t('notificationCount', { count, replace: { count: numberFormat.format(count) } })
   const buttonRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
 
@@ -38,7 +41,7 @@ const NotificationsSectionButton: FunctionComponent<Props> = ({ application }) =
     mini: isMini,
     isActive: open,
     label,
-    accessibleLabel: count > 0 ? `${label}, ${t('notificationCount', { count })}` : undefined,
+    accessibleLabel: count > 0 ? `${label}, ${countLabel}` : undefined,
   })
 
   return (
@@ -59,13 +62,13 @@ const NotificationsSectionButton: FunctionComponent<Props> = ({ application }) =
               // At rail width there is no room beside the glyph, so the bubble
               // becomes a corner badge over it rather than a sibling of it.
               isMini
-                ? 'absolute top-0.5 right-0.5 h-3.5 min-w-[0.875rem] px-1 text-[0.5rem]'
+                ? 'absolute end-0.5 top-0.5 h-3.5 min-w-[0.875rem] px-1 text-[0.5rem]'
                 : 'h-5 min-w-[1.25rem] px-1.5 text-xs',
             )}
             aria-hidden={isMini || undefined}
-            aria-label={isMini ? undefined : t('notificationCount', { count })}
+            aria-label={isMini ? undefined : countLabel}
           >
-            {count > 99 ? '99+' : count}
+            <bdi>{count > 99 ? `${badgeNumber}+` : badgeNumber}</bdi>
           </span>
         )}
       </button>

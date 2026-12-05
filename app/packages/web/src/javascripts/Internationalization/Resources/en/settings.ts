@@ -7,6 +7,7 @@
 import styleProfileTransfer from './styleProfileTransfer'
 import appUpdateNotice from './appUpdateNotice'
 import { ACHIEVEMENTS } from '@/Achievements/achievementDefinitions'
+import { englishNotificationCopy } from '../notificationCopy'
 import { achievementDescriptionKey, achievementNameKey } from '@/Achievements/achievementCopy'
 import achievementSettings from './achievementSettings'
 import survivorSwitchDetails from './survivorSwitchDetails'
@@ -259,6 +260,7 @@ const settings = {
   templates: 'Templates',
   workflows: 'Workflows',
   ...workflowsPane,
+  ...englishNotificationCopy,
   notifications: 'Notifications',
   notificationCount_one: '{{count}} notification',
   notificationCount_other: '{{count}} notifications',

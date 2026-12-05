@@ -19,6 +19,7 @@ import {
 } from '@/Notifications/notificationsSettings'
 import { AbstractViewController } from './Abstract/AbstractViewController'
 import { CommentNotificationReader } from '@/Notifications/commentNotifications'
+import { notificationText } from '@/Notifications/notificationText'
 import i18n from 'i18next'
 import achievementSettings from '@/Internationalization/Resources/en/achievementSettings'
 
@@ -221,7 +222,14 @@ export class NotificationsController extends AbstractViewController {
 
     // New achievement unlocks land in the persisted feed; fold them in live.
     this.disposers.push(subscribeAchievementNotifications(() => this.recompute()))
-    const localize = () => this.recompute()
+    const localize = () => {
+      // Rebuild labels without re-verifying the signed comments or resetting their read state.
+      this.commentNotifications = undefined
+      this.recompute()
+      if (this.reminderToastId) {
+        this.maybeRemind()
+      }
+    }
     i18n.on('initialized', localize)
     i18n.on('languageChanged', localize)
     this.disposers.push(() => {
@@ -338,11 +346,11 @@ export class NotificationsController extends AbstractViewController {
     if (loginNeeded) {
       notifications.push({
         id: 'login-needed',
-        title: 'Sign in needed',
-        message: "You're signed out — sign in to resume syncing your notes.",
+        title: notificationText('notificationSignInTitle'),
+        message: notificationText('notificationSignInMessage'),
         level: 'warning',
         action: {
-          label: 'Sign in',
+          label: notificationText('notificationSignInAction'),
           run: () => application.accountMenuController.openSignIn(),
         },
         dismissable: false,
@@ -350,11 +358,11 @@ export class NotificationsController extends AbstractViewController {
     } else if (signedOut && this.settings.sources.backup) {
       notifications.push({
         id: 'no-account',
-        title: 'Data not backed up',
-        message: 'Sign in or back up to protect your notes — they currently exist only on this device.',
+        title: notificationText('notificationBackupTitle'),
+        message: notificationText('notificationBackupMessage'),
         level: 'warning',
         action: {
-          label: 'Sign in / register',
+          label: notificationText('notificationBackupAction'),
           run: () => application.accountMenuController.setShow(true),
         },
         dismissable: true,
@@ -364,10 +372,10 @@ export class NotificationsController extends AbstractViewController {
     if (offline && this.settings.sources.connectivity) {
       notifications.push({
         id: 'offline',
-        title: "You're offline",
-        message: 'Changes are saved locally and will sync when you reconnect.',
+        title: notificationText('notificationOfflineTitle'),
+        message: notificationText('notificationOfflineMessage'),
         level: 'info',
-        action: { label: 'Check connection', run: openSyncRecovery },
+        action: { label: notificationText('notificationOfflineAction'), run: openSyncRecovery },
         dismissable: true,
       })
     }
@@ -376,19 +384,19 @@ export class NotificationsController extends AbstractViewController {
       if (this.syncRateLimited) {
         notifications.push({
           id: 'sync-rate-limited',
-          title: 'Syncing paused',
-          message: 'Too many sync requests — syncing will resume automatically in a moment.',
+          title: notificationText('notificationPausedTitle'),
+          message: notificationText('notificationPausedMessage'),
           level: 'warning',
-          action: { label: 'Review sync', run: openSyncRecovery },
+          action: { label: notificationText('notificationPausedAction'), run: openSyncRecovery },
           dismissable: true,
         })
       } else if (this.syncFailing) {
         notifications.push({
           id: 'sync-failed',
-          title: 'Sync problem',
-          message: "Your notes couldn't be synced with the server. They're safe locally and will retry automatically.",
+          title: notificationText('notificationFailedTitle'),
+          message: notificationText('notificationFailedMessage'),
           level: 'error',
-          action: { label: 'Resolve sync', run: openSyncRecovery },
+          action: { label: notificationText('notificationFailedAction'), run: openSyncRecovery },
           dismissable: true,
         })
       }
@@ -396,11 +404,13 @@ export class NotificationsController extends AbstractViewController {
     if (application.autoVaultRulesService?.problems.length) {
       notifications.push({
         id: 'vault-rule-problems',
-        title: 'Vault assignments need attention',
-        message:
-          'Some notes could not be assigned safely. Review conflicting rules, linked items, vault access or sync before retrying.',
+        title: notificationText('notificationVaultTitle'),
+        message: notificationText('notificationVaultMessage'),
         level: 'warning',
-        action: { label: 'Resolve assignments', run: () => application.openPreferences('vaults') },
+        action: {
+          label: notificationText('notificationVaultAction'),
+          run: () => application.openPreferences('vaults'),
+        },
         dismissable: true,
       })
     }
@@ -570,10 +580,13 @@ export class NotificationsController extends AbstractViewController {
     this.retractReminderToast()
     this.reminderToastId = addToast({
       type: ToastType.Regular,
-      message: `You have ${unread} unread notification${unread === 1 ? '' : 's'} — open Notifications to review.`,
+      message: notificationText('notificationReminderMessage', {
+        count: unread,
+        total: new Intl.NumberFormat(i18n.resolvedLanguage).format(unread),
+      }),
       actions: [
         {
-          label: 'View',
+          label: notificationText('notificationReminderAction'),
           handler: (toastId) => {
             dismissToast(toastId)
             if (this.reminderToastId === toastId) {

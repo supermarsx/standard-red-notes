@@ -1,5 +1,6 @@
 import componentRecovery from './pt-PT/componentRecovery'
 import achievementSettings from './pt-PT/achievementSettings'
+import notificationCopy from './pt-PT/notificationCopy'
 import achievementCatalog from './pt-PT/achievementCatalog'
 import survivorSwitchDetails from './pt-PT/survivorSwitchDetails'
 import documentationChrome from './pt-PT/documentationChrome'
@@ -467,6 +468,7 @@ const ptPT: LocaleResource = {
     templates: 'Modelos',
     workflows: 'Fluxos de trabalho',
     ...workflowsPane,
+    ...notificationCopy,
     notifications: 'Notificações',
     notificationCount_one: '{{count}} notificação',
     notificationCount_many: '{{count}} notificações',

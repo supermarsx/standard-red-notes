@@ -3,6 +3,7 @@ import type { WebApplication } from '@/Application/WebApplication'
 import { readDisplayNoteComments, DisplayNoteComment } from '@/Comments/CommentAuthorship'
 import { ALL_NOTE_MEMBERS_RECIPIENT } from '@/Comments/CommentPreferences'
 import type { AppNotification } from '@/Controllers/NotificationsController'
+import { notificationText } from './notificationText'
 
 /** Only signed recipients on authorized shared notes can raise an in-app alert.
  * The content remains in the encrypted note; no email or server notification is sent.
@@ -34,20 +35,22 @@ export class CommentNotificationReader {
       )
       .map((comment) => ({
         id: `comment:${selfUuid}:${note.uuid}:${comment.id}`,
-        title: 'New comment',
-        subtitle: note.title || 'Untitled note',
-        message: `${comment.displayAuthorName} added ${comment.parentId ? 'a reply' : 'a comment'}.`,
+        title: notificationText('notificationCommentTitle'),
+        subtitle: note.title || notificationText('notificationCommentUntitled'),
+        message: notificationText(comment.parentId ? 'notificationReplyAdded' : 'notificationCommentAdded', {
+          author: comment.displayAuthorName,
+        }),
         level: 'info',
         dismissable: true,
         action: {
-          label: 'Open note',
+          label: notificationText('notificationCommentOpen'),
           run: () => {
             const current = application.items.findItem<SNNote>(note.uuid)
             if (!current || current.trashed || current.locked || !application.isAuthorizedToRenderItem(current)) {
               return
             }
             void application.itemListController.openNote(current.uuid).catch(() => {
-              void application.alerts.alert('The commented note could not be opened. Try opening it from your notes.')
+              void application.alerts.alert(notificationText('notificationCommentOpenFailed'))
             })
           },
         },

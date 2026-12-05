@@ -1,0 +1,72 @@
+import type { NotificationCopy } from '../notificationCopy'
+
+const notificationCopy = {
+  notificationUnread: 'Por ler',
+  notificationDismiss: 'Dispensar notificação',
+  notificationClose: 'Fechar notificações',
+  notificationEmpty: 'Está tudo em dia. Não há notificações.',
+  notificationViewAll: 'Ver todas as notificações',
+  notificationMarkAllRead: 'Marcar todas como lidas',
+  notificationSettings: 'Definições de notificações',
+  notificationEnabledHelp: 'Ative ou desative todas as notificações.',
+  notificationMarkRead: 'Marcar como lida',
+  notificationOnPopup: 'Abrir painel',
+  notificationOnPopupHelp: 'Marca como lidas ao abrir o painel ou o separador de notificações.',
+  notificationOnTab: 'Abrir separador',
+  notificationOnTabHelp: 'Marca como lidas apenas ao abrir o separador completo de Notificações.',
+  notificationOnDelay: 'Após um intervalo',
+  notificationOnDelayHelp: 'Marca como lidas depois de estarem visíveis durante alguns segundos.',
+  notificationReadSeconds: 'Segundos de visibilidade antes de marcar como lidas',
+  notificationReminder: 'Lembrete temporário',
+  notificationReminderHelp: 'Mostra lembretes ocasionais quando há notificações por ler.',
+  notificationReminderMinutes: 'Minutos entre lembretes',
+  notificationSources: 'Mostrar alertas de',
+  notificationSourceBackup: 'Lembretes de cópia de segurança',
+  notificationSourceBackupHelp: 'Lembra-o de fazer uma cópia de segurança dos dados quando a sessão está terminada.',
+  notificationSourceConnectivity: 'Ligação',
+  notificationSourceConnectivityHelp: 'Avisa quando está offline.',
+  notificationSourceSync: 'Problemas de sincronização',
+  notificationSourceSyncHelp: 'Informa sobre falhas de sincronização e limites de pedidos.',
+  notificationSourceComments: 'Comentários colaborativos',
+  notificationSourceCommentsHelp: 'Mostra comentários e respostas de autores que optaram por notificar outras pessoas.',
+  notificationCriticalHelp:
+    'O alerta crítico «É necessário iniciar sessão» é sempre apresentado quando as notificações estão ativas.',
+  notificationSignInTitle: 'É necessário iniciar sessão',
+  notificationSignInMessage: 'A sessão está terminada. Inicie sessão para retomar a sincronização das notas.',
+  notificationSignInAction: 'Iniciar sessão',
+  notificationBackupTitle: 'Dados sem cópia de segurança',
+  notificationBackupMessage:
+    'Inicie sessão ou faça uma cópia de segurança para proteger as notas. De momento só existem neste dispositivo.',
+  notificationBackupAction: 'Iniciar sessão ou registar-se',
+  notificationOfflineTitle: 'Está offline',
+  notificationOfflineMessage:
+    'As alterações são guardadas neste dispositivo e serão sincronizadas quando voltar a ligar-se.',
+  notificationOfflineAction: 'Verificar ligação',
+  notificationPausedTitle: 'Sincronização em pausa',
+  notificationPausedMessage:
+    'Foram feitos demasiados pedidos de sincronização. A sincronização será retomada automaticamente em breve.',
+  notificationPausedAction: 'Ver sincronização',
+  notificationFailedTitle: 'Problema de sincronização',
+  notificationFailedMessage:
+    'Não foi possível sincronizar as notas com o servidor. Estão guardadas neste dispositivo. A aplicação voltará a tentar automaticamente.',
+  notificationFailedAction: 'Resolver problema de sincronização',
+  notificationVaultTitle: 'A atribuição de notas a cofres requer atenção',
+  notificationVaultMessage:
+    'Não foi possível atribuir algumas notas em segurança. Reveja as regras em conflito, os itens associados, o acesso aos cofres ou a sincronização antes de voltar a tentar.',
+  notificationVaultAction: 'Resolver atribuições',
+  notificationReminderMessage: 'Abra as Notificações para consultar os alertas por ler ({{total}}).',
+  notificationReminderAction: 'Ver',
+  notificationCommentTitle: 'Novo comentário',
+  notificationCommentUntitled: 'Nota sem título',
+  notificationCommentAdded: '{{author}} adicionou um comentário.',
+  notificationReplyAdded: '{{author}} adicionou uma resposta.',
+  notificationCommentOpen: 'Abrir nota',
+  notificationCommentOpenFailed: 'Não foi possível abrir a nota comentada. Tente abri-la a partir das suas notas.',
+} satisfies NotificationCopy
+
+export default {
+  ...notificationCopy,
+  notificationReminderMessage_one: 'Tem {{total}} notificação por ler. Abra as Notificações para a consultar.',
+  notificationReminderMessage_many: 'Tem {{total}} notificações por ler. Abra as Notificações para as consultar.',
+  notificationReminderMessage_other: 'Tem {{total}} notificações por ler. Abra as Notificações para as consultar.',
+}

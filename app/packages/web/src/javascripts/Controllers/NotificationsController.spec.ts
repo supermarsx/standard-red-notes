@@ -6,6 +6,7 @@ import { NotificationsController } from './NotificationsController'
 import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
 import { ACHIEVEMENTS } from '@/Achievements/achievementDefinitions'
 import { listAchievementNotifications, recordAchievementNotification } from '@/Notifications/achievementNotifications'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 jest.mock('@/Comments/CommentAuthorship', () => ({ readDisplayNoteComments: jest.fn() }))
 
 jest.mock('@standardnotes/toast', () => ({
@@ -70,7 +71,9 @@ describe('NotificationsController', () => {
     controller?.deinit()
   })
 
-  it('receives shared-comment notifications through note streams and clears them on removal or sign-out', () => {
+  it('receives shared-comment notifications through note streams and clears them on removal or sign-out', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
     const { application, observers } = createApplication({ signedOut: false })
     let comments: unknown[] = []
     const streams = new Map<string, () => void>()
@@ -104,6 +107,20 @@ describe('NotificationsController', () => {
     streams.get(ContentType.TYPES.Note)!()
     expect(controller.notifications).toHaveLength(1)
     expect(controller.unreadCount).toBe(0)
+    const verificationCount = jest.mocked(readDisplayNoteComments).mock.calls.length
+    try {
+      await changeLanguage('pt-PT')
+      expect(controller.notifications[0]).toMatchObject({
+        title: 'Novo comentário',
+        subtitle: 'Planning',
+        message: 'Peer adicionou um comentário.',
+        action: { label: 'Abrir nota' },
+      })
+      expect(controller.unreadCount).toBe(0)
+      expect(readDisplayNoteComments).toHaveBeenCalledTimes(verificationCount)
+    } finally {
+      await changeLanguage('en-US')
+    }
     controller.updateSettings({ sources: { comments: false } })
     expect(controller.notifications).toEqual([])
     controller.updateSettings({ sources: { comments: true } })
@@ -388,13 +405,27 @@ describe('NotificationsController', () => {
       expect(toastMock.addToast).not.toHaveBeenCalled()
     })
 
-    it('raises a reminder while items are unread', () => {
+    it('raises a reminder while items are unread and replaces it on a language change', async () => {
+      initializeI18n()
+      await changeLanguage('en-US')
       const { application } = createApplication({ signedOut: true })
       controller = new NotificationsController(application)
 
       remind(controller)
       expect(toastMock.addToast).toHaveBeenCalledTimes(1)
       expect(toastMock.addToast.mock.calls[0][0].message).toContain('1 unread notification')
+      const firstId = toastMock.addToast.mock.results[0].value
+      try {
+        await changeLanguage('pt-PT')
+        expect(toastMock.addToast).toHaveBeenCalledTimes(2)
+        expect(toastMock.dismissToast).toHaveBeenCalledWith(firstId)
+        expect(toastMock.addToast.mock.calls[1][0]).toMatchObject({
+          message: 'Tem 1 notificação por ler. Abra as Notificações para a consultar.',
+          actions: [{ label: 'Ver', handler: expect.any(Function) }],
+        })
+      } finally {
+        await changeLanguage('en-US')
+      }
     })
 
     it('never stacks reminders: a new reminder retracts the previous toast', () => {

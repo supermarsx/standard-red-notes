@@ -1,6 +1,7 @@
 import { FunctionComponent, RefObject, useEffect } from 'react'
 import { observer } from 'mobx-react-lite'
 import { classNames } from '@standardnotes/utils'
+import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import Popover from '@/Components/Popover/Popover'
 import { AppNotification, NotificationLevel, NotificationsController } from '@/Controllers/NotificationsController'
@@ -37,51 +38,55 @@ const CompactRow: FunctionComponent<{
   isRead: boolean
   onDismiss: (id: string) => void
   onAction: () => void
-}> = ({ notification, isRead, onDismiss, onAction }) => (
-  <div className="border-border flex items-center gap-2.5 border-b px-3.5 py-2.5 last:border-b-0">
-    {notification.icon ? (
-      <div className="flex flex-shrink-0 items-center">{notification.icon}</div>
-    ) : (
-      <Icon
-        type={LEVEL_ICON[notification.level]}
-        className={classNames('flex-shrink-0', LEVEL_ACCENT[notification.level])}
-      />
-    )}
-    <div className="min-w-0 flex-grow">
-      <div className="text-text truncate text-sm font-semibold" title={notification.title}>
-        {notification.title}
-      </div>
-      {notification.subtitle && (
-        <div className="text-passive-0 truncate text-xs" title={notification.subtitle}>
-          {notification.subtitle}
-        </div>
+}> = ({ notification, isRead, onDismiss, onAction }) => {
+  const { t } = useTranslation('settings')
+  return (
+    <div className="border-border flex items-center gap-2.5 border-b px-3.5 py-2.5 last:border-b-0">
+      {notification.icon ? (
+        <div className="flex flex-shrink-0 items-center">{notification.icon}</div>
+      ) : (
+        <Icon
+          type={LEVEL_ICON[notification.level]}
+          className={classNames('flex-shrink-0', LEVEL_ACCENT[notification.level])}
+        />
       )}
-      {notification.action && (
+      <div className="min-w-0 flex-grow">
+        <div className="text-text truncate text-sm font-semibold" title={notification.title}>
+          {notification.title}
+        </div>
+        {notification.subtitle && (
+          <div className="text-passive-0 truncate text-xs" title={notification.subtitle} dir="auto">
+            {notification.subtitle}
+          </div>
+        )}
+        {notification.action && (
+          <button
+            className="text-info hover:bg-contrast mt-1 rounded px-1 py-0.5 text-xs font-semibold"
+            onClick={() => {
+              onAction()
+              notification.action?.run()
+            }}
+          >
+            {notification.action.label}
+          </button>
+        )}
+      </div>
+      {!isRead && (
+        <span className="bg-info h-2 w-2 flex-shrink-0 rounded-full" role="img" aria-label={t('notificationUnread')} />
+      )}
+      {notification.dismissable && (
         <button
-          className="text-info hover:bg-contrast mt-1 rounded px-1 py-0.5 text-xs font-semibold"
-          onClick={() => {
-            onAction()
-            notification.action?.run()
-          }}
+          className="text-neutral hover:bg-contrast flex h-6 w-6 flex-shrink-0 items-center justify-center rounded"
+          onClick={() => onDismiss(notification.id)}
+          aria-label={t('notificationDismiss')}
+          title={t('notificationDismiss')}
         >
-          {notification.action.label}
+          <Icon type="close" size="small" />
         </button>
       )}
     </div>
-    {!isRead && <span className="bg-info h-2 w-2 flex-shrink-0 rounded-full" aria-label="Unread" />}
-    {notification.dismissable && (
-      <button
-        className="text-neutral hover:bg-contrast flex h-6 w-6 flex-shrink-0 items-center justify-center rounded"
-        onClick={() => onDismiss(notification.id)}
-        aria-label="Dismiss notification"
-        title="Dismiss"
-        data-localize-tooltip=""
-      >
-        <Icon type="close" size="small" />
-      </button>
-    )}
-  </div>
-)
+  )
+}
 
 /**
  * Standard Red Notes: lightweight popover listing notification titles only. The
@@ -89,6 +94,7 @@ const CompactRow: FunctionComponent<{
  * opened via "View all". Opening the popover applies the user's read trigger.
  */
 const NotificationsPanel: FunctionComponent<Props> = ({ controller, open, anchorElement, togglePopover }) => {
+  const { t } = useTranslation('settings')
   const notifications = controller.notifications
 
   useEffect(() => {
@@ -106,7 +112,7 @@ const NotificationsPanel: FunctionComponent<Props> = ({ controller, open, anchor
 
   return (
     <Popover
-      title="Notifications"
+      title={t('notifications')}
       open={open}
       anchorElement={anchorElement}
       togglePopover={togglePopover}
@@ -115,20 +121,19 @@ const NotificationsPanel: FunctionComponent<Props> = ({ controller, open, anchor
       className="w-[18rem] max-w-[90vw]"
     >
       <div className="border-border flex items-center justify-between border-b px-3.5 py-2.5">
-        <span className="text-text text-sm font-bold">Notifications</span>
+        <span className="text-text text-sm font-bold">{t('notifications')}</span>
         <button
           className="text-neutral hover:bg-contrast flex h-6 w-6 items-center justify-center rounded"
           onClick={togglePopover}
-          aria-label="Close notifications"
-          title="Close"
-          data-localize-tooltip=""
+          aria-label={t('notificationClose')}
+          title={t('notificationClose')}
         >
           <Icon type="close" size="small" />
         </button>
       </div>
       <div className="max-h-[50vh] overflow-y-auto">
         {notifications.length === 0 ? (
-          <div className="text-passive-1 px-3.5 py-8 text-center text-sm">You're all caught up — no notifications.</div>
+          <div className="text-passive-1 px-3.5 py-8 text-center text-sm">{t('notificationEmpty')}</div>
         ) : (
           notifications.map((notification) => (
             <CompactRow
@@ -145,7 +150,7 @@ const NotificationsPanel: FunctionComponent<Props> = ({ controller, open, anchor
         className="border-border text-info hover:bg-contrast flex w-full items-center justify-center gap-1.5 border-t px-3.5 py-2.5 text-sm font-semibold"
         onClick={openTab}
       >
-        View all notifications
+        {t('notificationViewAll')}
         <Icon type="chevron-right" size="small" className="rtl:-scale-x-100" />
       </button>
     </Popover>
