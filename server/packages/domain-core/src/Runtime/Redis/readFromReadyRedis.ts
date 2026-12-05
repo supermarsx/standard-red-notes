@@ -18,15 +18,21 @@ export async function readFromReadyRedis<T>(
   timeoutMs = 2_000,
 ): Promise<T> {
   // The local SQLite adapter has no network connection state or offline queue.
-  if (client.status === undefined) {return read()}
-  if (client.status !== 'ready') {throw unavailable('ECONNRESET')}
+  if (client.status === undefined) {
+    return read()
+  }
+  if (client.status !== 'ready') {
+    throw unavailable('ECONNRESET')
+  }
 
   let state = clients.get(client)
   if (!state) {
     const tracked: ReadState = { active: new Set(), stalled: new Set() }
     client.on?.('close', () => {
       const error = unavailable('ECONNRESET')
-      for (const interrupt of tracked.active) {interrupt(error)}
+      for (const interrupt of tracked.active) {
+        interrupt(error)
+      }
     })
     client.on?.('ready', () => tracked.stalled.clear())
     clients.set(client, tracked)
@@ -34,7 +40,9 @@ export async function readFromReadyRedis<T>(
   }
   // A silently stalled connection may still report ready. Stop submitting
   // reads until outstanding timed-out commands settle or Redis reconnects.
-  if (state.stalled.size > 0) {throw unavailable('ETIMEDOUT')}
+  if (state.stalled.size > 0) {
+    throw unavailable('ETIMEDOUT')
+  }
   let interrupt!: Interrupt
   const interrupted = new Promise<never>((_, reject) => {
     interrupt = reject
