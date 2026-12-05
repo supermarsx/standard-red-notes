@@ -20,7 +20,15 @@ export class DecryptedPayload<
   constructor(rawPayload: T, source = PayloadSource.Constructor) {
     super(rawPayload, source)
 
-    this.content = Copy(FillItemContent<C>(rawPayload.content))
+    // Legacy content may have no client timestamp. Hydrating it must use the
+    // last known persisted date so opening or syncing an old item cannot edit its date.
+    const defaultModifiedAt = this.updated_at.getTime() > 0 ? this.updated_at : this.created_at
+    this.content = Copy(
+      FillItemContent<C>(
+        rawPayload.content,
+        Number.isFinite(defaultModifiedAt.getTime()) ? defaultModifiedAt : undefined,
+      ),
+    )
     this.deleted = false
   }
 

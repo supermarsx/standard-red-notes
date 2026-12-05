@@ -6,6 +6,29 @@ import { NativeFeatureIdentifier, NoteType } from '@standardnotes/features'
 import { SNNote } from './Note'
 
 describe('note mutator', () => {
+  it('preserves a legacy note modification date when syncing metadata', () => {
+    const savedAt = new Date('2026-01-01T00:00:00.000Z')
+    const acknowledgedAt = new Date('2026-02-01T00:00:00.000Z')
+    const note = createNote({ title: 'Legacy note', text: 'Original body' })
+    const legacy = new SNNote(
+      note.payload.copy({
+        content: { ...note.content, appData: { 'org.standardnotes.sn': {} } },
+        updated_at: savedAt,
+        updated_at_timestamp: savedAt.getTime(),
+      }),
+    )
+    expect(legacy.userModifiedDate).toEqual(savedAt)
+
+    const mutator = new NoteMutator(legacy, MutationType.NoUpdateUserTimestamps)
+    mutator.pinned = true
+    const acknowledged = new SNNote(
+      mutator.getResult().copy({ updated_at: acknowledgedAt, updated_at_timestamp: acknowledgedAt.getTime() }),
+    )
+
+    expect(acknowledged.pinned).toBe(true)
+    expect(acknowledged.userModifiedDate).toEqual(savedAt)
+  })
+
   it('records actual trash age even when preserving user timestamps, without resetting an existing trash date', () => {
     const began = Date.now()
     const note = createNote({

@@ -25,7 +25,7 @@ export interface ItemContent {
  * content body.
  */
 
-export function FillItemContent<C extends ItemContent = ItemContent>(content: Partial<C>): C {
+export function FillItemContent<C extends ItemContent = ItemContent>(content: Partial<C>, defaultModifiedAt?: Date): C {
   if (!content.references) {
     content.references = []
   }
@@ -41,7 +41,8 @@ export function FillItemContent<C extends ItemContent = ItemContent>(content: Pa
   }
 
   if (!content.appData[DefaultAppDomain][AppDataField.UserModifiedDate]) {
-    content.appData[DefaultAppDomain][AppDataField.UserModifiedDate] = new Date().toString()
+    content.appData[DefaultAppDomain][AppDataField.UserModifiedDate] =
+      defaultModifiedAt?.toISOString() ?? new Date().toString()
   }
 
   return content as C
