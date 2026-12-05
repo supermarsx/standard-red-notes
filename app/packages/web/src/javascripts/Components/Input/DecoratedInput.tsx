@@ -25,6 +25,7 @@ const DecoratedInput = forwardRef(
       spellcheck = true,
       className,
       disabled = false,
+      dir,
       id,
       left,
       onBlur,
@@ -83,6 +84,7 @@ const DecoratedInput = forwardRef(
           className={`${computedClassNames.input} ${disabled ? computedClassNames.disabled : ''} ${className?.input}`}
           data-lpignore={type !== 'password' ? true : false}
           disabled={disabled}
+          dir={dir}
           id={id}
           onBlur={onBlur}
           onChange={(e) => onChange && onChange((e.target as HTMLInputElement).value)}

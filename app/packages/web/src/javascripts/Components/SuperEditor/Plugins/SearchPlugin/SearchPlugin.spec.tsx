@@ -8,6 +8,7 @@ import { ContentEditable } from '@lexical/react/LexicalContentEditable'
 import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary'
 import { $createParagraphNode, $createTextNode, $getRoot, LexicalEditor } from 'lexical'
 import ApplicationProvider from '@/Components/ApplicationProvider'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { SearchPlugin } from './SearchPlugin'
 import { OPEN_SUPER_SEARCH_COMMAND, OPEN_SUPER_SEARCH_REPLACE_COMMAND } from './searchCommands'
 
@@ -44,6 +45,11 @@ function CaptureEditor() {
   }, [current])
   return null
 }
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
+
 beforeEach(async () => {
   container = document.createElement('div')
   container.style.transform = 'translateZ(0)'
@@ -73,6 +79,39 @@ beforeEach(async () => {
       </ApplicationProvider>,
     ),
   )
+})
+
+it('relocalizes the open Find and Replace panel while preserving the query, focus and regex diagnostics', async () => {
+  await act(async () => {
+    editor.dispatchCommand(OPEN_SUPER_SEARCH_REPLACE_COMMAND, undefined)
+  })
+  const panel = document.querySelector<HTMLElement>('[data-super-search-panel]')!
+  const query = panel.querySelector<HTMLInputElement>('input[placeholder="Search"]')!
+  const replace = panel.querySelector<HTMLInputElement>('input[placeholder="Replace"]')!
+  const setNativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+  await act(() => {
+    panel.querySelector<HTMLInputElement>('[title="Use regular expression"] input')!.click()
+    setNativeValue?.call(query, '[')
+    query.dispatchEvent(new Event('input', { bubbles: true }))
+    setNativeValue?.call(replace, 'Draft replacement')
+    replace.dispatchEvent(new Event('input', { bubbles: true }))
+    replace.focus()
+  })
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 50)))
+  expect(panel.querySelector('[role="alert"]')?.textContent).toBe('The regular expression is invalid.')
+  try {
+    await act(() => changeLanguage('pt-PT'))
+    expect(panel.getAttribute('aria-label')).toBe('Localizar e substituir na nota')
+    expect(panel.querySelector('[role="alert"]')?.textContent).toBe('A expressão regular é inválida.')
+    expect(panel.querySelector('summary')?.textContent).toBe('Detalhes da análise')
+    expect(panel.querySelector('details code')?.textContent).toContain('[')
+    expect(replace.getAttribute('aria-label')).toBe('Substituir por')
+    expect(query.value).toBe('[')
+    expect(replace.value).toBe('Draft replacement')
+    expect(document.activeElement).toBe(replace)
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
 })
 afterEach(async () => {
   await act(async () => root.unmount())

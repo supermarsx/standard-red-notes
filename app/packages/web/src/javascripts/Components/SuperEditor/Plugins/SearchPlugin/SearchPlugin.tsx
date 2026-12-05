@@ -1,6 +1,7 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { useLexicalEditable } from '@lexical/react/useLexicalEditable'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useApplication } from '../../../ApplicationProvider'
 import {
   SUPER_TOGGLE_SEARCH,
@@ -42,6 +43,9 @@ import StyledTooltip from '../../../StyledTooltip/StyledTooltip'
 import Icon from '../../../Icon/Icon'
 
 export function SearchPlugin() {
+  const { t, i18n } = useTranslation(['editor', 'common', 'files', 'notes'])
+  const locale = i18n.resolvedLanguage
+  const formatNumber = useMemo(() => new Intl.NumberFormat(locale).format, [locale])
   const application = useApplication()
   const [editor] = useLexicalComposerContext()
   const isEditable = useLexicalEditable()
@@ -479,6 +483,16 @@ export function SearchPlugin() {
   // own root, because body children outside it are not painted.
   const ownerDocument = editor.getRootElement()?.ownerDocument ?? document
   const panelHost = fullscreenElement ?? ownerDocument.body
+  const findLabel = t('ribbonGroup_find')
+  const modeLabel = t(showReplaceMode ? 'ribbonFindReplace' : 'ribbonGroup_find')
+  const matchCount = getMatchCounter(currentResultIndex, results.length, formatNumber)
+  const matchAnnouncement = t(matchCount.current > 0 ? 'searchMatchPosition' : 'searchMatchTotal', {
+    current: formatNumber(matchCount.current),
+    total: formatNumber(matchCount.total),
+  })
+  const withShortcut = (action: string, shortcut: string) => {
+    return shortcut ? t('searchShortcutHint', { action, shortcut }) : action
+  }
 
   if (isMinimized) {
     return createPortal(
@@ -496,13 +510,24 @@ export function SearchPlugin() {
                 setIsMinimized(false)
               }
             }}
-            title="Find — click to expand, drag to move"
-            data-localize-tooltip=""
+            title={t('searchBubbleHint')}
+            aria-label={
+              query.length > 0
+                ? t('searchBubbleWithMatches', { find: findLabel, matches: matchAnnouncement })
+                : findLabel
+            }
+            onClick={(event) => {
+              if (event.detail === 0) {
+                setIsMinimized(false)
+              }
+            }}
             className="border-border bg-default flex cursor-grab items-center gap-2 rounded-full border px-3 py-2 shadow-lg active:cursor-grabbing"
           >
             <Icon type="search" size="medium" className="text-info" />
             {query.length > 0 && (
-              <span className="text-sm font-semibold">{getMatchCounter(currentResultIndex, results.length).label}</span>
+              <bdi dir="ltr" aria-hidden="true" className="text-sm font-semibold">
+                {matchCount.label}
+              </bdi>
             )}
           </button>
         </div>
@@ -519,7 +544,7 @@ export function SearchPlugin() {
     <>
       <div
         role="dialog"
-        aria-label={showReplaceMode ? 'Find and replace in note' : 'Find in note'}
+        aria-label={t(showReplaceMode ? 'searchFindReplaceInNote' : 'notes:findInNote')}
         data-super-search-panel="true"
         ref={setContainerRef}
         style={containerStyle}
@@ -532,14 +557,14 @@ export function SearchPlugin() {
             onPointerUp={endDrag}
             className="border-border flex cursor-grab touch-none items-center justify-between gap-4 border-b px-2 py-1 active:cursor-grabbing"
           >
-            <span className="text-sm font-semibold">{showReplaceMode ? 'Find & Replace' : 'Find'}</span>
+            <span className="text-sm font-semibold">{modeLabel}</span>
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 className="hover:bg-contrast flex items-center rounded p-1"
                 onClick={() => setIsMinimized(true)}
-                title="Minimize to bubble"
-                data-localize-tooltip=""
+                title={t('searchMinimize')}
+                aria-label={t('searchMinimize')}
               >
                 <span className="block h-0.5 w-3.5 rounded bg-current" />
               </button>
@@ -547,7 +572,8 @@ export function SearchPlugin() {
                 type="button"
                 className="hover:bg-contrast flex items-center rounded p-1"
                 onClick={closeDialog}
-                title={`Close (${searchToggleShortcut})`}
+                title={withShortcut(t('common:close'), searchToggleShortcut)}
+                aria-label={t('common:close')}
               >
                 <CloseIcon className="text-text h-4 w-4 fill-current" />
               </button>
@@ -556,14 +582,17 @@ export function SearchPlugin() {
           <div className="flex">
             {isEditable && (
               <button
-                className="focus:ring-none border-border hover:bg-contrast focus:shadow-info border-r px-1 focus:shadow-inner"
+                type="button"
+                className="focus:ring-none border-border hover:bg-contrast focus:shadow-info border-e px-1 focus:shadow-inner"
                 onClick={toggleReplaceMode}
-                title={`Toggle Replace Mode (${toggleReplaceShortcut})`}
+                title={withShortcut(t('searchToggleReplace'), toggleReplaceShortcut)}
+                aria-label={t('searchToggleReplace')}
+                aria-pressed={showReplaceMode}
               >
                 {isReplaceMode ? (
                   <ArrowDownIcon className="fill-text h-4 w-4" />
                 ) : (
-                  <ArrowRightIcon className="fill-text h-4 w-4" />
+                  <ArrowRightIcon className="fill-text h-4 w-4 rtl:rotate-180" />
                 )}
               </button>
             )}
@@ -577,7 +606,9 @@ export function SearchPlugin() {
             >
               <div className="flex items-center gap-2">
                 <DecoratedInput
-                  placeholder="Search"
+                  placeholder={t('search')}
+                  aria-label={t('search')}
+                  dir="auto"
                   className={{
                     container: classNames('flex-grow !text-[length:inherit]', !query.length && '!py-1'),
                     right: '!py-1',
@@ -595,8 +626,19 @@ export function SearchPlugin() {
                   }}
                   ref={focusOnMount}
                   right={[
-                    <div className="max-w-[7ch] min-w-[7ch] flex-shrink-0 text-right whitespace-nowrap">
-                      {query.length > 0 && getMatchCounter(currentResultIndex, results.length).label}
+                    <div
+                      className="min-w-[7ch] flex-shrink-0 text-end whitespace-nowrap"
+                      role="status"
+                      aria-atomic="true"
+                    >
+                      {query.length > 0 && (
+                        <>
+                          <bdi dir="ltr" aria-hidden="true">
+                            {matchCount.label}
+                          </bdi>
+                          <span className="sr-only">{matchAnnouncement}</span>
+                        </>
+                      )}
                     </div>,
                   ]}
                 />
@@ -605,7 +647,7 @@ export function SearchPlugin() {
                     'focus-within:ring-info focus-within:ring-offset-default relative flex items-center rounded border px-1.5 py-1 focus-within:ring-2 focus-within:ring-offset-2',
                     isCaseSensitive ? 'border-info bg-info text-info-contrast' : 'border-border hover:bg-contrast',
                   )}
-                  title={`Case sensitive (${caseSensitivityShortcut})`}
+                  title={withShortcut(t('files:matchCase'), caseSensitivityShortcut)}
                 >
                   <input
                     type="checkbox"
@@ -614,15 +656,14 @@ export function SearchPlugin() {
                     onChange={toggleCaseSensitivity}
                   />
                   <span aria-hidden>Aa</span>
-                  <span className="sr-only">Case sensitive</span>
+                  <span className="sr-only">{t('files:matchCase')}</span>
                 </label>
                 <label
                   className={classNames(
                     'focus-within:ring-info focus-within:ring-offset-default relative flex items-center rounded border px-1.5 py-1 focus-within:ring-2 focus-within:ring-offset-2',
                     isWholeWord ? 'border-info bg-info text-info-contrast' : 'border-border hover:bg-contrast',
                   )}
-                  title="Whole word"
-                  data-localize-tooltip=""
+                  title={t('searchWholeWord')}
                 >
                   <input
                     type="checkbox"
@@ -631,15 +672,14 @@ export function SearchPlugin() {
                     onChange={toggleWholeWord}
                   />
                   <span aria-hidden>ab</span>
-                  <span className="sr-only">Whole word</span>
+                  <span className="sr-only">{t('searchWholeWord')}</span>
                 </label>
                 <label
                   className={classNames(
                     'focus-within:ring-info focus-within:ring-offset-default relative flex items-center rounded border px-1.5 py-1 focus-within:ring-2 focus-within:ring-offset-2',
                     isRegex ? 'border-info bg-info text-info-contrast' : 'border-border hover:bg-contrast',
                   )}
-                  title="Use regular expression"
-                  data-localize-tooltip=""
+                  title={t('searchUseRegex')}
                 >
                   <input
                     type="checkbox"
@@ -648,14 +688,14 @@ export function SearchPlugin() {
                     onChange={toggleRegex}
                   />
                   <span aria-hidden>.*</span>
-                  <span className="sr-only">Use regular expression</span>
+                  <span className="sr-only">{t('searchUseRegex')}</span>
                 </label>
                 <button
                   className="border-border hover:bg-contrast flex items-center rounded border p-1.5 disabled:cursor-not-allowed"
                   onClick={goToPrevResult}
                   disabled={results.length < 1}
-                  title="Previous result (Shift + Enter)"
-                  data-localize-tooltip=""
+                  title={withShortcut(t('files:previousMatch'), 'Shift + Enter')}
+                  aria-label={t('files:previousMatch')}
                 >
                   <ArrowUpIcon className="text-text h-4 w-4 fill-current" />
                 </button>
@@ -663,22 +703,30 @@ export function SearchPlugin() {
                   className="border-border hover:bg-contrast flex items-center rounded border p-1.5 disabled:cursor-not-allowed"
                   onClick={goToNextResult}
                   disabled={results.length < 1}
-                  title="Next result (Enter)"
-                  data-localize-tooltip=""
+                  title={withShortcut(t('files:nextMatch'), 'Enter')}
+                  aria-label={t('files:nextMatch')}
                 >
                   <ArrowDownIcon className="text-text h-4 w-4 fill-current" />
                 </button>
               </div>
               {regexError && (
-                <div className="text-danger text-sm" role="alert">
-                  {regexError}
+                <div className="text-danger text-sm">
+                  <div role="alert">{t('searchInvalidRegex')}</div>
+                  <details>
+                    <summary>{t('searchRegexDetails')}</summary>
+                    <code dir="auto" className="break-all">
+                      {regexError}
+                    </code>
+                  </details>
                 </div>
               )}
               {showReplaceMode && (
                 <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
                   <input
                     type="text"
-                    placeholder="Replace"
+                    placeholder={t('searchReplace')}
+                    aria-label={t('searchReplaceWith')}
+                    dir="auto"
                     value={replaceQuery}
                     onChange={(e) => {
                       setReplaceQuery(e.target.value)
@@ -701,17 +749,17 @@ export function SearchPlugin() {
                     small
                     onClick={replaceCurrentResult}
                     disabled={results.length < 1}
-                    title="Replace (Ctrl + Enter)"
+                    title={withShortcut(t('searchReplace'), 'Ctrl + Enter')}
                   >
-                    Replace
+                    {t('searchReplace')}
                   </Button>
                   <Button
                     small
                     onClick={replaceAllResults}
                     disabled={results.length < 1}
-                    title="Replace all (Ctrl + Alt + Enter)"
+                    title={withShortcut(t('searchReplaceAll'), 'Ctrl + Alt + Enter')}
                   >
-                    Replace all
+                    {t('searchReplaceAll')}
                   </Button>
                 </div>
               )}
@@ -723,11 +771,12 @@ export function SearchPlugin() {
                     checked={shouldHighlightAll}
                     onChange={(e) => setShouldHighlightAll(e.target.checked)}
                   />
-                  <div>Highlight all results</div>
+                  <div>{t('searchHighlightAll')}</div>
                 </label>
                 {!canUseCSSHiglights && (
                   <StyledTooltip
-                    label="May lead to performance degradation, especially on large documents."
+                    label={t('searchHighlightPerformance')}
+                    localizeLabel={false}
                     className="!z-modal"
                     showOnMobile
                   >

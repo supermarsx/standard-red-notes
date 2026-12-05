@@ -14,6 +14,7 @@ const enGB: typeof en = {
   },
   editor: {
     ...en.editor,
+    searchMinimize: 'Minimise to bubble',
     mapSetColor: 'Set colour to {{color}}',
     mapClearColor: 'Clear {{color}} colour',
     kanbanEmptyHelp: 'Add a column to start organising cards.',

@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { KeyboardService, TOGGLE_KEYBOARD_SHORTCUTS_MODAL } from '@standardnotes/ui-services'
+import { KeyboardService, SUPER_TOGGLE_SEARCH, TOGGLE_KEYBOARD_SHORTCUTS_MODAL } from '@standardnotes/ui-services'
 import { Environment, Platform } from '@standardnotes/snjs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import KeyboardShortcutsHelpModal from './KeyboardShortcutsHelpModal'
@@ -31,6 +31,12 @@ it('keeps the registered shortcut working while a language change updates its op
     platform: Platform.WindowsWeb,
     key: 'q',
   })
+  const search = keyboard.addCommandHandler({
+    command: SUPER_TOGGLE_SEARCH,
+    category: 'Super notes',
+    description: 'Search in current note',
+    onKeyDown: () => undefined,
+  })
   const container = document.createElement('div')
   const root = createRoot(container)
   const shortcut = async () => {
@@ -55,6 +61,7 @@ it('keeps the registered shortcut working while a language change updates its op
     ])
     expect(dialog?.textContent).toContain('キーボードショートカットのヘルプを表示または非表示にする')
     expect(dialog?.textContent).toContain('Custom command')
+    expect(dialog?.textContent).toContain(i18n.t('settings:shortcutSettingsToggleSearch'))
     expect(container.querySelector('button')?.textContent).toBe('キャンセル')
     expect(keyboard.getRegisteredKeyboardShorcutHelpItems()).toContain(registeredHelp)
     expect(keyboard.keyboardShortcutForCommand(TOGGLE_KEYBOARD_SHORTCUTS_MODAL)?.key).toBe('/')
@@ -63,6 +70,7 @@ it('keeps the registered shortcut working while a language change updates its op
   } finally {
     await act(async () => root.unmount())
     other()
+    search()
     keyboard.deinit()
   }
 })

@@ -12,6 +12,7 @@ export type DecoratedInputProps = {
     right?: string
   }
   disabled?: boolean
+  dir?: 'auto' | 'ltr' | 'rtl'
   id?: string
   left?: ReactNode[]
   onBlur?: FocusEventHandler

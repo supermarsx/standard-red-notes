@@ -64,7 +64,11 @@ export type MatchCounter = {
  * - never shows a current position greater than the total,
  * - shows "0" (no "/") when there are matches but none is active yet, or no matches.
  */
-export function getMatchCounter(activeIndex: number, total: number): MatchCounter {
+export function getMatchCounter(
+  activeIndex: number,
+  total: number,
+  format: (value: number) => string = String,
+): MatchCounter {
   const safeTotal = total > 0 ? total : 0
 
   // A negative index means "no active result yet" — don't invent a position. Only an
@@ -74,7 +78,7 @@ export function getMatchCounter(activeIndex: number, total: number): MatchCounte
     current = Math.min(activeIndex, safeTotal - 1) + 1
   }
 
-  const label = current > 0 ? `${current} / ${safeTotal}` : `${safeTotal}`
+  const label = current > 0 ? `${format(current)} / ${format(safeTotal)}` : format(safeTotal)
 
   return { current, total: safeTotal, label }
 }

@@ -61,7 +61,11 @@ const commandLabels = new Map(KEYBOARD_COMMAND_CATALOG.map((entry) => [entry.com
 
 export const shortcutNamespaces = ['settings', 'editor', 'common', 'auth', 'files', 'preferences'] as const
 
-export function shortcutCommandLabel(t: TFunction<typeof shortcutNamespaces>, commandKey: string): string {
+export function shortcutCommandLabel(
+  t: TFunction<typeof shortcutNamespaces>,
+  commandKey: string,
+  fallback?: string,
+): string {
   const heading = /^SUPER_FORMAT_H([1-6])$/.exec(commandKey)
   if (heading) {
     return t('editor:contextHeadingNumber', { level: Number(heading[1]) })
@@ -69,6 +73,6 @@ export function shortcutCommandLabel(t: TFunction<typeof shortcutNamespaces>, co
   const labelKey = Object.hasOwn(commandLabelKeys, commandKey)
     ? commandLabelKeys[commandKey as keyof typeof commandLabelKeys]
     : undefined
-  const defaultValue = commandLabels.get(commandKey) ?? commandKey
+  const defaultValue = fallback ?? commandLabels.get(commandKey) ?? commandKey
   return labelKey ? t(labelKey, { defaultValue }) : defaultValue
 }

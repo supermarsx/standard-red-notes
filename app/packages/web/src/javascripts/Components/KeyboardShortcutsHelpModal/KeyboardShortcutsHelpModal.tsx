@@ -11,6 +11,7 @@ import {
 } from '@standardnotes/ui-services'
 import { observer } from 'mobx-react-lite'
 import { KeyboardShortcutIndicator } from '../KeyboardShortcutIndicator/KeyboardShortcutIndicator'
+import { shortcutCommandLabel, shortcutNamespaces } from '../Preferences/Panes/Shortcuts/shortcutLabels'
 
 type GroupedItems = {
   [category in KeyboardShortcutCategory]: KeyboardShortcutHelpItem[]
@@ -48,8 +49,7 @@ const Item = ({ item, description }: { item: KeyboardShortcutHelpItem; descripti
 }
 
 const KeyboardShortcutsModal = ({ keyboardService }: { keyboardService: KeyboardService }) => {
-  const { t } = useTranslation()
-  const toggleLabel = t('settings:shortcutHelpToggle', { defaultValue: english.shortcutHelpToggle })
+  const { t } = useTranslation(shortcutNamespaces)
   const [isOpen, setIsOpen] = useState(false)
   const [items, setItems] = useState(() => createGroupedItems(keyboardService.getRegisteredKeyboardShorcutHelpItems()))
 
@@ -98,7 +98,11 @@ const KeyboardShortcutsModal = ({ keyboardService }: { keyboardService: Keyboard
                 {items.map((item) => (
                   <Item
                     item={item}
-                    description={item.command === TOGGLE_KEYBOARD_SHORTCUTS_MODAL ? toggleLabel : item.description}
+                    description={
+                      item.command?.description
+                        ? shortcutCommandLabel(t, item.command.description, item.description)
+                        : item.description
+                    }
                     key={item.id}
                   />
                 ))}
