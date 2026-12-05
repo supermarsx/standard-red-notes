@@ -1496,6 +1496,12 @@
     "baseColumns": "Sütunlar"
   },
   "notes": {
+    "syncResolutionTitle": "Eşitleme sorunu",
+    "syncResolutionMismatch": "Bu oturumdaki veriler sunucudakilerden farklı olabilir. Otomatik kurtarma bu farkları gideremedi.",
+    "syncResolutionRestart": "Uygulamayı yeniden başlat",
+    "syncResolutionRestartDescription": "Uygulamayı kapatıp yeniden aç. Bu, sorunu çözebilir.",
+    "syncResolutionSignInAgain": "Oturumu kapat ve yeniden aç",
+    "syncResolutionSignInAgainDescription": "Önce bir yedek indir. Ardından sunucuyla yeniden eşitlemek için oturumu kapat ve tekrar aç.",
     "templatesClose": "Şablonları kapat",
     "templatesSearch": "Şablonlarda ara",
     "templatesEmpty": "Şablon kaydetmek için bir not açın ve seçenekler menüsünde {{organize}} → {{save}} yolunu izleyin.",

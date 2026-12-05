@@ -1520,6 +1520,12 @@
     "baseColumns": "الأعمدة"
   },
   "notes": {
+    "syncResolutionTitle": "خلل في المزامنة",
+    "syncResolutionMismatch": "قد تختلف البيانات في هذه الجلسة عن بيانات الخادم. لم تتمكّن الاستعادة التلقائية من تسوية الاختلافات.",
+    "syncResolutionRestart": "أعد تشغيل التطبيق",
+    "syncResolutionRestartDescription": "أغلق التطبيق وافتحه مرة أخرى. قد يؤدي ذلك إلى حل المشكلة.",
+    "syncResolutionSignInAgain": "سجّل الخروج ثم الدخول مجددًا",
+    "syncResolutionSignInAgainDescription": "نزّل نسخة احتياطية أولًا. ثم سجّل الخروج وعُد إلى تسجيل الدخول لإعادة المزامنة مع الخادم.",
     "templatesClose": "إغلاق القوالب",
     "templatesSearch": "البحث في القوالب",
     "templatesEmpty": "لحفظ قالب، افتح ملاحظة ثم اختر «{{organize}}» ثم «{{save}}» من قائمة خياراتها.",

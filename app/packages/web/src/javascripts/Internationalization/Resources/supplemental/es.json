@@ -1503,6 +1503,12 @@
     "baseColumns": "Columnas"
   },
   "notes": {
+    "syncResolutionTitle": "Sin sincronizar",
+    "syncResolutionMismatch": "Los datos de esta sesión pueden diferir de los del servidor. La recuperación automática no pudo resolver las diferencias.",
+    "syncResolutionRestart": "Reiniciar la aplicación",
+    "syncResolutionRestartDescription": "Cierra la aplicación y vuelve a abrirla. Esto puede resolver el problema.",
+    "syncResolutionSignInAgain": "Cerrar sesión y volver a iniciarla",
+    "syncResolutionSignInAgainDescription": "Descarga primero una copia de seguridad. Luego, cierra sesión y vuelve a iniciarla para sincronizar de nuevo con el servidor.",
     "templatesClose": "Cerrar plantillas",
     "templatesSearch": "Buscar plantillas",
     "templatesEmpty": "Para guardar una plantilla, abre una nota y elige {{organize}} → {{save}} en el menú de opciones.",

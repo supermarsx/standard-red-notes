@@ -1510,6 +1510,12 @@
     "baseColumns": "Kolumny"
   },
   "notes": {
+    "syncResolutionTitle": "Brak synchronizacji",
+    "syncResolutionMismatch": "Dane w tej sesji mogą różnić się od danych na serwerze. Automatyczne odzyskiwanie nie rozwiązało tych różnic.",
+    "syncResolutionRestart": "Uruchom aplikację ponownie",
+    "syncResolutionRestartDescription": "Zamknij aplikację i otwórz ją ponownie. Może to rozwiązać problem.",
+    "syncResolutionSignInAgain": "Wyloguj się i zaloguj ponownie",
+    "syncResolutionSignInAgainDescription": "Najpierw pobierz kopię zapasową. Następnie wyloguj się i zaloguj ponownie, aby zsynchronizować dane z serwerem.",
     "templatesClose": "Zamknij szablony",
     "templatesSearch": "Szukaj szablonów",
     "templatesEmpty": "Aby zapisać szablon, otwórz notatkę i wybierz {{organize}} → {{save}} w menu opcji.",

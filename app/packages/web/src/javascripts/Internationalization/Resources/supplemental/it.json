@@ -1503,6 +1503,12 @@
     "baseColumns": "Colonne"
   },
   "notes": {
+    "syncResolutionTitle": "Non sincronizzato",
+    "syncResolutionMismatch": "I dati di questa sessione potrebbero differire da quelli sul server. Il ripristino automatico non è riuscito a risolvere le differenze.",
+    "syncResolutionRestart": "Riavvia l’app",
+    "syncResolutionRestartDescription": "Chiudi e riapri l’app. Questo potrebbe risolvere il problema.",
+    "syncResolutionSignInAgain": "Esci e accedi di nuovo",
+    "syncResolutionSignInAgainDescription": "Scarica prima una copia di backup. Poi esci e accedi di nuovo per sincronizzare con il server.",
     "templatesClose": "Chiudi modelli",
     "templatesSearch": "Cerca modelli",
     "templatesEmpty": "Per salvare un modello, apri una nota e scegli {{organize}} → {{save}} nel menu delle opzioni.",

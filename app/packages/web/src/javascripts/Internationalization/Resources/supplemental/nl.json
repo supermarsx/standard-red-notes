@@ -1496,6 +1496,12 @@
     "baseColumns": "Kolommen"
   },
   "notes": {
+    "syncResolutionTitle": "Niet gesynchroniseerd",
+    "syncResolutionMismatch": "De gegevens in deze sessie kunnen verschillen van die op de server. Automatisch herstel kon de verschillen niet oplossen.",
+    "syncResolutionRestart": "De app opnieuw starten",
+    "syncResolutionRestartDescription": "Sluit de app en open deze opnieuw. Dit kan het probleem oplossen.",
+    "syncResolutionSignInAgain": "Afmelden en opnieuw aanmelden",
+    "syncResolutionSignInAgainDescription": "Download eerst een back-up. Meld je daarna af en weer aan om opnieuw met de server te synchroniseren.",
     "templatesClose": "Sjablonen sluiten",
     "templatesSearch": "Sjablonen doorzoeken",
     "templatesEmpty": "Om een sjabloon op te slaan, open je een notitie en kies je {{organize}} → {{save}} in het optiemenu.",

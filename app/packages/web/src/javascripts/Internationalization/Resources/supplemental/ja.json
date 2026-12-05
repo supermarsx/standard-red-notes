@@ -1496,6 +1496,12 @@
     "baseColumns": "列"
   },
   "notes": {
+    "syncResolutionTitle": "同期されていません",
+    "syncResolutionMismatch": "このセッションのデータがサーバー上のデータと異なる可能性があります。自動復旧で差分を解消できませんでした。",
+    "syncResolutionRestart": "アプリを再起動",
+    "syncResolutionRestartDescription": "アプリを終了してから開き直すと、問題が解決する場合があります。",
+    "syncResolutionSignInAgain": "サインアウトして再度サインイン",
+    "syncResolutionSignInAgainDescription": "先にバックアップをダウンロードしてください。その後、サインアウトして再度サインインし、サーバーともう一度同期してください。",
     "templatesClose": "テンプレートを閉じる",
     "templatesSearch": "テンプレートを検索",
     "templatesEmpty": "テンプレートを保存するには、ノートを開き、オプションメニューで「{{organize}}」→「{{save}}」を選びます。",

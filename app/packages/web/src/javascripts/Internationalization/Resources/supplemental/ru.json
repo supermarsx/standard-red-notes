@@ -1720,6 +1720,12 @@
     "baseColumns": "Столбцы"
   },
   "notes": {
+    "syncResolutionTitle": "Синхронизация нарушена",
+    "syncResolutionMismatch": "Данные в этом сеансе могут отличаться от данных на сервере. Автоматическому восстановлению не удалось устранить различия.",
+    "syncResolutionRestart": "Перезапустите приложение",
+    "syncResolutionRestartDescription": "Закройте приложение и откройте его снова. Это может решить проблему.",
+    "syncResolutionSignInAgain": "Выйдите и войдите снова",
+    "syncResolutionSignInAgainDescription": "Сначала скачайте резервную копию. Затем выйдите из аккаунта и войдите снова, чтобы повторить синхронизацию с сервером.",
     "templatesClose": "Закрыть шаблоны",
     "templatesSearch": "Поиск шаблонов",
     "templatesEmpty": "Чтобы сохранить шаблон, откройте заметку и выберите в меню параметров {{organize}} → {{save}}.",
@@ -2151,7 +2157,7 @@
     "uploadFiles": "Загрузить файлы",
     "syncing": "Синтетический...",
     "loadingItemsProgress": "Загрузка {{current}}/{{total}} предметов...",
-    "potentiallyOutOfSync": "Потенциально выходить из синхрон",
+    "potentiallyOutOfSync": "Возможно, синхронизация нарушена",
     "openDisplayOptionsMenu": "Открытое меню опций",
     "displayOptionsMenu": "меню опций",
     "displayOptions": "Выставка опций",

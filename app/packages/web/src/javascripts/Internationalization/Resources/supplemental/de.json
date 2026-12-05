@@ -1496,6 +1496,12 @@
     "baseColumns": "Spalten"
   },
   "notes": {
+    "syncResolutionTitle": "Nicht synchron",
+    "syncResolutionMismatch": "Die Daten dieser Sitzung können von denen auf dem Server abweichen. Die automatische Wiederherstellung konnte die Unterschiede nicht ausgleichen.",
+    "syncResolutionRestart": "App neu starten",
+    "syncResolutionRestartDescription": "Schließe die App und öffne sie erneut. Das kann das Problem beheben.",
+    "syncResolutionSignInAgain": "Abmelden und wieder anmelden",
+    "syncResolutionSignInAgainDescription": "Lade zuerst eine Sicherung herunter. Melde dich dann ab und wieder an, um erneut mit dem Server zu synchronisieren.",
     "templatesClose": "Vorlagen schließen",
     "templatesSearch": "Vorlagen durchsuchen",
     "templatesEmpty": "Um eine Vorlage zu speichern, öffne eine Notiz und wähle im Optionsmenü {{organize}} → {{save}}.",

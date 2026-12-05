@@ -23,6 +23,7 @@ import { alertDialog, confirmDialog } from '@standardnotes/ui-services'
 import Icon from '@/Components/Icon/Icon'
 import SyncResolutionMenu from '@/Components/SyncResolutionMenu/SyncResolutionMenu'
 import { Fragment } from 'react'
+import { Translation } from 'react-i18next'
 import { AccountMenuPane } from '../AccountMenu/AccountMenuPane'
 import { EditorEventSource } from '@/Types/EditorEventSource'
 import QuickSettingsButton from './QuickSettingsButton'
@@ -607,13 +608,15 @@ class Footer extends AbstractComponent<Props, State> {
             {(this.state.outOfSync || this.state.showSyncResolution) && (
               <div className="z-footer-bar-item relative ml-3 flex flex-shrink-0 items-center select-none">
                 {this.state.outOfSync && (
-                  <div onClick={this.syncResolutionClickHandler} className="text-warning text-xs font-bold">
-                    Potentially Out of Sync
-                  </div>
+                  <button
+                    type="button"
+                    onClick={this.syncResolutionClickHandler}
+                    className="text-warning text-xs font-bold"
+                  >
+                    <Translation ns="notes">{(t) => t('potentiallyOutOfSync')}</Translation>
+                  </button>
                 )}
-                {this.state.showSyncResolution && (
-                  <SyncResolutionMenu close={this.syncResolutionClickHandler} application={this.application} />
-                )}
+                {this.state.showSyncResolution && <SyncResolutionMenu close={this.syncResolutionClickHandler} />}
               </div>
             )}
             {this.state.offline && (

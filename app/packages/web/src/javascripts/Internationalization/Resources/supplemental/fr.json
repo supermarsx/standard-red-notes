@@ -1503,6 +1503,12 @@
     "baseColumns": "Colonnes"
   },
   "notes": {
+    "syncResolutionTitle": "Désynchronisé",
+    "syncResolutionMismatch": "Les données de cette session peuvent différer de celles du serveur. La récupération automatique n’a pas pu résoudre les différences.",
+    "syncResolutionRestart": "Redémarrer l’application",
+    "syncResolutionRestartDescription": "Fermez puis rouvrez l’application. Cela peut résoudre le problème.",
+    "syncResolutionSignInAgain": "Se déconnecter et se reconnecter",
+    "syncResolutionSignInAgainDescription": "Téléchargez d’abord une sauvegarde. Déconnectez-vous puis reconnectez-vous pour synchroniser à nouveau avec le serveur.",
     "templatesClose": "Fermer les modèles",
     "templatesSearch": "Rechercher des modèles",
     "templatesEmpty": "Pour enregistrer un modèle, ouvrez une note, puis choisissez {{organize}} → {{save}} dans son menu d’options.",

@@ -1499,6 +1499,12 @@
     "baseColumns": "Colunas"
   },
   "notes": {
+    "syncResolutionTitle": "Fora de sincronia",
+    "syncResolutionMismatch": "Os dados desta sessão podem ser diferentes dos dados no servidor. A recuperação automática não conseguiu resolver as diferenças.",
+    "syncResolutionRestart": "Reiniciar o aplicativo",
+    "syncResolutionRestartDescription": "Feche e reabra o aplicativo. Isso pode resolver o problema.",
+    "syncResolutionSignInAgain": "Sair e entrar novamente",
+    "syncResolutionSignInAgainDescription": "Primeiro, baixe um backup. Depois, saia e entre novamente para sincronizar com o servidor.",
     "templatesClose": "Fechar modelos",
     "templatesSearch": "Pesquisar modelos",
     "templatesEmpty": "Para salvar um modelo, abra uma nota e escolha {{organize}} → {{save}} no menu de opções.",

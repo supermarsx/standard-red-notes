@@ -1706,6 +1706,12 @@
     "baseColumns": "列"
   },
   "notes": {
+    "syncResolutionTitle": "数据未同步",
+    "syncResolutionMismatch": "当前会话的数据可能与服务器上的数据不同。自动恢复未能解决这些差异。",
+    "syncResolutionRestart": "重启应用",
+    "syncResolutionRestartDescription": "关闭应用后重新打开。这可能解决问题。",
+    "syncResolutionSignInAgain": "退出后重新登录",
+    "syncResolutionSignInAgainDescription": "请先下载备份。然后退出并重新登录，以便再次与服务器同步。",
     "templatesClose": "关闭模板",
     "templatesSearch": "搜索模板",
     "templatesEmpty": "要保存模板，请打开一篇笔记，在选项菜单中选择“{{organize}}”→“{{save}}”。",
@@ -2137,7 +2143,7 @@
     "uploadFiles": "加载文件",
     "syncing": "合成...",
     "loadingItemsProgress": "加载 {{current}}/{{total}} 件...",
-    "potentiallyOutOfSync": "可能在同步中",
+    "potentiallyOutOfSync": "数据可能未同步",
     "openDisplayOptionsMenu": "开放显示选项菜单",
     "displayOptionsMenu": "显示选项菜单",
     "displayOptions": "显示选项",
