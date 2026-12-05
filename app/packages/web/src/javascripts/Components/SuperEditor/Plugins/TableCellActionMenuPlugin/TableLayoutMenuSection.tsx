@@ -10,6 +10,7 @@
  * these are settings you try, not actions you fire once.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { LexicalEditor } from 'lexical'
 import {
   $getTableNodeFromLexicalNodeOrThrow,
@@ -34,9 +35,7 @@ import {
   MAX_COLUMN_WIDTH_PX,
   MIN_COLUMN_WIDTH_PERCENT,
   MIN_COLUMN_WIDTH_PX,
-  TABLE_COLUMN_WIDTH_MODE_LABELS,
   TABLE_COLUMN_WIDTH_MODES,
-  TABLE_WIDTH_METHOD_LABELS,
   TABLE_WIDTH_METHODS,
   TableColumnWidthMode,
   TableColumnWidthPolicy,
@@ -50,14 +49,18 @@ import {
  * and a percentage under `content` has no definite width to resolve against, so
  * it is not applied at all.
  */
-const WIDTH_METHOD_INFO: Record<TableWidthMethod, string> = {
-  content:
-    'The table is only as wide as its content needs, up to a readable maximum. A fixed column width acts as a minimum; a percentage has nothing to measure against here.',
-  full: 'The table fills the width of the note. Column widths act as a minimum.',
-  fixed:
-    'Your column widths are used exactly. Size every column and the table is exactly as wide as they are; leave a column automatic and it takes the remaining width.',
-  equal: 'Every column gets the same share of the width. Per-column widths are kept but not used.',
-}
+const widthMethodCopy = {
+  content: { label: 'tableWidthFitContent', info: 'tableWidthFitContentHelp' },
+  full: { label: 'settings:editorAppearanceWidth_FullWidth', info: 'tableWidthFullHelp' },
+  fixed: { label: 'tableWidthFixedColumns', info: 'tableWidthFixedColumnsHelp' },
+  equal: { label: 'tableWidthEqualColumns', info: 'tableWidthEqualColumnsHelp' },
+} as const satisfies Record<TableWidthMethod, { label: string; info: string }>
+
+const columnModeLabels = {
+  auto: 'layoutBandAuto',
+  fixed: 'tableColumnWidthFixed',
+  percent: 'tableColumnWidthPercent',
+} as const satisfies Record<TableColumnWidthMode, string>
 
 type LayoutReading = {
   method: TableWidthMethod
@@ -81,6 +84,7 @@ export function TableLayoutMenuSection({
   editor: LexicalEditor
   tableCellNode: TableCellNode
 }): React.JSX.Element | null {
+  const { t } = useTranslation(['editor', 'settings'])
   const [reading, setReading] = useState<LayoutReading | null>(null)
   /** Draft text for the width number, so a half-typed value is not applied. */
   const [draft, setDraft] = useState('')
@@ -203,38 +207,37 @@ export function TableLayoutMenuSection({
 
   return (
     <>
-      <MenuSection title="Table width">
+      <MenuSection title={t('tableWidthHeading')}>
         {TABLE_WIDTH_METHODS.map((method) => (
           <MenuRadioButtonItem
             key={method}
             checked={!reading.methodUnrecognised && reading.method === method}
             onClick={() => setMethod(method)}
-            info={WIDTH_METHOD_INFO[method]}
+            info={t(widthMethodCopy[method].info)}
           >
-            {TABLE_WIDTH_METHOD_LABELS[method]}
+            {t(widthMethodCopy[method].label)}
           </MenuRadioButtonItem>
         ))}
         {reading.methodUnrecognised && (
           <div className="text-warning px-3 py-1 text-xs" role="status">
-            This table has a saved width setting this version does not recognise. It is showing as “
-            {TABLE_WIDTH_METHOD_LABELS[reading.method]}” until you choose one.
+            {t('tableWidthUnrecognized', { method: t(widthMethodCopy[reading.method].label) })}
           </div>
         )}
       </MenuSection>
 
-      <MenuSection title={`Column ${reading.columnIndex + 1} of ${reading.columnCount}`}>
+      <MenuSection title={t('tableColumnHeading', { column: reading.columnIndex + 1, total: reading.columnCount })}>
         {TABLE_COLUMN_WIDTH_MODES.map((mode) => (
           <MenuRadioButtonItem
             key={mode}
             checked={!reading.columnPolicy.unrecognised && reading.columnPolicy.mode === mode}
             onClick={() => onModeSelected(mode)}
           >
-            {TABLE_COLUMN_WIDTH_MODE_LABELS[mode]}
+            {t(columnModeLabels[mode])}
           </MenuRadioButtonItem>
         ))}
         {bounds !== null && (
           <label className="flex items-center justify-between gap-3 px-3 py-1.5 text-sm">
-            <span>Width ({bounds.unit})</span>
+            <span>{t('tableColumnWidthInput', { unit: bounds.unit })}</span>
             <span className="w-24">
               <DecoratedInput
                 type="number"
@@ -242,47 +245,45 @@ export function TableLayoutMenuSection({
                 onChange={setDraft}
                 onEnter={commitDraft}
                 onBlur={commitDraft}
-                title={`Between ${bounds.min} and ${bounds.max} ${bounds.unit}`}
+                title={t('tableColumnWidthRange', bounds)}
               />
             </span>
           </label>
         )}
         {reading.columnPolicy.unrecognised && (
           <div className="text-warning px-3 py-1 text-xs" role="status">
-            This column has a saved width this version does not recognise, so no width is being applied to it.
+            {t('tableColumnWidthUnrecognized')}
           </div>
         )}
-        {reading.columnPolicy.clamped && (
+        {reading.columnPolicy.clamped && reading.columnPolicy.value !== undefined && bounds !== null && (
           <div className="text-passive-1 px-3 py-1 text-xs" role="status">
-            The saved width was outside the allowed range, so {reading.columnPolicy.value}
-            {bounds?.unit ?? ''} is being used.
+            {t('tableColumnWidthClamped', { value: reading.columnPolicy.value, unit: bounds.unit })}
           </div>
         )}
         {suspended && (
           <div className="text-passive-1 px-3 py-1 text-xs" role="status">
-            “Equal columns” is on, so per-column widths are kept but not applied.
+            {t('tableColumnWidthSuspended', { method: t(widthMethodCopy.equal.label) })}
           </div>
         )}
         {ignored && (
           <div className="text-passive-1 px-3 py-1 text-xs" role="status">
-            “Fit content” sizes the table to its content, so a percentage has nothing to measure against and is not
-            applied. Use a fixed width, or choose “Full width” or “Fixed columns”.
+            {t('tableColumnWidthIgnored', {
+              content: t(widthMethodCopy.content.label),
+              full: t(widthMethodCopy.full.label),
+              fixed: t(widthMethodCopy.fixed.label),
+            })}
           </div>
         )}
       </MenuSection>
 
-      <MenuSection title="Headers">
+      <MenuSection title={t('tableHeadersHeading')}>
         <MenuSwitchButtonItem checked={reading.differentiated} onChange={setDifferentiated}>
-          Differentiated headers
+          {t('tableHeadersDifferentiated')}
         </MenuSwitchButtonItem>
-        <div className="text-passive-1 px-3 py-1 text-xs">
-          Turning this off changes the header’s appearance only. Header rows and columns stay headers, in exports and
-          for screen readers.
-        </div>
+        <div className="text-passive-1 px-3 py-1 text-xs">{t('tableHeadersHelp')}</div>
         {reading.headersUnrecognised && (
           <div className="text-warning px-3 py-1 text-xs" role="status">
-            This table has a saved header setting this version does not recognise, so headers are shown as
-            differentiated.
+            {t('tableHeadersUnrecognized')}
           </div>
         )}
       </MenuSection>

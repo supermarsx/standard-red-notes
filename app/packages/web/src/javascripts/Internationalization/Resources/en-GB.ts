@@ -14,6 +14,12 @@ const enGB: typeof en = {
   },
   editor: {
     ...en.editor,
+    tableWidthUnrecognized:
+      'This table has a saved width setting this version does not recognise. It is showing as “{{method}}” until you choose one.',
+    tableColumnWidthUnrecognized:
+      'This column has a saved width this version does not recognise, so no width is being applied to it.',
+    tableHeadersUnrecognized:
+      'This table has a saved header setting this version does not recognise, so headers are shown as differentiated.',
     searchMinimize: 'Minimise to bubble',
     mapSetColor: 'Set colour to {{color}}',
     mapClearColor: 'Clear {{color}} colour',

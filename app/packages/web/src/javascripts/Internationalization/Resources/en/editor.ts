@@ -26,6 +26,7 @@ import mapEditor from './mapEditor'
 import timelineEditor from './timelineEditor'
 import editorWidgets from './editorWidgets'
 import canvasEditor from './canvasEditor'
+import tableCellMenu from './tableCellMenu'
 
 const editor = {
   ...kanbanEditor,
@@ -46,6 +47,7 @@ const editor = {
   ...timelineEditor,
   ...editorWidgets,
   ...canvasEditor,
+  ...tableCellMenu,
   trackedChanges: 'Tracked changes',
   trackedChangesOpen: 'Open tracked changes',
   trackedChangesClose: 'Close tracked changes',

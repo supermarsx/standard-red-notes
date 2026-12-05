@@ -97,6 +97,7 @@ import mapEditor from './pt-PT/mapEditor'
 import timelineEditor from './pt-PT/timelineEditor'
 import editorWidgets from './pt-PT/editorWidgets'
 import canvasEditor from './pt-PT/canvasEditor'
+import tableCellMenu from './pt-PT/tableCellMenu'
 import { portugueseTooltips } from './pt-PT/tooltips'
 import assistantConnectionModel from './pt-PT/assistantConnectionModel'
 import adminCodexPairing from './pt-PT/adminCodexPairing'
@@ -678,6 +679,7 @@ const ptPT: LocaleResource = {
     ...timelineEditor,
     ...editorWidgets,
     ...canvasEditor,
+    ...tableCellMenu,
     ...assistantExtras,
     ...layoutExtras,
     ribbonGroup_pageFlow: 'Fluxo de texto',

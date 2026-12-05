@@ -31,6 +31,7 @@ import { LocalPrefDefaults, PrefDefaults, PrefKey } from '@standardnotes/snjs'
 import { BlocksEditorComposer } from '../../BlocksEditorComposer'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
+import i18n, { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import Menu from '@/Components/Menu/Menu'
 import { TableWidgetLayoutPlugin } from '../TablePlugin'
 import {
@@ -78,7 +79,12 @@ const Providers = ({ children }: { children: React.ReactNode }) => (
 let container: HTMLElement
 let root: Root
 
-beforeEach(() => {
+beforeAll(() => {
+  initializeI18n()
+})
+
+beforeEach(async () => {
+  await changeLanguage('en-US')
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -281,6 +287,46 @@ describe('the Layout group renders in the table controls', () => {
     expect(sectionText()).toContain('Width (%)')
   })
 
+  it('updates live labels and notices without remounting an edited width input', async () => {
+    await mountSection(1)
+    await act(async () => itemNamed('Percentage').click())
+    const width = container.querySelector<HTMLInputElement>('input[type="number"]')!
+    expect(width.title).toBe('Between 1 and 100 %')
+
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(width, '42.5')
+      width.dispatchEvent(new Event('input', { bubbles: true }))
+      width.focus()
+    })
+    const policy = () => inspectTable(editor, (table) => $getTableColumnWidthPolicy(table, 1))
+    expect(policy().value).toBe(25)
+
+    await act(() => changeLanguage('pt-PT'))
+
+    expect(sectionText()).toContain('Largura da tabela')
+    expect(sectionText()).toContain('Coluna 2 de 3')
+    expect(sectionText()).toContain('Largura (%)')
+    expect(itemNamed('Percentagem').getAttribute('aria-checked')).toBe('true')
+    expect(statusText()).toContain('«Ajustar ao conteúdo»')
+    expect(container.querySelector('input[type="number"]')).toBe(width)
+    expect(width.title).toBe('Entre 1 e 100 %')
+    expect(document.activeElement).toBe(width)
+    expect(width.value).toBe('42.5')
+    expect(policy().value).toBe(25)
+
+    await act(async () => width.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true })))
+    expect(policy()).toMatchObject({ mode: 'percent', value: 43 })
+    expect(inspectTable(editor, (table) => $getTableColumnWidthPolicy(table, 0).mode)).toBe('auto')
+  })
+
+  it('uses the correct Slavic and East Asian forms for repeated insertion labels', async () => {
+    await changeLanguage('pl')
+    expect(i18n.t('editor:tableInsertRowsAbove', { count: 3 })).toBe('Wstaw 3 wiersze powyżej')
+    expect(i18n.t('editor:tableInsertRowsAbove', { count: 5 })).toBe('Wstaw 5 wierszy powyżej')
+    await changeLanguage('ja')
+    expect(i18n.t('editor:tableInsertColumnsRight', { count: 2 })).toBe('右に 2 列を挿入')
+  })
+
   it('toggles differentiated headers without touching header semantics', async () => {
     await mountSection()
     const headerStatesBefore = inspectTable(editor, (table) => $allCells(table).map((cell) => cell.getHeaderStyles()))
@@ -375,6 +421,8 @@ describe('the Layout group renders in the table controls', () => {
       )
       await Promise.resolve()
     })
+    expect(sectionText()).toContain('does not recognize')
+    await act(() => changeLanguage('en-GB'))
     expect(sectionText()).toContain('does not recognise')
     // Nothing is shown as selected, because the stored value is not one of these.
     for (const label of ['Fit content', 'Full width', 'Fixed columns', 'Equal columns']) {

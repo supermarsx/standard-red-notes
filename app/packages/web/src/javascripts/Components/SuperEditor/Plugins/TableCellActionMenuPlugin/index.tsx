@@ -39,6 +39,7 @@ import {
   TableSelection,
 } from '@lexical/table'
 import { ReactPortal, useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import invariant from '../../Lexical/Shared/invariant'
 import Popover from '@/Components/Popover/Popover'
@@ -143,6 +144,7 @@ type TableCellActionMenuProps = Readonly<{
 }>
 
 function TableActionMenu({ onClose, tableCellNode: _tableCellNode, cellMerge }: TableCellActionMenuProps) {
+  const { t } = useTranslation('editor')
   const [editor] = useLexicalComposerContext()
   const dropDownRef = useRef<HTMLDivElement | null>(null)
   const [tableCellNode, updateTableCellNode] = useState(_tableCellNode)
@@ -381,9 +383,9 @@ function TableActionMenu({ onClose, tableCellNode: _tableCellNode, cellMerge }: 
   let mergeCellButton: null | React.JSX.Element = null
   if (cellMerge) {
     if (canMergeCells) {
-      mergeCellButton = <MenuItem onClick={mergeTableCellsAtSelection}>Merge cells</MenuItem>
+      mergeCellButton = <MenuItem onClick={mergeTableCellsAtSelection}>{t('tableMergeCells')}</MenuItem>
     } else if (canUnmergeCell) {
-      mergeCellButton = <MenuItem onClick={unmergeTableCellsAtSelection}>Unmerge cells</MenuItem>
+      mergeCellButton = <MenuItem onClick={unmergeTableCellsAtSelection}>{t('tableUnmergeCells')}</MenuItem>
     }
   }
 
@@ -392,25 +394,29 @@ function TableActionMenu({ onClose, tableCellNode: _tableCellNode, cellMerge }: 
     (tableCellNode.__headerState & TableCellHeaderStates.COLUMN) === TableCellHeaderStates.COLUMN
 
   return (
-    <Menu className="dropdown !px-0" ref={dropDownRef} a11yLabel="Table actions menu">
+    <Menu className="dropdown !px-0" ref={dropDownRef} a11yLabel={t('tableActionsMenu')}>
       {mergeCellButton}
       {!!mergeCellButton && <MenuItemSeparator />}
       <MenuItem onClick={() => insertTableRowAtSelection(false)}>
-        Insert {selectionCounts.rows === 1 ? 'row' : `${selectionCounts.rows} rows`} above
+        {selectionCounts.rows === 1 ? t('insertRowAbove') : t('tableInsertRowsAbove', { count: selectionCounts.rows })}
       </MenuItem>
       <MenuItem onClick={() => insertTableRowAtSelection(true)}>
-        Insert {selectionCounts.rows === 1 ? 'row' : `${selectionCounts.rows} rows`} below
+        {selectionCounts.rows === 1 ? t('insertRowBelow') : t('tableInsertRowsBelow', { count: selectionCounts.rows })}
       </MenuItem>
       <MenuItemSeparator />
       <MenuItem onClick={() => insertTableColumnAtSelection(false)}>
-        Insert {selectionCounts.columns === 1 ? 'column' : `${selectionCounts.columns} columns`} left
+        {selectionCounts.columns === 1
+          ? t('insertColumnLeft')
+          : t('tableInsertColumnsLeft', { count: selectionCounts.columns })}
       </MenuItem>
       <MenuItem onClick={() => insertTableColumnAtSelection(true)}>
-        Insert {selectionCounts.columns === 1 ? 'column' : `${selectionCounts.columns} columns`} right
+        {selectionCounts.columns === 1
+          ? t('insertColumnRight')
+          : t('tableInsertColumnsRight', { count: selectionCounts.columns })}
       </MenuItem>
       <MenuItemSeparator />
-      <MenuItem onClick={deleteTableColumnAtSelection}>Delete column</MenuItem>
-      <MenuItem onClick={deleteTableRowAtSelection}>Delete row</MenuItem>
+      <MenuItem onClick={deleteTableColumnAtSelection}>{t('deleteColumn')}</MenuItem>
+      <MenuItem onClick={deleteTableRowAtSelection}>{t('deleteRow')}</MenuItem>
       <MenuItemSeparator />
       {/*
         The frequent actions — insert and delete a row or column — stay one click
@@ -423,13 +429,13 @@ function TableActionMenu({ onClose, tableCellNode: _tableCellNode, cellMerge }: 
         subtree MutationObserver, so revealed items join Up/Down navigation
         immediately, whereas a portaled submenu would be unreachable by keyboard.
       */}
-      <TableActionSubmenu label="Headers and whole table">
+      <TableActionSubmenu label={t('tableHeadersAndTable')}>
         <MenuItem
           onClick={() => {
             toggleTableRowIsHeader(isCurrentCellRowHeader ? TableCellHeaderStates.NO_STATUS : TableCellHeaderStates.ROW)
           }}
         >
-          {isCurrentCellRowHeader ? 'Remove' : 'Add'} row header
+          {t(isCurrentCellRowHeader ? 'tableRemoveRowHeader' : 'tableAddRowHeader')}
         </MenuItem>
         <MenuItem
           onClick={() => {
@@ -438,9 +444,9 @@ function TableActionMenu({ onClose, tableCellNode: _tableCellNode, cellMerge }: 
             )
           }}
         >
-          {isCurrentCellColumnHeader ? 'Remove' : 'Add'} column header
+          {t(isCurrentCellColumnHeader ? 'tableRemoveColumnHeader' : 'tableAddColumnHeader')}
         </MenuItem>
-        <MenuItem onClick={deleteTableAtSelection}>Delete table</MenuItem>
+        <MenuItem onClick={deleteTableAtSelection}>{t('deleteTable')}</MenuItem>
       </TableActionSubmenu>
       {/*
         Layout (t115-A). Table width method, the selected column's width policy and
@@ -470,6 +476,7 @@ function TableCellActionMenuContainer({
   cellMerge: boolean
 }): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
+  const { t } = useTranslation('editor')
 
   const menuButtonRef = useRef(null)
   const menuRootRef = useRef(null)
@@ -583,7 +590,7 @@ function TableCellActionMenuContainer({
       {tableCellNode != null && (
         <>
           <RoundIconButton
-            label="Open table actions menu"
+            label={t('tableOpenActionsMenu')}
             icon="chevron-down"
             iconProps={{
               size: 'small',
@@ -597,7 +604,7 @@ function TableCellActionMenuContainer({
           />
           <Popover
             open={isMenuOpen}
-            title="Table actions"
+            title={t('tableActionsTitle')}
             className="py-1"
             anchorElement={menuRootRef}
             disableMobileFullscreenTakeover
