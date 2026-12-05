@@ -7,8 +7,8 @@ import notesAndFolders from './pt-PT/notesAndFolders'
 import noteTypeGroups from './pt-PT/noteTypeGroups'
 import noteTypePickerDetails from './pt-PT/noteTypePickerDetails'
 import flashcards from './pt-PT/flashcards'
-import toolbarCommands from './pt-PT/toolbarCommands'
 import researchLibrary from './pt-PT/researchLibrary'
+import toolbarCommands from './pt-PT/toolbarCommands'
 import ribbonAndChecklist from './pt-PT/ribbonAndChecklist'
 import collaboration from './pt-PT/collaboration'
 import sharingOverview from './pt-PT/sharingOverview'
@@ -1474,9 +1474,9 @@ const ptPT: LocaleResource = {
     ...noteTypeGroups,
     ...noteTypePickerDetails,
     ...flashcards,
+    ...researchLibrary,
     expandNotesPanel: 'Expandir o painel de notas',
     // ContentListView
-    ...researchLibrary,
     notesAndFiles: 'Notas e ficheiros',
     selectAllItems: 'Selecionar todos os itens',
     selectedCount: '{{count}} selecionados',
