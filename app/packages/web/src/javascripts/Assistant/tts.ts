@@ -18,6 +18,10 @@ import { WebApplication } from '@/Application/WebApplication'
 export type TtsBackend = 'model' | 'web-speech'
 
 export type TtsState = 'idle' | 'loading' | 'playing' | 'paused' | 'ended' | 'error'
+export type TtsIssue = {
+  key: 'narrationPlaybackFailed' | 'narrationModelFallback' | 'narrationDeviceUnsupported' | 'narrationSynthesisFailed'
+  detail?: string
+}
 
 export interface TtsAvailability {
   /** True when a model speech endpoint can be reached (direct mode + base URL). */
@@ -77,7 +81,7 @@ export interface TtsPlayOptions {
   /** Force a backend; default is model when available, else web-speech. */
   backend?: TtsBackend
   onState?: (state: TtsState) => void
-  onError?: (message: string) => void
+  onError?: (issue: TtsIssue) => void
   /**
    * Fired once the model-TTS audio Blob is available (model backend only). Lets the
    * caller persist the produced narration audio. Not called for Web Speech, which
@@ -251,11 +255,14 @@ function playWithModel(application: WebApplication, options: TtsPlayOptions, ava
       }
       audio.onerror = () => {
         cleanup()
-        options.onError?.('Audio playback failed.')
+        options.onError?.({ key: 'narrationPlaybackFailed' })
         options.onState?.('error')
       }
       void audio.play().catch((error) => {
-        options.onError?.(error instanceof Error ? error.message : String(error))
+        options.onError?.({
+          key: 'narrationPlaybackFailed',
+          detail: error instanceof Error ? error.message : String(error),
+        })
         options.onState?.('error')
       })
     })
@@ -265,9 +272,10 @@ function playWithModel(application: WebApplication, options: TtsPlayOptions, ava
       }
       // Model TTS failed — fall back to Web Speech so the user still hears something.
       if (availability.webSpeechAvailable) {
-        options.onError?.(
-          `Model TTS unavailable (${error instanceof Error ? error.message : String(error)}); using device voice.`,
-        )
+        options.onError?.({
+          key: 'narrationModelFallback',
+          detail: error instanceof Error ? error.message : String(error),
+        })
         const fallback = playWithWebSpeech(options)
         // Re-bind the handle's controls to the fallback.
         boundHandle.pause = fallback.pause
@@ -277,7 +285,10 @@ function playWithModel(application: WebApplication, options: TtsPlayOptions, ava
         boundHandle.onTime = fallback.onTime
         boundHandle.backend = 'web-speech'
       } else {
-        options.onError?.(error instanceof Error ? error.message : String(error))
+        options.onError?.({
+          key: 'narrationPlaybackFailed',
+          detail: error instanceof Error ? error.message : String(error),
+        })
         options.onState?.('error')
       }
     })
@@ -368,7 +379,7 @@ export function splitIntoSpeechChunks(text: string, maxLength = 160): string[] {
 
 function playWithWebSpeech(options: TtsPlayOptions): TtsHandle {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    options.onError?.('Text-to-speech is not supported in this browser.')
+    options.onError?.({ key: 'narrationDeviceUnsupported' })
     options.onState?.('error')
     return { backend: 'web-speech', pause: () => undefined, resume: () => undefined, stop: () => undefined }
   }
@@ -444,7 +455,7 @@ function playWithWebSpeech(options: TtsPlayOptions): TtsHandle {
         return
       }
       stopKeepAlive()
-      options.onError?.(`Speech synthesis error: ${event.error}`)
+      options.onError?.({ key: 'narrationSynthesisFailed', detail: event.error })
       options.onState?.('error')
     }
     synth.speak(utterance)

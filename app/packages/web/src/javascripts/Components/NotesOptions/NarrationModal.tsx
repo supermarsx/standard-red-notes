@@ -1,31 +1,28 @@
 import Spinner from '@/Components/Spinner/Spinner'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
+import { useTranslation } from 'react-i18next'
 import { SNNote } from '@standardnotes/snjs'
 import { ToastType, addToast } from '@standardnotes/toast'
 import { WebApplication } from '@/Application/WebApplication'
 import { FilesController } from '@/Controllers/FilesController'
+import i18n from '@/Internationalization/i18n'
+import { fallbackCopyTextToClipboard } from '@/Utils/copyTextToClipboard'
 import Modal from '../Modal/Modal'
 import ModalOverlay from '../Modal/ModalOverlay'
 import Icon from '../Icon/Icon'
 import { getSelectionAIAvailability } from '@/Assistant/selectionActions'
-import {
-  generateNarration,
-  getNarrationStyle,
-  NARRATION_STYLES,
-  NarrationStyleId,
-  notePlaintext,
-} from '@/Assistant/narration'
+import { generateNarration, NARRATION_STYLES, NarrationStyleId, notePlaintext } from '@/Assistant/narration'
 import {
   loadNarrationSettings,
   NarrationSettings,
   saveNarrationSettings,
   clampRate,
 } from '@/Assistant/narrationSettings'
-import { COMMON_LANGUAGES } from '@/Assistant/languages'
+import { COMMON_LANGUAGE_OPTIONS } from '@/Assistant/languages'
 import { saveNarrationToNote } from '@/Assistant/narrationAudio'
 import { narrationPlayerStore } from '../Narration/NarrationPlayerStore'
-import { getTtsAvailability, listWebSpeechVoices, playNarration, TtsHandle, TtsState } from '@/Assistant/tts'
+import { getTtsAvailability, listWebSpeechVoices, playNarration, TtsHandle, TtsIssue, TtsState } from '@/Assistant/tts'
 
 type Props = {
   application: WebApplication
@@ -36,9 +33,21 @@ type Props = {
 }
 
 const NarrationModalContent = observer(({ application, filesController, note, close }: Omit<Props, 'isOpen'>) => {
+  const { t, i18n: localeInstance } = useTranslation(['notes', 'settings', 'common'])
+  const locale = localeInstance.resolvedLanguage
+  const fieldId = useId()
+  const { languages, rateFormat } = useMemo(() => {
+    const names = new Intl.DisplayNames(locale, { type: 'language' })
+    return {
+      languages: COMMON_LANGUAGE_OPTIONS.map(([code, name]) => ({ code, name: names.of(code) ?? name })).sort((a, b) =>
+        a.name.localeCompare(b.name, locale),
+      ),
+      rateFormat: new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    }
+  }, [locale])
   const [settings, setSettings] = useState<NarrationSettings>(() => loadNarrationSettings())
   const ttsAvailability = useMemo(() => getTtsAvailability(application), [application])
-  const aiAvailability = useMemo(() => getSelectionAIAvailability(application), [application])
+  const aiAvailability = getSelectionAIAvailability(application, (key) => t(`settings:${key}`))
 
   const rawText = useMemo(() => notePlaintext(note.text ?? '', note.noteType), [note])
 
@@ -56,7 +65,7 @@ const NarrationModalContent = observer(({ application, filesController, note, cl
 
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>(() => listWebSpeechVoices())
   const [ttsState, setTtsState] = useState<TtsState>('idle')
-  const [ttsError, setTtsError] = useState<string | null>(null)
+  const [ttsError, setTtsError] = useState<TtsIssue | null>(null)
   const handleRef = useRef<TtsHandle | null>(null)
 
   // Per-narration language/dialect + clarification overrides. Seeded from the saved
@@ -106,6 +115,8 @@ const NarrationModalContent = observer(({ application, filesController, note, cl
       stopPlayback()
       setTtsError(null)
       const langLabel = language.trim()
+      let playbackRegistered = false
+      const initialPlayback: { state?: TtsState; error?: TtsIssue } = {}
       const handle = playNarration(application, {
         text,
         voiceURI: settings.voiceURI,
@@ -115,11 +126,19 @@ const NarrationModalContent = observer(({ application, filesController, note, cl
         clarification: clarification.trim(),
         onState: (state) => {
           setTtsState(state)
-          narrationPlayerStore.setState(state)
+          if (playbackRegistered) {
+            narrationPlayerStore.setState(state)
+          } else {
+            initialPlayback.state = state
+          }
         },
-        onError: (message) => {
-          setTtsError(message)
-          narrationPlayerStore.setError(message)
+        onError: (issue) => {
+          setTtsError(issue)
+          if (playbackRegistered) {
+            narrationPlayerStore.setError(issue)
+          } else {
+            initialPlayback.error = issue
+          }
         },
         // Persist the produced narration audio to the note (model backend only).
         onAudioReady: (blob) => {
@@ -128,18 +147,23 @@ const NarrationModalContent = observer(({ application, filesController, note, cl
             language: langLabel,
           }).then((result) => {
             if (result.attached) {
-              addToast({ type: ToastType.Success, message: 'Narration audio saved to note.' })
+              addToast({ type: ToastType.Success, message: i18n.t('notes:narrationSaved') })
             }
           })
         },
       })
       handleRef.current = handle
       // Drive the app-wide floating player from this narration.
-      narrationPlayerStore.start(handle, {
-        noteTitle: note.title ?? '',
-        backend: handle.backend,
-        language: langLabel,
-      })
+      narrationPlayerStore.start(
+        handle,
+        {
+          noteTitle: note.title ?? '',
+          backend: handle.backend,
+          language: langLabel,
+        },
+        initialPlayback,
+      )
+      playbackRegistered = true
     },
     [
       application,
@@ -181,30 +205,40 @@ const NarrationModalContent = observer(({ application, filesController, note, cl
   }, [aiAvailability.available, application, rawText, stopPlayback, styleId])
 
   const copyNarration = useCallback(async () => {
+    const text = narration || rawText
+    let copied = false
     try {
-      await navigator?.clipboard?.writeText(narration || rawText)
-      addToast({ type: ToastType.Success, message: 'Narration copied to clipboard.' })
+      if (typeof navigator.clipboard?.writeText === 'function') {
+        await navigator.clipboard.writeText(text)
+        copied = true
+      }
     } catch {
-      addToast({ type: ToastType.Error, message: 'Could not copy to clipboard.' })
+      // Fall back to the browser's selection-based clipboard path.
     }
+    copied = copied || fallbackCopyTextToClipboard(text)
+    addToast(
+      copied
+        ? { type: ToastType.Success, message: i18n.t('sharing:copiedToClipboard') }
+        : { type: ToastType.Error, message: i18n.t('settings:copyToClipboardFailed') },
+    )
   }, [narration, rawText])
 
   const isPlaying = ttsState === 'playing' || ttsState === 'loading'
   const isPaused = ttsState === 'paused'
   const activeBackend = handleRef.current?.backend
 
-  const ttsModeLabel = ttsAvailability.modelAvailable
-    ? 'Model voice (sends narration text to your AI endpoint), with device-voice fallback'
-    : 'Device voice (browser text-to-speech, no network)'
+  const ttsModeLabel = t(
+    ttsAvailability.modelAvailable ? 'settings:assistantVoiceTtsModel' : 'settings:assistantVoiceTtsDevice',
+  )
 
   return (
     <Modal
-      title="Narrate note"
+      title={t('narrationTitle')}
       className="p-4"
       close={close}
       actions={[
         {
-          label: 'Close',
+          label: t('common:close'),
           type: 'cancel',
           // Leave playback running — the floating player keeps it controllable after
           // the dialog closes. The user stops it from the floating player.
@@ -216,58 +250,66 @@ const NarrationModalContent = observer(({ application, filesController, note, cl
       <div className="flex flex-col gap-3">
         {/* Data-exposure notice — compact one-liner. */}
         <p className="border-warning bg-warning-faded text-warning rounded border px-2.5 py-1.5 text-xs">
-          Generating narration (and model voices) sends this note&rsquo;s text to your configured AI provider.
-          Device-voice playback stays local.
+          {t('narrationPrivacy')}
         </p>
 
         {/* Style selection */}
         <div className="flex flex-col gap-1">
-          <label className="text-sm font-semibold">Narration style</label>
+          <label htmlFor={`${fieldId}-style`} className="text-sm font-semibold">
+            {t('narrationStyle')}
+          </label>
           <select
+            id={`${fieldId}-style`}
             className="border-border bg-default rounded border px-2 py-1.5 text-sm"
             value={styleId}
             onChange={(event) => setStyleId(event.target.value as NarrationStyleId)}
           >
             {NARRATION_STYLES.map((style) => (
               <option key={style.id} value={style.id}>
-                {style.label}
+                {t(`settings:assistantVoiceStyle_${style.id}`)}
               </option>
             ))}
           </select>
-          <span className="text-passive-0 text-xs">{getNarrationStyle(styleId).description}</span>
+          <span className="text-passive-0 text-xs">{t(`narrationStyleHelp_${styleId}`)}</span>
         </div>
 
         {/* Language / dialect + free-text clarification (override the saved default). */}
         <div className="flex flex-col gap-3 sm:flex-row">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <label className="text-sm font-semibold">Language / dialect</label>
+            <label htmlFor={`${fieldId}-language`} className="text-sm font-semibold">
+              {t('narrationLanguage')}
+            </label>
             <input
+              id={`${fieldId}-language`}
+              dir="auto"
               className="border-border bg-default rounded border px-2 py-1.5 text-sm"
               type="text"
-              list="narration-language-list"
+              list={`${fieldId}-languages`}
               value={language}
-              placeholder="e.g. British English, es-ES (optional)"
+              placeholder={t('settings:assistantVoiceDefaultLanguagePlaceholder')}
               onChange={(event) => setLanguage(event.target.value)}
             />
-            <datalist id="narration-language-list">
-              {COMMON_LANGUAGES.map((name) => (
-                <option key={name} value={name} />
+            <datalist id={`${fieldId}-languages`}>
+              {languages.map(({ code, name }) => (
+                <option key={code} value={code} label={name} />
               ))}
             </datalist>
-            <span className="text-passive-0 text-xs">
-              Hints the voice/accent. Any free text or a language code is accepted.
-            </span>
+            <span className="text-passive-0 text-xs">{t('narrationLanguageHelp')}</span>
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <label className="text-sm font-semibold">Clarification (optional)</label>
+            <label htmlFor={`${fieldId}-clarification`} className="text-sm font-semibold">
+              {t('narrationClarification')}
+            </label>
             <input
+              id={`${fieldId}-clarification`}
+              dir="auto"
               className="border-border bg-default rounded border px-2 py-1.5 text-sm"
               type="text"
               value={clarification}
-              placeholder="e.g. speak slowly and clearly"
+              placeholder={t('settings:assistantVoiceClarificationPlaceholder')}
               onChange={(event) => setClarification(event.target.value)}
             />
-            <span className="text-passive-0 text-xs">Delivery instruction sent to a model voice.</span>
+            <span className="text-passive-0 text-xs">{t('narrationClarificationHelp')}</span>
           </div>
         </div>
 
@@ -279,44 +321,47 @@ const NarrationModalContent = observer(({ application, filesController, note, cl
             disabled={!aiAvailability.available || generating}
           >
             <Icon type="sparkle" size="small" />
-            {generating ? 'Generating…' : 'Rewrite with AI'}
+            {t(generating ? 'narrationGenerating' : 'narrationRewrite')}
           </button>
           <button
             className="border-border flex items-center gap-1 rounded border px-3 py-1.5 text-sm disabled:opacity-50"
             onClick={() => speak(rawText)}
             disabled={!rawText.trim()}
-            title="Skip the AI rewrite and read the note text as-is"
-            data-localize-tooltip=""
+            title={t('narrationReadSourceHint')}
           >
             <Icon type="file-music" size="small" />
-            Read raw note
+            {t('narrationReadSource')}
           </button>
         </div>
 
         {!aiAvailability.available && <p className="text-passive-0 text-xs">{aiAvailability.reason}</p>}
-        {genError && <p className="text-danger text-sm">Could not generate narration: {genError}</p>}
+        {genError && (
+          <p className="text-danger text-sm" role="alert">
+            {t('narrationGenerateFailed')} <bdi>{genError}</bdi>
+          </p>
+        )}
 
         {/* Narration text view */}
         {(narration || generating) && (
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between">
-              <label className="text-sm font-semibold">Narration text</label>
+              <label htmlFor={`${fieldId}-text`} className="text-sm font-semibold">
+                {t('narrationText')}
+              </label>
               <button className="text-info text-xs hover:underline" onClick={() => void copyNarration()}>
-                Copy
+                {t('common:copy')}
               </button>
             </div>
             <textarea
+              id={`${fieldId}-text`}
+              dir="auto"
               className="border-border bg-default max-h-48 w-full resize-y rounded border px-2 py-1.5 text-sm"
               rows={6}
               value={narration}
               onChange={(event) => setNarration(event.target.value)}
-              placeholder={generating ? 'Generating narration…' : ''}
+              placeholder={generating ? t('narrationGenerating') : undefined}
             />
-            {truncated && (
-              <span className="text-warning text-xs">
-                The note was longer than the narration limit and was truncated.
-              </span>
-            )}
+            {truncated && <span className="text-warning text-xs">{t('narrationTruncated')}</span>}
           </div>
         )}
 
@@ -329,7 +374,7 @@ const NarrationModalContent = observer(({ application, filesController, note, cl
               disabled={!(narration || rawText).trim() || isPlaying}
             >
               <Icon type="play" size="small" />
-              Play
+              {t('narrationPlay')}
             </button>
             <button
               className="border-border flex items-center gap-1 rounded border px-3 py-1.5 text-sm disabled:opacity-50"
@@ -337,7 +382,7 @@ const NarrationModalContent = observer(({ application, filesController, note, cl
               disabled={ttsState === 'idle' || ttsState === 'ended' || ttsState === 'error'}
             >
               <Icon type={isPaused ? 'play' : 'pause'} size="small" />
-              {isPaused ? 'Resume' : 'Pause'}
+              {t(isPaused ? 'narrationResume' : 'narrationPause')}
             </button>
             <button
               className="border-border flex items-center gap-1 rounded border px-3 py-1.5 text-sm disabled:opacity-50"
@@ -345,33 +390,40 @@ const NarrationModalContent = observer(({ application, filesController, note, cl
               disabled={ttsState === 'idle'}
             >
               <Icon type="stop" size="small" />
-              Stop
+              {t('narrationStop')}
             </button>
-            <span className="text-passive-0 ml-auto text-xs">
+            <span className="text-passive-0 ms-auto text-xs">
               {ttsState === 'loading' ? (
-                <Spinner label="Loading audio" className="h-3 w-3" />
+                <Spinner label={t('narrationLoadingAudio')} className="h-3 w-3" />
               ) : activeBackend === 'model' ? (
-                'Model voice'
+                t('settings:assistantVoiceModel')
               ) : (
-                'Device voice'
+                t('settings:assistantVoiceDevice')
               )}
             </span>
           </div>
 
           <p className="text-passive-0 text-xs">{ttsModeLabel}</p>
-          {ttsError && <p className="text-danger text-xs">{ttsError}</p>}
+          {ttsError && (
+            <p className="text-danger text-xs" role="status">
+              {t(ttsError.key)} {ttsError.detail && <bdi>{ttsError.detail}</bdi>}
+            </p>
+          )}
 
           {/* Voice + speed controls */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             {voices.length > 0 && (
               <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <label className="text-xs font-semibold">Device voice</label>
+                <label htmlFor={`${fieldId}-voice`} className="text-xs font-semibold">
+                  {t('settings:assistantVoiceDevice')}
+                </label>
                 <select
+                  id={`${fieldId}-voice`}
                   className="border-border bg-default w-full rounded border px-2 py-1 text-sm"
                   value={settings.voiceURI}
                   onChange={(event) => persist({ ...settings, voiceURI: event.target.value })}
                 >
-                  <option value="">Browser default</option>
+                  <option value="">{t('settings:assistantVoiceBrowserDefault')}</option>
                   {voices.map((voice) => (
                     <option key={voice.voiceURI} value={voice.voiceURI}>
                       {voice.name} ({voice.lang})
@@ -381,8 +433,11 @@ const NarrationModalContent = observer(({ application, filesController, note, cl
               </div>
             )}
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold">Speed: {settings.rate.toFixed(1)}×</label>
+              <label htmlFor={`${fieldId}-speed`} className="text-xs font-semibold">
+                {t('settings:assistantVoiceSpeedValue', { rate: rateFormat.format(settings.rate) })}
+              </label>
               <input
+                id={`${fieldId}-speed`}
                 type="range"
                 min={0.5}
                 max={2}

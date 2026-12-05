@@ -5,7 +5,7 @@
 // means playback (and its controls) survive after the Narrate dialog is closed.
 
 import { action, makeObservable, observable, observableRef } from 'mobx'
-import { TtsHandle, TtsState } from '@/Assistant/tts'
+import type { TtsHandle, TtsIssue, TtsState } from '@/Assistant/tts'
 
 export interface NarrationPlaybackMeta {
   /** Note display title (for the player heading). */
@@ -23,7 +23,7 @@ export class NarrationPlayerStore {
   meta: NarrationPlaybackMeta = { noteTitle: '', backend: 'web-speech', language: '' }
   currentTime = 0
   duration = 0
-  errorMessage: string | null = null
+  error: TtsIssue | null = null
 
   private handle: TtsHandle | null = null
   private unsubscribeTime: (() => void) | null = null
@@ -35,7 +35,7 @@ export class NarrationPlayerStore {
       meta: observableRef,
       currentTime: observable,
       duration: observable,
-      errorMessage: observable,
+      error: observableRef,
       start: action,
       setState: action,
       setTime: action,
@@ -50,15 +50,15 @@ export class NarrationPlayerStore {
    * the resulting handle here so the player UI can control it. Any previous handle
    * is stopped first.
    */
-  start(handle: TtsHandle, meta: NarrationPlaybackMeta): void {
+  start(handle: TtsHandle, meta: NarrationPlaybackMeta, initial: { state?: TtsState; error?: TtsIssue } = {}): void {
     this.teardown()
     this.handle = handle
     this.meta = meta
-    this.active = true
-    this.state = 'loading'
+    this.active = initial.state !== 'idle'
+    this.state = initial.state ?? 'loading'
     this.currentTime = 0
     this.duration = 0
-    this.errorMessage = null
+    this.error = initial.error ?? null
     this.unsubscribeTime = handle.onTime?.((current, duration) => this.setTime(current, duration)) ?? null
   }
 
@@ -74,8 +74,8 @@ export class NarrationPlayerStore {
     this.duration = duration
   }
 
-  setError(message: string | null): void {
-    this.errorMessage = message
+  setError(error: TtsIssue | null): void {
+    this.error = error
   }
 
   pause(): void {
@@ -101,7 +101,7 @@ export class NarrationPlayerStore {
     this.state = 'idle'
     this.currentTime = 0
     this.duration = 0
-    this.errorMessage = null
+    this.error = null
   }
 
   private teardown(): void {

@@ -13,6 +13,7 @@ import researchLibrary from './researchLibrary'
 import smartViewBuilder from './smartViewBuilder'
 import linkedItems from './linkedItems'
 import splitNote from './splitNote'
+import narration from './narration'
 
 const notes = {
   ...templatesView,
@@ -25,6 +26,7 @@ const notes = {
   ...smartViewBuilder,
   ...linkedItems,
   ...splitNote,
+  ...narration,
   // ContentListView
   notesAndFiles: 'Notes & Files',
   selectAllItems: 'Select all items',
