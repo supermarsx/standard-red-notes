@@ -8,6 +8,7 @@ import collaboration from './pt-PT/collaboration'
 import sharingOverview from './pt-PT/sharingOverview'
 import assistantExtras from './pt-PT/assistantExtras'
 import layoutExtras from './pt-PT/layoutExtras'
+import caldavDueDates from './pt-PT/caldavDueDates'
 import syncExtras from './pt-PT/syncExtras'
 import generalExtras from './pt-PT/generalExtras'
 import syncDiagnosticsExtras from './pt-PT/syncDiagnosticsExtras'
@@ -230,6 +231,7 @@ const ptPT: LocaleResource = {
     ...editorAppearanceDetails,
     ...sessionControls,
     ...syncExtras,
+    ...caldavDueDates,
     ...generalExtras,
     ...syncDiagnosticsExtras,
     ...adminDiagnosticsUi,

@@ -4,6 +4,7 @@
  * from the `preferences` namespace which holds the pane titles/nav). Source of
  * truth: other locales fall back to these until translated.
  */
+import caldavDueDates from './caldavDueDates'
 import syncExtras from './syncExtras'
 import generalExtras from './generalExtras'
 import syncDiagnosticsExtras from './syncDiagnosticsExtras'
@@ -72,6 +73,7 @@ const settings = {
   ...assistantVoiceDetails,
   ...assistantVoiceSearchActions,
   ...syncExtras,
+  ...caldavDueDates,
   ...generalExtras,
   ...syncDiagnosticsExtras,
   ...adminDiagnosticsUi,

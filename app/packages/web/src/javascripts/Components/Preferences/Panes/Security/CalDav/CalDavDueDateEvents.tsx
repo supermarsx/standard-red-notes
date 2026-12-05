@@ -1,4 +1,6 @@
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
+import { caldavWriteErrorKey } from './caldavErrors'
+import { Trans, useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { isErrorResponse, PrefKey, SNNote } from '@standardnotes/snjs'
 import { ToastType, addToast } from '@standardnotes/toast'
@@ -84,16 +86,17 @@ const DEFAULT_PROJECTION: ProjectionSettings = {
 // PrefKey's runtime value from a generated bundle that predates a new member.
 const PUBLICATION_PREF = TODO_CALENDAR_PUBLICATION_PREF_KEY as unknown as PrefKey
 
-const SCOPE_LABEL: Record<TodoCalendarScopeMode, string> = {
-  all: 'Every task with a due date',
-  tags: 'Only tasks in selected folders',
-  notes: 'Only tasks in selected notes',
+const SCOPE_LABEL_KEY: Record<TodoCalendarScopeMode, string> = {
+  all: 'caldavDatesAll',
+  tags: 'caldavDatesTags',
+  notes: 'caldavDatesNotes',
 }
 
 const selectClasses =
   'rounded border border-border bg-default px-2 py-1.5 text-sm text-foreground focus:border-info focus:outline-none'
 
 const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, onPublished }: Props) => {
+  const { t, i18n } = useTranslation('settings')
   const [projection, setProjection] = useState<ProjectionSettings>(DEFAULT_PROJECTION)
   const [publication, setPublication] = useState<TodoCalendarPublicationSettings>(() =>
     normalizeTodoCalendarPublication(undefined),
@@ -156,6 +159,16 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
     return collectTodoTagOptions(rows)
   }, [notes, tagsForNote])
 
+  const reportWriteError = useCallback(
+    (data: { error?: { tag?: string; message?: string } } | undefined, fallbackKey: string, summary?: string) => {
+      const key = caldavWriteErrorKey(data, fallbackKey)
+      const message = i18n.t(`settings:${key}`, { summary })
+      const detail = key === fallbackKey && data?.error?.message
+      addToast(detail ? { type: ToastType.Error, title: message, message: detail } : { type: ToastType.Error, message })
+    },
+    [i18n],
+  )
+
   const saveProjection = useCallback(
     async (next: ProjectionSettings) => {
       setProjection(next)
@@ -163,11 +176,7 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
       try {
         const response = await application.legacyApi.putCaldavProjection(next as unknown as Record<string, unknown>)
         if (isErrorResponse(response)) {
-          const data = response.data as { error?: { message?: string } } | undefined
-          addToast({
-            type: ToastType.Error,
-            message: data?.error?.message ?? 'Failed to save the calendar event settings.',
-          })
+          reportWriteError(response.data, 'caldavDatesProjectionError')
           await loadProjection()
           return
         }
@@ -177,13 +186,13 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
         setProjection({ ...DEFAULT_PROJECTION, ...(stored ?? {}) })
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: 'Failed to save the calendar event settings.' })
+        addToast({ type: ToastType.Error, message: i18n.t('settings:caldavDatesProjectionError') })
         await loadProjection()
       } finally {
         setSaving(false)
       }
     },
-    [application, loadProjection],
+    [application, i18n, loadProjection, reportWriteError],
   )
 
   const savePublication = useCallback(
@@ -194,10 +203,10 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
         await application.setPreference(PUBLICATION_PREF, { version: 1, ...normalized } as never)
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: 'Failed to save the task scope.' })
+        addToast({ type: ToastType.Error, message: i18n.t('settings:caldavDatesScopeError') })
       }
     },
-    [application],
+    [application, i18n],
   )
 
   const handleSync = useCallback(async () => {
@@ -218,11 +227,7 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
       for (const item of publications) {
         const response = await application.legacyApi.publishCaldavTodo(item)
         if (isErrorResponse(response)) {
-          const data = response.data as { error?: { message?: string } } | undefined
-          addToast({
-            type: ToastType.Error,
-            message: data?.error?.message ?? `Failed to publish "${item.summary}".`,
-          })
+          reportWriteError(response.data, 'caldavDatesItemError', item.summary)
           return
         }
         published += 1
@@ -243,15 +248,15 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
       onPublished()
       addToast({
         type: ToastType.Success,
-        message: `Published ${published} due date${published === 1 ? '' : 's'}; removed ${removed}.`,
+        message: i18n.t('settings:caldavDatesPublished', { published, removed }),
       })
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to publish task due dates.' })
+      addToast({ type: ToastType.Error, message: i18n.t('settings:caldavDatesPublishError') })
     } finally {
       setPublishing(false)
     }
-  }, [application, notes, onPublished, publication, tagsForNote])
+  }, [application, i18n, notes, onPublished, publication, reportWriteError, tagsForNote])
 
   const toggleScopeId = useCallback(
     (key: 'tagUuids' | 'noteUuids', uuid: string) => {
@@ -268,31 +273,30 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
     <>
       <HorizontalSeparator classes="my-4" />
       <PreferencesSegment>
-        <Subtitle>Show task due dates as calendar events</Subtitle>
+        <Subtitle>{t('caldavDatesTitle')}</Subtitle>
         <Text className="mb-2">
-          Published tasks are also served as a separate <em>Task Due Dates</em> calendar of ordinary events, so they
-          appear on the calendar grid in apps that do not draw to-dos at all. The to-do calendar is unchanged.
+          <Trans
+            ns="settings"
+            i18nKey="caldavDatesIntro"
+            values={{ calendar: 'Task Due Dates' }}
+            components={{ calendar: <em /> }}
+          />
         </Text>
         {loadError && (
           <div className="border-warning bg-warning-faded mt-2 rounded border border-solid p-3">
-            <Text>
-              The calendar event settings could not be loaded, so the values below are defaults and may not match the
-              server. Retry before changing them.
-            </Text>
-            <Button className="mt-2" label="Retry" onClick={() => void loadProjection()} />
+            <Text>{t('caldavDatesLoadError')}</Text>
+            <Button className="mt-2" label={t('adminProfilesRetry')} onClick={() => void loadProjection()} />
           </div>
         )}
 
         <div className="mt-3 flex items-center justify-between">
           <div className="flex flex-col">
-            <Subtitle>Due dates appear as events</Subtitle>
-            <Text>
-              Off by default. While off, the event calendar does not exist at all — a calendar app that still has the
-              URL subscribed stops drawing these events rather than keeping a stale copy.
-            </Text>
+            <Subtitle>{t('caldavDatesEnabled')}</Subtitle>
+            <Text>{t('caldavDatesEnabledHelp')}</Text>
           </div>
           <Switch
             disabled={disabled}
+            aria-label={t('caldavDatesEnabled')}
             checked={projection.enabled}
             onChange={() => void saveProjection({ ...projection, enabled: !projection.enabled })}
           />
@@ -300,7 +304,7 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
 
         <div className="mt-4 flex flex-col gap-3">
           <label className="flex items-center justify-between gap-3">
-            <Text>All-day or timed</Text>
+            <Text>{t('caldavDatesAllDay')}</Text>
             <select
               className={selectClasses}
               disabled={disabled}
@@ -309,18 +313,15 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
                 void saveProjection({ ...projection, allDay: event.target.value as ProjectionSettings['allDay'] })
               }
             >
-              <option value="auto">Automatic (midnight means all-day)</option>
-              <option value="always">Always all-day</option>
-              <option value="never">Always timed</option>
+              <option value="auto">{t('caldavDatesAuto')}</option>
+              <option value="always">{t('caldavDatesAlways')}</option>
+              <option value="never">{t('caldavDatesNever')}</option>
             </select>
           </label>
-          <Text className="-mt-2">
-            A deadline is stored as a single instant, and leaving the time field blank saves local midnight. Automatic
-            treats exactly that midnight — in the time zone below — as &ldquo;a date, with no time&rdquo;.
-          </Text>
+          <Text className="-mt-2">{t('caldavDatesMidnight')}</Text>
 
           <label className="flex items-center justify-between gap-3">
-            <Text>Timed events are</Text>
+            <Text>{t('caldavDatesAnchor')}</Text>
             <select
               className={selectClasses}
               disabled={disabled}
@@ -329,13 +330,13 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
                 void saveProjection({ ...projection, anchor: event.target.value as ProjectionSettings['anchor'] })
               }
             >
-              <option value="end">Blocked out before the deadline</option>
-              <option value="start">Started at the deadline</option>
+              <option value="end">{t('caldavDatesEnd')}</option>
+              <option value="start">{t('caldavDatesStart')}</option>
             </select>
           </label>
 
           <label className="flex items-center justify-between gap-3">
-            <Text>Timed event length (minutes)</Text>
+            <Text>{t('caldavDatesDuration')}</Text>
             <DecoratedInput
               type="number"
               disabled={disabled}
@@ -347,9 +348,9 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
           </label>
 
           <label className="flex items-center justify-between gap-3">
-            <Text>Time zone for dates (blank means UTC)</Text>
+            <Text>{t('caldavDatesZone')}</Text>
             <DecoratedInput
-              placeholder="e.g. Europe/Berlin"
+              placeholder={t('caldavDatesZoneExample')}
               disabled={disabled}
               value={projection.timeZone}
               onChange={(value) => setProjection((current) => ({ ...current, timeZone: value }))}
@@ -358,16 +359,13 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
           <Button
             className="self-start"
             disabled={disabled}
-            label="Apply time zone"
+            label={t('caldavDatesApplyZone')}
             onClick={() => void saveProjection(projection)}
           />
-          <Text className="-mt-1">
-            All-day events are floating, so they stay on the same calendar date wherever you travel. Timed events are
-            sent as exact instants in UTC, so a client shows them converted to wherever you are.
-          </Text>
+          <Text className="-mt-1">{t('caldavDatesZoneHelp')}</Text>
 
           <label className="flex items-center justify-between gap-3">
-            <Text>Completed tasks</Text>
+            <Text>{t('caldavDatesCompleted')}</Text>
             <select
               className={selectClasses}
               disabled={disabled}
@@ -379,14 +377,14 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
                 })
               }
             >
-              <option value="hide">Hidden</option>
-              <option value="show">Shown as normal events</option>
-              <option value="mark">Shown as cancelled (struck through)</option>
+              <option value="hide">{t('caldavDatesHide')}</option>
+              <option value="show">{t('caldavDatesShow')}</option>
+              <option value="mark">{t('caldavDatesMark')}</option>
             </select>
           </label>
 
           <label className="flex items-center justify-between gap-3">
-            <Text>Reminder alarm</Text>
+            <Text>{t('caldavDatesAlarm')}</Text>
             <select
               className={selectClasses}
               disabled={disabled}
@@ -395,14 +393,14 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
                 void saveProjection({ ...projection, alarm: event.target.value as ProjectionSettings['alarm'] })
               }
             >
-              <option value="none">None</option>
-              <option value="at-time">At the deadline</option>
-              <option value="lead">Before the deadline</option>
+              <option value="none">{t('editor:none')}</option>
+              <option value="at-time">{t('caldavDatesAtTime')}</option>
+              <option value="lead">{t('caldavDatesLead')}</option>
             </select>
           </label>
           {projection.alarm === 'lead' && (
             <label className="flex items-center justify-between gap-3">
-              <Text>Alarm lead time (minutes)</Text>
+              <Text>{t('caldavDatesLeadMinutes')}</Text>
               <DecoratedInput
                 type="number"
                 disabled={disabled}
@@ -415,7 +413,7 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
           )}
 
           <label className="flex items-center justify-between gap-3">
-            <Text>Repeating tasks</Text>
+            <Text>{t('caldavDatesRepeat')}</Text>
             <select
               className={selectClasses}
               disabled={disabled}
@@ -427,21 +425,17 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
                 })
               }
             >
-              <option value="rrule">One repeating event</option>
-              <option value="first-only">Only the next occurrence</option>
-              <option value="ignore">Not shown at all</option>
+              <option value="rrule">{t('caldavDatesRrule')}</option>
+              <option value="first-only">{t('caldavDatesFirstOnly')}</option>
+              <option value="ignore">{t('caldavDatesIgnore')}</option>
             </select>
           </label>
-          <Text className="-mt-2">
-            A repeating event is exact for daily, weekday and weekly rules. A timed repeat in a zone with daylight
-            saving shifts by the offset for part of the year, because the event carries an exact instant while the task
-            carries a wall-clock time; choose &ldquo;only the next occurrence&rdquo; if that matters.
-          </Text>
+          <Text className="-mt-2">{t('caldavDatesRepeatHelp')}</Text>
 
           <label className="flex items-center justify-between gap-3">
-            <Text>Title prefix</Text>
+            <Text>{t('caldavDatesPrefix')}</Text>
             <DecoratedInput
-              placeholder="e.g. Due:"
+              placeholder={t('caldavDatesPrefixExample')}
               disabled={disabled}
               value={projection.summaryPrefix}
               onChange={(value) => setProjection((current) => ({ ...current, summaryPrefix: value }))}
@@ -450,7 +444,7 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
           <Button
             className="self-start"
             disabled={disabled}
-            label="Apply title prefix"
+            label={t('caldavDatesApplyPrefix')}
             onClick={() => void saveProjection(projection)}
           />
         </div>
@@ -458,14 +452,11 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
 
       <HorizontalSeparator classes="my-4" />
       <PreferencesSegment>
-        <Subtitle>Which task due dates are published</Subtitle>
-        <Text className="mb-2">
-          This chooses what leaves end-to-end encryption. Nothing is published until you run it, and a task that falls
-          out of scope is removed from the calendar on the next run.
-        </Text>
+        <Subtitle>{t('caldavDatesScopeTitle')}</Subtitle>
+        <Text className="mb-2">{t('caldavDatesScopeHelp')}</Text>
 
         <label className="mt-2 flex items-center justify-between gap-3">
-          <Text>Scope</Text>
+          <Text>{t('caldavDatesScope')}</Text>
           <select
             className={selectClasses}
             disabled={!canWrite}
@@ -476,7 +467,7 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
           >
             {(['tags', 'notes', 'all'] as TodoCalendarScopeMode[]).map((mode) => (
               <option key={mode} value={mode}>
-                {SCOPE_LABEL[mode]}
+                {t(SCOPE_LABEL_KEY[mode])}
               </option>
             ))}
           </select>
@@ -485,13 +476,14 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
         {publication.scope === 'tags' && (
           <div className="mt-3 flex flex-col gap-1">
             {tagOptions.length === 0 ? (
-              <Text>None of your tasks are in a folder yet, so this scope publishes nothing.</Text>
+              <Text>{t('caldavDatesNoTags')}</Text>
             ) : (
               tagOptions.map((tag) => (
                 <label key={tag.uuid} className="flex items-center justify-between gap-3">
                   <Text>{todoTagLabel(tag)}</Text>
                   <Switch
                     disabled={!canWrite}
+                    aria-label={todoTagLabel(tag)}
                     checked={publication.tagUuids.includes(tag.uuid)}
                     onChange={() => toggleScopeId('tagUuids', tag.uuid)}
                   />
@@ -504,13 +496,14 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
         {publication.scope === 'notes' && (
           <div className="mt-3 flex flex-col gap-1">
             {collectAllTodos(notes as SNNote[]).length === 0 ? (
-              <Text>No note contains a checklist yet, so this scope publishes nothing.</Text>
+              <Text>{t('caldavDatesNoNotes')}</Text>
             ) : (
               collectAllTodos(notes as SNNote[]).map((group) => (
                 <label key={group.note.uuid} className="flex items-center justify-between gap-3">
-                  <Text>{group.note.title?.trim() || 'Untitled'}</Text>
+                  <Text>{group.note.title?.trim() || t('sharing:untitled')}</Text>
                   <Switch
                     disabled={!canWrite}
+                    aria-label={group.note.title?.trim() || t('sharing:untitled')}
                     checked={publication.noteUuids.includes(group.note.uuid)}
                     onChange={() => toggleScopeId('noteUuids', group.note.uuid)}
                   />
@@ -521,17 +514,19 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
         )}
 
         <div className="mt-3 flex items-center justify-between">
-          <Text>Include completed tasks</Text>
+          <Text>{t('caldavDatesIncludeCompleted')}</Text>
           <Switch
             disabled={!canWrite}
+            aria-label={t('caldavDatesIncludeCompleted')}
             checked={publication.includeCompleted}
             onChange={() => void savePublication({ ...publication, includeCompleted: !publication.includeCompleted })}
           />
         </div>
         <div className="mt-2 flex items-center justify-between">
-          <Text>Treat a deadline at local midnight as a date with no time</Text>
+          <Text>{t('caldavDatesDateOnly')}</Text>
           <Switch
             disabled={!canWrite}
+            aria-label={t('caldavDatesDateOnly')}
             checked={publication.dateOnlyAtLocalMidnight}
             onChange={() =>
               void savePublication({ ...publication, dateOnlyAtLocalMidnight: !publication.dateOnlyAtLocalMidnight })
@@ -539,9 +534,10 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
           />
         </div>
         <div className="mt-2 flex items-center justify-between">
-          <Text>Attach folder names as calendar categories</Text>
+          <Text>{t('caldavDatesCategories')}</Text>
           <Switch
             disabled={!canWrite}
+            aria-label={t('caldavDatesCategories')}
             checked={publication.includeTagsAsCategories}
             onChange={() =>
               void savePublication({ ...publication, includeTagsAsCategories: !publication.includeTagsAsCategories })
@@ -549,7 +545,7 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
           />
         </div>
         <label className="mt-2 flex items-center justify-between gap-3">
-          <Text>Maximum tasks per run (1 to {TODO_CALENDAR_MAX_ITEMS})</Text>
+          <Text>{t('caldavDatesMaximum', { maximum: TODO_CALENDAR_MAX_ITEMS })}</Text>
           <DecoratedInput
             type="number"
             disabled={!canWrite}
@@ -564,7 +560,7 @@ const CalDavDueDateEvents: FunctionComponent<Props> = ({ application, canWrite, 
           className="mt-3"
           primary
           disabled={!canWrite || publishing}
-          label={publishing ? 'Publishing…' : 'Publish task due dates now'}
+          label={t(publishing ? 'caldavDatesPublishing' : 'caldavDatesPublish')}
           onClick={() => void handleSync()}
         />
       </PreferencesSegment>

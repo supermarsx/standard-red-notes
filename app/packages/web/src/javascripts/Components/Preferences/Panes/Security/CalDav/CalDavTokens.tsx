@@ -16,6 +16,7 @@ import Spinner from '@/Components/Spinner/Spinner'
 import Switch from '@/Components/Switch/Switch'
 import CopyButton from '../TwoFactorAuth/CopyButton'
 import CalDavDueDateEvents from './CalDavDueDateEvents'
+import { caldavWriteErrorKey } from './caldavErrors'
 import {
   DATE_ONLY_PATTERN,
   convertTemporalInputMode,
@@ -59,17 +60,6 @@ const temporalFieldLabels = {
   due: { date: 'caldavTokensDueDate', dateTime: 'caldavTokensDueDateTime' },
   completion: { date: 'caldavTokensCompletionDate', dateTime: 'caldavTokensCompletionDate' },
 } as const
-
-function caldavWriteErrorKey(data: unknown, fallback: 'caldavTokensCreateFailed' | 'caldavTokensPublishFailed') {
-  const tag = (data as { error?: { tag?: string } } | undefined)?.error?.tag
-  if (tag === 'caldav-disabled') {
-    return 'caldavTokensServerDisabled'
-  }
-  if (tag === 'caldav-not-allowed') {
-    return 'caldavTokensAccountDisabled'
-  }
-  return fallback
-}
 
 const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
   const { t } = useTranslation(['settings', 'common', 'editor'])
