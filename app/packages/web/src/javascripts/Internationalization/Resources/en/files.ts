@@ -3,7 +3,10 @@
  * download, file context menus). Source of truth: other locales fall back to
  * these until translated.
  */
+import { filesLabels } from './fileAndPolicyLabels'
+
 const files = {
+  ...filesLabels,
   searchAttachmentContents: 'Search file contents',
   attachmentSearchQuery: 'Text to find',
   attachmentSearchScope: 'Search text files and PDFs in this folder, including available PDF OCR text.',

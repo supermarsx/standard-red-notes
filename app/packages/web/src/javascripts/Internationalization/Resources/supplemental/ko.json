@@ -1592,7 +1592,19 @@
     "copiedLinkToSelectedText": "선택한 텍스트에 대한 복사 링크",
     "serverOcrFailed": "서버 OCR 실패: {{message}}",
     "ocrUnknownError": "알려지지 않은 오류",
-    "ocrFailed": "OCR 실패. 언어 데이터는 다운로드하지 못했을 수도 있습니다."
+    "ocrFailed": "OCR 실패. 언어 데이터는 다운로드하지 못했을 수도 있습니다.",
+    "fileBackedUpLocally": "파일이 로컬에 백업되었습니다",
+    "previewNamedFile": "{{fileName}} 미리 보기",
+    "searchFileNames": "파일 검색",
+    "filesTableSize": "파일 크기",
+    "filesSortDate": "날짜",
+    "filesTableType": "파일 유형",
+    "filesTableUploaded": "업로드 날짜",
+    "uploadFilesOrFolder": "파일 또는 폴더 업로드",
+    "uploadOneFile": "파일 업로드",
+    "noFilesMatchQuery": "‘{{query}}’와 일치하는 파일이 없습니다.",
+    "fileTypeByExtension": "{{extension}} 파일",
+    "fileTypeUnknown": "알 수 없는 유형"
   },
   "search": {
     "placeholder": "검색...",
@@ -2473,7 +2485,10 @@
     "carryRecurringSubtasks": "재발되는 사건에 대한 밑 작업을 가져옵니다.",
     "carryRecurringSubtasksHelp": "이것은 체크리스트 링크에서 개별 반복 작업에 대 한 변경할 수 있습니다.",
     "editorControlsManaged": "관리자는 장애 설정을 관리합니다.",
-    "editorPreferenceSaveFailed": "편집자 선호도는 저장할 수 없었습니다."
+    "editorPreferenceSaveFailed": "편집자 선호도는 저장할 수 없었습니다.",
+    "editorPolicySaveError": "편집기 정책을 저장할 수 없습니다.",
+    "contactDiscoveryMutualOnly": "상호 요청만 허용",
+    "contactDiscoveryApprovalAndMutual": "승인 요청과 상호 요청 허용"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "저장된 오버리드가 서버 환경을 넘어서고 ‘기본’은 설정되지 않는다는 것을 의미합니다.",

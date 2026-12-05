@@ -14,14 +14,20 @@ import { getFileTypeLabel } from './FilesViewTableUtils'
  * Matching is case-insensitive and AND-combines whitespace-separated terms, so
  * "report pdf" finds a PDF named "report" rather than everything that is either.
  */
-export const fileMatchesQuery = (file: FileItem, query: string): boolean => {
+export const fileMatchesQuery = (
+  file: FileItem,
+  query: string,
+  localizedType?: (file: FileItem) => string,
+): boolean => {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
 
   if (terms.length === 0) {
     return true
   }
 
-  const haystack = [file.name, file.description || '', getFileTypeLabel(file)].join(' ').toLowerCase()
+  const haystack = [file.name, file.description || '', getFileTypeLabel(file), localizedType?.(file)]
+    .join(' ')
+    .toLowerCase()
 
   return terms.every((term) => haystack.includes(term))
 }

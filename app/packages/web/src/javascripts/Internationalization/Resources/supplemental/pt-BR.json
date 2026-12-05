@@ -1059,7 +1059,19 @@
     "textPreviewHighlightingLimited": "A iluminação de sintáxia é desativada para arquivos grandes ou linhas pesadas.",
     "textPreviewBidiControlsNeutralized": "Os caracteres de controle bidirecional são mostrados como marcadores visíveis para evitar a exibição de texto enganosa.",
     "textPreviewReadOnly": "Leia apenas a previsão de {{fileName}}",
-    "attachmentSearchSummary_many": "{{count}} Jogos em frente {{searched}} Arquivos procurados"
+    "attachmentSearchSummary_many": "{{count}} Jogos em frente {{searched}} Arquivos procurados",
+    "fileBackedUpLocally": "O arquivo tem uma cópia de segurança local",
+    "previewNamedFile": "Pré-visualizar {{fileName}}",
+    "searchFileNames": "Pesquisar arquivos",
+    "filesTableSize": "Tamanho do arquivo",
+    "filesSortDate": "Data",
+    "filesTableType": "Tipo de arquivo",
+    "filesTableUploaded": "Enviado",
+    "uploadFilesOrFolder": "Enviar arquivos ou uma pasta",
+    "uploadOneFile": "Enviar arquivo",
+    "noFilesMatchQuery": "Nenhum arquivo corresponde a “{{query}}”.",
+    "fileTypeByExtension": "Arquivo {{extension}}",
+    "fileTypeUnknown": "Tipo desconhecido"
   },
   "auth": {
     "inviteBackdrop": "Convite",
@@ -1784,7 +1796,10 @@
     "showLegacyNoteTypesForEveryone": "Mostrando para todos",
     "notificationCount_many": "{{count}} Notificações",
     "conflictVersionGroup_many": "{{count}} cópias em conflito",
-    "conflictConsolidateIdentical_many": "Mover {{count}} cópias idênticas para a Lixeira"
+    "conflictConsolidateIdentical_many": "Mover {{count}} cópias idênticas para a Lixeira",
+    "editorPolicySaveError": "Não foi possível salvar a política do editor.",
+    "contactDiscoveryMutualOnly": "Somente solicitações mútuas",
+    "contactDiscoveryApprovalAndMutual": "Permitir solicitações de aprovação e solicitações mútuas"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "um super-rida salvo ganha sobre o ambiente do servidor; 'default' significa que nem é configurado.",

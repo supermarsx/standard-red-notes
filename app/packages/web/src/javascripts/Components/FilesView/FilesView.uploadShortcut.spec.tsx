@@ -15,6 +15,12 @@ import { createRoot, Root } from 'react-dom/client'
 import { UuidGenerator } from '@standardnotes/snjs'
 import { CREATE_NEW_NOTE_KEYBOARD_COMMAND } from '@standardnotes/ui-services'
 import FilesView from './FilesView'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 

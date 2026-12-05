@@ -53,6 +53,7 @@ const FileNameCell: FunctionComponent<{
   // Parity with ContentTableView's name cell: the smart view showed whether a
   // file is backed up locally, protected, or in a vault, and losing those on the
   // merged surface would be a silent downgrade of what the row tells you.
+  const { t } = useTranslation('files')
   const [isBackedUp, setIsBackedUp] = useState(false)
 
   useEffect(() => {
@@ -74,7 +75,7 @@ const FileNameCell: FunctionComponent<{
         {isBackedUp && (
           <span
             className="bg-default text-success absolute right-1 bottom-1 translate-x-1/2 translate-y-1/2 rounded-full"
-            title="File is backed up locally"
+            title={t('fileBackedUpLocally')}
             data-localize-tooltip=""
           >
             <Icon size="small" type="check-circle-filled" />
@@ -83,8 +84,8 @@ const FileNameCell: FunctionComponent<{
       </span>
       <button
         type="button"
-        title={`Preview ${file.name}`}
-        aria-label={`Preview ${file.name}`}
+        title={t('previewNamedFile', { fileName: file.name })}
+        aria-label={t('previewNamedFile', { fileName: file.name })}
         className="focus:border-info min-w-0 overflow-hidden rounded text-left focus:border focus:outline-none"
         onClick={(event) => {
           event.preventDefault()
@@ -98,8 +99,13 @@ const FileNameCell: FunctionComponent<{
       </button>
       <ListItemVaultInfo item={file} />
       {file.protected && (
-        <span className="flex items-center" title="File is protected" data-localize-tooltip="">
-          <Icon ariaLabel="File is protected" type="lock-filled" className="text-passive-1 h-3.5 w-3.5" size="custom" />
+        <span className="flex items-center" title={t('fileProtected')} data-localize-tooltip="">
+          <Icon
+            ariaLabel={t('fileProtected')}
+            type="lock-filled"
+            className="text-passive-1 h-3.5 w-3.5"
+            size="custom"
+          />
         </span>
       )}
     </div>
@@ -115,7 +121,15 @@ const FileNameCell: FunctionComponent<{
  * sort/selection state, file-specific actions, upload and drag-and-drop behavior.
  */
 const FilesView: FunctionComponent<Props> = observer(({ application, className, id }) => {
-  const { t } = useTranslation(['notes', 'files'])
+  const { t, i18n } = useTranslation(['notes', 'files', 'navigation', 'common', 'editor', 'tooltips'])
+  const language = i18n.resolvedLanguage
+  const getLocalizedFileType = useCallback(
+    (file: FileItem) =>
+      getFileTypeLabel(file, (extension) =>
+        extension ? t('files:fileTypeByExtension', { extension }) : t('files:fileTypeUnknown'),
+      ),
+    [t],
+  )
   const { itemListController } = application
   const [files, setFiles] = useState<FileItem[]>(() => application.items.getDisplayableFiles())
   const [bulkMenuVisible, setBulkMenuVisible] = useState(false)
@@ -199,8 +213,11 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
     [files, folderFilter, navigationController, navigationController.folders],
   )
   const visibleFiles = useMemo(
-    () => (searchQuery.trim() ? folderFiles.filter((file) => fileMatchesQuery(file, searchQuery)) : folderFiles),
-    [folderFiles, searchQuery],
+    () =>
+      searchQuery.trim()
+        ? folderFiles.filter((file) => fileMatchesQuery(file, searchQuery, getLocalizedFileType))
+        : folderFiles,
+    [folderFiles, getLocalizedFileType, searchQuery],
   )
 
   // Drop any selection entries whose file no longer exists OR is filtered out.
@@ -270,14 +287,14 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
       application.commands.addWithShortcut(
         CREATE_NEW_NOTE_KEYBOARD_COMMAND,
         'General',
-        'Upload file',
+        t('files:uploadOneFile'),
         (event) => {
           event?.preventDefault()
           uploadNewFiles()
         },
         'upload',
       ),
-    [application.commands, uploadNewFiles],
+    [application.commands, t, uploadNewFiles],
   )
 
   /**
@@ -307,7 +324,7 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
       return
     }
     addDragTarget(target, {
-      tooltipText: 'Upload files',
+      tooltipText: t('uploadFiles'),
       // No note + no special upload handler → the drop provider performs a plain
       // standalone upload (loose files / recreated folder structure), exactly like
       // the upload button. The stream subscription above refreshes the list.
@@ -316,7 +333,7 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
     return () => {
       removeDragTarget(target)
     }
-  }, [addDragTarget, removeDragTarget])
+  }, [addDragTarget, removeDragTarget, t])
 
   /**
    * The single place sort changes are applied, so every entry point — the sort
@@ -366,30 +383,30 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
   const columnDefs: TableColumn<FileItem>[] = useMemo(
     () => [
       {
-        name: 'Name',
+        name: t('nameLabel'),
         sortBy: 'title',
         cell: (file) => <FileNameCell file={file} application={application} onPreview={openFile} />,
       },
       {
-        name: 'Description',
+        name: t('files:fileDescription'),
         cell: (file) => (
           <span
             className={classNames(
               'line-clamp-2 text-sm whitespace-normal',
               file.description ? 'text-text' : 'text-passive-2 italic',
             )}
-            title={file.description || 'No description'}
+            title={file.description || t('files:fileDescriptionEmpty')}
             data-localize-tooltip=""
           >
-            {file.description || 'No description'}
+            {file.description || t('files:fileDescriptionEmpty')}
           </span>
         ),
         hidden: isSmallBreakpoint || isMediumBreakpoint,
       },
       {
-        name: 'Type',
+        name: t('files:filesTableType'),
         cell: (file) => {
-          const typeLabel = getFileTypeLabel(file)
+          const typeLabel = getLocalizedFileType(file)
           return (
             <span className="text-passive-1 overflow-hidden text-xs text-ellipsis" title={typeLabel}>
               {typeLabel}
@@ -399,23 +416,27 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
         hidden: isSmallBreakpoint,
       },
       {
-        name: 'Size',
+        name: t('files:filesTableSize'),
         sortBy: 'decryptedSize',
         cell: (file) => <span className="text-sm tabular-nums">{formatSizeToReadableString(file.decryptedSize)}</span>,
       },
       {
-        name: 'Uploaded',
+        name: t('files:filesTableUploaded'),
         sortBy: 'created_at',
-        cell: (file) => <span className="text-sm tabular-nums">{formatDateForContextMenu(file.created_at)}</span>,
+        cell: (file) => (
+          <span className="text-sm tabular-nums">{formatDateForContextMenu(file.created_at, language)}</span>
+        ),
         hidden: isSmallBreakpoint,
       },
       {
-        name: 'Modified',
-        cell: (file) => <span className="text-sm tabular-nums">{formatDateForContextMenu(file.userModifiedDate)}</span>,
+        name: t('dateModified'),
+        cell: (file) => (
+          <span className="text-sm tabular-nums">{formatDateForContextMenu(file.userModifiedDate, language)}</span>
+        ),
         hidden: isSmallBreakpoint || isMediumBreakpoint || isLargeBreakpoint,
       },
     ],
-    [isLargeBreakpoint, isMediumBreakpoint, isSmallBreakpoint, openFile],
+    [getLocalizedFileType, isLargeBreakpoint, isMediumBreakpoint, isSmallBreakpoint, language, openFile, t],
   )
 
   const getRowId = useCallback((file: FileItem) => file.uuid, [])
@@ -456,16 +477,16 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
     <div ref={containerRef} id={id} className={classNames('bg-default flex flex-col overflow-hidden', className)}>
       <div className="border-border flex flex-wrap items-center gap-2 border-b px-4 py-3">
         <Icon type="attachment-file" className="text-info" />
-        <span className="text-text text-base font-bold">Files</span>
-        {sorted.length > 0 && <span className="text-passive-1 text-sm">{sorted.length}</span>}
+        <span className="text-text text-base font-bold">{t('navigation:files')}</span>
+        {sorted.length > 0 && <span className="text-passive-1 text-sm">{sorted.length.toLocaleString(language)}</span>}
 
         <div className="ml-auto flex items-center gap-2">
           <input
             type="search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search files"
-            aria-label="Search files"
+            placeholder={t('files:searchFileNames')}
+            aria-label={t('files:searchFileNames')}
             className="border-border bg-default text-text w-40 rounded border px-2 py-1 text-sm lg:w-56"
           />
           <button
@@ -477,20 +498,20 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
             {t('files:searchAttachmentContents')}
           </button>
           <label className="text-passive-1 flex items-center gap-1 text-xs">
-            Sort
+            {t('sortBy')}
             <select
               className="border-border bg-default text-text rounded border px-2 py-1 text-xs"
               value={sortBy}
               onChange={(event) => applySort(event.target.value as FilesSortBy, sortDirection)}
             >
-              <option value="name">Name</option>
-              <option value="size">Size</option>
-              <option value="date">Date</option>
+              <option value="name">{t('nameLabel')}</option>
+              <option value="size">{t('files:filesTableSize')}</option>
+              <option value="date">{t('files:filesSortDate')}</option>
             </select>
           </label>
           <button
             className="border-border hover:bg-contrast rounded border p-1"
-            title={sortDirection === 'asc' ? 'Ascending' : 'Descending'}
+            title={t(sortDirection === 'asc' ? 'tooltips:ascending' : 'tooltips:descending')}
             data-localize-tooltip=""
             onClick={toggleSortDirection}
           >
@@ -500,16 +521,16 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
             ref={uploadMenuAnchorRef}
             className="border-border hover:bg-contrast flex items-center gap-1 rounded border px-2 py-1 text-sm"
             onClick={() => setUploadMenuVisible((visible) => !visible)}
-            title="Upload files or a folder"
+            title={t('files:uploadFilesOrFolder')}
             data-localize-tooltip=""
             aria-haspopup="menu"
           >
             <Icon type="upload" size="medium" />
-            Upload
+            {t('common:upload')}
             <Icon type="chevron-down" size="small" />
           </button>
           <Popover
-            title="Upload"
+            title={t('common:upload')}
             open={uploadMenuVisible}
             anchorElement={uploadMenuAnchorRef}
             togglePopover={() => setUploadMenuVisible(false)}
@@ -517,7 +538,7 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
             align="end"
             className="py-2"
           >
-            <Menu a11yLabel="Upload menu">
+            <Menu a11yLabel={t('common:upload')}>
               <MenuItem
                 onClick={() => {
                   setUploadMenuVisible(false)
@@ -585,10 +606,10 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
                 onClick={() => setBulkMenuVisible((visible) => !visible)}
               >
                 <Icon type="more" size="medium" />
-                More
+                {t('files:fileOptions')}
               </button>
               <Popover
-                title="File options"
+                title={t('files:fileOptions')}
                 open={bulkMenuVisible}
                 anchorElement={bulkMenuAnchorRef}
                 togglePopover={() => setBulkMenuVisible(false)}
@@ -596,7 +617,7 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
                 align="end"
                 className="py-2"
               >
-                <Menu a11yLabel="Bulk file context menu">
+                <Menu a11yLabel={t('files:fileContextMenu')}>
                   <FileMenuOptions
                     closeMenu={() => setBulkMenuVisible(false)}
                     shouldShowRenameOption={true}
@@ -617,13 +638,13 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
             // A search with no hits is not an empty account or an empty folder;
             // showing "upload your first file" here would be actively misleading.
             <div className="text-passive-1 flex h-full flex-col items-center justify-center p-4 text-center">
-              <div className="text-sm">No files match “{searchQuery.trim()}”.</div>
+              <div className="text-sm">{t('files:noFilesMatchQuery', { query: searchQuery.trim() })}</div>
               <button
                 className="border-border hover:bg-contrast mt-4 flex items-center gap-1 rounded border px-3 py-1.5 text-sm"
                 onClick={() => setSearchQuery('')}
               >
                 <Icon type="close" size="medium" />
-                Clear search
+                {t('editor:clearSearch')}
               </button>
             </div>
           ) : folderFilter === FilesFolderFilterAll ? (

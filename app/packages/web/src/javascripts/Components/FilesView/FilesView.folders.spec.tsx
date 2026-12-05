@@ -43,7 +43,9 @@ jest.mock('@/Hooks/useMediaQuery', () => ({
   MutuallyExclusiveMediaQueryBreakpoints: { sm: 'sm', md: 'md', lg: 'lg' },
   useMediaQuery: () => false,
 }))
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: 'en-US' } }),
+}))
 jest.mock('@standardnotes/icons', () => ({ FilesIllustration: () => <div data-testid="files-illustration" /> }))
 
 const mockCameraSupported = jest.fn()
@@ -244,7 +246,7 @@ describe('FilesView folder management (ported from the Files smart view)', () =>
     render(application)
 
     act(() => {
-      buttonByText('Upload')?.click()
+      buttonByText('common:upload')?.click()
     })
 
     expect(buttonByText('uploadFiles')).toBeDefined()
@@ -271,7 +273,7 @@ describe('FilesView folder management (ported from the Files smart view)', () =>
     })
 
     act(() => {
-      buttonByText('Upload')?.click()
+      buttonByText('common:upload')?.click()
     })
 
     expect(buttonByText('takePhoto')).toBeDefined()
@@ -291,7 +293,7 @@ describe('FilesView folder management (ported from the Files smart view)', () =>
     })
 
     act(() => {
-      buttonByText('Upload')?.click()
+      buttonByText('common:upload')?.click()
     })
 
     expect(buttonByText('takePhoto')).toBeUndefined()

@@ -7,6 +7,7 @@ import layoutExtras from './pt-PT/layoutExtras'
 import syncExtras from './pt-PT/syncExtras'
 import generalExtras from './pt-PT/generalExtras'
 import syncDiagnosticsExtras from './pt-PT/syncDiagnosticsExtras'
+import { filesLabels, settingsLabels } from './pt-PT/fileAndPolicyLabels'
 import { portugueseTooltips } from './pt-PT/tooltips'
 
 // Português europeu (pt-PT). Uses European Portuguese vocabulary and spelling
@@ -131,6 +132,7 @@ const ptPT: LocaleResource = {
     labs: 'Laboratórios',
   },
   settings: {
+    ...settingsLabels,
     ...syncExtras,
     ...generalExtras,
     ...syncDiagnosticsExtras,
@@ -1130,6 +1132,7 @@ const ptPT: LocaleResource = {
     blockCategoryAdvanced: 'Avançado',
   },
   files: {
+    ...filesLabels,
     searchAttachmentContents: 'Pesquisar conteúdo de ficheiros',
     attachmentSearchQuery: 'Texto a procurar',
     attachmentSearchScope: 'Pesquise ficheiros de texto e PDFs nesta pasta, incluindo texto de OCR disponível.',

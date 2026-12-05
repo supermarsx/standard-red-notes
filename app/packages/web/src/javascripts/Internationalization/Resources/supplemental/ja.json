@@ -1185,7 +1185,19 @@
     "textPreviewWrap": "ラップライン",
     "textPreviewHighlightingLimited": "シンタックスの強調は、大または線重ファイルに無効です。",
     "textPreviewBidiControlsNeutralized": "二方向制御文字は、誤ったテキスト表示を防ぐために、目に見えるマークとして表示されます。",
-    "textPreviewReadOnly": "読むだけの予告編 {{fileName}}"
+    "textPreviewReadOnly": "読むだけの予告編 {{fileName}}",
+    "fileBackedUpLocally": "ファイルはローカルにバックアップされています",
+    "previewNamedFile": "{{fileName}}をプレビュー",
+    "searchFileNames": "ファイルを検索",
+    "filesTableSize": "ファイルサイズ",
+    "filesSortDate": "日付",
+    "filesTableType": "ファイルの種類",
+    "filesTableUploaded": "アップロード日時",
+    "uploadFilesOrFolder": "ファイルまたはフォルダーをアップロード",
+    "uploadOneFile": "ファイルをアップロード",
+    "noFilesMatchQuery": "「{{query}}」に一致するファイルはありません。",
+    "fileTypeByExtension": "{{extension}} ファイル",
+    "fileTypeUnknown": "種類不明"
   },
   "auth": {
     "inviteBackdrop": "招待",
@@ -1928,7 +1940,10 @@
     "carryRecurringSubtasks": "繰り返し起こる事態へのサブタスク",
     "carryRecurringSubtasksHelp": "チェックリストのリボンで個々の繰り返しの課題に変更することができます。",
     "editorControlsManaged": "管理者は障害者設定を管理します。",
-    "editorPreferenceSaveFailed": "編集者の好みは保存されません。"
+    "editorPreferenceSaveFailed": "編集者の好みは保存されません。",
+    "editorPolicySaveError": "エディターのポリシーを保存できませんでした。",
+    "contactDiscoveryMutualOnly": "相互リクエストのみ",
+    "contactDiscoveryApprovalAndMutual": "承認リクエストと相互リクエストを許可"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "保存されたオーバーラインはサーバー環境を上回る; 「デフォルト」は設定されていないことを意味します。",

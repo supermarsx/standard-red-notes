@@ -1184,7 +1184,19 @@
     "textPreviewWrap": "Wrap Lijn",
     "textPreviewHighlightingLimited": "Syntax-opmerking is uitgeschakeld voor grote of lijnschaarste bestanden.",
     "textPreviewBidiControlsNeutralized": "Bidirectionele controlekarakteren worden weergegeven als zichtbare markeringen om misleidende tekstvertoning te voorkomen.",
-    "textPreviewReadOnly": "Lees alleen voorbeeld van {{fileName}}"
+    "textPreviewReadOnly": "Lees alleen voorbeeld van {{fileName}}",
+    "fileBackedUpLocally": "Er is een lokale back-up van het bestand",
+    "previewNamedFile": "Voorbeeld van {{fileName}}",
+    "searchFileNames": "Bestanden zoeken",
+    "filesTableSize": "Bestandsgrootte",
+    "filesSortDate": "Datum",
+    "filesTableType": "Bestandstype",
+    "filesTableUploaded": "Geüpload",
+    "uploadFilesOrFolder": "Bestanden of een map uploaden",
+    "uploadOneFile": "Bestand uploaden",
+    "noFilesMatchQuery": "Geen bestanden komen overeen met ‘{{query}}’.",
+    "fileTypeByExtension": "{{extension}}-bestand",
+    "fileTypeUnknown": "Onbekend type"
   },
   "auth": {
     "inviteBackdrop": "uitnodigen",
@@ -1925,7 +1937,10 @@
     "carryRecurringSubtasks": "Subtaken in herhalende gebeurtenissen",
     "carryRecurringSubtasksHelp": "U kunt dit wijzigen voor individuele herhaalde taken in de checklist ribbon.",
     "editorControlsManaged": "Uw administrator beheert de ingeschakelde instellingen.",
-    "editorPreferenceSaveFailed": "Uw editorvoorkeuren kunnen niet worden gered."
+    "editorPreferenceSaveFailed": "Uw editorvoorkeuren kunnen niet worden gered.",
+    "editorPolicySaveError": "Het editorbeleid kon niet worden opgeslagen.",
+    "contactDiscoveryMutualOnly": "Alleen wederzijdse verzoeken",
+    "contactDiscoveryApprovalAndMutual": "Goedkeuringsverzoeken en wederzijdse verzoeken toestaan"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "een opgeslagen overlijden over de serveromgeving; 'default' betekent ook niet ingesteld.",

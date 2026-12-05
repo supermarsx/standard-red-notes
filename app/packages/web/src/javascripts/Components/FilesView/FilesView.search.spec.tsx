@@ -3,7 +3,13 @@ import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { PrefKey, SystemViewId } from '@standardnotes/snjs'
 import FilesView from './FilesView'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { Table as TableContract } from '@/Components/Table/CommonTypes'
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -33,7 +39,6 @@ jest.mock('@/Hooks/useMediaQuery', () => ({
   MutuallyExclusiveMediaQueryBreakpoints: { sm: 'sm', md: 'md', lg: 'lg' },
   useMediaQuery: () => false,
 }))
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 jest.mock('@standardnotes/icons', () => ({ FilesIllustration: () => <div data-testid="files-illustration" /> }))
 // Marker rather than null, so the vault badge's presence in the name cell is provable.
 jest.mock('@/Components/ContentListView/ListItemVaultInfo', () => ({
@@ -171,6 +176,23 @@ describe('FilesView search, badges and sort persistence', () => {
 
     expect(searchInput()).not.toBeNull()
     expect(renderedRowIds()).toEqual(['file-2', 'file-1'])
+  })
+
+  it('updates search and preview labels while the Files tab stays mounted', async () => {
+    const application = createApplication([REPORT])
+    render(application)
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(searchInput()?.getAttribute('aria-label')).toBe('Pesquisar ficheiros')
+      expect(container.querySelector('[data-row] button')?.getAttribute('aria-label')).toBe(
+        `Pré-visualizar ${REPORT.name}`,
+      )
+
+      search(application, 'nothingmatchesthis')
+      expect(container.textContent).toContain('Nenhum ficheiro corresponde a «nothingmatchesthis».')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('narrows rows by name', () => {

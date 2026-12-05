@@ -1626,7 +1626,19 @@
     "ocrUnknownError": "Неизвестная ошибка",
     "ocrFailed": "ОКР не успела. языковые данные могут не удавалось скачать.",
     "attachmentSearchSummary_few": "{{count}} Матч по всему {{searched}} Искаемые файлы",
-    "attachmentSearchSummary_many": "{{count}} Матч по всему {{searched}} Искаемые файлы"
+    "attachmentSearchSummary_many": "{{count}} Матч по всему {{searched}} Искаемые файлы",
+    "fileBackedUpLocally": "Для файла создана локальная резервная копия",
+    "previewNamedFile": "Предпросмотр файла {{fileName}}",
+    "searchFileNames": "Поиск файлов",
+    "filesTableSize": "Размер файла",
+    "filesSortDate": "Дата",
+    "filesTableType": "Тип файла",
+    "filesTableUploaded": "Загружен",
+    "uploadFilesOrFolder": "Загрузить файлы или папку",
+    "uploadOneFile": "Загрузить файл",
+    "noFilesMatchQuery": "Нет файлов по запросу «{{query}}».",
+    "fileTypeByExtension": "Файл {{extension}}",
+    "fileTypeUnknown": "Неизвестный тип"
   },
   "search": {
     "placeholder": "Искать...",
@@ -2517,7 +2529,10 @@
     "editorControlsManaged": "Ваш администратор управляет инвалидными настройками.",
     "editorPreferenceSaveFailed": "Ваш редактор предпочтения не может быть сохранено.",
     "notificationCount_few": "{{count}} уведомления",
-    "notificationCount_many": "{{count}} уведомления"
+    "notificationCount_many": "{{count}} уведомления",
+    "editorPolicySaveError": "Не удалось сохранить политику редактора.",
+    "contactDiscoveryMutualOnly": "Только взаимные запросы",
+    "contactDiscoveryApprovalAndMutual": "Разрешить запросы на подтверждение и взаимные запросы"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "сбереженный переход выигрывает над серверной средой; «дефальт» означает, что не установлен.",

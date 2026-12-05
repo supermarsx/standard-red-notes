@@ -1200,7 +1200,19 @@
     "textPreviewHighlightingLimited": "L'éclairage syntax est désactivé pour les fichiers grands ou linéaires lourds.",
     "textPreviewBidiControlsNeutralized": "Les caractères de contrôle bilatéral sont affichés comme des marquants visibles pour éviter l'affichage de texte trompeur.",
     "textPreviewReadOnly": "Lire seulement la prévision de {{fileName}}",
-    "attachmentSearchSummary_many": "{{count}} Match à travers {{searched}} Fichiers recherchés"
+    "attachmentSearchSummary_many": "{{count}} Match à travers {{searched}} Fichiers recherchés",
+    "fileBackedUpLocally": "Le fichier a été sauvegardé localement",
+    "previewNamedFile": "Aperçu de {{fileName}}",
+    "searchFileNames": "Rechercher des fichiers",
+    "filesTableSize": "Taille du fichier",
+    "filesSortDate": "Date",
+    "filesTableType": "Type de fichier",
+    "filesTableUploaded": "Téléversé",
+    "uploadFilesOrFolder": "Téléverser des fichiers ou un dossier",
+    "uploadOneFile": "Téléverser un fichier",
+    "noFilesMatchQuery": "Aucun fichier ne correspond à « {{query}} ».",
+    "fileTypeByExtension": "Fichier {{extension}}",
+    "fileTypeUnknown": "Type inconnu"
   },
   "auth": {
     "inviteBackdrop": "Invité",
@@ -1944,7 +1956,10 @@
     "editorPreferenceSaveFailed": "Votre préférence éditoriale ne pouvait pas être sauvée.",
     "notificationCount_many": "{{count}} Notifications",
     "conflictVersionGroup_many": "{{count}} copies conflictuelles",
-    "conflictConsolidateIdentical_many": "Placer {{count}} copies identiques dans la corbeille"
+    "conflictConsolidateIdentical_many": "Placer {{count}} copies identiques dans la corbeille",
+    "editorPolicySaveError": "Impossible d’enregistrer la stratégie de l’éditeur.",
+    "contactDiscoveryMutualOnly": "Demandes réciproques uniquement",
+    "contactDiscoveryApprovalAndMutual": "Autoriser les demandes d’approbation et les demandes réciproques"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "un surride sauvé gagne sur l'environnement du serveur; \"defaut\" signifie que ne sera pas non plus définie.",

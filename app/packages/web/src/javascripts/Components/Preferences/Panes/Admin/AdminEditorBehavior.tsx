@@ -13,7 +13,7 @@ export default function AdminEditorBehavior({ application }: { application: WebA
   const { policy } = useEditorBehavior(application)
   const appearance = policy.instanceAppearance ?? policy
   const { policy: languagePolicy } = useInterfaceLanguageChoice(application)
-  const { t } = useTranslation('settings')
+  const { t } = useTranslation(['settings', 'sharing', 'common'])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(false)
   async function save(editor: {
@@ -107,7 +107,7 @@ export default function AdminEditorBehavior({ application }: { application: WebA
           </select>
         </label>
         <label className="my-3 flex items-center gap-2">
-          Single-tab bar
+          {t('singleTabBar')}
           <select
             disabled={saving}
             value={appearance.hideSingleTab === undefined ? 'account' : appearance.hideSingleTab ? 'hide' : 'show'}
@@ -115,9 +115,9 @@ export default function AdminEditorBehavior({ application }: { application: WebA
               void save({ hideSingleTab: value === 'account' ? null : value === 'hide' })
             }
           >
-            <option value="account">Let users choose</option>
-            <option value="hide">Hide for everyone</option>
-            <option value="show">Show for everyone</option>
+            <option value="account">{t('loadingAppearanceUserChoice')}</option>
+            <option value="hide">{t('hideLegacyNoteTypesForEveryone')}</option>
+            <option value="show">{t('showLegacyNoteTypesForEveryone')}</option>
           </select>
         </label>
         <label className="my-3 flex items-center gap-2">
@@ -170,10 +170,10 @@ export default function AdminEditorBehavior({ application }: { application: WebA
           disabled={saving}
           onChange={(value) => void save({ allowRecurringSubtasks: value })}
         >
-          Allow recurring tasks to carry subtasks
+          {t('carryRecurringSubtasks')}
         </Switch>
         <label className="my-3 flex items-center gap-2">
-          Contact discovery
+          {t('sharing:discoveryTitle')}
           <select
             disabled={saving}
             value={policy.contactDiscovery ?? 'off'}
@@ -184,9 +184,9 @@ export default function AdminEditorBehavior({ application }: { application: WebA
               }
             }}
           >
-            <option value="off">Off</option>
-            <option value="mutual">Mutual adding only</option>
-            <option value="approval">Allow approval requests and mutual adding</option>
+            <option value="off">{t('common:off')}</option>
+            <option value="mutual">{t('contactDiscoveryMutualOnly')}</option>
+            <option value="approval">{t('contactDiscoveryApprovalAndMutual')}</option>
           </select>
         </label>
         <Switch
@@ -196,7 +196,7 @@ export default function AdminEditorBehavior({ application }: { application: WebA
         >
           {t('sharing:allowContactDiscoveryAvatars')}
         </Switch>
-        {error && <p role="alert">The editor policy could not be saved.</p>}
+        {error && <p role="alert">{t('editorPolicySaveError')}</p>}
       </PreferencesSegment>
     </PreferencesGroup>
   )

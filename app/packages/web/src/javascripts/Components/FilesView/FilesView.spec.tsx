@@ -3,7 +3,13 @@ import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { UuidGenerator } from '@standardnotes/snjs'
 import FilesView from './FilesView'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { Table as TableContract } from '@/Components/Table/CommonTypes'
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -184,10 +190,10 @@ describe('FilesView description column', () => {
 
 describe('FilesView responsive columns', () => {
   it.each([
-    ['sm', ['Name', 'Size']],
-    ['md', ['Name', 'Type', 'Size', 'Uploaded']],
-    ['lg', ['Name', 'Description', 'Type', 'Size', 'Uploaded']],
-    ['xl', ['Name', 'Description', 'Type', 'Size', 'Uploaded', 'Modified']],
+    ['sm', ['Name', 'File size']],
+    ['md', ['Name', 'File type', 'File size', 'Uploaded']],
+    ['lg', ['Name', 'Description', 'File type', 'File size', 'Uploaded']],
+    ['xl', ['Name', 'Description', 'File type', 'File size', 'Uploaded', 'Date modified']],
   ] as const)('shows the intended %s columns', (breakpoint, expectedColumns) => {
     activeBreakpoint = breakpoint
     render('Description')

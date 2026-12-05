@@ -1200,7 +1200,19 @@
     "textPreviewHighlightingLimited": "L'allineamento di sintasi è disattivato per file grandi o pesanti di linea.",
     "textPreviewBidiControlsNeutralized": "I caratteri di controllo bidirezionali sono mostrati come segnalatori visibili per prevenire l'esposizione di testo ingannevole.",
     "textPreviewReadOnly": "Previsioni di lettura solo di {{fileName}}",
-    "attachmentSearchSummary_many": "{{count}} Giochi di fronte {{searched}} file ricercati"
+    "attachmentSearchSummary_many": "{{count}} Giochi di fronte {{searched}} file ricercati",
+    "fileBackedUpLocally": "È disponibile un backup locale del file",
+    "previewNamedFile": "Anteprima di {{fileName}}",
+    "searchFileNames": "Cerca file",
+    "filesTableSize": "Dimensione del file",
+    "filesSortDate": "Data",
+    "filesTableType": "Tipo di file",
+    "filesTableUploaded": "Caricato",
+    "uploadFilesOrFolder": "Carica file o una cartella",
+    "uploadOneFile": "Carica file",
+    "noFilesMatchQuery": "Nessun file corrisponde a «{{query}}».",
+    "fileTypeByExtension": "File {{extension}}",
+    "fileTypeUnknown": "Tipo sconosciuto"
   },
   "auth": {
     "inviteBackdrop": "Invito",
@@ -1944,7 +1956,10 @@
     "editorPreferenceSaveFailed": "La tua preferenza di editor non poteva essere salvata.",
     "notificationCount_many": "{{count}} notifiche",
     "conflictVersionGroup_many": "{{count}} copie in conflitto",
-    "conflictConsolidateIdentical_many": "Sposta {{count}} copie identiche nel Cestino"
+    "conflictConsolidateIdentical_many": "Sposta {{count}} copie identiche nel Cestino",
+    "editorPolicySaveError": "Impossibile salvare i criteri dell’editor.",
+    "contactDiscoveryMutualOnly": "Solo richieste reciproche",
+    "contactDiscoveryApprovalAndMutual": "Consenti richieste di approvazione e richieste reciproche"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "un'eccellenza salata vince sopra l'ambiente server; 'default' significa che non viene nemmeno impostato.",

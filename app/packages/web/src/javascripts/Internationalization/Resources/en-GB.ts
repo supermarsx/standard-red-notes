@@ -74,6 +74,7 @@ const enGB: typeof en = {
   },
   files: {
     ...en.files,
+    noFilesMatchQuery: 'No files match ‘{{query}}’.',
     centerAlign: 'Centre align',
   },
   search: {

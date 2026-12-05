@@ -1243,7 +1243,19 @@
     "attachmentSearchSummary_zero": "{{count}} مباريات عبر {{searched}} ملفات البحث",
     "attachmentSearchSummary_two": "{{count}} مباريات عبر {{searched}} ملفات البحث",
     "attachmentSearchSummary_few": "{{count}} مباريات عبر {{searched}} ملفات البحث",
-    "attachmentSearchSummary_many": "{{count}} مباريات عبر {{searched}} ملفات البحث"
+    "attachmentSearchSummary_many": "{{count}} مباريات عبر {{searched}} ملفات البحث",
+    "fileBackedUpLocally": "توجد نسخة احتياطية محلية من الملف",
+    "previewNamedFile": "معاينة {{fileName}}",
+    "searchFileNames": "البحث في الملفات",
+    "filesTableSize": "حجم الملف",
+    "filesSortDate": "التاريخ",
+    "filesTableType": "نوع الملف",
+    "filesTableUploaded": "تاريخ الرفع",
+    "uploadFilesOrFolder": "رفع ملفات أو مجلد",
+    "uploadOneFile": "رفع ملف",
+    "noFilesMatchQuery": "لا توجد ملفات تطابق «{{query}}».",
+    "fileTypeByExtension": "ملف {{extension}}",
+    "fileTypeUnknown": "نوع غير معروف"
   },
   "auth": {
     "inviteBackdrop": "دعوة",
@@ -1972,7 +1984,10 @@
     "notificationCount_zero": "{{count}} إشعارات",
     "notificationCount_two": "{{count}} إشعارات",
     "notificationCount_few": "{{count}} إشعارات",
-    "notificationCount_many": "{{count}} إشعارات"
+    "notificationCount_many": "{{count}} إشعارات",
+    "editorPolicySaveError": "تعذّر حفظ سياسة المحرّر.",
+    "contactDiscoveryMutualOnly": "الطلبات المتبادلة فقط",
+    "contactDiscoveryApprovalAndMutual": "السماح بطلبات الموافقة والطلبات المتبادلة"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "الفوز على الرافعة المالية المحفوظة فوق بيئة الخادم؛ \"المعياري\" يعني أنه لا يتم تعيينها.",

@@ -1592,7 +1592,19 @@
     "copiedLinkToSelectedText": "复制链接到选择的文本",
     "serverOcrFailed": "服务器 OCR 失败: {{message}}",
     "ocrUnknownError": "未知错误",
-    "ocrFailed": "语言数据可能无法下载。"
+    "ocrFailed": "语言数据可能无法下载。",
+    "fileBackedUpLocally": "文件已在本地备份",
+    "previewNamedFile": "预览 {{fileName}}",
+    "searchFileNames": "搜索文件",
+    "filesTableSize": "文件大小",
+    "filesSortDate": "日期",
+    "filesTableType": "文件类型",
+    "filesTableUploaded": "上传时间",
+    "uploadFilesOrFolder": "上传文件或文件夹",
+    "uploadOneFile": "上传文件",
+    "noFilesMatchQuery": "没有与“{{query}}”匹配的文件。",
+    "fileTypeByExtension": "{{extension}} 文件",
+    "fileTypeUnknown": "未知类型"
   },
   "search": {
     "placeholder": "搜索...",
@@ -2473,7 +2485,10 @@
     "carryRecurringSubtasks": "重复事件的重复任务",
     "carryRecurringSubtasksHelp": "您可以在检查列表的边缘中更改此项,以便在检查列表中进行单独重复的任务。",
     "editorControlsManaged": "您的管理员管理残疾设置。",
-    "editorPreferenceSaveFailed": "您的编辑偏好无法保存。"
+    "editorPreferenceSaveFailed": "您的编辑偏好无法保存。",
+    "editorPolicySaveError": "无法保存编辑器策略。",
+    "contactDiscoveryMutualOnly": "仅允许互相添加",
+    "contactDiscoveryApprovalAndMutual": "允许审批请求和互相添加"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "保存的超级胜利超过服务器环境;“默认”意味着也不设置。",

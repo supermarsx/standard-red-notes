@@ -19,7 +19,10 @@ export const filesSortByForTableSortBy = (sortBy: keyof SortableItem): FilesSort
   return entry?.[0] as FilesSortBy | undefined
 }
 
-export const getFileTypeLabel = ({ name, mimeType }: { name: string; mimeType: string }): string => {
+export const getFileTypeLabel = (
+  { name, mimeType }: { name: string; mimeType: string },
+  describeType = (extension?: string) => (extension ? `${extension} file` : 'Unknown type'),
+): string => {
   const normalizedMimeType = mimeType.trim()
   if (normalizedMimeType) {
     return normalizedMimeType
@@ -27,5 +30,5 @@ export const getFileTypeLabel = ({ name, mimeType }: { name: string; mimeType: s
 
   const extensionSeparator = name.lastIndexOf('.')
   const extension = extensionSeparator > 0 ? name.slice(extensionSeparator + 1).trim() : ''
-  return extension ? `${extension.toUpperCase()} file` : 'Unknown type'
+  return describeType(extension?.toUpperCase() || undefined)
 }

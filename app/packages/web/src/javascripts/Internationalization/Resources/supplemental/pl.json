@@ -1216,7 +1216,19 @@
     "textPreviewBidiControlsNeutralized": "Podwójne znaky kontrolne są wyświetlane jako widoczne markery, aby zapobiec wprowadzaniu w błąd wyświetlania tekstu.",
     "textPreviewReadOnly": "Przeczytaj tylko przegląd {{fileName}}",
     "attachmentSearchSummary_few": "{{count}} mecze przez {{searched}} wyszukiwane pliki",
-    "attachmentSearchSummary_many": "{{count}} mecze przez {{searched}} wyszukiwane pliki"
+    "attachmentSearchSummary_many": "{{count}} mecze przez {{searched}} wyszukiwane pliki",
+    "fileBackedUpLocally": "Plik ma lokalną kopię zapasową",
+    "previewNamedFile": "Podgląd pliku {{fileName}}",
+    "searchFileNames": "Szukaj plików",
+    "filesTableSize": "Rozmiar pliku",
+    "filesSortDate": "Data",
+    "filesTableType": "Typ pliku",
+    "filesTableUploaded": "Przesłano",
+    "uploadFilesOrFolder": "Prześlij pliki lub folder",
+    "uploadOneFile": "Prześlij plik",
+    "noFilesMatchQuery": "Brak plików pasujących do „{{query}}”.",
+    "fileTypeByExtension": "Plik {{extension}}",
+    "fileTypeUnknown": "Nieznany typ"
   },
   "auth": {
     "inviteBackdrop": "Zaproszenie",
@@ -1963,7 +1975,10 @@
     "editorControlsManaged": "Administrator obsługuje ustawienia niepełnosprawne.",
     "editorPreferenceSaveFailed": "Twoja preferencja redakcyjna nie może być zapisana.",
     "notificationCount_few": "{{count}} powiadomienia",
-    "notificationCount_many": "{{count}} powiadomienia"
+    "notificationCount_many": "{{count}} powiadomienia",
+    "editorPolicySaveError": "Nie udało się zapisać zasad edytora.",
+    "contactDiscoveryMutualOnly": "Tylko wzajemne prośby",
+    "contactDiscoveryApprovalAndMutual": "Zezwalaj na prośby o zatwierdzenie i wzajemne prośby"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "przechowywany przełom wygrywa nad środowiskiem serwera; „default” oznacza, że nie jest ustawiony.",
