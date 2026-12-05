@@ -1832,6 +1832,11 @@
     "linkExpired": "Caducado"
   },
   "settings": {
+    "staleBuildTitle": "Esta pestaña ejecuta una versión anterior de la aplicación",
+    "staleBuildMessage": "No se ha podido cargar parte de la aplicación porque se ha actualizado el servidor. Vuelve a cargar la página para obtener la versión actual. La página solo se recargará cuando lo solicites. Si hay cambios sin guardar, recibirás un aviso antes de salir.",
+    "staleBuildOfflineTitle": "No se ha podido cargar parte de la aplicación",
+    "staleBuildOfflineMessage": "Parece que no tienes conexión y esta parte de la aplicación no se ha guardado para usarla sin conexión. Vuelve a cargar la página cuando recuperes la conexión.",
+    "staleBuildReload": "Volver a cargar",
     "trustedDevicesTitle": "Dispositivos de confianza",
     "trustedDevicesHelp": "Hasta que caduque la confianza, este navegador puede iniciar sesión sin la solicitud de la aplicación de autenticación. La contraseña de la cuenta sigue siendo necesaria para iniciar sesión y desbloquear los datos cifrados.",
     "trustedDevicesExpiryHelp": "Al revocar la confianza, el dispositivo deberá usar la autenticación de dos factores en el próximo inicio de sesión. La confianza también caduca tras el periodo fijado por el servidor.",
@@ -2802,8 +2807,8 @@
     "serverVersion": "Versión de servidor",
     "updateNeverChecked": "No hay actualización de control en este dispositivo aún.",
     "updateNotConfigured": "El administrador del servidor puede configurar UPDATE_CHECK_URL para permitir los cheques de liberación.",
-    "servedBuildUpdateNotice": "El servidor está servindo una nueva aplicación. refresca la aplicación para actualizar.",
-    "servedBuildRefresh": "La aplicación refresca",
+    "servedBuildUpdateNotice": "El servidor ofrece una versión diferente de la aplicación. Vuelve a cargar la página para actualizarla.",
+    "servedBuildRefresh": "Volver a cargar la página",
     "updateCheckFailed": "No puedo llegar a tu servidor.Tenta otra vez más tarde.",
     "updateSourceUnreachable": "El servidor no pudo llegar a la fuente de actualización configurada.",
     "updateSourceInvalid": "La fuente de actualización configurada devolvió una respuesta no reconocida.",

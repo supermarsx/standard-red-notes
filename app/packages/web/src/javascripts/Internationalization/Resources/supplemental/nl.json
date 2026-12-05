@@ -1816,6 +1816,11 @@
     "linkExpired": "Verlopen"
   },
   "settings": {
+    "staleBuildTitle": "Dit tabblad gebruikt een oudere versie van de app",
+    "staleBuildMessage": "Een deel van de app kon niet worden geladen omdat de server is bijgewerkt. Laad de pagina opnieuw om de huidige versie te krijgen. De pagina wordt alleen opnieuw geladen als u daar om vraagt. Als er onopgeslagen wijzigingen zijn, krijgt u eerst een waarschuwing.",
+    "staleBuildOfflineTitle": "Een deel van de app kon niet worden geladen",
+    "staleBuildOfflineMessage": "U lijkt offline te zijn en dit deel van de app is niet opgeslagen voor offline gebruik. Laad de pagina opnieuw zodra u weer online bent.",
+    "staleBuildReload": "Opnieuw laden",
     "trustedDevicesTitle": "Vertrouwde apparaten",
     "trustedDevicesHelp": "Zolang het apparaat wordt vertrouwd, kan deze browser bij het inloggen de vraag van de authenticatie-app overslaan. Je accountwachtwoord blijft nodig om in te loggen en versleutelde gegevens te ontgrendelen.",
     "trustedDevicesExpiryHelp": "Trek je het vertrouwen in, dan is bij de volgende aanmelding op het apparaat tweefactorauthenticatie vereist. Het vertrouwen verloopt ook na de periode die op de server is ingesteld.",
@@ -2786,8 +2791,8 @@
     "serverVersion": "Serverversie",
     "updateNeverChecked": "Geen update check is nog op dit apparaat gewerkt.",
     "updateNotConfigured": "De serveradministrator kan UPDATE_CHECK_URL instellen om release checks te activeren.",
-    "servedBuildUpdateNotice": "De server dient een andere app build. Verfriss de app om te updaten.",
-    "servedBuildRefresh": "App verfrissing",
+    "servedBuildUpdateNotice": "De server biedt een andere versie van de app aan. Laad de pagina opnieuw om de app bij te werken.",
+    "servedBuildRefresh": "Pagina opnieuw laden",
     "updateCheckFailed": "Ik kon niet bereiken op je server. probeer het later weer.",
     "updateSourceUnreachable": "De server kon de geconfigureerde updatebron niet bereiken.",
     "updateSourceInvalid": "De geconfigureerde updatebron heeft een onherkenbare reactie teruggegeven.",

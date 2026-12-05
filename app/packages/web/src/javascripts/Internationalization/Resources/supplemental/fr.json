@@ -1832,6 +1832,11 @@
     "linkExpired": "Expiré"
   },
   "settings": {
+    "staleBuildTitle": "Cet onglet utilise une ancienne version de l’application",
+    "staleBuildMessage": "Une partie de l’application n’a pas pu être chargée, car le serveur a été mis à jour. Rechargez la page pour obtenir la version actuelle. La page ne se rechargera que sur votre demande. Si des modifications ne sont pas enregistrées, vous recevrez un avertissement avant de quitter la page.",
+    "staleBuildOfflineTitle": "Impossible de charger une partie de l’application",
+    "staleBuildOfflineMessage": "Vous semblez hors connexion et cette partie de l’application n’a pas été enregistrée pour une utilisation hors connexion. Rechargez la page une fois la connexion rétablie.",
+    "staleBuildReload": "Recharger",
     "trustedDevicesTitle": "Appareils de confiance",
     "trustedDevicesHelp": "Tant que cet appareil reste de confiance, ce navigateur peut se connecter sans demande de l’application d’authentification. Le mot de passe du compte reste requis pour se connecter et déverrouiller les données chiffrées.",
     "trustedDevicesExpiryHelp": "Si vous retirez cette autorisation, l’appareil devra utiliser l’authentification à deux facteurs à sa prochaine connexion. Elle expire aussi après la durée fixée par le serveur.",
@@ -2802,8 +2807,8 @@
     "serverVersion": "Version de serveur",
     "updateNeverChecked": "Aucune mise à jour de contrôle n'a encore été effectuée sur ce dispositif.",
     "updateNotConfigured": "L'administrateur du serveur peut définir UPDATE_CHECK_URL pour permettre les vérifications de sortie.",
-    "servedBuildUpdateNotice": "Le serveur sert une application différente. réparer l'application pour mettre à jour.",
-    "servedBuildRefresh": "App pour refroidir",
+    "servedBuildUpdateNotice": "Le serveur fournit une autre version de l’application. Rechargez la page pour la mettre à jour.",
+    "servedBuildRefresh": "Recharger la page",
     "updateCheckFailed": "Je ne peux pas atteindre votre serveur. essayez de nouveau plus tard.",
     "updateSourceUnreachable": "Le serveur ne pouvait pas atteindre la source d'actualisation configurée.",
     "updateSourceInvalid": "La source d'actualisation configurée a restitué une réponse non reconnue.",

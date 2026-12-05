@@ -1,4 +1,6 @@
-import { addToast, toastStore, ToastType } from '@standardnotes/toast'
+import { toastStore, ToastType } from '@standardnotes/toast'
+import english from '@/Internationalization/Resources/en/appUpdateNotice'
+import { addAppUpdateToast, appUpdateNoticeText } from './appUpdateToast'
 import { refreshApplication } from './refreshApplication'
 
 /**
@@ -17,12 +19,10 @@ import { refreshApplication } from './refreshApplication'
  * a pending editor save and asks before leaving if anything is still unsaved.
  */
 
-export const STALE_BUILD_TITLE = 'This tab is running an older version of the app'
-export const STALE_BUILD_MESSAGE =
-  'Part of the app could not load because the server has been updated. Reload to get the current version. Nothing reloads by itself, and if anything is not saved yet you will be asked first.'
-export const OFFLINE_CHUNK_TITLE = 'Part of the app could not load'
-export const OFFLINE_CHUNK_MESSAGE =
-  'You appear to be offline and this part of the app was not saved for offline use. Reload once you are back online.'
+export const STALE_BUILD_TITLE = english.staleBuildTitle
+export const STALE_BUILD_MESSAGE = english.staleBuildMessage
+export const OFFLINE_CHUNK_TITLE = english.staleBuildOfflineTitle
+export const OFFLINE_CHUNK_MESSAGE = english.staleBuildOfflineMessage
 
 /**
  * Is `error` a failure to FETCH a code-split chunk (as opposed to one that
@@ -80,13 +80,11 @@ export function announceStaleBuild(environment: StaleBuildNoticeEnvironment = {}
     (() => {
       void refreshApplication()
     })
-  liveToastId = addToast({
-    type: ToastType.Error,
-    title: online ? STALE_BUILD_TITLE : OFFLINE_CHUNK_TITLE,
-    message: online ? STALE_BUILD_MESSAGE : OFFLINE_CHUNK_MESSAGE,
-    actions: [{ label: 'Reload', handler: () => reload() }],
-    autoClose: false,
-  })
+  liveToastId = addAppUpdateToast(ToastType.Error, () => ({
+    title: appUpdateNoticeText(online ? 'staleBuildTitle' : 'staleBuildOfflineTitle'),
+    message: appUpdateNoticeText(online ? 'staleBuildMessage' : 'staleBuildOfflineMessage'),
+    actions: [{ label: appUpdateNoticeText('staleBuildReload'), handler: () => reload() }],
+  }))
 }
 
 /** Announce if `error` is a chunk-load failure. Returns whether it was one. */

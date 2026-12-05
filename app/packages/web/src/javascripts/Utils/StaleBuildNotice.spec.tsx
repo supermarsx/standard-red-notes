@@ -3,16 +3,34 @@
  */
 import { act, Suspense } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import i18n from 'i18next'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 type ToastRecord = { id: string; dismissed: boolean; [key: string]: unknown }
 const mockToasts: ToastRecord[] = []
+const mockListeners = new Set<(toasts: ToastRecord[]) => void>()
+
+function dismissNotice(): void {
+  mockToasts[0].dismissed = true
+  for (const listener of mockListeners) listener(mockToasts)
+}
 
 // A toast store that records what was shown, so "already on screen" and
 // "dismissed" mean what they mean in the real one. The implementation is
 // installed in beforeEach because this package's jest config resets mocks.
 jest.mock('@standardnotes/toast', () => ({
   addToast: jest.fn(),
-  toastStore: { get: () => mockToasts },
+  updateToast: (id: string, options: Partial<ToastRecord>) => {
+    const active = mockToasts.find((toast) => toast.id === id)
+    if (active) Object.assign(active, options)
+  },
+  toastStore: {
+    get: () => mockToasts,
+    listen: (listener: (toasts: ToastRecord[]) => void) => {
+      mockListeners.add(listener)
+      return () => mockListeners.delete(listener)
+    },
+  },
   ToastType: { Error: 'error', Success: 'success', Loading: 'loading', Regular: 'regular' },
 }))
 
@@ -48,6 +66,11 @@ beforeEach(() => {
     return id
   })
   resetStaleBuildNoticeForTests()
+})
+
+afterEach(() => {
+  mockToasts.length = 0
+  for (const listener of mockListeners) listener(mockToasts)
 })
 
 describe('isChunkLoadFailure', () => {
@@ -93,7 +116,7 @@ describe('announceStaleBuild', () => {
 
   it('shows the notice again after the user dismissed it', () => {
     announceStaleBuild({ isOnline: () => true })
-    mockToasts[0].dismissed = true
+    dismissNotice()
     announceStaleBuild({ isOnline: () => true })
     expect(mockedAddToast).toHaveBeenCalledTimes(2)
   })
@@ -124,10 +147,40 @@ describe('reportIfStaleBuild and the global listeners', () => {
     listeners.get('unhandledrejection')?.({ reason: webpackChunkLoadError() })
     expect(mockedAddToast).toHaveBeenCalledTimes(1)
 
-    mockToasts[0].dismissed = true
+    dismissNotice()
     listeners.get('error')?.({ error: webpackChunkLoadError('77') })
     expect(mockedAddToast).toHaveBeenCalledTimes(2)
   })
+})
+
+it('uses English before translations load and updates a visible offline notice without reloading', async () => {
+  const reload = jest.fn()
+  announceStaleBuild({ isOnline: () => false, reload })
+  expect(mockToasts[0].title).toBe(OFFLINE_CHUNK_TITLE)
+  initializeI18n()
+
+  try {
+    // This locale's supplemental chunk has not been installed, as when a
+    // stale deployment cannot serve it. English is still available.
+    await i18n.changeLanguage('ja')
+    expect(mockToasts[0].title).toBe(OFFLINE_CHUNK_TITLE)
+
+    await changeLanguage('pt-PT')
+    expect(mockToasts[0]).toMatchObject({
+      title: 'Não foi possível carregar parte da aplicação',
+      actions: [{ label: 'Recarregar', handler: expect.any(Function) }],
+    })
+    expect(mockedAddToast).toHaveBeenCalledTimes(1)
+    expect(reload).not.toHaveBeenCalled()
+
+    dismissNotice()
+    await changeLanguage('en-US')
+    expect(mockToasts[0].title).toBe('Não foi possível carregar parte da aplicação')
+    expect(mockListeners.size).toBe(0)
+    expect(reload).not.toHaveBeenCalled()
+  } finally {
+    await changeLanguage('en-US')
+  }
 })
 
 describe('a lazy component whose chunk is gone', () => {

@@ -1816,6 +1816,11 @@
     "linkExpired": "Süresi doldu"
   },
   "settings": {
+    "staleBuildTitle": "Bu sekmede uygulamanın eski bir sürümü çalışıyor",
+    "staleBuildMessage": "Sunucu güncellendiği için uygulamanın bir bölümü yüklenemedi. Güncel sürümü almak için sayfayı yeniden yükleyin. Sayfa yalnızca siz istediğinizde yeniden yüklenir. Kaydedilmemiş değişiklik varsa ayrılmadan önce uyarılırsınız.",
+    "staleBuildOfflineTitle": "Uygulamanın bir bölümü yüklenemedi",
+    "staleBuildOfflineMessage": "Çevrimdışı görünüyorsunuz ve uygulamanın bu bölümü çevrimdışı kullanım için kaydedilmemiş. Yeniden çevrimiçi olduğunuzda sayfayı yeniden yükleyin.",
+    "staleBuildReload": "Yeniden yükle",
     "trustedDevicesTitle": "Güvenilen cihazlar",
     "trustedDevicesHelp": "Güven süresi boyunca bu tarayıcı, oturum açarken kimlik doğrulama uygulaması istemini atlayabilir. Oturum açmak ve şifreli verilerin kilidini açmak için hesap parolanız yine de gereklidir.",
     "trustedDevicesExpiryHelp": "Güveni iptal ederseniz cihaz bir sonraki oturum açışında iki faktörlü kimlik doğrulama kullanmalıdır. Güven, sunucunun belirlediği sürenin sonunda da sona erer.",
@@ -2786,8 +2791,8 @@
     "serverVersion": "Server versiyonu",
     "updateNeverChecked": "Bu cihazda henüz güncelleştirme kontrolü yapılmamıştır.",
     "updateNotConfigured": "Sunucu yöneticisi, UPDATE_CHECK_URL'yi yayın kontrollerini etkinleştirmek için ayarlayabilir.",
-    "servedBuildUpdateNotice": "Server farklı bir uygulama oluşturur. güncelleştirmek için uygulama yenilemek.",
-    "servedBuildRefresh": "App'i yenilemek",
+    "servedBuildUpdateNotice": "Sunucu uygulamanın farklı bir sürümünü sunuyor. Uygulamayı güncellemek için sayfayı yeniden yükleyin.",
+    "servedBuildRefresh": "Sayfayı yeniden yükle",
     "updateCheckFailed": "Sunucuya ulaşamıyorum daha sonra tekrar deneyin.",
     "updateSourceUnreachable": "Server, yapılandırılmış güncelleştirme kaynağına ulaşamadı.",
     "updateSourceInvalid": "Bu güncelleme kaynağı, tanımlanmamış bir cevap verdi.",

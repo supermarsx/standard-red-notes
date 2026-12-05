@@ -2364,6 +2364,11 @@
     "linkExpired": "已过期"
   },
   "settings": {
+    "staleBuildTitle": "此标签页正在运行旧版应用",
+    "staleBuildMessage": "由于服务器已更新，应用的一部分无法加载。请重新加载页面以获取当前版本。页面只会在您主动操作时重新加载。如有未保存的更改，离开页面前会收到提醒。",
+    "staleBuildOfflineTitle": "无法加载应用的一部分",
+    "staleBuildOfflineMessage": "您似乎处于离线状态，并且应用的这部分内容未保存供离线使用。请在恢复联网后重新加载页面。",
+    "staleBuildReload": "重新加载",
     "trustedDevicesTitle": "受信任设备",
     "trustedDevicesHelp": "在信任到期前，此浏览器登录时可以跳过身份验证器提示。登录和解锁加密数据仍需要账户密码。",
     "trustedDevicesExpiryHelp": "撤销信任后，此设备下次登录时必须完成双重身份验证。信任也会在服务器设置的期限结束时失效。",
@@ -3334,8 +3339,8 @@
     "serverVersion": "服务器版本",
     "updateNeverChecked": "目前尚未在该设备上进行更新检查。",
     "updateNotConfigured": "服务器管理员可以设置 UPDATE_CHECK_URL 以便启用发布检查。",
-    "servedBuildUpdateNotice": "服务器正在服务一个不同的应用程序构建. 更新应用程序更新。",
-    "servedBuildRefresh": "更新应用",
+    "servedBuildUpdateNotice": "服务器正在提供不同版本的应用。请重新加载页面以更新应用。",
+    "servedBuildRefresh": "重新加载页面",
     "updateCheckFailed": "无法到达服务器,再试一次。",
     "updateSourceUnreachable": "服务器无法到达配置的更新源。",
     "updateSourceInvalid": "配置更新源返回了未识别的回复。",

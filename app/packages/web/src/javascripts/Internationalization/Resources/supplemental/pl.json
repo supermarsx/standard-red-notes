@@ -1848,6 +1848,11 @@
     "linkExpired": "Wygasły"
   },
   "settings": {
+    "staleBuildTitle": "W tej karcie działa starsza wersja aplikacji",
+    "staleBuildMessage": "Nie udało się wczytać części aplikacji, ponieważ serwer został zaktualizowany. Wczytaj stronę ponownie, aby uzyskać bieżącą wersję. Strona zostanie wczytana ponownie tylko na Twoje żądanie. Jeśli masz niezapisane zmiany, przed opuszczeniem strony zobaczysz ostrzeżenie.",
+    "staleBuildOfflineTitle": "Nie udało się wczytać części aplikacji",
+    "staleBuildOfflineMessage": "Wygląda na to, że nie masz połączenia, a tej części aplikacji nie zapisano do użytku offline. Wczytaj stronę ponownie po odzyskaniu połączenia.",
+    "staleBuildReload": "Wczytaj ponownie",
     "trustedDevicesTitle": "Zaufane urządzenia",
     "trustedDevicesHelp": "Dopóki urządzenie jest zaufane, ta przeglądarka może logować się bez monitu aplikacji uwierzytelniającej. Do zalogowania się i odblokowania zaszyfrowanych danych nadal potrzebne jest hasło do konta.",
     "trustedDevicesExpiryHelp": "Po cofnięciu zaufania przy następnym logowaniu na tym urządzeniu trzeba będzie użyć uwierzytelniania dwuskładnikowego. Zaufanie wygasa również po upływie okresu określonego przez serwer.",
@@ -2822,8 +2827,8 @@
     "serverVersion": "Wersja serwera",
     "updateNeverChecked": "Na tym urządzeniu jeszcze nie ma aktualizacji.",
     "updateNotConfigured": "Administrator serwera może ustawić UPDATE_CHECK_URL, aby umożliwić kontrolę wydania.",
-    "servedBuildUpdateNotice": "Serwer obsługuje inny budowę aplikacji. odśwież aplikację do aktualizacji.",
-    "servedBuildRefresh": "Odświeżanie aplikacji",
+    "servedBuildUpdateNotice": "Serwer udostępnia inną wersję aplikacji. Wczytaj stronę ponownie, aby ją zaktualizować.",
+    "servedBuildRefresh": "Wczytaj stronę ponownie",
     "updateCheckFailed": "Nie mogę dotrzeć do serwera. spróbuj ponownie później.",
     "updateSourceUnreachable": "Serwer nie mógł dotrzeć do konfigurowanego źródła aktualizacji.",
     "updateSourceInvalid": "Konfigurowany źródło aktualizacji zwróciło nieznaną odpowiedź.",

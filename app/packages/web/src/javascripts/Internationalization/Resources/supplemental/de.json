@@ -1816,6 +1816,11 @@
     "linkExpired": "Abgelaufen"
   },
   "settings": {
+    "staleBuildTitle": "In diesem Tab läuft eine ältere Version der App",
+    "staleBuildMessage": "Ein Teil der App konnte nicht geladen werden, weil der Server aktualisiert wurde. Laden Sie die Seite neu, um die aktuelle Version zu erhalten. Die Seite wird nur auf Ihre Anforderung neu geladen. Falls ungespeicherte Änderungen vorliegen, werden Sie vor dem Verlassen darauf hingewiesen.",
+    "staleBuildOfflineTitle": "Ein Teil der App konnte nicht geladen werden",
+    "staleBuildOfflineMessage": "Sie sind offenbar offline und dieser Teil der App wurde nicht für die Offline-Nutzung gespeichert. Laden Sie die Seite neu, sobald Sie wieder online sind.",
+    "staleBuildReload": "Neu laden",
     "trustedDevicesTitle": "Vertrauenswürdige Geräte",
     "trustedDevicesHelp": "Bis das Gerätevertrauen abläuft, kann dieser Browser bei der Anmeldung die Abfrage der Authenticator-App überspringen. Zur Anmeldung und zum Entsperren verschlüsselter Daten ist weiterhin das Kontopasswort erforderlich.",
     "trustedDevicesExpiryHelp": "Wenn Sie das Gerätevertrauen widerrufen, ist auf diesem Gerät bei der nächsten Anmeldung die Zwei-Faktor-Authentifizierung erforderlich. Das Vertrauen endet auch nach der vom Server festgelegten Frist.",
@@ -2786,8 +2791,8 @@
     "serverVersion": "Serverversion",
     "updateNeverChecked": "Keine Update-Check ist auf diesem Gerät noch ausgelegt.",
     "updateNotConfigured": "Der Server-Administrator kann UPDATE_CHECK_URL eingeben, um Release-Checks zu ermöglichen.",
-    "servedBuildUpdateNotice": "Der Server dient einer anderen App Build. Erneut die App zum aktualisieren.",
-    "servedBuildRefresh": "App neu zu machen",
+    "servedBuildUpdateNotice": "Der Server stellt eine andere Version der App bereit. Laden Sie die Seite neu, um die App zu aktualisieren.",
+    "servedBuildRefresh": "Seite neu laden",
     "updateCheckFailed": "Ich konnte nicht auf Ihren Server kommen. versuchen Sie später wieder.",
     "updateSourceUnreachable": "Der Server konnte nicht auf die konfigurierte Updatequelle zugreifen.",
     "updateSourceInvalid": "Die konfigurierte Update-Quelle gab eine unbekannte Antwort zurück.",

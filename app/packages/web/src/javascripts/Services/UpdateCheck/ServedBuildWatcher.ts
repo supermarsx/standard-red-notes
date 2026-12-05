@@ -1,9 +1,9 @@
-import { addToast, ToastType } from '@standardnotes/toast'
-import i18n from 'i18next'
+import { ToastType } from '@standardnotes/toast'
 import type { WebDeploymentAnnouncement } from '@/Services/SyncTransport/syncTransportProtocol'
 import { WebBuildRevision } from '@/Constants/BuildRevision'
 import type { WebApplication } from '@/Application/WebApplication'
 import { refreshApplication } from '@/Utils/refreshApplication'
+import { addAppUpdateToast, appUpdateNoticeText } from '@/Utils/appUpdateToast'
 
 const REVISION = /^[0-9a-f]{40}$/
 let updateToastShown = false
@@ -65,19 +65,10 @@ export function showAppUpdateToast(refresh: () => void): void {
     return
   }
   updateToastShown = true
-  const message = 'The server is serving a different app build. Refresh the app to update.'
-  const label = 'Refresh app'
-  addToast({
-    type: ToastType.Regular,
-    message: i18n.isInitialized ? i18n.t('settings:servedBuildUpdateNotice', { defaultValue: message }) : message,
-    actions: [
-      {
-        label: i18n.isInitialized ? i18n.t('settings:servedBuildRefresh', { defaultValue: label }) : label,
-        handler: refresh,
-      },
-    ],
-    autoClose: false,
-  })
+  addAppUpdateToast(ToastType.Regular, () => ({
+    message: appUpdateNoticeText('servedBuildUpdateNotice'),
+    actions: [{ label: appUpdateNoticeText('servedBuildRefresh'), handler: refresh }],
+  }))
 }
 
 /** Observe this deployment, independently of optional upstream release checks and admin diagnostics. */

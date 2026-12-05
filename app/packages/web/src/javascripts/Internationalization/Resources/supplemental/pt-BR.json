@@ -1692,6 +1692,11 @@
     "linkExpired": "Expirado"
   },
   "settings": {
+    "staleBuildTitle": "Esta aba está executando uma versão anterior do aplicativo",
+    "staleBuildMessage": "Parte do aplicativo não pôde ser carregada porque o servidor foi atualizado. Recarregue a página para obter a versão atual. A página só será recarregada quando você solicitar. Se houver alterações não salvas, você receberá um aviso antes de sair.",
+    "staleBuildOfflineTitle": "Não foi possível carregar parte do aplicativo",
+    "staleBuildOfflineMessage": "Parece que você está sem conexão e esta parte do aplicativo não foi salva para uso offline. Recarregue a página quando voltar a ficar online.",
+    "staleBuildReload": "Recarregar",
     "trustedDevicesTitle": "Dispositivos confiáveis",
     "trustedDevicesHelp": "Até a confiança expirar, este navegador pode fazer login sem o aviso do aplicativo autenticador. A senha da conta continua sendo necessária para entrar e desbloquear dados criptografados.",
     "trustedDevicesExpiryHelp": "Ao revogar a confiança, o dispositivo terá de usar a autenticação de dois fatores no próximo login. A confiança também expira após o período definido pelo servidor.",
@@ -2662,8 +2667,8 @@
     "serverVersion": "Versão do servidor",
     "updateNeverChecked": "Não há verificação de atualização em curso neste dispositivo ainda.",
     "updateNotConfigured": "O administrador do servidor pode definir UPDATE_CHECK_URL para permitir verificações de lançamento.",
-    "servedBuildUpdateNotice": "O servidor está a servir um aplicativo diferente. refrescar o aplicativo para atualizar.",
-    "servedBuildRefresh": "Aplicativo de refresco",
+    "servedBuildUpdateNotice": "O servidor está disponibilizando uma versão diferente do aplicativo. Recarregue a página para atualizar.",
+    "servedBuildRefresh": "Recarregar a página",
     "updateCheckFailed": "Não consegui chegar ao seu servidor. tente novamente mais tarde.",
     "updateSourceUnreachable": "O servidor não conseguiu chegar à fonte de atualização configurada.",
     "updateSourceInvalid": "A fonte de atualização configurada devolveu uma resposta não reconhecida.",

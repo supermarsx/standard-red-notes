@@ -4,6 +4,7 @@
  * from the `preferences` namespace which holds the pane titles/nav). Source of
  * truth: other locales fall back to these until translated.
  */
+import appUpdateNotice from './appUpdateNotice'
 import caldavDueDates from './caldavDueDates'
 import syncExtras from './syncExtras'
 import generalExtras from './generalExtras'
@@ -190,8 +191,7 @@ const settings = {
   serverVersion: 'Server version',
   updateNeverChecked: 'No update check has run on this device yet.',
   updateNotConfigured: 'The server administrator can set UPDATE_CHECK_URL to enable release checks.',
-  servedBuildUpdateNotice: 'The server is serving a different app build. Refresh the app to update.',
-  servedBuildRefresh: 'Refresh app',
+  ...appUpdateNotice,
   updateCheckFailed: "Couldn't reach your server. Try again later.",
   updateSourceUnreachable: "The server couldn't reach the configured update source.",
   updateSourceInvalid: 'The configured update source returned an unrecognized response.',

@@ -1,5 +1,11 @@
-jest.mock('@standardnotes/toast', () => ({ addToast: jest.fn(), ToastType: { Regular: 0 } }))
-import { addToast } from '@standardnotes/toast'
+jest.mock('@standardnotes/toast', () => ({
+  addToast: jest.fn(),
+  updateToast: jest.fn(),
+  toastStore: { listen: () => () => undefined },
+  ToastType: { Regular: 0 },
+}))
+import { addToast, updateToast } from '@standardnotes/toast'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { reportServedBuildConnection, showAppUpdateToast, watchServedBuild } from './ServedBuildWatcher'
 
 const current = 'a'.repeat(40),
@@ -110,16 +116,31 @@ describe('automatic running-build update notice', () => {
     await jest.advanceTimersByTimeAsync(120_000)
     expect(fetcher).toHaveBeenCalledTimes(1)
   })
-  it('shows a persistent actionable toast and deduplicates service-worker notices', () => {
+  it('shows one persistent notification, updates its language, and waits for a refresh click', async () => {
     const refresh = jest.fn()
+    jest.mocked(addToast).mockReturnValueOnce('update-toast')
     showAppUpdateToast(refresh)
     showAppUpdateToast(refresh)
     expect(addToast).toHaveBeenCalledTimes(1)
     const toast = jest.mocked(addToast).mock.calls[0][0]
     expect(toast.autoClose).toBe(false)
     expect(toast.actions?.[0].label).toBe('Refresh app')
-    toast.actions?.[0].handler?.('update-toast')
-    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(refresh).not.toHaveBeenCalled()
+    initializeI18n()
+    try {
+      await changeLanguage('pt-PT')
+      expect(updateToast).toHaveBeenLastCalledWith('update-toast', {
+        message:
+          'O servidor disponibiliza uma versão diferente da aplicação. Atualize a página para obter a nova versão.',
+        actions: [{ label: 'Atualizar a página', handler: refresh }],
+      })
+      expect(addToast).toHaveBeenCalledTimes(1)
+      expect(refresh).not.toHaveBeenCalled()
+      jest.mocked(updateToast).mock.calls.at(-1)?.[1].actions?.[0]?.handler('update-toast')
+      expect(refresh).toHaveBeenCalledTimes(1)
+    } finally {
+      await changeLanguage('en-US')
+    }
   })
   it('uses the healthy authenticated socket without fetching the public HTTP marker', async () => {
     const rpc = jest

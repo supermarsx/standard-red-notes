@@ -1819,6 +1819,11 @@
     "linkExpired": "期限切れ"
   },
   "settings": {
+    "staleBuildTitle": "このタブでは古いバージョンのアプリが動作しています",
+    "staleBuildMessage": "サーバーが更新されたため、アプリの一部を読み込めませんでした。現在のバージョンを取得するには、ページを再読み込みしてください。自動的に再読み込みされることはありません。未保存の変更がある場合は、ページを離れる前に警告が表示されます。",
+    "staleBuildOfflineTitle": "アプリの一部を読み込めませんでした",
+    "staleBuildOfflineMessage": "オフラインのようです。アプリのこの部分はオフライン用に保存されていません。オンラインに戻ってからページを再読み込みしてください。",
+    "staleBuildReload": "再読み込み",
     "trustedDevicesTitle": "信頼済みデバイス",
     "trustedDevicesHelp": "信頼の有効期限までは、このブラウザーでサインインするときに認証アプリの確認を省略できます。サインインと暗号化データのロック解除には、引き続きアカウントのパスワードが必要です。",
     "trustedDevicesExpiryHelp": "信頼を解除すると、そのデバイスで次回サインインするときに二要素認証が必要になります。信頼はサーバーが設定した期間を過ぎると失効します。",
@@ -2789,8 +2794,8 @@
     "serverVersion": "サーバー版",
     "updateNeverChecked": "このデバイスではまだ更新チェックが行われていません。",
     "updateNotConfigured": "サーバー管理者は、リリースチェックを有効にするために UPDATE_CHECK_URL を設定できます。",
-    "servedBuildUpdateNotice": "サーバーは別のアプリ構築を提供しています. 更新するためにアプリを更新します。",
-    "servedBuildRefresh": "アップグレードアップ",
+    "servedBuildUpdateNotice": "サーバーは別のバージョンのアプリを配信しています。更新するにはページを再読み込みしてください。",
+    "servedBuildRefresh": "ページを再読み込み",
     "updateCheckFailed": "サーバーにアクセスできなかったので、後で再度試してみてください。",
     "updateSourceUnreachable": "サーバーは設定された更新源にアクセスできませんでした。",
     "updateSourceInvalid": "設定された更新情報源は、未確認の回答を返しました。",
