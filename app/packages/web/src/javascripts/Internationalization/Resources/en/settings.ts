@@ -37,6 +37,7 @@ import assistantSelectionTools from './assistantSelectionTools'
 import { shortcutSettingsDetails } from './shortcutSettingsDetails'
 import appPasswordSettings from './appPasswordSettings'
 import totpSettings from './totpSettings'
+import inviteSettings from './inviteSettings'
 import { noteReminderDetails } from './noteReminderDetails'
 import { reminderListDetails } from './reminderListDetails'
 
@@ -45,6 +46,7 @@ const settings = {
   ...shortcutSettingsDetails,
   ...appPasswordSettings,
   ...totpSettings,
+  ...inviteSettings,
   ...noteReminderDetails,
   ...reminderListDetails,
   ...interfaceAppearanceDetails,

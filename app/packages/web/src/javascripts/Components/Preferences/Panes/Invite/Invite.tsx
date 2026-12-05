@@ -1,6 +1,8 @@
-import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
+import { FunctionComponent, useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { ToastType, addToast } from '@standardnotes/toast'
+import { getErrorFromErrorResponse, isErrorResponse } from '@standardnotes/snjs'
+import { useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -18,12 +20,14 @@ import {
   formatInviteLinkDate,
   inviteLinkAbsoluteUrl,
   inviteLinkStatusChipClass,
-  inviteLinkStatusLabel,
   inviteLinkUsesLabel,
+  MAX_INVITE_EXPIRY_HOURS,
+  MAX_INVITE_USES,
   parseCreatedInviteLink,
   parseSelfServeInviteState,
   SelfServeInviteLinkView,
   SelfServeInviteState,
+  InviteLinkStatus,
 } from './inviteLinks'
 
 type Props = {
@@ -31,6 +35,12 @@ type Props = {
 }
 
 const originForInviteLinks = (): string => (typeof window !== 'undefined' ? window.location.origin : '')
+const inviteStatusKeys = {
+  active: 'adminSignupActive',
+  exhausted: 'adminSignupExhausted',
+  expired: 'adminSignupExpired',
+  revoked: 'adminSignupRevoked',
+} as const satisfies Record<InviteLinkStatus, string>
 
 /**
  * Standard Red Notes: user-facing SELF-SERVE Invite pane (t69 §7.5). A normal
@@ -47,6 +57,10 @@ const originForInviteLinks = (): string => (typeof window !== 'undefined' ? wind
  * "just created" panel, not on the existing-links rows.
  */
 const Invite: FunctionComponent<Props> = ({ application }: Props) => {
+  const { t, i18n } = useTranslation(['settings', 'common'])
+  const locale = i18n.resolvedLanguage
+  const maxUsesHelpId = useId()
+  const expiryHelpId = useId()
   const [state, setState] = useState<SelfServeInviteState>({ enabled: true, links: [], invitedCount: 0 })
   const [loading, setLoading] = useState(true)
   const [form, setForm] = useState<CreateInviteForm>(emptyCreateInviteForm)
@@ -81,7 +95,10 @@ const Invite: FunctionComponent<Props> = ({ application }: Props) => {
   const handleCreate = useCallback(async () => {
     const built = buildCreateInviteBody(form)
     if (!built.ok) {
-      addToast({ type: ToastType.Error, message: built.error })
+      addToast({
+        type: ToastType.Error,
+        message: t(built.error, { maxUses: MAX_INVITE_USES, maxHours: MAX_INVITE_EXPIRY_HOURS }),
+      })
       return
     }
 
@@ -90,40 +107,50 @@ const Invite: FunctionComponent<Props> = ({ application }: Props) => {
       const response = await application.legacyApi.createMyInviteLink(built.value)
       const created = parseCreatedInviteLink(response)
       if (!created) {
-        const data = (response as { data?: { error?: { message?: string } } }).data
-        addToast({ type: ToastType.Error, message: data?.error?.message ?? 'Failed to create invite link.' })
+        const quotaRejected =
+          isErrorResponse(response) &&
+          getErrorFromErrorResponse(response).message.startsWith('You have reached your invite limit (')
+        addToast({
+          type: ToastType.Error,
+          message: t(quotaRejected ? 'inviteQuotaReached' : 'adminSignupInviteCreateFailed'),
+        })
+        if (quotaRejected) {
+          await loadLinks()
+        }
         return
       }
 
       const url = inviteLinkAbsoluteUrl(originForInviteLinks(), created.path)
       setJustCreatedUrl(url)
       setForm(emptyCreateInviteForm())
-      addToast({ type: ToastType.Success, message: 'Invite link created.' })
+      addToast({ type: ToastType.Success, message: t('adminSignupInviteCreated') })
       await loadLinks()
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to create invite link.' })
+      addToast({ type: ToastType.Error, message: t('adminSignupInviteCreateFailed') })
     } finally {
       setCreating(false)
     }
-  }, [application, form, loadLinks])
+  }, [application, form, loadLinks, t])
 
-  const handleCopy = useCallback((url: string) => {
-    navigator?.clipboard
-      ?.writeText(url)
-      .then(() => addToast({ type: ToastType.Success, message: 'Invite link copied to clipboard.' }))
-      .catch((error) => {
-        console.error(error)
-        addToast({ type: ToastType.Error, message: "Couldn't copy to clipboard." })
-      })
-  }, [])
+  const handleCopy = useCallback(
+    async (url: string) => {
+      try {
+        await navigator.clipboard.writeText(url)
+        addToast({ type: ToastType.Success, message: t('adminSignupInviteCopied') })
+      } catch {
+        addToast({ type: ToastType.Error, message: t('adminSignupInviteCopyFailed') })
+      }
+    },
+    [t],
+  )
 
   const handleRevoke = useCallback(
     async (link: SelfServeInviteLinkView) => {
       const confirmed = await application.alerts.confirm(
-        'Revoke this invite link? Anyone still holding it will no longer be able to sign up with it. This cannot be undone.',
-        'Revoke invite link',
-        'Revoke',
+        t('adminSignupRevokePrompt'),
+        t('adminSignupRevokeTitle'),
+        t('adminSignupRevoke'),
       )
       if (!confirmed) {
         return
@@ -132,21 +159,20 @@ const Invite: FunctionComponent<Props> = ({ application }: Props) => {
       setRevokingUuid(link.uuid)
       try {
         const response = await application.legacyApi.revokeMyInviteLink(link.uuid)
-        const data = (response as { data?: { error?: { message?: string } }; error?: unknown }).data
-        if (data?.error) {
-          addToast({ type: ToastType.Error, message: data.error.message ?? 'Failed to revoke invite link.' })
+        if (isErrorResponse(response)) {
+          addToast({ type: ToastType.Error, message: t('adminSignupInviteRevokeFailed') })
           return
         }
-        addToast({ type: ToastType.Success, message: 'Invite link revoked.' })
+        addToast({ type: ToastType.Success, message: t('adminSignupInviteRevoked') })
         await loadLinks()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: 'Failed to revoke invite link.' })
+        addToast({ type: ToastType.Error, message: t('adminSignupInviteRevokeFailed') })
       } finally {
         setRevokingUuid(undefined)
       }
     },
-    [application, loadLinks],
+    [application, loadLinks, t],
   )
 
   // Defensive: the pane is only registered in the menu when self-serve is enabled,
@@ -157,8 +183,8 @@ const Invite: FunctionComponent<Props> = ({ application }: Props) => {
       <PreferencesPane>
         <PreferencesGroup>
           <PreferencesSegment>
-            <Title>Invite friends</Title>
-            <Text className="mt-2">Self-serve invites are not currently available on this server.</Text>
+            <Title>{t('inviteFriends')}</Title>
+            <Text className="mt-2">{t('inviteUnavailable')}</Text>
           </PreferencesSegment>
         </PreferencesGroup>
       </PreferencesPane>
@@ -169,80 +195,71 @@ const Invite: FunctionComponent<Props> = ({ application }: Props) => {
     <PreferencesPane>
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>Invite friends</Title>
-          <Text>
-            Create your own invite links to bring people onto this server. Each link can allow one or more signups and
-            can optionally expire. The full invite URL is shown once, right after you create it — copy it then, because
-            it can’t be shown again.
-          </Text>
+          <Title>{t('inviteFriends')}</Title>
+          <Text>{t('inviteDescription')}</Text>
 
           <HorizontalSeparator classes="my-4" />
 
-          <Subtitle>Your invite quota</Subtitle>
-          {quota !== undefined ? (
-            <Text className="mt-1">
-              Using <span className="font-bold">{activeCount}</span> of <span className="font-bold">{quota}</span>{' '}
-              active invite link{quota === 1 ? '' : 's'}.{quotaReached ? ' Revoke one to create another.' : ''}
-            </Text>
-          ) : (
-            <Text className="mt-1">
-              You have <span className="font-bold">{activeCount}</span> active invite link{activeCount === 1 ? '' : 's'}
-              .
-            </Text>
-          )}
-          <Text className="text-passive-1 mt-1">
-            You’ve invited <span className="font-bold">{state.invitedCount}</span> person
-            {state.invitedCount === 1 ? '' : 's'} so far.
+          <Subtitle>{t('inviteQuota')}</Subtitle>
+          <Text className="mt-1">
+            {quota === undefined
+              ? t('inviteActiveCount', { activeCount })
+              : t('inviteQuotaCount', { activeCount, quota })}
           </Text>
+          {quotaReached && <Text className="mt-1">{t('inviteQuotaReached')}</Text>}
+          <Text className="text-passive-1 mt-1">{t('invitePeopleCount', { total: state.invitedCount })}</Text>
         </PreferencesSegment>
       </PreferencesGroup>
 
       <PreferencesGroup>
         <PreferencesSegment>
-          <Subtitle>Create an invite link</Subtitle>
-          <Text className="mt-1">
-            Choose how many people may use the link and, optionally, when it expires and a label to help you remember
-            what it’s for.
-          </Text>
+          <Subtitle>{t('adminSignupCreateInviteHeading')}</Subtitle>
+          <Text className="mt-1">{t('inviteCreateHelp')}</Text>
 
           <div className="mt-3 flex flex-col gap-3">
             <label className="flex flex-col gap-1">
-              <span className="text-sm font-medium lg:text-xs">Max uses</span>
+              <span className="text-sm font-medium lg:text-xs">{t('adminSignupMaxUses')}</span>
               <input
                 type="number"
                 className="border-border bg-default w-32 rounded border px-2 py-1.5 text-sm"
                 min={1}
                 step={1}
                 value={form.maxUses}
-                aria-label="Maximum number of signups this link allows"
+                aria-label={t('adminSignupMaxUses')}
+                aria-describedby={maxUsesHelpId}
                 onChange={(event) => updateForm({ maxUses: event.target.value })}
               />
-              <span className="text-passive-1 text-xs">1 = single-use. Up to 100000.</span>
+              <span id={maxUsesHelpId} className="text-passive-1 text-xs">
+                {t('inviteMaxUsesHelp', { maxUses: MAX_INVITE_USES })}
+              </span>
             </label>
 
             <label className="flex flex-col gap-1">
-              <span className="text-sm font-medium lg:text-xs">Expires in (hours)</span>
+              <span className="text-sm font-medium lg:text-xs">{t('adminSignupInviteExpiry')}</span>
               <input
                 type="number"
                 className="border-border bg-default w-32 rounded border px-2 py-1.5 text-sm"
                 min={1}
                 step={1}
                 value={form.expiresInHours}
-                placeholder="Never"
-                aria-label="Hours until this link expires (blank for never)"
+                placeholder={t('never')}
+                aria-label={t('adminSignupInviteExpiry')}
+                aria-describedby={expiryHelpId}
                 onChange={(event) => updateForm({ expiresInHours: event.target.value })}
               />
-              <span className="text-passive-1 text-xs">Blank = never expires. Up to 8760 (1 year).</span>
+              <span id={expiryHelpId} className="text-passive-1 text-xs">
+                {t('inviteExpiryHelp', { maxHours: MAX_INVITE_EXPIRY_HOURS })}
+              </span>
             </label>
 
             <label className="flex flex-col gap-1">
-              <span className="text-sm font-medium lg:text-xs">Label (optional)</span>
+              <span className="text-sm font-medium lg:text-xs">{t('adminSignupInviteLabel')}</span>
               <input
                 type="text"
                 className="border-border bg-default w-full max-w-sm rounded border px-2 py-1.5 text-sm"
                 value={form.label}
-                placeholder="e.g. For my study group"
-                aria-label="An optional label to remember this link"
+                placeholder={t('inviteLabelExample')}
+                aria-label={t('adminSignupInviteLabel')}
                 onChange={(event) => updateForm({ label: event.target.value })}
               />
             </label>
@@ -250,29 +267,31 @@ const Invite: FunctionComponent<Props> = ({ application }: Props) => {
 
           <Button
             className="mt-3"
-            label={creating ? 'Creating…' : 'Create invite link'}
+            label={t(creating ? 'adminSignupCreating' : 'adminSignupCreateInvite')}
             primary
             disabled={creating || quotaReached}
-            disabledReason={
-              quotaReached ? 'You’ve reached your invite-link quota. Revoke one to create another.' : undefined
-            }
+            disabledReason={quotaReached ? t('inviteQuotaReached') : undefined}
             onClick={handleCreate}
           />
 
           {justCreatedUrl && (
             <div className="border-info bg-info-faded mt-3 rounded border border-solid p-3">
-              <Text className="font-semibold">Your invite link is ready — copy it now.</Text>
-              <Text className="text-passive-1 mt-1">
-                This is the only time the full link is shown. If you lose it, revoke it and create a new one.
-              </Text>
+              <Text className="font-semibold">{t('adminSignupCopyOnce')}</Text>
+              <Text className="text-passive-1 mt-1">{t('inviteCopyOnceHelp')}</Text>
               <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
                 <code
+                  dir="ltr"
                   className="bg-passive-4 min-w-0 flex-1 truncate rounded px-2 py-1.5 text-xs"
                   title={justCreatedUrl}
                 >
                   {justCreatedUrl}
                 </code>
-                <Button className="flex-shrink-0" label="Copy link" small onClick={() => handleCopy(justCreatedUrl)} />
+                <Button
+                  className="flex-shrink-0"
+                  label={t('adminSignupCopyUrl')}
+                  small
+                  onClick={() => handleCopy(justCreatedUrl)}
+                />
               </div>
             </div>
           )}
@@ -281,33 +300,34 @@ const Invite: FunctionComponent<Props> = ({ application }: Props) => {
 
       <PreferencesGroup>
         <PreferencesSegment>
-          <Subtitle>Your invite links</Subtitle>
-          {loading && <Spinner className="mt-2 h-4 w-4" />}
-          {!loading && state.links.length === 0 && (
-            <Text className="mt-2">You haven’t created any invite links yet.</Text>
-          )}
+          <Subtitle>{t('inviteList')}</Subtitle>
+          {loading && <Spinner className="mt-2 h-4 w-4" label={t('common:loading')} />}
+          {!loading && state.links.length === 0 && <Text className="mt-2">{t('adminSignupNoInviteLinks')}</Text>}
           {!loading && state.links.length > 0 && (
             <div className="divide-border mt-2 flex flex-col divide-y">
               {state.links.map((link) => (
                 <div key={link.uuid} className="flex items-center justify-between gap-3 py-2">
                   <div className="flex min-w-0 flex-col">
                     <span className="truncate text-sm font-medium lg:text-xs" title={link.label ?? undefined}>
-                      {link.label && link.label.trim() !== '' ? link.label : 'Invite link'}
+                      <bdi>{link.label?.trim() ? link.label : t('inviteLinkDefaultLabel')}</bdi>
                     </span>
                     <span className="text-passive-1 truncate text-xs">
-                      Uses {inviteLinkUsesLabel(link.usedCount, link.maxUses)} · Created{' '}
-                      {formatInviteLinkDate(link.createdAt)} · Expires {formatInviteLinkDate(link.expiresAt, 'Never')}
+                      {t('inviteLinkDetails', {
+                        uses: inviteLinkUsesLabel(link.usedCount, link.maxUses, locale),
+                        created: formatInviteLinkDate(link.createdAt, '—', locale),
+                        expires: link.expiresAt ? formatInviteLinkDate(link.expiresAt, '—', locale) : t('never'),
+                      })}
                     </span>
                   </div>
                   <div className="flex flex-shrink-0 items-center gap-2">
                     <span
                       className={`rounded px-2 py-0.5 text-xs font-medium ${inviteLinkStatusChipClass(link.status)}`}
                     >
-                      {inviteLinkStatusLabel(link.status)}
+                      {t(inviteStatusKeys[link.status])}
                     </span>
                     {link.status === 'active' && (
                       <Button
-                        label="Revoke"
+                        label={t('adminSignupRevoke')}
                         small
                         disabled={revokingUuid === link.uuid}
                         onClick={() => handleRevoke(link)}

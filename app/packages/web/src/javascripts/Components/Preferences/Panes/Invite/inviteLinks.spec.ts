@@ -6,7 +6,6 @@ import {
   formatInviteLinkDate,
   inviteLinkAbsoluteUrl,
   inviteLinkStatusChipClass,
-  inviteLinkStatusLabel,
   inviteLinkUsesLabel,
   parseCreatedInviteLink,
   parseInviteLink,
@@ -162,14 +161,14 @@ describe('buildCreateInviteBody — self-serve (no role/domain)', () => {
 })
 
 describe('display helpers', () => {
-  it('labels and chips a status', () => {
-    expect(inviteLinkStatusLabel('active')).toBe('Active')
+  it('assigns chip colors by status', () => {
     expect(inviteLinkStatusChipClass('active')).toContain('bg-success')
     expect(inviteLinkStatusChipClass('revoked')).toContain('bg-danger')
   })
 
   it('formats uses and the absolute URL', () => {
     expect(inviteLinkUsesLabel(1, 3)).toBe('1/3')
+    expect(inviteLinkUsesLabel(1, 20, 'ar-EG')).toBe('١/٢٠')
     expect(inviteLinkAbsoluteUrl('https://notes.example.com', '/?invite=tok')).toBe(
       'https://notes.example.com/?invite=tok',
     )
@@ -178,5 +177,6 @@ describe('display helpers', () => {
   it('formats a never/blank date to the fallback', () => {
     expect(formatInviteLinkDate(null, 'Never')).toBe('Never')
     expect(formatInviteLinkDate(undefined)).toBe('—')
+    expect(formatInviteLinkDate('invalid', '—', 'fr')).toBe('—')
   })
 })

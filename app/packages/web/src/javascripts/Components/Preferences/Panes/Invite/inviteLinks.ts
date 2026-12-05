@@ -49,7 +49,11 @@ export type SelfServeInviteState = {
   invitedCount: number
 }
 
-export type SelfServeFormResult<T> = { ok: true; value: T } | { ok: false; error: string }
+type InviteFormError = 'inviteMaxUsesInvalid' | 'inviteExpiryInvalid'
+export type SelfServeFormResult<T> = { ok: true; value: T } | { ok: false; error: InviteFormError }
+
+export const MAX_INVITE_USES = 100_000
+export const MAX_INVITE_EXPIRY_HOURS = 8_760
 
 const asRecord = (value: unknown): Record<string, unknown> | undefined => {
   return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined
@@ -169,22 +173,6 @@ export const parseCreatedInviteLink = (response: HttpResponse): SelfServeInviteL
 export const activeInviteLinkCount = (links: SelfServeInviteLinkView[]): number =>
   links.filter((link) => link.status === 'active').length
 
-/** Short label for an invite-link status chip. Unknown falls back to the raw string. */
-export const inviteLinkStatusLabel = (status: string | null | undefined): string => {
-  switch (status) {
-    case 'active':
-      return 'Active'
-    case 'exhausted':
-      return 'Exhausted'
-    case 'expired':
-      return 'Expired'
-    case 'revoked':
-      return 'Revoked'
-    default:
-      return status ?? 'Unknown'
-  }
-}
-
 /** Chip classes for an invite-link status: green active, neutral spent, red revoked. */
 export const inviteLinkStatusChipClass = (status: string | null | undefined): string => {
   switch (status) {
@@ -201,7 +189,8 @@ export const inviteLinkStatusChipClass = (status: string | null | undefined): st
 }
 
 /** "used / max" label for an invite link's uses cell. */
-export const inviteLinkUsesLabel = (usedCount: number, maxUses: number): string => `${usedCount}/${maxUses}`
+export const inviteLinkUsesLabel = (usedCount: number, maxUses: number, locale?: string): string =>
+  `${usedCount.toLocaleString(locale)}/${maxUses.toLocaleString(locale)}`
 
 /**
  * Absolute invite URL to hand out, composed from the current origin + the
@@ -211,12 +200,12 @@ export const inviteLinkUsesLabel = (usedCount: number, maxUses: number): string 
 export const inviteLinkAbsoluteUrl = (origin: string, path: string): string => `${origin}${path}`
 
 /** Human date-time for an invite-link expiry / created cell; blank/never -> the fallback. */
-export const formatInviteLinkDate = (value: string | null | undefined, whenEmpty = '—'): string => {
+export const formatInviteLinkDate = (value: string | null | undefined, whenEmpty = '—', locale?: string): string => {
   if (!value) {
     return whenEmpty
   }
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+  return Number.isNaN(date.getTime()) ? whenEmpty : date.toLocaleString(locale)
 }
 
 /** The editable create-invite-link form state (self-serve: NO role / domain fields). */
@@ -248,16 +237,16 @@ export const emptyCreateInviteForm = (): CreateInviteForm => ({
 export const buildCreateInviteBody = (form: CreateInviteForm): SelfServeFormResult<CreateInviteBody> => {
   const maxUsesRaw = form.maxUses.trim()
   const maxUses = maxUsesRaw === '' ? 1 : Number(maxUsesRaw)
-  if (!Number.isFinite(maxUses) || !Number.isInteger(maxUses) || maxUses < 1 || maxUses > 100000) {
-    return { ok: false, error: 'Max uses must be a whole number from 1 to 100000 (1 = single-use).' }
+  if (!Number.isInteger(maxUses) || maxUses < 1 || maxUses > MAX_INVITE_USES) {
+    return { ok: false, error: 'inviteMaxUsesInvalid' }
   }
 
   const expiryRaw = form.expiresInHours.trim()
   let expiresInHours: number | null = null
   if (expiryRaw !== '') {
     const value = Number(expiryRaw)
-    if (!Number.isFinite(value) || !Number.isInteger(value) || value < 1 || value > 8760) {
-      return { ok: false, error: 'Expiry must be a whole number of hours from 1 to 8760 (1 year), or blank for never.' }
+    if (!Number.isInteger(value) || value < 1 || value > MAX_INVITE_EXPIRY_HOURS) {
+      return { ok: false, error: 'inviteExpiryInvalid' }
     }
     expiresInHours = value
   }

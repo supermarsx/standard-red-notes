@@ -7,7 +7,7 @@
  * <Invite> in jsdom against a mocked legacyApi and pins:
  *   (a) the create form mounts with ONLY max-uses / expiry / label — NEVER a role
  *       or domain field (the self-serve privilege guard, surfaced in the UI);
- *   (b) the quota ("Using X of Y") and the user's own links table render;
+ *   (b) the quota and the user's own links table render;
  *   (c) creating fires createMyInviteLink and reveals the one-time absolute URL;
  *   (d) revoking (after confirm) fires revokeMyInviteLink;
  *   (e) list is fetched on mount.
@@ -19,6 +19,8 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { addToast } from '@standardnotes/toast'
 
 jest.mock('@standardnotes/toast', () => ({
   addToast: jest.fn(),
@@ -93,7 +95,12 @@ const makeApplication = (overrides: Partial<MockApplication['legacyApi']> = {}):
 let container: HTMLElement
 let root: Root
 
-beforeEach(() => {
+beforeAll(() => {
+  initializeI18n()
+})
+
+beforeEach(async () => {
+  await changeLanguage('en-US')
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -138,9 +145,7 @@ describe('Invite pane renders + wires the self-serve flow', () => {
     await renderWith(makeApplication())
 
     const ariaLabels = Array.from(container.querySelectorAll('input')).map((i) => i.getAttribute('aria-label') ?? '')
-    expect(ariaLabels.join(' | ').toLowerCase()).toContain('maximum number of signups')
-    expect(ariaLabels.join(' | ').toLowerCase()).toContain('hours until this link expires')
-    expect(ariaLabels.join(' | ').toLowerCase()).toContain('optional label')
+    expect(ariaLabels).toEqual(['Max uses', 'Expiry (hours, blank = never)', 'Label (optional note)'])
 
     // Privilege guard: a user link can never set a role or domain, so the UI
     // must not offer those inputs.
@@ -152,13 +157,12 @@ describe('Invite pane renders + wires the self-serve flow', () => {
   it("(b) renders the quota and the user's own links table", async () => {
     await renderWith(makeApplication())
     const text = container.textContent ?? ''
-    expect(text).toContain('Using')
-    expect(text).toContain('of')
+    expect(text).toContain('Active invite links: 1 of 3')
     expect(text).toContain('Study group')
     expect(text).toContain('1/3')
     expect(text).toContain('Active')
     // Attribution
-    expect(text).toContain('invited')
+    expect(text).toContain('People invited: 4')
   })
 
   it('(c) creating fires createMyInviteLink and reveals the one-time absolute URL', async () => {
@@ -187,6 +191,53 @@ describe('Invite pane renders + wires the self-serve flow', () => {
 
     expect(application.alerts.confirm).toHaveBeenCalledTimes(1)
     expect(application.legacyApi.revokeMyInviteLink).toHaveBeenCalledWith('link-1')
+  })
+
+  it('updates quota, dates, actions and validation while keeping the draft and one-time URL', async () => {
+    const application = makeApplication()
+    await renderWith(application)
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    const [maxUses, expiry, label] = container.querySelectorAll('input')
+    const updateValue = (input: HTMLInputElement, value: string) => {
+      setValue.call(input, value)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+
+    await act(async () => {
+      updateValue(maxUses, '12000')
+      updateValue(expiry, '12')
+      updateValue(label, 'Reading club')
+    })
+    await act(async () => changeLanguage('pt-PT'))
+    expect(container.textContent).toContain('Ligações de convite ativas: 1 de 3')
+    expect(container.textContent).toContain(new Date('2026-07-01T00:00:00.000Z').toLocaleString('pt-PT'))
+    expect(container.textContent).toContain('Study group')
+    expect(maxUses.value).toBe('12000')
+    expect(expiry.value).toBe('12')
+    expect(label.value).toBe('Reading club')
+    expect(application.legacyApi.listMyInviteLinks).toHaveBeenCalledTimes(1)
+
+    await act(async () => updateValue(maxUses, '0'))
+    await clickButton('Criar ligação de convite')
+    expect(addToast).toHaveBeenLastCalledWith({
+      type: 'error',
+      message: `Introduza um número inteiro entre 1 e ${(100_000).toLocaleString('pt-PT')} para o máximo de utilizações.`,
+    })
+    expect(application.legacyApi.createMyInviteLink).not.toHaveBeenCalled()
+    await act(async () => updateValue(maxUses, '12000'))
+
+    await clickButton('Criar ligação de convite')
+    expect(application.legacyApi.createMyInviteLink).toHaveBeenCalledWith({
+      maxUses: 12_000,
+      expiresInHours: 12,
+      label: 'Reading club',
+    })
+    const url = window.location.origin + `/?invite=${TOKEN}`
+    expect(container.querySelector('code')?.textContent).toBe(url)
+
+    await act(async () => changeLanguage('en-GB'))
+    expect(container.querySelector('code')?.textContent).toBe(url)
+    expect(application.legacyApi.listMyInviteLinks).toHaveBeenCalledTimes(2)
   })
 })
 
