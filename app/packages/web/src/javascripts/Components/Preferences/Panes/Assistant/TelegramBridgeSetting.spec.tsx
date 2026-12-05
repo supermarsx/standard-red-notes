@@ -1,8 +1,13 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { createRoot } from 'react-dom/client'
 import type { WebApplication } from '@/Application/WebApplication'
 import TelegramBridgeSetting from './TelegramBridgeSetting'
+beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 import { telegramBridgeRequest } from '@/Assistant/telegramBridge'
 import { confirmDialog } from '@standardnotes/ui-services'
 

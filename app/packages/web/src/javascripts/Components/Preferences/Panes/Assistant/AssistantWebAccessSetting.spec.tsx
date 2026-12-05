@@ -1,7 +1,12 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { createRoot } from 'react-dom/client'
 import AssistantWebAccessSetting from './AssistantWebAccessSetting'
+beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 it('offers compact themed Allow, Safe and Strict choices with accurate explanations', async () => {
   const container = document.createElement('div')
   const root = createRoot(container)

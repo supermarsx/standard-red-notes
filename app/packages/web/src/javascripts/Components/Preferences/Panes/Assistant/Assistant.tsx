@@ -29,10 +29,12 @@ import Button from '@/Components/Button/Button'
 import {
   createCustomSelectionAction,
   getSelectionActions,
+  LANGUAGE_PLACEHOLDER,
   SelectionAction,
   SelectionActionId,
   serializeSelectionActions,
 } from '@/Assistant/selectionActions'
+import { presentSelectionAction } from '@/Assistant/selectionActionPresentation'
 import AgentRuntimeSettings from '@/Components/Assistant/AgentRuntimeSettings'
 import NarrationSettings from '@/Components/Narration/NarrationSettings'
 import SttModelSettings from '@/Components/AudioRecorder/SttModelSettings'
@@ -787,11 +789,11 @@ const Assistant = ({ application }: { application: WebApplication }) => {
   )
   const addCustomSelectionAction = useCallback(() => {
     setSelectionActions((prev) => {
-      const next = [...prev, createCustomSelectionAction(prev)]
+      const next = [...prev, createCustomSelectionAction(prev, t('assistantActionNew'))]
       persistSelectionActions(next)
       return next
     })
-  }, [persistSelectionActions])
+  }, [persistSelectionActions, t])
   const removeSelectionAction = useCallback(
     (id: SelectionActionId) => {
       setSelectionActions((prev) => {
@@ -1068,13 +1070,11 @@ const Assistant = ({ application }: { application: WebApplication }) => {
       <TabPanel state={tabState} id="search">
         <PreferencesGroup>
           <PreferencesSegment>
-            <Title>Assistant internet access</Title>
+            <Title>{t('assistantInternetTitle')}</Title>
             <div className="flex items-center justify-between gap-4">
-              <Text>
-                Allow Agent, Research and Deep Research to search the web and read pages through this server. Your
-                server administrator can disable access for everyone. Choose web approvals below.
-              </Text>
+              <Text>{t('assistantInternetHelp')}</Text>
               <Switch
+                aria-label={t('assistantInternetTitle')}
                 checked={internetAccess}
                 onChange={(enabled) => {
                   setInternetAccess(enabled)
@@ -1099,62 +1099,62 @@ const Assistant = ({ application }: { application: WebApplication }) => {
             />
             {webAccessError && (
               <p role="alert" className="text-danger mt-1 text-xs">
-                Web approval settings could not be saved. Try again.
+                {t('assistantWebSaveError')}
               </p>
             )}
             <DeepResearchLimitsSetting />
             <TelegramBridgeSetting application={application} />
-            <Text className="text-passive-1 mt-2">
-              Turning this off removes web tools from current and new chats. Note search remains available; queries and
-              page URLs are sent to the server only while internet access is enabled.
-            </Text>
+            <Text className="text-passive-1 mt-2">{t('assistantInternetOffHelp')}</Text>
           </PreferencesSegment>
           <PreferencesSegment>
-            <Title>Search</Title>
-            <Text>
-              A client-side full-text search index speeds up note-list search on large accounts. It builds an inverted
-              index over your decrypted notes in the browser — nothing is sent anywhere. When off, search uses the plain
-              substring matcher.
-            </Text>
+            <Title>{t('common:search')}</Title>
+            <Text>{t('assistantIndexHelp')}</Text>
             {serverSearchIndexDefault !== undefined && (
               <Text className="text-passive-1 mt-2">
-                Server default: search index {serverSearchIndexDefault ? 'enabled' : 'disabled'}. Your setting below
-                takes precedence.
+                {t('assistantIndexDefault', {
+                  status: t(serverSearchIndexDefault ? 'common:enabled' : 'common:disabled'),
+                })}
               </Text>
             )}
 
             <HorizontalSeparator classes="my-4" />
 
             <div className="flex items-center justify-between">
-              <div className="mr-4 flex flex-col">
-                <Subtitle>Use search index</Subtitle>
-                <Text>Enable the fast inverted-index search path with substring fallback. On by default.</Text>
+              <div className="me-4 flex flex-col">
+                <Subtitle>{t('assistantIndexToggle')}</Subtitle>
+                <Text>{t('assistantIndexToggleHelp')}</Text>
               </div>
-              <Switch checked={searchIndexEnabled} onChange={handleSearchIndexToggle} />
+              <Switch
+                aria-label={t('assistantIndexToggle')}
+                checked={searchIndexEnabled}
+                onChange={handleSearchIndexToggle}
+              />
             </div>
 
             {searchIndexEnabled && (
               <>
                 <HorizontalSeparator classes="my-4" />
 
-                <Subtitle>Minimum query length</Subtitle>
-                <Text>Queries shorter than this fall back to substring search. Default 2.</Text>
+                <Subtitle>{t('assistantIndexMin')}</Subtitle>
+                <Text>{t('assistantIndexMinHelp')}</Text>
                 <input
                   className="border-border bg-default mt-2 w-24 rounded border px-2 py-1.5 text-sm"
                   type="number"
                   min={1}
+                  aria-label={t('assistantIndexMin')}
                   value={searchMinQueryLength}
                   onChange={(event) => handleSearchMinQueryLengthChange(Number(event.target.value))}
                 />
 
                 <HorizontalSeparator classes="my-4" />
 
-                <Subtitle>Query cache size</Subtitle>
-                <Text>How many recent search results to cache (LRU). Default 50.</Text>
+                <Subtitle>{t('assistantIndexCache')}</Subtitle>
+                <Text>{t('assistantIndexCacheHelp')}</Text>
                 <input
                   className="border-border bg-default mt-2 w-24 rounded border px-2 py-1.5 text-sm"
                   type="number"
                   min={1}
+                  aria-label={t('assistantIndexCache')}
                   value={searchCacheSize}
                   onChange={(event) => handleSearchCacheSizeChange(Number(event.target.value))}
                 />
@@ -1169,66 +1169,53 @@ const Assistant = ({ application }: { application: WebApplication }) => {
 
         <PreferencesGroup>
           <PreferencesSegment>
-            <Title>Recording, transcription &amp; dictation</Title>
-            <Text>
-              Record audio and attach it to a note from the note&rsquo;s options menu (“Record audio / Transcribe”). You
-              can transcribe a recording to text, or dictate directly into a note by speaking.
-            </Text>
+            <Title>{t('assistantVoiceRecording')}</Title>
+            <Text>{t('assistantVoiceRecordingHelp')}</Text>
 
             <div className="border-warning bg-warning-faded mt-4 rounded border border-solid p-3">
-              <Subtitle className="text-warning">Transcription and dictation send audio off your device</Subtitle>
-              <Text className="mt-1">
-                Transcribing a recording uploads the audio to your configured Direct-mode AI endpoint&rsquo;s{' '}
-                <code>/audio/transcriptions</code> route for speech-to-text. Browser dictation uses the Web Speech API,
-                which on Chromium-based browsers streams your microphone audio to a cloud service. Only use these with
-                content you are comfortable sending this way. Saving a recording as a file attachment stays in your own
-                encrypted Standard Red Notes storage.
-              </Text>
+              <Subtitle className="text-warning">{t('assistantVoiceAudioPrivacy')}</Subtitle>
+              <Text className="mt-1">{t('assistantVoiceAudioPrivacyHelp')}</Text>
             </div>
 
             <Text className="text-passive-1 mt-3">
               {sttAvailability.modelAvailable
-                ? 'Transcription is available via your Direct endpoint’s /audio/transcriptions route.'
-                : 'Recorded-audio transcription needs Direct mode with a base URL (server-proxy mode has no transcription route). Live dictation uses the browser’s on-device speech recognition.'}
+                ? t('assistantVoiceTranscriptionAvailable')
+                : t('assistantVoiceTranscriptionUnavailable')}
             </Text>
 
             <HorizontalSeparator classes="my-4" />
 
-            <SttModelSettings application={application} />
+            <SttModelSettings
+              application={application}
+              model={dictation.sttModel}
+              onChange={(value) => updateDictation({ sttModel: value })}
+            />
 
             <HorizontalSeparator classes="my-4" />
 
-            <Subtitle>Spoken language</Subtitle>
-            <Text>
-              Optional BCP-47 language hint for transcription and dictation (e.g. en-US, es-ES). Leave empty to
-              auto-detect.
-            </Text>
+            <Subtitle>{t('assistantVoiceSpokenLanguage')}</Subtitle>
+            <Text>{t('assistantVoiceSpokenLanguageHelp')}</Text>
             <input
+              aria-label={t('assistantVoiceSpokenLanguage')}
               className="border-border bg-default mt-2 w-full rounded border px-2 py-1.5 text-sm"
               type="text"
               value={dictation.language}
-              placeholder="auto-detect"
+              placeholder={t('assistantVoiceAutoDetect')}
               onChange={(event) => updateDictation({ language: event.target.value })}
             />
 
             <HorizontalSeparator classes="my-4" />
 
             <div className="flex items-center justify-between">
-              <div className="mr-4 flex flex-col">
-                <Subtitle>Enable dictation (type by speaking)</Subtitle>
-                <Text>
-                  Adds a microphone toggle to the note toolbar that inserts spoken words at the cursor as you talk. Off
-                  by default. Uses the browser&rsquo;s speech recognition (Chromium-based browsers only) and listens to
-                  your microphone only after you press the toggle.
-                </Text>
+              <div className="me-4 flex flex-col">
+                <Subtitle>{t('assistantVoiceDictation')}</Subtitle>
+                <Text>{t('assistantVoiceDictationHelp')}</Text>
                 {!speechRecognitionSupported && (
-                  <Text className="text-warning mt-1">
-                    This browser does not support the Web Speech recognition API, so dictation will not appear even when
-                    enabled. Try a Chromium-based browser.
-                  </Text>
+                  <Text className="text-warning mt-1">{t('assistantVoiceDictationUnsupported')}</Text>
                 )}
               </div>
               <Switch
+                aria-label={t('assistantVoiceDictation')}
                 checked={dictation.dictationEnabled}
                 onChange={(value) => updateDictation({ dictationEnabled: value })}
               />
@@ -1459,61 +1446,62 @@ const Assistant = ({ application }: { application: WebApplication }) => {
       <TabPanel state={tabState} id="actions">
         <PreferencesGroup>
           <PreferencesSegment>
-            <Subtitle>Text selection AI actions</Subtitle>
-            <Text>
-              Actions shown in the editor’s AI ribbon and selection toolbar. Each action opens a chat with the selected
-              text, or this note when there is no selection. Toggle the built-ins on or off and edit their prompts
-              (these override the defaults), or add your own custom actions below.
-            </Text>
-            {selectionActions.map((action) => (
-              <div key={action.id} className="mt-3">
-                <div className="flex items-center justify-between gap-2">
-                  {action.custom ? (
-                    <input
-                      className="border-border bg-default w-full rounded border px-2 py-1 text-sm font-semibold"
-                      type="text"
-                      value={action.label}
-                      placeholder="Action label"
-                      onChange={(event) => updateSelectionAction(action.id, { label: event.target.value })}
-                    />
-                  ) : (
-                    <span className="text-sm font-semibold">{action.label}</span>
-                  )}
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Switch
-                      checked={action.enabled}
-                      onChange={(value) => updateSelectionAction(action.id, { enabled: value })}
-                    />
-                    {action.custom && <Button label="Remove" onClick={() => removeSelectionAction(action.id)} />}
-                  </div>
-                </div>
-                {!action.freeform && action.enabled && (
-                  <>
-                    <textarea
-                      className="border-border bg-default mt-1 w-full resize-none rounded border px-2 py-1 text-sm"
-                      rows={2}
-                      value={action.prompt}
-                      placeholder={action.custom ? 'Instruction applied to the selected text…' : undefined}
-                      onChange={(event) => updateSelectionAction(action.id, { prompt: event.target.value })}
-                    />
-                    {action.needsLanguage && (
-                      <Text className="text-passive-1 mt-1">
-                        Use <code>{'{language}'}</code> where the target language should go. You pick the language each
-                        time you translate (any language is accepted, not just the suggested list).
-                      </Text>
+            <Subtitle>{t('assistantActionsTitle')}</Subtitle>
+            <Text>{t('assistantActionsHelp')}</Text>
+            {selectionActions.map((action) => {
+              const { label, prompt } = presentSelectionAction(action, (key, values) => t(key, values))
+              return (
+                <div key={action.id} className="mt-3">
+                  <div className="flex items-center justify-between gap-2">
+                    {action.custom ? (
+                      <input
+                        className="border-border bg-default w-full rounded border px-2 py-1 text-sm font-semibold"
+                        type="text"
+                        value={action.label}
+                        aria-label={t('assistantActionLabel')}
+                        placeholder={t('assistantActionLabel')}
+                        onChange={(event) => updateSelectionAction(action.id, { label: event.target.value })}
+                      />
+                    ) : (
+                      <span className="text-sm font-semibold">{label}</span>
                     )}
-                  </>
-                )}
-              </div>
-            ))}
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Switch
+                        aria-label={label}
+                        checked={action.enabled}
+                        onChange={(value) => updateSelectionAction(action.id, { enabled: value })}
+                      />
+                      {action.custom && (
+                        <Button label={t('common:remove')} onClick={() => removeSelectionAction(action.id)} />
+                      )}
+                    </div>
+                  </div>
+                  {!action.freeform && action.enabled && (
+                    <>
+                      <textarea
+                        className="border-border bg-default mt-1 w-full resize-none rounded border px-2 py-1 text-sm"
+                        rows={2}
+                        aria-label={t('assistantActionInstruction', { action: label })}
+                        value={prompt}
+                        placeholder={action.custom ? t('assistantActionInstruction', { action: label }) : undefined}
+                        onChange={(event) => updateSelectionAction(action.id, { prompt: event.target.value })}
+                      />
+                      {action.needsLanguage && (
+                        <Text className="text-passive-1 mt-1">
+                          {t('assistantActionLanguage', { token: LANGUAGE_PLACEHOLDER })}
+                        </Text>
+                      )}
+                    </>
+                  )}
+                </div>
+              )
+            })}
 
             <HorizontalSeparator classes="my-4" />
 
-            <Button label="Add custom action" onClick={addCustomSelectionAction} />
+            <Button label={t('assistantActionAdd')} onClick={addCustomSelectionAction} />
             <Text className="text-passive-1 mt-2">
-              Custom actions discuss their instruction in the Assistant chat; note changes use the normal permissions
-              and review controls. Include <code>{'{language}'}</code> in the instruction to be prompted for a target
-              language each time.
+              {t('assistantActionCustomHelp', { token: LANGUAGE_PLACEHOLDER })}
             </Text>
           </PreferencesSegment>
         </PreferencesGroup>

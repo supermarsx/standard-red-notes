@@ -28,10 +28,14 @@ import adminLogDetails from './adminLogDetails'
 import sessionControls from './sessionControls'
 import assistantConnectionModel from './assistantConnectionModel'
 import customThemeSettings from './customThemeSettings'
+import { assistantVoiceDetails } from './assistantVoiceDetails'
+import assistantVoiceSearchActions from './assistantVoiceSearchActions'
 
 const settings = {
   ...customThemeSettings,
   ...assistantConnectionModel,
+  ...assistantVoiceDetails,
+  ...assistantVoiceSearchActions,
   ...syncExtras,
   ...generalExtras,
   ...syncDiagnosticsExtras,

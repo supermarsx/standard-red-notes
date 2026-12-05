@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { WebApplication } from '@/Application/WebApplication'
 import PreferencesGroup from '../Preferences/PreferencesComponents/PreferencesGroup'
@@ -13,7 +14,7 @@ import {
   NarrationStyleSetting,
   saveNarrationSettings,
 } from '@/Assistant/narrationSettings'
-import { COMMON_LANGUAGES } from '@/Assistant/languages'
+import { COMMON_LANGUAGE_OPTIONS } from '@/Assistant/languages'
 import { getTtsAvailability, listWebSpeechVoices } from '@/Assistant/tts'
 
 /**
@@ -23,6 +24,18 @@ import { getTtsAvailability, listWebSpeechVoices } from '@/Assistant/tts'
  * between the pane's other groups). Settings persist to device-local localStorage.
  */
 const NarrationSettings = ({ application }: { application: WebApplication }) => {
+  const { t, i18n } = useTranslation('settings')
+  const languagesId = useId()
+  const language = i18n.resolvedLanguage
+  const { languages, rateFormat } = useMemo(() => {
+    const names = new Intl.DisplayNames(language, { type: 'language' })
+    return {
+      languages: COMMON_LANGUAGE_OPTIONS.map(([code, name]) => ({ code, name: names.of(code) ?? name })).sort((a, b) =>
+        a.name.localeCompare(b.name, language),
+      ),
+      rateFormat: new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    }
+  }, [language])
   const [narration, setNarration] = useState<NarrationSettingsType>(() => loadNarrationSettings())
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>(() => listWebSpeechVoices())
   const ttsAvailability = useMemo(() => getTtsAvailability(application), [application])
@@ -50,81 +63,74 @@ const NarrationSettings = ({ application }: { application: WebApplication }) => 
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Narration &amp; text-to-speech</Title>
-        <Text>
-          Narrate a note from its options menu: the AI rewrites it into clean, listenable text and a player reads it
-          aloud. Generating narration sends the note&rsquo;s content to your configured AI provider.
-        </Text>
+        <Title>{t('assistantVoiceNarration')}</Title>
+        <Text>{t('assistantVoiceNarrationHelp')}</Text>
         <Text className="text-passive-1 mt-2">
-          {ttsAvailability.modelAvailable
-            ? 'Playback prefers model voices via your Direct endpoint’s /audio/speech route (sending the narration text there), and falls back to your device’s built-in voices.'
-            : 'Playback uses your device’s built-in voices (browser text-to-speech) — no network and no key required. Model voices need Direct mode with a base URL.'}
+          {ttsAvailability.modelAvailable ? t('assistantVoiceTtsModel') : t('assistantVoiceTtsDevice')}
         </Text>
 
         <HorizontalSeparator classes="my-4" />
 
-        <Subtitle>Default narration style</Subtitle>
-        <Text>Used when you narrate a note. Choose “Ask each time” to pick a style on every narration.</Text>
+        <Subtitle>{t('assistantVoiceDefaultStyle')}</Subtitle>
+        <Text>{t('assistantVoiceDefaultStyleHelp')}</Text>
         <select
+          aria-label={t('assistantVoiceDefaultStyle')}
           className="border-border bg-default mt-2 rounded border px-2 py-1.5 text-sm"
           value={narration.defaultStyle}
           onChange={(event) => updateNarration({ defaultStyle: event.target.value as NarrationStyleSetting })}
         >
-          <option value="ask">Ask each time</option>
+          <option value="ask">{t('assistantVoiceAskEachTime')}</option>
           {NARRATION_STYLES.map((style) => (
             <option key={style.id} value={style.id}>
-              {style.label}
+              {t(`assistantVoiceStyle_${style.id}`)}
             </option>
           ))}
         </select>
 
         <HorizontalSeparator classes="my-4" />
 
-        <Subtitle>Default language / dialect</Subtitle>
-        <Text>
-          Default voice language/accent hint used when you narrate (e.g. “British English”, “es-ES”). You can override
-          it per narration. Any free text or a language code is accepted. Leave empty to let the voice decide.
-        </Text>
+        <Subtitle>{t('assistantVoiceDefaultLanguage')}</Subtitle>
+        <Text>{t('assistantVoiceDefaultLanguageHelp')}</Text>
         <input
+          aria-label={t('assistantVoiceDefaultLanguage')}
           className="border-border bg-default mt-2 w-full rounded border px-2 py-1.5 text-sm"
           type="text"
-          list="narration-settings-language-list"
+          list={languagesId}
           value={narration.language}
-          placeholder="(let the voice decide)"
+          placeholder={t('assistantVoiceDefaultLanguagePlaceholder')}
           onChange={(event) => updateNarration({ language: event.target.value })}
         />
-        <datalist id="narration-settings-language-list">
-          {COMMON_LANGUAGES.map((name) => (
-            <option key={name} value={name} />
+        <datalist id={languagesId}>
+          {languages.map(({ code, name }) => (
+            <option key={code} value={code} label={name} />
           ))}
         </datalist>
 
         <HorizontalSeparator classes="my-4" />
 
-        <Subtitle>Default clarification</Subtitle>
-        <Text>
-          Optional default delivery instruction sent to a model voice (e.g. “speak slowly and clearly”). Ignored by
-          device voices, which cannot follow free-text instructions. Override it per narration.
-        </Text>
+        <Subtitle>{t('assistantVoiceClarification')}</Subtitle>
+        <Text>{t('assistantVoiceClarificationHelp')}</Text>
         <input
+          aria-label={t('assistantVoiceClarification')}
           className="border-border bg-default mt-2 w-full rounded border px-2 py-1.5 text-sm"
           type="text"
           value={narration.clarification}
-          placeholder="e.g. speak slowly and clearly"
+          placeholder={t('assistantVoiceClarificationPlaceholder')}
           onChange={(event) => updateNarration({ clarification: event.target.value })}
         />
 
         <HorizontalSeparator classes="my-4" />
 
-        <Subtitle>Device voice</Subtitle>
-        <Text>Voice used for browser text-to-speech. Available voices depend on your OS and browser.</Text>
+        <Subtitle>{t('assistantVoiceDevice')}</Subtitle>
+        <Text>{t('assistantVoiceDeviceHelp')}</Text>
         {voices.length > 0 ? (
           <select
+            aria-label={t('assistantVoiceDevice')}
             className="border-border bg-default mt-2 w-full rounded border px-2 py-1.5 text-sm"
             value={narration.voiceURI}
             onChange={(event) => updateNarration({ voiceURI: event.target.value })}
           >
-            <option value="">Browser default</option>
+            <option value="">{t('assistantVoiceBrowserDefault')}</option>
             {voices.map((voice) => (
               <option key={voice.voiceURI} value={voice.voiceURI}>
                 {voice.name} ({voice.lang})
@@ -132,17 +138,15 @@ const NarrationSettings = ({ application }: { application: WebApplication }) => 
             ))}
           </select>
         ) : (
-          <Text className="text-passive-1 mt-2">No device voices detected yet.</Text>
+          <Text className="text-passive-1 mt-2">{t('assistantVoiceNoDeviceVoices')}</Text>
         )}
 
         <HorizontalSeparator classes="my-4" />
 
-        <Subtitle>Model voice</Subtitle>
-        <Text>
-          Voice name sent to a model speech endpoint when one is configured (e.g. OpenAI&rsquo;s alloy, echo, fable,
-          onyx, nova, shimmer). Ignored when using device voices.
-        </Text>
+        <Subtitle>{t('assistantVoiceModel')}</Subtitle>
+        <Text>{t('assistantVoiceModelHelp')}</Text>
         <input
+          aria-label={t('assistantVoiceModel')}
           className="border-border bg-default mt-2 w-full rounded border px-2 py-1.5 text-sm"
           type="text"
           value={narration.modelVoice}
@@ -152,9 +156,11 @@ const NarrationSettings = ({ application }: { application: WebApplication }) => 
 
         <HorizontalSeparator classes="my-4" />
 
-        <Subtitle>Speaking speed: {narration.rate.toFixed(1)}×</Subtitle>
-        <Text>Playback rate for device-voice narration. 1× is normal.</Text>
+        <Subtitle>{t('assistantVoiceSpeedValue', { rate: rateFormat.format(narration.rate) })}</Subtitle>
+        <Text>{t('assistantVoiceSpeedHelp')}</Text>
         <input
+          aria-label={t('assistantVoiceSpeed')}
+          aria-valuetext={t('assistantVoiceSpeedValue', { rate: rateFormat.format(narration.rate) })}
           className="mt-2 w-full"
           type="range"
           min={0.5}

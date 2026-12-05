@@ -417,7 +417,7 @@ export function serializeSelectionActions(actions: SelectionAction[]): string {
 }
 
 /** Build a fresh, valid custom action with a unique prefixed id. */
-export function createCustomSelectionAction(existing: SelectionAction[]): SelectionAction {
+export function createCustomSelectionAction(existing: SelectionAction[], label = 'New action'): SelectionAction {
   const usedIds = new Set(existing.map((action) => action.id))
   let suffix = Date.now()
   let id = `${CUSTOM_ACTION_ID_PREFIX}${suffix}`
@@ -427,7 +427,7 @@ export function createCustomSelectionAction(existing: SelectionAction[]): Select
   }
   return {
     id,
-    label: 'New action',
+    label,
     icon: DEFAULT_CUSTOM_ACTION_ICON,
     enabled: true,
     group: 'transforms',

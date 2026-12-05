@@ -39,6 +39,8 @@ import mermaidFlowStyleGroups from './pt-PT/mermaidFlowStyleGroups'
 import { portugueseTooltips } from './pt-PT/tooltips'
 import assistantConnectionModel from './pt-PT/assistantConnectionModel'
 import customThemeSettings from './pt-PT/customThemeSettings'
+import assistantVoiceDetails from './pt-PT/assistantVoiceDetails'
+import assistantVoiceSearchActions from './pt-PT/assistantVoiceSearchActions'
 
 // Português europeu (pt-PT). Uses European Portuguese vocabulary and spelling
 // (e.g. "ficheiros" not "arquivos", "registar" not "cadastrar", "eliminar").
@@ -165,6 +167,8 @@ const ptPT: LocaleResource = {
   settings: {
     ...customThemeSettings,
     ...assistantConnectionModel,
+    ...assistantVoiceDetails,
+    ...assistantVoiceSearchActions,
     ...settingsLabels,
     ...paletteCommands,
     ...adminProfilesExtras,

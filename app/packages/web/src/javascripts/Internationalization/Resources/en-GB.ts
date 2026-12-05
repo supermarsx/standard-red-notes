@@ -106,6 +106,13 @@ const enGB: typeof en = {
   },
   settings: {
     ...en.settings,
+    assistantActionOrganizeChecklist: 'Organise checklist',
+    assistantActionCategorizeTasks: 'Categorise items',
+    assistantPromptSummarize: 'Summarise the following text concisely.',
+    assistantPromptOrganize:
+      'Organise the following text for clarity using a logical structure. Preserve every fact and, for checklist content, preserve the original row order.',
+    assistantPromptOrganizeChecklist:
+      'Suggest a clearer order for these checklist items. Preserve completion state, dates, recurrence, priorities, pins, per-person ticks, comments, and task identities. Explain the proposed organisation and show changes for review before applying anything.',
     customThemeAccentColor: 'Accent colour',
     customThemeTextHelp: 'Primary text colour',
     customThemesHelp: 'Choose an accent colour and other colours to create a theme. Changes apply immediately.',

@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { observer } from 'mobx-react-lite'
+import { useTranslation } from 'react-i18next'
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text } from '../Preferences/PreferencesComponents/Content'
-import { DictationSettings, loadDictationSettings, saveDictationSettings } from '@/Assistant/dictationSettings'
 import { fetchAvailableSttModels, KNOWN_STT_MODELS } from '@/Assistant/transcription'
 
 // Sentinel option value for the free-text "Custom…" choice in the model dropdown.
@@ -21,25 +21,25 @@ const CUSTOM_OPTION = '__custom__'
  *      "Server default" (empty value, omits the model param),
  *      each detected model id,
  *      "Custom…" which reveals a free-text input.
- *  - When NOTHING is detected, it gracefully falls back to a free-text model input
- *    plus the "Server default" hint (leave empty).
+ *  - When nothing is detected, it offers well-known model IDs and custom entry.
  *
  * The selected model is persisted in the device-local dictation settings
  * (localStorage). Empty value => the transcription request omits `model` so the
  * server's own default model is used.
  */
-const SttModelSettings = ({ application }: { application: WebApplication }) => {
-  const [dictation, setDictation] = useState<DictationSettings>(() => loadDictationSettings())
+const SttModelSettings = ({
+  application,
+  model,
+  onChange,
+}: {
+  application: WebApplication
+  model: string
+  onChange: (model: string) => void
+}) => {
+  const { t } = useTranslation('settings')
   const [detected, setDetected] = useState<string[]>([])
   const [detecting, setDetecting] = useState(true)
-
-  const updateModel = useCallback((value: string) => {
-    setDictation((prev) => {
-      const next = { ...prev, sttModel: value }
-      saveDictationSettings(next)
-      return next
-    })
-  }, [])
+  const [editingCustom, setEditingCustom] = useState(false)
 
   // Best-effort detection of server-advertised STT models when the section mounts.
   useEffect(() => {
@@ -82,78 +82,55 @@ const SttModelSettings = ({ application }: { application: WebApplication }) => {
     if (detected.length === 0) {
       KNOWN_STT_MODELS.forEach(push)
     }
-    if (dictation.sttModel.trim()) {
-      push(dictation.sttModel)
-    }
+    push(model)
     return out
-  }, [detected, dictation.sttModel])
+  }, [detected, model])
 
-  const hasDropdown = options.length > 0
-  const currentModel = dictation.sttModel.trim()
-  // The dropdown reflects: empty -> Server default; a known option -> that option;
-  // a non-listed non-empty id -> "Custom…" (with the free-text input revealed).
-  const isCustom = currentModel !== '' && !options.includes(currentModel)
-  const selectValue = currentModel === '' ? '' : isCustom ? CUSTOM_OPTION : currentModel
-
-  const onSelectChange = useCallback(
-    (value: string) => {
-      if (value === CUSTOM_OPTION) {
-        // Switch into custom mode; keep any existing custom text, else start blank
-        // so the free-text input is editable (empty here means "typing a custom id").
-        updateModel(currentModel && !options.includes(currentModel) ? currentModel : ' ')
-        return
-      }
-      updateModel(value)
-    },
-    [updateModel, currentModel, options],
-  )
+  const onSelectChange = (value: string) => {
+    const custom = value === CUSTOM_OPTION
+    setEditingCustom(custom)
+    if (!custom) {
+      onChange(value)
+    }
+  }
 
   return (
     <>
-      <Subtitle>Speech-to-text model</Subtitle>
-      <Text>
-        Model id sent to the transcription endpoint (e.g. whisper-1, gpt-4o-transcribe). Choose “Server default” to send
-        no model id and let the server pick. Direct mode only.
-        {detected.length > 0 && ' Models below were detected from your server.'}
-      </Text>
+      <Subtitle>{t('assistantVoiceSttModel')}</Subtitle>
+      <Text>{t('assistantVoiceSttModelHelp')}</Text>
+      {detected.length > 0 && <Text>{t('assistantVoiceSttDetected')}</Text>}
 
-      {hasDropdown ? (
-        <>
-          <select
-            className="border-border bg-default mt-2 w-full rounded border px-2 py-1.5 text-sm"
-            value={selectValue}
-            onChange={(event) => onSelectChange(event.target.value)}
-          >
-            <option value="">Server default</option>
-            {options.map((id) => (
-              <option key={id} value={id}>
-                {id}
-              </option>
-            ))}
-            <option value={CUSTOM_OPTION}>Custom…</option>
-          </select>
+      <select
+        aria-label={t('assistantVoiceSttModel')}
+        className="border-border bg-default mt-2 w-full rounded border px-2 py-1.5 text-sm"
+        value={editingCustom ? CUSTOM_OPTION : model.trim()}
+        onChange={(event) => onSelectChange(event.target.value)}
+      >
+        <option value="">{t('assistantVoiceServerDefault')}</option>
+        {options.map((id) => (
+          <option key={id} value={id}>
+            {id}
+          </option>
+        ))}
+        <option value={CUSTOM_OPTION}>{t('assistantVoiceSttCustom')}</option>
+      </select>
 
-          {selectValue === CUSTOM_OPTION && (
-            <input
-              className="border-border bg-default mt-2 w-full rounded border px-2 py-1.5 text-sm"
-              type="text"
-              value={currentModel === '' ? '' : currentModel}
-              placeholder="custom model id"
-              onChange={(event) => updateModel(event.target.value)}
-            />
-          )}
-        </>
-      ) : (
+      {editingCustom && (
         <input
+          aria-label={t('assistantVoiceSttCustomId')}
           className="border-border bg-default mt-2 w-full rounded border px-2 py-1.5 text-sm"
           type="text"
-          value={dictation.sttModel}
-          placeholder="(leave empty for server default)"
-          onChange={(event) => updateModel(event.target.value)}
+          value={model}
+          placeholder={t('assistantVoiceSttCustomId')}
+          onChange={(event) => onChange(event.target.value)}
         />
       )}
 
-      {detecting && <Text className="text-passive-1 mt-1">Detecting available models…</Text>}
+      {detecting && (
+        <div role="status">
+          <Text className="text-passive-1 mt-1">{t('assistantVoiceSttDetecting')}</Text>
+        </div>
+      )}
     </>
   )
 }

@@ -1,5 +1,6 @@
 import type { WebApplication } from '@/Application/WebApplication'
 import { assistantInternetAccessEnabled } from './assistantInternetAccess'
+import copy from '@/Internationalization/Resources/en/assistantVoiceSearchActions'
 
 export const TELEGRAM_BRIDGE_ROUTE = '/v1/assistant/telegram'
 export async function telegramBridgeRequest(
@@ -9,7 +10,7 @@ export async function telegramBridgeRequest(
   signal?: AbortSignal,
 ): Promise<Record<string, unknown>> {
   if (action !== 'revoke' && action !== 'ack' && !assistantInternetAccessEnabled(application)) {
-    return { error: 'Internet access is disabled in Assistant settings.', cancelled: true }
+    return { error: copy.assistantTelegramDisabled, issueKey: 'assistantTelegramDisabled', cancelled: true }
   }
   try {
     const result =
@@ -22,16 +23,17 @@ export async function telegramBridgeRequest(
           )
     if (!result.ok) {
       const code = (result.data?.error as { code?: string } | undefined)?.code
-      const messages: Record<string, string> = {
-        TELEGRAM_NOT_CONFIGURED: 'Ask your administrator to configure the Assistant Telegram bot and webhook.',
-        TELEGRAM_REPLY_UNCERTAIN:
-          'This reply may already have been sent. Check Telegram; it will not be sent again automatically.',
-        TELEGRAM_INBOX_FULL: 'Telegram inbox is full. Review and acknowledge older messages before receiving more.',
-        INTERNET_ACCESS_DISABLED: 'Internet access is disabled by this server.',
-        TELEGRAM_MESSAGE_NOT_FOUND: 'That Telegram message is no longer pending or the chat is disconnected.',
+      const issues: Partial<Record<string, keyof typeof copy>> = {
+        TELEGRAM_NOT_CONFIGURED: 'assistantTelegramConfigure',
+        TELEGRAM_REPLY_UNCERTAIN: 'assistantTelegramUncertain',
+        TELEGRAM_INBOX_FULL: 'assistantTelegramFull',
+        INTERNET_ACCESS_DISABLED: 'assistantTelegramServerDisabled',
+        TELEGRAM_MESSAGE_NOT_FOUND: 'assistantTelegramGone',
       }
+      const issueKey = code && Object.hasOwn(issues, code) ? issues[code]! : 'assistantTelegramUnavailable'
       return {
-        error: code && messages[code] ? messages[code] : 'Telegram bridge is unavailable.',
+        error: copy[issueKey],
+        issueKey,
         ...(result.status === 401 || result.status === 403 ? { cancelled: true } : {}),
         ...(result.status === 429 ? { rateLimited: true } : {}),
       }
@@ -39,8 +41,8 @@ export async function telegramBridgeRequest(
     return result.data
   } catch {
     return {
-      error:
-        'Telegram bridge could not be reached. An interrupted reply may already have been sent; check Telegram before retrying.',
+      error: copy.assistantTelegramNetwork,
+      issueKey: 'assistantTelegramNetwork',
     }
   }
 }

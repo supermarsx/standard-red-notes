@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useRef, useState } from 'react'
 import type { WebApplication } from '@/Application/WebApplication'
 import { getAssistantAccountScope } from '@/Assistant/personaSettings'
@@ -5,6 +6,7 @@ import { telegramBridgeRequest } from '@/Assistant/telegramBridge'
 import { confirmDialog } from '@standardnotes/ui-services'
 
 export default function TelegramBridgeSetting({ application }: { application: WebApplication }) {
+  const { t } = useTranslation('settings')
   const [status, setStatus] = useState<Record<string, unknown>>()
   const [pairing, setPairing] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -33,9 +35,9 @@ export default function TelegramBridgeSetting({ application }: { application: We
     if (
       action === 'ack' &&
       !(await confirmDialog({
-        title: 'Clear the Telegram inbox?',
-        text: 'This removes pending messages from this app, not Telegram. Check any uncertain replies in Telegram first.',
-        confirmButtonText: 'Clear inbox',
+        title: t('assistantTelegramClearTitle'),
+        text: t('assistantTelegramClearHelp'),
+        confirmButtonText: t('assistantTelegramClear'),
       }))
     ) {
       setBusy(false)
@@ -72,36 +74,32 @@ export default function TelegramBridgeSetting({ application }: { application: We
   }
   return (
     <div className="mt-3 text-sm">
-      <p className="font-medium">Telegram bridge</p>
-      <p className="text-passive-1 mt-1 text-xs">
-        Connect your private bot chat. Ask the Assistant to read its inbox; outgoing replies require approval. Telegram
-        messages are readable by Telegram and this server. Notes are not automatically sent.
-      </p>
+      <p className="font-medium">{t('assistantTelegramTitle')}</p>
+      <p className="text-passive-1 mt-1 text-xs">{t('assistantTelegramHelp')}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         <button className="border-border rounded border px-2 py-1" disabled={busy} onClick={() => void run('pair')}>
-          Pair bot
+          {t('assistantTelegramPair')}
         </button>
         <button className="border-border rounded border px-2 py-1" disabled={busy} onClick={() => void run('inbox')}>
-          Refresh status
+          {t('assistantPairRefresh')}
         </button>
         <button className="border-border rounded border px-2 py-1" disabled={busy} onClick={() => void run('revoke')}>
-          Disconnect
+          {t('assistantTelegramDisconnect')}
         </button>
         <button
           className="border-border rounded border px-2 py-1"
           disabled={busy || !Array.isArray(status?.messages) || !status.messages.length}
           onClick={() => void run('ack')}
         >
-          Clear inbox
+          {t('assistantTelegramClear')}
         </button>
       </div>
       {pairing && (
         <div className="mt-2">
-          <p className="text-passive-1 text-xs">
-            Send this command to your server’s configured bot within ten minutes:
-          </p>
+          <p className="text-passive-1 text-xs">{t('assistantTelegramCommandHelp')}</p>
           <input
-            aria-label="Telegram pairing command"
+            aria-label={t('assistantTelegramCommand')}
+            dir="ltr"
             readOnly
             value={pairing}
             onFocus={(event) => event.target.select()}
@@ -111,16 +109,18 @@ export default function TelegramBridgeSetting({ application }: { application: We
       )}
       {typeof status?.error === 'string' ? (
         <p role="alert" className="text-danger mt-1 text-xs">
-          {status.error}
+          {typeof status.issueKey === 'string' ? t(status.issueKey, { defaultValue: status.error }) : status.error}
         </p>
       ) : (
         status && (
           <p className="text-passive-1 mt-1 text-xs">
-            {status.linked
-              ? 'Connected'
-              : status.configured
-                ? 'Not paired'
-                : 'Ask your administrator to configure the Telegram bot.'}
+            {t(
+              status.linked
+                ? 'connected'
+                : status.configured
+                  ? 'assistantTelegramUnpaired'
+                  : 'assistantTelegramConfigure',
+            )}
           </p>
         )
       )}
