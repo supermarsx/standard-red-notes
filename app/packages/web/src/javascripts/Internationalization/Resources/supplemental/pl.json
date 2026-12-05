@@ -1626,6 +1626,8 @@
     "noteTypePickerExportLossy": "Konwersja do Markdown lub zwykłego tekstu może usunąć formatowanie. Sprawdź podgląd przed zapisaniem."
   },
   "files": {
+    "dropFilesUpload": "Upuść pliki, aby je przesłać",
+    "dropFilesLinkNote": "Upuść pliki, aby je przesłać i powiązać z bieżącą notatką",
     "searchAttachmentContents": "Wyszukiwanie zawartości plików",
     "attachmentSearchQuery": "Tekst do znalezienia",
     "attachmentSearchScope": "W tym folderze wyszukiwanie plików tekstowych i plików PDF, w tym dostępnego tekstu PDF OCR.",

@@ -1887,6 +1887,8 @@
     "noteTypePickerExportLossy": "Markdown 또는 일반 텍스트로 변환하면 서식이 손실될 수 있습니다. 저장하기 전에 미리보기를 확인하세요."
   },
   "files": {
+    "dropFilesUpload": "파일을 놓아 업로드하세요",
+    "dropFilesLinkNote": "파일을 놓아 업로드하고 현재 노트에 연결하세요",
     "searchAttachmentContents": "검색 파일 콘텐츠",
     "attachmentSearchQuery": "찾기 위한 글",
     "attachmentSearchScope": "이 폴더에서 텍스트 파일 및 PDF를 검색, 사용할 수 있는 PDF OCR 텍스트를 포함합니다.",

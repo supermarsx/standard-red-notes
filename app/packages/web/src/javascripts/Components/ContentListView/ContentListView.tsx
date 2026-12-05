@@ -128,7 +128,7 @@ const ContentListView = forwardRef<HTMLDivElement, Props>(
 
       if (target && shouldAddDropTarget) {
         addDragTarget(target, {
-          tooltipText: t('dropFilesToUpload', { title: currentTag?.title ?? '' }),
+          getTooltipText: (translate) => translate('notes:dropFilesToUpload', { title: currentTag?.title ?? '' }),
           callback: fileDropCallback,
         })
       }
@@ -145,7 +145,6 @@ const ContentListView = forwardRef<HTMLDivElement, Props>(
       navigationController.selected,
       removeDragTarget,
       innerRef,
-      t,
     ])
 
     const icon = selectedTag?.iconString

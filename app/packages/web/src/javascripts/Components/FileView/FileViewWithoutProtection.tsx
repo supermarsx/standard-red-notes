@@ -79,7 +79,7 @@ const FileViewWithoutProtection = ({ application, file }: FileViewProps) => {
 
     if (target) {
       addDragTarget(target, {
-        tooltipText: t('dropToUploadTooltip'),
+        getTooltipText: (translate) => translate('dropToUploadTooltip'),
         async callback(uploadedFile) {
           await application.linkingController.linkItems(uploadedFile, file)
         },
@@ -91,7 +91,7 @@ const FileViewWithoutProtection = ({ application, file }: FileViewProps) => {
         removeDragTarget(target)
       }
     }
-  }, [addDragTarget, file, removeDragTarget, application.linkingController, t])
+  }, [addDragTarget, file, removeDragTarget, application.linkingController])
 
   return (
     <div className="sn-component section editor" aria-label={t('fileAriaLabel')} ref={fileDragTargetRef}>

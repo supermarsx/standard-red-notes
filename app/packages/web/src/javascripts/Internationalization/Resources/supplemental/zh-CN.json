@@ -1887,6 +1887,8 @@
     "noteTypePickerExportLossy": "转换为 Markdown 或纯文本可能丢失格式。请在保存前查看预览。"
   },
   "files": {
+    "dropFilesUpload": "拖放文件以上传",
+    "dropFilesLinkNote": "拖放文件以上传并关联到当前笔记",
     "searchAttachmentContents": "搜索文件内容",
     "attachmentSearchQuery": "文本 要找到",
     "attachmentSearchScope": "在此文件夹中搜索文本文件和PDF文件,包括可用的PDF OCR文本。",

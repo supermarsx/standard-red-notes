@@ -9,9 +9,11 @@ import Portal from './Portal/Portal'
 import { ElementIds } from '@/Constants/ElementIDs'
 import { DirectoryEntryLike, flattenDirectoryEntries } from '@/Utils/DirectoryUpload'
 import { uploadFilesWithFolderStructure } from '@/Utils/FolderUpload'
+import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
 
 type FileDragTargetCommonData = {
-  tooltipText: string
+  getTooltipText: (t: TFunction<['files', 'notes']>) => string
   note?: SNNote
 }
 
@@ -57,9 +59,10 @@ const MemoizedChildren = memo(({ children }: { children: ReactNode }) => {
 })
 
 const FileDragNDropProvider = ({ application, children }: Props) => {
+  const { t } = useTranslation(['files', 'notes'])
   const premiumModal = usePremiumModal()
   const [isDraggingFiles, setIsDraggingFiles] = useState(false)
-  const [tooltipText, setTooltipText] = useState('')
+  const [dragTargetElement, setDragTargetElement] = useState<Element | null>(null)
 
   const fileDragOverlayRef = useRef<HTMLDivElement>(null)
 
@@ -96,7 +99,7 @@ const FileDragNDropProvider = ({ application, children }: Props) => {
 
   const resetState = useCallback(() => {
     setIsDraggingFiles(false)
-    setTooltipText('')
+    setDragTargetElement(null)
     removeOverlayFromElement()
   }, [removeOverlayFromElement])
 
@@ -145,15 +148,9 @@ const FileDragNDropProvider = ({ application, children }: Props) => {
 
       if (event.dataTransfer?.items.length) {
         setIsDraggingFiles(true)
+        setDragTargetElement(closestDragTarget)
         if (closestDragTarget) {
           addOverlayToElement(closestDragTarget)
-          const tooltipText = dragTargets.current.get(closestDragTarget)?.tooltipText
-          if (tooltipText) {
-            setTooltipText(tooltipText)
-          }
-        } else {
-          setTooltipText('')
-          removeOverlayFromElement()
         }
       }
     },
@@ -328,7 +325,8 @@ const FileDragNDropProvider = ({ application, children }: Props) => {
       {isDraggingFiles ? (
         <>
           <div className="z-dropdown-menu border-info bg-default shadow-main pointer-events-none absolute bottom-8 left-1/2 -translate-x-1/2 rounded border-2 px-5 py-3">
-            {tooltipText.length ? tooltipText : 'Drop your files to upload them'}
+            {(dragTargetElement && dragTargets.current.get(dragTargetElement)?.getTooltipText(t)) ||
+              t('dropFilesUpload')}
           </div>
         </>
       ) : null}

@@ -1597,6 +1597,8 @@
     "noteTypePickerExportLossy": "Markdown やプレーンテキストに変換すると書式が失われる場合があります。保存する前にプレビューを確認してください。"
   },
   "files": {
+    "dropFilesUpload": "ファイルをドロップしてアップロード",
+    "dropFilesLinkNote": "ファイルをドロップしてアップロードし、現在のノートにリンク",
     "searchAttachmentContents": "ファイル検索コンテンツ",
     "attachmentSearchQuery": "検索するテキスト",
     "attachmentSearchScope": "このフォルダーでテキストファイルやPDFを検索し、利用可能なPDF OCRテキストを含む。",

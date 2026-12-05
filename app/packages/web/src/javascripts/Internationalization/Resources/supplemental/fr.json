@@ -1611,6 +1611,8 @@
     "noteTypePickerExportLossy": "La conversion en Markdown ou en texte brut peut entraîner une perte de mise en forme. Vérifiez l’aperçu avant d’enregistrer."
   },
   "files": {
+    "dropFilesUpload": "Déposez les fichiers pour les téléverser",
+    "dropFilesLinkNote": "Déposez les fichiers pour les téléverser et les lier à la note actuelle",
     "searchAttachmentContents": "Recherche de contenu",
     "attachmentSearchQuery": "Texte à trouver",
     "attachmentSearchScope": "Recherchez les fichiers texte et les PDF dans cette dossier, y compris le texte PDF OCR disponible.",

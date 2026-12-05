@@ -1611,6 +1611,8 @@
     "noteTypePickerExportLossy": "La conversione in Markdown o in testo semplice può causare la perdita di formattazione. Controlla l’anteprima prima di salvare."
   },
   "files": {
+    "dropFilesUpload": "Trascina qui i file per caricarli",
+    "dropFilesLinkNote": "Trascina qui i file per caricarli e collegarli alla nota corrente",
     "searchAttachmentContents": "Il contenuto del file di ricerca",
     "attachmentSearchQuery": "Il testo da trovare",
     "attachmentSearchScope": "Cerca file di testo e PDF in questa cartella, compresi i documenti disponibili PDF OCR.",

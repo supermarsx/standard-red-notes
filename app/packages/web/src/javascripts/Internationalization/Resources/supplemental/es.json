@@ -1611,6 +1611,8 @@
     "noteTypePickerExportLossy": "Al convertir a Markdown o texto sin formato se puede perder formato. Revisa la vista previa antes de guardar."
   },
   "files": {
+    "dropFilesUpload": "Suelta los archivos para subirlos",
+    "dropFilesLinkNote": "Suelta los archivos para subirlos y vincularlos a la nota actual",
     "searchAttachmentContents": "Buscar archivos de contenido",
     "attachmentSearchQuery": "Texto para encontrar",
     "attachmentSearchScope": "Buscar archivos de texto y PDF en esta carpeta, incluido el texto OCR de PDF disponible.",

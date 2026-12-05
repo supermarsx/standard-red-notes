@@ -20,10 +20,9 @@ const NoteViewFileDropTarget = ({ note, linkingController, noteViewElement, file
     const target = noteViewElement
 
     if (target) {
-      const tooltipText = 'Drop your files to upload and link them to the current note'
       if (note.noteType === NoteType.Super) {
         addDragTarget(target, {
-          tooltipText,
+          getTooltipText: (t) => t('dropFilesLinkNote'),
           handleFileUpload: (fileOrHandle) => {
             filesController.uploadAndInsertFileToCurrentNote(fileOrHandle)
           },
@@ -31,7 +30,7 @@ const NoteViewFileDropTarget = ({ note, linkingController, noteViewElement, file
         })
       } else {
         addDragTarget(target, {
-          tooltipText,
+          getTooltipText: (t) => t('dropFilesLinkNote'),
           callback: async (uploadedFile) => {
             await linkingController.linkItems(note, uploadedFile)
             void application.changeAndSaveItem.execute(uploadedFile, (mutator) => {

@@ -323,7 +323,7 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
       return
     }
     addDragTarget(target, {
-      tooltipText: t('uploadFiles'),
+      getTooltipText: (translate) => translate('notes:uploadFiles'),
       // No note + no special upload handler → the drop provider performs a plain
       // standalone upload (loose files / recreated folder structure), exactly like
       // the upload button. The stream subscription above refreshes the list.
@@ -332,7 +332,7 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
     return () => {
       removeDragTarget(target)
     }
-  }, [addDragTarget, removeDragTarget, t])
+  }, [addDragTarget, removeDragTarget])
 
   /**
    * The single place sort changes are applied, so every entry point — the sort

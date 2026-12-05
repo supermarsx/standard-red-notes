@@ -1472,6 +1472,8 @@
     "findInNote": "Localizar na nota"
   },
   "files": {
+    "dropFilesUpload": "Solte os arquivos para enviá-los",
+    "dropFilesLinkNote": "Solte os arquivos para enviá-los e vinculá-los à nota atual",
     "searchAttachmentContents": "Conteúdo de arquivo de busca",
     "attachmentSearchQuery": "Texto para encontrar",
     "attachmentSearchScope": "Pesquisar arquivos de texto e PDFs nesta pasta, incluindo o texto disponível PDF OCR.",

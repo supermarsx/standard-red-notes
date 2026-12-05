@@ -1596,6 +1596,8 @@
     "noteTypePickerExportLossy": "Markdown’a veya düz metne dönüştürürken biçimlendirme kaybolabilir. Kaydetmeden önce önizlemeyi inceleyin."
   },
   "files": {
+    "dropFilesUpload": "Yüklemek için dosyaları bırak",
+    "dropFilesLinkNote": "Dosyaları yüklemek ve geçerli nota bağlamak için bırak",
     "searchAttachmentContents": "arama dosyası içeriği",
     "attachmentSearchQuery": "bulmak için yazılar",
     "attachmentSearchScope": "Bu klasörde metin dosyaları ve PDF'leri arama, mevcut PDF OCR metni de dahil olmak üzere.",

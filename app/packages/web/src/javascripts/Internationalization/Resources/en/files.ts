@@ -25,6 +25,8 @@ const files = {
 
   // FileViewWithoutProtection
   dropToUploadTooltip: 'Drop your files to upload and link them to the current file',
+  dropFilesUpload: 'Drop files to upload them',
+  dropFilesLinkNote: 'Drop files to upload and link them to the current note',
   fileAriaLabel: 'File',
   fileReadonly: 'This file is readonly',
   fileInformationPanel: 'File information panel',

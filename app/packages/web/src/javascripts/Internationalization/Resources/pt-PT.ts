@@ -1292,6 +1292,8 @@ const ptPT: LocaleResource = {
     textPreviewReadOnly: 'Pré-visualização só de leitura de {{fileName}}',
     // FileViewWithoutProtection
     dropToUploadTooltip: 'Largue os seus ficheiros para os carregar e associar ao ficheiro atual',
+    dropFilesUpload: 'Largue os ficheiros para os carregar',
+    dropFilesLinkNote: 'Largue os ficheiros para os carregar e associar à nota atual',
     fileAriaLabel: 'Ficheiro',
     fileReadonly: 'Este ficheiro é só de leitura',
     fileInformationPanel: 'Painel de informações do ficheiro',

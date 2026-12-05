@@ -1651,6 +1651,8 @@
     "noteTypePickerExportLossy": "قد تفقد بعض التنسيق عند التحويل إلى Markdown أو نص عادي. راجع المعاينة قبل الحفظ."
   },
   "files": {
+    "dropFilesUpload": "أفلت الملفات لتحميلها",
+    "dropFilesLinkNote": "أفلت الملفات لتحميلها وربطها بالملاحظة الحالية",
     "searchAttachmentContents": "البحث عن الملفات",
     "attachmentSearchQuery": "نص البحث",
     "attachmentSearchScope": "البحث عن ملفات النص و PDFs في هذا المجلد، بما في ذلك النص المتاح PDF OCR.",

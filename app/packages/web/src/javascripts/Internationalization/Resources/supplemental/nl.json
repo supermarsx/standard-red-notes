@@ -1596,6 +1596,8 @@
     "noteTypePickerExportLossy": "Bij conversie naar Markdown of platte tekst kan opmaak verloren gaan. Controleer het voorbeeld voordat je opslaat."
   },
   "files": {
+    "dropFilesUpload": "Zet bestanden neer om ze te uploaden",
+    "dropFilesLinkNote": "Zet bestanden neer om ze te uploaden en aan de huidige notitie te koppelen",
     "searchAttachmentContents": "Zoekbestand inhoud",
     "attachmentSearchQuery": "Tekst om te vinden",
     "attachmentSearchScope": "Zoek tekstbestanden en PDF's in deze map, met inbegrip van de beschikbare PDF OCR-tekst.",

@@ -1596,6 +1596,8 @@
     "noteTypePickerExportLossy": "Beim Konvertieren in Markdown oder Nur-Text können Formatierungen verloren gehen. Prüfen Sie die Vorschau vor dem Speichern."
   },
   "files": {
+    "dropFilesUpload": "Dateien zum Hochladen ablegen",
+    "dropFilesLinkNote": "Dateien zum Hochladen und Verknüpfen mit der aktuellen Notiz ablegen",
     "searchAttachmentContents": "Suchfil Inhalte",
     "attachmentSearchQuery": "Text zu finden",
     "attachmentSearchScope": "Suchtextdateien und PDFs in diesem Ordner, einschließlich verfügbaren PDF OCR Text.",
