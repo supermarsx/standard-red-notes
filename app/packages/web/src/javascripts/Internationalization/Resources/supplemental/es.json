@@ -3641,7 +3641,15 @@
     "appearanceInterfaceScale": "Escala de la interfaz",
     "appearanceScaleHelp": "Cambia el tamaño de menús, pestañas, cuadros de diálogo y espacios. Al {{scale}}, se usa el tamaño de texto normal del navegador.",
     "appearanceScaleReset": "Restablecer al {{scale}}",
-    "appearanceScaleSaveFailed": "Se ha podido previsualizar la escala, pero no guardarla. Inténtalo de nuevo."
+    "appearanceScaleSaveFailed": "Se ha podido previsualizar la escala, pero no guardarla. Inténtalo de nuevo.",
+    "assistantSelectionReview": "Revisión de texto",
+    "assistantSelectionTransforms": "Transformaciones",
+    "assistantSelectionGroups": "Grupos de acciones de IA",
+    "assistantSelectionLanguage": "Escribe un idioma de destino o elige uno de la lista",
+    "assistantSelectionEnterLanguage": "Pulsa Intro para traducir a «{{language}}».",
+    "assistantSelectionNoteUnavailable": "El asistente no tiene acceso a esta nota.",
+    "assistantSelectionUnavailable": "El asistente de IA no está disponible.",
+    "assistantSelectionSendFailed": "No se ha podido enviar el contexto de la nota al asistente."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "una sobrecopa salgada gana sobre el entorno del servidor; 'default' significa que tampoco se establece.",

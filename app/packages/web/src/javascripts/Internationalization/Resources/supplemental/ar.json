@@ -3672,7 +3672,15 @@
     "appearanceInterfaceScale": "مقياس الواجهة",
     "appearanceScaleHelp": "غيّر حجم القوائم وعلامات التبويب ومربعات الحوار والتباعد. عند {{scale}} يستخدم التطبيق حجم النص المعتاد في المتصفح.",
     "appearanceScaleReset": "إعادة الضبط إلى {{scale}}",
-    "appearanceScaleSaveFailed": "تظهر معاينة المقياس، لكن تعذّر حفظه. حاول مرة أخرى."
+    "appearanceScaleSaveFailed": "تظهر معاينة المقياس، لكن تعذّر حفظه. حاول مرة أخرى.",
+    "assistantSelectionReview": "مراجعة النص",
+    "assistantSelectionTransforms": "تحويلات النص",
+    "assistantSelectionGroups": "مجموعات إجراءات الذكاء الاصطناعي",
+    "assistantSelectionLanguage": "أدخل اللغة المطلوبة أو اختر لغة من القائمة أدناه",
+    "assistantSelectionEnterLanguage": "اضغط على Enter للترجمة إلى «{{language}}».",
+    "assistantSelectionNoteUnavailable": "لا يستطيع المساعد الوصول إلى هذه الملاحظة.",
+    "assistantSelectionUnavailable": "مساعد الذكاء الاصطناعي غير متاح.",
+    "assistantSelectionSendFailed": "تعذّر إرسال سياق الملاحظة إلى المساعد."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "الفوز على الرافعة المالية المحفوظة فوق بيئة الخادم؛ \"المعياري\" يعني أنه لا يتم تعيينها.",

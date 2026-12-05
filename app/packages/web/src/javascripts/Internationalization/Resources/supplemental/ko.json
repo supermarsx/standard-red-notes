@@ -4170,7 +4170,15 @@
     "appearanceInterfaceScale": "인터페이스 배율",
     "appearanceScaleHelp": "메뉴, 탭, 대화 상자, 간격의 크기를 조정하세요. {{scale}}에서는 브라우저의 기본 글자 크기를 사용합니다.",
     "appearanceScaleReset": "{{scale}}로 재설정",
-    "appearanceScaleSaveFailed": "배율은 미리 볼 수 있지만 저장하지 못했습니다. 다시 시도하세요."
+    "appearanceScaleSaveFailed": "배율은 미리 볼 수 있지만 저장하지 못했습니다. 다시 시도하세요.",
+    "assistantSelectionReview": "텍스트 검토",
+    "assistantSelectionTransforms": "변환",
+    "assistantSelectionGroups": "AI 작업 그룹",
+    "assistantSelectionLanguage": "번역할 언어를 입력하거나 아래에서 선택하세요",
+    "assistantSelectionEnterLanguage": "Enter 키를 누르면 다음 언어로 번역합니다: {{language}}",
+    "assistantSelectionNoteUnavailable": "어시스턴트가 이 노트에 접근할 수 없습니다.",
+    "assistantSelectionUnavailable": "AI 어시스턴트를 사용할 수 없습니다.",
+    "assistantSelectionSendFailed": "노트의 문맥을 어시스턴트에 보내지 못했습니다."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "저장된 오버리드가 서버 환경을 넘어서고 ‘기본’은 설정되지 않는다는 것을 의미합니다.",

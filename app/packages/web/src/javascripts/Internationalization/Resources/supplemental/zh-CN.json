@@ -4170,7 +4170,15 @@
     "appearanceInterfaceScale": "界面缩放",
     "appearanceScaleHelp": "调整菜单、选项卡、对话框和间距的大小。设为 {{scale}} 时，应用使用浏览器的正常文字大小。",
     "appearanceScaleReset": "重置为 {{scale}}",
-    "appearanceScaleSaveFailed": "可以预览缩放效果，但保存失败。请重试。"
+    "appearanceScaleSaveFailed": "可以预览缩放效果，但保存失败。请重试。",
+    "assistantSelectionReview": "文本审校",
+    "assistantSelectionTransforms": "文本转换",
+    "assistantSelectionGroups": "AI 操作分组",
+    "assistantSelectionLanguage": "输入目标语言，或从下方选择",
+    "assistantSelectionEnterLanguage": "按 Enter 键翻译为“{{language}}”。",
+    "assistantSelectionNoteUnavailable": "助手无法访问此笔记。",
+    "assistantSelectionUnavailable": "AI 助手不可用。",
+    "assistantSelectionSendFailed": "无法将笔记的上下文发送给助手。"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "保存的超级胜利超过服务器环境;“默认”意味着也不设置。",

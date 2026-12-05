@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Translation, useTranslation } from 'react-i18next'
 import type { WebApplication } from '@/Application/WebApplication'
 import { getSelectionActions, getSelectionAIAvailability } from '@/Assistant/selectionActions'
 import { useSelectionActionRunner } from '@/Assistant/useSelectionActionRunner'
@@ -26,7 +26,7 @@ export default function EditorContextResearchActions({
   const actions = getSelectionActions(application).filter((action) => action.enabled)
   const ask = actions.find((action) => action.id === 'ask' && action.freeform)
   const quickActions = actions.filter((action) => action.id === 'explain' || action.id === 'summarize')
-  const available = getSelectionAIAvailability(application)
+  const available = getSelectionAIAvailability(application, (key) => t(`settings:${key}`))
   const accountUuid = application.sessions.getUser()?.uuid
   const authorized = () => {
     const note = application.items.findItem(noteUuid)
@@ -39,7 +39,9 @@ export default function EditorContextResearchActions({
     )
   }
 
-  if (!authorized()) return null
+  if (!authorized()) {
+    return null
+  }
 
   return (
     <>
@@ -51,7 +53,7 @@ export default function EditorContextResearchActions({
           title={available.reason}
           onClick={() => {
             close()
-            showDialog(t('contextAskAI'), (dismiss) => (
+            showDialog(<Translation ns="editor">{(translate) => translate('contextAskAI')}</Translation>, (dismiss) => (
               <AskSelectionForm
                 submit={(instruction) => {
                   if (authorized() && run(ask, text, 'selection', { customInstruction: instruction })) {
@@ -72,7 +74,9 @@ export default function EditorContextResearchActions({
           disabled={!available.available}
           title={available.reason}
           onClick={() => {
-            if (authorized()) run(action, text, 'selection')
+            if (authorized()) {
+              run(action, text, 'selection')
+            }
             close()
           }}
         >
@@ -105,7 +109,9 @@ function AskSelectionForm({ submit }: { submit: (instruction: string) => void })
       className="flex w-full min-w-0 flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault()
-        if (instruction.trim()) submit(instruction.trim())
+        if (instruction.trim()) {
+          submit(instruction.trim())
+        }
       }}
     >
       <label className="flex flex-col gap-2 text-sm">

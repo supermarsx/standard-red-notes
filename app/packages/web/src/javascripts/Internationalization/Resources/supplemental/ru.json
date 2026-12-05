@@ -4214,7 +4214,15 @@
     "appearanceInterfaceScale": "Масштаб интерфейса",
     "appearanceScaleHelp": "Измените размер меню, вкладок, диалогов и интервалов. При {{scale}} приложение использует обычный размер текста браузера.",
     "appearanceScaleReset": "Сбросить до {{scale}}",
-    "appearanceScaleSaveFailed": "Предпросмотр масштаба доступен, но сохранить настройку не удалось. Попробуйте ещё раз."
+    "appearanceScaleSaveFailed": "Предпросмотр масштаба доступен, но сохранить настройку не удалось. Попробуйте ещё раз.",
+    "assistantSelectionReview": "Редактирование текста",
+    "assistantSelectionTransforms": "Преобразования",
+    "assistantSelectionGroups": "Группы действий ИИ",
+    "assistantSelectionLanguage": "Введите язык перевода или выберите его из списка",
+    "assistantSelectionEnterLanguage": "Нажмите Enter, чтобы перевести на указанный язык ({{language}}).",
+    "assistantSelectionNoteUnavailable": "У ассистента нет доступа к этой заметке.",
+    "assistantSelectionUnavailable": "ИИ-ассистент недоступен.",
+    "assistantSelectionSendFailed": "Не удалось передать контекст заметки ассистенту."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "сбереженный переход выигрывает над серверной средой; «дефальт» означает, что не установлен.",

@@ -3660,7 +3660,15 @@
     "appearanceInterfaceScale": "Skala interfejsu",
     "appearanceScaleHelp": "Zmień rozmiar menu, kart, okien dialogowych i odstępów. Przy {{scale}} aplikacja stosuje normalny rozmiar tekstu przeglądarki.",
     "appearanceScaleReset": "Przywróć {{scale}}",
-    "appearanceScaleSaveFailed": "Podgląd skali jest widoczny, ale nie udało się jej zapisać. Spróbuj ponownie."
+    "appearanceScaleSaveFailed": "Podgląd skali jest widoczny, ale nie udało się jej zapisać. Spróbuj ponownie.",
+    "assistantSelectionReview": "Redakcja tekstu",
+    "assistantSelectionTransforms": "Przekształcenia",
+    "assistantSelectionGroups": "Grupy działań AI",
+    "assistantSelectionLanguage": "Wpisz język docelowy lub wybierz go z listy",
+    "assistantSelectionEnterLanguage": "Naciśnij Enter, aby przetłumaczyć na podany język ({{language}}).",
+    "assistantSelectionNoteUnavailable": "Asystent nie ma dostępu do tej notatki.",
+    "assistantSelectionUnavailable": "Asystent AI jest niedostępny.",
+    "assistantSelectionSendFailed": "Nie udało się wysłać kontekstu notatki do asystenta."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "przechowywany przełom wygrywa nad środowiskiem serwera; „default” oznacza, że nie jest ustawiony.",

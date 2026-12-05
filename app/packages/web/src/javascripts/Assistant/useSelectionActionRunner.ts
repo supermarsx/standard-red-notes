@@ -3,26 +3,29 @@ import { addToast, ToastType } from '@standardnotes/toast'
 import { AppPaneId } from '@/Components/Panes/AppPaneMetadata'
 import { useResponsiveAppPane } from '@/Components/Panes/ResponsivePaneProvider'
 import { useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { buildTranslateInstruction, getSelectionAIAvailability, type SelectionAction } from './selectionActions'
 import { publishAssistantDirective } from './assistantDirectives'
 
 export type SelectionActionInput = { customInstruction?: string; language?: string }
 
 export function useSelectionActionRunner(application: WebApplication, noteUuid?: string) {
+  const { i18n } = useTranslation('settings')
   const { presentPane } = useResponsiveAppPane()
   return useCallback(
     (action: SelectionAction, text: string, contextKind: 'selection' | 'note', extra?: SelectionActionInput) => {
+      const t = (key: string) => i18n.t(key, { ns: 'settings' })
       const sourceNote = noteUuid ? application.items.findItem(noteUuid) : undefined
       if (!sourceNote || sourceNote.trashed || sourceNote.locked || !application.isAuthorizedToRenderItem(sourceNote)) {
-        addToast({ type: ToastType.Error, message: 'This note is not available to the Assistant.' })
+        addToast({ type: ToastType.Error, message: t('assistantSelectionNoteUnavailable') })
         return false
       }
       if (!text.trim()) {
         return false
       }
-      const avail = getSelectionAIAvailability(application)
+      const avail = getSelectionAIAvailability(application, t)
       if (!avail.available) {
-        addToast({ type: ToastType.Error, message: avail.reason ?? 'The AI assistant is not available.' })
+        addToast({ type: ToastType.Error, message: avail.reason ?? t('assistantSelectionUnavailable') })
         return false
       }
       let instruction: string
@@ -55,10 +58,10 @@ export function useSelectionActionRunner(application: WebApplication, noteUuid?:
         contextKind,
       })
       if (!published) {
-        addToast({ type: ToastType.Error, message: 'The note context could not be sent to the Assistant.' })
+        addToast({ type: ToastType.Error, message: t('assistantSelectionSendFailed') })
       }
       return published
     },
-    [application, noteUuid, presentPane],
+    [application, noteUuid, presentPane, i18n],
   )
 }

@@ -3641,7 +3641,15 @@
     "appearanceInterfaceScale": "Scala dell’interfaccia",
     "appearanceScaleHelp": "Ridimensiona menu, schede, finestre di dialogo e spaziatura. Al {{scale}}, l’app usa la dimensione normale del testo del browser.",
     "appearanceScaleReset": "Ripristina al {{scale}}",
-    "appearanceScaleSaveFailed": "L’anteprima della scala è visibile, ma non è stato possibile salvarla. Riprova."
+    "appearanceScaleSaveFailed": "L’anteprima della scala è visibile, ma non è stato possibile salvarla. Riprova.",
+    "assistantSelectionReview": "Revisione del testo",
+    "assistantSelectionTransforms": "Trasformazioni",
+    "assistantSelectionGroups": "Gruppi di azioni IA",
+    "assistantSelectionLanguage": "Digita la lingua di destinazione o scegline una dall’elenco",
+    "assistantSelectionEnterLanguage": "Premi Invio per tradurre in «{{language}}».",
+    "assistantSelectionNoteUnavailable": "L’assistente non ha accesso a questa nota.",
+    "assistantSelectionUnavailable": "L’assistente IA non è disponibile.",
+    "assistantSelectionSendFailed": "Impossibile inviare il contesto della nota all’assistente."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "un'eccellenza salata vince sopra l'ambiente server; 'default' significa che non viene nemmeno impostato.",

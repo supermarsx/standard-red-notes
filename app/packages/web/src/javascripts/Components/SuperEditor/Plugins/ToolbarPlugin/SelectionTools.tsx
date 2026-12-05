@@ -1,4 +1,5 @@
-import { FunctionComponent, useCallback, useEffect, useRef, useState } from 'react'
+import { FunctionComponent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { $getRoot, LexicalEditor } from 'lexical'
 import { ApplicationEvent } from '@standardnotes/snjs'
 import { classNames } from '@standardnotes/utils'
@@ -11,7 +12,8 @@ import {
   SelectionAction,
   SelectionActionGroup,
 } from '@/Assistant/selectionActions'
-import { filterLanguages } from '@/Assistant/languages'
+import { COMMON_LANGUAGE_OPTIONS } from '@/Assistant/languages'
+import { presentSelectionAction } from '@/Assistant/selectionActionPresentation'
 import { useSelectionActionRunner, type SelectionActionInput } from '@/Assistant/useSelectionActionRunner'
 import { captureSelectionSnapshot } from './SelectionReplacement'
 import { superEditorPortalTarget } from '../../ownSuperEditorElements'
@@ -41,14 +43,16 @@ const ActionButton: FunctionComponent<{
    */
   editor: LexicalEditor
 }> = ({ action, disabledBase, unavailableReason, busy, run, editor }) => {
+  const { t } = useTranslation('settings')
+  const { label } = presentSelectionAction(action, (key, values) => t(key, values))
   const ref = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [askText, setAskText] = useState('')
   const [languageQuery, setLanguageQuery] = useState('')
 
-  const isBusy = busy === action.label
+  const isBusy = busy === action.id
   const disabled = disabledBase || busy !== null
-  const title = unavailableReason ?? (isBusy ? `${action.label}…` : action.label)
+  const title = unavailableReason ?? (isBusy ? `${label}…` : label)
   const opensPopover = action.freeform || action.needsLanguage
 
   const button = (
@@ -58,7 +62,7 @@ const ActionButton: FunctionComponent<{
       className={classNames(BTN, open && 'bg-passive-3')}
       disabled={disabled}
       title={title}
-      aria-label={action.label}
+      aria-label={label}
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => (opensPopover ? setOpen((value) => !value) : void run(action))}
     >
@@ -67,7 +71,7 @@ const ActionButton: FunctionComponent<{
         size="custom"
         className="super-toolbar-icon shrink-0 !text-current"
       />
-      <span className="text-xs font-medium whitespace-nowrap">{action.label}</span>
+      <span className="text-xs font-medium whitespace-nowrap">{label}</span>
     </button>
   )
 
@@ -79,7 +83,7 @@ const ActionButton: FunctionComponent<{
     <>
       {button}
       <Popover
-        title={action.label}
+        title={label}
         anchorElement={ref}
         open={open}
         togglePopover={() => setOpen(!open)}
@@ -98,7 +102,8 @@ const ActionButton: FunctionComponent<{
               className="border-border bg-default text-text focus:border-info w-full resize-none rounded border px-2 py-1 text-sm outline-none"
               rows={2}
               autoFocus
-              placeholder="Ask the AI about the selection…"
+              aria-label={t('editor:contextAskAIQuestion')}
+              placeholder={t('editor:contextAskAIQuestion')}
               value={askText}
               onChange={(event) => setAskText(event.target.value)}
               onKeyDown={(event) => {
@@ -120,7 +125,7 @@ const ActionButton: FunctionComponent<{
               }
               disabled={!askText.trim() || busy !== null}
             >
-              {isBusy ? 'Working…' : 'Ask AI'}
+              {isBusy ? t('editor:assistantWorking') : t('editor:contextAskAISubmit')}
             </button>
           </div>
         ) : (
@@ -129,7 +134,8 @@ const ActionButton: FunctionComponent<{
               className="border-border bg-default text-text focus:border-info w-full rounded border px-2 py-1 text-sm outline-none"
               type="text"
               autoFocus
-              placeholder="Language (type any, or pick below)…"
+              aria-label={t('assistantSelectionLanguage')}
+              placeholder={t('assistantSelectionLanguage')}
               value={languageQuery}
               onChange={(event) => setLanguageQuery(event.target.value)}
               onKeyDown={(event) => {
@@ -141,28 +147,16 @@ const ActionButton: FunctionComponent<{
                 }
               }}
             />
-            <div className="max-h-40 overflow-y-auto">
-              {filterLanguages(languageQuery).map((language) => (
-                <button
-                  key={language}
-                  className="text-text hover:bg-contrast flex w-full items-center rounded px-2 py-1 text-left text-sm disabled:opacity-50"
-                  onClick={() =>
-                    void run(action, { language }).then(() => {
-                      setOpen(false)
-                      setLanguageQuery('')
-                    })
-                  }
-                  disabled={busy !== null}
-                >
-                  {language}
-                </button>
-              ))}
-              {filterLanguages(languageQuery).length === 0 && (
-                <div className="text-passive-1 px-2 py-1 text-xs">
-                  Press Enter to translate into “{languageQuery.trim()}”.
-                </div>
-              )}
-            </div>
+            <LanguageOptions
+              query={languageQuery}
+              disabled={busy !== null}
+              select={(language) =>
+                void run(action, { language }).then(() => {
+                  setOpen(false)
+                  setLanguageQuery('')
+                })
+              }
+            />
           </div>
         )}
       </Popover>
@@ -170,11 +164,54 @@ const ActionButton: FunctionComponent<{
   )
 }
 
+function LanguageOptions({
+  query,
+  disabled,
+  select,
+}: {
+  query: string
+  disabled: boolean
+  select: (language: string) => void
+}) {
+  const { t, i18n } = useTranslation('settings')
+  const locale = i18n.resolvedLanguage
+  const options = useMemo(() => {
+    const names = new Intl.DisplayNames(locale, { type: 'language' })
+    return COMMON_LANGUAGE_OPTIONS.map(([code, value]) => ({ code, value, label: names.of(code) ?? value })).sort(
+      (a, b) => a.label.localeCompare(b.label, locale),
+    )
+  }, [locale])
+  const filter = query.trim().toLocaleLowerCase(locale)
+  const matches = options.filter(({ code, value, label }) =>
+    [label, value, code].some((name) => name.toLocaleLowerCase(locale).includes(filter)),
+  )
+  return (
+    <div className="max-h-40 overflow-y-auto">
+      {matches.map(({ code, value, label }) => (
+        <button
+          key={code}
+          type="button"
+          className="text-text hover:bg-contrast flex w-full items-center rounded px-2 py-1 text-start text-sm disabled:opacity-50"
+          onClick={() => select(value)}
+          disabled={disabled}
+        >
+          {label}
+        </button>
+      ))}
+      {matches.length === 0 && (
+        <div className="text-passive-1 px-2 py-1 text-xs">
+          {t('assistantSelectionEnterLanguage', { language: query.trim() })}
+        </div>
+      )}
+    </div>
+  )
+}
+
 const ACTION_GROUPS: { id: SelectionActionGroup; label: string; icon: string }[] = [
-  { id: 'text-review', label: 'Text review', icon: 'pencil-filled' },
-  { id: 'transforms', label: 'Transforms', icon: 'arrows-sort-down' },
-  { id: 'assistant', label: 'Assistant', icon: 'assistant' },
-  { id: 'checklists', label: 'Checklist', icon: 'list-check' },
+  { id: 'text-review', label: 'assistantSelectionReview', icon: 'pencil-filled' },
+  { id: 'transforms', label: 'assistantSelectionTransforms', icon: 'arrows-sort-down' },
+  { id: 'assistant', label: 'assistant', icon: 'assistant' },
+  { id: 'checklists', label: 'editor:ribbonGroup_checklist', icon: 'list-check' },
 ]
 
 const SelectionTools: FunctionComponent<{ editor: LexicalEditor; hasSelection: boolean; noteUuid?: string }> = ({
@@ -182,6 +219,8 @@ const SelectionTools: FunctionComponent<{ editor: LexicalEditor; hasSelection: b
   hasSelection,
   noteUuid,
 }) => {
+  const { t } = useTranslation('settings')
+  const groupId = useId()
   const application = useApplication()
   const runSelectionAction = useSelectionActionRunner(application, noteUuid)
   const busy = null
@@ -200,7 +239,7 @@ const SelectionTools: FunctionComponent<{ editor: LexicalEditor; hasSelection: b
   const actions = getSelectionActions(application).filter((action) => action.enabled)
   const visibleActions = actions.filter((action) => action.group === activeGroup)
   // Computed each render (cheap) so the greyed-out state tracks sign-in changes.
-  const availability = getSelectionAIAvailability(application)
+  const availability = getSelectionAIAvailability(application, (key) => t(key))
 
   const run = useCallback(
     async (action: SelectionAction, extra?: RunExtra) => {
@@ -215,15 +254,20 @@ const SelectionTools: FunctionComponent<{ editor: LexicalEditor; hasSelection: b
   const disabledBase = (!hasSelection && !noteUuid) || !availability.available
 
   return (
-    <div className="text-text flex h-full min-w-max items-stretch gap-1.5" aria-label="AI selection tools">
+    <div
+      className="text-text flex h-full min-w-max items-stretch gap-1.5"
+      role="group"
+      aria-label={t('assistantActionsTitle')}
+    >
       <div
         className="border-border grid grid-cols-2 content-center gap-0.5 border-r pr-1.5"
         role="tablist"
-        aria-label="AI action groups"
+        aria-label={t('assistantSelectionGroups')}
       >
         {ACTION_GROUPS.map((group) => (
           <button
             key={group.id}
+            id={`${groupId}-${group.id}`}
             type="button"
             role="tab"
             aria-selected={activeGroup === group.id}
@@ -237,14 +281,14 @@ const SelectionTools: FunctionComponent<{ editor: LexicalEditor; hasSelection: b
             onClick={() => setActiveGroup(group.id)}
           >
             <Icon type={group.icon} size="custom" className="super-toolbar-icon shrink-0 !text-current" />
-            {group.label}
+            {t(group.label)}
           </button>
         ))}
       </div>
       <div
         className="grid auto-cols-max grid-flow-col grid-rows-3 items-center gap-0.5"
         role="tabpanel"
-        aria-label={`${activeGroup} actions`}
+        aria-labelledby={`${groupId}-${activeGroup}`}
       >
         {visibleActions.map((action) => (
           <ActionButton

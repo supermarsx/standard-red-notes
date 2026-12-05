@@ -3622,7 +3622,15 @@
     "appearanceInterfaceScale": "Oberflächenskalierung",
     "appearanceScaleHelp": "Ändern Sie die Größe von Menüs, Registerkarten, Dialogen und Abständen. Bei {{scale}} gilt die normale Textgröße des Browsers.",
     "appearanceScaleReset": "Auf {{scale}} zurücksetzen",
-    "appearanceScaleSaveFailed": "Die Skalierung wird als Vorschau angezeigt, konnte aber nicht gespeichert werden. Versuchen Sie es erneut."
+    "appearanceScaleSaveFailed": "Die Skalierung wird als Vorschau angezeigt, konnte aber nicht gespeichert werden. Versuchen Sie es erneut.",
+    "assistantSelectionReview": "Textprüfung",
+    "assistantSelectionTransforms": "Umformungen",
+    "assistantSelectionGroups": "KI-Aktionsgruppen",
+    "assistantSelectionLanguage": "Zielsprache eingeben oder unten auswählen",
+    "assistantSelectionEnterLanguage": "Eingabetaste drücken, um in die Sprache „{{language}}“ zu übersetzen.",
+    "assistantSelectionNoteUnavailable": "Der Assistent hat keinen Zugriff auf diese Notiz.",
+    "assistantSelectionUnavailable": "Der KI-Assistent ist nicht verfügbar.",
+    "assistantSelectionSendFailed": "Der Kontext der Notiz konnte nicht an den Assistenten gesendet werden."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "eine gesparte Überride gewinnt über die Serverumgebung; 'Default' bedeutet auch nicht eingestellt.",

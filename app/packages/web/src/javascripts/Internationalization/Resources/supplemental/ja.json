@@ -3625,7 +3625,15 @@
     "appearanceInterfaceScale": "画面表示の倍率",
     "appearanceScaleHelp": "メニュー、タブ、ダイアログ、余白の大きさを変更します。{{scale}} ではブラウザーの通常の文字サイズを使用します。",
     "appearanceScaleReset": "{{scale}} に戻す",
-    "appearanceScaleSaveFailed": "倍率はプレビューされていますが、保存できませんでした。もう一度お試しください。"
+    "appearanceScaleSaveFailed": "倍率はプレビューされていますが、保存できませんでした。もう一度お試しください。",
+    "assistantSelectionReview": "文章の見直し",
+    "assistantSelectionTransforms": "変換",
+    "assistantSelectionGroups": "AI アクションのグループ",
+    "assistantSelectionLanguage": "翻訳先の言語を入力するか、下の一覧から選択",
+    "assistantSelectionEnterLanguage": "Enter キーを押すと「{{language}}」に翻訳します。",
+    "assistantSelectionNoteUnavailable": "アシスタントはこのノートにアクセスできません。",
+    "assistantSelectionUnavailable": "AI アシスタントを利用できません。",
+    "assistantSelectionSendFailed": "ノートのコンテキストをアシスタントに送信できませんでした。"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "保存されたオーバーラインはサーバー環境を上回る; 「デフォルト」は設定されていないことを意味します。",

@@ -3641,7 +3641,15 @@
     "appearanceInterfaceScale": "Échelle de l’interface",
     "appearanceScaleHelp": "Redimensionnez les menus, les onglets, les boîtes de dialogue et les espacements. À {{scale}}, l’application utilise la taille de texte normale du navigateur.",
     "appearanceScaleReset": "Rétablir à {{scale}}",
-    "appearanceScaleSaveFailed": "L’aperçu de l’échelle est affiché, mais l’enregistrement a échoué. Réessayez."
+    "appearanceScaleSaveFailed": "L’aperçu de l’échelle est affiché, mais l’enregistrement a échoué. Réessayez.",
+    "assistantSelectionReview": "Révision du texte",
+    "assistantSelectionTransforms": "Transformations",
+    "assistantSelectionGroups": "Groupes d’actions de l’IA",
+    "assistantSelectionLanguage": "Saisissez une langue cible ou choisissez-en une ci-dessous",
+    "assistantSelectionEnterLanguage": "Appuyez sur Entrée pour traduire en « {{language}} ».",
+    "assistantSelectionNoteUnavailable": "L’assistant n’a pas accès à cette note.",
+    "assistantSelectionUnavailable": "L’assistant IA est indisponible.",
+    "assistantSelectionSendFailed": "Impossible d’envoyer le contexte de la note à l’assistant."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "un surride sauvé gagne sur l'environnement du serveur; \"defaut\" signifie que ne sera pas non plus définie.",

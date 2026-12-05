@@ -3622,7 +3622,15 @@
     "appearanceInterfaceScale": "Interfaceschaal",
     "appearanceScaleHelp": "Pas de grootte aan van menu’s, tabbladen, dialoogvensters en tussenruimten. Bij {{scale}} gebruikt de app de normale tekstgrootte van de browser.",
     "appearanceScaleReset": "Terugzetten naar {{scale}}",
-    "appearanceScaleSaveFailed": "Het schaalvoorbeeld is zichtbaar, maar de instelling kon niet worden opgeslagen. Probeer het opnieuw."
+    "appearanceScaleSaveFailed": "Het schaalvoorbeeld is zichtbaar, maar de instelling kon niet worden opgeslagen. Probeer het opnieuw.",
+    "assistantSelectionReview": "Tekstrevisie",
+    "assistantSelectionTransforms": "Bewerkingen",
+    "assistantSelectionGroups": "Groepen met AI-acties",
+    "assistantSelectionLanguage": "Typ een doeltaal of kies er hieronder een",
+    "assistantSelectionEnterLanguage": "Druk op Enter om naar ‘{{language}}’ te vertalen.",
+    "assistantSelectionNoteUnavailable": "De assistent heeft geen toegang tot deze notitie.",
+    "assistantSelectionUnavailable": "De AI-assistent is niet beschikbaar.",
+    "assistantSelectionSendFailed": "De context van de notitie kon niet naar de assistent worden verzonden."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "een opgeslagen overlijden over de serveromgeving; 'default' betekent ook niet ingesteld.",

@@ -1,5 +1,7 @@
 /** @jest-environment jsdom */
-import { act } from 'react'
+import { act, type ReactNode } from 'react'
+import { addToast } from '@standardnotes/toast'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { createRoot, Root } from 'react-dom/client'
 import { PrefKey } from '@standardnotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
@@ -25,7 +27,10 @@ jest.mock('@/Components/Icon/Icon', () => ({
   default: ({ type }: { type: string }) => <span data-icon={type} />,
   isIconEmoji: () => false,
 }))
-jest.mock('@/Components/Popover/Popover', () => ({ __esModule: true, default: () => null }))
+jest.mock('@/Components/Popover/Popover', () => ({
+  __esModule: true,
+  default: ({ open, children }: { open: boolean; children: ReactNode }) => (open ? children : null),
+}))
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -45,7 +50,9 @@ describe('SelectionTools AI action subtabs', () => {
   let container: HTMLElement
   let root: Root
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
     application.getPreference.mockImplementation((key: PrefKey, fallback: unknown) => {
       return key === PrefKey.AssistantConnectionMode ? 'proxy' : fallback
     })
@@ -93,7 +100,7 @@ describe('SelectionTools AI action subtabs', () => {
       'list-check',
     ])
     expect(tabs[0].getAttribute('aria-selected')).toBe('true')
-    expect(actionLabels()).toEqual(['Refine', 'Expand', 'Summarize'])
+    expect(actionLabels()).toEqual(['Refine text', 'Expand', 'Summarize with AI'])
   })
 
   it('switches to transforms and assistant directives without mixing groups', () => {
@@ -101,10 +108,10 @@ describe('SelectionTools AI action subtabs', () => {
     expect(actionLabels()).toEqual(['Translate…', 'Organize'])
 
     selectTab('Assistant')
-    expect(actionLabels()).toEqual(['Ask AI…', 'Explain in-depth'])
+    expect(actionLabels()).toEqual(['Ask AI…', 'Explain with AI'])
   })
   it('routes replacement and checklist actions into chat without changing editor text', async () => {
-    const refine = container.querySelector<HTMLButtonElement>('[aria-label="Refine"]')!
+    const refine = container.querySelector<HTMLButtonElement>('[aria-label="Refine text"]')!
     await act(async () => refine.click())
     expect(publishAssistantDirective).toHaveBeenCalledWith(
       expect.objectContaining({ noteUuid: 'note-1', selectedText: 'exact selection', contextKind: 'selection' }),
@@ -114,6 +121,75 @@ describe('SelectionTools AI action subtabs', () => {
     await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Categorize items"]')!.click())
     expect(publishAssistantDirective).toHaveBeenLastCalledWith(
       expect.objectContaining({ instruction: expect.stringContaining('categories') }),
+    )
+  })
+
+  it('relabels an open language picker and keeps the selected language and custom instructions canonical', async () => {
+    application.getPreference.mockImplementation((key, fallback) => {
+      if (key === PrefKey.AssistantSelectionActions) {
+        return JSON.stringify({
+          overrides: { translate: { prompt: 'MY TRANSLATION: {language}' } },
+          custom: [{ id: 'custom:my-action', label: 'My own label', prompt: 'Keep my instruction.' }],
+        })
+      }
+      return key === PrefKey.AssistantConnectionMode ? 'proxy' : fallback
+    })
+    selectTab('Transforms')
+    const button = (label: string) =>
+      Array.from(container.querySelectorAll('button')).find((b) => b.textContent === label)!
+    await act(async () => button('Translate…').click())
+    const input = container.querySelector('input')!
+    const typeLanguage = (value: string) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    await act(async () => typeLanguage('fr'))
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.querySelector('[aria-selected="true"]')?.textContent).toBe('Transformações')
+    expect(container.querySelector('input')).toBe(input)
+    expect(input.value).toBe('fr')
+    expect(input.placeholder).toBe('Introduza o idioma de destino ou escolha um da lista')
+    const french = new Intl.DisplayNames('pt-PT', { type: 'language' }).of('fr')!
+    await act(async () => button(french).click())
+    expect(publishAssistantDirective).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        instruction: expect.stringContaining('MY TRANSLATION: French'),
+      }),
+    )
+    await act(async () => button('My own label').click())
+    expect(publishAssistantDirective).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        instruction: expect.stringContaining('Keep my instruction.'),
+      }),
+    )
+
+    await act(async () => button('Traduzir…').click())
+    const nextInput = container.querySelector('input')!
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(nextInput, 'Klingon')
+      nextInput.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(container.textContent).toContain('Prima Enter para traduzir para «Klingon».')
+    await act(async () => nextInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })))
+    expect(publishAssistantDirective).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        instruction: expect.stringContaining('MY TRANSLATION: Klingon'),
+      }),
+    )
+  })
+
+  it('reports publication and note-access failures in the active language', async () => {
+    await act(() => changeLanguage('pt-PT'))
+    const refine = container.querySelector<HTMLButtonElement>('[aria-label="Melhorar texto"]')!
+    jest.mocked(publishAssistantDirective).mockReturnValueOnce(undefined as never)
+    await act(async () => refine.click())
+    expect(addToast).toHaveBeenLastCalledWith(
+      expect.objectContaining({ message: 'Não foi possível enviar o contexto da nota ao assistente.' }),
+    )
+    application.isAuthorizedToRenderItem.mockReturnValueOnce(false)
+    await act(async () => refine.click())
+    expect(addToast).toHaveBeenLastCalledWith(
+      expect.objectContaining({ message: 'O assistente não tem acesso a esta nota.' }),
     )
   })
 
@@ -128,13 +204,13 @@ describe('SelectionTools AI action subtabs', () => {
         />,
       ),
     )
-    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Refine"]')!.click())
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Refine text"]')!.click())
     expect(publishAssistantDirective).toHaveBeenLastCalledWith(
       expect.objectContaining({ selectedText: 'whole note text', contextKind: 'note' }),
     )
     const count = jest.mocked(publishAssistantDirective).mock.calls.length
     application.isAuthorizedToRenderItem.mockReturnValueOnce(false)
-    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Refine"]')!.click())
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Refine text"]')!.click())
     expect(publishAssistantDirective).toHaveBeenCalledTimes(count)
   })
 })

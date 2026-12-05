@@ -3660,7 +3660,15 @@
     "appearanceInterfaceScale": "Масштаб інтерфейсу",
     "appearanceScaleHelp": "Змініть розмір меню, вкладок, діалогів і відступів. За масштабу {{scale}} застосунок використовує звичайний розмір тексту браузера.",
     "appearanceScaleReset": "Скинути до {{scale}}",
-    "appearanceScaleSaveFailed": "Попередній перегляд масштабу доступний, але зберегти налаштування не вдалося. Спробуйте ще раз."
+    "appearanceScaleSaveFailed": "Попередній перегляд масштабу доступний, але зберегти налаштування не вдалося. Спробуйте ще раз.",
+    "assistantSelectionReview": "Редагування тексту",
+    "assistantSelectionTransforms": "Перетворення",
+    "assistantSelectionGroups": "Групи дій ШІ",
+    "assistantSelectionLanguage": "Введіть мову перекладу або виберіть її зі списку",
+    "assistantSelectionEnterLanguage": "Натисніть Enter, щоб перекласти вказаною мовою ({{language}}).",
+    "assistantSelectionNoteUnavailable": "Асистент не має доступу до цієї нотатки.",
+    "assistantSelectionUnavailable": "ШІ-асистент недоступний.",
+    "assistantSelectionSendFailed": "Не вдалося передати контекст нотатки асистенту."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "збережений перелік перевищує серверну середовище; «дефальт» означає, що ні в якому разі не встановлюється.",

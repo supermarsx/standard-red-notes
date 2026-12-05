@@ -31,8 +31,10 @@ import customThemeSettings from './customThemeSettings'
 import { assistantVoiceDetails } from './assistantVoiceDetails'
 import assistantVoiceSearchActions from './assistantVoiceSearchActions'
 import interfaceAppearanceDetails from './interfaceAppearanceDetails'
+import assistantSelectionTools from './assistantSelectionTools'
 
 const settings = {
+  ...assistantSelectionTools,
   ...interfaceAppearanceDetails,
   ...customThemeSettings,
   ...assistantConnectionModel,

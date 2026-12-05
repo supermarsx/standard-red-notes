@@ -43,6 +43,7 @@ import customThemeSettings from './pt-PT/customThemeSettings'
 import assistantVoiceDetails from './pt-PT/assistantVoiceDetails'
 import assistantVoiceSearchActions from './pt-PT/assistantVoiceSearchActions'
 import interfaceAppearanceDetails from './pt-PT/interfaceAppearanceDetails'
+import assistantSelectionTools from './pt-PT/assistantSelectionTools'
 
 // Português europeu (pt-PT). Uses European Portuguese vocabulary and spelling
 // (e.g. "ficheiros" not "arquivos", "registar" not "cadastrar", "eliminar").
@@ -167,6 +168,7 @@ const ptPT: LocaleResource = {
     labs: 'Laboratórios',
   },
   settings: {
+    ...assistantSelectionTools,
     ...interfaceAppearanceDetails,
     ...customThemeSettings,
     ...assistantConnectionModel,
