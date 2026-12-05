@@ -6,6 +6,7 @@ import linkedItems from './pt-PT/linkedItems'
 import reviewRibbon from './pt-PT/reviewRibbon'
 import splitNote from './pt-PT/splitNote'
 import narration from './pt-PT/narration'
+import githubPublish from './pt-PT/githubPublish'
 import achievementCatalog from './pt-PT/achievementCatalog'
 import survivorSwitchDetails from './pt-PT/survivorSwitchDetails'
 import documentationChrome from './pt-PT/documentationChrome'
@@ -1576,6 +1577,7 @@ const ptPT: LocaleResource = {
     ...reviewRibbon,
     ...splitNote,
     ...narration,
+    ...githubPublish,
     ...templatesView,
     ...notesAndFolders,
     ...noteTypeGroups,

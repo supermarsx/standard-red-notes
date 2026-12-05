@@ -156,13 +156,13 @@ describe('publishNoteToGitHub', () => {
       data: { error: { message: 'bad token', tag: 'auth' } },
     })
     const result = await publishNoteToGitHub(makeApp(req), params)
-    expect(result).toEqual({ ok: false, tag: 'auth', message: 'bad token' })
+    expect(result).toEqual({ ok: false, tag: 'auth', message: 'bad token', status: 422 })
   })
 
-  it('synthesizes a message from status when the error body lacks one', async () => {
+  it('returns the status for localization when the error body lacks a message', async () => {
     const req = jest.fn().mockResolvedValue({ ok: false, status: 500, data: {} })
     const result = await publishNoteToGitHub(makeApp(req), params)
-    expect(result).toEqual({ ok: false, tag: undefined, message: 'Publishing failed (status 500).' })
+    expect(result).toEqual({ ok: false, status: 500 })
   })
 
   it('maps a thrown error to an error outcome', async () => {

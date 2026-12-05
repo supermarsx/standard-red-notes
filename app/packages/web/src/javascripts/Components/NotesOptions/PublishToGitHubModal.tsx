@@ -1,12 +1,17 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useId, useMemo, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { observer } from 'mobx-react-lite'
 import { SNNote } from '@standardnotes/snjs'
 import { ToastType, addToast } from '@standardnotes/toast'
 import { WebApplication } from '@/Application/WebApplication'
+import i18n from '@/Internationalization/i18n'
+import type githubPublishCopy from '@/Internationalization/Resources/en/githubPublish'
 import Modal from '../Modal/Modal'
 import ModalOverlay from '../Modal/ModalOverlay'
 import {
   GitHubPublishOutcome,
+  GitHubPublishError,
   noteToMarkdown,
   parseOwnerRepo,
   publishNoteToGitHub,
@@ -30,7 +35,38 @@ type Props = {
 
 const inputClass = 'rounded border border-border bg-default px-2 py-1.5 text-sm'
 
+const publishErrorKeys = new Map<string, keyof typeof githubPublishCopy>([
+  ['missing-token', 'githubPublishMissingToken'],
+  ['invalid-owner', 'githubPublishRepositoryInvalid'],
+  ['invalid-repo', 'githubPublishRepositoryInvalid'],
+  ['invalid-path', 'githubPublishInvalidFilePath'],
+  ['content-too-large', 'githubPublishTooLarge'],
+  ['path-is-directory', 'githubPublishDirectoryPath'],
+  ['bad-token', 'githubPublishBadToken'],
+  ['forbidden', 'githubPublishForbidden'],
+  ['repo-not-found', 'githubPublishNotFound'],
+  ['conflict', 'githubPublishConflict'],
+  ['unprocessable', 'githubPublishUnprocessable'],
+  ['invalid-input', 'githubPublishFailed'],
+  ['publish-failed', 'githubPublishFailed'],
+])
+
+const getFailureMessage = (t: TFunction<'notes'>, outcome: GitHubPublishError): string => {
+  const key = publishErrorKeys.get(outcome.tag ?? '')
+  if (key) {
+    return t(key)
+  }
+  if ((outcome.tag === 'github-error' || !outcome.message) && outcome.status !== undefined) {
+    return t('githubPublishHttpError', { status: outcome.status })
+  }
+  return outcome.message
+    ? t('githubPublishFailureDetail', { detail: `\u2068${outcome.message}\u2069` })
+    : t('githubPublishFailed')
+}
+
 const PublishToGitHubModalContent = observer(({ application, note, close }: Omit<Props, 'isOpen'>) => {
+  const { t } = useTranslation(['notes', 'common'])
+  const fieldId = useId()
   const initialSettings = useMemo(() => loadGitHubPublishSettings(), [])
 
   const [repo, setRepo] = useState(initialSettings.repo)
@@ -89,18 +125,16 @@ const PublishToGitHubModalContent = observer(({ application, note, close }: Omit
 
       setResult(outcome)
 
-      if (outcome.ok) {
-        addToast({
-          type: ToastType.Success,
-          message: `Note ${outcome.created ? 'published' : 'updated'} on GitHub.`,
-        })
-      } else {
-        addToast({ type: ToastType.Error, message: `Publish failed: ${outcome.message}` })
-      }
+      addToast({
+        type: outcome.ok ? ToastType.Success : ToastType.Error,
+        message: outcome.ok
+          ? i18n.t(outcome.created ? 'notes:githubPublishCreated' : 'notes:githubPublishUpdated')
+          : getFailureMessage(i18n.getFixedT(null, 'notes'), outcome),
+      })
     } catch (error) {
-      const messageText = error instanceof Error ? error.message : String(error)
-      setResult({ ok: false, message: messageText })
-      addToast({ type: ToastType.Error, message: `Publish failed: ${messageText}` })
+      const failure: GitHubPublishError = { ok: false, message: error instanceof Error ? error.message : String(error) }
+      setResult(failure)
+      addToast({ type: ToastType.Error, message: getFailureMessage(i18n.getFixedT(null, 'notes'), failure) })
     } finally {
       setSubmitting(false)
     }
@@ -108,18 +142,18 @@ const PublishToGitHubModalContent = observer(({ application, note, close }: Omit
 
   return (
     <Modal
-      title="Publish to GitHub"
+      title={t('githubPublishTitle')}
       className="p-4"
       close={close}
       actions={[
         {
-          label: result?.ok ? 'Close' : 'Cancel',
+          label: t(result?.ok ? 'common:close' : 'common:cancel'),
           type: 'cancel',
           onClick: close,
           mobileSlot: 'left',
         },
         {
-          label: submitting ? 'Publishing…' : 'Publish',
+          label: t(submitting ? 'githubPublishSubmitting' : 'githubPublishAction'),
           type: 'primary',
           onClick: () => void onSubmit(),
           disabled: !canSubmit,
@@ -130,33 +164,39 @@ const PublishToGitHubModalContent = observer(({ application, note, close }: Omit
       <div className="flex flex-col gap-4">
         {/* Prominent privacy/security disclosure — same callout style as Shares / AppPasswords. */}
         <div className="border-warning bg-warning-faded rounded border border-solid p-3 text-sm">
-          <div className="text-warning font-semibold">This removes end-to-end encryption for the published copy</div>
-          <p className="mt-1">
-            Publishing sends this note&rsquo;s decrypted contents to your server and to GitHub, where it is stored
-            unencrypted. This removes end-to-end encryption for the published copy. Only publish notes you&rsquo;re
-            comfortable storing in plaintext on GitHub.
-          </p>
+          <div className="text-warning font-semibold">{t('githubPublishPrivacyTitle')}</div>
+          <p className="mt-1">{t('githubPublishPrivacyDescription')}</p>
         </div>
 
         <div className="flex flex-col gap-1">
-          <label className="text-sm font-semibold">GitHub repository</label>
+          <label className="text-sm font-semibold" htmlFor={`${fieldId}-repo`}>
+            {t('githubPublishRepository')}
+          </label>
           <input
             className={inputClass}
+            id={`${fieldId}-repo`}
+            dir="ltr"
             value={repo}
             onChange={(event) => setRepo(event.target.value)}
             placeholder="owner/repo"
             autoComplete="off"
           />
           {repo.trim().length > 0 && !parsedRepo && (
-            <span className="text-danger text-xs">Enter the repository as owner/repo.</span>
+            <span className="text-danger text-xs" role="alert">
+              {t('githubPublishRepositoryInvalid')}
+            </span>
           )}
         </div>
 
         <div className="flex gap-3">
           <div className="flex flex-1 flex-col gap-1">
-            <label className="text-sm font-semibold">Branch</label>
+            <label className="text-sm font-semibold" htmlFor={`${fieldId}-branch`}>
+              {t('githubPublishBranch')}
+            </label>
             <input
               className={inputClass}
+              id={`${fieldId}-branch`}
+              dir="auto"
               value={branch}
               onChange={(event) => setBranch(event.target.value)}
               placeholder="main"
@@ -164,50 +204,70 @@ const PublishToGitHubModalContent = observer(({ application, note, close }: Omit
             />
           </div>
           <div className="flex flex-1 flex-col gap-1">
-            <label className="text-sm font-semibold">Folder (optional)</label>
+            <label className="text-sm font-semibold" htmlFor={`${fieldId}-folder`}>
+              {t('githubPublishFolder')}
+            </label>
             <input
               className={inputClass}
+              id={`${fieldId}-folder`}
+              dir="auto"
               value={pathPrefix}
               onChange={(event) => setPathPrefix(event.target.value)}
-              placeholder="notes"
+              placeholder={t('githubPublishFolderExample')}
               autoComplete="off"
             />
           </div>
         </div>
 
         <div className="flex flex-col gap-1">
-          <label className="text-sm font-semibold">File name</label>
+          <label className="text-sm font-semibold" htmlFor={`${fieldId}-filename`}>
+            {t('githubPublishFilename')}
+          </label>
           <input
             className={inputClass}
+            id={`${fieldId}-filename`}
+            dir="auto"
             value={fileName}
             onChange={(event) => setFileName(event.target.value)}
-            placeholder="note.md"
+            placeholder={t('githubPublishFilenameExample')}
             autoComplete="off"
           />
           <span className="text-passive-0 text-xs">
-            Will be saved as <strong>{effectivePath || '(invalid path)'}</strong>
+            <Trans
+              t={t}
+              i18nKey="githubPublishPathPreview"
+              components={{ path: <strong dir="auto">{effectivePath}</strong> }}
+            />
           </span>
         </div>
 
         <div className="flex flex-col gap-1">
-          <label className="text-sm font-semibold">Commit message (optional)</label>
+          <label className="text-sm font-semibold" htmlFor={`${fieldId}-message`}>
+            {t('githubPublishCommitMessage')}
+          </label>
           <input
             className={inputClass}
+            id={`${fieldId}-message`}
+            dir="auto"
             value={message}
             onChange={(event) => setMessage(event.target.value)}
-            placeholder={`Publish ${effectivePath} from Standard Red Notes`}
+            placeholder={t('githubPublishCommitExample', { path: `\u2068${effectivePath}\u2069` })}
             autoComplete="off"
           />
         </div>
 
         <div className="flex flex-col gap-1">
-          <label className="text-sm font-semibold">Personal access token</label>
+          <label className="text-sm font-semibold" htmlFor={`${fieldId}-token`}>
+            {t('githubPublishToken')}
+          </label>
           <input
             className={inputClass}
+            id={`${fieldId}-token`}
+            dir="ltr"
             type="password"
             value={token}
             onChange={(event) => setToken(event.target.value)}
-            placeholder="ghp_… or fine-grained token"
+            placeholder={t('githubPublishTokenExample')}
             autoComplete="off"
           />
           <label className="mt-1 flex cursor-pointer items-center gap-2 text-sm">
@@ -216,35 +276,41 @@ const PublishToGitHubModalContent = observer(({ application, note, close }: Omit
               checked={rememberToken}
               onChange={(event) => setRememberToken(event.target.checked)}
             />
-            Remember this token on this device
+            {t('githubPublishRememberToken')}
           </label>
-          <span className="text-passive-0 text-xs">
-            The token needs write (Contents) access to the repository. If remembered, it is stored unencrypted in this
-            browser&rsquo;s local storage on this device only — not synced.
-          </span>
+          <span className="text-passive-0 text-xs">{t('githubPublishTokenHelp')}</span>
         </div>
 
         {result && result.ok && (
-          <div className="border-border bg-contrast rounded border p-3 text-sm">
-            <span>Note {result.created ? 'published' : 'updated'} at </span>
-            {result.contentUrl ? (
-              <a className="text-info hover:underline" href={result.contentUrl} target="_blank" rel="noreferrer">
-                {result.path}
-              </a>
-            ) : (
-              <strong>{result.path}</strong>
-            )}
+          <div className="border-border bg-contrast rounded border p-3 text-sm" role="status">
+            <Trans
+              t={t}
+              i18nKey={result.created ? 'githubPublishCreatedAt' : 'githubPublishUpdatedAt'}
+              components={{
+                path: result.contentUrl ? (
+                  <a className="text-info hover:underline" href={result.contentUrl} target="_blank" rel="noreferrer">
+                    <bdi>{result.path}</bdi>
+                  </a>
+                ) : (
+                  <strong dir="auto">{result.path}</strong>
+                ),
+              }}
+            />
             {result.commitUrl && (
               <>
                 {' · '}
                 <a className="text-info hover:underline" href={result.commitUrl} target="_blank" rel="noreferrer">
-                  view commit
+                  {t('githubPublishViewCommit')}
                 </a>
               </>
             )}
           </div>
         )}
-        {result && !result.ok && <p className="text-danger text-sm">{result.message}</p>}
+        {result && !result.ok && (
+          <p className="text-danger text-sm" role="alert">
+            {getFailureMessage(t, result)}
+          </p>
+        )}
       </div>
     </Modal>
   )

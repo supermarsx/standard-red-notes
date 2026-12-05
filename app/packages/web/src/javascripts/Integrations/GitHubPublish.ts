@@ -37,8 +37,9 @@ export interface GitHubPublishOk {
 
 export interface GitHubPublishError {
   ok: false
-  message: string
+  message?: string
   tag?: string
+  status?: number
 }
 
 export type GitHubPublishOutcome = GitHubPublishOk | GitHubPublishError
@@ -148,7 +149,8 @@ export async function publishNoteToGitHub(
     return {
       ok: false,
       tag: data.error?.tag,
-      message: data.error?.message ?? `Publishing failed (status ${status}).`,
+      message: data.error?.message,
+      status,
     }
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : String(error) }

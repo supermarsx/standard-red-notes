@@ -15,6 +15,7 @@ import linkedItems from './linkedItems'
 import reviewRibbon from './reviewRibbon'
 import splitNote from './splitNote'
 import narration from './narration'
+import githubPublish from './githubPublish'
 
 const notes = {
   ...templatesView,
@@ -29,6 +30,7 @@ const notes = {
   ...reviewRibbon,
   ...splitNote,
   ...narration,
+  ...githubPublish,
   // ContentListView
   notesAndFiles: 'Notes & Files',
   selectAllItems: 'Select all items',

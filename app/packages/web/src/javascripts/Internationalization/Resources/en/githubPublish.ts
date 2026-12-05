@@ -1,0 +1,43 @@
+const githubPublish = {
+  githubPublishTitle: 'Publish to GitHub',
+  githubPublishAction: 'Publish',
+  githubPublishSubmitting: 'Publishing…',
+  githubPublishPrivacyTitle: 'The published copy loses end-to-end encryption',
+  githubPublishPrivacyDescription:
+    'Publishing sends the decrypted contents of this note and your personal access token to your server, which forwards both to GitHub. GitHub stores the published note unencrypted. Only publish notes you are comfortable storing in plaintext on GitHub.',
+  githubPublishRepository: 'GitHub repository',
+  githubPublishRepositoryInvalid: 'Enter the repository as owner/repo.',
+  githubPublishBranch: 'Branch',
+  githubPublishFolder: 'Folder (optional)',
+  githubPublishFolderExample: 'notes',
+  githubPublishFilename: 'File name',
+  githubPublishFilenameExample: 'note.md',
+  githubPublishPathPreview: 'Will be saved as <path/>.',
+  githubPublishCommitMessage: 'Commit message (optional)',
+  githubPublishCommitExample: 'Publish {{path}} from Standard Red Notes',
+  githubPublishToken: 'Personal access token',
+  githubPublishTokenExample: 'ghp_… or fine-grained token',
+  githubPublishRememberToken: 'Remember this token on this device',
+  githubPublishTokenHelp:
+    'The token needs write access to the repository’s Contents permission. If you choose to remember it, the token is stored unencrypted in this browser’s local storage and stays on this device.',
+  githubPublishCreated: 'Note published on GitHub.',
+  githubPublishUpdated: 'Note updated on GitHub.',
+  githubPublishCreatedAt: 'Note published at <path/>.',
+  githubPublishUpdatedAt: 'Note updated at <path/>.',
+  githubPublishViewCommit: 'View commit',
+  githubPublishMissingToken: 'Enter a GitHub personal access token.',
+  githubPublishInvalidFilePath: 'Enter a file path within the repository.',
+  githubPublishTooLarge: 'The note is too large to publish.',
+  githubPublishDirectoryPath: 'The path points to a folder. Enter a file path.',
+  githubPublishBadToken: 'GitHub rejected the personal access token. Check its permissions and try again.',
+  githubPublishForbidden:
+    'GitHub refused the request. The token may lack write access or the rate limit may have been reached.',
+  githubPublishNotFound: 'Repository or branch not found. Check the name and the token’s access.',
+  githubPublishConflict: 'GitHub reported a conflict. The branch may have changed. Try again.',
+  githubPublishUnprocessable: 'GitHub could not process the request. Check the branch and file path.',
+  githubPublishFailed: 'Could not publish the note to GitHub. Try again.',
+  githubPublishHttpError: 'Publishing failed (HTTP {{status}}).',
+  githubPublishFailureDetail: 'Publishing failed: {{detail}}',
+}
+
+export default githubPublish
