@@ -57,6 +57,7 @@ import interfaceAppearanceDetails from './interfaceAppearanceDetails'
 import assistantSelectionTools from './assistantSelectionTools'
 import { shortcutSettingsDetails } from './shortcutSettingsDetails'
 import appPasswordSettings from './appPasswordSettings'
+import homeServerSettings from './homeServerSettings'
 import passcodeLock from './passcodeLock'
 import passkeySecurity from './passkeySecurity'
 import workflowsPane from './workflowsPane'
@@ -84,6 +85,7 @@ const settings = {
   ...accountProfile,
   ...accountRecovery,
   ...homeWorkspace,
+  ...homeServerSettings,
   ...passcodeLock,
   ...passkeySecurity,
   ...totpSettings,

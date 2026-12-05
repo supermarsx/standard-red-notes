@@ -3,10 +3,10 @@ import { classNames } from '@standardnotes/utils'
 
 import Icon from '@/Components/Icon/Icon'
 import { Status } from './Status'
-import { ElementIds } from '@/Constants/ElementIDs'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { HomeServerServiceInterface } from '@standardnotes/snjs'
 import { useEffect, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 
 type Props = {
   status: Status | undefined
@@ -14,59 +14,86 @@ type Props = {
   className?: string
 }
 
+type AccountStatus =
+  | { kind: 'homeServer'; email: string }
+  | { kind: 'otherServer'; email: string; url?: string }
+  | { kind: 'signedOut'; url?: string }
+
 const StatusIndicator = ({ status, className, homeServerService }: Props) => {
+  const { t } = useTranslation(['settings', 'auth'])
   const application = useApplication()
-  const [signInStatusMessage, setSignInStatusMessage] = useState<string>('')
-  const [signInStatusIcon, setSignInStatusIcon] = useState<string>('')
-  const [signInStatusClassName, setSignInStatusClassName] = useState<string>('')
+  const [accountStatus, setAccountStatus] = useState<AccountStatus>()
 
   let statusClassName: string
   let icon: string
+  let statusMessage: string | undefined
 
   switch (status?.state) {
     case 'online':
       statusClassName = 'bg-success text-success-contrast'
       icon = 'check'
+      statusMessage = t('homeServerOnline')
       break
     case 'error':
       statusClassName = 'bg-danger text-danger-contrast'
       icon = 'warning'
+      statusMessage = t('homeServerOperationError')
       break
     default:
       statusClassName = 'bg-contrast'
       icon = 'sync'
+      if (status?.state === 'offline') {
+        statusMessage = t('auth:offline')
+      } else if (status?.state === 'restarting') {
+        statusMessage = t(`homeServerAction_${status.action}`)
+      }
       break
   }
 
   useEffect(() => {
+    let active = true
     async function updateSignedInStatus() {
       const signedInUser = application.sessions.getUser()
-      if (signedInUser) {
-        const isUsingHomeServer = await application.isUsingHomeServer()
-        if (isUsingHomeServer) {
-          setSignInStatusMessage(`You are currently signed into your home server under ${signedInUser.email}`)
-          setSignInStatusClassName('bg-success text-success-contrast')
-          setSignInStatusIcon('check')
-        } else {
-          setSignInStatusMessage(
-            `You are not currently signed into your home server. To use your home server, sign out of ${
-              signedInUser.email
-            }, then sign in or register using ${await homeServerService.getHomeServerUrl()}.`,
-          )
-          setSignInStatusClassName('bg-warning text-warning-contrast')
-          setSignInStatusIcon('warning')
+      if (signedInUser && (await application.isUsingHomeServer())) {
+        if (active) {
+          setAccountStatus({ kind: 'homeServer', email: signedInUser.email })
         }
-      } else {
-        setSignInStatusMessage(
-          `You are not currently signed into your home server. To use your home server, sign in or register using ${await homeServerService.getHomeServerUrl()}`,
+        return
+      }
+
+      const url = await homeServerService.getHomeServerUrl()
+      if (active) {
+        setAccountStatus(
+          signedInUser ? { kind: 'otherServer', email: signedInUser.email, url } : { kind: 'signedOut', url },
         )
-        setSignInStatusClassName('bg-warning text-warning-contrast')
-        setSignInStatusIcon('warning')
       }
     }
 
     void updateSignedInStatus()
-  }, [application, homeServerService, setSignInStatusMessage])
+    return () => {
+      active = false
+    }
+  }, [application, homeServerService])
+
+  const onHomeServer = accountStatus?.kind === 'homeServer'
+  const accountMessage =
+    accountStatus?.kind === 'homeServer' ? (
+      <Trans
+        t={t}
+        i18nKey="homeServerSignedIn"
+        values={{ email: accountStatus.email }}
+        components={{ account: <bdi /> }}
+      />
+    ) : accountStatus?.kind === 'otherServer' ? (
+      <Trans
+        t={t}
+        i18nKey="homeServerSignOut"
+        values={{ email: accountStatus.email }}
+        components={{ account: <bdi /> }}
+      />
+    ) : (
+      t('homeServerSignedOut')
+    )
 
   return (
     <>
@@ -78,32 +105,70 @@ const StatusIndicator = ({ status, className, homeServerService }: Props) => {
               statusClassName,
               className,
             )}
-            aria-describedby={ElementIds.NoteStatusTooltip}
+            aria-hidden="true"
           >
             {status?.state === 'restarting' ? <Spinner className="h-3 w-3" /> : <Icon type={icon} size="small" />}
           </div>
         </div>
-        <div>
-          <div className={'mr-3 font-bold'}>{status?.message}</div>
-          <div className={'mr-3'}>{status?.description}</div>
+        <div role="status">
+          <div className="me-3 font-bold">{statusMessage}</div>
+          {status?.state === 'online' && status.url && (
+            <div className="me-3">
+              <Trans
+                t={t}
+                i18nKey="homeServerOnlineLocation"
+                values={{ url: status.url }}
+                components={{
+                  address: (
+                    <a
+                      href={status.url}
+                      dir="ltr"
+                      className="text-info font-bold"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    />
+                  ),
+                }}
+              />
+            </div>
+          )}
+          {status?.state === 'error' && (
+            <div className="me-3">
+              {status.restoringLocation && <div>{t('homeServerRestoringLocation')}</div>}
+              <bdi>{status.details}</bdi>
+            </div>
+          )}
         </div>
       </div>
-      {status?.state !== 'restarting' && (
+      {status?.state !== 'restarting' && accountStatus && (
         <div className="mt-2.5 flex flex-row items-center">
           <div className="note-status-tooltip-container relative">
             <div
               className={classNames(
                 'peer flex h-5 w-5 items-center justify-center rounded-full',
-                signInStatusClassName,
+                onHomeServer ? 'bg-success text-success-contrast' : 'bg-warning text-warning-contrast',
                 className,
               )}
-              aria-describedby={ElementIds.NoteStatusTooltip}
+              aria-hidden="true"
             >
-              <Icon type={signInStatusIcon} size="small" />
+              <Icon type={onHomeServer ? 'check' : 'warning'} size="small" />
             </div>
           </div>
           <div>
-            <div className={'mr-3'}>{signInStatusMessage}</div>
+            <div className="me-3">
+              {accountMessage}
+              {accountStatus.kind !== 'homeServer' && accountStatus.url && (
+                <>
+                  {' '}
+                  <Trans
+                    t={t}
+                    i18nKey="homeServerSignInAddress"
+                    values={{ url: accountStatus.url }}
+                    components={{ address: <bdi /> }}
+                  />
+                </>
+              )}
+            </div>
           </div>
         </div>
       )}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Button from '@/Components/Button/Button'
 import { Pill, Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
@@ -16,6 +17,7 @@ import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 
 const HomeServerSettings = () => {
+  const { t } = useTranslation(['settings', 'auth', 'preferences'])
   const SERVER_SYNTHEIC_CHANGE_DELAY = 1500
   const LOGS_REFRESH_INTERVAL = 5000
 
@@ -37,21 +39,11 @@ const HomeServerSettings = () => {
 
   const refreshStatus = useCallback(async () => {
     const result = await homeServerService.getHomeServerStatus()
-    setStatus({
-      state: result.status === 'on' ? 'online' : result.errorMessage ? 'error' : 'offline',
-      message: result.status === 'on' ? 'Online' : result.errorMessage ? 'Offline' : 'Starting...',
-      description:
-        result.status === 'on' ? (
-          <>
-            Accessible on local network at{' '}
-            <a href={result.url} className="text-info font-bold" target="_blank" rel="noopener noreferrer">
-              {result.url}
-            </a>
-          </>
-        ) : (
-          (result.errorMessage ?? 'Your home server is offline.')
-        ),
-    })
+    if (result.status === 'on') {
+      setStatus({ state: 'online', url: result.url })
+    } else {
+      setStatus(result.errorMessage ? { state: 'error', details: result.errorMessage } : { state: 'offline' })
+    }
   }, [homeServerService, setStatus])
 
   const initialyLoadHomeServerConfiguration = useCallback(async () => {
@@ -69,14 +61,14 @@ const HomeServerSettings = () => {
     }
 
     if (homeServerEnabled) {
-      setStatus({ state: 'restarting', message: 'Shutting down...' })
+      setStatus({ state: 'restarting', action: 'stopping' })
 
       const result = await homeServerService.disableHomeServer()
 
       await sleep(SERVER_SYNTHEIC_CHANGE_DELAY)
 
       if (result.isFailed() && (await homeServerService.isHomeServerRunning())) {
-        setStatus({ state: 'error', message: result.getError() })
+        setStatus({ state: 'error', details: result.getError() })
 
         return
       }
@@ -85,7 +77,7 @@ const HomeServerSettings = () => {
 
       await refreshStatus()
     } else {
-      setStatus({ state: 'restarting', message: 'Starting...' })
+      setStatus({ state: 'restarting', action: 'starting' })
 
       await homeServerService.enableHomeServer()
 
@@ -147,7 +139,7 @@ const HomeServerSettings = () => {
   const handleHomeServerConfigurationChange = useCallback(
     async (changedServerConfiguration: HomeServerEnvironmentConfiguration) => {
       try {
-        setStatus({ state: 'restarting', message: 'Applying changes and restarting...' })
+        setStatus({ state: 'restarting', action: 'applying' })
 
         setHomeServerConfiguration(changedServerConfiguration)
 
@@ -161,12 +153,12 @@ const HomeServerSettings = () => {
 
         const result = await homeServerService.startHomeServer()
         if (result !== undefined) {
-          setStatus({ state: 'error', message: result })
+          setStatus({ state: 'error', details: result })
         }
 
         void refreshStatus()
       } catch (error) {
-        setStatus({ state: 'error', message: (error as Error).message })
+        setStatus({ state: 'error', details: (error as Error).message })
       }
     },
     [homeServerService, setStatus, setHomeServerConfiguration, refreshStatus, clearLogs],
@@ -183,7 +175,8 @@ const HomeServerSettings = () => {
           if (newLocationOrError.isFailed()) {
             setStatus({
               state: 'error',
-              message: `${newLocationOrError.getError()}. Restoring to initial location in a moment...`,
+              details: newLocationOrError.getError(),
+              restoringLocation: true,
             })
 
             await sleep(2 * SERVER_SYNTHEIC_CHANGE_DELAY)
@@ -195,7 +188,7 @@ const HomeServerSettings = () => {
           location = newLocationOrError.getValue()
         }
 
-        setStatus({ state: 'restarting', message: 'Applying changes and restarting...' })
+        setStatus({ state: 'restarting', action: 'applying' })
 
         await sleep(SERVER_SYNTHEIC_CHANGE_DELAY)
 
@@ -205,12 +198,12 @@ const HomeServerSettings = () => {
 
         const result = await homeServerService.startHomeServer()
         if (result !== undefined) {
-          setStatus({ state: 'error', message: result })
+          setStatus({ state: 'error', details: result })
         }
 
         void refreshStatus()
       } catch (error) {
-        setStatus({ state: 'error', message: (error as Error).message })
+        setStatus({ state: 'error', details: (error as Error).message })
       }
     },
     [homeServerService, setStatus, setHomeServerDataLocation, refreshStatus, clearLogs],
@@ -220,7 +213,7 @@ const HomeServerSettings = () => {
     try {
       await homeServerService.openHomeServerDataLocation()
     } catch (error) {
-      setStatus({ state: 'error', message: (error as Error).message })
+      setStatus({ state: 'error', details: (error as Error).message })
     }
   }, [homeServerService])
 
@@ -284,37 +277,48 @@ const HomeServerSettings = () => {
     <>
       <div className="flex items-center justify-between">
         <div className="flex items-start">
-          <Title>Home Server</Title>
-          <Pill style={'success'}>Labs</Pill>
+          <Title>{t('auth:serverHomeServer')}</Title>
+          <Pill style={'success'} className="rtl:mr-2 rtl:ml-0">
+            {t('preferences:labs')}
+          </Pill>
         </div>
       </div>
       <div className="flex items-center justify-between">
-        <div className="mr-10 flex flex-col">
-          <Subtitle>Sync your data on a private cloud running on your home computer.</Subtitle>
+        <div className="me-10 flex flex-col">
+          <Subtitle>{t('homeServerSyncHelp')}</Subtitle>
         </div>
-        <Switch disabled={status?.state === 'restarting'} onChange={toggleHomeServer} checked={homeServerEnabled} />
+        <Switch
+          aria-label={t('auth:serverHomeServer')}
+          disabled={status?.state === 'restarting'}
+          onChange={toggleHomeServer}
+          checked={homeServerEnabled}
+        />
       </div>
       {homeServerEnabled && (
         <div>
-          <StatusIndicator className={'mr-3'} status={status} homeServerService={homeServerService} />
+          <StatusIndicator className={'me-3'} status={status} homeServerService={homeServerService} />
 
           {status?.state !== 'restarting' && (
             <>
               <HorizontalSeparator classes="my-4" />
               <>
-                <Text className="mb-3">Home server is enabled. All data is stored at:</Text>
+                <Text className="mb-3">{t('homeServerDataLocation')}</Text>
 
                 <EncryptionStatusItem
-                  status={homeServerDataLocation || 'Not Set'}
+                  status={homeServerDataLocation || t('homeServerLocationUnset')}
                   icon={<Icon type="attachment-file" className="min-h-5 min-w-5" />}
                   checkmark={false}
                 />
 
-                <div className="mt-2.5 flex flex-row">
-                  <Button label="Open Location" className={'mr-3 text-xs'} onClick={openHomeServerDataLocation} />
+                <div className="mt-2.5 flex flex-wrap gap-3">
                   <Button
-                    label="Change Location"
-                    className={'mr-3 text-xs'}
+                    label={t('homeServerOpenLocation')}
+                    className="text-xs"
+                    onClick={openHomeServerDataLocation}
+                  />
+                  <Button
+                    label={t('homeServerChangeLocation')}
+                    className="text-xs"
                     onClick={() => changeHomeServerDataLocation()}
                   />
                 </div>
@@ -322,11 +326,13 @@ const HomeServerSettings = () => {
               <HorizontalSeparator classes="my-4" />
               <PreferencesGroup>
                 <PreferencesSegment>
-                  <AccordionItem title={'Logs'} onClick={handleShowLogs}>
+                  <AccordionItem title={t('homeServerLogs')} onClick={handleShowLogs}>
                     <div className="flex flex-row items-center">
                       <div className="flex max-w-full flex-grow flex-col">
                         <textarea
                           ref={logsTextarea}
+                          aria-label={t('homeServerLogs')}
+                          dir="ltr"
                           disabled={true}
                           className="bg-contrast h-[500px] overflow-y-auto p-2 whitespace-pre-wrap"
                           value={logs.join('\n')}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import AccordionItem from '@/Components/Shared/AccordionItem'
 import PreferencesGroup from '../../../PreferencesComponents/PreferencesGroup'
@@ -15,6 +16,7 @@ type Props = {
 }
 
 const EnvironmentConfiguration = ({ setHomeServerConfigurationChangedCallback, homeServerConfiguration }: Props) => {
+  const { t } = useTranslation('settings')
   const [authJWT, setAuthJWT] = useState(homeServerConfiguration.authJwtSecret)
   const [jwt, setJWT] = useState(homeServerConfiguration.jwtSecret)
   const [pseudoParamsKey, setPseudoParamsKey] = useState(homeServerConfiguration.pseudoKeyParamsKey)
@@ -70,80 +72,92 @@ const EnvironmentConfiguration = ({ setHomeServerConfigurationChangedCallback, h
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <AccordionItem title={'Advanced settings'}>
+        <AccordionItem title={t('homeServerAdvanced')}>
           <div className="flex flex-row items-center">
             <div className="flex max-w-full flex-grow flex-col">
               <PreferencesSegment>
-                <Subtitle className={'mt-2'}>Auth JWT Secret</Subtitle>
+                <Subtitle className={'mt-2'}>{t('homeServerAuthJwt')}</Subtitle>
                 <div className={'mt-2'}>
                   <DecoratedInput
-                    placeholder={'Auth JWT Secret'}
+                    aria-label={t('homeServerAuthJwt')}
+                    placeholder={t('homeServerAuthJwt')}
+                    dir="ltr"
                     defaultValue={homeServerConfiguration?.authJwtSecret}
                     onChange={setAuthJWT}
                   />
                 </div>
               </PreferencesSegment>
               <PreferencesSegment>
-                <Subtitle className={'mt-2'}>JWT Secret</Subtitle>
+                <Subtitle className={'mt-2'}>{t('homeServerJwt')}</Subtitle>
                 <div className={'mt-2'}>
                   <DecoratedInput
-                    placeholder={'JWT Secret'}
+                    aria-label={t('homeServerJwt')}
+                    placeholder={t('homeServerJwt')}
+                    dir="ltr"
                     defaultValue={homeServerConfiguration?.jwtSecret}
                     onChange={setJWT}
                   />
                 </div>
               </PreferencesSegment>
               <PreferencesSegment>
-                <Subtitle className={'mt-2'}>Encryption Server Key</Subtitle>
+                <Subtitle className={'mt-2'}>{t('homeServerEncryptionKey')}</Subtitle>
                 <div className={'mt-2'}>
                   <DecoratedInput
-                    placeholder={'Encryption Server Key'}
+                    aria-label={t('homeServerEncryptionKey')}
+                    placeholder={t('homeServerEncryptionKey')}
+                    dir="ltr"
                     defaultValue={homeServerConfiguration?.encryptionServerKey}
                     disabled={true}
                   />
                 </div>
               </PreferencesSegment>
               <PreferencesSegment>
-                <Subtitle className={'mt-2'}>Pseudo Params Key</Subtitle>
+                <Subtitle className={'mt-2'}>{t('homeServerPseudoKey')}</Subtitle>
                 <div className={'mt-2'}>
                   <DecoratedInput
-                    placeholder={'Pseudo Params Key'}
+                    aria-label={t('homeServerPseudoKey')}
+                    placeholder={t('homeServerPseudoKey')}
+                    dir="ltr"
                     defaultValue={homeServerConfiguration?.pseudoKeyParamsKey}
                     onChange={setPseudoParamsKey}
                   />
                 </div>
               </PreferencesSegment>
               <PreferencesSegment>
-                <Subtitle className={'mt-2'}>Valet Token Secret</Subtitle>
+                <Subtitle className={'mt-2'}>{t('homeServerValetSecret')}</Subtitle>
                 <div className={'mt-2'}>
                   <DecoratedInput
-                    placeholder={'Valet Token Secret'}
+                    aria-label={t('homeServerValetSecret')}
+                    placeholder={t('homeServerValetSecret')}
+                    dir="ltr"
                     defaultValue={homeServerConfiguration?.valetTokenSecret}
                     onChange={setValetTokenSecret}
                   />
                 </div>
               </PreferencesSegment>
               <PreferencesSegment>
-                <Subtitle className={'mt-2'}>Port</Subtitle>
-                <div className="text-xs">Changing the port will require you to sign out of all existing sessions.</div>
+                <Subtitle className={'mt-2'}>{t('homeServerPort')}</Subtitle>
+                <div className="text-xs">{t('homeServerPortHelp')}</div>
                 <div className={'mt-2'}>
                   <DecoratedInput
-                    placeholder={'Port'}
+                    aria-label={t('homeServerPort')}
+                    placeholder={t('homeServerPort')}
+                    dir="ltr"
                     defaultValue={homeServerConfiguration?.port.toString()}
                     onChange={(port: string) => setPort(Number(port))}
                   />
                 </div>
               </PreferencesSegment>
               <PreferencesSegment>
-                <Subtitle className={'mt-2'}>Log Level</Subtitle>
+                <Subtitle className={'mt-2'}>{t('homeServerLogLevel')}</Subtitle>
                 <div className={'mt-2'}>
                   <Dropdown
-                    label="Log level"
+                    label={t('homeServerLogLevel')}
                     items={[
-                      { label: 'Error', value: 'error' },
-                      { label: 'Warning', value: 'warn' },
-                      { label: 'Info', value: 'info' },
-                      { label: 'Debug', value: 'debug' },
+                      { label: t('homeServerLogError'), value: 'error' },
+                      { label: t('homeServerLogWarning'), value: 'warn' },
+                      { label: t('homeServerLogInfo'), value: 'info' },
+                      { label: t('homeServerLogDebug'), value: 'debug' },
                     ]}
                     value={selectedLogLevel}
                     onChange={setSelectedLogLevel}
@@ -153,7 +167,12 @@ const EnvironmentConfiguration = ({ setHomeServerConfigurationChangedCallback, h
             </div>
           </div>
           {valuesChanged && (
-            <Button className="mt-3 min-w-20" primary label="Apply & Restart" onClick={handleConfigurationChange} />
+            <Button
+              className="mt-3 min-w-20"
+              primary
+              label={t('homeServerApplyRestart')}
+              onClick={handleConfigurationChange}
+            />
           )}
         </AccordionItem>
       </PreferencesSegment>

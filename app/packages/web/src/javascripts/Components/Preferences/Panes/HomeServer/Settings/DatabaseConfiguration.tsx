@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { HomeServerEnvironmentConfiguration } from '@standardnotes/snjs'
 
 import AccordionItem from '@/Components/Shared/AccordionItem'
@@ -16,6 +17,7 @@ type Props = {
 }
 
 const DatabaseConfiguration = ({ setHomeServerConfigurationChangedCallback, homeServerConfiguration }: Props) => {
+  const { t } = useTranslation('settings')
   const [valuesChanged, setValuesChanged] = useState(false)
   const [selectedDatabaseEngine, setSelectedDatabaseEngine] = useState<string>(homeServerConfiguration.databaseEngine)
   const [isMySQLSelected, setIsMySQLSelected] = useState(homeServerConfiguration.databaseEngine === 'mysql')
@@ -86,7 +88,7 @@ const DatabaseConfiguration = ({ setHomeServerConfigurationChangedCallback, home
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <AccordionItem title={'Database'}>
+        <AccordionItem title={t('homeServerDatabase')}>
           <div className="flex flex-row items-center">
             <div className="flex max-w-full flex-grow flex-col">
               <RadioButtonGroup
@@ -100,28 +102,37 @@ const DatabaseConfiguration = ({ setHomeServerConfigurationChangedCallback, home
               {isMySQLSelected && (
                 <>
                   <div className={'mt-2'}>
-                    In order to connect to a MySQL database, ensure that your system has MySQL installed. For detailed
-                    instructions, visit the{' '}
-                    <a className="text-info" href="https://dev.mysql.com/doc/mysql-installation-excerpt/8.0/en/">
-                      MySQL website.
-                    </a>
+                    <Trans
+                      t={t}
+                      i18nKey="homeServerMysqlHelp"
+                      components={{
+                        mysql: (
+                          <a
+                            className="text-info"
+                            href="https://dev.mysql.com/doc/mysql-installation-excerpt/8.0/en/"
+                          />
+                        ),
+                      }}
+                    />
                   </div>
                   <HorizontalSeparator classes="my-4" />
                   <PreferencesSegment>
-                    <Subtitle className={'mt-2'}>Database Username</Subtitle>
+                    <Subtitle className={'mt-2'}>{t('homeServerDatabaseUsername')}</Subtitle>
                     <div className={'mt-2'}>
                       <DecoratedInput
-                        placeholder={'username'}
+                        aria-label={t('homeServerDatabaseUsername')}
+                        placeholder={t('homeServerDatabaseUsername')}
                         defaultValue={homeServerConfiguration?.mysqlConfiguration?.username}
                         onChange={setMysqlUsername}
                       />
                     </div>
                   </PreferencesSegment>
                   <PreferencesSegment>
-                    <Subtitle className={'mt-2'}>Database Password</Subtitle>
+                    <Subtitle className={'mt-2'}>{t('homeServerDatabasePassword')}</Subtitle>
                     <div className={'mt-2'}>
                       <DecoratedInput
-                        placeholder={'password'}
+                        aria-label={t('homeServerDatabasePassword')}
+                        placeholder={t('homeServerDatabasePassword')}
                         defaultValue={homeServerConfiguration?.mysqlConfiguration?.password}
                         onChange={setMysqlPassword}
                         type="password"
@@ -129,20 +140,24 @@ const DatabaseConfiguration = ({ setHomeServerConfigurationChangedCallback, home
                     </div>
                   </PreferencesSegment>
                   <PreferencesSegment>
-                    <Subtitle className={'mt-2'}>Database Host</Subtitle>
+                    <Subtitle className={'mt-2'}>{t('homeServerDatabaseHost')}</Subtitle>
                     <div className={'mt-2'}>
                       <DecoratedInput
-                        placeholder={'host'}
+                        aria-label={t('homeServerDatabaseHost')}
+                        placeholder={t('homeServerDatabaseHost')}
+                        dir="ltr"
                         defaultValue={homeServerConfiguration?.mysqlConfiguration?.host}
                         onChange={setMysqlHost}
                       />
                     </div>
                   </PreferencesSegment>
                   <PreferencesSegment>
-                    <Subtitle className={'mt-2'}>Database Port</Subtitle>
+                    <Subtitle className={'mt-2'}>{t('homeServerPort')}</Subtitle>
                     <div className={'mt-2'}>
                       <DecoratedInput
-                        placeholder={'port'}
+                        aria-label={t('homeServerPort')}
+                        placeholder={t('homeServerPort')}
+                        dir="ltr"
                         defaultValue={
                           homeServerConfiguration?.mysqlConfiguration?.port
                             ? homeServerConfiguration?.mysqlConfiguration?.port.toString()
@@ -153,10 +168,11 @@ const DatabaseConfiguration = ({ setHomeServerConfigurationChangedCallback, home
                     </div>
                   </PreferencesSegment>
                   <PreferencesSegment>
-                    <Subtitle className={'mt-2'}>Database Name</Subtitle>
+                    <Subtitle className={'mt-2'}>{t('homeServerDatabaseName')}</Subtitle>
                     <div className={'mt-2'}>
                       <DecoratedInput
-                        placeholder={'name'}
+                        aria-label={t('homeServerDatabaseName')}
+                        placeholder={t('homeServerDatabaseName')}
                         defaultValue={homeServerConfiguration?.mysqlConfiguration?.database}
                         onChange={setMysqlDatabase}
                       />
@@ -167,7 +183,12 @@ const DatabaseConfiguration = ({ setHomeServerConfigurationChangedCallback, home
             </div>
           </div>
           {valuesChanged && (
-            <Button className="mt-3 min-w-20" primary label="Apply & Restart" onClick={handleConfigurationChange} />
+            <Button
+              className="mt-3 min-w-20"
+              primary
+              label={t('homeServerApplyRestart')}
+              onClick={handleConfigurationChange}
+            />
           )}
         </AccordionItem>
       </PreferencesSegment>

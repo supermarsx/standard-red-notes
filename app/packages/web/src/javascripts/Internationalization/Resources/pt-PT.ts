@@ -94,6 +94,7 @@ import shortcutSettingsDetails from './pt-PT/shortcutSettingsDetails'
 import appPasswordSettings from './pt-PT/appPasswordSettings'
 import challengeModal from './pt-PT/challengeModal'
 import challengeHeadings from './pt-PT/challengeHeadings'
+import homeServerSettings from './pt-PT/homeServerSettings'
 import passcodeLock from './pt-PT/passcodeLock'
 import passkeySecurity from './pt-PT/passkeySecurity'
 import workflowsPane from './pt-PT/workflowsPane'
@@ -247,6 +248,7 @@ const ptPT: LocaleResource = {
     ...accountProfile,
     ...accountRecovery,
     ...homeWorkspace,
+    ...homeServerSettings,
     ...passcodeLock,
     ...passkeySecurity,
     ...totpSettings,
