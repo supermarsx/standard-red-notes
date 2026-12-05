@@ -1,4 +1,7 @@
 const kanbanEditor = {
+  kanbanBoardTitle: 'Board title',
+  kanbanCustomColumnColor: 'Pick a custom column color',
+  kanbanClearColumnColor: 'Clear column color',
   kanbanNewColumn: 'New column',
   kanbanColumn: 'Column',
   kanbanAddColumn: 'Add column',

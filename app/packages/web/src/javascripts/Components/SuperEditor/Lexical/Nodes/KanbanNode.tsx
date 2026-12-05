@@ -11,7 +11,9 @@ import {
   Spread,
 } from 'lexical'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
+import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
+import i18n from '@/Internationalization/i18n'
 
 type KanbanCard = { id: string; text: string }
 /** `color` is an optional hex string (e.g. `#3b82f6`) used as a column accent. */
@@ -24,19 +26,25 @@ export const DEFAULT_BOARD_TITLE = 'Kanban board'
 
 /** A small palette offered as quick-pick swatches in the column header. */
 export const COLUMN_COLOR_PRESETS = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7'] as const
+const COLUMN_COLOR_LABELS = {
+  '#ef4444': 'kanbanColorRed',
+  '#f59e0b': 'kanbanColorAmber',
+  '#22c55e': 'kanbanColorGreen',
+  '#3b82f6': 'kanbanColorBlue',
+  '#a855f7': 'kanbanColorPurple',
+} as const satisfies Record<(typeof COLUMN_COLOR_PRESETS)[number], string>
 
 /** True for `#rgb`/`#rrggbb` hex strings; anything else is treated as "no color". */
 function isValidHexColor(value: unknown): value is string {
   return typeof value === 'string' && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value)
 }
 
-const DEFAULT_KANBAN: KanbanData = {
-  title: DEFAULT_BOARD_TITLE,
-  columns: [
-    { id: uid(), title: 'To do', cards: [] },
-    { id: uid(), title: 'In progress', cards: [] },
-    { id: uid(), title: 'Done', cards: [] },
-  ],
+function createStarterBoard(): KanbanData {
+  const title = i18n.isInitialized ? i18n.t('editor:blockKanbanBoard') : DEFAULT_BOARD_TITLE
+  const columnTitles = i18n.isInitialized
+    ? [i18n.t('editor:kanbanStarterTodo'), i18n.t('editor:kanbanStarterInProgress'), i18n.t('editor:kanbanStarterDone')]
+    : ['To do', 'In progress', 'Done']
+  return { title, columns: columnTitles.map((columnTitle) => ({ id: uid(), title: columnTitle, cards: [] })) }
 }
 
 /**
@@ -72,6 +80,8 @@ function clone(data: KanbanData): KanbanData {
 /** Exported only so render specs can mount the real widget (cf. GanttChartComponent). */
 export function KanbanComponent({ data, nodeKey }: { data: KanbanData; nodeKey: NodeKey }): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
+  const { t, i18n: locale } = useTranslation('editor')
+  const isRtl = locale.dir() === 'rtl'
 
   const mutate = useCallback(
     (fn: (draft: KanbanData) => void) => {
@@ -88,7 +98,7 @@ export function KanbanComponent({ data, nodeKey }: { data: KanbanData; nodeKey: 
   )
 
   const renameBoard = (title: string) => mutate((d) => (d.title = title))
-  const addColumn = () => mutate((d) => d.columns.push({ id: uid(), title: 'New column', cards: [] }))
+  const addColumn = () => mutate((d) => d.columns.push({ id: uid(), title: t('kanbanNewColumn'), cards: [] }))
   const removeColumn = (colId: string) => mutate((d) => (d.columns = d.columns.filter((c) => c.id !== colId)))
   const renameColumn = (colId: string, title: string) =>
     mutate((d) => {
@@ -157,12 +167,18 @@ export function KanbanComponent({ data, nodeKey }: { data: KanbanData; nodeKey: 
           key={`board-title-${nodeKey}`}
           className="text-text min-w-0 flex-grow bg-transparent font-semibold outline-none"
           defaultValue={data.title}
-          placeholder="Board title…"
-          aria-label="Board title"
+          dir="auto"
+          placeholder={t('kanbanBoardTitle')}
+          aria-label={t('kanbanBoardTitle')}
           onBlur={(e) => renameBoard(e.target.value)}
         />
-        <button className="hover:bg-contrast flex-shrink-0 rounded px-2 py-0.5" onClick={addColumn} type="button">
-          + Column
+        <button
+          aria-label={t('kanbanAddColumn')}
+          className="hover:bg-contrast flex-shrink-0 rounded px-2 py-0.5"
+          onClick={addColumn}
+          type="button"
+        >
+          <span aria-hidden="true">+</span> {t('kanbanColumn')}
         </button>
       </div>
       <div className="flex gap-2 overflow-x-auto p-2">
@@ -184,6 +200,9 @@ export function KanbanComponent({ data, nodeKey }: { data: KanbanData; nodeKey: 
                   key={`title-${col.id}`}
                   className="text-text min-w-0 flex-grow bg-transparent text-sm font-semibold outline-none"
                   defaultValue={col.title}
+                  dir="auto"
+                  placeholder={t('kanbanColumnTitle')}
+                  aria-label={t('kanbanColumnTitle')}
                   onBlur={(e) => renameColumn(col.id, e.target.value)}
                 />
                 {/*
@@ -192,11 +211,10 @@ export function KanbanComponent({ data, nodeKey }: { data: KanbanData; nodeKey: 
                  * a real aria-label. The glyph is decorative.
                  */}
                 <button
-                  aria-label="Delete column"
+                  aria-label={t('kanbanDeleteColumn')}
                   className="text-passive-1 hover:bg-default hover:text-danger flex items-center rounded px-1"
                   onClick={() => removeColumn(col.id)}
-                  title="Delete column"
-                  data-localize-tooltip=""
+                  title={t('kanbanDeleteColumn')}
                   type="button"
                 >
                   <Icon type="close" size="small" />
@@ -206,8 +224,7 @@ export function KanbanComponent({ data, nodeKey }: { data: KanbanData; nodeKey: 
                 <label
                   className="border-border relative h-4 w-4 flex-shrink-0 cursor-pointer rounded-full border"
                   style={{ backgroundColor: col.color ?? 'transparent' }}
-                  title="Pick a custom column color"
-                  data-localize-tooltip=""
+                  title={t('kanbanCustomColumnColor')}
                 >
                   <input
                     key={`color-${col.id}`}
@@ -215,7 +232,7 @@ export function KanbanComponent({ data, nodeKey }: { data: KanbanData; nodeKey: 
                     className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                     value={col.color ?? '#000000'}
                     onChange={(e) => setColumnColor(col.id, e.target.value)}
-                    aria-label="Column color"
+                    aria-label={t('kanbanCustomColumnColor')}
                   />
                 </label>
                 {COLUMN_COLOR_PRESETS.map((preset) => (
@@ -224,8 +241,8 @@ export function KanbanComponent({ data, nodeKey }: { data: KanbanData; nodeKey: 
                     type="button"
                     className="border-border h-4 w-4 flex-shrink-0 rounded-full border"
                     style={{ backgroundColor: preset }}
-                    title={`Set column color ${preset}`}
-                    aria-label={`Set column color ${preset}`}
+                    title={t('kanbanSetColumnColor', { color: t(COLUMN_COLOR_LABELS[preset]) })}
+                    aria-label={t('kanbanSetColumnColor', { color: t(COLUMN_COLOR_LABELS[preset]) })}
                     aria-pressed={col.color === preset}
                     onClick={() => setColumnColor(col.id, preset)}
                   />
@@ -235,10 +252,10 @@ export function KanbanComponent({ data, nodeKey }: { data: KanbanData; nodeKey: 
                   className="text-passive-1 hover:bg-default rounded px-1 text-xs disabled:opacity-40"
                   disabled={!col.color}
                   onClick={() => setColumnColor(col.id, undefined)}
-                  title="Clear column color"
-                  data-localize-tooltip=""
+                  title={t('kanbanClearColumnColor')}
+                  aria-label={t('kanbanClearColumnColor')}
                 >
-                  Clear
+                  {t('clear')}
                 </button>
               </div>
             </div>
@@ -251,7 +268,9 @@ export function KanbanComponent({ data, nodeKey }: { data: KanbanData; nodeKey: 
                       className="text-foreground w-full resize-none bg-transparent text-sm outline-none"
                       rows={Math.max(1, card.text.split('\n').length)}
                       defaultValue={card.text}
-                      placeholder="Card…"
+                      dir="auto"
+                      placeholder={t('kanbanCardText')}
+                      aria-label={t('kanbanCardText')}
                       onBlur={(e) => editCard(col.id, card.id, e.target.value)}
                     />
                     <div className="text-passive-1 mt-1 flex items-center justify-end gap-1 text-xs">
@@ -263,33 +282,30 @@ export function KanbanComponent({ data, nodeKey }: { data: KanbanData; nodeKey: 
                        * why the names below are fixed strings.
                        */}
                       <button
-                        aria-label="Move left"
+                        aria-label={t('kanbanMoveCardPrevious')}
                         className="hover:bg-contrast flex items-center rounded px-1 disabled:opacity-40"
                         disabled={colIndex === 0}
                         onClick={() => moveCard(col.id, card.id, -1)}
-                        title="Move left"
-                        data-localize-tooltip=""
+                        title={t('kanbanMoveCardPrevious')}
                         type="button"
                       >
-                        <Icon type="chevron-left" size="small" />
+                        <Icon type={isRtl ? 'chevron-right' : 'chevron-left'} size="small" />
                       </button>
                       <button
-                        aria-label="Move right"
+                        aria-label={t('kanbanMoveCardNext')}
                         className="hover:bg-contrast flex items-center rounded px-1 disabled:opacity-40"
                         disabled={colIndex === data.columns.length - 1}
                         onClick={() => moveCard(col.id, card.id, 1)}
-                        title="Move right"
-                        data-localize-tooltip=""
+                        title={t('kanbanMoveCardNext')}
                         type="button"
                       >
-                        <Icon type="chevron-right" size="small" />
+                        <Icon type={isRtl ? 'chevron-left' : 'chevron-right'} size="small" />
                       </button>
                       <button
-                        aria-label="Delete card"
+                        aria-label={t('kanbanDeleteCard')}
                         className="hover:bg-contrast hover:text-danger flex items-center rounded px-1"
                         onClick={() => removeCard(col.id, card.id)}
-                        title="Delete card"
-                        data-localize-tooltip=""
+                        title={t('kanbanDeleteCard')}
                         type="button"
                       >
                         <Icon type="close" size="small" />
@@ -299,11 +315,11 @@ export function KanbanComponent({ data, nodeKey }: { data: KanbanData; nodeKey: 
                 ))}
               </div>
               <button
-                className="text-passive-1 hover:bg-default mt-1 rounded px-1 py-0.5 text-left text-xs"
+                className="text-passive-1 hover:bg-default mt-1 rounded px-1 py-0.5 text-start text-xs"
                 onClick={() => addCard(col.id)}
                 type="button"
               >
-                + Add card
+                <span aria-hidden="true">+</span> {t('kanbanAddCard')}
               </button>
             </div>
           </div>
@@ -374,7 +390,7 @@ export class KanbanNode extends DecoratorNode<React.JSX.Element> {
   }
 }
 
-export function $createKanbanNode(data: KanbanData = DEFAULT_KANBAN): KanbanNode {
+export function $createKanbanNode(data: KanbanData = createStarterBoard()): KanbanNode {
   return new KanbanNode(data)
 }
 

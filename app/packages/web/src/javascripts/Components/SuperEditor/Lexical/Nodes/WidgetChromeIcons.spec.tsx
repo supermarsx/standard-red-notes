@@ -33,8 +33,11 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { createHeadlessEditor } from '@lexical/headless'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { KanbanBlock } from '../../Plugins/Blocks/Kanban'
 import { CalendarComponent, CalendarData } from './CalendarNode'
-import { KanbanComponent, KanbanData } from './KanbanNode'
+import { KanbanComponent, KanbanData, KanbanNode } from './KanbanNode'
 import { TimelineComponent, TimelineData } from './TimelineNode'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -228,6 +231,8 @@ describe('Calendar block renders icons, not characters', () => {
 
 describe('Kanban block renders icons, not characters', () => {
   const mountKanban = async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
     await act(async () => {
       root.render(createElement(KanbanComponent, { data: KANBAN_DATA, nodeKey: 'kanban-node' }))
       await Promise.resolve()
@@ -261,8 +266,8 @@ describe('Kanban block renders icons, not characters', () => {
 
   it('draws two different glyphs on the card move buttons', async () => {
     await mountKanban()
-    const left = all('button[aria-label="Move left"]')
-    const right = all('button[aria-label="Move right"]')
+    const left = all('button[aria-label="Move card to previous column"]')
+    const right = all('button[aria-label="Move card to next column"]')
     expect(left).toHaveLength(2)
     expect(right).toHaveLength(2)
     for (const button of [...left, ...right]) {
@@ -273,8 +278,8 @@ describe('Kanban block renders icons, not characters', () => {
 
   it('leaves the only state in the set on the native disabled attribute, tracking the column', async () => {
     await mountKanban()
-    const left = all('button[aria-label="Move left"]') as HTMLButtonElement[]
-    const right = all('button[aria-label="Move right"]') as HTMLButtonElement[]
+    const left = all('button[aria-label="Move card to previous column"]') as HTMLButtonElement[]
+    const right = all('button[aria-label="Move card to next column"]') as HTMLButtonElement[]
     // First column: cannot go left. Last column: cannot go right.
     expect(left.map((b) => b.disabled)).toEqual([true, false])
     expect(right.map((b) => b.disabled)).toEqual([false, true])
@@ -283,6 +288,56 @@ describe('Kanban block renders icons, not characters', () => {
   it('never leaks an icon name into the rendered text', async () => {
     await mountKanban()
     expectNoIconNameInText()
+  })
+
+  it('updates titles, accessible controls and RTL arrows without writing or remounting edited text', async () => {
+    await mountKanban()
+    const update = jest.spyOn(mockEditor, 'update')
+    const card = one('textarea') as HTMLTextAreaElement
+    const nextGlyph = glyphIn(one('button[aria-label="Move card to next column"]')).innerHTML
+    try {
+      act(() => {
+        card.focus()
+        card.value = 'Draft from the author'
+      })
+      await act(() => changeLanguage('ar'))
+      expect(one('input[aria-label="عنوان اللوحة"]')).toHaveProperty('value', KANBAN_DATA.title)
+      expect(one('textarea[aria-label="نص البطاقة"]')).toBe(card)
+      expect(card.value).toBe('Draft from the author')
+      expect(document.activeElement).toBe(card)
+      expect(one('[aria-label="اختيار لون مخصص للعمود"]')).toHaveProperty('type', 'color')
+      const previous = one('button[aria-label="نقل البطاقة إلى العمود السابق"]')
+      expect(glyphIn(previous).innerHTML).toBe(nextGlyph)
+      expect(previous).toHaveProperty('disabled', true)
+      expect(update).not.toHaveBeenCalled()
+    } finally {
+      update.mockRestore()
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
+  it('uses the active language when inserting a board through the shared block command', async () => {
+    initializeI18n()
+    await changeLanguage('pt-PT')
+    const editor = createHeadlessEditor({
+      namespace: 'localized-kanban',
+      nodes: [KanbanNode],
+      onError: (error) => {
+        throw error
+      },
+    })
+    try {
+      editor.update(() => KanbanBlock.onSelect(editor), { discrete: true })
+      expect(editor.getEditorState().toJSON().root.children[0]).toMatchObject({
+        type: 'kanban',
+        data: {
+          title: 'Quadro Kanban',
+          columns: ['Por fazer', 'Em curso', 'Concluído'].map((title) => ({ title, cards: [] })),
+        },
+      })
+    } finally {
+      await changeLanguage('en-US')
+    }
   })
 })
 

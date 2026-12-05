@@ -186,6 +186,7 @@ import {
   type ChecklistGenerationResult,
 } from '../../Checklist/checklistGeneration'
 import { BlockCatalogContext, buildInsertSections, getFullBlockCatalog, InsertSectionId } from '../Blocks/blockCatalog'
+import { translateBlockName } from '../Blocks/blockCatalogCopy'
 // Standard Red Notes: the Diagram group's Mermaid button runs the SAME insertion
 // path as the Insert-tab catalog entry and the slash picker, rather than a second
 // mechanism — `MermaidBlock.onSelect` is the one way a Mermaid node is created.
@@ -401,58 +402,6 @@ function splitIntoRows<T>(items: T[], rows: number): T[][] {
   return result
 }
 
-/**
- * Map a block catalog display name (English, the source-of-truth string used as
- * a React key and as the search-match target) to its 'editor' translation key.
- * Returns null for names with no localized entry, so the caller can fall back to
- * the original English name without ever altering the underlying catalog value.
- */
-const BLOCK_NAME_I18N_KEYS: Record<string, string> = {
-  Paragraph: 'blockParagraph',
-  'Heading 1': 'heading1',
-  'Heading 2': 'heading2',
-  'Heading 3': 'heading3',
-  Quote: 'quote',
-  'Code Block': 'codeBlock',
-  Callout: 'blockCallout',
-  Comment: 'blockComment',
-  Divider: 'blockDivider',
-  Collapsible: 'blockCollapsible',
-  Symbol: 'blockSymbol',
-  'Bulleted List': 'bulletedList',
-  'Numbered List': 'numberedList',
-  'Check List': 'checkList',
-  'Image from URL': 'blockImageFromUrl',
-  'Upload file': 'blockUploadFile',
-  Drawing: 'blockDrawing',
-  'QR Code': 'blockQrCode',
-  Table: 'blockTable',
-  'Kanban Board': 'blockKanbanBoard',
-  Calendar: 'blockCalendar',
-  Timeline: 'blockTimeline',
-  'Data Table': 'blockDataTable',
-  'SQL Query': 'blockSqlQuery',
-  'Mermaid Diagram': 'blockMermaidDiagram',
-  'Gantt Chart': 'blockGanttChart',
-  'Timing Diagram': 'blockTimingDiagram',
-  'Music Staff': 'blockMusicStaff',
-  'TradingView Chart': 'blockTradingViewChart',
-  'Stock Chart': 'blockStockChart',
-  Embed: 'blockEmbed',
-  'Embed website': 'blockEmbedWebsite',
-  Tweet: 'blockTweet',
-  Equation: 'blockEquation',
-  'Inline Equation': 'blockInlineEquation',
-  Footnote: 'blockFootnote',
-  Bookmark: 'blockBookmark',
-  'Table of Contents': 'tocDefaultTitle',
-  'Generate cryptographically secure password': 'blockGeneratePassword',
-  Clock: 'blockClock',
-  'Current date and time': 'blockCurrentDateTime',
-  'Current time': 'blockCurrentTime',
-  'Current date': 'blockCurrentDate',
-}
-
 const BLOCK_CATEGORY_I18N_KEYS: Record<string, string> = {
   Basic: 'blockCategoryBasic',
   Lists: 'blockCategoryLists',
@@ -462,11 +411,6 @@ const BLOCK_CATEGORY_I18N_KEYS: Record<string, string> = {
   Finance: 'blockCategoryFinance',
   Embeds: 'blockCategoryEmbeds',
   Advanced: 'blockCategoryAdvanced',
-}
-
-export const translateBlockName = (name: string, t: (key: string) => string): string => {
-  const key = BLOCK_NAME_I18N_KEYS[name]
-  return key ? t(key) : name
 }
 
 const translateBlockCategory = (category: string, t: (key: string) => string): string => {

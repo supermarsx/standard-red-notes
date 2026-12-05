@@ -3,7 +3,7 @@ import { PopoverItemClassNames } from '../ClassNames'
 import { BlockPickerOption } from './BlockPickerOption'
 import { classNames } from '@standardnotes/snjs'
 import { useTranslation } from 'react-i18next'
-import { translateBlockName } from '../ToolbarPlugin/ToolbarPlugin'
+import { translateBlockName } from '../Blocks/blockCatalogCopy'
 
 export function BlockPickerMenuItem({
   index,

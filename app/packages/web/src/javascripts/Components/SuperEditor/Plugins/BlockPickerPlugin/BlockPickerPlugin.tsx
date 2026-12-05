@@ -22,11 +22,13 @@ import {
 import { OPEN_FILE_UPLOAD_MODAL_COMMAND } from '../EncryptedFilePlugin/FilePlugin'
 import { LexicalIconName } from '@/Components/Icon/LexicalIcons'
 import { getFullBlockCatalog, BlockCatalogContext } from '../Blocks/blockCatalog'
+import { translateBlockName } from '../Blocks/blockCatalogCopy'
 import SymbolPickerDialog from '../SymbolPicker/SymbolPickerDialog'
 import { useTranslation } from 'react-i18next'
 
 export default function BlockPickerMenuPlugin({ popoverZIndex }: { popoverZIndex?: string }): React.JSX.Element {
-  const { t } = useTranslation('editor')
+  const { t, i18n } = useTranslation('editor')
+  const language = i18n.resolvedLanguage
   const [editor] = useLexicalComposerContext()
   const application = useApplication()
   const [modal, showModal] = useModal()
@@ -77,17 +79,20 @@ export default function BlockPickerMenuPlugin({ popoverZIndex }: { popoverZIndex
       ...GetDynamicPasswordBlocks(editor, queryString || ''),
     ]
 
-    return queryString
+    const query = queryString?.toLocaleLowerCase(language)
+    return query
       ? [
           ...dynamicOptions,
           ...baseOptions.filter((option) => {
-            return new RegExp(queryString, 'gi').exec(option.title) || option.keywords != null
-              ? option.keywords.some((keyword) => new RegExp(queryString, 'gi').exec(keyword))
-              : false
+            return (
+              option.title.toLocaleLowerCase(language).includes(query) ||
+              translateBlockName(option.title, t).toLocaleLowerCase(language).includes(query) ||
+              option.keywords.some((keyword) => keyword.toLocaleLowerCase(language).includes(query))
+            )
           }),
         ]
       : baseOptions
-  }, [editor, queryString, showModal, application, t])
+  }, [editor, queryString, showModal, application, t, language])
 
   const onSelectOption = useCallback(
     (

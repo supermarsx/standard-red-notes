@@ -21,6 +21,8 @@ const enGB: typeof en = {
     timelineNoteClearColor: 'Clear {{color}} colour',
     kanbanEmptyHelp: 'Add a column to start organising cards.',
     kanbanSetColumnColor: 'Set column colour to {{color}}',
+    kanbanCustomColumnColor: 'Pick a custom column colour',
+    kanbanClearColumnColor: 'Clear column colour',
     styleEditorSwatch: 'Choose colour for {{field}}',
     styleEditorBorderColor: 'Border colour',
     styleEditorMarkerColor: 'Marker colour',
