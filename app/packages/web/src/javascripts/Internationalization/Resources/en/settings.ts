@@ -44,6 +44,7 @@ import inviteSettings from './inviteSettings'
 import recentNotesSettings from './recentNotesSettings'
 import webhookSettings from './webhookSettings'
 import mcpTokenSettings from './mcpTokenSettings'
+import trustedDeviceSettings from './trustedDeviceSettings'
 import { noteReminderDetails } from './noteReminderDetails'
 import { reminderListDetails } from './reminderListDetails'
 import { deviceStorageDetails } from './deviceStorageDetails'
@@ -59,6 +60,7 @@ const settings = {
   ...recentNotesSettings,
   ...webhookSettings,
   ...mcpTokenSettings,
+  ...trustedDeviceSettings,
   ...noteReminderDetails,
   ...reminderListDetails,
   ...deviceStorageDetails,

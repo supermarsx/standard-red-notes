@@ -192,6 +192,7 @@ const enGB: typeof en = {
       'Move the imported notes and attachments to Bin and remove the topics created by this import?',
     importPlanUndoDone: 'Import undone. Imported notes and attachments are in Bin.',
     updateSourceInvalid: 'The configured update source returned an unrecognised response.',
+    signInApprovalsHelp: en.settings.signInApprovalsHelp.replace('recognize', 'recognise'),
     'syncDiagEvent_storage-ready': 'App storage initialised',
     organizeFoldersTopics: 'Organise folders & tags',
     editingBehavior: 'Editing behaviour',

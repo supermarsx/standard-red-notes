@@ -25,6 +25,7 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 jest.mock('@standardnotes/toast', () => ({
   addToast: jest.fn(),
@@ -108,7 +109,12 @@ function makeApplication(options: { socketOpen?: boolean; approvals?: PendingMfa
 let container: HTMLElement
 let root: Root
 
-beforeEach(() => {
+beforeAll(() => {
+  initializeI18n()
+})
+
+beforeEach(async () => {
+  await changeLanguage('en-US')
   jest.useFakeTimers({ now: FIXED_NOW })
   container = document.createElement('div')
   document.body.appendChild(container)
@@ -155,6 +161,23 @@ const advance = async (ms: number) => {
 const deviceRowCount = () => container.querySelectorAll('button').length / 2
 
 describe('PendingMfaApprovals poll cadence', () => {
+  it('updates a mounted request and keeps its challenge ID and cached data', async () => {
+    const approval = buildApproval()
+    const { application, listPendingMfaApprovals } = makeApplication({ socketOpen: true, approvals: [approval] })
+    await render(application)
+    expect(container.textContent).toContain('Chrome on Windows')
+
+    await act(async () => changeLanguage('pt-PT'))
+    expect(container.textContent).toContain('Chrome em Windows')
+    expect(container.textContent).toContain(approval.requestingIpAddress)
+    expect(container.textContent).toContain(new Date(approval.createdAt).toLocaleString('pt-PT'))
+    expect(listPendingMfaApprovals).toHaveBeenCalledTimes(1)
+
+    const deny = [...container.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Recusar')!
+    await act(async () => deny.click())
+    expect(application.legacyApi.resolvePendingMfaApproval).toHaveBeenCalledWith(approval.challengeId, false)
+  })
+
   it('reads the inbox once on mount', async () => {
     const { application, listPendingMfaApprovals } = makeApplication({ socketOpen: true })
 

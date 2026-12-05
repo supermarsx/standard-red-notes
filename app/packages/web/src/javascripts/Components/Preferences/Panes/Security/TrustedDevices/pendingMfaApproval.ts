@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next'
+
 /**
  * Standard Red Notes: push-MFA approvals (approving side).
  *
@@ -60,13 +62,13 @@ export type PendingMfaApproval = {
  * tokens in their UA (Edge ships "Chrome", Chrome ships "Safari"), so the more
  * specific brand must be matched first.
  */
-export const describeRequestingDevice = (userAgent: string): string => {
+export const describeRequestingDevice = (userAgent: string, t: TFunction<'settings'>): string => {
   const ua = (userAgent ?? '').trim()
   if (ua.length === 0) {
-    return 'Unknown device'
+    return t('sessionUnknownDevice')
   }
 
-  let browser = 'Unknown browser'
+  let browser = t('signInApprovalUnknownBrowser')
   if (/Firefox\//.test(ua)) {
     browser = 'Firefox'
   } else if (/Edg\//.test(ua)) {
@@ -93,29 +95,17 @@ export const describeRequestingDevice = (userAgent: string): string => {
     os = 'Linux'
   }
 
-  return os ? `${browser} on ${os}` : browser
+  return os ? t('signInApprovalBrowserOnOs', { browser, os }) : browser
 }
 
-export const formatApprovalTimestamp = (value: number): string => {
+export const formatApprovalTimestamp = (value: number, t: TFunction<'settings'>, locale?: string): string => {
   const date = new Date(value)
-  return isNaN(date.getTime()) ? 'Unknown time' : date.toLocaleString()
+  return Number.isNaN(date.getTime()) ? t('sessionDateUnavailable') : date.toLocaleString(locale)
 }
 
-export const describeRequestingIpAddress = (ipAddress: string | null): string => {
+export const describeRequestingIpAddress = (ipAddress: string | null, t: TFunction<'settings'>): string => {
   const ip = (ipAddress ?? '').trim()
-  return ip.length > 0 ? ip : 'unknown IP'
-}
-
-/**
- * Single-line summary of a pending approval: which device, from where, when.
- * Used both for the inbox secondary line and for accessible labels.
- */
-export const formatApprovalEntryLabel = (approval: PendingMfaApproval): string => {
-  return [
-    describeRequestingDevice(approval.requestingUserAgent),
-    describeRequestingIpAddress(approval.requestingIpAddress),
-    formatApprovalTimestamp(approval.createdAt),
-  ].join(' · ')
+  return ip.length > 0 ? ip : t('signInApprovalUnknownIp')
 }
 
 /**

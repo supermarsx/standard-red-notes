@@ -20,8 +20,9 @@ jest.mock('@standardnotes/snjs', () => ({
 }))
 
 import { WebSocketsServiceEvent } from '@standardnotes/snjs'
-import { addToast, dismissToast } from '@standardnotes/toast'
+import { addToast, dismissToast, updateToast } from '@standardnotes/toast'
 import type { WebApplication } from '@/Application/WebApplication'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import {
   PENDING_MFA_APPROVALS_POLL_INTERVAL_MS,
   PENDING_MFA_APPROVALS_SOCKET_OPEN_POLL_INTERVAL_MS,
@@ -33,6 +34,7 @@ jest.mock('@standardnotes/toast', () => ({
   ToastType: { Regular: 'regular' },
   addToast: jest.fn(),
   dismissToast: jest.fn(),
+  updateToast: jest.fn(),
 }))
 
 type SocketObserver = (event: WebSocketsServiceEvent, data?: unknown) => Promise<void> | void
@@ -82,10 +84,12 @@ async function setVisibility(next: DocumentVisibilityState): Promise<void> {
 
 describe('PendingMfaApprovalsNotifier safety-net poll', () => {
   beforeAll(() => {
+    initializeI18n()
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibilityState })
   })
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    await changeLanguage('en-US')
     visibilityState = 'visible'
     jest.useFakeTimers()
   })
@@ -249,6 +253,35 @@ describe('PendingMfaApprovalsNotifier safety-net poll', () => {
     expect(listPendingMfaApprovals).not.toHaveBeenCalled()
 
     notifier.deinit()
+  })
+
+  it('updates an open toast after a language change and keeps the challenge and review action', async () => {
+    ;(addToast as jest.Mock).mockReturnValue('existing-toast')
+    const { application, observers, listPendingMfaApprovals } = createApplication({ socketOpen: true })
+    const notifier = new PendingMfaApprovalsNotifier(application)
+    try {
+      await observers[0](WebSocketsServiceEvent.MfaApprovalRequested, {
+        challengeId: 'live-challenge',
+        requestingUserAgent: 'Mozilla/5.0 (Windows NT 10.0) Firefox/130.0',
+        requestingIpAddress: '203.0.113.9',
+        expiresAt: Date.now() + 120_000,
+      })
+      await changeLanguage('pt-PT')
+      expect(updateToast).toHaveBeenLastCalledWith(
+        'existing-toast',
+        expect.objectContaining({
+          title: 'Novo início de sessão à espera da sua aprovação',
+          message: expect.stringContaining('Firefox em Windows (203.0.113.9)'),
+          actions: [expect.objectContaining({ label: 'Analisar', handler: expect.any(Function) })],
+        }),
+      )
+      expect(addToast).toHaveBeenCalledTimes(1)
+      expect(listPendingMfaApprovals).not.toHaveBeenCalled()
+      await observers[0](WebSocketsServiceEvent.MfaApprovalResolved, { challengeId: 'live-challenge' })
+      expect(dismissToast).toHaveBeenCalledWith('existing-toast')
+    } finally {
+      notifier.deinit()
+    }
   })
 
   /**

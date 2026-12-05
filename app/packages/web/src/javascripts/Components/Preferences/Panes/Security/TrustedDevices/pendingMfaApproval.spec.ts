@@ -1,10 +1,19 @@
+import i18n, { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import {
-  describeRequestingDevice,
-  describeRequestingIpAddress,
-  formatApprovalEntryLabel,
+  describeRequestingDevice as deviceText,
+  describeRequestingIpAddress as ipText,
+  formatApprovalTimestamp,
   isApprovalActionable,
   PendingMfaApproval,
 } from './pendingMfaApproval'
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
+
+const describeRequestingDevice = (userAgent: string) => deviceText(userAgent, i18n.getFixedT('en-US', 'settings'))
+const describeRequestingIpAddress = (address: string | null) => ipText(address, i18n.getFixedT('en-US', 'settings'))
 
 describe('pendingMfaApproval helpers', () => {
   describe('describeRequestingDevice', () => {
@@ -62,21 +71,11 @@ describe('pendingMfaApproval helpers', () => {
     })
   })
 
-  describe('formatApprovalEntryLabel', () => {
-    it('joins device, ip and time', () => {
+  describe('formatApprovalTimestamp', () => {
+    it('uses the supplied locale', () => {
       const createdAt = new Date('2026-07-02T10:30:00Z').getTime()
-      const approval: PendingMfaApproval = {
-        uuid: 'a1',
-        challengeId: 'c1',
-        status: 'pending',
-        requestingUserAgent:
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        requestingIpAddress: '203.0.113.7',
-        createdAt,
-        expiresAt: createdAt + 120000,
-      }
-      const label = formatApprovalEntryLabel(approval)
-      expect(label.startsWith('Chrome on Windows · 203.0.113.7 · ')).toBe(true)
+      const t = i18n.getFixedT('pt-PT', 'settings')
+      expect(formatApprovalTimestamp(createdAt, t, 'pt-PT')).toBe(new Date(createdAt).toLocaleString('pt-PT'))
     })
   })
 

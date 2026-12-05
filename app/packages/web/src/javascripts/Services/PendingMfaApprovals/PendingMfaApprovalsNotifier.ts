@@ -1,6 +1,7 @@
 import { WebSocketsServiceEvent, isErrorResponse } from '@standardnotes/snjs'
-import { ToastType, addToast, dismissToast } from '@standardnotes/toast'
+import { ToastType, addToast, dismissToast, updateToast } from '@standardnotes/toast'
 import { WebApplication } from '@/Application/WebApplication'
+import i18n from '@/Internationalization/i18n'
 import {
   describeRequestingDevice,
   describeRequestingIpAddress,
@@ -89,11 +90,18 @@ export class PendingMfaApprovalsNotifier {
   /** challengeId -> epoch-ms after which the entry may be forgotten. */
   private notifiedChallengeIds = new Map<string, number>()
   /** challengeId -> the id of the toast raised for it, so a resolution can retire it. */
-  private toastIdsByChallengeId = new Map<string, string>()
+  private toastsByChallengeId = new Map<string, { id: string; localize: () => void }>()
+
+  private localizeNotifications = (): void => {
+    for (const toast of this.toastsByChallengeId.values()) {
+      toast.localize()
+    }
+  }
 
   constructor(private application: WebApplication) {
     this.lastPollStartedAt = Date.now()
     this.synchronizePrincipal()
+    i18n.on('languageChanged', this.localizeNotifications)
 
     this.socketObserverDisposer = this.application.sockets.addEventObserver(async (event, data) => {
       if (this.disposed || !this.synchronizePrincipal()) {
@@ -126,6 +134,7 @@ export class PendingMfaApprovalsNotifier {
     this.disposed = true
     this.principalEpoch++
     this.clearNotifications()
+    i18n.off('languageChanged', this.localizeNotifications)
     this.socketObserverDisposer?.()
     this.socketObserverDisposer = undefined
     if (this.pollTimer) {
@@ -139,11 +148,11 @@ export class PendingMfaApprovalsNotifier {
   }
 
   private clearNotifications(): void {
-    for (const toastId of this.toastIdsByChallengeId.values()) {
-      dismissToast(toastId)
+    for (const { id } of this.toastsByChallengeId.values()) {
+      dismissToast(id)
     }
     this.notifiedChallengeIds.clear()
-    this.toastIdsByChallengeId.clear()
+    this.toastsByChallengeId.clear()
   }
 
   private synchronizePrincipal(): string | undefined {
@@ -177,12 +186,12 @@ export class PendingMfaApprovalsNotifier {
     // A resolution may arrive before the request frame or an older poll result.
     this.pruneRememberedIds(Date.now())
     this.notifiedChallengeIds.set(challengeId, Date.now() + DEFAULT_REMEMBER_MS)
-    const toastId = this.toastIdsByChallengeId.get(challengeId)
-    if (toastId === undefined) {
+    const toast = this.toastsByChallengeId.get(challengeId)
+    if (toast === undefined) {
       return
     }
-    this.toastIdsByChallengeId.delete(challengeId)
-    dismissToast(toastId)
+    this.toastsByChallengeId.delete(challengeId)
+    dismissToast(toast.id)
   }
 
   /**
@@ -280,39 +289,35 @@ export class PendingMfaApprovalsNotifier {
 
     this.notifiedChallengeIds.set(challengeId, expiresAt ?? now + DEFAULT_REMEMBER_MS)
 
-    const device = describeRequestingDevice(
-      typeof approval.requestingUserAgent === 'string' ? approval.requestingUserAgent : '',
-    )
-    const ip = describeRequestingIpAddress(
-      typeof approval.requestingIpAddress === 'string' ? approval.requestingIpAddress : null,
-    )
-
-    const raisedToastId = addToast({
-      type: ToastType.Regular,
-      title: 'New sign-in awaiting your approval',
-      message: `${device} (${ip}) is trying to sign in to your account and is waiting for your approval.`,
-      autoClose: false,
-      actions: [
-        {
-          label: 'Review',
-          handler: (toastId) => {
-            this.toastIdsByChallengeId.delete(challengeId)
-            dismissToast(toastId)
-            if (!this.disposed && this.application.sessions.getUser()?.uuid === accountUuid) {
-              this.application.openPreferences('security')
-            }
-          },
-        },
-      ],
-    })
-    this.toastIdsByChallengeId.set(challengeId, raisedToastId)
+    const userAgent = typeof approval.requestingUserAgent === 'string' ? approval.requestingUserAgent : ''
+    const ipAddress = typeof approval.requestingIpAddress === 'string' ? approval.requestingIpAddress : null
+    const review = (toastId: string) => {
+      this.toastsByChallengeId.delete(challengeId)
+      dismissToast(toastId)
+      if (!this.disposed && this.application.sessions.getUser()?.uuid === accountUuid) {
+        this.application.openPreferences('security')
+      }
+    }
+    const copy = () => {
+      const t = i18n.getFixedT(null, 'settings')
+      return {
+        title: t('signInApprovalNoticeTitle'),
+        message: t('signInApprovalNotice', {
+          device: describeRequestingDevice(userAgent, t),
+          ip: describeRequestingIpAddress(ipAddress, t),
+        }),
+        actions: [{ label: t('signInApprovalReview'), handler: review }],
+      }
+    }
+    const id = addToast({ type: ToastType.Regular, autoClose: false, ...copy() })
+    this.toastsByChallengeId.set(challengeId, { id, localize: () => updateToast(id, copy()) })
   }
 
   private pruneRememberedIds(now: number): void {
     for (const [id, forgetAfter] of this.notifiedChallengeIds) {
       if (forgetAfter <= now) {
         this.notifiedChallengeIds.delete(id)
-        this.toastIdsByChallengeId.delete(id)
+        this.toastsByChallengeId.delete(id)
       }
     }
   }

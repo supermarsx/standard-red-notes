@@ -2,6 +2,7 @@ import { FunctionComponent, useCallback, useEffect, useRef, useState } from 'rea
 import { observer } from 'mobx-react-lite'
 import { isErrorResponse, WebSocketsServiceEvent } from '@standardnotes/snjs'
 import { ToastType, addToast } from '@standardnotes/toast'
+import { useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -50,6 +51,7 @@ const POLL_TICK_MS = PENDING_MFA_APPROVALS_POLL_INTERVAL_MS
 const EXPIRY_TICK_MS = 1000
 
 const PendingMfaApprovals: FunctionComponent<Props> = ({ application }: Props) => {
+  const { t, i18n } = useTranslation(['settings', 'common'])
   const [approvals, setApprovals] = useState<PendingMfaApproval[]>([])
   const [loading, setLoading] = useState(true)
   const [resolvingChallengeId, setResolvingChallengeId] = useState<string | null>(null)
@@ -165,22 +167,17 @@ const PendingMfaApprovals: FunctionComponent<Props> = ({ application }: Props) =
       try {
         const response = await application.legacyApi.resolvePendingMfaApproval(approval.challengeId, approve)
         if (isErrorResponse(response)) {
-          const message =
-            (response.data as { error?: { message?: string } } | undefined)?.error?.message ??
-            'Failed to resolve the sign-in request.'
-          addToast({ type: ToastType.Error, message })
+          addToast({ type: ToastType.Error, message: i18n.t('settings:signInApprovalFailed') })
           void loadApprovals()
           return
         }
         addToast({
           type: approve ? ToastType.Success : ToastType.Regular,
-          message: approve
-            ? 'Sign-in approved. The other device can now finish signing in.'
-            : 'Sign-in denied. The other device was blocked.',
+          message: i18n.t(approve ? 'settings:signInApprovalApproved' : 'settings:signInApprovalDenied'),
         })
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: 'Failed to resolve the sign-in request.' })
+        addToast({ type: ToastType.Error, message: i18n.t('settings:signInApprovalFailed') })
         void loadApprovals()
       } finally {
         if (mountedRef.current) {
@@ -188,7 +185,7 @@ const PendingMfaApprovals: FunctionComponent<Props> = ({ application }: Props) =
         }
       }
     },
-    [application, loadApprovals],
+    [application, i18n, loadApprovals],
   )
 
   if (unavailable) {
@@ -197,16 +194,12 @@ const PendingMfaApprovals: FunctionComponent<Props> = ({ application }: Props) =
 
   return (
     <PreferencesSegment>
-      <Subtitle>Pending sign-in approvals</Subtitle>
-      <Text className="mt-1">
-        When a new, untrusted device tries to sign in to your account, it appears here so you can approve or deny it
-        from this trusted session. Approve only sign-ins you recognize — approving lets that device pass the two-factor
-        step. Requests expire automatically after a short window.
-      </Text>
+      <Subtitle>{t('signInApprovalsTitle')}</Subtitle>
+      <Text className="mt-1">{t('signInApprovalsHelp')}</Text>
 
-      {loading && approvals.length === 0 && <Spinner className="mt-3 h-4 w-4" />}
+      {loading && approvals.length === 0 && <Spinner className="mt-3 h-4 w-4" label={t('common:loading')} />}
 
-      {!loading && approvals.length === 0 && <Text className="mt-3">No pending sign-in requests.</Text>}
+      {!loading && approvals.length === 0 && <Text className="mt-3">{t('signInApprovalsEmpty')}</Text>}
 
       {approvals.map((approval) => {
         const isResolving = resolvingChallengeId === approval.challengeId
@@ -217,22 +210,24 @@ const PendingMfaApprovals: FunctionComponent<Props> = ({ application }: Props) =
           >
             <div className="flex min-w-0 flex-col">
               <span className="text-base font-medium break-words lg:text-sm">
-                {describeRequestingDevice(approval.requestingUserAgent)}
+                {describeRequestingDevice(approval.requestingUserAgent, t)}
               </span>
               <span className="text-passive-0 text-sm break-words lg:text-xs">
-                {describeRequestingIpAddress(approval.requestingIpAddress)} · Requested{' '}
-                {formatApprovalTimestamp(approval.createdAt)}
+                {t('signInApprovalDetails', {
+                  ip: describeRequestingIpAddress(approval.requestingIpAddress, t),
+                  date: formatApprovalTimestamp(approval.createdAt, t, i18n.resolvedLanguage),
+                })}
               </span>
             </div>
             <div className="flex flex-shrink-0 gap-2">
               <Button
-                label="Approve"
+                label={t('adminSignupApprove')}
                 primary
                 disabled={isResolving}
                 onClick={() => void handleResolve(approval, true)}
               />
               <Button
-                label="Deny"
+                label={t('signInApprovalDeny')}
                 colorStyle="danger"
                 disabled={isResolving}
                 onClick={() => void handleResolve(approval, false)}

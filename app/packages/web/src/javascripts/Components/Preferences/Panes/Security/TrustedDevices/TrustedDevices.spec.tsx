@@ -16,6 +16,8 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { addToast } from '@standardnotes/toast'
 
 jest.mock('@standardnotes/toast', () => ({
   addToast: jest.fn(),
@@ -75,7 +77,12 @@ const makeApplication = (promptResult: string | null): MockApplication => ({
 let container: HTMLElement
 let root: Root
 
-beforeEach(() => {
+beforeAll(() => {
+  initializeI18n()
+})
+
+beforeEach(async () => {
+  await changeLanguage('en-US')
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -126,5 +133,29 @@ describe('TrustedDevices — Trust this device requires account-password verific
     expect(application.challenges.promptForAccountPassword).toHaveBeenCalledTimes(1)
     // Password verified → the trust request proceeds.
     expect(application.legacyApi.createTrustedDevice).toHaveBeenCalledTimes(1)
+  })
+
+  it('displays the trust result in the new language if it changes during password verification', async () => {
+    let approvePassword!: (password: string) => void
+    const challenge = new Promise<string>((resolve) => {
+      approvePassword = resolve
+    })
+    const application = makeApplication(null)
+    application.challenges.promptForAccountPassword.mockReturnValueOnce(challenge)
+    await renderWith(application)
+    await clickTrustButton()
+
+    await act(async () => changeLanguage('pt-PT'))
+    expect(container.textContent).toContain('Confiar neste dispositivo')
+    expect(application.legacyApi.createTrustedDevice).not.toHaveBeenCalled()
+    expect(application.legacyApi.listTrustedDevices).toHaveBeenCalledTimes(1)
+
+    await act(async () => approvePassword('correct-account-password'))
+    expect(application.legacyApi.createTrustedDevice).toHaveBeenCalledTimes(1)
+    expect(container.textContent).toContain('Este dispositivo é de confiança.')
+    expect(addToast).toHaveBeenLastCalledWith({
+      type: 'success',
+      message: 'Este dispositivo é agora de confiança para a autenticação de dois fatores.',
+    })
   })
 })

@@ -2,6 +2,8 @@ import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { isErrorResponse } from '@standardnotes/snjs'
 import { ToastType, addToast } from '@standardnotes/toast'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -26,18 +28,10 @@ type TrustedDevice = {
   expiresAt: number
 }
 
-const formatDate = (value: number | null): string => {
-  if (!value) {
-    return 'Never'
-  }
-  const date = new Date(value)
-  return isNaN(date.getTime()) ? 'Unknown' : date.toLocaleString()
-}
-
-const deriveDeviceLabel = (): string => {
-  const platform = (navigator as { platform?: string }).platform || 'Unknown platform'
+const deriveDeviceLabel = (t: TFunction<'settings'>): string => {
+  const platform = navigator.platform
   const ua = navigator.userAgent || ''
-  let browser = 'Browser'
+  let browser = t('signInApprovalUnknownBrowser')
   if (ua.includes('Firefox')) {
     browser = 'Firefox'
   } else if (ua.includes('Edg')) {
@@ -47,25 +41,39 @@ const deriveDeviceLabel = (): string => {
   } else if (ua.includes('Safari')) {
     browser = 'Safari'
   }
-  return `${browser} on ${platform}`
+  return platform ? t('signInApprovalBrowserOnOs', { browser, os: platform }) : browser
 }
 
 const TrustedDevices: FunctionComponent<Props> = ({ application }: Props) => {
+  const { t, i18n } = useTranslation(['settings', 'common'])
   const [trustedDevices, setTrustedDevices] = useState<TrustedDevice[]>([])
   const [loading, setLoading] = useState(false)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [trusting, setTrusting] = useState(false)
   const [thisDeviceTrusted, setThisDeviceTrusted] = useState<boolean>(getTrustedDeviceToken() !== null)
 
+  const formatDate = (value: number | null): string => {
+    if (value === null) {
+      return t('never')
+    }
+    const date = new Date(value)
+    return Number.isNaN(date.getTime()) ? t('sessionDateUnavailable') : date.toLocaleString(i18n.resolvedLanguage)
+  }
+
   const loadTrustedDevices = useCallback(async () => {
     setLoading(true)
+    setLoadFailed(false)
     try {
       const response = await application.legacyApi.listTrustedDevices()
-      if (!isErrorResponse(response)) {
-        const data = (response as { data?: { trustedDevices?: TrustedDevice[] } }).data
-        setTrustedDevices(data?.trustedDevices ?? [])
+      if (isErrorResponse(response)) {
+        setLoadFailed(true)
+        return
       }
+      const data = (response as { data?: { trustedDevices?: TrustedDevice[] } }).data
+      setTrustedDevices(data?.trustedDevices ?? [])
     } catch (error) {
       console.error(error)
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
@@ -88,10 +96,11 @@ const TrustedDevices: FunctionComponent<Props> = ({ application }: Props) => {
 
     setTrusting(true)
     try {
-      const response = await application.legacyApi.createTrustedDevice(deriveDeviceLabel())
+      const response = await application.legacyApi.createTrustedDevice(
+        deriveDeviceLabel(i18n.getFixedT(null, 'settings')),
+      )
       if (isErrorResponse(response)) {
-        const data = response.data as { error?: { message?: string } } | undefined
-        addToast({ type: ToastType.Error, message: data?.error?.message ?? 'Failed to trust this device.' })
+        addToast({ type: ToastType.Error, message: i18n.t('settings:trustedDeviceCreateFailed') })
         return
       }
 
@@ -102,23 +111,25 @@ const TrustedDevices: FunctionComponent<Props> = ({ application }: Props) => {
         persistTrustedDeviceToken(device.token)
         setThisDeviceTrusted(true)
         achievements.markEvent(METRICS.trustedDeviceAdded)
-        addToast({ type: ToastType.Success, message: 'This device is now trusted for two-factor sign-in.' })
+        addToast({ type: ToastType.Success, message: i18n.t('settings:trustedDeviceCreated') })
+      } else {
+        addToast({ type: ToastType.Error, message: i18n.t('settings:trustedDeviceCreateFailed') })
       }
       await loadTrustedDevices()
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to trust this device.' })
+      addToast({ type: ToastType.Error, message: i18n.t('settings:trustedDeviceCreateFailed') })
     } finally {
       setTrusting(false)
     }
-  }, [application, loadTrustedDevices])
+  }, [application, i18n, loadTrustedDevices])
 
   const handleRevoke = useCallback(
     async (deviceId: string) => {
       const confirmed = await application.alerts.confirm(
-        'Revoke this trusted device? It will be required to complete two-factor authentication on its next sign-in.',
-        'Revoke Trusted Device',
-        'Revoke',
+        t('trustedDeviceRevokePrompt'),
+        t('trustedDeviceRevokeTitle'),
+        t('sessionRevoke'),
       )
       if (!confirmed) {
         return
@@ -127,7 +138,7 @@ const TrustedDevices: FunctionComponent<Props> = ({ application }: Props) => {
       try {
         const response = await application.legacyApi.deleteTrustedDevice(deviceId)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: 'Failed to revoke trusted device.' })
+          addToast({ type: ToastType.Error, message: i18n.t('settings:trustedDeviceRevokeFailed') })
           return
         }
         // If the user revoked the device they're currently on, clear the local
@@ -137,41 +148,32 @@ const TrustedDevices: FunctionComponent<Props> = ({ application }: Props) => {
         await loadTrustedDevices()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: 'Failed to revoke trusted device.' })
+        addToast({ type: ToastType.Error, message: i18n.t('settings:trustedDeviceRevokeFailed') })
       }
     },
-    [application, loadTrustedDevices],
+    [application, i18n, loadTrustedDevices, t],
   )
 
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Trusted Devices</Title>
-        <Text>
-          A trusted device can skip the interactive two-factor (authenticator) prompt on future sign-ins, within a
-          time-limited trust window. Trust only ever bypasses the second factor — your account password is still
-          required every time, and it never unlocks your encrypted data on its own.
-        </Text>
-        <Text className="mt-2">
-          Revoke a device to immediately require two-factor again on its next sign-in. Trust also expires automatically
-          after the server-configured period.
-        </Text>
+        <Title>{t('trustedDevicesTitle')}</Title>
+        <Text>{t('trustedDevicesHelp')}</Text>
+        <Text className="mt-2">{t('trustedDevicesExpiryHelp')}</Text>
       </PreferencesSegment>
 
       <HorizontalSeparator classes="my-4" />
 
       <PreferencesSegment>
-        <Subtitle>This device</Subtitle>
+        <Subtitle>{t('trustedDeviceCurrent')}</Subtitle>
         {thisDeviceTrusted ? (
-          <Text className="mt-2">This device is trusted. It can skip the two-factor prompt until trust expires.</Text>
+          <Text className="mt-2">{t('trustedDeviceCurrentTrusted')}</Text>
         ) : (
           <>
-            <Text className="mt-2">
-              Mark this device as trusted to skip the two-factor prompt on future sign-ins from this browser.
-            </Text>
+            <Text className="mt-2">{t('trustedDeviceCurrentHelp')}</Text>
             <Button
               className="mt-3"
-              label="Trust this device"
+              label={t('trustedDeviceTrust')}
               primary
               disabled={trusting}
               onClick={handleTrustThisDevice}
@@ -183,9 +185,17 @@ const TrustedDevices: FunctionComponent<Props> = ({ application }: Props) => {
       <HorizontalSeparator classes="my-4" />
 
       <PreferencesSegment>
-        <Subtitle>Your trusted devices</Subtitle>
-        {loading && <Spinner className="mt-2 h-4 w-4" />}
-        {!loading && trustedDevices.length === 0 && <Text className="mt-2">You have no trusted devices.</Text>}
+        <Subtitle>{t('trustedDevicesList')}</Subtitle>
+        {loading && <Spinner className="mt-2 h-4 w-4" label={t('common:loading')} />}
+        {!loading && loadFailed && (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Text>{t('trustedDevicesLoadFailed')}</Text>
+            <Button label={t('brandingRetry')} onClick={loadTrustedDevices} />
+          </div>
+        )}
+        {!loading && !loadFailed && trustedDevices.length === 0 && (
+          <Text className="mt-2">{t('trustedDevicesEmpty')}</Text>
+        )}
         {!loading &&
           trustedDevices.map((device) => (
             <div
@@ -193,13 +203,18 @@ const TrustedDevices: FunctionComponent<Props> = ({ application }: Props) => {
               className="border-border mt-2 flex flex-col gap-2 rounded border border-solid p-3 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex min-w-0 flex-col">
-                <span className="text-base font-medium break-words lg:text-sm">{device.label}</span>
+                <span className="text-base font-medium break-words lg:text-sm">
+                  <bdi>{device.label}</bdi>
+                </span>
                 <span className="text-passive-0 text-sm break-words lg:text-xs">
-                  Trusted {formatDate(device.createdAt)} · Last used {formatDate(device.lastUsedAt)} · Expires{' '}
-                  {formatDate(device.expiresAt)}
+                  {t('trustedDeviceDates', {
+                    trusted: formatDate(device.createdAt),
+                    lastUsed: formatDate(device.lastUsedAt),
+                    expires: formatDate(device.expiresAt),
+                  })}
                 </span>
               </div>
-              <Button className="flex-shrink-0" label="Revoke" onClick={() => handleRevoke(device.uuid)} />
+              <Button className="flex-shrink-0" label={t('sessionRevoke')} onClick={() => handleRevoke(device.uuid)} />
             </div>
           ))}
       </PreferencesSegment>
