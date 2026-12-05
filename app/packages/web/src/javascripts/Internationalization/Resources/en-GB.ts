@@ -106,6 +106,9 @@ const enGB: typeof en = {
   },
   settings: {
     ...en.settings,
+    customThemeAccentColor: 'Accent colour',
+    customThemeTextHelp: 'Primary text colour',
+    customThemesHelp: 'Choose an accent colour and other colours to create a theme. Changes apply immediately.',
     assistantModelCoachText:
       'An encouraging writing coach. Explain patiently in plain language, recognise progress and offer constructive suggestions.',
     adminIntegrationWorkflowsOverview:

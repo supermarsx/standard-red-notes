@@ -1,4 +1,5 @@
 import { FunctionComponent, useCallback, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Subtitle, Text, SmallText } from '@/Components/Preferences/PreferencesComponents/Content'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import Button from '@/Components/Button/Button'
@@ -17,22 +18,17 @@ import { useLocalPreference } from '@/Hooks/usePreference'
 import { LocalPrefKey } from '@standardnotes/snjs'
 import { persistAndApplyCustomThemesState } from '../ThemeSelection'
 
-type ColorField = {
-  key: keyof CustomThemeColors
-  label: string
-  hint: string
-}
-
-const COLOR_FIELDS: ColorField[] = [
-  { key: 'accent', label: 'Accent color', hint: 'Buttons, links and highlights' },
-  { key: 'background', label: 'Background', hint: 'Main app background' },
-  { key: 'foreground', label: 'Text', hint: 'Primary text color' },
-  { key: 'contrast', label: 'Contrast surface', hint: 'Panels and selected rows' },
-]
+const COLOR_FIELDS = [
+  { key: 'accent', label: 'customThemeAccentColor', hint: 'customThemeAccentHelp' },
+  { key: 'background', label: 'notes:backgroundColor', hint: 'customThemeBackgroundHelp' },
+  { key: 'foreground', label: 'editor:textColor', hint: 'customThemeTextHelp' },
+  { key: 'contrast', label: 'customThemeContrastSurface', hint: 'customThemeContrastHelp' },
+] as const satisfies readonly { key: keyof CustomThemeColors; label: string; hint: string }[]
 
 type EditorMode = { kind: 'create' } | { kind: 'edit'; id: string } | null
 
 const ThemePreview: FunctionComponent<{ colors: CustomThemeColors }> = ({ colors }) => {
+  const { t } = useTranslation('settings')
   const variables = useMemo(() => generateCustomThemeVariables(colors), [colors])
   return (
     <div
@@ -40,18 +36,18 @@ const ThemePreview: FunctionComponent<{ colors: CustomThemeColors }> = ({ colors
       style={{ background: colors.background, color: colors.foreground }}
     >
       <div className="flex items-center justify-between px-3 py-2" style={{ background: colors.contrast }}>
-        <span className="text-sm font-bold">Preview</span>
+        <span className="text-sm font-bold">{t('customThemePreview')}</span>
         <span
           className="rounded px-2 py-0.5 text-xs font-bold"
           style={{ background: colors.accent, color: variables['--sn-stylekit-info-contrast-color'] }}
         >
-          Accent
+          {t('customThemeAccent')}
         </span>
       </div>
       <div className="px-3 py-2">
-        <div className="text-sm">The quick brown fox jumps over the lazy dog.</div>
+        <div className="text-sm">{t('customThemeSampleText')}</div>
         <a className="text-sm underline" style={{ color: colors.accent }}>
-          A sample link
+          {t('customThemeSampleLink')}
         </a>
       </div>
     </div>
@@ -59,20 +55,21 @@ const ThemePreview: FunctionComponent<{ colors: CustomThemeColors }> = ({ colors
 }
 
 const ColorInput: FunctionComponent<{
-  field: ColorField
+  label: string
+  hint: string
   value: string
   onChange: (value: string) => void
-}> = ({ field, value, onChange }) => (
+}> = ({ label, hint, value, onChange }) => (
   <label className="flex items-center justify-between gap-3 py-1">
     <span className="flex flex-col">
-      <span className="text-sm font-medium">{field.label}</span>
-      <span className="text-passive-0 text-xs">{field.hint}</span>
+      <span className="text-sm font-medium">{label}</span>
+      <span className="text-passive-0 text-xs">{hint}</span>
     </span>
     <span className="flex items-center gap-2">
       <span className="text-passive-0 font-mono text-xs">{value}</span>
       <input
         type="color"
-        aria-label={field.label}
+        aria-label={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className="border-border h-8 w-10 cursor-pointer rounded border bg-transparent p-0"
@@ -88,6 +85,7 @@ const ThemeEditor: FunctionComponent<{
   onSubmit: (name: string, colors: CustomThemeColors) => void
   onCancel: () => void
 }> = ({ initialName, initialColors, submitLabel, onSubmit, onCancel }) => {
+  const { t } = useTranslation(['settings', 'common', 'notes', 'editor'])
   const [name, setName] = useState(initialName)
   const [colors, setColors] = useState<CustomThemeColors>(initialColors)
 
@@ -100,40 +98,37 @@ const ThemeEditor: FunctionComponent<{
   return (
     <div className="border-border mt-3 rounded border p-3">
       <label className="mb-3 flex flex-col gap-1">
-        <span className="text-sm font-medium">Theme name</span>
+        <span className="text-sm font-medium">{t('customThemeName')}</span>
         <input
           type="text"
           value={name}
           onChange={(event) => setName(event.target.value)}
-          placeholder="My custom theme"
+          placeholder={t('customThemeExampleName')}
           className="border-border bg-default text-text rounded border px-2 py-1.5 text-sm"
         />
       </label>
 
-      <div className="grid gap-x-6 md:grid-cols-2">
+      <div className="grid gap-3 @min-[37rem]/settings-pane:grid-cols-2 @min-[37rem]/settings-pane:gap-x-6">
         <div>
           {COLOR_FIELDS.map((field) => (
             <ColorInput
               key={field.key}
-              field={field}
+              label={t(field.label)}
+              hint={t(field.hint)}
               value={colors[field.key]}
               onChange={(value) => setColor(field.key, value)}
             />
           ))}
         </div>
-        <div className="mt-3 md:mt-0">
+        <div>
           <ThemePreview colors={colors} />
-          {!readable && (
-            <SmallText className="text-warning mt-2">
-              Low contrast between text and background — this may be hard to read.
-            </SmallText>
-          )}
+          {!readable && <SmallText className="text-warning mt-2">{t('customThemeLowContrast')}</SmallText>}
         </div>
       </div>
 
       <div className="mt-3 flex gap-2">
         <Button primary small label={submitLabel} onClick={() => onSubmit(name, colors)} />
-        <Button small label="Cancel" onClick={onCancel} />
+        <Button small label={t('common:cancel')} onClick={onCancel} />
       </div>
     </div>
   )
@@ -141,6 +136,7 @@ const ThemeEditor: FunctionComponent<{
 
 const CustomThemesSection: FunctionComponent = () => {
   const application = useApplication()
+  const { t } = useTranslation(['settings', 'common', 'editor'])
   const [storedState] = useLocalPreference(LocalPrefKey.CustomThemes)
   const state = useMemo(() => normalizeCustomThemesState(storedState), [storedState])
   const dispatch = useCallback(
@@ -176,14 +172,14 @@ const CustomThemesSection: FunctionComponent = () => {
 
   const handleDelete = useCallback(
     (theme: CustomTheme) => {
-      if (window.confirm(`Delete the custom theme "${theme.name}"?`)) {
+      if (window.confirm(t('customThemeDeleteConfirm', { name: theme.name }))) {
         dispatch({ type: 'delete', id: theme.id })
         if (editorMode?.kind === 'edit' && editorMode.id === theme.id) {
           setEditorMode(null)
         }
       }
     },
-    [dispatch, editorMode],
+    [dispatch, editorMode, t],
   )
 
   const handleSelect = useCallback(
@@ -197,17 +193,17 @@ const CustomThemesSection: FunctionComponent = () => {
     <>
       <HorizontalSeparator classes="my-4" />
       <div>
-        <Subtitle>Custom themes</Subtitle>
-        <Text>Create your own theme by picking an accent color and a few key colors. Applies live.</Text>
+        <Subtitle>{t('customThemesTitle')}</Subtitle>
+        <Text>{t('customThemesHelp')}</Text>
 
         <div className="mt-3 flex flex-col gap-2">
-          {state.themes.length === 0 && <SmallText className="text-passive-0">No custom themes yet.</SmallText>}
+          {state.themes.length === 0 && <SmallText className="text-passive-0">{t('customThemesEmpty')}</SmallText>}
           {state.themes.map((theme) => {
             const isSelected = state.selectedId === theme.id
             return (
               <div
                 key={theme.id}
-                className="border-border flex items-center justify-between gap-2 rounded border px-3 py-2"
+                className="border-border flex flex-wrap items-center justify-between gap-2 rounded border px-3 py-2"
               >
                 <div className="flex items-center gap-2 overflow-hidden">
                   <span
@@ -216,18 +212,22 @@ const CustomThemesSection: FunctionComponent = () => {
                     aria-hidden
                   />
                   <span className="truncate text-sm font-medium">{theme.name}</span>
-                  {isSelected && <span className="text-info text-xs font-bold">Active</span>}
+                  {isSelected && <span className="text-info text-xs font-bold">{t('customThemeActive')}</span>}
                 </div>
-                <div className="flex flex-shrink-0 items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button
                     small
                     colorStyle={isSelected ? 'info' : 'default'}
-                    label={isSelected ? 'Applied' : 'Apply'}
+                    label={isSelected ? t('customThemeApplied') : t('editor:apply')}
                     disabled={isSelected}
                     onClick={() => handleSelect(theme.id)}
                   />
-                  <Button small label="Edit" onClick={() => setEditorMode({ kind: 'edit', id: theme.id })} />
-                  <Button small colorStyle="danger" label="Delete" onClick={() => handleDelete(theme)} />
+                  <Button
+                    small
+                    label={t('common:edit')}
+                    onClick={() => setEditorMode({ kind: 'edit', id: theme.id })}
+                  />
+                  <Button small colorStyle="danger" label={t('common:delete')} onClick={() => handleDelete(theme)} />
                 </div>
               </div>
             )
@@ -236,13 +236,13 @@ const CustomThemesSection: FunctionComponent = () => {
 
         {state.selectedId !== null && (
           <div className="mt-2">
-            <Button small label="Use a built-in theme (remove custom)" onClick={() => handleSelect(null)} />
+            <Button small label={t('customThemeUseBuiltIn')} onClick={() => handleSelect(null)} />
           </div>
         )}
 
         {editorMode === null && (
           <div className="mt-3">
-            <Button small label="Create custom theme" onClick={() => setEditorMode({ kind: 'create' })} />
+            <Button small label={t('customThemeCreate')} onClick={() => setEditorMode({ kind: 'create' })} />
           </div>
         )}
 
@@ -250,7 +250,7 @@ const CustomThemesSection: FunctionComponent = () => {
           <ThemeEditor
             initialName=""
             initialColors={DefaultCustomThemeColors}
-            submitLabel="Create"
+            submitLabel={t('common:create')}
             onSubmit={handleCreate}
             onCancel={() => setEditorMode(null)}
           />
@@ -260,7 +260,7 @@ const CustomThemesSection: FunctionComponent = () => {
           <ThemeEditor
             initialName={editingTheme.name}
             initialColors={editingTheme.colors}
-            submitLabel="Save changes"
+            submitLabel={t('common:save')}
             onSubmit={(name, colors) => handleEdit(editingTheme.id, name, colors)}
             onCancel={() => setEditorMode(null)}
           />

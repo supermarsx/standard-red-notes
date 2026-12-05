@@ -41,17 +41,21 @@ const Appearance: FunctionComponent<Props> = ({ application }) => {
     <>
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>Themes</Title>
+          <Title>{t('appearanceThemes')}</Title>
           <div className="mt-2">
             <ColorSchemeModeControl />
             <BaseThemePalette application={application} />
             <HorizontalSeparator classes="my-4" />
             <div className="flex justify-between gap-2 md:items-center">
               <div className="flex flex-col">
-                <Subtitle>Disable translucent UI</Subtitle>
-                <Text>Use opaque style for UI elements instead of translucency</Text>
+                <Subtitle>{t('appearanceDisableTranslucency')}</Subtitle>
+                <Text>{t('appearanceDisableTranslucencyHelp')}</Text>
               </div>
-              <Switch onChange={toggleTranslucentUI} checked={!useTranslucentUI} />
+              <Switch
+                aria-label={t('appearanceDisableTranslucency')}
+                onChange={toggleTranslucentUI}
+                checked={!useTranslucentUI}
+              />
             </div>
             <CustomThemesSection />
           </div>

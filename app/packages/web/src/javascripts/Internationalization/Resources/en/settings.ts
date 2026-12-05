@@ -27,8 +27,10 @@ import adminEmailDeliveryDetails from './adminEmailDeliveryDetails'
 import adminLogDetails from './adminLogDetails'
 import sessionControls from './sessionControls'
 import assistantConnectionModel from './assistantConnectionModel'
+import customThemeSettings from './customThemeSettings'
 
 const settings = {
+  ...customThemeSettings,
   ...assistantConnectionModel,
   ...syncExtras,
   ...generalExtras,
