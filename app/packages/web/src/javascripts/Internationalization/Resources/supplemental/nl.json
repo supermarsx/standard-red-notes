@@ -3231,7 +3231,7 @@
     "adminMailConflict": "De bewerking botst met een gereserveerde bezorgtaak of met een taak die niet meer in aanmerking komt.",
     "adminMailThrottled": "De server heeft de frequentie van deze bewerking beperkt. Wacht even en probeer het opnieuw.",
     "adminMailUnsupported": "Geavanceerde e-mailbezorging is niet beschikbaar op deze serverversie.",
-    "adminMailProviderFailed": "De provider heeft het verzoek geweigerd. Bekijk het bezorglogboek met afgeschermde gegevens.",
+    "adminMailProviderFailed": "Het verzoek is bij de provider mislukt. Bekijk het bezorglogboek met afgeschermde gegevens.",
     "adminMailSubsystem": "Het e-mailbezorgsysteem is niet beschikbaar op deze server.",
     "adminMailServerFailure": "Het verzoek is op de server mislukt (status {{status}}). Probeer opnieuw. Raadpleeg bij aanhoudende problemen de afgeschermde diagnose in het logboek van de container api-gateway.",
     "adminMailUnexpected": "Het verzoek is mislukt met een onverwachte serverstatus ({{status}})."

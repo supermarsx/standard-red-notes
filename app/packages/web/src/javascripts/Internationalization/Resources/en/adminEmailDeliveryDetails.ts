@@ -157,7 +157,7 @@ const adminEmailDeliveryDetails = {
   adminMailConflict: 'The operation conflicted with a delivery job that is currently leased or no longer eligible.',
   adminMailThrottled: 'The server rate limited this operation. Wait a moment and try again.',
   adminMailUnsupported: 'Advanced email delivery is not available on this server build.',
-  adminMailProviderFailed: 'The provider rejected the request. Check the redacted delivery log.',
+  adminMailProviderFailed: 'The request failed at the provider. Check the redacted delivery log.',
   adminMailSubsystem: 'The email delivery subsystem is unavailable on this server.',
   adminMailServerFailure:
     'The request failed inside the server (status {{status}}). Retry. If it persists, check the redacted diagnostic in the api-gateway container log.',

@@ -3231,7 +3231,7 @@
     "adminMailConflict": "İşlem, ayrılmış veya artık uygun olmayan bir teslimat işiyle çakıştı.",
     "adminMailThrottled": "Sunucu bu işlemin sıklığını sınırladı. Biraz bekleyip tekrar deneyin.",
     "adminMailUnsupported": "Gelişmiş e-posta teslimatı bu sunucu sürümünde kullanılamıyor.",
-    "adminMailProviderFailed": "Sağlayıcı isteği reddetti. Verileri gizlenmiş teslimat günlüğünü kontrol edin.",
+    "adminMailProviderFailed": "İstek sağlayıcıda başarısız oldu. Verileri gizlenmiş teslimat günlüğünü kontrol edin.",
     "adminMailSubsystem": "E-posta teslimatı alt sistemi bu sunucuda kullanılamıyor.",
     "adminMailServerFailure": "İstek sunucuda başarısız oldu (durum {{status}}). Yeniden deneyin. Sorun sürerse api-gateway kapsayıcısının günlüğündeki verileri gizlenmiş tanı kaydına bakın.",
     "adminMailUnexpected": "İstek beklenmeyen sunucu durumu nedeniyle başarısız oldu ({{status}})."

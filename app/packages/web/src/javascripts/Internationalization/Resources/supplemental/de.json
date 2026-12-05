@@ -3231,7 +3231,7 @@
     "adminMailConflict": "Der Vorgang kollidiert mit einem reservierten oder nicht mehr zulässigen Versandauftrag.",
     "adminMailThrottled": "Der Server hat diesen Vorgang wegen zu vieler Anfragen eingeschränkt. Warten Sie kurz und versuchen Sie es erneut.",
     "adminMailUnsupported": "Diese Serverversion unterstützt keinen erweiterten E-Mail-Versand.",
-    "adminMailProviderFailed": "Der Anbieter hat die Anfrage abgelehnt. Prüfen Sie das Versandprotokoll mit ausgeblendeten Daten.",
+    "adminMailProviderFailed": "Die Anfrage ist beim Anbieter fehlgeschlagen. Prüfen Sie das Versandprotokoll mit ausgeblendeten Daten.",
     "adminMailSubsystem": "Das E-Mail-Versandsystem ist auf diesem Server nicht verfügbar.",
     "adminMailServerFailure": "Die Anfrage ist auf dem Server fehlgeschlagen (Status {{status}}). Versuchen Sie es erneut. Wenn der Fehler bleibt, prüfen Sie das Protokoll des Containers api-gateway auf die Diagnose mit ausgeblendeten Daten.",
     "adminMailUnexpected": "Die Anfrage ist mit einem unerwarteten Serverstatus fehlgeschlagen ({{status}})."

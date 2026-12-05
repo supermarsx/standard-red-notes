@@ -3234,7 +3234,7 @@
     "adminMailConflict": "予約済みまたは配信対象外になったジョブと操作が競合しました。",
     "adminMailThrottled": "サーバーがこの操作の頻度を制限しました。少し待ってからもう一度お試しください。",
     "adminMailUnsupported": "このサーバーのバージョンでは高度なメール配信を利用できません。",
-    "adminMailProviderFailed": "プロバイダーがリクエストを拒否しました。データを伏せた配信ログを確認してください。",
+    "adminMailProviderFailed": "プロバイダーでリクエストが失敗しました。データを伏せた配信ログを確認してください。",
     "adminMailSubsystem": "このサーバーではメール配信サブシステムを利用できません。",
     "adminMailServerFailure": "サーバーでリクエストが失敗しました（ステータス {{status}}）。もう一度お試しください。問題が続く場合は、api-gateway コンテナー内のログでデータを伏せた診断を確認してください。",
     "adminMailUnexpected": "予期しないサーバーステータスでリクエストが失敗しました（{{status}}）。"

@@ -3250,7 +3250,7 @@
     "adminMailConflict": "L’opération est incompatible avec un envoi réservé ou qui n’est plus admissible.",
     "adminMailThrottled": "Le serveur a limité la fréquence de cette opération. Patientez un instant et réessayez.",
     "adminMailUnsupported": "La livraison avancée de courrier est indisponible sur cette version du serveur.",
-    "adminMailProviderFailed": "Le fournisseur a refusé la demande. Consultez le journal de livraison aux données masquées.",
+    "adminMailProviderFailed": "La demande a échoué chez le fournisseur. Consultez le journal de livraison aux données masquées.",
     "adminMailSubsystem": "Le sous-système de livraison de courrier est indisponible sur ce serveur.",
     "adminMailServerFailure": "La demande a échoué sur le serveur (statut {{status}}). Réessayez. Si le problème persiste, consultez le diagnostic aux données masquées dans le journal du conteneur api-gateway.",
     "adminMailUnexpected": "La demande a échoué avec un statut inattendu du serveur ({{status}})."

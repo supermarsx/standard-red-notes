@@ -3250,7 +3250,7 @@
     "adminMailConflict": "L’operazione è in conflitto con un invio prenotato o non più idoneo.",
     "adminMailThrottled": "Il server ha limitato la frequenza di questa operazione. Attendi un momento e riprova.",
     "adminMailUnsupported": "La consegna email avanzata non è disponibile in questa versione del server.",
-    "adminMailProviderFailed": "Il fornitore ha rifiutato la richiesta. Controlla il registro di consegna con dati oscurati.",
+    "adminMailProviderFailed": "La richiesta non è riuscita presso il fornitore. Controlla il registro di consegna con dati oscurati.",
     "adminMailSubsystem": "Il sottosistema di consegna email non è disponibile su questo server.",
     "adminMailServerFailure": "La richiesta non è riuscita sul server (stato {{status}}). Riprova. Se il problema persiste, controlla il registro del contenitore api-gateway per la diagnostica con dati oscurati.",
     "adminMailUnexpected": "La richiesta non è riuscita a causa di uno stato inatteso del server ({{status}})."

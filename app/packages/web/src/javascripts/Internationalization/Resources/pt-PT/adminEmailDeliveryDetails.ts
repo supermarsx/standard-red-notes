@@ -159,7 +159,7 @@ export default {
   adminMailConflict: 'A operação entrou em conflito com um envio reservado ou que já não está elegível.',
   adminMailThrottled: 'O servidor limitou a frequência desta operação. Aguarde um momento e tente novamente.',
   adminMailUnsupported: 'A entrega avançada de correio não está disponível nesta versão do servidor.',
-  adminMailProviderFailed: 'O fornecedor recusou o pedido. Consulte o registo de entrega com dados ocultados.',
+  adminMailProviderFailed: 'O pedido falhou no fornecedor. Consulte o registo de entrega com dados ocultados.',
   adminMailSubsystem: 'O subsistema de entrega de correio não está disponível neste servidor.',
   adminMailServerFailure:
     'O pedido falhou no servidor (estado {{status}}). Tente novamente. Se persistir, consulte o diagnóstico com dados ocultados no registo do contentor api-gateway.',

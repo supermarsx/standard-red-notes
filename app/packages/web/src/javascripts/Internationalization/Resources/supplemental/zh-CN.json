@@ -3779,7 +3779,7 @@
     "adminMailConflict": "该操作与已预留或不再符合条件的投递任务冲突。",
     "adminMailThrottled": "服务器限制了此操作的频率。请稍候再试。",
     "adminMailUnsupported": "此服务器版本不支持高级邮件投递。",
-    "adminMailProviderFailed": "提供商拒绝了请求。请检查数据已遮蔽的投递日志。",
+    "adminMailProviderFailed": "请求在提供商端失败。请检查数据已遮蔽的投递日志。",
     "adminMailSubsystem": "此服务器上的邮件投递子系统不可用。",
     "adminMailServerFailure": "请求在服务器端失败（状态 {{status}}）。请重试。如果问题持续，请在 api-gateway 容器日志中查看数据已遮蔽的诊断信息。",
     "adminMailUnexpected": "请求失败，服务器返回意外状态（{{status}}）。"

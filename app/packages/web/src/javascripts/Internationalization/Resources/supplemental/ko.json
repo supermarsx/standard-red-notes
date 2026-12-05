@@ -3779,7 +3779,7 @@
     "adminMailConflict": "작업이 예약되었거나 더 이상 적합하지 않은 전송 작업과 충돌했습니다.",
     "adminMailThrottled": "서버에서 이 작업의 빈도를 제한했습니다. 잠시 기다렸다가 다시 시도하세요.",
     "adminMailUnsupported": "이 서버 버전에서는 고급 이메일 전송을 사용할 수 없습니다.",
-    "adminMailProviderFailed": "공급자가 요청을 거부했습니다. 데이터가 가려진 전송 로그를 확인하세요.",
+    "adminMailProviderFailed": "공급자에서 요청이 실패했습니다. 데이터가 가려진 전송 로그를 확인하세요.",
     "adminMailSubsystem": "이 서버에서 이메일 전송 하위 시스템을 사용할 수 없습니다.",
     "adminMailServerFailure": "서버에서 요청이 실패했습니다(상태 {{status}}). 다시 시도하세요. 문제가 지속되면 api-gateway 컨테이너 로그에서 데이터가 가려진 진단 정보를 확인하세요.",
     "adminMailUnexpected": "예상치 못한 서버 상태로 요청이 실패했습니다({{status}})."

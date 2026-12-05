@@ -3269,7 +3269,7 @@
     "adminMailConflict": "Operacja koliduje z wysyłką zarezerwowaną lub już niedostępną.",
     "adminMailThrottled": "Serwer ograniczył częstotliwość tej operacji. Odczekaj chwilę i spróbuj ponownie.",
     "adminMailUnsupported": "Zaawansowane dostarczanie poczty jest niedostępne w tej wersji serwera.",
-    "adminMailProviderFailed": "Dostawca odrzucił żądanie. Sprawdź dziennik dostarczania z ukrytymi danymi.",
+    "adminMailProviderFailed": "Żądanie nie powiodło się u dostawcy. Sprawdź dziennik dostarczania z ukrytymi danymi.",
     "adminMailSubsystem": "Podsystem dostarczania poczty jest niedostępny na tym serwerze.",
     "adminMailServerFailure": "Żądanie nie powiodło się na serwerze (stan {{status}}). Spróbuj ponownie. Jeśli problem nie ustąpi, sprawdź diagnostykę z ukrytymi danymi w dzienniku kontenera api-gateway.",
     "adminMailUnexpected": "Żądanie nie powiodło się z powodu nieoczekiwanego stanu serwera ({{status}})."

@@ -3250,7 +3250,7 @@
     "adminMailConflict": "La operación entró en conflicto con un envío reservado o que ya no es apto.",
     "adminMailThrottled": "El servidor limitó la frecuencia de esta operación. Espera un momento e inténtalo de nuevo.",
     "adminMailUnsupported": "La entrega de correo avanzada no está disponible en esta versión del servidor.",
-    "adminMailProviderFailed": "El proveedor rechazó la solicitud. Consulta el registro de entrega con datos ocultos.",
+    "adminMailProviderFailed": "La solicitud falló en el proveedor. Consulta el registro de entrega con datos ocultos.",
     "adminMailSubsystem": "El subsistema de entrega de correo no está disponible en este servidor.",
     "adminMailServerFailure": "La solicitud falló en el servidor (estado {{status}}). Reintenta. Si persiste, busca el diagnóstico con datos ocultos en el registro del contenedor api-gateway.",
     "adminMailUnexpected": "La solicitud falló con un estado inesperado del servidor ({{status}})."
