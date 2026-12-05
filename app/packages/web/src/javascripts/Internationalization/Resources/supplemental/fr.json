@@ -2142,6 +2142,8 @@
     "linkExpired": "Expiré"
   },
   "settings": {
+    "codexPairInvalidStateOrCode": "La valeur d’état de l’association ou le code d’autorisation est incorrect.",
+    "codexPairCompleteFailed": "L’association n’a pas pu être terminée. Générez un nouveau lien d’autorisation, puis réessayez.",
     "codexPairRedirect": "Le client Codex par défaut peut n’autoriser que les redirections vers <loopback />. S’il refuse la redirection du serveur, collez le code d’autorisation à l’étape 3.",
     "codexPairSecurity": "Sécurité des identifiants du serveur",
     "codexPairSecurityHelp": "L’association accorde à cette instance un identifiant renouvelable pour votre compte ChatGPT. Protégez l’hôte, les sauvegardes et <encryptionKey />. Limitez l’accès aux administrateurs de confiance et dissociez immédiatement le compte si vous soupçonnez une compromission de l’hôte ou de la clé.",

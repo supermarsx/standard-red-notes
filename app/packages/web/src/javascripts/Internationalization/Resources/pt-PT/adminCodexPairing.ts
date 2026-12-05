@@ -1,4 +1,7 @@
 const adminCodexPairing = {
+  codexPairInvalidStateOrCode: 'O valor de estado da associação ou o código de autorização é inválido.',
+  codexPairCompleteFailed:
+    'Não foi possível concluir a associação. Gere uma nova ligação de autorização e tente novamente.',
   codexPairRedirect:
     'O cliente Codex predefinido pode aceitar redirecionamentos apenas para <loopback />. Se recusar o redirecionamento do servidor, cole o código de autorização no passo 3.',
   codexPairSecurity: 'Segurança das credenciais do servidor',

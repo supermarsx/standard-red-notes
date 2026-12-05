@@ -42,6 +42,19 @@ type WizardStep = 'idle' | 'authorize' | 'done'
 
 type PairingError = { key: string } | { detail: string }
 
+function pairingCompletionError(message?: string): PairingError {
+  switch (message) {
+    case 'Subscription pairing is not configured on this server.':
+      return { key: 'assistantPairStorage' }
+    case 'The pairing state or authorization code is invalid.':
+      return { key: 'codexPairInvalidStateOrCode' }
+    case 'Pairing could not be completed. Generate a new authorization link and try again.':
+      return { key: 'codexPairCompleteFailed' }
+    default:
+      return message ? { detail: message } : { key: 'codexPairCodeRejected' }
+  }
+}
+
 const StepBadge: FunctionComponent<{ n: string; active: boolean; done: boolean }> = ({ n, active, done }) => (
   <span
     className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold ${
@@ -211,7 +224,7 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
       )
       if (!ok || data?.ok === false) {
         if (mountedRef.current) {
-          setError(data?.error?.message ? { detail: data.error.message } : { key: 'codexPairCodeRejected' })
+          setError(pairingCompletionError(data?.error?.message))
         }
         return
       }

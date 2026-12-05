@@ -195,7 +195,15 @@ describe('CodexPairingWizard security and per-id lifecycle', () => {
         status: 200,
         data: { authorizeUrl: AUTHORIZE_URL, state: STATE, subscriptionId: 'team-a' },
       }),
-      serverJsonRequest: jest.fn().mockResolvedValue({ ok: true }),
+      serverJsonRequest: jest
+        .fn()
+        .mockResolvedValueOnce({
+          ok: false,
+          data: {
+            error: { message: 'Pairing could not be completed. Generate a new authorization link and try again.' },
+          },
+        })
+        .mockResolvedValueOnce({ ok: true }),
       assistantSubscriptionUnpair: jest.fn(),
     }
 
@@ -207,12 +215,17 @@ describe('CodexPairingWizard security and per-id lifecycle', () => {
     await setInput(codeInput, 'mock-code')
     const statusReads = application.assistantSubscriptionStatus.mock.calls.length
 
+    await act(() => changeLanguage('en-GB'))
+    expect(codeInput.getAttribute('aria-label')).toBe('Paste authorisation code')
+    await act(async () => button('Complete pairing')!.click())
+    expect(container.textContent).toContain('Generate a new authorisation link and try again.')
     await act(() => changeLanguage('pt-PT'))
     expect(idInput.value).toBe('team-a')
     expect(codeInput.value).toBe('mock-code')
     expect(codeInput.getAttribute('aria-label')).toBe('Colar código de autorização')
     expect(container.textContent).toContain('https://auth.example.test')
     expect(container.textContent).toContain('ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY')
+    expect(container.textContent).toContain('Gere uma nova ligação de autorização e tente novamente.')
     expect(container.textContent).not.toContain(STATE)
     expect(container.textContent).not.toContain('mock-code')
     expect(application.assistantSubscriptionStatus).toHaveBeenCalledTimes(statusReads)

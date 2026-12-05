@@ -2129,6 +2129,8 @@
     "linkExpired": "期限切れ"
   },
   "settings": {
+    "codexPairInvalidStateOrCode": "ペアリングの状態値または認可コードが無効です。",
+    "codexPairCompleteFailed": "ペアリングできませんでした。新しい認可リンクを生成して、もう一度お試しください。",
     "codexPairRedirect": "既定の Codex クライアントでは <loopback /> へのリダイレクトしか許可されない場合があります。サーバーへのリダイレクトが拒否された場合は、手順 3 で認可コードを貼り付けてください。",
     "codexPairSecurity": "サーバー認証情報の保護",
     "codexPairSecurityHelp": "ペアリングすると、このインスタンスは ChatGPT アカウントの更新可能な認証情報を取得します。ホスト、バックアップ、<encryptionKey /> を保護してください。信頼できる管理者だけにアクセスを許可し、ホストや鍵の漏えいが疑われる場合はすぐにペアリングを解除してください。",

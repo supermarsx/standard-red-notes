@@ -2126,6 +2126,8 @@
     "linkExpired": "Süresi doldu"
   },
   "settings": {
+    "codexPairInvalidStateOrCode": "Eşleştirme durumu veya yetkilendirme kodu geçersiz.",
+    "codexPairCompleteFailed": "Eşleştirme tamamlanamadı. Yeni bir yetkilendirme bağlantısı oluşturup tekrar dene.",
     "codexPairRedirect": "Varsayılan Codex istemcisi yalnızca <loopback /> adresine yönlendirmeye izin verebilir. Sunucu yönlendirmesini reddederse 3. adımda yetkilendirme kodunu yapıştır.",
     "codexPairSecurity": "Sunucu kimlik bilgisi güvenliği",
     "codexPairSecurityHelp": "Eşleştirme bu örneğe ChatGPT hesabın için yenilenebilir bir kimlik bilgisi verir. Sunucuyu, yedekleri ve <encryptionKey /> anahtarını koru. Erişimi güvenilir yöneticilerle sınırla ve sunucunun veya anahtarın ele geçirildiğinden şüphelenirsen eşleştirmeyi hemen kaldır.",

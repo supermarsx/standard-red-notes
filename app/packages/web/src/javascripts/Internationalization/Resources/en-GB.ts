@@ -110,6 +110,24 @@ const enGB: typeof en = {
   },
   settings: {
     ...en.settings,
+    codexPairInvalidStateOrCode: 'The pairing state or authorisation code is invalid.',
+    codexPairCompleteFailed: 'Pairing could not be completed. Generate a new authorisation link and try again.',
+    codexPairRedirect:
+      'The default Codex client may allow redirects only to <loopback />. If it rejects the server redirect, paste the authorisation code in step 3.',
+    codexPairGenerateHeading: 'Generate the authorisation link',
+    codexPairGenerate: 'Generate authorisation link',
+    codexPairOpenHeading: 'Open the link and authorise',
+    codexPairOrigin:
+      'Authorisation opens at <providerOrigin />. Verify the provider with your server operator before signing in or approving access.',
+    codexPairFinishHelp:
+      'If the redirect returned to this server, pairing completes automatically. Otherwise, paste the authorisation code shown after sign-in.',
+    codexPairPaste: 'Paste authorisation code',
+    codexPairBoundMismatch: 'The server did not bind the authorisation request to this subscription ID.',
+    codexPairCodeMissing: 'Paste the authorisation code first.',
+    codexPairTimeout:
+      'Pairing timed out. Finish signing in to ChatGPT, then check pairing or paste the authorisation code.',
+    assistantPairInvalid: 'The server did not return a valid authorisation URL. Check its pairing configuration.',
+    assistantPairUnsafe: 'The server returned an unsafe authorisation URL.',
     achievementCategoryOrganization: 'Organising',
     appearanceColorScheme: 'Colour scheme',
     assistantActionOrganizeChecklist: 'Organise checklist',

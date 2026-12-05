@@ -2126,6 +2126,8 @@
     "linkExpired": "Abgelaufen"
   },
   "settings": {
+    "codexPairInvalidStateOrCode": "Der Statuswert der Verknüpfung oder der Autorisierungscode ist ungültig.",
+    "codexPairCompleteFailed": "Die Verknüpfung konnte nicht abgeschlossen werden. Erstelle einen neuen Autorisierungslink und versuche es erneut.",
     "codexPairRedirect": "Der standardmäßige Codex-Client erlaubt möglicherweise nur Weiterleitungen an <loopback />. Lehnt er die Weiterleitung des Servers ab, füge den Autorisierungscode in Schritt 3 ein.",
     "codexPairSecurity": "Sicherheit der Server-Zugangsdaten",
     "codexPairSecurityHelp": "Durch die Verknüpfung erhält diese Instanz erneuerbare Zugangsdaten für dein ChatGPT-Konto. Schütze den Host, Sicherungen und <encryptionKey />. Beschränke den Zugriff auf vertrauenswürdige Administratoren und trenne die Verknüpfung sofort bei Verdacht auf einen kompromittierten Host oder Schlüssel.",

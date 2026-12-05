@@ -2126,6 +2126,8 @@
     "linkExpired": "Verlopen"
   },
   "settings": {
+    "codexPairInvalidStateOrCode": "De statuswaarde van de koppeling of de autorisatiecode is ongeldig.",
+    "codexPairCompleteFailed": "De koppeling kon niet worden voltooid. Genereer een nieuwe autorisatielink en probeer het opnieuw.",
     "codexPairRedirect": "De standaard Codex-client staat mogelijk alleen omleidingen naar <loopback /> toe. Weigert deze de serveromleiding, plak dan de autorisatiecode in stap 3.",
     "codexPairSecurity": "Beveiliging van serverreferenties",
     "codexPairSecurityHelp": "Door te koppelen krijgt deze instantie een vernieuwbare toegangsreferentie voor je ChatGPT-account. Beveilig de host, back-ups en <encryptionKey />. Beperk de toegang tot vertrouwde beheerders en ontkoppel direct bij een vermoeden dat de host of sleutel is gecompromitteerd.",

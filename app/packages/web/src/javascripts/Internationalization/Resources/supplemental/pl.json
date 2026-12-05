@@ -2158,6 +2158,8 @@
     "linkExpired": "Wygasły"
   },
   "settings": {
+    "codexPairInvalidStateOrCode": "Wartość stanu powiązania lub kod autoryzacji jest nieprawidłowy.",
+    "codexPairCompleteFailed": "Nie udało się zakończyć powiązania. Wygeneruj nowy link do autoryzacji i spróbuj ponownie.",
     "codexPairRedirect": "Domyślny klient Codex może zezwalać tylko na przekierowania do <loopback />. Jeśli odrzuci przekierowanie serwera, wklej kod autoryzacji w kroku 3.",
     "codexPairSecurity": "Bezpieczeństwo poświadczeń serwera",
     "codexPairSecurityHelp": "Powiązanie przyznaje tej instancji odnawialne poświadczenie do konta ChatGPT. Chroń host, kopie zapasowe i <encryptionKey />. Ogranicz dostęp do zaufanych administratorów i natychmiast usuń powiązanie, jeśli podejrzewasz naruszenie hosta lub klucza.",

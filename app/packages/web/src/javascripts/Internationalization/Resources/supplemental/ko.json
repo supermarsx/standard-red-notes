@@ -2674,6 +2674,8 @@
     "linkExpired": "만료됨"
   },
   "settings": {
+    "codexPairInvalidStateOrCode": "연결 상태 값 또는 인증 코드가 유효하지 않습니다.",
+    "codexPairCompleteFailed": "연결을 완료하지 못했습니다. 새 인증 링크를 생성한 뒤 다시 시도하세요.",
     "codexPairRedirect": "기본 Codex 클라이언트는 <loopback />으로의 리디렉션만 허용할 수 있습니다. 서버 리디렉션을 거부하면 3단계에서 인증 코드를 붙여넣으세요.",
     "codexPairSecurity": "서버 자격 증명 보안",
     "codexPairSecurityHelp": "연결하면 이 인스턴스가 ChatGPT 계정에 대해 갱신 가능한 자격 증명을 받습니다. 호스트, 백업, <encryptionKey />를 보호하세요. 신뢰할 수 있는 관리자만 접근하게 하고 호스트나 키의 유출이 의심되면 즉시 연결을 해제하세요.",

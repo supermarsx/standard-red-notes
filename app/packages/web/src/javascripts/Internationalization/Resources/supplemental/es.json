@@ -2142,6 +2142,8 @@
     "linkExpired": "Caducado"
   },
   "settings": {
+    "codexPairInvalidStateOrCode": "El valor de estado de la vinculación o el código de autorización no es válido.",
+    "codexPairCompleteFailed": "No se pudo completar la vinculación. Genera un nuevo enlace de autorización e inténtalo otra vez.",
     "codexPairRedirect": "El cliente de Codex predeterminado puede admitir redirecciones solo a <loopback />. Si rechaza la redirección del servidor, pega el código de autorización en el paso 3.",
     "codexPairSecurity": "Seguridad de las credenciales del servidor",
     "codexPairSecurityHelp": "La vinculación concede a esta instancia una credencial renovable para tu cuenta de ChatGPT. Protege el servidor, las copias de seguridad y <encryptionKey />. Limita el acceso a administradores de confianza y desvincula de inmediato si sospechas que se ha comprometido el servidor o la clave.",

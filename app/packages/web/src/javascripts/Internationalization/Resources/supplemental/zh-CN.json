@@ -2674,6 +2674,8 @@
     "linkExpired": "已过期"
   },
   "settings": {
+    "codexPairInvalidStateOrCode": "配对状态值或授权码无效。",
+    "codexPairCompleteFailed": "无法完成配对。请生成新的授权链接并重试。",
     "codexPairRedirect": "默认的 Codex 客户端可能只允许重定向到 <loopback />。如果服务器重定向被拒绝，请在第 3 步粘贴授权码。",
     "codexPairSecurity": "服务器凭据安全",
     "codexPairSecurityHelp": "配对后，此实例会获得可续期的 ChatGPT 账号凭据。请保护主机、备份和 <encryptionKey />。仅允许受信任的管理员访问。如果怀疑主机或密钥已泄露，请立即解除配对。",

@@ -1,4 +1,6 @@
 const adminCodexPairing = {
+  codexPairInvalidStateOrCode: 'The pairing state or authorization code is invalid.',
+  codexPairCompleteFailed: 'Pairing could not be completed. Generate a new authorization link and try again.',
   codexPairRedirect:
     'The default Codex client may allow redirects only to <loopback />. If it rejects the server redirect, paste the authorization code in step 3.',
   codexPairSecurity: 'Server credential security',

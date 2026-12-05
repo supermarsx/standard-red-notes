@@ -2002,6 +2002,8 @@
     "linkExpired": "Expirado"
   },
   "settings": {
+    "codexPairInvalidStateOrCode": "O valor de estado do pareamento ou o código de autorização é inválido.",
+    "codexPairCompleteFailed": "Não foi possível concluir o pareamento. Gere um novo link de autorização e tente novamente.",
     "codexPairRedirect": "O cliente Codex padrão pode aceitar redirecionamentos apenas para <loopback />. Se ele rejeitar o redirecionamento do servidor, cole o código de autorização na etapa 3.",
     "codexPairSecurity": "Segurança das credenciais do servidor",
     "codexPairSecurityHelp": "O pareamento dá a esta instância uma credencial renovável para sua conta ChatGPT. Proteja o host, os backups e <encryptionKey />. Restrinja o acesso a administradores de confiança e desfaça o pareamento imediatamente se suspeitar de comprometimento do host ou da chave.",
