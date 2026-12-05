@@ -12,6 +12,7 @@ import { WebApplication } from '@/Application/WebApplication'
 import RecoveryCodeBanner from '@/Components/RecoveryCodeBanner/RecoveryCodeBanner'
 import Modal, { ModalAction } from '@/Components/Modal/Modal'
 import ModalOverlay from '@/Components/Modal/ModalOverlay'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   auth: TwoFactorAuth
@@ -20,17 +21,18 @@ type Props = {
 }
 
 const TwoFactorAuthView: FunctionComponent<Props> = ({ auth, application, canDisable2FA }) => {
+  const { t } = useTranslation(['settings', 'common'])
   const shouldShowActivationModal = auth.status !== 'fetching' && is2FAActivation(auth.status)
 
   const activationModalTitle = shouldShowActivationModal
     ? auth.status.activationStep === 'scan-qr-code'
-      ? 'Step 1 of 3 - Scan QR code'
+      ? t('totpScanStep')
       : auth.status.activationStep === 'save-secret-key'
-        ? 'Step 2 of 3 - Save secret key'
+        ? t('totpSaveStep')
         : auth.status.activationStep === 'verification'
-          ? 'Step 3 of 3 - Verification'
+          ? t('totpVerificationStep')
           : auth.status.activationStep === 'success'
-            ? 'Successfully Enabled'
+            ? t('totpEnabledTitle')
             : ''
     : ''
 
@@ -50,14 +52,14 @@ const TwoFactorAuthView: FunctionComponent<Props> = ({ auth, application, canDis
   const activationModalActions: ModalAction[] = shouldShowActivationModal
     ? [
         {
-          label: 'Cancel',
+          label: t('common:cancel'),
           onClick: auth.status.cancelActivation,
           type: 'cancel',
           mobileSlot: 'left',
           hidden: auth.status.activationStep !== 'scan-qr-code',
         },
         {
-          label: 'Back',
+          label: t('common:back'),
           onClick:
             auth.status.activationStep === 'save-secret-key'
               ? auth.status.openScanQRCode
@@ -67,7 +69,7 @@ const TwoFactorAuthView: FunctionComponent<Props> = ({ auth, application, canDis
           hidden: auth.status.activationStep !== 'save-secret-key' && auth.status.activationStep !== 'verification',
         },
         {
-          label: 'Next',
+          label: t('common:next'),
           onClick:
             auth.status.activationStep === 'scan-qr-code'
               ? auth.status.openSaveSecretKey
@@ -79,7 +81,7 @@ const TwoFactorAuthView: FunctionComponent<Props> = ({ auth, application, canDis
           hidden: auth.status.activationStep === 'success',
         },
         {
-          label: 'Finish',
+          label: t('common:done'),
           onClick: auth.status.finishActivation,
           type: 'primary',
           mobileSlot: 'right',
@@ -103,7 +105,7 @@ const TwoFactorAuthView: FunctionComponent<Props> = ({ auth, application, canDis
 
         {auth.errorMessage != null && (
           <PreferencesSegment>
-            <Text className="text-danger">{auth.errorMessage}</Text>
+            <Text className="text-danger">{t(auth.errorMessage)}</Text>
           </PreferencesSegment>
         )}
         {auth.status !== 'fetching' && is2FAEnabled(auth.status) && (

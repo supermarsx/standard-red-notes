@@ -527,7 +527,7 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
                 <Text className="mb-2">This secret will not be shown again.</Text>
                 <div className="flex flex-row items-center gap-2">
                   <code className="bg-contrast rounded px-2 py-1 text-sm break-all select-text">{createdToken}</code>
-                  <CopyButton copyValue={createdToken} successMessage="CalDAV token copied to clipboard" />
+                  <CopyButton copyValue={createdToken} />
                 </div>
               </div>
             )}
@@ -545,7 +545,7 @@ const CalDavTokens: FunctionComponent<Props> = ({ application }: Props) => {
             </Text>
             <div className="flex flex-row items-center gap-2">
               <code className="bg-contrast rounded px-2 py-1 text-sm break-all select-text">{subscriptionUrl}</code>
-              <CopyButton copyValue={subscriptionUrl} successMessage="Subscription URL copied to clipboard" />
+              <CopyButton copyValue={subscriptionUrl} />
             </div>
           </PreferencesSegment>
         </>

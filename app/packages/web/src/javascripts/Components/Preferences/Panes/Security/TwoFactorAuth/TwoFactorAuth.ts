@@ -4,6 +4,7 @@ import { MfaServiceInterface, SessionsClientInterface } from '@standardnotes/snj
 
 type TwoFactorStatus = 'two-factor-enabled' | TwoFactorActivation | 'two-factor-disabled'
 type TwoFactorDisplayStatus = TwoFactorStatus | 'fetching' | 'unavailable'
+type TwoFactorError = 'totpPrepareFailed' | 'totpDisableFailed' | 'totpStatusFailed'
 
 export const is2FADisabled = (status: TwoFactorDisplayStatus): status is 'two-factor-disabled' =>
   status === 'two-factor-disabled'
@@ -16,7 +17,7 @@ export const is2FAEnabled = (status: TwoFactorDisplayStatus): status is 'two-fac
 
 export class TwoFactorAuth {
   private _status: TwoFactorStatus | 'fetching' | 'unavailable' = 'fetching'
-  private _errorMessage: string | null
+  private _errorMessage: TwoFactorError | null
 
   constructor(
     private readonly sessions: SessionsClientInterface,
@@ -57,8 +58,8 @@ export class TwoFactorAuth {
         }),
       )
       .catch(
-        action((e) => {
-          this.setError(e.message)
+        action(() => {
+          this.setError('totpPrepareFailed')
         }),
       )
   }
@@ -72,8 +73,8 @@ export class TwoFactorAuth {
         }),
       )
       .catch(
-        action((e) => {
-          this.setError(e.message)
+        action(() => {
+          this.setError('totpDisableFailed')
         }),
       )
   }
@@ -102,12 +103,12 @@ export class TwoFactorAuth {
       .catch(
         action(() => {
           this._status = 'unavailable'
-          this.setError('Could not check two-factor authentication. Retry when your connection is available.')
+          this.setError('totpStatusFailed')
         }),
       )
   }
 
-  private setError(errorMessage: string | null): void {
+  private setError(errorMessage: TwoFactorError | null): void {
     this._errorMessage = errorMessage
   }
 
@@ -125,7 +126,7 @@ export class TwoFactorAuth {
     }
   }
 
-  get errorMessage(): string | null {
+  get errorMessage(): TwoFactorError | null {
     return this._errorMessage
   }
 

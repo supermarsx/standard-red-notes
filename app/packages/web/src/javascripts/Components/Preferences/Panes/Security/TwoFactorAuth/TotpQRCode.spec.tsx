@@ -2,9 +2,11 @@
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MfaServiceInterface } from '@standardnotes/snjs'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { TwoFactorActivation } from './TwoFactorActivation'
 import SaveSecretKey from './SaveSecretKey'
 import ScanQRCode from './ScanQRCode'
+import Verification from './Verification'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 describe('local authenticator QR enrollment', () => {
@@ -12,7 +14,12 @@ describe('local authenticator QR enrollment', () => {
   let mfa: MfaServiceInterface
   let activation: TwoFactorActivation
   let enabled: jest.Mock
-  beforeEach(() => {
+  beforeAll(() => {
+    initializeI18n()
+  })
+
+  beforeEach(async () => {
+    await changeLanguage('en-US')
     mfa = { enableMfa: jest.fn().mockResolvedValue(undefined) } as unknown as MfaServiceInterface
     enabled = jest.fn()
     activation = new TwoFactorActivation(mfa, 'a+b /雪@example.test', secret, jest.fn(), enabled)
@@ -47,6 +54,13 @@ describe('local authenticator QR enrollment', () => {
       expect(container.querySelector('input')?.value).toBe(secret)
       expect(container.querySelector('img')).toBeNull()
       expect(container.querySelector('button[title="Copy to clipboard"]')).not.toBeNull()
+
+      await act(async () => changeLanguage('pt-PT'))
+      expect(container.querySelector('button[title="Copiar para a área de transferência"]')).not.toBeNull()
+      expect(qr?.getAttribute('aria-label')).toBe('Código QR de configuração da aplicação de autenticação')
+      expect(link?.textContent).toBe('Abrir na aplicação de autenticação')
+      expect(container.querySelector('input')?.value).toBe(secret)
+      expect(link?.getAttribute('href')).toBe(activation.qrCode)
     } finally {
       await act(async () => root.unmount())
       container.remove()
@@ -68,5 +82,35 @@ describe('local authenticator QR enrollment', () => {
     expect(enabled).not.toHaveBeenCalled()
     activation.finishActivation()
     expect(enabled).toHaveBeenCalledTimes(1)
+  })
+
+  it('updates a visible verification error without resetting the entered key or code', async () => {
+    activation.openSaveSecretKey()
+    activation.openVerification()
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+    try {
+      await act(async () => root.render(createElement(Verification, { activation })))
+      const [keyInput, codeInput] = container.querySelectorAll('input')
+      await act(async () => {
+        setValue.call(keyInput, 'mistyped-key')
+        keyInput.dispatchEvent(new Event('input', { bubbles: true }))
+        setValue.call(codeInput, '123456')
+        codeInput.dispatchEvent(new Event('input', { bubbles: true }))
+        activation.enable2FA()
+      })
+      expect(container.textContent).toContain('Incorrect secret key.')
+
+      await act(async () => changeLanguage('ru'))
+      expect(container.textContent).toContain('Неверный секретный ключ.')
+      expect(keyInput.value).toBe('mistyped-key')
+      expect(codeInput.value).toBe('123456')
+      expect(mfa.enableMfa).not.toHaveBeenCalled()
+    } finally {
+      await act(async () => root.unmount())
+      container.remove()
+    }
   })
 })

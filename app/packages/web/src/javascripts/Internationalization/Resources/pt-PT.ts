@@ -48,6 +48,7 @@ import interfaceAppearanceDetails from './pt-PT/interfaceAppearanceDetails'
 import assistantSelectionTools from './pt-PT/assistantSelectionTools'
 import shortcutSettingsDetails from './pt-PT/shortcutSettingsDetails'
 import appPasswordSettings from './pt-PT/appPasswordSettings'
+import totpSettings from './pt-PT/totpSettings'
 import noteReminderDetails from './pt-PT/noteReminderDetails'
 import reminderListDetails from './pt-PT/reminderListDetails'
 
@@ -177,6 +178,7 @@ const ptPT: LocaleResource = {
     ...assistantSelectionTools,
     ...shortcutSettingsDetails,
     ...appPasswordSettings,
+    ...totpSettings,
     ...noteReminderDetails,
     ...reminderListDetails,
     ...interfaceAppearanceDetails,

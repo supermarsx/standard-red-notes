@@ -251,7 +251,7 @@ const Webhooks: FunctionComponent<Props> = ({ application }: Props) => {
             </Text>
             <div className="flex flex-row items-center gap-2">
               <code className="bg-contrast rounded px-2 py-1 text-sm break-all select-text">{createdSecret}</code>
-              <CopyButton copyValue={createdSecret} successMessage="Webhook secret copied to clipboard" />
+              <CopyButton copyValue={createdSecret} />
             </div>
             <Button className="mt-3" label="Done" onClick={() => setCreatedSecret(null)} />
           </div>
