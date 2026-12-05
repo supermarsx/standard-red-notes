@@ -399,13 +399,20 @@ export function collectAllBookmarks(notes: SNNote[]): AggregatedBookmark[] {
  * case-insensitively against the bookmark label AND the source note title. An
  * empty/whitespace query returns the list unchanged.
  */
-export function filterBookmarks(bookmarks: AggregatedBookmark[], query: string): AggregatedBookmark[] {
+export function filterBookmarks(
+  bookmarks: AggregatedBookmark[],
+  query: string,
+  localizedUntitledNote?: string,
+): AggregatedBookmark[] {
   const trimmed = query.trim().toLowerCase()
   if (trimmed.length === 0) {
     return bookmarks
   }
+  const matchesUntitled = localizedUntitledNote?.toLowerCase().includes(trimmed)
   return bookmarks.filter(
-    ({ bookmark, noteTitle }) =>
-      bookmark.label.toLowerCase().includes(trimmed) || noteTitle.toLowerCase().includes(trimmed),
+    ({ bookmark, noteTitle, note }) =>
+      bookmark.label.toLowerCase().includes(trimmed) ||
+      noteTitle.toLowerCase().includes(trimmed) ||
+      (matchesUntitled && !note.title?.trim()),
   )
 }

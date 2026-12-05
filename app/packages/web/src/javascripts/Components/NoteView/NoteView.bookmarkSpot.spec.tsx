@@ -23,6 +23,8 @@ global.CSS = {}
 import { NoteType, SNNote } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { ElementIds } from '@/Constants/ElementIDs'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { addToast } from '@standardnotes/toast'
 import { SuperEditorContentId } from '../SuperEditor/Constants'
 import { BOOKMARK_INSERT_DOM_EVENT } from '../SuperEditor/Plugins/BookmarkPlugin/BookmarkPlugin'
 import { Bookmark } from '../../Bookmarks/bookmarks'
@@ -139,6 +141,11 @@ beforeEach(() => {
   window.matchMedia = jest.fn().mockReturnValue({ matches: false }) as unknown as typeof window.matchMedia
 })
 
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
+
 describe('bookmarking a spot with more than one note open', () => {
   it('inserts the Super anchor into its own note, never the first tile’s document', async () => {
     const first = buildTile({ uuid: 'note-1', noteType: NoteType.Super, scrollTop: 111 })
@@ -192,5 +199,20 @@ describe('bookmarking a spot with more than one note open', () => {
     expect(first.insertedAnchorIds).toHaveLength(1)
     expect(second.insertedAnchorIds).toHaveLength(0)
     expect(first.savedBookmarks[0].anchor).toMatchObject({ scrollTop: 111 })
+  })
+
+  it('uses the active language for a new default title and confirmation', async () => {
+    const tile = buildTile({ uuid: 'test-note', noteType: NoteType.Plain, scrollTop: 0 })
+    try {
+      await changeLanguage('pt-PT')
+      await tile.view.bookmarkCurrentSpot()
+      expect(tile.savedBookmarks[0].label).toBe('Note test-note — marcador')
+      expect(addToast).toHaveBeenLastCalledWith({
+        type: 'success',
+        message: 'Ponto marcado. Pode encontrá-lo em Marcadores, na barra lateral.',
+      })
+    } finally {
+      await changeLanguage('en-US')
+    }
   })
 })

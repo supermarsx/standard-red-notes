@@ -1,5 +1,6 @@
-import { forwardRef, ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
+import { forwardRef, ReactNode, useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { observer } from 'mobx-react-lite'
+import { Trans, useTranslation } from 'react-i18next'
 import { ApplicationEvent, ContentType, SNNote, VectorIconNameOrEmoji } from '@standardnotes/snjs'
 import { classNames } from '@standardnotes/utils'
 import { WebApplication } from '@/Application/WebApplication'
@@ -8,14 +9,9 @@ import IconPicker from '@/Components/Icon/IconPicker'
 import TagColorPicker from '@/Components/Tags/TagColorPicker'
 import { useResponsiveAppPane } from '../Panes/ResponsivePaneProvider'
 import { AppPaneId } from '../Panes/AppPaneMetadata'
-import {
-  AggregatedBookmark,
-  Bookmark,
-  DEFAULT_BOOKMARK_ICON,
-  collectAllBookmarks,
-  filterBookmarks,
-} from '@/Bookmarks/bookmarks'
+import { AggregatedBookmark, DEFAULT_BOOKMARK_ICON, collectAllBookmarks, filterBookmarks } from '@/Bookmarks/bookmarks'
 import { jumpToBookmarkSpot } from '@/Bookmarks/jumpToBookmarkSpot'
+import { getLocaleDescriptor } from '@/Internationalization/Locales'
 
 type Props = {
   application: WebApplication
@@ -38,6 +34,10 @@ const RECOMPUTE_THROTTLE_MS = 1500
  */
 const BookmarksView = forwardRef<HTMLDivElement, Props>(({ application, className, id, children }, ref) => {
   const { presentPane } = useResponsiveAppPane()
+  const { t, i18n } = useTranslation(['settings', 'common', 'editor'])
+  const locale = getLocaleDescriptor(i18n.language).code
+  const untitledNote = t('recentNotesUntitled')
+  const numberFormat = useMemo(() => new Intl.NumberFormat(locale), [locale])
 
   const readNotes = useCallback(() => application.items.getItems<SNNote>(ContentType.TYPES.Note), [application])
 
@@ -45,6 +45,7 @@ const BookmarksView = forwardRef<HTMLDivElement, Props>(({ application, classNam
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined)
   const [renameValue, setRenameValue] = useState('')
+  const [error, setError] = useState<'editor:viewBookmarkSaveError' | 'bookmarkAggregateDeleteFailed'>()
 
   // Throttled recompute from local item state — no server polling. Driven by item
   // streams + sync completion, exactly like the Research / Reminders views.
@@ -85,7 +86,7 @@ const BookmarksView = forwardRef<HTMLDivElement, Props>(({ application, classNam
     }
   }, [application, readNotes])
 
-  const filtered = useMemo(() => filterBookmarks(bookmarks, query), [bookmarks, query])
+  const filtered = useMemo(() => filterBookmarks(bookmarks, query, untitledNote), [bookmarks, query, untitledNote])
 
   const selected = useMemo(() => bookmarks.find((entry) => entry.bookmark.id === selectedId), [bookmarks, selectedId])
 
@@ -122,9 +123,11 @@ const BookmarksView = forwardRef<HTMLDivElement, Props>(({ application, classNam
       if (!note) {
         return
       }
-      void application.notesController.updateNoteBookmark(note, entry.bookmark.id, patch).then(() => {
-        setBookmarks(collectAllBookmarks(readNotes()))
-      })
+      setError(undefined)
+      void application.notesController
+        .updateNoteBookmark(note, entry.bookmark.id, patch)
+        .then(() => setBookmarks(collectAllBookmarks(readNotes())))
+        .catch(() => setError('editor:viewBookmarkSaveError'))
     },
     [application, readNotes],
   )
@@ -135,10 +138,14 @@ const BookmarksView = forwardRef<HTMLDivElement, Props>(({ application, classNam
       if (!note) {
         return
       }
-      void application.notesController.removeNoteBookmark(note, entry.bookmark.id).then(() => {
-        setBookmarks(collectAllBookmarks(readNotes()))
-        setSelectedId((current) => (current === entry.bookmark.id ? undefined : current))
-      })
+      setError(undefined)
+      void application.notesController
+        .removeNoteBookmark(note, entry.bookmark.id)
+        .then(() => {
+          setBookmarks(collectAllBookmarks(readNotes()))
+          setSelectedId((current) => (current === entry.bookmark.id ? undefined : current))
+        })
+        .catch(() => setError('bookmarkAggregateDeleteFailed'))
     },
     [application, readNotes],
   )
@@ -153,66 +160,68 @@ const BookmarksView = forwardRef<HTMLDivElement, Props>(({ application, classNam
     <div
       id={id}
       ref={ref}
-      className={classNames(className, 'border-border bg-default flex h-full flex-col overflow-hidden border-l')}
+      className={classNames(className, 'border-border bg-default flex h-full flex-col overflow-hidden border-s')}
     >
       <div className="border-border bg-contrast flex items-center justify-between border-b px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">
           <Icon type="pin" className="text-info flex-shrink-0" />
-          <span className="text-base font-bold">Bookmarks</span>
-          <span className="text-passive-1 text-xs">({bookmarks.length})</span>
+          <span className="text-base font-bold">{t('bookmarks')}</span>
+          <span className="text-passive-1 text-xs">({numberFormat.format(bookmarks.length)})</span>
         </div>
         <button
           className="hover:bg-default rounded p-1"
           onClick={() => application.paneController.closeViewTab(AppPaneId.Bookmarks)}
-          aria-label="Close bookmarks"
-          title="Close"
-          data-localize-tooltip=""
+          aria-label={t('bookmarkAggregateClose')}
+          title={t('bookmarkAggregateClose')}
         >
           <Icon type="close" />
         </button>
       </div>
 
+      {error && (
+        <p role="alert" className="border-border text-danger border-b px-4 py-2 text-sm">
+          {t(error)}
+        </p>
+      )}
       <div className="flex min-h-0 flex-grow overflow-hidden">
         {/* List column */}
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <div className="border-border flex items-center gap-2 border-b px-4 py-2">
             <div className="relative flex min-w-[160px] flex-1 items-center">
-              <Icon type="search" size="small" className="text-neutral pointer-events-none absolute left-2" />
+              <Icon type="search" size="small" className="text-neutral pointer-events-none absolute start-2" />
               <input
-                className="border-border bg-default text-text focus:border-info w-full rounded border px-2 py-1 pl-7 text-sm focus:outline-none"
+                className="border-border bg-default text-text focus:border-info w-full rounded border px-2 py-1 ps-7 text-sm focus:outline-none"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search bookmarks"
+                aria-label={t('bookmarkAggregateSearch')}
+                placeholder={t('bookmarkAggregateSearch')}
               />
             </div>
             {query && (
               <button className="text-neutral hover:bg-contrast rounded px-2 py-1 text-xs" onClick={() => setQuery('')}>
-                Clear
+                {t('common:clear')}
               </button>
             )}
           </div>
 
           <div className="min-h-0 flex-grow overflow-y-auto">
             {bookmarks.length === 0 ? (
-              <div className="text-passive-1 px-4 py-10 text-center text-sm">
-                No bookmarks yet. In a note, press Ctrl/Cmd+M (or use the note options menu / the Super “/” Insert menu)
-                to bookmark a spot.
-              </div>
+              <div className="text-passive-1 px-4 py-10 text-center text-sm">{t('bookmarkAggregateEmpty')}</div>
             ) : filtered.length === 0 ? (
-              <div className="text-passive-1 px-4 py-10 text-center text-sm">No bookmarks match your search.</div>
+              <div className="text-passive-1 px-4 py-10 text-center text-sm">{t('bookmarkAggregateNoResults')}</div>
             ) : (
               <ul>
                 {filtered.map((entry) => (
                   <li key={entry.bookmark.id}>
                     <button
                       className={classNames(
-                        'border-border hover:bg-contrast flex w-full items-center gap-3 border-b px-4 py-2 text-left',
+                        'border-border hover:bg-contrast flex w-full items-center gap-3 border-b px-4 py-2 text-start',
                         entry.bookmark.id === selectedId && 'bg-contrast',
                       )}
                       onClick={() => setSelectedId(entry.bookmark.id)}
                       onDoubleClick={() => openAndJump(entry)}
-                      title="Click to manage, double-click to jump"
-                      data-localize-tooltip=""
+                      aria-pressed={entry.bookmark.id === selectedId}
+                      title={t('bookmarkAggregateManageTooltip')}
                     >
                       <span
                         className="flex-shrink-0"
@@ -224,8 +233,10 @@ const BookmarksView = forwardRef<HTMLDivElement, Props>(({ application, classNam
                         />
                       </span>
                       <span className="flex min-w-0 flex-col">
-                        <span className="text-text truncate text-sm font-semibold">{entry.bookmark.label}</span>
-                        <span className="text-passive-1 truncate text-xs">{entry.noteTitle}</span>
+                        <bdi className="text-text truncate text-sm font-semibold">{entry.bookmark.label}</bdi>
+                        <bdi className="text-passive-1 truncate text-xs">
+                          {entry.note.title?.trim() || untitledNote}
+                        </bdi>
                       </span>
                     </button>
                   </li>
@@ -236,7 +247,7 @@ const BookmarksView = forwardRef<HTMLDivElement, Props>(({ application, classNam
         </div>
 
         {/* Detail / edit column */}
-        <div className="border-border hidden w-[320px] flex-shrink-0 flex-col overflow-y-auto border-l p-4 md:flex">
+        <div className="border-border hidden w-[320px] flex-shrink-0 flex-col overflow-y-auto border-s p-4 md:flex">
           {selected ? (
             <BookmarkDetail
               key={selected.bookmark.id}
@@ -252,7 +263,7 @@ const BookmarksView = forwardRef<HTMLDivElement, Props>(({ application, classNam
             />
           ) : (
             <div className="text-passive-1 flex h-full items-center justify-center text-center text-sm">
-              Select a bookmark to manage it, or double-click one to jump to its spot.
+              {t('bookmarkAggregateSelect')}
             </div>
           )}
         </div>
@@ -283,11 +294,16 @@ const BookmarkDetail = ({
   onColorChange: (color?: string) => void
   onDelete: () => void
 }) => {
-  const { bookmark, noteTitle }: { bookmark: Bookmark; noteTitle: string } = entry
-  const driftCaveat =
-    bookmark.anchor.kind === 'plain'
-      ? 'Plain-text position is best-effort and may shift if the note was edited; it is re-located via a saved text snippet.'
-      : 'Super position is anchored to the document and moves with edits.'
+  const { t, i18n } = useTranslation(['settings', 'editor', 'notes'])
+  const locale = getLocaleDescriptor(i18n.language).code
+  const dateFormat = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }), [locale])
+  const renameId = useId()
+  const { bookmark, note } = entry
+  const noteTitle = note.title?.trim() || t('recentNotesUntitled')
+  const createdAt = Date.parse(bookmark.createdAt)
+  const driftCaveat = t(
+    bookmark.anchor.kind === 'plain' ? 'bookmarkAggregatePlainPosition' : 'bookmarkAggregateAnchoredPosition',
+  )
 
   return (
     <div>
@@ -298,14 +314,26 @@ const BookmarkDetail = ({
             className={bookmark.color ? 'fill-current' : undefined}
           />
         </span>
-        <h3 className="text-text truncate text-base font-bold">{bookmark.label}</h3>
+        <h3 className="text-text truncate text-base font-bold">
+          <bdi>{bookmark.label}</bdi>
+        </h3>
       </div>
       <p className="text-passive-1 mb-3 truncate text-xs" title={noteTitle}>
-        in {noteTitle}
+        <Trans t={t} i18nKey="bookmarkAggregateSource" values={{ title: noteTitle }} components={{ note: <bdi /> }} />
       </p>
+      {createdAt !== 0 && (
+        <p className="text-passive-1 mb-3 flex flex-wrap gap-1 text-xs">
+          <span>{t('bookmarkAggregateCreated')}</span>
+          <time dateTime={bookmark.createdAt}>{dateFormat.format(createdAt)}</time>
+        </p>
+      )}
 
-      <label className="text-neutral mb-1 block text-xs font-semibold tracking-wide uppercase">Nickname</label>
+      <label htmlFor={renameId} className="text-neutral mb-1 block text-xs font-semibold tracking-wide uppercase">
+        {t('editor:viewBookmarkName')}
+      </label>
       <input
+        id={renameId}
+        dir="auto"
         className="border-border bg-default text-text focus:border-info mb-3 w-full rounded border px-2 py-1 text-sm focus:outline-none"
         value={renameValue}
         onChange={(e) => setRenameValue(e.target.value)}
@@ -322,7 +350,7 @@ const BookmarkDetail = ({
       </div>
 
       <div className="mb-3">
-        <div className="mb-1.5 text-sm font-semibold">Icon</div>
+        <div className="mb-1.5 text-sm font-semibold">{t('notes:iconLabel')}</div>
         <IconPicker
           selectedValue={(bookmark.icon as VectorIconNameOrEmoji) || DEFAULT_BOOKMARK_ICON}
           onIconChange={(value) => onIconChange(value as string | undefined)}
@@ -339,14 +367,14 @@ const BookmarkDetail = ({
           onClick={onOpen}
         >
           <Icon type="open-in" size="small" />
-          Open & jump
+          {t('bookmarkAggregateOpenJump')}
         </button>
         <button
           className="text-danger hover:bg-contrast flex items-center gap-1 rounded px-3 py-1 text-sm"
           onClick={onDelete}
         >
           <Icon type="trash" size="small" />
-          Delete
+          {t('editor:viewDeleteBookmark')}
         </button>
       </div>
     </div>

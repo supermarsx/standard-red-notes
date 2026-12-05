@@ -93,6 +93,7 @@ import { WritingChromeController, WritingChromeStage } from '@/View/WritingChrom
 import { getNoteHeroHeader, HeroHeader } from '../../HeroHeader/heroHeader'
 import { readNoteCoversEnabled, writeNoteCoversEnabled } from '../../HeroHeader/noteCoversPreference'
 import { addToast, ToastType } from '@standardnotes/toast'
+import i18n from '@/Internationalization/i18n'
 import {
   Bookmark,
   BookmarkAnchor,
@@ -1245,7 +1246,9 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
     }
 
     const bookmarkId = generateBookmarkId()
-    const defaultLabel = (this.note.title?.trim() || 'Untitled') + ' — bookmark'
+    const defaultLabel = i18n.t('settings:bookmarkAggregateDefaultLabel', {
+      title: this.note.title?.trim() || i18n.t('settings:recentNotesUntitled'),
+    })
     let anchor: BookmarkAnchor | undefined
 
     /**
@@ -1299,7 +1302,7 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
     await this.application.notesController.upsertNoteBookmark(this.note, bookmark)
     addToast({
       type: ToastType.Success,
-      message: 'Bookmarked this spot — find it in the Bookmarks sidebar section.',
+      message: i18n.t('settings:bookmarkAggregateCaptured'),
     })
   }
 

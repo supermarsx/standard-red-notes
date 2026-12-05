@@ -16,6 +16,7 @@ import { INSERT_BOOKMARK_ANCHOR_COMMAND } from '../Plugins/BookmarkPlugin/Bookma
 import { RibbonGroup } from '../Plugins/ToolbarPlugin/RibbonGroup'
 
 const action = 'border-border hover:bg-contrast rounded border px-2 py-1 text-sm disabled:opacity-50'
+type BookmarkError = 'viewBookmarkSaveError' | 'viewBookmarkNeedsCursor' | 'settings:bookmarkAggregateDeleteFailed'
 
 export function ViewBookmarks({ noteUuid, editable }: { noteUuid?: string; editable: boolean }) {
   const { t } = useTranslation('editor')
@@ -27,7 +28,7 @@ export function ViewBookmarks({ noteUuid, editable }: { noteUuid?: string; edita
   const [selectedId, setSelectedId] = useState<string>()
   const [label, setLabel] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<BookmarkError>()
   const selected = bookmarks.find((bookmark) => bookmark.id === selectedId)
   const readNote = () => (noteUuid ? application.items.findItem<SNNote>(noteUuid) : undefined)
   const canEdit = (note?: SNNote) =>
@@ -46,7 +47,7 @@ export function ViewBookmarks({ noteUuid, editable }: { noteUuid?: string; edita
   useEffect(() => {
     setOpen(false)
     setSelectedId(undefined)
-    setError('')
+    setError(undefined)
   }, [noteUuid])
   useEffect(() => {
     if (!open || !noteUuid) {
@@ -65,19 +66,22 @@ export function ViewBookmarks({ noteUuid, editable }: { noteUuid?: string; edita
   }, [application, noteUuid, open])
   useEffect(() => setLabel(selected?.label ?? ''), [selected?.label, selected?.id])
 
-  const mutate = async (operation: (note: SNNote) => Promise<void>) => {
+  const mutate = async (
+    operation: (note: SNNote) => Promise<void>,
+    failure: BookmarkError = 'viewBookmarkSaveError',
+  ) => {
     const note = readNote()
     if (!note || !canEdit(note) || busy) {
       return
     }
     setBusy(true)
-    setError('')
+    setError(undefined)
     try {
       await operation(note)
       const current = readNote()
       setBookmarks(current ? getNoteBookmarks(current) : [])
     } catch {
-      setError(t('viewBookmarkSaveError'))
+      setError(failure)
     } finally {
       setBusy(false)
     }
@@ -101,7 +105,7 @@ export function ViewBookmarks({ noteUuid, editable }: { noteUuid?: string; edita
       const id = generateBookmarkId()
       const scrollTop = editor.getRootElement()?.scrollTop
       if (!editor.dispatchCommand(INSERT_BOOKMARK_ANCHOR_COMMAND, { bookmarkId: id })) {
-        setError(t('viewBookmarkNeedsCursor'))
+        setError('viewBookmarkNeedsCursor')
         return
       }
       try {
@@ -192,6 +196,7 @@ export function ViewBookmarks({ noteUuid, editable }: { noteUuid?: string; edita
                     <button
                       type="button"
                       className={action}
+                      aria-label={t('settings:bookmarkAggregateEditNamed', { title: bookmark.label })}
                       aria-pressed={selected?.id === bookmark.id}
                       onClick={() => setSelectedId(bookmark.id)}
                     >
@@ -240,7 +245,7 @@ export function ViewBookmarks({ noteUuid, editable }: { noteUuid?: string; edita
                       removeAnchor(selected.anchor.bookmarkId)
                     }
                     setSelectedId(undefined)
-                  })
+                  }, 'settings:bookmarkAggregateDeleteFailed')
                 }
               >
                 {t('viewDeleteBookmark')}
@@ -249,7 +254,7 @@ export function ViewBookmarks({ noteUuid, editable }: { noteUuid?: string; edita
           )}
           {error && (
             <p role="alert" className="text-danger text-sm">
-              {error}
+              {t(error)}
             </p>
           )}
         </div>

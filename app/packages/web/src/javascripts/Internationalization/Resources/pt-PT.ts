@@ -41,6 +41,7 @@ import shortcutHelp from './pt-PT/shortcutHelp'
 import adminServerShell from './pt-PT/adminServerShell'
 import adminServiceControls from './pt-PT/adminServiceControls'
 import calendarAggregate from './pt-PT/calendarAggregate'
+import bookmarkAggregate from './pt-PT/bookmarkAggregate'
 import constellation from './pt-PT/constellation'
 import searchIndexing from './pt-PT/searchIndexing'
 import typographyStyleEditor from './pt-PT/typographyStyleEditor'
@@ -448,6 +449,7 @@ const ptPT: LocaleResource = {
     home: 'Início',
     bookmarks: 'Marcadores',
     research: 'Pesquisa',
+    ...bookmarkAggregate,
     templates: 'Modelos',
     workflows: 'Fluxos de trabalho',
     notifications: 'Notificações',

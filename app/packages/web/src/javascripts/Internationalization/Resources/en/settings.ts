@@ -24,6 +24,7 @@ import shortcutHelp from './shortcutHelp'
 import adminServerShell from './adminServerShell'
 import adminServiceControls from './adminServiceControls'
 import calendarAggregate from './calendarAggregate'
+import bookmarkAggregate from './bookmarkAggregate'
 import constellation from './constellation'
 import searchIndexing from './searchIndexing'
 import adminSecurityExtras from './adminSecurityExtras'
@@ -243,6 +244,7 @@ const settings = {
   home: 'Home',
   bookmarks: 'Bookmarks',
   research: 'Research',
+  ...bookmarkAggregate,
   templates: 'Templates',
   workflows: 'Workflows',
   notifications: 'Notifications',

@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   DecoratorNode,
   DOMExportOutput,
@@ -35,6 +36,7 @@ export function bookmarkAnchorDomId(bookmarkId: string): string {
 }
 
 function BookmarkAnchorComponent({ bookmarkId }: { bookmarkId: string }): React.JSX.Element {
+  const { t } = useTranslation('settings')
   // A small, visually subtle inline marker. Kept tiny/zero-impact so it does not
   // disrupt reading; scroll-target lands here when jumping to the bookmark.
   return (
@@ -43,8 +45,7 @@ function BookmarkAnchorComponent({ bookmarkId }: { bookmarkId: string }): React.
       data-bookmark-anchor="true"
       data-bookmark-id={bookmarkId}
       aria-hidden="true"
-      title="Bookmarked spot"
-      data-localize-tooltip=""
+      title={t('bookmarkAggregateAnchorTooltip')}
       className="inline-block align-middle"
       style={{ width: '0.55em', userSelect: 'none' }}
     >
