@@ -1,4 +1,5 @@
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 
 import {
   WebApplication,
@@ -8,7 +9,6 @@ import {
 import { Subtitle, Text } from '@/Components/Preferences/PreferencesComponents/Content'
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
 import Button from '@/Components/Button/Button'
-import { formatTokens } from '@/Components/Footer/assistantUsageFormat'
 import { formatResetDuration } from '@/Assistant/usageMeter'
 import { ToastType, addToast } from '@standardnotes/toast'
 import { confirmDialog } from '@standardnotes/ui-services'
@@ -40,21 +40,28 @@ type WindowRowProps = {
 }
 
 const WindowRow: FunctionComponent<WindowRowProps> = ({ label, window }) => {
+  const { t, i18n } = useTranslation('settings')
   if (!window || window.unavailable) {
     return (
       <div className="flex items-center justify-between gap-2 py-1">
         <span className="text-foreground text-sm font-medium">{label}</span>
-        <span className="text-passive-1 text-sm">Usage unavailable</span>
+        <span className="text-passive-1 text-sm">{t('adminSubscriptionUsageUnavailable')}</span>
       </div>
     )
   }
-  const resetIn = formatResetDuration(window.resetsAt)
+  const locale = i18n.resolvedLanguage ?? i18n.language
+  const resetIn = formatResetDuration(window.resetsAt, Date.now(), locale)
+  const tokens = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(
+    Math.max(0, Math.round(window.usedTokens)),
+  )
   return (
     <div className="flex items-center justify-between gap-2 py-1">
       <span className="text-foreground text-sm font-medium">{label}</span>
       <span className="text-foreground text-sm tabular-nums">
-        {formatTokens(window.usedTokens)} tokens
-        {resetIn && resetIn !== 'now' && <span className="text-passive-1 ml-2">· resets in {resetIn}</span>}
+        {t('adminSubscriptionUsageTokenCount', { tokens })}
+        {resetIn && resetIn !== 'now' && (
+          <span className="text-passive-1 ms-2">· {t('adminSubscriptionUsageResetIn', { duration: resetIn })}</span>
+        )}
       </span>
     </div>
   )
@@ -72,16 +79,17 @@ const WindowRow: FunctionComponent<WindowRowProps> = ({ label, window }) => {
  * this is explicitly SRN-side metering — NOT OpenAI's official remaining quota.
  */
 const AdminSubscriptionUsageCard: FunctionComponent<Props> = ({ application, onChange }) => {
+  const { t, i18n } = useTranslation('settings')
   const [aggregate, setAggregate] = useState<AssistantSubscriptionUsage | null>(null)
   const [subscriptions, setSubscriptions] = useState<SubscriptionEntry[]>([])
   const [perId, setPerId] = useState<Record<string, AssistantSubscriptionUsage>>({})
   const [available, setAvailable] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ status?: number }>()
   const [loading, setLoading] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
-    setError(null)
+    setError(undefined)
     try {
       const response = await application.assistantSubscriptionUsage()
       if (Number(response.status) === 404) {
@@ -90,7 +98,7 @@ const AdminSubscriptionUsageCard: FunctionComponent<Props> = ({ application, onC
       }
       if (!response.ok) {
         setAvailable(true)
-        setError(`Couldn't load usage (server responded ${response.status || 'error'}).`)
+        setError({ status: response.status || undefined })
         return
       }
       setAvailable(true)
@@ -115,7 +123,7 @@ const AdminSubscriptionUsageCard: FunctionComponent<Props> = ({ application, onC
       setPerId(Object.fromEntries(usageByIdEntries))
     } catch {
       setAvailable(true)
-      setError("Couldn't load usage. Please try again.")
+      setError({})
     } finally {
       setLoading(false)
     }
@@ -129,18 +137,17 @@ const AdminSubscriptionUsageCard: FunctionComponent<Props> = ({ application, onC
     async (id: string) => {
       const entry = subscriptions.find((candidate) => candidate.id === id)
       const references = entry?.referencedByProfiles ?? []
+      const confirmText =
+        entry?.profileReferencesKnown === false
+          ? t('adminSubscriptionUsageUnknownReferencesConfirm')
+          : references.length > 0
+            ? t('adminSubscriptionUsageReferencesConfirm', { count: references.length })
+            : t(entry?.legacyInvalidId ? 'adminSubscriptionUsageLegacyConfirm' : 'adminSubscriptionUsageUnpairConfirm')
       if (
         !(await confirmDialog({
-          title: entry?.legacyInvalidId ? `Remove legacy pairing "${id}"?` : `Unpair subscription "${id}"?`,
-          text:
-            entry?.profileReferencesKnown === false
-              ? 'Profile references could not be checked. The server will fail closed and refuse this operation.'
-              : references.length > 0
-                ? `This leaves ${references.length} assistant or backend profile(s) without a credential until the same id is re-paired or those profiles are changed.`
-                : entry?.legacyInvalidId
-                  ? 'This historical id is visible for remediation but is already blocked from runtime use. Its stored credential will be permanently removed; other pairings are unaffected.'
-                  : 'The stored credential and pending attempts for this id are removed. Other pairings are unaffected.',
-          confirmButtonText: entry?.legacyInvalidId ? 'Remove legacy pairing' : 'Unpair',
+          title: t(entry?.legacyInvalidId ? 'adminSubscriptionUsageLegacyTitle' : 'codexPairConfirm', { id }),
+          text: confirmText,
+          confirmButtonText: t(entry?.legacyInvalidId ? 'adminSubscriptionUsageLegacyRemove' : 'assistantPairRemove'),
           confirmButtonStyle: 'danger',
         }))
       ) {
@@ -152,80 +159,100 @@ const AdminSubscriptionUsageCard: FunctionComponent<Props> = ({ application, onC
         entry?.legacyInvalidId ? id : undefined,
       )
       if (ok) {
-        addToast({ type: ToastType.Success, message: `Subscription "${id}" unpaired.` })
+        addToast({ type: ToastType.Success, message: t('adminSubscriptionUsageUnpaired', { id }) })
         onChange?.()
         await load()
       } else {
-        addToast({ type: ToastType.Error, message: 'The server rejected the unpair request.' })
+        addToast({ type: ToastType.Error, message: t('assistantPairRejected') })
       }
     },
-    [application, onChange, load, subscriptions],
+    [application, onChange, load, subscriptions, t],
   )
 
   if (!available) {
     return null
   }
 
+  const list = new Intl.ListFormat(i18n.resolvedLanguage ?? i18n.language)
+  const fiveHours = t('adminSubscriptionUsageFiveHours')
+  const sevenDays = t('adminSubscriptionUsageSevenDays')
+
   return (
     <PreferencesSegment>
       <div className="border-border rounded border p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Subtitle>Subscription usage</Subtitle>
-          <Button label={loading ? 'Refreshing…' : 'Refresh'} onClick={() => void load()} disabled={loading} />
+          <Subtitle>{t('adminSubscriptionUsageTitle')}</Subtitle>
+          <Button
+            label={t(loading ? 'adminLogRefreshing' : 'adminSecurityRefresh')}
+            onClick={() => void load()}
+            disabled={loading}
+          />
         </div>
         <Text className="text-passive-1 mt-1">
-          Tokens Standard Red Notes has metered locally for subscription-backed (Codex / ChatGPT) proxy calls, over
-          rolling windows. This is <strong>SRN-side metering, not OpenAI's official quota</strong>.
+          <Trans t={t} i18nKey="adminSubscriptionUsageIntro" />
         </Text>
         {error ? (
-          <Text className="text-danger mt-3">{error}</Text>
+          <Text className="text-danger mt-3">
+            {error.status
+              ? t('adminSubscriptionUsageStatusError', { status: error.status })
+              : t('adminSubscriptionUsageLoadError')}
+          </Text>
         ) : (
           <>
             <div className="mt-3">
-              <div className="text-foreground text-sm font-semibold">All subscriptions (aggregate)</div>
+              <div className="text-foreground text-sm font-semibold">{t('adminSubscriptionUsageAggregate')}</div>
               <div className="divide-border divide-y">
-                <WindowRow label="Last 5 hours" window={aggregate?.tokens?.fiveHour} />
-                <WindowRow label="Last 7 days" window={aggregate?.tokens?.weekly} />
+                <WindowRow label={fiveHours} window={aggregate?.tokens?.fiveHour} />
+                <WindowRow label={sevenDays} window={aggregate?.tokens?.weekly} />
               </div>
             </div>
 
             {subscriptions.length > 0 && (
               <div className="mt-4 space-y-3">
-                <div className="text-foreground text-sm font-semibold">Per paired subscription</div>
+                <div className="text-foreground text-sm font-semibold">
+                  {t('adminSubscriptionUsagePerSubscription')}
+                </div>
                 {subscriptions.map((entry) => (
                   <div key={entry.id} className="border-border rounded border p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-foreground text-sm font-medium">
-                        {entry.id}
-                        {entry.accountLabel ? ` · ${entry.accountLabel}` : ''}
-                        {entry.legacyInvalidId && (
-                          <span className="text-danger ml-2">legacy id — runtime disabled; remove or re-pair</span>
+                        <bdi>{entry.id}</bdi>
+                        {entry.accountLabel && (
+                          <>
+                            {' '}
+                            · <bdi>{entry.accountLabel}</bdi>
+                          </>
                         )}
-                        {entry.needsRepair && <span className="text-warning ml-2">needs re-pair</span>}
+                        {entry.legacyInvalidId && (
+                          <span className="text-danger ms-2">{t('adminSubscriptionUsageLegacyStatus')}</span>
+                        )}
+                        {entry.needsRepair && (
+                          <span className="text-warning ms-2">{t('adminSubscriptionUsageNeedsRepair')}</span>
+                        )}
                         {!entry.needsRepair && entry.refreshRetryAt && entry.refreshRetryAt > Date.now() && (
-                          <span className="text-warning ml-2">refresh retry scheduled</span>
+                          <span className="text-warning ms-2">{t('adminSubscriptionUsageRefreshRetry')}</span>
                         )}
                       </span>
                       <Button
-                        label={entry.legacyInvalidId ? 'Remove legacy pairing' : 'Unpair'}
+                        label={t(entry.legacyInvalidId ? 'adminSubscriptionUsageLegacyRemove' : 'assistantPairRemove')}
                         colorStyle="danger"
                         onClick={() => void removeOne(entry.id)}
                         disabled={loading}
                       />
                     </div>
                     {entry.profileReferencesKnown === false && (
-                      <Text className="text-danger mt-1">
-                        Profile references are unavailable; targeted unpairing will fail closed.
-                      </Text>
+                      <Text className="text-danger mt-1">{t('adminSubscriptionUsageUnknownReferences')}</Text>
                     )}
-                    {(entry.referencedByProfiles?.length ?? 0) > 0 && (
+                    {entry.referencedByProfiles && entry.referencedByProfiles.length > 0 && (
                       <Text className="text-passive-1 mt-1">
-                        Used by: {entry.referencedByProfiles?.map((profile) => profile.name).join(', ')}
+                        {t('adminSubscriptionUsageUsedBy', {
+                          profiles: list.format(entry.referencedByProfiles.map((profile) => profile.name)),
+                        })}
                       </Text>
                     )}
                     <div className="divide-border mt-1 divide-y">
-                      <WindowRow label="Last 5 hours" window={perId[entry.id]?.tokens?.fiveHour} />
-                      <WindowRow label="Last 7 days" window={perId[entry.id]?.tokens?.weekly} />
+                      <WindowRow label={fiveHours} window={perId[entry.id]?.tokens?.fiveHour} />
+                      <WindowRow label={sevenDays} window={perId[entry.id]?.tokens?.weekly} />
                     </div>
                   </div>
                 ))}

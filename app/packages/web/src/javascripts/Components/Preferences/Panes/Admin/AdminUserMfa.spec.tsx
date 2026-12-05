@@ -2,12 +2,15 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { confirmDialog } from '@standardnotes/ui-services'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import AdminUserMfa from './AdminUserMfa'
 jest.mock('@standardnotes/ui-services', () => ({ confirmDialog: jest.fn().mockResolvedValue(true) }))
 jest.mock('@standardnotes/snjs', () => ({ isErrorResponse: (value: { error?: unknown }) => Boolean(value.error) }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 let container: HTMLDivElement, root: Root
-beforeEach(() => {
+beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -16,6 +19,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount())
   container.remove()
+  await changeLanguage('en-US')
   jest.clearAllMocks()
 })
 const clear = {
@@ -87,6 +91,29 @@ it('does not send a reset if confirmation is canceled', async () => {
   }
   await render(api)
   await reset()
+  expect(api.adminResetAllUserFactors).not.toHaveBeenCalled()
+})
+
+it('updates the displayed factor status and reset confirmation when the language changes', async () => {
+  jest.mocked(confirmDialog).mockResolvedValueOnce(false)
+  const api = {
+    adminGetUserMfaStatus: jest.fn().mockResolvedValue({ data: configured }),
+    adminResetAllUserFactors: jest.fn(),
+  }
+  await render(api)
+  await act(() => changeLanguage('pt-PT'))
+  expect(container.querySelector('section')?.getAttribute('aria-label')).toBe(
+    'Fatores de início de sessão do utilizador',
+  )
+  expect(container.textContent).toContain('Chaves de segurança')
+  expect(api.adminGetUserMfaStatus).toHaveBeenCalledTimes(1)
+  const resetButton = [...container.querySelectorAll('button')].find(
+    (button) => button.textContent === 'Repor todos os fatores de início de sessão',
+  )
+  expect(resetButton).toBeDefined()
+  await act(async () => resetButton?.click())
+  expect(jest.mocked(confirmDialog).mock.calls[0][0].text).toContain('user-a@test.invalid')
+  expect(jest.mocked(confirmDialog).mock.calls[0][0].text).toContain('termina todas as sessões abertas')
   expect(api.adminResetAllUserFactors).not.toHaveBeenCalled()
 })
 it('withdraws a pending confirmation if another target is selected', async () => {

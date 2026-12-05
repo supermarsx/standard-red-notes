@@ -60,6 +60,7 @@ import constellation from './pt-PT/constellation'
 import searchIndexing from './pt-PT/searchIndexing'
 import typographyStyleEditor from './pt-PT/typographyStyleEditor'
 import adminSecurityExtras from './pt-PT/adminSecurityExtras'
+import adminFactorAndUsage from './pt-PT/adminFactorAndUsage'
 import adminSecurityHelp from './pt-PT/adminSecurityHelp'
 import adminUserLookup from './pt-PT/adminUserLookup'
 import adminUserDirectory from './pt-PT/adminUserDirectory'
@@ -284,6 +285,7 @@ const ptPT: LocaleResource = {
     ...constellation,
     ...searchIndexing,
     ...adminSecurityExtras,
+    ...adminFactorAndUsage,
     ...adminSecurityHelp,
     ...adminUserLookup,
     ...adminUserDirectory,

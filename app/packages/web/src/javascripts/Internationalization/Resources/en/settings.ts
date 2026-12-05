@@ -32,6 +32,7 @@ import dashboard from './dashboard'
 import constellation from './constellation'
 import searchIndexing from './searchIndexing'
 import adminSecurityExtras from './adminSecurityExtras'
+import adminFactorAndUsage from './adminFactorAndUsage'
 import adminSecurityHelp from './adminSecurityHelp'
 import adminUserLookup from './adminUserLookup'
 import adminUserDirectory from './adminUserDirectory'
@@ -124,6 +125,7 @@ const settings = {
   ...constellation,
   ...searchIndexing,
   ...adminSecurityExtras,
+  ...adminFactorAndUsage,
   ...adminSecurityHelp,
   ...adminUserLookup,
   ...adminUserDirectory,

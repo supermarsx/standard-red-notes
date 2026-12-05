@@ -146,7 +146,7 @@ export function buildMeterModel(window: TokenWindowUsage | undefined): MeterMode
  * "2d 3h", "3h 20m", "45m", "30s", or "now" when already elapsed. Returns ''
  * for an unparseable/empty input so the caller can simply omit it.
  */
-export function formatResetDuration(resetsAt: string | undefined, now: number = Date.now()): string {
+export function formatResetDuration(resetsAt: string | undefined, now: number = Date.now(), locale?: string): string {
   if (!resetsAt) {
     return ''
   }
@@ -167,14 +167,40 @@ export function formatResetDuration(resetsAt: string | undefined, now: number = 
   remainingMs -= minutes * 60_000
   const seconds = Math.floor(remainingMs / 1000)
 
+  const formatUnits = (units: [number, 'day' | 'hour' | 'minute' | 'second'][]): string => {
+    if (!locale) {
+      return units.map(([value, unit]) => `${value}${unit[0]}`).join(' ')
+    }
+
+    return new Intl.ListFormat(locale, { style: 'short', type: 'unit' }).format(
+      units.map(([value, unit]) =>
+        new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'short' }).format(value),
+      ),
+    )
+  }
+
   if (days > 0) {
-    return hours > 0 ? `${days}d ${hours}h` : `${days}d`
+    return formatUnits(
+      hours > 0
+        ? [
+            [days, 'day'],
+            [hours, 'hour'],
+          ]
+        : [[days, 'day']],
+    )
   }
   if (hours > 0) {
-    return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`
+    return formatUnits(
+      minutes > 0
+        ? [
+            [hours, 'hour'],
+            [minutes, 'minute'],
+          ]
+        : [[hours, 'hour']],
+    )
   }
   if (minutes > 0) {
-    return `${minutes}m`
+    return formatUnits([[minutes, 'minute']])
   }
-  return `${seconds}s`
+  return formatUnits([[seconds, 'second']])
 }
