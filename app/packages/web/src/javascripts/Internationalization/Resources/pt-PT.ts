@@ -77,6 +77,7 @@ import assistantSelectionTools from './pt-PT/assistantSelectionTools'
 import shortcutSettingsDetails from './pt-PT/shortcutSettingsDetails'
 import appPasswordSettings from './pt-PT/appPasswordSettings'
 import passkeySecurity from './pt-PT/passkeySecurity'
+import workflowsPane from './pt-PT/workflowsPane'
 import totpSettings from './pt-PT/totpSettings'
 import inviteSettings from './pt-PT/inviteSettings'
 import recentNotesSettings from './pt-PT/recentNotesSettings'
@@ -448,10 +449,11 @@ const ptPT: LocaleResource = {
     never: 'Nunca',
     home: 'Início',
     bookmarks: 'Marcadores',
-    research: 'Pesquisa',
     ...bookmarkAggregate,
+    research: 'Pesquisa',
     templates: 'Modelos',
     workflows: 'Fluxos de trabalho',
+    ...workflowsPane,
     notifications: 'Notificações',
     notificationCount_one: '{{count}} notificação',
     notificationCount_many: '{{count}} notificações',

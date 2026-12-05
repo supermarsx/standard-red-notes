@@ -54,6 +54,7 @@ import assistantSelectionTools from './assistantSelectionTools'
 import { shortcutSettingsDetails } from './shortcutSettingsDetails'
 import appPasswordSettings from './appPasswordSettings'
 import passkeySecurity from './passkeySecurity'
+import workflowsPane from './workflowsPane'
 import totpSettings from './totpSettings'
 import inviteSettings from './inviteSettings'
 import recentNotesSettings from './recentNotesSettings'
@@ -243,10 +244,11 @@ const settings = {
   never: 'Never',
   home: 'Home',
   bookmarks: 'Bookmarks',
-  research: 'Research',
   ...bookmarkAggregate,
+  research: 'Research',
   templates: 'Templates',
   workflows: 'Workflows',
+  ...workflowsPane,
   notifications: 'Notifications',
   notificationCount_one: '{{count}} notification',
   notificationCount_other: '{{count}} notifications',
