@@ -170,13 +170,22 @@ export default function CitationPanel({ items, style, setStyle, bibliography, on
             <button
               className={actionClass}
               type="button"
-              onClick={() =>
+              onClick={() => {
+                const bibliographyDocument = document.implementation.createHTMLDocument(heading)
+                bibliographyDocument.documentElement.lang = i18n.resolvedLanguage ?? 'en-US'
+                bibliographyDocument.documentElement.dir = i18n.dir()
+                const encoding = bibliographyDocument.createElement('meta')
+                encoding.setAttribute('charset', 'utf-8')
+                bibliographyDocument.head.prepend(encoding)
+                const main = bibliographyDocument.createElement('main')
+                main.innerHTML = value.html
+                bibliographyDocument.body.append(main)
                 onDownload(
-                  `<!doctype html><meta charset="utf-8"><title>Bibliography</title><main>${value.html}</main>`,
+                  `<!doctype html>${bibliographyDocument.documentElement.outerHTML}`,
                   `bibliography-${style}.html`,
                   'text/html;charset=utf-8',
                 )
-              }
+              }}
             >
               {t('researchDownloadHtml')}
             </button>

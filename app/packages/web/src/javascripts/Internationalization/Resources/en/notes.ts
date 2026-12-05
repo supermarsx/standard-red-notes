@@ -7,12 +7,14 @@ import notesAndFolders from './notesAndFolders'
 import { noteTypeGroups } from './noteTypeGroups'
 import noteTypePickerDetails from './noteTypePickerDetails'
 import flashcards from './flashcards'
+import researchLibrary from './researchLibrary'
 
 const notes = {
   ...notesAndFolders,
   ...noteTypeGroups,
   ...noteTypePickerDetails,
   ...flashcards,
+  ...researchLibrary,
   // ContentListView
   notesAndFiles: 'Notes & Files',
   selectAllItems: 'Select all items',
