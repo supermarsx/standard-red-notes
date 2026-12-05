@@ -31,10 +31,14 @@ function readableForkNote(application: WebApplication, uuid: string): SNNote | u
   return note && isNote(note) && !note.trashed && application.isAuthorizedToRenderItem(note) ? note : undefined
 }
 
+export function resolveForkSourceNote(application: WebApplication, note: SNNote): SNNote | undefined {
+  const sourceId = noteForkSource(note)
+  return sourceId ? readableForkNote(application, sourceId) : undefined
+}
+
 export function listForkRelations(application: WebApplication, uuid: string) {
   const note = readableForkNote(application, uuid)
-  const sourceId = note && noteForkSource(note)
-  const source = sourceId ? readableForkNote(application, sourceId) : undefined
+  const source = note && resolveForkSourceNote(application, note)
   const forks = note
     ? application.items
         .getItems<SNNote>(ContentType.TYPES.Note)

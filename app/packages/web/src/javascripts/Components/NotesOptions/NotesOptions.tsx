@@ -43,8 +43,7 @@ import { BOOKMARK_SPOT_COMMAND } from '@/Bookmarks/bookmarkCommand'
 import { noteIsTemplate } from '@/Templates/templates'
 import { getSelectionAIAvailability } from '@/Assistant/selectionActions'
 import { downloadNoteImagesAsZip } from '@/Utils/NoteImagesUtils'
-import { canForkNote, forkNote } from '../SuperEditor/Review/noteFork'
-import { ForkManager } from '../SuperEditor/Review/ForkManager'
+import NoteForkMenu from './NoteForkMenu'
 import {
   createPersistedPrintOptions,
   getActiveNotePrintSupport,
@@ -65,8 +64,6 @@ const NotesOptions = ({ notes, closeMenu, requestDisableClickOutside }: NotesOpt
   const notesController = application.notesController
 
   const [altKeyDown, setAltKeyDown] = useState(false)
-  const [forking, setForking] = useState(false)
-  const [managedForkUuid, setManagedForkUuid] = useState<string>()
   const [shareLinkOpen, setShareLinkOpen] = useState(false)
   const [noteAccessOpen, setNoteAccessOpen] = useState(false)
   const [narrationOpen, setNarrationOpen] = useState(false)
@@ -84,13 +81,6 @@ const NotesOptions = ({ notes, closeMenu, requestDisableClickOutside }: NotesOpt
   const { toggleAppPane } = useResponsiveAppPane()
 
   const selectedPrintNote = notes.length === 1 ? notes[0] : undefined
-  const managedFork = selectedPrintNote?.uuid === managedForkUuid ? selectedPrintNote : undefined
-  const isManagingFork = Boolean(managedFork)
-  useEffect(() => {
-    if (!isManagingFork) return
-    requestDisableClickOutside?.(true)
-    return () => requestDisableClickOutside?.(false)
-  }, [isManagingFork, requestDisableClickOutside])
   const selectedPrintNoteUuidRef = useRef<string | undefined>(undefined)
   selectedPrintNoteUuidRef.current = selectedPrintNote?.uuid
   const currentPrintNote = selectedPrintNote ? application.items.findItem<SNNote>(selectedPrintNote.uuid) : undefined
@@ -332,7 +322,6 @@ const NotesOptions = ({ notes, closeMenu, requestDisableClickOutside }: NotesOpt
 
   return (
     <>
-      {managedFork && <ForkManager note={managedFork} close={() => setManagedForkUuid(undefined)} />}
       <DeferredNoteDialogs
         application={application}
         note={notes[0]}
@@ -608,7 +597,7 @@ const NotesOptions = ({ notes, closeMenu, requestDisableClickOutside }: NotesOpt
               closeMenu()
             }}
           >
-            <Icon type="file-pdf" className={iconClass} />
+            <Icon type="file" className={iconClass} />
             {t('quickPDF')}
           </MenuItem>
         )}
@@ -700,35 +689,13 @@ const NotesOptions = ({ notes, closeMenu, requestDisableClickOutside }: NotesOpt
           <Icon type="copy" className={iconClass} />
           {t('common:duplicate')}
         </MenuItem>
-        {notes.length === 1 && canForkNote(application, notes[0]) && (
-          <MenuItem
-            disabled={forking}
-            onClick={async () => {
-              if (forking) return
-              setForking(true)
-              try {
-                const fork = await forkNote(application, notes[0], (source) =>
-                  t('editor:forkNoteTitle', { title: source.title }),
-                )
-                if (!fork) throw new Error(t('editor:forkNoteFailed'))
-                await application.itemListController.selectItem(fork.uuid, true)
-                closeMenu()
-              } catch {
-                addToast({ type: ToastType.Error, message: t('editor:forkNoteFailed') })
-              } finally {
-                setForking(false)
-              }
-            }}
-          >
-            <Icon type="copy" className={iconClass} />
-            {t('editor:forkNote')}
-          </MenuItem>
-        )}
-        {notes.length === 1 && !notes[0].trashed && application.isAuthorizedToRenderItem(notes[0]) && (
-          <MenuItem onClick={() => setManagedForkUuid(notes[0].uuid)}>
-            <Icon type="copy" className={iconClass} />
-            {t('editor:forkManage')}
-          </MenuItem>
+        {notes.length === 1 && (
+          <NoteForkMenu
+            key={notes[0].uuid}
+            note={notes[0]}
+            closeMenu={closeMenu}
+            requestDisableClickOutside={requestDisableClickOutside}
+          />
         )}
         {unarchived && (
           <MenuItem
