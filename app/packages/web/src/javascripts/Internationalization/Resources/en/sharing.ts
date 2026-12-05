@@ -3,6 +3,7 @@
  * comments/mentions, permissions). Source of truth: other locales fall back to
  * these until translated.
  */
+import vaultModal from './vaultModal'
 import collaboration from './collaboration'
 import sharingOverview from './sharingOverview'
 import noteComments from './noteComments'
@@ -10,6 +11,7 @@ import shareLinkModal from './shareLinkModal'
 import sharedViewPlaceholders from './sharedViewPlaceholders'
 
 const sharing = {
+  ...vaultModal,
   ...collaboration,
   ...sharingOverview,
   ...noteComments,

@@ -27,6 +27,7 @@ import researchLibrary from './pt-PT/researchLibrary'
 import smartViewBuilder from './pt-PT/smartViewBuilder'
 import toolbarCommands from './pt-PT/toolbarCommands'
 import ribbonAndChecklist from './pt-PT/ribbonAndChecklist'
+import vaultModal from './pt-PT/vaultModal'
 import collaboration from './pt-PT/collaboration'
 import sharingOverview from './pt-PT/sharingOverview'
 import noteComments from './pt-PT/noteComments'
@@ -1955,6 +1956,7 @@ const ptPT: LocaleResource = {
     clearAllFilters: 'Limpar todos os filtros',
   },
   sharing: {
+    ...vaultModal,
     ...collaboration,
     ...sharingOverview,
     ...noteComments,

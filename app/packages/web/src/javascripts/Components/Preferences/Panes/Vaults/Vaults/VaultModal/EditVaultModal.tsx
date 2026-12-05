@@ -1,4 +1,5 @@
 import { FunctionComponent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Modal, { ModalAction } from '@/Components/Modal/Modal'
 import DecoratedInput from '@/Components/Input/DecoratedInput'
 import { useApplication } from '@/Components/ApplicationProvider'
@@ -32,6 +33,7 @@ const EditVaultModalContent: FunctionComponent<{
   onCloseDialog: () => void
 }> = ({ onCloseDialog, existingVaultUuid, creatingSharedVault }) => {
   const application = useApplication()
+  const { t } = useTranslation('sharing')
 
   const existingVault = useItem<VaultListingInterface>(existingVaultUuid)
 
@@ -46,6 +48,7 @@ const EditVaultModalContent: FunctionComponent<{
   const [keyStorageMode, setKeyStorageMode] = useState<KeySystemRootKeyStorageMode>(KeySystemRootKeyStorageMode.Synced)
   const [customPassword, setCustomPassword] = useState<string | undefined>(undefined)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<'vaultModalPasswordRequired' | 'vaultModalSaveFailed'>()
 
   const nameInputRef = useRef<HTMLInputElement>(null)
 
@@ -215,32 +218,51 @@ const EditVaultModalContent: FunctionComponent<{
     if (isSubmitting) {
       return
     }
-    setIsSubmitting(true)
-    if (existingVault) {
-      await saveExistingVault(existingVault)
-    } else {
-      await createNewVault()
+
+    if (!name) {
+      nameInputRef.current?.focus()
+      return
     }
-    setIsSubmitting(false)
-  }, [isSubmitting, existingVault, saveExistingVault, createNewVault])
+
+    const needsNewPassword =
+      passwordType === KeySystemPasswordType.UserInputted && existingVault?.keyPasswordType !== passwordType
+    if (needsNewPassword && !customPassword) {
+      setSubmitError('vaultModalPasswordRequired')
+      return
+    }
+
+    setSubmitError(undefined)
+    setIsSubmitting(true)
+    try {
+      if (existingVault) {
+        await saveExistingVault(existingVault)
+      } else {
+        await createNewVault()
+      }
+    } catch {
+      setSubmitError('vaultModalSaveFailed')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }, [isSubmitting, name, passwordType, existingVault, customPassword, saveExistingVault, createNewVault])
 
   const modalActions = useMemo(
     (): ModalAction[] => [
       {
-        label: existingVault ? 'Save Vault' : creatingSharedVault ? 'Create Shared Vault' : 'Create Vault',
+        label: t(existingVault ? 'vaultModalSave' : creatingSharedVault ? 'createSharedVault' : 'createVault'),
         onClick: handleSubmit,
         type: 'primary',
         mobileSlot: 'right',
         disabled: isSubmitting,
       },
       {
-        label: 'Cancel',
+        label: t('common:cancel'),
         onClick: handleDialogClose,
         type: 'cancel',
         mobileSlot: 'left',
       },
     ],
-    [creatingSharedVault, existingVault, handleDialogClose, handleSubmit, isSubmitting],
+    [creatingSharedVault, existingVault, handleDialogClose, handleSubmit, isSubmitting, t],
   )
 
   const [shouldShowIconPicker, setShouldShowIconPicker] = useState(false)
@@ -253,24 +275,34 @@ const EditVaultModalContent: FunctionComponent<{
   const isShowingAdvancedOptions = advancedOptionsDisclosure.useState('open')
 
   if (existingVault && application.vaultLocks.isVaultLocked(existingVault)) {
-    return <div>Vault is locked.</div>
+    return <div role="status">{t('vaultModalLocked')}</div>
   }
 
   return (
-    <Modal title={existingVault ? 'Edit Vault' : 'Create New Vault'} close={handleDialogClose} actions={modalActions}>
+    <Modal
+      title={t(existingVault ? 'editVault' : creatingSharedVault ? 'createSharedVault' : 'vaultModalCreateTitle')}
+      close={handleDialogClose}
+      actions={modalActions}
+    >
       <div className="flex w-full flex-col space-y-3.5 px-4.5 py-4">
         <div>
-          <div className="text-lg">Vault Info</div>
-          <div className="mt-1">The vault name and description are end-to-end encrypted.</div>
+          <div className="text-lg">{t('vaultModalInfo')}</div>
+          <div className="mt-1">{t('vaultModalEncryptionHelp')}</div>
 
           <div className="mt-3.5 flex items-center gap-3">
-            <StyledTooltip className="!z-modal" label="Choose icon">
-              <Button className="!px-1.5" ref={iconPickerButtonRef} onClick={toggleIconPicker}>
+            <StyledTooltip className="!z-modal" label={t('notes:changeIcon')} localizeLabel={false}>
+              <Button
+                className="!px-1.5"
+                ref={iconPickerButtonRef}
+                onClick={toggleIconPicker}
+                aria-label={t('notes:changeIcon')}
+                aria-expanded={shouldShowIconPicker}
+              >
                 <Icon type={iconString} />
               </Button>
             </StyledTooltip>
             <Popover
-              title="Choose icon"
+              title={t('notes:changeIcon')}
               open={shouldShowIconPicker}
               anchorElement={iconPickerButtonRef}
               togglePopover={toggleIconPicker}
@@ -296,7 +328,8 @@ const EditVaultModalContent: FunctionComponent<{
               }}
               ref={nameInputRef}
               value={name}
-              placeholder="Vault Name"
+              placeholder={t('vaultName')}
+              aria-label={t('vaultName')}
               onChange={(value) => {
                 setName(value)
               }}
@@ -306,7 +339,8 @@ const EditVaultModalContent: FunctionComponent<{
           <DecoratedInput
             className={{ container: 'mt-3' }}
             value={description}
-            placeholder="Vault description"
+            placeholder={t('vaultModalDescription')}
+            aria-label={t('vaultModalDescription')}
             onChange={(value) => {
               setDescription(value)
             }}
@@ -314,9 +348,9 @@ const EditVaultModalContent: FunctionComponent<{
         </div>
         {existingVault ? (
           isLoadingCollaborationInfo ? (
-            <div className="flex items-center gap-3 py-2 text-base">
+            <div role="status" className="flex items-center gap-3 py-2 text-base">
               <Spinner className="h-5 w-5" />
-              Loading collaboration info...
+              {t('vaultModalLoadingMembers')}
             </div>
           ) : (
             <>
@@ -338,7 +372,7 @@ const EditVaultModalContent: FunctionComponent<{
           store={advancedOptionsDisclosure}
           className="flex items-center justify-between focus:shadow-none focus:outline-none"
         >
-          <div className="text-lg">Advanced options</div>
+          <div className="text-lg">{t('auth:advancedOptions')}</div>
           <Icon type={isShowingAdvancedOptions ? 'chevron-up' : 'chevron-down'} />
         </Disclosure>
         <DisclosureContent className="space-y-3.5 pb-3" store={advancedOptionsDisclosure}>
@@ -349,6 +383,11 @@ const EditVaultModalContent: FunctionComponent<{
           />
           <KeyStoragePreference value={keyStorageMode} onChange={setKeyStorageMode} />
         </DisclosureContent>
+        {submitError && (
+          <p className="text-danger" role="alert">
+            {t(submitError)}
+          </p>
+        )}
       </div>
     </Modal>
   )
@@ -365,8 +404,10 @@ const EditVaultModal = ({
   vault?: VaultListingInterface
   creatingSharedVault?: boolean
 }) => {
+  const { t } = useTranslation('sharing')
+  const label = t(vault ? 'editVault' : creatingSharedVault ? 'createSharedVault' : 'vaultModalCreateTitle')
   return (
-    <ModalOverlay className="md:max-h-[70vh]" isOpen={isVaultModalOpen} close={closeVaultModal}>
+    <ModalOverlay aria-label={label} className="md:max-h-[70vh]" isOpen={isVaultModalOpen} close={closeVaultModal}>
       <EditVaultModalContent
         creatingSharedVault={creatingSharedVault}
         existingVaultUuid={vault?.uuid}

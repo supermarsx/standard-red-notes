@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next'
 import { useCallback } from 'react'
 import { useApplication } from '@/Components/ApplicationProvider'
-import { SharedVaultInviteServerHash } from '@standardnotes/snjs'
+import { SharedVaultInviteServerHash, isClientDisplayableError } from '@standardnotes/snjs'
 import Icon from '@/Components/Icon/Icon'
 import Button from '@/Components/Button/Button'
+import i18n from '@/Internationalization/i18n'
 
 export const VaultModalInvites = ({
   invites,
@@ -19,10 +20,17 @@ export const VaultModalInvites = ({
 
   const deleteInvite = useCallback(
     async (invite: SharedVaultInviteServerHash) => {
-      await application.vaultInvites.deleteInvite(invite)
+      try {
+        const result = await application.vaultInvites.deleteInvite(invite)
+        if (isClientDisplayableError(result)) {
+          void application.alerts.alert(i18n.t('sharing:vaultModalCancelInviteFailed'))
+        }
+      } catch {
+        void application.alerts.alert(i18n.t('sharing:vaultModalCancelInviteFailed'))
+      }
       onChange()
     },
-    [application.vaultInvites, onChange],
+    [application.alerts, application.vaultInvites, onChange],
   )
 
   return (
@@ -40,14 +48,14 @@ export const VaultModalInvites = ({
             >
               <Icon type="user" className="col-start-1 col-end-2 place-self-center" />
               <div className="flex items-center gap-2 overflow-hidden text-base font-bold text-ellipsis">
-                <span>{contact?.name || invite.user_uuid}</span>
+                <bdi>{contact?.name || invite.user_uuid}</bdi>
                 {contact ? (
                   <div className="bg-success text-success-contrast flex items-center gap-1 rounded px-1 py-0.5 text-xs">
                     <Icon type="check-circle" size="small" />
                     {t('trusted')}
                   </div>
                 ) : (
-                  <div className="bg-danger text-danger-contrast flex items-center gap-1 rounded px-1 py-0.5 pr-1.5 text-xs">
+                  <div className="bg-danger text-danger-contrast flex items-center gap-1 rounded px-1 py-0.5 pe-1.5 text-xs">
                     <Icon type="clear-circle-filled" size="small" />
                     {t('untrusted')}
                   </div>

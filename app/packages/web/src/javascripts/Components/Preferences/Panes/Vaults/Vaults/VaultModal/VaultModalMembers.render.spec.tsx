@@ -42,7 +42,7 @@ import { VaultModalMembers } from './VaultModalMembers'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
 import { refreshEditorBehavior } from '@/View/editorBehavior'
-import { initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 beforeAll(() => initializeI18n().changeLanguage('en'))
 
@@ -542,5 +542,49 @@ describe('VaultModalMembers permission control', () => {
     await change(permissionSelect(OTHER_UUID) as HTMLSelectElement, 'read')
 
     expect(changeMemberPermission).not.toHaveBeenCalled()
+  })
+
+  it('keeps owner-only actions unavailable and translates an in-flight permission refusal after a language change', async () => {
+    let finishChange: ((result: typeof okResult) => void) | undefined
+    const changeMemberPermission = jest.fn(
+      () =>
+        new Promise<typeof okResult>((resolve) => {
+          finishChange = resolve
+        }),
+    )
+    const alert = jest.fn()
+    const onChange = jest.fn()
+    const application = makeApplication(
+      { [OTHER_UUID]: { uuid: 'contact-other', name: 'Chico' } },
+      { changeMemberPermission, alert, isCurrentUserSharedVaultOwner: false },
+    )
+    await render(application, [member(OTHER_UUID, 'read')], { onChange })
+    const select = permissionSelect(OTHER_UUID)!
+    expect(optionValues(select)).toEqual(['read', 'write'])
+    expect(container.querySelector('button')).toBeNull()
+    await change(select, 'write')
+    expect(select.disabled).toBe(true)
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(permissionSelect(OTHER_UUID)).toBe(select)
+      expect(optionValues(select)).toEqual(['read', 'write'])
+      expect(select.disabled).toBe(true)
+      expect(container.querySelector('button')).toBeNull()
+      expect(container.textContent).toContain('Chico')
+      expect(changeMemberPermission).toHaveBeenCalledTimes(1)
+
+      await act(async () =>
+        finishChange?.({
+          isFailed: () => true,
+          getError: () => 'Cannot change permission in locked vault',
+        }),
+      )
+      expect(alert).toHaveBeenCalledWith('Não é possível alterar permissões num cofre bloqueado')
+      expect(select.disabled).toBe(false)
+      expect(onChange).toHaveBeenCalledTimes(1)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 })

@@ -1,0 +1,40 @@
+const vaultModal = {
+  vaultModalCancelInviteFailed: 'Could not cancel this invitation.',
+  vaultModalCreateTitle: 'Create a vault',
+  vaultModalDescription: 'Vault description',
+  vaultModalEncryptionHelp: 'The vault name and description are end-to-end encrypted.',
+  vaultModalInfo: 'Vault details',
+  vaultModalKeyCustom: 'Custom (advanced)',
+  vaultModalKeyCustomHelp: 'Choose your own vault key. Most users should use a randomly generated key.',
+  vaultModalKeyRandom: 'Random (recommended)',
+  vaultModalKeyRandomHelp: 'The app generates a random vault key and syncs it to your account.',
+  vaultModalKeyTitle: 'Vault key type',
+  vaultModalLoadingMembers: 'Loading members and invitations…',
+  vaultModalLocked: 'This vault is locked.',
+  vaultModalMemberMissing: 'This user is no longer a member of the shared vault.',
+  vaultModalPassword: 'Choose a password',
+  vaultModalPasswordRequired: 'Enter a password for the custom vault key.',
+  vaultModalPermissionAdminOnly: 'Only the owner or an admin can change a vault member’s permissions.',
+  vaultModalPermissionGrantAdmin: 'Only the owner can grant admin permission in a shared vault',
+  vaultModalPermissionLocked: 'Cannot change permission in locked vault',
+  vaultModalPermissionOwner: 'The vault owner’s permissions cannot be changed.',
+  vaultModalPermissionSelf: 'You cannot change your own permissions in a shared vault.',
+  vaultModalRemoveLocked: 'Cannot remove user from locked vault',
+  vaultModalRemoveOwner: 'The owner cannot be removed from the shared vault.',
+  vaultModalRemoveOwnerOnly: 'Only the vault owner can remove other members.',
+  vaultModalSave: 'Save vault',
+  vaultModalSaveFailed: 'Could not save this vault. Check the settings and try again.',
+  vaultModalStorageEphemeral: 'Memory only',
+  vaultModalStorageEphemeralHelp:
+    'Your vault key is held in memory until you close the app. Enter it manually on other devices.',
+  vaultModalStorageLocal: 'This device only',
+  vaultModalStorageLocalHelp:
+    'Your vault key is encrypted and saved on this device. Enter it manually on other devices.',
+  vaultModalStorageSynced: 'Synced (recommended)',
+  vaultModalStorageSyncedHelp:
+    'Your vault key is encrypted and synced to your account. It is automatically available on your other devices.',
+  vaultModalStorageTitle: 'Vault key storage',
+  vaultModalVaultMissing: 'Could not find the shared vault.',
+}
+
+export default vaultModal

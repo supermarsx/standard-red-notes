@@ -7,6 +7,7 @@ import Button from '@/Components/Button/Button'
 import ModalOverlay from '@/Components/Modal/ModalOverlay'
 import { useEditorBehavior } from '@/View/editorBehavior'
 import DesignateSurvivorModal from './DesignateSurvivorModal'
+import { vaultAccessErrorCopy } from './vaultAccessErrorCopy'
 
 /**
  * A member row only ever knows whether this device could resolve the member to a local
@@ -108,10 +109,10 @@ export const VaultModalMembers = ({
       try {
         const result = await application.vaultUsers.removeUserFromSharedVault(vault, memberItem.user_uuid)
         if (result.isFailed()) {
-          void application.alerts.alert(result.getError())
+          void application.alerts.alert(vaultAccessErrorCopy(result.getError()))
         }
       } catch (error) {
-        void application.alerts.alert(error instanceof Error ? error.message : String(error))
+        void application.alerts.alert(vaultAccessErrorCopy(error))
       }
 
       onChange()
@@ -140,10 +141,10 @@ export const VaultModalMembers = ({
       try {
         const result = await application.vaultUsers.changeMemberPermission(vault, memberItem.user_uuid, permission)
         if (result.isFailed()) {
-          void application.alerts.alert(result.getError())
+          void application.alerts.alert(vaultAccessErrorCopy(result.getError()))
         }
       } catch (error) {
-        void application.alerts.alert(error instanceof Error ? error.message : String(error))
+        void application.alerts.alert(vaultAccessErrorCopy(error))
       } finally {
         setPendingPermissionChangeFor(undefined)
       }
@@ -200,9 +201,9 @@ export const VaultModalMembers = ({
             >
               <Icon type="user" className="col-start-1 col-end-2 place-self-center" />
               <div className="flex items-center gap-2 overflow-hidden text-base font-bold text-ellipsis">
-                <span>{displayName}</span>
+                <bdi>{displayName}</bdi>
                 <div
-                  className={`${badge.className} flex items-center gap-1 rounded px-1 py-0.5 pr-1.5 text-xs`}
+                  className={`${badge.className} flex items-center gap-1 rounded px-1 py-0.5 pe-1.5 text-xs`}
                   title={t(badge.title)}
                 >
                   <Icon type={badge.icon} size="small" />

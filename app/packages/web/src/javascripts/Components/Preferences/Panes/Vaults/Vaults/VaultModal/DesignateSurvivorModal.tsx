@@ -46,7 +46,13 @@ const DesignateSurvivorModal = ({
   const modalActions = useMemo(
     (): ModalAction[] => [
       {
-        label: isDesignating ? <Spinner contrast className="h-5 w-5" /> : t('designateSurvivor'),
+        label: isDesignating ? (
+          <span aria-label={t('common:loading')} role="status">
+            <Spinner contrast className="h-5 w-5" />
+          </span>
+        ) : (
+          t('designateSurvivor')
+        ),
         onClick: designateSelectedSurvivor,
         type: 'primary',
         mobileSlot: 'right',
@@ -85,8 +91,8 @@ const DesignateSurvivorModal = ({
                 checked={isSelected}
                 onClick={() => setSelectedSurvivor(member)}
               />
-              <div className="col-start-2 text-sm font-semibold">{contact.name}</div>
-              <div className="col-start-2 opacity-90">{contact.contactUuid}</div>
+              <bdi className="col-start-2 text-sm font-semibold">{contact.name}</bdi>
+              <bdi className="col-start-2 opacity-90">{contact.contactUuid}</bdi>
             </label>
           )
         })}

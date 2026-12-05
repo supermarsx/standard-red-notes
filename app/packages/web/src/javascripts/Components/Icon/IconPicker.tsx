@@ -39,7 +39,8 @@ const TabButton = forwardRef(
 
     return (
       <button
-        className={`text-mobile-menu-item md:text-tablet-menu-item lg:text-menu-item relative mr-2 cursor-pointer border-0 pb-1.5 focus:shadow-none ${
+        type="button"
+        className={`text-mobile-menu-item md:text-tablet-menu-item lg:text-menu-item relative me-2 cursor-pointer border-0 pb-1.5 focus:shadow-none ${
           isSelected ? 'text-info font-medium' : 'text-text'
         }`}
         onClick={() => {
@@ -144,6 +145,8 @@ const IconPicker = ({
               {iconKeys.map((iconName, index) => (
                 <button
                   key={iconName}
+                  type="button"
+                  aria-label={iconName}
                   onClick={() => {
                     handleIconChange(iconName)
                   }}
@@ -167,6 +170,7 @@ const IconPicker = ({
             <DecoratedInput
               ref={emojiInputRef}
               autocomplete={false}
+              aria-label={t('emojiTab')}
               autofocus={autoFocus ?? emojiInputFocused}
               type="text"
               value={emojiInputValue as string}
