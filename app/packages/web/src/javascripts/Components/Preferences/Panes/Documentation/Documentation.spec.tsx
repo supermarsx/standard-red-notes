@@ -120,14 +120,19 @@ it('updates article bodies in place and identifies the English fallback when a t
   expect(host.querySelector('article [lang="en-US"]')).toBeNull()
 })
 
-it('preserves displayed Mermaid source when switching between Portuguese locales', async () => {
+it('preserves displayed Mermaid source when switching between translated guides', async () => {
   await clickButton(host, 'Diagrams with Mermaid')
   const original = host.querySelector('article pre')?.textContent
   expect(original).toContain('App->>Server: Upload ciphertext')
 
-  for (const locale of ['pt-PT', 'pt-BR']) {
+  for (const [locale, title] of [
+    ['pt-PT', 'Diagramas com Mermaid'],
+    ['pt-BR', 'Diagramas com Mermaid'],
+    ['es', 'Diagramas con Mermaid'],
+    ['fr', 'Diagrammes avec Mermaid'],
+  ]) {
     await act(async () => changeLanguage(locale))
-    expect(heading('article > h2')).toBe('Diagramas com Mermaid')
+    expect(heading('article > h2')).toBe(title)
     expect(host.querySelector('article [lang="en-US"]')).toBeNull()
     expect(host.querySelector('article pre')?.textContent).toBe(original)
   }
@@ -186,10 +191,22 @@ it.each(localizedCodes)('keeps the translated %s navigation aligned with the can
     const expectedBodies = DOC_CATEGORIES.flatMap((category) => category.pages.map((page) => page.id))
     expect(Object.keys(bodies).sort()).toEqual(expectedBodies.sort())
   } else if (code === 'fr') {
-    const firstRunIds = DOC_CATEGORIES.filter((category) => category.id === 'getting-started').flatMap((category) =>
-      category.pages.map((page) => page.id),
+    const translatedCategories = new Set([
+      'getting-started',
+      'encryption',
+      'security',
+      'editors',
+      'organization',
+      'files',
+      'sync',
+      'backups',
+      'shortcuts',
+      'troubleshooting',
+    ])
+    const expectedBodies = DOC_CATEGORIES.filter((category) => translatedCategories.has(category.id)).flatMap(
+      (category) => category.pages.map((page) => page.id),
     )
-    expect(Object.keys(bodies)).toEqual(expect.arrayContaining(firstRunIds))
+    expect(Object.keys(bodies).sort()).toEqual(expectedBodies.sort())
   }
   for (const [id, strings] of Object.entries(bodies)) {
     const page = DOC_CATEGORIES.flatMap((category) => category.pages).find((page) => page.id === id)

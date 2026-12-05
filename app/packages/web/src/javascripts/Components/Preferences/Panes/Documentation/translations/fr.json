@@ -288,6 +288,285 @@
       "Saisissez votre adresse e-mail et un mot de passe robuste, puis créez le compte.",
       "Votre mot de passe sert à dériver vos clés de chiffrement et le serveur ne peut pas le révéler. Choisissez un mot de passe long et unique, conservez-le dans un gestionnaire de mots de passe et vérifiez que vous pouvez restaurer vos sauvegardes. Si vous activez ensuite la récupération de compte, protégez aussi le code de récupération généré séparément.",
       "Pour utiliser un autre appareil, installez l’application, configurez le même serveur de synchronisation et connectez-vous avec les mêmes identifiants. Vos notes chiffrées seront téléchargées puis déchiffrées sur l’appareil."
+    ],
+    "encryption/how-it-works": [
+      "Lorsque vous enregistrez une note, l’application chiffre son contenu sur votre appareil à l’aide de clés dérivées du mot de passe de votre compte. Le serveur ne reçoit et ne conserve que les données chiffrées. Lorsque vous ouvrez l’application sur un autre appareil et vous connectez, l’appareil télécharge les données chiffrées et les déchiffre localement avec votre clé.",
+      "C’est le sens de « bout en bout » : les données sont lisibles sur vos appareils, mais jamais par le serveur ou sur le réseau.",
+      "Une fonction de dérivation transforme votre mot de passe en clé principale. Ce calcul s’effectue sur votre appareil et jamais sur le serveur.",
+      "Chaque élément bénéficie d’un chiffrement authentifié moderne qui permet de détecter toute altération.",
+      "Le serveur vérifie votre identité, stocke et transmet les données chiffrées, sans pouvoir les déchiffrer.",
+      "Le chiffrement protège le contenu de vos notes et de vos fichiers. Certaines métadonnées, comme l’existence d’un élément et ses dates de création et de modification, restent visibles par le serveur pour assurer la synchronisation."
+    ],
+    "encryption/your-password": [
+      "Le mot de passe de votre compte sert à dériver votre clé de chiffrement. Le serveur ne conserve qu’une valeur qui lui permet de vérifier votre connexion. Il ne reçoit jamais votre mot de passe ni votre clé.",
+      "Pourquoi un administrateur ne peut pas réinitialiser votre mot de passe",
+      "Puisque le serveur ne peut pas déchiffrer vos données, un administrateur ne peut pas choisir un nouveau mot de passe et rechiffrer vos notes pour vous. Pour changer le mot de passe, l’application doit prouver qu’elle dispose de la clé racine actuelle.",
+      "Standard Red Notes propose une procédure facultative de récupération du compte depuis l’écran de connexion. Vous devez l’activer pendant que vous êtes encore connecté. L’application crée un code de récupération distinct à forte entropie et ne transmet au serveur que les données de clé racine chiffrées avec ce code. Si vous perdez à la fois le mot de passe et le code, le serveur ne peut toujours pas récupérer votre compte.",
+      "Choisissez une longue phrase secrète facile à retenir ou conservez votre mot de passe dans un gestionnaire de mots de passe.",
+      "Exportez régulièrement des sauvegardes chiffrées. Vous pouvez les restaurer sur n’importe quel appareil avec votre mot de passe.",
+      "Si vous activez la récupération du compte, conservez le code affiché une seule fois séparément de votre compte et de votre seule sauvegarde.",
+      "Changer votre mot de passe rechiffre vos clés. Conservez une sauvegarde récente avant de le faire.",
+      "Le mot de passe du compte et le code de récupération sont deux clés distinctes qui ouvrent le même coffre. Une personne qui copie le code peut déchiffrer hors ligne les clés du compte déposées sur le serveur. L’authentification multifacteur (MFA) ne peut pas l’en empêcher. Remplacez immédiatement un code qui a pu être exposé."
+    ],
+    "encryption/what-server-sees": [
+      "Ce que le serveur ne voit pas",
+      "Le texte de vos notes.",
+      "Le contenu de vos fichiers.",
+      "Le contenu de vos étiquettes, les titres des notes et les données de l’éditeur, qui sont également chiffrés.",
+      "Votre mot de passe et vos clés de chiffrement.",
+      "Ce que le serveur voit",
+      "Votre adresse e-mail, utilisée à la connexion et, si vous avez activé cette option, pour l’envoi de codes à usage unique.",
+      "L’existence des éléments et leurs dates de création et de dernière modification, nécessaires à la synchronisation.",
+      "La taille des éléments et des fichiers chiffrés.",
+      "Votre adresse IP et les informations relatives aux appareils et aux sessions actives.",
+      "En auto-hébergeant l’application, vous conservez aussi ces métadonnées sur une infrastructure que vous contrôlez."
+    ],
+    "encryption/encrypted-vs-decrypted": [
+      "Dans l’application, vos notes s’affichent toujours après déchiffrement. Vous les lisez et les modifiez comme d’habitude. La distinction devient importante quand les données quittent l’application, par exemple dans une sauvegarde.",
+      "Sauvegarde chiffrée",
+      "Ces données chiffrées doivent être conservées en lieu sûr. Leur restauration exige le bon mot de passe ou la bonne clé de sauvegarde. Quelqu’un qui en obtient une copie peut tenter de la déchiffrer hors ligne.",
+      "Sauvegarde déchiffrée",
+      "Le contenu est en clair. Ce format est pratique, mais toute personne qui obtient le fichier peut tout lire.",
+      "Privilégiez les sauvegardes chiffrées pour l’archivage. Ne les publiez pas et ne rangez pas leur mot de passe ou le code de récupération du compte au même endroit. Créez une sauvegarde déchiffrée uniquement si vous avez besoin de données lisibles, puis protégez ou supprimez chaque copie."
+    ],
+    "security/two-factor": [
+      "Ouvrez Préférences → Sécurité.",
+      "Activez l’authentification à deux facteurs, puis scannez le code QR affiché avec votre application d’authentification. Toutes les applications d’authentification prennent en charge le standard TOTP.",
+      "Conservez votre clé secrète ou de secours en lieu sûr au cas où vous perdriez l’accès à l’application d’authentification.",
+      "Saisissez le code à 6 chiffres en cours de validité pour confirmer et terminer l’activation.",
+      "Une fois la fonction activée, vous devez saisir votre mot de passe et le code en cours de validité dans l’application d’authentification pour vous connecter.",
+      "Conservez la clé secrète hors ligne, par exemple sur papier ou dans un gestionnaire de mots de passe. Sans cette clé, perdre l’appareil qui héberge votre application d’authentification peut vous empêcher de vous connecter à nouveau."
+    ],
+    "security/magic-link": [
+      "Standard Red Notes permet de recevoir le second facteur par e-mail à la place d’une application d’authentification. À la connexion, vous recevez un code à usage unique par e-mail. Saisissez-le pour terminer l’authentification.",
+      "Votre serveur doit disposer d’un relais de messagerie opérationnel pour activer l’authentification à deux facteurs (2FA) par e-mail.",
+      "Le code est envoyé uniquement par e-mail. L’écran de connexion ne le reçoit et ne l’affiche jamais.",
+      "Si l’envoi échoue, la connexion s’interrompt sans afficher le code à l’écran.",
+      "L’authentification à deux facteurs (2FA) par e-mail lie la sécurité de votre compte à celle de votre messagerie. Veillez à bien protéger votre compte de messagerie."
+    ],
+    "security/sessions": [
+      "Chaque appareil sur lequel vous vous connectez ouvre une session. Dans Préférences → Sécurité, vous pouvez consulter les sessions actives et révoquer celles que vous ne reconnaissez pas.",
+      "Ouvrez Préférences → Sécurité, puis accédez à la liste des sessions actives.",
+      "Vérifiez l’appareil, l’application et la date de dernière activité pour chaque session.",
+      "Révoquez toute session à laquelle vous ne faites plus confiance. L’appareil est immédiatement déconnecté.",
+      "Révoquez sans attendre les sessions des appareils perdus ou vendus. Leurs données restent chiffrées et ces appareils ne peuvent plus se synchroniser."
+    ],
+    "security/change-password": [
+      "Par précaution, exportez d’abord une sauvegarde chiffrée à jour.",
+      "Ouvrez Préférences → Compte et choisissez de modifier le mot de passe.",
+      "Saisissez votre mot de passe actuel et le nouveau. Les clés sont rechiffrées avec le nouveau mot de passe.",
+      "Reconnectez-vous sur vos autres appareils avec le nouveau mot de passe.",
+      "Le changement de mot de passe invalide tout dépôt de clés destiné à la récupération du compte. Il est également possible que vos autres appareils connectés doivent s’authentifier de nouveau. Conservez la sauvegarde jusqu’à ce que tous les appareils soient à jour et se synchronisent. Si vous souhaitez toujours utiliser la récupération, réactivez-la et conservez le nouveau code."
+    ],
+    "security/account-recovery": [
+      "La récupération du compte est disponible en option. Elle est désactivée par défaut. Pour l’activer, connectez-vous et saisissez votre mot de passe actuel dans Préférences → Sécurité. L’application chiffre les données qui constituent la clé racine du compte avec un secret de récupération à forte entropie. Elle ne dépose sur le serveur que ces données chiffrées. Le code de récupération contient l’identifiant permettant de retrouver le dépôt et le secret. L’application l’affiche une seule fois et ne l’envoie jamais au serveur.",
+      "Activer la récupération et conserver le code en lieu sûr",
+      "Une fois connecté, ouvrez Préférences → Sécurité → Récupération du compte.",
+      "Lisez l’avertissement sur la confidentialité du code, saisissez le mot de passe actuel du compte, puis choisissez « Activer la récupération du compte ».",
+      "Copiez le nouveau code dans un gestionnaire de mots de passe protégé ou dans un dossier de récupération hors ligne, séparé du compte de notes.",
+      "Vérifiez que le code est bien enregistré avant de fermer l’écran qui l’affiche. Il ne sera plus affiché.",
+      "Toute personne en possession du code peut récupérer les données chiffrées conservées par le serveur et déchiffrer les clés du compte hors ligne. L’authentification multifacteur (MFA) reste en vigueur pour la connexion habituelle au serveur, mais elle ne protège pas un code copié. La compromission du code doit être traitée comme celle des clés du compte.",
+      "Récupérer le compte depuis l’écran de connexion",
+      "Utilisez uniquement un ordinateur de confiance. Ouvrez « Se connecter », puis choisissez « Récupérer le compte » avec un code de récupération.",
+      "Saisissez le code de récupération complet, puis saisissez deux fois un nouveau mot de passe robuste.",
+      "L’application récupère le dépôt chiffré, dont la taille est limitée, et le déchiffre localement. Elle se connecte avec la clé racine récupérée, puis modifie les identifiants en suivant la procédure authentifiée habituelle.",
+      "Conservez le code de remplacement affiché après le changement de mot de passe. L’ancien mot de passe et l’ancien code de récupération ne fonctionnent plus.",
+      "La récupération respecte les règles de changement des identifiants et ne donne pas aux administrateurs de moyen de réinitialiser le mot de passe. Si la connexion réussit, mais que le changement de mot de passe ou la réactivation de la récupération échoue, suivez les indications à l’écran. Vous pouvez être connecté tout en devant réessayer de changer le mot de passe ou réactiver la récupération dans les préférences de sécurité.",
+      "Remplacer le code ou désactiver la récupération",
+      "Remplacez immédiatement le code s’il a pu être copié. Le remplacement invalide l’ancien code.",
+      "La modification des identifiants du compte supprime le dépôt de clés existant. Ne réactivez la récupération qu’une fois le changement de mot de passe terminé.",
+      "Désactiver la récupération supprime définitivement le dépôt de clés sur le serveur et invalide tous les codes de récupération du compte déjà émis.",
+      "Les dépôts chiffrés qui utilisent l’ancien format sont incompatibles avec cette procédure. Vous pouvez uniquement les supprimer.",
+      "Conservez des sauvegardes indépendantes dont vous avez testé la restauration, même si la récupération est activée."
+    ],
+    "security/protected-notes": [
+      "Activez la protection d’une note dans son menu d’options. Avant de consulter ou de modifier une note protégée, vous devez vous authentifier de nouveau avec le mot de passe du compte ou, si l’appareil le permet, avec son code d’accès ou la biométrie.",
+      "Vous pouvez également définir un code d’accès ou activer le verrouillage biométrique de l’application. Une authentification sera alors nécessaire pour ouvrir l’application ou la reprendre après une période d’inactivité.",
+      "Sur les versions web et de bureau compatibles, une clé d’accès locale peut compléter le verrouillage de l’application. Définissez d’abord un code d’accès à l’application. Il reste votre moyen de récupération et permet de désactiver l’exigence d’une clé d’accès après vérification du code.",
+      "La protection limite les regards indiscrets et les accès occasionnels. Les notes sont toujours chiffrées, que cette protection soit activée ou non."
+    ],
+    "editors/note-types": [
+      "Note rouge est le type par défaut. Utilisez le menu des options de la note pour le changer. Pour afficher les anciens éditeurs Markdown, de listes de tâches et de code, activez Afficher les anciens types de notes sous Préférences → Général → Notes et éditeur.",
+      "Note rouge",
+      "Un éditeur de blocs moderne avec des tableaux, des listes de tâches et des diagrammes intégrés.",
+      "Texte enrichi",
+      "Mise en forme classique avec gras, listes, liens et images.",
+      "Markdown",
+      "Du Markdown en texte brut avec aperçu en direct.",
+      "Code",
+      "Du code avec coloration syntaxique et choix du langage.",
+      "Texte brut",
+      "Sans mise en forme, pour une saisie rapide et une compatibilité maximale.",
+      "Feuille de calcul",
+      "Une grille pour les données tabulaires et les calculs simples.",
+      "Liste de tâches",
+      "Une liste d’éléments à cocher.",
+      "Choisissez votre type le plus utilisé sous Préférences → Général → Notes et éditeur pour ouvrir les nouvelles notes dans l’éditeur souhaité."
+    ],
+    "editors/super": [
+      "L’éditeur Super organise le contenu par blocs. Vous pouvez insérer des paragraphes, des titres, des listes, des listes de tâches, des tableaux, du code, des séparateurs et d’autres éléments. Saisissez « / » pour ouvrir le menu des blocs et choisir celui à insérer.",
+      "Commandes avec « / » pour insérer ou transformer des blocs.",
+      "Mise en forme du texte, liens, images et fichiers intégrés.",
+      "Sections repliables, tableaux et listes de tâches dans un seul document.",
+      "Blocs Mermaid pour créer des organigrammes et d’autres diagrammes à partir de texte.",
+      "Pour les diagrammes Mermaid, privilégiez l’éditeur Super. Les anciens éditeurs Markdown les affichent aussi dans leur aperçu lorsque la syntaxe est compatible.",
+      "Table des matières",
+      "Dans l’éditeur Super, ouvrez Révision → Table des matières. Insérer ajoute une table dynamique à la note. Parcourir les titres ouvre un plan temporaire sans ajouter de bloc. Les deux suivent automatiquement les modifications des titres. Dans le ruban Insertion, le groupe Listes affiche des libellés courts à côté de ses icônes.",
+      "Le ruban Accueil regroupe les commandes compactes dans cet ordre : Annuler, Rétablir, Imprimer, Couper, Copier, Coller, puis Liste de tâches intelligente. Les menus du presse-papiers et de l’historique s’ouvrent depuis leurs icônes. La commande des modifications par l’IA se trouve à droite du ruban.",
+      "Utilisez Format pour choisir les niveaux de titres (1 à 6) de la table des matières insérée, numéroter les entrées ou masquer le titre de la table. Si la note contient plusieurs tables, sélectionnez celle à modifier dans le menu déroulant. Ces réglages sont enregistrés pour chaque table et partagés avec la note. Les tables existantes conservent leur aspect jusqu’à ce que vous les modifiiez.",
+      "Mise en page et valeurs par défaut",
+      "Ouvrez Mise en page → Format de page → Format de page personnalisé pour saisir la largeur et la hauteur en millimètres (10–2000 mm). Saisissez les dimensions avant de choisir l’orientation. En paysage, les dimensions sont inversées à l’impression et à l’exportation. Le ruban Mise en page permet aussi de régler les marges, les colonnes, la numérotation des pages, les en-têtes, les pieds de page et le plan à l’écran.",
+      "Définissez les valeurs par défaut de chaque option sous Paramètres → Général → Notes et éditeur → Mise en page par défaut. Ces réglages sont enregistrés dans le navigateur. Ils s’appliquent aux notes sans mise en page personnalisée enregistrée. Pour retirer la mise en page personnalisée d’une note, choisissez Mise en page → Format de page → Rétablir les paramètres par défaut de la note. Rétablir la mise en page d’origine rétablit les valeurs par défaut du navigateur sans modifier les mises en page enregistrées dans les notes.",
+      "L’impression depuis le navigateur, DOCX et ODT acceptent plusieurs colonnes. L’exportation PDF accepte actuellement une seule colonne et signale une erreur si la note en contient plusieurs. Pour les exportations paginées, exprimez les marges en mm, cm, in, pt, pc, px, ou indiquez zéro. Les en-têtes, pieds de page et numéros de page sont pris en compte dans les exportations paginées. L’impression utilise les réglages d’en-tête et de pied de page du navigateur. Les réglages du plan et des signets concernent uniquement l’éditeur. La mise en page propose également des numéros de ligne à gauche et une mini-carte interactive à droite. Ces deux éléments sont désactivés par défaut, suivent les réglages de mise en page par défaut et n’apparaissent pas dans les exportations. La numérotation suit les retours à la ligne et tient compte des sections repliées."
+    ],
+    "editors/markdown": [
+      "Plusieurs éditeurs Markdown sont fournis, des plus simples aux plus complets. L’aperçu en direct affiche le Markdown standard, notamment les titres, la mise en forme, les listes, les liens, les images, les tableaux et les blocs de code délimités.",
+      "Dans les éditeurs compatibles, les blocs de code délimités portant le marqueur mermaid sont rendus sous forme de diagrammes dans l’aperçu."
+    ],
+    "editors/code": [
+      "L’éditeur de code propose la coloration syntaxique pour de nombreux langages. Sélectionnez le langage dans les commandes de l’éditeur. Votre choix est enregistré avec la note.",
+      "Utilisez l’éditeur de code pour conserver des extraits de code, des fichiers de configuration et des références de commandes faciles à lire et à copier."
+    ],
+    "editors/spreadsheet": [
+      "L’éditeur de feuilles de calcul transforme la note en grille de cellules pour des données tabulaires, des budgets simples ou des suivis. Les données sont chiffrées comme pour toute autre note.",
+      "Pour insérer un tableau libre dans un document plus long, un bloc de tableau dans l’éditeur Super est souvent plus pratique qu’une feuille de calcul distincte."
+    ],
+    "editors/mermaid": [
+      "Mermaid transforme du texte en organigrammes, en diagrammes de séquence, en diagrammes de Gantt et dans d’autres formats. L’éditeur Super propose un bloc Mermaid dédié. Les anciens éditeurs Markdown affichent les blocs de code marqués mermaid dans leur aperçu lorsque la syntaxe est compatible."
+    ],
+    "editors/checklists": [
+      "Pour suivre vos tâches, utilisez une note de type Liste de tâches ou un bloc de liste de tâches dans une note Super. Cochez les éléments au fur et à mesure. Selon l’éditeur, vous pouvez regrouper ou masquer les tâches terminées.",
+      "Dans une note Super, sélectionnez un élément pour afficher le ruban Liste de tâches. Dans Organiser, vous pouvez déplacer les tâches terminées à la fin de la sélection, à la fin de la section du titre actuel ou dans une section Tâches terminées. Ces actions préservent les réglages des tâches et gardent les sous-tâches avec leur tâche parente. Les sous-tâches terminées peuvent être déplacées au bas de leur liste. Les cases à cocher individuelles restent actives, car elles n’ont pas d’état d’achèvement partagé.",
+      "Associez une note quotidienne à des blocs de listes de tâches pour créer un suivi simple organisé par jour."
+    ],
+    "organization/tags": [
+      "Les sujets regroupent les notes liées. Une note peut appartenir à plusieurs sujets. Faites glisser un sujet sur un autre pour les imbriquer et créer une arborescence.",
+      "Créez un sujet avec le bouton d’ajout du volet de navigation.",
+      "Faites glisser une note sur un sujet ou ajoutez des sujets depuis les options de la note.",
+      "Faites glisser un sujet sur un autre pour en faire un sous-sujet."
+    ],
+    "organization/smart-views": [
+      "Les vues intelligentes sont des filtres dynamiques que vous pouvez enregistrer. Définissez des règles, par exemple pour afficher des notes d’un certain type, rattachées à un sujet précis ou ajoutées aux favoris. La vue affiche automatiquement les notes qui répondent à ces règles.",
+      "Créez des vues intelligentes comme « Sans sujet », « Favoris », « Fichiers » ou « Modifiées récemment » pour retrouver ces éléments sans tenir de liste à jour à la main."
+    ],
+    "organization/pinning": [
+      "Épingler",
+      "Garde la note en haut de la liste.",
+      "Ajouter aux favoris",
+      "Signale une note importante. Retrouvez-la dans la vue Favoris.",
+      "Archiver",
+      "Retire la note de la liste principale sans la supprimer.",
+      "Mettre à la corbeille",
+      "Déplace la note dans la corbeille. Videz la corbeille pour la supprimer définitivement.",
+      "Vider la corbeille est irréversible. Après la synchronisation, vous ne pourrez récupérer les notes supprimées que si vous disposez d’une sauvegarde qui les contient."
+    ],
+    "organization/search": [
+      "Utilisez la zone de recherche au-dessus de la liste pour filtrer les notes de la vue actuelle par titre et par contenu. La recherche s’effectue localement sur vos données déchiffrées, de façon rapide et confidentielle.",
+      "Pour cibler un ensemble de notes, lancez la recherche depuis une vue intelligente ou un sujet."
+    ],
+    "organization/note-options": [
+      "Le menu des options de la note réunit les actions propres à cette note.",
+      "Changer le type de note ou l’éditeur.",
+      "Épingler la note, l’ajouter aux favoris ou l’archiver.",
+      "Protéger la note et demander une authentification à l’ouverture.",
+      "Afficher ou masquer l’aperçu dans la liste, activer ou désactiver la correction orthographique et ajuster la largeur de l’éditeur.",
+      "Dupliquer ou exporter la note, ou la mettre à la corbeille."
+    ],
+    "files/uploading": [
+      "Faites glisser un fichier dans une note ou utilisez la commande de pièce jointe dans la barre d’outils de l’éditeur ou les options de la note.",
+      "Le fichier est chiffré sur votre appareil, puis téléversé sur votre serveur.",
+      "Retrouvez tous les fichiers téléversés dans la vue Fichiers. Vous pouvez les lier à une ou plusieurs notes.",
+      "À l’ouverture, les fichiers sont téléchargés et déchiffrés sur votre appareil, comme les notes.",
+      "Un téléchargement est accepté si tous les blocs chiffrés annoncés sont reçus et authentifiés, et si le marqueur de fin authentifié se trouve exactement à la fin. Les données tronquées, trop volumineuses, mal formées ou altérées signalent une erreur. Un fichier vide authentifié reste valide."
+    ],
+    "files/encryption": [
+      "Le contenu des fichiers est chiffré de bout en bout. Le serveur stocke donc uniquement les données chiffrées. La taille maximale des fichiers et la capacité de stockage dépendent de la configuration du serveur. En auto-hébergement, vous fixez vous-même ces limites.",
+      "Cette version permet aux comptes gratuits d’obtenir autant de jetons d’accès aux fichiers que nécessaire. Les téléversements ne nécessitent aucun abonnement. Les limites pratiques dépendent de votre serveur et de votre espace de stockage."
+    ],
+    "sync/how-it-works": [
+      "Lorsque vous êtes connecté à votre compte et en ligne, l’application synchronise en continu les modifications chiffrées avec votre serveur. Les modifications locales sont mises en file d’attente avant d’être envoyées. Les modifications faites ailleurs sont téléchargées et fusionnées. Tout reste chiffré pendant le transfert et le stockage.",
+      "Lors de la première synchronisation sur un nouvel appareil, l’application télécharge l’intégralité de vos données chiffrées. Ensuite, elle ne synchronise que les modifications."
+    ],
+    "sync/multi-device": [
+      "Installez l’application sur le nouvel appareil.",
+      "Configurez-la pour utiliser le même serveur de synchronisation.",
+      "Connectez-vous avec votre adresse e-mail et votre mot de passe, puis avec votre second facteur si vous l’avez activé.",
+      "Une modification effectuée sur un appareil apparaît en quelques secondes sur les autres appareils en ligne, tant que l’appareil qui l’a effectuée est lui aussi en ligne."
+    ],
+    "sync/conflicts": [
+      "Si une même note est modifiée sur deux appareils avant qu’ils ne se synchronisent, par exemple si les deux étaient hors ligne, l’application conserve les deux versions sans en écraser une. Une copie en conflit s’affiche à côté de la note d’origine pour vous permettre de réunir les modifications et de supprimer le doublon.",
+      "La gestion des conflits protège vos modifications. Pour résoudre un conflit, recopiez les passages utiles de la copie en conflit dans la note principale, puis placez la copie à la corbeille."
+    ],
+    "sync/offline": [
+      "L’application est conçue pour fonctionner hors ligne. Vous pouvez lire et écrire sans connexion. Vos modifications sont conservées sur l’appareil et se synchronisent automatiquement au retour de la connexion.",
+      "Un avertissement de stockage local reste affiché si l’appareil ne peut pas ouvrir sa base de données de synchronisation ou si une limite de stockage du navigateur bloque l’enregistrement. Libérez de l’espace disque, vérifiez les autorisations de stockage dans le navigateur, puis réessayez d’enregistrer. L’action « Paramètres de stockage » affiche les détails d’utilisation. N’effacez pas les données du site tant que vos notes ne sont pas synchronisées. L’avertissement disparaît après une écriture réussie dans le même espace de stockage local. Les autres écritures ou requêtes réussies n’y changent rien.",
+      "L’application estime également le niveau de saturation du stockage du navigateur au démarrage puis à intervalle régulier tant qu’elle reste visible. Les vérifications lorsqu’elle redevient active sont limitées à une par minute. Cette estimation concerne le quota de stockage du site dans le navigateur et non l’espace disque restant. Lorsque l’estimation est inconnue, l’application ne considère pas le problème comme résolu. Ces avertissements concernent ce navigateur et cet appareil. Un échec de stockage sur un ordinateur n’explique pas l’état de lecture seule chez un autre collaborateur.",
+      "Tant que vous êtes hors ligne et que la synchronisation n’a pas eu lieu, vos modifications n’existent que sur cet appareil. Évitez d’effacer les données locales avant une synchronisation réussie."
+    ],
+    "backups/why-backups": [
+      "Le serveur ne fournit aux administrateurs aucun moyen de réinitialiser votre mot de passe pour déchiffrer vos notes. La récupération facultative du compte fonctionne uniquement si vous l’avez activée avant de perdre le mot de passe et que vous possédez encore le code de récupération distinct. Les sauvegardes restent essentielles en cas de perte d’un appareil, de suppression accidentelle, de détérioration des données du compte, d’indisponibilité du dépôt de clés ou de perte du code de récupération.",
+      "Exportez régulièrement une sauvegarde chiffrée et conservez-en plusieurs copies dans des endroits différents.",
+      "Vous pouvez restaurer une sauvegarde chiffrée sur n’importe quel appareil avec votre mot de passe.",
+      "Si vous activez la récupération du compte, conservez son code à forte entropie séparément du compte et de votre seule sauvegarde.",
+      "Pour récupérer vos données sans ce code, conservez une copie utilisable indépendamment, par exemple une exportation déchiffrée soigneusement protégée ou une exportation chiffrée dont vous connaissez encore le mot de passe.",
+      "Vérifiez de temps en temps que vous pouvez effectivement restaurer une sauvegarde."
+    ],
+    "backups/export-import": [
+      "Exporter",
+      "Dans le menu du compte, choisissez « Exporter ». Vous pouvez choisir les formats suivants :",
+      "Format natif chiffré : archive complète et chiffrée, à privilégier pour les sauvegardes.",
+      "Format natif déchiffré : archive complète et lisible. Ce format est pratique, mais sans protection.",
+      "Markdown : vos notes sous forme de fichiers texte .md, utilisables dans d’autres outils.",
+      "Importer",
+      "Choisissez « Importer » pour charger une sauvegarde au format natif de Standard Notes ou de Standard Red Notes. Pour une sauvegarde chiffrée, saisissez son mot de passe. Une sauvegarde déchiffrée s’importe directement.",
+      "Avant une importation, exportez une sauvegarde au format natif pour pouvoir revenir à l’état précédent si le résultat ne vous convient pas."
+    ],
+    "backups/automatic": [
+      "Dans Préférences → Sauvegardes, vous pouvez activer les sauvegardes automatiques pour qu’une nouvelle copie soit créée à la fréquence choisie. Les destinations proposées dépendent de votre plateforme. Par exemple, la version de bureau peut enregistrer la sauvegarde dans un dossier local.",
+      "En complément des sauvegardes automatiques, effectuez de temps en temps une exportation manuelle et conservez-la en dehors de votre appareil."
+    ],
+    "backups/restore": [
+      "Dans le menu du compte, ouvrez « Importer ».",
+      "Sélectionnez le fichier de sauvegarde au format natif chiffré ou déchiffré.",
+      "Si la sauvegarde est chiffrée, saisissez le mot de passe qui la protège.",
+      "Vérifiez les notes importées et traitez les éventuels doublons.",
+      "L’importation ajoute des éléments et conserve vos données actuelles. Si vous restaurez vos données dans un nouveau compte, importez-les dans un compte vide pour éviter de les mélanger avec d’autres données."
+    ],
+    "shortcuts/common": [
+      "Les touches exactes dépendent de votre système. La touche Ctrl sous Windows et Linux correspond généralement à Cmd sous macOS. Voici les actions les plus courantes.",
+      "Créer une note",
+      "Ctrl/Cmd + Alt + N",
+      "Rechercher des notes",
+      "Ctrl/Cmd + F (dans la liste des notes)",
+      "Note suivante ou précédente",
+      "Touches fléchées dans la liste des notes",
+      "Basculer le mode concentration",
+      "Voir Préférences → Raccourcis",
+      "Épingler, ajouter aux favoris et autres actions",
+      "Depuis le menu des options de la note",
+      "Ouvrez Préférences → Raccourcis pour voir et personnaliser les raccourcis propres à votre système."
+    ],
+    "troubleshooting/cant-sign-in": [
+      "Vérifiez votre mot de passe",
+      "Vérifiez que vous saisissez le mot de passe exact du compte. Si vous avez activé la récupération de compte avant de le perdre et conservé le code séparé, retournez à l’écran de connexion et choisissez l’option de récupération avec un code. Sinon, aucune réinitialisation par un administrateur ne permet de déchiffrer le compte existant. Restaurez dans un nouveau compte une sauvegarde utilisable indépendamment. Une sauvegarde chiffrée exige toujours son mot de passe.",
+      "Auto-hébergement et problèmes de cookies",
+      "En auto-hébergement, des erreurs 401 répétées juste après la connexion, notamment si la console signale que des cookies ont été rejetés en raison d’un domaine non valide, indiquent que le cookie de session n’est pas enregistré ou transmis. Laissez le domaine du cookie vide pour limiter le cookie à l’hôte sous localhost ou avec une adresse IP. Désactivez l’attribut Secure pour une connexion HTTP sans chiffrement. Vérifiez que le client envoie les identifiants dans les requêtes vers une autre origine.",
+      "Après avoir corrigé les réglages de cookies, rechargez entièrement l’application et reconnectez-vous pour enregistrer un nouveau cookie valide."
+    ],
+    "troubleshooting/not-syncing": [
+      "Vérifiez que vous êtes en ligne et que vous avez ouvert une session avec un compte.",
+      "Vérifiez que l’application pointe vers le bon serveur de synchronisation.",
+      "En auto-hébergement, vérifiez l’état du serveur et la configuration de l’authentification par cookies.",
+      "Recherchez les copies en conflit. Elles indiquent que la synchronisation a eu lieu et que les versions ont divergé.",
+      "Avant d’effacer les données locales pour résoudre un problème de synchronisation, confirmez que le dernier envoi a réussi. Les modifications locales qui n’ont pas été synchronisées seraient perdues."
+    ],
+    "troubleshooting/lost-2fa": [
+      "Si vous perdez l’appareil qui héberge votre application d’authentification, ajoutez de nouveau le compte dans une autre application avec la clé secrète ou de secours enregistrée lors de l’activation de l’authentification à deux facteurs. Si vous avez déjà activé l’authentification par lien magique envoyé par e-mail et que le serveur peut toujours envoyer des e-mails, utilisez le code reçu par e-mail pour terminer la connexion.",
+      "Sans la clé secrète ni autre facteur, vous risquez de ne plus pouvoir vous connecter sur un nouvel appareil. Conservez la clé secrète lors de la configuration."
+    ],
+    "troubleshooting/reset": [
+      "Effacer les données locales supprime la base de données chiffrée de l’appareil. Si votre compte a été synchronisé, reconnectez-vous pour télécharger à nouveau vos données depuis le serveur. En mode hors ligne sans compte, la suppression est définitive.",
+      "Exportez toujours une sauvegarde avant d’effacer les données locales et vérifiez que les dernières modifications ont été synchronisées."
     ]
   }
 }
