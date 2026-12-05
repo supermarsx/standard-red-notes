@@ -1480,7 +1480,7 @@
     "researchCitationCopied": "复制到Clipboard。",
     "researchCitationCopyError": "无法访问剪辑板。",
     "revisionsGroup": "审查",
-    "openRevisionHistory": "审查历史",
+    "openRevisionHistory": "修订历史",
     "compareNoteChanges": "比较变化",
     "diffAdded": "添加",
     "diffRemoved": "取消",
@@ -2840,7 +2840,18 @@
     "adminProfilesDirectCreditsHelp": "部分提供商允许使用 API 密钥查询余额。应用仅在你发起查询时检查余额。",
     "shortcutHelpSuperNotes": "超级笔记",
     "shortcutHelpNotesList": "笔记列表",
-    "shortcutHelpToggle": "显示或隐藏键盘快捷键帮助"
+    "shortcutHelpToggle": "显示或隐藏键盘快捷键帮助",
+    "adminServerIntroduction": "管理实例配置、运行状态和集成。已保存的设置会覆盖对应的环境变量，直至清除设置。",
+    "adminRegistrationTab": "注册和新账户",
+    "adminServerHealthTab": "状态和服务",
+    "adminServerIntegrationsTab": "集成",
+    "adminServerLoggingTab": "日志记录",
+    "adminRegistrationTitle": "注册",
+    "adminRegistrationDisable": "禁止新用户注册",
+    "adminRegistrationDisableHelp": "阻止在此实例上注册新账户。此限制也取决于环境变量 {{variable}}。",
+    "adminRegistrationEnvironmentBlocked": "环境变量已启用并阻止注册。",
+    "adminRegistrationEnvironmentUnset": "尚未设置环境变量。",
+    "adminRegistrationUpdateFailed": "无法更新注册设置。"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "保存的超级胜利超过服务器环境;“默认”意味着也不设置。",

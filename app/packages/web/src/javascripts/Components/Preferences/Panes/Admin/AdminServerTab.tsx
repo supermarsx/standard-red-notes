@@ -199,7 +199,7 @@ const SourceChip: FunctionComponent<{ sources: Record<string, string> | null; ke
 const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) => {
   // Second-level tabs inside the Server pane (§2 IA): split the long single
   // scroll into General / Registration / Health / Integrations / Email / Logging.
-  const { t: settingsText } = useTranslation('settings')
+  const { t: settingsText } = useTranslation(['settings', 'preferences', 'notes'])
   const subTab = useTabState({ defaultTab: 'general' })
 
   // Instance-wide switches. Loaded lazily: this component only mounts when the
@@ -1167,15 +1167,15 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         const response = await application.legacyApi.adminSetRegistrationFlag(nextValue)
         if (isErrorResponse(response)) {
           setRegistrationDisabled(previous)
-          addToast({ type: ToastType.Error, message: 'Failed to update registration setting.' })
+          addToast({ type: ToastType.Error, message: settingsText('adminRegistrationUpdateFailed') })
         }
       } catch (error) {
         console.error(error)
         setRegistrationDisabled(previous)
-        addToast({ type: ToastType.Error, message: 'Failed to update registration setting.' })
+        addToast({ type: ToastType.Error, message: settingsText('adminRegistrationUpdateFailed') })
       }
     },
-    [application, registrationDisabled],
+    [application, registrationDisabled, settingsText],
   )
 
   const masterSwitches = serverStatus?.masterSwitches
@@ -1187,36 +1187,33 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
   return (
     <>
       <PreferencesSegment>
-        <Title>Server</Title>
-        <Text>
-          Instance configuration, health and integrations, grouped into subtabs. Editable settings are persisted and
-          override the matching environment variable until cleared.
-        </Text>
+        <Title>{settingsText('adminServer')}</Title>
+        <Text>{settingsText('adminServerIntroduction')}</Text>
         <div className="border-border mt-3 overflow-x-auto border-b">
           <TabList state={subTab} className="flex min-w-max whitespace-nowrap">
             <Tab id="general" className="inline-flex items-center gap-1.5 !text-xs">
               <Icon type="tune" size="medium" />
-              General
+              {settingsText('preferences:general')}
             </Tab>
             <Tab id="registration" className="inline-flex items-center gap-1.5 !text-xs">
               <Icon type="user-switch" size="medium" />
-              Registration &amp; signups
+              {settingsText('adminRegistrationTab')}
             </Tab>
             <Tab id="health" className="inline-flex items-center gap-1.5 !text-xs">
               <Icon type="server" size="medium" />
-              Health &amp; services
+              {settingsText('adminServerHealthTab')}
             </Tab>
             <Tab id="integrations" className="inline-flex items-center gap-1.5 !text-xs">
               <Icon type="dashboard" size="medium" />
-              Integrations
+              {settingsText('adminServerIntegrationsTab')}
             </Tab>
             <Tab id="email-delivery" className="inline-flex items-center gap-1.5 !text-xs">
               <Icon type="email" size="medium" />
-              Email delivery
+              {settingsText('adminProfilesEmailDelivery')}
             </Tab>
             <Tab id="logging" className="inline-flex items-center gap-1.5 !text-xs">
               <Icon type="list-bulleted" size="medium" />
-              Logging
+              {settingsText('adminServerLoggingTab')}
             </Tab>
             <Tab id="app-policies" className="inline-flex items-center gap-1.5 !text-xs">
               {settingsText('applicationPolicies')}
@@ -1225,7 +1222,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
               {settingsText('brandingTitle')}
             </Tab>
             <Tab id="revisions" className="inline-flex items-center gap-1.5 !text-xs">
-              Revision history
+              {settingsText('notes:openRevisionHistory')}
             </Tab>
           </TabList>
         </div>
@@ -1669,27 +1666,29 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       {/* ================= REGISTRATION & SIGNUPS ================= */}
       <TabPanel state={subTab} id="registration">
         <PreferencesSegment>
-          <Title>Registration</Title>
+          <Title>{settingsText('adminRegistrationTitle')}</Title>
           <div className="flex items-center justify-between gap-2">
             <div className="flex flex-col">
-              <Subtitle>Disable new signups</Subtitle>
-              <Text>
-                When enabled, new users cannot register on this instance. Note: enforcement at signup currently also
-                depends on the server's DISABLE_USER_REGISTRATION configuration
-                {envFlags.registrationDisabled !== null && (
-                  <>
-                    {' '}
-                    (currently <strong>{envFlags.registrationDisabled ? 'set — signups blocked' : 'not set'}</strong> in
-                    the environment)
-                  </>
-                )}
-                .
-              </Text>
+              <Subtitle>{settingsText('adminRegistrationDisable')}</Subtitle>
+              <Text>{settingsText('adminRegistrationDisableHelp', { variable: 'DISABLE_USER_REGISTRATION' })}</Text>
+              {envFlags.registrationDisabled !== null && (
+                <Text>
+                  {settingsText(
+                    envFlags.registrationDisabled
+                      ? 'adminRegistrationEnvironmentBlocked'
+                      : 'adminRegistrationEnvironmentUnset',
+                  )}
+                </Text>
+              )}
             </div>
             {registrationLoading ? (
               <Spinner className="h-5 w-5" />
             ) : (
-              <Switch checked={registrationDisabled} onChange={(checked) => void toggleRegistration(checked)} />
+              <Switch
+                aria-label={settingsText('adminRegistrationDisable')}
+                checked={registrationDisabled}
+                onChange={(checked) => void toggleRegistration(checked)}
+              />
             )}
           </div>
         </PreferencesSegment>

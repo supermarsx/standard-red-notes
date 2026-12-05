@@ -1287,7 +1287,7 @@
     "researchCitationCopied": "نسخها إلى كليب بورد",
     "researchCitationCopyError": "لا يمكن الوصول إلى الكليب.",
     "revisionsGroup": "مراجعات",
-    "openRevisionHistory": "تاريخ مراجعة",
+    "openRevisionHistory": "سجل المراجعات",
     "compareNoteChanges": "مقارنة التغييرات",
     "diffAdded": "إضافة",
     "diffRemoved": "إزالة",
@@ -2339,7 +2339,18 @@
     "adminProfilesDirectCreditsHelp": "يتيح بعض المزوّدين الاستعلام عن الرصيد بمفتاح واجهة البرمجة. لا يتحقق التطبيق من الرصيد إلا عند طلبك.",
     "shortcutHelpSuperNotes": "ملاحظات Super",
     "shortcutHelpNotesList": "قائمة الملاحظات",
-    "shortcutHelpToggle": "إظهار تعليمات اختصارات لوحة المفاتيح أو إخفاؤها"
+    "shortcutHelpToggle": "إظهار تعليمات اختصارات لوحة المفاتيح أو إخفاؤها",
+    "adminServerIntroduction": "أدِر إعدادات هذه النسخة وحالتها وعمليات التكامل. تتجاوز الإعدادات المحفوظة متغيرات البيئة المقابلة حتى تُزال.",
+    "adminRegistrationTab": "التسجيل والحسابات الجديدة",
+    "adminServerHealthTab": "الحالة والخدمات",
+    "adminServerIntegrationsTab": "عمليات التكامل",
+    "adminServerLoggingTab": "تسجيل الأحداث",
+    "adminRegistrationTitle": "التسجيل",
+    "adminRegistrationDisable": "تعطيل التسجيل الجديد",
+    "adminRegistrationDisableHelp": "امنع إنشاء حسابات جديدة على هذه النسخة. يعتمد تطبيق المنع أيضًا على متغير البيئة {{variable}}.",
+    "adminRegistrationEnvironmentBlocked": "متغير البيئة مفعّل ويمنع التسجيل.",
+    "adminRegistrationEnvironmentUnset": "متغير البيئة غير مضبوط.",
+    "adminRegistrationUpdateFailed": "تعذّر تحديث إعداد التسجيل."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "الفوز على الرافعة المالية المحفوظة فوق بيئة الخادم؛ \"المعياري\" يعني أنه لا يتم تعيينها.",

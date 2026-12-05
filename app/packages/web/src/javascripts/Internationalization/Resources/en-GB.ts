@@ -102,6 +102,9 @@ const enGB: typeof en = {
   },
   settings: {
     ...en.settings,
+    adminRegistrationTab: 'Registration & sign-ups',
+    adminRegistrationDisable: 'Disable new sign-ups',
+    adminRegistrationEnvironmentBlocked: 'The environment setting is enabled and blocks sign-ups.',
     adminPanelHelp:
       'Manage users’ access to AI features and control whether new sign-ups are allowed. The server verifies your admin role for every action.',
     adminProfilesProfilesDescription:

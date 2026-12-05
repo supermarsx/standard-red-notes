@@ -1264,7 +1264,7 @@
     "researchCitationCopied": "Kopiert auf Clipboard.",
     "researchCitationCopyError": "Sie konnte nicht auf das Clipboard zugreifen.",
     "revisionsGroup": "Revisionen",
-    "openRevisionHistory": "Revision Geschichte",
+    "openRevisionHistory": "Versionsverlauf",
     "compareNoteChanges": "Veränderungen vergleichen",
     "diffAdded": "hinzugefügt",
     "diffRemoved": "entfernt",
@@ -2292,7 +2292,18 @@
     "adminProfilesDirectCreditsHelp": "Bei einigen Anbietern können Sie Ihr Guthaben mit einem API-Schlüssel abfragen. Die App prüft es nur auf Wunsch.",
     "shortcutHelpSuperNotes": "Super-Notizen",
     "shortcutHelpNotesList": "Notizliste",
-    "shortcutHelpToggle": "Hilfe zu Tastenkürzeln ein- oder ausblenden"
+    "shortcutHelpToggle": "Hilfe zu Tastenkürzeln ein- oder ausblenden",
+    "adminServerIntroduction": "Verwalten Sie Konfiguration, Status und Integrationen dieser Instanz. Gespeicherte Einstellungen überschreiben die entsprechenden Umgebungsvariablen, bis sie zurückgesetzt werden.",
+    "adminRegistrationTab": "Registrierung und neue Konten",
+    "adminServerHealthTab": "Status und Dienste",
+    "adminServerIntegrationsTab": "Integrationen",
+    "adminServerLoggingTab": "Protokollierung",
+    "adminRegistrationTitle": "Registrierung",
+    "adminRegistrationDisable": "Neue Registrierungen deaktivieren",
+    "adminRegistrationDisableHelp": "Verhindert neue Registrierungen auf dieser Instanz. Die Sperre hängt auch von der Umgebungsvariable {{variable}} ab.",
+    "adminRegistrationEnvironmentBlocked": "Die Umgebungsvariable ist aktiviert und blockiert Registrierungen.",
+    "adminRegistrationEnvironmentUnset": "Die Umgebungsvariable ist nicht gesetzt.",
+    "adminRegistrationUpdateFailed": "Die Registrierungseinstellung konnte nicht aktualisiert werden."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "eine gesparte Überride gewinnt über die Serverumgebung; 'Default' bedeutet auch nicht eingestellt.",

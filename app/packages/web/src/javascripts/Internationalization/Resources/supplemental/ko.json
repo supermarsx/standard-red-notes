@@ -1480,7 +1480,7 @@
     "researchCitationCopied": "클립보드에 복사합니다.",
     "researchCitationCopyError": "클립보드에 접근할 수 없었다.",
     "revisionsGroup": "개정안",
-    "openRevisionHistory": "검토 역사",
+    "openRevisionHistory": "버전 기록",
     "compareNoteChanges": "변화 비교",
     "diffAdded": "추가",
     "diffRemoved": "제거",
@@ -2840,7 +2840,18 @@
     "adminProfilesDirectCreditsHelp": "일부 제공업체에서는 API 키로 잔액을 확인할 수 있습니다. 앱은 요청할 때만 잔액을 확인합니다.",
     "shortcutHelpSuperNotes": "슈퍼 노트",
     "shortcutHelpNotesList": "노트 목록",
-    "shortcutHelpToggle": "키보드 단축키 도움말 표시 또는 숨기기"
+    "shortcutHelpToggle": "키보드 단축키 도움말 표시 또는 숨기기",
+    "adminServerIntroduction": "인스턴스 구성, 상태, 연동을 관리합니다. 저장한 설정은 삭제할 때까지 해당 환경 변수보다 우선합니다.",
+    "adminRegistrationTab": "등록 및 신규 가입",
+    "adminServerHealthTab": "상태 및 서비스",
+    "adminServerIntegrationsTab": "연동",
+    "adminServerLoggingTab": "로그 기록",
+    "adminRegistrationTitle": "등록",
+    "adminRegistrationDisable": "신규 가입 비활성화",
+    "adminRegistrationDisableHelp": "이 인스턴스에서 새 계정 가입을 차단합니다. 차단 적용은 환경 변수 {{variable}}에도 영향을 받습니다.",
+    "adminRegistrationEnvironmentBlocked": "환경 변수가 활성화되어 신규 가입이 차단됩니다.",
+    "adminRegistrationEnvironmentUnset": "환경 변수가 설정되지 않았습니다.",
+    "adminRegistrationUpdateFailed": "가입 설정을 업데이트하지 못했습니다."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "저장된 오버리드가 서버 환경을 넘어서고 ‘기본’은 설정되지 않는다는 것을 의미합니다.",

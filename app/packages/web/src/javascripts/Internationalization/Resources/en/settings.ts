@@ -12,6 +12,7 @@ import paletteCommands from './paletteCommands'
 import adminProfilesExtras from './adminProfilesExtras'
 import adminProfileDetails from './adminProfileDetails'
 import shortcutHelp from './shortcutHelp'
+import adminServerShell from './adminServerShell'
 
 const settings = {
   ...syncExtras,
@@ -22,6 +23,7 @@ const settings = {
   ...adminProfilesExtras,
   ...adminProfileDetails,
   ...shortcutHelp,
+  ...adminServerShell,
   localDatabaseLoadFailed:
     'This browser could not load your locally stored notes. Close any other tabs for this app and reload this page. Keep site data to preserve any unsynced notes.',
   importPlanTitle: 'Review import',

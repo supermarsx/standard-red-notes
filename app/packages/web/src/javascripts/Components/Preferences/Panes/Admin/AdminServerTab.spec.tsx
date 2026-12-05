@@ -63,6 +63,7 @@ jest.mock('@/Components/Dropdown/Dropdown', () => {
 
 import AdminServerTab from './AdminServerTab'
 import { confirmDialog } from '@standardnotes/ui-services'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const mockedConfirmDialog = confirmDialog as jest.MockedFunction<typeof confirmDialog>
@@ -168,6 +169,11 @@ const makeApplication = (
 let container: HTMLElement
 let root: Root
 
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
+
 const flushPromises = async (times = 4) => {
   await act(async () => {
     for (let i = 0; i < times; i++) {
@@ -241,6 +247,24 @@ const setSelectValue = async (select: HTMLSelectElement, value: string) => {
 }
 
 describe('AdminServerTab — 6 subtabs mount with content (vanish guard)', () => {
+  it('updates registration labels while preserving the active subtab', async () => {
+    await renderTab(makeApplication())
+    await clickSubtab('Registration & signups')
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(tabWithText('Registo e novas contas')?.getAttribute('aria-selected')).toBe('true')
+      expect(container.querySelector('[aria-label="Desativar novos registos"]')).not.toBeNull()
+      expect(container.textContent).toContain('DISABLE_USER_REGISTRATION')
+
+      await act(() => changeLanguage('en-GB'))
+      expect(tabWithText('Registration & sign-ups')?.getAttribute('aria-selected')).toBe('true')
+      expect(container.querySelector('[aria-label="Disable new sign-ups"]')).not.toBeNull()
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('renders every subtab label', async () => {
     const application = makeApplication()
     await renderTab(application)

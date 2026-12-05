@@ -16,6 +16,7 @@ import adminProfilesExtras from './pt-PT/adminProfilesExtras'
 import adminProfileDetails from './pt-PT/adminProfileDetails'
 import exportNotes from './pt-PT/exportNotes'
 import shortcutHelp from './pt-PT/shortcutHelp'
+import adminServerShell from './pt-PT/adminServerShell'
 import { portugueseTooltips } from './pt-PT/tooltips'
 
 // Português europeu (pt-PT). Uses European Portuguese vocabulary and spelling
@@ -145,6 +146,7 @@ const ptPT: LocaleResource = {
     ...adminProfilesExtras,
     ...adminProfileDetails,
     ...shortcutHelp,
+    ...adminServerShell,
     ...syncExtras,
     ...generalExtras,
     ...syncDiagnosticsExtras,

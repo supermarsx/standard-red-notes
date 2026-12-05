@@ -1264,7 +1264,7 @@
     "researchCitationCopied": "コピーしてクリップボードに",
     "researchCitationCopyError": "クリップボードにアクセスできませんでした。",
     "revisionsGroup": "レビュー",
-    "openRevisionHistory": "レビュー歴史",
+    "openRevisionHistory": "変更履歴",
     "compareNoteChanges": "変更比較",
     "diffAdded": "追加",
     "diffRemoved": "削除",
@@ -2295,7 +2295,18 @@
     "adminProfilesDirectCreditsHelp": "一部のプロバイダーでは、API キーで残高を確認できます。アプリは確認をリクエストしたときにのみ残高を確認します。",
     "shortcutHelpSuperNotes": "スーパーノート",
     "shortcutHelpNotesList": "ノート一覧",
-    "shortcutHelpToggle": "キーボードショートカットのヘルプを表示または非表示にする"
+    "shortcutHelpToggle": "キーボードショートカットのヘルプを表示または非表示にする",
+    "adminServerIntroduction": "インスタンスの設定、稼働状況、連携を管理します。保存した設定はクリアするまで対応する環境変数より優先されます。",
+    "adminRegistrationTab": "登録と新規アカウント",
+    "adminServerHealthTab": "稼働状況とサービス",
+    "adminServerIntegrationsTab": "連携",
+    "adminServerLoggingTab": "ログ記録",
+    "adminRegistrationTitle": "アカウント登録",
+    "adminRegistrationDisable": "新規登録を無効にする",
+    "adminRegistrationDisableHelp": "このインスタンスでの新規アカウント登録をブロックします。ブロックの適用は環境変数 {{variable}} にも依存します。",
+    "adminRegistrationEnvironmentBlocked": "環境変数が有効で、新規登録はブロックされています。",
+    "adminRegistrationEnvironmentUnset": "環境変数は設定されていません。",
+    "adminRegistrationUpdateFailed": "登録設定を更新できませんでした。"
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "保存されたオーバーラインはサーバー環境を上回る; 「デフォルト」は設定されていないことを意味します。",

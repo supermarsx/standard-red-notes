@@ -1278,7 +1278,7 @@
     "researchCitationCopied": "Kopiowanie do klipboard.",
     "researchCitationCopyError": "Nie mogła mieć dostępu do klipboard.",
     "revisionsGroup": "Revizje",
-    "openRevisionHistory": "Historia przeglądu",
+    "openRevisionHistory": "Historia wersji",
     "compareNoteChanges": "Porównaj zmiany",
     "diffAdded": "Dodaj",
     "diffRemoved": "usunięte",
@@ -2330,7 +2330,18 @@
     "adminProfilesDirectCreditsHelp": "Niektórzy dostawcy pozwalają sprawdzić saldo za pomocą klucza API. Aplikacja sprawdza je tylko na Twoje żądanie.",
     "shortcutHelpSuperNotes": "Notatki Super",
     "shortcutHelpNotesList": "Lista notatek",
-    "shortcutHelpToggle": "Pokaż lub ukryj pomoc dotyczącą skrótów klawiaturowych"
+    "shortcutHelpToggle": "Pokaż lub ukryj pomoc dotyczącą skrótów klawiaturowych",
+    "adminServerIntroduction": "Zarządzaj konfiguracją, stanem i integracjami instancji. Zapisane ustawienia zastępują odpowiednie zmienne środowiskowe, dopóki ich nie wyczyścisz.",
+    "adminRegistrationTab": "Rejestracja i nowe konta",
+    "adminServerHealthTab": "Stan i usługi",
+    "adminServerIntegrationsTab": "Integracje",
+    "adminServerLoggingTab": "Rejestrowanie zdarzeń",
+    "adminRegistrationTitle": "Rejestracja",
+    "adminRegistrationDisable": "Wyłącz nowe rejestracje",
+    "adminRegistrationDisableHelp": "Blokuje tworzenie kont w tej instancji. Blokada zależy również od zmiennej środowiskowej {{variable}}.",
+    "adminRegistrationEnvironmentBlocked": "Zmienna środowiskowa jest włączona i blokuje rejestrację.",
+    "adminRegistrationEnvironmentUnset": "Zmienna środowiskowa nie jest ustawiona.",
+    "adminRegistrationUpdateFailed": "Nie udało się zaktualizować ustawienia rejestracji."
   },
   "tooltips": {
     "a saved override wins over the server environment; 'default' means neither is set.": "przechowywany przełom wygrywa nad środowiskiem serwera; „default” oznacza, że nie jest ustawiony.",
