@@ -17,6 +17,8 @@ const enGB: typeof en = {
     searchMinimize: 'Minimise to bubble',
     mapSetColor: 'Set colour to {{color}}',
     mapClearColor: 'Clear {{color}} colour',
+    timelineNoteSetColor: 'Set colour to {{color}}',
+    timelineNoteClearColor: 'Clear {{color}} colour',
     kanbanEmptyHelp: 'Add a column to start organising cards.',
     kanbanSetColumnColor: 'Set column colour to {{color}}',
     styleEditorSwatch: 'Choose colour for {{field}}',

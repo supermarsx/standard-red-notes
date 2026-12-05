@@ -41,6 +41,18 @@ export const createEmptyTimelineDocument = (): TimelineDocument => ({
   items: [],
 })
 
+/** Older clients display this text directly. Current clients translate the count on read. */
+export function encodeTimelinePreview(document: TimelineDocument): string {
+  const count = document.items.length
+  return `Timeline: ${count} ${count === 1 ? 'item' : 'items'}`
+}
+
+export function readTimelinePreview(preview: string): { count: number } | undefined {
+  const match = /^Timeline: (\d+) items?$/.exec(preview)
+  const count = Number(match?.[1])
+  return Number.isSafeInteger(count) ? { count } : undefined
+}
+
 const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 
 const isString = (value: unknown): value is string => typeof value === 'string'

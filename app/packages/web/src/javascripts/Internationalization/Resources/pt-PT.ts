@@ -76,6 +76,7 @@ import styleGallery from './pt-PT/styleGallery'
 import mermaidFlowBuilder from './pt-PT/mermaidFlowBuilder'
 import mermaidFlowStyleGroups from './pt-PT/mermaidFlowStyleGroups'
 import mapEditor from './pt-PT/mapEditor'
+import timelineEditor from './pt-PT/timelineEditor'
 import { portugueseTooltips } from './pt-PT/tooltips'
 import assistantConnectionModel from './pt-PT/assistantConnectionModel'
 import adminCodexPairing from './pt-PT/adminCodexPairing'
@@ -637,6 +638,7 @@ const ptPT: LocaleResource = {
     ...mermaidFlowBuilder,
     ...mermaidFlowStyleGroups,
     ...mapEditor,
+    ...timelineEditor,
     ...assistantExtras,
     ...layoutExtras,
     ribbonGroup_pageFlow: 'Fluxo de texto',

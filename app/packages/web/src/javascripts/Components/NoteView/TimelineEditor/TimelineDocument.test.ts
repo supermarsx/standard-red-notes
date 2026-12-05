@@ -4,8 +4,10 @@ import {
   TimelineItem,
   computeTimelineLayout,
   createEmptyTimelineDocument,
+  encodeTimelinePreview,
   normalizeTimelineDate,
   parseTimelineDocument,
+  readTimelinePreview,
   serializeTimelineDocument,
 } from './TimelineDocument'
 
@@ -17,6 +19,16 @@ const item = (overrides: Partial<TimelineItem> & { id: string }): TimelineItem =
 })
 
 describe('TimelineDocument', () => {
+  it('round-trips an older-client preview into the numeric count used for localization', () => {
+    const timeline = createEmptyTimelineDocument()
+    timeline.items.push(item({ id: 'i1' }))
+    expect(encodeTimelinePreview(timeline)).toBe('Timeline: 1 item')
+    expect(readTimelinePreview(encodeTimelinePreview(timeline))).toEqual({ count: 1 })
+    expect(readTimelinePreview('Timeline: 2 items')).toEqual({ count: 2 })
+    expect(readTimelinePreview('Timeline: 99999999999999999999 items')).toBeUndefined()
+    expect(readTimelinePreview('Ordinary preview')).toBeUndefined()
+  })
+
   describe('createEmptyTimelineDocument', () => {
     it('creates a versioned empty document', () => {
       expect(createEmptyTimelineDocument()).toEqual({ version: TIMELINE_DOCUMENT_VERSION, title: '', items: [] })

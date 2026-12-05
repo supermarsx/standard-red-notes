@@ -2,6 +2,7 @@ import { WebApplication } from '@/Application/WebApplication'
 import { isPayloadSourceRetrieved } from '@standardnotes/snjs'
 import { classNames } from '@standardnotes/utils'
 import { FunctionComponent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { NoteViewController } from '../Controller/NoteViewController'
 import { useEditorPersistenceDebounce } from '../useEditorPersistenceDebounce'
 import Icon from '@/Components/Icon/Icon'
@@ -11,6 +12,7 @@ import {
   computeTimelineLayout,
   createEmptyTimelineDocument,
   createTimelineId,
+  encodeTimelinePreview,
   normalizeTimelineDate,
   parseTimelineDocument,
   serializeTimelineDocument,
@@ -19,7 +21,14 @@ import {
 /** Identifier stored in `note.editorIdentifier` to mark a note as a Timeline note. */
 export { TimelineEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 
-const ITEM_COLORS = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899']
+const ITEM_COLORS = [
+  { color: '#ef4444', label: 'notes:paletteRed' },
+  { color: '#f59e0b', label: 'notes:paletteOrange' },
+  { color: '#10b981', label: 'notes:paletteGreen' },
+  { color: '#3b82f6', label: 'notes:paletteBlue' },
+  { color: '#8b5cf6', label: 'notes:palettePurple' },
+  { color: '#ec4899', label: 'notes:palettePink' },
+] as const
 
 type Props = {
   application: WebApplication
@@ -36,12 +45,33 @@ const todayIso = (): string => {
     .padStart(2, '0')}-${now.getDate().toString().padStart(2, '0')}`
 }
 
+function formatTimelineRange(formatter: Intl.DateTimeFormat, start: string, end: string): string {
+  const first = new Date(`${start}T00:00:00Z`)
+  const last = new Date(`${end}T00:00:00Z`)
+  if (
+    !Number.isFinite(first.getTime()) ||
+    !Number.isFinite(last.getTime()) ||
+    first.toISOString().slice(0, 10) !== start ||
+    last.toISOString().slice(0, 10) !== end ||
+    first > last
+  ) {
+    return start === end ? start : `${start} – ${end}`
+  }
+  return formatter.formatRange(first, last)
+}
+
 export const TimelineEditor: FunctionComponent<Props> = ({
   controller,
   readonly,
   customBackgroundColor,
   customTextColor,
 }) => {
+  const { t, i18n } = useTranslation(['editor', 'notes', 'common'])
+  const locale = i18n.resolvedLanguage
+  const dateFormatter = useMemo(
+    () => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', calendar: 'gregory', timeZone: 'UTC' }),
+    [locale],
+  )
   const note = useRef(controller.item)
   const initialParse = useMemo(() => parseTimelineDocument(controller.item.text), [controller.item.text])
   const [document, setDocument] = useState<TimelineDocument>(initialParse.document)
@@ -58,7 +88,7 @@ export const TimelineEditor: FunctionComponent<Props> = ({
         text: serializeTimelineDocument(doc),
         isUserModified: true,
         previews: {
-          previewPlain: `Timeline: ${doc.items.length} ${doc.items.length === 1 ? 'item' : 'items'}`,
+          previewPlain: encodeTimelinePreview(doc),
           previewHtml: undefined,
         },
       })
@@ -116,11 +146,12 @@ export const TimelineEditor: FunctionComponent<Props> = ({
       return
     }
     const start = todayIso()
+    const item = { id: createTimelineId('item'), label: t('timelineNoteNewItem'), start, end: start }
     updateDocument((doc) => ({
       ...doc,
-      items: [...doc.items, { id: createTimelineId('item'), label: 'New item', start, end: start }],
+      items: [...doc.items, item],
     }))
-  }, [isReadonly, updateDocument])
+  }, [isReadonly, t, updateDocument])
 
   const updateItem = useCallback(
     (id: string, patch: Partial<TimelineItem>) => {
@@ -167,34 +198,36 @@ export const TimelineEditor: FunctionComponent<Props> = ({
       <div className="border-border bg-contrast flex flex-wrap items-center gap-2 border-b px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
           <Icon type="history" className="text-info flex-shrink-0" />
-          <span className="truncate text-sm font-bold">Timeline</span>
+          <span className="truncate text-sm font-bold">{t('notes:noteTypePickerTimeline')}</span>
           <span className="text-neutral truncate text-xs">
-            {document.items.length} {document.items.length === 1 ? 'item' : 'items'}
-            {layout.minDate && layout.maxDate ? ` · ${layout.minDate} → ${layout.maxDate}` : ''}
+            {t('timelineNoteItemCount', { count: document.items.length })}
+            {layout.minDate && layout.maxDate && (
+              <>
+                {' '}
+                · <bdi>{formatTimelineRange(dateFormatter, layout.minDate, layout.maxDate)}</bdi>
+              </>
+            )}
           </span>
         </div>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ms-auto flex items-center gap-1">
           <button
             className="hover:bg-default flex items-center gap-1 rounded px-2 py-1 text-sm disabled:opacity-50"
             onClick={addItem}
             disabled={isReadonly}
-            title="Add item"
-            data-localize-tooltip=""
+            title={t('timelineNoteAddItem')}
+            aria-label={t('timelineNoteAddItem')}
           >
             <Icon type="add" size="small" />
-            <span className="hidden sm:inline">Item</span>
+            <span className="hidden sm:inline">{t('timelineNoteAddItem')}</span>
           </button>
         </div>
       </div>
 
       {recoveryNotice && (
         <div className="border-warning bg-warning-faded text-accessory-tint-3 flex items-center gap-2 border-b px-3 py-1.5 text-xs">
-          <span>
-            This note's content wasn't recognized as a timeline and a new one was started. Your original text is
-            preserved until you make a change.
-          </span>
-          <button className="ml-auto underline" onClick={() => setRecoveryNotice(false)}>
-            Dismiss
+          <span role="status">{t('timelineNoteRecoveryNotice')}</span>
+          <button className="ms-auto underline" onClick={() => setRecoveryNotice(false)}>
+            {t('common:close')}
           </button>
         </div>
       )}
@@ -202,15 +235,17 @@ export const TimelineEditor: FunctionComponent<Props> = ({
       <div className="min-h-0 flex-grow overflow-auto">
         {document.items.length === 0 ? (
           <div className="text-neutral flex h-full flex-col items-center justify-center px-6 text-center text-sm">
-            <p className="font-semibold">No items yet</p>
-            <p>Add an item with a start and end date to plot the waterfall.</p>
+            <p className="font-semibold">{t('timelineNoteEmpty')}</p>
             {!isReadonly && (
-              <button
-                className="bg-info text-info-contrast mt-3 rounded px-3 py-1.5 text-sm font-semibold hover:opacity-90"
-                onClick={addItem}
-              >
-                Add item
-              </button>
+              <>
+                <p>{t('timelineNoteEmptyHelp')}</p>
+                <button
+                  className="bg-info text-info-contrast mt-3 rounded px-3 py-1.5 text-sm font-semibold hover:opacity-90"
+                  onClick={addItem}
+                >
+                  {t('timelineNoteAddItem')}
+                </button>
+              </>
             )}
           </div>
         ) : (
@@ -222,20 +257,24 @@ export const TimelineEditor: FunctionComponent<Props> = ({
                   const bar = barsById.get(item.id)
                   const offsetPct = `${(bar?.offset ?? 0) * 100}%`
                   const widthPct = `${Math.max((bar?.width ?? 0) * 100, 1)}%`
+                  const range = formatTimelineRange(dateFormatter, item.start, item.end)
+                  const label = item.label || t('timelineNoteUntitled')
                   return (
                     <div key={item.id} className="mb-1.5 flex items-center gap-2">
-                      <div className="text-text w-28 flex-shrink-0 truncate text-xs sm:w-40" title={item.label}>
-                        {item.label || <span className="text-passive-2">Untitled</span>}
+                      <div className="text-text w-28 flex-shrink-0 truncate text-xs sm:w-40" title={label}>
+                        <bdi className={classNames(!item.label && 'text-passive-2')}>{label}</bdi>
                       </div>
                       <div className="bg-contrast relative h-5 flex-grow rounded">
                         <div
                           className="absolute top-0 h-full rounded"
                           style={{
-                            left: offsetPct,
+                            insetInlineStart: offsetPct,
                             width: widthPct,
                             backgroundColor: item.color ?? 'var(--sn-stylekit-info-color)',
                           }}
-                          title={`${item.start} → ${item.end}`}
+                          title={range}
+                          role="img"
+                          aria-label={range}
                         />
                       </div>
                     </div>
@@ -252,14 +291,17 @@ export const TimelineEditor: FunctionComponent<Props> = ({
                     <input
                       className="border-border bg-default text-text min-w-0 flex-grow rounded border px-2 py-1 text-sm disabled:opacity-50"
                       value={item.label}
-                      placeholder="Item label"
+                      placeholder={t('timelineNoteItemLabel')}
+                      aria-label={t('timelineNoteItemLabel')}
+                      dir="auto"
                       disabled={isReadonly}
                       onChange={(e) => updateItem(item.id, { label: e.target.value })}
                     />
                     <label className="text-passive-1 flex items-center gap-1 text-xs">
-                      <span className="hidden sm:inline">Start</span>
+                      <span className="hidden sm:inline">{t('timelineNoteStartDate')}</span>
                       <input
                         type="date"
+                        aria-label={t('timelineNoteStartDate')}
                         className="border-border bg-default text-text rounded border px-2 py-1 text-xs disabled:opacity-50"
                         value={item.start}
                         disabled={isReadonly}
@@ -267,9 +309,10 @@ export const TimelineEditor: FunctionComponent<Props> = ({
                       />
                     </label>
                     <label className="text-passive-1 flex items-center gap-1 text-xs">
-                      <span className="hidden sm:inline">End</span>
+                      <span className="hidden sm:inline">{t('timelineNoteEndDate')}</span>
                       <input
                         type="date"
+                        aria-label={t('timelineNoteEndDate')}
                         className="border-border bg-default text-text rounded border px-2 py-1 text-xs disabled:opacity-50"
                         value={item.end}
                         disabled={isReadonly}
@@ -277,29 +320,34 @@ export const TimelineEditor: FunctionComponent<Props> = ({
                       />
                     </label>
                     <div className="flex items-center gap-1">
-                      {ITEM_COLORS.map((color) => (
-                        <button
-                          key={color}
-                          className={classNames(
-                            'h-4 w-4 rounded-full border',
-                            item.color === color ? 'border-info' : 'border-border',
-                          )}
-                          style={{ backgroundColor: color }}
-                          disabled={isReadonly}
-                          title="Set color"
-                          data-localize-tooltip=""
-                          aria-label={`Set color ${color}`}
-                          onClick={() => updateItem(item.id, { color: item.color === color ? undefined : color })}
-                        />
-                      ))}
+                      {ITEM_COLORS.map(({ color, label }) => {
+                        const selected = item.color === color
+                        const action = t(selected ? 'timelineNoteClearColor' : 'timelineNoteSetColor', {
+                          color: t(label),
+                        })
+                        return (
+                          <button
+                            key={color}
+                            className={classNames(
+                              'h-4 w-4 rounded-full border',
+                              selected ? 'border-info' : 'border-border',
+                            )}
+                            style={{ backgroundColor: color }}
+                            disabled={isReadonly}
+                            title={action}
+                            aria-label={action}
+                            aria-pressed={selected}
+                            onClick={() => updateItem(item.id, { color: selected ? undefined : color })}
+                          />
+                        )
+                      })}
                     </div>
                     <button
                       className="text-danger hover:bg-contrast rounded p-1 disabled:opacity-30"
                       disabled={isReadonly}
                       onClick={() => deleteItem(item.id)}
-                      title="Delete item"
-                      data-localize-tooltip=""
-                      aria-label="Delete item"
+                      title={t('timelineNoteDeleteItem')}
+                      aria-label={t('timelineNoteDeleteItem')}
                     >
                       <Icon type="trash" size="small" />
                     </button>

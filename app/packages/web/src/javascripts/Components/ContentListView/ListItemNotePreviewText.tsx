@@ -9,12 +9,14 @@ import {
   FlashcardsEditorIdentifier,
   KanbanEditorIdentifier,
   MapEditorIdentifier,
+  TimelineEditorIdentifier,
 } from '@/Constants/StructuredNoteEditors'
 import { readBasePreview } from '../NoteView/BaseEditor/BaseDocument'
 import { readCalendarPreview } from '../NoteView/CalendarEditor/CalendarDocument'
 import { readFlashcardsPreview } from '../NoteView/FlashcardsEditor/FlashcardsDocument'
 import { readKanbanPreview } from '../NoteView/KanbanEditor/KanbanDocument'
 import { readMapPreview } from '../NoteView/MapEditor/MapDocument'
+import { readTimelinePreview } from '../NoteView/TimelineEditor/TimelineDocument'
 
 type Props = {
   item: SNNote
@@ -52,6 +54,14 @@ function MapPreview({ nodes, links }: { nodes: number; links: number }) {
     name: t('notes:noteTypePickerMap'),
     nodes: t('mapNodeCount', { count: nodes }),
     links: t('mapLinkCount', { count: links }),
+  })
+}
+
+function TimelinePreview({ count }: { count: number }) {
+  const { t } = useTranslation(['editor', 'notes'])
+  return t('timelineNotePreview', {
+    name: t('notes:noteTypePickerTimeline'),
+    items: t('timelineNoteItemCount', { count }),
   })
 }
 
@@ -97,6 +107,11 @@ const ListItemNotePreviewText: FunctionComponent<Props> = ({ item, hidePreview, 
       const map = readMapPreview(item.preview_plain)
       if (map) {
         text = <MapPreview {...map} />
+      }
+    } else if (item.editorIdentifier === TimelineEditorIdentifier) {
+      const timeline = readTimelinePreview(item.preview_plain)
+      if (timeline) {
+        text = <TimelinePreview {...timeline} />
       }
     }
   }
