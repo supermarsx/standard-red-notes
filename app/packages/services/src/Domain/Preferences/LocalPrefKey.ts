@@ -67,6 +67,8 @@ export enum LocalPrefKey {
   // device/workspace-local and encrypted with the two collapse keys, because it
   // is a layout choice about THIS screen, not account data.
   NavigationPaneMini = 'navigationPaneMini',
+  NavigationFoldersCollapsed = 'navigationFoldersCollapsed',
+  NavigationTopicsCollapsed = 'navigationTopicsCollapsed',
   // Standard Red Notes: remembers whether the docked assistant should be
   // restored after a full application reload. This remains encrypted and
   // device/workspace-local with the rest of LocalPreferences.
@@ -105,6 +107,8 @@ export type LocalPrefValue = {
   [LocalPrefKey.ListPaneCollapsed]: boolean
   [LocalPrefKey.NavigationPaneCollapsed]: boolean
   [LocalPrefKey.NavigationPaneMini]: boolean
+  [LocalPrefKey.NavigationFoldersCollapsed]: boolean
+  [LocalPrefKey.NavigationTopicsCollapsed]: boolean
   [LocalPrefKey.AssistantPaneOpen]: boolean
   [LocalPrefKey.CollaboratorsCollapsed]: boolean
   [LocalPrefKey.ActiveThemes]: string[]
@@ -130,6 +134,8 @@ export const LocalPrefDefaults = {
   // Default OFF: the full labelled sidebar is the shipped layout; the icon rail
   // is an explicit user choice.
   [LocalPrefKey.NavigationPaneMini]: false,
+  [LocalPrefKey.NavigationFoldersCollapsed]: false,
+  [LocalPrefKey.NavigationTopicsCollapsed]: false,
   [LocalPrefKey.AssistantPaneOpen]: false,
   // Default OFF: the avatars are the shipped title bar; the count is a choice.
   [LocalPrefKey.CollaboratorsCollapsed]: false,

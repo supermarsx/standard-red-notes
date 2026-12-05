@@ -506,7 +506,7 @@ export class NavigationController
       return
     }
 
-    this.assignParent(createdTag.uuid, parent.uuid).catch(console.error)
+    this.assignParent(createdTag.uuid, parent.uuid, true).catch(console.error)
 
     this.sync.sync().catch(console.error)
 
@@ -1074,6 +1074,9 @@ export class NavigationController
       }
 
       const inserted = this.items.findItem<SNFolder>(created.uuid) || created
+      if (parent) {
+        this.setFolderExpanded(parent, true)
+      }
       runInAction(() => {
         void this.setSelectedFolder(inserted, { userTriggered: true })
       })
@@ -1295,8 +1298,8 @@ export class NavigationController
     })
   }
 
-  public setFolderExpanded(folder: SNFolder, expanded: boolean): void {
-    if (folder.expanded === expanded) {
+  public setFolderExpanded(folder: SNFolder, expanded: boolean, previous = folder.expanded): void {
+    if (previous === expanded) {
       return
     }
     this._changeAndSaveItem
@@ -1359,6 +1362,7 @@ export class NavigationController
       return
     }
 
+    const revealParent = parent && !parent.expanded && this.getFolderChildren(parent).length === 0
     await this.mutator.changeItem<FolderMutator>(folder, (mutator) => {
       if (parent) {
         mutator.makeChildOf(parent)
@@ -1367,6 +1371,9 @@ export class NavigationController
       }
     })
 
+    if (parent && revealParent) {
+      this.setFolderExpanded(parent, true)
+    }
     await this.sync.sync()
   }
 
@@ -1738,7 +1745,7 @@ export class NavigationController
     return !!item && !!(item as SNTag).parentId
   }
 
-  public async assignParent(tagUuid: string, futureParentUuid: string | undefined): Promise<void> {
+  public async assignParent(tagUuid: string, futureParentUuid: string | undefined, revealChild = false): Promise<void> {
     const tag = this.items.findItem(tagUuid) as SNTag
 
     const currentParent = this.items.getTagParent(tag)
@@ -1762,6 +1769,9 @@ export class NavigationController
         return
       }
       await this.mutator.setTagParent(futureParent, tag)
+      if (revealChild || futureSiblings.length === 0) {
+        this.setExpanded(futureParent, true)
+      }
     }
 
     await this.sync.sync()
@@ -1878,11 +1888,10 @@ export class NavigationController
     })
   }
 
-  public setExpanded(tag: SNTag, expanded: boolean) {
-    if (tag.expanded === expanded) {
+  public setExpanded(tag: SNTag, expanded: boolean, previous = tag.expanded) {
+    if (previous === expanded) {
       return
     }
-
     this._changeAndSaveItem
       .execute<TagMutator>(tag, (mutator) => {
         mutator.expanded = expanded

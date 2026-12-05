@@ -1,4 +1,5 @@
 import { inlineArrow } from '@/Hooks/useInterfaceRTL'
+import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import { FOCUSABLE_BUT_NOT_TABBABLE, TAG_FOLDERS_FEATURE_NAME } from '@/Constants/Constants'
 import { KeyboardKey } from '@standardnotes/ui-services'
@@ -64,6 +65,7 @@ const HIDDEN_TAG_EXPLANATION = 'Hidden from the sidebar list. Its notes are stil
 export const TagsListItem: FunctionComponent<Props> = observer(
   ({ tag, type, features, navigationController, level, onContextMenu, linkingController }) => {
     const application = useApplication()
+    const { t } = useTranslation('notes')
 
     const [title, setTitle] = useState(tag.title || '')
     const [subtagTitle, setSubtagTitle] = useState('')
@@ -78,7 +80,10 @@ export const TagsListItem: FunctionComponent<Props> = observer(
       navigationController.contextMenuOpen &&
       navigationController.contextMenuTagSection === type
     const isSelected = navigationController.selected === tag && navigationController.selectedLocation === type
-    const isEditing = navigationController.editingTag === tag && navigationController.selectedLocation === type
+    const isEditing =
+      navigationController.editingTag === tag &&
+      (navigationController.selectedLocation === type ||
+        (type === 'tags' && navigationController.selectedLocation === 'all'))
     const isAddingSubtag =
       navigationController.addingSubtagTo === tag &&
       (navigationController.contextMenuTag === tag
@@ -99,7 +104,6 @@ export const TagsListItem: FunctionComponent<Props> = observer(
     const premiumModal = usePremiumModal()
 
     const [showChildren, setShowChildren] = useState(tag.expanded)
-    const [hadChildren, setHadChildren] = useState(hasChildren)
 
     const [isBeingDraggedOver, setIsBeingDraggedOver] = useState(false)
     // Standard Red Notes: top-edge hover during a tag drag = reorder before this
@@ -109,27 +113,20 @@ export const TagsListItem: FunctionComponent<Props> = observer(
     const tagHierarchyPrefix = navigationController.isSearching && getTitleForLinkedTag(tag, application)?.titlePrefix
 
     useEffect(() => {
-      if (!hadChildren && hasChildren) {
-        setShowChildren(true)
-      }
-      setHadChildren(hasChildren)
-    }, [hadChildren, hasChildren])
-
-    useEffect(() => {
       setTitle(tag.title || '')
     }, [setTitle, tag])
 
     const setTagExpanded = useCallback(
       (expanded: boolean) => {
-        if (!hasChildren) {
+        if (!hasChildren || expanded === showChildren) {
           return
         }
         setShowChildren(expanded)
         if (!navigationController.isSearching) {
-          navigationController.setExpanded(tag, expanded)
+          navigationController.setExpanded(tag, expanded, showChildren)
         }
       },
-      [hasChildren, navigationController, tag],
+      [hasChildren, navigationController, tag, showChildren],
     )
 
     const toggleChildren = useCallback(
@@ -145,7 +142,7 @@ export const TagsListItem: FunctionComponent<Props> = observer(
       if (!navigationController.isSearching) {
         setShowChildren(tag.expanded)
       }
-    }, [navigationController.isSearching, tag])
+    }, [navigationController.isSearching, tag.expanded])
 
     const selectCurrentTag = useCallback(async () => {
       await navigationController.setSelectedTag(tag, type, {
@@ -391,6 +388,9 @@ export const TagsListItem: FunctionComponent<Props> = observer(
           onClick={selectCurrentTag}
           onDoubleClick={clearSearchAndSelectCurrentTag}
           onKeyDown={(event) => {
+            if (event.target !== event.currentTarget) {
+              return
+            }
             if (event.key === KeyboardKey.Enter || event.key === KeyboardKey.Space) {
               selectCurrentTag().catch(console.error)
             } else if (event.key === KeyboardKey.Left || event.key === KeyboardKey.Right) {
@@ -501,8 +501,11 @@ export const TagsListItem: FunctionComponent<Props> = observer(
               )}
 
               {hasChildren && (
-                <a
-                  role="button"
+                <button
+                  type="button"
+                  tabIndex={FOCUSABLE_BUT_NOT_TABBABLE}
+                  aria-expanded={showChildren}
+                  aria-label={t(showChildren ? 'collapseFolder' : 'expandFolder', { title })}
                   className={`flex items-center justify-center rounded focus:shadow-inner pointer-coarse:min-h-[2rem] pointer-coarse:min-w-[2rem] ${
                     showChildren ? 'cursor-n-resize' : 'cursor-s-resize'
                   } ${showChildren ? 'opened' : 'closed'} `}
@@ -513,7 +516,7 @@ export const TagsListItem: FunctionComponent<Props> = observer(
                     size="large"
                     type={showChildren ? 'menu-arrow-down-alt' : 'menu-arrow-right'}
                   />
-                </a>
+                </button>
               )}
               {row.showCount && (
                 <div

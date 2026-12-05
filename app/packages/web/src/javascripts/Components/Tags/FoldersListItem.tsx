@@ -85,7 +85,6 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
     const premiumModal = usePremiumModal()
 
     const [showChildren, setShowChildren] = useState(folder.expanded)
-    const [hadChildren, setHadChildren] = useState(hasChildren)
 
     const [isBeingDraggedOver, setIsBeingDraggedOver] = useState(false)
     // Standard Red Notes: when true, dropping reorders the dragged folder to sit
@@ -105,25 +104,18 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
     const isFolderHidden = navigationController.isFolderHidden(folder)
 
     useEffect(() => {
-      if (!hadChildren && hasChildren) {
-        setShowChildren(true)
-      }
-      setHadChildren(hasChildren)
-    }, [hadChildren, hasChildren])
-
-    useEffect(() => {
       setTitle(folder.title || '')
     }, [setTitle, folder])
 
     const setFolderExpanded = useCallback(
       (expanded: boolean) => {
-        if (!hasChildren) {
+        if (!hasChildren || expanded === showChildren) {
           return
         }
         setShowChildren(expanded)
-        navigationController.setFolderExpanded(folder, expanded)
+        navigationController.setFolderExpanded(folder, expanded, showChildren)
       },
-      [hasChildren, navigationController, folder],
+      [hasChildren, navigationController, folder, showChildren],
     )
 
     const toggleChildren = useCallback(

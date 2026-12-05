@@ -1364,7 +1364,7 @@
     "hiddenFolderTooltip": "مخفية من قائمة البار الجانبي. لا تزال ملاحظاتها في جميع الملاحظات وفي البحث.",
     "hiddenFolderLabel": "مخفية من قائمة البار",
     "expandFolder": "توسيع {{title}}",
-    "collapseFolder": "سقطت {{title}}",
+    "collapseFolder": "طي {{title}}",
     "wordCount_one": "{{count}} كلمة",
     "wordCount_other": "{{count}} الكلمات",
     "characterCount_one": "{{count}} شخصية",

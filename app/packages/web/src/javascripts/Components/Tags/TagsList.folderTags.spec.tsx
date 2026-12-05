@@ -45,7 +45,7 @@ describe('folder tags in the navigation sidebar', () => {
       content_type: ContentType.TYPES.Note,
       archived: uuid === 'archive',
     }))
-    const locked = new Set(['locked'])
+    const locked = new Set(['locked', 'parent'])
     const setSelectedFolder = jest.fn(async () => undefined)
     const setFolderExpanded = jest.fn()
     let notifyProtection: (event: ApplicationEvent) => Promise<void>
@@ -90,8 +90,14 @@ describe('folder tags in the navigation sidebar', () => {
     try {
       await act(async () => root.render(createElement(TagsList, { type: 'folders' })))
       expect(labels()).toHaveLength(0)
+      await act(async () => {
+        locked.delete('parent')
+        await notifyProtection(ApplicationEvent.UnprotectedSessionBegan)
+      })
+      expect(labels()).toHaveLength(0)
+      expect(disclosure('Expand Projects')?.getAttribute('aria-expanded')).toBe('false')
       act(() => disclosure('Expand Projects')!.click())
-      expect(setFolderExpanded).toHaveBeenLastCalledWith(folder, true)
+      expect(setFolderExpanded).toHaveBeenLastCalledWith(folder, true, false)
       expect(setSelectedFolder).not.toHaveBeenCalled()
       expect(labels().map((node) => node.textContent)).toEqual(['Work'])
       await act(async () => labels()[0].click())
@@ -130,7 +136,7 @@ describe('folder tags in the navigation sidebar', () => {
       })
       expect(labels()).toHaveLength(0)
       act(() => disclosure('Collapse Projects')!.click())
-      expect(setFolderExpanded).toHaveBeenLastCalledWith(folder, false)
+      expect(setFolderExpanded).toHaveBeenLastCalledWith(folder, false, true)
       expect(disclosure('Expand Projects')?.getAttribute('aria-expanded')).toBe('false')
     } finally {
       act(() => root.unmount())
