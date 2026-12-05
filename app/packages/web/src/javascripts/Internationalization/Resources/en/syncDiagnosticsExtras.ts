@@ -13,11 +13,31 @@ export default {
   syncDiagLastConflict: 'Most recent HTTP 409',
   syncDiagConflictUnknown: 'The request was rejected as a conflict. The server provided no recognized reason.',
   syncDiagConflictPending: 'The server is already processing this sync command.',
-  syncDiagConflictDigest: 'The server rejected the sync command because its saved fingerprint differs from the request.',
+  syncDiagConflictDigest:
+    'The server rejected the sync command because its saved fingerprint differs from the request.',
   syncDiagConflictFenceLost: 'The device no longer holds the collaboration save lease. Local edits remain pending.',
   syncDiagConflictFenceBusy: 'Another editing device currently holds the collaboration save lease.',
   syncDiagRequestTimeout: 'Request timed out',
   syncDiagRequestNetworkError: 'No HTTP response',
   syncDiagRequestDuration: '{{duration, number}} ms',
   syncDiagRequestRetry: 'Retry after {{delay, number}} s',
+  syncDiagItemReason_sync_conflict: 'The submitted revision did not match the current server revision.',
+  syncDiagItemReason_uuid_conflict: 'The server reported a conflict for the item identifier.',
+  syncDiagItemReason_content_type_error: 'The item type did not match the existing item.',
+  syncDiagItemReason_content_error: 'The server rejected the submitted item content.',
+  syncDiagItemReason_readonly_error: 'The item is read-only.',
+  syncDiagItemReason_uuid_error: 'The server rejected the item identifier.',
+  syncDiagItemReason_invalid_server_item: 'The stored item could not be validated.',
+  syncDiagItemReason_shared_vault_snjs_version_error: 'The client does not support the required shared vault protocol.',
+  syncDiagItemReason_shared_vault_insufficient_permissions_error:
+    'The account lacks permission to change the shared vault item.',
+  syncDiagItemReason_shared_vault_not_member_error: 'The account is no longer a member of the shared vault.',
+  syncDiagItemReason_shared_vault_invalid_state: 'The shared vault state does not allow this change.',
+  conflictToastTitle: 'Sync conflict',
+  conflictToastMessage:
+    'A sync conflict occurred. Your edit and the server’s version were both kept as separate copies. Review them in Settings → Sync.',
+  conflictRecoveredToastTitle: 'Note recovered from a conflict',
+  conflictRecoveredToastMessage:
+    'A note you were editing no longer exists. Your unsaved changes were kept as a new copy. Find it in Settings → Sync.',
+  conflictToastReview: 'Review',
 }

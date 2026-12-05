@@ -1,3 +1,4 @@
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { conflictWarningForNote, describeConflictWarning } from './useConflictWarnings'
 
 /**
@@ -5,13 +6,18 @@ import { conflictWarningForNote, describeConflictWarning } from './useConflictWa
  * which silenced the one case where the user most needs telling: their note vanished
  * and the only surviving copy of their work is the conflicted duplicate.
  */
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
+
 describe('describeConflictWarning', () => {
   it('tells the user their work was recovered when the original is gone', () => {
     const { title, message } = describeConflictWarning(false)
 
     expect(title).toEqual('Note recovered from a conflict')
     expect(message).toContain('no longer exists')
-    expect(message).toContain('nothing was lost')
+    expect(message).toContain('kept as a new copy')
     // It must not claim a server version was kept — that note does not exist.
     expect(message).not.toContain('server')
   })
@@ -24,8 +30,8 @@ describe('describeConflictWarning', () => {
   })
 
   it('points the user to the same place in both cases', () => {
-    expect(describeConflictWarning(true).message).toContain('Preferences → Sync')
-    expect(describeConflictWarning(false).message).toContain('Preferences → Sync')
+    expect(describeConflictWarning(true).message).toContain('Settings → Sync')
+    expect(describeConflictWarning(false).message).toContain('Settings → Sync')
   })
 })
 

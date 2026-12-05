@@ -17,19 +17,12 @@ export type ConflictWarning = { title: string; message: string }
  * that the unsaved work was recovered into a new note and is not lost.
  */
 export const describeConflictWarning = (originalExists: boolean): ConflictWarning => {
-  if (originalExists) {
-    return {
-      title: 'Sync conflict',
-      message:
-        'A sync conflict occurred — your edit and the server’s version were both kept as separate copies. Review them in Preferences → Sync.',
-    }
-  }
-
-  return {
-    title: 'Note recovered from a conflict',
-    message:
-      'A note you were editing no longer exists, but your unsaved changes were kept as a new copy — nothing was lost. Find it in Preferences → Sync.',
-  }
+  return originalExists
+    ? { title: i18n.t('settings:conflictToastTitle'), message: i18n.t('settings:conflictToastMessage') }
+    : {
+        title: i18n.t('settings:conflictRecoveredToastTitle'),
+        message: i18n.t('settings:conflictRecoveredToastMessage'),
+      }
 }
 
 /**
@@ -120,7 +113,7 @@ export const useConflictWarnings = (application: WebApplication): void => {
           message: phrasing ? i18n.t('settings:conflictWordingToast') : warning.message,
           actions: [
             {
-              label: phrasing ? i18n.t('settings:conflictReviewWording') : 'Review',
+              label: phrasing ? i18n.t('settings:conflictReviewWording') : i18n.t('settings:conflictToastReview'),
               handler: (toastId) => {
                 application.preferencesController.openSyncConflicts(note.uuid)
                 dismissToast(toastId)

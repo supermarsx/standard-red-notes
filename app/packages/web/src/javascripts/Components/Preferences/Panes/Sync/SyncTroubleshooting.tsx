@@ -215,7 +215,8 @@ export default function SyncTroubleshooting({ application }: { application: WebA
             <ul className="mt-1 list-disc ps-5">
               {itemConflictRounds.at(-1)?.reasons.map(({ code, count, reason }) => (
                 <li key={code}>
-                  <code dir="ltr">{code}</code> × {count}. {reason}
+                  <code dir="ltr">{code}</code> × {count.toLocaleString(i18n.language)}.{' '}
+                  {t(`syncDiagItemReason_${code}`, { defaultValue: reason })}
                 </li>
               ))}
             </ul>

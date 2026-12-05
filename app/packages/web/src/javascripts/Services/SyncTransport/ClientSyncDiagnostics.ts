@@ -3,25 +3,12 @@ import { SYNC_COMMAND_REFUSAL_CODES, SYNC_FALLBACK_REASON_EXPLANATIONS } from '.
 import type { ItemDatabaseReadRetryCode, ItemDatabaseStallOperation } from '@/Application/Database'
 import type { WebApplication } from '@/Application/WebApplication'
 import { getManualSyncModeEnabled } from '@/Utils/ManualSyncSetting'
+import englishSyncDiagnostics from '@/Internationalization/Resources/en/syncDiagnosticsExtras'
 import { WebBuildRevision } from '@/Constants/BuildRevision'
 
 const CAPACITY = 60
 const REQUEST_CAPACITY = 40
 const ITEM_CONFLICT_CAPACITY = 20
-const ITEM_CONFLICT_REASONS = {
-  [ConflictType.ConflictingData]: 'The submitted revision did not match the current server revision.',
-  [ConflictType.UuidConflict]: 'The server reported a conflict for the item identifier.',
-  [ConflictType.ContentTypeError]: 'The item type did not match the existing item.',
-  [ConflictType.ContentError]: 'The server rejected the submitted item content.',
-  [ConflictType.ReadOnlyError]: 'The item is read-only.',
-  [ConflictType.UuidError]: 'The server rejected the item identifier.',
-  [ConflictType.InvalidServerItem]: 'The stored item could not be validated.',
-  [ConflictType.SharedVaultSnjsVersionError]: 'The client does not support the required shared vault protocol.',
-  [ConflictType.SharedVaultInsufficientPermissionsError]:
-    'The account lacks permission to change the shared vault item.',
-  [ConflictType.SharedVaultNotMemberError]: 'The account is no longer a member of the shared vault.',
-  [ConflictType.SharedVaultInvalidState]: 'The shared vault state does not allow this change.',
-} satisfies Record<ConflictType, string>
 const EVENTS = {
   [ApplicationEvent.StorageReady]: 'storage-ready',
   [ApplicationEvent.Started]: 'startup-prepared',
@@ -181,11 +168,11 @@ export class ClientSyncDiagnostics {
     const conflicts = response.conflicts
     if (!conflicts || typeof conflicts !== 'object' || Array.isArray(conflicts)) return
     const reasons: ItemConflictRound['reasons'] = []
-    for (const code of Object.keys(ITEM_CONFLICT_REASONS) as ConflictType[]) {
+    for (const code of Object.values(ConflictType)) {
       if (!Object.hasOwn(conflicts, code)) continue
       const entries = (conflicts as Record<string, unknown>)[code]
       if (Array.isArray(entries) && entries.length > 0) {
-        reasons.push({ code, count: entries.length, reason: ITEM_CONFLICT_REASONS[code] })
+        reasons.push({ code, count: entries.length, reason: englishSyncDiagnostics[`syncDiagItemReason_${code}`] })
       }
     }
     if (!reasons.length) return
