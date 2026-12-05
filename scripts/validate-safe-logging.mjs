@@ -111,7 +111,7 @@ const ignoredFilePattern =
 export const reviewedSafeLoggingAllowlist = [
   {
     file: "server/packages/syncing-server/src/Infra/TypeORM/SQLItemRepository.ts",
-    line: 466,
+    line: 484,
     rule: "raw-domain-result-error",
     call: [
       "this.logger.error(",
@@ -124,7 +124,7 @@ export const reviewedSafeLoggingAllowlist = [
   },
   {
     file: "server/packages/websocket-gateway/src/gateway.ts",
-    line: 1659,
+    line: 1661,
     rule: "forwarded-message-not-literal",
     call: [
       "logRefusal(",
@@ -140,7 +140,7 @@ export const reviewedSafeLoggingAllowlist = [
   },
   {
     file: "server/packages/websocket-gateway/src/gateway.ts",
-    line: 1812,
+    line: 1814,
     rule: "forwarded-message-not-literal",
     call: [
       "logRefusal(",
