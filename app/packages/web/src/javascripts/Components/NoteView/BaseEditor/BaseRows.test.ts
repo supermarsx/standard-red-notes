@@ -5,6 +5,7 @@ import {
   BaseRow,
   computeVisibleRows,
   evaluateFilter,
+  getColumnValue,
   parseFrontmatterProperties,
 } from './BaseRows'
 
@@ -24,6 +25,16 @@ const makeRow = (overrides: Partial<BaseRow> & { uuid: string }): BaseRow => ({
 })
 
 describe('BaseRows', () => {
+  it('localizes missing note, folder and topic titles without changing saved comparisons or authored titles', () => {
+    const row: BaseRow = { ...makeRow({ uuid: 'unnamed' }), title: undefined, folder: null, tags: ['', 'Untitled'] }
+    const title: ColumnDef = { kind: 'builtin', property: 'title', id: 'name' }
+    expect(getColumnValue(row, title, 'Sans titre')).toBe('Sans titre')
+    expect(getColumnValue(row, { ...title, property: 'tags' }, 'Sans titre')).toEqual(['Sans titre', 'Untitled'])
+    expect(getColumnValue(row, { ...title, property: 'folder' }, 'Sans titre')).toBe('Sans titre')
+    expect(getColumnValue({ ...row, title: 'Untitled' }, title, 'Sans titre')).toBe('Untitled')
+    expect(evaluateFilter(row, { id: 'legacy', target: 'title', operator: 'equals', value: 'Untitled' })).toBe(true)
+  })
+
   describe('evaluateFilter / applyFilters', () => {
     const rows: BaseRow[] = [
       makeRow({ uuid: 'a', title: 'Todo: groceries', tags: ['errand'], pinned: true, wordCount: 12 }),

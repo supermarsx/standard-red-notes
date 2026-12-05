@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { WebApplication } from '@/Application/WebApplication'
 import { ContentType, isPayloadSourceRetrieved, SNFolder, SNNote, SNTag } from '@standardnotes/snjs'
 import { classNames } from '@standardnotes/utils'
@@ -21,6 +22,7 @@ import {
   columnLabel,
   createBaseId,
   createEmptyBaseDocument,
+  encodeBasePreview,
   parseBaseDocument,
   serializeBaseDocument,
 } from './BaseDocument'
@@ -28,9 +30,8 @@ import {
   BaseRow,
   computeVisibleRows,
   discoverParsedKeys,
-  formatCellValue,
+  createBaseCellFormatter,
   getColumnValue,
-  operatorLabel,
   operatorsForType,
   parseFrontmatterProperties,
 } from './BaseRows'
@@ -49,17 +50,21 @@ type Props = {
 }
 
 /** Build the BaseRow for a single note (resolving tags, folder, word count, parsed props). */
-const buildRow = (application: WebApplication, note: SNNote, foldersByNoteUuid: Map<string, string>): BaseRow => {
-  const tags = application.items.getSortedTagsForItem(note).map((tag) => tag.title || 'Untitled')
+const buildRow = (
+  application: WebApplication,
+  note: SNNote,
+  foldersByNoteUuid: Map<string, string | null>,
+): BaseRow => {
+  const tags = application.items.getSortedTagsForItem(note).map((tag) => tag.title || '')
   const plaintext = extractPlaintextFromNoteText(note.text, note.noteType)
   const wordCount = computePlaintextStats(plaintext).words
   return {
     uuid: note.uuid,
-    title: note.title || 'Untitled',
+    title: note.title || undefined,
     createdAt: note.created_at,
     updatedAt: note.userModifiedDate,
     tags,
-    folder: foldersByNoteUuid.get(note.uuid) ?? '',
+    folder: foldersByNoteUuid.get(note.uuid),
     wordCount,
     pinned: note.pinned,
     archived: note.archived,
@@ -92,6 +97,10 @@ export const BaseEditor: FunctionComponent<Props> = ({
   customBackgroundColor,
   customTextColor,
 }) => {
+  const { t, i18n } = useTranslation('editor')
+  const locale = i18n.resolvedLanguage ?? i18n.language
+  const formatCellValue = useMemo(() => createBaseCellFormatter(locale, t('common:yes'), t('common:no')), [locale, t])
+  const untitled = t('sharing:untitled')
   const note = useRef(controller.item)
   const { presentPane } = useResponsiveAppPane()
 
@@ -113,7 +122,7 @@ export const BaseEditor: FunctionComponent<Props> = ({
         text: serializeBaseDocument(doc),
         isUserModified: true,
         previews: {
-          previewPlain: `Base: ${doc.columns.length} columns, ${doc.filters.length} filters`,
+          previewPlain: encodeBasePreview(doc),
           previewHtml: undefined,
         },
       })
@@ -166,14 +175,22 @@ export const BaseEditor: FunctionComponent<Props> = ({
     return disposer
   }, [application])
 
-  const tags = useMemo(() => application.items.getDisplayableTags(), [application, refreshToken])
-  const folders = useMemo(() => application.items.getItems<SNFolder>(FOLDER_CONTENT_TYPE), [application, refreshToken])
+  // The item service mutates in place. Its stream revision invalidates both lists.
+  const { tags, folders } = useMemo(
+    () => ({
+      tags: application.items.getDisplayableTags(),
+      folders: application.items.getItems<SNFolder>(FOLDER_CONTENT_TYPE),
+    }),
+    // The stream invalidates these snapshots without changing the service reference.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [application, refreshToken],
+  )
 
   // Resolve source notes into rows (depends on the source + the live items).
   const rows = useMemo(() => {
-    const foldersByNoteUuid = new Map<string, string>()
+    const foldersByNoteUuid = new Map<string, string | null>()
     for (const folder of folders) {
-      const folderTitle = (folder as SNFolder).title || 'Untitled'
+      const folderTitle = (folder as SNFolder).title || null
       for (const memberNote of application.items.referencesForItem<SNNote>(folder, ContentType.TYPES.Note)) {
         if (!foldersByNoteUuid.has(memberNote.uuid)) {
           foldersByNoteUuid.set(memberNote.uuid, folderTitle)
@@ -186,8 +203,8 @@ export const BaseEditor: FunctionComponent<Props> = ({
   }, [application, document.source, folders, refreshToken])
 
   const visibleRows = useMemo(
-    () => computeVisibleRows(rows, document.filters, document.sort, document.columns),
-    [rows, document.filters, document.sort, document.columns],
+    () => computeVisibleRows(rows, document.filters, document.sort, document.columns, locale),
+    [rows, document.filters, document.sort, document.columns, locale],
   )
 
   const parsedKeys = useMemo(() => discoverParsedKeys(rows), [rows])
@@ -311,10 +328,10 @@ export const BaseEditor: FunctionComponent<Props> = ({
   // --- target options for filters ----------------------------------------
 
   const filterTargetOptions = useMemo(() => {
-    const builtins = BUILTIN_PROPERTIES.map((p) => ({ value: p.id, label: p.label }))
-    const parsed = parsedKeys.map((key) => ({ value: `parsed:${key}`, label: `${key} (property)` }))
+    const builtins = BUILTIN_PROPERTIES.map((p) => ({ value: p.id, label: t(p.labelKey) }))
+    const parsed = parsedKeys.map((key) => ({ value: `parsed:${key}`, label: t('baseParsed', { key }) }))
     return [...builtins, ...parsed]
-  }, [parsedKeys])
+  }, [parsedKeys, t])
 
   const typeForTarget = useCallback((target: string): 'text' | 'date' | 'number' | 'boolean' | 'list' => {
     if (target.startsWith('parsed:')) {
@@ -335,14 +352,15 @@ export const BaseEditor: FunctionComponent<Props> = ({
     return set
   }, [document.columns])
 
-  const sourceLabel = useMemo(() => {
-    if (document.source.kind === 'all') {
-      return 'All notes'
-    }
-    const collection = document.source.uuid ? application.items.findItem(document.source.uuid) : undefined
-    const title = (collection as SNTag | SNFolder | undefined)?.title
-    return document.source.kind === 'tag' ? `Topic: ${title ?? '—'}` : `Folder: ${title ?? '—'}`
-  }, [application, document.source])
+  const collection = document.source.uuid
+    ? application.items.findItem<SNTag | SNFolder>(document.source.uuid)
+    : undefined
+  const sourceLabel =
+    document.source.kind === 'all'
+      ? t('navigation:allNotes')
+      : t(document.source.kind === 'tag' ? 'baseTopicSource' : 'baseFolderSource', {
+          title: collection?.title || (collection ? untitled : '—'),
+        })
 
   return (
     <div
@@ -353,36 +371,37 @@ export const BaseEditor: FunctionComponent<Props> = ({
       <div className="border-border bg-contrast flex flex-wrap items-center gap-2 border-b px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
           <Icon type="hashtag" className="text-info flex-shrink-0" />
-          <span className="truncate text-sm font-bold">Base</span>
+          <span className="truncate text-sm font-bold">{t('notes:noteTypePickerBase')}</span>
           <span className="text-neutral truncate text-xs">
-            {sourceLabel} · {visibleRows.length}
-            {visibleRows.length !== rows.length ? `/${rows.length}` : ''} notes
+            {sourceLabel} ·{' '}
+            {t(visibleRows.length === rows.length ? 'baseTotal' : 'baseFiltered', {
+              visible: visibleRows.length,
+              total: rows.length,
+            })}
           </span>
         </div>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ms-auto flex items-center gap-1">
           <button
             className={classNames(
               'hover:bg-default flex items-center gap-1 rounded px-2 py-1 text-sm',
               showConfig && 'bg-default text-info',
             )}
             onClick={() => setShowConfig((value) => !value)}
-            title="Configure base"
-            data-localize-tooltip=""
+            aria-expanded={showConfig}
+            aria-label={t('baseConfigureTitle')}
+            title={t('baseConfigureTitle')}
           >
             <Icon type="tune" size="small" />
-            <span className="hidden sm:inline">{showConfig ? 'Done' : 'Configure'}</span>
+            <span className="hidden sm:inline">{t(showConfig ? 'common:done' : 'checklistTotalConfigure')}</span>
           </button>
         </div>
       </div>
 
       {recoveryNotice && (
         <div className="border-warning bg-warning-faded text-accessory-tint-3 flex items-center gap-2 border-b px-3 py-1.5 text-xs">
-          <span>
-            This note's content wasn't recognized as a Base and a new one was started. Your original text is preserved
-            until you make a change.
-          </span>
-          <button className="ml-auto underline" onClick={() => setRecoveryNotice(false)}>
-            Dismiss
+          <span>{t('baseRecovery')}</span>
+          <button className="ms-auto underline" onClick={() => setRecoveryNotice(false)}>
+            {t('notes:flashcardsDismiss')}
           </button>
         </div>
       )}
@@ -413,25 +432,21 @@ export const BaseEditor: FunctionComponent<Props> = ({
       <div className="min-h-0 flex-grow overflow-auto">
         {document.columns.length === 0 ? (
           <div className="text-neutral flex h-full flex-col items-center justify-center px-6 text-center text-sm">
-            <p className="font-semibold">No columns yet</p>
-            <p>Open Configure to add columns to this base.</p>
+            <p className="font-semibold">{t('baseNoColumns')}</p>
+            <p>{t('baseNoColumnsHelp')}</p>
             {!isReadonly && (
               <button
                 className="bg-info text-info-contrast mt-3 rounded px-3 py-1.5 text-sm font-semibold hover:opacity-90"
                 onClick={() => setShowConfig(true)}
               >
-                Configure
+                {t('checklistTotalConfigure')}
               </button>
             )}
           </div>
         ) : visibleRows.length === 0 ? (
           <div className="text-neutral flex h-full flex-col items-center justify-center px-6 text-center text-sm">
-            <p className="font-semibold">No matching notes</p>
-            <p>
-              {rows.length === 0
-                ? 'The selected source has no notes.'
-                : 'No notes match the current filters. Adjust them in Configure.'}
-            </p>
+            <p className="font-semibold">{t('baseNoMatches')}</p>
+            <p>{t(rows.length === 0 ? 'baseEmptySource' : 'baseEmptyFilters')}</p>
           </div>
         ) : (
           <table className="w-full border-collapse text-sm">
@@ -442,16 +457,16 @@ export const BaseEditor: FunctionComponent<Props> = ({
                   return (
                     <th
                       key={column.id}
-                      className="border-border border-b px-3 py-2 text-left font-semibold whitespace-nowrap select-none"
+                      aria-sort={sorted ? (document.sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
+                      className="border-border border-b px-3 py-2 text-start font-semibold whitespace-nowrap select-none"
                     >
                       <button
                         className="hover:text-info flex items-center gap-1"
                         onClick={() => toggleSortForColumn(column)}
-                        title="Sort by this column"
-                        data-localize-tooltip=""
+                        title={t('dataTableSort')}
                         disabled={isReadonly}
                       >
-                        <span className="truncate">{columnLabel(column)}</span>
+                        <span className="truncate">{columnLabel(column, t)}</span>
                         {sorted && (
                           <Icon
                             type={document.sort.dir === 'asc' ? 'arrow-up' : 'arrow-down'}
@@ -481,7 +496,9 @@ export const BaseEditor: FunctionComponent<Props> = ({
                 >
                   {document.columns.map((column) => (
                     <td key={column.id} className="max-w-xs truncate px-3 py-2 align-top">
-                      {formatCellValue(getColumnValue(row, column)) || <span className="text-passive-2">—</span>}
+                      {formatCellValue(getColumnValue(row, column, untitled)) || (
+                        <span className="text-passive-2">—</span>
+                      )}
                     </td>
                   ))}
                 </tr>
@@ -497,6 +514,19 @@ export const BaseEditor: FunctionComponent<Props> = ({
 // ---------------------------------------------------------------------------
 // Config panel
 // ---------------------------------------------------------------------------
+
+const operatorLabelKeys: Record<FilterOperator, string> = {
+  contains: 'baseContains',
+  notContains: 'baseNotContains',
+  equals: 'baseEquals',
+  notEquals: 'baseNotEquals',
+  before: 'baseBefore',
+  after: 'baseAfter',
+  isTrue: 'baseTrue',
+  isFalse: 'baseFalse',
+  isEmpty: 'baseEmpty',
+  isNotEmpty: 'baseNotEmpty',
+}
 
 type ConfigProps = {
   document: BaseDocument
@@ -537,16 +567,18 @@ const BaseConfigPanel: FunctionComponent<ConfigProps> = ({
   onRemoveFilter,
   onSetSort,
 }) => {
+  const { t } = useTranslation('editor')
   const inputClass = 'min-w-0 rounded border border-border bg-default px-2 py-1 text-xs text-text disabled:opacity-50'
 
   return (
     <div className="border-border bg-default max-h-[45%] overflow-auto border-b px-3 py-3 text-xs">
       {/* Source */}
       <section className="mb-3">
-        <h3 className="text-passive-1 mb-1 font-bold tracking-wide uppercase">Source</h3>
+        <h3 className="text-passive-1 mb-1 font-bold tracking-wide uppercase">{t('forkSourceLabel')}</h3>
         <div className="flex flex-wrap items-center gap-2">
           <select
             className={inputClass}
+            aria-label={t('forkSourceLabel')}
             value={document.source.kind}
             disabled={isReadonly}
             onChange={(event) => {
@@ -555,21 +587,22 @@ const BaseConfigPanel: FunctionComponent<ConfigProps> = ({
               onSetSource(kind, first)
             }}
           >
-            <option value="all">All notes</option>
-            <option value="tag">Notes with topic</option>
-            <option value="folder">Notes in folder</option>
+            <option value="all">{t('navigation:allNotes')}</option>
+            <option value="tag">{t('baseTopicNotes')}</option>
+            <option value="folder">{t('baseFolderNotes')}</option>
           </select>
           {document.source.kind === 'tag' && (
             <select
               className={classNames(inputClass, 'max-w-[12rem] flex-grow truncate')}
+              aria-label={t('baseSelectTopic')}
               value={document.source.uuid ?? ''}
               disabled={isReadonly}
               onChange={(event) => onSetSource('tag', event.target.value || undefined)}
             >
-              <option value="">Select a tag…</option>
+              <option value="">{t('baseSelectTopic')}</option>
               {tags.map((tag) => (
                 <option key={tag.uuid} value={tag.uuid}>
-                  {tag.title || 'Untitled'}
+                  {tag.title || t('sharing:untitled')}
                 </option>
               ))}
             </select>
@@ -577,14 +610,15 @@ const BaseConfigPanel: FunctionComponent<ConfigProps> = ({
           {document.source.kind === 'folder' && (
             <select
               className={classNames(inputClass, 'max-w-[12rem] flex-grow truncate')}
+              aria-label={t('baseSelectFolder')}
               value={document.source.uuid ?? ''}
               disabled={isReadonly}
               onChange={(event) => onSetSource('folder', event.target.value || undefined)}
             >
-              <option value="">Select a folder…</option>
+              <option value="">{t('baseSelectFolder')}</option>
               {folders.map((folder) => (
                 <option key={folder.uuid} value={folder.uuid}>
-                  {folder.title || 'Untitled'}
+                  {folder.title || t('sharing:untitled')}
                 </option>
               ))}
             </select>
@@ -594,18 +628,17 @@ const BaseConfigPanel: FunctionComponent<ConfigProps> = ({
 
       {/* Columns */}
       <section className="mb-3">
-        <h3 className="text-passive-1 mb-1 font-bold tracking-wide uppercase">Columns</h3>
+        <h3 className="text-passive-1 mb-1 font-bold tracking-wide uppercase">{t('baseColumns')}</h3>
         <div className="flex flex-col gap-1">
           {document.columns.map((column, index) => (
             <div key={column.id} className="flex items-center gap-1">
-              <span className="bg-contrast min-w-0 flex-grow truncate rounded px-2 py-1">{columnLabel(column)}</span>
+              <span className="bg-contrast min-w-0 flex-grow truncate rounded px-2 py-1">{columnLabel(column, t)}</span>
               <button
                 className="hover:bg-contrast rounded p-1 disabled:opacity-30"
                 disabled={isReadonly || index === 0}
                 onClick={() => onMoveColumn(column.id, -1)}
-                title="Move up"
-                data-localize-tooltip=""
-                aria-label="Move column up"
+                title={t('baseMoveUp')}
+                aria-label={t('baseMoveUp')}
               >
                 <Icon type="arrow-up" size="small" />
               </button>
@@ -613,9 +646,8 @@ const BaseConfigPanel: FunctionComponent<ConfigProps> = ({
                 className="hover:bg-contrast rounded p-1 disabled:opacity-30"
                 disabled={isReadonly || index === document.columns.length - 1}
                 onClick={() => onMoveColumn(column.id, 1)}
-                title="Move down"
-                data-localize-tooltip=""
-                aria-label="Move column down"
+                title={t('baseMoveDown')}
+                aria-label={t('baseMoveDown')}
               >
                 <Icon type="arrow-down" size="small" />
               </button>
@@ -623,9 +655,8 @@ const BaseConfigPanel: FunctionComponent<ConfigProps> = ({
                 className="text-danger hover:bg-contrast rounded p-1 disabled:opacity-30"
                 disabled={isReadonly}
                 onClick={() => onRemoveColumn(column.id)}
-                title="Remove column"
-                data-localize-tooltip=""
-                aria-label="Remove column"
+                title={t('baseRemoveColumn')}
+                aria-label={t('baseRemoveColumn')}
               >
                 <Icon type="trash" size="small" />
               </button>
@@ -635,6 +666,7 @@ const BaseConfigPanel: FunctionComponent<ConfigProps> = ({
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <select
             className={inputClass}
+            aria-label={t('baseAddColumn')}
             value=""
             disabled={isReadonly}
             onChange={(event) => {
@@ -643,16 +675,17 @@ const BaseConfigPanel: FunctionComponent<ConfigProps> = ({
               }
             }}
           >
-            <option value="">+ Add property column…</option>
+            <option value="">{t('baseAddColumn')}</option>
             {BUILTIN_PROPERTIES.filter((p) => !usedColumnKeys.has(`builtin:${p.id}`)).map((property) => (
               <option key={property.id} value={property.id}>
-                {property.label}
+                {t(property.labelKey)}
               </option>
             ))}
           </select>
           {parsedKeys.length > 0 && (
             <select
               className={inputClass}
+              aria-label={t('baseAddParsed')}
               value=""
               disabled={isReadonly}
               onChange={(event) => {
@@ -661,7 +694,7 @@ const BaseConfigPanel: FunctionComponent<ConfigProps> = ({
                 }
               }}
             >
-              <option value="">+ Add parsed property…</option>
+              <option value="">{t('baseAddParsed')}</option>
               {parsedKeys
                 .filter((key) => !usedColumnKeys.has(`parsed:${key.toLowerCase()}`))
                 .map((key) => (
@@ -676,7 +709,7 @@ const BaseConfigPanel: FunctionComponent<ConfigProps> = ({
 
       {/* Filters */}
       <section className="mb-3">
-        <h3 className="text-passive-1 mb-1 font-bold tracking-wide uppercase">Filters</h3>
+        <h3 className="text-passive-1 mb-1 font-bold tracking-wide uppercase">{t('search:filters')}</h3>
         <div className="flex flex-col gap-2">
           {document.filters.map((filter) => {
             const type = typeForTarget(filter.target)
@@ -686,6 +719,7 @@ const BaseConfigPanel: FunctionComponent<ConfigProps> = ({
               <div key={filter.id} className="flex flex-wrap items-center gap-1">
                 <select
                   className={classNames(inputClass, 'max-w-[10rem]')}
+                  aria-label={t('baseFilterProperty')}
                   value={filter.target}
                   disabled={isReadonly}
                   onChange={(event) => {
@@ -703,13 +737,14 @@ const BaseConfigPanel: FunctionComponent<ConfigProps> = ({
                 </select>
                 <select
                   className={inputClass}
+                  aria-label={t('baseFilterOperator')}
                   value={filter.operator}
                   disabled={isReadonly}
                   onChange={(event) => onUpdateFilter(filter.id, { operator: event.target.value as FilterOperator })}
                 >
                   {operators.map((operator) => (
                     <option key={operator} value={operator}>
-                      {operatorLabel(operator)}
+                      {t(operatorLabelKeys[operator])}
                     </option>
                   ))}
                 </select>
@@ -719,7 +754,8 @@ const BaseConfigPanel: FunctionComponent<ConfigProps> = ({
                     type={type === 'date' ? 'date' : 'text'}
                     value={filter.value ?? ''}
                     disabled={isReadonly}
-                    placeholder="value"
+                    aria-label={t('baseFilterValue')}
+                    placeholder={t('dataTableValue')}
                     onChange={(event) => onUpdateFilter(filter.id, { value: event.target.value })}
                   />
                 )}
@@ -727,9 +763,8 @@ const BaseConfigPanel: FunctionComponent<ConfigProps> = ({
                   className="text-danger hover:bg-contrast rounded p-1 disabled:opacity-30"
                   disabled={isReadonly}
                   onClick={() => onRemoveFilter(filter.id)}
-                  title="Remove filter"
-                  data-localize-tooltip=""
-                  aria-label="Remove filter"
+                  title={t('baseRemoveFilter')}
+                  aria-label={t('baseRemoveFilter')}
                 >
                   <Icon type="trash" size="small" />
                 </button>
@@ -743,35 +778,37 @@ const BaseConfigPanel: FunctionComponent<ConfigProps> = ({
           onClick={onAddFilter}
         >
           <Icon type="add" size="small" />
-          Add filter
+          {t('baseAddFilter')}
         </button>
       </section>
 
       {/* Sort */}
       <section>
-        <h3 className="text-passive-1 mb-1 font-bold tracking-wide uppercase">Sort</h3>
+        <h3 className="text-passive-1 mb-1 font-bold tracking-wide uppercase">{t('notes:sortBy')}</h3>
         <div className="flex flex-wrap items-center gap-2">
           <select
             className={inputClass}
+            aria-label={t('notes:sortBy')}
             value={document.sort.columnId ?? ''}
             disabled={isReadonly}
             onChange={(event) => onSetSort(event.target.value || undefined, document.sort.dir)}
           >
-            <option value="">Source order</option>
+            <option value="">{t('baseSourceOrder')}</option>
             {document.columns.map((column) => (
               <option key={column.id} value={column.id}>
-                {columnLabel(column)}
+                {columnLabel(column, t)}
               </option>
             ))}
           </select>
           <select
             className={inputClass}
+            aria-label={t('baseSortOrder')}
             value={document.sort.dir}
             disabled={isReadonly || !document.sort.columnId}
             onChange={(event) => onSetSort(document.sort.columnId, event.target.value as SortDir)}
           >
-            <option value="asc">Ascending</option>
-            <option value="desc">Descending</option>
+            <option value="asc">{t('todoAsc')}</option>
+            <option value="desc">{t('todoDesc')}</option>
           </select>
         </div>
       </section>

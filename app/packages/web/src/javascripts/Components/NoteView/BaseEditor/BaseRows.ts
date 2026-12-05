@@ -14,13 +14,13 @@ import { BuiltinPropertyId, ColumnDef, Filter, FilterOperator, BaseSort, builtin
  */
 export type BaseRow = {
   uuid: string
-  title: string
+  title?: string
   createdAt: Date
   updatedAt: Date
   /** Tag display names. */
   tags: string[]
-  /** Folder display name, or '' if the note is in no folder. */
-  folder: string
+  /** null denotes a folder with no title. An absent value means no folder. */
+  folder?: string | null
   wordCount: number
   pinned: boolean
   archived: boolean
@@ -42,18 +42,18 @@ export const getTargetValue = (row: BaseRow, target: string): CellValue => {
   return getBuiltinValue(row, target as BuiltinPropertyId)
 }
 
-export const getBuiltinValue = (row: BaseRow, property: BuiltinPropertyId): CellValue => {
+export const getBuiltinValue = (row: BaseRow, property: BuiltinPropertyId, untitled = 'Untitled'): CellValue => {
   switch (property) {
     case 'title':
-      return row.title
+      return row.title ?? untitled
     case 'createdAt':
       return row.createdAt
     case 'updatedAt':
       return row.updatedAt
     case 'tags':
-      return row.tags
+      return row.tags.includes('') ? row.tags.map((tag) => tag || untitled) : row.tags
     case 'folder':
-      return row.folder
+      return row.folder === null ? untitled : (row.folder ?? '')
     case 'wordCount':
       return row.wordCount
     case 'pinned':
@@ -70,28 +70,33 @@ export const getBuiltinValue = (row: BaseRow, property: BuiltinPropertyId): Cell
 }
 
 /** Resolve the value for a given column on a given row. */
-export const getColumnValue = (row: BaseRow, column: ColumnDef): CellValue => {
+export const getColumnValue = (row: BaseRow, column: ColumnDef, untitled?: string): CellValue => {
   if (column.kind === 'parsed') {
     return column.key ? row.parsed[column.key.toLowerCase()] : undefined
   }
-  return column.property ? getBuiltinValue(row, column.property) : undefined
+  return column.property ? getBuiltinValue(row, column.property, untitled) : undefined
 }
 
-/** Human-readable cell text for display in the table. */
-export const formatCellValue = (value: CellValue): string => {
-  if (value === undefined || value === null) {
-    return ''
+/** Share formatters across all table rows. Filtering and persistence use raw values. */
+export const createBaseCellFormatter = (locale: string, yes: string, no: string) => {
+  const number = new Intl.NumberFormat(locale)
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'medium' })
+  const list = new Intl.ListFormat(locale, { type: 'unit', style: 'short' })
+  return (value: CellValue): string => {
+    if (Array.isArray(value)) {
+      return list.format(value)
+    }
+    if (value instanceof Date) {
+      return Number.isNaN(value.getTime()) ? '' : date.format(value)
+    }
+    if (typeof value === 'boolean') {
+      return value ? yes : no
+    }
+    if (typeof value === 'number') {
+      return number.format(value)
+    }
+    return value ?? ''
   }
-  if (Array.isArray(value)) {
-    return value.join(', ')
-  }
-  if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? '' : value.toLocaleString()
-  }
-  if (typeof value === 'boolean') {
-    return value ? 'Yes' : 'No'
-  }
-  return String(value)
 }
 
 const toComparableText = (value: CellValue): string => {
@@ -199,7 +204,7 @@ export const applyFilters = (rows: BaseRow[], filters: Filter[]): BaseRow[] => {
  * booleans by truthiness; everything else by case-insensitive locale text.
  * Empty values always sort last (regardless of direction).
  */
-const compareValues = (a: CellValue, b: CellValue): number => {
+const compareValues = (a: CellValue, b: CellValue, collator: Intl.Collator): number => {
   const aEmpty = isEmptyValue(a)
   const bEmpty = isEmptyValue(b)
   if (aEmpty && bEmpty) {
@@ -223,7 +228,7 @@ const compareValues = (a: CellValue, b: CellValue): number => {
   if (typeof a === 'boolean' && typeof b === 'boolean') {
     return a === b ? 0 : a ? 1 : -1
   }
-  return toComparableText(a).localeCompare(toComparableText(b), undefined, { numeric: true, sensitivity: 'base' })
+  return collator.compare(toComparableText(a), toComparableText(b))
 }
 
 /**
@@ -235,11 +240,12 @@ const compareValues = (a: CellValue, b: CellValue): number => {
  * "Empty last" combined with the direction flip means empties always trail; for
  * descending we negate the non-empty comparison but keep empties at the bottom.
  */
-export const applySort = (rows: BaseRow[], sort: BaseSort, columns: ColumnDef[]): BaseRow[] => {
+export const applySort = (rows: BaseRow[], sort: BaseSort, columns: ColumnDef[], locale?: string): BaseRow[] => {
   const column = columns.find((c) => c.id === sort.columnId)
   if (!column) {
     return rows
   }
+  const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' })
   const directionFactor = sort.dir === 'desc' ? -1 : 1
   const indexed = rows.map((row, index) => ({ row, index }))
   indexed.sort((left, right) => {
@@ -254,7 +260,7 @@ export const applySort = (rows: BaseRow[], sort: BaseSort, columns: ColumnDef[])
       }
       return aEmpty ? 1 : -1
     }
-    const cmp = compareValues(a, b) * directionFactor
+    const cmp = compareValues(a, b, collator) * directionFactor
     return cmp !== 0 ? cmp : left.index - right.index
   })
   return indexed.map((entry) => entry.row)
@@ -266,7 +272,8 @@ export const computeVisibleRows = (
   filters: Filter[],
   sort: BaseSort,
   columns: ColumnDef[],
-): BaseRow[] => applySort(applyFilters(rows, filters), sort, columns)
+  locale?: string,
+): BaseRow[] => applySort(applyFilters(rows, filters), sort, columns, locale)
 
 /**
  * The operators that make sense for a given column/property type. Used by the
@@ -285,33 +292,6 @@ export const operatorsForType = (type: 'text' | 'date' | 'number' | 'boolean' | 
     case 'text':
     default:
       return ['contains', 'notContains', 'equals', 'notEquals', 'isEmpty', 'isNotEmpty']
-  }
-}
-
-export const operatorLabel = (operator: FilterOperator): string => {
-  switch (operator) {
-    case 'contains':
-      return 'contains'
-    case 'notContains':
-      return 'does not contain'
-    case 'equals':
-      return 'equals'
-    case 'notEquals':
-      return 'does not equal'
-    case 'before':
-      return 'before'
-    case 'after':
-      return 'after'
-    case 'isTrue':
-      return 'is true'
-    case 'isFalse':
-      return 'is false'
-    case 'isEmpty':
-      return 'is empty'
-    case 'isNotEmpty':
-      return 'is not empty'
-    default:
-      return operator
   }
 }
 

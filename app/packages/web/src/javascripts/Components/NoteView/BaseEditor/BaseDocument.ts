@@ -13,6 +13,21 @@
 
 export const BASE_DOCUMENT_VERSION = 1
 
+/** Older clients display this text directly. Current clients translate the counts on read. */
+export function encodeBasePreview(doc: BaseDocument): string {
+  return `Base: ${doc.columns.length} columns, ${doc.filters.length} filters`
+}
+
+export function readBasePreview(preview: string): { columns: number; filters: number } | undefined {
+  const counts = /^Base: (\d+) columns, (\d+) filters$/.exec(preview)
+  if (!counts) {
+    return undefined
+  }
+  const columns = Number(counts[1])
+  const filters = Number(counts[2])
+  return Number.isSafeInteger(columns) && Number.isSafeInteger(filters) ? { columns, filters } : undefined
+}
+
 /** Where a Base draws its rows from. */
 export type BaseSourceKind = 'all' | 'tag' | 'folder'
 
@@ -91,35 +106,35 @@ export type BaseDocument = {
 
 export const BUILTIN_PROPERTIES: {
   id: BuiltinPropertyId
-  label: string
+  labelKey: string
   type: 'text' | 'date' | 'number' | 'boolean' | 'list'
 }[] = [
-  { id: 'title', label: 'Title', type: 'text' },
-  { id: 'createdAt', label: 'Created', type: 'date' },
-  { id: 'updatedAt', label: 'Modified', type: 'date' },
-  { id: 'tags', label: 'Topics', type: 'list' },
-  { id: 'folder', label: 'Folder', type: 'text' },
-  { id: 'wordCount', label: 'Word count', type: 'number' },
-  { id: 'pinned', label: 'Pinned', type: 'boolean' },
-  { id: 'archived', label: 'Archived', type: 'boolean' },
-  { id: 'protected', label: 'Protected', type: 'boolean' },
-  { id: 'starred', label: 'Starred', type: 'boolean' },
+  { id: 'title', labelKey: 'notes:title', type: 'text' },
+  { id: 'createdAt', labelKey: 'settings:adminMailCreated', type: 'date' },
+  { id: 'updatedAt', labelKey: 'notes:modified', type: 'date' },
+  { id: 'tags', labelKey: 'navigation:tags', type: 'list' },
+  { id: 'folder', labelKey: 'baseFolder', type: 'text' },
+  { id: 'wordCount', labelKey: 'baseWordCount', type: 'number' },
+  { id: 'pinned', labelKey: 'search:flagPinned', type: 'boolean' },
+  { id: 'archived', labelKey: 'notes:archived', type: 'boolean' },
+  { id: 'protected', labelKey: 'notes:protected', type: 'boolean' },
+  { id: 'starred', labelKey: 'notes:starred', type: 'boolean' },
 ]
 
-export const builtinPropertyLabel = (id: BuiltinPropertyId): string =>
-  BUILTIN_PROPERTIES.find((p) => p.id === id)?.label ?? id
+const builtinPropertyLabelKey = (id: BuiltinPropertyId): string =>
+  BUILTIN_PROPERTIES.find((p) => p.id === id)?.labelKey ?? id
 
 export const builtinPropertyType = (id: BuiltinPropertyId): 'text' | 'date' | 'number' | 'boolean' | 'list' =>
   BUILTIN_PROPERTIES.find((p) => p.id === id)?.type ?? 'text'
 
-export const columnLabel = (column: ColumnDef): string => {
+export const columnLabel = (column: ColumnDef, translate: (key: string) => string): string => {
   if (column.label && column.label.length > 0) {
     return column.label
   }
   if (column.kind === 'parsed') {
-    return column.key ?? 'Property'
+    return column.key ?? translate('baseProperty')
   }
-  return column.property ? builtinPropertyLabel(column.property) : 'Column'
+  return translate(column.property ? builtinPropertyLabelKey(column.property) : 'baseColumn')
 }
 
 export const createEmptyBaseDocument = (): BaseDocument => ({
