@@ -2000,6 +2000,15 @@
     "linkExpired": "Caducado"
   },
   "settings": {
+    "documentationOverview": "Vista general",
+    "documentationIntro": "Consulta guías sobre privacidad, editores, sincronización, copias de seguridad, alojamiento propio y mucho más. Elige un tema o haz una búsqueda.",
+    "documentationRelated": "Artículos relacionados",
+    "documentationMissingPage": "No se ha encontrado este artículo.",
+    "documentationSearch": "Buscar en la documentación",
+    "documentationSearchResults": "Resultados de la búsqueda de «{{query}}» ({{count, number}})",
+    "documentationNoResults": "No se han encontrado artículos. Prueba otra búsqueda.",
+    "documentationContents": "Índice de la documentación",
+    "documentationBreadcrumb": "Ubicación del artículo",
     "achievementIntro": "Gana insignias al escribir, enlazar notas, cambiar los ajustes y mucho más. Tu progreso se guarda en este dispositivo.",
     "achievementSummary": "{{unlocked, number}} de {{total, number}} desbloqueados",
     "achievementTrack": "Registrar logros",

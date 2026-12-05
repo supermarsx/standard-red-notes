@@ -1860,6 +1860,15 @@
     "linkExpired": "Expirado"
   },
   "settings": {
+    "documentationOverview": "Visão geral",
+    "documentationIntro": "Consulte guias sobre privacidade, editores, sincronização, backups, hospedagem própria e muito mais. Escolha um assunto ou pesquise.",
+    "documentationRelated": "Artigos relacionados",
+    "documentationMissingPage": "Não foi possível encontrar este artigo.",
+    "documentationSearch": "Pesquisar na documentação",
+    "documentationSearchResults": "Resultados da pesquisa por “{{query}}” ({{count, number}})",
+    "documentationNoResults": "Nenhum artigo encontrado. Tente outra pesquisa.",
+    "documentationContents": "Sumário da documentação",
+    "documentationBreadcrumb": "Localização do artigo",
     "achievementIntro": "Ganhe medalhas ao escrever, vincular notas, alterar configurações e muito mais. Seu progresso fica salvo neste dispositivo.",
     "achievementSummary": "{{unlocked, number}} de {{total, number}} desbloqueadas",
     "achievementTrack": "Acompanhar conquistas",

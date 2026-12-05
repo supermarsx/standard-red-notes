@@ -1,0 +1,234 @@
+{
+  "metadata": {
+    "getting-started": ["Pierwsze kroki", "Pierwsze notatki, interfejs i zasady działania kont."],
+    "getting-started/welcome": [
+      "Witaj w Standard Red Notes",
+      "Prywatna aplikacja do notatek z szyfrowaniem end-to-end i bezpłatnym dostępem do wszystkich funkcji."
+    ],
+    "getting-started/create-first-note": [
+      "Tworzenie pierwszej notatki",
+      "Utwórz notatkę, nadaj jej tytuł i wybierz odpowiedni edytor."
+    ],
+    "getting-started/interface-tour": [
+      "Interfejs",
+      "Poznaj powiązania między panelami nawigacji, listy notatek i edytora."
+    ],
+    "getting-started/no-account": [
+      "Korzystanie z aplikacji bez konta",
+      "Pracuj lokalnie i bez dostępu do sieci, bez zakładania konta."
+    ],
+    "getting-started/account-setup": [
+      "Tworzenie konta i logowanie",
+      "Zarejestruj konto, wybierz silne hasło i zaloguj się na każdym urządzeniu."
+    ],
+    "encryption": ["Prywatność i szyfrowanie", "Dowiedz się, jak szyfrowanie end-to-end chroni Twoje notatki."],
+    "encryption/how-it-works": [
+      "Jak działa szyfrowanie end-to-end",
+      "Notatki są szyfrowane na Twoim urządzeniu. Serwer przechowuje tylko zaszyfrowane dane."
+    ],
+    "encryption/your-password": [
+      "Twoje hasło i klucz",
+      "Klucze konta są wyprowadzane z hasła. Opcjonalne odzyskiwanie trzeba włączyć z wyprzedzeniem."
+    ],
+    "encryption/what-server-sees": [
+      "Jakie dane widzi serwer",
+      "Serwer przechowuje zaszyfrowane dane i metadane synchronizacji. Treść notatek jest dla niego niedostępna."
+    ],
+    "encryption/encrypted-vs-decrypted": [
+      "Dane zaszyfrowane i odszyfrowane",
+      "Poznaj różnicę przed eksportem lub przenoszeniem danych."
+    ],
+    "security": [
+      "Konto i bezpieczeństwo",
+      "Hasła, opcjonalne odzyskiwanie konta, uwierzytelnianie dwuskładnikowe, sesje i ochrona notatek."
+    ],
+    "security/two-factor": [
+      "Uwierzytelnianie dwuskładnikowe za pomocą aplikacji",
+      "Dodaj aplikację uwierzytelniającą TOTP jako drugi składnik logowania."
+    ],
+    "security/magic-link": [
+      "Uwierzytelnianie dwuskładnikowe przez e-mail",
+      "Użyj jednorazowego kodu wysłanego e-mailem jako drugiego składnika."
+    ],
+    "security/sessions": [
+      "Zarządzanie sesjami i urządzeniami",
+      "Sprawdź, gdzie jesteś zalogowany, i zdalnie odbierz dostęp."
+    ],
+    "security/change-password": ["Zmiana hasła", "Zmień hasło w bezpieczny sposób i zachowaj dostęp do notatek."],
+    "security/account-recovery": [
+      "Opcjonalne odzyskiwanie konta",
+      "Włącz odzyskiwanie, zanim utracisz hasło, i chroń oddzielnie wygenerowany kod."
+    ],
+    "security/protected-notes": [
+      "Chronione notatki i blokada aplikacji",
+      "Wymagaj uwierzytelnienia podczas otwierania aplikacji lub wyświetlania poufnych notatek."
+    ],
+    "editors": ["Notatki i edytory", "Poznaj typy notatek i dowiedz się, kiedy używać poszczególnych edytorów."],
+    "editors/note-types": ["Przegląd typów notatek", "Dopasuj edytor do treści dowolnej notatki."],
+    "editors/super": [
+      "Edytor blokowy Super",
+      "Elastyczny edytor blokowy z poleceniami wpisywanymi po ukośniku, tabelami i diagramami."
+    ],
+    "editors/markdown": ["Edytory Markdown", "Pisz w Markdown z podglądem obok edytora lub w osobnym widoku."],
+    "editors/code": ["Edytor kodu", "Podświetlanie składni fragmentów kodu i plików konfiguracji."],
+    "editors/spreadsheet": ["Arkusz kalkulacyjny", "Edytor siatki do danych tabelarycznych i prostych obliczeń."],
+    "editors/mermaid": [
+      "Diagramy w Mermaid",
+      "Opisuj schematy blokowe, diagramy sekwencji i inne wykresy za pomocą tekstu."
+    ],
+    "editors/checklists": ["Listy kontrolne i zadania", "Śledź zadania za pomocą pozycji do odhaczenia w notatkach."],
+    "organization": [
+      "Porządkowanie notatek",
+      "Tagi, zagnieżdżone foldery, inteligentne widoki, przypinanie i wyszukiwanie."
+    ],
+    "organization/tags": [
+      "Tagi i zagnieżdżone foldery",
+      "Grupuj notatki za pomocą tagów i zagnieżdżaj tagi, aby budować hierarchię folderów."
+    ],
+    "organization/smart-views": ["Inteligentne widoki", "Zapisane filtry automatycznie gromadzą pasujące notatki."],
+    "organization/pinning": [
+      "Przypinanie, oznaczanie gwiazdką, archiwizowanie i przenoszenie do kosza",
+      "Trzymaj ważne notatki u góry i uporządkuj pozostałe."
+    ],
+    "organization/search": ["Wyszukiwanie notatek", "Szybko wyszukuj notatki według tytułów i treści."],
+    "organization/note-options": [
+      "Opcje notatki",
+      "Zmieniaj typ notatki, przypinaj ją, chroń, wyświetlaj podgląd i korzystaj z innych działań."
+    ],
+    "files": ["Pliki i załączniki", "Dodawaj pliki z szyfrowaniem end-to-end i zarządzaj nimi."],
+    "files/uploading": [
+      "Przesyłanie i dołączanie plików",
+      "Dołączaj pliki do notatek lub przechowuj je w widoku plików."
+    ],
+    "files/encryption": [
+      "Szyfrowanie i limity plików",
+      "Pliki są szyfrowane tak samo jak notatki. Limity zależą od serwera."
+    ],
+    "sync": [
+      "Synchronizacja i urządzenia",
+      "Synchronizacja między urządzeniami, praca bez sieci i rozwiązywanie konfliktów."
+    ],
+    "sync/how-it-works": [
+      "Jak działa synchronizacja",
+      "Zaszyfrowane zmiany przesyłają się automatycznie w obie strony."
+    ],
+    "sync/multi-device": [
+      "Korzystanie z wielu urządzeń",
+      "Zaloguj się na każdym urządzeniu przy użyciu tego samego konta i serwera."
+    ],
+    "sync/conflicts": [
+      "Rozwiązywanie konfliktów synchronizacji",
+      "Jeśli zmienisz tę samą notatkę w dwóch miejscach, obie wersje zostaną zachowane."
+    ],
+    "sync/offline": [
+      "Korzystanie bez dostępu do sieci",
+      "Pracuj bez połączenia. Synchronizacja zostanie wznowiona później."
+    ],
+    "backups": ["Kopie zapasowe i eksport", "Eksportuj i importuj dane, aby zapobiec ich utracie."],
+    "backups/why-backups": [
+      "Dlaczego kopie zapasowe są ważne",
+      "Odzyskiwanie konta jest opcjonalne. Kopie zapasowe nadal chronią przed utratą urządzenia, usunięciem danych i awarią usługi odzyskiwania."
+    ],
+    "backups/export-import": [
+      "Eksportowanie i importowanie danych",
+      "Eksportuj w formacie natywnym (zaszyfrowanym lub odszyfrowanym) albo w Markdown i importuj natywne kopie zapasowe."
+    ],
+    "backups/automatic": [
+      "Automatyczne kopie zapasowe",
+      "Planuj cykliczne kopie lokalne lub wysyłane e-mailem, jeśli funkcja jest dostępna."
+    ],
+    "backups/restore": [
+      "Przywracanie danych z kopii zapasowej",
+      "Odzyskaj utracone dane lub przywróć usuniętą notatkę."
+    ],
+    "self-hosting": ["Własny hosting", "Zarządzaj własnym serwerem, bramą i bazą danych."],
+    "self-hosting/overview": [
+      "Wprowadzenie do własnego hostingu",
+      "Zarządzaj całą infrastrukturą, na której pozostają również metadane synchronizacji."
+    ],
+    "self-hosting/architecture": [
+      "Architektura",
+      "Dowiedz się, jak aplikacja, serwer, baza danych i pamięć podręczna współpracują w ramach jednego źródła."
+    ],
+    "self-hosting/cookies-auth": [
+      "Jak działa uwierzytelnianie za pomocą plików cookie",
+      "Sesje przeglądarki są uwierzytelniane przy użyciu plików cookie. Skonfiguruj je dla swojego hosta."
+    ],
+    "self-hosting/smtp": [
+      "Dostarczanie poczty",
+      "Skonfiguruj chronione profile przekazywania wiadomości konta, kopii zapasowych i przypomnień."
+    ],
+    "self-hosting/updating": ["Aktualizowanie serwera", "Ponownie zbuduj i utwórz kontenery, aby zastosować zmiany."],
+    "assistant": [
+      "Asystent AI",
+      "Rozmawiaj o notatkach i wykonuj operacje na nich. Asystent może działać całkowicie lokalnie."
+    ],
+    "assistant/overview": [
+      "Co potrafi asystent",
+      "Wyszukuj, streszczaj, twórz, edytuj i porządkuj notatki w rozmowie z asystentem."
+    ],
+    "assistant/providers": [
+      "Konfigurowanie dostawców",
+      "Użyj lokalnego modelu lub punktu końcowego zgodnego z OpenAI."
+    ],
+    "assistant/connection": [
+      "Połączenie bezpośrednie lub przez serwer proxy",
+      "Połącz się z punktem końcowym bezpośrednio lub przez serwer, który przechowuje klucz."
+    ],
+    "assistant/capabilities": [
+      "Kierowanie, kolejkowanie, delegowanie i planowanie",
+      "Kieruj asystentem w trakcie pracy, kolejkuj wiadomości i śledź planowanie wieloetapowych zadań."
+    ],
+    "assistant/retrieval-search": [
+      "Wyszukiwanie notatek z asystentem i AI",
+      "Lokalna ocena trafności pomaga asystentowi odpowiadać na pytania i pozwala zmieniać kolejność wyników wyszukiwania."
+    ],
+    "assistant/privacy": [
+      "Asystent i prywatność",
+      "Podczas używania modelu lokalnego dane pozostają na Twoim urządzeniu."
+    ],
+    "collaboration": ["Współpraca", "Udostępniane sejfy, kontakty i wspólna edycja w czasie rzeczywistym."],
+    "collaboration/vaults": [
+      "Udostępniane sejfy",
+      "Udostępniaj zestaw notatek innym osobom z szyfrowaniem end-to-end."
+    ],
+    "collaboration/contacts": [
+      "Kontakty i zaufanie",
+      "Przed udostępnieniem wymień się informacjami o tożsamości i je zweryfikuj."
+    ],
+    "collaboration/realtime": [
+      "Współpraca w czasie rzeczywistym",
+      "Edytujcie notatki wspólnie na żywo. Zmiany są przekazywane z szyfrowaniem end-to-end."
+    ],
+    "automation": ["Automatyzacja (MCP)", "Zezwól agentowi AI na pracę z kontem przez most MCP."],
+    "automation/mcp-overview": ["Most MCP", "Serwer Model Context Protocol zapewnia agentom dostęp do Twojego konta."],
+    "automation/mcp-setup": ["Łączenie agenta", "Wskaż mostowi adres serwera i podaj dane logowania do konta."],
+    "automation/capabilities": ["Co potrafi agent", "Odczytuj, wyszukuj, twórz, edytuj i porządkuj zawartość konta."],
+    "automation/http-api": [
+      "Interfejs API HTTP",
+      "Serwer udostępnia udokumentowane API HTTP do synchronizacji, uwierzytelniania i automatyzacji."
+    ],
+    "shortcuts": ["Skróty klawiaturowe", "Pracuj szybciej za pomocą klawiatury."],
+    "shortcuts/common": [
+      "Popularne skróty",
+      "Najczęściej używane skróty. Pełną listę dla swojej platformy znajdziesz w sekcji Preferencje → Skróty."
+    ],
+    "troubleshooting": [
+      "Rozwiązywanie problemów",
+      "Rozwiąż problemy z logowaniem, synchronizacją i odzyskiwaniem danych."
+    ],
+    "troubleshooting/cant-sign-in": [
+      "Nie można się zalogować lub pojawia się błąd 401",
+      "Powtarzający się komunikat „Nieprawidłowe dane logowania” zazwyczaj wskazuje problem z hasłem lub plikami cookie."
+    ],
+    "troubleshooting/not-syncing": [
+      "Notatki się nie synchronizują",
+      "Sprawdź kolejno połączenie, logowanie i możliwe konflikty."
+    ],
+    "troubleshooting/lost-2fa": [
+      "Utrata dostępu do drugiego składnika",
+      "Użyj zapisanego sekretu, klucza zapasowego lub skonfigurowanego wcześniej składnika e-mail."
+    ],
+    "troubleshooting/reset": ["Czyszczenie danych lokalnych", "Ostateczność, która usuwa bazę danych z urządzenia."]
+  }
+}

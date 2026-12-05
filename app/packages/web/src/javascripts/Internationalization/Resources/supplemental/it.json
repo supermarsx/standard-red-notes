@@ -2000,6 +2000,15 @@
     "linkExpired": "Scaduto"
   },
   "settings": {
+    "documentationOverview": "Panoramica",
+    "documentationIntro": "Consulta le guide su privacy, editor, sincronizzazione, backup, hosting autonomo e molto altro. Scegli un argomento o fai una ricerca.",
+    "documentationRelated": "Articoli correlati",
+    "documentationMissingPage": "Impossibile trovare questo articolo.",
+    "documentationSearch": "Cerca nella documentazione",
+    "documentationSearchResults": "Risultati della ricerca per «{{query}}» ({{count, number}})",
+    "documentationNoResults": "Nessun articolo corrispondente. Prova un’altra ricerca.",
+    "documentationContents": "Indice della documentazione",
+    "documentationBreadcrumb": "Posizione dell’articolo",
     "achievementIntro": "Ottieni distintivi scrivendo, collegando note, cambiando le impostazioni e altro ancora. I progressi vengono salvati su questo dispositivo.",
     "achievementSummary": "{{unlocked, number}} su {{total, number}} sbloccati",
     "achievementTrack": "Tieni traccia dei traguardi",

@@ -2016,6 +2016,15 @@
     "linkExpired": "Термін минув"
   },
   "settings": {
+    "documentationOverview": "Огляд",
+    "documentationIntro": "Тут зібрано посібники з приватності, редакторів, синхронізації, резервного копіювання, самостійного розміщення та інших тем. Виберіть тему або скористайтеся пошуком.",
+    "documentationRelated": "Пов’язані статті",
+    "documentationMissingPage": "Цю статтю не знайдено.",
+    "documentationSearch": "Пошук у документації",
+    "documentationSearchResults": "Результати пошуку за запитом «{{query}}» ({{count, number}})",
+    "documentationNoResults": "Відповідних статей немає. Спробуйте інший запит.",
+    "documentationContents": "Зміст документації",
+    "documentationBreadcrumb": "Розташування статті",
     "achievementIntro": "Заробляйте відзнаки за написання й пов’язування нотаток, зміну налаштувань та інші дії. Поступ зберігається на цьому пристрої.",
     "achievementSummary": "Розблоковано {{unlocked, number}} із {{total, number}}",
     "achievementTrack": "Відстежувати досягнення",

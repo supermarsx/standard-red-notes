@@ -612,7 +612,7 @@ const ar: LocaleResource = {
     offline: 'غير متصل',
     accountSettings: 'إعدادات الحساب',
     createFreeAccount: 'إنشاء حساب مجاني',
-    documentation: 'التوثيق',
+    documentation: 'الوثائق',
     keyboardShortcuts: 'اختصارات لوحة المفاتيح',
     commandPalette: 'لوحة الأوامر',
     signOutWorkspace: 'تسجيل الخروج من مساحة العمل',

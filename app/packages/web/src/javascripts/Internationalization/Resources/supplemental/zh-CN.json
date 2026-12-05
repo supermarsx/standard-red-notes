@@ -2532,6 +2532,15 @@
     "linkExpired": "已过期"
   },
   "settings": {
+    "documentationOverview": "概览",
+    "documentationIntro": "查阅隐私、编辑器、同步、备份、自托管等方面的指南。请选择主题或进行搜索。",
+    "documentationRelated": "相关文章",
+    "documentationMissingPage": "找不到这篇文章。",
+    "documentationSearch": "搜索文档",
+    "documentationSearchResults": "“{{query}}”的搜索结果（{{count, number}} 条）",
+    "documentationNoResults": "未找到相关文章。请尝试其他搜索词。",
+    "documentationContents": "文档目录",
+    "documentationBreadcrumb": "文章位置",
     "achievementIntro": "通过写笔记、关联笔记和修改设置等操作赢取徽章。进度保存在此设备上。",
     "achievementSummary": "已解锁 {{unlocked, number}} 项，共 {{total, number}} 项",
     "achievementTrack": "追踪成就",

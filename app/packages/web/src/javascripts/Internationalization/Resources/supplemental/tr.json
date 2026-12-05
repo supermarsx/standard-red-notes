@@ -1984,6 +1984,15 @@
     "linkExpired": "Süresi doldu"
   },
   "settings": {
+    "documentationOverview": "Genel bakış",
+    "documentationIntro": "Gizlilik, düzenleyiciler, eşitleme, yedekleme, kendi sunucunuzda barındırma ve diğer konularla ilgili kılavuzları inceleyin. Bir konu seçin veya arama yapın.",
+    "documentationRelated": "İlgili makaleler",
+    "documentationMissingPage": "Bu makale bulunamadı.",
+    "documentationSearch": "Belgelerde ara",
+    "documentationSearchResults": "“{{query}}” için arama sonuçları ({{count, number}})",
+    "documentationNoResults": "Eşleşen makale yok. Başka bir arama deneyin.",
+    "documentationContents": "Belge içindekileri",
+    "documentationBreadcrumb": "Makalenin konumu",
     "achievementIntro": "Yazarak, notları bağlayarak, ayarları değiştirerek ve daha fazlasını yaparak rozet kazan. İlerlemen bu cihazda saklanır.",
     "achievementSummary": "{{total, number}} başarımın {{unlocked, number}} tanesi açıldı",
     "achievementTrack": "Başarımları izle",

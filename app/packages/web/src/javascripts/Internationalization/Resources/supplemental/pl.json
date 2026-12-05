@@ -2016,6 +2016,15 @@
     "linkExpired": "Wygasły"
   },
   "settings": {
+    "documentationOverview": "Przegląd",
+    "documentationIntro": "Przeczytaj przewodniki dotyczące prywatności, edytorów, synchronizacji, kopii zapasowych, własnego hostingu i nie tylko. Wybierz temat lub skorzystaj z wyszukiwarki.",
+    "documentationRelated": "Powiązane artykuły",
+    "documentationMissingPage": "Nie znaleziono tego artykułu.",
+    "documentationSearch": "Przeszukaj dokumentację",
+    "documentationSearchResults": "Wyniki wyszukiwania dla „{{query}}” ({{count, number}})",
+    "documentationNoResults": "Brak pasujących artykułów. Spróbuj wyszukać inne hasło.",
+    "documentationContents": "Spis treści dokumentacji",
+    "documentationBreadcrumb": "Położenie artykułu",
     "achievementIntro": "Zdobywaj odznaki za pisanie, łączenie notatek, zmianę ustawień i inne działania. Postępy są zapisywane na tym urządzeniu.",
     "achievementSummary": "Odblokowano {{unlocked, number}} z {{total, number}}",
     "achievementTrack": "Śledź osiągnięcia",

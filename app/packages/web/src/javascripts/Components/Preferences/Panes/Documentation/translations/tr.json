@@ -1,0 +1,216 @@
+{
+  "metadata": {
+    "getting-started": ["Başlangıç", "İlk notlarınız, arayüz ve hesapların işleyişi."],
+    "getting-started/welcome": [
+      "Standard Red Notes’a hoş geldiniz",
+      "Tüm özellikleri ücretsiz sunulan, uçtan uca şifrelenmiş özel bir not uygulaması."
+    ],
+    "getting-started/create-first-note": [
+      "İlk notunuzu oluşturma",
+      "Bir not oluşturun, başlık verin ve içeriğe uygun düzenleyiciyi seçin."
+    ],
+    "getting-started/interface-tour": [
+      "Arayüz",
+      "Gezinme, not listesi ve düzenleyici panellerinin birlikte nasıl çalıştığını öğrenin."
+    ],
+    "getting-started/no-account": ["Uygulamayı hesapsız kullanma", "Kayıt olmadan, çevrimdışı ve cihazınızda çalışın."],
+    "getting-started/account-setup": [
+      "Hesap oluşturma ve oturum açma",
+      "Hesap oluşturun, güçlü bir parola seçin ve her cihazda oturum açın."
+    ],
+    "encryption": ["Gizlilik ve şifreleme", "Uçtan uca şifrelemenin notlarınızı nasıl koruduğunu öğrenin."],
+    "encryption/how-it-works": [
+      "Uçtan uca şifreleme nasıl çalışır?",
+      "Notlar cihazınızda şifrelenir. Sunucu yalnızca şifreli verileri saklar."
+    ],
+    "encryption/your-password": [
+      "Parolanız ve anahtarınız",
+      "Hesap anahtarları paroladan türetilir. İsteğe bağlı kurtarmayı önceden etkinleştirmeniz gerekir."
+    ],
+    "encryption/what-server-sees": [
+      "Sunucunun görebildiği veriler",
+      "Sunucu şifreli verileri ve eşitleme üst verilerini saklar. Notlarınızın içeriğini okuyamaz."
+    ],
+    "encryption/encrypted-vs-decrypted": [
+      "Şifrelenmiş ve şifresi çözülmüş veriler",
+      "Verileri dışa aktarmadan veya taşımadan önce farkı öğrenin."
+    ],
+    "security": [
+      "Hesap ve güvenlik",
+      "Parolalar, isteğe bağlı hesap kurtarma, iki faktörlü kimlik doğrulama, oturumlar ve not koruması."
+    ],
+    "security/two-factor": [
+      "Uygulamayla iki faktörlü kimlik doğrulama",
+      "Oturum açarken ikinci faktör olarak bir TOTP kimlik doğrulama uygulaması ekleyin."
+    ],
+    "security/magic-link": [
+      "E-postayla iki faktörlü kimlik doğrulama",
+      "E-postayla gelen tek kullanımlık kodu ikinci faktör olarak kullanın."
+    ],
+    "security/sessions": [
+      "Oturumları ve cihazları yönetme",
+      "Nerede oturum açtığınızı görün ve erişimi uzaktan iptal edin."
+    ],
+    "security/change-password": [
+      "Parolanızı değiştirme",
+      "Notlarınıza erişimi koruyarak parolanızı güvenli biçimde değiştirin."
+    ],
+    "security/account-recovery": [
+      "İsteğe bağlı hesap kurtarma",
+      "Parolanızı kaybetmeden önce kurtarmayı etkinleştirin ve ayrı oluşturulan kurtarma kodunu koruyun."
+    ],
+    "security/protected-notes": [
+      "Korumalı notlar ve uygulama kilidi",
+      "Hassas notları görüntülemek veya uygulamayı açmak için kimlik doğrulama isteyin."
+    ],
+    "editors": ["Notlar ve düzenleyiciler", "Not türleri ve her düzenleyicinin hangi durumlarda kullanılacağı."],
+    "editors/note-types": ["Not türlerine genel bakış", "Notun içeriğine uygun düzenleyiciye geçin."],
+    "editors/super": [
+      "Super blok düzenleyicisi",
+      "Eğik çizgi komutlarını, tabloları ve diyagramları destekleyen esnek bir blok düzenleyicisi."
+    ],
+    "editors/markdown": [
+      "Markdown düzenleyicileri",
+      "Markdown yazarken önizlemeyi yan yana gösterin veya önizlemeye geçin."
+    ],
+    "editors/code": ["Kod düzenleyicisi", "Kod parçaları ve yapılandırma dosyaları için sözdizimi vurgulama."],
+    "editors/spreadsheet": ["Elektronik tablo", "Tablo verileri ve basit hesaplamalar için hücreli bir düzenleyici."],
+    "editors/mermaid": ["Mermaid ile diyagramlar", "Akış, sıra ve diğer diyagramları metinle tanımlayın."],
+    "editors/checklists": [
+      "Kontrol listeleri ve görevler",
+      "Notlardaki işaretlenebilir öğelerle görevleri takip edin."
+    ],
+    "organization": ["Notları düzenleme", "Etiketler, iç içe klasörler, akıllı görünümler, sabitleme ve arama."],
+    "organization/tags": [
+      "Etiketler ve iç içe klasörler",
+      "Notları etiketlerle gruplayın, etiketleri iç içe yerleştirerek klasör düzeni oluşturun."
+    ],
+    "organization/smart-views": ["Akıllı görünümler", "Kaydedilmiş filtreler eşleşen notları otomatik olarak toplar."],
+    "organization/pinning": [
+      "Sabitleme, yıldızlama, arşivleme ve çöp kutusu",
+      "Önemli notları üstte tutun ve diğerlerini düzenleyin."
+    ],
+    "organization/search": ["Notlarda arama", "Notların başlıklarında ve içeriğinde hızlıca arama yapın."],
+    "organization/note-options": [
+      "Not seçenekleri",
+      "Her not için tür değiştirme, sabitleme, koruma, önizleme ve diğer işlemler."
+    ],
+    "files": ["Dosyalar ve ekler", "Uçtan uca şifrelenmiş dosyaları ekleyin ve yönetin."],
+    "files/uploading": ["Dosya yükleme ve ekleme", "Dosyaları notlara ekleyin veya Dosyalar görünümünde saklayın."],
+    "files/encryption": [
+      "Dosya şifrelemesi ve sınırlar",
+      "Dosyalar notlar gibi şifrelenir. Sınırlar sunucunuza bağlıdır."
+    ],
+    "sync": ["Eşitleme ve cihazlar", "Cihazlar arası eşitleme, çevrimdışı çalışma ve çakışmaları çözme."],
+    "sync/how-it-works": [
+      "Eşitleme nasıl çalışır?",
+      "Şifrelenmiş değişiklikler otomatik olarak yüklenir ve indirilir."
+    ],
+    "sync/multi-device": ["Birden çok cihazı kullanma", "Her cihazda aynı hesap ve sunucuyla oturum açın."],
+    "sync/conflicts": ["Eşitleme çakışmalarını çözme", "Aynı not iki yerde değişirse iki sürüm de korunur."],
+    "sync/offline": [
+      "Çevrimdışı kullanım",
+      "Bağlantınız olmadan çalışın. Eşitleme bağlantı geri geldiğinde devam eder."
+    ],
+    "backups": ["Yedekleme ve dışa aktarma", "Veri kaybını önlemek için verilerinizi dışa ve içe aktarın."],
+    "backups/why-backups": [
+      "Yedekler neden önemlidir?",
+      "Hesap kurtarma isteğe bağlıdır. Yedekler cihaz kaybına, silinmeye ve kurtarma hizmeti arızalarına karşı da korur."
+    ],
+    "backups/export-import": [
+      "Verileri dışa ve içe aktarma",
+      "Yerel biçimde (şifrelenmiş veya şifresi çözülmüş) ya da Markdown olarak dışa aktarın ve yerel yedekleri içe aktarın."
+    ],
+    "backups/automatic": [
+      "Otomatik yedekleme",
+      "Destekleniyorsa düzenli yerel yedekler veya e-postayla gönderilen yedekler planlayın."
+    ],
+    "backups/restore": ["Yedekten geri yükleme", "Kaybolan verileri ya da silinen bir notu geri getirin."],
+    "self-hosting": ["Kendi sunucunuzda barındırma", "Kendi sunucunuzu, ağ geçidinizi ve veritabanınızı yönetin."],
+    "self-hosting/overview": [
+      "Kendi sunucunuzda barındırmaya giriş",
+      "Tüm sistemi kendiniz yönetin. Eşitleme üst verileri bile kendi altyapınızda kalır."
+    ],
+    "self-hosting/architecture": [
+      "Mimari",
+      "Uygulama, sunucu, veritabanı ve önbelleğin tek bir kaynak altında nasıl çalıştığını öğrenin."
+    ],
+    "self-hosting/cookies-auth": [
+      "Çerezlerle kimlik doğrulama nasıl çalışır?",
+      "Tarayıcı oturumlarının kimliği çerezlerle doğrulanır. Çerezleri sunucunuza göre yapılandırın."
+    ],
+    "self-hosting/smtp": [
+      "E-posta teslimi",
+      "Hesap e-postaları, yedekler ve hatırlatıcılar için korumalı aktarma profilleri yapılandırın."
+    ],
+    "self-hosting/updating": [
+      "Sunucunuzu güncelleme",
+      "Değişiklikleri uygulamak için kapsayıcıları yeniden derleyin ve oluşturun."
+    ],
+    "assistant": [
+      "Yapay zekâ asistanı",
+      "Notlarınız hakkında sohbet edin ve işlem yapın. Asistan tamamen yerel çalışabilir."
+    ],
+    "assistant/overview": [
+      "Asistan neler yapabilir?",
+      "Sohbetten notları arayın, özetleyin, oluşturun, düzenleyin ve sıralayın."
+    ],
+    "assistant/providers": ["Sağlayıcıları yapılandırma", "Yerel bir model ya da OpenAI uyumlu bir uç nokta kullanın."],
+    "assistant/connection": [
+      "Doğrudan veya sunucu vekili üzerinden bağlantı",
+      "Uç noktaya doğrudan bağlanın veya sunucuda tutulan bir anahtarla sunucu üzerinden bağlanın."
+    ],
+    "assistant/capabilities": [
+      "Yönlendirme, sıraya ekleme, görev devretme ve planlama",
+      "Asistanı çalışırken yönlendirin, mesajları sıraya alın ve çok adımlı planlarını takip edin."
+    ],
+    "assistant/retrieval-search": [
+      "Asistan ve yapay zekâyla not arama",
+      "Yerel alaka düzeyi sıralaması asistanın soruları yanıtlamasına yardımcı olur ve arama sonuçlarını yeniden sıralayabilir."
+    ],
+    "assistant/privacy": ["Asistan ve gizlilik", "Yerel bir model kullandığınızda veriler cihazınızda kalır."],
+    "collaboration": ["İş birliği", "Paylaşılan kasalar, kişiler ve gerçek zamanlı ortak düzenleme."],
+    "collaboration/vaults": ["Paylaşılan kasalar", "Bir grup notu uçtan uca şifrelemeyle başkalarıyla paylaşın."],
+    "collaboration/contacts": [
+      "Kişiler ve güven",
+      "Paylaşmadan önce kimlik bilgilerini karşılıklı olarak paylaşın ve doğrulayın."
+    ],
+    "collaboration/realtime": [
+      "Gerçek zamanlı iş birliği",
+      "Notları aynı anda birlikte düzenleyin. Değişiklikler uçtan uca şifrelenerek aktarılır."
+    ],
+    "automation": [
+      "Otomasyon (MCP)",
+      "Bir yapay zekâ aracısının MCP köprüsü üzerinden hesabınızla çalışmasına izin verin."
+    ],
+    "automation/mcp-overview": ["MCP köprüsü", "Model Context Protocol sunucusu aracılara hesabınıza erişim sağlar."],
+    "automation/mcp-setup": ["Aracı bağlama", "Köprüyü sunucunuza yönlendirin ve hesap kimlik bilgilerini girin."],
+    "automation/capabilities": [
+      "Aracı neler yapabilir?",
+      "Hesapta okuma, arama, oluşturma, düzenleme ve sıralama işlemleri yapın."
+    ],
+    "automation/http-api": [
+      "HTTP API",
+      "Sunucunuz eşitleme, kimlik doğrulama ve otomasyon için belgelenmiş bir HTTP API sağlar."
+    ],
+    "shortcuts": ["Klavye kısayolları", "Klavyeyle daha hızlı çalışın."],
+    "shortcuts/common": [
+      "Sık kullanılan kısayollar",
+      "Sık kullanılan tuşlar. Platformunuza özel tam listeyi Tercihler → Kısayollar bölümünde bulabilirsiniz."
+    ],
+    "troubleshooting": ["Sorun giderme", "Oturum açma, eşitleme ve kurtarma sorunlarını giderin."],
+    "troubleshooting/cant-sign-in": [
+      "Oturum açılamıyor veya 401 hatası",
+      "‘Geçersiz oturum açma bilgileri’ iletisi tekrarlanıyorsa çerez veya parola sorunu olabilir."
+    ],
+    "troubleshooting/not-syncing": [
+      "Notlar eşitlenmiyor",
+      "Olası bağlantı, oturum açma ve çakışma sorunlarını sırayla inceleyin."
+    ],
+    "troubleshooting/lost-2fa": [
+      "İkinci faktöre erişim kaybı",
+      "Kaydettiğiniz gizli veya yedek anahtarı ya da daha önce yapılandırdığınız e-posta doğrulamasını kullanın."
+    ],
+    "troubleshooting/reset": ["Yerel verileri temizleme", "Cihazdaki veritabanını silen son çare."]
+  }
+}

@@ -1,0 +1,281 @@
+{
+  "metadata": {
+    "getting-started": ["Primeiros passos", "As primeiras notas, a interface e o funcionamento das contas."],
+    "getting-started/welcome": [
+      "Boas-vindas ao Standard Red Notes",
+      "Uma aplicação de notas privada, com cifragem de ponta a ponta e todas as funcionalidades gratuitas."
+    ],
+    "getting-started/create-first-note": [
+      "Criar a sua primeira nota",
+      "Crie uma nota, dê-lhe um título e escolha o editor adequado."
+    ],
+    "getting-started/interface-tour": ["A interface", "Como funcionam as áreas de navegação, lista de notas e editor."],
+    "getting-started/no-account": [
+      "Utilizar a aplicação sem conta",
+      "Trabalhe sem ligação à Internet e guarde os dados no dispositivo, sem precisar de se registar."
+    ],
+    "getting-started/account-setup": [
+      "Criar uma conta e iniciar sessão",
+      "Registe-se, escolha uma palavra-passe forte e inicie sessão em cada dispositivo."
+    ],
+    "encryption": ["Privacidade e cifragem", "Como a cifragem de ponta a ponta protege as suas notas."],
+    "encryption/how-it-works": [
+      "Como funciona a cifragem de ponta a ponta",
+      "As notas são cifradas no seu dispositivo. O servidor só guarda dados cifrados."
+    ],
+    "encryption/your-password": [
+      "A sua palavra-passe e chave",
+      "As chaves da conta são derivadas da palavra-passe. A recuperação opcional deve ser ativada com antecedência."
+    ],
+    "encryption/what-server-sees": [
+      "O que o servidor pode ver",
+      "O servidor guarda dados cifrados e metadados de sincronização. O conteúdo das notas permanece privado."
+    ],
+    "encryption/encrypted-vs-decrypted": [
+      "Dados cifrados e decifrados",
+      "Conheça a diferença antes de exportar ou transferir dados."
+    ],
+    "security": [
+      "Conta e segurança",
+      "Palavras-passe, recuperação opcional de conta, autenticação de dois fatores, sessões e proteção de notas."
+    ],
+    "security/two-factor": [
+      "Autenticação de dois fatores com uma aplicação",
+      "Adicione uma aplicação de autenticação TOTP como segundo fator ao iniciar sessão."
+    ],
+    "security/magic-link": [
+      "Autenticação de dois fatores por e-mail",
+      "Utilize um código de utilização única recebido por e-mail como segundo fator."
+    ],
+    "security/sessions": [
+      "Gerir sessões e dispositivos",
+      "Veja onde tem sessão iniciada e revogue o acesso remotamente."
+    ],
+    "security/change-password": [
+      "Alterar a palavra-passe",
+      "Altere a sua palavra-passe em segurança e mantenha o acesso às notas."
+    ],
+    "security/account-recovery": [
+      "Recuperação opcional da conta",
+      "Ative a recuperação antes de perder a palavra-passe e guarde em segurança o código de recuperação gerado separadamente."
+    ],
+    "security/protected-notes": [
+      "Notas protegidas e bloqueio da aplicação",
+      "Exija autenticação para ver notas sensíveis ou abrir a aplicação."
+    ],
+    "editors": ["Notas e editores", "Conheça os tipos de nota e saiba quando utilizar cada editor."],
+    "editors/note-types": ["Visão geral dos tipos de nota", "Escolha um editor adequado ao conteúdo de cada nota."],
+    "editors/super": [
+      "O editor de blocos Super",
+      "Um editor de blocos flexível com comandos de barra, tabelas e diagramas."
+    ],
+    "editors/markdown": [
+      "Editores Markdown",
+      "Escreva em Markdown com uma pré-visualização lado a lado ou alternável."
+    ],
+    "editors/code": ["Editor de código", "Realce de sintaxe para excertos de código e ficheiros de configuração."],
+    "editors/spreadsheet": ["Folha de cálculo", "Uma grelha para dados tabulares e cálculos simples."],
+    "editors/mermaid": [
+      "Diagramas com Mermaid",
+      "Escreva texto para criar fluxogramas, diagramas de sequência e outros diagramas."
+    ],
+    "editors/checklists": [
+      "Listas de verificação e tarefas",
+      "Acompanhe tarefas com itens que pode assinalar nas suas notas."
+    ],
+    "organization": ["Organizar notas", "Etiquetas, pastas aninhadas, vistas inteligentes, fixação e pesquisa."],
+    "organization/tags": [
+      "Etiquetas e pastas aninhadas",
+      "Agrupe notas com etiquetas e aninhe-as para criar uma hierarquia de pastas."
+    ],
+    "organization/smart-views": [
+      "Vistas inteligentes",
+      "Filtros guardados que reúnem automaticamente as notas correspondentes."
+    ],
+    "organization/pinning": [
+      "Fixar, marcar como favorita, arquivar e enviar para o lixo",
+      "Mantenha as notas importantes no topo e organize as restantes."
+    ],
+    "organization/search": ["Pesquisar notas", "Encontre rapidamente notas pelos títulos e pelo conteúdo."],
+    "organization/note-options": [
+      "Opções da nota",
+      "Ações por nota: tipo, fixação, proteção, pré-visualização e outras."
+    ],
+    "files": ["Ficheiros e anexos", "Anexe e gira ficheiros com cifragem de ponta a ponta."],
+    "files/uploading": ["Carregar e anexar ficheiros", "Anexe ficheiros a notas ou guarde-os na vista Ficheiros."],
+    "files/encryption": [
+      "Cifragem e limites dos ficheiros",
+      "Os ficheiros são cifrados como as notas. Os limites dependem do servidor."
+    ],
+    "sync": [
+      "Sincronização e dispositivos",
+      "Como funciona a sincronização entre dispositivos, sem ligação e em caso de conflito."
+    ],
+    "sync/how-it-works": [
+      "Como funciona a sincronização",
+      "As alterações cifradas são enviadas e recebidas automaticamente."
+    ],
+    "sync/multi-device": [
+      "Utilizar vários dispositivos",
+      "Inicie sessão em cada dispositivo com a mesma conta e o mesmo servidor."
+    ],
+    "sync/conflicts": [
+      "Resolver conflitos de sincronização",
+      "Se editar a mesma nota em dois locais, ambas as versões são preservadas."
+    ],
+    "sync/offline": [
+      "Utilização sem ligação à Internet",
+      "Trabalhe sem ligação à Internet. A sincronização é retomada quando voltar a ligar-se."
+    ],
+    "backups": ["Cópias de segurança e exportação", "Exporte e importe os seus dados para evitar perdas."],
+    "backups/why-backups": [
+      "Porque são importantes as cópias de segurança",
+      "A recuperação é opcional. As cópias de segurança também protegem contra a perda de um dispositivo, a eliminação de dados e falhas na recuperação."
+    ],
+    "backups/export-import": [
+      "Exportar e importar dados",
+      "Exporte no formato nativo (cifrado ou decifrado) ou em Markdown e importe cópias de segurança nativas."
+    ],
+    "backups/automatic": [
+      "Cópias de segurança automáticas",
+      "Agende cópias de segurança locais ou por e-mail, quando disponíveis."
+    ],
+    "backups/restore": [
+      "Restaurar a partir de uma cópia de segurança",
+      "Restaure dados perdidos ou recupere uma nota eliminada."
+    ],
+    "self-hosting": ["Alojamento próprio", "Gira o seu servidor, a sua gateway e a sua base de dados."],
+    "self-hosting/overview": [
+      "Visão geral do alojamento próprio",
+      "Controle toda a infraestrutura, incluindo os metadados de sincronização."
+    ],
+    "self-hosting/architecture": [
+      "Arquitetura",
+      "Como a aplicação, o servidor, a base de dados e a cache funcionam em conjunto na mesma origem."
+    ],
+    "self-hosting/cookies-auth": [
+      "Como funciona a autenticação por cookies",
+      "As sessões do navegador são autenticadas por cookies. Configure-os para o seu domínio."
+    ],
+    "self-hosting/smtp": [
+      "Envio de e-mail",
+      "Configure perfis protegidos de retransmissão para e-mails da conta, cópias de segurança e lembretes."
+    ],
+    "self-hosting/updating": ["Atualizar o servidor", "Recompile e recrie os contentores para aplicar as alterações."],
+    "assistant": [
+      "Assistente de IA",
+      "Converse sobre as suas notas e execute ações. Pode funcionar inteiramente no dispositivo."
+    ],
+    "assistant/overview": [
+      "O que o assistente pode fazer",
+      "Pesquise, resuma, crie, edite e organize notas a partir da conversa."
+    ],
+    "assistant/providers": [
+      "Configurar fornecedores",
+      "Utilize um modelo local ou um ponto de acesso compatível com a OpenAI."
+    ],
+    "assistant/connection": [
+      "Modos de ligação direta e por proxy do servidor",
+      "Ligue-se diretamente ao ponto de acesso ou através de um servidor que guarda a chave."
+    ],
+    "assistant/capabilities": [
+      "Orientar, pôr em fila, delegar e planear",
+      "Oriente o assistente enquanto trabalha, coloque mensagens em fila e acompanhe o planeamento de várias etapas."
+    ],
+    "assistant/retrieval-search": [
+      "O assistente e a pesquisa de notas com IA",
+      "A classificação local por relevância ajuda o assistente a responder e pode reordenar os resultados da pesquisa."
+    ],
+    "assistant/privacy": ["Assistente e privacidade", "Com um modelo local, os dados permanecem no dispositivo."],
+    "collaboration": ["Colaboração", "Cofres partilhados, contactos e edição conjunta em tempo real."],
+    "collaboration/vaults": [
+      "Cofres partilhados",
+      "Partilhe várias notas com outras pessoas usando cifragem de ponta a ponta."
+    ],
+    "collaboration/contacts": ["Contactos e confiança", "Troque e verifique identidades antes de partilhar."],
+    "collaboration/realtime": [
+      "Colaboração em tempo real",
+      "Edite notas em conjunto em tempo real. As alterações são transmitidas com cifragem de ponta a ponta."
+    ],
+    "automation": ["Automatização (MCP)", "Permita que um agente de IA trabalhe com a sua conta através da ponte MCP."],
+    "automation/mcp-overview": [
+      "A ponte MCP",
+      "Um servidor Model Context Protocol que dá acesso à sua conta a agentes."
+    ],
+    "automation/mcp-setup": [
+      "Ligar um agente",
+      "Configure a ponte com o endereço do seu servidor e forneça as credenciais da conta."
+    ],
+    "automation/capabilities": [
+      "O que um agente pode fazer",
+      "Leia, pesquise, crie, edite e organize notas na sua conta."
+    ],
+    "automation/http-api": [
+      "A API HTTP",
+      "O servidor disponibiliza uma API HTTP documentada para sincronização, autenticação e automatização."
+    ],
+    "shortcuts": ["Atalhos de teclado", "Trabalhe mais rapidamente com o teclado."],
+    "shortcuts/common": [
+      "Atalhos habituais",
+      "Atalhos frequentes. Consulte Preferências → Atalhos para ver a lista completa para o seu sistema."
+    ],
+    "troubleshooting": [
+      "Resolução de problemas",
+      "Resolva problemas ao iniciar sessão, sincronizar ou recuperar dados."
+    ],
+    "troubleshooting/cant-sign-in": [
+      "Impossibilidade de iniciar sessão ou erro 401",
+      "Mensagens repetidas de «Credenciais inválidas» costumam indicar um problema de cookies ou da palavra-passe."
+    ],
+    "troubleshooting/not-syncing": [
+      "As notas não sincronizam",
+      "Verifique a ligação, o início de sessão e possíveis conflitos."
+    ],
+    "troubleshooting/lost-2fa": [
+      "Perda de acesso ao segundo fator",
+      "Utilize a chave secreta ou de reserva que guardou, ou um segundo fator de e-mail configurado anteriormente."
+    ],
+    "troubleshooting/reset": ["Apagar dados locais", "Um último recurso que elimina a base de dados no dispositivo."]
+  },
+  "bodies": {
+    "getting-started/welcome": [
+      "O Standard Red Notes é uma aplicação de notas privada com cifragem de ponta a ponta. As notas são cifradas no seu dispositivo antes de chegarem ao servidor, pelo que só o utilizador as pode ler. A aplicação é gratuita, pode ser alojada num servidor próprio e inclui todas as funcionalidades num único plano.",
+      "O Standard Red Notes é uma versão independente derivada do Standard Notes original. Mantém a cifragem de ponta a ponta e a possibilidade de alojamento próprio, a que acrescenta funcionalidades de IA (um assistente e ações para aperfeiçoar, resumir e desenvolver texto selecionado) e colaboração (cofres partilhados, edição conjunta em tempo real e uma vista em grafo das notas ligadas).",
+      "O que está incluído",
+      "Todos os editores e tipos de nota: texto formatado, editor de blocos Super, Markdown, código, folhas de cálculo, listas de verificação e diagramas.",
+      "Notas, etiquetas, pastas aninhadas e vistas inteligentes sem limite.",
+      "Ficheiros anexos com cifragem de ponta a ponta.",
+      "Autenticação de dois fatores através de uma aplicação de autenticação ou de uma ligação única enviada por e-mail.",
+      "Cópias de segurança cifradas e importação e exportação no formato nativo e em Markdown.",
+      "Assistente de IA opcional que pode funcionar inteiramente com um modelo local.",
+      "Alojamento próprio, sincronização entre dispositivos, cofres partilhados e colaboração em tempo real.",
+      "A cifragem de ponta a ponta reforça a privacidade das suas notas e torna ainda mais importante proteger a sua palavra-passe. Leia «Como funciona a cifragem de ponta a ponta» e «A sua palavra-passe e chave» antes de guardar informações importantes."
+    ],
+    "getting-started/create-first-note": [
+      "Clique no botão «+» (Criar nova nota) no topo da lista de notas.",
+      "Introduza um título. Prima Tab ou clique no corpo da nota para começar a escrever.",
+      "Abra as opções da nota (o ícone «…» ou de informações) para mudar o tipo de nota, fixá-la, marcá-la como favorita ou protegê-la.",
+      "As notas novas usam o seu editor predefinido. Pode mudar o editor de cada nota em qualquer altura e escolher outro editor predefinido em Preferências → Geral.",
+      "Ao mudar o tipo de nota, o conteúdo é convertido quando possível. Ao converter entre formatos muito diferentes (por exemplo, de folha de cálculo para texto simples), pode perder formatação. Duplique a nota primeiro para conservar o original."
+    ],
+    "getting-started/interface-tour": [
+      "A aplicação tem três painéis principais, da esquerda para a direita:",
+      "Navegação — as suas vistas (Todas as notas, Favoritos, Ficheiros, Lixo), etiquetas e vistas inteligentes.",
+      "Lista de notas — as notas da vista selecionada e as opções de ordenação e pesquisa.",
+      "Editor — a nota aberta e as suas opções.",
+      "Em ecrãs estreitos, os painéis são empilhados e pode alternar entre eles com gestos de retorno. Pode recolher painéis e ativar o modo de concentração para escrever sem distrações."
+    ],
+    "getting-started/no-account": [
+      "Pode utilizar o Standard Red Notes sem criar uma conta. As notas são guardadas numa base de dados cifrada e local no seu dispositivo. Esta opção permite experimentar a aplicação ou utilizá-la sempre sem ligação à Internet.",
+      "Crie uma conta e inicie sessão quando quiser sincronizar entre dispositivos ou manter uma cópia de segurança fora do seu dispositivo. As notas locais são cifradas e enviadas para o seu servidor na primeira sincronização.",
+      "Sem uma conta, o servidor não conserva uma cópia das suas notas. Se apagar os dados locais da aplicação ou perder o dispositivo, perde também as notas. Exporte regularmente uma cópia de segurança cifrada."
+    ],
+    "getting-started/account-setup": [
+      "Abra o menu da conta e escolha Criar conta, ou Iniciar sessão se já tiver conta.",
+      "Confirme o endereço do servidor de sincronização. Se tiver alojamento próprio, utilize o URL do seu servidor.",
+      "Introduza o endereço de e-mail e uma palavra-passe forte, e crie a conta.",
+      "A criação das suas chaves de cifragem depende da palavra-passe e o servidor não a pode revelar. Escolha uma palavra-passe longa e única, guarde-a num gestor de palavras-passe e teste as cópias de segurança. Se mais tarde ativar a recuperação de conta, proteja também o código de recuperação gerado separadamente.",
+      "Para utilizar um segundo dispositivo, instale a aplicação, indique o mesmo servidor de sincronização e inicie sessão com as mesmas credenciais. As notas cifradas são transferidas e decifradas no dispositivo."
+    ]
+  }
+}

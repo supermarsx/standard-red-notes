@@ -1,0 +1,255 @@
+{
+  "metadata": {
+    "getting-started": ["Erste Schritte", "Ihre ersten Notizen, die Oberfläche und die Verwendung von Konten."],
+    "getting-started/welcome": [
+      "Willkommen bei Standard Red Notes",
+      "Eine private, Ende-zu-Ende-verschlüsselte Notiz-App mit kostenlosen Funktionen ohne Tarifgrenzen."
+    ],
+    "getting-started/create-first-note": [
+      "Ihre erste Notiz erstellen",
+      "Erstelle eine Notiz, gib ihr einen Titel und wähle den passenden Editor."
+    ],
+    "getting-started/interface-tour": [
+      "Die Benutzeroberfläche",
+      "Wie Navigation, Notizliste und Editor in der Oberfläche zusammenspielen."
+    ],
+    "getting-started/no-account": [
+      "Die App ohne Konto nutzen",
+      "Nutze alle lokalen Funktionen offline und ohne Registrierung."
+    ],
+    "getting-started/account-setup": [
+      "Ein Konto erstellen und sich anmelden",
+      "Registriere dich, wähle ein starkes Passwort und melde dich auf jedem Gerät an."
+    ],
+    "encryption": [
+      "Datenschutz und Verschlüsselung",
+      "Erfahren Sie, wie die Ende-zu-Ende-Verschlüsselung Ihre Notizen schützt."
+    ],
+    "encryption/how-it-works": [
+      "So funktioniert Ende-zu-Ende-Verschlüsselung",
+      "Notizen werden auf deinem Gerät verschlüsselt. Der Server speichert nur verschlüsselte Daten."
+    ],
+    "encryption/your-password": [
+      "Ihr Passwort und Ihr Schlüssel",
+      "Dein Passwort dient zur Ableitung der Kontoschlüssel. Aktiviere die optionale Wiederherstellung vorab."
+    ],
+    "encryption/what-server-sees": [
+      "Welche Daten der Server sehen kann",
+      "Der Server speichert verschlüsselte Daten und Metadaten zur Synchronisierung, aber keine lesbaren Notizinhalte."
+    ],
+    "encryption/encrypted-vs-decrypted": [
+      "Verschlüsselte und entschlüsselte Daten",
+      "Der Unterschied ist vor allem beim Export und beim Verschieben von Daten wichtig."
+    ],
+    "security": [
+      "Konto und Sicherheit",
+      "Passwörter, optionale Kontowiederherstellung, Zwei-Faktor-Authentifizierung, Sitzungen und Notizschutz."
+    ],
+    "security/two-factor": [
+      "Zwei-Faktor-Authentifizierung per Authenticator-App",
+      "Füge eine TOTP-Authenticator-App als zweiten Faktor für die Anmeldung hinzu."
+    ],
+    "security/magic-link": [
+      "Zwei-Faktor-Authentifizierung per E-Mail",
+      "Verwende einen per E-Mail gesendeten Einmalcode als zweiten Faktor."
+    ],
+    "security/sessions": [
+      "Sitzungen und Geräte verwalten",
+      "Sieh nach, wo du angemeldet bist, und entziehe den Zugriff aus der Ferne."
+    ],
+    "security/change-password": [
+      "Ihr Passwort ändern",
+      "Ändere dein Passwort sicher und behalte den Zugriff auf deine Notizen."
+    ],
+    "security/account-recovery": [
+      "Optionale Kontowiederherstellung",
+      "Aktiviere die Wiederherstellung, bevor du dein Passwort verlierst, und bewahre den separat erzeugten Code sicher auf."
+    ],
+    "security/protected-notes": [
+      "Geschützte Notizen und App-Sperre",
+      "Verlange eine Authentifizierung für vertrauliche Notizen oder zum Öffnen der App."
+    ],
+    "editors": [
+      "Notizen und Editoren",
+      "Lernen Sie die Notiztypen kennen und erfahren Sie, wann sich welcher Editor eignet."
+    ],
+    "editors/note-types": ["Übersicht über die Notiztypen", "Wechsle den Editor einer Notiz passend zu ihrem Inhalt."],
+    "editors/super": [
+      "Der Super-Blockeditor",
+      "Ein flexibler Blockeditor mit Schrägstrichbefehlen, Tabellen und Diagrammen."
+    ],
+    "editors/markdown": [
+      "Markdown-Editoren",
+      "Schreibe in Markdown und zeige die Vorschau daneben oder statt des Texts an."
+    ],
+    "editors/code": ["Code-Editor", "Syntaxhervorhebung für Codeausschnitte und Konfigurationen."],
+    "editors/spreadsheet": [
+      "Tabellenkalkulation",
+      "Ein Rastereditor für tabellarische Daten und einfache Berechnungen."
+    ],
+    "editors/mermaid": [
+      "Diagramme mit Mermaid",
+      "Beschreibe Flussdiagramme, Sequenzdiagramme und andere Schaubilder als Text."
+    ],
+    "editors/checklists": ["Checklisten und Aufgaben", "Verfolge Aufgaben mit abhakbaren Elementen in Notizen."],
+    "organization": [
+      "Notizen organisieren",
+      "Schlagwörter, verschachtelte Ordner, intelligente Ansichten, Anheften und Suche."
+    ],
+    "organization/tags": [
+      "Schlagwörter und verschachtelte Ordner",
+      "Gruppiere Notizen mit Tags und verschachtele Tags zu einer Hierarchie."
+    ],
+    "organization/smart-views": [
+      "Intelligente Ansichten",
+      "Speichere Filter, die passende Notizen automatisch zusammenstellen."
+    ],
+    "organization/pinning": [
+      "Anheften, als Favorit markieren, archivieren und in den Papierkorb verschieben",
+      "Hefte wichtige Notizen oben an und räume den Rest auf."
+    ],
+    "organization/search": ["Nach Notizen suchen", "Finde Notizen schnell anhand von Titeln und Inhalten."],
+    "organization/note-options": [
+      "Notizoptionen",
+      "Aktionen je Notiz: Typ wählen, anheften, schützen, Vorschau anzeigen und mehr."
+    ],
+    "files": ["Dateien und Anhänge", "Hängen Sie Ende-zu-Ende-verschlüsselte Dateien an und verwalten Sie sie."],
+    "files/uploading": [
+      "Dateien hochladen und anhängen",
+      "Hänge Dateien an Notizen an oder verwalte sie in der Dateiansicht."
+    ],
+    "files/encryption": [
+      "Dateiverschlüsselung und Limits",
+      "Dateien werden wie Notizen verschlüsselt. Die Grenzen hängen von deinem Server ab."
+    ],
+    "sync": [
+      "Synchronisierung und Geräte",
+      "Synchronisierung zwischen Geräten, Offline-Nutzung und Umgang mit Konflikten."
+    ],
+    "sync/how-it-works": [
+      "So funktioniert die Synchronisierung",
+      "Verschlüsselte Änderungen werden automatisch hoch- und heruntergeladen."
+    ],
+    "sync/multi-device": [
+      "Mehrere Geräte verwenden",
+      "Melde dich auf jedem Gerät mit demselben Konto am selben Server an."
+    ],
+    "sync/conflicts": [
+      "Synchronisierungskonflikte lösen",
+      "Wird eine Notiz an zwei Orten geändert, bleiben beide Versionen erhalten."
+    ],
+    "sync/offline": ["Offline-Nutzung", "Nutze die App ohne Verbindung. Die Synchronisierung wird später fortgesetzt."],
+    "backups": ["Sicherungen und Export", "Exportieren und importieren Sie Daten, um Datenverlust vorzubeugen."],
+    "backups/why-backups": [
+      "Warum Sicherungen wichtig sind",
+      "Die Wiederherstellung ist optional. Sicherungen helfen auch bei Geräteverlust, Löschungen und Ausfällen des Wiederherstellungsspeichers."
+    ],
+    "backups/export-import": [
+      "Daten exportieren und importieren",
+      "Exportiere im nativen Format, verschlüsselt oder entschlüsselt, oder als Markdown. Importiere native Sicherungen."
+    ],
+    "backups/automatic": [
+      "Automatische Sicherungen",
+      "Plane wiederkehrende lokale Sicherungen oder Sicherungen per E-Mail, sofern dein Server das unterstützt."
+    ],
+    "backups/restore": [
+      "Daten aus einer Sicherung wiederherstellen",
+      "Stelle verlorene Daten oder eine gelöschte Notiz wieder her."
+    ],
+    "self-hosting": ["Selbsthosting", "Betreiben Sie Server, Gateway und Datenbank selbst."],
+    "self-hosting/overview": [
+      "Einführung ins Selbsthosting",
+      "Betreibe alle Komponenten selbst. Auch Synchronisierungsmetadaten bleiben auf deiner Infrastruktur."
+    ],
+    "self-hosting/architecture": [
+      "Architektur",
+      "Wie App, Server, Datenbank und Cache unter einem gemeinsamen Web-Ursprung zusammenarbeiten."
+    ],
+    "self-hosting/cookies-auth": [
+      "So funktioniert die Authentifizierung mit Cookies",
+      "Cookies authentifizieren Sitzungen im Browser. Konfiguriere sie für deinen Host."
+    ],
+    "self-hosting/smtp": [
+      "E-Mail-Versand",
+      "Richte geschützte Relay-Profile für Konto-E-Mails, Sicherungen und Erinnerungen ein."
+    ],
+    "self-hosting/updating": [
+      "Ihren Server aktualisieren",
+      "Baue Images neu und erstelle die Container erneut, um Änderungen zu übernehmen."
+    ],
+    "assistant": [
+      "KI-Assistent",
+      "Besprechen und bearbeiten Sie Ihre Notizen. Der Assistent kann vollständig lokal arbeiten."
+    ],
+    "assistant/overview": [
+      "Was der Assistent kann",
+      "Suche, fasse zusammen, erstelle, bearbeite und organisiere Notizen im Chat."
+    ],
+    "assistant/providers": [
+      "Anbieter konfigurieren",
+      "Verwende ein lokales Modell oder einen OpenAI-kompatiblen Endpunkt."
+    ],
+    "assistant/connection": [
+      "Direkte Verbindung oder Server-Proxy",
+      "Greife direkt auf einen Endpunkt zu oder leite Anfragen über den Server mit einem dort gespeicherten Schlüssel weiter."
+    ],
+    "assistant/capabilities": [
+      "Steuern, in die Warteschlange stellen, delegieren und planen",
+      "Steuere den Assistenten während einer Aufgabe, reihe Nachrichten ein und verfolge seine mehrstufige Planung."
+    ],
+    "assistant/retrieval-search": [
+      "Notizsuche mit Assistent und KI",
+      "Die lokale Relevanzsortierung hilft dem Assistenten bei Antworten und kann Suchergebnisse neu ordnen."
+    ],
+    "assistant/privacy": ["Assistent und Datenschutz", "Bei einem lokalen Modell bleiben die Daten auf deinem Gerät."],
+    "collaboration": ["Zusammenarbeit", "Gemeinsame Tresore, Kontakte und gemeinsames Bearbeiten in Echtzeit."],
+    "collaboration/vaults": [
+      "Gemeinsame Tresore",
+      "Teile Notizen mit anderen Personen mit Ende-zu-Ende-Verschlüsselung."
+    ],
+    "collaboration/contacts": ["Kontakte und Vertrauen", "Tausche Identitäten aus und überprüfe sie vor dem Teilen."],
+    "collaboration/realtime": [
+      "Zusammenarbeit in Echtzeit",
+      "Bearbeite Notizen gemeinsam in Echtzeit. Änderungen werden Ende-zu-Ende-verschlüsselt übertragen."
+    ],
+    "automation": [
+      "Automatisierung (MCP)",
+      "Lassen Sie einen KI-Agenten über die MCP-Bridge mit Ihrem Konto arbeiten."
+    ],
+    "automation/mcp-overview": [
+      "Die MCP-Bridge",
+      "Ein Model-Context-Protocol-Server ermöglicht Agenten den Zugriff auf dein Konto."
+    ],
+    "automation/mcp-setup": [
+      "Einen Agenten verbinden",
+      "Verbinde die Bridge mit deinem Server und gib die Zugangsdaten des Kontos an."
+    ],
+    "automation/capabilities": [
+      "Was ein Agent kann",
+      "Lies, suche, erstelle, bearbeite und organisiere Inhalte in deinem Konto."
+    ],
+    "automation/http-api": [
+      "Die HTTP-API",
+      "Dein Server stellt eine dokumentierte HTTP-API für Synchronisierung, Anmeldung und Automatisierung bereit."
+    ],
+    "shortcuts": ["Tastenkürzel", "Arbeiten Sie schneller mit der Tastatur."],
+    "shortcuts/common": [
+      "Häufig verwendete Tastenkürzel",
+      "Häufig genutzte Tastenkürzel. Die vollständige Liste für deine Plattform findest du unter Einstellungen → Tastenkürzel."
+    ],
+    "troubleshooting": ["Fehlerbehebung", "Beheben Sie Anmelde-, Synchronisierungs- und Wiederherstellungsprobleme."],
+    "troubleshooting/cant-sign-in": [
+      "Anmeldung fehlgeschlagen oder Fehler 401",
+      "Wenn wiederholt „Ungültige Anmeldedaten“ erscheint, prüfe die Cookies und dein Passwort."
+    ],
+    "troubleshooting/not-syncing": [
+      "Notizen werden nicht synchronisiert",
+      "Prüfe die Verbindung, die Anmeldung und mögliche Konflikte."
+    ],
+    "troubleshooting/lost-2fa": [
+      "Zugriff auf den zweiten Faktor verloren",
+      "Verwende deinen gespeicherten geheimen Schlüssel, den Sicherungsschlüssel oder einen zuvor eingerichteten E-Mail-Faktor."
+    ],
+    "troubleshooting/reset": ["Lokale Daten löschen", "Lösche als letzten Ausweg die Datenbank auf dem Gerät."]
+  }
+}

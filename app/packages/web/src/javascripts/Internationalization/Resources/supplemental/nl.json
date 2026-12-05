@@ -1984,6 +1984,15 @@
     "linkExpired": "Verlopen"
   },
   "settings": {
+    "documentationOverview": "Overzicht",
+    "documentationIntro": "Bekijk handleidingen over privacy, editors, synchronisatie, back-ups, zelfhosting en meer. Kies een onderwerp of zoek.",
+    "documentationRelated": "Verwante artikelen",
+    "documentationMissingPage": "Dit artikel is niet gevonden.",
+    "documentationSearch": "Zoeken in de documentatie",
+    "documentationSearchResults": "Zoekresultaten voor ‘{{query}}’ ({{count, number}})",
+    "documentationNoResults": "Geen artikelen gevonden. Probeer een andere zoekopdracht.",
+    "documentationContents": "Inhoudsopgave van de documentatie",
+    "documentationBreadcrumb": "Locatie van het artikel",
     "achievementIntro": "Verdien badges door te schrijven, notities te koppelen, instellingen te wijzigen en meer. Je voortgang wordt op dit apparaat opgeslagen.",
     "achievementSummary": "{{unlocked, number}} van {{total, number}} ontgrendeld",
     "achievementTrack": "Prestaties bijhouden",

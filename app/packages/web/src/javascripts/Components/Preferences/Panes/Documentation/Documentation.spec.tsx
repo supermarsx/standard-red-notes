@@ -1,0 +1,136 @@
+/** @jest-environment jsdom */
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { SUPPORTED_LOCALE_CODES } from '@/Internationalization/Locales'
+import Documentation from './Documentation'
+import { DOC_CATEGORIES, DocBlock } from './content'
+
+jest.mock('@/Achievements', () => ({
+  achievements: { markEvent: jest.fn(), increment: jest.fn() },
+  METRICS: { documentationOpened: 'opened', documentationHoursSpent: 'hours' },
+}))
+
+let host: HTMLDivElement
+let root: ReturnType<typeof createRoot>
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  host = document.createElement('div')
+  document.body.appendChild(host)
+  root = createRoot(host)
+  await act(async () => root.render(<Documentation />))
+})
+
+afterEach(async () => {
+  await act(async () => root.unmount())
+  host.remove()
+})
+
+function heading(selector: string) {
+  return host.querySelector(selector)?.textContent
+}
+
+async function clickButton(container: ParentNode, name: string) {
+  const button = Array.from(container.querySelectorAll('button')).find((entry) => entry.textContent === name)
+  expect(button).toBeDefined()
+  await act(async () => button?.click())
+}
+
+function searchInput() {
+  const input = host.querySelector('input')
+  if (!input) {
+    throw new Error('Documentation search input missing')
+  }
+  return input
+}
+
+async function search(value: string) {
+  const input = searchInput()
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+  await act(async () => {
+    setValue?.call(input, value)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+}
+
+it('keeps the active article and related links when changing languages', async () => {
+  await clickButton(host, 'Welcome to Standard Red Notes')
+  expect(heading('article > h2')).toBe('Welcome to Standard Red Notes')
+
+  await act(async () => changeLanguage('pt-PT'))
+  expect(heading('article > h2')).toBe('Boas-vindas ao Standard Red Notes')
+  expect(heading('article h3')).toBe('O que está incluído')
+  expect(host.textContent).toContain('Ficheiros anexos com cifragem de ponta a ponta.')
+
+  const article = host.querySelector('article')
+  if (!article) {
+    throw new Error('Documentation article missing')
+  }
+  await clickButton(article, 'Criar a sua primeira nota')
+  expect(heading('article > h2')).toBe('Criar a sua primeira nota')
+})
+
+it('keeps the query and searches translated titles, summaries and body text', async () => {
+  await search('divulgar')
+  expect(host.textContent).toContain('No matching articles. Try a different search.')
+
+  await act(async () => changeLanguage('pt-PT'))
+  expect(searchInput().getAttribute('aria-label')).toBe('Pesquisar na documentação')
+  expect(searchInput().value).toBe('divulgar')
+  await search('teste as cópias')
+  expect(heading('h2')).toBe('Resultados da pesquisa por «teste as cópias» (1)')
+  expect(host.textContent).toContain('Criar uma conta e iniciar sessão')
+
+  await search('falhas na recuperação')
+  expect(heading('h2')).toBe('Resultados da pesquisa por «falhas na recuperação» (1)')
+  expect(host.textContent).toContain('Porque são importantes as cópias de segurança')
+})
+
+it.each([
+  ['ar', 'الوثائق', 'البدء', 'rtl'],
+  ['ko', '문서', '시작하기', 'ltr'],
+])('uses the localized title, navigation and direction for %s', async (locale, title, firstCategory, direction) => {
+  await act(async () => changeLanguage(locale))
+  expect(heading('h2')).toBe(title)
+  expect(host.textContent).toContain(firstCategory)
+  expect(document.documentElement.dir).toBe(direction)
+})
+
+const localizedCodes = SUPPORTED_LOCALE_CODES.filter((language) => !language.startsWith('en'))
+const metadataIds = DOC_CATEGORIES.flatMap((category) => [category.id, ...category.pages.map((page) => page.id)])
+
+function translatableStrings(block: DocBlock): number {
+  switch (block.type) {
+    case 'heading':
+    case 'paragraph':
+    case 'callout':
+      return 1
+    case 'list':
+    case 'steps':
+      return block.items.length
+    case 'table':
+      return block.rows.length * 2
+    case 'code':
+      return 0
+  }
+}
+
+it.each(localizedCodes)('keeps the translated %s navigation aligned with the canonical documentation', async (code) => {
+  const { default: catalog } = await import(`./translations/${code}.json`)
+  expect(Object.keys(catalog.metadata).sort()).toEqual([...metadataIds].sort())
+  for (const row of Object.values(catalog.metadata) as string[][]) {
+    expect(row).toHaveLength(2)
+    expect(row.every((value) => value.trim().length > 0)).toBe(true)
+  }
+  for (const [id, strings] of Object.entries(catalog.bodies ?? {})) {
+    const page = DOC_CATEGORIES.flatMap((category) => category.pages).find((page) => page.id === id)
+    if (!page) {
+      throw new Error(`Unknown documentation page ${id}`)
+    }
+    expect(strings).toHaveLength(page.blocks.reduce((count, block) => count + translatableStrings(block), 0))
+  }
+})

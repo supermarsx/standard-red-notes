@@ -1984,6 +1984,15 @@
     "linkExpired": "Abgelaufen"
   },
   "settings": {
+    "documentationOverview": "Übersicht",
+    "documentationIntro": "Hier finden Sie Anleitungen zu Datenschutz, Editoren, Synchronisierung, Sicherungen, Selbsthosting und weiteren Themen. Wählen Sie ein Thema oder starten Sie eine Suche.",
+    "documentationRelated": "Verwandte Artikel",
+    "documentationMissingPage": "Dieser Artikel wurde nicht gefunden.",
+    "documentationSearch": "Dokumentation durchsuchen",
+    "documentationSearchResults": "Suchergebnisse für „{{query}}“ ({{count, number}})",
+    "documentationNoResults": "Keine passenden Artikel. Versuchen Sie eine andere Suche.",
+    "documentationContents": "Inhaltsverzeichnis der Dokumentation",
+    "documentationBreadcrumb": "Position des Artikels",
     "achievementIntro": "Verdiene Abzeichen fürs Schreiben, Verknüpfen von Notizen, Ändern der Einstellungen und mehr. Dein Fortschritt wird auf diesem Gerät gespeichert.",
     "achievementSummary": "{{unlocked, number}} von {{total, number}} freigeschaltet",
     "achievementTrack": "Erfolge erfassen",

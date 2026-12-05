@@ -1987,6 +1987,15 @@
     "linkExpired": "期限切れ"
   },
   "settings": {
+    "documentationOverview": "概要",
+    "documentationIntro": "プライバシー、エディター、同期、バックアップ、セルフホスティングなどのガイドを確認できます。トピックを選ぶか、検索してください。",
+    "documentationRelated": "関連記事",
+    "documentationMissingPage": "この記事は見つかりませんでした。",
+    "documentationSearch": "ドキュメントを検索",
+    "documentationSearchResults": "「{{query}}」の検索結果（{{count, number}}件）",
+    "documentationNoResults": "該当する記事がありません。別の語句で検索してください。",
+    "documentationContents": "ドキュメントの目次",
+    "documentationBreadcrumb": "記事の位置",
     "achievementIntro": "ノートの作成やリンク、設定の変更などでバッジを獲得できます。進捗はこのデバイスに保存されます。",
     "achievementSummary": "{{total, number}} 件中 {{unlocked, number}} 件解除済み",
     "achievementTrack": "実績を記録",

@@ -1,0 +1,243 @@
+{
+  "metadata": {
+    "getting-started": ["Primeiros passos", "As primeiras notas, a interface e como as contas funcionam."],
+    "getting-started/welcome": [
+      "Boas-vindas ao Standard Red Notes",
+      "Aplicativo de notas privadas com criptografia de ponta a ponta. Todos os recursos estão disponíveis gratuitamente."
+    ],
+    "getting-started/create-first-note": [
+      "Como criar sua primeira nota",
+      "Crie uma nota, dê um título a ela e escolha o editor adequado."
+    ],
+    "getting-started/interface-tour": [
+      "A interface",
+      "Como os painéis de navegação, lista de notas e editor funcionam juntos."
+    ],
+    "getting-started/no-account": [
+      "Como usar o aplicativo sem uma conta",
+      "Trabalhe localmente e sem conexão com a internet. Não é preciso criar uma conta."
+    ],
+    "getting-started/account-setup": [
+      "Como criar uma conta e entrar",
+      "Cadastre-se, escolha uma senha forte e entre em cada dispositivo."
+    ],
+    "encryption": ["Privacidade e criptografia", "Saiba como a criptografia de ponta a ponta protege suas notas."],
+    "encryption/how-it-works": [
+      "Como funciona a criptografia de ponta a ponta",
+      "As notas são criptografadas no seu dispositivo. O servidor guarda apenas os dados criptografados."
+    ],
+    "encryption/your-password": [
+      "Sua senha e sua chave",
+      "A senha é usada para gerar as chaves da conta. A recuperação opcional precisa ser ativada com antecedência."
+    ],
+    "encryption/what-server-sees": [
+      "O que o servidor pode ver",
+      "O servidor guarda os dados criptografados e os metadados de sincronização. O conteúdo das notas não fica acessível ao servidor."
+    ],
+    "encryption/encrypted-vs-decrypted": [
+      "Dados criptografados e descriptografados",
+      "A diferença é especialmente importante ao exportar ou mover dados."
+    ],
+    "security": [
+      "Conta e segurança",
+      "Senhas, recuperação opcional de conta, autenticação de dois fatores, sessões e proteção de notas."
+    ],
+    "security/two-factor": [
+      "Autenticação de dois fatores com aplicativo autenticador",
+      "Adicione um aplicativo autenticador TOTP como segundo fator de login."
+    ],
+    "security/magic-link": [
+      "Autenticação de dois fatores por e-mail",
+      "Use um código de uso único enviado por e-mail como segundo fator."
+    ],
+    "security/sessions": [
+      "Como gerenciar sessões e dispositivos",
+      "Veja em quais dispositivos você está conectado e revogue o acesso remotamente."
+    ],
+    "security/change-password": [
+      "Como alterar sua senha",
+      "Altere sua senha com segurança sem perder o acesso às notas."
+    ],
+    "security/account-recovery": [
+      "Recuperação opcional da conta",
+      "Ative a recuperação antes de perder a senha e proteja o código gerado separadamente."
+    ],
+    "security/protected-notes": [
+      "Notas protegidas e bloqueio do aplicativo",
+      "Exija autenticação para visualizar notas confidenciais ou abrir o aplicativo."
+    ],
+    "editors": ["Notas e editores", "Conheça os tipos de nota e saiba quando usar cada editor."],
+    "editors/note-types": ["Visão geral dos tipos de nota", "Escolha o editor mais adequado ao conteúdo de cada nota."],
+    "editors/super": [
+      "Editor de blocos Super",
+      "Um editor flexível de blocos com comandos de barra, tabelas e diagramas."
+    ],
+    "editors/markdown": [
+      "Editores Markdown",
+      "Escreva em Markdown e abra a prévia ao lado do texto ou alterne entre os dois."
+    ],
+    "editors/code": ["Editor de código", "Realce de sintaxe para trechos de código e arquivos de configuração."],
+    "editors/spreadsheet": ["Planilha", "Um editor em grade para dados tabulares e cálculos simples."],
+    "editors/mermaid": [
+      "Diagramas com Mermaid",
+      "Descreva fluxogramas, diagramas de sequência e outros diagramas em texto."
+    ],
+    "editors/checklists": [
+      "Listas de verificação e tarefas",
+      "Acompanhe tarefas marcando itens como concluídos dentro das notas."
+    ],
+    "organization": [
+      "Organização de notas",
+      "Etiquetas, pastas aninhadas, visualizações inteligentes, fixação e pesquisa."
+    ],
+    "organization/tags": [
+      "Etiquetas e pastas aninhadas",
+      "Agrupe notas com etiquetas e aninhe as etiquetas para criar uma hierarquia de pastas."
+    ],
+    "organization/smart-views": [
+      "Visualizações inteligentes",
+      "Filtros salvos que reúnem automaticamente as notas correspondentes."
+    ],
+    "organization/pinning": [
+      "Como fixar, favoritar, arquivar e mover para a lixeira",
+      "Mantenha as notas importantes no topo e organize as demais."
+    ],
+    "organization/search": ["Como pesquisar notas", "Encontre notas rapidamente pelo título e pelo conteúdo."],
+    "organization/note-options": [
+      "Opções da nota",
+      "Ações por nota: mudar o tipo, fixar, proteger, visualizar e muito mais."
+    ],
+    "files": ["Arquivos e anexos", "Anexe e gerencie arquivos criptografados de ponta a ponta."],
+    "files/uploading": ["Como enviar e anexar arquivos", "Anexe arquivos às notas ou mantenha-os na seção Arquivos."],
+    "files/encryption": [
+      "Criptografia e limites de arquivos",
+      "Os arquivos são criptografados assim como as notas. Os limites dependem do servidor."
+    ],
+    "sync": [
+      "Sincronização e dispositivos",
+      "Como a sincronização funciona entre dispositivos, offline e em caso de conflito."
+    ],
+    "sync/how-it-works": [
+      "Como a sincronização funciona",
+      "As alterações criptografadas são enviadas e baixadas automaticamente."
+    ],
+    "sync/multi-device": [
+      "Como usar vários dispositivos",
+      "Entre em cada dispositivo com a mesma conta e no mesmo servidor."
+    ],
+    "sync/conflicts": [
+      "Como resolver conflitos de sincronização",
+      "Se uma nota for alterada em dois lugares, as duas versões são mantidas."
+    ],
+    "sync/offline": ["Uso offline", "Trabalhe sem conexão. A sincronização é retomada quando a conexão volta."],
+    "backups": ["Backups e exportação", "Exporte e importe seus dados para evitar perdas."],
+    "backups/why-backups": [
+      "Por que os backups são importantes",
+      "A recuperação é opcional. Backups também ajudam em caso de perda do dispositivo, exclusão de dados ou falha no armazenamento da chave de recuperação."
+    ],
+    "backups/export-import": [
+      "Como exportar e importar dados",
+      "Exporte dados no formato nativo (criptografado ou descriptografado) ou em Markdown. Importe backups nativos."
+    ],
+    "backups/automatic": [
+      "Backups automáticos",
+      "Agende backups locais recorrentes ou o envio por e-mail, quando houver suporte."
+    ],
+    "backups/restore": ["Como restaurar um backup", "Restaure dados perdidos ou recupere uma nota excluída."],
+    "self-hosting": ["Hospedagem própria", "Gerencie seu servidor, gateway e banco de dados."],
+    "self-hosting/overview": [
+      "Visão geral da hospedagem própria",
+      "Gerencie toda a infraestrutura. Até os metadados de sincronização ficam sob seu controle."
+    ],
+    "self-hosting/architecture": [
+      "Arquitetura",
+      "Como o aplicativo, o servidor, o banco de dados e o cache funcionam juntos em uma única origem."
+    ],
+    "self-hosting/cookies-auth": [
+      "Como funciona a autenticação por cookies",
+      "As sessões do navegador usam cookies para autenticação. Configure-os para seu host."
+    ],
+    "self-hosting/smtp": [
+      "Envio de e-mail",
+      "Configure perfis protegidos de retransmissão para e-mails da conta, backups e lembretes."
+    ],
+    "self-hosting/updating": [
+      "Como atualizar seu servidor",
+      "Recompile e recrie os contêineres para aplicar as alterações."
+    ],
+    "assistant": [
+      "Assistente de IA",
+      "Converse sobre suas notas e execute ações. O assistente pode funcionar inteiramente no dispositivo."
+    ],
+    "assistant/overview": [
+      "O que o assistente pode fazer",
+      "Pesquise, resuma, crie, edite e organize notas pelo chat."
+    ],
+    "assistant/providers": [
+      "Como configurar provedores",
+      "Use um modelo local ou qualquer API compatível com a OpenAI."
+    ],
+    "assistant/connection": [
+      "Conexão direta ou por proxy do servidor",
+      "Conecte-se diretamente à API ou use o servidor como intermediário, com uma chave armazenada nele."
+    ],
+    "assistant/capabilities": [
+      "Orientar, enfileirar, delegar e planejar",
+      "Oriente o assistente durante a tarefa, coloque mensagens na fila e acompanhe o planejamento de trabalhos com várias etapas."
+    ],
+    "assistant/retrieval-search": [
+      "Busca de notas pelo assistente e pesquisa com IA",
+      "A classificação local por relevância ajuda o assistente a responder perguntas e pode reordenar os resultados da busca."
+    ],
+    "assistant/privacy": ["Assistente e privacidade", "Com um modelo local, os dados permanecem no dispositivo."],
+    "collaboration": ["Colaboração", "Cofres compartilhados, contatos e edição em tempo real."],
+    "collaboration/vaults": [
+      "Cofres compartilhados",
+      "Compartilhe um conjunto de notas com outras pessoas usando criptografia de ponta a ponta."
+    ],
+    "collaboration/contacts": ["Contatos e confiança", "Troque e verifique as identidades antes de compartilhar."],
+    "collaboration/realtime": [
+      "Colaboração em tempo real",
+      "Edite notas em conjunto em tempo real. As alterações são transmitidas com criptografia de ponta a ponta."
+    ],
+    "automation": ["Automação (MCP)", "Permita que um agente de IA trabalhe com sua conta pela ponte MCP."],
+    "automation/mcp-overview": [
+      "A ponte MCP",
+      "Um servidor do Model Context Protocol que dá aos agentes acesso à sua conta."
+    ],
+    "automation/mcp-setup": [
+      "Como conectar um agente",
+      "Aponte a ponte para seu servidor e forneça os dados de acesso à conta."
+    ],
+    "automation/capabilities": [
+      "O que um agente pode fazer",
+      "Um agente pode ler, pesquisar, criar, editar e organizar dados na sua conta."
+    ],
+    "automation/http-api": [
+      "A API HTTP",
+      "Seu servidor oferece uma API HTTP documentada para sincronização, autenticação e automação."
+    ],
+    "shortcuts": ["Atalhos de teclado", "Trabalhe com mais rapidez usando o teclado."],
+    "shortcuts/common": [
+      "Atalhos comuns",
+      "Atalhos usados com frequência. Consulte Preferências → Atalhos para ver a lista completa da sua plataforma."
+    ],
+    "troubleshooting": ["Solução de problemas", "Resolva problemas de acesso, sincronização e recuperação."],
+    "troubleshooting/cant-sign-in": [
+      "Falha ao entrar ou erro 401",
+      "A mensagem repetida de credenciais inválidas geralmente indica um problema com os cookies ou a senha."
+    ],
+    "troubleshooting/not-syncing": [
+      "As notas não estão sincronizando",
+      "Verifique a conexão, o login e possíveis conflitos de sincronização."
+    ],
+    "troubleshooting/lost-2fa": [
+      "Perda de acesso ao segundo fator",
+      "Use o segredo ou a chave de backup que você salvou, ou um fator por e-mail configurado anteriormente."
+    ],
+    "troubleshooting/reset": [
+      "Como limpar os dados locais",
+      "Último recurso que apaga o banco de dados do dispositivo."
+    ]
+  }
+}

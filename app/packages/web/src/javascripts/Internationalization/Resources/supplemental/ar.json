@@ -2043,6 +2043,15 @@
     "linkExpired": "منتهي الصلاحية"
   },
   "settings": {
+    "documentationOverview": "نظرة عامة",
+    "documentationIntro": "اطّلع على أدلة الخصوصية والمحرّرات والمزامنة والنسخ الاحتياطي والاستضافة الذاتية وغيرها. اختر موضوعًا أو ابحث عنه.",
+    "documentationRelated": "مقالات ذات صلة",
+    "documentationMissingPage": "تعذّر العثور على هذه المقالة.",
+    "documentationSearch": "البحث في الوثائق",
+    "documentationSearchResults": "نتائج البحث عن «{{query}}» ({{count, number}})",
+    "documentationNoResults": "لا توجد مقالات مطابقة. جرّب عبارة بحث أخرى.",
+    "documentationContents": "محتويات الوثائق",
+    "documentationBreadcrumb": "موقع المقالة",
     "achievementIntro": "اكسب شارات بالكتابة وربط الملاحظات وتغيير الإعدادات وغير ذلك. يُحفظ تقدمك على هذا الجهاز.",
     "achievementSummary": "تم فتح {{unlocked, number}} من أصل {{total, number}}",
     "achievementTrack": "تتبّع الإنجازات",

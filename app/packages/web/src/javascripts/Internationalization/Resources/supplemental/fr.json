@@ -2000,6 +2000,15 @@
     "linkExpired": "Expiré"
   },
   "settings": {
+    "documentationOverview": "Vue d’ensemble",
+    "documentationIntro": "Consultez les guides sur la confidentialité, les éditeurs, la synchronisation, les sauvegardes, l’auto-hébergement et plus encore. Choisissez un sujet ou lancez une recherche.",
+    "documentationRelated": "Articles connexes",
+    "documentationMissingPage": "Cet article est introuvable.",
+    "documentationSearch": "Rechercher dans la documentation",
+    "documentationSearchResults": "Résultats de recherche pour « {{query}} » ({{count, number}})",
+    "documentationNoResults": "Aucun article trouvé. Essayez une autre recherche.",
+    "documentationContents": "Sommaire de la documentation",
+    "documentationBreadcrumb": "Emplacement de l’article",
     "achievementIntro": "Gagnez des badges en écrivant, en liant des notes, en modifiant les réglages et plus encore. Votre progression est enregistrée sur cet appareil.",
     "achievementSummary": "{{unlocked, number}} sur {{total, number}} débloqués",
     "achievementTrack": "Suivre les succès",

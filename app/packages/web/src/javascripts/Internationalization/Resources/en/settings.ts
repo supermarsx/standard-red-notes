@@ -6,6 +6,7 @@
  */
 import appUpdateNotice from './appUpdateNotice'
 import achievementSettings from './achievementSettings'
+import documentationChrome from './documentationChrome'
 import caldavDueDates from './caldavDueDates'
 import syncExtras from './syncExtras'
 import generalExtras from './generalExtras'
@@ -304,6 +305,7 @@ const settings = {
   searchIndexing: 'Search & Indexing',
   achievements: 'Achievements',
   ...achievementSettings,
+  ...documentationChrome,
   storage: 'Storage',
   inviteFriends: 'Invite friends',
   preferencesHeader: 'Your preferences for Standard Red Notes',

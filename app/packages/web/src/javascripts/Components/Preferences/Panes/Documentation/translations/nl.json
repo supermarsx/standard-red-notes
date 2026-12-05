@@ -1,0 +1,234 @@
+{
+  "metadata": {
+    "getting-started": ["Aan de slag", "Je eerste notities, de interface en hoe accounts werken."],
+    "getting-started/welcome": [
+      "Welkom bij Standard Red Notes",
+      "Een privé-app voor notities met eind-tot-eindversleuteling en alle functies gratis beschikbaar."
+    ],
+    "getting-started/create-first-note": [
+      "Je eerste notitie maken",
+      "Maak een notitie, geef die een titel en kies de passende editor."
+    ],
+    "getting-started/interface-tour": [
+      "De interface",
+      "Hoe de navigatie, de notitielijst en het bewerkingspaneel samenwerken."
+    ],
+    "getting-started/no-account": [
+      "De app zonder account gebruiken",
+      "Gebruik alle lokale functies offline en zonder registratie."
+    ],
+    "getting-started/account-setup": [
+      "Een account maken en aanmelden",
+      "Registreer je, kies een sterk wachtwoord en meld je aan op elk apparaat."
+    ],
+    "encryption": ["Privacy en versleuteling", "Lees hoe end-to-endversleuteling je notities beschermt."],
+    "encryption/how-it-works": [
+      "Hoe end-to-endversleuteling werkt",
+      "Notities worden versleuteld op je apparaat. De server bewaart alleen versleutelde gegevens."
+    ],
+    "encryption/your-password": [
+      "Je wachtwoord en sleutel",
+      "Je wachtwoord dient om de accountsleutels af te leiden. Schakel optioneel herstel vooraf in."
+    ],
+    "encryption/what-server-sees": [
+      "Welke gegevens de server kan zien",
+      "De server bewaart versleutelde gegevens en synchronisatiemetadata. De inhoud van je notities blijft onleesbaar."
+    ],
+    "encryption/encrypted-vs-decrypted": [
+      "Versleutelde en ontsleutelde gegevens",
+      "Het verschil is vooral belangrijk wanneer je gegevens exporteert of verplaatst."
+    ],
+    "security": [
+      "Account en beveiliging",
+      "Wachtwoorden, optioneel accountherstel, tweefactorauthenticatie, sessies en notitiebeveiliging."
+    ],
+    "security/two-factor": [
+      "Tweefactorauthenticatie met een authenticator-app",
+      "Voeg een TOTP-authenticator-app toe als tweede factor bij het aanmelden."
+    ],
+    "security/magic-link": [
+      "Tweefactorauthenticatie per e-mail",
+      "Gebruik een eenmalige code per e-mail als tweede factor."
+    ],
+    "security/sessions": [
+      "Sessies en apparaten beheren",
+      "Bekijk waar je bent aangemeld en trek op afstand de toegang in."
+    ],
+    "security/change-password": [
+      "Je wachtwoord wijzigen",
+      "Wijzig je wachtwoord veilig met behoud van toegang tot je notities."
+    ],
+    "security/account-recovery": [
+      "Optioneel accountherstel",
+      "Schakel herstel in voordat je je wachtwoord kwijtraakt en bewaar de apart gegenereerde herstelcode veilig."
+    ],
+    "security/protected-notes": [
+      "Beveiligde notities en appvergrendeling",
+      "Verplicht authenticatie voor gevoelige notities of bij het openen van de app."
+    ],
+    "editors": ["Notities en editors", "Alle notitietypen en wanneer je elke editor gebruikt."],
+    "editors/note-types": [
+      "Overzicht van notitietypen",
+      "Wissel van editor om aan te sluiten bij de inhoud van een notitie."
+    ],
+    "editors/super": [
+      "De Super-blokeditor",
+      "Een flexibele blokeditor met schuine-streepcommando’s, tabellen en diagrammen."
+    ],
+    "editors/markdown": [
+      "Markdown-editors",
+      "Schrijf in Markdown en zet de voorvertoning naast de tekst of wissel tussen beide."
+    ],
+    "editors/code": ["Code-editor", "Syntaxismarkering voor codefragmenten en configuratiebestanden."],
+    "editors/spreadsheet": ["Spreadsheet", "Een rastereditor voor tabelgegevens en eenvoudige berekeningen."],
+    "editors/mermaid": [
+      "Diagrammen met Mermaid",
+      "Beschrijf stroomdiagrammen, sequentiediagrammen en andere schema’s in tekst."
+    ],
+    "editors/checklists": ["Checklists en taken", "Houd taken bij met afvinkbare items in notities."],
+    "organization": ["Notities ordenen", "Labels, geneste mappen, slimme weergaven, vastzetten en zoeken."],
+    "organization/tags": [
+      "Labels en geneste mappen",
+      "Groepeer notities met tags en nestel tags om een hiërarchie te maken."
+    ],
+    "organization/smart-views": [
+      "Slimme weergaven",
+      "Sla filters op die automatisch overeenkomende notities verzamelen."
+    ],
+    "organization/pinning": [
+      "Vastzetten, markeren als favoriet, archiveren en naar de prullenbak verplaatsen",
+      "Zet belangrijke notities bovenaan vast en ruim de rest op."
+    ],
+    "organization/search": ["Notities zoeken", "Vind notities snel op basis van titel of inhoud."],
+    "organization/note-options": [
+      "Notitieopties",
+      "Acties per notitie: type kiezen, vastzetten, beveiligen, voorvertoning bekijken en meer."
+    ],
+    "files": ["Bestanden en bijlagen", "Voeg end-to-endversleutelde bestanden toe en beheer ze."],
+    "files/uploading": [
+      "Bestanden uploaden en toevoegen",
+      "Voeg bestanden toe aan notities of bewaar ze in de bestandsweergave."
+    ],
+    "files/encryption": [
+      "Bestandsversleuteling en limieten",
+      "Bestanden worden net als notities versleuteld. De limieten hangen af van je server."
+    ],
+    "sync": ["Synchronisatie en apparaten", "Synchronisatie tussen apparaten, offline gebruik en conflicten."],
+    "sync/how-it-works": [
+      "Hoe synchronisatie werkt",
+      "Versleutelde wijzigingen worden automatisch geüpload en gedownload."
+    ],
+    "sync/multi-device": [
+      "Meerdere apparaten gebruiken",
+      "Meld je op elk apparaat aan met hetzelfde account op dezelfde server."
+    ],
+    "sync/conflicts": [
+      "Synchronisatieconflicten oplossen",
+      "Als dezelfde notitie op twee plaatsen verandert, blijven beide versies bewaard."
+    ],
+    "sync/offline": ["Offline gebruik", "Gebruik de app zonder verbinding. Synchronisatie wordt later hervat."],
+    "backups": ["Back-ups en exporteren", "Exporteer en importeer gegevens om verlies te voorkomen."],
+    "backups/why-backups": [
+      "Waarom back-ups belangrijk zijn",
+      "Herstel is optioneel. Back-ups helpen ook bij verlies van een apparaat, verwijderingen en problemen met de herstelopslag."
+    ],
+    "backups/export-import": [
+      "Gegevens exporteren en importeren",
+      "Exporteer in de eigen indeling, versleuteld of ontsleuteld, of als Markdown. Importeer back-ups in de eigen indeling."
+    ],
+    "backups/automatic": [
+      "Automatische back-ups",
+      "Plan terugkerende lokale back-ups of back-ups per e-mail als je installatie dit ondersteunt."
+    ],
+    "backups/restore": [
+      "Gegevens herstellen uit een back-up",
+      "Herstel verloren gegevens of zet een verwijderde notitie terug."
+    ],
+    "self-hosting": ["Zelfhosting", "Beheer je eigen server, gateway en database."],
+    "self-hosting/overview": [
+      "Inleiding tot zelfhosting",
+      "Beheer alle onderdelen zelf. Ook synchronisatiemetadata blijven op je eigen infrastructuur."
+    ],
+    "self-hosting/architecture": [
+      "Architectuur",
+      "Hoe app, server, database en cache onder één oorsprong samenwerken."
+    ],
+    "self-hosting/cookies-auth": [
+      "Hoe verificatie met cookies werkt",
+      "Browsersessies worden geauthenticeerd met cookies. Configureer ze voor je host."
+    ],
+    "self-hosting/smtp": [
+      "E-mailbezorging",
+      "Stel beveiligde doorstuurprofielen in voor accountmails, back-ups en herinneringen."
+    ],
+    "self-hosting/updating": [
+      "Je server bijwerken",
+      "Bouw de images opnieuw en maak de containers opnieuw aan om wijzigingen toe te passen."
+    ],
+    "assistant": ["AI-assistent", "Bespreek je notities en voer acties uit. De assistent kan geheel lokaal werken."],
+    "assistant/overview": [
+      "Wat de assistent kan doen",
+      "Zoek, vat samen, maak, bewerk en organiseer notities vanuit de chat."
+    ],
+    "assistant/providers": [
+      "Providers instellen",
+      "Gebruik een lokaal model of een eindpunt dat compatibel is met OpenAI."
+    ],
+    "assistant/connection": [
+      "Directe verbinding of serverproxy",
+      "Maak rechtstreeks verbinding met een eindpunt of gebruik de server met een sleutel die daar wordt bewaard."
+    ],
+    "assistant/capabilities": [
+      "Bijsturen, in de wachtrij zetten, delegeren en plannen",
+      "Stuur de assistent bij tijdens een taak, zet berichten in de wachtrij en volg zijn planning."
+    ],
+    "assistant/retrieval-search": [
+      "Notities zoeken met de assistent en AI",
+      "Lokale rangschikking op relevantie helpt bij het beantwoorden van vragen en kan zoekresultaten herschikken."
+    ],
+    "assistant/privacy": ["Assistent en privacy", "Met een lokaal model blijven de gegevens op je apparaat."],
+    "collaboration": ["Samenwerken", "Gedeelde kluizen, contacten en gezamenlijk bewerken in realtime."],
+    "collaboration/vaults": ["Gedeelde kluizen", "Deel notities met anderen via eind-tot-eindversleuteling."],
+    "collaboration/contacts": [
+      "Contacten en vertrouwen",
+      "Wissel identiteiten uit en verifieer ze voordat je iets deelt."
+    ],
+    "collaboration/realtime": [
+      "Samenwerken in realtime",
+      "Bewerk notities samen in realtime. Wijzigingen worden eind-tot-eindversleuteld doorgestuurd."
+    ],
+    "automation": ["Automatisering (MCP)", "Laat een AI-agent via de MCP-bridge met je account werken."],
+    "automation/mcp-overview": [
+      "De MCP-bridge",
+      "Een Model Context Protocol-server geeft agents toegang tot je account."
+    ],
+    "automation/mcp-setup": ["Een agent verbinden", "Verbind de bridge met je server en voer je accountgegevens in."],
+    "automation/capabilities": [
+      "Wat een agent kan doen",
+      "Lees, zoek, maak, bewerk en organiseer inhoud in je account."
+    ],
+    "automation/http-api": [
+      "De HTTP-API",
+      "Je server biedt een gedocumenteerde HTTP-API voor synchronisatie, authenticatie en automatisering."
+    ],
+    "shortcuts": ["Sneltoetsen", "Werk sneller met het toetsenbord."],
+    "shortcuts/common": [
+      "Veelgebruikte sneltoetsen",
+      "Bekijk veelgebruikte sneltoetsen en open Voorkeuren → Sneltoetsen voor de volledige lijst voor jouw platform."
+    ],
+    "troubleshooting": ["Problemen oplossen", "Los problemen met aanmelden, synchroniseren en herstel op."],
+    "troubleshooting/cant-sign-in": [
+      "Aanmelden lukt niet of fout 401",
+      "Krijg je steeds de melding ‘Ongeldige aanmeldgegevens’, controleer dan je cookies en wachtwoord."
+    ],
+    "troubleshooting/not-syncing": [
+      "Notities worden niet gesynchroniseerd",
+      "Controleer de verbinding, je aanmelding en eventuele conflicten."
+    ],
+    "troubleshooting/lost-2fa": [
+      "Toegang tot de tweede factor verloren",
+      "Gebruik de opgeslagen geheime sleutel of reservesleutel, of de eerder ingestelde e-mailfactor."
+    ],
+    "troubleshooting/reset": ["Lokale gegevens wissen", "Wis als laatste redmiddel de database op dit apparaat."]
+  }
+}

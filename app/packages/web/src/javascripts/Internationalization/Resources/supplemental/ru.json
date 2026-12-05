@@ -2570,6 +2570,15 @@
     "linkExpired": "Истекла"
   },
   "settings": {
+    "documentationOverview": "Обзор",
+    "documentationIntro": "Здесь собраны руководства по конфиденциальности, редакторам, синхронизации, резервному копированию, самостоятельному размещению и другим темам. Выберите тему или воспользуйтесь поиском.",
+    "documentationRelated": "Связанные статьи",
+    "documentationMissingPage": "Эта статья не найдена.",
+    "documentationSearch": "Поиск в документации",
+    "documentationSearchResults": "Результаты поиска по запросу «{{query}}» ({{count, number}})",
+    "documentationNoResults": "Подходящих статей нет. Попробуйте другой запрос.",
+    "documentationContents": "Содержание документации",
+    "documentationBreadcrumb": "Расположение статьи",
     "achievementIntro": "Получайте значки за создание заметок, добавление ссылок, изменение настроек и другие действия. Прогресс хранится на этом устройстве.",
     "achievementSummary": "Разблокировано {{unlocked, number}} из {{total, number}}",
     "achievementTrack": "Отслеживать достижения",

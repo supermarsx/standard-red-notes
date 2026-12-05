@@ -1705,15 +1705,13 @@ export const DOC_CATEGORIES: DocCategory[] = [
   },
 ]
 
-const PAGE_INDEX: Map<string, { page: DocPage; category: DocCategory }> = new Map()
-for (const category of DOC_CATEGORIES) {
-  for (const page of category.pages) {
-    PAGE_INDEX.set(page.id, { page, category })
+export function getPage(id: string, categories: DocCategory[]): DocSearchResult | undefined {
+  for (const category of categories) {
+    const page = category.pages.find((entry) => entry.id === id)
+    if (page) {
+      return { page, category }
+    }
   }
-}
-
-export function getPage(id: string): { page: DocPage; category: DocCategory } | undefined {
-  return PAGE_INDEX.get(id)
 }
 
 function blockText(block: DocBlock): string {
@@ -1734,22 +1732,19 @@ function blockText(block: DocBlock): string {
 
 export type DocSearchResult = { page: DocPage; category: DocCategory }
 
-export function searchDocs(query: string): DocSearchResult[] {
-  const terms = query
-    .toLowerCase()
-    .split(/\s+/)
-    .map((term) => term.trim())
-    .filter(Boolean)
+export function searchDocs(query: string, categories: DocCategory[], language: string): DocSearchResult[] {
+  const normalize = (value: string) => value.normalize().toLocaleLowerCase(language)
+  const terms = normalize(query).trim().split(/\s+/).filter(Boolean)
   if (terms.length === 0) {
     return []
   }
 
   const results: Array<{ entry: DocSearchResult; score: number }> = []
-  for (const category of DOC_CATEGORIES) {
+  for (const category of categories) {
     for (const page of category.pages) {
-      const title = page.title.toLowerCase()
-      const summary = page.summary.toLowerCase()
-      const body = page.blocks.map(blockText).join(' ').toLowerCase()
+      const title = normalize(page.title)
+      const summary = normalize(page.summary)
+      const body = normalize(page.blocks.map(blockText).join(' '))
       let score = 0
       let matchedAll = true
       for (const term of terms) {
