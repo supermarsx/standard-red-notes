@@ -43,7 +43,9 @@ it('relabels the active study session and saved preview without changing the dec
       root.render(
         <>
           <FlashcardsEditor application={{} as never} controller={controller as never} />
-          <ListItemNotePreviewText hidePreview={false} item={item as never} />
+          <div data-preview>
+            <ListItemNotePreviewText hidePreview={false} item={item as never} />
+          </div>
         </>,
       ),
     )
@@ -52,7 +54,7 @@ it('relabels the active study session and saved preview without changing the dec
     expect(container.textContent).toContain('My answer')
     await act(() => changeLanguage('pt-PT'))
     expect(container.textContent).toContain('My answer')
-    expect(container.textContent).toContain('Cartões: 1 · Sabidos: 0')
+    expect(container.querySelector('[data-preview]')?.textContent).toBe('Cartões: 1 · Dominados: 0')
     expect(save).not.toHaveBeenCalled()
     expect(parseFlashcardsDocument(initializeFlashcardsNoteText()).document.cards[0].front).toBe('Frente do cartão')
     await click('Sabia')
