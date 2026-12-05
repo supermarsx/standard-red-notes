@@ -34,6 +34,7 @@
  * assertions fail if a trigger is not wired to open it (the false-green guard:
  * dropping any trigger's onClick leaves the sentinel absent → RED).
  */
+import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import type { TypographyProfile } from '@standardnotes/models'
@@ -104,7 +105,9 @@ const EXPECTED_ACTION_LABELS = ['Edit styles…', 'Rename', 'Set default', 'Dupl
 let container: HTMLElement
 let root: Root
 
-beforeEach(() => {
+beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)

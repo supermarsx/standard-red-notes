@@ -4,6 +4,7 @@ import achievementCatalog from './pt-PT/achievementCatalog'
 import survivorSwitchDetails from './pt-PT/survivorSwitchDetails'
 import documentationChrome from './pt-PT/documentationChrome'
 import type { LocaleResource } from './en'
+import styleProfileTransfer from './pt-PT/styleProfileTransfer'
 import appUpdateNotice from './pt-PT/appUpdateNotice'
 import notesAndFolders from './pt-PT/notesAndFolders'
 import audioRecorder from './pt-PT/audioRecorder'
@@ -216,6 +217,7 @@ const ptPT: LocaleResource = {
     labs: 'Laboratórios',
   },
   settings: {
+    ...styleProfileTransfer,
     ...achievementSettings,
     ...achievementCatalog,
     ...documentationChrome,

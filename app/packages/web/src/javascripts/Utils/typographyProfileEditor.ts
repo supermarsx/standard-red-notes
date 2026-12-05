@@ -258,12 +258,13 @@ export const createProfile = (
 export const duplicateProfile = (
   profiles: TypographyProfile[] | undefined,
   profileId: string,
+  name?: string,
 ): { profiles: TypographyProfile[]; created: TypographyProfile } => {
   const list = ensureProfiles(profiles)
   const source = list.find((p) => p.id === profileId) ?? DEFAULT_TYPOGRAPHY_PROFILE
   const created: TypographyProfile = {
     id: newProfileId(),
-    name: uniqueProfileName(list, `${source.name} copy`),
+    name: uniqueProfileName(list, name ?? `${source.name} copy`),
     isDefault: false,
     schemaVersion: TYPOGRAPHY_PROFILE_SCHEMA_VERSION,
     blocks: cloneBlocks(source.blocks),

@@ -18,6 +18,8 @@
  * for `setPreference`; `onExportDownload` gets the serialised bytes + filename), so
  * it can be render-tested end-to-end without an app context.
  */
+import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { FunctionComponent, ReactNode, useMemo, useState } from 'react'
 import type { TypographyProfile } from '@standardnotes/models'
 import { classNames } from '@standardnotes/snjs'
@@ -34,6 +36,7 @@ import {
   serializeProfilesForExport,
   type ImportedProfileResult,
   type ParseImportedBundleResult,
+  type TransferParseError,
   type ProfileBlockSelection,
   type SerializedExport,
 } from '@/Utils/typographyProfileImportExport'
@@ -60,37 +63,41 @@ type ProfileTransferWizardProps = {
 type ParsedBundle = Extract<ParseImportedBundleResult, { ok: true }>
 
 const STEP_LABELS: Record<ProfileTransferWizardMode, [string, string, string]> = {
-  import: ['Source', 'Preview & select', 'Confirm'],
-  export: ['Select', 'Preview', 'Export'],
+  import: ['files:fileAriaLabel', 'profileTransferPreviewSelect', 'common:confirm'],
+  export: ['profileTransferSelect', 'customThemePreview', 'common:export'],
 }
 
 /* --------------------------------------------------------------------- stepper */
 
-const Stepper: FunctionComponent<{ labels: readonly string[]; current: number }> = ({ labels, current }) => (
-  <ol className="border-border flex flex-wrap items-center gap-x-2 gap-y-1 border-b px-4 py-3">
-    {labels.map((label, index) => {
-      const state = index === current ? 'current' : index < current ? 'done' : 'upcoming'
-      return (
-        <li key={label} className="flex items-center gap-2" aria-current={state === 'current' ? 'step' : undefined}>
-          <span
-            className={classNames(
-              'flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold',
-              state === 'current' && 'bg-info text-info-contrast',
-              state === 'done' && 'bg-success text-success-contrast',
-              state === 'upcoming' && 'bg-passive-3 text-passive-0',
-            )}
-          >
-            {state === 'done' ? <Icon type="check" size="small" /> : index + 1}
-          </span>
-          <span className={classNames('text-sm', state === 'current' ? 'text-text font-semibold' : 'text-passive-1')}>
-            {label}
-          </span>
-          {index < labels.length - 1 && <span className="text-passive-2 mx-1">›</span>}
-        </li>
-      )
-    })}
-  </ol>
-)
+const Stepper: FunctionComponent<{ labels: readonly string[]; current: number }> = ({ labels, current }) => {
+  const { t, i18n } = useTranslation('settings')
+  const numbers = new Intl.NumberFormat(i18n.resolvedLanguage)
+  return (
+    <ol className="border-border flex flex-wrap items-center gap-x-2 gap-y-1 border-b px-4 py-3">
+      {labels.map((label, index) => {
+        const state = index === current ? 'current' : index < current ? 'done' : 'upcoming'
+        return (
+          <li key={label} className="flex items-center gap-2" aria-current={state === 'current' ? 'step' : undefined}>
+            <span
+              className={classNames(
+                'flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold',
+                state === 'current' && 'bg-info text-info-contrast',
+                state === 'done' && 'bg-success text-success-contrast',
+                state === 'upcoming' && 'bg-passive-3 text-passive-0',
+              )}
+            >
+              {state === 'done' ? <Icon type="check" size="small" /> : numbers.format(index + 1)}
+            </span>
+            <span className={classNames('text-sm', state === 'current' ? 'text-text font-semibold' : 'text-passive-1')}>
+              {t(label)}
+            </span>
+            {index < labels.length - 1 && <span className="text-passive-2 mx-1">›</span>}
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
 
 /* ----------------------------------------------------------------- shared shell */
 
@@ -110,6 +117,27 @@ const WizardShell: FunctionComponent<{
   </Modal>
 )
 
+function formatFileError(error: TransferParseError | 'unreadable' | null, t: TFunction): string | null {
+  if (!error) {
+    return null
+  }
+  if (error === 'unreadable') {
+    return t('profileTransferReadError')
+  }
+  switch (error.code) {
+    case 'invalid-json':
+      return t('profileTransferJsonError')
+    case 'wrong-shape':
+      return t('profileTransferShapeError')
+    case 'empty':
+      return t('profileTransferEmptyFile')
+    case 'unsupported-schema-version':
+      return error.version === undefined
+        ? t('profileTransferVersionMissing')
+        : t('profileTransferVersionNew', { version: error.version })
+  }
+}
+
 /* ----------------------------------------------------------------- import mode */
 
 const ImportWizardContent: FunctionComponent<{
@@ -117,8 +145,9 @@ const ImportWizardContent: FunctionComponent<{
   close: () => void
   onImportApply: (resolved: TypographyProfile[]) => void
 }> = ({ profiles, close, onImportApply }) => {
+  const { t } = useTranslation('settings')
   const [step, setStep] = useState(0)
-  const [parseError, setParseError] = useState<string | null>(null)
+  const [parseError, setParseError] = useState<TransferParseError | 'unreadable' | null>(null)
   const [parsed, setParsed] = useState<ParsedBundle | null>(null)
   const [selection, setSelection] = useState<ProfileBlockSelection>({})
   const [targetMode, setTargetMode] = useState<'create' | 'merge'>('create')
@@ -131,12 +160,12 @@ const ImportWizardContent: FunctionComponent<{
     try {
       text = await file.text()
     } catch {
-      setParseError('The selected file could not be read.')
+      setParseError('unreadable')
       return
     }
     const result = parseImportedBundle(text)
     if (!result.ok) {
-      setParseError(result.error.message)
+      setParseError(result.error)
       return
     }
     setParsed(result)
@@ -144,6 +173,14 @@ const ImportWizardContent: FunctionComponent<{
     setStep(1)
   }
 
+  const importedProfiles = useMemo(() => {
+    return (parsed?.results ?? []).flatMap((result) => {
+      if (!result.ok) {
+        return []
+      }
+      return [result.unnamed ? { ...result.profile, name: t('profileTransferUnnamed') } : result.profile]
+    })
+  }, [parsed, t])
   const selectedBlockCount = countSelectedBlocks(selection)
   const canMerge = profiles.length > 0
   const canApply = selectedBlockCount > 0 && (targetMode === 'create' || (canMerge && mergeTargetId !== ''))
@@ -152,7 +189,7 @@ const ImportWizardContent: FunctionComponent<{
     if (!parsed) {
       return
     }
-    const incoming = selectFromBundle(parsed.profiles, selection)
+    const incoming = selectFromBundle(importedProfiles, selection)
     const resolved =
       targetMode === 'merge'
         ? resolveImport(profiles, incoming, { mode: 'merge', targetProfileId: mergeTargetId })
@@ -175,14 +212,11 @@ const ImportWizardContent: FunctionComponent<{
   if (step === 0) {
     body = (
       <div className="flex flex-col gap-3">
-        <div className="text-passive-1 text-sm">
-          Choose a typography profile file you exported before — a single profile or a multi-profile bundle. You will
-          preview and pick exactly what to import next.
-        </div>
-        <ImportDropZone onFile={(file) => void handleFile(file)} error={parseError} />
+        <div className="text-passive-1 text-sm">{t('profileTransferSourceHelp')}</div>
+        <ImportDropZone onFile={(file) => void handleFile(file)} error={formatFileError(parseError, t)} />
       </div>
     )
-    actions = [{ label: 'Cancel', type: 'cancel', onClick: close, mobileSlot: 'left' }]
+    actions = [{ label: t('common:cancel'), type: 'cancel', onClick: close, mobileSlot: 'left' }]
   } else if (step === 1 && parsed) {
     body = (
       <div className="flex flex-col gap-4">
@@ -191,57 +225,51 @@ const ImportWizardContent: FunctionComponent<{
             {failedResults.map((result, index) => (
               <div key={index} className="flex items-start gap-1.5" role="alert">
                 <Icon type="warning" size="small" className="mt-0.5 flex-shrink-0" />
-                <span>
-                  {result.sourceName}: {result.error}
-                </span>
+                <span>{t('profileTransferEntryInvalid', { index: result.sourceIndex + 1 })}</span>
               </div>
             ))}
           </div>
         )}
 
         <section>
-          <div className="text-text mb-2 text-sm font-semibold">Choose what to import</div>
-          <ProfileBlockSelectionTree profiles={parsed.profiles} selection={selection} onChange={setSelection} />
+          <div className="text-text mb-2 text-sm font-semibold">{t('profileTransferChooseImport')}</div>
+          <ProfileBlockSelectionTree profiles={importedProfiles} selection={selection} onChange={setSelection} />
         </section>
 
         <section>
-          <div className="text-text mb-2 text-sm font-semibold">Where should it go?</div>
+          <div className="text-text mb-2 text-sm font-semibold">{t('profileTransferTarget')}</div>
           <div className="flex flex-col gap-2">
             <label className="flex items-start gap-2 text-sm">
               <input
                 type="radio"
                 name="import-target"
-                aria-label="Create a new profile"
+                aria-label={t('profileTransferCreate')}
                 checked={targetMode === 'create'}
                 onChange={() => setTargetMode('create')}
                 className="mt-1 flex-shrink-0"
               />
               <span>
-                <span className="text-text font-medium">Create a new profile</span>
-                <span className="text-passive-1 block text-xs">
-                  Add the imported styles as a brand-new profile (nothing existing is changed).
-                </span>
+                <span className="text-text font-medium">{t('profileTransferCreate')}</span>
+                <span className="text-passive-1 block text-xs">{t('profileTransferCreateHelp')}</span>
               </span>
             </label>
             <label className={classNames('flex items-start gap-2 text-sm', !canMerge && 'opacity-50')}>
               <input
                 type="radio"
                 name="import-target"
-                aria-label="Merge into an existing profile"
+                aria-label={t('profileTransferMerge')}
                 checked={targetMode === 'merge'}
                 disabled={!canMerge}
                 onChange={() => setTargetMode('merge')}
                 className="mt-1 flex-shrink-0"
               />
               <span className="min-w-0 flex-grow">
-                <span className="text-text font-medium">Merge selected blocks into an existing profile</span>
-                <span className="text-passive-1 block text-xs">
-                  Overwrite only the selected blocks of the chosen profile; its other blocks are kept.
-                </span>
+                <span className="text-text font-medium">{t('profileTransferMerge')}</span>
+                <span className="text-passive-1 block text-xs">{t('profileTransferMergeHelp')}</span>
                 {targetMode === 'merge' && canMerge && (
                   <div className="mt-2 max-w-xs">
                     <Dropdown
-                      label="Merge into profile"
+                      label={t('profileTransferMergeTarget')}
                       items={profiles.map((profile) => ({ label: profile.name, value: profile.id }))}
                       value={mergeTargetId}
                       onChange={setMergeTargetId}
@@ -254,24 +282,25 @@ const ImportWizardContent: FunctionComponent<{
         </section>
 
         <section>
-          <div className="text-text mb-2 text-sm font-semibold">Sanitisation preview</div>
-          <div className="text-passive-1 mb-2 text-xs">
-            Imported CSS is never trusted. Unsafe values are removed before anything is applied — this is exactly what
-            will happen:
-          </div>
+          <div className="text-text mb-2 text-sm font-semibold">{t('profileTransferSafetyPreview')}</div>
+          <div className="text-passive-1 mb-2 text-xs">{t('profileTransferSafetyHelp')}</div>
           <div className="flex flex-col gap-2">
             {okResults.map((result, index) => (
-              <SanitizationDiffView key={index} sourceName={result.sourceName} diff={result.diff} />
+              <SanitizationDiffView
+                key={index}
+                sourceName={result.unnamed ? t('profileTransferUnnamed') : result.sourceName}
+                diff={result.diff}
+              />
             ))}
           </div>
         </section>
       </div>
     )
     actions = [
-      { label: 'Cancel', type: 'cancel', onClick: close, mobileSlot: 'left' },
-      { label: 'Back', type: 'secondary', onClick: () => setStep(0) },
+      { label: t('common:cancel'), type: 'cancel', onClick: close, mobileSlot: 'left' },
+      { label: t('common:back'), type: 'secondary', onClick: () => setStep(0) },
       {
-        label: `Import ${selectedBlockCount} block${selectedBlockCount === 1 ? '' : 's'}`,
+        label: t('profileTransferApply', { total: selectedBlockCount }),
         type: 'primary',
         onClick: doImport,
         disabled: !canApply,
@@ -279,23 +308,23 @@ const ImportWizardContent: FunctionComponent<{
       },
     ]
   } else {
-    const createdOrMerged = targetMode === 'merge' ? 'merged into your profile' : 'imported as new profile(s)'
     body = (
       <div className="flex flex-col items-center gap-3 py-6 text-center">
         <Icon type="check-circle" size="large" className="text-success" />
-        <div className="text-text text-base font-semibold">Import complete</div>
+        <div className="text-text text-base font-semibold">{t('profileTransferComplete')}</div>
         <div className="text-passive-1 text-sm">
-          {selectedBlockCount} block{selectedBlockCount === 1 ? '' : 's'} were sanitised and {createdOrMerged}. You now
-          have {applied?.length ?? profiles.length} profile
-          {(applied?.length ?? profiles.length) === 1 ? '' : 's'}.
+          <p>{t(targetMode === 'merge' ? 'profileTransferMerged' : 'profileTransferCreated')}</p>
+          <p>
+            {t('profileTransferTotals', { blocks: selectedBlockCount, profiles: applied?.length ?? profiles.length })}
+          </p>
         </div>
       </div>
     )
-    actions = [{ label: 'Done', type: 'primary', onClick: close, mobileSlot: 'right' }]
+    actions = [{ label: t('common:done'), type: 'primary', onClick: close, mobileSlot: 'right' }]
   }
 
   return (
-    <WizardShell title="Import typography profiles" mode="import" step={step} close={close} actions={actions}>
+    <WizardShell title={t('profileTransferImportTitle')} mode="import" step={step} close={close} actions={actions}>
       {body}
     </WizardShell>
   )
@@ -309,6 +338,7 @@ const ExportWizardContent: FunctionComponent<{
   close: () => void
   onExportDownload: (serialized: SerializedExport) => void
 }> = ({ profiles, initialProfileId, close, onExportDownload }) => {
+  const { t } = useTranslation('settings')
   const [step, setStep] = useState(0)
   const [selection, setSelection] = useState<ProfileBlockSelection>(() => {
     const full = buildFullSelection(profiles)
@@ -336,17 +366,14 @@ const ExportWizardContent: FunctionComponent<{
   if (step === 0) {
     body = (
       <div className="flex flex-col gap-3">
-        <div className="text-passive-1 text-sm">
-          Pick the profiles and blocks to export. One profile is written as a single-profile file; two or more become a
-          bundle you can import all at once.
-        </div>
+        <div className="text-passive-1 text-sm">{t('profileTransferExportHelp')}</div>
         <ProfileBlockSelectionTree profiles={profiles} selection={selection} onChange={setSelection} />
       </div>
     )
     actions = [
-      { label: 'Cancel', type: 'cancel', onClick: close, mobileSlot: 'left' },
+      { label: t('common:cancel'), type: 'cancel', onClick: close, mobileSlot: 'left' },
       {
-        label: 'Next',
+        label: t('common:next'),
         type: 'primary',
         onClick: () => setStep(1),
         disabled: !canExport,
@@ -365,25 +392,23 @@ const ExportWizardContent: FunctionComponent<{
       </div>
     )
     actions = [
-      { label: 'Cancel', type: 'cancel', onClick: close, mobileSlot: 'left' },
-      { label: 'Back', type: 'secondary', onClick: () => setStep(0) },
-      { label: 'Export', type: 'primary', onClick: doExport, mobileSlot: 'right' },
+      { label: t('common:cancel'), type: 'cancel', onClick: close, mobileSlot: 'left' },
+      { label: t('common:back'), type: 'secondary', onClick: () => setStep(0) },
+      { label: t('common:export'), type: 'primary', onClick: doExport, mobileSlot: 'right' },
     ]
   } else {
     body = (
       <div className="flex flex-col items-center gap-3 py-6 text-center">
         <Icon type="check-circle" size="large" className="text-success" />
-        <div className="text-text text-base font-semibold">Export ready</div>
-        <div className="text-passive-1 text-sm">
-          Downloaded <span className="text-text font-mono">{downloaded?.fileName}</span>.
-        </div>
+        <div className="text-text text-base font-semibold">{t('profileTransferExportReady')}</div>
+        <div className="text-passive-1 text-sm">{t('profileTransferDownloaded', { file: downloaded?.fileName })}</div>
       </div>
     )
-    actions = [{ label: 'Done', type: 'primary', onClick: close, mobileSlot: 'right' }]
+    actions = [{ label: t('common:done'), type: 'primary', onClick: close, mobileSlot: 'right' }]
   }
 
   return (
-    <WizardShell title="Export typography profiles" mode="export" step={step} close={close} actions={actions}>
+    <WizardShell title={t('profileTransferExportTitle')} mode="export" step={step} close={close} actions={actions}>
       {body}
     </WizardShell>
   )

@@ -16,14 +16,20 @@ const galleryText: Partial<Record<BlockTypeKey, [string, string?]>> = {
   checkList: ['ribbonGroup_checklist', 'checklistItem'],
 }
 
+export function localizedBlockLabel(key: BlockTypeKey, fallback: string, t: TFunction): string {
+  if (key === 'callout') {
+    return t('blockCallout', { defaultValue: fallback })
+  }
+  if (/^h[1-6]$/.test(key)) {
+    return t('contextHeadingNumber', { level: key.slice(1), defaultValue: fallback })
+  }
+  const labelKey = galleryText[key]?.[0]
+  return labelKey ? t(labelKey, { defaultValue: fallback }) : fallback
+}
+
 export function localizeGalleryBlock(descriptor: GalleryBlockDescriptor, t: TFunction): GalleryBlockDescriptor {
   const keys = galleryText[descriptor.key]
-  if (!keys && !/^h[1-6]$/.test(descriptor.key)) {
-    return descriptor
-  }
-  const label = keys
-    ? t(keys[0], { defaultValue: descriptor.label })
-    : t('contextHeadingNumber', { level: descriptor.key.slice(1), defaultValue: descriptor.label })
+  const label = localizedBlockLabel(descriptor.key, descriptor.label, t)
   const sample = keys?.[1]
     ? t(keys[1], { defaultValue: descriptor.sample })
     : descriptor.key === 'code'

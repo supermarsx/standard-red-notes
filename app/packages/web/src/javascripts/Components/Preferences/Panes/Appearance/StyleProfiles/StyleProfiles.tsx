@@ -12,6 +12,7 @@
  * CRUD / sanitisation logic lives in `Utils/typographyProfileEditor` and
  * `Utils/typographyProfileImportExport`; this component is just the wiring.
  */
+import { useTranslation } from 'react-i18next'
 import { FunctionComponent, useMemo, useState } from 'react'
 import { PrefKey } from '@standardnotes/snjs'
 import { confirmDialog } from '@standardnotes/ui-services'
@@ -37,6 +38,7 @@ import TypographyStyleEditorModal from '@/Components/SuperEditor/Plugins/Toolbar
 import ProfileTransferWizard, { ProfileTransferWizardMode } from './ProfileTransferWizard'
 
 const StyleProfiles: FunctionComponent = () => {
+  const { t } = useTranslation('settings')
   const application = useApplication()
   const profiles = usePreference(PrefKey.TypographyProfiles)
   const activeIdPref = usePreference(PrefKey.ActiveTypographyProfileId)
@@ -63,12 +65,12 @@ const StyleProfiles: FunctionComponent = () => {
   )
 
   const handleNew = (): void => {
-    const { profiles: updated } = createProfile(profiles)
+    const { profiles: updated } = createProfile(profiles, t('assistantModelNewProfile'))
     persistProfiles(updated)
   }
 
-  const handleDuplicate = (id: string): void => {
-    const { profiles: updated } = duplicateProfile(profiles, id)
+  const handleDuplicate = (id: string, name: string): void => {
+    const { profiles: updated } = duplicateProfile(profiles, id, t('profileTransferCopyName', { name }))
     persistProfiles(updated)
   }
 
@@ -87,9 +89,9 @@ const StyleProfiles: FunctionComponent = () => {
 
   const handleSetDefault = async (id: string, name: string): Promise<void> => {
     const confirmed = await confirmDialog({
-      title: 'Set default profile',
-      text: `Make "${name}" the default typography profile? It will be used when no other profile is active.`,
-      confirmButtonText: 'Set default',
+      title: t('profileTransferDefaultTitle'),
+      text: t('profileTransferDefaultConfirm', { name }),
+      confirmButtonText: t('profileTransferSetDefault'),
     })
     if (confirmed) {
       persistProfiles(setDefaultProfile(profiles, id))
@@ -98,9 +100,9 @@ const StyleProfiles: FunctionComponent = () => {
 
   const handleDelete = async (id: string, name: string): Promise<void> => {
     const confirmed = await confirmDialog({
-      title: 'Delete profile',
-      text: `Delete the typography profile "${name}"? This cannot be undone.`,
-      confirmButtonText: 'Delete',
+      title: t('profileTransferDeleteTitle'),
+      text: t('profileTransferDeleteConfirm', { name }),
+      confirmButtonText: t('common:delete'),
       confirmButtonStyle: 'danger',
     })
     if (!confirmed) {
@@ -130,14 +132,11 @@ const StyleProfiles: FunctionComponent = () => {
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Subtitle>Active profile</Subtitle>
-        <Text>
-          The typography profile applied to Super notes — the editor, the read-only viewer and previews all update live.
-          Profiles are synced across your devices.
-        </Text>
+        <Subtitle>{t('profileTransferActive')}</Subtitle>
+        <Text>{t('profileTransferActiveHelp')}</Text>
         <div className="mt-2 max-w-xs">
           <Dropdown
-            label="Select the active typography profile"
+            label={t('profileTransferSelectActive')}
             items={profileItems}
             value={activeId ?? ''}
             onChange={setActive}
@@ -147,17 +146,14 @@ const StyleProfiles: FunctionComponent = () => {
         <HorizontalSeparator classes="my-4" />
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Subtitle>Profiles</Subtitle>
+          <Subtitle>{t('assistantModelProfiles')}</Subtitle>
           <div className="flex flex-wrap items-center gap-2">
-            <Button small label="Import…" onClick={openImportWizard} />
-            <Button small label="Export…" onClick={() => openExportWizard()} />
-            <Button small primary label="New profile" onClick={handleNew} />
+            <Button small label={t('common:import') + '…'} onClick={openImportWizard} />
+            <Button small label={t('common:export') + '…'} onClick={() => openExportWizard()} />
+            <Button small primary label={t('assistantModelNewProfile')} onClick={handleNew} />
           </div>
         </div>
-        <Text>
-          Create, edit and organise your typography profiles. Import and export share profiles as .json files, with a
-          preview and partial (per-block) selection.
-        </Text>
+        <Text>{t('profileTransferManageHelp')}</Text>
 
         <div className="mt-3 flex flex-col gap-2">
           {profiles.map((profile) => {
@@ -173,6 +169,7 @@ const StyleProfiles: FunctionComponent = () => {
                   {isRenaming ? (
                     <input
                       type="text"
+                      aria-label={t('profileTransferName')}
                       autoFocus
                       value={renameValue}
                       onChange={(event) => setRenameValue(event.target.value)}
@@ -190,25 +187,39 @@ const StyleProfiles: FunctionComponent = () => {
                   ) : (
                     <span className="text-text truncate text-sm font-medium">{profile.name}</span>
                   )}
-                  {profile.isDefault && <span className="text-passive-0 flex-shrink-0 text-xs font-bold">default</span>}
-                  {isActive && <span className="text-info flex-shrink-0 text-xs font-bold">active</span>}
+                  {profile.isDefault && (
+                    <span className="text-passive-0 flex-shrink-0 text-xs font-bold">
+                      {t('adminSettingSourceDefault')}
+                    </span>
+                  )}
+                  {isActive && (
+                    <span className="text-info flex-shrink-0 text-xs font-bold">{t('customThemeActive')}</span>
+                  )}
                 </div>
 
                 <div className="flex min-w-0 flex-wrap items-center gap-2 md:justify-end">
-                  <Button small label="Edit styles…" onClick={() => setEditingProfileId(profile.id)} />
-                  <Button small label="Rename" onClick={() => startRename(profile.id, profile.name)} />
                   <Button
                     small
-                    label="Set default"
+                    label={t('profileTransferEditStyles')}
+                    onClick={() => setEditingProfileId(profile.id)}
+                  />
+                  <Button small label={t('common:rename')} onClick={() => startRename(profile.id, profile.name)} />
+                  <Button
+                    small
+                    label={t('profileTransferSetDefault')}
                     disabled={profile.isDefault}
                     onClick={() => void handleSetDefault(profile.id, profile.name)}
                   />
-                  <Button small label="Duplicate" onClick={() => handleDuplicate(profile.id)} />
-                  <Button small label="Export" onClick={() => openExportWizard(profile.id)} />
+                  <Button
+                    small
+                    label={t('common:duplicate')}
+                    onClick={() => handleDuplicate(profile.id, profile.name)}
+                  />
+                  <Button small label={t('common:export')} onClick={() => openExportWizard(profile.id)} />
                   <Button
                     small
                     colorStyle="danger"
-                    label="Delete"
+                    label={t('common:delete')}
                     disabled={!deletable}
                     onClick={() => void handleDelete(profile.id, profile.name)}
                   />
@@ -216,7 +227,7 @@ const StyleProfiles: FunctionComponent = () => {
               </div>
             )
           })}
-          {profiles.length === 0 && <SmallText className="text-passive-0">No profiles.</SmallText>}
+          {profiles.length === 0 && <SmallText className="text-passive-0">{t('profileTransferNone')}</SmallText>}
         </div>
       </PreferencesSegment>
 

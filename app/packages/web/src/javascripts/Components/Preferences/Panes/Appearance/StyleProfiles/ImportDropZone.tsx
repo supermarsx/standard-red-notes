@@ -11,6 +11,7 @@
  * via e1's `parseImportedBundle`, so typed parse errors are shown there). The only
  * gate here is a soft `.json` filename/type check with an inline hint.
  */
+import { useTranslation } from 'react-i18next'
 import { FunctionComponent, useCallback, useState, DragEvent } from 'react'
 import { ClassicFileReader } from '@standardnotes/filepicker'
 import { classNames } from '@standardnotes/snjs'
@@ -27,8 +28,9 @@ type Props = {
 const looksLikeJson = (file: File): boolean => file.type === 'application/json' || /\.json$/i.test(file.name)
 
 const ImportDropZone: FunctionComponent<Props> = ({ onFile, error }) => {
+  const { t } = useTranslation('settings')
   const [dragging, setDragging] = useState(false)
-  const [localError, setLocalError] = useState<string | null>(null)
+  const [wrongFile, setWrongFile] = useState(false)
 
   const handleFiles = useCallback(
     (files: FileList | File[] | null | undefined) => {
@@ -37,10 +39,10 @@ const ImportDropZone: FunctionComponent<Props> = ({ onFile, error }) => {
         return
       }
       if (!looksLikeJson(file)) {
-        setLocalError('Please choose a .json typography profile file.')
+        setWrongFile(true)
         return
       }
-      setLocalError(null)
+      setWrongFile(false)
       onFile(file)
     },
     [onFile],
@@ -57,12 +59,13 @@ const ImportDropZone: FunctionComponent<Props> = ({ onFile, error }) => {
     handleFiles(event.dataTransfer?.files)
   }
 
-  const shownError = localError ?? error ?? null
+  const shownError = wrongFile ? t('profileTransferWrongFile') : error
 
   return (
     <div className="flex flex-col gap-2">
       <div
-        aria-label="Drag a .json typography profile file here, or choose a file"
+        role="group"
+        aria-label={t('profileTransferDropLabel')}
         onDragOver={(event) => {
           event.preventDefault()
           setDragging(true)
@@ -82,12 +85,9 @@ const ImportDropZone: FunctionComponent<Props> = ({ onFile, error }) => {
         )}
       >
         <Icon type="archive" size="large" className="text-passive-1" />
-        <div className="text-text text-sm font-medium">Drag &amp; drop a .json profile file here</div>
-        <div className="text-passive-1 text-xs">or</div>
-        <Button small label="Choose file…" onClick={() => void chooseFile()} />
-        <div className="text-passive-1 text-xs">
-          Accepts a single exported profile or a multi-profile bundle. Imported styles are always sanitised before use.
-        </div>
+        <div className="text-text text-sm font-medium">{t('profileTransferDrop')}</div>
+        <Button small label={t('profileTransferChooseFile')} onClick={() => void chooseFile()} />
+        <div className="text-passive-1 text-xs">{t('profileTransferDropHelp')}</div>
       </div>
       {shownError && (
         <div className="text-danger flex items-start gap-1.5 text-sm" role="alert">

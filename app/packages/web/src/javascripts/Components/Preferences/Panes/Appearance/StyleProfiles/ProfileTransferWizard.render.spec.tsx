@@ -25,6 +25,9 @@
  * The dialog renders into a body portal, so assertions are against document.body
  * (mirrors SuggestTagsForFileModal.spec / SuperExportModal.spec).
  */
+import { SUPPORTED_LOCALE_CODES } from '@/Internationalization/Locales'
+import styleProfileTransfer from '@/Internationalization/Resources/en/styleProfileTransfer'
+import i18n, { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import type { TypographyProfile } from '@standardnotes/models'
@@ -99,7 +102,9 @@ let container: HTMLElement
 let root: Root
 let originalAnimate: typeof Element.prototype.animate
 
-beforeEach(() => {
+beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   jest.clearAllMocks()
   ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = MockResizeObserver
   window.matchMedia = ((query: string) => ({
@@ -161,7 +166,7 @@ describe('ProfileTransferWizard — import mode', () => {
     expect(document.body.textContent).toContain('Drag & drop a .json profile file here')
     expect(findExact('Choose file…')).toBeDefined()
     // Not yet parsed → tree/diff not shown.
-    expect(document.body.textContent).not.toContain('Sanitisation preview')
+    expect(document.body.textContent).not.toContain('Style safety preview')
   })
 
   it('parses a chosen file, then renders the tree (incl. Variants), the diff, and the target selector', async () => {
@@ -184,12 +189,60 @@ describe('ProfileTransferWizard — import mode', () => {
     expect(text).toContain('Normal')
     expect(text).toContain('Title')
     // Truthful sanitisation diff: the unsafe url() background was dropped.
-    expect(text).toContain('Sanitisation preview')
+    expect(text).toContain('Style safety preview')
     expect(text).toContain('backgroundColor')
     expect(text).toContain('removed')
     // Target selector: create-new (default) + merge-into-existing.
     expect(text).toContain('Create a new profile')
     expect(text).toContain('Merge selected blocks into an existing profile')
+  })
+
+  it('keeps the parsed file, merge target and chosen blocks across a live language change', async () => {
+    selectFilesMock.mockResolvedValue([fakeImportFile])
+    const apply = jest.fn<void, [TypographyProfile[]]>()
+    renderImport(apply)
+    await act(async () => findExact('Choose file…')!.click())
+    const title = document.body.querySelector<HTMLInputElement>('input[aria-label="Title in Imported One"]')!
+    const merge = document.body.querySelectorAll<HTMLInputElement>('input[type=radio]')[1]
+    await act(async () => {
+      title.click()
+      merge.click()
+    })
+    await act(async () => changeLanguage('pt-PT'))
+    expect(document.body.textContent).toContain('Verificação de segurança dos estilos')
+    expect(document.body.textContent).toContain('Imported One')
+    expect(title.isConnected && !title.checked).toBe(true)
+    expect(merge.checked).toBe(true)
+    expect(title.getAttribute('aria-label')).toBe('Título em Imported One')
+    await act(async () => findExact('Importar blocos selecionados (1)')!.click())
+    expect(apply).toHaveBeenCalledTimes(1)
+    expect(apply.mock.calls[0][0]).toEqual([{ ...existingProfiles[0], blocks: { paragraph: { fontSize: '18px' } } }])
+    expect(document.body.textContent).toContain('Importação concluída')
+  })
+
+  it('loads the full transfer vocabulary and updates the open source step in every selectable language', async () => {
+    renderImport(() => undefined)
+    for (const locale of SUPPORTED_LOCALE_CODES) {
+      await act(async () => changeLanguage(locale))
+      for (const key of Object.keys(styleProfileTransfer)) {
+        expect(i18n.getResource(locale, 'settings', key)).toEqual(expect.any(String))
+      }
+      const drop = document.body.querySelector('[role=group][aria-label]')
+      expect(drop?.getAttribute('aria-label')).toBe(i18n.t('settings:profileTransferDropLabel'))
+      expect(findExact(i18n.t('settings:profileTransferChooseFile'))).toBeDefined()
+    }
+    expect(selectFilesMock).not.toHaveBeenCalled()
+  })
+
+  it('updates a displayed file validation error without reading the file again', async () => {
+    const text = jest.fn(async () => JSON.stringify({ schemaVersion: 999 }))
+    selectFilesMock.mockResolvedValue([{ ...fakeImportFile, name: 'future.json', type: 'application/json', text }])
+    renderImport(() => undefined)
+    await act(async () => findExact('Choose file…')!.click())
+    expect(document.body.querySelector('[role=alert]')?.textContent).toContain('newer format (schema 999)')
+    await act(async () => changeLanguage('de'))
+    expect(document.body.querySelector('[role=alert]')?.textContent).toContain('neueres Format (Schema 999)')
+    expect(text).toHaveBeenCalledTimes(1)
   })
 
   it('drives end-to-end: deselect a block, Import (create) → resolved list is applied', async () => {
@@ -212,7 +265,7 @@ describe('ProfileTransferWizard — import mode', () => {
     // Primary action reflects the remaining single block.
     const importButton = findStartsWith('Import')
     expect(importButton).toBeDefined()
-    expect(importButton!.textContent).toContain('Import 1 block')
+    expect(importButton!.textContent).toContain('Import selected blocks (1)')
 
     await act(async () => {
       importButton!.click()
@@ -285,6 +338,23 @@ describe('ProfileTransferWizard — export mode', () => {
 
     // Final step rendered.
     expect(document.body.textContent).toContain('Export ready')
+  })
+
+  it('retains the export preview and serialized contents while the language changes', async () => {
+    const download = jest.fn<void, [SerializedExport]>()
+    renderExport(download, 'p1')
+    const title = document.body.querySelector<HTMLInputElement>('input[aria-label="Title in Reading"]')!
+    await act(async () => title.click())
+    await act(async () => findExact('Next')!.click())
+    await act(async () => changeLanguage('ja'))
+    expect(document.body.textContent).toContain(i18n.t('settings:profileTransferLegacy'))
+    await act(async () => findExact(i18n.t('common:export'))!.click())
+    expect(JSON.parse(download.mock.calls[0][0].json)).toMatchObject({
+      name: 'Reading',
+      blocks: { paragraph: { fontSize: '16px' } },
+    })
+    expect(JSON.parse(download.mock.calls[0][0].json).blocks.title).toBeUndefined()
+    expect(document.body.textContent).toContain(download.mock.calls[0][0].fileName)
   })
 
   it('pre-scopes to a single profile → legacy single-file shape', async () => {

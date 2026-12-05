@@ -12,7 +12,9 @@
  * transfer), computed from e1's `buildFullSelection` so the tree and the transfer
  * logic agree on exactly which keys exist.
  */
+import { useTranslation } from 'react-i18next'
 import { FunctionComponent } from 'react'
+import { localizedBlockLabel } from '@/Components/SuperEditor/Plugins/ToolbarPlugin/localizeGalleryBlock'
 import type { BlockTypeKey, TypographyProfile } from '@standardnotes/models'
 import { classNames } from '@standardnotes/snjs'
 import { BLOCK_CATALOG_GROUPS } from '@/Utils/typographyProfileBlockCatalog'
@@ -52,13 +54,15 @@ const TriStateCheckbox: FunctionComponent<{
 )
 
 const ProfileBlockSelectionTree: FunctionComponent<Props> = ({ profiles, selection, onChange }) => {
+  const { t } = useTranslation('settings')
+  const { t: blockText } = useTranslation('editor')
   // The full universe of transferable blocks per profile (styled, non-empty),
   // straight from the transfer layer so the tree can never offer a key the logic
   // wouldn't carry.
   const available = buildFullSelection(profiles)
 
   if (profiles.length === 0) {
-    return <div className="text-passive-1 text-sm">No profiles to select.</div>
+    return <div className="text-passive-1 text-sm">{t('profileTransferNone')}</div>
   }
 
   return (
@@ -76,16 +80,16 @@ const ProfileBlockSelectionTree: FunctionComponent<Props> = ({ profiles, selecti
                 checked={allSelected}
                 indeterminate={someSelected}
                 onChange={(checked) => onChange(setProfileSelected(selection, profile, checked))}
-                label={`Select all blocks in ${profile.name}`}
+                label={t('profileTransferSelectAll', { name: profile.name })}
               />
               <span className="truncate">{profile.name}</span>
               <span className="text-passive-1 ml-2 flex-shrink-0 text-xs font-normal">
-                {selectedKeys.length}/{availableKeys.length} blocks
+                {t('profileTransferSelection', { selected: selectedKeys.length, total: availableKeys.length })}
               </span>
             </label>
 
             {availableKeys.length === 0 ? (
-              <div className="text-passive-1 mt-1 pl-6 text-xs">This profile has no styled blocks.</div>
+              <div className="text-passive-1 mt-1 pl-6 text-xs">{t('profileTransferNoStyles')}</div>
             ) : (
               <div className="mt-2 flex flex-col gap-2 pl-6">
                 {BLOCK_CATALOG_GROUPS.map((group) => {
@@ -96,11 +100,12 @@ const ProfileBlockSelectionTree: FunctionComponent<Props> = ({ profiles, selecti
                   return (
                     <div key={group.id}>
                       <div className="text-passive-1 mb-1 text-xs font-semibold tracking-wide uppercase">
-                        {group.label}
+                        {t(group.id === 'blocks' ? 'profileTransferBlocks' : 'profileTransferVariants')}
                       </div>
                       <div className="flex flex-col">
                         {groupKeys.map((entry) => {
                           const key = entry.key as BlockTypeKey
+                          const block = localizedBlockLabel(key, entry.label, blockText)
                           const checked = isBlockSelected(selection, profile.id, key)
                           return (
                             <label
@@ -113,9 +118,9 @@ const ProfileBlockSelectionTree: FunctionComponent<Props> = ({ profiles, selecti
                               <TriStateCheckbox
                                 checked={checked}
                                 onChange={(next) => onChange(setBlockSelected(selection, profile.id, key, next))}
-                                label={`${entry.label} in ${profile.name}`}
+                                label={t('profileTransferBlockIn', { block, name: profile.name })}
                               />
-                              {entry.label}
+                              {block}
                             </label>
                           )
                         })}

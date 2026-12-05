@@ -4,6 +4,7 @@
  * from the `preferences` namespace which holds the pane titles/nav). Source of
  * truth: other locales fall back to these until translated.
  */
+import styleProfileTransfer from './styleProfileTransfer'
 import appUpdateNotice from './appUpdateNotice'
 import { ACHIEVEMENTS } from '@/Achievements/achievementDefinitions'
 import { achievementDescriptionKey, achievementNameKey } from '@/Achievements/achievementCopy'
@@ -69,6 +70,7 @@ import { deviceStorageItems } from './deviceStorageItems'
 import { caldavTokenSettings } from './caldavTokenSettings'
 
 const settings = {
+  ...styleProfileTransfer,
   ...assistantSelectionTools,
   ...shortcutSettingsDetails,
   ...appPasswordSettings,

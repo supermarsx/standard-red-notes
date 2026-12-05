@@ -269,13 +269,14 @@ export type TransferParseErrorCode = 'invalid-json' | 'wrong-shape' | 'unsupport
 
 export type TransferParseError = {
   code: TransferParseErrorCode
+  version?: number
   message: string
 }
 
 /** Per-profile outcome inside a parsed file. */
 export type ImportedProfileResult =
-  | { ok: true; profile: TypographyProfile; diff: SanitizationDiff; sourceName: string }
-  | { ok: false; error: string; sourceName: string }
+  | { ok: true; profile: TypographyProfile; diff: SanitizationDiff; sourceName: string; unnamed?: boolean }
+  | { ok: false; error: string; sourceName: string; sourceIndex: number }
 
 /** The result of parsing an imported file (bundle OR legacy single-profile). */
 export type ParseImportedBundleResult =
@@ -310,12 +311,21 @@ export const parseImportedBundle = (text: string): ParseImportedBundleResult => 
     return { ok: false, error: { code: 'wrong-shape', message: 'The file does not contain typography profiles.' } }
   }
 
+  const versionError = validateSchemaVersion(raw.schemaVersion)
+  if (versionError) {
+    return {
+      ok: false,
+      error: {
+        code: 'unsupported-schema-version',
+        message: versionError,
+        version:
+          typeof raw.schemaVersion === 'number' && Number.isFinite(raw.schemaVersion) ? raw.schemaVersion : undefined,
+      },
+    }
+  }
+
   // Bundle shape: distinguished by a `profiles` array.
   if (Array.isArray(raw.profiles)) {
-    const versionError = validateSchemaVersion(raw.schemaVersion)
-    if (versionError) {
-      return { ok: false, error: { code: 'unsupported-schema-version', message: versionError } }
-    }
     const rawProfiles = raw.profiles
     if (rawProfiles.length === 0) {
       return { ok: false, error: { code: 'empty', message: 'The file contains no profiles to import.' } }
@@ -326,10 +336,10 @@ export const parseImportedBundle = (text: string): ParseImportedBundleResult => 
           ? entry.name.trim()
           : `Profile ${index + 1}`
       if (!isPlainObject(entry)) {
-        return { ok: false, error: 'This entry is not a typography profile object.', sourceName }
+        return { ok: false, error: 'This entry is not a typography profile object.', sourceName, sourceIndex: index }
       }
       const { profile, diff } = normalizeProfileObject(entry)
-      return { ok: true, profile, diff, sourceName }
+      return { ok: true, profile, diff, sourceName, unnamed: typeof entry.name !== 'string' || !entry.name.trim() }
     })
     const profiles = results
       .filter((result): result is Extract<ImportedProfileResult, { ok: true }> => result.ok)
@@ -338,13 +348,14 @@ export const parseImportedBundle = (text: string): ParseImportedBundleResult => 
   }
 
   // Legacy single-profile shape.
-  const versionError = validateSchemaVersion(raw.schemaVersion)
-  if (versionError) {
-    return { ok: false, error: { code: 'unsupported-schema-version', message: versionError } }
-  }
   const { profile, diff } = normalizeProfileObject(raw)
   const sourceName = typeof raw.name === 'string' && raw.name.trim() !== '' ? raw.name.trim() : 'Imported profile'
-  return { ok: true, profiles: [profile], results: [{ ok: true, profile, diff, sourceName }], isBundle: false }
+  return {
+    ok: true,
+    profiles: [profile],
+    results: [{ ok: true, profile, diff, sourceName, unnamed: typeof raw.name !== 'string' || !raw.name.trim() }],
+    isBundle: false,
+  }
 }
 
 /* ------------------------------------------------------ partial selection (pure) */
