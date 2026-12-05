@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { loadMermaidFlowGrammar, parseMermaidFlowSource } from './MermaidFlowDoc'
@@ -37,6 +38,11 @@ function render(query = '', disabled = false) {
 }
 
 beforeAll(() => loadMermaidFlowGrammar())
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
+
 beforeEach(() => {
   source = fixture
   host = document.createElement('div')
@@ -70,7 +76,7 @@ function type(input: HTMLInputElement | HTMLTextAreaElement, value: string) {
 it('shows source order, nested membership and local directions, including on a member search', () => {
   const groups = () => [...host.querySelectorAll('li')].map((row) => row.getAttribute('aria-label'))
   expect(groups()).toEqual(['Group outer', 'Group inner'])
-  expect(host.querySelector('[aria-label="Group outer"]')?.textContent).toContain('2 members')
+  expect(host.querySelector('[aria-label="Group outer"]')?.textContent).toContain('Members: 2')
   expect(host.querySelector('[aria-label="Group inner"]')?.textContent).toContain('In outer')
   act(() => render('Deploy'))
   expect(groups()).toEqual(['Group inner'])

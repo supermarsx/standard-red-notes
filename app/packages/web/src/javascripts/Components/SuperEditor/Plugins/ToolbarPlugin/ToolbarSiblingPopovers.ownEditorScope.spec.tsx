@@ -22,6 +22,7 @@
  * asserted by REFERENCE, because two Super editors are structurally identical. Nothing is
  * measured — jsdom has no layout engine, so every dimension would read 0.
  */
+import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
 import { act } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { LexicalEditor } from 'lexical'
@@ -94,6 +95,11 @@ const editorFor = (tile: Tile) =>
   }) as unknown as LexicalEditor
 
 let root: Root | undefined
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 beforeEach(() => {
   mockPopoverRecordings.length = 0

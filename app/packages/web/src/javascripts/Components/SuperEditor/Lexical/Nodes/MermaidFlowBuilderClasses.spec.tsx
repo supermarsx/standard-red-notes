@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import MermaidFlowBuilderClasses from './MermaidFlowBuilderClasses'
@@ -18,6 +19,11 @@ function render(query = '', disabled = false) {
 }
 
 beforeAll(() => loadMermaidFlowGrammar())
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
+
 beforeEach(() => {
   source = [
     'flowchart LR',

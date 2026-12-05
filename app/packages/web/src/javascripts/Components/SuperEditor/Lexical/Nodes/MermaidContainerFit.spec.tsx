@@ -28,6 +28,7 @@
  * two-pane row shrink, and the stylesheet rule that stops a widget's contents
  * sizing the note column. The numbers above are the browser's.
  */
+import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
 import { ContentEditable } from '@lexical/react/LexicalContentEditable'
 import { LexicalComposer } from '@lexical/react/LexicalComposer'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
@@ -134,6 +135,11 @@ const mountWith = async (viewMode: MermaidViewMode, viewportWidth: number) => {
     await new Promise((resolve) => setTimeout(resolve, 600))
   })
 }
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 beforeEach(() => {
   ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = MockResizeObserver
@@ -277,7 +283,7 @@ describe('a mermaid block never sizes the note column from its own contents', ()
     // structural, so it does not quietly match the Direction <label> at the top
     // (which is not a row and has no Add/remove control).
     const controlRows = Array.from(
-      builder.querySelectorAll('[aria-label^="Remove node"], [aria-label^="Remove edge"]'),
+      builder.querySelectorAll('[aria-label^="Remove node"], [aria-label^="Remove link"]'),
     ).map((button) => button.parentElement as HTMLElement)
     // The seed is 2 nodes + 1 edge, so there are 3 rows; asserting the count
     // keeps the selector honest if those labels are ever renamed.

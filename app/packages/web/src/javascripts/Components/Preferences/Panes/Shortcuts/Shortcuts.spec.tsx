@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import { initializeI18n, changeLanguage } from '@/Internationalization/i18n'
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { KeyboardService, FORMATTING_COMMANDS } from '@standardnotes/ui-services'
@@ -6,6 +7,11 @@ import { Environment, Platform } from '@standardnotes/snjs'
 import Shortcuts from './Shortcuts'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 it('filters actions, captures and disables bindings, then exports and imports changes', async () => {
   localStorage.clear()
@@ -41,7 +47,7 @@ it('filters actions, captures and disables bindings, then exports and imports ch
       ),
     )
     expect(service.keyboardShortcutForCommand(FORMATTING_COMMANDS[0].command)?.code).toBe('KeyQ')
-    click('Disable Bold shortcut')
+    click('Disable shortcut for Bold')
     expect(container.textContent).toContain('Disabled')
     act(() =>
       [...container.querySelectorAll('button')]
@@ -50,7 +56,7 @@ it('filters actions, captures and disables bindings, then exports and imports ch
     )
     const exported = field('Keyboard shortcuts JSON').value
     expect(exported).toContain('disabled')
-    click('Reset Bold to default')
+    click('Reset Bold shortcut to default')
     expect(container.textContent).not.toContain('Disabled')
     change('Keyboard shortcuts JSON', exported)
     act(() =>
