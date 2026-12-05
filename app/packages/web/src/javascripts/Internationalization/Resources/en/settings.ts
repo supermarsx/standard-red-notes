@@ -25,6 +25,7 @@ import adminIntegrationDetails from './adminIntegrationDetails'
 import adminGroupDetails from './adminGroupDetails'
 import adminEmailDeliveryDetails from './adminEmailDeliveryDetails'
 import adminLogDetails from './adminLogDetails'
+import { editorAppearanceDetails } from './editorAppearanceDetails'
 import sessionControls from './sessionControls'
 import assistantConnectionModel from './assistantConnectionModel'
 import customThemeSettings from './customThemeSettings'
@@ -61,6 +62,7 @@ const settings = {
   ...adminGroupDetails,
   ...adminEmailDeliveryDetails,
   ...adminLogDetails,
+  ...editorAppearanceDetails,
   ...sessionControls,
   localDatabaseLoadFailed:
     'This browser could not load your locally stored notes. Close any other tabs for this app and reload this page. Keep site data to preserve any unsynced notes.',

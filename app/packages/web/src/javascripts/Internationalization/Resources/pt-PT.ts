@@ -33,6 +33,7 @@ import adminIntegrationDetails from './pt-PT/adminIntegrationDetails'
 import adminGroupDetails from './pt-PT/adminGroupDetails'
 import adminEmailDeliveryDetails from './pt-PT/adminEmailDeliveryDetails'
 import adminLogDetails from './pt-PT/adminLogDetails'
+import editorAppearanceDetails from './pt-PT/editorAppearanceDetails'
 import sessionControls from './pt-PT/sessionControls'
 import styleGallery from './pt-PT/styleGallery'
 import mermaidFlowBuilder from './pt-PT/mermaidFlowBuilder'
@@ -192,6 +193,7 @@ const ptPT: LocaleResource = {
     ...adminGroupDetails,
     ...adminEmailDeliveryDetails,
     ...adminLogDetails,
+    ...editorAppearanceDetails,
     ...sessionControls,
     ...syncExtras,
     ...generalExtras,

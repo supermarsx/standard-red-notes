@@ -1,6 +1,7 @@
 import { MutuallyExclusiveMediaQueryBreakpoints, useMediaQuery } from '@/Hooks/useMediaQuery'
 import { classNames, EditorLineWidth, SNNote, PrefDefaults, LocalPrefKey } from '@standardnotes/snjs'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Button from '../Button/Button'
 import Modal, { ModalAction } from '../Modal/Modal'
 import ModalDialogButtons from '../Modal/ModalDialogButtons'
@@ -36,31 +37,15 @@ const EditorWidthSelectionModal = ({
   close: () => void
   note: SNNote | undefined
 }) => {
+  const { t } = useTranslation(['settings', 'common', 'editor'])
   const isMobileScreen = useMediaQuery(MutuallyExclusiveMediaQueryBreakpoints.sm)
 
   const [value, setValue] = useState<EditorLineWidth>(() => initialValue)
   const [setGlobally, setSetGlobally] = useState(false)
 
   const options = useMemo(
-    () => [
-      {
-        label: 'Narrow',
-        value: EditorLineWidth.Narrow,
-      },
-      {
-        label: 'Wide',
-        value: EditorLineWidth.Wide,
-      },
-      {
-        label: 'Dynamic',
-        value: EditorLineWidth.Dynamic,
-      },
-      {
-        label: 'Full width',
-        value: EditorLineWidth.FullWidth,
-      },
-    ],
-    [],
+    () => Object.values(EditorLineWidth).map((value) => ({ label: t(`editorAppearanceWidth_${value}`), value })),
+    [t],
   )
 
   const accept = useCallback(() => {
@@ -71,19 +56,19 @@ const EditorWidthSelectionModal = ({
   const actions = useMemo(
     (): ModalAction[] => [
       {
-        label: 'Cancel',
+        label: t('common:cancel'),
         type: 'cancel',
         onClick: close,
         mobileSlot: 'left',
       },
       {
-        label: 'Done',
+        label: t('common:done'),
         type: 'primary',
         onClick: accept,
         mobileSlot: 'right',
       },
     ],
-    [accept, close],
+    [accept, close, t],
   )
 
   const DynamicMargin = (
@@ -97,7 +82,7 @@ const EditorWidthSelectionModal = ({
 
   return (
     <Modal
-      title="Set editor width"
+      title={t('editorAppearanceWidthChange')}
       close={close}
       customHeader={<></>}
       customFooter={<></>}
@@ -119,7 +104,7 @@ const EditorWidthSelectionModal = ({
           <div className="text-info flex flex-col">
             <div className="mb-2 text-center text-sm">
               {value === EditorLineWidth.Narrow || value === EditorLineWidth.Wide
-                ? `Max. ${EditorMaxWidths[value]}`
+                ? t('editorAppearanceWidthMax', { width: EditorMaxWidths[value] })
                 : EditorMaxWidths[value]}
             </div>
             <DoubleSidedArrow />
@@ -132,16 +117,21 @@ const EditorWidthSelectionModal = ({
         <div className="border-border bg-default border-t px-4 py-2">
           <label className="flex items-center gap-2">
             <Switch checked={setGlobally} onChange={setSetGlobally} />
-            Set globally {note.editorWidth != undefined && '(will not apply to current note)'}
+            <span>
+              {t('editorAppearanceWidthGlobal')}
+              {note.editorWidth != undefined && (
+                <span className="text-passive-0 block text-sm">{t('editorAppearanceWidthGlobalHint')}</span>
+              )}
+            </span>
           </label>
         </div>
       )}
       <ModalDialogButtons className="justify-center md:justify-between">
         <RadioButtonGroup items={options} value={value} onChange={(value) => setValue(value as EditorLineWidth)} />
         <div className="hidden items-center gap-2 md:flex">
-          <Button onClick={close}>Cancel</Button>
+          <Button onClick={close}>{t('common:cancel')}</Button>
           <Button onClick={accept} primary>
-            Apply
+            {t('editor:apply')}
           </Button>
         </div>
       </ModalDialogButtons>
@@ -150,6 +140,7 @@ const EditorWidthSelectionModal = ({
 }
 
 const EditorWidthSelectionModalWrapper = () => {
+  const { t } = useTranslation('settings')
   const application = useApplication()
   const { notesController } = application
 
@@ -181,7 +172,7 @@ const EditorWidthSelectionModalWrapper = () => {
     return application.commands.addWithShortcut(
       CHANGE_EDITOR_WIDTH_COMMAND,
       'Current note',
-      'Change editor width',
+      t('editorAppearanceWidthChange'),
       (_, data) => {
         if (typeof data === 'boolean' && data) {
           setIsGlobal(data)
@@ -192,10 +183,15 @@ const EditorWidthSelectionModalWrapper = () => {
       },
       'line-width',
     )
-  }, [application, toggle])
+  }, [application, t, toggle])
 
   return (
-    <ModalOverlay isOpen={isOpen} close={toggle} className="select-none md:min-w-[40vw]">
+    <ModalOverlay
+      isOpen={isOpen}
+      close={toggle}
+      className="select-none md:min-w-[40vw]"
+      aria-label={t('editorAppearanceWidthChange')}
+    >
       <EditorWidthSelectionModal initialValue={lineWidth} handleChange={setLineWidth} close={toggle} note={note} />
     </ModalOverlay>
   )
