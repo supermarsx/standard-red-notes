@@ -5337,6 +5337,8 @@
     "appearanceThemes": "Temalar",
     "appearanceDisableTranslucency": "Yarı saydam arayüzü kapat",
     "appearanceDisableTranslucencyHelp": "Arayüz öğelerinde opak arka planlar kullan.",
+    "appearanceShowBranding": "Uygulama markasını göster",
+    "appearanceShowBrandingHelp": "Uygulamanın adını ve logosunu çalışma alanında göster.",
     "customThemeAccentColor": "Vurgu rengi",
     "customThemeAccentHelp": "Düğmeler, bağlantılar ve vurgular",
     "customThemeBackgroundHelp": "Uygulamanın ana arka planı",

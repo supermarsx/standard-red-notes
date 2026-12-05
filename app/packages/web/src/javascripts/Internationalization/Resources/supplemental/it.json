@@ -5359,6 +5359,8 @@
     "appearanceThemes": "Temi",
     "appearanceDisableTranslucency": "Disattiva la traslucenza dell’interfaccia",
     "appearanceDisableTranslucencyHelp": "Usa sfondi opachi per gli elementi dell’interfaccia.",
+    "appearanceShowBranding": "Mostra il marchio dell’app",
+    "appearanceShowBrandingHelp": "Mostra il nome e il logo dell’app nello spazio di lavoro.",
     "customThemeAccentColor": "Colore di accento",
     "customThemeAccentHelp": "Pulsanti, link ed evidenziazioni",
     "customThemeBackgroundHelp": "Sfondo principale dell’app",

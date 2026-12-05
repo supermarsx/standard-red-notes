@@ -3,7 +3,9 @@ import { Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import { WebApplication } from '@/Application/WebApplication'
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent } from 'react'
+import { PrefKey } from '@standardnotes/snjs'
 import { BrandMark } from '@/Branding/BrandMark'
+import usePreference from '@/Hooks/usePreference'
 import { AccountMenuPane } from '@/Components/AccountMenu/AccountMenuPane'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
@@ -14,6 +16,8 @@ type Props = {
 }
 
 const Authentication: FunctionComponent<Props> = ({ application }) => {
+  const showBranding = usePreference(PrefKey.ShowInAppBranding) === true
+
   const clickSignIn = () => {
     application.preferencesController.closePreferences()
     application.accountMenuController.setCurrentPane(AccountMenuPane.SignIn)
@@ -36,7 +40,7 @@ const Authentication: FunctionComponent<Props> = ({ application }) => {
     <PreferencesGroup>
       <PreferencesSegment>
         <div className="flex flex-col items-center px-4 md:px-12">
-          <BrandMark size={56} className="mb-3" />
+          {showBranding && <BrandMark size={56} className="mb-3" />}
           <Title>{c('Title').t`You're not signed in`}</Title>
           <div className="mb-3 text-center text-base lg:text-sm">
             {c('Info')

@@ -5885,6 +5885,8 @@
     "appearanceThemes": "主题",
     "appearanceDisableTranslucency": "关闭半透明界面",
     "appearanceDisableTranslucencyHelp": "为界面元素使用不透明背景。",
+    "appearanceShowBranding": "显示应用品牌标识",
+    "appearanceShowBrandingHelp": "在工作区显示应用名称和标志。",
     "customThemeAccentColor": "强调色",
     "customThemeAccentHelp": "按钮、链接和高亮",
     "customThemeBackgroundHelp": "应用主背景",

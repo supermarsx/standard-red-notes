@@ -5935,6 +5935,8 @@
     "appearanceThemes": "Темы",
     "appearanceDisableTranslucency": "Отключить полупрозрачность интерфейса",
     "appearanceDisableTranslucencyHelp": "Использовать непрозрачный фон для элементов интерфейса.",
+    "appearanceShowBranding": "Показывать название и логотип",
+    "appearanceShowBrandingHelp": "Показывать название и логотип приложения в рабочей области.",
     "customThemeAccentColor": "Акцентный цвет",
     "customThemeAccentHelp": "Кнопки, ссылки и выделение",
     "customThemeBackgroundHelp": "Основной фон приложения",

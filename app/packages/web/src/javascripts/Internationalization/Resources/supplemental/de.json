@@ -5337,6 +5337,8 @@
     "appearanceThemes": "Designs",
     "appearanceDisableTranslucency": "Durchscheinende Oberfläche deaktivieren",
     "appearanceDisableTranslucencyHelp": "Deckende Hintergründe für Elemente der Oberfläche verwenden.",
+    "appearanceShowBranding": "App-Branding anzeigen",
+    "appearanceShowBrandingHelp": "Zeigt den Namen und das Logo der App im Arbeitsbereich an.",
     "customThemeAccentColor": "Akzentfarbe",
     "customThemeAccentHelp": "Schaltflächen, Links und Hervorhebungen",
     "customThemeBackgroundHelp": "Haupthintergrund der App",

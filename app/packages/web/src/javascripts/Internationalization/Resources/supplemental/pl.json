@@ -5381,6 +5381,8 @@
     "appearanceThemes": "Motywy",
     "appearanceDisableTranslucency": "Wyłącz półprzezroczystość interfejsu",
     "appearanceDisableTranslucencyHelp": "Używaj nieprzezroczystego tła elementów interfejsu.",
+    "appearanceShowBranding": "Pokaż oznaczenia aplikacji",
+    "appearanceShowBrandingHelp": "Wyświetl nazwę i logo aplikacji w obszarze roboczym.",
     "customThemeAccentColor": "Kolor akcentu",
     "customThemeAccentHelp": "Przyciski, linki i wyróżnienia",
     "customThemeBackgroundHelp": "Główne tło aplikacji",

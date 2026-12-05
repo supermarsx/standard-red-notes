@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import Switch from '@/Components/Switch/Switch'
 import { WebApplication } from '@/Application/WebApplication'
-import { LocalPrefKey } from '@standardnotes/snjs'
+import { LocalPrefKey, PrefKey } from '@standardnotes/snjs'
 import { observer } from 'mobx-react-lite'
 import type { FunctionComponent } from 'react'
 import { Subtitle, Title, Text } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -20,7 +20,7 @@ import SidebarMini from './Appearance/SidebarMini'
 import InterfaceScale from './Appearance/InterfaceScale'
 import LoadingPreferences from './Appearance/LoadingPreferences'
 import { useTabState } from '@/Components/Tabs/useTabState'
-import { useLocalPreference } from '@/Hooks/usePreference'
+import usePreference, { useLocalPreference } from '@/Hooks/usePreference'
 import { achievements, METRICS } from '@/Achievements'
 
 type Props = {
@@ -30,6 +30,7 @@ type Props = {
 const Appearance: FunctionComponent<Props> = ({ application }) => {
   const { t } = useTranslation('settings')
   const [useTranslucentUI, setUseTranslucentUI] = useLocalPreference(LocalPrefKey.UseTranslucentUI)
+  const showBranding = usePreference(PrefKey.ShowInAppBranding) === true
   const toggleTranslucentUI = () => {
     setUseTranslucentUI(!useTranslucentUI)
     achievements.markEvent(METRICS.appearanceCustomized)
@@ -66,6 +67,21 @@ const Appearance: FunctionComponent<Props> = ({ application }) => {
         <LoadingPreferences />
         <NoteCovers application={application} />
         <SidebarMini />
+        <PreferencesGroup>
+          <PreferencesSegment>
+            <div className="flex justify-between gap-2 md:items-center">
+              <div className="flex flex-col">
+                <Subtitle>{t('appearanceShowBranding')}</Subtitle>
+                <Text>{t('appearanceShowBrandingHelp')}</Text>
+              </div>
+              <Switch
+                aria-label={t('appearanceShowBranding')}
+                checked={showBranding}
+                onChange={(checked) => void application.setPreference(PrefKey.ShowInAppBranding, checked)}
+              />
+            </div>
+          </PreferencesSegment>
+        </PreferencesGroup>
       </div>
       <EditorAppearance application={application} />
     </>

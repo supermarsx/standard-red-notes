@@ -1,5 +1,7 @@
 export default {
   appearanceThemes: 'Temas',
+  appearanceShowBranding: 'Mostrar a marca da aplicação',
+  appearanceShowBrandingHelp: 'Apresenta o nome e o logótipo da aplicação no espaço de trabalho.',
   appearanceDisableTranslucency: 'Desativar a translucidez da interface',
   appearanceDisableTranslucencyHelp: 'Utilizar fundos opacos nos elementos da interface.',
   customThemeAccentColor: 'Cor de destaque',

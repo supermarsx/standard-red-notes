@@ -5359,6 +5359,8 @@
     "appearanceThemes": "Temas",
     "appearanceDisableTranslucency": "Desactivar la translucidez de la interfaz",
     "appearanceDisableTranslucencyHelp": "Usar fondos opacos en los elementos de la interfaz.",
+    "appearanceShowBranding": "Mostrar la marca de la aplicación",
+    "appearanceShowBrandingHelp": "Muestra el nombre y el logotipo de la aplicación en el espacio de trabajo.",
     "customThemeAccentColor": "Color de acento",
     "customThemeAccentHelp": "Botones, enlaces y resaltados",
     "customThemeBackgroundHelp": "Fondo principal de la aplicación",

@@ -2,6 +2,8 @@ export default {
   appearanceThemes: 'Themes',
   appearanceDisableTranslucency: 'Disable translucent UI',
   appearanceDisableTranslucencyHelp: 'Use opaque backgrounds for interface elements.',
+  appearanceShowBranding: 'Show app branding',
+  appearanceShowBrandingHelp: 'Display the app name and logo in the workspace.',
   customThemeAccentColor: 'Accent color',
   customThemeAccentHelp: 'Buttons, links and highlights',
   customThemeBackgroundHelp: 'Main app background',

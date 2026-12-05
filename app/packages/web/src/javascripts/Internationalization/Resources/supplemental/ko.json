@@ -5885,6 +5885,8 @@
     "appearanceThemes": "테마",
     "appearanceDisableTranslucency": "반투명 인터페이스 끄기",
     "appearanceDisableTranslucencyHelp": "인터페이스 요소에 불투명한 배경을 사용합니다.",
+    "appearanceShowBranding": "앱 브랜드 표시",
+    "appearanceShowBrandingHelp": "작업 공간에 앱 이름과 로고를 표시합니다.",
     "customThemeAccentColor": "강조색",
     "customThemeAccentHelp": "버튼, 링크 및 강조 표시",
     "customThemeBackgroundHelp": "앱 기본 배경",

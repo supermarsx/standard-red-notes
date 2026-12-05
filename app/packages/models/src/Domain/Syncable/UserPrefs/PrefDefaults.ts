@@ -51,6 +51,7 @@ export const PrefDefaults = {
     colorSchemeMode: 'dark',
     activeThemes: [],
   },
+  [PrefKey.ShowInAppBranding]: false,
   [PrefKey.MomentsDefaultTagUuid]: undefined,
   [PrefKey.ClipperDefaultTagUuid]: undefined,
   [PrefKey.DefaultEditorIdentifier]: NativeFeatureIdentifier.TYPES.PlainEditor,

@@ -5381,6 +5381,8 @@
     "appearanceThemes": "Теми",
     "appearanceDisableTranslucency": "Вимкнути напівпрозорість інтерфейсу",
     "appearanceDisableTranslucencyHelp": "Використовувати непрозоре тло для елементів інтерфейсу.",
+    "appearanceShowBranding": "Показувати назву й логотип",
+    "appearanceShowBrandingHelp": "Показувати назву й логотип застосунку в робочій області.",
     "customThemeAccentColor": "Акцентний колір",
     "customThemeAccentHelp": "Кнопки, посилання й виділення",
     "customThemeBackgroundHelp": "Основне тло застосунку",

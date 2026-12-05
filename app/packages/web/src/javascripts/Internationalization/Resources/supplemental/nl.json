@@ -5337,6 +5337,8 @@
     "appearanceThemes": "Thema’s",
     "appearanceDisableTranslucency": "Doorschijnende interface uitschakelen",
     "appearanceDisableTranslucencyHelp": "Gebruik dekkende achtergronden voor interface-elementen.",
+    "appearanceShowBranding": "App-naam en logo tonen",
+    "appearanceShowBrandingHelp": "Toon de naam en het logo van de app in de werkruimte.",
     "customThemeAccentColor": "Accentkleur",
     "customThemeAccentHelp": "Knoppen, links en markeringen",
     "customThemeBackgroundHelp": "Hoofdachtergrond van de app",

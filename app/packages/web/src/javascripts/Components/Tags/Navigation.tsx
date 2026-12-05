@@ -29,7 +29,7 @@ import BookmarksSectionButton from '../Bookmarks/BookmarksSectionButton'
 import TemplatesSectionButton from '../Templates/TemplatesSectionButton'
 import FilesSectionButton from '../FilesView/FilesSectionButton'
 import WorkflowsSectionButton from '../Workflows/WorkflowsSectionButton'
-import { useLocalPreference } from '@/Hooks/usePreference'
+import usePreference, { useLocalPreference } from '@/Hooks/usePreference'
 import useIsTabletOrMobileScreen from '@/Hooks/useIsTabletOrMobileScreen'
 import { BrandLockup, BrandMark } from '@/Branding/BrandMark'
 import {
@@ -49,6 +49,7 @@ type Props = {
 const Navigation = forwardRef<HTMLDivElement, Props>(({ application, className, children, id }, ref) => {
   const { setPaneLayout, presentPane } = useResponsiveAppPane()
   const { t } = useTranslation('navigation')
+  const showBranding = usePreference(PrefKey.ShowInAppBranding) === true
 
   const [hasPasscode, setHasPasscode] = useState(() => application.hasPasscode())
   useEffect(() => {
@@ -119,11 +120,12 @@ const Navigation = forwardRef<HTMLDivElement, Props>(({ application, className, 
     >
       <NavigationMiniContext.Provider value={isMini}>
         <div id="navigation-content" className="flex-grow overflow-x-hidden overflow-y-auto">
-          {isMini ? (
-            <BrandMark size={24} className="mx-auto my-2" />
-          ) : (
-            <BrandLockup size={24} className="text-text mx-3 my-2 text-sm" />
-          )}
+          {showBranding &&
+            (isMini ? (
+              <BrandMark size={24} className="mx-auto my-2" />
+            ) : (
+              <BrandLockup size={24} className="text-text mx-3 my-2 text-sm" />
+            ))}
           {(!isMini || isSearchingTags) && <TagSearchBar navigationController={application.navigationController} />}
           <HomeSectionButton application={application} />
           <NotificationsSectionButton application={application} />

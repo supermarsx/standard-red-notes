@@ -5399,6 +5399,8 @@
     "appearanceThemes": "السمات",
     "appearanceDisableTranslucency": "إيقاف شفافية الواجهة",
     "appearanceDisableTranslucencyHelp": "استخدم خلفيات معتمة لعناصر الواجهة.",
+    "appearanceShowBranding": "إظهار هوية التطبيق",
+    "appearanceShowBrandingHelp": "اعرض اسم التطبيق وشعاره في مساحة العمل.",
     "customThemeAccentColor": "لون التمييز",
     "customThemeAccentHelp": "الأزرار والروابط والإبراز",
     "customThemeBackgroundHelp": "الخلفية الرئيسية للتطبيق",

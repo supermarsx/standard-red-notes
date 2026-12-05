@@ -22,9 +22,12 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { SystemViewId } from '@standardnotes/snjs'
+import { PrefKey, SystemViewId } from '@standardnotes/snjs'
 
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { applyDeploymentBranding } from '@/Branding/DeploymentBranding'
+import HomeView from '../Home/HomeView'
+import Authentication from '../Preferences/Panes/Account/Authentication'
 import Language from '../Preferences/Panes/General/Language'
 import PreferencesMenuView from '../Preferences/PreferencesMenuView'
 
@@ -112,6 +115,7 @@ const ENTRY_LABELS = [
 let mockScreen = { isTabletOrMobile: false, isTablet: false, isMobile: false }
 
 const localPreferences = new Map<string, unknown>()
+const userPreferences = new Map<string, unknown>()
 const eventObservers = new Set<() => Promise<void>>()
 
 const mockApplication = {
@@ -120,6 +124,9 @@ const mockApplication = {
   hasPasscode: () => false,
   lock: jest.fn(),
   setPreference: jest.fn(),
+  getPreference: (key: string, defaultValue: unknown) => {
+    return userPreferences.has(key) ? userPreferences.get(key) : defaultValue
+  },
   addEventObserver: (callback: () => Promise<void>) => {
     eventObservers.add(callback)
     return () => {
@@ -145,6 +152,7 @@ const mockApplication = {
   featuresController: { isVaultsEnabled: () => false, hasSmartViews: true },
   paneController: { activeViewTab: undefined as unknown, openPaneTab: jest.fn() },
   notificationsController: { unreadCount: 0 },
+  items: { streamItems: () => () => undefined },
   accountMenuController: { toggleShow: jest.fn() },
   preferencesController: { openPreferences: jest.fn() },
 }
@@ -164,6 +172,7 @@ describe('Navigation mini mode', () => {
 
   beforeEach(() => {
     localPreferences.clear()
+    userPreferences.clear()
     eventObservers.clear()
     mockScreen = { isTabletOrMobile: false, isTablet: false, isMobile: false }
     mockApplication.navigationController.isSearching = false
@@ -195,6 +204,62 @@ describe('Navigation mini mode', () => {
 
     expect(container.textContent).toContain('TAG_SEARCH_BAR')
   })
+
+  it.each([false, true])(
+    'defaults workspace branding off and updates every in-app mark live (rail %s)',
+    async (mini) => {
+      localPreferences.set(MINI_PREF_KEY, mini)
+      applyDeploymentBranding({ name: 'Paper & Ink' })
+      try {
+        await act(async () => {
+          root.render(
+            <>
+              <Navigation application={mockApplication as never} id="navigation" />
+              <HomeView application={mockApplication as never} id="home" />
+              <section id="guest-account">
+                <Authentication application={mockApplication as never} />
+              </section>
+            </>,
+          )
+        })
+        const surfaceSelectors = ['#navigation-content', '#home', '#guest-account']
+        const surfaces = surfaceSelectors.map((selector) => container.querySelector(selector)!)
+        const mark = (surface: Element) => surface.querySelector<HTMLImageElement>('img[src*="/brand/icon-"]')
+        expect(surfaces.map(mark)).toEqual([null, null, null])
+        expect(surfaces[0].querySelector('bdi[title="Paper & Ink"]')).toBeNull()
+        const homeNavigation = entries()[0]
+        const homeHeading = surfaces[1].querySelector('h1')
+        const signIn = Array.from(surfaces[2].querySelectorAll('button')).find(
+          (button) => button.textContent === 'Sign in',
+        )
+        expect(signIn).toBeDefined()
+
+        await act(async () => {
+          userPreferences.set(PrefKey.ShowInAppBranding, true)
+          await Promise.all([...eventObservers].map((observer) => observer()))
+        })
+        expect(surfaces.map((surface) => mark(surface)?.alt)).toEqual([
+          mini ? 'Paper & Ink' : '',
+          'Paper & Ink',
+          'Paper & Ink',
+        ])
+        expect(surfaces[0].querySelector('bdi[title="Paper & Ink"]')?.textContent).toBe(
+          mini ? undefined : 'Paper & Ink',
+        )
+
+        await act(async () => {
+          userPreferences.set(PrefKey.ShowInAppBranding, false)
+          await Promise.all([...eventObservers].map((observer) => observer()))
+        })
+        expect(surfaces.map(mark)).toEqual([null, null, null])
+        expect(entries()[0]).toBe(homeNavigation)
+        expect(surfaces[1].querySelector('h1')).toBe(homeHeading)
+        expect(surfaces[2].contains(signIn!)).toBe(true)
+      } finally {
+        await act(async () => applyDeploymentBranding({}))
+      }
+    },
+  )
 
   it('renders an icon rail with every label moved into title and aria-label', async () => {
     localPreferences.set(MINI_PREF_KEY, true)

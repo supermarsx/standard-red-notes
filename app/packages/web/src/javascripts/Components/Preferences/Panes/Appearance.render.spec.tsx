@@ -14,9 +14,12 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { ApplicationEvent, PrefKey } from '@standardnotes/snjs'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 const prefs = new Map<string, unknown>()
 const localPrefs = new Map<string, unknown>()
+const preferenceObservers = new Set<() => Promise<void>>()
 
 const COVER_DATA_URL = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ'
 
@@ -31,8 +34,13 @@ const noteWithCover = () => ({ getAppDomainValue: () => ({ imageDataUrl: COVER_D
 
 const application = {
   getPreference: (key: string, defaultValue?: unknown) => (prefs.has(key) ? prefs.get(key) : defaultValue),
-  setPreference: jest.fn(async () => undefined),
-  addEventObserver: () => () => undefined,
+  setPreference: jest.fn(),
+  addEventObserver: (observer: () => Promise<void>, event: ApplicationEvent) => {
+    if (event === ApplicationEvent.PreferencesChanged) {
+      preferenceObservers.add(observer)
+    }
+    return () => preferenceObservers.delete(observer)
+  },
   sync: { isDatabaseLoaded: () => false },
   items: { getDisplayableNotes: () => [noteWithCover()], streamItems: () => () => undefined },
   preferences: {
@@ -74,9 +82,18 @@ import Appearance from './Appearance'
 let container: HTMLElement
 let root: Root
 
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en')
+})
+
 beforeEach(() => {
   prefs.clear()
   localPrefs.clear()
+  jest.mocked(application.setPreference).mockImplementation(async (key, value) => {
+    prefs.set(key, value)
+    await Promise.all([...preferenceObservers].map((observer) => observer()))
+  })
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -122,6 +139,38 @@ describe('the Appearance pane surfaces both t111 settings', () => {
   it('omits the setting for the removed new-tab button', async () => {
     await render()
     expect(container.textContent ?? '').not.toContain('New tab opens')
+  })
+
+  it('saves the branding opt-in and keeps it selected when the locale changes and the pane reopens', async () => {
+    try {
+      await render()
+
+      const checkbox = container.querySelector<HTMLInputElement>('input[aria-label="Show app branding"]')!
+      expect(checkbox.checked).toBe(false)
+      expect(container.textContent).toContain('Display the app name and logo in the workspace.')
+      await act(async () => checkbox.click())
+      expect(application.setPreference).toHaveBeenLastCalledWith(PrefKey.ShowInAppBranding, true)
+      expect(checkbox.checked).toBe(true)
+
+      await act(async () => {
+        await changeLanguage('pt-PT')
+      })
+      expect(checkbox.getAttribute('aria-label')).toBe('Mostrar a marca da aplicação')
+      expect(checkbox.checked).toBe(true)
+
+      await act(async () => root.render(null))
+      await render()
+      const reopened = container.querySelector<HTMLInputElement>('input[aria-label="Mostrar a marca da aplicação"]')!
+      expect(reopened.checked).toBe(true)
+      await act(async () => reopened.click())
+      expect(application.setPreference).toHaveBeenLastCalledWith(PrefKey.ShowInAppBranding, false)
+      expect(reopened.checked).toBe(false)
+    } finally {
+      localStorage.removeItem('sn-language')
+      await act(async () => {
+        await changeLanguage('en')
+      })
+    }
   })
 
   it('says nothing about a hidden-cover count while the database is unloaded', async () => {

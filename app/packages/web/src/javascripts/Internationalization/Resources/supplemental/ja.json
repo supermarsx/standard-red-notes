@@ -5340,6 +5340,8 @@
     "appearanceThemes": "テーマ",
     "appearanceDisableTranslucency": "半透明の画面表示を無効にする",
     "appearanceDisableTranslucencyHelp": "画面要素に不透明な背景を使用します。",
+    "appearanceShowBranding": "アプリのブランド表示",
+    "appearanceShowBrandingHelp": "ワークスペースにアプリ名とロゴを表示します。",
     "customThemeAccentColor": "アクセントカラー",
     "customThemeAccentHelp": "ボタン、リンク、強調表示",
     "customThemeBackgroundHelp": "アプリのメイン背景",
