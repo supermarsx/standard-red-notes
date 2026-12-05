@@ -192,8 +192,17 @@ it.each(localizedCodes)('keeps the translated %s navigation aligned with the can
     const expectedBodies = DOC_CATEGORIES.flatMap((category) => category.pages.map((page) => page.id))
     expect(Object.keys(bodies).sort()).toEqual(expectedBodies.sort())
   } else if (code === 'de') {
-    const expectedBodies = DOC_CATEGORIES.filter((category) => category.id === 'getting-started').flatMap((category) =>
-      category.pages.map((page) => page.id),
+    const translatedCategories = new Set([
+      'getting-started',
+      'encryption',
+      'security',
+      'files',
+      'sync',
+      'backups',
+      'troubleshooting',
+    ])
+    const expectedBodies = DOC_CATEGORIES.filter((category) => translatedCategories.has(category.id)).flatMap(
+      (category) => category.pages.map((page) => page.id),
     )
     expect(Object.keys(bodies).sort()).toEqual(expectedBodies.sort())
   }

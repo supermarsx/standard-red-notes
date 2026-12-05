@@ -291,6 +291,184 @@
       "Gib deine E-Mail-Adresse und ein starkes Passwort ein und erstelle das Konto.",
       "Die App nutzt dein Passwort, um deine Verschlüsselungsschlüssel abzuleiten. Der Server kann dir das Passwort nicht mitteilen. Wähle ein langes, einzigartiges Passwort, speichere es in einem Passwortmanager und überprüfe, ob sich deine Sicherungen wiederherstellen lassen. Wenn du später die Kontowiederherstellung aktivierst, bewahre auch den separaten Wiederherstellungscode sicher auf.",
       "Installiere die App auf dem zweiten Gerät, stelle denselben Synchronisierungsserver ein und melde dich mit denselben Zugangsdaten an. Die App lädt die verschlüsselten Notizen herunter und entschlüsselt sie auf dem Gerät."
+    ],
+    "encryption/how-it-works": [
+      "Wenn du eine Notiz speicherst, verschlüsselt die App ihren Inhalt auf deinem Gerät mit Schlüsseln, die aus deinem Kontopasswort abgeleitet werden. Der Server erhält und speichert nur die verschlüsselten Daten. Wenn du dich auf einem anderen Gerät anmeldest, lädt die App diese Daten herunter und entschlüsselt sie dort mit deinem Schlüssel.",
+      "Das ist mit „Ende-zu-Ende“ gemeint: Die Daten sind nur an den beiden Enden lesbar, also auf deinen Geräten. Der Server und das Netzwerk können sie nicht lesen.",
+      "Eine Schlüsselableitungsfunktion erzeugt aus deinem Passwort den Hauptschlüssel. Das geschieht ausschließlich auf deinem Gerät.",
+      "Jeder Eintrag wird mit einem modernen authentifizierten Verschlüsselungsverfahren geschützt. Dadurch lassen sich Manipulationen erkennen.",
+      "Der Server authentifiziert dich und speichert oder übermittelt verschlüsselte Daten. Entschlüsseln kann er sie nicht.",
+      "Die Verschlüsselung schützt den Inhalt deiner Notizen und Dateien. Damit der Server Änderungen effizient synchronisieren kann, muss er einige Metadaten kennen, etwa ob ein Eintrag existiert und wann er erstellt oder zuletzt geändert wurde."
+    ],
+    "encryption/your-password": [
+      "Aus deinem Kontopasswort wird dein Verschlüsselungsschlüssel abgeleitet. Der Server speichert nur einen Prüfwert für die Anmeldung. Dein Passwort und dein Schlüssel werden nicht an ihn übertragen.",
+      "Warum ein Administrator dein Passwort nicht zurücksetzen kann",
+      "Weil der Server deine Daten nicht entschlüsseln kann, kann ein Administrator auch kein neues Passwort festlegen und deine Notizen damit neu verschlüsseln. Bei einer Passwortänderung muss die App mit dem aktuellen Wurzelschlüssel nachweisen, dass du zum Ändern berechtigt bist.",
+      "Standard Red Notes kann dein Konto auch im abgemeldeten Zustand wiederherstellen, sofern du diese optionale Funktion vorher aktivierst. Die App erzeugt einen separaten, schwer zu erratenden Wiederherstellungscode. Auf den Server lädt sie nur die mit diesem Code verschlüsselten Wurzelschlüsseldaten. Wenn du sowohl dein Passwort als auch den Code verlierst, kann der Server das Konto nicht wiederherstellen.",
+      "Verwende eine lange Passphrase, an die du dich gut erinnern kannst, oder speichere das Passwort in einem Passwortmanager.",
+      "Exportiere regelmäßig verschlüsselte Sicherungen. Mit dem Passwort kannst du sie auf jedem Gerät wiederherstellen.",
+      "Wenn du die Kontowiederherstellung aktivierst, bewahre den nur einmal angezeigten Code getrennt vom Konto und von deiner einzigen Sicherung auf.",
+      "Bei einer Passwortänderung werden deine Schlüssel neu verschlüsselt. Lege vorher eine aktuelle Sicherung an.",
+      "Behandle das Kontopasswort und den Wiederherstellungscode wie zwei getrennte Schlüssel zum selben Tresor. Wer den Code kopiert, kann die hinterlegten Kontoschlüssel offline entschlüsseln. Die Mehr-Faktor-Authentifizierung kann das nicht verhindern. Ersetze einen möglicherweise offengelegten Code sofort."
+    ],
+    "encryption/what-server-sees": [
+      "Diese Daten kann der Server nicht sehen",
+      "Den Text deiner Notizen.",
+      "Den Inhalt deiner Dateien.",
+      "Den Inhalt deiner Schlagwörter, die Titel deiner Notizen und die Daten der Editoren. Auch sie sind verschlüsselt.",
+      "Dein Passwort und deine Verschlüsselungsschlüssel.",
+      "Diese Daten kann der Server sehen",
+      "Deine E-Mail-Adresse für die Anmeldung und gegebenenfalls für den Versand von Einmalcodes.",
+      "Ob Einträge existieren und wann sie erstellt oder zuletzt geändert wurden, damit der Server Änderungen synchronisieren kann.",
+      "Die Größe verschlüsselter Einträge und Dateien.",
+      "Deine IP-Adresse sowie Sitzungs- und Geräteinformationen zu aktiven Sitzungen.",
+      "Beim Selbsthosting bleiben auch diese Metadaten auf einer Infrastruktur, die du selbst kontrollierst."
+    ],
+    "encryption/encrypted-vs-decrypted": [
+      "In der App werden deine Notizen entschlüsselt angezeigt. Du kannst sie wie gewohnt lesen und bearbeiten. Der Unterschied wird wichtig, sobald Daten die App verlassen, etwa beim Erstellen einer Sicherung.",
+      "Verschlüsselte Sicherung",
+      "Auch verschlüsselte Daten gehören an einen geschützten Speicherort. Zum Wiederherstellen brauchst du das richtige Passwort oder den Sicherungsschlüssel. Wer die Sicherung kopiert, kann versuchen, sie offline zu entschlüsseln.",
+      "Entschlüsselte Sicherung",
+      "Die Inhalte liegen im lesbaren Klartext vor. Wer Zugriff auf die Datei hat, kann alles darin lesen.",
+      "Verwende für die Archivierung möglichst verschlüsselte Sicherungen. Veröffentliche sie nicht und lagere ihr Passwort oder den Wiederherstellungscode des Kontos getrennt davon. Erstelle eine entschlüsselte Sicherung nur, wenn du lesbare Daten brauchst, und schütze oder lösche jede Kopie."
+    ],
+    "security/two-factor": [
+      "Öffne Einstellungen → Sicherheit.",
+      "Aktiviere die Zwei-Faktor-Authentifizierung und scanne den angezeigten QR-Code mit einer Authenticator-App, die TOTP unterstützt.",
+      "Bewahre den geheimen Schlüssel oder Sicherungsschlüssel sicher auf, falls du den Zugriff auf die Authenticator-App verlierst.",
+      "Gib den aktuellen 6-stelligen Code ein, um die Einrichtung zu bestätigen.",
+      "Nach der Aktivierung brauchst du zum Anmelden dein Passwort und den aktuellen Code aus der Authenticator-App.",
+      "Bewahre den geheimen Schlüssel sicher auf, etwa als Ausdruck oder in einem Passwortmanager. Wenn du das Authenticator-Gerät verlierst und den Schlüssel nicht mehr hast, kannst du dich unter Umständen nicht erneut anmelden."
+    ],
+    "security/magic-link": [
+      "Als Alternative zur Authenticator-App unterstützt Standard Red Notes einen zweiten Faktor per E-Mail (Magic Link). Beim Anmelden erhältst du einen Einmalcode an deine E-Mail-Adresse. Gib ihn ein, um die Anmeldung abzuschließen.",
+      "Dein Server braucht ein funktionierendes E-Mail-Relay, bevor du die Zwei-Faktor-Authentifizierung per E-Mail aktivieren kannst.",
+      "Der Code wird ausschließlich per E-Mail versendet. Der nicht authentifizierte Anmeldebildschirm erhält und zeigt ihn nie an.",
+      "Wenn der Versand fehlschlägt, wird die Anmeldung abgebrochen. Der Code wird auch dann nicht auf dem Bildschirm angezeigt.",
+      "Wenn du E-Mail als zweiten Faktor nutzt, hängt die Sicherheit deines Kontos auch von der Sicherheit deines E-Mail-Kontos ab. Schütze dieses Konto gut."
+    ],
+    "security/sessions": [
+      "Für jedes Gerät, auf dem du dich anmeldest, wird eine Sitzung erstellt. Unter Einstellungen → Sicherheit kannst du aktive Sitzungen prüfen und unbekannte Sitzungen widerrufen.",
+      "Öffne Einstellungen → Sicherheit und suche die Liste der aktiven Sitzungen.",
+      "Prüfe für jede Sitzung das Gerät, die App und den Zeitpunkt der letzten Aktivität.",
+      "Widerrufe die Sitzungen, denen du nicht mehr vertraust. Das jeweilige Gerät wird sofort abgemeldet.",
+      "Widerrufe Sitzungen auf verlorenen oder verkauften Geräten sofort. Die Daten bleiben dort verschlüsselt, und das Gerät kann keine weiteren Änderungen synchronisieren."
+    ],
+    "security/change-password": [
+      "Exportiere zur Sicherheit zuerst eine aktuelle verschlüsselte Sicherung.",
+      "Öffne Einstellungen → Konto und wähle die Option zum Ändern des Passworts.",
+      "Gib das aktuelle und das neue Passwort ein. Deine Schlüssel werden mit dem neuen Passwort neu verschlüsselt.",
+      "Melde dich auf deinen anderen Geräten mit dem neuen Passwort erneut an.",
+      "Eine Passwortänderung macht die bisher hinterlegten Daten zur Kontowiederherstellung ungültig. Andere angemeldete Geräte müssen sich eventuell erneut authentifizieren. Bewahre die Sicherung auf, bis alle Geräte aktualisiert sind und wieder synchronisieren. Wenn du die Kontowiederherstellung weiter nutzen möchtest, aktiviere sie danach erneut und speichere den neuen Code."
+    ],
+    "security/account-recovery": [
+      "Die Kontowiederherstellung ist optional und standardmäßig deaktiviert. Wenn du angemeldet bist, kannst du sie unter Einstellungen → Sicherheit mit deinem aktuellen Passwort aktivieren. Die App verschlüsselt die Wurzelschlüsseldaten des Kontos mit einem separaten, schwer zu erratenden Wiederherstellungsgeheimnis und hinterlegt auf dem Server nur die verschlüsselten Daten. Der Wiederherstellungscode enthält die Abrufkennung und das Geheimnis. Er wird nur einmal angezeigt und nie an den Server gesendet.",
+      "Wiederherstellung aktivieren und den Code sicher aufbewahren",
+      "Öffne im angemeldeten Zustand Einstellungen → Sicherheit → Kontowiederherstellung.",
+      "Lies den Sicherheitshinweis, gib dein aktuelles Kontopasswort ein und wähle Kontowiederherstellung aktivieren.",
+      "Kopiere den neu erzeugten Code in einen geschützten Passwortmanager oder ein Offline-Wiederherstellungspaket, das du getrennt von deinem Notizkonto aufbewahrst.",
+      "Bestätige, dass du den Code gespeichert hast, bevor du die einmalige Anzeige schließt.",
+      "Wer den Code erhält, kann die verschlüsselten Daten vom Server abrufen und die hinterlegten Kontoschlüssel offline entschlüsseln. Die Mehr-Faktor-Authentifizierung schützt weiterhin die reguläre Anmeldung, kann aber einen kopierten Wiederherstellungscode nicht schützen. Gehe bei einer Offenlegung des Codes davon aus, dass auch die Kontoschlüssel offengelegt wurden.",
+      "Konto vom Anmeldebildschirm aus wiederherstellen",
+      "Verwende ausschließlich einen Computer, dem du vertraust. Öffne Anmelden und wähle die Wiederherstellung mit einem Kontowiederherstellungscode.",
+      "Gib den vollständigen Wiederherstellungscode und zweimal ein neues, sicheres Passwort ein.",
+      "Die App ruft nur die dafür hinterlegten verschlüsselten Daten ab und entschlüsselt sie auf deinem Gerät. Sie meldet sich mit dem wiederhergestellten Wurzelschlüssel an und ändert deine Zugangsdaten über das reguläre authentifizierte Verfahren.",
+      "Speichere den neuen Wiederherstellungscode, der nach der Änderung angezeigt wird. Das bisherige Passwort und der bisherige Wiederherstellungscode funktionieren nicht mehr.",
+      "Auch bei der Wiederherstellung gilt das normale Verfahren zum Ändern der Zugangsdaten. Ein Administrator erhält dadurch keine Möglichkeit, das Passwort zurückzusetzen. Wenn die Anmeldung gelingt, aber die Passwortänderung oder die erneute Einrichtung der Wiederherstellung fehlschlägt, befolge die Hinweise auf dem Bildschirm. Möglicherweise bist du schon angemeldet und musst die Passwortänderung wiederholen oder die Wiederherstellung in den Sicherheitseinstellungen neu aktivieren.",
+      "Code ersetzen oder Wiederherstellung deaktivieren",
+      "Ersetze einen Code sofort, wenn er möglicherweise kopiert wurde. Der bisherige Code wird ungültig.",
+      "Wenn du deine Zugangsdaten änderst, werden die hinterlegten Wiederherstellungsdaten gelöscht. Aktiviere die Wiederherstellung erst wieder, nachdem du dein Passwort geändert hast.",
+      "Wenn du die Wiederherstellung deaktivierst, werden die hinterlegten Daten auf dem Server endgültig gelöscht. Alle ausgegebenen Kontowiederherstellungscodes werden ungültig.",
+      "Von älteren Versionen hinterlegte Wiederherstellungsdaten werden bei diesem Verfahren nicht akzeptiert. Sie können nur gelöscht werden.",
+      "Bewahre unabhängige und geprüfte Sicherungen auf, auch wenn die Wiederherstellung aktiviert ist."
+    ],
+    "security/protected-notes": [
+      "Du kannst jede Notiz über ihr Optionsmenü schützen. Zum Anzeigen oder Bearbeiten musst du dich dann erneut authentifizieren, entweder mit deinem Kontopasswort oder, falls verfügbar, mit einem Gerätecode oder biometrischen Merkmal.",
+      "Du kannst außerdem einen App-Code oder eine biometrische Sperre einrichten. Die App verlangt dann beim Öffnen oder nach längerer Inaktivität eine Authentifizierung.",
+      "Auf unterstützten Web- und Desktop-Clients kannst du die App-Sperre mit einem lokalen Passkey zusätzlich absichern. Richte zuerst einen App-Code ein. Er bleibt die Wiederherstellungsmethode. Nach erfolgreicher Prüfung des Codes kannst du die zusätzliche Passkey-Abfrage deaktivieren.",
+      "Der Notizschutz hilft gegen neugierige Blicke und beiläufigen Zugriff. Deine Notizen bleiben unabhängig von dieser Einstellung verschlüsselt."
+    ],
+    "files/uploading": [
+      "Ziehe eine Datei in eine Notiz oder nutze die Anfügefunktion in der Symbolleiste des Editors oder im Optionsmenü der Notiz.",
+      "Die Datei wird auf deinem Gerät verschlüsselt und auf deinen Server hochgeladen.",
+      "Unter Dateien findest du alle Uploads. Du kannst sie mit einer oder mehreren Notizen verknüpfen.",
+      "Wenn du Dateien öffnest, werden sie wie Notizen heruntergeladen und auf deinem Gerät entschlüsselt.",
+      "Ein Download gilt erst dann als vollständig, wenn alle angekündigten verschlüsselten Blöcke eingetroffen sind, ihre Echtheit geprüft wurde und die authentifizierte Endmarkierung genau am Ende steht. Bei abgeschnittenen, zu großen, fehlerhaft aufgebauten oder manipulierten Daten meldet die App einen Fehler. Eine authentifizierte Datei mit leerem Inhalt ist dagegen gültig."
+    ],
+    "files/encryption": [
+      "Dateiinhalte sind Ende-zu-Ende-verschlüsselt, sodass der Server nur verschlüsselte Daten speichert. Upload- und Speicherlimits hängen von der Konfiguration deines Servers ab. Beim Selbsthosting legst du sie selbst fest.",
+      "Diese Version stellt kostenlosen Konten unbegrenzt Dateitoken aus. Zum Hochladen brauchst du kein Abonnement. Praktische Grenzen ergeben sich aus deinem Server und deinem Speicherplatz."
+    ],
+    "sync/how-it-works": [
+      "Wenn du angemeldet und online bist, synchronisiert die App verschlüsselte Änderungen fortlaufend mit deinem Server. Sie stellt lokale Bearbeitungen zum Hochladen in eine Warteschlange und lädt Änderungen von anderen Geräten herunter, um sie zu übernehmen. Die Daten bleiben bei der Übertragung und beim Speichern verschlüsselt.",
+      "Bei der ersten Synchronisierung auf einem neuen Gerät lädt die App den gesamten verschlüsselten Datenbestand herunter. Danach werden nur noch Änderungen synchronisiert."
+    ],
+    "sync/multi-device": [
+      "Installiere die App auf dem neuen Gerät.",
+      "Richte sie für denselben Synchronisierungsserver ein.",
+      "Melde dich mit deiner E-Mail-Adresse und deinem Passwort an. Falls aktiviert, brauchst du auch den zweiten Faktor.",
+      "Wenn die Geräte online sind, erscheinen Änderungen von einem Gerät innerhalb weniger Sekunden auf den anderen."
+    ],
+    "sync/conflicts": [
+      "Wenn du eine Notiz auf zwei Geräten bearbeitest, bevor sie synchronisiert wird, etwa weil beide Geräte offline waren, behält die App beide Versionen. Neben dem Original siehst du eine Konfliktkopie. Du kannst die Änderungen zusammenführen und die überzählige Kopie löschen.",
+      "Konfliktkopien schützen deine Änderungen. Übernimm aus der Konfliktkopie alles, was du behalten möchtest, in die Hauptnotiz und verschiebe die Kopie in den Papierkorb."
+    ],
+    "sync/offline": [
+      "Die App ist für die Offline-Nutzung ausgelegt. Du kannst deine Notizen ohne Verbindung lesen und bearbeiten. Änderungen werden auf dem Gerät gespeichert und automatisch synchronisiert, sobald du wieder online bist.",
+      "Wenn das Gerät seine Synchronisierungsdatenbank nicht öffnen kann oder das Speicherlimit des Browsers einen Schreibvorgang verhindert, bleibt ein Hinweis zum lokalen Speicher sichtbar. Gib Speicherplatz frei, prüfe die Speicherberechtigungen des Browsers und versuche erneut zu speichern. Über die Speichereinstellungen gelangst du zu den Nutzungsdetails. Lösche keine Websitedaten, solange Notizen noch nicht synchronisiert sind. Ein erfolgreicher Schreibvorgang im betroffenen lokalen Speicher hebt den Hinweis auf. Andere erfolgreiche Anfragen oder Schreibvorgänge ändern ihn nicht.",
+      "Beim Start und in regelmäßigen Abständen, solange die App sichtbar ist, prüft sie die geschätzte Auslastung des Browserspeichers. Beim Wiederaufnehmen wird höchstens einmal pro Minute geprüft. Die Schätzung bezieht sich auf das Browserkontingent dieser Website und nicht auf den verfügbaren physischen Speicherplatz. Eine unbekannte Schätzung bedeutet nicht, dass die Störung behoben ist. Die Hinweise gelten für diesen Browser und dieses Gerät. Ein Speicherfehler auf einem Rechner erklärt nicht, warum jemand anderes nur Lesezugriff hat.",
+      "Solange du offline bist, gibt es deine Änderungen bis zur nächsten Synchronisierung nur auf diesem Gerät. Lösche die lokalen Daten erst nach einer erfolgreichen Synchronisierung."
+    ],
+    "backups/why-backups": [
+      "Ein Administrator des Servers kann dein Passwort nicht so zurücksetzen, dass sich damit deine Notizen entschlüsseln lassen. Die optionale Kontowiederherstellung funktioniert nur, wenn du sie vor dem Passwortverlust aktiviert und den separaten Wiederherstellungscode aufbewahrt hast. Sicherungen bleiben wichtig, falls du ein Gerät verlierst, Daten versehentlich löschst, dein Konto beschädigt wird, die hinterlegten Wiederherstellungsdaten nicht verfügbar sind oder du den Code verlierst.",
+      "Exportiere regelmäßig eine verschlüsselte Sicherung und bewahre Kopien an verschiedenen Orten auf.",
+      "Mit deinem Passwort kannst du eine verschlüsselte Sicherung auf jedem Gerät wiederherstellen.",
+      "Wenn du die Kontowiederherstellung aktivierst, bewahre den schwer zu erratenden Code getrennt vom Konto und von deiner einzigen Sicherung auf.",
+      "Für die Wiederherstellung ohne diesen Code brauchst du eine unabhängig nutzbare Kopie. Das kann ein gut geschützter entschlüsselter Export oder ein verschlüsselter Export sein, dessen Passwort du noch kennst.",
+      "Prüfe gelegentlich, ob du eine Sicherung tatsächlich wiederherstellen kannst."
+    ],
+    "backups/export-import": [
+      "Exportieren",
+      "Wähle im Kontomenü Exportieren. Folgende Formate stehen zur Wahl:",
+      "Natives Format, verschlüsselt: ein vollständiges verschlüsseltes Archiv, empfohlen für Sicherungen.",
+      "Natives Format, entschlüsselt: ein vollständiges Archiv in lesbarer, ungeschützter Form.",
+      "Markdown: Notizen als reine .md-Dateien zur Verwendung in anderen Anwendungen.",
+      "Importieren",
+      "Mit Importieren kannst du eine Sicherung im nativen Format von Standard Notes oder Standard Red Notes einlesen. Bei einer verschlüsselten Sicherung wird das Passwort abgefragt. Entschlüsselte Sicherungen kannst du direkt importieren.",
+      "Exportiere vor dem Import eine Sicherung im nativen Format. So kannst du bei Bedarf zum vorherigen Stand zurückkehren."
+    ],
+    "backups/automatic": [
+      "Unter Einstellungen → Sicherungen kannst du automatische Sicherungen aktivieren. Dann wird nach einem Zeitplan eine neue Kopie gespeichert. Welche Speicherorte verfügbar sind, hängt von der Plattform ab. Die Desktop-App kann zum Beispiel in einen lokalen Ordner schreiben.",
+      "Ergänze automatische Sicherungen durch gelegentliche manuelle Exporte, die du getrennt vom Gerät aufbewahrst."
+    ],
+    "backups/restore": [
+      "Öffne Importieren im Kontomenü.",
+      "Wähle deine Sicherungsdatei im nativen Format, verschlüsselt oder entschlüsselt.",
+      "Bei einer verschlüsselten Sicherung gibst du das zugehörige Passwort ein.",
+      "Prüfe die importierten Notizen und löse eventuelle Duplikate auf.",
+      "Beim Import werden Einträge hinzugefügt. Bestehende Daten bleiben erhalten. Wenn du Daten in einem neuen Konto wiederherstellst, importiere sie, bevor du weitere Inhalte hinzufügst. So bleiben die Datenbestände getrennt."
+    ],
+    "troubleshooting/cant-sign-in": [
+      "Passwort überprüfen",
+      "Vergewissere dich, dass du exakt das Passwort des Kontos eingibst. Wenn du die Kontowiederherstellung vor dem Verlust des Passworts aktiviert und den separaten Code aufbewahrt hast, kehre zum Anmeldebildschirm zurück und wähle die Wiederherstellung mit einem Kontowiederherstellungscode. Andernfalls kann ein Administrator dein Passwort nicht zurücksetzen, um das bestehende Konto zu entschlüsseln. Stelle eine unabhängig nutzbare Sicherung in einem neuen Konto wieder her. Für eine verschlüsselte Sicherung brauchst du weiterhin ihr Passwort.",
+      "Cookie-Probleme beim Selbsthosting",
+      "Wenn unmittelbar nach der Anmeldung wiederholt Fehler 401 auftreten und die Browserkonsole meldet, dass Cookies „rejected for invalid domain“ wurden, wird das Sitzungscookie nicht gespeichert oder nicht gesendet. Lass die Cookie-Domain für localhost oder eine IP-Adresse leer, damit das Cookie auf den Host beschränkt bleibt (host-only). Deaktiviere das Attribut Secure, wenn du unverschlüsseltes HTTP verwendest. Prüfe, ob der Client bei Anfragen an einen anderen Origin die Zugangsdaten mitsendet.",
+      "Lade die App vollständig neu, nachdem du die Cookie-Einstellungen korrigiert hast, und melde dich erneut an, damit ein gültiges Cookie gespeichert wird."
+    ],
+    "troubleshooting/not-syncing": [
+      "Prüfe, ob du online und mit einem Konto angemeldet bist.",
+      "Vergewissere dich, dass die App den richtigen Synchronisierungsserver verwendet.",
+      "Wenn du selbst hostest, prüfe, ob der Server in Betrieb ist und die Authentifizierung über Cookies richtig eingestellt ist.",
+      "Suche nach Konfliktkopien. Sie zeigen an, dass synchronisiert wurde, die Notiz aber unterschiedliche Versionen hat.",
+      "Lösche keine lokalen Daten, um die Synchronisierung zu reparieren, bevor du einen erfolgreichen Upload bestätigt hast. Noch nicht synchronisierte Änderungen würden sonst verloren gehen."
+    ],
+    "troubleshooting/lost-2fa": [
+      "Wenn du dein Authenticator-Gerät verlierst, füge das Konto in einer neuen Authenticator-App hinzu. Nutze den geheimen Schlüssel oder Sicherungsschlüssel, den du beim Einrichten von 2FA gespeichert hast. Wenn du die Zwei-Faktor-Authentifizierung per E-Mail zuvor aktiviert hast und dein Server weiterhin E-Mails zustellen kann, kannst du die Anmeldung mit dem per E-Mail erhaltenen Code abschließen.",
+      "Wenn du weder den geheimen Schlüssel noch einen alternativen zweiten Faktor hast, kannst du dich unter Umständen nicht erneut anmelden. Bewahre den geheimen Schlüssel deshalb bereits bei der Einrichtung sicher auf."
+    ],
+    "troubleshooting/reset": [
+      "Wenn du lokale Daten löschst, wird die verschlüsselte Datenbank der App auf dem Gerät entfernt. Bei einem synchronisierten Konto kannst du dich erneut anmelden und die Daten vom Server herunterladen. Wenn du die App ohne Konto oder nur offline nutzt, sind die Daten endgültig gelöscht.",
+      "Exportiere vor dem Löschen lokaler Daten immer eine Sicherung und überprüfe, ob deine neuesten Änderungen synchronisiert sind."
     ]
   }
 }
