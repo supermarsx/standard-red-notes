@@ -131,6 +131,7 @@ it('preserves displayed Mermaid source when switching between translated guides'
     ['es', 'Diagramas con Mermaid'],
     ['fr', 'Diagrammes avec Mermaid'],
     ['de', 'Diagramme mit Mermaid'],
+    ['it', 'Diagrammi con Mermaid'],
   ]) {
     await act(async () => changeLanguage(locale))
     expect(heading('article > h2')).toBe(title)
@@ -143,6 +144,7 @@ it.each([
   ['de', 'Willkommen bei Standard Red Notes', 'Ende-zu-Ende-Verschlüsselung'],
   ['es', 'Te damos la bienvenida a Standard Red Notes', 'cifrado de extremo a extremo'],
   ['fr', 'Bienvenue dans Standard Red Notes', 'chiffrement de bout en bout'],
+  ['it', 'Ti diamo il benvenuto in Standard Red Notes', 'crittografia end-to-end'],
 ])('updates the open Getting Started guide in %s', async (locale, title, passage) => {
   await clickButton(host, 'Welcome to Standard Red Notes')
   await act(async () => changeLanguage(locale))
@@ -163,7 +165,7 @@ it.each([
 
 const localizedCodes = SUPPORTED_LOCALE_CODES.filter((language) => !language.startsWith('en'))
 const metadataIds = DOC_CATEGORIES.flatMap((category) => [category.id, ...category.pages.map((page) => page.id)])
-const fullyTranslatedBodyLocales = new Set(['pt-PT', 'pt-BR', 'es', 'fr', 'de'])
+const fullyTranslatedBodyLocales = new Set(['pt-PT', 'pt-BR', 'es', 'fr', 'de', 'it'])
 
 function translatableStrings(block: DocBlock): number {
   switch (block.type) {

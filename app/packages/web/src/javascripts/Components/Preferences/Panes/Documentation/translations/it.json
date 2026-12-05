@@ -3,7 +3,7 @@
     "getting-started": ["Primi passi", "Le prime note, l’interfaccia e il funzionamento degli account."],
     "getting-started/welcome": [
       "Ti diamo il benvenuto in Standard Red Notes",
-      "Un’app privata per appunti, con crittografia da un capo all’altro e tutte le funzioni gratuite."
+      "Un’app privata per appunti, con crittografia end-to-end e tutte le funzioni gratuite."
     ],
     "getting-started/create-first-note": [
       "Creare la prima nota",
@@ -230,5 +230,458 @@
       "Usa il segreto o la chiave di riserva salvati, oppure il fattore via email configurato in precedenza."
     ],
     "troubleshooting/reset": ["Cancellare i dati locali", "Come ultima risorsa, cancella il database sul dispositivo."]
+  },
+  "bodies": {
+    "getting-started/welcome": [
+      "Standard Red Notes è un’app privata per prendere appunti, basata sulla crittografia end-to-end. Le note vengono cifrate sul tuo dispositivo prima di raggiungere il server, così solo tu puoi leggerle. L’app è gratuita e puoi ospitarla sul tuo server. Tutte le funzioni sono incluse, senza piani a pagamento.",
+      "Standard Red Notes è una versione indipendente derivata da Standard Notes. Mantiene la crittografia end-to-end e la possibilità di ospitare l’app in autonomia. Aggiunge un assistente IA integrato e azioni per migliorare, riassumere o ampliare il testo selezionato, oltre a casseforti condivise, modifica congiunta in tempo reale e una vista a grafo delle note collegate.",
+      "Cosa include",
+      "Tutti gli editor e i tipi di nota: testo formattato, editor a blocchi Super, Markdown, codice, fogli di calcolo, liste di controllo e diagrammi.",
+      "Note, etichette, cartelle nidificate e viste intelligenti senza limiti.",
+      "Allegati con crittografia end-to-end.",
+      "Autenticazione a due fattori tramite un’app di autenticazione o un link monouso inviato via email.",
+      "Backup cifrati, importazione ed esportazione in formato nativo e Markdown.",
+      "Assistente IA facoltativo che può funzionare interamente con un modello locale.",
+      "Hosting autonomo, sincronizzazione tra dispositivi, casseforti condivise e collaborazione in tempo reale.",
+      "La crittografia end-to-end tutela maggiormente la riservatezza delle note e rende ancora più importante proteggere la password. Leggi «Come funziona la crittografia end-to-end» e «La tua password e la tua chiave» prima di salvare informazioni importanti."
+    ],
+    "getting-started/create-first-note": [
+      "Fai clic sul pulsante «+» (Crea una nuova nota) in cima all’elenco delle note.",
+      "Digita un titolo, quindi premi Tab oppure fai clic nel corpo della nota per iniziare a scrivere.",
+      "Apri le opzioni della nota con l’icona «…» o delle informazioni. Puoi cambiare il tipo di nota, fissarla, aggiungerla alle note speciali o proteggerla.",
+      "Una nuova nota usa il tuo editor predefinito. Puoi cambiare l’editor di ogni nota in qualsiasi momento e scegliere un altro editor predefinito in Preferenze → Generali.",
+      "Quando cambi il tipo di una nota, il contenuto viene convertito dove possibile. Passando da un formato a un altro molto diverso, ad esempio da un foglio di calcolo al testo semplice, potresti perdere la formattazione. Duplica prima la nota se vuoi conservare l’originale."
+    ],
+    "getting-started/interface-tour": [
+      "L’app ha tre pannelli principali, da sinistra a destra:",
+      "Navigazione: le viste (Tutte le note, Speciali, File, Cestino), le etichette e le viste intelligenti.",
+      "Elenco delle note: le note della vista selezionata e le opzioni di ordinamento e ricerca.",
+      "Editor: la nota aperta e le relative opzioni.",
+      "Sugli schermi più stretti, i pannelli vengono mostrati uno alla volta. Usa il gesto per tornare indietro e passare da un pannello all’altro. Puoi comprimere i pannelli e attivare la modalità concentrazione per scrivere senza distrazioni."
+    ],
+    "getting-started/no-account": [
+      "Puoi usare Standard Red Notes senza creare un account. Le note vengono conservate in un database locale cifrato sul tuo dispositivo e rimangono lì. È un’opzione comoda per provare l’app o lavorare esclusivamente offline.",
+      "Quando vuoi sincronizzare più dispositivi o conservare un backup altrove, crea un account e accedi. Alla prima sincronizzazione, le note locali vengono cifrate e caricate sul tuo server.",
+      "Senza un account non viene conservata alcuna copia delle note sul server. Se cancelli i dati locali dell’app o perdi il dispositivo, perdi anche le note. Esporta regolarmente un backup cifrato."
+    ],
+    "getting-started/account-setup": [
+      "Apri il menu dell’account e scegli Crea account oppure, se ne hai già uno, Accedi.",
+      "Controlla l’indirizzo del server di sincronizzazione. Se usi l’hosting autonomo, indica l’URL del tuo server.",
+      "Inserisci il tuo indirizzo email e una password robusta, poi crea l’account.",
+      "La password viene usata per derivare le chiavi di cifratura e il server non può rivelarla. Scegli una password lunga e unica, conservala in un gestore di password e assicurati di poter ripristinare i tuoi backup. Se in seguito attivi il recupero dell’account, proteggi anche il codice di recupero generato separatamente.",
+      "Per usare un secondo dispositivo, installa l’app, configura lo stesso server di sincronizzazione e accedi con le stesse credenziali. Le note cifrate vengono scaricate e decifrate sul dispositivo."
+    ],
+    "encryption/how-it-works": [
+      "Quando salvi una nota, l’app ne cifra il contenuto sul tuo dispositivo usando chiavi derivate dalla password dell’account. Al server viene inviato e salvato solo il risultato cifrato. Quando apri l’app e accedi da un altro dispositivo, le note vengono scaricate in forma cifrata e decifrate localmente con la tua chiave.",
+      "È questo il significato di «end-to-end»: i dati sono leggibili solo alle estremità, cioè sui tuoi dispositivi. Il server e la rete non possono leggerli.",
+      "Una funzione di derivazione genera la chiave principale a partire dalla tua password. L’operazione avviene sul tuo dispositivo, senza l’intervento del server.",
+      "Ogni elemento è protetto con tecniche moderne di cifratura autenticata che consentono di rilevare le manomissioni.",
+      "Il server autentica il tuo accesso e conserva o inoltra dati cifrati, ma non può decifrarli.",
+      "La crittografia protegge il contenuto delle note e dei file. Per sincronizzare in modo efficiente, il server deve poter vedere alcuni metadati, come l’esistenza di un elemento e le date di creazione o aggiornamento."
+    ],
+    "encryption/your-password": [
+      "La password dell’account serve a derivare la chiave di cifratura. Il server conserva solo un valore con cui verificare il tuo accesso. Non riceve la password né la chiave.",
+      "Perché un amministratore non può reimpostarla",
+      "Poiché il server non può decifrare i tuoi dati, un amministratore non può scegliere una nuova password e cifrare di nuovo le note al posto tuo. Per cambiare la password, l’app deve dimostrare di conoscere la chiave radice attuale.",
+      "Standard Red Notes permette di recuperare l’account quando non hai effettuato l’accesso. È una funzione facoltativa che devi attivare mentre l’accesso è ancora attivo. L’app genera un codice di recupero separato e difficile da indovinare. Sul server vengono caricate solo le informazioni della chiave radice cifrate con quel codice. Se perdi sia la password sia il codice, il server non potrà recuperare il tuo account.",
+      "Usa una passphrase lunga e facile da ricordare, oppure conserva la password in un gestore di password.",
+      "Esporta regolarmente backup cifrati. Con la password, puoi ripristinarli su qualsiasi dispositivo.",
+      "Se attivi il recupero dell’account, conserva il codice mostrato una sola volta separatamente dall’account e dall’unica copia di backup.",
+      "Quando cambi la password, le tue chiavi vengono cifrate di nuovo. Conserva un backup recente prima di procedere.",
+      "Tratta la password e il codice di recupero come due chiavi diverse della stessa cassaforte. Chi copia il codice può decifrare offline le chiavi dell’account custodite sul server, anche se usi l’autenticazione a più fattori. Sostituisci subito un codice che potrebbe essere stato esposto."
+    ],
+    "encryption/what-server-sees": [
+      "Cosa non può vedere il server",
+      "Il testo delle tue note.",
+      "Il contenuto dei tuoi file.",
+      "Il contenuto delle etichette, i titoli delle note e i dati degli editor. Sono tutti cifrati.",
+      "La password e le chiavi di cifratura.",
+      "Cosa può vedere il server",
+      "Il tuo indirizzo email, usato per accedere e, se scegli di farlo, ricevere codici monouso.",
+      "L’esistenza degli elementi e le date di creazione o dell’ultimo aggiornamento, necessarie per sincronizzare le modifiche.",
+      "Le dimensioni degli elementi e dei file cifrati.",
+      "L’indirizzo IP e le informazioni sui dispositivi e sulle sessioni attive.",
+      "Con l’hosting autonomo, anche questi metadati rimangono su un’infrastruttura che controlli."
+    ],
+    "encryption/encrypted-vs-decrypted": [
+      "Nell’app le note appaiono sempre decifrate, così puoi leggerle e scriverle normalmente. La distinzione diventa importante quando i dati lasciano l’app, ad esempio in un backup.",
+      "Backup cifrato",
+      "Conserva i dati cifrati in un luogo protetto. Per ripristinarli serve la password o la chiave del backup corretta. Chi ne ottiene una copia può tentare di decifrarla offline.",
+      "Backup decifrato",
+      "Il contenuto è in chiaro e non è protetto. Chiunque abbia il file può leggere tutto.",
+      "Per l’archiviazione, preferisci i backup cifrati. Evita di pubblicarli o di conservare accanto a essi la relativa password o il codice di recupero dell’account. Crea un backup decifrato solo se ti servono i dati in un formato leggibile e proteggi o elimina tutte le copie."
+    ],
+    "security/two-factor": [
+      "Apri Preferenze → Sicurezza.",
+      "Attiva l’autenticazione a due fattori e scansiona il codice QR con un’app di autenticazione compatibile con TOTP.",
+      "Conserva la chiave segreta o di backup in un luogo sicuro nel caso in cui perdessi l’accesso all’app di autenticazione.",
+      "Inserisci il codice attuale di 6 cifre per confermare e completare l’attivazione.",
+      "Una volta attivata la funzione, per accedere ti serviranno la password e il codice attuale fornito dall’app di autenticazione.",
+      "Conserva la chiave segreta al sicuro, ad esempio stampata o in un gestore di password. Se perdi il dispositivo di autenticazione senza avere la chiave, potresti non riuscire a effettuare nuovi accessi."
+    ],
+    "security/magic-link": [
+      "In alternativa all’app di autenticazione, Standard Red Notes può usare l’email come secondo fattore (magic link). Quando accedi, ricevi un codice monouso all’indirizzo email. Inseriscilo per completare l’autenticazione.",
+      "Il server deve avere un servizio di inoltro della posta funzionante prima di poter attivare l’autenticazione a due fattori via email.",
+      "Il codice viene inviato solo via email. La schermata di accesso non autenticata non lo riceve né lo mostra.",
+      "Se la consegna dell’email non riesce, l’accesso si interrompe. Il codice non viene mostrato sullo schermo come alternativa.",
+      "Se usi l’email come secondo fattore, la sicurezza dell’account dipende anche dalla sicurezza della tua casella di posta. Proteggi adeguatamente il tuo account email."
+    ],
+    "security/sessions": [
+      "Ogni dispositivo da cui accedi crea una sessione. In Preferenze → Sicurezza puoi controllare le sessioni attive e revocare quelle che non riconosci.",
+      "Apri Preferenze → Sicurezza e cerca l’elenco delle sessioni attive.",
+      "Controlla il dispositivo, l’app e l’ultima attività per ogni sessione.",
+      "Revoca le sessioni di cui non ti fidi più. La sessione termina immediatamente sul dispositivo corrispondente.",
+      "Revoca subito le sessioni dei dispositivi persi o venduti. I dati rimangono cifrati su quei dispositivi e la revoca impedisce ulteriori sincronizzazioni."
+    ],
+    "security/change-password": [
+      "Per sicurezza, esporta prima un backup cifrato aggiornato.",
+      "Apri Preferenze → Account e scegli l’opzione per cambiare la password.",
+      "Inserisci la password attuale e quella nuova. Le chiavi vengono cifrate di nuovo con la nuova password.",
+      "Accedi di nuovo sugli altri dispositivi usando la nuova password.",
+      "Cambiando la password rendi inutilizzabili i dati di recupero dell’account depositati sul server. Potrebbe essere necessario autenticarti di nuovo sugli altri dispositivi. Conserva il backup fino a quando tutti i dispositivi non saranno aggiornati e sincronizzati. Se desideri continuare a usare il recupero dell’account, attivalo di nuovo e salva il nuovo codice."
+    ],
+    "security/account-recovery": [
+      "Il recupero dell’account è facoltativo e disattivato per impostazione predefinita. Dopo aver effettuato l’accesso, puoi attivarlo in Preferenze → Sicurezza inserendo la password attuale. L’app cifra i dati della chiave radice con un segreto di recupero difficile da indovinare e deposita sul server solo i dati cifrati. Il codice di recupero, che contiene l’identificativo per trovare quei dati e il segreto, compare una sola volta e non viene mai inviato al server.",
+      "Attivare il recupero e conservare il codice al sicuro",
+      "Dopo aver effettuato l’accesso, apri Preferenze → Sicurezza → Recupero dell’account.",
+      "Leggi l’avviso di sicurezza, inserisci la password attuale e scegli Attiva recupero dell’account.",
+      "Copia il codice generato in un gestore di password protetto o in un archivio di recupero offline separato dall’account delle note.",
+      "Prima di chiudere la schermata, conferma di aver salvato il codice. Il codice verrà mostrato una sola volta.",
+      "Chi ottiene il codice può scaricare dal server i dati cifrati e decifrare offline le chiavi dell’account depositate. L’autenticazione a più fattori continua a proteggere l’accesso ordinario, ma non protegge un codice copiato. Se il codice è compromesso, considera compromesse anche le chiavi dell’account.",
+      "Recuperare l’account dalla schermata di accesso",
+      "Da un computer di cui ti fidi, apri Accedi e scegli Recupera l’account con un codice di recupero.",
+      "Inserisci il codice di recupero completo e digita due volte una nuova password robusta.",
+      "L’app scarica solo i dati cifrati depositati per il recupero e li decifra in locale. Poi accede usando la chiave radice recuperata e cambia le credenziali con la normale procedura di modifica autenticata.",
+      "Salva il nuovo codice di recupero mostrato dopo il cambio di password. La password e il codice di recupero precedenti non funzionano più.",
+      "Il recupero segue la normale procedura di modifica delle credenziali e non consente a un amministratore di reimpostare la password. Se l’accesso riesce ma la modifica della password o la nuova attivazione del recupero non vanno a buon fine, segui le indicazioni sullo schermo. Potresti aver effettuato l’accesso e dover ancora riprovare il cambio di password o riattivare il recupero nelle preferenze di sicurezza.",
+      "Sostituire il codice o disattivare il recupero",
+      "Sostituisci subito il codice se potrebbe essere stato copiato. Il nuovo codice rende inutilizzabile quello precedente.",
+      "Una modifica delle credenziali cancella i dati di recupero depositati. Riattiva il recupero solo dopo aver modificato la password.",
+      "Disattivare il recupero elimina definitivamente i dati depositati sul server e rende inutilizzabili tutti i codici di recupero dell’account già emessi.",
+      "La procedura non accetta i dati di recupero depositati con le versioni precedenti. Puoi solo eliminarli.",
+      "Conserva copie di backup indipendenti e verificane il ripristino anche se il recupero è attivo."
+    ],
+    "security/protected-notes": [
+      "Puoi proteggere qualsiasi nota dal suo menu delle opzioni. Per visualizzare o modificare una nota protetta dovrai autenticarti di nuovo con la password dell’account, il codice del dispositivo o, quando disponibile, il riconoscimento biometrico.",
+      "Puoi anche impostare un codice di sblocco o attivare il blocco biometrico per tutta l’app. Ti verrà chiesto di autenticarti all’apertura o dopo un periodo di inattività.",
+      "Nelle app web e desktop compatibili, una passkey locale può aggiungere un ulteriore passaggio al blocco dell’app. Imposta prima un codice per l’app. Quel codice resta il metodo di recupero. Dopo averlo verificato, puoi usarlo per disattivare il requisito della passkey.",
+      "La protezione aiuta a evitare sguardi indiscreti e accessi occasionali. Le note sono cifrate anche se non attivi questa protezione."
+    ],
+    "editors/note-types": [
+      "Red Note è il tipo di nota predefinito. Puoi cambiarlo dal menu delle opzioni della nota. Gli editor precedenti per Markdown, liste di controllo e codice appaiono se attivi «Mostra i tipi di nota precedenti» in Preferenze → Generali → Note ed editor.",
+      "Red Note",
+      "Un editor a blocchi moderno con contenuti formattati, tabelle, liste di controllo e diagrammi incorporati.",
+      "Testo formattato",
+      "Testo con formattazione classica (grassetto, elenchi, link e immagini).",
+      "Markdown",
+      "Testo Markdown con anteprima in tempo reale.",
+      "Codice",
+      "Codice con evidenziazione della sintassi e scelta del linguaggio.",
+      "Testo semplice",
+      "Il formato più rapido e portabile, senza formattazione.",
+      "Foglio di calcolo",
+      "Una griglia per dati tabellari e calcoli semplici.",
+      "Lista di controllo o attività",
+      "Elenchi di voci da spuntare.",
+      "Imposta il tipo che usi più spesso come predefinito in Preferenze → Generali → Note ed editor, così le nuove note si apriranno nell’editor adatto."
+    ],
+    "editors/super": [
+      "Super è l’editor più completo. Il contenuto è strutturato in blocchi: paragrafi, titoli, elenchi, liste di controllo, tabelle, blocchi di codice, separatori e altro. Digita «/» per aprire il menu dei blocchi e inserire il tipo di blocco che ti serve.",
+      "Comandi con la barra per inserire e trasformare i blocchi.",
+      "Formattazione in linea, link, immagini e file incorporati.",
+      "Sezioni comprimibili, tabelle e liste di controllo nello stesso documento.",
+      "Blocchi Mermaid per creare diagrammi di flusso e altri diagrammi partendo da testo.",
+      "Super offre il supporto più affidabile per i diagrammi Mermaid. Anche gli editor Markdown precedenti possono mostrare i diagrammi Mermaid nell’anteprima, quando possibile.",
+      "Sommario",
+      "Nell’editor Super, apri Revisione → Sommario. Inserisci aggiunge alla nota un sommario che si aggiorna automaticamente. Naviga per titoli apre una struttura temporanea senza inserire un blocco. Entrambi seguono automaticamente le modifiche ai titoli. Nel gruppo Elenchi della barra Inserisci, accanto alle icone compaiono etichette brevi.",
+      "Nella barra Home le azioni compatte compaiono in quest’ordine: Annulla, Ripeti, Stampa, Taglia, Copia, Incolla ed Elenco di attività intelligente. I menu degli appunti e della cronologia rimangono associati alle rispettive icone. Il controllo Modifiche IA si trova all’estremità destra della barra.",
+      "Con Formatta puoi scegliere quanti livelli di titoli mostrare nel sommario (livelli 1–6), numerare le voci o nascondere il titolo. Se nella nota sono presenti più sommari, scegli dal menu a discesa quale formattare. Le impostazioni vengono salvate con ciascun sommario e condivise insieme alla nota. I sommari esistenti conservano il loro aspetto finché non li modifichi.",
+      "Impaginazione e impostazioni predefinite",
+      "Apri Impaginazione → Dimensioni della pagina → Dimensioni di pagina personalizzate per inserire larghezza e altezza in millimetri (10–2000 mm). Inserisci le dimensioni prima di scegliere l’orientamento. L’orientamento orizzontale scambia larghezza e altezza in stampa e in esportazione. Dalla barra Impaginazione puoi impostare anche margini, colonne, numerazione delle pagine, intestazioni e piè di pagina ricorrenti e struttura a schermo.",
+      "Imposta i valori predefiniti per ogni opzione di impaginazione in Impostazioni → Generali → Note ed editor → Impaginazione predefinita. Le impostazioni sono salvate in questo browser e si applicano alle note senza un’impaginazione personalizzata. Le note che ne hanno già una conservano i propri valori. Impaginazione → Dimensioni della pagina → Ripristina l’impaginazione predefinita della nota rimuove le impostazioni personalizzate della nota. Il ripristino dei valori di fabbrica cambia le impostazioni predefinite del browser, senza modificare quelle già salvate nelle singole note.",
+      "La stampa dal browser e le esportazioni DOCX e ODT supportano più colonne. L’esportazione PDF al momento richiede una sola colonna e mostra un errore se ne hai impostate più di una. Nelle esportazioni suddivise in pagine, puoi indicare i margini con unità di misura (mm, cm, in, pt, pc, px) oppure impostarli a zero. Intestazioni, piè di pagina e numeri di pagina si applicano a queste esportazioni. La stampa dal browser usa invece le opzioni del browser per intestazioni e piè di pagina. Le impostazioni della struttura e dei segnalibri riguardano solo la vista dell’editor. Impaginazione offre anche numeri di riga a sinistra e una minimappa interattiva della nota a destra. Sono entrambi disattivati inizialmente, seguono l’impaginazione predefinita e non compaiono nelle esportazioni. I numeri di riga seguono le righe visibili, tenendo conto del ritorno a capo e delle sezioni compresse."
+    ],
+    "editors/markdown": [
+      "Sono inclusi diversi editor Markdown, da quelli essenziali a quelli più ricchi di funzionalità. Mostrano in anteprima il Markdown standard, con titoli, enfasi, elenchi, link, immagini, tabelle e blocchi di codice delimitati.",
+      "Nelle anteprime che supportano questa funzionalità, i blocchi di codice delimitati con l’etichetta mermaid vengono mostrati come diagrammi."
+    ],
+    "editors/code": [
+      "L’editor di codice offre l’evidenziazione della sintassi per molti linguaggi. Scegli il linguaggio usando i controlli dell’editor. La scelta viene salvata con la nota.",
+      "Usa l’editor di codice per conservare frammenti di codice, file di configurazione e comandi di riferimento in modo leggibile e facile da copiare."
+    ],
+    "editors/spreadsheet": [
+      "L’editor di fogli di calcolo trasforma una nota in una griglia di celle per dati tabellari, bilanci semplici e registri. I dati sono cifrati come nelle altre note.",
+      "Per aggiungere tabelle libere a un documento più lungo, di solito è più comodo usare il blocco tabella dell’editor Super che una nota intera in formato foglio di calcolo."
+    ],
+    "editors/mermaid": [
+      "Mermaid permette di scrivere diagrammi come testo e visualizzarli come diagrammi di flusso, di sequenza, di Gantt e altri tipi. L’editor Super ha un blocco Mermaid specifico. Gli editor Markdown precedenti mostrano nell’anteprima i blocchi di codice contrassegnati con mermaid quando possibile."
+    ],
+    "editors/checklists": [
+      "Per tenere traccia delle attività, usa una nota con una lista di controllo o un blocco lista di controllo all’interno di una nota Super. Spunta le voci man mano che le completi. A seconda dell’editor, puoi raggruppare o nascondere le voci completate.",
+      "In una nota Super, seleziona una voce di una lista di controllo per aprirne la barra degli strumenti. Organizza può spostare le attività completate in fondo alla selezione o alla sezione del titolo corrente, oppure raccoglierle in una sezione «Attività completate». Queste azioni conservano le impostazioni delle attività e mantengono le sottoattività insieme all’attività principale. Le sottoattività completate possono scendere in fondo al proprio elenco. Le caselle di spunta personali restano attive perché non condividono lo stato di completamento.",
+      "Abbina una nota giornaliera a blocchi di lista di controllo per creare un calendario essenziale delle attività."
+    ],
+    "organization/tags": [
+      "Le etichette raggruppano le note correlate. Una nota può avere più etichette. Trascina un’etichetta su un’altra per nidificarla e creare una struttura simile a una gerarchia di cartelle.",
+      "Crea un’etichetta con il pulsante di aggiunta nel pannello di navigazione.",
+      "Trascina una nota su un’etichetta oppure aggiungi le etichette dalle opzioni della nota.",
+      "Trascina un’etichetta dentro un’altra per nidificarla come sottocartella."
+    ],
+    "organization/smart-views": [
+      "Le viste intelligenti sono filtri dinamici che puoi salvare. Definisci regole, ad esempio in base a un’etichetta, al tipo di nota o alla presenza di una stella, e la vista mostra sempre le note che soddisfano i criteri.",
+      "Usa viste intelligenti come «Senza etichette», «Speciali», «File» o «Aggiornate di recente» per ritrovare le note senza dover aggiornare gli elenchi a mano."
+    ],
+    "organization/pinning": [
+      "Fissa",
+      "Mantiene la nota in cima all’elenco.",
+      "Aggiungi alle note speciali",
+      "Contrassegna la nota con una stella e la aggiunge alla vista Speciali.",
+      "Archivia",
+      "Toglie la nota dall’elenco principale senza eliminarla.",
+      "Sposta nel cestino",
+      "Sposta la nota nel cestino. Svuota il cestino per eliminarla definitivamente.",
+      "Lo svuotamento del cestino è irreversibile. Dopo che l’eliminazione è stata sincronizzata, puoi recuperare le note eliminate solo se sono presenti in un backup."
+    ],
+    "organization/search": [
+      "Usa la casella di ricerca sopra l’elenco delle note per cercare nei titoli e nel contenuto delle note nella vista corrente. La ricerca viene eseguita sui dati decifrati presenti sul dispositivo, così rimane rapida e privata.",
+      "Combina la ricerca con una vista intelligente o con un’etichetta per limitare i risultati a un sottoinsieme di note."
+    ],
+    "organization/note-options": [
+      "Il menu delle opzioni della nota riunisce in un solo punto le azioni per la singola nota:",
+      "Cambiare tipo di nota o editor.",
+      "Fissare, aggiungere alle note speciali o archiviare la nota.",
+      "Proteggere la nota richiedendo l’autenticazione per aprirla.",
+      "Alternare l’anteprima nell’elenco, attivare o disattivare il controllo ortografico e cambiare la larghezza dell’editor.",
+      "Duplicare la nota, esportarla o spostarla nel cestino."
+    ],
+    "files/uploading": [
+      "Trascina un file in una nota oppure usa l’opzione per allegare un file dalla barra degli strumenti dell’editor o dal menu della nota.",
+      "Il file viene cifrato sul tuo dispositivo e caricato sul server.",
+      "Puoi trovare tutti i file caricati nella vista File e collegarli a una o più note.",
+      "Quando apri un file, viene scaricato e decifrato sul dispositivo, come avviene per le note.",
+      "Perché il download sia accettato, tutti i blocchi cifrati dichiarati devono arrivare ed essere autenticati correttamente. Il marcatore finale deve a sua volta essere autenticato e trovarsi esattamente alla fine. I dati troncati, troppo grandi, malformati o manomessi generano un errore. Un file autenticato con contenuto vuoto è comunque valido."
+    ],
+    "files/encryption": [
+      "I file sono protetti con crittografia end-to-end. Il server conserva solo i dati cifrati. I limiti di caricamento e spazio dipendono dalla configurazione del server. Se ospiti l’app in autonomia, li imposti tu.",
+      "Questa versione rilascia token per file senza limiti anche agli account gratuiti. Puoi quindi caricare file senza un abbonamento. I limiti effettivi dipendono dal server e dallo spazio a tua disposizione."
+    ],
+    "sync/how-it-works": [
+      "Quando accedi e hai una connessione a Internet, l’app sincronizza continuamente le modifiche cifrate con il server. Mette in coda e carica le modifiche locali, quindi scarica e integra quelle remote. I dati rimangono cifrati sia durante il trasferimento sia quando sono archiviati.",
+      "Alla prima sincronizzazione dopo l’accesso da un nuovo dispositivo, l’app scarica tutti i dati cifrati. Da quel momento sincronizza solo le modifiche."
+    ],
+    "sync/multi-device": [
+      "Installa l’app sul nuovo dispositivo.",
+      "Configurala per usare lo stesso server di sincronizzazione.",
+      "Accedi con il tuo indirizzo email e la password. Se hai attivato il secondo fattore, usalo per completare l’accesso.",
+      "Quando i dispositivi sono online, le modifiche apportate su uno di essi appaiono sugli altri in pochi secondi."
+    ],
+    "sync/conflicts": [
+      "Se modifichi una nota su due dispositivi prima della sincronizzazione, ad esempio perché entrambi sono offline, l’app conserva entrambe le versioni. Accanto all’originale compare una copia in conflitto, così puoi unire le modifiche e cancellare la copia in più.",
+      "Le copie in conflitto proteggono il tuo lavoro. Per risolvere un conflitto, copia quello che ti serve nella nota principale e sposta la copia in conflitto nel cestino."
+    ],
+    "sync/offline": [
+      "L’app è progettata per funzionare senza connessione. Puoi leggere e scrivere offline. Le modifiche vengono salvate sul dispositivo e sincronizzate quando torna la connessione.",
+      "Se il dispositivo non riesce ad aprire il database di sincronizzazione o il limite di spazio del browser impedisce di salvare, l’avviso sullo spazio locale rimane visibile. Libera spazio su disco, controlla le autorizzazioni di archiviazione del browser e prova a salvare di nuovo. Il collegamento alle impostazioni di archiviazione apre i dettagli d’uso. Non cancellare i dati del sito finché alcune note non sono sincronizzate. L’avviso scompare quando la scrittura riesce nello stesso archivio locale. Le richieste o scritture riuscite altrove non rimuovono l’avviso.",
+      "All’avvio e periodicamente mentre l’app è visibile, l’app controlla quanto spazio stima di usare nel browser. Al ritorno in primo piano, il controllo può avvenire al massimo una volta al minuto. La stima si riferisce alla quota del sito nel browser, non allo spazio libero effettivo sul disco. Una stima non disponibile non indica che il problema sia risolto. Questi avvisi riguardano il browser e il dispositivo in uso. Un problema di archiviazione su un computer non spiega perché un’altra persona abbia accesso in sola lettura.",
+      "Quando sei offline, le modifiche esistono solo sul dispositivo in uso finché non vengono sincronizzate. Evita di cancellare i dati locali prima che la sincronizzazione sia riuscita."
+    ],
+    "backups/why-backups": [
+      "Un amministratore del server non può reimpostare la password in modo da decifrare le tue note. Il recupero facoltativo funziona solo se lo avevi attivato prima di perdere la password e conservi ancora il codice separato. I backup restano indispensabili in caso di smarrimento del dispositivo, cancellazione accidentale, problemi con l’account, indisponibilità dei dati di recupero depositati o perdita del codice.",
+      "Esporta regolarmente un backup cifrato e conserva copie in più luoghi.",
+      "Puoi ripristinare un backup cifrato su qualsiasi dispositivo usando la password.",
+      "Se attivi il recupero dell’account, conserva il codice ad alta entropia separatamente sia dall’account sia dall’unica copia di backup.",
+      "Per recuperare i dati senza quel codice, conserva una copia utilizzabile in modo indipendente, come un’esportazione decifrata ben protetta o un’esportazione cifrata di cui conosci ancora la password.",
+      "Di tanto in tanto, verifica di poter ripristinare un backup."
+    ],
+    "backups/export-import": [
+      "Esportare",
+      "Scegli Esporta dal menu dell’account. Puoi usare questi formati:",
+      "Formato nativo cifrato: un archivio completo e cifrato, consigliato per i backup.",
+      "Formato nativo decifrato: un archivio completo in formato leggibile, privo di protezione.",
+      "Markdown: note in semplici file .md da usare con altre applicazioni.",
+      "Importare",
+      "Usa Importa per recuperare un backup nel formato nativo di Standard Notes o Standard Red Notes. Per i backup cifrati viene richiesta la password che li protegge. I backup decifrati vengono importati direttamente.",
+      "Esporta un backup in formato nativo prima di importare. Così potrai ripristinare lo stato precedente se il risultato dell’importazione non è quello previsto."
+    ],
+    "backups/automatic": [
+      "In Preferenze → Backup puoi attivare i backup automatici, così una copia aggiornata viene salvata periodicamente. Le destinazioni disponibili dipendono dalla piattaforma. Ad esempio, dall’app desktop puoi salvare in una cartella locale.",
+      "Oltre ai backup automatici, esegui di tanto in tanto un’esportazione manuale e conservala fuori dal dispositivo."
+    ],
+    "backups/restore": [
+      "Apri Importa dal menu dell’account.",
+      "Seleziona il file di backup nel formato nativo, cifrato o decifrato.",
+      "Se il backup è cifrato, inserisci la password che lo protegge.",
+      "Controlla le note importate e risolvi eventuali duplicati.",
+      "L’importazione aggiunge elementi e conserva i dati attuali. Se stai recuperando le note in un nuovo account, importa prima di aggiungere altri dati per evitare di mescolarli."
+    ],
+    "self-hosting/overview": [
+      "Standard Red Notes è progettato per l’hosting autonomo. Gestendo il tuo server, conservi i dati cifrati e i metadati di sincronizzazione essenziali su un’infrastruttura che controlli. Puoi scegliere i tuoi limiti senza abbonamenti.",
+      "L’installazione fornita usa più container coordinati tra loro. Include l’app (interfaccia web statica e punto di ingresso), il server (sincronizzazione, autenticazione, file, revisioni e gateway API, che ospita anche il gateway in tempo reale), un database, una cache e un emulatore SNS/SQS locale."
+    ],
+    "self-hosting/architecture": [
+      "App",
+      "Il client web statico e il punto di ingresso. nginx serve l’interfaccia e inoltra, sulla stessa origine, le richieste API, i file e il socket in tempo reale.",
+      "Server",
+      "Autenticazione, sincronizzazione, file, revisioni e gateway API funzionano sotto un unico supervisore. Il server conserva il testo cifrato e autentica gli utenti. Questo container non pubblica porte proprie.",
+      "Gateway in tempo reale",
+      "Funziona nel processo del gateway API e risponde sulla stessa porta, attraverso il percorso /sockets del punto di ingresso.",
+      "Database",
+      "Conserva gli elementi cifrati e i metadati degli account.",
+      "Cache",
+      "Conserva sessioni, stato temporaneo e lo stato condiviso necessario al gateway in tempo reale.",
+      "Tutto raggiunge il browser dalla stessa origine, quindi non serve configurare le credenziali tra origini diverse. Per impostazione predefinita, il client usa la propria origine per la sincronizzazione e segue l’indirizzo pubblicato dal server per i file."
+    ],
+    "self-hosting/cookies-auth": [
+      "Per le sessioni del browser, il server autentica le richieste con due cookie di sessione impostati all’accesso: uno per l’access-token e uno per il refresh-token. Il client deve inviarli e il server accettarli. Se le impostazioni non corrispondono all’installazione, le richieste autenticate non riescono.",
+      "Impostazioni principali",
+      "COOKIE_DOMAIN",
+      "Lascia vuoto per un cookie host-only valido su localhost, un nome host senza dominio o un indirizzo IP. Impostalo solo per un’installazione HTTPS con un dominio effettivo.",
+      "COOKIE_SECURE",
+      "Usa false per l’hosting autonomo su HTTP senza cifratura e true per un servizio esposto via HTTPS.",
+      "COOKIE_SAME_SITE",
+      "Lax va bene per app e API sullo stesso sito. None richiede Secure.",
+      "CORS",
+      "Non serve per l’installazione fornita, dove app e API condividono la stessa origine. Se ospiti un client altrove, il server restituisce comunque l’origine configurata e ne accetta le credenziali.",
+      "Se ricevi ripetutamente errori 401 «Invalid login credentials» e la console del browser segnala cookie «rejected for invalid domain», il dominio del cookie non corrisponde all’host. Lascia il dominio vuoto (host-only) quando usi localhost o un indirizzo IP."
+    ],
+    "self-hosting/smtp": [
+      "Nell’installazione completa con Redis, un amministratore può creare e ordinare per priorità i profili SMTP, SendGrid, Mailgun e AWS SES in Impostazioni → Amministrazione → Server → Invio di email. Può decidere se passare al profilo attivo successivo dopo un errore e impostare limiti separati per ciascun servizio, ad esempio 100 messaggi ogni 60 secondi. Le modifiche si applicano subito.",
+      "I segreti sono di sola scrittura e vengono cifrati con una chiave derivata da quella già in uso sul server. Salva il profilo, poi scegli «Invia test». «Aggiorna coda» mostra lo stato della consegna e i metadati operativi con i dati sensibili oscurati. Puoi riprovare o scartare i lavori compatibili. «Aggiorna registri» mostra esiti e tempi dei tentativi, sempre con i dati sensibili oscurati. Destinatari e contenuti dei messaggi non vengono visualizzati.",
+      "La coda riprova dopo gli errori transitori e può contrassegnare come dead i lavori che hanno esaurito i tentativi. L’accettazione in coda è persistente e idempotente. Il fornitore consegna almeno una volta, quindi un timeout dall’esito incerto può causare un duplicato. L’installazione domestica o a istanza singola con stato in memoria usa una connessione SMTP diretta al posto dei controlli avanzati di inoltro e coda. Redis Cluster usa lo stesso percorso SMTP compatibile.",
+      "Senza un servizio di invio funzionante, non puoi attivare o usare i magic link. I codici di verifica non vengono mostrati in una risposta API non autenticata o nella schermata di accesso."
+    ],
+    "self-hosting/updating": [
+      "Quando cambi la configurazione o scarichi codice nuovo, ricrea il container interessato. Di solito, per le sole modifiche di configurazione basta ricrearlo. Se è cambiato il codice, ricostruisci prima l’immagine.",
+      "Ricrea un servizio alla volta, ad esempio solo il server o solo l’app, per ridurre le interruzioni. Conserva un backup recente prima degli aggiornamenti più importanti."
+    ],
+    "assistant/overview": [
+      "Apri l’assistente dalla barra degli strumenti per parlare delle tue note e intervenire su di esse. Puoi cercare, riassumere, preparare nuove note, modificare quelle esistenti e organizzarle.",
+      "Le azioni nella scheda IA aprono una conversazione con il testo selezionato o, se non hai selezionato nulla, con la nota corrente. Se il contesto corrisponde alla chat corrente, l’app la riutilizza. Per un contesto diverso apre una nuova chat. Il gruppo Elenco di attività può organizzare o classificare le voci, migliorare la formulazione delle attività o suddividere quelle più lunghe in passaggi. L’assistente segue le normali autorizzazioni per gli strumenti e il flusso di revisione delle modifiche.",
+      "Quando accedi, la cronologia delle chat viene cifrata nel tuo account e segue la normale sincronizzazione degli elementi tra schede, browser e dispositivi, anche via socket quando disponibile. Aprire una chat da remoto non avvia un’altra elaborazione. La cronologia mostra le conversazioni senza spostare il focus. Il clic centrale nasconde la scheda della chat mentre le operazioni in corso continuano. L’eliminazione rimuove la cronologia sincronizzata e lascia un contrassegno cifrato per impedire il ripristino da una versione precedente.",
+      "Il contesto e le autorizzazioni degli strumenti si trovano sopra il campo del messaggio. Puoi usare la selezione corrente come contesto al posto della nota intera. Sotto il campo, la sezione Utilizzo mostra i token in ingresso e in uscita indicati dal fornitore. La percentuale della finestra di contesto compare solo se il fornitore comunica il limite. I totali dei token della chat si riferiscono alla vista aperta.",
+      "L’assistente opera nel tuo account e accede localmente alle note decifrate nella sessione del browser."
+    ],
+    "assistant/providers": [
+      "In Impostazioni → Assistente, scegli una connessione e un modello. Puoi usare server locali come LM Studio e Ollama oppure qualsiasi endpoint compatibile con OpenAI, tra cui OpenAI, OpenRouter o un server personalizzato.",
+      "Scegli un fornitore o una connessione.",
+      "Imposta l’URL di base. Per un server locale, usa l’indirizzo del tuo computer.",
+      "Aggiungi una chiave API se il fornitore la richiede. Di solito i server locali non la richiedono.",
+      "Seleziona «Recupera modelli» per caricare i modelli disponibili sull’endpoint, quindi scegline uno.",
+      "L’app può collegarsi direttamente a un endpoint oppure passare attraverso il server di Standard Red Notes. Consulta «Modalità di connessione» per conoscere le differenze."
+    ],
+    "assistant/connection": [
+      "L’assistente può raggiungere il modello in due modi. In modalità Diretta, il browser si collega direttamente a un endpoint compatibile con OpenAI. In modalità Proxy del server, il server di Standard Red Notes inoltra la conversazione usando una chiave conservata sul server. I tuoi dispositivi non salvano quella chiave.",
+      "Modalità Diretta",
+      "L’app si collega direttamente a un endpoint compatibile con OpenAI, ad esempio LM Studio (http://localhost:1234/v1), Ollama (http://localhost:11434/v1), OpenRouter, OpenAI o un URL di base personalizzato. Se serve una chiave API, viene conservata nelle preferenze cifrate e sincronizzate e inviata solo a quell’endpoint. Usa «Recupera modelli» per consultare l’elenco /models e scegliere un modello.",
+      "Modalità Proxy del server",
+      "In modalità Proxy del server, il server di Standard Red Notes inoltra una richiesta al modello alla volta usando le proprie credenziali, senza trasferirle ai dispositivi client. Un amministratore configura i profili dell’assistente e li assegna per utente o ruolo. L’app mostra in sola lettura il profilo effettivo, il fornitore e il modello del tuo account autenticato. Le preferenze locali della modalità Diretta non cambiano l’assegnazione.",
+      "In modalità proxy, il server può limitare il numero di richieste giornaliere per utente. L’app mostra l’utilizzo corrente rispetto al limite.",
+      "Modalità",
+      "Posizione della chiave, addebiti e limiti",
+      "Diretta",
+      "L’eventuale chiave è salvata nelle preferenze cifrate e sincronizzate ed è inviata solo all’endpoint. Ti colleghi al fornitore e lo paghi direttamente. L’app non impone limiti.",
+      "Proxy del server",
+      "La chiave è conservata sul server. Il fornitore addebita i costi all’account del server, che può applicare limiti giornalieri per utente. L’app mostra l’utilizzo."
+    ],
+    "assistant/capabilities": [
+      "Mentre l’assistente lavora, puoi dargli nuove indicazioni, fermarlo, mettere in coda i messaggi successivi e osservare come suddivide le attività più lunghe.",
+      "Accanto a Contesto e Strumenti sopra il campo del messaggio puoi scegliere Chat, Agente, Piano, Ricerca o Ricerca approfondita. Ricerca legge fino a tre pagine web. Ricerca approfondita cerca, legge e riassume fonti in più passaggi. Le impostazioni predefinite prevedono 600 pagine distinte e 90 minuti. In Impostazioni → Assistente → Ricerca puoi ridurre il limite di fonti o impostare una durata fino a 120 minuti. L’esecuzione può concludersi prima se le prove bastano o se le fonti sono esaurite. Tieni aperta la scheda. «Interrompi» annulla l’operazione e ricaricare la pagina non la riprende. Le ricerche e le pagine lette compaiono nel riepilogo degli strumenti. Le fonti e il dettaglio della ricerca sono nel riquadro «Fonti», inizialmente chiuso sotto il rapporto. L’accesso al web segue le autorizzazioni «Consenti», «Sicuro» o «Rigoroso». Le ricerche pubbliche sono formulate usando il tuo argomento e le informazioni pubbliche, senza il contesto delle note private o le immagini allegate. Il testo recuperato viene inviato al fornitore IA configurato. I rapporti restano nella chat finché non scegli «Salva i risultati in una nota» e confermi se creare una nota o aggiungere i risultati a una già esistente. Per aggiunte molto lunghe a note formattate serve una nuova nota. Se il rapporto completo supera lo spazio della chat, salvalo in una nota prima di chiudere la scheda. «Nessun contesto dalle note» esclude la lettura delle note. «Nuova nota» imposta una nuova destinazione senza creare subito la nota.",
+      "Tutte le modalità usano normali schede di chat con un nome. Puoi cambiare modalità nella stessa conversazione o aprire una nuova chat per un’altra ricerca. Le ricerche precedenti si riaprono nella stessa interfaccia. Chiudendo una scheda, la conversazione salvata resta nella cronologia. Eliminandola, interrompi anche l’operazione in corso. Ricaricare la pagina non riprende una richiesta in corso. Usa «Apri l’assistente in una scheda dell’editor» nell’intestazione per continuare la conversazione accanto alle schede delle note. La riga compatta a 5 ore e settimanale mostra l’utilizzo dei token dell’account e quando si azzerano i limiti. Espandi «Utilizzo» per vedere i dati su ingresso, uscita e contesto comunicati dal fornitore. Gli amministratori possono indicare nel profilo IA la capacità di contesto documentata per il modello. Valori e limiti sconosciuti vengono mostrati come tali. Puoi allegare fino a tre file di testo UTF-8 da 32 KiB ciascuno. Le immagini JPEG, PNG e WebP vengono ridimensionate localmente se l’input nativo di immagini è stato abilitato per un modello e un adattatore compatibili. Gli allegati vengono inviati al fornitore IA e salvati con la cronologia cifrata della chat. I documenti PDF e Office non sono supportati. I limiti per allegati e richieste evitano messaggi socket troppo grandi.",
+      "Le risposte generate usano Markdown per impostazione predefinita. Scegli «Markdown» o «Testo semplice» su ogni risposta per cambiare vista. Copiare un messaggio conserva il testo originale. L’attività di tutti gli strumenti di una risposta compare sopra il testo in un riepilogo compatto ed espandibile con esiti e conteggi delle modifiche. Aprilo per vedere le singole azioni, i dettagli, le differenze e i comandi Annulla e Ripristina.",
+      "«Modifiche IA» nella barra dell’editor legge la cronologia dai dati cifrati della nota. Registra le modifiche a titolo e corpo, le sostituzioni integrali nelle note Super, le modifiche strutturali alle attività e ai blocchi e la creazione di note non vuote. Ogni voce indica lo strumento e l’esecuzione di origine e include le versioni ripristinabili. Contenuto e cronologia vengono salvati insieme. Il contenuto invariato non aggiunge una voce. La cronologia conserva fino a 12 modifiche per 90 giorni, nei limiti dello spazio disponibile per i dati cifrati. Le azioni precedenti non registrate non possono essere ricostruite. Accetta e Ignora conservano il contenuto. Annulla evita di sovrascrivere modifiche successive. Commenti, argomenti e promemoria vengono salvati separatamente e non sono modifiche al contenuto in questo pannello.",
+      "Un’azione negata interrompe l’esecuzione corrente e ne mostra il motivo nella conversazione. Questo vale per autorizzazioni rifiutate, note bloccate o in sola lettura, richieste fuori contesto e rifiuti previsti dalle regole Internet del server. Dopo un rifiuto, gli strumenti successivi e i messaggi in coda non partono automaticamente. Correggi l’accesso o la scelta di autorizzazione prima di avviare un’altra richiesta.",
+      "Agente, Ricerca e Ricerca approfondita possono cercare sul web e leggere pagine attraverso il server quando è configurato un servizio di ricerca. In Impostazioni → Assistente → Ricerca, una preferenza cifrata dell’account può disattivare Internet per tutte le chat. In Amministrazione → IA → Accesso a Internet trovi l’interruttore generale del server, attivo per impostazione predefinita. Se lo spegni, il server rifiuta la ricerca web e la lettura prima di inoltrare qualsiasi richiesta esterna. Una preferenza dell’account non può scavalcare la policy del server. Le autorizzazioni valgono per ogni modalità. «Consenti» (predefinita) cerca e legge pagine senza conferme individuali. «Sicuro» chiede conferma per ogni ricerca, legge automaticamente gli URL restituiti e chiede conferma per gli altri URL. «Rigoroso» chiede conferma per ogni ricerca e ogni lettura di pagina. Queste opzioni rispettano gli interruttori di accesso a Internet dell’account e del server. La ricerca nelle note resta disponibile quando Internet è disattivato. Gli strumenti per il web pubblico supportano ricerche limitate a GitHub, GitLab, Codeberg, Bitbucket, SourceHut, npm e PyPI, con filtri per repository, codice, segnalazioni, release e documentazione. Usano l’indice di ricerca pubblico configurato. Non interrogano API autenticate dei repository e non effettuano una ricerca esaustiva nel codice. Nelle pagine puoi cercare un testo letterale e ottenere fino a dieci brevi estratti. Tutti gli strumenti seguono lo stesso proxy del server e le stesse regole di accesso al web. Non sono supportati i repository privati e l’automazione del browser tramite JavaScript. Strumenti distinti usano le API native di GitHub e GitLab per leggere anche file, segnalazioni, pull o merge request, commenti, file modificati e note di rilascio. La ricerca Crossref e la consultazione DOI restituiscono metadati accademici. Il componente PDFium incluso legge i PDF pubblici per pagina (5 MiB, fino a 20 pagine per richiesta). Per i documenti scansionati serve l’OCR. Il controllo delle release avviene su richiesta. Le impostazioni di ricerca offrono anche un collegamento facoltativo a un bot Telegram privato. Abbinalo con un codice valido dieci minuti, chiedi all’assistente di leggere i messaggi in arrivo e approva le risposte. Il collegamento non avvia un bot autonomo e non rende automaticamente accessibili le note cifrate. Gli amministratori devono configurare le credenziali del bot e il relativo webhook.",
+      "Puoi chiudere il promemoria sulla condivisione dei dati con il piccolo pulsante di chiusura. Scegli se nasconderlo questa volta, per 15 giorni o per sempre. La scelta salvata vale per l’area dell’assistente di questo account nel browser corrente. Nascondere il promemoria non cambia le autorizzazioni o le destinazioni dei messaggi, degli estratti delle note e delle ricerche.",
+      "Guida la risposta. Mentre l’assistente lavora, scrivi un messaggio e scegli «Guida la risposta» oppure premi Invio. L’assistente usa le indicazioni al passaggio successivo senza ricominciare. Il messaggio viene contrassegnato con «↳ Indicazione».",
+      "Interrompi. Usa «Interrompi» accanto a «Richiesta corrente» nella parte alta della conversazione o tra i comandi del messaggio. Il comando interrompe la generazione e svuota le indicazioni e i messaggi in attesa. «Interruzione in corso…» resta visibile finché non termina un salvataggio già iniziato. Le modifiche completate restano in Modifiche IA per la revisione o l’annullamento.",
+      "Metti in coda. I messaggi inviati mentre è in corso un’operazione partono automaticamente, in ordine, quando finisce. Puoi consultare e rimuovere i messaggi in coda.",
+      "Delega. Per un’attività lunga l’assistente può affidare un compito delimitato a un agente secondario con gli stessi strumenti, poi proseguire usando il suo riepilogo. Gli agenti secondari non possono delegare a loro volta.",
+      "Piano e attività. Per un lavoro in più passaggi l’assistente crea una breve lista «Piano» che si aggiorna durante l’esecuzione (○ in attesa, ◐ in corso, ✓ completato).",
+      "Dopo l’invio, il messaggio compare in locale con «Preparazione in corso…» mentre l’app verifica le note e la chat condivisa. La richiesta al fornitore parte dopo il salvataggio del turno. Le nuove chat senza messaggi inviati restano bozze nella vista dell’assistente. Modalità e titolo si salvano con il primo messaggio, evitando voci vuote nella cronologia sincronizzata. Se si verifica un errore nello spazio di archiviazione durante il salvataggio di una conversazione, la segnalazione resta visibile per consentirti di riprovare.",
+      "Puoi correggere subito la direzione con un’indicazione oppure mettere in coda la richiesta successiva per avviarla automaticamente."
+    ],
+    "assistant/retrieval-search": [
+      "L’assistente può ordinare per rilevanza i passaggi delle tue note e usarli per rispondere senza leggere ogni nota. L’ordinamento (BM25) avviene interamente nel browser, senza inviare dati a server per il recupero. La crittografia end-to-end resta intatta.",
+      "Ricerca assistita dall’IA nell’elenco delle note",
+      "In Impostazioni → Assistente, il comando «Ricerca assistita dall’IA» è disattivato per impostazione predefinita. Se lo attivi, la ricerca nell’elenco ordina i risultati con lo stesso calcolo locale della rilevanza. Se lo lasci spento, la ricerca si basa sulle corrispondenze letterali.",
+      "Il recupero dei passaggi e la ricerca assistita dall’IA avvengono interamente sul tuo dispositivo. Nessun contenuto delle note viene inviato per calcolare la rilevanza e la crittografia end-to-end resta intatta."
+    ],
+    "assistant/privacy": [
+      "L’assistente usa il fornitore che configuri. Con un fornitore locale come LM Studio o Ollama, i messaggi e i contenuti delle note restano sul tuo computer. Se usi un fornitore remoto, il servizio di terze parti elabora quanto gli invii secondo le proprie condizioni.",
+      "Se la privacy è la priorità, usa un modello locale. Scegli con attenzione quali note inviare a un fornitore remoto."
+    ],
+    "collaboration/vaults": [
+      "Una cassaforte condivisa raccoglie note accessibili ad altri account. Le chiavi e le adesioni sono gestite in modo che solo i membri possano decifrare il contenuto. Il server continua a vedere solo dati cifrati.",
+      "Aggiungi persone alla cassaforte tramite i contatti, poi sposta al suo interno le note da condividere."
+    ],
+    "collaboration/contacts": [
+      "I contatti rappresentano le persone con cui collabori. Quando aggiungi un contatto, scambi le informazioni pubbliche necessarie per condividere contenuti cifrati. Prima di condividere dati sensibili, verifica il contatto tramite un canale fidato.",
+      "La verifica protegge dalle impersonificazioni. Conferma l’identità del contatto di persona o tramite un altro canale fidato."
+    ],
+    "collaboration/realtime": [
+      "La collaborazione in tempo reale consente ai membri di una cassaforte condivisa con permessi di scrittura o amministrazione, compresa la persona che ha creato la nota, di lavorare sulla stessa nota. Mostra chi è presente e trasmette commenti cifrati e aggiornamenti in diretta. Ciascun client cifra le modifiche e le invia tramite il gateway autogestito, che inoltra solo dati cifrati.",
+      "Quando un collaboratore attivo si trova sopra o sotto l’area visibile, compare sul bordo corrispondente una freccia colorata di 22 pixel. Passaci sopra per vedere il nome o fai clic per raggiungerne la posizione senza spostare il tuo cursore di testo. L’editor non segue automaticamente il collaboratore.",
+      "La scheda Revisione apre la barra laterale dei commenti. Per ogni nuovo commento puoi scegliere la visibilità (solo tu o i membri della nota) e il bersaglio (nota intera, attività, testo selezionato o sezione del titolo). Le risposte ereditano le impostazioni della discussione. Cambiare le opzioni della bozza non filtra né modifica i commenti salvati. Puoi nascondere definitivamente la spiegazione sui commenti privati. Digita @self per indicare il tuo account attivo. Gli strumenti di commento dell’assistente seguono le stesse regole di accesso e conferma. Le notifiche agli altri membri sono facoltative.",
+      "I commenti sul testo selezionato o su una sezione registrano una citazione esatta e la sua posizione. Se il documento cambia prima dell’invio, la bozza rimane disponibile per selezionare di nuovo il bersaglio. Se modifiche successive spostano la citazione, il contrassegno non viene mostrato per evitare di associarlo a testo estraneo.",
+      "I membri con accesso in sola lettura e le sessioni di account o MCP in sola lettura non possono partecipare alla collaborazione in diretta. La sincronizzazione cifrata continua a funzionare e mostra il contenuto consentito dai permessi della cassaforte. Quando il collegamento in diretta non è disponibile, l’editor usa il salvataggio e la sincronizzazione cifrata ordinari.",
+      "Tutte le installazioni hanno il collegamento in diretta attivo per impostazione predefinita, compresi il container tutto in uno e l’installazione LXC. Queste eseguono un unico processo che gestisce tutti i socket. Il collegamento funziona nello stesso processo e non richiede un server Redis esterno. Al riavvio, lo stato in tempo reale si azzera, i collaboratori rientrano nella stanza e si sincronizzano di nuovo. Le modifiche e i commenti restano salvati tramite la sincronizzazione cifrata ordinaria. Un server Redis esterno serve solo quando più repliche del gateway usano un unico database.",
+      "Se gli aggiornamenti in diretta si fermano mentre la sincronizzazione ordinaria continua, un amministratore può aprire Impostazioni → Amministrazione → Diagnostica. La sezione Stato del tempo reale indica se il processo che ha risposto include un gateway, se il canale push trasmette le notifiche, se la collaborazione in diretta è attiva e quante notifiche sono partite dall’avvio del gateway. Questi dati sono informativi. Il server può essere operativo anche se il servizio in tempo reale è degradato."
+    ],
+    "automation/mcp-overview": [
+      "Il bridge MCP è un server Model Context Protocol che collega un agente IA al tuo account di Standard Red Notes. Funziona senza interfaccia grafica, accede al server ed espone gli strumenti che l’agente può usare per lavorare sulle note.",
+      "Il bridge usa le credenziali che gli fornisci e funziona in sola lettura per impostazione predefinita. Per scrivere, devi attivare esplicitamente il permesso."
+    ],
+    "automation/mcp-setup": [
+      "Configura il bridge con l’URL del server e le credenziali dell’account. Includi un codice 2FA se richiesto. Attiva la scrittura solo se vuoi che l’agente possa apportare modifiche. Poi collega al bridge il client compatibile con MCP.",
+      "Usa un account dedicato al bridge, oppure scegli con attenzione quale account collegare. Lascia la scrittura disattivata finché il flusso di lavoro non è affidabile."
+    ],
+    "automation/capabilities": [
+      "Leggere e cercare note e argomenti.",
+      "Creare note e modificare quelle esistenti, se la scrittura è attiva.",
+      "Organizzare le note tramite argomenti, fissandole in alto o spostandole.",
+      "Sincronizzarsi di continuo per tenere conto delle modifiche dei collaboratori.",
+      "L’agente usa la stessa sincronizzazione cifrata degli altri client. Decifra i dati localmente con le credenziali che gli fornisci."
+    ],
+    "automation/http-api": [
+      "Il tuo server autogestito espone attraverso il gateway l’intera API HTTP di Standard Notes: accesso PKCE, sincronizzazione, elementi e file, impostazioni, sessioni, autenticazione a due fattori, collaborazione e funzioni aggiunte dalla derivazione Standard Red Notes. Tra queste, password per le app, token MCP revocabili, link pubblici di condivisione e proxy per l’assistente IA.",
+      "La guida completa è nel repository del progetto, in docs/API.md, raggiungibile anche dalla sezione «API» del README. Include URL di base e versioni, il modello di autenticazione, un esempio con curl e tutti gli endpoint divisi per area.",
+      "Le note sono cifrate end-to-end, quindi i payload degli elementi contengono dati cifrati. La CLI srn-client fornita implementa gli stessi protocolli di accesso e items-key dell’app. Le modifiche tornano al server cifrate nello stesso modo."
+    ],
+    "shortcuts/common": [
+      "I tasti variano in base al sistema. Di solito, il tasto Ctrl su Windows o Linux corrisponde a Cmd su macOS. Qui trovi le azioni più usate.",
+      "Crea una nuova nota",
+      "Ctrl/Cmd + Alt + N",
+      "Cerca le note",
+      "Ctrl/Cmd + F (nell’elenco delle note)",
+      "Nota successiva o precedente",
+      "Tasti freccia nell’elenco delle note",
+      "Attiva o disattiva la modalità concentrazione",
+      "Vedi Preferenze → Scorciatoie da tastiera",
+      "Fissa, aggiungi alle note speciali e altre azioni",
+      "Dal menu delle opzioni della nota",
+      "Apri Preferenze → Scorciatoie da tastiera per consultare l’elenco completo e personalizzabile per il tuo sistema."
+    ],
+    "troubleshooting/cant-sign-in": [
+      "Controlla la password",
+      "Assicurati di usare esattamente la password dell’account. Se hai attivato il recupero prima di perdere la password e conservi ancora il codice separato, torna alla schermata di accesso e scegli Recupera l’account con un codice di recupero. Negli altri casi, l’amministratore non può reimpostare la password per decifrare l’account esistente. Ripristina un backup utilizzabile in modo indipendente in un nuovo account. Se il backup è cifrato, ti servirà comunque la password che lo protegge.",
+      "Problemi con i cookie nell’hosting autonomo",
+      "Se su un server autonomo compaiono ripetutamente errori 401 subito dopo l’accesso, soprattutto se la console del browser segnala che i cookie sono «rejected for invalid domain», il cookie di sessione non viene salvato o inviato. Lascia vuoto il dominio dei cookie per localhost o un indirizzo IP, così saranno limitati all’host (host-only). Disattiva l’attributo Secure se usi HTTP non cifrato e verifica che il client invii le credenziali per le richieste tra origini diverse.",
+      "Dopo aver corretto le impostazioni dei cookie, ricarica completamente l’app e accedi di nuovo per salvare un nuovo cookie valido."
+    ],
+    "troubleshooting/not-syncing": [
+      "Controlla di essere online e di aver effettuato l’accesso con un account.",
+      "Verifica che l’app usi il server di sincronizzazione corretto.",
+      "Se ospiti l’app in autonomia, controlla che il server funzioni e che l’autenticazione tramite cookie sia configurata correttamente.",
+      "Cerca eventuali copie in conflitto: indicano che la sincronizzazione è avvenuta ma che le versioni della nota erano diverse.",
+      "Per non perdere le modifiche locali, evita di cancellare i dati del dispositivo finché non hai verificato che il caricamento è riuscito."
+    ],
+    "troubleshooting/lost-2fa": [
+      "Se perdi il dispositivo di autenticazione, aggiungi di nuovo l’account in una nuova app di autenticazione usando la chiave segreta o di backup salvata quando hai attivato 2FA. Se in precedenza avevi attivato il secondo fattore via email e il server può ancora inviare messaggi, accedi con il codice che ricevi per posta.",
+      "Senza la chiave segreta e in mancanza di un secondo fattore alternativo, potresti non riuscire a effettuare nuovi accessi. Conserva la chiave segreta al sicuro quando configuri l’autenticazione."
+    ],
+    "troubleshooting/reset": [
+      "Cancellando i dati locali elimini il database cifrato dell’app sul dispositivo. Se l’account è sincronizzato, puoi accedere di nuovo e scaricare i dati dal server. Se usi l’app senza account o esclusivamente offline, l’eliminazione è definitiva.",
+      "Esporta sempre un backup prima di cancellare i dati locali e controlla che le ultime modifiche siano state sincronizzate."
+    ]
   }
 }
