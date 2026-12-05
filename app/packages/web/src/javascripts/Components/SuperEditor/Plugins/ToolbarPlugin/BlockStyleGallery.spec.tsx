@@ -135,7 +135,7 @@ it('updates an open overflow palette in place, returns keyboard focus on Escape,
   const onApplyBlock = jest.fn()
   try {
     render({ activeBlockType: 'h1', onApplyBlock })
-    const overflow = container.querySelector<HTMLButtonElement>('button[aria-expanded]')!
+    const overflow = container.querySelector<HTMLButtonElement>('button[aria-haspopup]')!
     const visibleCount = overflow.textContent?.trim()
     expect(overflow.getAttribute('aria-label')).toBe(`More block styles (${visibleCount})`)
     await act(async () => overflow.click())
@@ -151,11 +151,11 @@ it('updates an open overflow palette in place, returns keyboard focus on Escape,
       getSquare().focus()
       getSquare().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     })
-    expect(overflow.getAttribute('aria-expanded')).toBe('false')
+    expect(overflow.hasAttribute('aria-expanded')).toBe(false)
     expect(document.activeElement).toBe(overflow)
     await act(async () => overflow.click())
     await act(async () => getSquare().click())
-    expect(overflow.getAttribute('aria-expanded')).toBe('false')
+    expect(overflow.hasAttribute('aria-expanded')).toBe(false)
     expect(onApplyBlock).toHaveBeenCalledTimes(1)
     expect(onApplyBlock.mock.calls[0][0]).toBe(GALLERY_BLOCKS.find(({ key }) => key === 'strong'))
     render({ activeBlockType: 'h6' })

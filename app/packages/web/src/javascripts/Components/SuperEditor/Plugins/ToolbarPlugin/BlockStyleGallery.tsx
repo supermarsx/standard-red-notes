@@ -207,7 +207,6 @@ const OverflowSquares = ({
         type="button"
         title={label}
         aria-label={label}
-        aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         onMouseDown={(event) => event.preventDefault()}
         className={classNames(
