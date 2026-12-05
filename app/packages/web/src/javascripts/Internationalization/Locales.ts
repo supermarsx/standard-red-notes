@@ -26,10 +26,11 @@ export type LocaleDescriptor = {
   dir: LocaleDirection
 }
 
-export const DEFAULT_LOCALE = 'en'
+export const DEFAULT_LOCALE = 'en-US'
 
 export const SUPPORTED_LOCALES: LocaleDescriptor[] = [
-  { code: 'en', englishName: 'English', nativeName: 'English', dir: 'ltr' },
+  { code: 'en-US', englishName: 'English (US)', nativeName: 'English (US)', dir: 'ltr' },
+  { code: 'en-GB', englishName: 'English (UK)', nativeName: 'English (UK)', dir: 'ltr' },
   { code: 'pt-PT', englishName: 'Portuguese (Portugal)', nativeName: 'Português (Portugal)', dir: 'ltr' },
   { code: 'pt-BR', englishName: 'Portuguese (Brazil)', nativeName: 'Português (Brasil)', dir: 'ltr' },
   { code: 'es', englishName: 'Spanish', nativeName: 'Español', dir: 'ltr' },
@@ -48,6 +49,12 @@ export const SUPPORTED_LOCALES: LocaleDescriptor[] = [
 ]
 
 export const SUPPORTED_LOCALE_CODES = SUPPORTED_LOCALES.map((locale) => locale.code)
+
+/** Generic English was the US-labelled catalog before the regional choices were split. */
+export function normalizeInterfaceLanguageChoice(choice?: string): string | undefined {
+  if (choice === 'en') return DEFAULT_LOCALE
+  return choice && (choice === 'auto' || SUPPORTED_LOCALE_CODES.includes(choice)) ? choice : undefined
+}
 
 const matchLocale = (code: string | undefined): LocaleDescriptor | undefined => {
   if (!code) {

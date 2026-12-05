@@ -19,6 +19,7 @@ function Interface() {
     <>
       <h1>{t('navigation:notes')}</h1>
       <h2>{t('editor:layoutPageSize')}</h2>
+      <h3>{t('editor:watermarkColor')}</h3>
       <button onClick={() => setNote('Unsaved draft')}>{t('edit')}</button>
       <button onClick={() => void saveInterfaceLanguageChoice(application, 'pt-PT')}>Português</button>
       <output>{note}</output>
@@ -47,11 +48,18 @@ it('changes mounted labels and document language while preserving an unsaved dra
     expect(container.querySelector('output')?.textContent).toBe('Unsaved draft')
     expect(document.documentElement.lang).toBe('de')
 
+    await act(() => saveInterfaceLanguageChoice(application, 'en-GB'))
+    expect(container.querySelector('h3')?.textContent).toBe('Colour')
+    expect(document.documentElement.lang).toBe('en-GB')
+    expect(container.querySelector('output')?.textContent).toBe('Unsaved draft')
+
     await act(() => {
       setDeviceLanguageChoice('en')
       window.dispatchEvent(new StorageEvent('storage', { key: LANGUAGE_STORAGE_KEY }))
     })
     expect(container.querySelector('h1')?.textContent).toBe('Notes')
+    expect(container.querySelector('h3')?.textContent).toBe('Color')
+    expect(document.documentElement.lang).toBe('en-US')
     expect(container.querySelector('output')?.textContent).toBe('Unsaved draft')
   } finally {
     await act(() => root.unmount())

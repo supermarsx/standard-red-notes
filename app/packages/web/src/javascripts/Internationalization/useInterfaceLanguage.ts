@@ -10,7 +10,7 @@ import {
   resolveInterfaceLanguage,
   setDeviceLanguageChoice,
 } from './i18n'
-import { SUPPORTED_LOCALE_CODES } from './Locales'
+import { normalizeInterfaceLanguageChoice } from './Locales'
 
 const policyByApplication = new WeakMap<WebApplication, string>()
 const pendingPolicy = new WeakMap<WebApplication, Promise<void>>()
@@ -38,8 +38,7 @@ export async function refreshInterfaceLanguagePolicy(application: WebApplication
       if (!ok || Boolean(application.sessions?.getUser()) !== signedIn) {
         return
       }
-      const value = data?.interfaceLanguage
-      const policy = value && (value === 'auto' || SUPPORTED_LOCALE_CODES.includes(value)) ? value : undefined
+      const policy = normalizeInterfaceLanguageChoice(data?.interfaceLanguage)
       if (policyByApplication.get(application) === policy) {
         return
       }
@@ -88,25 +87,27 @@ export function useInterfaceLanguageChoice(application: WebApplication, launched
 
   const hasAccount = launched && !!application.sessions?.getUser()
   const choice = hasAccount
-    ? (application.getPreference(PrefKey.InterfaceLanguage) ?? readDeviceLanguageChoice())
+    ? (normalizeInterfaceLanguageChoice(application.getPreference(PrefKey.InterfaceLanguage)) ??
+      readDeviceLanguageChoice())
     : readDeviceLanguageChoice()
 
   return { choice, policy: policyByApplication.get(application), hasAccount }
 }
 
 export async function saveInterfaceLanguageChoice(application: WebApplication, value: string): Promise<void> {
-  if (value !== 'auto' && !SUPPORTED_LOCALE_CODES.includes(value)) {
+  const choice = normalizeInterfaceLanguageChoice(value)
+  if (!choice) {
     return
   }
   if (policyByApplication.has(application)) {
     return
   }
   if (application.sessions.getUser()) {
-    await application.setPreference(PrefKey.InterfaceLanguage, value)
+    await application.setPreference(PrefKey.InterfaceLanguage, choice)
   } else {
-    setDeviceLanguageChoice(value)
+    setDeviceLanguageChoice(choice)
   }
-  const language = policyByApplication.get(application) ?? value
+  const language = policyByApplication.get(application) ?? choice
   await changeLanguage(resolveInterfaceLanguage(language, browserLanguages()))
   window.dispatchEvent(new Event(languageSettingsChanged))
 }

@@ -1,5 +1,6 @@
 import type { Resource } from 'i18next'
 import en, { type LocaleResource } from './en'
+import enGB from './en-GB'
 import ptPT from './pt-PT'
 import ptBR from './pt-BR'
 import es from './es'
@@ -48,6 +49,8 @@ export const DEFAULT_NAMESPACE = 'common'
  */
 export const LOCALE_RESOURCES: Record<string, LocaleResource> = {
   en,
+  'en-US': en,
+  'en-GB': enGB,
   'pt-PT': ptPT,
   'pt-BR': ptBR,
   es,

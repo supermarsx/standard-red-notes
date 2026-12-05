@@ -9,7 +9,7 @@ const loading = new WeakMap<i18n, Map<string, Promise<boolean>>>()
 
 /** Supplement the selected locale without downloading translations for other languages. */
 export function loadLocaleTranslations(instance: i18n, language: string): Promise<boolean> {
-  if ([DEFAULT_LOCALE, 'pt-PT'].includes(language) || !SUPPORTED_LOCALE_CODES.includes(language)) {
+  if ([DEFAULT_LOCALE, 'en-GB', 'pt-PT'].includes(language) || !SUPPORTED_LOCALE_CODES.includes(language)) {
     return Promise.resolve(false)
   }
   const installed = ready.get(instance) ?? new Set<string>()

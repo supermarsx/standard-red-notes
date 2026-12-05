@@ -1,7 +1,13 @@
 import i18n, { type i18n as I18nInstance } from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import { buildI18nResources, DEFAULT_NAMESPACE, NAMESPACES } from './Resources'
-import { DEFAULT_LOCALE, detectInterfaceLanguage, getLocaleDescriptor, SUPPORTED_LOCALE_CODES } from './Locales'
+import {
+  DEFAULT_LOCALE,
+  detectInterfaceLanguage,
+  getLocaleDescriptor,
+  normalizeInterfaceLanguageChoice,
+  SUPPORTED_LOCALE_CODES,
+} from './Locales'
 import { loadLocaleTranslations } from './loadLocaleTranslations'
 
 /**
@@ -16,7 +22,7 @@ let latestLanguageRequest = 0
 export function readDeviceLanguageChoice(): string {
   try {
     const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY)
-    return stored && SUPPORTED_LOCALE_CODES.includes(stored) ? stored : 'auto'
+    return normalizeInterfaceLanguageChoice(stored ?? undefined) ?? 'auto'
   } catch {
     return 'auto'
   }
@@ -35,7 +41,8 @@ export function setDeviceLanguageChoice(value: string): void {
 }
 
 export function resolveInterfaceLanguage(choice: string, languages: readonly string[]): string {
-  return SUPPORTED_LOCALE_CODES.includes(choice) ? choice : detectInterfaceLanguage(languages)
+  const explicit = normalizeInterfaceLanguageChoice(choice)
+  return explicit && explicit !== 'auto' ? explicit : detectInterfaceLanguage(languages)
 }
 
 export function browserLanguages(): readonly string[] {
@@ -61,7 +68,7 @@ export const applyDocumentLanguage = (language: string): void => {
 
 /**
  * Initializes i18next exactly once at app bootstrap.
- *  - English (`en`) is the fallback for any missing key.
+ *  - US English (`en-US`) is the fallback for any missing key.
  *  - Browser language is used unless a device language was explicitly saved.
  *  - Interpolation, pluralization and namespaces are all enabled by i18next.
  */
@@ -76,7 +83,7 @@ export const initializeI18n = (): I18nInstance => {
     .use(initReactI18next)
     .init({
       resources: buildI18nResources(),
-      supportedLngs: SUPPORTED_LOCALE_CODES,
+      supportedLngs: [...SUPPORTED_LOCALE_CODES, 'en'],
       fallbackLng: DEFAULT_LOCALE,
       ns: NAMESPACES as unknown as string[],
       defaultNS: DEFAULT_NAMESPACE,
@@ -106,7 +113,8 @@ export const initializeI18n = (): I18nInstance => {
 }
 
 /** Switches the active language and updates the document. */
-export const changeLanguage = async (language: string): Promise<void> => {
+export const changeLanguage = async (requestedLanguage: string): Promise<void> => {
+  const language = requestedLanguage === 'en' ? DEFAULT_LOCALE : requestedLanguage
   const request = ++latestLanguageRequest
   const loaded = await loadLocaleTranslations(i18n, language).catch((error: unknown) => {
     // The core catalog and English fallback are available even if a chunk fails.

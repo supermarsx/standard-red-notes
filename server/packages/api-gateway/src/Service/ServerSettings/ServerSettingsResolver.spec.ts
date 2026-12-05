@@ -84,6 +84,11 @@ describe('ServerSettingsStore + ServerSettingsResolver', () => {
     expect(await makeResolver().resolveEditorPolicy()).toEqual({ allowRecurringSubtasks: false })
   })
 
+  it.each(['en', 'en-US', 'en-GB'])('persists the %s interface language policy', async (interfaceLanguage) => {
+    await makeResolver().applyPatch({ editor: { interfaceLanguage } })
+    expect(await makeResolver().resolveEditorPolicy()).toEqual({ interfaceLanguage })
+  })
+
   it('persists all websocket traffic controls, publishes their sources, and clears back to env/defaults', async () => {
     const store = new ServerSettingsStore(filePath)
     const resolver = makeResolver()

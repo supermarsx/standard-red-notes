@@ -41,7 +41,7 @@ import { EmailDeliveryConfig as EmailRelayDeliveryConfig, orderedEnabledRelays }
 import { parseBrandingSettings, type BrandingSettings } from './InstanceBranding'
 
 const supportedInterfaceLanguages = new Set([
-  'auto', 'en', 'pt-PT', 'pt-BR', 'es', 'fr', 'de', 'it', 'nl', 'pl', 'ru', 'uk', 'tr', 'ja', 'ko', 'zh-CN', 'ar',
+  'auto', 'en', 'en-US', 'en-GB', 'pt-PT', 'pt-BR', 'es', 'fr', 'de', 'it', 'nl', 'pl', 'ru', 'uk', 'tr', 'ja', 'ko', 'zh-CN', 'ar',
 ])
 
 export function isInterfaceLanguagePolicy(value: unknown): value is string {

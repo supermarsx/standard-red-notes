@@ -25,11 +25,19 @@ const createInstance = async () => {
 }
 
 describe('i18n foundation', () => {
-  it('registers exactly 16 supported locales including en and pt-PT', () => {
-    expect(SUPPORTED_LOCALES).toHaveLength(16)
+  it('registers 17 language choices including both English regions and pt-PT', () => {
+    expect(SUPPORTED_LOCALES).toHaveLength(17)
     const codes = SUPPORTED_LOCALES.map((l) => l.code)
-    expect(codes).toContain('en')
+    expect(codes).toEqual(expect.arrayContaining(['en-US', 'en-GB']))
+    expect(codes).not.toContain('en')
     expect(codes).toContain('pt-PT')
+  })
+
+  it('detects regional English and treats a saved legacy English choice as US English', () => {
+    expect(resolveInterfaceLanguage('auto', ['en-gb', 'en-US'])).toBe('en-GB')
+    expect(resolveInterfaceLanguage('auto', ['en'])).toBe('en-US')
+    expect(resolveInterfaceLanguage('en', ['en-GB'])).toBe('en-US')
+    expect(resolveInterfaceLanguage('en-GB', ['en-US'])).toBe('en-GB')
   })
 
   // The four original namespaces are fully translated in every locale and must
@@ -182,7 +190,7 @@ describe('i18n foundation', () => {
     // e.g. pt-AO is not registered; it should fall back to a pt-* descriptor.
     expect(getLocaleDescriptor('pt-AO').code.startsWith('pt')).toBe(true)
     // Unknown languages fall back to English.
-    expect(getLocaleDescriptor('zz').code).toBe('en')
+    expect(getLocaleDescriptor('zz').code).toBe('en-US')
   })
 
   it('selects European Portuguese from a browser priority list and preserves explicit choices', () => {
@@ -190,7 +198,7 @@ describe('i18n foundation', () => {
     expect(detectInterfaceLanguage(languages)).toBe('pt-PT')
     expect(resolveInterfaceLanguage('auto', languages)).toBe('pt-PT')
     expect(resolveInterfaceLanguage('pt-BR', languages)).toBe('pt-BR')
-    expect(resolveInterfaceLanguage('auto', ['xx-ZZ'])).toBe('en')
+    expect(resolveInterfaceLanguage('auto', ['xx-ZZ'])).toBe('en-US')
   })
 
   it('contains European Portuguese for every English resource key and preserves interpolated values', () => {
