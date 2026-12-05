@@ -49,7 +49,7 @@ const NoteConflictResolutionView = ({
   const allVersions = useMemo(() => [currentNote].concat(conflictedNotes), [conflictedNotes, currentNote])
 
   const application = useApplication()
-  const { t } = useTranslation('settings')
+  const { t } = useTranslation(['settings', 'common'])
   const [selectedVersions, setSelectedVersions] = useState([currentNote.uuid])
 
   const selectedNotes = useMemo(() => {
@@ -92,14 +92,12 @@ const NoteConflictResolutionView = ({
   const keepOnlySelected = useCallback(async () => {
     const shouldDeletePermanently = selectedAction === 'delete-permanently'
 
-    const confirmDialogText = `This will keep only the selected versions and ${
-      shouldDeletePermanently ? 'delete the other versions permanently.' : 'move the other versions to the trash.'
-    } Are you sure?`
-
     if (
       await confirmDialog({
-        title: 'Keep only selected versions?',
-        text: confirmDialogText,
+        title: t('conflictKeepConfirmationTitle'),
+        text: t(shouldDeletePermanently ? 'conflictKeepDeleteConfirmation' : 'conflictKeepTrashConfirmation'),
+        confirmButtonText: t('common:confirm'),
+        cancelButtonText: t('common:cancel'),
         confirmButtonStyle: 'danger',
       })
     ) {
@@ -127,6 +125,7 @@ const NoteConflictResolutionView = ({
     selectedNotes,
     selectedVersions,
     trashNote,
+    t,
   ])
 
   const isMobileScreen = useMediaQuery(MutuallyExclusiveMediaQueryBreakpoints.sm)
@@ -175,7 +174,7 @@ const NoteConflictResolutionView = ({
               setSelectedMobileTab('list')
             }}
           >
-            List
+            {t('conflictVersionList')}
           </button>
           <button
             className={classNames(
@@ -186,7 +185,7 @@ const NoteConflictResolutionView = ({
               setSelectedMobileTab('preview')
             }}
           >
-            Preview
+            {t('conflictVersionPreview')}
           </button>
         </div>
         <div
@@ -211,7 +210,7 @@ const NoteConflictResolutionView = ({
                 setSelectedMobileTab('preview')
               }}
               key={note.uuid}
-              title={index === 0 ? 'Current version' : `Version ${index + 1}`}
+              title={index === 0 ? t('conflictCurrentVersion') : t('conflictNumberedVersion', { version: index + 1 })}
               note={note}
             />
           ))}
@@ -261,13 +260,14 @@ const NoteConflictResolutionView = ({
               {isPreviewMode && (
                 <StyledTooltip
                   className="!z-modal !max-w-[50ch]"
-                  label={shouldSyncComparisonScroll ? 'Scrolling is synced' : 'Scrolling is not synced. Click to sync.'}
+                  label={t(shouldSyncComparisonScroll ? 'conflictScrollingSynced' : 'conflictSyncScrolling')}
                   showOnMobile
                 >
                   <div className="hover:bg-contrast relative rounded-full p-1">
                     <Icon type={shouldSyncComparisonScroll ? 'link' : 'link-off'} className="text-neutral" />
                     <Checkbox
                       className="absolute top-0 right-0 bottom-0 left-0 cursor-pointer opacity-0"
+                      aria-label={t('conflictSyncScrolling')}
                       checked={shouldSyncComparisonScroll}
                       onChange={() => setShouldSyncComparisonScroll((shouldSync) => !shouldSync)}
                     />
@@ -276,8 +276,9 @@ const NoteConflictResolutionView = ({
               )}
               {!isMobileScreen && (
                 <>
-                  <div className={showSuperConversionInfo ? 'ml-9' : ''}>Preview Mode</div>
+                  <div className={showSuperConversionInfo ? 'ml-9' : ''}>{t('conflictPreviewMode')}</div>
                   <Switch
+                    aria-label={t('conflictDiffMode')}
                     checked={!isPreviewMode}
                     onChange={function (checked: boolean): void {
                       setMultipleSelectionMode(checked ? 'diff' : 'preview')
@@ -285,31 +286,27 @@ const NoteConflictResolutionView = ({
                   />
                 </>
               )}
-              <div className={isPreviewMode ? 'mr-9' : ''}>Diff Mode</div>
+              <div className={isPreviewMode ? 'mr-9' : ''}>{t('conflictDiffMode')}</div>
               {showSuperConversionInfo && (
                 <StyledTooltip
                   interactive
                   className="!z-modal !max-w-[50ch]"
                   label={
                     <>
-                      <div className="mb-2">
-                        Super notes use JSON under the hood to create rich and flexible documents. While neatly
-                        organized, it's not ideal to read or compare manually. Instead, this diff compares a Markdown
-                        rendition of the notes.
-                      </div>
+                      <div className="mb-2">{t('conflictRichDiffHelp')}</div>
                       <label className="mb-1 flex items-center gap-2 select-none">
                         <Switch
                           checked={!compareSuperMarkdown}
                           onChange={(checked) => setCompareSuperMarkdown(!checked)}
                         />
-                        Compare JSON instead
+                        {t('conflictCompareJson')}
                       </label>
                     </>
                   }
                   showOnMobile
                   showOnHover={false}
                 >
-                  <button className="hover:bg-contrast rounded-full p-1">
+                  <button className="hover:bg-contrast rounded-full p-1" aria-label={t('conflictCompareJson')}>
                     <Icon type="info" className="text-neutral" />
                   </button>
                 </StyledTooltip>
@@ -325,7 +322,7 @@ const NoteConflictResolutionView = ({
         )}
       >
         <Button className="mr-auto" onClick={onClose} disabled={isPerformingAction}>
-          Cancel
+          {t('common:cancel')}
         </Button>
         <Toolbar className="text-info-contrast flex items-stretch" store={toolbarStore}>
           <ToolbarItem
@@ -338,7 +335,7 @@ const NoteConflictResolutionView = ({
                 <Spinner contrast className="h-4 w-4" />
               </>
             ) : (
-              <>Keep selected, {selectedAction === 'move-to-trash' ? 'trash others' : 'delete others'}</>
+              t(selectedAction === 'move-to-trash' ? 'conflictKeepAndTrash' : 'conflictKeepAndDelete')
             )}
           </ToolbarItem>
           <Select
@@ -347,6 +344,7 @@ const NoteConflictResolutionView = ({
               <ToolbarItem
                 className="bg-info ring-info focus-visible:ring-offset-default relative rounded rounded-l-none px-3 py-1.5 hover:brightness-110 focus:ring-0 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:brightness-110"
                 disabled={isPerformingAction}
+                aria-label={t('conflictOptions')}
               >
                 <SelectArrow className="block rotate-180" />
                 <div className="bg-info absolute top-0 left-0 h-full w-[2px] brightness-[.85]" />
@@ -355,7 +353,7 @@ const NoteConflictResolutionView = ({
             store={selectStore}
           />
           <Popover
-            title="Conflict options"
+            title={t('conflictOptions')}
             open={isSelectOpen}
             togglePopover={selectStore.toggle}
             anchorElement={selectAnchor}
@@ -376,11 +374,9 @@ const NoteConflictResolutionView = ({
                   ) : (
                     <div className="h-3.5 w-3.5" />
                   )}
-                  Move others to trash
+                  {t('conflictTrashOthers')}
                 </div>
-                <div className="text-neutral ml-4.5">
-                  Only the selected version will be kept; others will be moved to trash.
-                </div>
+                <div className="text-neutral ml-4.5">{t('conflictKeepTrashConfirmation')}</div>
               </SelectItem>
               <SelectItem className="hover:bg-passive-5 px-2.5 py-2" value="delete-permanently">
                 <div className="text-text flex items-center gap-1 text-sm font-bold">
@@ -389,11 +385,9 @@ const NoteConflictResolutionView = ({
                   ) : (
                     <div className="h-3.5 w-3.5" />
                   )}
-                  Delete others permanently
+                  {t('conflictDeleteOthers')}
                 </div>
-                <div className="text-neutral ml-4.5">
-                  Only the selected version will be kept; others will be deleted permanently.
-                </div>
+                <div className="text-neutral ml-4.5">{t('conflictKeepDeleteConfirmation')}</div>
               </SelectItem>
             </SelectList>
           </Popover>

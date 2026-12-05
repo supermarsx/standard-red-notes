@@ -38,6 +38,7 @@ export default {
   ribbonMoveItemDown: 'Mover {{name}} para baixo',
   ribbonGroupRows_one: 'Definir {{name}} com {{count}} linha',
   ribbonGroupRows_other: 'Definir {{name}} com {{count}} linhas',
+  ribbonGroupRows_many: 'Definir {{name}} com {{count}} linhas',
   ribbonShowItem: 'Mostrar {{name}}',
   ribbonReset: 'Repor valores predefinidos',
   contextSectionHeading: 'Título de secção',

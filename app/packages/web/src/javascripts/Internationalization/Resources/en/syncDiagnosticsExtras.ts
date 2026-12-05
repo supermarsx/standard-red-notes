@@ -40,4 +40,28 @@ export default {
   conflictRecoveredToastMessage:
     'A note you were editing no longer exists. Your unsaved changes were kept as a new copy. Find it in Settings → Sync.',
   conflictToastReview: 'Review',
+  conflictResolveTitle: 'Resolve conflicts',
+  conflictKeepConfirmationTitle: 'Keep only the selected versions?',
+  conflictKeepTrashConfirmation: 'Only the selected versions will be kept. The other versions will move to the trash.',
+  conflictKeepDeleteConfirmation:
+    'Only the selected versions will be kept. The other versions will be deleted permanently.',
+  conflictVersionList: 'Versions',
+  conflictVersionPreview: 'Preview',
+  conflictCurrentVersion: 'Current version',
+  conflictNumberedVersion: 'Version {{version, number}}',
+  conflictScrollingSynced: 'Scrolling is synced',
+  conflictSyncScrolling: 'Sync scrolling',
+  conflictPreviewMode: 'Preview mode',
+  conflictDiffMode: 'Diff mode',
+  conflictRichDiffHelp:
+    'By default, the diff compares rich notes as Markdown. You can also compare their underlying JSON.',
+  conflictCompareJson: 'Compare JSON',
+  conflictKeepAndTrash: 'Keep selected and move others to trash',
+  conflictKeepAndDelete: 'Keep selected and delete others',
+  conflictOptions: 'Conflict options',
+  conflictTrashOthers: 'Move others to trash',
+  conflictDeleteOthers: 'Delete others permanently',
+  conflictLastModified: 'Last modified',
+  conflictCreated: 'Created',
+  conflictNoteId: 'Note ID',
 }

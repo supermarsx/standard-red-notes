@@ -94,6 +94,7 @@ describe('i18n foundation', () => {
     await Promise.all(
       SUPPORTED_LOCALES.map(async ({ code }) => {
         const authored = LOCALE_RESOURCES[code] as Record<string, Record<string, string> | undefined>
+        const pluralCategories = new Intl.PluralRules(code).resolvedOptions().pluralCategories
         const preexisting = Object.fromEntries(
           Object.entries(authored).map(([namespace, values]) => [namespace, { ...values }]),
         )
@@ -105,9 +106,19 @@ describe('i18n foundation', () => {
             const original = preexisting[namespace]?.[key]
             if (
               !translated?.trim() ||
-              (original === undefined ? tokens(translated) !== tokens(source) : translated !== original)
+              tokens(translated) !== tokens(source) ||
+              (original !== undefined && translated !== original)
             ) {
               failures.push(`${code}/${namespace}/${key}`)
+            }
+            if (key.endsWith('_other') && messages[key.replace(/_other$/, '_one')]) {
+              const base = key.slice(0, -'_other'.length)
+              for (const category of pluralCategories) {
+                const pluralKey = `${base}_${category}`
+                if (!bundle?.[pluralKey]?.trim()) {
+                  failures.push(`${code}/${namespace}/${pluralKey} (missing plural form)`)
+                }
+              }
             }
           }
           for (const key of Object.keys(bundle ?? {})) {

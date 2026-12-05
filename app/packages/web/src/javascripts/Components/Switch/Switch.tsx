@@ -9,6 +9,7 @@ const Switch = ({
   tabIndex,
   forceDesktopStyle,
   children,
+  'aria-label': ariaLabel,
 }: {
   checked: boolean
   onChange: (checked: boolean) => void
@@ -17,6 +18,7 @@ const Switch = ({
   tabIndex?: number
   forceDesktopStyle?: boolean
   children?: React.ReactNode
+  'aria-label'?: string
 }) => {
   const isActive = checked && !disabled
 
@@ -24,6 +26,7 @@ const Switch = ({
     <label className={classNames(disabled ? 'opacity-50' : '', className)}>
       <VisuallyHidden>
         <Checkbox
+          aria-label={ariaLabel}
           checked={checked}
           disabled={disabled}
           onChange={(event) => {

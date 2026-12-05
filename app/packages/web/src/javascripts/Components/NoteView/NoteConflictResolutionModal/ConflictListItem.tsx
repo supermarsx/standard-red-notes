@@ -23,7 +23,7 @@ export const ConflictListItem = ({
   note: SNNote
 }) => {
   const application = useApplication()
-  const { t } = useTranslation('notes')
+  const { t } = useTranslation(['notes', 'settings'])
   const { words, characters, paragraphs, serverUpdatedAt, dateCreated, format } = useNoteAttributes(application, note)
 
   return (
@@ -46,28 +46,28 @@ export const ConflictListItem = ({
       </div>
       <div className="text-neutral w-full text-sm lg:text-xs">
         <div className="mb-1.5 flex items-center gap-2">
-          <StyledTooltip gutter={8} label="Last modified" className="!z-modal">
+          <StyledTooltip gutter={8} label={t('settings:conflictLastModified')} className="!z-modal">
             <div className="flex-shrink-0">
               <Icon type="restore" size="medium" />
             </div>
           </StyledTooltip>
-          <VisuallyHidden>Last modified</VisuallyHidden> {serverUpdatedAt}
+          <VisuallyHidden>{t('settings:conflictLastModified')}</VisuallyHidden> {serverUpdatedAt}
         </div>
         <div className="mb-1.5 flex items-center gap-2">
-          <StyledTooltip gutter={8} label="Created" className="!z-modal">
+          <StyledTooltip gutter={8} label={t('settings:conflictCreated')} className="!z-modal">
             <div className="flex-shrink-0">
               <Icon type="pencil-filled" size="medium" />
             </div>
           </StyledTooltip>
-          <VisuallyHidden>Created</VisuallyHidden> {dateCreated}
+          <VisuallyHidden>{t('settings:conflictCreated')}</VisuallyHidden> {dateCreated}
         </div>
         <div className="mb-1.5 flex items-center gap-2 overflow-hidden">
-          <StyledTooltip gutter={8} label="Note ID" className="!z-modal">
+          <StyledTooltip gutter={8} label={t('settings:conflictNoteId')} className="!z-modal">
             <div className="flex-shrink-0">
               <Icon type="info" size="medium" />
             </div>
           </StyledTooltip>
-          <VisuallyHidden>Note ID</VisuallyHidden>
+          <VisuallyHidden>{t('settings:conflictNoteId')}</VisuallyHidden>
           <div className="overflow-hidden text-ellipsis whitespace-nowrap">{note.uuid}</div>
         </div>
         {typeof words === 'number' && (format === 'txt' || format === 'md') ? (

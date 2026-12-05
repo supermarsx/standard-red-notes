@@ -1,5 +1,6 @@
 import { SNNote } from '@standardnotes/snjs'
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import Modal, { ModalAction } from '../../Modal/Modal'
 import NoteConflictResolutionView from './NoteConflictResolutionView'
 
@@ -12,20 +13,21 @@ const NoteConflictResolutionModal = ({
   conflictedNotes: SNNote[]
   close: () => void
 }) => {
+  const { t } = useTranslation(['settings', 'common'])
   const actions = useMemo(
     (): ModalAction[] => [
       {
-        label: 'Cancel',
+        label: t('common:cancel'),
         onClick: close,
         type: 'cancel',
         mobileSlot: 'left',
       },
     ],
-    [close],
+    [close, t],
   )
 
   return (
-    <Modal title="Resolve conflicts" className="flex flex-col overflow-hidden" actions={actions} close={close}>
+    <Modal title={t('conflictResolveTitle')} className="flex flex-col overflow-hidden" actions={actions} close={close}>
       <NoteConflictResolutionView
         currentNote={currentNote}
         conflictedNotes={conflictedNotes}

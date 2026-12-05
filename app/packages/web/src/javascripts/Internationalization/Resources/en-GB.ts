@@ -95,6 +95,9 @@ const enGB: typeof en = {
       'Choose which notes stay local before the first upload. Previously synchronised notes may already have an encrypted copy on the server.',
     'syncTransportReason_save-refused':
       'The gateway refused a save before executing it (not authorised, read-only, content limit or not ready). That save went over HTTP and the socket stayed up; saves use HTTP for a backoff window before the socket is tried again.',
+    conflictKeepTrashConfirmation: 'Only the selected versions will be kept. The other versions will move to the bin.',
+    conflictKeepAndTrash: 'Keep selected and move others to the bin',
+    conflictTrashOthers: 'Move others to the bin',
     conflictTrashRecovered: 'Move recovered note to Bin',
     conflictTrashedRecovered: 'Recovered note moved to Bin.',
     conflictMergeTrashHelp:

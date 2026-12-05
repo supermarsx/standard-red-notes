@@ -43,4 +43,29 @@ export default {
   conflictRecoveredToastMessage:
     'Uma nota que estava a editar já não existe. As alterações por guardar foram preservadas numa nova cópia. Encontre-a em Definições → Sincronização.',
   conflictToastReview: 'Rever',
+  conflictResolveTitle: 'Resolver conflitos',
+  conflictKeepConfirmationTitle: 'Manter apenas as versões selecionadas?',
+  conflictKeepTrashConfirmation:
+    'Apenas as versões selecionadas serão mantidas. As restantes serão movidas para o lixo.',
+  conflictKeepDeleteConfirmation:
+    'Apenas as versões selecionadas serão mantidas. As restantes serão eliminadas permanentemente.',
+  conflictVersionList: 'Versões',
+  conflictVersionPreview: 'Pré-visualização',
+  conflictCurrentVersion: 'Versão atual',
+  conflictNumberedVersion: 'Versão {{version, number}}',
+  conflictScrollingSynced: 'Deslocamento sincronizado',
+  conflictSyncScrolling: 'Sincronizar o deslocamento',
+  conflictPreviewMode: 'Modo de pré-visualização',
+  conflictDiffMode: 'Modo de comparação',
+  conflictRichDiffHelp:
+    'Por predefinição, a comparação usa uma versão em Markdown das notas com formatação. Pode também comparar o JSON subjacente.',
+  conflictCompareJson: 'Comparar JSON',
+  conflictKeepAndTrash: 'Manter as selecionadas e mover as restantes para o lixo',
+  conflictKeepAndDelete: 'Manter as selecionadas e eliminar as restantes',
+  conflictOptions: 'Opções de conflito',
+  conflictTrashOthers: 'Mover as restantes para o lixo',
+  conflictDeleteOthers: 'Eliminar as restantes permanentemente',
+  conflictLastModified: 'Última alteração',
+  conflictCreated: 'Criada',
+  conflictNoteId: 'ID da nota',
 }
