@@ -3973,14 +3973,14 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["@mapbox/node-pre-gyp", [\
-      ["patch:@mapbox/node-pre-gyp@npm%3A2.0.3#~/.yarn/patches/@mapbox-node-pre-gyp-2.0.3-tar8.patch::version=2.0.3&hash=1a762c", {\
-        "packageLocation": "./.yarn/cache/@mapbox-node-pre-gyp-patch-07c50dc736-69e7efce17.zip/node_modules/@mapbox/node-pre-gyp/",\
+      ["patch:@mapbox/node-pre-gyp@npm%3A2.0.3#~/.yarn/patches/@mapbox-node-pre-gyp-2.0.3-tar8.patch::version=2.0.3&hash=75788a", {\
+        "packageLocation": "./.yarn/cache/@mapbox-node-pre-gyp-patch-3058f770de-408282e84a.zip/node_modules/@mapbox/node-pre-gyp/",\
         "packageDependencies": [\
-          ["@mapbox/node-pre-gyp", "patch:@mapbox/node-pre-gyp@npm%3A2.0.3#~/.yarn/patches/@mapbox-node-pre-gyp-2.0.3-tar8.patch::version=2.0.3&hash=1a762c"],\
+          ["@mapbox/node-pre-gyp", "patch:@mapbox/node-pre-gyp@npm%3A2.0.3#~/.yarn/patches/@mapbox-node-pre-gyp-2.0.3-tar8.patch::version=2.0.3&hash=75788a"],\
           ["consola", "npm:3.4.2"],\
           ["detect-libc", "npm:2.1.2"],\
           ["https-proxy-agent", "npm:7.0.6"],\
-          ["node-fetch", "virtual:07c50dc736ad8bccf4dac5b3b4a241b1475a35b928732228cf356c3bc59c61af1982fc053f89d5c8c477cf41a2e06fef090470881189336177efe7418f9b727c#npm:2.7.0"],\
+          ["node-fetch", "virtual:3058f770dee55947d0040080227062b86f57eb5d03f25bd6d436f3886a7e20c9540a2cc3aced9d014e2bc08d2b5f7982ebe461c29d8430c96b08a724c641afe6#npm:2.7.0"],\
           ["nopt", "npm:8.1.0"],\
           ["semver", "npm:7.8.6"],\
           ["tar", "npm:8.1.2"]\
@@ -4190,7 +4190,7 @@ const RAW_RUNTIME_STATE =
           ["@npmcli/package-json", "npm:7.0.5"],\
           ["@npmcli/promise-spawn", "npm:9.0.2"],\
           ["@npmcli/run-script", "npm:10.0.4"],\
-          ["node-gyp", "patch:node-gyp@npm%3A12.4.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=12.4.0&hash=3a62e7"],\
+          ["node-gyp", "patch:node-gyp@npm%3A12.4.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=12.4.0&hash=049c70"],\
           ["proc-log", "npm:6.1.0"]\
         ],\
         "linkType": "HARD"\
@@ -5370,7 +5370,7 @@ const RAW_RUNTIME_STATE =
           ["detect-libc", "npm:2.1.2"],\
           ["is-glob", "npm:4.0.3"],\
           ["node-addon-api", "npm:7.1.1"],\
-          ["node-gyp", "patch:node-gyp@npm%3A13.1.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=13.1.0&hash=3a62e7"],\
+          ["node-gyp", "patch:node-gyp@npm%3A13.1.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=13.1.0&hash=049c70"],\
           ["picomatch", "npm:4.0.7"]\
         ],\
         "linkType": "HARD"\
@@ -8946,7 +8946,7 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["better-sqlite3", "npm:13.2.0"],\
           ["node-addon-api", "npm:8.9.2"],\
-          ["node-gyp", "patch:node-gyp@npm%3A13.1.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=13.1.0&hash=3a62e7"]\
+          ["node-gyp", "patch:node-gyp@npm%3A13.1.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=13.1.0&hash=049c70"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -10771,7 +10771,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/unplugged/fsevents-patch-6b67494872/node_modules/fsevents/",\
         "packageDependencies": [\
           ["fsevents", "patch:fsevents@npm%3A2.3.3#optional!builtin<compat/fsevents>::version=2.3.3&hash=df0bf1"],\
-          ["node-gyp", "patch:node-gyp@npm%3A13.1.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=13.1.0&hash=3a62e7"]\
+          ["node-gyp", "patch:node-gyp@npm%3A13.1.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=13.1.0&hash=049c70"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -10991,7 +10991,7 @@ const RAW_RUNTIME_STATE =
       ["npm:1.13.1", {\
         "packageLocation": "./.yarn/unplugged/grpc-tools-npm-1.13.1-006a1c9f04/node_modules/grpc-tools/",\
         "packageDependencies": [\
-          ["@mapbox/node-pre-gyp", "patch:@mapbox/node-pre-gyp@npm%3A2.0.3#~/.yarn/patches/@mapbox-node-pre-gyp-2.0.3-tar8.patch::version=2.0.3&hash=1a762c"],\
+          ["@mapbox/node-pre-gyp", "patch:@mapbox/node-pre-gyp@npm%3A2.0.3#~/.yarn/patches/@mapbox-node-pre-gyp-2.0.3-tar8.patch::version=2.0.3&hash=75788a"],\
           ["grpc-tools", "npm:1.13.1"]\
         ],\
         "linkType": "HARD"\
@@ -13237,7 +13237,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/unplugged/node-addon-api-npm-7.1.1-bfb302df19/node_modules/node-addon-api/",\
         "packageDependencies": [\
           ["node-addon-api", "npm:7.1.1"],\
-          ["node-gyp", "patch:node-gyp@npm%3A13.1.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=13.1.0&hash=3a62e7"]\
+          ["node-gyp", "patch:node-gyp@npm%3A13.1.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=13.1.0&hash=049c70"]\
         ],\
         "linkType": "HARD"\
       }],\
@@ -13245,7 +13245,7 @@ const RAW_RUNTIME_STATE =
         "packageLocation": "./.yarn/unplugged/node-addon-api-npm-8.9.2-ddb0933387/node_modules/node-addon-api/",\
         "packageDependencies": [\
           ["node-addon-api", "npm:8.9.2"],\
-          ["node-gyp", "patch:node-gyp@npm%3A13.1.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=13.1.0&hash=3a62e7"]\
+          ["node-gyp", "patch:node-gyp@npm%3A13.1.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=13.1.0&hash=049c70"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -13258,12 +13258,12 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "SOFT"\
       }],\
-      ["virtual:07c50dc736ad8bccf4dac5b3b4a241b1475a35b928732228cf356c3bc59c61af1982fc053f89d5c8c477cf41a2e06fef090470881189336177efe7418f9b727c#npm:2.7.0", {\
-        "packageLocation": "./.yarn/__virtual__/node-fetch-virtual-6a50f71e87/0/cache/node-fetch-npm-2.7.0-587d57004e-b24f8a3dc9.zip/node_modules/node-fetch/",\
+      ["virtual:3058f770dee55947d0040080227062b86f57eb5d03f25bd6d436f3886a7e20c9540a2cc3aced9d014e2bc08d2b5f7982ebe461c29d8430c96b08a724c641afe6#npm:2.7.0", {\
+        "packageLocation": "./.yarn/__virtual__/node-fetch-virtual-a2f43947ae/0/cache/node-fetch-npm-2.7.0-587d57004e-b24f8a3dc9.zip/node_modules/node-fetch/",\
         "packageDependencies": [\
           ["@types/encoding", null],\
           ["encoding", null],\
-          ["node-fetch", "virtual:07c50dc736ad8bccf4dac5b3b4a241b1475a35b928732228cf356c3bc59c61af1982fc053f89d5c8c477cf41a2e06fef090470881189336177efe7418f9b727c#npm:2.7.0"],\
+          ["node-fetch", "virtual:3058f770dee55947d0040080227062b86f57eb5d03f25bd6d436f3886a7e20c9540a2cc3aced9d014e2bc08d2b5f7982ebe461c29d8430c96b08a724c641afe6#npm:2.7.0"],\
           ["whatwg-url", "npm:5.0.0"]\
         ],\
         "packagePeers": [\
@@ -13274,13 +13274,13 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["node-gyp", [\
-      ["patch:node-gyp@npm%3A12.4.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=12.4.0&hash=3a62e7", {\
-        "packageLocation": "./.yarn/unplugged/node-gyp-patch-e64acf85b1/node_modules/node-gyp/",\
+      ["patch:node-gyp@npm%3A12.4.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=12.4.0&hash=049c70", {\
+        "packageLocation": "./.yarn/unplugged/node-gyp-patch-71cfe9a104/node_modules/node-gyp/",\
         "packageDependencies": [\
           ["env-paths", "npm:2.2.1"],\
           ["exponential-backoff", "npm:3.1.3"],\
           ["graceful-fs", "npm:4.2.12"],\
-          ["node-gyp", "patch:node-gyp@npm%3A12.4.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=12.4.0&hash=3a62e7"],\
+          ["node-gyp", "patch:node-gyp@npm%3A12.4.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=12.4.0&hash=049c70"],\
           ["nopt", "npm:9.0.0"],\
           ["proc-log", "npm:6.1.0"],\
           ["semver", "npm:7.8.6"],\
@@ -13291,13 +13291,13 @@ const RAW_RUNTIME_STATE =
         ],\
         "linkType": "HARD"\
       }],\
-      ["patch:node-gyp@npm%3A13.1.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=13.1.0&hash=3a62e7", {\
-        "packageLocation": "./.yarn/unplugged/node-gyp-patch-a6ca99e905/node_modules/node-gyp/",\
+      ["patch:node-gyp@npm%3A13.1.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=13.1.0&hash=049c70", {\
+        "packageLocation": "./.yarn/unplugged/node-gyp-patch-04aafdbdd0/node_modules/node-gyp/",\
         "packageDependencies": [\
           ["env-paths", "npm:2.2.1"],\
           ["exponential-backoff", "npm:3.1.3"],\
           ["graceful-fs", "npm:4.2.12"],\
-          ["node-gyp", "patch:node-gyp@npm%3A13.1.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=13.1.0&hash=3a62e7"],\
+          ["node-gyp", "patch:node-gyp@npm%3A13.1.0#~/.yarn/patches/node-gyp-12.4.0-tar8.patch::version=13.1.0&hash=049c70"],\
           ["nopt", "npm:10.0.1"],\
           ["proc-log", "npm:7.0.0"],\
           ["semver", "npm:7.8.6"],\
@@ -14995,7 +14995,7 @@ const RAW_RUNTIME_STATE =
           ["bmp-js", "npm:0.1.0"],\
           ["idb-keyval", "npm:6.3.0"],\
           ["is-url", "npm:1.2.4"],\
-          ["node-fetch", "virtual:07c50dc736ad8bccf4dac5b3b4a241b1475a35b928732228cf356c3bc59c61af1982fc053f89d5c8c477cf41a2e06fef090470881189336177efe7418f9b727c#npm:2.7.0"],\
+          ["node-fetch", "virtual:3058f770dee55947d0040080227062b86f57eb5d03f25bd6d436f3886a7e20c9540a2cc3aced9d014e2bc08d2b5f7982ebe461c29d8430c96b08a724c641afe6#npm:2.7.0"],\
           ["opencollective-postinstall", "npm:2.0.3"],\
           ["regenerator-runtime", "npm:0.13.11"],\
           ["tesseract.js", "npm:7.0.0"],\

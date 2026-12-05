@@ -64,7 +64,7 @@ diff --git a/lib/install.js b/lib/install.js
      })
      .then((text) => {
        if (text && text.authenticated) {
-@@ -168,11 +149,12 @@
+@@ -168,11 +149,15 @@
      });
  }
  
@@ -75,11 +75,14 @@ diff --git a/lib/install.js b/lib/install.js
      cwd: to,
      strip: 1,
 -    onentry
++    // Prebuilt addons do not require metadata setters on PnP FileHandles.
++    noMtime: true,
++    preserveOwner: false,
 +    onEntry
    });
  }
  
-@@ -197,9 +179,7 @@
+@@ -197,9 +182,7 @@
      callback();
    }
  
