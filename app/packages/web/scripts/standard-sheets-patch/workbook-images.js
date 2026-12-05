@@ -46,6 +46,7 @@
         continue
       }
       if (image.blob) {
+        json.images[id] = undefined
         pending.push(
           encodeFile(image.blob).then((data) => {
             json.images[id] = data
@@ -69,21 +70,40 @@
     }
   }
 
+  function contentSnapshot({ activeSheet: _activeSheet, sheets, ...workbook }) {
+    return JSON.stringify({
+      ...workbook,
+      sheets: sheets.map(({ activeCell: _activeCell, selection: _selection, ...sheet }) => sheet),
+    })
+  }
+
   function flush(editor) {
     const state = edits.get(editor)
     if (!state.pending) return
     clearTimeout(state.timer)
-    const { note, version } = state.pending
+    const { note, version, baseline } = state.pending
     state.pending = undefined
     readSnapshot(editor, (json) => {
-      if (state.revisions.get(note.uuid) !== version) {
-        return
+      const commit = (previous) => {
+        if (state.revisions.get(note.uuid) !== version) {
+          return
+        }
+        state.revisions.delete(note.uuid)
+        const content = contentSnapshot(json)
+        if (content === previous) {
+          return
+        }
+        baseline.content = content
+        note.content.preview_html = null
+        note.content.preview_plain = 'Created with Secure Spreadsheets'
+        note.content.text = JSON.stringify(json)
+        editor.componentRelay.saveItem(note, undefined, true)
       }
-      state.revisions.delete(note.uuid)
-      note.content.preview_html = null
-      note.content.preview_plain = 'Created with Secure Spreadsheets'
-      note.content.text = JSON.stringify(json)
-      editor.componentRelay.saveItem(note, undefined, true)
+      if (baseline.content instanceof Promise) {
+        void baseline.content.then(commit)
+      } else {
+        commit(baseline.content)
+      }
     })
   }
 
@@ -171,18 +191,26 @@
           state.pending = undefined
         }
         state.revisions.delete(this.note.uuid)
+        state.baseline = undefined
         if (this.note.content.text === '') {
           this.getSpreadsheet().fromJSON({ sheets: [{}] })
-          this.saveSpreadsheet()
-          return
+        } else {
+          reload()
         }
-        reload()
+        // Compare with the loaded widget's normalized output. Kendo fills in defaults
+        // for older workbooks and includes the user's current selection in toJSON().
+        const loaded = snapshot(this)
+        state.baseline = {
+          content:
+            loaded instanceof Promise ? loaded.then(contentSnapshot).catch(() => undefined) : contentSnapshot(loaded),
+        }
       }
       editor.saveSpreadsheet = () => {
         const note = editor.note
+        if (!note || !state.baseline) return
         const version = {}
         state.revisions.set(note.uuid, version)
-        state.pending = { note, version }
+        state.pending = { note, version, baseline: state.baseline }
         clearTimeout(state.timer)
         // Preserve the relay's normal 250ms typing debounce. Drawings are
         // discrete gestures and start their file read immediately.

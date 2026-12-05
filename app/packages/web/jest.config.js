@@ -76,6 +76,7 @@ module.exports = {
     '<rootDir>/scripts/WebpackBuildLimits\\.test\\.cjs$',
     '<rootDir>/scripts/CssAssetExtraction\\.test\\.cjs$',
     '<rootDir>/scripts/standard-sheets-patch/cleanThemeCss\\.test\\.mjs$',
+    '<rootDir>/scripts/standard-sheets-patch/workbook-images\\.test\\.mjs$',
   ],
   restoreMocks: true,
   clearMocks: true,
