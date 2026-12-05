@@ -1,5 +1,7 @@
 import { WebApplicationGroup } from '@/Application/WebApplicationGroup'
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/Internationalization/i18n'
 import { AccountMenuPane } from '../AccountMenu/AccountMenuPane'
 import MenuPaneSelector from '../AccountMenu/MenuPaneSelector'
 import { useApplication } from '../ApplicationProvider'
@@ -39,6 +41,7 @@ import Spinner from '../Spinner/Spinner'
 
 const ClipperView = ({ applicationGroup }: { applicationGroup: WebApplicationGroup }) => {
   const application = useApplication()
+  const { t } = useTranslation(['notes', 'account', 'auth', 'common', 'settings'])
 
   const [currentWindow, setCurrentWindow] = useState<Awaited<ReturnType<typeof windows.getCurrent>>>()
   useEffect(() => {
@@ -135,16 +138,16 @@ const ClipperView = ({ applicationGroup }: { applicationGroup: WebApplicationGro
   const showSignOutConfirmation = useCallback(async () => {
     if (
       await confirmDialog({
-        title: 'Sign Out',
-        text: 'Are you sure you want to sign out?',
-        confirmButtonText: 'Sign Out',
+        title: t('account:signOut'),
+        text: t('clipperSignOutConfirm'),
+        confirmButtonText: t('account:signOut'),
         confirmButtonStyle: 'danger',
-        cancelButtonText: 'Cancel',
+        cancelButtonText: t('common:cancel'),
       })
     ) {
       await application.user.signOut()
     }
-  }, [application.user])
+  }, [application.user, t])
 
   const [isScreenshotMode, setIsScreenshotMode] = useState(false)
   useEffect(() => {
@@ -203,7 +206,7 @@ const ClipperView = ({ applicationGroup }: { applicationGroup: WebApplicationGro
       if (!clipPayload.content) {
         addToast({
           type: ToastType.Error,
-          message: 'No content to clip',
+          message: i18n.t('notes:clipperNoContent'),
         })
         return
       }
@@ -250,7 +253,7 @@ const ClipperView = ({ applicationGroup }: { applicationGroup: WebApplicationGro
 
       addToast({
         type: ToastType.Success,
-        message: 'Note clipped successfully',
+        message: i18n.t('notes:clipperSaved'),
       })
 
       const syncRequest = await application.sync.getRawSyncRequestForExternalUse([insertedNote])
@@ -300,14 +303,14 @@ const ClipperView = ({ applicationGroup }: { applicationGroup: WebApplicationGro
         />
       </div>
     ) : (
-      <Menu a11yLabel="User account menu">
+      <Menu a11yLabel={t('clipperAccountMenu')}>
         <MenuItem onClick={activateRegisterPane}>
-          <Icon type="user" className="text-neutral mr-2 h-6 w-6 md:h-5 md:w-5" />
-          Create free account
+          <Icon type="user" className="text-neutral me-2 h-6 w-6 md:h-5 md:w-5" />
+          {t('auth:createFreeAccount')}
         </MenuItem>
         <MenuItem onClick={activateSignInPane}>
-          <Icon type="signIn" className="text-neutral mr-2 h-6 w-6 md:h-5 md:w-5" />
-          Sign in
+          <Icon type="signIn" className="text-neutral me-2 h-6 w-6 md:h-5 md:w-5" />
+          {t('account:signIn')}
         </MenuItem>
       </Menu>
     )
@@ -315,7 +318,7 @@ const ClipperView = ({ applicationGroup }: { applicationGroup: WebApplicationGro
 
   return (
     <div className="bg-contrast p-3">
-      <Menu a11yLabel="Extension menu" className="border-border bg-default rounded border">
+      <Menu a11yLabel={t('clipperMenu')} className="border-border bg-default rounded border">
         {hasSelection && (
           <MenuItem
             className="border-border border-b"
@@ -328,8 +331,8 @@ const ClipperView = ({ applicationGroup }: { applicationGroup: WebApplicationGro
               setClipPayload(payload)
             }}
           >
-            <Icon type="paragraph" className="text-info mr-2" />
-            Clip text selection
+            <Icon type="paragraph" className="text-info me-2" />
+            {t('clipperSelection')}
           </MenuItem>
         )}
         <MenuItem
@@ -341,8 +344,8 @@ const ClipperView = ({ applicationGroup }: { applicationGroup: WebApplicationGro
             setClipPayload(payload)
           }}
         >
-          <Icon type="notes-filled" className="text-info mr-2" />
-          {isScreenshotMode ? 'Capture visible' : 'Clip full page'}
+          <Icon type="notes-filled" className="text-info me-2" />
+          {isScreenshotMode ? t('clipperCaptureVisible') : t('clipperFullPage')}
         </MenuItem>
         <MenuItem
           disabled={isScreenshotMode}
@@ -354,8 +357,8 @@ const ClipperView = ({ applicationGroup }: { applicationGroup: WebApplicationGro
             setClipPayload(payload)
           }}
         >
-          <Icon type="rich-text" className="text-info mr-2" />
-          Clip article
+          <Icon type="rich-text" className="text-info me-2" />
+          {t('clipperArticle')}
         </MenuItem>
         <MenuItem
           onClick={async () => {
@@ -363,8 +366,8 @@ const ClipperView = ({ applicationGroup }: { applicationGroup: WebApplicationGro
             window.close()
           }}
         >
-          <Icon type="dashboard" className="text-info mr-2" />
-          Select elements to {isScreenshotMode ? 'capture' : 'clip'}
+          <Icon type="dashboard" className="text-info me-2" />
+          {isScreenshotMode ? t('clipperSelectToCapture') : t('clipperSelectToClip')}
         </MenuItem>
         <MenuSwitchButtonItem
           checked={isScreenshotMode}
@@ -374,19 +377,21 @@ const ClipperView = ({ applicationGroup }: { applicationGroup: WebApplicationGro
           className="flex-row-reverse gap-2"
           forceDesktopStyle={true}
         >
-          Clip as screenshot
+          {t('clipperScreenshot')}
         </MenuSwitchButtonItem>
         <div className="border-border text-foreground border-t px-3 py-3">
           {defaultTag && (
             <div className="flex items-center justify-between text-base">
               <LinkedItemBubble
-                className="m-1 mr-2 min-w-0"
+                className="m-1 me-2 min-w-0"
                 link={createLinkFromItem(defaultTag, 'linked')}
                 unlinkItem={unselectTag}
                 isBidirectional={false}
               />
-              <StyledTooltip label="Remove default tag" gutter={2}>
+              <StyledTooltip label={t('clipperRemoveDefaultTag')} gutter={2}>
                 <button
+                  type="button"
+                  aria-label={t('clipperRemoveDefaultTag')}
                   className="text-neutral hover:bg-contrast hover:text-info rounded-full p-1"
                   onClick={unselectTag}
                 >
@@ -397,7 +402,7 @@ const ClipperView = ({ applicationGroup }: { applicationGroup: WebApplicationGro
           )}
           <ItemSelectionDropdown
             onSelection={selectTag}
-            placeholder="Select tag to save clipped notes to..."
+            placeholder={t('clipperSelectTag')}
             contentTypes={[ContentType.TYPES.Tag]}
             className={{
               input: 'text-[0.85rem]',
@@ -409,9 +414,11 @@ const ClipperView = ({ applicationGroup }: { applicationGroup: WebApplicationGro
         </div>
         <div className="border-border text-foreground flex items-center border-t">
           <Icon type="user" className="mx-2" />
-          <div className="flex-grow py-2 text-sm font-semibold">{user.email}</div>
+          <bdi className="flex-grow py-2 text-sm font-semibold">{user.email}</bdi>
           <button
-            className="border-border hover:bg-info-backdrop focus:bg-info-backdrop flex-shrink-0 border-l px-2 py-2 focus:shadow-none focus:outline-none"
+            type="button"
+            aria-label={t('account:signOut')}
+            className="border-border hover:bg-info-backdrop focus:bg-info-backdrop flex-shrink-0 border-s px-2 py-2 focus:shadow-none focus:outline-none"
             onClick={showSignOutConfirmation}
           >
             <Icon type="signOut" className="text-neutral" />
@@ -421,14 +428,14 @@ const ClipperView = ({ applicationGroup }: { applicationGroup: WebApplicationGro
           <div className={classNames('border-border flex items-center border-t', hasSyncError && 'text-danger')}>
             {isSyncing && (
               <>
-                <Spinner className="mx-2.5 h-4 w-4" />
-                <div className="text-info flex-grow py-2 text-sm font-semibold">Syncing...</div>
+                <Spinner label={t('settings:syncWorking')} className="mx-2.5 h-4 w-4" />
+                <div className="text-info flex-grow py-2 text-sm font-semibold">{t('settings:syncWorking')}</div>
               </>
             )}
             {hasSyncError && (
               <>
                 <Icon type="warning" className="mx-2.5" />
-                <div className="flex-grow py-2 text-sm font-semibold">Unable to sync</div>
+                <div className="flex-grow py-2 text-sm font-semibold">{t('clipperSyncFailed')}</div>
               </>
             )}
           </div>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useApplication } from '../ApplicationProvider'
 import Icon from '../Icon/Icon'
 import { confirmDialog } from '@standardnotes/ui-services'
@@ -23,6 +24,7 @@ const ClippedNoteView = ({
   isFirefoxPopup: boolean
 }) => {
   const application = useApplication()
+  const { t } = useTranslation(['notes', 'common'])
 
   const syncController = useRef(
     new NoteSyncController(
@@ -66,8 +68,8 @@ const ClippedNoteView = ({
   const discardNote = useCallback(async () => {
     if (
       await confirmDialog({
-        text: 'Are you sure you want to discard this clip?',
-        confirmButtonText: 'Discard',
+        text: t('clipperDiscardConfirm'),
+        confirmButtonText: t('clipperDiscard'),
         confirmButtonStyle: 'danger',
       })
     ) {
@@ -84,7 +86,7 @@ const ClippedNoteView = ({
         .catch(console.error)
         .finally(() => setIsDiscarding(false))
     }
-  }, [application.mutator, application.sync, clearClip, isFirefoxPopup, note])
+  }, [application.mutator, application.sync, clearClip, isFirefoxPopup, note, t])
 
   return (
     <div className="">
@@ -92,8 +94,8 @@ const ClippedNoteView = ({
         <div className="mb-3 flex w-full items-center gap-3">
           {!isFirefoxPopup && (
             <Button className="flex items-center justify-center" fullWidth onClick={clearClip} disabled={isDiscarding}>
-              <Icon type="arrow-left" className="mr-2" />
-              Back
+              <Icon type="arrow-left" className="me-2 rtl:rotate-180" />
+              {t('common:back')}
             </Button>
           )}
           <Button
@@ -105,11 +107,11 @@ const ClippedNoteView = ({
             disabled={isDiscarding}
           >
             {isDiscarding ? (
-              <Spinner contrast className="h-6 w-6" />
+              <Spinner label={t('clipperDiscard')} contrast className="h-6 w-6" />
             ) : (
               <>
-                <Icon type="trash-filled" className="mr-2" />
-                Discard
+                <Icon type="trash-filled" className="me-2" />
+                {t('clipperDiscard')}
               </>
             )}
           </Button>
@@ -117,6 +119,8 @@ const ClippedNoteView = ({
         <input
           className="w-full text-base font-semibold"
           type="text"
+          dir="auto"
+          aria-label={t('clipperNoteTitle')}
           value={title}
           onChange={(event) => {
             setTitle(event.target.value)

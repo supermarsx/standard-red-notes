@@ -7,6 +7,7 @@ import reviewRibbon from './pt-PT/reviewRibbon'
 import splitNote from './pt-PT/splitNote'
 import narration from './pt-PT/narration'
 import githubPublish from './pt-PT/githubPublish'
+import clipper from './pt-PT/clipper'
 import achievementCatalog from './pt-PT/achievementCatalog'
 import survivorSwitchDetails from './pt-PT/survivorSwitchDetails'
 import documentationChrome from './pt-PT/documentationChrome'
@@ -1578,6 +1579,7 @@ const ptPT: LocaleResource = {
     ...splitNote,
     ...narration,
     ...githubPublish,
+    ...clipper,
     ...templatesView,
     ...notesAndFolders,
     ...noteTypeGroups,
