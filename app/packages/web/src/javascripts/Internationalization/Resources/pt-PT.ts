@@ -10,6 +10,7 @@ import syncExtras from './pt-PT/syncExtras'
 import generalExtras from './pt-PT/generalExtras'
 import syncDiagnosticsExtras from './pt-PT/syncDiagnosticsExtras'
 import adminDiagnosticsUi from './pt-PT/adminDiagnosticsUi'
+import adminDiagnosticsChecks from './pt-PT/adminDiagnosticsChecks'
 import { filesLabels, settingsLabels } from './pt-PT/fileAndPolicyLabels'
 import checklistTotals from './pt-PT/checklistTotals'
 import checklistSettings from './pt-PT/checklistSettings'
@@ -214,6 +215,7 @@ const ptPT: LocaleResource = {
     ...generalExtras,
     ...syncDiagnosticsExtras,
     ...adminDiagnosticsUi,
+    ...adminDiagnosticsChecks,
     syncTroubleshooting: 'Resolução de problemas',
     syncDiagIntro: 'Veja se este dispositivo consegue carregar as notas locais e ligar à sincronização da conta.',
     syncDiagStartupWaiting: 'A aplicação está a demorar mais do que o habitual a iniciar neste dispositivo.',

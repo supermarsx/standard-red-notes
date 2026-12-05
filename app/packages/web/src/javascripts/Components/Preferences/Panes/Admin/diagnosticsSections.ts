@@ -1022,6 +1022,7 @@ export type DiagnosticRow = {
   readonly caveat?: string
   /** What this row means when it reads badly — and, as often, when it does not. */
   readonly note: string
+  readonly check?: { readonly id: import('./diagnosticChecks').CheckId; readonly detail?: string }
   readonly __diagnosticRow: 'built-by-diagnosticRow'
 }
 
@@ -1031,6 +1032,7 @@ export type DiagnosticRowInput = {
   verdict: Verdict
   evidence: Evidence
   note: string
+  check?: DiagnosticRow['check']
 }
 
 export function diagnosticRow(input: DiagnosticRowInput): DiagnosticRow {
@@ -1046,6 +1048,7 @@ export function diagnosticRow(input: DiagnosticRowInput): DiagnosticRow {
     evidence: input.evidence,
     ...(caveat === undefined ? {} : { caveat }),
     note: input.note,
+    ...(input.check === undefined ? {} : { check: input.check }),
   } as unknown as DiagnosticRow
 }
 

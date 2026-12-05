@@ -361,6 +361,7 @@ export function checkRow(reading: CheckReading): DiagnosticRow {
       verdict: 'untested',
       evidence: evidenceUntested(howToRun(definition)),
       note: definition.does,
+      check: { id: definition.id },
     })
   }
 
@@ -375,6 +376,7 @@ export function checkRow(reading: CheckReading): DiagnosticRow {
       verdict: 'not-applicable',
       evidence: evidenceNotAvailableHere(outcome.detail),
       note: definition.does,
+      check: { id: definition.id },
     })
   }
 
@@ -384,6 +386,7 @@ export function checkRow(reading: CheckReading): DiagnosticRow {
     verdict: CHECK_STATE_VERDICT[outcome.state],
     evidence: EVIDENCE_DIRECT,
     note: `${outcome.detail} What this check does: ${definition.does}`,
+    check: { id: definition.id, detail: outcome.detail },
   })
 }
 

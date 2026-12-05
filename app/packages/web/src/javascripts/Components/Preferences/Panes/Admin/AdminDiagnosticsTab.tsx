@@ -5,6 +5,7 @@ import {
 } from '@/Assistant/assistantHistoryDiagnostics'
 import { getAssistantAccountScope } from '@/Assistant/personaSettings'
 import { FunctionComponent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useDiagnosticCheckCopy } from './diagnosticCheckCopy'
 import {
   diagnosticVerdictKeys,
   diagnosticSectionTitle,
@@ -468,6 +469,7 @@ const observed = <T,>(read: () => T): T | undefined => {
  */
 const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) => {
   const { copy: ui, t, locale } = useDiagnosticUiCopy()
+  const checkCopy = useDiagnosticCheckCopy()
   const number = (value: number) => value.toLocaleString(locale)
   const [assistantHistoryRevision, setAssistantHistoryRevision] = useState(0)
   useEffect(
@@ -2232,7 +2234,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
                 style={{ width: `${Math.round((progress.done / Math.max(1, progress.total)) * 100)}%` }}
               />
             </div>
-            <Text className="mt-1">{ui('adminDiagUiNowRunning', { check: CHECKS[progress.current].title })}</Text>
+            <Text className="mt-1">{ui('adminDiagUiNowRunning', { check: checkCopy.title(progress.current) })}</Text>
           </div>
         )}
         {/* WHAT A RUN DOES, BESIDE THE BUTTON THAT STARTS ONE, AND NOWHERE ELSE.
@@ -2243,7 +2245,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
           <Text className="mt-2">
             <span data-diagnostics-writes="true">
               {ui('adminDiagUiRunEffects', {
-                writes: operatorChecks.map((id) => CHECKS[id].writes ?? `runs “${CHECKS[id].title}”`).join(', and '),
+                writes: checkCopy.writes(operatorChecks),
               })}
             </span>
           </Text>
@@ -2259,8 +2261,8 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
           <ul className="mt-1 list-disc pl-5 text-sm">
             {operatorChecks.map((id) => (
               <li key={id}>
-                <span className="font-semibold">{CHECKS[id].title}</span>
-                {` — ${CHECKS[id].does}`}
+                <span className="font-semibold">{checkCopy.title(id)}</span>
+                {` — ${checkCopy.description(id)}`}
               </li>
             ))}
           </ul>
@@ -2435,7 +2437,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
           {RUNNABLE_CHECK_IDS.some((check) => CHECKS[check].section === id && CHECKS[check].mode === 'operator') && (
             <p data-diagnostics-section-effects className="mb-3 text-sm">
               {RUNNABLE_CHECK_IDS.filter((check) => CHECKS[check].section === id && CHECKS[check].mode === 'operator')
-                .map((check) => CHECKS[check].does)
+                .map((check) => checkCopy.description(check))
                 .join(' ')}
             </p>
           )}
@@ -2475,7 +2477,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusChip verdict={row.verdict} label={ui(diagnosticVerdictKeys[row.verdict])} />
-                    <span className="text-sm font-semibold">{definition.title}</span>
+                    <span className="text-sm font-semibold">{checkCopy.title(definition.id)}</span>
                     <Chip tone={definition.mode === 'operator' ? 'warn' : 'neutral'}>
                       {ui(
                         definition.mode === 'operator'
@@ -2505,7 +2507,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
                     <div className="text-passive-0 mt-1 text-sm">{reading.outcome.detail}</div>
                   )}
                   <div className="text-passive-0 mt-1 text-sm">
-                    {ui('adminDiagUiWhatItDoes', { detail: definition.does })}
+                    {ui('adminDiagUiWhatItDoes', { detail: checkCopy.description(definition.id) })}
                   </div>
                 </li>
               )

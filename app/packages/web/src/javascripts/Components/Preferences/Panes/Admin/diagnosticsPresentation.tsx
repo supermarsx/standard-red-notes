@@ -2,7 +2,8 @@ import { FunctionComponent } from 'react'
 
 import Icon from '@/Components/Icon/Icon'
 import type { IconNameToSvgMapping } from '@/Components/Icon/IconNameToSvgMapping'
-import { EFFORT_LABEL, type Remedy, type RemedyEffort } from './diagnosticRemedies'
+import { type Remedy, type RemedyEffort } from './diagnosticRemedies'
+import { useDiagnosticCheckCopy } from './diagnosticCheckCopy'
 import { VERDICT_CHIP_LABEL, type DiagnosticFinding, type Verdict } from './diagnosticsSections'
 import type { Tone } from './syncDiagnostics'
 import { diagnosticVerdictKeys, useDiagnosticUiCopy } from './diagnosticsUiCopy'
@@ -213,6 +214,7 @@ export const FindingCard: FunctionComponent<{ finding: DiagnosticFinding; source
   source,
 }) => {
   const { copy } = useDiagnosticUiCopy()
+  const checkCopy = useDiagnosticCheckCopy()
   return (
     <div
       className="border-border rounded border p-3"
@@ -228,10 +230,10 @@ export const FindingCard: FunctionComponent<{ finding: DiagnosticFinding; source
       </div>
       <div className="mt-2 flex flex-wrap items-start gap-2 text-sm" data-diagnostics-finding-action="true">
         {finding.remedy !== undefined && (
-          <Chip tone={EFFORT_TONE[finding.remedy.effort]}>{EFFORT_LABEL[finding.remedy.effort]}</Chip>
+          <Chip tone={EFFORT_TONE[finding.remedy.effort]}>{checkCopy.effort(finding.remedy.effort)}</Chip>
         )}
         {finding.remedy?.basis === 'generic' && <Chip tone="warn">{copy('adminDiagUiGenericAdvice')}</Chip>}
-        <span className="min-w-0 flex-1">{finding.remedy?.summary ?? NO_REMEDY_SENTENCE}</span>
+        <span className="min-w-0 flex-1">{finding.remedy?.summary ?? checkCopy.noRemedy()}</span>
       </div>
       <details className="mt-2" data-diagnostics-finding-reasoning="true">
         <summary className="text-passive-0 cursor-pointer text-xs">{copy('adminDiagUiFullSteps')}</summary>

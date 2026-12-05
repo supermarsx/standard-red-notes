@@ -3,6 +3,7 @@ import { FunctionComponent, useCallback, useState } from 'react'
 import { Subtitle, Text } from '@/Components/Preferences/PreferencesComponents/Content'
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
+import { useDiagnosticCheckCopy } from './diagnosticCheckCopy'
 import { FindingCard, StatusChip } from './diagnosticsPresentation'
 import { diagnosticSectionTitle, diagnosticVerdictKeys, useDiagnosticUiCopy } from './diagnosticsUiCopy'
 import {
@@ -127,6 +128,7 @@ export function blockOpensByDefault(block: DiagnosticBlock): boolean {
 
 const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => {
   const { copy } = useDiagnosticUiCopy()
+  const checkCopy = useDiagnosticCheckCopy()
   const worst = blockWorstVerdict(block)
   // The initial value is read ONCE, on mount. It must not be re-applied from the
   // model: the tab re-reads the transport every two seconds and rebuilds these
@@ -215,7 +217,7 @@ const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => 
                 data-diagnostics-row-status={row.verdict}
               >
                 <td role="cell" className="font-semibold break-words">
-                  {row.label}
+                  {row.check === undefined ? row.label : checkCopy.title(row.check.id)}
                 </td>
                 <td role="cell" className="font-mono break-words">
                   {row.value}
@@ -226,7 +228,11 @@ const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => 
                 <td role="cell" className="text-passive-0 col-span-3 break-words whitespace-normal">
                   <ReadingTag reading={readingOf(row.value)} />
                   {row.caveat !== undefined && <div className="text-text mb-1">{row.caveat}</div>}
-                  {row.note}
+                  {row.check === undefined
+                    ? row.note
+                    : row.check.detail === undefined
+                      ? checkCopy.description(row.check.id)
+                      : checkCopy.completedNote(row.check.detail, checkCopy.description(row.check.id))}
                 </td>
               </tr>
             ))}

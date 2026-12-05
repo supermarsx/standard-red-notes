@@ -609,6 +609,31 @@ const reportText = (): string =>
 const occurrences = (haystack: string, needle: string): number => haystack.split(needle).length - 1
 
 describe('AdminDiagnosticsTab — the shell', () => {
+  it('updates check instructions and write consent when the open Checks panel changes language', async () => {
+    await renderTab(makeApplication())
+    await openSubtab('Checks')
+    const ticket = () => activePanel().querySelector('[data-diagnostics-probe="ticket"]')
+    const transfer = () => activePanel().querySelector('[data-diagnostics-probe="file-transfer"]')
+    const ticketState = ticket()?.getAttribute('data-diagnostics-probe-status')
+    expect(ticket()?.textContent).toContain('Socket ticket')
+    expect(transfer()?.textContent).toContain('16 KiB')
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(ticket()?.textContent).toContain('Bilhete do socket')
+      expect(ticket()?.textContent).toContain('POST /v1/sockets/sync/ticket')
+      expect(transfer()?.textContent).toContain('Ida e volta da transferência de ficheiros')
+      expect(transfer()?.textContent).toContain('16 KiB')
+      expect(transfer()?.textContent).toContain('FILES_V1')
+      expect(container.querySelector('[data-diagnostics-writes]')?.textContent).toContain(
+        'gera um bilhete de curta duração para o socket que expira sem ser utilizado',
+      )
+      expect(ticket()?.getAttribute('data-diagnostics-probe-status')).toBe(ticketState)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('updates the visible diagnostics controls without changing the open panel or report bytes', async () => {
     await renderTab(makeApplication())
     await openSubtab('Copyable report')
