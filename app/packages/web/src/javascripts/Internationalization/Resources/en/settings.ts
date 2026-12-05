@@ -22,6 +22,7 @@ import assistantBehavior from './assistantBehavior'
 import assistantDirectModels from './assistantDirectModels'
 import adminRegistrationDetails from './adminRegistrationDetails'
 import adminIntegrationDetails from './adminIntegrationDetails'
+import adminGroupDetails from './adminGroupDetails'
 import sessionControls from './sessionControls'
 
 const settings = {
@@ -43,6 +44,7 @@ const settings = {
   ...assistantDirectModels,
   ...adminRegistrationDetails,
   ...adminIntegrationDetails,
+  ...adminGroupDetails,
   ...sessionControls,
   localDatabaseLoadFailed:
     'This browser could not load your locally stored notes. Close any other tabs for this app and reload this page. Keep site data to preserve any unsynced notes.',

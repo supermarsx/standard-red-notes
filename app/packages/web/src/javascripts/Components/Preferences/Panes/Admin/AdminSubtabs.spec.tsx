@@ -14,7 +14,8 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { confirmDialog } from '@standardnotes/ui-services'
 
 jest.mock('@standardnotes/toast', () => ({
   addToast: jest.fn(),
@@ -169,19 +170,74 @@ describe('AdminGroupsTab — 4 subtabs each mount their panel', () => {
     }
 
     // Default (roles) panel content.
-    expect(container.textContent).toContain('exactly four roles')
+    expect(container.textContent).toContain('This server reports no assignable roles.')
 
     // Permission-catalog panel content (distinct from its subtab label).
     await clickTab('Permission catalog')
-    expect(container.textContent).toContain('Every permission the server knows about')
+    expect(container.textContent).toContain('This server reports no permission catalog.')
 
     // Effective-permissions panel content (panel title differs from the label).
     await clickTab('Effective permissions')
-    expect(container.textContent).toContain('Effective-permissions simulator')
+    expect(container.textContent).toContain('Effective permissions simulator')
 
     // Groups panel content.
     await clickTab('Groups')
-    expect(container.textContent).toContain('Create a group')
+    expect(container.textContent).toContain('Create group')
+  })
+
+  it('updates role labels, field names and a delete confirmation after a live language switch', async () => {
+    const application = makeApplication()
+    application.legacyApi.adminListRolesWithPermissions.mockResolvedValue({
+      data: {
+        roles: [
+          {
+            uuid: 'role',
+            name: 'ADMIN_USER',
+            label: 'Admin user',
+            description:
+              'Full administrative access — manage users, roles, groups, server settings, and every admin panel.',
+            permissionNames: ['server:content-limit'],
+          },
+        ],
+        permissions: ['server:content-limit'],
+      },
+    })
+    application.legacyApi.adminListGroups.mockResolvedValue({
+      data: {
+        groups: [
+          { uuid: 'group', name: 'Ops Team', description: 'Operator-authored details', roleNames: ['ADMIN_USER'] },
+        ],
+      },
+    })
+    await render(createElement(AdminGroupsTab, { application: asApp(application), noteIfForbidden: jest.fn() }))
+    expect(container.textContent).toContain('Admin user')
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.textContent).toContain('Administrador')
+      expect(container.textContent).toContain('ADMIN_USER')
+      expect(container.textContent).toContain('Acesso administrativo total')
+      expect(application.legacyApi.adminListRolesWithPermissions).toHaveBeenCalledTimes(1)
+
+      await clickTab('Grupos')
+      expect(container.textContent).toContain('Operator-authored details')
+      const name = container.querySelector<HTMLInputElement>('input[placeholder="Nome do grupo"]')
+      expect(name?.labels?.[0]?.textContent).toBe('Nome do grupo')
+      jest.mocked(confirmDialog).mockResolvedValueOnce(false)
+      const deleteButton = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Eliminar')
+      expect(deleteButton).toBeDefined()
+      await act(async () => deleteButton?.click())
+      expect(confirmDialog).toHaveBeenLastCalledWith({
+        title: 'Eliminar grupo',
+        text: 'Eliminar «Ops Team»? Os membros perderão as funções que este grupo lhes atribuiu.',
+        confirmButtonText: 'Eliminar grupo',
+        cancelButtonText: 'Cancelar',
+        confirmButtonStyle: 'danger',
+      })
+      expect(container.textContent).toContain('Ops Team')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 })
 

@@ -28,6 +28,7 @@ import assistantDirectModels from './pt-PT/assistantDirectModels'
 import dialogs from './pt-PT/dialogs'
 import adminRegistrationDetails from './pt-PT/adminRegistrationDetails'
 import adminIntegrationDetails from './pt-PT/adminIntegrationDetails'
+import adminGroupDetails from './pt-PT/adminGroupDetails'
 import sessionControls from './pt-PT/sessionControls'
 import styleGallery from './pt-PT/styleGallery'
 import mermaidFlowBuilder from './pt-PT/mermaidFlowBuilder'
@@ -171,6 +172,7 @@ const ptPT: LocaleResource = {
     ...assistantDirectModels,
     ...adminRegistrationDetails,
     ...adminIntegrationDetails,
+    ...adminGroupDetails,
     ...sessionControls,
     ...syncExtras,
     ...generalExtras,

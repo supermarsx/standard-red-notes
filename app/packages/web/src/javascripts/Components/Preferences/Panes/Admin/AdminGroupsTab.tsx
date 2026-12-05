@@ -1,4 +1,5 @@
-import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
+import { type ComponentProps, FunctionComponent, useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { isErrorResponse } from '@standardnotes/snjs'
 
 import { WebApplication } from '@/Application/WebApplication'
@@ -21,7 +22,7 @@ import {
   PermissionCatalogEntry,
   RoleHolders,
   RoleSetResolution,
-  canonicalRoleLabel,
+  CANONICAL_ROLE_LABELS,
   canonicalRoleDescription,
   conferrableRoleNames,
   filterPermissionNames,
@@ -82,12 +83,53 @@ const ToggleChip: FunctionComponent<{ name: string; selected: boolean; title?: s
   </button>
 )
 
+const LabeledInput = ({ label, ...props }: ComponentProps<typeof DecoratedInput> & { label?: string }) => {
+  const id = useId()
+  return (
+    <>
+      <label className="sr-only" htmlFor={id}>
+        {label ?? props.placeholder}
+      </label>
+      <DecoratedInput {...props} id={id} />
+    </>
+  )
+}
+
 type Props = {
   application: WebApplication
   noteIfForbidden: (response: { status?: number }) => void
 }
 
+const roleLabelKeys: Readonly<Record<string, string>> = {
+  ADMIN_USER: 'adminGroupAdminRole',
+  PRO_USER: 'adminSignupFull',
+  CORE_USER: 'adminSignupCore',
+  VAULTS_USER: 'adminSignupVaults',
+}
+
+const roleDescriptionKeys: Readonly<Record<string, string>> = {
+  ADMIN_USER: 'adminGroupAdminHelp',
+  PRO_USER: 'adminGroupFullHelp',
+  CORE_USER: 'adminGroupCoreHelp',
+  VAULTS_USER: 'adminGroupVaultsHelp',
+}
+
 const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden }) => {
+  const { t, i18n } = useTranslation(['settings', 'account', 'common', 'editor'])
+  const language = i18n.resolvedLanguage
+  const formatNames = useMemo(() => new Intl.ListFormat(language, { type: 'unit', style: 'short' }), [language])
+  const roleLabel = useCallback(
+    (name: string, label?: string) => {
+      if (label && label !== CANONICAL_ROLE_LABELS[name]) return label
+      const key = roleLabelKeys[name]
+      return typeof key === 'string' ? t(key) : name
+    },
+    [t],
+  )
+  const categoryLabel = useCallback(
+    (category: string) => t(`adminGroupCategory_${category}`, { defaultValue: category }),
+    [t],
+  )
   // Second-level tabs inside this pane, subordinate to the main admin sub-tab
   // bar: split the (heavy) role-management and group-management surfaces.
   const subTab = useTabState({ defaultTab: 'roles' })
@@ -215,21 +257,24 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         if (isErrorResponse(response)) {
           const message =
             (response as { data?: { error?: { message?: string } } }).data?.error?.message ??
-            'Failed to update role permissions.'
+            t('adminGroupRoleSaveError')
           addToast({ type: ToastType.Error, message })
           return
         }
-        addToast({ type: ToastType.Success, message: `Updated permissions for ${role.name}.` })
+        addToast({
+          type: ToastType.Success,
+          message: t('adminGroupRoleSaved', { role: roleLabel(role.name, role.label) }),
+        })
         setEditingRoleUuid(null)
         await Promise.all([loadRoles(), loadCatalog()])
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: 'Failed to update role permissions.' })
+        addToast({ type: ToastType.Error, message: t('adminGroupRoleSaveError') })
       } finally {
         setSavingRole(false)
       }
     },
-    [application, draftPermissions, loadRoles, loadCatalog],
+    [application, draftPermissions, loadRoles, loadCatalog, roleLabel, t],
   )
 
   // Load holder counts for every role in parallel so the Roles table can show a
@@ -283,7 +328,7 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       try {
         const response = await application.legacyApi.adminResolveRoleSetPermissions(nextRoles)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: 'Failed to resolve permissions.' })
+          addToast({ type: ToastType.Error, message: t('adminGroupResolveError') })
           return
         }
         const data = response as { data?: RoleSetResolution }
@@ -294,7 +339,7 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         setSimLoading(false)
       }
     },
-    [application],
+    [application, t],
   )
 
   const toggleSimRole = useCallback(
@@ -318,28 +363,28 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
     try {
       const lookup = await application.legacyApi.adminLookupUser(email)
       if (isErrorResponse(lookup)) {
-        addToast({ type: ToastType.Error, message: `No user found for ${email}.` })
+        addToast({ type: ToastType.Error, message: t('adminUserLookupMissing') })
         return
       }
       const uuid = (lookup as { data?: { uuid?: string } }).data?.uuid
       if (!uuid) {
-        addToast({ type: ToastType.Error, message: `No user found for ${email}.` })
+        addToast({ type: ToastType.Error, message: t('adminUserLookupMissing') })
         return
       }
       const response = await application.legacyApi.adminGetUserEffectivePermissions(uuid)
       if (isErrorResponse(response)) {
-        addToast({ type: ToastType.Error, message: 'Failed to load effective permissions.' })
+        addToast({ type: ToastType.Error, message: t('adminGroupEffectiveError') })
         return
       }
       const data = response as { data?: EffectivePermissions }
       setTestResult(data.data ?? null)
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to test user.' })
+      addToast({ type: ToastType.Error, message: t('adminGroupUserTestError') })
     } finally {
       setTestLoading(false)
     }
-  }, [application, testEmail])
+  }, [application, testEmail, t])
 
   // ---- Group handlers (unchanged behaviour) --------------------------------
   const createGroup = useCallback(async () => {
@@ -354,28 +399,29 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         newGroupRoles,
       )
       if (isErrorResponse(response)) {
-        addToast({ type: ToastType.Error, message: 'Failed to create group.' })
+        addToast({ type: ToastType.Error, message: t('adminGroupCreateError') })
         return
       }
       setNewGroupName('')
       setNewGroupDescription('')
       setNewGroupRoles([])
-      addToast({ type: ToastType.Success, message: 'Group created.' })
+      addToast({ type: ToastType.Success, message: t('adminGroupCreated') })
       await loadGroups()
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to create group.' })
+      addToast({ type: ToastType.Error, message: t('adminGroupCreateError') })
     } finally {
       setCreatingGroup(false)
     }
-  }, [application, newGroupName, newGroupDescription, newGroupRoles, loadGroups])
+  }, [application, newGroupName, newGroupDescription, newGroupRoles, loadGroups, t])
 
   const deleteGroup = useCallback(
     async (group: AdminGroup) => {
       const confirmed = await confirmDialog({
-        title: 'Delete group',
-        text: `Delete group "${group.name}"? Members will lose any roles this group conferred.`,
-        confirmButtonText: 'Delete group',
+        title: t('adminGroupDelete'),
+        text: t('adminGroupDeleteConfirm', { group: group.name }),
+        confirmButtonText: t('adminGroupDelete'),
+        cancelButtonText: t('common:cancel'),
         confirmButtonStyle: 'danger',
       })
       if (!confirmed) {
@@ -384,7 +430,7 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       try {
         const response = await application.legacyApi.adminDeleteGroup(group.uuid)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: 'Failed to delete group.' })
+          addToast({ type: ToastType.Error, message: t('adminGroupDeleteError') })
           return
         }
         if (selectedGroupUuid === group.uuid) {
@@ -397,10 +443,10 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         await loadGroups()
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: 'Failed to delete group.' })
+        addToast({ type: ToastType.Error, message: t('adminGroupDeleteError') })
       }
     },
-    [application, loadGroups, selectedGroupUuid, editingRolesUuid],
+    [application, loadGroups, selectedGroupUuid, editingRolesUuid, t],
   )
 
   const toggleGroupRole = useCallback(
@@ -410,16 +456,16 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       try {
         const response = await application.legacyApi.adminSetGroupRoles(group.uuid, nextRoles)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: 'Failed to update group roles.' })
+          addToast({ type: ToastType.Error, message: t('adminGroupRolesSaveError') })
           await loadGroups()
         }
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: 'Failed to update group roles.' })
+        addToast({ type: ToastType.Error, message: t('adminGroupRolesSaveError') })
         await loadGroups()
       }
     },
-    [application, loadGroups],
+    [application, loadGroups, t],
   )
 
   const loadGroupMembers = useCallback(
@@ -429,7 +475,7 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       try {
         const response = await application.legacyApi.adminListGroupMembers(groupUuid)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: 'Failed to load group members.' })
+          addToast({ type: ToastType.Error, message: t('adminGroupMembersLoadError') })
           return
         }
         const data = (response as { data?: { members?: GroupMember[] } }).data
@@ -440,7 +486,7 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
         setMembersLoading(false)
       }
     },
-    [application],
+    [application, t],
   )
 
   const addMember = useCallback(async () => {
@@ -450,16 +496,16 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
     try {
       const response = await application.legacyApi.adminAddUserToGroup(selectedGroupUuid, newMemberUuid.trim())
       if (isErrorResponse(response)) {
-        addToast({ type: ToastType.Error, message: 'Failed to add member. Provide a valid user UUID.' })
+        addToast({ type: ToastType.Error, message: t('adminGroupMemberInvalid') })
         return
       }
       setNewMemberUuid('')
       await loadGroupMembers(selectedGroupUuid)
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to add member.' })
+      addToast({ type: ToastType.Error, message: t('adminGroupMemberAddError') })
     }
-  }, [application, selectedGroupUuid, newMemberUuid, loadGroupMembers])
+  }, [application, selectedGroupUuid, newMemberUuid, loadGroupMembers, t])
 
   const removeMember = useCallback(
     async (memberUuid: string) => {
@@ -469,16 +515,16 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       try {
         const response = await application.legacyApi.adminRemoveUserFromGroup(selectedGroupUuid, memberUuid)
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: 'Failed to remove member.' })
+          addToast({ type: ToastType.Error, message: t('adminGroupMemberRemoveError') })
           return
         }
         await loadGroupMembers(selectedGroupUuid)
       } catch (error) {
         console.error(error)
-        addToast({ type: ToastType.Error, message: 'Failed to remove member.' })
+        addToast({ type: ToastType.Error, message: t('adminGroupMemberRemoveError') })
       }
     },
-    [application, selectedGroupUuid, loadGroupMembers],
+    [application, selectedGroupUuid, loadGroupMembers, t],
   )
 
   // ---- Derived values -------------------------------------------------------
@@ -489,8 +535,8 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
     for (const entry of catalog) {
       set.add(entry.category)
     }
-    return Array.from(set).sort((a, b) => a.localeCompare(b))
-  }, [catalog])
+    return Array.from(set).sort((a, b) => categoryLabel(a).localeCompare(categoryLabel(b), language))
+  }, [catalog, categoryLabel, language])
 
   const filteredCatalog = useMemo(() => {
     const needle = catalogSearch.trim().toLowerCase()
@@ -504,10 +550,12 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       return (
         entry.name.toLowerCase().includes(needle) ||
         permissionLabel(entry.name).toLowerCase().includes(needle) ||
-        entry.grantedByRoleNames.some((roleName) => roleName.toLowerCase().includes(needle))
+        entry.grantedByRoleNames.some(
+          (roleName) => roleName.toLowerCase().includes(needle) || roleLabel(roleName).toLowerCase().includes(needle),
+        )
       )
     })
-  }, [catalog, catalogSearch, catalogCategory])
+  }, [catalog, catalogSearch, catalogCategory, roleLabel])
 
   const groupedCatalog = useMemo(
     () => groupPermissionsByCategory(filteredCatalog.map((entry) => entry.name)),
@@ -531,29 +579,25 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
     <>
       {/* ================= SECOND-LEVEL TABS ================= */}
       <PreferencesSegment>
-        <Title>Groups &amp; roles</Title>
-        <Text>
-          Manage the four canonical roles (which permissions each grants) and the groups that confer roles on their
-          members. A user&apos;s effective permissions are the union of their own roles and the roles their groups
-          confer.
-        </Text>
+        <Title>{t('adminGroups')}</Title>
+        <Text>{t('adminGroupIntro')}</Text>
         <div className="border-border mt-3 overflow-x-auto border-b">
           <TabList state={subTab} className="flex min-w-max whitespace-nowrap">
             <Tab id="roles" className="inline-flex items-center gap-1.5 !text-xs">
               <Icon type="accessibility" size="medium" />
-              Roles
+              {t('adminGroupRoles')}
             </Tab>
             <Tab id="catalog" className="inline-flex items-center gap-1.5 !text-xs">
               <Icon type="list-check" size="medium" />
-              Permission catalog
+              {t('adminGroupCatalog')}
             </Tab>
             <Tab id="effective" className="inline-flex items-center gap-1.5 !text-xs">
               <Icon type="user-switch" size="medium" />
-              Effective permissions
+              {t('adminGroupEffective')}
             </Tab>
             <Tab id="groups" className="inline-flex items-center gap-1.5 !text-xs">
               <Icon type="group" size="medium" />
-              Groups
+              {t('adminGroupGroups')}
             </Tab>
           </TabList>
         </div>
@@ -563,30 +607,38 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       <TabPanel state={subTab} id="roles">
         {/* ---- Roles table ---- */}
         <PreferencesSegment>
-          <Title>Roles</Title>
-          <Text>
-            The system exposes exactly four roles — Admin, Full, Core and Vaults users. Each grants a set of
-            permissions; use the Edit permissions row action to change which permissions a role grants, drawing from the
-            server&apos;s permission catalog below.
-          </Text>
+          <Title>{t('adminGroupRoles')}</Title>
+          <Text>{t('adminGroupRolesIntro')}</Text>
 
           <div className="mt-3 flex items-center gap-2">
-            <Button small label="Refresh" onClick={() => void Promise.all([loadRoles(), loadCatalog()])} />
+            <Button
+              small
+              label={t('adminUserDirectoryRefresh')}
+              onClick={() => void Promise.all([loadRoles(), loadCatalog()])}
+            />
           </div>
 
           {rolesLoading ? (
-            <Spinner className="mt-3 h-5 w-5" />
+            <Spinner label={t('common:loading')} className="mt-3 h-5 w-5" />
           ) : roles.length === 0 ? (
-            <Text className="mt-3">No roles reported by this server.</Text>
+            <Text className="mt-3">{t('adminGroupNoRoles')}</Text>
           ) : (
             <div className="border-border mt-3 overflow-auto rounded-md border">
-              <table className="w-full border-collapse text-left text-xs">
+              <table className="w-full border-collapse text-start text-xs">
                 <thead>
                   <tr>
-                    <th className="border-border bg-contrast border-b px-3 py-2 font-semibold">Role</th>
-                    <th className="border-border bg-contrast border-b px-3 py-2 font-semibold">Permissions</th>
-                    <th className="border-border bg-contrast border-b px-3 py-2 font-semibold">Who has it</th>
-                    <th className="border-border bg-contrast border-b px-3 py-2 text-right font-semibold">Actions</th>
+                    <th className="border-border bg-contrast border-b px-3 py-2 font-semibold">
+                      {t('adminUserFilterRole')}
+                    </th>
+                    <th className="border-border bg-contrast border-b px-3 py-2 font-semibold">
+                      {t('adminGroupPermissions')}
+                    </th>
+                    <th className="border-border bg-contrast border-b px-3 py-2 font-semibold">
+                      {t('adminGroupHolders')}
+                    </th>
+                    <th className="border-border bg-contrast border-b px-3 py-2 text-end font-semibold">
+                      {t('adminGroupActions')}
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-border divide-y">
@@ -595,33 +647,41 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                     const holderInfo = holders[role.uuid]
                     // DB description wins (server already resolves that); fall back
                     // to the canonical default so the built-in four always show one.
-                    const description = role.description || canonicalRoleDescription(role.name)
+                    const defaultDescription = canonicalRoleDescription(role.name)
+                    const description =
+                      role.description && role.description !== defaultDescription
+                        ? role.description
+                        : defaultDescription
+                          ? t(roleDescriptionKeys[role.name], { defaultValue: defaultDescription })
+                          : undefined
                     return (
                       <tr key={role.uuid} className={isEditing ? 'bg-info-backdrop' : ''}>
                         <td className="px-3 py-2.5">
                           <div className="flex min-w-0 flex-col">
-                            <Subtitle>{role.label ?? canonicalRoleLabel(role.name)}</Subtitle>
+                            <Subtitle>{roleLabel(role.name, role.label)}</Subtitle>
                             <Text className="text-passive-1 text-xs">{role.name}</Text>
                             {description && <Text className="text-passive-1 mt-0.5 text-xs">{description}</Text>}
                           </div>
                         </td>
                         <td className="px-3 py-2.5 whitespace-nowrap tabular-nums">
-                          {role.permissionNames.length} permission{role.permissionNames.length === 1 ? '' : 's'}
+                          {t('adminGroupPermissionCount', { count: role.permissionNames.length })}
                         </td>
                         <td className="px-3 py-2.5 whitespace-nowrap">
                           {holderInfo ? (
                             <span className="tabular-nums">
-                              {holderInfo.directUserCount} direct · {holderInfo.groups.length} group
-                              {holderInfo.groups.length === 1 ? '' : 's'}
+                              {t('adminGroupHolderCount', {
+                                users: holderInfo.directUserCount,
+                                groups: holderInfo.groups.length,
+                              })}
                             </span>
                           ) : (
                             <span className="text-passive-1">…</span>
                           )}
                         </td>
-                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                        <td className="px-3 py-2.5 text-end whitespace-nowrap">
                           <Button
                             small
-                            label={isEditing ? 'Close' : 'Edit permissions'}
+                            label={isEditing ? t('common:close') : t('adminGroupEditPermissions')}
                             onClick={() => (isEditing ? setEditingRoleUuid(null) : beginEditingRole(role))}
                           />
                         </td>
@@ -645,16 +705,16 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                 <div className="border-info mt-3 rounded-md border p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Subtitle>
-                      Editing: {editingRole.label ?? canonicalRoleLabel(editingRole.name)}{' '}
+                      {t('adminGroupEditingRole', { role: roleLabel(editingRole.name, editingRole.label) })}{' '}
                       <span className="text-passive-1 text-xs font-normal">{editingRole.name}</span>
                     </Subtitle>
-                    <Button small label="Close" onClick={() => setEditingRoleUuid(null)} />
+                    <Button small label={t('common:close')} onClick={() => setEditingRoleUuid(null)} />
                   </div>
 
                   {/* Role inspector: who has it (group chips) */}
                   {holderInfo && holderInfo.groups.length > 0 && (
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                      <Text className="text-passive-1 text-xs">Conferred by groups:</Text>
+                      <Text className="text-passive-1 text-xs">{t('adminGroupRoleGroups')}</Text>
                       {holderInfo.groups.map((group) => (
                         <Chip key={group.uuid} name={group.name} />
                       ))}
@@ -664,18 +724,18 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                   <div className="border-border mt-3 rounded border p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <Text className="text-passive-1 text-xs">
-                        Toggle permissions, then Save. {draftPermissions.length} selected
-                        {unchanged ? '' : ' — unsaved changes'}.
+                        {t('adminGroupEditorHelp', { count: draftPermissions.length })}
+                        {!unchanged && <> · {t('adminGroupUnsaved')}</>}
                       </Text>
-                      <DecoratedInput
+                      <LabeledInput
                         className={{ container: 'min-w-[180px]' }}
-                        placeholder="Filter permissions…"
+                        placeholder={t('adminGroupFilterPermissions')}
                         value={editorSearch}
                         onChange={setEditorSearch}
                       />
                     </div>
                     {groupedOptions.length === 0 ? (
-                      <Text className="mt-2">No matching permissions.</Text>
+                      <Text className="mt-2">{t('adminGroupNoMatching')}</Text>
                     ) : (
                       <div className="mt-2 flex flex-col gap-3">
                         {groupedOptions.map(({ category, permissions }) => {
@@ -683,7 +743,9 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                           return (
                             <div key={category}>
                               <div className="flex items-center gap-2">
-                                <Text className="text-passive-1 text-xs font-semibold uppercase">{category}</Text>
+                                <Text className="text-passive-1 text-xs font-semibold uppercase">
+                                  {categoryLabel(category)}
+                                </Text>
                                 <button
                                   type="button"
                                   className="text-info cursor-pointer text-xs hover:underline"
@@ -697,7 +759,7 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                                     })
                                   }
                                 >
-                                  {allSelected ? 'Clear all' : 'Select all'}
+                                  {allSelected ? t('common:clear') : t('editor:selectAll')}
                                 </button>
                               </div>
                               <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -707,7 +769,6 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                                     <ToggleChip
                                       key={permission}
                                       name={permission}
-                                      title={permissionLabel(permission)}
                                       selected={selected}
                                       onToggle={() =>
                                         setDraftPermissions((current) =>
@@ -726,11 +787,11 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                     <div className="mt-3 flex items-center gap-2">
                       <Button
                         small
-                        label={savingRole ? 'Saving…' : 'Save permissions'}
+                        label={savingRole ? t('adminGroupSaving') : t('common:save')}
                         disabled={savingRole || unchanged}
                         onClick={() => void saveRolePermissions(editingRole)}
                       />
-                      <Button small label="Cancel" onClick={() => setEditingRoleUuid(null)} />
+                      <Button small label={t('common:cancel')} onClick={() => setEditingRoleUuid(null)} />
                     </div>
                   </div>
                 </div>
@@ -742,60 +803,56 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       {/* ================= PERMISSION CATALOG TAB ================= */}
       <TabPanel state={subTab} id="catalog">
         <PreferencesSegment>
-          <Title>Permission catalog</Title>
-          <Text>
-            Every permission the server knows about, grouped by category, with the roles that currently grant each one.
-          </Text>
+          <Title>{t('adminGroupCatalog')}</Title>
+          <Text>{t('adminGroupCatalogIntro')}</Text>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <DecoratedInput
+            <LabeledInput
               className={{ container: 'min-w-[220px] flex-grow' }}
-              placeholder="Search permissions or granting roles…"
+              placeholder={t('adminGroupSearchCatalog')}
               value={catalogSearch}
               onChange={setCatalogSearch}
             />
             <select
               className="border-border bg-default text-text rounded border px-2 py-1.5 text-sm"
+              aria-label={t('adminGroupCategoryLabel')}
               value={catalogCategory}
               onChange={(event) => setCatalogCategory(event.target.value)}
             >
-              <option value="">All categories ({catalog.length})</option>
+              <option value="">{t('adminGroupAllCategories', { count: catalog.length })}</option>
               {catalogCategories.map((category) => (
                 <option key={category} value={category}>
-                  {category}
+                  {categoryLabel(category)}
                 </option>
               ))}
             </select>
           </div>
 
           {catalogLoading ? (
-            <Spinner className="mt-3 h-5 w-5" />
+            <Spinner label={t('common:loading')} className="mt-3 h-5 w-5" />
           ) : catalog.length === 0 ? (
-            <Text className="mt-3">This server reports no permission catalog.</Text>
+            <Text className="mt-3">{t('adminGroupNoCatalog')}</Text>
           ) : groupedCatalog.length === 0 ? (
-            <Text className="mt-3">No permissions match your filter.</Text>
+            <Text className="mt-3">{t('adminGroupNoMatching')}</Text>
           ) : (
             <div className="mt-3 flex flex-col gap-3">
               {groupedCatalog.map(({ category, permissions }) => (
                 <div key={category} className="border-border rounded-md border p-3">
                   <Subtitle>
-                    {category} ({permissions.length})
+                    {t('adminGroupCategoryCount', { category: categoryLabel(category), count: permissions.length })}
                   </Subtitle>
                   <div className="divide-border mt-2 divide-y">
                     {permissions.map((permission) => {
                       const grantedBy = grantedByLookup.get(permission) ?? []
                       return (
                         <div key={permission} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
-                          <div className="flex min-w-0 flex-col">
-                            <Text>{permissionLabel(permission)}</Text>
-                            <Text className="text-passive-1 text-xs">{permission}</Text>
-                          </div>
+                          <Text className="min-w-0">{permission}</Text>
                           <div className="flex flex-wrap items-center gap-1.5">
                             {grantedBy.length > 0 ? (
                               grantedBy.map((roleName) => (
-                                <Chip key={roleName} name={canonicalRoleLabel(roleName)} title={roleName} />
+                                <Chip key={roleName} name={roleLabel(roleName)} title={roleName} />
                               ))
                             ) : (
-                              <Text className="text-passive-1 text-xs italic">Granted by no role</Text>
+                              <Text className="text-passive-1 text-xs italic">{t('adminGroupNotGranted')}</Text>
                             )}
                           </div>
                         </div>
@@ -812,19 +869,16 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       {/* ================= EFFECTIVE PERMISSIONS TAB ================= */}
       <TabPanel state={subTab} id="effective">
         <PreferencesSegment>
-          <Title>Effective-permissions simulator</Title>
-          <Text>
-            Select a set of roles to see the union of the permissions they grant, or test a specific user by email to
-            see their direct + group roles and resolved permissions.
-          </Text>
+          <Title>{t('adminGroupSimulator')}</Title>
+          <Text>{t('adminGroupSimulatorIntro')}</Text>
 
           <div className="border-border mt-3 rounded-md border p-3">
-            <Subtitle>Resolve a role set</Subtitle>
+            <Subtitle>{t('adminGroupResolve')}</Subtitle>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {groupRolePickerBase.map((roleName) => (
                 <ToggleChip
                   key={roleName}
-                  name={canonicalRoleLabel(roleName)}
+                  name={roleLabel(roleName)}
                   title={roleName}
                   selected={simRoles.includes(roleName)}
                   onToggle={() => toggleSimRole(roleName)}
@@ -832,40 +886,44 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
               ))}
             </div>
             {simLoading ? (
-              <Spinner className="mt-3 h-5 w-5" />
+              <Spinner label={t('common:loading')} className="mt-3 h-5 w-5" />
             ) : simResult ? (
               <div className="mt-3">
                 <Text className="text-passive-1 text-xs">
-                  {simResult.effectivePermissionNames.length} effective permission
-                  {simResult.effectivePermissionNames.length === 1 ? '' : 's'} across {simResult.roleNames.length} role
-                  {simResult.roleNames.length === 1 ? '' : 's'}
-                  {simResult.unknownRoleNames.length > 0 ? ` (${simResult.unknownRoleNames.join(', ')} not found)` : ''}
-                  .
+                  {t('adminGroupResolvedCounts', {
+                    permissions: simResult.effectivePermissionNames.length,
+                    roles: simResult.roleNames.length,
+                  })}
+                  {simResult.unknownRoleNames.length > 0 && (
+                    <> · {t('adminGroupUnknownRoles', { roles: formatNames.format(simResult.unknownRoleNames) })}</>
+                  )}
                 </Text>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {simResult.effectivePermissionNames.map((permission) => (
-                    <Chip key={permission} name={permission} title={permissionLabel(permission)} />
+                    <Chip key={permission} name={permission} />
                   ))}
                 </div>
               </div>
             ) : (
-              <Text className="text-passive-1 mt-2 text-xs italic">Select one or more roles above.</Text>
+              <Text className="text-passive-1 mt-2 text-xs italic">{t('adminGroupPickRoles')}</Text>
             )}
           </div>
 
           <div className="border-border mt-3 rounded-md border p-3">
-            <Subtitle>Test a user</Subtitle>
+            <Subtitle>{t('adminGroupTestUser')}</Subtitle>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <DecoratedInput
+              <LabeledInput
+                label={t('account:email')}
                 className={{ container: 'min-w-[220px] flex-grow' }}
                 placeholder="user@example.com"
+                type="email"
                 value={testEmail}
                 onChange={setTestEmail}
                 onEnter={() => void testUser()}
               />
               <Button
                 loading={testLoading}
-                label={testLoading ? 'Testing…' : 'Test user'}
+                label={testLoading ? t('adminGroupTesting') : t('adminGroupTestUser')}
                 disabled={testLoading}
                 onClick={() => void testUser()}
               />
@@ -873,36 +931,38 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
             {testResult && (
               <div className="mt-3 flex flex-col gap-2">
                 <div>
-                  <Text className="text-passive-1 text-xs font-semibold uppercase">Direct roles</Text>
+                  <Text className="text-passive-1 text-xs font-semibold uppercase">{t('adminGroupDirectRoles')}</Text>
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     {testResult.directRoleNames.length > 0 ? (
                       testResult.directRoleNames.map((roleName) => (
-                        <Chip key={roleName} name={canonicalRoleLabel(roleName)} title={roleName} />
+                        <Chip key={roleName} name={roleLabel(roleName)} title={roleName} />
                       ))
                     ) : (
-                      <Text className="text-passive-1 text-xs italic">None</Text>
-                    )}
-                  </div>
-                </div>
-                <div>
-                  <Text className="text-passive-1 text-xs font-semibold uppercase">Group-conferred roles</Text>
-                  <div className="mt-1 flex flex-wrap gap-1.5">
-                    {testResult.groupRoleNames.length > 0 ? (
-                      testResult.groupRoleNames.map((roleName) => (
-                        <Chip key={roleName} name={canonicalRoleLabel(roleName)} title={roleName} />
-                      ))
-                    ) : (
-                      <Text className="text-passive-1 text-xs italic">None</Text>
+                      <Text className="text-passive-1 text-xs italic">{t('adminGroupNoRolesAssigned')}</Text>
                     )}
                   </div>
                 </div>
                 <div>
                   <Text className="text-passive-1 text-xs font-semibold uppercase">
-                    Effective permissions ({testResult.effectivePermissionNames.length})
+                    {t('adminGroupConferredRoles')}
+                  </Text>
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {testResult.groupRoleNames.length > 0 ? (
+                      testResult.groupRoleNames.map((roleName) => (
+                        <Chip key={roleName} name={roleLabel(roleName)} title={roleName} />
+                      ))
+                    ) : (
+                      <Text className="text-passive-1 text-xs italic">{t('adminGroupNoRolesAssigned')}</Text>
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <Text className="text-passive-1 text-xs font-semibold uppercase">
+                    {t('adminGroupEffectiveCount', { count: testResult.effectivePermissionNames.length })}
                   </Text>
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     {testResult.effectivePermissionNames.map((permission) => (
-                      <Chip key={permission} name={permission} title={permissionLabel(permission)} />
+                      <Chip key={permission} name={permission} />
                     ))}
                   </div>
                 </div>
@@ -915,42 +975,39 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
       {/* ================= GROUPS TAB ================= */}
       <TabPanel state={subTab} id="groups">
         <PreferencesSegment>
-          <Title>Groups</Title>
-          <Text>
-            Groups confer a set of roles on every member. A user&apos;s effective permissions are the union of their own
-            roles and the roles granted by their groups. Groups may confer built-in <em>and</em> custom roles.
-          </Text>
+          <Title>{t('adminGroupGroups')}</Title>
+          <Text>{t('adminGroupGroupsIntro')}</Text>
 
           <div className="border-border mt-3 rounded-md border p-3">
-            <Subtitle>Create a group</Subtitle>
+            <Subtitle>{t('adminGroupCreate')}</Subtitle>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <DecoratedInput
+              <LabeledInput
                 className={{ container: 'min-w-[220px] flex-grow' }}
-                placeholder="Group name"
+                placeholder={t('adminGroupName')}
                 value={newGroupName}
                 onChange={setNewGroupName}
                 onEnter={() => void createGroup()}
               />
-              <DecoratedInput
+              <LabeledInput
                 className={{ container: 'min-w-[220px] flex-grow' }}
-                placeholder="Description (optional)"
+                placeholder={t('adminGroupDescription')}
                 value={newGroupDescription}
                 onChange={setNewGroupDescription}
                 onEnter={() => void createGroup()}
               />
               <Button
-                label="Create group"
+                label={t('adminGroupCreate')}
                 onClick={() => void createGroup()}
                 disabled={creatingGroup || newGroupName.trim() === ''}
               />
             </div>
             {groupRolePickerBase.length > 0 && (
               <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                <Text className="text-passive-1 mr-1 text-xs">Confer roles:</Text>
+                <Text className="text-passive-1 me-1 text-xs">{t('adminGroupConferredRoles')}</Text>
                 {groupRolePickerBase.map((roleName) => (
                   <ToggleChip
                     key={roleName}
-                    name={canonicalRoleLabel(roleName)}
+                    name={roleLabel(roleName)}
                     title={roleName}
                     selected={newGroupRoles.includes(roleName)}
                     onToggle={() =>
@@ -965,17 +1022,23 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
           <HorizontalSeparator classes="my-4" />
 
           {groupsLoading ? (
-            <Spinner className="h-5 w-5" />
+            <Spinner label={t('common:loading')} className="h-5 w-5" />
           ) : groups.length === 0 ? (
-            <Text>No groups yet.</Text>
+            <Text>{t('adminGroupEmpty')}</Text>
           ) : (
             <div className="border-border overflow-auto rounded-md border">
-              <table className="w-full border-collapse text-left text-xs">
+              <table className="w-full border-collapse text-start text-xs">
                 <thead>
                   <tr>
-                    <th className="border-border bg-contrast border-b px-3 py-2 font-semibold">Group</th>
-                    <th className="border-border bg-contrast border-b px-3 py-2 font-semibold">Conferred roles</th>
-                    <th className="border-border bg-contrast border-b px-3 py-2 text-right font-semibold">Actions</th>
+                    <th className="border-border bg-contrast border-b px-3 py-2 font-semibold">
+                      {t('adminGroupGroup')}
+                    </th>
+                    <th className="border-border bg-contrast border-b px-3 py-2 font-semibold">
+                      {t('adminGroupConferredRoles')}
+                    </th>
+                    <th className="border-border bg-contrast border-b px-3 py-2 text-end font-semibold">
+                      {t('adminGroupActions')}
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-border divide-y">
@@ -995,23 +1058,23 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                           <div className="flex flex-wrap items-center gap-1.5">
                             {group.roleNames.length > 0 ? (
                               group.roleNames.map((roleName) => (
-                                <Chip key={roleName} name={canonicalRoleLabel(roleName)} title={roleName} />
+                                <Chip key={roleName} name={roleLabel(roleName)} title={roleName} />
                               ))
                             ) : (
-                              <Text className="text-passive-1 text-xs italic">No roles conferred</Text>
+                              <Text className="text-passive-1 text-xs italic">{t('adminGroupNoRolesAssigned')}</Text>
                             )}
                           </div>
                         </td>
-                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                        <td className="px-3 py-2.5 text-end whitespace-nowrap">
                           <div className="inline-flex items-center gap-2">
                             <Button
                               small
-                              label={isEditingRoles ? 'Done' : 'Edit roles'}
+                              label={isEditingRoles ? t('common:done') : t('adminGroupEditRoles')}
                               onClick={() => setEditingRolesUuid(isEditingRoles ? null : group.uuid)}
                             />
                             <Button
                               small
-                              label={isShowingMembers ? 'Hide members' : 'Members'}
+                              label={isShowingMembers ? t('adminGroupHideMembers') : t('adminGroupMembers')}
                               onClick={() => {
                                 if (isShowingMembers) {
                                   setSelectedGroupUuid(null)
@@ -1020,7 +1083,12 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                                 }
                               }}
                             />
-                            <Button small colorStyle="danger" label="Delete" onClick={() => void deleteGroup(group)} />
+                            <Button
+                              small
+                              colorStyle="danger"
+                              label={t('common:delete')}
+                              onClick={() => void deleteGroup(group)}
+                            />
                           </div>
                         </td>
                       </tr>
@@ -1038,14 +1106,12 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
               return (
                 <div className="border-info mt-3 rounded-md border p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Subtitle>Roles conferred by: {editingRolesGroup.name}</Subtitle>
-                    <Button small label="Done" onClick={() => setEditingRolesUuid(null)} />
+                    <Subtitle>{t('adminGroupRolesFor', { group: editingRolesGroup.name })}</Subtitle>
+                    <Button small label={t('common:done')} onClick={() => setEditingRolesUuid(null)} />
                   </div>
-                  <Text className="text-passive-1 mt-1 text-xs">
-                    Toggle the roles this group confers on every member. Changes are saved immediately.
-                  </Text>
+                  <Text className="text-passive-1 mt-1 text-xs">{t('adminGroupGroupRolesHelp')}</Text>
                   {pickerOptions.length === 0 ? (
-                    <Text className="mt-2">This server does not report any assignable roles.</Text>
+                    <Text className="mt-2">{t('adminGroupNoRoles')}</Text>
                   ) : (
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {pickerOptions.map((roleName) => {
@@ -1053,7 +1119,7 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                         return (
                           <ToggleChip
                             key={roleName}
-                            name={canonicalRoleLabel(roleName)}
+                            name={roleLabel(roleName)}
                             title={roleName}
                             selected={conferred}
                             onToggle={() => void toggleGroupRole(editingRolesGroup, roleName, !conferred)}
@@ -1071,36 +1137,37 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
             <div className="border-info mt-3 rounded-md border p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Subtitle>
-                  Members of {membersGroup.name}
-                  {membersLoading ? '' : ` (${groupMembers.length})`}
+                  {membersLoading
+                    ? t('adminGroupMembersOf', { group: membersGroup.name })
+                    : t('adminGroupMembersOfCount', { group: membersGroup.name, count: groupMembers.length })}
                 </Subtitle>
-                <Button small label="Hide members" onClick={() => setSelectedGroupUuid(null)} />
+                <Button small label={t('adminGroupHideMembers')} onClick={() => setSelectedGroupUuid(null)} />
               </div>
               {membersLoading ? (
-                <Spinner className="mt-2 h-5 w-5" />
+                <Spinner label={t('common:loading')} className="mt-2 h-5 w-5" />
               ) : (
                 <>
                   {groupMembers.length === 0 ? (
-                    <Text className="text-passive-1 mt-2 italic">No members yet.</Text>
+                    <Text className="text-passive-1 mt-2 italic">{t('adminGroupNoMembers')}</Text>
                   ) : (
                     <div className="divide-border mt-2 divide-y">
                       {groupMembers.map((member) => (
                         <div key={member.uuid} className="flex items-center justify-between gap-2 py-1.5">
                           <Text>{member.email ?? member.uuid}</Text>
-                          <Button small label="Remove" onClick={() => void removeMember(member.uuid)} />
+                          <Button small label={t('common:remove')} onClick={() => void removeMember(member.uuid)} />
                         </div>
                       ))}
                     </div>
                   )}
                   <div className="mt-3 flex items-center gap-2">
-                    <DecoratedInput
+                    <LabeledInput
                       className={{ container: 'flex-grow' }}
-                      placeholder="User UUID to add"
+                      placeholder={t('adminGroupMemberUuid')}
                       value={newMemberUuid}
                       onChange={setNewMemberUuid}
                       onEnter={() => void addMember()}
                     />
-                    <Button small label="Add" onClick={() => void addMember()} />
+                    <Button small label={t('common:add')} onClick={() => void addMember()} />
                   </div>
                 </>
               )}
