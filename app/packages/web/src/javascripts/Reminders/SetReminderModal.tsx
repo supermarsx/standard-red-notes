@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { observer } from 'mobx-react-lite'
+import { useTranslation } from 'react-i18next'
 import { SNNote } from '@standardnotes/snjs'
 import { addToast, ToastType } from '@standardnotes/toast'
 import { WebApplication } from '@/Application/WebApplication'
@@ -13,10 +14,9 @@ import {
   RecurrenceUnit,
   generateReminderId,
   getNoteReminders,
-  formatReminderRelative,
-  describeRecurrence,
   normalizeRecurrence,
 } from './reminders'
+import { formatLocalizedReminderTime, formatReminderInterval } from './reminderPresentation'
 import { getNotificationPermission, requestNotificationPermission, notificationsSupported } from './notificationService'
 import {
   createEmailReminder,
@@ -32,6 +32,13 @@ type Props = {
   isOpen: boolean
   close: () => void
 }
+
+const defaultRecurrenceUnit = {
+  daily: 'day',
+  weekly: 'week',
+  monthly: 'month',
+  yearly: 'year',
+} as const
 
 /** Convert an ISO string to the value expected by `<input type="datetime-local">`. */
 function isoToLocalInputValue(iso: string): string {
@@ -52,6 +59,8 @@ function defaultLocalInputValue(): string {
 }
 
 const SetReminderModalContent = observer(({ application, notesController, note, close }: Omit<Props, 'isOpen'>) => {
+  const { t, i18n } = useTranslation(['settings', 'editor', 'common'])
+  const language = i18n.resolvedLanguage
   const existing = useMemo(() => getNoteReminders(note), [note])
   const editing: Reminder | undefined = existing[0]
 
@@ -79,7 +88,16 @@ const SetReminderModalContent = observer(({ application, notesController, note, 
     return { frequency }
   }, [frequency, customInterval, customUnit])
 
-  const recurrenceSummary = describeRecurrence(recurrence)
+  const recurrenceSummary =
+    frequency === 'none'
+      ? undefined
+      : formatReminderInterval(
+          frequency === 'custom' ? customInterval : 1,
+          frequency === 'custom' ? customUnit : defaultRecurrenceUnit[frequency],
+          language,
+        )
+          .map(({ value }) => value)
+          .join('')
 
   // Email-reminder opt-in state. `emailMe` is the per-reminder checkbox; it starts
   // checked if this reminder was already registered for email (has an id).
@@ -102,19 +120,19 @@ const SetReminderModalContent = observer(({ application, notesController, note, 
     if (result === 'denied') {
       addToast({
         type: ToastType.Regular,
-        message: 'OS notifications are blocked. Reminders will still appear inside the app as toasts.',
+        message: t('noteReminderDesktopBlocked'),
       })
     }
-  }, [])
+  }, [t])
 
   const save = useCallback(async () => {
     if (!dueLocal) {
-      addToast({ type: ToastType.Error, message: 'Pick a date and time for the reminder.' })
+      addToast({ type: ToastType.Error, message: t('noteReminderDateRequired') })
       return
     }
     const dueDate = new Date(dueLocal)
     if (Number.isNaN(dueDate.getTime())) {
-      addToast({ type: ToastType.Error, message: 'That date and time is invalid.' })
+      addToast({ type: ToastType.Error, message: t('noteReminderDateInvalid') })
       return
     }
 
@@ -150,7 +168,7 @@ const SetReminderModalContent = observer(({ application, notesController, note, 
           setAccountOptIn(true)
         }
       }
-      const emailText = trimmedMessage || 'Reminder'
+      const emailText = trimmedMessage || t('noteReminderTitle')
       const newId = await createEmailReminder(application, dueIso, emailText)
       if (newId) {
         reminder.emailReminderId = newId
@@ -158,7 +176,7 @@ const SetReminderModalContent = observer(({ application, notesController, note, 
         reminder.emailReminderId = undefined
         addToast({
           type: ToastType.Error,
-          message: 'The reminder was saved, but it could not be registered for email.',
+          message: t('noteReminderEmailFailed'),
         })
       }
     } else if (previousEmailId) {
@@ -171,13 +189,17 @@ const SetReminderModalContent = observer(({ application, notesController, note, 
       await notesController.upsertNoteReminder(note, reminder)
       addToast({
         type: ToastType.Success,
-        message: `Reminder set ${formatReminderRelative(reminder, Date.now())}.`,
+        message: t('noteReminderSaved', {
+          time: new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: 'medium', timeStyle: 'short' }).format(
+            dueDate,
+          ),
+        }),
       })
       close()
     } catch (error) {
       addToast({
         type: ToastType.Error,
-        message: 'Could not save the reminder.',
+        message: t('noteReminderSaveFailed'),
       })
       console.error(error)
     }
@@ -189,10 +211,12 @@ const SetReminderModalContent = observer(({ application, notesController, note, 
     editing,
     emailMe,
     hasAccount,
+    i18n,
     message,
     note,
     notesController,
     recurrence,
+    t,
   ])
 
   const clear = useCallback(async () => {
@@ -203,13 +227,13 @@ const SetReminderModalContent = observer(({ application, notesController, note, 
         await deleteEmailReminder(application, editing.emailReminderId)
       }
       await notesController.clearNoteReminders(note)
-      addToast({ type: ToastType.Regular, message: 'Reminder cleared.' })
+      addToast({ type: ToastType.Regular, message: t('noteReminderCleared') })
       close()
     } catch (error) {
-      addToast({ type: ToastType.Error, message: 'Could not clear the reminder.' })
+      addToast({ type: ToastType.Error, message: t('noteReminderClearFailed') })
       console.error(error)
     }
-  }, [application, close, editing, note, notesController])
+  }, [application, close, editing, note, notesController, t])
 
   const previewIso = (() => {
     if (!dueLocal) {
@@ -221,18 +245,18 @@ const SetReminderModalContent = observer(({ application, notesController, note, 
 
   return (
     <Modal
-      title={editing ? 'Edit reminder' : 'Set reminder'}
+      title={t(editing ? 'noteReminderEdit' : 'noteReminderSet')}
       className="p-4"
       close={close}
       actions={[
         {
-          label: editing ? 'Save changes' : 'Set reminder',
+          label: editing ? t('common:save') : t('noteReminderSet'),
           type: 'primary',
           onClick: () => void save(),
           mobileSlot: 'right',
         },
         {
-          label: 'Cancel',
+          label: t('common:cancel'),
           type: 'cancel',
           onClick: close,
           mobileSlot: 'left',
@@ -242,7 +266,7 @@ const SetReminderModalContent = observer(({ application, notesController, note, 
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <label className="text-sm font-semibold" htmlFor="reminder-due">
-            Remind me at
+            {t('noteReminderDueAt')}
           </label>
           <input
             id="reminder-due"
@@ -252,19 +276,19 @@ const SetReminderModalContent = observer(({ application, notesController, note, 
             onChange={(event) => setDueLocal(event.target.value)}
           />
           {previewIso && (
-            <span className="text-passive-0 text-xs">{formatReminderRelative({ id: '', dueAt: previewIso }, now)}</span>
+            <span className="text-passive-0 text-xs">{formatLocalizedReminderTime(previewIso, now, language)}</span>
           )}
         </div>
 
         <div className="flex flex-col gap-1">
           <label className="text-sm font-semibold" htmlFor="reminder-message">
-            Message (optional)
+            {t('noteReminderMessage')}
           </label>
           <input
             id="reminder-message"
             type="text"
             maxLength={200}
-            placeholder="e.g. Follow up with the client"
+            placeholder={t('noteReminderMessagePlaceholder')}
             className="border-border bg-default rounded border px-2 py-1.5 text-sm"
             value={message}
             onChange={(event) => setMessage(event.target.value)}
@@ -273,7 +297,7 @@ const SetReminderModalContent = observer(({ application, notesController, note, 
 
         <div className="flex flex-col gap-1">
           <label className="text-sm font-semibold" htmlFor="reminder-recurrence">
-            Repeat
+            {t('editor:scheduleRepeatField')}
           </label>
           <select
             id="reminder-recurrence"
@@ -281,20 +305,21 @@ const SetReminderModalContent = observer(({ application, notesController, note, 
             value={frequency}
             onChange={(event) => setFrequency(event.target.value as RecurrenceFrequency)}
           >
-            <option value="none">Does not repeat</option>
-            <option value="daily">Daily</option>
-            <option value="weekly">Weekly</option>
-            <option value="monthly">Monthly</option>
-            <option value="yearly">Yearly</option>
-            <option value="custom">Custom…</option>
+            <option value="none">{t('editor:scheduleRepeat_none')}</option>
+            <option value="daily">{t('editor:scheduleRepeat_daily')}</option>
+            <option value="weekly">{t('editor:scheduleRepeat_weekly')}</option>
+            <option value="monthly">{t('editor:scheduleRepeat_monthly')}</option>
+            <option value="yearly">{t('editor:scheduleRepeat_yearly')}</option>
+            <option value="custom">{t('editor:scheduleRepeat_custom')}</option>
           </select>
 
           {frequency === 'custom' && (
             <div className="mt-1 flex items-center gap-2">
-              <span className="text-passive-0 text-sm">Every</span>
+              <span className="text-passive-0 text-sm">{t('editor:scheduleEveryField')}</span>
               <input
                 type="number"
                 min={1}
+                aria-label={t('editor:scheduleCustomInterval')}
                 className="border-border bg-default w-16 rounded border px-2 py-1.5 text-sm"
                 value={customInterval}
                 onChange={(event) => {
@@ -303,19 +328,23 @@ const SetReminderModalContent = observer(({ application, notesController, note, 
                 }}
               />
               <select
+                aria-label={t('editor:scheduleCustomUnit')}
                 className="border-border bg-default rounded border px-2 py-1.5 text-sm"
                 value={customUnit}
                 onChange={(event) => setCustomUnit(event.target.value as RecurrenceUnit)}
               >
-                <option value="day">{customInterval === 1 ? 'day' : 'days'}</option>
-                <option value="week">{customInterval === 1 ? 'week' : 'weeks'}</option>
-                <option value="month">{customInterval === 1 ? 'month' : 'months'}</option>
-                <option value="year">{customInterval === 1 ? 'year' : 'years'}</option>
+                {(['day', 'week', 'month', 'year'] as const).map((unit) => (
+                  <option value={unit} key={unit}>
+                    {formatReminderInterval(customInterval, unit, language).find((part) => part.type === 'unit')?.value}
+                  </option>
+                ))}
               </select>
             </div>
           )}
 
-          {recurrenceSummary && <span className="text-passive-0 text-xs">{recurrenceSummary}</span>}
+          {recurrenceSummary && (
+            <span className="text-passive-0 text-xs">{t('noteReminderInterval', { interval: recurrenceSummary })}</span>
+          )}
         </div>
 
         {/* Opt-in email delivery for THIS reminder. Only meaningful with an account
@@ -324,40 +353,29 @@ const SetReminderModalContent = observer(({ application, notesController, note, 
           <div className="border-border flex flex-col gap-1 rounded border p-3">
             <label className="flex items-center gap-2 text-sm font-semibold">
               <input type="checkbox" checked={emailMe} onChange={(event) => setEmailMe(event.target.checked)} />
-              Also email me this reminder
+              {t('noteReminderEmail')}
             </label>
-            <p className="text-passive-0 text-xs">
-              Emailing a reminder sends its time and text to the server in plaintext (it leaves end-to-end encryption)
-              so it can be emailed to you. Only this reminder is shared; your note stays encrypted. Email is sent only
-              if your server operator has enabled and configured email reminders. You can cancel it any time from
-              Preferences &rsaquo; Email reminders, or by clearing this reminder.
-            </p>
+            <p className="text-passive-0 text-xs">{t('noteReminderEmailHelp')}</p>
           </div>
         )}
 
         {/* Opt-in OS notifications. Permission is only requested on this gesture. */}
         {notificationsSupported() ? (
           permission === 'granted' ? (
-            <p className="text-passive-0 text-xs">
-              Desktop notifications are enabled. You&rsquo;ll also see an in-app alert when this reminder is due.
-            </p>
+            <p className="text-passive-0 text-xs">{t('noteReminderDesktopEnabled')}</p>
           ) : permission === 'denied' ? (
-            <p className="text-passive-0 text-xs">
-              Desktop notifications are blocked by your browser. Reminders will still appear inside the app.
-            </p>
+            <p className="text-passive-0 text-xs">{t('noteReminderDesktopBlocked')}</p>
           ) : (
             <button
               type="button"
               onClick={() => void enableNotifications()}
               className="border-border text-info self-start rounded border px-3 py-1.5 text-sm hover:underline"
             >
-              Enable desktop notifications
+              {t('noteReminderDesktopEnable')}
             </button>
           )
         ) : (
-          <p className="text-passive-0 text-xs">
-            Desktop notifications aren&rsquo;t supported here. Reminders appear inside the app.
-          </p>
+          <p className="text-passive-0 text-xs">{t('noteReminderDesktopUnsupported')}</p>
         )}
 
         {editing && (
@@ -366,7 +384,7 @@ const SetReminderModalContent = observer(({ application, notesController, note, 
             onClick={() => void clear()}
             className="text-danger self-start rounded px-2 py-1.5 text-sm hover:underline"
           >
-            Clear reminder
+            {t('noteReminderClear')}
           </button>
         )}
       </div>

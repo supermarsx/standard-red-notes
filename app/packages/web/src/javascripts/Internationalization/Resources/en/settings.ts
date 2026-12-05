@@ -34,10 +34,12 @@ import assistantVoiceSearchActions from './assistantVoiceSearchActions'
 import interfaceAppearanceDetails from './interfaceAppearanceDetails'
 import assistantSelectionTools from './assistantSelectionTools'
 import { shortcutSettingsDetails } from './shortcutSettingsDetails'
+import { noteReminderDetails } from './noteReminderDetails'
 
 const settings = {
   ...assistantSelectionTools,
   ...shortcutSettingsDetails,
+  ...noteReminderDetails,
   ...interfaceAppearanceDetails,
   ...customThemeSettings,
   ...assistantConnectionModel,

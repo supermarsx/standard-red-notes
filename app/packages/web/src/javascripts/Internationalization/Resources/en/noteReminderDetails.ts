@@ -1,0 +1,26 @@
+export const noteReminderDetails = {
+  noteReminderTitle: 'Reminder',
+  noteReminderAlertDue: 'A reminder you set is now due.',
+  noteReminderDateRequired: 'Pick a date and time for the reminder.',
+  noteReminderDateInvalid: 'That date and time is invalid.',
+  noteReminderEmailFailed: 'The reminder was saved, but it could not be registered for email.',
+  noteReminderSaved: 'Reminder set for {{time}}.',
+  noteReminderSaveFailed: 'Could not save the reminder.',
+  noteReminderCleared: 'Reminder cleared.',
+  noteReminderClearFailed: 'Could not clear the reminder.',
+  noteReminderEdit: 'Edit reminder',
+  noteReminderSet: 'Set reminder',
+  noteReminderDueAt: 'Remind me at',
+  noteReminderMessage: 'Message (optional)',
+  noteReminderMessagePlaceholder: 'e.g. Follow up with the client',
+  noteReminderInterval: 'Repeat interval: {{interval}}',
+  noteReminderEmail: 'Also email me this reminder',
+  noteReminderEmailHelp:
+    'For email delivery, the server receives this reminder’s time and text without end-to-end encryption. The note stays encrypted. Email is available when your server operator has enabled and configured reminder delivery. Clear this reminder or use Email reminders in Settings to cancel delivery.',
+  noteReminderDesktopEnabled:
+    'Desktop notifications are enabled. You’ll also see an in-app alert when this reminder is due.',
+  noteReminderDesktopBlocked: 'Desktop notifications are blocked. Reminders will still appear inside the app.',
+  noteReminderDesktopEnable: 'Enable desktop notifications',
+  noteReminderDesktopUnsupported: 'Desktop notifications aren’t supported here. Reminders appear inside the app.',
+  noteReminderClear: 'Clear reminder',
+}

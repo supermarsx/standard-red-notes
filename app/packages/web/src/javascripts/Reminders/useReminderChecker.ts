@@ -2,6 +2,7 @@ import { WebApplication } from '@/Application/WebApplication'
 import { ContentType, SNNote } from '@standardnotes/snjs'
 import { dismissToast, ToastType } from '@standardnotes/toast'
 import { useEffect } from 'react'
+import i18n from '@/Internationalization/i18n'
 import { getNoteReminders, isReminderDue, Reminder } from './reminders'
 import { showNotification } from './notificationService'
 
@@ -65,8 +66,10 @@ export const useReminderChecker = (application: WebApplication): void => {
         }
         firedThisSession.add(fireKey)
 
-        const title = note.title?.trim() || 'Reminder'
-        const body = reminder.message?.trim() || 'A reminder you set is now due.'
+        const title = note.title?.trim() || i18n.t('settings:noteReminderTitle', { defaultValue: 'Reminder' })
+        const body =
+          reminder.message?.trim() ||
+          i18n.t('settings:noteReminderAlertDue', { defaultValue: 'A reminder you set is now due.' })
 
         showNotification(title, {
           body,
@@ -77,7 +80,7 @@ export const useReminderChecker = (application: WebApplication): void => {
           },
           toastActions: [
             {
-              label: 'Open note',
+              label: i18n.t('editor:assistantOpenNote', { defaultValue: 'Open note' }),
               handler: (toastId) => {
                 application.itemListController.openNote(note.uuid).catch(console.error)
                 dismissToast(toastId)
