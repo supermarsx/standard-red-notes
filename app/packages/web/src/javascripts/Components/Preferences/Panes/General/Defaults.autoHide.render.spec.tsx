@@ -242,6 +242,27 @@ describe('the auto-hide switch', () => {
     expect(autoHideSwitch()?.checked).toBe(false)
   })
 
+  it('updates the visible setting and its accessible name without writing the preference', async () => {
+    buildHarness([[AUTO_HIDE_KEY, true]])
+    await renderCard()
+    const control = autoHideSwitch()
+
+    await act(async () => {
+      await initializeI18n().changeLanguage('pt-PT')
+    })
+    try {
+      expect(autoHideSwitch()).toBe(control)
+      expect(control?.checked).toBe(true)
+      expect(control?.getAttribute('aria-label')).toBe('Recolher a barra de ferramentas nas notas Super')
+      expect(autoHideRow()?.textContent).toContain('Mostrar apenas os separadores da barra.')
+      expect(harness.setPreference).not.toHaveBeenCalled()
+    } finally {
+      await act(async () => {
+        await initializeI18n().changeLanguage('en-US')
+      })
+    }
+  })
+
   it('writes true under that key when switched on, and false when switched off again', async () => {
     buildHarness()
     await renderCard()

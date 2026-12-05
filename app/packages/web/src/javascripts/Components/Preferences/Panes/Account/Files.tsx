@@ -1,9 +1,10 @@
 import { WebApplication } from '@/Application/WebApplication'
 import Button from '@/Components/Button/Button'
 import Spinner from '@/Components/Spinner/Spinner'
-import { formatSizeToReadableString } from '@standardnotes/filepicker'
+import { formatBytes } from '@/Utils/StorageQuota'
 import { SettingName } from '@standardnotes/snjs'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { SmallText, Subtitle, Title } from '../../PreferencesComponents/Content'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
@@ -22,7 +23,7 @@ type Allowance = { kind: 'unbounded' } | { kind: 'unreported' } | { kind: 'bytes
 
 type QuotaReading =
   | { state: 'loading' }
-  | { state: 'failed'; detail: string }
+  | { state: 'failed'; detail: string | undefined }
   /** The request succeeded and the server carried no usage figure. */
   | { state: 'unreported' }
   | { state: 'read'; usedBytes: number; allowance: Allowance }
@@ -37,11 +38,11 @@ function parseByteSetting(value: string | undefined): number | undefined {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined
 }
 
-function describeReadFailure(error: unknown): string {
+function describeReadFailure(error: unknown): string | undefined {
   const message = error instanceof Error ? error.message : typeof error === 'string' ? error : ''
   const trimmed = message.trim()
 
-  return trimmed.length > 0 ? trimmed.slice(0, 200) : 'The server did not answer the request.'
+  return trimmed.length > 0 ? trimmed.slice(0, 200) : undefined
 }
 
 /**
@@ -67,6 +68,7 @@ function describeReadFailure(error: unknown): string {
  * server returned no figure, and `read` prints figures.
  */
 const FilesSection: FunctionComponent<Props> = ({ application, embedded = false }) => {
+  const { t, i18n } = useTranslation(['settings', 'notes', 'files'])
   const [reading, setReading] = useState<QuotaReading>({ state: 'loading' })
   const [attempt, setAttempt] = useState(0)
 
@@ -126,15 +128,13 @@ const FilesSection: FunctionComponent<Props> = ({ application, embedded = false 
   const retry = useCallback(() => {
     setAttempt((current) => current + 1)
   }, [])
+  const displayBytes = (bytes: number) => formatBytes(bytes, i18n.resolvedLanguage)
 
   const content = (
     <div className={embedded ? 'border-border mt-5 border-t pt-4' : undefined}>
-      {!embedded && <Title>Files</Title>}
-      <Subtitle>File upload allowance</Subtitle>
-      <SmallText className="text-passive-1 mb-3">
-        This server-reported upload quota counter may differ from measured uploaded file data. Notes and saved revisions
-        are excluded from this allowance.
-      </SmallText>
+      {!embedded && <Title>{t('notes:files')}</Title>}
+      <Subtitle>{t('accountFileQuotaTitle')}</Subtitle>
+      <SmallText className="text-passive-1 mb-3">{t('accountFileQuotaDescription')}</SmallText>
       {reading.state === 'loading' && (
         <div className="mt-2">
           <Spinner className="h-3 w-3" />
@@ -142,42 +142,36 @@ const FilesSection: FunctionComponent<Props> = ({ application, embedded = false 
       )}
       {reading.state === 'failed' && (
         <>
-          <div className="mt-1 mb-1 font-semibold">Could not read your file storage usage.</div>
-          <SmallText className="mb-2">{reading.detail}</SmallText>
+          <div className="mt-1 mb-1 font-semibold">{t('accountFileQuotaFailed')}</div>
+          <SmallText className="mb-2">{reading.detail ?? t('accountFileQuotaNoResponse')}</SmallText>
           <Button small onClick={retry}>
-            Try again
+            {t('files:tryAgain')}
           </Button>
         </>
       )}
       {reading.state === 'unreported' && (
         <>
-          <div className="mt-1 mb-1 font-semibold">Not reported by the server</div>
-          <SmallText className="mb-2">
-            Your server has not reported an upload quota counter for this account. This is not a measured zero.
-          </SmallText>
+          <div className="mt-1 mb-1 font-semibold">{t('accountFileQuotaUnreported')}</div>
+          <SmallText className="mb-2">{t('accountFileQuotaUnreportedDescription')}</SmallText>
           <Button small onClick={retry}>
-            Try again
+            {t('files:tryAgain')}
           </Button>
         </>
       )}
       {reading.state === 'read' && (
         <>
           <div className="mt-1 mb-1">
-            <span className="text-passive-1">Upload quota counter: </span>
-            <span className="font-semibold">{formatSizeToReadableString(reading.usedBytes)}</span> of{' '}
-            <span>
-              {reading.allowance.kind === 'bytes'
-                ? formatSizeToReadableString(reading.allowance.value)
-                : reading.allowance.kind === 'unbounded'
-                  ? '∞'
-                  : 'an allowance the server did not report'}
-            </span>{' '}
-            used
+            {reading.allowance.kind === 'unreported'
+              ? t('accountFileQuotaUsedUnknownLimit', { used: displayBytes(reading.usedBytes) })
+              : t('accountFileQuotaUsedOfLimit', {
+                  used: displayBytes(reading.usedBytes),
+                  limit: reading.allowance.kind === 'bytes' ? displayBytes(reading.allowance.value) : '∞',
+                })}
           </div>
           {reading.allowance.kind === 'bytes' && reading.allowance.value > 0 && (
             <progress
               className="progress-bar w-full"
-              aria-label="File upload quota counter"
+              aria-label={t('accountFileQuotaTitle')}
               value={reading.usedBytes}
               max={reading.allowance.value}
             />

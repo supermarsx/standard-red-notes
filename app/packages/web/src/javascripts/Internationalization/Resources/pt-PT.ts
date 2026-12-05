@@ -39,6 +39,7 @@ import layoutExtras from './pt-PT/layoutExtras'
 import caldavDueDates from './pt-PT/caldavDueDates'
 import syncExtras from './pt-PT/syncExtras'
 import generalExtras from './pt-PT/generalExtras'
+import preferencesEditorDefaults from './pt-PT/preferencesEditorDefaults'
 import syncDiagnosticsExtras from './pt-PT/syncDiagnosticsExtras'
 import adminDiagnosticsUi from './pt-PT/adminDiagnosticsUi'
 import adminDiagnosticsChecks from './pt-PT/adminDiagnosticsChecks'
@@ -317,6 +318,7 @@ const ptPT: LocaleResource = {
     ...syncExtras,
     ...caldavDueDates,
     ...generalExtras,
+    ...preferencesEditorDefaults,
     ...syncDiagnosticsExtras,
     ...adminDiagnosticsUi,
     ...adminDiagnosticsChecks,

@@ -1,4 +1,5 @@
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { PrefKey } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
@@ -20,8 +21,23 @@ type Props = {
   application: WebApplication
 }
 
+function displayLanguageName(names: Intl.DisplayNames | undefined, language: SpellcheckerLanguageDescriptor): string {
+  try {
+    return names?.of(language.code) ?? language.name
+  } catch {
+    return language.name
+  }
+}
+
 const Spellcheck: FunctionComponent<Props> = ({ application }) => {
+  const { t, i18n } = useTranslation('settings')
   const spellcheck = usePreference(PrefKey.EditorSpellcheck)
+  const locale = i18n.resolvedLanguage
+  const languageNames = useMemo(() => {
+    return typeof Intl.DisplayNames === 'function'
+      ? new Intl.DisplayNames(locale, { type: 'language', fallback: 'none' })
+      : undefined
+  }, [locale])
 
   const toggleSpellcheck = useCallback(() => {
     application.toggleGlobalSpellcheck().catch(console.error)
@@ -67,55 +83,43 @@ const Spellcheck: FunctionComponent<Props> = ({ application }) => {
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Spellcheck</Title>
+        <Title>{t('spellcheckSettingsTitle')}</Title>
         <div className="flex justify-between gap-2 md:items-center">
           <div className="flex flex-col">
-            <Subtitle>Spellcheck by default</Subtitle>
-            <Text>
-              The default spellcheck value for new notes. Spellcheck can be configured per note from the note context
-              menu. Spellcheck may degrade overall typing performance with long notes.
-            </Text>
+            <Subtitle>{t('spellcheckSettingsDefault')}</Subtitle>
+            <Text>{t('spellcheckSettingsDefaultDescription')}</Text>
           </div>
-          <Switch onChange={toggleSpellcheck} checked={spellcheck} />
+          <Switch aria-label={t('spellcheckSettingsDefault')} onChange={toggleSpellcheck} checked={spellcheck} />
         </div>
         <HorizontalSeparator classes="my-4" />
 
         {!isDesktopApplication() && (
           <div>
-            <Subtitle>Spellcheck languages</Subtitle>
-            <Text>
-              In the web app, spellcheck languages follow your browser and operating system settings and cannot be
-              chosen here. Install the desktop app to select multiple spellcheck languages at once.
-            </Text>
+            <Subtitle>{t('spellcheckSettingsLanguages')}</Subtitle>
+            <Text>{t('spellcheckSettingsBrowser')}</Text>
           </div>
         )}
 
         {isDesktopApplication() && !managerAvailable && (
           <div>
-            <Subtitle>Spellcheck languages</Subtitle>
-            <Text>
-              On macOS, spellcheck languages are managed by the operating system. Adjust them in System Settings &gt;
-              Keyboard &gt; Text Input &gt; Spelling.
-            </Text>
+            <Subtitle>{t('spellcheckSettingsLanguages')}</Subtitle>
+            <Text>{t('spellcheckSettingsMac')}</Text>
           </div>
         )}
 
         {isDesktopApplication() && managerAvailable && (
           <div>
-            <Subtitle>Spellcheck languages</Subtitle>
-            <Text>
-              Select one or more languages to spellcheck simultaneously. Changes take effect immediately and persist
-              across restarts.
-            </Text>
+            <Subtitle>{t('spellcheckSettingsLanguages')}</Subtitle>
+            <Text>{t('spellcheckSettingsDesktop')}</Text>
             {languages.length === 0 ? (
-              <Text className="mt-2">No spellcheck languages are available on this system.</Text>
+              <Text className="mt-2">{t('spellcheckSettingsNoLanguages')}</Text>
             ) : (
               <div className="mt-3 grid grid-cols-1 gap-x-4 md:grid-cols-2">
                 {languages.map((language) => (
                   <Checkbox
                     key={language.code}
                     name={`spellcheck-language-${language.code}`}
-                    label={language.name}
+                    label={displayLanguageName(languageNames, language)}
                     checked={language.enabled}
                     onChange={() => toggleLanguage(language.code)}
                   />

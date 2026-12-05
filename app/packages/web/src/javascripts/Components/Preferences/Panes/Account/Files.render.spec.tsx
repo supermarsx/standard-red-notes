@@ -27,6 +27,7 @@ import { createRoot, Root } from 'react-dom/client'
 
 import FilesSection from './Files'
 import type { WebApplication } from '@/Application/WebApplication'
+import { initializeI18n } from '@/Internationalization/i18n'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const getSubscriptionSetting = jest.fn()
@@ -41,6 +42,10 @@ const applicationStub = () =>
 let container: HTMLElement
 let root: Root
 let consoleError: jest.SpyInstance
+
+beforeAll(async () => {
+  await initializeI18n().changeLanguage('en-US')
+})
 
 beforeEach(() => {
   getSubscriptionSetting.mockReset()
@@ -127,7 +132,7 @@ describe('Account pane file storage quota', () => {
 
     expect(getSubscriptionSetting).toHaveBeenCalledTimes(2)
     expect(text()).not.toContain('Could not read your file storage usage.')
-    expect(text()).toContain('2 KB')
+    expect(text()).toContain('2 kB')
   })
 
   it('says the server reported NO figure instead of inventing a zero', async () => {
@@ -143,7 +148,7 @@ describe('Account pane file storage quota', () => {
     expect(text()).toContain('Not reported by the server')
     expect(text()).toContain('not a measured zero')
     // The exact fabrication this replaces.
-    expect(text()).not.toContain('0 B')
+    expect(text()).not.toContain('0 byte')
     expect(container.querySelector('progress')).toBeNull()
   })
 
@@ -152,7 +157,7 @@ describe('Account pane file storage quota', () => {
 
     await render()
 
-    expect(text()).toContain('0 B')
+    expect(text()).toContain('0 byte')
     expect(text()).toContain('used')
     expect(text()).not.toContain('Not reported by the server')
   })
@@ -163,9 +168,32 @@ describe('Account pane file storage quota', () => {
 
     await render()
 
-    expect(text()).toContain('1 KB')
-    expect(text()).toContain('an allowance the server did not report')
+    expect(text()).toContain('1 kB')
+    expect(text()).toContain('The server did not report a limit.')
     expect(text()).not.toContain('∞')
     expect(container.querySelector('progress')).toBeNull()
+  })
+
+  it('updates usage, number formatting and the progress label without refetching on a language change', async () => {
+    isSignedIntoFirstPartyServer.mockReturnValue(true)
+    getSubscriptionSetting.mockResolvedValueOnce('1572864').mockResolvedValueOnce('10485760')
+
+    await render()
+    expect(text()).toContain('1.5 MB')
+
+    await act(async () => {
+      await initializeI18n().changeLanguage('pt-PT')
+    })
+    try {
+      expect(text()).toMatch(/Contador de carregamentos: 1,5\sMB/)
+      expect(container.querySelector('progress')?.getAttribute('aria-label')).toBe(
+        'Limite de carregamento de ficheiros',
+      )
+      expect(getSubscriptionSetting).toHaveBeenCalledTimes(2)
+    } finally {
+      await act(async () => {
+        await initializeI18n().changeLanguage('en-US')
+      })
+    }
   })
 })

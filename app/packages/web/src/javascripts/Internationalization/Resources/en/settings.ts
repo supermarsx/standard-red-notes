@@ -15,6 +15,7 @@ import documentationChrome from './documentationChrome'
 import caldavDueDates from './caldavDueDates'
 import syncExtras from './syncExtras'
 import generalExtras from './generalExtras'
+import preferencesEditorDefaults from './preferencesEditorDefaults'
 import syncDiagnosticsExtras from './syncDiagnosticsExtras'
 import adminDiagnosticsUi from './adminDiagnosticsUi'
 import adminDiagnosticsChecks from './adminDiagnosticsChecks'
@@ -116,6 +117,7 @@ const settings = {
   ...syncExtras,
   ...caldavDueDates,
   ...generalExtras,
+  ...preferencesEditorDefaults,
   ...syncDiagnosticsExtras,
   ...adminDiagnosticsUi,
   ...adminDiagnosticsChecks,

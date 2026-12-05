@@ -2,6 +2,7 @@ import { PrefKey, Platform, PrefValue } from '@standardnotes/snjs'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import { WebApplication } from '@/Application/WebApplication'
 import { FunctionComponent, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import Switch from '@/Components/Switch/Switch'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
@@ -22,6 +23,7 @@ type Props = {
 export const AndroidConfirmBeforeExitKey = 'ConfirmBeforeExit'
 
 const Defaults: FunctionComponent<Props> = ({ application }) => {
+  const { t } = useTranslation(['settings', 'editor'])
   const [androidConfirmBeforeExit, setAndroidConfirmBeforeExit] = useState(
     () => (application.getValue(AndroidConfirmBeforeExitKey) as boolean) ?? true,
   )
@@ -40,21 +42,21 @@ const Defaults: FunctionComponent<Props> = ({ application }) => {
     (): DropdownItem[] => [
       {
         icon: 'format-align-left',
-        label: 'Left align',
+        label: t('editor:leftAlign'),
         value: 'left',
       },
       {
         icon: 'format-align-center',
-        label: 'Center align',
+        label: t('editor:centerAlign'),
         value: 'center',
       },
       {
         icon: 'format-align-right',
-        label: 'Right align',
+        label: t('editor:rightAlign'),
         value: 'right',
       },
     ],
-    [],
+    [t],
   )
 
   const toggleAndroidConfirmBeforeExit = () => {
@@ -66,25 +68,30 @@ const Defaults: FunctionComponent<Props> = ({ application }) => {
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Defaults</Title>
+        <Title>{t('noteDefaultsTitle')}</Title>
         {application.platform === Platform.Android && (
           <>
             <div className="flex justify-between gap-2 md:items-center">
               <div className="flex flex-col">
-                <Subtitle>Always ask before closing app (Android)</Subtitle>
-                <Text>Whether a confirmation dialog should be shown before closing the app.</Text>
+                <Subtitle>{t('noteDefaultsAndroidConfirm')}</Subtitle>
+                <Text>{t('noteDefaultsAndroidConfirmDescription')}</Text>
               </div>
-              <Switch onChange={toggleAndroidConfirmBeforeExit} checked={androidConfirmBeforeExit} />
+              <Switch
+                aria-label={t('noteDefaultsAndroidConfirm')}
+                onChange={toggleAndroidConfirmBeforeExit}
+                checked={androidConfirmBeforeExit}
+              />
             </div>
             <HorizontalSeparator classes="my-4" />
           </>
         )}
         <div className="flex justify-between gap-2 md:items-center">
           <div className="flex flex-col">
-            <Subtitle>Add all parent tags when adding a nested tag to a note</Subtitle>
-            <Text>When enabled, adding a nested tag to a note will automatically add all associated parent tags.</Text>
+            <Subtitle>{t('noteDefaultsParentTags')}</Subtitle>
+            <Text>{t('noteDefaultsParentTagsDescription')}</Text>
           </div>
           <Switch
+            aria-label={t('noteDefaultsParentTags')}
             onChange={() => {
               application.setPreference(PrefKey.NoteAddToParentFolders, !addNoteToParentFolders).catch(console.error)
             }}
@@ -96,14 +103,11 @@ const Defaults: FunctionComponent<Props> = ({ application }) => {
           <>
             <div className="flex justify-between gap-2 md:items-center">
               <div className="flex flex-col">
-                <Subtitle>Use always-visible toolbar in Super notes</Subtitle>
-                <Text>
-                  When enabled, the Super toolbar will always be shown at the top of the note. It can be temporarily
-                  toggled using Cmd/Ctrl+Shift+K. When disabled, the Super toolbar will only be shown as a floating
-                  toolbar when text is selected.
-                </Text>
+                <Subtitle>{t('noteDefaultsAlwaysVisibleToolbar')}</Subtitle>
+                <Text>{t('noteDefaultsAlwaysVisibleToolbarDescription')}</Text>
               </div>
               <Switch
+                aria-label={t('noteDefaultsAlwaysVisibleToolbar')}
                 onChange={() => {
                   application
                     .setPreference(PrefKey.AlwaysShowSuperToolbar, !alwaysShowSuperToolbar)
@@ -121,23 +125,16 @@ const Defaults: FunctionComponent<Props> = ({ application }) => {
                 back on brings the choice back with it. */}
             <div className="flex justify-between gap-2 md:items-center" data-test="super-toolbar-auto-hide-setting">
               <div className="flex flex-col">
-                <Subtitle>Collapse the toolbar in Super notes</Subtitle>
-                <Text>
-                  When enabled, the toolbar at the top of the note shrinks to its row of tabs and gives the rest of the
-                  space to your note. Point at a tab, or click one, to bring its commands back; they hide again when you
-                  return to the note. The small button at the bottom right of the commands switches this too, and
-                  Cmd/Ctrl+Shift+K takes you straight into them.
-                </Text>
+                <Subtitle>{t('noteDefaultsCollapseToolbar')}</Subtitle>
+                <Text>{t('noteDefaultsCollapseToolbarDescription')}</Text>
                 {!alwaysShowSuperToolbar && (
                   <div data-test="super-toolbar-auto-hide-unavailable">
-                    <Text className="text-passive-0 mt-1">
-                      Turn on the always-visible toolbar above to use this. The floating toolbar already appears only
-                      when text is selected.
-                    </Text>
+                    <Text className="text-passive-0 mt-1">{t('noteDefaultsCollapseToolbarUnavailable')}</Text>
                   </div>
                 )}
               </div>
               <Switch
+                aria-label={t('noteDefaultsCollapseToolbar')}
                 onChange={(enabled) => {
                   application.setPreference(SUPER_TOOLBAR_AUTO_HIDE_PREF_KEY, enabled).catch(console.error)
                 }}
@@ -149,10 +146,10 @@ const Defaults: FunctionComponent<Props> = ({ application }) => {
           </>
         )}
         <div>
-          <Subtitle>Default image alignment in Super notes</Subtitle>
+          <Subtitle>{t('noteDefaultsImageAlignment')}</Subtitle>
           <div className="mt-2">
             <Dropdown
-              label="Default image alignment in super notes"
+              label={t('noteDefaultsImageAlignment')}
               items={imageAlignmentOptions}
               value={defaultSuperImageAlignment}
               onChange={(alignment) => {
