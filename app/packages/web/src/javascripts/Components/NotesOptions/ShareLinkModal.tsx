@@ -1,24 +1,46 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useId, useState } from 'react'
 import { observer } from 'mobx-react-lite'
+import { Trans, useTranslation } from 'react-i18next'
 import { NoteType, SNNote, isErrorResponse } from '@standardnotes/snjs'
 import { ToastType, addToast } from '@standardnotes/toast'
 import { WebApplication } from '@/Application/WebApplication'
+import i18n from '@/Internationalization/i18n'
 import { fallbackCopyTextToClipboard } from '@/Utils/copyTextToClipboard'
 import Modal from '../Modal/Modal'
 import ModalOverlay from '../Modal/ModalOverlay'
 import { encryptShare, SharedNotePayload } from '../SharedView/shareCrypto'
-import {
-  createApplicationShareAssetSource,
-  inlineShareAssets,
-  shareAssetPlaceholderText,
-  ShareAssetOmission,
-} from '../SharedView/shareAssets'
+import { createApplicationShareAssetSource, inlineShareAssets, ShareAssetOmission } from '../SharedView/shareAssets'
 
 type Props = {
   application: WebApplication
   note: SNNote
   isOpen: boolean
   close: () => void
+}
+
+const omittedAssetMessages = {
+  'not-found': 'shareLinkOmittedMissing',
+  'not-an-image': 'shareLinkOmittedNonImage',
+  'too-large': 'shareLinkOmittedLarge',
+  'budget-exhausted': 'shareLinkOmittedBudget',
+  'content-mismatch': 'shareLinkOmittedMismatch',
+  'download-failed': 'shareLinkOmittedDownload',
+} satisfies Record<ShareAssetOmission['reason'], string>
+
+function createErrorKey(status: number, message: string | undefined): string {
+  if (status === 401) {
+    return 'shareLinkSignIn'
+  }
+  if (status === 403) {
+    return 'shareLinkPolicyBlocked'
+  }
+  if (status === 413) {
+    return 'shareLinkPayloadTooLarge'
+  }
+  if (status === 400 && message === 'Could not create share: view expiry minutes must be a positive integer.') {
+    return 'shareLinkMinutesInvalid'
+  }
+  return 'shareLinkCreateFailed'
 }
 
 /**
@@ -50,6 +72,8 @@ const copyShareLink = async (link: string): Promise<boolean> => {
 }
 
 const ShareLinkModalContent = observer(({ application, note, close }: Omit<Props, 'isOpen'>) => {
+  const { t } = useTranslation('sharing')
+  const expiryInputId = useId()
   const [oneTimeView, setOneTimeView] = useState(false)
   const [useExpiry, setUseExpiry] = useState(false)
   const [expiryMinutes, setExpiryMinutes] = useState('15')
@@ -114,13 +138,14 @@ const ShareLinkModalContent = observer(({ application, note, close }: Omit<Props
 
       if (isErrorResponse(response)) {
         const data = response.data as { error?: { message?: string } } | undefined
-        addToast({ type: ToastType.Error, message: data?.error?.message ?? 'Failed to create share link.' })
+        const key = createErrorKey(response.status, data?.error?.message)
+        addToast({ type: ToastType.Error, message: i18n.t(`sharing:${key}`) })
         return
       }
 
       const shareId = (response as { data?: { shareId?: string } }).data?.shareId
       if (!shareId) {
-        addToast({ type: ToastType.Error, message: 'The server did not return a share link.' })
+        addToast({ type: ToastType.Error, message: i18n.t('sharing:shareLinkMissingResponse') })
         return
       }
 
@@ -132,12 +157,12 @@ const ShareLinkModalContent = observer(({ application, note, close }: Omit<Props
       setCopied(didCopy)
       addToast(
         didCopy
-          ? { type: ToastType.Success, message: 'Share link copied to clipboard.' }
-          : { type: ToastType.Regular, message: 'Share link created — copy it below.' },
+          ? { type: ToastType.Success, message: i18n.t('sharing:copiedToClipboard') }
+          : { type: ToastType.Regular, message: i18n.t('sharing:shareLinkManualCopy') },
       )
     } catch (error) {
       console.error(error)
-      addToast({ type: ToastType.Error, message: 'Failed to create share link.' })
+      addToast({ type: ToastType.Error, message: i18n.t('sharing:shareLinkCreateFailed') })
     } finally {
       setSubmitting(false)
     }
@@ -145,12 +170,12 @@ const ShareLinkModalContent = observer(({ application, note, close }: Omit<Props
 
   return (
     <Modal
-      title="Create share link"
+      title={t('notes:createShareLink')}
       className="p-4"
       close={close}
       actions={[
         {
-          label: createdLink ? 'Done' : 'Cancel',
+          label: t(createdLink ? 'common:done' : 'common:cancel'),
           type: createdLink ? 'primary' : 'cancel',
           onClick: close,
           mobileSlot: 'left',
@@ -159,7 +184,7 @@ const ShareLinkModalContent = observer(({ application, note, close }: Omit<Props
           ? []
           : [
               {
-                label: submitting ? 'Creating…' : 'Create link',
+                label: t(submitting ? 'shareLinkCreating' : 'shareLinkCreate'),
                 type: 'primary' as const,
                 onClick: () => void onCreate(),
                 disabled: submitting || !expiryValid,
@@ -172,15 +197,10 @@ const ShareLinkModalContent = observer(({ application, note, close }: Omit<Props
         {!createdLink && (
           <>
             <div className="border-warning bg-warning-faded rounded border border-solid p-3 text-sm">
-              <div className="text-warning font-semibold">Anyone with the link can read this note</div>
+              <div className="text-warning font-semibold">{t('linkWarningTitle')}</div>
+              <p className="mt-1">{t('shareLinkReadOnlyWarning')}</p>
               <p className="mt-1">
-                A share link is read-only and decrypted in the recipient&rsquo;s browser; the server only stores
-                ciphertext and never sees the key (it stays in the link fragment). Anyone who obtains the full link can
-                read it.
-              </p>
-              <p className="mt-1">
-                Images embedded in this note are <strong>copied into the link</strong> so they display without an
-                account. Other attachments are not, and the reader is shown a note saying so where each one sits.
+                <Trans t={t} i18nKey="shareLinkAssetWarning" components={{ strong: <strong /> }} />
               </p>
             </div>
 
@@ -192,9 +212,9 @@ const ShareLinkModalContent = observer(({ application, note, close }: Omit<Props
                 onChange={(event) => setOneTimeView(event.target.checked)}
               />
               <span className="flex flex-col">
-                <span className="font-semibold">Burn after reading (one-time view)</span>
+                <span className="font-semibold">{t('shareLinkSingleUse')}</span>
                 <span className="text-passive-0 text-xs">
-                  The link stops working as soon as it is first opened. It cannot be reopened.
+                  {t(useExpiry ? 'shareLinkSingleUseWithExpiry' : 'shareLinkSingleUseDescription')}
                 </span>
               </span>
             </label>
@@ -207,17 +227,18 @@ const ShareLinkModalContent = observer(({ application, note, close }: Omit<Props
                 onChange={(event) => setUseExpiry(event.target.checked)}
               />
               <span className="flex flex-col">
-                <span className="font-semibold">Expire after the first open</span>
-                <span className="text-passive-0 text-xs">
-                  Once opened, the link keeps working for this many minutes, then expires.
-                </span>
+                <span className="font-semibold">{t('shareLinkExpiry')}</span>
+                <span className="text-passive-0 text-xs">{t('shareLinkExpiryDescription')}</span>
               </span>
             </label>
 
             {useExpiry && (
-              <div className="ml-6 flex flex-col gap-1">
-                <label className="text-sm font-semibold">Minutes after first open</label>
+              <div className="ms-6 flex flex-col gap-1">
+                <label className="text-sm font-semibold" htmlFor={expiryInputId}>
+                  {t('shareLinkMinutes')}
+                </label>
                 <input
+                  id={expiryInputId}
                   type="number"
                   min={1}
                   step={1}
@@ -225,9 +246,7 @@ const ShareLinkModalContent = observer(({ application, note, close }: Omit<Props
                   value={expiryMinutes}
                   onChange={(event) => setExpiryMinutes(event.target.value)}
                 />
-                {!expiryValid && (
-                  <span className="text-danger text-xs">Enter a whole number of minutes greater than zero.</span>
-                )}
+                {!expiryValid && <span className="text-danger text-xs">{t('shareLinkMinutesInvalid')}</span>}
               </div>
             )}
           </>
@@ -239,13 +258,14 @@ const ShareLinkModalContent = observer(({ application, note, close }: Omit<Props
             data-share-asset-report={`${assetReport.inlined}/${assetReport.omitted.length}`}
           >
             <div className="font-semibold">
-              {assetReport.inlined} embedded {assetReport.inlined === 1 ? 'image' : 'images'} travelled with this link
-              {assetReport.omitted.length > 0 ? `; ${assetReport.omitted.length} did not` : ''}.
+              {t('shareLinkAssetCounts', { included: assetReport.inlined, omitted: assetReport.omitted.length })}
             </div>
             {assetReport.omitted.length > 0 && (
-              <ul className="mt-1 list-disc pl-5">
+              <ul className="mt-1 list-disc ps-5">
                 {assetReport.omitted.map((omission, index) => (
-                  <li key={`${omission.fileUuid}-${index}`}>{shareAssetPlaceholderText(omission)}</li>
+                  <li key={`${omission.fileUuid}-${index}`}>
+                    {t(omittedAssetMessages[omission.reason], { name: omission.name || t('shareLinkAttachment') })}
+                  </li>
                 ))}
               </ul>
             )}
@@ -255,14 +275,17 @@ const ShareLinkModalContent = observer(({ application, note, close }: Omit<Props
         {createdLink && (
           <div className="flex flex-col gap-2">
             <div className="text-sm">
-              Your share link is ready{oneTimeView ? ' and will self-destruct after the first open' : ''}
-              {useExpiry
-                ? ` (expires ${parsedMinutes} minute${parsedMinutes === 1 ? '' : 's'} after the first open)`
-                : ''}
-              .
+              <p>{t('shareLinkReady')}</p>
+              {useExpiry ? (
+                <p>{t('linkExpires', { count: parsedMinutes })}</p>
+              ) : (
+                oneTimeView && <p>{t('shareLinkSingleUseDescription')}</p>
+              )}
             </div>
             <textarea
               readOnly
+              dir="ltr"
+              aria-label={t('shareLinkUrl')}
               className="border-border bg-contrast h-24 w-full resize-none rounded border p-2 text-xs"
               value={createdLink}
               onFocus={(event) => event.currentTarget.select()}
@@ -274,20 +297,19 @@ const ShareLinkModalContent = observer(({ application, note, close }: Omit<Props
                   setCopied(didCopy)
                   addToast(
                     didCopy
-                      ? { type: ToastType.Success, message: 'Share link copied to clipboard.' }
-                      : { type: ToastType.Error, message: 'Could not copy — select the link above and copy it.' },
+                      ? { type: ToastType.Success, message: i18n.t('sharing:copiedToClipboard') }
+                      : { type: ToastType.Error, message: i18n.t('sharing:shareLinkManualCopy') },
                   )
                 })
               }}
             >
-              Copy link
+              {t('shareLinkCopy')}
             </button>
             <div className="text-passive-0 text-xs">
-              {copied
-                ? 'It has been copied to your clipboard. '
-                : 'It was NOT copied to your clipboard — select the whole link above, or use Copy link. '}
-              The decryption key is the part after the <code>#</code>; a link without it cannot be opened, and it never
-              reaches the server.
+              <p role="status">{t(copied ? 'copiedToClipboard' : 'shareLinkManualCopy')}</p>
+              <p>
+                <Trans t={t} i18nKey="shareLinkKeyWarning" components={{ code: <code /> }} />
+              </p>
             </div>
           </div>
         )}

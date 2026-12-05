@@ -6,11 +6,13 @@
 import collaboration from './collaboration'
 import sharingOverview from './sharingOverview'
 import noteComments from './noteComments'
+import shareLinkModal from './shareLinkModal'
 
 const sharing = {
   ...collaboration,
   ...sharingOverview,
   ...noteComments,
+  ...shareLinkModal,
   vaultSelectionMenu: 'Vault selection menu',
   vaultOptionsMenu: 'Vault options menu',
   vaultOptions: 'Vault options',

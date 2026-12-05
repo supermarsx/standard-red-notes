@@ -91,9 +91,8 @@ jest.mock('@standardnotes/toast', () => ({
   ToastType: { Success: 'success', Error: 'error', Regular: 'regular', Info: 'info', Loading: 'loading' },
 }))
 
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
-
 import sodium from 'libsodium-wrappers-sumo'
+import { addToast, ToastType } from '@standardnotes/toast'
 import {
   ContentType,
   DecryptedPayload,
@@ -106,6 +105,7 @@ import {
 } from '@standardnotes/snjs'
 
 import ApplicationProvider from '@/Components/ApplicationProvider'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
 import ShareLinkModal from './ShareLinkModal'
 import SharedView from '@/Components/SharedView/SharedView'
@@ -189,10 +189,12 @@ const makeApp = () =>
   }) as never
 
 beforeAll(async () => {
+  initializeI18n()
   await sodium.ready
 })
 
-beforeEach(() => {
+beforeEach(async () => {
+  await changeLanguage('en-US')
   createShare = jest.fn(async () => ({ status: 200, data: { shareId: SHARE_ID } }))
   ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = MockResizeObserver
   window.matchMedia = ((query: string) => ({
@@ -243,12 +245,7 @@ afterEach(async () => {
   Element.prototype.animate = originalAnimate
 })
 
-/**
- * Drive the REAL modal: mount it, press its own "Create link" button, and return
- * only what actually leaves the owner's machine — the envelope the API was
- * handed, and the fragment key as the modal printed it for the author to copy.
- */
-const createShareLink = async (note: SNNote): Promise<CreatedShare> => {
+const openShareLinkModal = async (note: SNNote): Promise<void> => {
   const application = makeApp()
 
   await act(async () => {
@@ -262,10 +259,19 @@ const createShareLink = async (note: SNNote): Promise<CreatedShare> => {
       }),
     )
   })
+}
 
-  const createButton = Array.from(document.body.querySelectorAll('button')).find(
-    (button) => (button.textContent || '').trim() === 'Create link',
-  )
+const shareButton = (label: string) =>
+  Array.from(document.body.querySelectorAll('button')).find((button) => button.textContent?.trim() === label)
+
+/**
+ * Drive the REAL modal: mount it, press its own "Create link" button, and return
+ * only what actually leaves the owner's machine — the envelope the API was
+ * handed, and the fragment key as the modal printed it for the author to copy.
+ */
+const createShareLink = async (note: SNNote): Promise<CreatedShare> => {
+  await openShareLinkModal(note)
+  const createButton = shareButton('Create link')
   expect(createButton).toBeDefined()
 
   await act(async () => {
@@ -285,6 +291,45 @@ const createShareLink = async (note: SNNote): Promise<CreatedShare> => {
 
   return { encryptedPayload, keyHex: (link as string).split('#')[1] }
 }
+
+it('preserves access policy during language changes and localizes the created link and expiry', async () => {
+  await openShareLinkModal(createNote({ text: AMBIGUOUS_SOURCE, noteType: NoteType.Plain }))
+  const [singleUse, expiry] = Array.from(document.body.querySelectorAll<HTMLInputElement>('input[type=checkbox]'))
+  await act(async () => {
+    singleUse.click()
+    expiry.click()
+  })
+
+  await act(async () => changeLanguage('pt-PT'))
+  const expiryInput = document.body.querySelector<HTMLInputElement>('input[type=number]')
+  expect(singleUse.checked).toBe(true)
+  expect(expiry.checked).toBe(true)
+  expect(expiryInput?.labels?.[0].textContent).toBe('Minutos após a primeira abertura')
+  expect(document.body.textContent).toContain('O limite de tempo permite voltar a abrir a ligação até expirar.')
+
+  const createButton = shareButton('Criar ligação')
+  expect(createButton).toBeDefined()
+  await act(async () => createButton?.click())
+  expect(createShare).toHaveBeenCalledWith(expect.objectContaining({ oneTimeView: true, viewExpiresMinutes: 15 }))
+  expect(document.body.textContent).toContain('Esta ligação expira 15 minutos após ter sido aberta pela primeira vez.')
+  expect(document.body.querySelector('code')?.textContent).toBe('#')
+  expect(document.body.querySelector('textarea[aria-label="Ligação de partilha"]')?.getAttribute('dir')).toBe('ltr')
+  expect(addToast).toHaveBeenCalledWith({ type: ToastType.Success, message: 'Copiado para a área de transferência' })
+})
+
+it('localizes a server refusal without exposing its raw error message', async () => {
+  createShare.mockResolvedValueOnce({ status: 403, data: { error: { message: 'internal policy detail' } } })
+  await act(async () => changeLanguage('pt-PT'))
+  await openShareLinkModal(createNote({ text: AMBIGUOUS_SOURCE, noteType: NoteType.Plain }))
+  await act(async () => shareButton('Criar ligação')?.click())
+
+  expect(createShare).toHaveBeenCalledTimes(1)
+  expect(addToast).toHaveBeenCalledWith({
+    type: ToastType.Error,
+    message: 'A tua conta não tem permissão para criar ligações de partilha.',
+  })
+  expect(document.body.querySelector('textarea')).toBeNull()
+})
 
 /** What the server would hand an anonymous reader, wrapper and all. */
 const stubGatewayFetch = (encryptedPayload: string) => {
