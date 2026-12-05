@@ -1,6 +1,9 @@
 {
   "metadata": {
-    "getting-started": ["Primeiros passos", "As primeiras notas, a interface e o funcionamento das contas."],
+    "getting-started": [
+      "Primeiros passos",
+      "As primeiras notas, a interface e o funcionamento das contas."
+    ],
     "getting-started/welcome": [
       "Boas-vindas ao Standard Red Notes",
       "Uma aplicação de notas privada, com cifragem de ponta a ponta e todas as funcionalidades gratuitas."
@@ -9,7 +12,10 @@
       "Criar a sua primeira nota",
       "Crie uma nota, dê-lhe um título e escolha o editor adequado."
     ],
-    "getting-started/interface-tour": ["A interface", "Como funcionam as áreas de navegação, lista de notas e editor."],
+    "getting-started/interface-tour": [
+      "A interface",
+      "Como funcionam as áreas de navegação, lista de notas e editor."
+    ],
     "getting-started/no-account": [
       "Utilizar a aplicação sem conta",
       "Trabalhe sem ligação à Internet e guarde os dados no dispositivo, sem precisar de se registar."
@@ -18,7 +24,10 @@
       "Criar uma conta e iniciar sessão",
       "Registe-se, escolha uma palavra-passe forte e inicie sessão em cada dispositivo."
     ],
-    "encryption": ["Privacidade e cifragem", "Como a cifragem de ponta a ponta protege as suas notas."],
+    "encryption": [
+      "Privacidade e cifragem",
+      "Como a cifragem de ponta a ponta protege as suas notas."
+    ],
     "encryption/how-it-works": [
       "Como funciona a cifragem de ponta a ponta",
       "As notas são cifradas no seu dispositivo. O servidor só guarda dados cifrados."
@@ -63,8 +72,14 @@
       "Notas protegidas e bloqueio da aplicação",
       "Exija autenticação para ver notas sensíveis ou abrir a aplicação."
     ],
-    "editors": ["Notas e editores", "Conheça os tipos de nota e saiba quando utilizar cada editor."],
-    "editors/note-types": ["Visão geral dos tipos de nota", "Escolha um editor adequado ao conteúdo de cada nota."],
+    "editors": [
+      "Notas e editores",
+      "Conheça os tipos de nota e saiba quando utilizar cada editor."
+    ],
+    "editors/note-types": [
+      "Visão geral dos tipos de nota",
+      "Escolha um editor adequado ao conteúdo de cada nota."
+    ],
     "editors/super": [
       "O editor de blocos Super",
       "Um editor de blocos flexível com comandos de barra, tabelas e diagramas."
@@ -73,8 +88,14 @@
       "Editores Markdown",
       "Escreva em Markdown com uma pré-visualização lado a lado ou alternável."
     ],
-    "editors/code": ["Editor de código", "Realce de sintaxe para excertos de código e ficheiros de configuração."],
-    "editors/spreadsheet": ["Folha de cálculo", "Uma grelha para dados tabulares e cálculos simples."],
+    "editors/code": [
+      "Editor de código",
+      "Realce de sintaxe para excertos de código e ficheiros de configuração."
+    ],
+    "editors/spreadsheet": [
+      "Folha de cálculo",
+      "Uma grelha para dados tabulares e cálculos simples."
+    ],
     "editors/mermaid": [
       "Diagramas com Mermaid",
       "Escreva texto para criar fluxogramas, diagramas de sequência e outros diagramas."
@@ -83,7 +104,10 @@
       "Listas de verificação e tarefas",
       "Acompanhe tarefas com itens que pode assinalar nas suas notas."
     ],
-    "organization": ["Organizar notas", "Etiquetas, pastas aninhadas, vistas inteligentes, fixação e pesquisa."],
+    "organization": [
+      "Organizar notas",
+      "Etiquetas, pastas aninhadas, vistas inteligentes, fixação e pesquisa."
+    ],
     "organization/tags": [
       "Etiquetas e pastas aninhadas",
       "Agrupe notas com etiquetas e aninhe-as para criar uma hierarquia de pastas."
@@ -96,13 +120,22 @@
       "Fixar, marcar como favorita, arquivar e enviar para o lixo",
       "Mantenha as notas importantes no topo e organize as restantes."
     ],
-    "organization/search": ["Pesquisar notas", "Encontre rapidamente notas pelos títulos e pelo conteúdo."],
+    "organization/search": [
+      "Pesquisar notas",
+      "Encontre rapidamente notas pelos títulos e pelo conteúdo."
+    ],
     "organization/note-options": [
       "Opções da nota",
       "Ações por nota: tipo, fixação, proteção, pré-visualização e outras."
     ],
-    "files": ["Ficheiros e anexos", "Anexe e gira ficheiros com cifragem de ponta a ponta."],
-    "files/uploading": ["Carregar e anexar ficheiros", "Anexe ficheiros a notas ou guarde-os na vista Ficheiros."],
+    "files": [
+      "Ficheiros e anexos",
+      "Anexe e gira ficheiros com cifragem de ponta a ponta."
+    ],
+    "files/uploading": [
+      "Carregar e anexar ficheiros",
+      "Anexe ficheiros a notas ou guarde-os na vista Ficheiros."
+    ],
     "files/encryption": [
       "Cifragem e limites dos ficheiros",
       "Os ficheiros são cifrados como as notas. Os limites dependem do servidor."
@@ -127,7 +160,10 @@
       "Utilização sem ligação à Internet",
       "Trabalhe sem ligação à Internet. A sincronização é retomada quando voltar a ligar-se."
     ],
-    "backups": ["Cópias de segurança e exportação", "Exporte e importe os seus dados para evitar perdas."],
+    "backups": [
+      "Cópias de segurança e exportação",
+      "Exporte e importe os seus dados para evitar perdas."
+    ],
     "backups/why-backups": [
       "Porque são importantes as cópias de segurança",
       "A recuperação é opcional. As cópias de segurança também protegem contra a perda de um dispositivo, a eliminação de dados e falhas na recuperação."
@@ -144,7 +180,10 @@
       "Restaurar a partir de uma cópia de segurança",
       "Restaure dados perdidos ou recupere uma nota eliminada."
     ],
-    "self-hosting": ["Alojamento próprio", "Gira o seu servidor, a sua gateway e a sua base de dados."],
+    "self-hosting": [
+      "Alojamento próprio",
+      "Gira o seu servidor, a sua gateway e a sua base de dados."
+    ],
     "self-hosting/overview": [
       "Visão geral do alojamento próprio",
       "Controle toda a infraestrutura, incluindo os metadados de sincronização."
@@ -161,7 +200,10 @@
       "Envio de e-mail",
       "Configure perfis protegidos de retransmissão para e-mails da conta, cópias de segurança e lembretes."
     ],
-    "self-hosting/updating": ["Atualizar o servidor", "Recompile e recrie os contentores para aplicar as alterações."],
+    "self-hosting/updating": [
+      "Atualizar o servidor",
+      "Recompile e recrie os contentores para aplicar as alterações."
+    ],
     "assistant": [
       "Assistente de IA",
       "Converse sobre as suas notas e execute ações. Pode funcionar inteiramente no dispositivo."
@@ -186,18 +228,30 @@
       "O assistente e a pesquisa de notas com IA",
       "A classificação local por relevância ajuda o assistente a responder e pode reordenar os resultados da pesquisa."
     ],
-    "assistant/privacy": ["Assistente e privacidade", "Com um modelo local, os dados permanecem no dispositivo."],
-    "collaboration": ["Colaboração", "Cofres partilhados, contactos e edição conjunta em tempo real."],
+    "assistant/privacy": [
+      "Assistente e privacidade",
+      "Com um modelo local, os dados permanecem no dispositivo."
+    ],
+    "collaboration": [
+      "Colaboração",
+      "Cofres partilhados, contactos e edição conjunta em tempo real."
+    ],
     "collaboration/vaults": [
       "Cofres partilhados",
       "Partilhe várias notas com outras pessoas usando cifragem de ponta a ponta."
     ],
-    "collaboration/contacts": ["Contactos e confiança", "Troque e verifique identidades antes de partilhar."],
+    "collaboration/contacts": [
+      "Contactos e confiança",
+      "Troque e verifique identidades antes de partilhar."
+    ],
     "collaboration/realtime": [
       "Colaboração em tempo real",
       "Edite notas em conjunto em tempo real. As alterações são transmitidas com cifragem de ponta a ponta."
     ],
-    "automation": ["Automatização (MCP)", "Permita que um agente de IA trabalhe com a sua conta através da ponte MCP."],
+    "automation": [
+      "Automatização (MCP)",
+      "Permita que um agente de IA trabalhe com a sua conta através da ponte MCP."
+    ],
     "automation/mcp-overview": [
       "A ponte MCP",
       "Um servidor Model Context Protocol que dá acesso à sua conta a agentes."
@@ -214,7 +268,10 @@
       "A API HTTP",
       "O servidor disponibiliza uma API HTTP documentada para sincronização, autenticação e automatização."
     ],
-    "shortcuts": ["Atalhos de teclado", "Trabalhe mais rapidamente com o teclado."],
+    "shortcuts": [
+      "Atalhos de teclado",
+      "Trabalhe mais rapidamente com o teclado."
+    ],
     "shortcuts/common": [
       "Atalhos habituais",
       "Atalhos frequentes. Consulte Preferências → Atalhos para ver a lista completa para o seu sistema."
@@ -235,7 +292,10 @@
       "Perda de acesso ao segundo fator",
       "Utilize a chave secreta ou de reserva que guardou, ou um segundo fator de e-mail configurado anteriormente."
     ],
-    "troubleshooting/reset": ["Apagar dados locais", "Um último recurso que elimina a base de dados no dispositivo."]
+    "troubleshooting/reset": [
+      "Apagar dados locais",
+      "Um último recurso que elimina a base de dados no dispositivo."
+    ]
   },
   "bodies": {
     "getting-started/welcome": [
@@ -443,6 +503,60 @@
     "troubleshooting/reset": [
       "Apagar os dados locais remove a base de dados cifrada do dispositivo. Se tiver uma conta sincronizada, pode recuperá-la iniciando sessão e transferindo novamente os dados do servidor. Os dados guardados sem conta ou ainda por sincronizar são eliminados definitivamente.",
       "Exporte sempre uma cópia de segurança antes de apagar dados locais e confirme que as alterações mais recentes foram sincronizadas."
+    ],
+    "editors/note-types": [
+      "A Nota Vermelha é o tipo predefinido. Use o menu de opções da nota para o alterar. Os editores antigos de Markdown, listas de verificação e código aparecem quando ativa Mostrar tipos de notas antigos em Preferências → Geral → Notas e editor.",
+      "Nota Vermelha",
+      "Um editor de blocos moderno com formatação, tabelas, listas de verificação e diagramas incorporados.",
+      "Texto formatado",
+      "Texto com formatação clássica, incluindo negrito, listas, ligações e imagens.",
+      "Markdown",
+      "Markdown simples com pré-visualização em tempo real.",
+      "Código",
+      "Código com realce de sintaxe e seleção de linguagem.",
+      "Texto simples",
+      "Sem formatação. É o tipo mais rápido e fácil de transferir entre aplicações.",
+      "Folha de cálculo",
+      "Uma grelha para dados tabulares e cálculos simples.",
+      "Lista de verificação / tarefas",
+      "Listas com itens que pode assinalar.",
+      "Defina o tipo que mais utiliza em Preferências → Geral → Notas e editor, para que as novas notas abram no editor certo."
+    ],
+    "editors/super": [
+      "O Super é o editor mais completo. O conteúdo é organizado em blocos, como parágrafos, títulos, listas, listas de verificação, tabelas, blocos de código e separadores. Escreva «/» para abrir o menu de blocos e inserir o tipo que pretende.",
+      "Comandos de barra para inserir e transformar blocos.",
+      "Formatação em linha, ligações e imagens ou ficheiros incorporados.",
+      "Secções recolhíveis, tabelas e listas de verificação no mesmo documento.",
+      "Blocos de diagramas Mermaid para criar fluxogramas e outros diagramas a partir de texto.",
+      "Para obter melhores resultados com diagramas Mermaid, utilize o Super. Os editores Markdown antigos também apresentam Mermaid na pré-visualização quando possível.",
+      "Índice",
+      "No editor Super, abra Rever → Índice. Inserir adiciona à nota um índice atualizado automaticamente. Navegar por títulos abre uma estrutura temporária sem inserir um bloco. Ambas as opções acompanham as alterações aos títulos. O grupo Listas do friso Inserir apresenta nomes curtos junto dos ícones.",
+      "No friso Início, as ações compactas seguem esta ordem: Anular, Refazer, Imprimir, Cortar, Copiar, Colar e Lista de verificação inteligente. Os menus da área de transferência e do histórico abrem nos respetivos ícones. O controlo de alterações com IA fica no extremo direito do friso.",
+      "Use Formatar para escolher a profundidade dos títulos no índice inserido (níveis 1–6), numerar as entradas ou ocultar o título. Se houver vários índices, escolha na lista o que pretende formatar. As definições são guardadas em cada índice e partilhadas com a nota. Os índices existentes conservam o aspeto original até serem alterados.",
+      "Esquema de página e predefinições",
+      "Abra Esquema → Tamanho da página → Tamanho de página personalizado para introduzir a largura e a altura em milímetros (10–2000 mm). Introduza as dimensões antes de escolher a orientação. A orientação horizontal troca-as na impressão e na exportação. No friso Esquema também pode definir margens, colunas, numeração de páginas, cabeçalhos e rodapés correntes e a estrutura em ecrã.",
+      "Defina os valores iniciais das opções de Esquema em Definições → Geral → Notas e editor → Esquema de página predefinido. São guardados neste navegador e aplicam-se às notas sem um esquema próprio. Para remover o esquema próprio de uma nota, escolha Esquema → Tamanho da página → Repor predefinições da nota. Repor as predefinições de fábrica do esquema restaura os valores deste navegador e conserva os esquemas guardados em cada nota.",
+      "A impressão no navegador e a exportação DOCX e ODT permitem várias colunas. A exportação PDF exige atualmente uma só coluna e apresenta um erro se o esquema tiver mais. As exportações paginadas aceitam margens em unidades físicas (mm, cm, in, pt, pc, px) ou a zero. Os cabeçalhos, rodapés e números de página aplicam-se às exportações paginadas. A impressão no navegador usa as opções de cabeçalho e rodapé do próprio navegador. A estrutura e os marcadores só afetam a vista do editor. O friso Esquema também permite mostrar números de linha à esquerda e um minimapa interativo à direita. Ambos estão inicialmente desativados, seguem as predefinições de esquema e ficam fora das exportações. A numeração segue as linhas visíveis e respeita as quebras de linha e as secções recolhidas."
+    ],
+    "editors/markdown": [
+      "Estão disponíveis vários editores Markdown, dos mais simples aos mais completos. Mostram uma pré-visualização em tempo real de títulos, ênfase, listas, ligações, imagens, tabelas e blocos de código delimitados.",
+      "Os blocos de código delimitados com a etiqueta mermaid aparecem como diagramas na pré-visualização, quando houver suporte."
+    ],
+    "editors/code": [
+      "O editor de código disponibiliza realce de sintaxe para várias linguagens. Escolha a linguagem nos controlos do editor. A escolha é guardada com a nota.",
+      "Use o editor de código para guardar excertos, ficheiros de configuração e comandos que queira ler e copiar com facilidade."
+    ],
+    "editors/spreadsheet": [
+      "O editor de folhas de cálculo transforma uma nota numa grelha de células para dados tabulares, orçamentos simples e registos. Os dados são cifrados como em qualquer outra nota.",
+      "Para inserir uma tabela numa nota mais longa, costuma ser mais prático usar um bloco de tabela do editor Super do que criar uma nota de folha de cálculo."
+    ],
+    "editors/mermaid": [
+      "O Mermaid permite descrever em texto fluxogramas, diagramas de sequência, gráficos de Gantt e outros diagramas. O editor Super tem um bloco Mermaid próprio. Os editores Markdown antigos apresentam os blocos de código com a etiqueta mermaid como diagramas na pré-visualização quando possível."
+    ],
+    "editors/checklists": [
+      "Use uma nota do tipo lista de verificação ou um bloco de lista de verificação numa nota Super para acompanhar tarefas. Assinale os itens à medida que os conclui. Dependendo do editor, pode agrupar ou ocultar os itens concluídos.",
+      "Numa nota Super, selecione um item para abrir o friso Lista de verificação. Organizar permite mover as tarefas concluídas para o fim da seleção, para o fim da secção do título atual ou para uma secção Tarefas concluídas. As definições das tarefas são conservadas e as subtarefas acompanham a tarefa de que dependem. As subtarefas concluídas podem ser movidas para o fim da sua própria lista. As caixas de seleção individuais continuam ativas porque o estado de conclusão não é partilhado.",
+      "Combine uma nota diária com blocos de lista de verificação para gerir tarefas numa agenda simples."
     ]
   }
 }
