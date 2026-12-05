@@ -13,6 +13,7 @@ import {
 } from '@standardnotes/snjs'
 import { NativeFeatureIdentifier } from '@standardnotes/features'
 import { WebApplication } from '@/Application/WebApplication'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { CustomThemesState } from './CustomThemes/CustomTheme'
 
 const mockPremiumActivate = jest.fn()
@@ -121,6 +122,11 @@ describe('BaseThemePalette', () => {
   let container: HTMLElement
   let root: Root
   let themes: FakeTheme[]
+
+  beforeAll(async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+  })
 
   beforeEach(() => {
     themes = [

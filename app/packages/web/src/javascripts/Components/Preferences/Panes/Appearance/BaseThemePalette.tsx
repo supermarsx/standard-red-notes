@@ -9,6 +9,7 @@ import { NativeFeatureIdentifier } from '@standardnotes/features'
 import { GetAllThemesUseCase } from '@standardnotes/ui-services'
 import { classNames } from '@standardnotes/utils'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { WebApplication } from '@/Application/WebApplication'
 import { usePremiumModal } from '@/Hooks/usePremiumModal'
 import { sortThemes } from '@/Utils/SortThemes'
@@ -22,6 +23,7 @@ type Props = {
 }
 
 const BaseThemePalette: FunctionComponent<Props> = ({ application, loadThemes }) => {
+  const { t } = useTranslation('settings')
   const premiumModal = usePremiumModal()
   const [themes, setThemes] = useState<UIFeature<ThemeFeatureDescription>[]>([])
 
@@ -69,13 +71,13 @@ const BaseThemePalette: FunctionComponent<Props> = ({ application, loadThemes })
       const isThirdPartyTheme = application.features.isThirdPartyFeature(theme.featureIdentifier)
       const entitled = application.features.getFeatureStatus(theme.uniqueIdentifier) === FeatureStatus.Entitled
       if (!entitled && !isThirdPartyTheme) {
-        premiumModal.activate(`${theme.displayName} theme`)
+        premiumModal.activate(t('appearanceNamedTheme', { name: theme.displayName }))
         return
       }
 
       void selectBuiltInTheme(application, theme)
     },
-    [application, premiumModal],
+    [application, premiumModal, t],
   )
 
   const paletteButtonClasses = (active: boolean) =>
@@ -86,13 +88,13 @@ const BaseThemePalette: FunctionComponent<Props> = ({ application, loadThemes })
     )
 
   return (
-    <section className="mt-4" aria-label="Base theme settings">
-      <Subtitle>Base theme</Subtitle>
-      <Text>Choose your account's base theme. It syncs across devices and remains available offline.</Text>
+    <section className="mt-4" aria-label={t('appearanceBaseTheme')}>
+      <Subtitle>{t('appearanceBaseTheme')}</Subtitle>
+      <Text>{t('appearanceBaseThemeHelp')}</Text>
       <div
-        className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3"
+        className="mt-3 grid grid-cols-1 gap-2 @min-[34rem]/settings-pane:grid-cols-2 @min-[50rem]/settings-pane:grid-cols-3"
         role="radiogroup"
-        aria-label="Base theme"
+        aria-label={t('appearanceBaseTheme')}
       >
         <button
           type="button"
@@ -109,9 +111,9 @@ const BaseThemePalette: FunctionComponent<Props> = ({ application, loadThemes })
           />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold">Standard Red</span>
-            <span className="text-passive-0 block text-xs">Built-in dark base</span>
+            <span className="text-passive-0 block text-xs">{t('appearanceBuiltInDarkBase')}</span>
           </span>
-          {standardRedActive && <span className="text-info text-xs font-bold">Active</span>}
+          {standardRedActive && <span className="text-info text-xs font-bold">{t('customThemeActive')}</span>}
         </button>
 
         {themes.map((theme) => {
@@ -135,10 +137,14 @@ const BaseThemePalette: FunctionComponent<Props> = ({ application, loadThemes })
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold">{theme.displayName}</span>
                 <span className="text-passive-0 block text-xs">
-                  {application.features.isThirdPartyFeature(theme.featureIdentifier) ? 'Installed theme' : 'Built in'}
+                  {t(
+                    application.features.isThirdPartyFeature(theme.featureIdentifier)
+                      ? 'appearanceInstalledTheme'
+                      : 'appearanceBuiltInTheme',
+                  )}
                 </span>
               </span>
-              {active && <span className="text-info text-xs font-bold">Active</span>}
+              {active && <span className="text-info text-xs font-bold">{t('customThemeActive')}</span>}
             </button>
           )
         })}

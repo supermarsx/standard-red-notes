@@ -30,8 +30,10 @@ import assistantConnectionModel from './assistantConnectionModel'
 import customThemeSettings from './customThemeSettings'
 import { assistantVoiceDetails } from './assistantVoiceDetails'
 import assistantVoiceSearchActions from './assistantVoiceSearchActions'
+import interfaceAppearanceDetails from './interfaceAppearanceDetails'
 
 const settings = {
+  ...interfaceAppearanceDetails,
   ...customThemeSettings,
   ...assistantConnectionModel,
   ...assistantVoiceDetails,

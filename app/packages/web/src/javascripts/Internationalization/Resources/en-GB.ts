@@ -109,6 +109,7 @@ const enGB: typeof en = {
   },
   settings: {
     ...en.settings,
+    appearanceColorScheme: 'Colour scheme',
     assistantActionOrganizeChecklist: 'Organise checklist',
     assistantActionCategorizeTasks: 'Categorise items',
     assistantPromptSummarize: 'Summarise the following text concisely.',

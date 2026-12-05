@@ -4,6 +4,7 @@
 
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 const mockApplication = {}
 const mockSelectColorSchemeMode = jest.fn()
@@ -55,6 +56,11 @@ import ColorSchemeModeControl from './ColorSchemeModeControl'
 describe('ColorSchemeModeControl', () => {
   let container: HTMLElement
   let root: Root
+
+  beforeAll(async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+  })
 
   beforeEach(() => {
     container = document.createElement('div')

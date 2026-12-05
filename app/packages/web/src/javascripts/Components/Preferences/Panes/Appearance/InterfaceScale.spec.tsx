@@ -4,6 +4,7 @@ import { createRoot, Root } from 'react-dom/client'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import InterfaceScale from './InterfaceScale'
 import { normalizeUiScale, UI_SCALE_KEY, useUiScale } from '@/View/uiScale'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 let element: HTMLElement, root: Root, value: number
@@ -28,6 +29,11 @@ function Screen() {
     </ApplicationProvider>
   )
 }
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
+
 beforeEach(() => {
   ;(app as unknown as { setPreference: jest.Mock }).setPreference.mockImplementation(
     async (_key: unknown, next: number) => {
@@ -79,4 +85,21 @@ it('previews slider input immediately and persists at the end of the gesture', a
   expect(save).toHaveBeenCalledWith(UI_SCALE_KEY, 90)
   expect(normalizeUiScale(500)).toBe(150)
   expect(normalizeUiScale(Number.NaN)).toBe(100)
+})
+
+it('formats the preview and accessible value in the selected locale without resaving the scale', async () => {
+  value = 125
+  await act(() => root.render(<Screen />))
+  const setPreference = (app as unknown as { setPreference: jest.Mock }).setPreference
+  setPreference.mockClear()
+  await act(() => changeLanguage('fr'))
+  try {
+    const input = element.querySelector<HTMLInputElement>('input[type="range"]')!
+    expect(input.getAttribute('aria-label')).toBe('Échelle de l’interface')
+    expect(input.getAttribute('aria-valuetext')).toBe(new Intl.NumberFormat('fr', { style: 'percent' }).format(1.25))
+    expect(input.value).toBe('125')
+    expect(setPreference).not.toHaveBeenCalled()
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
 })

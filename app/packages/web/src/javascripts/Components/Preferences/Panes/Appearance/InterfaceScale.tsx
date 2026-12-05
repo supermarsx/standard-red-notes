@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ApplicationEvent } from '@standardnotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { applyUiScale, normalizeUiScale, UI_SCALE_KEY } from '@/View/uiScale'
@@ -8,11 +9,15 @@ import { Title, Text } from '../../PreferencesComponents/Content'
 
 export default function InterfaceScale() {
   const application = useApplication()
+  const { t, i18n } = useTranslation('settings')
   const [value, setValue] = useState(() => normalizeUiScale(application.getPreference(UI_SCALE_KEY, 100)))
   const latest = useRef(value),
     saved = useRef(value)
   const [error, setError] = useState(false)
   const id = useId()
+  const percent = new Intl.NumberFormat(i18n.resolvedLanguage, { style: 'percent' })
+  const defaultScale = percent.format(1)
+  const currentScale = percent.format(value / 100)
   useEffect(
     () =>
       application.addEventObserver(async () => {
@@ -46,23 +51,21 @@ export default function InterfaceScale() {
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Interface scale</Title>
-        <Text>
-          Resize menus, tabs, dialogs and interface spacing. At 100%, the app follows your browser’s normal text size.
-        </Text>
+        <Title>{t('appearanceInterfaceScale')}</Title>
+        <Text>{t('appearanceScaleHelp', { scale: defaultScale })}</Text>
         <div className="mt-3 flex max-w-full min-w-0 flex-col gap-3" data-interface-scale-controls="">
           <label htmlFor={id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 text-sm">
-            UI scale{' '}
+            {t('appearanceInterfaceScale')}
             <output htmlFor={id} className="font-semibold tabular-nums">
-              {value}%
+              {currentScale}
             </output>
           </label>
           <input
             id={id}
             type="range"
             className="block w-full max-w-full min-w-0"
-            aria-label="Interface scale"
-            aria-valuetext={`${value}%`}
+            aria-label={t('appearanceInterfaceScale')}
+            aria-valuetext={currentScale}
             min={75}
             max={150}
             step={5}
@@ -84,7 +87,7 @@ export default function InterfaceScale() {
                   save()
                 }}
               >
-                {scale}%
+                {percent.format(scale / 100)}
               </button>
             ))}
           </div>
@@ -96,12 +99,12 @@ export default function InterfaceScale() {
               save()
             }}
           >
-            Reset to 100%
+            {t('appearanceScaleReset', { scale: defaultScale })}
           </button>
         </div>
         {error && (
           <p role="alert" className="text-danger mt-2 text-sm">
-            The scale is previewed, but could not be saved. Try again.
+            {t('appearanceScaleSaveFailed')}
           </p>
         )}
       </PreferencesSegment>
