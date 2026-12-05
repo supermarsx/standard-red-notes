@@ -48,6 +48,7 @@ import {
   documentStateOf,
 } from '../SuperEditor/Collaboration/CollaborativeDocumentRegistry'
 import { COLLABORATION_ACTIVITY_PULSE_MS } from './useCollaborationActivity'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -60,14 +61,14 @@ let removeDocument: (() => void) | undefined
 let document: Y.Doc | undefined
 
 const renderCluster = async (
-  status: NoteStatus | undefined = { type: 'saved', message: 'All changes saved' },
+  status: NoteStatus | null = { type: 'saved', message: 'All changes saved' },
   syncTakingTooLong = false,
 ): Promise<void> => {
   await act(async () => {
     root.render(
       createElement(NoteStatusCluster, {
         note,
-        status,
+        status: status ?? undefined,
         syncTakingTooLong,
         updateSavingIndicator: true,
       }),
@@ -118,6 +119,28 @@ const establishDocument = () => {
   CollaborationStatusRegistry.setStatus(ROOM, { kind: 'active' })
   return liveDocument
 }
+
+it('updates the visible sync status and its accessible label when the language changes', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  establishDocument()
+  await renderCluster(null, true)
+  const statusButton = Array.from(container.querySelectorAll('button')).find((button) =>
+    button.textContent?.includes('Note sync status'),
+  )
+  expect(statusButton).toBeDefined()
+  await act(() => statusButton?.click())
+  try {
+    await act(() => changeLanguage('pt-PT'))
+    expect(statusButton?.textContent).toBe('Estado de sincronização da nota')
+    expect(container.textContent).toContain('A sincronização está a demorar demasiado')
+    await act(() => changeLanguage('de'))
+    expect(statusButton?.textContent).toBe('Synchronisierungsstatus der Notiz')
+    expect(container.textContent).toContain('Die Synchronisierung dauert zu lange')
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
 
 it('pulses actual local and remote changes, including deletion, without spinning for save acknowledgements', async () => {
   jest.useFakeTimers()

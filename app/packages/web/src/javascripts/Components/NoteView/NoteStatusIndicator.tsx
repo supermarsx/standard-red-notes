@@ -32,7 +32,7 @@ const IndicatorWithTooltip = ({
   children,
   animateIcon = false,
   activity,
-  label = 'Note sync status',
+  label,
 }: {
   className: string
   onClick: () => void
@@ -44,6 +44,7 @@ const IndicatorWithTooltip = ({
   activity?: boolean
   label?: string
 }) => {
+  const { t } = useTranslation('editor')
   const buttonRef = useRef<HTMLButtonElement>(null)
 
   return (
@@ -67,10 +68,10 @@ const IndicatorWithTooltip = ({
         ) : (
           <Icon type={icon} size="small" />
         )}
-        <VisuallyHidden>{label}</VisuallyHidden>
+        <VisuallyHidden>{label ?? t('noteSyncStatus')}</VisuallyHidden>
       </button>
       <Popover
-        title="Note sync status"
+        title={t('noteSyncStatus')}
         open={isTooltipVisible}
         togglePopover={() => setIsTooltipVisible((visible) => !visible)}
         className="px-3 py-2"
@@ -104,7 +105,8 @@ const NoteStatusIndicator = ({
   controller,
 }: Props) => {
   const application = useApplication()
-  const { t } = useTranslation('editor')
+  const { t, i18n } = useTranslation(['editor', 'settings'])
+  const locale = i18n.resolvedLanguage
   const collaboration = useCollaborationStatus(note.uuid)
   const collaborationActive = collaboration?.status.kind === 'active'
   const collaborationActivity = useCollaborationActivity(note.uuid, collaborationActive)
@@ -164,7 +166,7 @@ const NoteStatusIndicator = ({
       >
         <div className="text-sm font-bold">{t(key)}</div>
         {key === 'saveReceiptSynced' && current.lastSyncEnd && (
-          <div className="mt-1 text-xs">{current.lastSyncEnd.toLocaleString()}</div>
+          <div className="mt-1 text-xs">{current.lastSyncEnd.toLocaleString(locale)}</div>
         )}
         {isFailure && status?.description && <div className="mt-1 text-xs">{status.description}</div>}
         {retryFailed && (
@@ -230,7 +232,7 @@ const NoteStatusIndicator = ({
             {status.description && <div className="mt-0.5">{status.description}</div>}
           </>
         ) : (
-          <div className="text-warning text-sm font-bold">Sync taking too long</div>
+          <div className="text-warning text-sm font-bold">{t('noteSyncTakingTooLong')}</div>
         )}
       </IndicatorWithTooltip>
     )
@@ -246,9 +248,9 @@ const NoteStatusIndicator = ({
         isTooltipVisible={isTooltipVisible}
         setIsTooltipVisible={setIsTooltipVisible}
       >
-        <div className="text-sm font-bold">{status?.message ?? 'Live collaboration'}</div>
+        <div className="text-sm font-bold">{status?.message ?? t('noteSyncLiveCollaboration')}</div>
         {status?.description && <div className="mt-0.5">{status.description}</div>}
-        <div className="mt-0.5">The dot pulses when the shared note changes.</div>
+        <div className="mt-0.5">{t('noteSyncActivityDescription')}</div>
       </IndicatorWithTooltip>
     )
   }
@@ -270,7 +272,9 @@ const NoteStatusIndicator = ({
         <div className="text-sm font-bold">{status.message}</div>
         {status.description && <div className="mt-0.5">{status.description}</div>}
         {status.type === 'waiting' && note.lastSyncEnd && (
-          <div className="mt-0.5">Last synced {getRelativeTimeString(note.lastSyncEnd)}</div>
+          <div className="mt-0.5">
+            {t('noteSyncLastSynced', { time: getRelativeTimeString(note.lastSyncEnd, locale) })}
+          </div>
         )}
         {status.type === 'waiting' ? (
           <Button
@@ -281,11 +285,11 @@ const NoteStatusIndicator = ({
               toggleTooltip()
             }}
           >
-            Sync now
+            {t('settings:syncNowButton')}
           </Button>
         ) : (
           <Button small className="mt-1" onClick={toggleShowPreference}>
-            Disable status updates
+            {t('noteSyncDisableStatusUpdates')}
           </Button>
         )}
       </IndicatorWithTooltip>
@@ -300,9 +304,9 @@ const NoteStatusIndicator = ({
       isTooltipVisible={isTooltipVisible}
       setIsTooltipVisible={setIsTooltipVisible}
     >
-      <div className="text-sm font-bold">Note status updates are disabled</div>
+      <div className="text-sm font-bold">{t('noteSyncStatusUpdatesDisabled')}</div>
       <Button small className="mt-1" onClick={toggleShowPreference}>
-        Enable status updates
+        {t('noteSyncEnableStatusUpdates')}
       </Button>
     </IndicatorWithTooltip>
   )
