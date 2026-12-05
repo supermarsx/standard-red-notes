@@ -149,6 +149,9 @@ it('preserves displayed Mermaid source when switching between translated guides'
     ['uk', 'Діаграми Mermaid'],
     ['tr', 'Mermaid ile diyagramlar'],
     ['ar', 'المخططات باستخدام Mermaid'],
+    ['zh-CN', '使用 Mermaid 绘制图表'],
+    ['ja', 'Mermaid で図を作成する'],
+    ['ko', 'Mermaid로 다이어그램 만들기'],
   ]) {
     await act(async () => changeLanguage(locale))
     expect(heading('article > h2')).toBe(title)
@@ -168,6 +171,9 @@ it.each([
   ['uk', 'Вітаємо в Standard Red Notes', 'наскрізним шифруванням'],
   ['tr', 'Standard Red Notes’a hoş geldiniz', 'uçtan uca şifrelemeye'],
   ['ar', 'مرحبًا بك في Standard Red Notes', 'التشفير من طرف إلى طرف'],
+  ['zh-CN', '欢迎使用 Standard Red Notes', '端到端加密'],
+  ['ja', 'Standard Red Notes へようこそ', 'エンドツーエンド暗号化'],
+  ['ko', 'Standard Red Notes에 오신 것을 환영합니다', '종단 간 암호화'],
 ])('updates the open Getting Started guide in %s', async (locale, title, passage) => {
   await clickButton(host, 'Welcome to Standard Red Notes')
   await act(async () => changeLanguage(locale))
@@ -188,20 +194,7 @@ it.each([
 
 const localizedCodes = SUPPORTED_LOCALE_CODES.filter((language) => !language.startsWith('en'))
 const metadataIds = DOC_CATEGORIES.flatMap((category) => [category.id, ...category.pages.map((page) => page.id)])
-const fullyTranslatedBodyLocales = new Set([
-  'pt-PT',
-  'pt-BR',
-  'es',
-  'fr',
-  'de',
-  'it',
-  'nl',
-  'pl',
-  'ru',
-  'uk',
-  'tr',
-  'ar',
-])
+const pages = DOC_CATEGORIES.flatMap((category) => category.pages)
 
 function translatableStrings(block: DocBlock): number {
   switch (block.type) {
@@ -219,7 +212,7 @@ function translatableStrings(block: DocBlock): number {
   }
 }
 
-it.each(localizedCodes)('keeps the translated %s navigation aligned with the canonical documentation', async (code) => {
+it.each(localizedCodes)('keeps the translated %s navigation and articles aligned with the source', async (code) => {
   const { default: catalog } = await import(`./translations/${code}.json`)
   expect(Object.keys(catalog.metadata).sort()).toEqual([...metadataIds].sort())
   for (const row of Object.values(catalog.metadata) as string[][]) {
@@ -227,15 +220,9 @@ it.each(localizedCodes)('keeps the translated %s navigation aligned with the can
     expect(row.every((value) => value.trim().length > 0)).toBe(true)
   }
   const bodies: Record<string, string[]> = catalog.bodies ?? {}
-  if (fullyTranslatedBodyLocales.has(code)) {
-    const expectedBodies = DOC_CATEGORIES.flatMap((category) => category.pages.map((page) => page.id))
-    expect(Object.keys(bodies).sort()).toEqual(expectedBodies.sort())
-  }
-  for (const [id, strings] of Object.entries(bodies)) {
-    const page = DOC_CATEGORIES.flatMap((category) => category.pages).find((page) => page.id === id)
-    if (!page) {
-      throw new Error(`Unknown documentation page ${id}`)
-    }
+  expect(Object.keys(bodies).sort()).toEqual(pages.map((page) => page.id).sort())
+  for (const page of pages) {
+    const strings = bodies[page.id]
     expect(strings).toHaveLength(page.blocks.reduce((count, block) => count + translatableStrings(block), 0))
     expect(strings.every((value) => value.trim().length > 0)).toBe(true)
   }
