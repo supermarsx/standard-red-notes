@@ -3,7 +3,7 @@ const path = require('node:path')
 const ts = require('typescript')
 
 const sourceRoot = path.resolve(__dirname, '../src/javascripts')
-const target = path.resolve(process.argv[2] ?? path.join(sourceRoot, 'Components'))
+const target = path.resolve(process.argv[2] ?? sourceRoot)
 const labelAttributes = new Set([
   'alt',
   'aria-description',
@@ -17,6 +17,8 @@ const labelAttributes = new Set([
   'tooltip',
   'tooltipText',
 ])
+const dialogAttributes = new Set(['cancelButtonText', 'confirmButtonText', 'message', 'text', 'title'])
+const objectCopyCalls = new Set(['addToast', 'alertDialog', 'confirmDialog'])
 
 function inspect(file) {
   const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true)
@@ -43,9 +45,29 @@ function inspect(file) {
       inspectExpression(expression.whenFalse, kind)
     } else if (
       ts.isBinaryExpression(expression) &&
-      expression.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
+      [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken].includes(
+        expression.operatorToken.kind,
+      )
     ) {
       inspectExpression(expression.right, kind)
+    }
+  }
+
+  function inspectCall(node) {
+    const call = node.expression.getText(source)
+    const argument = node.arguments[0]
+    if (!argument) {
+      return
+    }
+
+    if (objectCopyCalls.has(call) && ts.isObjectLiteralExpression(argument)) {
+      for (const property of argument.properties) {
+        if (ts.isPropertyAssignment(property) && dialogAttributes.has(property.name.getText(source))) {
+          inspectExpression(property.initializer, call + '.' + property.name.getText(source))
+        }
+      }
+    } else if (call === 'window.alert' || call === 'window.confirm' || call === 'window.prompt') {
+      inspectExpression(argument, call)
     }
   }
 
@@ -63,6 +85,8 @@ function inspect(file) {
       }
     } else if (ts.isJsxExpression(node) && !ts.isJsxAttribute(node.parent) && node.expression) {
       inspectExpression(node.expression, 'text')
+    } else if (ts.isCallExpression(node)) {
+      inspectCall(node)
     }
     ts.forEachChild(node, visit)
   }
@@ -77,7 +101,7 @@ function walk(entry) {
   if (fs.statSync(entry).isDirectory()) {
     return fs.readdirSync(entry).flatMap((name) => walk(path.join(entry, name)))
   }
-  if (entry.endsWith('.tsx') && !/\.(?:spec|test|stories)\.tsx$/.test(entry)) {
+  if (/\.tsx?$/.test(entry) && !/\.(?:spec|test|stories|d)\.tsx?$/.test(entry)) {
     const result = inspect(entry)
     return result ? [result] : []
   }
