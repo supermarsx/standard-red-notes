@@ -1,7 +1,13 @@
 import { createLogger, format, transports } from 'winston'
 import { Writable } from 'stream'
 
-import { createSafeLogFormat, redactLogValue, safeErrorLogMetadata, sanitizeUrlForSafeLog } from './SafeLog'
+import {
+  createSafeLogFormat,
+  redactLogValue,
+  safeErrorLogMetadata,
+  safeRequestLogMetadata,
+  sanitizeUrlForSafeLog,
+} from './SafeLog'
 
 describe('SafeLog', () => {
   const sentinels = [
@@ -139,6 +145,72 @@ describe('SafeLog', () => {
     expect(redactLogValue({ sessionUuid: 'session-uuid-sentinel', userId: 'user-123' })).toEqual({
       sessionUuid: '[REDACTED]',
       userId: 'user-123',
+    })
+  })
+
+  it('pins the request allowlist and removes credentials from relative URLs', () => {
+    expect(
+      safeRequestLogMetadata({
+        method: 'post',
+        url: '/v1/items?cursor=secret-cursor',
+        userId: 'user_123',
+      }),
+    ).toEqual({ method: 'POST', url: '/v1/items [query-parameter-count=1]', userId: 'user_123' })
+
+    expect(safeRequestLogMetadata({ method: 'bad verb', userId: 'person@example.test' })).toEqual({
+      method: undefined,
+      url: '[unavailable-url]',
+      userId: undefined,
+    })
+  })
+
+  it.each(['file:///tmp/private', 'http://[ incomplete'])('omits unsupported or invalid URLs (%s)', (url) => {
+    expect(sanitizeUrlForSafeLog(url)).toBe('[unparseable-url]')
+  })
+
+  it('keeps bounded, serializable log details for long strings, deep objects, and non-JSON values', () => {
+    expect(
+      redactLogValue({
+        message: 'x'.repeat(300),
+        sequence: 42n,
+        label: Symbol('private-label'),
+        callback: () => 'private-result',
+        nested: { first: { second: { third: { value: 'too-deep' } } } },
+      }),
+    ).toEqual({
+      message: `${'x'.repeat(256)}[Truncated]`,
+      sequence: '42',
+      label: '[Symbol]',
+      callback: '[Function]',
+      nested: { first: { second: { third: '[Truncated]' } } },
+    })
+  })
+
+  it('preserves inspectable fields when a separate property cannot be inspected', () => {
+    const accessor = jest.fn(() => 'hidden-value')
+    const details = Object.defineProperty({ requestId: 'request-1', opaque: '', method: 'GET' }, 'computed', {
+      get: accessor,
+    })
+    const opaqueProperty = new Proxy(details, {
+      getOwnPropertyDescriptor: (target, key) => {
+        if (key === 'opaque' || key === 'method') {
+          throw new Error('inaccessible property')
+        }
+        return Reflect.getOwnPropertyDescriptor(target, key)
+      },
+    })
+
+    expect(redactLogValue(opaqueProperty)).toEqual({
+      computed: '[Accessor]',
+      method: '[Uninspectable]',
+      opaque: '[Uninspectable]',
+      requestId: 'request-1',
+    })
+    expect(accessor).not.toHaveBeenCalled()
+    expect(safeRequestLogMetadata(opaqueProperty)).toEqual({
+      method: undefined,
+      url: '[unavailable-url]',
+      userId: undefined,
     })
   })
 
