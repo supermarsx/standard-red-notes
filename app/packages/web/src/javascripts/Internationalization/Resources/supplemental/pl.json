@@ -1768,6 +1768,18 @@
     "technicalDetailLabel": "Szczegóły techniczne"
   },
   "settings": {
+    "recentNotesUntitled": "Notatka bez tytułu",
+    "recentNotesUnavailable": "Notatka niedostępna",
+    "recentNotesClear": "Wyczyść historię",
+    "recentNotesDescription": "Najnowsze otwarte notatki znajdują się na górze. Wybierz notatkę, aby ją otworzyć. Konto przechowuje tylko najnowsze wpisy do ustalonego limitu historii.",
+    "recentNotesRecord": "Rejestruj ostatnio otwarte notatki",
+    "recentNotesRecordHelp": "Wyłączenie rejestrowania zachowuje dotychczasową historię. Aby ją usunąć, wybierz Wyczyść historię.",
+    "recentNotesLimit": "Limit historii ostatnio otwartych notatek",
+    "recentNotesLimitValue": "Limit: {{limit, number}}",
+    "recentNotesHistoryCount": "Historia ({{total, number}})",
+    "recentNotesHistory": "Historia",
+    "recentNotesEmpty": "Tutaj pojawią się otwarte przez Ciebie notatki.",
+    "recentNotesRecordingOff": "Rejestrowanie jest wyłączone. Włącz je, aby zachowywać ostatnio otwarte notatki.",
     "adminDiagCheckTitleNegotiation": "Aktywne gniazdo tej karty",
     "adminDiagCheckDescriptionNegotiation": "Nie wysyła nowych żądań. Pokazuje stan gniazda działającego w czasie rzeczywistym i uzgodnione operacje.",
     "adminDiagCheckTitleCapabilities": "Opis funkcji",

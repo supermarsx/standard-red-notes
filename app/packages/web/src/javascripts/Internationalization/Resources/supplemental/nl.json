@@ -1736,6 +1736,18 @@
     "technicalDetailLabel": "Technische details"
   },
   "settings": {
+    "recentNotesUntitled": "Naamloze notitie",
+    "recentNotesUnavailable": "Notitie niet beschikbaar",
+    "recentNotesClear": "Geschiedenis wissen",
+    "recentNotesDescription": "De laatst geopende notities staan bovenaan. Selecteer een notitie om die te openen. Je account bewaart alleen de recentste items tot aan de ingestelde limiet.",
+    "recentNotesRecord": "Laatst geopende notities bijhouden",
+    "recentNotesRecordHelp": "Als je bijhouden uitschakelt, blijft de bestaande geschiedenis bewaard. Selecteer Geschiedenis wissen om die te verwijderen.",
+    "recentNotesLimit": "Limiet voor de geschiedenis van recente notities",
+    "recentNotesLimitValue": "{{limit, number}} notities",
+    "recentNotesHistoryCount": "Geschiedenis ({{total, number}})",
+    "recentNotesHistory": "Geschiedenis",
+    "recentNotesEmpty": "Notities die je opent, verschijnen hier.",
+    "recentNotesRecordingOff": "Bijhouden is uitgeschakeld. Schakel het in om de laatst geopende notities op te slaan.",
     "adminDiagCheckTitleNegotiation": "Actieve socket van dit tabblad",
     "adminDiagCheckDescriptionNegotiation": "Verstuurt geen nieuwe verzoeken. Toont of de realtime-socket van dit tabblad is verbonden en welke bewerkingen zijn onderhandeld.",
     "adminDiagCheckTitleCapabilities": "Functiebeschrijving",

@@ -1752,6 +1752,18 @@
     "technicalDetailLabel": "Detalles Técnicos"
   },
   "settings": {
+    "recentNotesUntitled": "Nota sin título",
+    "recentNotesUnavailable": "Nota no disponible",
+    "recentNotesClear": "Borrar historial",
+    "recentNotesDescription": "Las notas que abriste más recientemente aparecen primero. Selecciona una nota para abrirla. Tu cuenta conserva solo las entradas más recientes hasta el límite del historial.",
+    "recentNotesRecord": "Registrar notas abiertas recientemente",
+    "recentNotesRecordHelp": "Desactivar el registro conserva el historial existente. Para eliminarlo, selecciona Borrar historial.",
+    "recentNotesLimit": "Límite del historial de notas recientes",
+    "recentNotesLimitValue": "{{limit, number}} notas",
+    "recentNotesHistoryCount": "Historial ({{total, number}})",
+    "recentNotesHistory": "Historial",
+    "recentNotesEmpty": "Aquí aparecerán las notas que abras.",
+    "recentNotesRecordingOff": "El registro está desactivado. Actívalo para guardar las notas abiertas recientemente.",
     "adminDiagCheckTitleNegotiation": "Socket activo de esta pestaña",
     "adminDiagCheckDescriptionNegotiation": "No envía nuevas solicitudes. Muestra si el socket en tiempo real de esta pestaña está conectado y qué operaciones ha negociado.",
     "adminDiagCheckTitleCapabilities": "Descriptor de capacidades",

@@ -1736,6 +1736,18 @@
     "technicalDetailLabel": "Teknik ayrıntılar"
   },
   "settings": {
+    "recentNotesUntitled": "Başlıksız not",
+    "recentNotesUnavailable": "Not kullanılamıyor",
+    "recentNotesClear": "Geçmişi temizle",
+    "recentNotesDescription": "En son açtığınız notlar önce gösterilir. Bir notu açmak için seçin. Hesabınız yalnızca geçmiş sınırının izin verdiği en yeni kayıtları saklar.",
+    "recentNotesRecord": "Son açılan notları kaydet",
+    "recentNotesRecordHelp": "Kaydı kapatmak mevcut geçmişi korur. Geçmişi silmek için Geçmişi temizle’yi seçin.",
+    "recentNotesLimit": "Son notlar geçmişi sınırı",
+    "recentNotesLimitValue": "{{limit, number}} not",
+    "recentNotesHistoryCount": "Geçmiş ({{total, number}})",
+    "recentNotesHistory": "Geçmiş",
+    "recentNotesEmpty": "Açtığınız notlar burada görünür.",
+    "recentNotesRecordingOff": "Kayıt kapalı. Son açılan notları kaydetmek için kaydı açın.",
     "adminDiagCheckTitleNegotiation": "Bu sekmenin etkin soketi",
     "adminDiagCheckDescriptionNegotiation": "Yeni istek göndermez. Sekmenin gerçek zamanlı soketinin durumunu ve üzerinde anlaşılan işlemleri gösterir.",
     "adminDiagCheckTitleCapabilities": "Yetenek tanımlayıcısı",

@@ -175,6 +175,20 @@ describe('i18n foundation', () => {
     expect(instance.t('common:save')).not.toBe(en.common.save)
   })
 
+  it('distinguishes Russian registration, session, and destructive data actions', async () => {
+    const instance = await createInstance()
+    await loadLocaleTranslations(instance, 'ru')
+    await instance.changeLanguage('ru')
+
+    expect(instance.t('auth:createAccountAndSignIn')).toBe('Создать учётную запись и войти')
+    expect(instance.t('auth:signOutWorkspace')).toBe('Выйти из рабочего пространства')
+    expect(instance.t('auth:signOutAllWorkspaces')).toBe('Выйти из всех рабочих пространств')
+    expect(instance.t('auth:deleteMyAccountForGood')).toBe('Удалить мою учётную запись навсегда')
+    expect(instance.t('auth:noMergeWarning')).toContain('безвозвратно удалены')
+    expect(instance.t('auth:ignoreWarning')).toBe('Проигнорировать предупреждение')
+    expect(instance.t('auth:mergeLocalData', { count: 48 })).toContain('48')
+  })
+
   it('resolves real translations in a sample of other locales', async () => {
     const instance = await createInstance()
 

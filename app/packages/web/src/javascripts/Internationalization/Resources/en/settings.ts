@@ -39,6 +39,7 @@ import { shortcutSettingsDetails } from './shortcutSettingsDetails'
 import appPasswordSettings from './appPasswordSettings'
 import totpSettings from './totpSettings'
 import inviteSettings from './inviteSettings'
+import recentNotesSettings from './recentNotesSettings'
 import { noteReminderDetails } from './noteReminderDetails'
 import { reminderListDetails } from './reminderListDetails'
 import { deviceStorageDetails } from './deviceStorageDetails'
@@ -49,6 +50,7 @@ const settings = {
   ...appPasswordSettings,
   ...totpSettings,
   ...inviteSettings,
+  ...recentNotesSettings,
   ...noteReminderDetails,
   ...reminderListDetails,
   ...deviceStorageDetails,

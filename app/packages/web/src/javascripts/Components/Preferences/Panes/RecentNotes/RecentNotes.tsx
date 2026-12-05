@@ -1,5 +1,6 @@
-import { FunctionComponent, useCallback } from 'react'
+import { FunctionComponent, useCallback, useMemo } from 'react'
 import { observer } from 'mobx-react-lite'
+import { useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -19,36 +20,43 @@ type Props = {
  * Renders an opened-at timestamp as a short relative string ("just now", "5m ago",
  * "3h ago", "2d ago"), falling back to a localized date for older entries.
  */
-const formatRelativeTime = (openedAt: number): string => {
-  const deltaMs = Date.now() - openedAt
-  if (deltaMs < 0) {
-    return 'just now'
+const formatRelativeTime = (
+  openedAt: number,
+  now: number,
+  relativeFormat: Intl.RelativeTimeFormat,
+  dateFormat: Intl.DateTimeFormat,
+): string => {
+  const date = new Date(openedAt)
+  if (Number.isNaN(date.getTime())) {
+    return '—'
   }
-  const seconds = Math.floor(deltaMs / 1000)
-  if (seconds < 45) {
-    return 'just now'
-  }
+  const seconds = Math.floor((now - openedAt) / 1000)
   const minutes = Math.floor(seconds / 60)
+  if (minutes < 1) {
+    return relativeFormat.format(0, 'second')
+  }
   if (minutes < 60) {
-    return `${minutes}m ago`
+    return relativeFormat.format(-minutes, 'minute')
   }
   const hours = Math.floor(minutes / 60)
   if (hours < 24) {
-    return `${hours}h ago`
+    return relativeFormat.format(-hours, 'hour')
   }
   const days = Math.floor(hours / 24)
   if (days < 7) {
-    return `${days}d ago`
+    return relativeFormat.format(-days, 'day')
   }
-  return new Date(openedAt).toLocaleDateString()
+  return dateFormat.format(date)
 }
 
 const RecentNoteRow: FunctionComponent<{
   entry: ResolvedRecentNote
+  opened: string
   onOpen: (uuid: string) => void
-}> = ({ entry, onOpen }) => {
+}> = ({ entry, opened, onOpen }) => {
+  const { t } = useTranslation(['settings', 'tooltips'])
   const isAvailable = entry.note != undefined
-  const title = entry.note?.title?.trim() || (isAvailable ? 'Untitled note' : '(deleted)')
+  const title = entry.note?.title?.trim() || t(isAvailable ? 'recentNotesUntitled' : 'recentNotesUnavailable')
 
   const handleOpen = useCallback(() => {
     if (isAvailable) {
@@ -58,25 +66,35 @@ const RecentNoteRow: FunctionComponent<{
 
   return (
     <button
-      className={`border-border flex w-full items-center justify-between gap-3 rounded border border-solid px-3 py-2 text-left ${
+      className={`border-border flex w-full items-center justify-between gap-3 rounded border border-solid px-3 py-2 text-start ${
         isAvailable ? 'hover:bg-contrast cursor-pointer' : 'cursor-default opacity-60'
       }`}
       onClick={handleOpen}
       disabled={!isAvailable}
-      title={isAvailable ? 'Open this note' : 'This note is no longer available'}
+      title={t(isAvailable ? 'tooltips:open this note' : 'tooltips:this note is no longer available')}
       data-localize-tooltip=""
     >
       <span className={`min-w-0 flex-grow truncate ${isAvailable ? 'text-text' : 'text-passive-1 italic'}`}>
-        {title}
+        <bdi>{title}</bdi>
       </span>
-      <span className="text-passive-1 flex-shrink-0 text-xs">{formatRelativeTime(entry.openedAt)}</span>
+      <span className="text-passive-1 flex-shrink-0 text-xs">{opened}</span>
     </button>
   )
 }
 
 const RecentNotes: FunctionComponent<Props> = ({ application }: Props) => {
+  const { t, i18n } = useTranslation('settings')
   const state = application.recentNotesState
   const recentNotes = state.resolvedNotes
+  const locale = i18n.resolvedLanguage
+  const { relativeFormat, dateFormat } = useMemo(
+    () => ({
+      relativeFormat: new Intl.RelativeTimeFormat(locale, { style: 'short', numeric: 'auto' }),
+      dateFormat: new Intl.DateTimeFormat(locale),
+    }),
+    [locale],
+  )
+  const now = Date.now()
 
   const openNote = useCallback(
     (uuid: string) => {
@@ -96,13 +114,10 @@ const RecentNotes: FunctionComponent<Props> = ({ application }: Props) => {
       <PreferencesGroup>
         <PreferencesSegment>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Title>Recent Notes</Title>
-            {recentNotes.length > 0 && <Button label="Clear history" onClick={clearHistory} />}
+            <Title>{t('recentNotes')}</Title>
+            {recentNotes.length > 0 && <Button label={t('recentNotesClear')} onClick={clearHistory} />}
           </div>
-          <Text>
-            The notes you have most recently opened, newest first. Select a note to open it. History is kept on this
-            account and capped to the most recent entries.
-          </Text>
+          <Text>{t('recentNotesDescription')}</Text>
         </PreferencesSegment>
 
         <HorizontalSeparator classes="my-4" />
@@ -116,13 +131,13 @@ const RecentNotes: FunctionComponent<Props> = ({ application }: Props) => {
                 void state.setRecordingEnabled(event.target.checked)
               }}
             />
-            Record recently opened notes
+            {t('recentNotesRecord')}
           </label>
-          <Text className="mt-2">Turning recording off keeps existing history. Use Clear history to remove it.</Text>
+          <Text className="mt-2">{t('recentNotesRecordHelp')}</Text>
           <label className="mt-3 flex items-center gap-2">
-            History limit
+            {t('recentNotesLimit')}
             <select
-              aria-label="Recent notes history limit"
+              aria-label={t('recentNotesLimit')}
               value={state.historyLimit}
               onChange={(event) => {
                 void state.setHistoryLimit(Number(event.target.value))
@@ -130,7 +145,7 @@ const RecentNotes: FunctionComponent<Props> = ({ application }: Props) => {
             >
               {[10, 25, 50, 100].map((limit) => (
                 <option key={limit} value={limit}>
-                  {limit} notes
+                  {t('recentNotesLimitValue', { limit })}
                 </option>
               ))}
             </select>
@@ -140,17 +155,22 @@ const RecentNotes: FunctionComponent<Props> = ({ application }: Props) => {
         <HorizontalSeparator classes="my-4" />
 
         <PreferencesSegment>
-          <Subtitle>History {recentNotes.length > 0 ? `(${recentNotes.length})` : ''}</Subtitle>
+          <Subtitle>
+            {recentNotes.length > 0
+              ? t('recentNotesHistoryCount', { total: recentNotes.length })
+              : t('recentNotesHistory')}
+          </Subtitle>
           {recentNotes.length === 0 ? (
-            <Text className="mt-2">
-              {state.recordingEnabled
-                ? 'You have not opened any notes yet. Open a note and it will appear here.'
-                : 'Recording is turned off. Turn it on to save recently opened notes.'}
-            </Text>
+            <Text className="mt-2">{t(state.recordingEnabled ? 'recentNotesEmpty' : 'recentNotesRecordingOff')}</Text>
           ) : (
             <div className="mt-3 flex flex-col gap-2">
               {recentNotes.map((entry) => (
-                <RecentNoteRow key={entry.uuid} entry={entry} onOpen={openNote} />
+                <RecentNoteRow
+                  key={entry.uuid}
+                  entry={entry}
+                  opened={formatRelativeTime(entry.openedAt, now, relativeFormat, dateFormat)}
+                  onOpen={openNote}
+                />
               ))}
             </div>
           )}

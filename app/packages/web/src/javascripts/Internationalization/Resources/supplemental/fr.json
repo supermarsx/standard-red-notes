@@ -1752,6 +1752,18 @@
     "technicalDetailLabel": "Détails techniques"
   },
   "settings": {
+    "recentNotesUntitled": "Note sans titre",
+    "recentNotesUnavailable": "Note indisponible",
+    "recentNotesClear": "Effacer l’historique",
+    "recentNotesDescription": "Les notes ouvertes le plus récemment apparaissent en premier. Sélectionnez une note pour l’ouvrir. Votre compte conserve les entrées les plus récentes dans la limite de l’historique.",
+    "recentNotesRecord": "Enregistrer les notes ouvertes récemment",
+    "recentNotesRecordHelp": "La désactivation de l’enregistrement conserve l’historique actuel. Pour le supprimer, sélectionnez Effacer l’historique.",
+    "recentNotesLimit": "Limite de l’historique des notes récentes",
+    "recentNotesLimitValue": "{{limit, number}} notes",
+    "recentNotesHistoryCount": "Historique ({{total, number}})",
+    "recentNotesHistory": "Historique",
+    "recentNotesEmpty": "Les notes que vous ouvrez apparaîtront ici.",
+    "recentNotesRecordingOff": "L’enregistrement est désactivé. Activez-le pour conserver les notes ouvertes récemment.",
     "adminDiagCheckTitleNegotiation": "Socket actif de cet onglet",
     "adminDiagCheckDescriptionNegotiation": "N’envoie aucune nouvelle requête. Affiche l’état du socket temps réel de cet onglet et les opérations négociées.",
     "adminDiagCheckTitleCapabilities": "Descripteur de capacités",

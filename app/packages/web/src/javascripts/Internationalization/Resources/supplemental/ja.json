@@ -1739,6 +1739,18 @@
     "linkExpires_one": "このリンクは終了 {{count}} 最初に開いた瞬間。"
   },
   "settings": {
+    "recentNotesUntitled": "無題のノート",
+    "recentNotesUnavailable": "ノートを利用できません",
+    "recentNotesClear": "履歴を消去",
+    "recentNotesDescription": "最近開いたノートが新しい順に表示されます。ノートを選ぶと開きます。アカウントには、履歴の上限まで新しい項目が保存されます。",
+    "recentNotesRecord": "最近開いたノートを記録",
+    "recentNotesRecordHelp": "記録を無効にしても、既存の履歴は保持されます。削除するには「履歴を消去」を選んでください。",
+    "recentNotesLimit": "最近開いたノートの履歴の上限",
+    "recentNotesLimitValue": "{{limit, number}} 件",
+    "recentNotesHistoryCount": "履歴（{{total, number}} 件）",
+    "recentNotesHistory": "履歴",
+    "recentNotesEmpty": "開いたノートがここに表示されます。",
+    "recentNotesRecordingOff": "記録は無効です。最近開いたノートを保存するには記録を有効にしてください。",
     "adminDiagCheckTitleNegotiation": "このタブで稼働中のソケット",
     "adminDiagCheckDescriptionNegotiation": "新しいリクエストは送信しません。このタブのリアルタイムソケットの状態と、ネゴシエーション済みの操作を表示します。",
     "adminDiagCheckTitleCapabilities": "機能記述子",
