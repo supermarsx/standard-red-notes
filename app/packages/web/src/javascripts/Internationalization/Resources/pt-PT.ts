@@ -56,6 +56,7 @@ import mermaidFlowBuilder from './pt-PT/mermaidFlowBuilder'
 import mermaidFlowStyleGroups from './pt-PT/mermaidFlowStyleGroups'
 import { portugueseTooltips } from './pt-PT/tooltips'
 import assistantConnectionModel from './pt-PT/assistantConnectionModel'
+import adminCodexPairing from './pt-PT/adminCodexPairing'
 import customThemeSettings from './pt-PT/customThemeSettings'
 import assistantVoiceDetails from './pt-PT/assistantVoiceDetails'
 import assistantVoiceSearchActions from './pt-PT/assistantVoiceSearchActions'
@@ -220,6 +221,7 @@ const ptPT: LocaleResource = {
     ...interfaceAppearanceDetails,
     ...customThemeSettings,
     ...assistantConnectionModel,
+    ...adminCodexPairing,
     ...assistantVoiceDetails,
     ...assistantVoiceSearchActions,
     ...settingsLabels,

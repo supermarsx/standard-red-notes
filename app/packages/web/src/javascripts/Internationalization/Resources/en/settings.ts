@@ -37,6 +37,7 @@ import adminLogDetails from './adminLogDetails'
 import { editorAppearanceDetails } from './editorAppearanceDetails'
 import sessionControls from './sessionControls'
 import assistantConnectionModel from './assistantConnectionModel'
+import adminCodexPairing from './adminCodexPairing'
 import customThemeSettings from './customThemeSettings'
 import { assistantVoiceDetails } from './assistantVoiceDetails'
 import assistantVoiceSearchActions from './assistantVoiceSearchActions'
@@ -76,6 +77,7 @@ const settings = {
   ...interfaceAppearanceDetails,
   ...customThemeSettings,
   ...assistantConnectionModel,
+  ...adminCodexPairing,
   ...assistantVoiceDetails,
   ...assistantVoiceSearchActions,
   ...syncExtras,

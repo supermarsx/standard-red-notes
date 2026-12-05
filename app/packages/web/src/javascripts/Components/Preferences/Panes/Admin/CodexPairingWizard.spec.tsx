@@ -5,15 +5,19 @@ import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 
 jest.mock('@standardnotes/toast', () => ({
-  addToast: jest.fn(),
+  addToast: () => 'pairing-toast',
+  updateToast: jest.fn(),
+  toastStore: { listen: () => () => undefined },
   ToastType: { Error: 'error', Success: 'success' },
 }))
 
 jest.mock('@standardnotes/ui-services', () => ({
   confirmDialog: jest.fn().mockResolvedValue(true),
+  configureAlertActionLabels: jest.fn(),
 }))
 
 import CodexPairingWizard from './CodexPairingWizard'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -41,7 +45,9 @@ const setInput = async (input: HTMLInputElement, value: string) => {
   })
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -76,7 +82,7 @@ describe('CodexPairingWizard security and per-id lifecycle', () => {
     })
     await flush()
 
-    const idInput = container.querySelector('input[placeholder^="Subscription id"]') as HTMLInputElement
+    const idInput = container.querySelector('input[placeholder^="Subscription ID"]') as HTMLInputElement
     await setInput(idInput, 'team-a')
     await act(async () => button('Generate authorization link')?.click())
     await flush()
@@ -120,7 +126,7 @@ describe('CodexPairingWizard security and per-id lifecycle', () => {
     await flush()
 
     expect(application.assistantSubscriptionUnpair).not.toHaveBeenCalled()
-    expect(container.textContent).toContain('unpairing is blocked')
+    expect(container.textContent).toContain('Unpairing is blocked')
   })
 
   it('rejects surrounding whitespace instead of silently rewriting a subscription id', async () => {
@@ -140,13 +146,17 @@ describe('CodexPairingWizard security and per-id lifecycle', () => {
     })
     await flush()
 
-    const idInput = container.querySelector('input[placeholder^="Subscription id"]') as HTMLInputElement
+    const idInput = container.querySelector('input[placeholder^="Subscription ID"]') as HTMLInputElement
     await setInput(idInput, ' team-a ')
     await act(async () => button('Generate authorization link')?.click())
     await flush()
 
     expect(application.assistantSubscriptionStart).not.toHaveBeenCalled()
-    expect(container.textContent).toContain('Use 1-128 letters')
+    expect(container.textContent).toContain('Use 1–128 letters')
+    expect(container.textContent).toContain('Start and end with an ASCII letter or digit')
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.textContent).toContain('Comece e termine com uma letra ou um algarismo ASCII')
+    expect(idInput.value).toBe(' team-a ')
   })
 
   it('directs an operator to the supported installer when pairing storage is unavailable', async () => {
@@ -168,8 +178,49 @@ describe('CodexPairingWizard security and per-id lifecycle', () => {
     await act(async () => button('Generate authorization link')?.click())
     await flush()
 
-    expect(container.textContent).toContain('rerun or update the supported installer')
-    expect(container.textContent).toContain('restore its original installation secrets')
+    expect(container.textContent).toContain('Run or update the supported installer')
+    expect(container.textContent).toContain('Restore the original installation secrets')
     expect(container.textContent).not.toContain('set ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY')
+  })
+
+  it('updates the authorization step in place and preserves the entered code and subscription slot', async () => {
+    const application = {
+      assistantSubscriptionStatus: jest.fn().mockResolvedValue({
+        paired: false,
+        subscriptionId: 'default',
+        profileReferencesKnown: true,
+      }),
+      assistantSubscriptionStart: jest.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        data: { authorizeUrl: AUTHORIZE_URL, state: STATE, subscriptionId: 'team-a' },
+      }),
+      serverJsonRequest: jest.fn().mockResolvedValue({ ok: true }),
+      assistantSubscriptionUnpair: jest.fn(),
+    }
+
+    await act(async () => root.render(createElement(CodexPairingWizard, { application: application as never })))
+    const idInput = container.querySelector<HTMLInputElement>('input[placeholder^="Subscription ID"]')!
+    await setInput(idInput, 'team-a')
+    await act(async () => button('Generate authorization link')!.click())
+    const codeInput = container.querySelector<HTMLInputElement>('input[type="password"]')!
+    await setInput(codeInput, 'mock-code')
+    const statusReads = application.assistantSubscriptionStatus.mock.calls.length
+
+    await act(() => changeLanguage('pt-PT'))
+    expect(idInput.value).toBe('team-a')
+    expect(codeInput.value).toBe('mock-code')
+    expect(codeInput.getAttribute('aria-label')).toBe('Colar código de autorização')
+    expect(container.textContent).toContain('https://auth.example.test')
+    expect(container.textContent).toContain('ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY')
+    expect(container.textContent).not.toContain(STATE)
+    expect(container.textContent).not.toContain('mock-code')
+    expect(application.assistantSubscriptionStatus).toHaveBeenCalledTimes(statusReads)
+    await act(async () => button('Concluir associação')!.click())
+    expect(application.serverJsonRequest).toHaveBeenCalledWith('/v1/assistant/subscription/complete', {
+      state: STATE,
+      code: 'mock-code',
+    })
+    expect(application.assistantSubscriptionStatus).toHaveBeenLastCalledWith('team-a')
   })
 })

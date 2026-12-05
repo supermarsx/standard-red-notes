@@ -1,4 +1,5 @@
 import { FunctionComponent, useCallback, useEffect, useRef, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 
 import { AssistantSubscriptionStatus, WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -6,14 +7,17 @@ import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/P
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import Button from '@/Components/Button/Button'
 import DecoratedInput from '@/Components/Input/DecoratedInput'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
 import { confirmDialog } from '@standardnotes/ui-services'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import {
   assistantAuthorizeOrigin,
   DEFAULT_ASSISTANT_SUBSCRIPTION_ID,
+  formatSubscriptionExpiry,
   isValidAssistantPairingState,
   isValidAssistantSubscriptionId,
   safeAssistantAuthorizeUrl,
+  subscriptionStatusTranslationKey,
 } from '@/Assistant/subscriptionPairing'
 
 /**
@@ -36,18 +40,9 @@ const POLL_TIMEOUT_MS = 180000
 
 type WizardStep = 'idle' | 'authorize' | 'done'
 
-const formatExpiry = (expiresAt?: number | string): string | null => {
-  if (expiresAt === undefined || expiresAt === null || expiresAt === '') {
-    return null
-  }
-  const ms = typeof expiresAt === 'number' ? (expiresAt < 1e12 ? expiresAt * 1000 : expiresAt) : Date.parse(expiresAt)
-  if (!Number.isFinite(ms)) {
-    return typeof expiresAt === 'string' ? expiresAt : null
-  }
-  return new Date(ms).toLocaleString()
-}
+type PairingError = { key: string } | { detail: string }
 
-const StepBadge: FunctionComponent<{ n: number; active: boolean; done: boolean }> = ({ n, active, done }) => (
+const StepBadge: FunctionComponent<{ n: string; active: boolean; done: boolean }> = ({ n, active, done }) => (
   <span
     className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold ${
       done ? 'bg-success text-success-contrast' : active ? 'bg-info text-info-contrast' : 'bg-passive-4 text-foreground'
@@ -61,6 +56,8 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
   application,
   onStatusChange,
 }) => {
+  const { t, i18n } = useTranslation('settings')
+  const locale = i18n.resolvedLanguage ?? i18n.language
   const [status, setStatus] = useState<AssistantSubscriptionStatus | null>(null)
   const [loading, setLoading] = useState(false)
   const [step, setStep] = useState<WizardStep>('idle')
@@ -71,7 +68,7 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
   const [subscriptionId, setSubscriptionId] = useState('')
   const [activeSubscriptionId, setActiveSubscriptionId] = useState(DEFAULT_ASSISTANT_SUBSCRIPTION_ID)
   const [pastedCode, setPastedCode] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<PairingError | null>(null)
   const [polling, setPolling] = useState(false)
 
   const pollRef = useRef<number | null>(null)
@@ -143,9 +140,7 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
     timeoutRef.current = window.setTimeout(() => {
       stopPolling()
       if (mountedRef.current) {
-        setError(
-          'Timed out waiting for pairing. Finish the ChatGPT login, then click "Check pairing" or paste the code.',
-        )
+        setError({ key: 'codexPairTimeout' })
       }
     }, POLL_TIMEOUT_MS)
   }, [refreshStatus, stopPolling])
@@ -154,36 +149,36 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
     setError(null)
     const targetId = subscriptionId === '' ? DEFAULT_ASSISTANT_SUBSCRIPTION_ID : subscriptionId
     if (!isValidAssistantSubscriptionId(targetId)) {
-      setError('Use 1-128 letters, numbers, dots, underscores, or hyphens for the subscription id.')
+      setError({ key: 'codexPairInvalidId' })
       return
     }
     setLoading(true)
     try {
       // Send the (optional) target slot id so multiple subscriptions can be paired.
       const { ok, status: httpStatus, data } = await application.assistantSubscriptionStart(targetId)
+      if (!mountedRef.current) {
+        return
+      }
       if (!ok || !data?.authorizeUrl || !isValidAssistantPairingState(data.state)) {
-        throw new Error(
-          httpStatus === 503
-            ? 'Pairing storage is unavailable on this deployment. Ask the server operator to rerun or update the supported installer; if pairing data already exists, restore its original installation secrets.'
-            : 'The server did not return an authorization URL.',
-        )
+        setError({ key: httpStatus === 503 ? 'assistantPairStorage' : 'assistantPairInvalid' })
+        return
       }
       if (data.subscriptionId !== targetId) {
-        throw new Error('The server did not bind the authorization attempt to the requested subscription id.')
+        setError({ key: 'codexPairBoundMismatch' })
+        return
       }
       if (!safeAssistantAuthorizeUrl(data.authorizeUrl, data.state)) {
-        throw new Error('The server returned an unsafe or mismatched authorization URL.')
+        setError({ key: 'assistantPairUnsafe' })
+        return
       }
-      if (mountedRef.current) {
-        activeSubscriptionIdRef.current = targetId
-        setActiveSubscriptionId(targetId)
-        setAuthorizeUrl(data.authorizeUrl)
-        setState(data.state)
-        setStep('authorize')
-      }
+      activeSubscriptionIdRef.current = targetId
+      setActiveSubscriptionId(targetId)
+      setAuthorizeUrl(data.authorizeUrl)
+      setState(data.state)
+      setStep('authorize')
     } catch (e) {
       if (mountedRef.current) {
-        setError(e instanceof Error ? e.message : String(e))
+        setError({ detail: e instanceof Error ? e.message : String(e) })
       }
     } finally {
       if (mountedRef.current) {
@@ -195,7 +190,7 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
   const handleOpenAuthorize = useCallback(() => {
     const safeUrl = safeAssistantAuthorizeUrl(authorizeUrl, state)
     if (!safeUrl) {
-      setError('The authorization URL is no longer safe to open. Generate a new link.')
+      setError({ key: 'codexPairOpenUnsafe' })
       return
     }
     window.open(safeUrl, '_blank', 'noopener,noreferrer,width=520,height=760')
@@ -205,7 +200,7 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
   const handlePasteComplete = useCallback(async () => {
     setError(null)
     if (pastedCode.trim() === '') {
-      setError('Paste the authorization code first.')
+      setError({ key: 'codexPairCodeMissing' })
       return
     }
     setLoading(true)
@@ -215,38 +210,41 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
         { state, code: pastedCode.trim() },
       )
       if (!ok || data?.ok === false) {
-        throw new Error(data?.error?.message ?? 'The server rejected the pairing code.')
+        if (mountedRef.current) {
+          setError(data?.error?.message ? { detail: data.error.message } : { key: 'codexPairCodeRejected' })
+        }
+        return
       }
       stopPolling()
       setPastedCode('')
       await refreshStatus()
-      addToast({ type: ToastType.Success, message: 'ChatGPT subscription paired.' })
+      addLocalizedToast({ type: ToastType.Success }, () => ({ message: i18n.t('settings:codexPairPaired') }))
     } catch (e) {
       if (mountedRef.current) {
-        setError(e instanceof Error ? e.message : String(e))
+        setError({ detail: e instanceof Error ? e.message : String(e) })
       }
     } finally {
       if (mountedRef.current) {
         setLoading(false)
       }
     }
-  }, [application, pastedCode, state, refreshStatus, stopPolling])
+  }, [application, i18n, pastedCode, state, refreshStatus, stopPolling])
 
   const handleUnpair = useCallback(async () => {
     setError(null)
     const references = status?.referencedByProfiles ?? []
     if (status?.profileReferencesKnown === false) {
-      setError('The server could not verify assistant or backend profile references, so unpairing is blocked safely.')
+      setError({ key: 'assistantPairReferences' })
       return
     }
     if (
       !(await confirmDialog({
-        title: `Unpair subscription "${activeSubscriptionId}"?`,
+        title: t('codexPairConfirm', { id: activeSubscriptionId }),
         text:
           references.length > 0
-            ? `This id is still used by ${references.length} assistant or backend profile(s). They will fail closed until the same id is paired again or those profiles are changed.`
-            : 'The encrypted server-held credential and pending attempts for this id will be removed. Other pairings are unaffected.',
-        confirmButtonText: 'Unpair',
+            ? t('assistantPairConfirmReferences', { total: references.length.toLocaleString(locale) })
+            : t('assistantPairConfirmHelp'),
+        confirmButtonText: t('assistantPairRemove'),
         confirmButtonStyle: 'danger',
       }))
     ) {
@@ -256,52 +254,65 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
     try {
       const { ok } = await application.assistantSubscriptionUnpair(activeSubscriptionId, references.length > 0)
       if (!ok) {
-        throw new Error('The server rejected the unpair request.')
+        if (mountedRef.current) {
+          setError({ key: 'assistantPairRejected' })
+        }
+        return
       }
       setStep('idle')
       setAuthorizeUrl('')
       setState('')
       await refreshStatus()
-      addToast({ type: ToastType.Success, message: 'Subscription unpaired.' })
+      addLocalizedToast({ type: ToastType.Success }, () => ({ message: i18n.t('settings:codexPairUnpaired') }))
     } catch (e) {
       if (mountedRef.current) {
-        setError(e instanceof Error ? e.message : String(e))
+        setError({ detail: e instanceof Error ? e.message : String(e) })
       }
     } finally {
       if (mountedRef.current) {
         setLoading(false)
       }
     }
-  }, [activeSubscriptionId, application, refreshStatus, status?.profileReferencesKnown, status?.referencedByProfiles])
+  }, [
+    activeSubscriptionId,
+    application,
+    i18n,
+    locale,
+    refreshStatus,
+    status?.profileReferencesKnown,
+    status?.referencedByProfiles,
+    t,
+  ])
 
   const paired = status?.paired === true
-  const expiry = formatExpiry(status?.expiresAt)
+  const expiry = formatSubscriptionExpiry(locale, status?.expiresAt)
+  const account = status?.accountLabel || status?.accountId
+  const reasonKey = status?.reason ? subscriptionStatusTranslationKey(status.reason) : undefined
+  const profileNames = status?.referencedByProfiles?.map((profile) => profile.name)
   const authorizeOrigin = assistantAuthorizeOrigin(authorizeUrl)
+  const stepNumber = new Intl.NumberFormat(locale)
 
   return (
     <PreferencesSegment>
-      <Title>Guided ChatGPT / Codex subscription pairing</Title>
-      <Text className="mt-1">
-        Pair a ChatGPT/Codex subscription once so the server can use it for the assistant. The OAuth token is exchanged,
-        held, and auto-refreshed on the server and is never shown here.
-      </Text>
+      <Title>{t('assistantPairTitle')}</Title>
+      <Text className="mt-1">{t('assistantPairHelp')}</Text>
 
       <div className="border-warning bg-warning-faded mt-3 rounded border border-solid p-3">
-        <Subtitle className="text-warning">Best-effort, unverified integration</Subtitle>
+        <Subtitle className="text-warning">{t('assistantPairNotice')}</Subtitle>
+        <Text className="mt-1">{t('assistantPairNoticeHelp')}</Text>
         <Text className="mt-1">
-          The ChatGPT/Codex OAuth flow is not a stable public API — endpoints, client id and scopes are best-effort
-          defaults, fully overridable with server environment variables. OpenAI&rsquo;s Codex client historically only
-          permits a <code>localhost</code> redirect, so the server-hosted redirect may be rejected. If so, use the{' '}
-          <strong>paste the code</strong> path in step 3.
+          <Trans t={t} i18nKey="codexPairRedirect" components={{ loopback: <code dir="ltr">localhost</code> }} />
         </Text>
       </div>
 
       <div className="border-danger bg-danger-faded mt-3 rounded border border-solid p-3">
-        <Subtitle className="text-danger">Server credential security</Subtitle>
+        <Subtitle className="text-danger">{t('codexPairSecurity')}</Subtitle>
         <Text className="mt-1">
-          Pairing grants this instance a renewable credential for your ChatGPT account. Protect the instance host,
-          backups, and <code>ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY</code>; restrict this page to trusted administrators
-          and unpair immediately after suspected host or key compromise.
+          <Trans
+            t={t}
+            i18nKey="codexPairSecurityHelp"
+            components={{ encryptionKey: <code dir="ltr">ASSISTANT_SUBSCRIPTION_ENCRYPTION_KEY</code> }}
+          />
         </Text>
       </div>
 
@@ -309,104 +320,90 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
 
       {/* Current status */}
       <div className="mb-4 flex items-center justify-between gap-2">
-        <Subtitle>Current status · {activeSubscriptionId}</Subtitle>
+        <Subtitle>{t('codexPairStatus', { id: activeSubscriptionId })}</Subtitle>
         <span
           className={`inline-block rounded px-2 py-0.5 text-xs font-bold whitespace-nowrap ${
             paired ? 'bg-success text-success-contrast' : 'bg-passive-4 text-foreground'
           }`}
         >
-          {status === null ? 'Unknown' : paired ? 'Paired' : 'Not paired'}
+          {t(status === null ? 'codexPairStatusUnknown' : paired ? 'assistantPairPaired' : 'assistantPairNone')}
         </span>
       </div>
       {paired && (
         <Text className="mb-3">
-          Paired
-          {status?.accountLabel ? ` as ${status.accountLabel}` : status?.accountId ? ` (${status.accountId})` : ''}
-          {expiry ? `. Access token expires: ${expiry}` : '.'}
-          {status?.needsRepair && (
-            <span className="text-warning block">The stored token needs re-pairing — run the wizard again.</span>
-          )}
+          {account ? t('assistantPairAccount', { account }) : t('assistantPairPaired')}
+          {expiry && <span className="block">{t('assistantPairExpiry', { date: expiry })}</span>}
+          {status?.needsRepair && <span className="text-warning block">{t('assistantPairRepair')}</span>}
           {!status?.needsRepair && status?.refreshRetryAt && status.refreshRetryAt > Date.now() && (
             <span className="text-warning block">
-              Refresh is temporarily paused after a provider/network failure and will retry after{' '}
-              {new Date(status.refreshRetryAt).toLocaleString()}. Re-pairing is not required.
+              {t('assistantPairRetry', { date: new Date(status.refreshRetryAt).toLocaleString(locale) })}
             </span>
           )}
-          {(status?.referencedByProfiles?.length ?? 0) > 0 && (
+          {profileNames && profileNames.length > 0 && (
             <span className="text-passive-1 block">
-              Used by assistant or backend profile(s):{' '}
-              {status?.referencedByProfiles?.map((profile) => profile.name).join(', ')}.
+              {t('codexPairProfiles', { profiles: new Intl.ListFormat(locale).format(profileNames) })}
             </span>
           )}
           {status?.profileReferencesKnown === false && (
-            <span className="text-danger block">
-              Assistant or backend profile references could not be checked; unpairing is blocked until settings are
-              readable.
-            </span>
+            <span className="text-danger block">{t('assistantPairReferences')}</span>
           )}
         </Text>
       )}
-      {!paired && status?.usingEnvFallback && (
-        <Text className="text-passive-1 mb-3">
-          The server is using an explicitly configured legacy environment bearer because durable pairing is not
-          configured. Once durable pairing is enabled, missing, repair-required, or unreadable slots fail closed.
-        </Text>
+      {!paired && status?.usingEnvFallback && <Text className="text-passive-1 mb-3">{t('assistantPairFallback')}</Text>}
+      {!paired && status?.reason && (
+        <Text className="text-passive-1 mb-3">{reasonKey ? t(reasonKey) : status.reason}</Text>
       )}
-      {!paired && status?.reason && <Text className="text-passive-1 mb-3">{status.reason}</Text>}
 
       {/* Step 1 */}
       <div className="mb-4 flex items-start gap-3">
-        <StepBadge n={1} active={step === 'idle'} done={step !== 'idle'} />
+        <StepBadge n={stepNumber.format(1)} active={step === 'idle'} done={step !== 'idle'} />
         <div className="flex-1">
-          <Subtitle>Generate the authorization link</Subtitle>
-          <Text className="mt-1">
-            The authorization URL contains a one-time state and PKCE challenge. The verifier remains encrypted
-            server-side, and no access or refresh credential is returned to this app.
-          </Text>
+          <Subtitle>{t('codexPairGenerateHeading')}</Subtitle>
+          <Text className="mt-1">{t('codexPairGenerateHelp')}</Text>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <DecoratedInput
               className={{ container: 'w-64' }}
-              placeholder="Subscription id (default or e.g. team-a)"
+              aria-label={t('codexPairIdPlaceholder', { example: 'team-a' })}
+              placeholder={t('codexPairIdPlaceholder', { example: 'team-a' })}
               value={subscriptionId}
               onChange={setSubscriptionId}
               disabled={loading}
             />
             <Button
-              label={loading && step === 'idle' ? 'Generating…' : 'Generate authorization link'}
+              label={t(loading && step === 'idle' ? 'codexPairGenerating' : 'codexPairGenerate')}
               primary
               onClick={() => void handleGenerate()}
               disabled={loading}
             />
           </div>
           <Text className="text-passive-1 mt-1 text-xs">
-            Leave the id empty for the default subscription, or set one (matching a subscription backend profile) to add
-            an additional pairing without dropping the existing ones.
+            {t('codexPairIdHelp', { defaultId: DEFAULT_ASSISTANT_SUBSCRIPTION_ID })}
           </Text>
         </div>
       </div>
 
       {/* Step 2 */}
       <div className="mb-4 flex items-start gap-3">
-        <StepBadge n={2} active={step === 'authorize'} done={step === 'done'} />
+        <StepBadge n={stepNumber.format(2)} active={step === 'authorize'} done={step === 'done'} />
         <div className="flex-1">
-          <Subtitle>Open the link and authorize</Subtitle>
-          <Text className="mt-1">Open the URL, log in to ChatGPT, and approve access.</Text>
+          <Subtitle>{t('codexPairOpenHeading')}</Subtitle>
+          <Text className="mt-1">{t('codexPairOpenHelp')}</Text>
           {step === 'authorize' && authorizeUrl && (
             <>
-              <Text className="text-passive-1 mt-2">
-                The one-time URL is intentionally not displayed or copied into the page. Open it directly in an isolated
-                tab.
-              </Text>
+              <Text className="text-passive-1 mt-2">{t('codexPairLinkPrivate')}</Text>
               {authorizeOrigin && (
                 <Text className="text-warning mt-1">
-                  Authorization will open at <code>{authorizeOrigin}</code>. Verify this is the OAuth provider your
-                  operator configured before entering credentials or approving access.
+                  <Trans
+                    t={t}
+                    i18nKey="codexPairOrigin"
+                    components={{ providerOrigin: <code dir="ltr">{authorizeOrigin}</code> }}
+                  />
                 </Text>
               )}
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <Button label="Open in new tab" primary onClick={handleOpenAuthorize} disabled={loading} />
-                <Button label="Check pairing" onClick={() => void refreshStatus()} disabled={loading} />
-                {polling && <Text className="text-passive-1">Waiting for you to finish in ChatGPT…</Text>}
+                <Button label={t('codexPairOpen')} primary onClick={handleOpenAuthorize} disabled={loading} />
+                <Button label={t('codexPairCheck')} onClick={() => void refreshStatus()} disabled={loading} />
+                {polling && <Text className="text-passive-1">{t('assistantPairWaiting')}</Text>}
               </div>
             </>
           )}
@@ -415,13 +412,10 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
 
       {/* Step 3 */}
       <div className="mb-2 flex items-start gap-3">
-        <StepBadge n={3} active={step === 'authorize'} done={step === 'done'} />
+        <StepBadge n={stepNumber.format(3)} active={step === 'authorize'} done={step === 'done'} />
         <div className="flex-1">
-          <Subtitle>Finish pairing</Subtitle>
-          <Text className="mt-1">
-            If the redirect returned to this server, pairing completes automatically. Otherwise paste the authorization
-            code shown after login below.
-          </Text>
+          <Subtitle>{t('codexPairFinishHeading')}</Subtitle>
+          <Text className="mt-1">{t('codexPairFinishHelp')}</Text>
           {step === 'authorize' && (
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <DecoratedInput
@@ -429,14 +423,15 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
                 type="password"
                 autocomplete={false}
                 spellcheck={false}
-                placeholder="Paste authorization code"
+                aria-label={t('codexPairPaste')}
+                placeholder={t('codexPairPaste')}
                 value={pastedCode}
                 onChange={setPastedCode}
                 onEnter={() => void handlePasteComplete()}
                 disabled={loading}
               />
               <Button
-                label={loading ? 'Completing…' : 'Complete pairing'}
+                label={t(loading ? 'codexPairCompleting' : 'codexPairComplete')}
                 primary
                 onClick={() => void handlePasteComplete()}
                 disabled={loading || pastedCode.trim() === ''}
@@ -446,14 +441,19 @@ const CodexPairingWizard: FunctionComponent<{ application: WebApplication; onSta
         </div>
       </div>
 
-      {error && <Text className="text-danger mt-3">{error}</Text>}
+      {error && <Text className="text-danger mt-3">{'key' in error ? t(error.key) : error.detail}</Text>}
 
       {(paired || step === 'done') && (
         <>
           <HorizontalSeparator classes="my-4" />
           <div className="flex flex-wrap items-center gap-2">
-            <Button label="Re-pair" onClick={() => void handleGenerate()} disabled={loading} />
-            <Button label="Unpair" colorStyle="danger" onClick={() => void handleUnpair()} disabled={loading} />
+            <Button label={t('assistantPairAgain')} onClick={() => void handleGenerate()} disabled={loading} />
+            <Button
+              label={t('assistantPairRemove')}
+              colorStyle="danger"
+              onClick={() => void handleUnpair()}
+              disabled={loading}
+            />
           </div>
         </>
       )}

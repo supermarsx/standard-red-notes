@@ -1,5 +1,33 @@
 export const DEFAULT_ASSISTANT_SUBSCRIPTION_ID = 'default'
 
+/** API responses can use epoch seconds, epoch milliseconds, or an ISO date. */
+export function formatSubscriptionExpiry(locale: string, expiresAt?: number | string): string | null {
+  if (expiresAt === undefined || expiresAt === null || expiresAt === '') {
+    return null
+  }
+  const ms = typeof expiresAt === 'number' ? (expiresAt < 1e12 ? expiresAt * 1000 : expiresAt) : Date.parse(expiresAt)
+  if (!Number.isFinite(ms)) {
+    return typeof expiresAt === 'string' ? expiresAt : null
+  }
+  return new Date(ms).toLocaleString(locale)
+}
+
+const subscriptionStatusKeys = {
+  'Could not load pairing status from the server.': 'assistantPairUnavailable',
+  'The server returned pairing status for a different subscription id.': 'assistantPairWrongSlot',
+  'Pairing storage is unavailable on this deployment. Rerun or update the supported installer; restore the original installation secrets when pairing data already exists.':
+    'assistantPairStorage',
+  'The encrypted pairing store could not be authenticated. No pairing status can be inferred.':
+    'assistantPairIntegrity',
+  'The encrypted pairing store could not be read. Check its key and integrity.': 'assistantPairIntegrity',
+} as const
+
+export function subscriptionStatusTranslationKey(reason: string) {
+  return Object.hasOwn(subscriptionStatusKeys, reason)
+    ? subscriptionStatusKeys[reason as keyof typeof subscriptionStatusKeys]
+    : undefined
+}
+
 export function isValidAssistantSubscriptionId(value: string): boolean {
   return value.length >= 1 && value.length <= 128 && /^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$/.test(value)
 }

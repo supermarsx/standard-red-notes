@@ -54,6 +54,8 @@ import {
   DEFAULT_ASSISTANT_SUBSCRIPTION_ID,
   isValidAssistantPairingState,
   safeAssistantAuthorizeUrl,
+  formatSubscriptionExpiry,
+  subscriptionStatusTranslationKey,
 } from '@/Assistant/subscriptionPairing'
 import { confirmDialog } from '@standardnotes/ui-services'
 import {
@@ -106,19 +108,6 @@ const PRESETS: { label: string; baseURL: string }[] = [
 // signal that the OAuth round-trip finished. The external tab has no opener.
 const PAIR_POLL_INTERVAL_MS = 2000
 const PAIR_POLL_TIMEOUT_MS = 120000
-
-// The server returns expiry either as epoch seconds/millis or an ISO string. Show
-// something human-readable, tolerating any of those without throwing.
-const formatExpiry = (locale: string, expiresAt?: number | string): string | null => {
-  if (expiresAt === undefined || expiresAt === null || expiresAt === '') {
-    return null
-  }
-  const ms = typeof expiresAt === 'number' ? (expiresAt < 1e12 ? expiresAt * 1000 : expiresAt) : Date.parse(expiresAt)
-  if (!Number.isFinite(ms)) {
-    return typeof expiresAt === 'string' ? expiresAt : null
-  }
-  return new Date(ms).toLocaleString(locale)
-}
 
 /**
  * Admin-only "Pair ChatGPT / Codex subscription" section. Kept as a self-contained
@@ -278,17 +267,9 @@ export const SubscriptionPairing = ({
   }, [application, refreshStatus, status?.profileReferencesKnown, status?.referencedByProfiles, t])
 
   const paired = status?.paired === true
-  const expiry = formatExpiry(locale, status?.expiresAt)
+  const expiry = formatSubscriptionExpiry(locale, status?.expiresAt)
   const account = status?.accountLabel || status?.accountId
-  const reasonKeys: Record<string, string> = {
-    'Could not load pairing status from the server.': 'assistantPairUnavailable',
-    'The server returned pairing status for a different subscription id.': 'assistantPairWrongSlot',
-    'Pairing storage is unavailable on this deployment. Rerun or update the supported installer; restore the original installation secrets when pairing data already exists.':
-      'assistantPairStorage',
-    'The encrypted pairing store could not be authenticated. No pairing status can be inferred.':
-      'assistantPairIntegrity',
-    'The encrypted pairing store could not be read. Check its key and integrity.': 'assistantPairIntegrity',
-  }
+  const reasonKey = status?.reason ? subscriptionStatusTranslationKey(status.reason) : undefined
 
   return (
     <PreferencesGroup>
@@ -331,11 +312,7 @@ export const SubscriptionPairing = ({
           <>
             <Text>{t('assistantPairNone')}</Text>
             {status?.usingEnvFallback && <Text className="text-passive-1 mt-1">{t('assistantPairFallback')}</Text>}
-            {status?.reason && (
-              <Text className="text-passive-1 mt-1">
-                {Object.hasOwn(reasonKeys, status.reason) ? t(reasonKeys[status.reason]) : status.reason}
-              </Text>
-            )}
+            {status?.reason && <Text className="text-passive-1 mt-1">{reasonKey ? t(reasonKey) : status.reason}</Text>}
           </>
         )}
 
