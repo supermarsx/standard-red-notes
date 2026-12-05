@@ -8,14 +8,16 @@ import { isEmailValid } from '@/Utils'
 import { BlueDotIcon, CircleIcon, DiamondIcon } from '@standardnotes/icons'
 import { isErrorResponse, getCaptchaHeader } from '@standardnotes/snjs'
 import { useCaptcha } from '@/Hooks/useCaptcha'
-import { c } from 'ttag'
 import { useDeploymentBranding } from '@/Branding/DeploymentBranding'
+import { useTranslation } from 'react-i18next'
+import { renderSignInCopy, signInErrorCopy } from '@/Components/AccountMenu/signInCopy'
 
 type Props = {
   application: WebApplication
 }
 
 const SignIn: FunctionComponent<Props> = ({ application }) => {
+  const { t, i18n } = useTranslation('auth')
   const { name } = useDeploymentBranding()
   const { setCurrentPane } = application.purchaseFlowController
   const [email, setEmail] = useState('')
@@ -23,7 +25,7 @@ const SignIn: FunctionComponent<Props> = ({ application }) => {
   const [isSigningIn, setIsSigningIn] = useState(false)
   const [isEmailInvalid, setIsEmailInvalid] = useState(false)
   const [isPasswordInvalid, setIsPasswordInvalid] = useState(false)
-  const [otherErrorMessage, setOtherErrorMessage] = useState('')
+  const [invalidCredentials, setInvalidCredentials] = useState(false)
 
   const [captchaURL, setCaptchaURL] = useState('')
   const [showCaptcha, setShowCaptcha] = useState(false)
@@ -51,7 +53,7 @@ const SignIn: FunctionComponent<Props> = ({ application }) => {
   const handlePasswordChange: ChangeEventHandler<HTMLInputElement> = (e) => {
     setPassword(e.target.value)
     setIsPasswordInvalid(false)
-    setOtherErrorMessage('')
+    setInvalidCredentials(false)
   }
 
   const handleCreateAccountInstead = () => {
@@ -102,13 +104,14 @@ const SignIn: FunctionComponent<Props> = ({ application }) => {
       }
     } catch (err) {
       console.error(err)
-      if ((err as Error).toString().includes('Invalid email or password')) {
+      const copy = signInErrorCopy(err, 'signInFailed')
+      if (copy.key === 'signInInvalidCredentials') {
         setIsEmailInvalid(true)
         setIsPasswordInvalid(true)
-        setOtherErrorMessage(c('Error').t`Invalid email or password.`)
+        setInvalidCredentials(true)
         setPassword('')
       } else {
-        application.alerts.alert(err as string).catch(console.error)
+        application.alerts.alert(renderSignInCopy(i18n.getFixedT(null, 'auth'), copy)).catch(console.error)
       }
     } finally {
       setIsSigningIn(false)
@@ -116,40 +119,52 @@ const SignIn: FunctionComponent<Props> = ({ application }) => {
   }
 
   const signInForm = (
-    <form onSubmit={handleSignIn}>
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault()
+        void handleSignIn()
+      }}
+    >
       <div className="flex flex-col">
         <FloatingLabelInput
-          className={`min-w-auto sm:min-w-90 ${isEmailInvalid && !otherErrorMessage ? 'mb-2' : 'mb-4'}`}
+          className={`min-w-auto sm:min-w-90 ${isEmailInvalid && !invalidCredentials ? 'mb-2' : 'mb-4'}`}
           id="purchase-sign-in-email"
           type="email"
-          label={c('Label').t`Email`}
+          label={t('account:email')}
           value={email}
           onChange={handleEmailChange}
           ref={emailInputRef}
           disabled={isSigningIn}
           isInvalid={isEmailInvalid}
         />
-        {isEmailInvalid && !otherErrorMessage ? (
-          <div className="text-danger mb-4">{c('Error').t`Please provide a valid email.`}</div>
+        {isEmailInvalid && !invalidCredentials ? (
+          <div className="text-danger mb-4" role="alert">
+            {t('signInValidEmail')}
+          </div>
         ) : null}
         <FloatingLabelInput
-          className={`min-w-auto sm:min-w-90 ${otherErrorMessage ? 'mb-2' : 'mb-4'}`}
+          className={`min-w-auto sm:min-w-90 ${invalidCredentials ? 'mb-2' : 'mb-4'}`}
           id="purchase-sign-in-password"
           type="password"
-          label={c('Label').t`Password`}
+          label={t('account:password')}
           value={password}
           onChange={handlePasswordChange}
           ref={passwordInputRef}
           disabled={isSigningIn}
           isInvalid={isPasswordInvalid}
         />
-        {otherErrorMessage ? <div className="text-danger mb-4">{otherErrorMessage}</div> : null}
+        {invalidCredentials ? (
+          <div className="text-danger mb-4" role="alert">
+            {t('signInInvalidCredentials')}
+          </div>
+        ) : null}
       </div>
       <Button
         className={`${isSigningIn ? 'min-w-30' : 'min-w-24'} mb-5 py-2.5`}
         primary
-        label={isSigningIn ? c('Action').t`Signing in...` : c('Action').t`Sign in`}
-        onClick={handleSignIn}
+        label={t(isSigningIn ? 'signingIn' : 'account:signIn')}
+        type="submit"
         disabled={isSigningIn}
       />
     </form>
@@ -166,17 +181,19 @@ const SignIn: FunctionComponent<Props> = ({ application }) => {
       <DiamondIcon className="absolute top-0 -right-2 -z-[1] h-18 w-18 translate-x-1/2" />
 
       <div>
-        <h1 className="mt-0 mb-2 text-2xl font-bold">{c('Title').t`Sign in`}</h1>
-        <div className="mb-4 text-sm font-medium">{c('Info').t`to continue to ${name}.`}</div>
+        <h1 className="mt-0 mb-2 text-2xl font-bold">{t('account:signIn')}</h1>
+        <div className="mb-4 text-sm font-medium">{t('signInContinueTo', { name })}</div>
         {showCaptcha ? captchaIframe : signInForm}
         <div className="text-passive-1 text-sm font-medium">
-          {c('Info').t`Don’t have an account yet?`}{' '}
-          <a
-            className={`text-info ${isSigningIn ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+          {t('signInNoAccount')}{' '}
+          <button
+            type="button"
+            className="text-info cursor-pointer border-0 bg-transparent p-0 disabled:cursor-not-allowed"
             onClick={handleCreateAccountInstead}
+            disabled={isSigningIn}
           >
-            {c('Action').t`Create account`}
-          </a>
+            {t('createAccount')}
+          </button>
         </div>
       </div>
     </div>

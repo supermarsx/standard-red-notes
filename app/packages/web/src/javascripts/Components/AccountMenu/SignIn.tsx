@@ -23,6 +23,7 @@ import MergeLocalDataCheckbox from './MergeLocalDataCheckbox'
 import ConfirmNoMergeDialog from './ConfirmNoMergeDialog'
 import { useTranslation } from 'react-i18next'
 import { achievements, METRICS } from '@/Achievements'
+import { renderSignInCopy, signInErrorCopy, type SignInCopy } from './signInCopy'
 
 type Props = {
   onClose?: () => void
@@ -33,6 +34,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
   const application = useApplication()
   const close = onClose ?? application.accountMenuController.closeAccountMenu
   const { t } = useTranslation('auth')
+  const { t: tSettings } = useTranslation('settings')
 
   const { notesAndTagsCount } = application.accountMenuController
   const [email, setEmail] = useState('')
@@ -49,8 +51,9 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
   const [newPasswordConfirmation, setNewPasswordConfirmation] = useState('')
   const [freshAccountRecoveryCode, setFreshAccountRecoveryCode] = useState('')
   const [savedFreshRecoveryCode, setSavedFreshRecoveryCode] = useState(false)
-  const [recoveryNotice, setRecoveryNotice] = useState('')
-  const [error, setError] = useState('')
+  const [recoveryNotice, setRecoveryNotice] = useState<{ key: string; followup?: SignInCopy }>()
+  const [copyFailed, setCopyFailed] = useState(false)
+  const [error, setError] = useState<SignInCopy>()
   const [isEphemeral, setIsEphemeral] = useState(false)
 
   const [isStrictSignin, setIsStrictSignin] = useState(false)
@@ -85,24 +88,17 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
   }, [])
 
   const resetInvalid = useCallback(() => {
-    if (error.length) {
-      setError('')
-    }
-  }, [setError, error])
+    setError(undefined)
+  }, [])
 
   const handleEmailChange = useCallback((text: string) => {
     setEmail(text)
   }, [])
 
-  const handlePasswordChange = useCallback(
-    (text: string) => {
-      if (error.length) {
-        setError('')
-      }
-      setPassword(text)
-    },
-    [setPassword, error],
-  )
+  const handlePasswordChange = useCallback((text: string) => {
+    setError(undefined)
+    setPassword(text)
+  }, [])
 
   // Standard Red Notes: optional workspace name (WORKSPACES_PER_EMAIL_ENABLED).
   const handleWorkspaceIdentifierChange = useCallback((text: string) => {
@@ -163,7 +159,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
       .catch((err) => {
         console.error(err)
         achievements.increment(METRICS.failedLoginsTotal)
-        setError(err.message ?? err.toString())
+        setError(signInErrorCopy(err, 'signInFailed'))
         setPassword('')
         setHVMToken('')
         passwordInputRef?.current?.blur()
@@ -215,7 +211,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
       .catch((error: unknown) => {
         console.error(error)
         achievements.increment(METRICS.failedLoginsTotal)
-        setError(error instanceof Error ? error.message : String(error))
+        setError(signInErrorCopy(error, 'signInRecoveryFailed'))
         setPassword('')
         setHVMToken('')
         passwordInputRef?.current?.blur()
@@ -227,7 +223,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
 
   const recoverAccount = useCallback(() => {
     setIsSigningIn(true)
-    setError('')
+    setError(undefined)
     application.recoverAccount
       .execute({
         recoveryCode: accountRecoveryCode,
@@ -237,7 +233,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
       })
       .then((result: Result<RecoverAccountResult>) => {
         if (result.isFailed()) {
-          setError(result.getError())
+          setError(signInErrorCopy(result.getError(), 'signInRecoveryFailed'))
           return
         }
 
@@ -246,30 +242,34 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
         setNewPassword('')
         setNewPasswordConfirmation('')
         if (!outcome.passwordReset) {
-          setRecoveryNotice(
-            `You are signed in, but the password was not changed. ${
-              outcome.passwordResetError ?? 'Retry the password change from Security preferences.'
-            }`,
-          )
+          setRecoveryNotice({
+            key: 'signInRecoveryPasswordUnchanged',
+            followup: signInErrorCopy(outcome.passwordResetError, 'signInRecoveryPasswordRetry'),
+          })
           return
         }
         if (outcome.reenrollmentError) {
-          setRecoveryNotice(
-            `Your password was changed, but account recovery is now disabled. ${outcome.reenrollmentError}`,
-          )
+          setRecoveryNotice({
+            key: 'signInRecoveryPasswordChangedWithoutCode',
+            followup:
+              outcome.reenrollmentError === 'The password changed, but a fresh recovery code could not be created.'
+                ? undefined
+                : signInErrorCopy(outcome.reenrollmentError, 'signInRecoveryReenable'),
+          })
           return
         }
         if (outcome.recoveryCode) {
           setFreshAccountRecoveryCode(outcome.recoveryCode)
           setSavedFreshRecoveryCode(false)
-          setRecoveryNotice('')
+          setRecoveryNotice(undefined)
+          setCopyFailed(false)
           return
         }
 
-        setRecoveryNotice('Your password was changed. Enable account recovery again from Security preferences.')
+        setRecoveryNotice({ key: 'signInRecoveryPasswordChangedWithoutCode' })
       })
       .catch(() => {
-        setError('Account recovery could not be completed.')
+        setError({ key: 'signInRecoveryFailed' })
       })
       .finally(() => {
         setIsSigningIn(false)
@@ -289,7 +289,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
   const performSignIn = useCallback(() => {
     if (isAccountRecovery) {
       if (!accountRecoveryCode || !newPassword || !newPasswordConfirmation) {
-        setError('Enter the account recovery code, a strong new password, and its confirmation.')
+        setError({ key: 'signInRecoveryFieldsRequired' })
         return
       }
       if (notesAndTagsCount > 0 && !shouldMergeLocal) {
@@ -370,9 +370,9 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
   const copyFreshRecoveryCode = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(freshAccountRecoveryCode)
-      setRecoveryNotice('')
+      setCopyFailed(false)
     } catch {
-      setRecoveryNotice('The recovery code could not be copied. Select it and save it manually.')
+      setCopyFailed(true)
     }
   }, [freshAccountRecoveryCode])
 
@@ -386,14 +386,15 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
   const accountRecoveryForm = (
     <div className="mb-1 px-3">
       <div className="border-warning bg-warning-faded mb-3 rounded border border-solid p-3 text-sm">
-        Your recovery code can decrypt your account keys. MFA is still required for server sign-in, but cannot protect a
-        copied code from offline decryption. Only continue on a computer you trust.
+        {t('signInRecoveryTrustWarning')}
       </div>
       <DecoratedInput
         className={{ container: `mb-2 ${error ? 'border-danger' : ''}` }}
         left={[<Icon type="restore" className="text-neutral" />]}
         type="text"
-        placeholder="Account recovery code"
+        aria-label={t('signInRecoveryCode')}
+        placeholder={t('signInRecoveryCode')}
+        dir="ltr"
         value={accountRecoveryCode}
         onChange={(value) => {
           setAccountRecoveryCode(value)
@@ -412,7 +413,8 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
           resetInvalid()
         }}
         onKeyDown={handleKeyDown}
-        placeholder="Strong new password"
+        aria-label={t('signInRecoveryNewPassword')}
+        placeholder={t('signInRecoveryNewPassword')}
         value={newPassword}
       />
       <DecoratedPasswordInput
@@ -424,14 +426,24 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
           resetInvalid()
         }}
         onKeyDown={handleKeyDown}
-        placeholder="Confirm new password"
+        aria-label={t('signInRecoveryConfirmPassword')}
+        placeholder={t('signInRecoveryConfirmPassword')}
         value={newPasswordConfirmation}
       />
-      {error ? <div className="text-danger my-2">{error}</div> : null}
-      {recoveryNotice ? <div className="text-warning my-2">{recoveryNotice}</div> : null}
+      {error ? (
+        <div className="text-danger my-2" role="alert">
+          {renderSignInCopy(t, error)}
+        </div>
+      ) : null}
+      {recoveryNotice ? (
+        <div className="text-warning my-2" role="status">
+          {t(recoveryNotice.key)}
+          {recoveryNotice.followup ? ' ' + renderSignInCopy(t, recoveryNotice.followup) : null}
+        </div>
+      ) : null}
       <Button
         className="mt-1 mb-3"
-        label={isSigningIn ? 'Recovering account…' : 'Recover account and change password'}
+        label={t(isSigningIn ? 'signInRecoveryProgress' : 'signInRecoverySubmit')}
         primary
         onClick={handleSignInFormSubmit}
         disabled={isSigningIn}
@@ -445,18 +457,18 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
           notesAndTagsCount={notesAndTagsCount}
         />
       ) : null}
-      {recoveryNotice ? <Button className="mt-3" label="Close" onClick={close} fullWidth /> : null}
+      {recoveryNotice ? <Button className="mt-3" label={t('close')} onClick={close} fullWidth /> : null}
       {!recoveryNotice ? (
         <button
           type="button"
           className="text-info mt-4 w-full cursor-pointer border-0 bg-transparent text-center"
           onClick={() => {
             setIsAccountRecovery(false)
-            setError('')
-            setRecoveryNotice('')
+            setError(undefined)
+            setRecoveryNotice(undefined)
           }}
         >
-          Back to sign in
+          {t('signInRecoveryBack')}
         </button>
       ) : null}
     </div>
@@ -465,23 +477,31 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
   const freshRecoveryCodeForm = (
     <div className="mb-1 px-3">
       <div className="border-warning bg-warning-faded mb-3 rounded border border-solid p-3">
-        <div className="font-bold">Save your new recovery code now</div>
-        <div className="mt-1 text-sm">
-          Your password was changed successfully. The old code no longer works, and this replacement is shown once.
-        </div>
+        <div className="font-bold">{tSettings('accountRecoverySaveCode')}</div>
+        <div className="mt-1 text-sm">{t('signInRecoveryReplacementWarning')}</div>
       </div>
       <textarea
         className="border-border bg-default min-h-24 w-full resize-y rounded border border-solid p-3 font-mono text-sm"
         readOnly
         value={freshAccountRecoveryCode}
-        aria-label="New account recovery code"
+        aria-label={tSettings('accountRecoveryNewCode')}
+        dir="ltr"
       />
-      <Button className="mt-2" label="Copy recovery code" onClick={() => void copyFreshRecoveryCode()} fullWidth />
-      {recoveryNotice ? <div className="text-danger mt-2">{recoveryNotice}</div> : null}
+      <Button
+        className="mt-2"
+        label={tSettings('accountRecoveryCopyCode')}
+        onClick={() => void copyFreshRecoveryCode()}
+        fullWidth
+      />
+      {copyFailed ? (
+        <div className="text-danger mt-2" role="alert">
+          {tSettings('accountRecoveryCopyFailed')}
+        </div>
+      ) : null}
       <div className="mt-3">
         <Checkbox
           name="fresh-account-recovery-code-saved"
-          label="I saved this recovery code somewhere secure"
+          label={tSettings('accountRecoveryCodeSaved')}
           checked={savedFreshRecoveryCode}
           onChange={() => setSavedFreshRecoveryCode((value) => !value)}
         />
@@ -489,7 +509,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
       <Button
         className="mt-3"
         primary
-        label="Finish"
+        label={tSettings('accountRecoveryFinish')}
         disabled={!savedFreshRecoveryCode}
         onClick={finishRecoveredSignIn}
         fullWidth
@@ -505,6 +525,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
           left={[<Icon type="email" className="text-neutral" />]}
           type="email"
           placeholder={t('account:email')}
+          aria-label={t('account:email')}
           value={email}
           onChange={handleEmailChange}
           onFocus={resetInvalid}
@@ -521,6 +542,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
           onFocus={resetInvalid}
           onKeyDown={handleKeyDown}
           placeholder={t('account:password')}
+          aria-label={t('account:password')}
           ref={passwordInputRef}
           value={password}
         />
@@ -535,6 +557,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
           left={[<Icon type="user" className="text-neutral" />]}
           type="text"
           placeholder={t('workspaceNameOptional')}
+          aria-label={t('workspaceNameOptional')}
           value={workspaceIdentifier}
           onChange={handleWorkspaceIdentifierChange}
           onFocus={resetInvalid}
@@ -542,7 +565,11 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
           disabled={isSigningIn}
           spellcheck={false}
         />
-        {error ? <div className="text-danger my-2">{error}</div> : null}
+        {error ? (
+          <div className="text-danger my-2" role="alert">
+            {renderSignInCopy(t, error)}
+          </div>
+        ) : null}
         <Button
           className="mt-1 mb-3"
           label={isSigningIn ? t('signingIn') : t('account:signIn')}
@@ -581,10 +608,10 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
         onClick={() => {
           setIsAccountRecovery(true)
           setIsRecoverySignIn(false)
-          setError('')
+          setError(undefined)
         }}
       >
-        Recover account with an account recovery code
+        {t('signInRecoveryEntry')}
       </button>
     </>
   )
@@ -610,7 +637,7 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
         <IconButton
           icon="arrow-left"
           title={t('goBack')}
-          className="text-neutral mr-2 flex p-0"
+          className="text-neutral me-2 flex p-0 rtl:rotate-180"
           onClick={() => setMenuPane(AccountMenuPane.GeneralMenu)}
           focusable={true}
           disabled={isSigningIn}
@@ -620,8 +647,8 @@ const SignInPane: FunctionComponent<Props> = ({ setMenuPane, onClose }) => {
             ? t('humanVerification')
             : isAccountRecovery
               ? freshAccountRecoveryCode
-                ? 'Save recovery code'
-                : 'Recover account'
+                ? tSettings('accountRecoverySaveCode')
+                : t('signInRecoveryHeading')
               : t('account:signIn')}
         </div>
       </div>

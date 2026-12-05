@@ -1,7 +1,7 @@
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { useTranslation } from 'react-i18next'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
 import { AccountRecoveryStatus } from '@standardnotes/snjs'
 
 import { WebApplication } from '@/Application/WebApplication'
@@ -14,6 +14,7 @@ import Spinner from '@/Components/Spinner/Spinner'
 import DecoratedPasswordInput from '@/Components/Input/DecoratedPasswordInput'
 import Checkbox from '@/Components/Checkbox/Checkbox'
 import i18n from '@/Internationalization/i18n'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 
 type Props = {
   application: WebApplication
@@ -33,10 +34,12 @@ const AccountRecovery: FunctionComponent<Props> = ({ application }: Props) => {
     try {
       const result = await application.getAccountRecoveryStatus.execute()
       if (result.isFailed()) {
-        addToast({ type: ToastType.Error, message: i18n.t('settings:accountRecoveryStatusFailed') })
+        recoveryToast(ToastType.Error, 'accountRecoveryStatusFailed')
       } else {
         setStatus(result.getValue())
       }
+    } catch {
+      recoveryToast(ToastType.Error, 'accountRecoveryStatusFailed')
     } finally {
       setLoading(false)
     }
@@ -48,7 +51,7 @@ const AccountRecovery: FunctionComponent<Props> = ({ application }: Props) => {
 
   const handleEnableOrRotate = useCallback(async () => {
     if (!password) {
-      addToast({ type: ToastType.Error, message: i18n.t('settings:accountRecoveryPasswordRequired') })
+      recoveryToast(ToastType.Error, 'accountRecoveryPasswordRequired')
       return
     }
 
@@ -72,7 +75,7 @@ const AccountRecovery: FunctionComponent<Props> = ({ application }: Props) => {
 
   const handleDisable = useCallback(async () => {
     if (!password) {
-      addToast({ type: ToastType.Error, message: i18n.t('settings:accountRecoveryPasswordRequired') })
+      recoveryToast(ToastType.Error, 'accountRecoveryPasswordRequired')
       return
     }
     const confirmed = await application.alerts.confirm(
@@ -96,7 +99,7 @@ const AccountRecovery: FunctionComponent<Props> = ({ application }: Props) => {
       setStatus('disabled')
       setPassword('')
       setOneTimeCode('')
-      addToast({ type: ToastType.Success, message: i18n.t('settings:accountRecoveryDisabled') })
+      recoveryToast(ToastType.Success, 'accountRecoveryDisabled')
     } catch {
       showOperationError(undefined, 'accountRecoveryDisableFailed')
     } finally {
@@ -107,12 +110,9 @@ const AccountRecovery: FunctionComponent<Props> = ({ application }: Props) => {
   const copyCode = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(oneTimeCode)
-      addToast({ type: ToastType.Success, message: i18n.t('settings:accountRecoveryCodeCopied') })
+      recoveryToast(ToastType.Success, 'accountRecoveryCodeCopied')
     } catch {
-      addToast({
-        type: ToastType.Error,
-        message: i18n.t('settings:accountRecoveryCopyFailed'),
-      })
+      recoveryToast(ToastType.Error, 'accountRecoveryCopyFailed')
     }
   }, [oneTimeCode])
 
@@ -167,7 +167,11 @@ const AccountRecovery: FunctionComponent<Props> = ({ application }: Props) => {
       <HorizontalSeparator classes="my-4" />
 
       <PreferencesSegment>
-        {loading && <Spinner className="mt-2 h-4 w-4" />}
+        {loading && (
+          <div role="status" aria-label={t('common:loading')}>
+            <Spinner className="mt-2 h-4 w-4" />
+          </div>
+        )}
 
         {!loading && status === 'legacy' && (
           <>
@@ -178,6 +182,7 @@ const AccountRecovery: FunctionComponent<Props> = ({ application }: Props) => {
               value={password}
               onChange={setPassword}
               placeholder={t('accountRecoveryPassword')}
+              aria-label={t('accountRecoveryPassword')}
               disabled={busy}
             />
             <Button
@@ -199,6 +204,7 @@ const AccountRecovery: FunctionComponent<Props> = ({ application }: Props) => {
               value={password}
               onChange={setPassword}
               placeholder={t('accountRecoveryPassword')}
+              aria-label={t('accountRecoveryPassword')}
               disabled={busy}
             />
             <div className="flex flex-wrap gap-2">
@@ -219,6 +225,10 @@ const AccountRecovery: FunctionComponent<Props> = ({ application }: Props) => {
   )
 }
 
+function recoveryToast(type: ToastType, key: string): void {
+  addLocalizedToast({ type }, () => ({ message: i18n.t(`settings:${key}`) }))
+}
+
 function showOperationError(
   error: string | undefined,
   fallback: 'accountRecoveryEnableFailed' | 'accountRecoveryDisableFailed',
@@ -229,7 +239,7 @@ function showOperationError(
     'The active account keys cannot be safely escrowed.': 'accountRecoveryUnsafeKeys',
   }
   const key = error && Object.hasOwn(keys, error) ? keys[error] : fallback
-  addToast({ type: ToastType.Error, message: i18n.t(`settings:${key}`) })
+  recoveryToast(ToastType.Error, key)
 }
 
 export default observer(AccountRecovery)

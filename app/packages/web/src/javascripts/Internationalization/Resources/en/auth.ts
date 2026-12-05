@@ -3,10 +3,12 @@
  * passcode/biometrics, account recovery, session management). Source of truth:
  * other locales fall back to these until translated.
  */
+import signInFlows from './signInFlows'
 import challengeModal from './challengeModal'
 import challengeHeadings from './challengeHeadings'
 
 const auth = {
+  ...signInFlows,
   ...challengeModal,
   ...challengeHeadings,
   inviteBackdrop: 'Invite',

@@ -127,6 +127,7 @@ const enGB: typeof en = {
   },
   auth: {
     ...en.auth,
+    signInCanceled: 'Sign-in was cancelled.',
     protectedItemNotice: 'This item is protected. Please authorise first.',
   },
   sharing: {

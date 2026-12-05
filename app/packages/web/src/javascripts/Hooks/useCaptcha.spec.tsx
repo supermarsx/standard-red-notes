@@ -3,6 +3,7 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { useCaptcha } from './useCaptcha'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -13,7 +14,12 @@ const CaptchaHarness = ({ url, callback }: { url: string; callback: (token: stri
 let container: HTMLElement
 let root: Root
 
-beforeEach(() => {
+beforeAll(() => {
+  initializeI18n()
+})
+
+beforeEach(async () => {
+  await changeLanguage('en-US')
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -33,6 +39,23 @@ function sendMessage(source: MessageEventSource | null, origin: string, data: un
 }
 
 describe('useCaptcha message authentication', () => {
+  it('updates the accessible name without replacing or navigating the current challenge', async () => {
+    const callback = jest.fn()
+    act(() => {
+      root.render(createElement(CaptchaHarness, { url: 'https://captcha.example/challenge', callback }))
+    })
+    const iframe = container.querySelector('iframe')!
+    const challenge = iframe.contentWindow
+    const source = iframe.src
+    expect(iframe.title).toBe('Human verification')
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.querySelector('iframe')).toBe(iframe)
+    expect(iframe.title).toBe('Verificação humana')
+    expect(iframe.contentWindow).toBe(challenge)
+    expect(iframe.src).toBe(source)
+    expect(callback).not.toHaveBeenCalled()
+  })
+
   it('requires both the configured origin and the exact captcha iframe window', () => {
     const callback = jest.fn()
     act(() => {

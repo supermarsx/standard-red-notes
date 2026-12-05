@@ -97,6 +97,7 @@ import assistantSelectionTools from './pt-PT/assistantSelectionTools'
 import shortcutSettingsDetails from './pt-PT/shortcutSettingsDetails'
 import appPasswordSettings from './pt-PT/appPasswordSettings'
 import backupDelivery from './pt-PT/backupDelivery'
+import signInFlows from './pt-PT/signInFlows'
 import challengeModal from './pt-PT/challengeModal'
 import challengeHeadings from './pt-PT/challengeHeadings'
 import homeServerSettings from './pt-PT/homeServerSettings'
@@ -1759,6 +1760,7 @@ const ptPT: LocaleResource = {
     dayWithCount_other: 'Dias',
   },
   auth: {
+    ...signInFlows,
     ...challengeModal,
     ...challengeHeadings,
     protectedOverlay: 'Proteção do conteúdo',

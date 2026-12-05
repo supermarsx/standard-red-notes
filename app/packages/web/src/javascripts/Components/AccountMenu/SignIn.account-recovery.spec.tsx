@@ -1,15 +1,8 @@
 /** @jest-environment jsdom */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import i18n, { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
-}))
-jest.mock('@standardnotes/snjs', () => ({
-  getCaptchaHeader: () => '',
-  getErrorFromErrorResponse: () => ({ message: 'error' }),
-  isErrorResponse: () => false,
-}))
 jest.mock('@/Hooks/useCaptcha', () => ({
   useCaptcha: () => null,
 }))
@@ -48,7 +41,12 @@ const createApplication = (result: unknown) => ({
 let container: HTMLElement
 let root: Root
 
-beforeEach(() => {
+beforeAll(() => {
+  initializeI18n()
+})
+
+beforeEach(async () => {
+  await changeLanguage('en-US')
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -137,6 +135,36 @@ it('renders a bounded manual-copy fallback when clipboard access fails', async (
     copy?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
   })
 
-  expect(container.textContent).toContain('The recovery code could not be copied. Select it and save it manually.')
+  expect(container.textContent).toContain('Could not copy the recovery code. Select and save it manually.')
   expect(container.textContent).not.toContain('sensitive platform detail')
+})
+
+it('relabels a recovery validation error and keeps the private draft without submitting again', async () => {
+  mockApplication = createApplication({
+    isFailed: () => true,
+    getError: () => 'The new password must contain at least 8 characters.',
+  })
+  await renderRecovery()
+  const { code, password, confirmation } = await fillAndSubmit()
+  expect(container.querySelector('[role=alert]')?.textContent).toBe('Minimum new password length: 8 characters.')
+  expect(mockApplication.recoverAccount.execute).toHaveBeenCalledTimes(1)
+
+  password.focus()
+  await act(() => changeLanguage('pt-PT'))
+  expect(container.querySelector('[role=alert]')?.textContent).toBe(
+    'Comprimento mínimo da nova palavra-passe: 8 carateres.',
+  )
+  expect(code.placeholder).toBe('Código de recuperação da conta')
+  expect(code.getAttribute('aria-label')).toBe('Código de recuperação da conta')
+  expect(code.value).toBe('SRN-RECOVERY-V2.code')
+  expect(password.value).toBe('strong new password')
+  expect(confirmation.value).toBe('strong new password')
+  expect(document.activeElement).toBe(password)
+  expect(mockApplication.recoverAccount.execute).toHaveBeenCalledTimes(1)
+})
+
+it('uses regional English spelling for sign-in cancellation', async () => {
+  expect(i18n.t('auth:signInCanceled')).toBe('Sign-in was canceled.')
+  await changeLanguage('en-GB')
+  expect(i18n.t('auth:signInCanceled')).toBe('Sign-in was cancelled.')
 })

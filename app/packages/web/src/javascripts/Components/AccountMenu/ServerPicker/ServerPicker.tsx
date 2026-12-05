@@ -98,6 +98,8 @@ const ServerPicker = ({ className }: Props) => {
           type="text"
           left={[<Icon type="server" className="text-neutral" />]}
           placeholder={window.defaultSyncServer}
+          aria-label={t('syncServer')}
+          dir="ltr"
           value={server}
           onChange={(customServer) => handleSyncServerChange(customServer, undefined)}
         />

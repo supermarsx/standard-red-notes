@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 
 function getCaptchaOrigin(captchaURL: string): string | undefined {
   let parsed: URL
@@ -26,6 +27,7 @@ function getCaptchaOrigin(captchaURL: string): string | undefined {
 }
 
 export const useCaptcha = (captchaURL: string, callback: (token: string) => void) => {
+  const { t } = useTranslation('auth')
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const expectedOrigin = getCaptchaOrigin(captchaURL)
 
@@ -56,5 +58,5 @@ export const useCaptcha = (captchaURL: string, callback: (token: string) => void
     return null
   }
 
-  return <iframe ref={iframeRef} src={captchaURL} height={480} title="Captcha"></iframe>
+  return <iframe ref={iframeRef} src={captchaURL} height={480} title={t('humanVerification')} />
 }

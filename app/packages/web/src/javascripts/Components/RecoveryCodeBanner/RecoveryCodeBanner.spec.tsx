@@ -2,6 +2,7 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import type { WebApplication } from '@/Application/WebApplication'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import RecoveryCodeBanner from './RecoveryCodeBanner'
 jest.mock('../StyledTooltip/StyledTooltip', () => ({
   __esModule: true,
@@ -12,7 +13,11 @@ jest.mock('../StyledTooltip/StyledTooltip', () => ({
 describe('MFA recovery code reveal', () => {
   let container: HTMLElement
   let root: Root
-  beforeEach(() => {
+  beforeAll(() => {
+    initializeI18n()
+  })
+  beforeEach(async () => {
+    await changeLanguage('en-US')
     container = document.createElement('div')
     document.body.append(container)
     root = createRoot(container)
@@ -48,9 +53,14 @@ describe('MFA recovery code reveal', () => {
     await render(jest.fn().mockResolvedValue('local-password'), execute)
     await act(async () => container.querySelector('button')!.click())
     expect(container.querySelector('[role=alert]')?.textContent).toContain('Try again')
+    await act(() => changeLanguage('ru'))
+    expect(container.querySelector('[role=alert]')?.textContent).toContain('Попробуйте ещё раз')
+    expect(container.querySelector('button')?.textContent).toBe('Показать код восстановления')
+    expect(execute).toHaveBeenCalledTimes(1)
     expect(container.querySelector('button')!.disabled).toBe(false)
     await act(async () => container.querySelector('button')!.click())
     expect(container.querySelector('[role=alert]')).toBeNull()
     expect(container.textContent).toContain('local-fixture-recovery')
+    expect(container.querySelector('bdi')?.dir).toBe('ltr')
   })
 })

@@ -25,7 +25,7 @@ const AdvancedOptions: FunctionComponent<Props> = ({
   children,
 }) => {
   const application = useApplication()
-  const { t } = useTranslation('auth')
+  const { t, i18n } = useTranslation('auth')
 
   const [showAdvanced, setShowAdvanced] = useState(true)
 
@@ -51,7 +51,7 @@ const AdvancedOptions: FunctionComponent<Props> = ({
 
       if (!identifier) {
         if (privateUsername?.length > 0) {
-          application.alerts.alert(t('unableToComputePrivateUsername')).catch(console.error)
+          application.alerts.alert(i18n.t('auth:unableToComputePrivateUsername')).catch(console.error)
         }
         return
       }
@@ -61,7 +61,7 @@ const AdvancedOptions: FunctionComponent<Props> = ({
     if (privateUsername) {
       recomputePrivateUsername().catch(console.error)
     }
-  }, [privateUsername, application, onPrivateUsernameModeChange, t])
+  }, [privateUsername, application, onPrivateUsernameModeChange, i18n])
 
   useEffect(() => {
     onPrivateUsernameModeChange?.(isPrivateUsername)
@@ -109,12 +109,14 @@ const AdvancedOptions: FunctionComponent<Props> = ({
   return (
     <>
       <button
+        type="button"
+        aria-expanded={showAdvanced}
         className="text-text hover:bg-contrast hover:text-foreground focus:bg-info-backdrop flex w-full cursor-pointer items-center border-0 bg-transparent px-3 py-1.5 text-left text-sm font-bold focus:shadow-none"
         onClick={toggleShowAdvanced}
       >
         <div className="flex items-center">
           {t('advancedOptions')}
-          <Icon type="chevron-down" className="text-passive-1 ml-1" />
+          <Icon type="chevron-down" className="text-passive-1 ms-1" />
         </div>
       </button>
       {showAdvanced ? (
@@ -139,6 +141,7 @@ const AdvancedOptions: FunctionComponent<Props> = ({
                   left={[<Icon type="account-circle" className="text-neutral" />]}
                   type="text"
                   placeholder={t('username')}
+                  aria-label={t('username')}
                   value={privateUsername}
                   onChange={handlePrivateUsernameNameChange}
                   disabled={disabled || isRecoveryCodes}
@@ -179,6 +182,8 @@ const AdvancedOptions: FunctionComponent<Props> = ({
                   left={[<Icon type="security" className="text-neutral" />]}
                   type="text"
                   placeholder={t('recoveryCode')}
+                  aria-label={t('recoveryCode')}
+                  dir="ltr"
                   value={recoveryCodes}
                   onChange={handleRecoveryCodesChange}
                   disabled={disabled}
