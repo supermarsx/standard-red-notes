@@ -3,6 +3,8 @@
  * failure notices, retry prompts). Source of truth: other locales fall back to
  * these until translated.
  */
-const errors = {}
+import { componentRecovery } from './componentRecovery'
+
+const errors = { ...componentRecovery }
 
 export default errors

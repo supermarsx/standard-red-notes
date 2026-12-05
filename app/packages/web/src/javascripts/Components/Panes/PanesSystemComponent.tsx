@@ -3,6 +3,7 @@ import { ElementIds } from '@/Constants/ElementIDs'
 import useIsTabletOrMobileScreen from '@/Hooks/useIsTabletOrMobileScreen'
 import { ErrorBoundary } from '@/Utils/ErrorBoundary'
 import ComponentErrorBoundary from '@/Components/ComponentErrorBoundary/ComponentErrorBoundary'
+import { useRecoveryCopy } from '@/Components/ComponentErrorBoundary/recoveryCopy'
 import { addToast, ToastType } from '@standardnotes/toast'
 import { ApplicationEvent, classNames, LocalPrefKey, PrefKey } from '@standardnotes/snjs'
 import { observer } from 'mobx-react-lite'
@@ -69,6 +70,15 @@ const restoredNavigationPanelWidth = (width: number | undefined | null) =>
 /** As above, for the items (notes list) pane. */
 const restoredItemsPanelWidth = (width: number | undefined | null) =>
   clampPanelWidth(width, ITEMS_PANEL_MIN_WIDTH, ITEMS_PANEL_DEFAULT_WIDTH)
+
+const PaneUnavailable = ({ className, region }: { className: string; region: 'navigation' | 'notes' }) => {
+  const tRecovery = useRecoveryCopy()
+  return (
+    <div className={classNames(className, 'text-passive-0 flex items-center justify-center')}>
+      {tRecovery(region === 'navigation' ? 'recoveryNavigationUnavailable' : 'recoveryListUnavailable')}
+    </div>
+  )
+}
 
 const PanesSystemComponent = () => {
   const application = useApplication()
@@ -569,12 +579,8 @@ const PanesSystemComponent = () => {
           return (
             <ComponentErrorBoundary
               key="navigation-pane"
-              regionName="Navigation"
-              fallback={() => (
-                <div className={classNames(className, 'text-passive-0 flex items-center justify-center')}>
-                  Navigation unavailable
-                </div>
-              )}
+              region="navigation"
+              fallback={() => <PaneUnavailable className={className} region="navigation" />}
             >
               <Navigation
                 id={ElementIds.NavigationColumn}
@@ -605,12 +611,8 @@ const PanesSystemComponent = () => {
           return (
             <ComponentErrorBoundary
               key="content-list-view"
-              regionName="Note list"
-              fallback={() => (
-                <div className={classNames(className, 'text-passive-0 flex items-center justify-center')}>
-                  List unavailable
-                </div>
-              )}
+              region="notes"
+              fallback={() => <PaneUnavailable className={className} region="notes" />}
             >
               <ContentListView
                 id={ElementIds.ItemsColumn}
@@ -640,7 +642,7 @@ const PanesSystemComponent = () => {
           )
         } else if (pane === AppPaneId.Editor) {
           return (
-            <ErrorBoundary key="editor-pane">
+            <ErrorBoundary key="editor-pane" region="editor">
               <EditorPane
                 id={ElementIds.EditorColumn}
                 ref={setEditorRef}
@@ -651,7 +653,7 @@ const PanesSystemComponent = () => {
           )
         } else if (pane === AppPaneId.Assistant) {
           return (
-            <ErrorBoundary key="assistant-pane">
+            <ErrorBoundary key="assistant-pane" region="assistant">
               <PersistentAssistantPane visible={assistantPaneVisible} className={className} application={application}>
                 {showPanelResizers && (
                   <div
@@ -672,49 +674,49 @@ const PanesSystemComponent = () => {
           )
         } else if (pane === AppPaneId.Constellation) {
           return (
-            <ErrorBoundary key="constellation-pane">
+            <ErrorBoundary key="constellation-pane" region="constellation">
               <ConstellationView id={ElementIds.ConstellationColumn} className={className} application={application} />
             </ErrorBoundary>
           )
         } else if (pane === AppPaneId.Dashboard) {
           return (
-            <ErrorBoundary key="dashboard-pane">
+            <ErrorBoundary key="dashboard-pane" region="dashboard">
               <DashboardView id={ElementIds.DashboardColumn} className={className} application={application} />
             </ErrorBoundary>
           )
         } else if (pane === AppPaneId.Home) {
           return (
-            <ErrorBoundary key="home-pane">
+            <ErrorBoundary key="home-pane" region="home">
               <HomeView id={ElementIds.HomeColumn} className={className} application={application} />
             </ErrorBoundary>
           )
         } else if (pane === AppPaneId.Reminders) {
           return (
-            <ErrorBoundary key="reminders-pane">
+            <ErrorBoundary key="reminders-pane" region="reminders">
               <RemindersView id={ElementIds.RemindersColumn} className={className} application={application} />
             </ErrorBoundary>
           )
         } else if (pane === AppPaneId.Calendar) {
           return (
-            <ErrorBoundary key="calendar-aggregate-pane">
+            <ErrorBoundary key="calendar-aggregate-pane" region="calendar">
               <CalendarAggregateView id={ElementIds.CalendarColumn} className={className} application={application} />
             </ErrorBoundary>
           )
         } else if (pane === AppPaneId.Todos) {
           return (
-            <ErrorBoundary key="todos-pane">
+            <ErrorBoundary key="todos-pane" region="todos">
               <TodoView id={ElementIds.TodosColumn} className={className} application={application} />
             </ErrorBoundary>
           )
         } else if (pane === AppPaneId.Research) {
           return (
-            <ErrorBoundary key="research-pane">
+            <ErrorBoundary key="research-pane" region="research">
               <ResearchView id={ElementIds.ResearchColumn} className={className} application={application} />
             </ErrorBoundary>
           )
         } else if (pane === AppPaneId.Bookmarks) {
           return (
-            <ErrorBoundary key="bookmarks-pane">
+            <ErrorBoundary key="bookmarks-pane" region="bookmarks">
               <BookmarksView id={ElementIds.BookmarksColumn} className={className} application={application} />
             </ErrorBoundary>
           )

@@ -1,4 +1,24 @@
 {
+  "errors": {
+    "recoveryRegionDefault": "应用的此部分",
+    "recoveryRegionEditor": "编辑器",
+    "recoveryRegionPdf": "PDF 查看器",
+    "recoveryRegionDrawing": "绘图",
+    "recoveryRegionClipper": "Clipper",
+    "recoveryRegionNavigation": "导航",
+    "recoveryRegionNoteList": "笔记列表",
+    "recoveryLoadTitle": "无法加载{{region}}",
+    "recoveryRenderTitle": "{{region}}发生错误",
+    "recoveryRetryFailed": "重试后仍出现相同的错误。请重新加载页面以恢复应用的此部分。",
+    "recoveryLoadHelp": "无法加载应用的此部分。它可能刚刚更新。请重新加载页面以获取最新版本。",
+    "recoveryRenderHelp": "发生错误。你仍可使用应用的其他部分，也可以重试或重新加载页面。",
+    "recoveryReload": "重新加载",
+    "recoveryTryAgain": "重试",
+    "recoveryDetails": "详情",
+    "recoveryToast": "无法加载{{region}}。你仍可使用应用的其他部分。",
+    "recoveryNavigationUnavailable": "导航不可用",
+    "recoveryListUnavailable": "列表不可用"
+  },
   "editor": {
     "trackedChanges": "跟踪变革",
     "trackedChangesOpen": "开放跟踪变更",

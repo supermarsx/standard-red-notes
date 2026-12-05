@@ -1,4 +1,24 @@
 {
+  "errors": {
+    "recoveryRegionDefault": "dit deel van de app",
+    "recoveryRegionEditor": "de editor",
+    "recoveryRegionPdf": "de PDF-lezer",
+    "recoveryRegionDrawing": "de tekening",
+    "recoveryRegionClipper": "Clipper",
+    "recoveryRegionNavigation": "Navigatie",
+    "recoveryRegionNoteList": "Notitielijst",
+    "recoveryLoadTitle": "Laden mislukt: {{region}}",
+    "recoveryRenderTitle": "Er is een fout opgetreden in {{region}}",
+    "recoveryRetryFailed": "De nieuwe poging gaf dezelfde fout. Laad de pagina opnieuw om dit deel van de app te herstellen.",
+    "recoveryLoadHelp": "Dit deel van de app kon niet worden geladen. Het is mogelijk net bijgewerkt. Laad de pagina opnieuw om de nieuwste versie op te halen.",
+    "recoveryRenderHelp": "Er is een fout opgetreden. Je kunt de rest van de app blijven gebruiken, het opnieuw proberen of de pagina opnieuw laden.",
+    "recoveryReload": "Opnieuw laden",
+    "recoveryTryAgain": "Opnieuw proberen",
+    "recoveryDetails": "Details",
+    "recoveryToast": "Laden mislukt: {{region}}. Je kunt de rest van de app blijven gebruiken.",
+    "recoveryNavigationUnavailable": "Navigatie niet beschikbaar",
+    "recoveryListUnavailable": "Lijst niet beschikbaar"
+  },
   "editor": {
     "trackedChanges": "Verwijderde veranderingen",
     "trackedChangesOpen": "Open verwachte veranderingen",

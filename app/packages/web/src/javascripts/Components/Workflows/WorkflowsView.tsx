@@ -171,7 +171,7 @@ const WorkflowsView = forwardRef<HTMLDivElement, Props>(({ application, classNam
       </div>
 
       <div className="flex min-h-0 flex-grow flex-col overflow-y-auto">
-        <ErrorBoundary regionName="Workflows">{renderBody()}</ErrorBoundary>
+        <ErrorBoundary region="workflows">{renderBody()}</ErrorBoundary>
       </div>
       {children}
     </div>

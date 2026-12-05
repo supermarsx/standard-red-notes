@@ -1,4 +1,24 @@
 {
+  "errors": {
+    "recoveryRegionDefault": "ta część aplikacji",
+    "recoveryRegionEditor": "edytor",
+    "recoveryRegionPdf": "przeglądarka PDF",
+    "recoveryRegionDrawing": "rysunek",
+    "recoveryRegionClipper": "Clipper",
+    "recoveryRegionNavigation": "Nawigacja",
+    "recoveryRegionNoteList": "Lista notatek",
+    "recoveryLoadTitle": "Nie udało się wczytać obszaru „{{region}}”",
+    "recoveryRenderTitle": "Wystąpił błąd w obszarze „{{region}}”",
+    "recoveryRetryFailed": "Ponowna próba zakończyła się tym samym błędem. Wczytaj stronę ponownie, aby przywrócić tę część aplikacji.",
+    "recoveryLoadHelp": "Nie udało się wczytać tej części aplikacji. Mogła zostać właśnie zaktualizowana. Wczytaj stronę ponownie, aby uzyskać najnowszą wersję.",
+    "recoveryRenderHelp": "Wystąpił błąd. Możesz nadal korzystać z pozostałej części aplikacji, spróbować ponownie lub ponownie wczytać stronę.",
+    "recoveryReload": "Wczytaj ponownie",
+    "recoveryTryAgain": "Spróbuj ponownie",
+    "recoveryDetails": "Szczegóły",
+    "recoveryToast": "Nie udało się wczytać obszaru „{{region}}”. Możesz nadal korzystać z pozostałej części aplikacji.",
+    "recoveryNavigationUnavailable": "Nawigacja jest niedostępna",
+    "recoveryListUnavailable": "Lista jest niedostępna"
+  },
   "editor": {
     "trackedChanges": "Śledzone zmiany",
     "trackedChangesOpen": "Otwarte zmiany śledzone",

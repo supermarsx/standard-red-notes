@@ -5,8 +5,16 @@ import { isDev } from '@/Utils'
 import { isChunkLoadFailure, reportIfStaleBuild } from '@/Utils/StaleBuildNotice'
 import { isCachedLazyRejection } from './isCachedLazyRejection'
 import { reloadPage } from './reloadPage'
+import {
+  englishRecoveryRegion,
+  ErrorBoundaryRegion,
+  recoveryRegion,
+  translateRecovery,
+  useRecoveryCopy,
+} from './recoveryCopy'
 
 type Props = {
+  region?: ErrorBoundaryRegion
   /** Human-readable name of the subtree being guarded (used in messages + logs). */
   regionName?: string
   /**
@@ -95,16 +103,13 @@ export class ComponentErrorBoundary extends Component<Props, State> {
     this.state = {}
   }
 
-  private get regionLabel(): string {
-    return this.props.regionName ?? this.props.label ?? 'this part of the app'
-  }
-
   static getDerivedStateFromError(error: Error): State {
     return { error }
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    const context = this.regionLabel
+    const label = this.props.regionName ?? this.props.label
+    const context = englishRecoveryRegion(this.props.region, label)
 
     // Keep the component stack around so the fallback can display it; React only
     // provides it here (not in getDerivedStateFromError).
@@ -121,7 +126,7 @@ export class ComponentErrorBoundary extends Component<Props, State> {
       }
       addToast({
         type: ToastType.Error,
-        message: `${context} failed to load. You can keep using the rest of the app.`,
+        message: translateRecovery('recoveryToast', recoveryRegion(this.props.region, label)),
       })
     }
   }
@@ -157,8 +162,6 @@ export class ComponentErrorBoundary extends Component<Props, State> {
       return this.props.fallback(error, this.reset)
     }
 
-    const context = this.regionLabel
-
     // A failure the subtree cannot re-attempt on its own: either proven (the
     // error IS a rejected lazy payload's cached value) or strongly indicated
     // (webpack reports the chunk never arrived).
@@ -171,24 +174,54 @@ export class ComponentErrorBoundary extends Component<Props, State> {
     const details = [error.message, error.stack, componentStack].filter(Boolean).join('\n\n')
 
     return (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center">
-        <div className="text-foreground text-base font-bold">
-          {loadFailure ? `${context} couldn't load` : `Something went wrong in ${context}`}
-        </div>
-        <div className="text-passive-0 max-w-[40ch] text-sm">
-          {resetProvenFutile
-            ? "Trying again didn't help — the same error came back. Reloading the page is the only thing that can fix this."
-            : loadFailure
-              ? "This part of the app couldn't load — it may have just been updated. Reload to get the latest."
-              : 'Something went wrong, but the rest of the app is still usable. You can try again, or reload the page.'}
-        </div>
-        <div className="mt-1 flex items-center gap-2">
-          {loadFailure || resetProvenFutile ? (
-            <>
-              <Button primary onClick={this.reload}>
-                Reload
-              </Button>
-              {/*
+      <ErrorFallback
+        region={this.props.region}
+        label={this.props.regionName ?? this.props.label}
+        details={details}
+        loadFailure={loadFailure}
+        resetProvenFutile={resetProvenFutile}
+        reset={this.reset}
+        reload={this.reload}
+      />
+    )
+  }
+}
+
+const ErrorFallback = ({
+  region,
+  label,
+  details,
+  loadFailure,
+  resetProvenFutile,
+  reset,
+  reload,
+}: {
+  region?: ErrorBoundaryRegion
+  label?: string
+  details: string
+  loadFailure: boolean
+  resetProvenFutile: boolean
+  reset: () => void
+  reload: () => void
+}) => {
+  const t = useRecoveryCopy()
+  const context = recoveryRegion(region, label)
+
+  return (
+    <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center">
+      <div className="text-foreground text-base font-bold">
+        {t(loadFailure ? 'recoveryLoadTitle' : 'recoveryRenderTitle', context)}
+      </div>
+      <div className="text-passive-0 max-w-[40ch] text-sm">
+        {t(resetProvenFutile ? 'recoveryRetryFailed' : loadFailure ? 'recoveryLoadHelp' : 'recoveryRenderHelp')}
+      </div>
+      <div className="mt-1 flex items-center gap-2">
+        {loadFailure || resetProvenFutile ? (
+          <>
+            <Button primary onClick={reload}>
+              {t('recoveryReload')}
+            </Button>
+            {/*
                 A demoted second chance, not the recommended remedy. It is here
                 because `loadFailure` is only sometimes a proof: when it came
                 from `isChunkLoadError` alone, the failure need not be a cached
@@ -201,26 +234,28 @@ export class ComponentErrorBoundary extends Component<Props, State> {
                 chunk path; dropping it outright for the structurally-proven
                 case would need that test updated by its owner.
               */}
-              {!resetProvenFutile && <Button onClick={this.reset}>Try again</Button>}
-            </>
-          ) : (
-            <>
-              <Button primary onClick={this.reset}>
-                Try again
-              </Button>
-              <Button onClick={this.reload}>Reload</Button>
-            </>
-          )}
-        </div>
-        <details open={isDev} className="mt-2 w-full max-w-[60ch] text-left">
-          <summary className="text-passive-0 cursor-pointer text-sm select-none">Details</summary>
-          <pre className="border-border bg-contrast text-passive-0 mt-2 max-h-64 w-full overflow-auto rounded border p-2 text-left font-mono text-xs break-words whitespace-pre-wrap">
-            {details}
-          </pre>
-        </details>
+            {!resetProvenFutile && <Button onClick={reset}>{t('recoveryTryAgain')}</Button>}
+          </>
+        ) : (
+          <>
+            <Button primary onClick={reset}>
+              {t('recoveryTryAgain')}
+            </Button>
+            <Button onClick={reload}>{t('recoveryReload')}</Button>
+          </>
+        )}
       </div>
-    )
-  }
+      <details open={isDev} className="mt-2 w-full max-w-[60ch] text-start">
+        <summary className="text-passive-0 cursor-pointer text-sm select-none">{t('recoveryDetails')}</summary>
+        <pre
+          dir="ltr"
+          className="border-border bg-contrast text-passive-0 mt-2 max-h-64 w-full overflow-auto rounded border p-2 text-start font-mono text-xs break-words whitespace-pre-wrap"
+        >
+          {details}
+        </pre>
+      </details>
+    </div>
+  )
 }
 
 export default ComponentErrorBoundary

@@ -29,6 +29,8 @@ import { createRoot, Root } from 'react-dom/client'
 // a string rather than a callable; the boundary's one-time toast would throw.
 jest.mock('@standardnotes/toast', () => ({
   addToast: jest.fn(),
+  updateToast: jest.fn(),
+  toastStore: { listen: () => () => undefined },
   ToastType: { Error: 'error', Success: 'success', Loading: 'loading', Info: 'info', Regular: 'regular' },
 }))
 
@@ -162,7 +164,7 @@ describe('lazyWithRetry', () => {
 
     // Reporting the FIRST error here would classify a genuine chunk failure as a
     // generic one and offer only "Try again" - which React can never satisfy.
-    expect(container.textContent).toContain('it may have just been updated')
+    expect(container.textContent).toMatch(/it may have just been updated/i)
     expect(buttonLabels()).toContain('Reload')
 
     // The first failure is kept reachable rather than discarded.

@@ -1,4 +1,24 @@
 {
+  "errors": {
+    "recoveryRegionDefault": "эта часть приложения",
+    "recoveryRegionEditor": "редактор",
+    "recoveryRegionPdf": "просмотр PDF",
+    "recoveryRegionDrawing": "рисунок",
+    "recoveryRegionClipper": "Clipper",
+    "recoveryRegionNavigation": "Навигация",
+    "recoveryRegionNoteList": "Список заметок",
+    "recoveryLoadTitle": "Не удалось загрузить раздел «{{region}}»",
+    "recoveryRenderTitle": "Ошибка в разделе «{{region}}»",
+    "recoveryRetryFailed": "Повторная попытка привела к той же ошибке. Перезагрузите страницу, чтобы восстановить эту часть приложения.",
+    "recoveryLoadHelp": "Не удалось загрузить эту часть приложения. Возможно, она только что обновилась. Перезагрузите страницу, чтобы получить последнюю версию.",
+    "recoveryRenderHelp": "Произошла ошибка. Можно продолжать пользоваться остальными разделами, повторить попытку или перезагрузить страницу.",
+    "recoveryReload": "Перезагрузить",
+    "recoveryTryAgain": "Повторить попытку",
+    "recoveryDetails": "Подробности",
+    "recoveryToast": "Не удалось загрузить раздел «{{region}}». Остальными разделами приложения можно пользоваться.",
+    "recoveryNavigationUnavailable": "Навигация недоступна",
+    "recoveryListUnavailable": "Список недоступен"
+  },
   "editor": {
     "trackedChanges": "Прослеживаются изменения",
     "trackedChangesOpen": "Открытые переменные перемены",

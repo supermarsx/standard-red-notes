@@ -1,4 +1,24 @@
 {
+  "errors": {
+    "recoveryRegionDefault": "هذا الجزء من التطبيق",
+    "recoveryRegionEditor": "المحرّر",
+    "recoveryRegionPdf": "عارض PDF",
+    "recoveryRegionDrawing": "الرسم",
+    "recoveryRegionClipper": "Clipper",
+    "recoveryRegionNavigation": "التنقّل",
+    "recoveryRegionNoteList": "قائمة الملاحظات",
+    "recoveryLoadTitle": "تعذّر تحميل {{region}}",
+    "recoveryRenderTitle": "حدث خطأ في {{region}}",
+    "recoveryRetryFailed": "تكرّر الخطأ نفسه بعد إعادة المحاولة. أعِد تحميل الصفحة لاستعادة هذا الجزء من التطبيق.",
+    "recoveryLoadHelp": "تعذّر تحميل هذا الجزء من التطبيق. ربما جرى تحديثه للتو. أعِد تحميل الصفحة للحصول على أحدث إصدار.",
+    "recoveryRenderHelp": "حدث خطأ. يمكنك مواصلة استخدام بقية التطبيق أو إعادة المحاولة أو إعادة تحميل الصفحة.",
+    "recoveryReload": "إعادة التحميل",
+    "recoveryTryAgain": "إعادة المحاولة",
+    "recoveryDetails": "التفاصيل",
+    "recoveryToast": "تعذّر تحميل {{region}}. يمكنك مواصلة استخدام بقية التطبيق.",
+    "recoveryNavigationUnavailable": "التنقّل غير متاح",
+    "recoveryListUnavailable": "القائمة غير متاحة"
+  },
   "editor": {
     "trackedChanges": "تتبع التغييرات",
     "trackedChangesOpen": "التغييرات المفتوحة المتابعة",

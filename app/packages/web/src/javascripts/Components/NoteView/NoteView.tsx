@@ -1732,7 +1732,7 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
               className={classNames('blocks-editor w-full flex-grow overflow-hidden')}
               style={{ backgroundColor: this.state.customBackgroundColor, color: this.state.customTextColor }}
             >
-              <ComponentErrorBoundary label="The Super editor">
+              <ComponentErrorBoundary region="editor">
                 <Suspense fallback={<EditorLoadingPlaceholder label="Super editor" />}>
                   <SuperEditor
                     key={this.note.uuid}

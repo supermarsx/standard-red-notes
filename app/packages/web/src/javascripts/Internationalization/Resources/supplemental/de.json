@@ -1,4 +1,24 @@
 {
+  "errors": {
+    "recoveryRegionDefault": "dieser Teil der App",
+    "recoveryRegionEditor": "Editor",
+    "recoveryRegionPdf": "PDF-Viewer",
+    "recoveryRegionDrawing": "Zeichnung",
+    "recoveryRegionClipper": "Clipper",
+    "recoveryRegionNavigation": "Navigation",
+    "recoveryRegionNoteList": "Notizliste",
+    "recoveryLoadTitle": "Laden fehlgeschlagen: {{region}}",
+    "recoveryRenderTitle": "Fehler in diesem Bereich: {{region}}",
+    "recoveryRetryFailed": "Der erneute Versuch hat denselben Fehler ergeben. Lade die Seite neu, um diesen Bereich wiederherzustellen.",
+    "recoveryLoadHelp": "Dieser Teil der App konnte nicht geladen werden. Er wurde möglicherweise gerade aktualisiert. Lade die Seite neu, um die aktuelle Version zu erhalten.",
+    "recoveryRenderHelp": "Ein Fehler ist aufgetreten. Du kannst den Rest der App weiterhin nutzen, es erneut versuchen oder die Seite neu laden.",
+    "recoveryReload": "Neu laden",
+    "recoveryTryAgain": "Erneut versuchen",
+    "recoveryDetails": "Details",
+    "recoveryToast": "Laden fehlgeschlagen: {{region}}. Du kannst den Rest der App weiterhin nutzen.",
+    "recoveryNavigationUnavailable": "Navigation nicht verfügbar",
+    "recoveryListUnavailable": "Liste nicht verfügbar"
+  },
   "editor": {
     "trackedChanges": "Veränderungen verfolgt",
     "trackedChangesOpen": "Offene verfolgte Veränderungen",

@@ -181,7 +181,7 @@ const PreviewComponent: FunctionComponent<Props> = ({
 
   if (previewKind === 'pdf') {
     const viewer = (
-      <ComponentErrorBoundary label="The PDF viewer">
+      <ComponentErrorBoundary region="pdf">
         <Suspense
           fallback={
             <div className="flex flex-grow flex-col items-center justify-center">

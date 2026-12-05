@@ -38,12 +38,16 @@
  */
 import { act, ComponentType, createElement, lazy, ReactNode, Suspense } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { addToast } from '@standardnotes/toast'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 // The repo maps `@standardnotes/toast` to identity-obj-proxy, which turns
 // `addToast` into a string rather than a callable — the boundary's one-time
 // toast would throw. Provide a real no-op mock so componentDidCatch runs.
 jest.mock('@standardnotes/toast', () => ({
   addToast: jest.fn(),
+  updateToast: jest.fn(),
+  toastStore: { listen: () => () => undefined },
   ToastType: { Error: 'error', Success: 'success', Loading: 'loading', Info: 'info', Regular: 'regular' },
 }))
 
@@ -191,6 +195,50 @@ describe('ComponentErrorBoundary', () => {
     // Children re-rendered successfully; fallback is gone.
     expect(container.querySelector('[data-testid="child-ok"]')).not.toBeNull()
     expect(container.textContent).not.toContain('Something went wrong')
+  })
+
+  it('updates the live fallback and keeps the original failure details, open state and recovery action', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+    jest.mocked(addToast).mockClear()
+    const shouldThrow = { value: true }
+    const onReset = jest.fn()
+    try {
+      withSilencedConsole(() => {
+        act(() => {
+          root.render(
+            createElement(ComponentErrorBoundary, {
+              region: 'pdf',
+              onReset,
+              children: createElement(Thrower, { shouldThrow }),
+            }),
+          )
+        })
+      })
+      const details = container.querySelector('details')!
+      details.open = true
+      const originalTrace = details.querySelector('pre')?.textContent
+      expect(originalTrace).toContain(BOOM_MESSAGE)
+      expect(addToast).toHaveBeenCalledWith(
+        expect.objectContaining({ message: 'the PDF viewer failed to load. You can keep using the rest of the app.' }),
+      )
+
+      await act(async () => changeLanguage('pt-PT'))
+      expect(container.textContent).toContain('Ocorreu um erro em: o visualizador de PDF')
+      expect(container.querySelector('details')).toBe(details)
+      expect(details.open).toBe(true)
+      expect(details.querySelector('summary')?.textContent).toBe('Detalhes')
+      expect(details.querySelector('pre')?.textContent).toBe(originalTrace)
+      expect(onReset).not.toHaveBeenCalled()
+      expect(addToast).toHaveBeenCalledTimes(1)
+
+      shouldThrow.value = false
+      clickButton('Tentar novamente')
+      expect(onReset).toHaveBeenCalledTimes(1)
+      expect(container.querySelector('[data-testid="child-ok"]')).not.toBeNull()
+    } finally {
+      await act(async () => changeLanguage('en-US'))
+    }
   })
 })
 

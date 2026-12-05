@@ -1,3 +1,4 @@
+import componentRecovery from './pt-PT/componentRecovery'
 import type { LocaleResource } from './en'
 import appUpdateNotice from './pt-PT/appUpdateNotice'
 import notesAndFolders from './pt-PT/notesAndFolders'
@@ -70,6 +71,7 @@ import caldavTokenSettings from './pt-PT/caldavTokenSettings'
 // Português europeu (pt-PT). Uses European Portuguese vocabulary and spelling
 // (e.g. "ficheiros" not "arquivos", "registar" not "cadastrar", "eliminar").
 const ptPT: LocaleResource = {
+  errors: componentRecovery,
   dialogs,
   tooltips: portugueseTooltips,
   common: {

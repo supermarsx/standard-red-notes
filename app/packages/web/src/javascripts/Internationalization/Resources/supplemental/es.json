@@ -1,4 +1,24 @@
 {
+  "errors": {
+    "recoveryRegionDefault": "esta parte de la aplicación",
+    "recoveryRegionEditor": "el editor",
+    "recoveryRegionPdf": "el visor de PDF",
+    "recoveryRegionDrawing": "el dibujo",
+    "recoveryRegionClipper": "Clipper",
+    "recoveryRegionNavigation": "Navegación",
+    "recoveryRegionNoteList": "Lista de notas",
+    "recoveryLoadTitle": "No se pudo cargar {{region}}",
+    "recoveryRenderTitle": "Se produjo un error: {{region}}",
+    "recoveryRetryFailed": "El problema persiste tras volver a intentarlo. Ha aparecido el mismo error. Recarga la página para recuperar esta parte de la aplicación.",
+    "recoveryLoadHelp": "No se pudo cargar esta parte de la aplicación. Puede que se haya actualizado recientemente. Recarga la página para obtener la última versión.",
+    "recoveryRenderHelp": "Se produjo un error. Puedes seguir usando el resto de la aplicación, volver a intentarlo o recargar la página.",
+    "recoveryReload": "Recargar",
+    "recoveryTryAgain": "Volver a intentar",
+    "recoveryDetails": "Detalles",
+    "recoveryToast": "No se pudo cargar {{region}}. Puedes seguir usando el resto de la aplicación.",
+    "recoveryNavigationUnavailable": "Navegación no disponible",
+    "recoveryListUnavailable": "Lista no disponible"
+  },
   "editor": {
     "trackedChanges": "Cambios rastreados",
     "trackedChangesOpen": "Cambios abiertos seguidos",

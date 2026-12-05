@@ -1,4 +1,24 @@
 {
+  "errors": {
+    "recoveryRegionDefault": "cette partie de l’application",
+    "recoveryRegionEditor": "l’éditeur",
+    "recoveryRegionPdf": "la visionneuse PDF",
+    "recoveryRegionDrawing": "le dessin",
+    "recoveryRegionClipper": "Clipper",
+    "recoveryRegionNavigation": "Navigation",
+    "recoveryRegionNoteList": "Liste des notes",
+    "recoveryLoadTitle": "Impossible de charger {{region}}",
+    "recoveryRenderTitle": "Une erreur s’est produite : {{region}}",
+    "recoveryRetryFailed": "La nouvelle tentative a échoué et la même erreur est réapparue. Rechargez la page pour rétablir cette partie de l’application.",
+    "recoveryLoadHelp": "Cette partie de l’application n’a pas pu être chargée. Elle vient peut-être d’être mise à jour. Rechargez la page pour obtenir la dernière version.",
+    "recoveryRenderHelp": "Une erreur s’est produite. Vous pouvez continuer à utiliser le reste de l’application, réessayer ou recharger la page.",
+    "recoveryReload": "Recharger",
+    "recoveryTryAgain": "Réessayer",
+    "recoveryDetails": "Détails",
+    "recoveryToast": "Impossible de charger {{region}}. Vous pouvez continuer à utiliser le reste de l’application.",
+    "recoveryNavigationUnavailable": "Navigation indisponible",
+    "recoveryListUnavailable": "Liste indisponible"
+  },
   "editor": {
     "trackedChanges": "Changements traqués",
     "trackedChangesOpen": "Changements ouverts suivi",

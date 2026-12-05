@@ -1,4 +1,24 @@
 {
+  "errors": {
+    "recoveryRegionDefault": "uygulamanın bu bölümü",
+    "recoveryRegionEditor": "düzenleyici",
+    "recoveryRegionPdf": "PDF görüntüleyici",
+    "recoveryRegionDrawing": "çizim",
+    "recoveryRegionClipper": "Clipper",
+    "recoveryRegionNavigation": "Gezinme",
+    "recoveryRegionNoteList": "Not listesi",
+    "recoveryLoadTitle": "Yüklenemedi: {{region}}",
+    "recoveryRenderTitle": "Bir hata oluştu: {{region}}",
+    "recoveryRetryFailed": "Yeniden denemede aynı hata oluştu. Uygulamanın bu bölümünü kurtarmak için sayfayı yeniden yükleyin.",
+    "recoveryLoadHelp": "Uygulamanın bu bölümü yüklenemedi. Henüz güncellenmiş olabilir. Son sürümü almak için sayfayı yeniden yükleyin.",
+    "recoveryRenderHelp": "Bir hata oluştu. Uygulamanın geri kalanını kullanabilir, tekrar deneyebilir veya sayfayı yeniden yükleyebilirsiniz.",
+    "recoveryReload": "Yeniden yükle",
+    "recoveryTryAgain": "Tekrar dene",
+    "recoveryDetails": "Ayrıntılar",
+    "recoveryToast": "Yüklenemedi: {{region}}. Uygulamanın geri kalanını kullanmaya devam edebilirsiniz.",
+    "recoveryNavigationUnavailable": "Gezinme kullanılamıyor",
+    "recoveryListUnavailable": "Liste kullanılamıyor"
+  },
   "editor": {
     "trackedChanges": "Arama değişiklikleri",
     "trackedChangesOpen": "Açık izlenen değişiklikler",

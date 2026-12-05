@@ -1,4 +1,24 @@
 {
+  "errors": {
+    "recoveryRegionDefault": "ця частина застосунку",
+    "recoveryRegionEditor": "редактор",
+    "recoveryRegionPdf": "перегляд PDF",
+    "recoveryRegionDrawing": "малюнок",
+    "recoveryRegionClipper": "Clipper",
+    "recoveryRegionNavigation": "Навігація",
+    "recoveryRegionNoteList": "Список нотаток",
+    "recoveryLoadTitle": "Не вдалося завантажити розділ «{{region}}»",
+    "recoveryRenderTitle": "Помилка в розділі «{{region}}»",
+    "recoveryRetryFailed": "Повторна спроба призвела до тієї самої помилки. Перезавантажте сторінку, щоб відновити цю частину застосунку.",
+    "recoveryLoadHelp": "Не вдалося завантажити цю частину застосунку. Можливо, її щойно оновили. Перезавантажте сторінку, щоб отримати останню версію.",
+    "recoveryRenderHelp": "Сталася помилка. Можна й надалі користуватися іншими розділами, повторити спробу або перезавантажити сторінку.",
+    "recoveryReload": "Перезавантажити",
+    "recoveryTryAgain": "Спробувати ще раз",
+    "recoveryDetails": "Подробиці",
+    "recoveryToast": "Не вдалося завантажити розділ «{{region}}». Іншими розділами застосунку можна користуватися.",
+    "recoveryNavigationUnavailable": "Навігація недоступна",
+    "recoveryListUnavailable": "Список недоступний"
+  },
   "editor": {
     "trackedChanges": "Слідкуйте за змінами",
     "trackedChangesOpen": "Відкриті переглянуті зміни",

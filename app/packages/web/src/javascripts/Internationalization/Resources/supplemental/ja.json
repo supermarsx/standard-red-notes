@@ -1,4 +1,24 @@
 {
+  "errors": {
+    "recoveryRegionDefault": "アプリのこの部分",
+    "recoveryRegionEditor": "エディター",
+    "recoveryRegionPdf": "PDF ビューアー",
+    "recoveryRegionDrawing": "描画",
+    "recoveryRegionClipper": "Clipper",
+    "recoveryRegionNavigation": "ナビゲーション",
+    "recoveryRegionNoteList": "ノート一覧",
+    "recoveryLoadTitle": "{{region}}を読み込めませんでした",
+    "recoveryRenderTitle": "{{region}}でエラーが発生しました",
+    "recoveryRetryFailed": "再試行しても同じエラーが発生しました。この部分を復旧するにはページを再読み込みしてください。",
+    "recoveryLoadHelp": "アプリのこの部分を読み込めませんでした。直前に更新された可能性があります。最新版を取得するにはページを再読み込みしてください。",
+    "recoveryRenderHelp": "エラーが発生しました。アプリの他の部分を引き続き使うか、再試行するか、ページを再読み込みしてください。",
+    "recoveryReload": "再読み込み",
+    "recoveryTryAgain": "再試行",
+    "recoveryDetails": "詳細",
+    "recoveryToast": "{{region}}を読み込めませんでした。アプリの他の部分は引き続き使えます。",
+    "recoveryNavigationUnavailable": "ナビゲーションを利用できません",
+    "recoveryListUnavailable": "一覧を利用できません"
+  },
   "editor": {
     "trackedChanges": "変更の追跡",
     "trackedChangesOpen": "オープン・トラッキング変更",

@@ -95,7 +95,7 @@ export class ExcalidrawNode extends DecoratorNode<React.JSX.Element> {
 
   decorate(_editor: LexicalEditor, _config: EditorConfig): React.JSX.Element {
     return (
-      <ComponentErrorBoundary label="The drawing">
+      <ComponentErrorBoundary region="drawing">
         <Suspense
           fallback={
             <div className="text-passive-1 my-2 p-4 text-sm" data-srn-print-exclude="true">

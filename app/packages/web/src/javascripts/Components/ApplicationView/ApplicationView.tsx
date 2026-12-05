@@ -712,7 +712,7 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
               <LinkingControllerProvider controller={application.linkingController}>
                 <FileDragNDropProvider application={application}>
                   <div className={platformString + ' main-ui-view sn-component h-full'}>
-                    <ComponentErrorBoundary label="The Assistant">
+                    <ComponentErrorBoundary region="assistant">
                       <Suspense fallback={LazyViewLoadingFallback}>
                         <LazyLoadedAssistantView
                           id="assistant-standalone"
@@ -744,7 +744,7 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
               <LinkingControllerProvider controller={application.linkingController}>
                 <FileDragNDropProvider application={application}>
                   <div className={platformString + ' main-ui-view sn-component h-full'}>
-                    <ComponentErrorBoundary label="The Constellation view">
+                    <ComponentErrorBoundary region="constellation">
                       <Suspense fallback={LazyViewLoadingFallback}>
                         <LazyLoadedConstellationView
                           id="constellation-standalone"
@@ -775,7 +775,7 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
             <ResponsivePaneProvider paneController={application.paneController}>
               <LinkingControllerProvider controller={application.linkingController}>
                 <FileDragNDropProvider application={application}>
-                  <ComponentErrorBoundary label="The Clipper view">
+                  <ComponentErrorBoundary region="clipper">
                     <Suspense fallback={LazyViewLoadingFallback}>
                       <LazyLoadedClipperView applicationGroup={mainApplicationGroup} />
                     </Suspense>

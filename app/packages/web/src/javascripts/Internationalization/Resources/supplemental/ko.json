@@ -1,4 +1,24 @@
 {
+  "errors": {
+    "recoveryRegionDefault": "앱의 이 영역",
+    "recoveryRegionEditor": "편집기",
+    "recoveryRegionPdf": "PDF 뷰어",
+    "recoveryRegionDrawing": "그림",
+    "recoveryRegionClipper": "Clipper",
+    "recoveryRegionNavigation": "탐색",
+    "recoveryRegionNoteList": "노트 목록",
+    "recoveryLoadTitle": "로드할 수 없음: {{region}}",
+    "recoveryRenderTitle": "오류 발생: {{region}}",
+    "recoveryRetryFailed": "다시 시도했지만 같은 오류가 발생했습니다. 이 영역을 복구하려면 페이지를 새로고침하세요.",
+    "recoveryLoadHelp": "앱의 이 영역을 로드하지 못했습니다. 방금 업데이트되었을 수 있습니다. 최신 버전을 받으려면 페이지를 새로고침하세요.",
+    "recoveryRenderHelp": "오류가 발생했습니다. 앱의 다른 영역을 계속 사용하거나 다시 시도하거나 페이지를 새로고침할 수 있습니다.",
+    "recoveryReload": "새로고침",
+    "recoveryTryAgain": "다시 시도",
+    "recoveryDetails": "세부 정보",
+    "recoveryToast": "로드할 수 없음: {{region}}. 앱의 다른 영역은 계속 사용할 수 있습니다.",
+    "recoveryNavigationUnavailable": "탐색을 사용할 수 없습니다",
+    "recoveryListUnavailable": "목록을 사용할 수 없습니다"
+  },
   "editor": {
     "trackedChanges": "추적된 변화",
     "trackedChangesOpen": "개방된 추적된 변화",
