@@ -3,7 +3,10 @@
  * passcode/biometrics, account recovery, session management). Source of truth:
  * other locales fall back to these until translated.
  */
+import challengeModal from './challengeModal'
+
 const auth = {
+  ...challengeModal,
   inviteBackdrop: 'Invite',
   inviteTitle: 'You’re invited',
   inviteIntro: 'Create an account to join Standard Red Notes.',

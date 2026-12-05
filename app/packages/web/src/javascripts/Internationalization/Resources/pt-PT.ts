@@ -76,6 +76,7 @@ import interfaceAppearanceDetails from './pt-PT/interfaceAppearanceDetails'
 import assistantSelectionTools from './pt-PT/assistantSelectionTools'
 import shortcutSettingsDetails from './pt-PT/shortcutSettingsDetails'
 import appPasswordSettings from './pt-PT/appPasswordSettings'
+import challengeModal from './pt-PT/challengeModal'
 import passkeySecurity from './pt-PT/passkeySecurity'
 import workflowsPane from './pt-PT/workflowsPane'
 import totpSettings from './pt-PT/totpSettings'
@@ -1665,6 +1666,7 @@ const ptPT: LocaleResource = {
     dayWithCount_other: 'Dias',
   },
   auth: {
+    ...challengeModal,
     protectedOverlay: 'Proteção do conteúdo',
     protectedNoteTitle: 'Esta nota está protegida',
     protectedFileTitle: 'Este ficheiro está protegido',

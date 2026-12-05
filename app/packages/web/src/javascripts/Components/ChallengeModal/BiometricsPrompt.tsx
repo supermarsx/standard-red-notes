@@ -1,6 +1,7 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { ChallengePrompt } from '@standardnotes/services'
 import { RefObject, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Button from '../Button/Button'
 import Icon from '../Icon/Icon'
 import { InputValue } from './InputValue'
@@ -13,6 +14,7 @@ type Props = {
 }
 
 const BiometricsPrompt = ({ application, onValueChange, prompt, buttonRef }: Props) => {
+  const { t } = useTranslation('auth')
   const [authenticated, setAuthenticated] = useState(false)
 
   return (
@@ -31,10 +33,10 @@ const BiometricsPrompt = ({ application, onValueChange, prompt, buttonRef }: Pro
         {authenticated ? (
           <span className="flex items-center justify-center gap-3">
             <Icon type="check-circle" />
-            Biometrics successful
+            {t('challengeBiometricsVerified')}
           </span>
         ) : (
-          'Tap to use biometrics'
+          t('challengeBiometrics')
         )}
       </Button>
     </div>

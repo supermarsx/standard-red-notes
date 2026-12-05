@@ -1,5 +1,6 @@
 import { log, LoggingDomain } from '@/Logging'
 import { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   contextData?: Record<string, unknown>
@@ -13,6 +14,7 @@ const U2F_IFRAME_URL = `${window.location.origin}/?route=u2f`
 const U2F_IFRAME_ORIGIN = window.location.origin
 
 const U2FPromptIframeContainer = ({ contextData, onResponse, apiHost }: Props) => {
+  const { t } = useTranslation('auth')
   const iframeRef = useRef<HTMLIFrameElement>(null)
 
   useEffect(() => {
@@ -57,7 +59,7 @@ const U2FPromptIframeContainer = ({ contextData, onResponse, apiHost }: Props) =
       ref={iframeRef}
       src={U2F_IFRAME_URL}
       className="h-40 w-full"
-      title="U2F"
+      title={t('challengeDevice')}
       allow="publickey-credentials-get"
       id="u2f"
     />

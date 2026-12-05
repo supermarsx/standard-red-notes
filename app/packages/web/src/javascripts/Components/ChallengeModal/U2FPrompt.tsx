@@ -1,6 +1,7 @@
 import { Username } from '@standardnotes/snjs'
 import { ChallengePrompt } from '@standardnotes/services'
 import { RefObject, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { WebApplication } from '@/Application/WebApplication'
 
@@ -20,8 +21,9 @@ type Props = {
 }
 
 const U2FPrompt = ({ application, onValueChange, prompt, buttonRef, contextData }: Props) => {
+  const { t } = useTranslation('auth')
   const [authenticatorResponse, setAuthenticatorResponse] = useState<Record<string, unknown> | null>(null)
-  const [error, setError] = useState('')
+  const [failed, setFailed] = useState(false)
 
   if (!application.isFullU2FClient && !isAndroid()) {
     return (
@@ -36,15 +38,20 @@ const U2FPrompt = ({ application, onValueChange, prompt, buttonRef, contextData 
   } else {
     return (
       <div className="min-w-76">
-        {error && <div className="text-red-500">{error}</div>}
+        {failed && (
+          <div className="text-danger" role="alert">
+            {t('challengeDeviceFailed')}
+          </div>
+        )}
         <Button
           primary
           fullWidth
           colorStyle={authenticatorResponse ? 'success' : 'info'}
           onClick={async () => {
+            setFailed(false)
             const usernameOrError = Username.create((contextData as { username: string }).username)
             if (usernameOrError.isFailed()) {
-              setError(usernameOrError.getError())
+              setFailed(true)
               return
             }
             const username = usernameOrError.getValue()
@@ -55,7 +62,7 @@ const U2FPrompt = ({ application, onValueChange, prompt, buttonRef, contextData 
                 username: username.value,
               })
               if (authenticatorOptionsOrError.isFailed()) {
-                setError(authenticatorOptionsOrError.getError())
+                setFailed(true)
                 return
               }
               const authenticatorOptions = authenticatorOptionsOrError.getValue()
@@ -69,7 +76,7 @@ const U2FPrompt = ({ application, onValueChange, prompt, buttonRef, contextData 
               })
 
               if (authenticatorResponseOrError.isFailed()) {
-                setError(authenticatorResponseOrError.getError())
+                setFailed(true)
                 return
               }
 
@@ -77,7 +84,7 @@ const U2FPrompt = ({ application, onValueChange, prompt, buttonRef, contextData 
             }
 
             if (authenticatorResponse === null) {
-              setError('Failed to obtain device response')
+              setFailed(true)
               return
             }
 
@@ -89,10 +96,10 @@ const U2FPrompt = ({ application, onValueChange, prompt, buttonRef, contextData 
           {authenticatorResponse ? (
             <span className="flex items-center justify-center gap-3">
               <Icon type="check-circle" />
-              Obtained Device Response
+              {t('challengeDeviceVerified')}
             </span>
           ) : (
-            'Authenticate Device'
+            t('challengeDevice')
           )}
         </Button>
       </div>

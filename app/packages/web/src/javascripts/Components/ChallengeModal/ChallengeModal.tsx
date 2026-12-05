@@ -4,6 +4,7 @@ import {
   Challenge,
   ChallengePrompt,
   ChallengeReason,
+  ChallengeStrings,
   ChallengeValidation,
   ChallengeValue,
   removeFromArray,
@@ -11,6 +12,7 @@ import {
 } from '@standardnotes/snjs'
 import { ProtectedIllustration } from '@standardnotes/icons'
 import { FunctionComponent, useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Button from '@/Components/Button/Button'
 import Icon from '@/Components/Icon/Icon'
 import ChallengeModalPrompt from './ChallengePrompt'
@@ -23,6 +25,7 @@ import ModalOverlay from '../Modal/ModalOverlay'
 import Modal from '../Modal/Modal'
 import { MutuallyExclusiveMediaQueryBreakpoints, useMediaQuery } from '@/Hooks/useMediaQuery'
 import { useAutoElementRect } from '@/Hooks/useElementRect'
+import StyledTooltip from '@/Components/StyledTooltip/StyledTooltip'
 
 type Props = {
   application: WebApplication
@@ -48,6 +51,7 @@ const validateValues = (values: ChallengeModalValues, prompts: ChallengePrompt[]
 }
 
 const ChallengeModal: FunctionComponent<Props> = ({ application, mainApplicationGroup, challenge, onDismiss }) => {
+  const { t } = useTranslation(['auth', 'common'])
   const promptsContainerRef = useRef<HTMLFormElement>(null)
 
   const [values, setValues] = useState<ChallengeModalValues>(() => {
@@ -233,6 +237,7 @@ const ChallengeModal: FunctionComponent<Props> = ({ application, mainApplication
 
   const isMobileScreen = useMediaQuery(MutuallyExclusiveMediaQueryBreakpoints.sm)
   const isFullScreenBlocker = challenge.reason === ChallengeReason.ApplicationUnlock
+  const heading = challenge.heading === ChallengeStrings.UnlockApplication ? t('challengeUnlock') : challenge.heading
 
   const [modalElement, setModalElement] = useState<HTMLDivElement | null>(null)
   const modalElementRect = useAutoElementRect(modalElement, {
@@ -253,14 +258,14 @@ const ChallengeModal: FunctionComponent<Props> = ({ application, mainApplication
       )}
     >
       <Modal
-        title="Authenticate"
+        title={t('challengeRequired')}
         close={cancelChallenge}
         customHeader={<></>}
         customFooter={<></>}
         disableCustomHeader={isMobileScreen}
         actions={[
           {
-            label: 'Cancel',
+            label: t('common:cancel'),
             onClick: cancelChallenge,
             type: 'primary',
             hidden: !challenge.cancelable,
@@ -269,13 +274,16 @@ const ChallengeModal: FunctionComponent<Props> = ({ application, mainApplication
         ]}
       >
         {challenge.cancelable && (
-          <button
-            onClick={cancelChallenge}
-            aria-label="Close modal"
-            className="absolute top-4 right-4 hidden cursor-pointer border-0 bg-transparent p-1 md:flex"
-          >
-            <Icon type="close" className="text-neutral" />
-          </button>
+          <StyledTooltip label={t('common:close')} localizeLabel={false}>
+            <button
+              type="button"
+              onClick={cancelChallenge}
+              aria-label={t('common:close')}
+              className="absolute end-4 top-4 hidden cursor-pointer border-0 bg-transparent p-1 md:flex"
+            >
+              <Icon type="close" className="text-neutral" />
+            </button>
+          </StyledTooltip>
         )}
         <div className="flex min-h-0 w-full flex-grow flex-col items-center overflow-auto p-8">
           <ProtectedIllustration
@@ -284,7 +292,7 @@ const ChallengeModal: FunctionComponent<Props> = ({ application, mainApplication
               modalElementRect && modalElementRect.height < 500 ? 'hidden md:block' : '',
             )}
           />
-          <div className="mb-3 max-w-76 text-center text-lg font-bold">{challenge.heading}</div>
+          <div className="mb-3 max-w-76 text-center text-lg font-bold">{heading}</div>
           {challenge.subheading && (
             <div className="break-word mb-4 max-w-76 text-center text-sm">{challenge.subheading}</div>
           )}
@@ -311,7 +319,7 @@ const ChallengeModal: FunctionComponent<Props> = ({ application, mainApplication
           </form>
           {shouldShowSubmitButton && (
             <Button primary disabled={isProcessing} className="mt-1 mb-3.5 min-w-76" onClick={submit}>
-              {isProcessing ? 'Generating Keys...' : 'Submit'}
+              {isProcessing ? t('challengeVerifying') : t('common:confirm')}
             </Button>
           )}
           {shouldShowForgotPasscode && (
@@ -319,12 +327,7 @@ const ChallengeModal: FunctionComponent<Props> = ({ application, mainApplication
               className="flex min-w-76 items-center justify-center"
               onClick={() => {
                 application.alerts
-                  .confirm(
-                    'If you forgot your local passcode, your only option is to clear your local data from this device and sign back in to your account.',
-                    'Forgot passcode?',
-                    'Delete local data',
-                    ButtonType.Danger,
-                  )
+                  .confirm(t('challengeForgotHelp'), t('challengeForgot'), t('challengeDeleteData'), ButtonType.Danger)
                   .then((shouldDeleteLocalData) => {
                     if (shouldDeleteLocalData) {
                       application.user.signOut().catch(console.error)
@@ -333,8 +336,8 @@ const ChallengeModal: FunctionComponent<Props> = ({ application, mainApplication
                   .catch(console.error)
               }}
             >
-              <Icon type="help" className="text-neutral mr-2" />
-              Forgot passcode?
+              <Icon type="help" className="text-neutral me-2" />
+              {t('challengeForgot')}
             </Button>
           )}
           {shouldShowWorkspaceSwitcher && <LockscreenWorkspaceSwitcher mainApplicationGroup={mainApplicationGroup} />}

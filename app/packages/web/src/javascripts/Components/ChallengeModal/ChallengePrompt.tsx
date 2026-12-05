@@ -1,10 +1,12 @@
 import {
   ChallengePrompt,
+  ChallengeStrings,
   ChallengeValidation,
   ProtectionSessionDurations,
   ReactNativeToWebEvent,
 } from '@standardnotes/snjs'
 import { FunctionComponent, useCallback, useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import DecoratedInput from '@/Components/Input/DecoratedInput'
 import DecoratedPasswordInput from '@/Components/Input/DecoratedPasswordInput'
 import { ChallengeModalValues } from './ChallengeModalValues'
@@ -32,6 +34,14 @@ const ChallengeModalPrompt: FunctionComponent<Props> = ({
   isInvalid,
   contextData,
 }) => {
+  const { t, i18n } = useTranslation('auth')
+  const locale = i18n.resolvedLanguage ?? i18n.language
+  const placeholder =
+    prompt.placeholder === ChallengeStrings.AccountPasswordPlaceholder
+      ? t('challengeAccountPassword')
+      : prompt.placeholder === ChallengeStrings.LocalPasscodePlaceholder
+        ? t('challengePasscode')
+        : prompt.placeholder
   const inputRef = useRef<HTMLInputElement>(null)
   const biometricsButtonRef = useRef<HTMLButtonElement>(null)
   const authenticatorButtonRef = useRef<HTMLButtonElement>(null)
@@ -102,13 +112,23 @@ const ChallengeModalPrompt: FunctionComponent<Props> = ({
     <div key={prompt.id} className="mb-3 w-full">
       {prompt.validation === ChallengeValidation.ProtectionSessionDuration ? (
         <div className="min-w-76">
-          <div className="mb-2 text-sm font-medium">Allow protected access for</div>
-          <div className="bg-passive-4 flex items-center justify-between rounded p-1">
+          <div className="mb-2 text-sm font-medium">{t('challengeDuration')}</div>
+          <div
+            className="bg-passive-4 flex items-center justify-between rounded p-1"
+            role="group"
+            aria-label={t('challengeDuration')}
+          >
             {ProtectionSessionDurations.map((option) => {
               const selected = option.valueInSeconds === values[prompt.id].value
+              const hours = option.valueInSeconds >= 3600 && option.valueInSeconds % 3600 === 0
+              const duration = new Intl.NumberFormat(locale, {
+                style: 'unit',
+                unit: hours ? 'hour' : 'minute',
+                unitDisplay: 'short',
+              }).format(option.valueInSeconds / (hours ? 3600 : 60))
               return (
                 <label
-                  key={option.label}
+                  key={option.valueInSeconds}
                   className={`focus-within:ring-info relative flex cursor-pointer items-center justify-center rounded px-2 py-1.5 text-center focus-within:ring-2 ${
                     selected ? 'bg-default text-foreground font-semibold' : 'text-passive-0 hover:bg-passive-3'
                   }`}
@@ -128,7 +148,7 @@ const ChallengeModalPrompt: FunctionComponent<Props> = ({
                       onValueChange(option.valueInSeconds, prompt)
                     }}
                   />
-                  {option.label}
+                  {duration}
                 </label>
               )
             })}
@@ -152,19 +172,25 @@ const ChallengeModalPrompt: FunctionComponent<Props> = ({
       ) : prompt.secureTextEntry ? (
         <DecoratedPasswordInput
           ref={inputRef}
-          placeholder={prompt.placeholder}
+          aria-label={placeholder || prompt.title}
+          placeholder={placeholder}
           className={{ container: `w-full max-w-76 ${isInvalid ? 'border-danger' : ''}` }}
           onChange={(value) => onValueChange(value, prompt)}
         />
       ) : (
         <DecoratedInput
           ref={inputRef}
-          placeholder={prompt.placeholder}
+          aria-label={placeholder || prompt.title}
+          placeholder={placeholder}
           className={{ container: `w-full max-w-76 ${isInvalid ? 'border-danger' : ''}` }}
           onChange={(value) => onValueChange(value, prompt)}
         />
       )}
-      {isInvalid && <div className="text-danger mt-2 text-sm">Invalid authentication, please try again.</div>}
+      {isInvalid && (
+        <div className="text-danger mt-2 text-sm" role="alert">
+          {t('challengeInvalid')}
+        </div>
+      )}
     </div>
   )
 }
