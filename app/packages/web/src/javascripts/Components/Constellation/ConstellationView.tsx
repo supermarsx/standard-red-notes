@@ -1,5 +1,6 @@
 import React, { forwardRef, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
+import { useTranslation } from 'react-i18next'
 import { ContentType, PrefKey, SNNote, SNTag, SNFolder, DecryptedItemInterface } from '@standardnotes/snjs'
 import { classNames } from '@standardnotes/utils'
 import { WebApplication } from '@/Application/WebApplication'
@@ -112,7 +113,7 @@ function buildGraph(application: WebApplication, scope: ConstellationScope): Gra
     const radius = 16 * Math.sqrt(i + 1)
     return {
       uuid: note.uuid,
-      title: note.title || 'Untitled',
+      title: note.title || '',
       x: radius * Math.cos(angle),
       y: radius * Math.sin(angle),
       vx: 0,
@@ -164,6 +165,10 @@ function readColors(element: HTMLElement): Colors {
 const ConstellationView = forwardRef<HTMLDivElement, Props>(
   ({ application, className, id, children, standalone }, ref) => {
     const { presentPane } = useResponsiveAppPane()
+    const { t } = useTranslation(['settings', 'sharing', 'common'])
+    const untitled = t('sharing:untitled')
+    const untitledRef = useRef(untitled)
+    untitledRef.current = untitled
     const [selected, setSelected] = useState<SelectedNote | null>(null)
     // Constellation is an editor tab now; it no longer docks to a screen edge, so
     // the position is fixed (kept only for the residual border styling).
@@ -445,7 +450,8 @@ const ConstellationView = forwardRef<HTMLDivElement, Props>(
           if (hover !== null && !isHover && !neighbors.has(i)) {
             continue
           }
-          const label = n.title.length > 28 ? `${n.title.slice(0, 27)}…` : n.title
+          const title = n.title || untitledRef.current
+          const label = title.length > 28 ? `${title.slice(0, 27)}…` : title
           ctx.globalAlpha = isHover ? 1 : 0.85
           ctx.fillText(label, n.x, n.y + nodeRadius(n) + 2 / camera.scale)
         }
@@ -629,7 +635,7 @@ const ConstellationView = forwardRef<HTMLDivElement, Props>(
               const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
               setSelected({
                 uuid: node.uuid,
-                title: note?.title || node.title || 'Untitled',
+                title: note?.title || node.title,
                 summary:
                   note && !note.protected && !application.protections.requiresPasscode(note)
                     ? (note.preview_plain || '').slice(0, 240)
@@ -712,10 +718,13 @@ const ConstellationView = forwardRef<HTMLDivElement, Props>(
         <div className="border-border bg-contrast flex items-center justify-between border-b px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
             <Icon type="star-filled" className="text-info flex-shrink-0" />
-            <span className="text-base font-bold">Constellation</span>
+            <span className="text-base font-bold">{t('constellation')}</span>
             <span className="text-neutral ml-1 truncate text-xs">
-              {counts.notes} notes · {counts.links} links
-              {counts.truncated > 0 ? ` · +${counts.truncated} hidden` : ''}
+              {[
+                t('constellationNotes', { count: counts.notes }),
+                t('constellationLinks', { count: counts.links }),
+                ...(counts.truncated > 0 ? [t('constellationHidden', { count: counts.truncated })] : []),
+              ].join(' · ')}
             </span>
           </div>
           <div className="flex flex-shrink-0 items-center gap-0.5">
@@ -723,9 +732,8 @@ const ConstellationView = forwardRef<HTMLDivElement, Props>(
               <button
                 className="hover:bg-default rounded p-1"
                 onClick={openOrFocusConstellationWindow}
-                aria-label="Open in new window"
-                title="Open in new window"
-                data-localize-tooltip=""
+                aria-label={t('constellationOpenWindow')}
+                title={t('constellationOpenWindow')}
               >
                 <Icon type="open-in" />
               </button>
@@ -733,9 +741,8 @@ const ConstellationView = forwardRef<HTMLDivElement, Props>(
             <button
               className="hover:bg-default rounded p-1"
               onClick={recenter}
-              aria-label="Recenter graph"
-              title="Recenter"
-              data-localize-tooltip=""
+              aria-label={t('constellationRecenter')}
+              title={t('constellationRecenter')}
             >
               <Icon type="fullscreen-exit" />
             </button>
@@ -747,15 +754,15 @@ const ConstellationView = forwardRef<HTMLDivElement, Props>(
         <div className="border-border bg-contrast flex flex-wrap items-center gap-2 border-b px-3 py-2">
           <div
             role="tablist"
-            aria-label="Constellation scope"
+            aria-label={t('constellationScope')}
             className="bg-default flex flex-wrap gap-0.5 rounded p-0.5"
           >
             {(
               [
-                { kind: 'current', label: 'Current note' },
-                { kind: 'global', label: 'Global' },
-                { kind: 'tag', label: 'Topic' },
-                { kind: 'folder', label: 'Folder' },
+                { kind: 'current', label: t('constellationCurrentNote') },
+                { kind: 'global', label: t('constellationGlobal') },
+                { kind: 'tag', label: t('constellationTopic') },
+                { kind: 'folder', label: t('constellationFolder') },
               ] as { kind: ConstellationScopeKind; label: string }[]
             ).map((tab) => (
               <button
@@ -778,12 +785,14 @@ const ConstellationView = forwardRef<HTMLDivElement, Props>(
               className="border-border bg-default text-text max-w-[12rem] min-w-0 flex-grow truncate rounded border px-2 py-1 text-xs sm:flex-grow-0"
               value={collectionUuid ?? ''}
               onChange={(event) => setCollectionUuid(event.target.value || undefined)}
-              aria-label={scopeKind === 'tag' ? 'Select topic' : 'Select folder'}
+              aria-label={t(scopeKind === 'tag' ? 'constellationSelectTopic' : 'constellationSelectFolder')}
             >
-              <option value="">{scopeKind === 'tag' ? 'Select a topic…' : 'Select a folder…'}</option>
+              <option value="">
+                {t(scopeKind === 'tag' ? 'constellationSelectTopic' : 'constellationSelectFolder')}
+              </option>
               {(scopeKind === 'tag' ? tags : folders).map((collection) => (
                 <option key={collection.uuid} value={collection.uuid}>
-                  {(collection as SNTag | SNFolder).title || 'Untitled'}
+                  {(collection as SNTag | SNFolder).title || untitled}
                 </option>
               ))}
             </select>
@@ -793,6 +802,8 @@ const ConstellationView = forwardRef<HTMLDivElement, Props>(
         <div ref={containerRef} className="relative flex-grow overflow-hidden">
           <canvas
             ref={canvasRef}
+            role="img"
+            aria-label={t('constellationGraphLabel')}
             className="absolute inset-0 touch-none"
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
@@ -810,27 +821,24 @@ const ConstellationView = forwardRef<HTMLDivElement, Props>(
               <button
                 className="hover:bg-contrast rounded p-1.5"
                 onClick={() => zoomStep(1.25)}
-                aria-label="Zoom in"
-                title="Zoom in"
-                data-localize-tooltip=""
+                aria-label={t('constellationZoomIn')}
+                title={t('constellationZoomIn')}
               >
                 <Icon type="add" size="small" />
               </button>
               <button
                 className="hover:bg-contrast rounded p-1.5"
                 onClick={() => zoomStep(1 / 1.25)}
-                aria-label="Zoom out"
-                title="Zoom out"
-                data-localize-tooltip=""
+                aria-label={t('constellationZoomOut')}
+                title={t('constellationZoomOut')}
               >
                 <Icon type="subtract" size="small" />
               </button>
               <button
                 className="hover:bg-contrast rounded p-1.5"
                 onClick={recenter}
-                aria-label="Fit graph to view"
-                title="Reset zoom"
-                data-localize-tooltip=""
+                aria-label={t('constellationResetZoom')}
+                title={t('constellationResetZoom')}
               >
                 <Icon type="restore" size="small" />
               </button>
@@ -840,26 +848,26 @@ const ConstellationView = forwardRef<HTMLDivElement, Props>(
             <div className="text-neutral pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center text-sm">
               {scopeKind === 'current'
                 ? activeNoteUuid
-                  ? 'This note has no links yet. Link it to other notes to grow its neighborhood.'
-                  : 'Open a note to see its local constellation.'
+                  ? t('constellationCurrentUnlinked')
+                  : t('constellationNoCurrent')
                 : scopeKind === 'tag'
                   ? collectionUuid
-                    ? 'This topic has no notes yet.'
+                    ? t('constellationTopicEmpty')
                     : tags.length === 0
-                      ? 'No topics yet. Create a topic to filter the constellation.'
-                      : 'Select a topic to filter the constellation.'
+                      ? t('constellationNoTopics')
+                      : t('constellationChooseTopic')
                   : scopeKind === 'folder'
                     ? collectionUuid
-                      ? 'This folder has no notes yet.'
+                      ? t('constellationFolderEmpty')
                       : folders.length === 0
-                        ? 'No folders yet. Create a folder to filter the constellation.'
-                        : 'Select a folder to filter the constellation.'
-                    : 'No notes yet. Create notes and link them together to see your constellation.'}
+                        ? t('constellationNoFolders')
+                        : t('constellationChooseFolder')
+                    : t('constellationNoNotes')}
             </div>
           )}
           {counts.notes > 0 && counts.links === 0 && (
             <div className="text-neutral pointer-events-none absolute right-0 bottom-3 left-0 px-6 text-center text-xs">
-              No links yet — link notes from a note’s options to connect them.
+              {t('constellationNoLinks')}
             </div>
           )}
           {selected && (
@@ -871,13 +879,12 @@ const ConstellationView = forwardRef<HTMLDivElement, Props>(
               }}
             >
               <div className="border-border bg-contrast flex items-start justify-between gap-2 border-b px-3 py-2">
-                <span className="text-text text-sm font-semibold break-words">{selected.title}</span>
+                <span className="text-text text-sm font-semibold break-words">{selected.title || untitled}</span>
                 <button
                   className="text-passive-1 hover:text-danger flex-shrink-0"
                   onClick={() => setSelected(null)}
-                  aria-label="Close"
-                  title="Close"
-                  data-localize-tooltip=""
+                  aria-label={t('common:close')}
+                  title={t('common:close')}
                 >
                   ×
                 </button>
@@ -886,7 +893,7 @@ const ConstellationView = forwardRef<HTMLDivElement, Props>(
                 {selected.summary ? (
                   <p className="break-words whitespace-pre-wrap">{selected.summary}</p>
                 ) : (
-                  <p className="italic">No preview available.</p>
+                  <p className="italic">{t('constellationNoPreview')}</p>
                 )}
               </div>
               <div className="border-border border-t px-3 py-2">
@@ -897,7 +904,7 @@ const ConstellationView = forwardRef<HTMLDivElement, Props>(
                     setSelected(null)
                   }}
                 >
-                  Open note
+                  {t('constellationOpenNote')}
                 </button>
               </div>
             </div>

@@ -37,6 +37,7 @@ import exportNotes from './pt-PT/exportNotes'
 import shortcutHelp from './pt-PT/shortcutHelp'
 import adminServerShell from './pt-PT/adminServerShell'
 import adminServiceControls from './pt-PT/adminServiceControls'
+import constellation from './pt-PT/constellation'
 import searchIndexing from './pt-PT/searchIndexing'
 import typographyStyleEditor from './pt-PT/typographyStyleEditor'
 import adminSecurityExtras from './pt-PT/adminSecurityExtras'
@@ -238,6 +239,7 @@ const ptPT: LocaleResource = {
     ...shortcutHelp,
     ...adminServerShell,
     ...adminServiceControls,
+    ...constellation,
     ...searchIndexing,
     ...adminSecurityExtras,
     ...adminSecurityHelp,

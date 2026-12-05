@@ -23,6 +23,7 @@ import adminProfileDetails from './adminProfileDetails'
 import shortcutHelp from './shortcutHelp'
 import adminServerShell from './adminServerShell'
 import adminServiceControls from './adminServiceControls'
+import constellation from './constellation'
 import searchIndexing from './searchIndexing'
 import adminSecurityExtras from './adminSecurityExtras'
 import adminSecurityHelp from './adminSecurityHelp'
@@ -98,6 +99,7 @@ const settings = {
   ...shortcutHelp,
   ...adminServerShell,
   ...adminServiceControls,
+  ...constellation,
   ...searchIndexing,
   ...adminSecurityExtras,
   ...adminSecurityHelp,

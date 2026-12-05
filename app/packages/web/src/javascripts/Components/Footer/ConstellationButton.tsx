@@ -1,5 +1,6 @@
 import { FunctionComponent } from 'react'
 import { observer } from 'mobx-react-lite'
+import { useTranslation } from 'react-i18next'
 import { classNames } from '@standardnotes/utils'
 import { WebApplication } from '@/Application/WebApplication'
 import Icon from '@/Components/Icon/Icon'
@@ -12,6 +13,8 @@ type Props = {
 }
 
 const ConstellationButton: FunctionComponent<Props> = ({ application }) => {
+  const { t } = useTranslation('settings')
+  const label = t('commandTitle_global-open-constellation')
   const activeViewTab = application.paneController.activeViewTab
   const isOpen = activeViewTab?.kind === 'pane' && activeViewTab.paneId === AppPaneId.Constellation
 
@@ -26,11 +29,11 @@ const ConstellationButton: FunctionComponent<Props> = ({ application }) => {
   }
 
   return (
-    <StyledTooltip label="Open constellation graph">
+    <StyledTooltip label={label} localizeLabel={false}>
       <button
         onClick={handleClick}
         className="flex h-full w-8 cursor-pointer items-center justify-center"
-        aria-label="Open constellation graph"
+        aria-label={label}
         aria-pressed={isOpen}
       >
         <div className="h-5">
