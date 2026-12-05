@@ -1,3 +1,4 @@
+import { NoteCommentError } from '@/Comments/NoteCommentError'
 import { useEffect, useState } from 'react'
 import { ApplicationEvent, ContentType, SNNote } from '@standardnotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
@@ -46,6 +47,7 @@ export function usePrivateNoteComments(note: SNNote): CommentsApi {
       authorshipStatus: 'verified',
       verifiedAuthorUuid: comment.authorUuid,
       displayAuthorName: 'You',
+      displayAuthorNameKey: 'account:you',
     })),
     addComment: async ({ text, parentId, anchor }) => {
       if (!user || !current()) {
@@ -65,7 +67,7 @@ export function usePrivateNoteComments(note: SNNote): CommentsApi {
       }
       await mutatePrivateNoteComments(application, note.uuid, (comments) => {
         if (!current() || (parentId && !comments.some((parent) => parent.id === parentId))) {
-          throw new Error('The private comment thread is no longer available.')
+          throw new NoteCommentError('commentErrorPrivateThread')
         }
         return upsertComment(comments, comment)
       })
@@ -78,11 +80,11 @@ export function usePrivateNoteComments(note: SNNote): CommentsApi {
     },
     purgeComments: async () => {
       if (!user || !current()) {
-        throw new Error('The private comment session is no longer available.')
+        throw new NoteCommentError('commentErrorPrivateSession')
       }
       await mutatePrivateNoteComments(application, note.uuid, () => {
         if (!current()) {
-          throw new Error('The private comment session is no longer available.')
+          throw new NoteCommentError('commentErrorPrivateSession')
         }
         return []
       })

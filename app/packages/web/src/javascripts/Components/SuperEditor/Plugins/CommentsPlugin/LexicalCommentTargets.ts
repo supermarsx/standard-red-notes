@@ -1,3 +1,4 @@
+import { NoteCommentError } from '@/Comments/NoteCommentError'
 import {
   $getNodeByKey,
   $getRoot,
@@ -18,7 +19,7 @@ function textStarts(): Map<string, number> {
   let remaining = 50_000
   const visit = (node: LexicalNode, start: number, depth: number): void => {
     if (remaining-- <= 0 || depth > 128) {
-      throw new Error('This note is too complex for an exact comment target.')
+      throw new NoteCommentError('commentErrorComplex')
     }
     starts.set(node.getKey(), start)
     if (!$isElementNode(node)) {
@@ -55,16 +56,16 @@ function prefixLength(key: string, offset: number, type: 'text' | 'element'): nu
   const node = $getNodeByKey(key)
   const start = starts.get(key)
   if (!node || start === undefined || !Number.isInteger(offset) || offset < 0) {
-    throw new Error('The selected text is no longer available.')
+    throw new NoteCommentError('commentErrorSelected')
   }
   if (type === 'text') {
     if ($isElementNode(node) || offset > node.getTextContent().length) {
-      throw new Error('The selected text position changed.')
+      throw new NoteCommentError('commentErrorTextPosition')
     }
     return start + offset
   }
   if (!$isElementNode(node) || offset > node.getChildrenSize()) {
-    throw new Error('The selected section position changed.')
+    throw new NoteCommentError('commentErrorSectionPosition')
   }
   const child = node.getChildAtIndex(offset)
   return child ? starts.get(child.getKey())! : start + node.getTextContent().length
@@ -95,7 +96,7 @@ export function captureLexicalCommentTarget(
     }
     if (target === 'checklist') {
       if (!todoId) {
-        throw new Error('Choose an existing checklist item before adding a comment.')
+        throw new NoteCommentError('commentErrorChooseItem')
       }
       const stack = [...root.getChildren()]
       let match: (typeof stack)[number] | undefined
@@ -104,7 +105,7 @@ export function captureLexicalCommentTarget(
         const node = stack.pop()!
         if ($isChecklistItemNode(node) && $getChecklistTodoId(node) === todoId) {
           if (match) {
-            throw new Error('The checklist item identifier is ambiguous. Reopen the note before commenting.')
+            throw new NoteCommentError('commentErrorAmbiguousItem')
           }
           match = node
         }
@@ -113,14 +114,14 @@ export function captureLexicalCommentTarget(
         }
       }
       if (!match) {
-        throw new Error('Checklist item not found in the live editor. Re-read its current item IDs.')
+        throw new NoteCommentError('commentErrorMissingItem')
       }
       anchor = { kind: 'checklist', todoId, snippet: match.getTextContent().trim().slice(0, 80) || undefined }
       return
     }
     const selection = $getSelection()
     if (!$isRangeSelection(selection)) {
-      throw new Error('Select text in this note’s live editor before commenting.')
+      throw new NoteCommentError('commentErrorSelectText')
     }
     const first = selection.isBackward() ? selection.focus : selection.anchor
     const last = selection.isBackward() ? selection.anchor : selection.focus
@@ -129,7 +130,7 @@ export function captureLexicalCommentTarget(
     let start: number, end: number
     if (target === 'selection') {
       if (selection.isCollapsed()) {
-        throw new Error('Select a nonempty text range before adding a selection comment.')
+        throw new NoteCommentError('commentErrorRange')
       }
       start = prefixLength(first.key, first.offset, first.type)
       end = prefixLength(last.key, last.offset, last.type)
@@ -140,9 +141,7 @@ export function captureLexicalCommentTarget(
         index--
       }
       if (index < 0) {
-        throw new Error(
-          'This selection has no heading section. Choose text under a heading or comment on the whole note.',
-        )
+        throw new NoteCommentError('commentErrorNoHeading')
       }
       block = children[index] as typeof block
       const level = Number(($isHeadingNode(block) ? block.getTag() : 'h1').slice(1))
@@ -159,9 +158,7 @@ export function captureLexicalCommentTarget(
     }
     const text = source.slice(start, end)
     if (!text.trim() || text.length > MAX_COMMENT_TEXT_LENGTH) {
-      throw new Error(
-        `This comment target must contain at most ${MAX_COMMENT_TEXT_LENGTH} characters. Select a smaller range.`,
-      )
+      throw new NoteCommentError('commentErrorLength', MAX_COMMENT_TEXT_LENGTH)
     }
     anchor = {
       kind: 'super',
@@ -175,15 +172,13 @@ export function captureLexicalCommentTarget(
     anchor,
     assertCurrent(options) {
       if (!editor.getRootElement()) {
-        throw new Error('The comment editor closed. Reopen the note and select its target again.')
+        throw new NoteCommentError('commentErrorEditorClosed')
       }
       if (target !== 'note' && JSON.stringify(editor.getEditorState().toJSON()) !== snapshot) {
-        throw new Error('The note changed after the comment target was captured. Select it again before saving.')
+        throw new NoteCommentError('commentErrorTargetChanged')
       }
       if (options?.sharedMutation && !editor.isEditable()) {
-        throw new Error(
-          'Live collaboration is waiting for a socket saver. Retry the shared comment after editing resumes.',
-        )
+        throw new NoteCommentError('commentErrorCollaboration')
       }
     },
   }

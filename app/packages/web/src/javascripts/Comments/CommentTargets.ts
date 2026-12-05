@@ -1,3 +1,4 @@
+import { NoteCommentError } from '@/Comments/NoteCommentError'
 import type { WebApplication } from '@/Application/WebApplication'
 import { isLitePayload, isNote, type SNNote } from '@standardnotes/snjs'
 import type { CommentAnchor } from './comments'
@@ -52,7 +53,7 @@ export function captureAssistantCommentTarget(
       isLitePayload(note.payload) ||
       !application.isAuthorizedToRenderItem(note)
     ) {
-      throw new Error('The note or comment session changed. Reopen the note and retry.')
+      throw new NoteCommentError('commentErrorSession')
     }
     return note
   }
@@ -66,7 +67,7 @@ export function captureAssistantCommentTarget(
   }
   const entry = bridges.get(application)?.get(noteUuid)?.at(-1)
   if (!entry && target !== 'note') {
-    throw new Error('Open this note in the live editor and select the target before adding a comment.')
+    throw new NoteCommentError('commentErrorOpen')
   }
   const capture = entry?.bridge.capture(target, todoId)
   return {
@@ -78,10 +79,10 @@ export function captureAssistantCommentTarget(
         live.key_system_identifier !== binding.keySystem ||
         (encryptionIdentity && !matchesNoteEncryptionIdentity(application, encryptionIdentity, live))
       ) {
-        throw new Error('The note encryption identity changed. Reopen the note before commenting.')
+        throw new NoteCommentError('commentErrorIdentity')
       }
       if (entry && bridges.get(application)?.get(noteUuid)?.at(-1) !== entry) {
-        throw new Error('The comment editor changed. Select the target again.')
+        throw new NoteCommentError('commentErrorEditor')
       }
       capture?.assertCurrent(options)
     },

@@ -1,3 +1,4 @@
+import { NoteCommentError, displayCommentError } from '@/Comments/NoteCommentError'
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import Dropdown from '@/Components/Dropdown/Dropdown'
 import { useLexicalEditable } from '@lexical/react/useLexicalEditable'
@@ -45,7 +46,7 @@ class CommentsBoundary extends Component<
 }
 
 export function CommentsSidebar({ note }: { note: SNNote }) {
-  const { t } = useTranslation('editor')
+  const { t, i18n } = useTranslation('editor')
   const editable = useLexicalEditable()
   const view = useNoteViewPreferences(note.uuid, editable)
   const [editor] = useLexicalComposerContext()
@@ -55,7 +56,7 @@ export function CommentsSidebar({ note }: { note: SNNote }) {
   const [visited, setVisited] = useState(layout.commentsOpen)
   const [tasks, setTasks] = useState<{ todoId: string; text: string; key: string }[]>([])
   const [navigationStatus, setNavigationStatus] = useState<
-    'viewCommentTextMoved' | 'viewCommentTargetSelect' | 'viewCommentTargetUnavailable' | { message: string }
+    'viewCommentTextMoved' | 'viewCommentTargetSelect' | 'viewCommentTargetUnavailable' | Error
   >()
   const capturedRef = useRef<{ anchor: CommentAnchor; snapshot: string; capture?: CapturedCommentTarget } | undefined>(
     undefined,
@@ -296,7 +297,7 @@ export function CommentsSidebar({ note }: { note: SNNote }) {
           <p role="status" className="mb-2 text-xs">
             {typeof navigationStatus === 'string'
               ? t(navigationStatus, { defaultValue: layoutExtras[navigationStatus] })
-              : navigationStatus.message}
+              : displayCommentError(navigationStatus, t, i18n.language)}
           </p>
         )}
         {layout.commentTarget && !task ? (
@@ -330,12 +331,7 @@ export function CommentsSidebar({ note }: { note: SNNote }) {
                       (anchor.kind === 'super' &&
                         captured.snapshot !== JSON.stringify(editor.getEditorState().toJSON()))
                     ) {
-                      throw new Error(
-                        t('viewCommentTargetChanged', {
-                          defaultValue:
-                            'The note changed after the comment target was captured. Select the target again before saving.',
-                        }),
-                      )
+                      throw new NoteCommentError('commentErrorTargetChanged')
                     }
                     captured.capture?.assertCurrent({ sharedMutation: visibility === 'collaborative' })
                   }
@@ -369,9 +365,7 @@ export function CommentsSidebar({ note }: { note: SNNote }) {
                           controls.openComments(capture.anchor)
                           setNavigationStatus(undefined)
                         } catch (error) {
-                          setNavigationStatus(
-                            error instanceof Error ? { message: error.message } : 'viewCommentTargetUnavailable',
-                          )
+                          setNavigationStatus(error instanceof Error ? error : 'viewCommentTargetUnavailable')
                         }
                       } else {
                         controls.setCommentTarget(value === 'note' ? undefined : value)

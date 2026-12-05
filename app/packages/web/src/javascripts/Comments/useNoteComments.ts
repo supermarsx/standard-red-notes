@@ -1,3 +1,4 @@
+import { NoteCommentError } from '@/Comments/NoteCommentError'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ContentType, SNNote } from '@standardnotes/snjs'
 import { useApplication } from '@/Components/ApplicationProvider'
@@ -303,7 +304,7 @@ export function useNoteComments(note: SNNote): CommentsApi {
   const purgeComments = useCallback(
     async (scope: 'mine' | 'all') => {
       if (!commentIdentity) {
-        throw new Error('Comments are unavailable for this session.')
+        throw new NoteCommentError('commentErrorSharedSession')
       }
       const relay = relayRef.current
       const events = await application.notesController.purgeNoteComments(note, scope, commentIdentity)

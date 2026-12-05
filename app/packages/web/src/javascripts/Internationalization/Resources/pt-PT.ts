@@ -16,6 +16,7 @@ import toolbarCommands from './pt-PT/toolbarCommands'
 import ribbonAndChecklist from './pt-PT/ribbonAndChecklist'
 import collaboration from './pt-PT/collaboration'
 import sharingOverview from './pt-PT/sharingOverview'
+import noteComments from './pt-PT/noteComments'
 import assistantExtras from './pt-PT/assistantExtras'
 import layoutExtras from './pt-PT/layoutExtras'
 import caldavDueDates from './pt-PT/caldavDueDates'
@@ -1838,6 +1839,7 @@ const ptPT: LocaleResource = {
   sharing: {
     ...collaboration,
     ...sharingOverview,
+    ...noteComments,
     vaultSelectionMenu: 'Menu de seleção de cofre',
     vaultOptionsMenu: 'Menu de opções do cofre',
     vaultOptions: 'Opções do cofre',

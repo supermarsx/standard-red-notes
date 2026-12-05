@@ -1,3 +1,6 @@
+import { useTranslation } from 'react-i18next'
+import noteComments from '@/Internationalization/Resources/en/noteComments'
+import { NoteCommentError, displayCommentError } from '@/Comments/NoteCommentError'
 import Dropdown from '@/Components/Dropdown/Dropdown'
 import { FunctionComponent, ReactNode, useMemo, useState } from 'react'
 import { SNNote } from '@standardnotes/snjs'
@@ -35,12 +38,12 @@ function commentContextKey(anchor?: CommentAnchor): string {
   return 'note'
 }
 
-function formatTime(iso: string): string {
+function formatTime(iso: string, language: string): string {
   const parsed = Date.parse(iso)
   if (Number.isNaN(parsed) || parsed === 0) {
     return ''
   }
-  return new Date(parsed).toLocaleString(undefined, {
+  return new Date(parsed).toLocaleString(language, {
     month: 'short',
     day: 'numeric',
     hour: 'numeric',
@@ -52,7 +55,7 @@ function formatTime(iso: string): string {
 const CommentBody: FunctionComponent<{ text: string }> = ({ text }) => {
   const segments = useMemo(() => segmentCommentText(text), [text])
   return (
-    <span className="text-text text-sm break-words whitespace-pre-wrap">
+    <span dir="auto" className="text-text text-sm break-words whitespace-pre-wrap">
       {segments.map((segment, index) => {
         return segment.type === 'mention' ? (
           <span key={index} className="bg-info-backdrop text-info rounded px-1 font-medium">
@@ -75,47 +78,51 @@ const CommentRow: FunctionComponent<{
   onReply?: () => void
   onNavigate?: (anchor: CommentAnchor) => void
 }> = ({ comment, isSelf, isReply, onDelete, onToggleResolved, onReply, onNavigate }) => {
+  const { t, i18n } = useTranslation('sharing')
+  const authorName = isSelf
+    ? t('account:you')
+    : comment.authorshipStatus === 'legacy'
+      ? t('commentLegacyAuthor')
+      : comment.displayAuthorNameKey
+        ? t(comment.displayAuthorNameKey)
+        : comment.displayAuthorName
   const color = collaboratorColor(comment.verifiedAuthorUuid ?? 'legacy-comment')
   return (
-    <div className={`flex gap-2 ${isReply ? 'ml-6' : ''} ${comment.resolved ? 'opacity-60' : ''}`}>
+    <div className={`flex gap-2 ${isReply ? 'ms-6' : ''} ${comment.resolved ? 'opacity-60' : ''}`}>
       <div
         className="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-[0.6rem] font-bold text-white select-none"
         style={{ backgroundColor: color }}
         aria-hidden
       >
-        {collaboratorInitials(comment.displayAuthorName)}
+        {collaboratorInitials(authorName)}
       </div>
       <div className="min-w-0 flex-grow">
         <div className="flex items-center gap-2">
-          <span className="text-text truncate text-xs font-semibold">{isSelf ? 'You' : comment.displayAuthorName}</span>
-          <span className="text-passive-2 text-xs">{formatTime(comment.createdAt)}</span>
+          <span dir="auto" className="text-text truncate text-xs font-semibold">
+            {authorName}
+          </span>
+          <span className="text-passive-2 text-xs">{formatTime(comment.createdAt, i18n.language)}</span>
           {comment.authorshipStatus === 'legacy' && (
-            <span
-              className="bg-contrast text-passive-1 rounded px-1 text-[0.6rem]"
-              title="Author not verified"
-              data-localize-tooltip=""
-            >
-              legacy
+            <span className="bg-contrast text-passive-1 rounded px-1 text-[0.6rem]" title={t('commentUnverified')}>
+              {t('notes:legacyEditorBadge')}
             </span>
           )}
           {comment.anchor?.kind === 'super' && (
-            <span
-              className="bg-contrast text-passive-1 rounded px-1 text-[0.6rem]"
-              title="Inline comment"
-              data-localize-tooltip=""
-            >
-              inline
+            <span className="bg-contrast text-passive-1 rounded px-1 text-[0.6rem]" title={t('commentInline')}>
+              {t('commentInline')}
             </span>
           )}
-          {comment.resolved && <span className="text-success text-[0.6rem] uppercase">resolved</span>}
+          {comment.resolved && (
+            <span className="text-success text-[0.6rem] uppercase">{t('editor:reviewCommentResolved')}</span>
+          )}
         </div>
         {comment.anchor?.snippet && (
           <button
             type="button"
             disabled={!onNavigate}
             onClick={() => comment.anchor && onNavigate?.(comment.anchor)}
-            className="border-border text-passive-1 hover:text-info mt-0.5 border-l-2 pl-2 text-left text-xs italic"
-            aria-label="Go to commented text"
+            className="border-border text-passive-1 hover:text-info mt-0.5 border-s-2 ps-2 text-start text-xs italic"
+            aria-label={t('commentGoTo')}
           >
             “{comment.anchor.snippet}”
           </button>
@@ -126,17 +133,17 @@ const CommentRow: FunctionComponent<{
         <div className="text-passive-1 mt-1 flex items-center gap-3 text-xs">
           {onReply && (
             <button type="button" onClick={onReply} className="hover:text-info">
-              Reply
+              {t('commentReply')}
             </button>
           )}
           {onToggleResolved && (
             <button type="button" onClick={onToggleResolved} className="hover:text-info">
-              {comment.resolved ? 'Reopen' : 'Resolve'}
+              {t(comment.resolved ? 'editor:todoReopen' : 'commentResolve')}
             </button>
           )}
           {isSelf && (
             <button type="button" onClick={onDelete} className="hover:text-danger">
-              Delete
+              {t('common:delete')}
             </button>
           )}
         </div>
@@ -173,6 +180,7 @@ const CommentsPanelContent: FunctionComponent<
   targetControl,
   validateTarget,
 }) => {
+  const { t, i18n } = useTranslation('sharing')
   const application = useApplication()
   const defaultNotifyOthers = notifyOthersByDefault(usePreference(COMMENT_NOTIFY_DEFAULT_PREF_KEY))
   const privateHintDismissed = usePreference(COMMENT_PRIVATE_HINT_DISMISSED_PREF_KEY) === true
@@ -182,7 +190,7 @@ const CommentsPanelContent: FunctionComponent<
   const draftKey = `${scope}:${note.uuid}:${commentContextKey(anchor)}`
   const [replyingTo, setReplyingTo] = useState<string | null>(null)
   const [showResolved, setShowResolved] = useState(false)
-  const [error, setError] = useState<string>()
+  const [error, setError] = useState<Error>()
   const canWriteFor = (visibility: CommentScope) => {
     let canWrite = Boolean(
       selfUuid &&
@@ -205,7 +213,7 @@ const CommentsPanelContent: FunctionComponent<
     return work
       .then(() => true)
       .catch((failure: unknown) => {
-        setError(failure instanceof Error ? failure.message : 'The comment could not be saved. Try again.')
+        setError(failure instanceof Error ? failure : new NoteCommentError('commentErrorSave'))
         return false
       })
   }
@@ -216,7 +224,7 @@ const CommentsPanelContent: FunctionComponent<
     }
     const parent = parentId ? api.comments.find((comment) => comment.id === parentId) : undefined
     if (parentId && !parent) {
-      throw new Error('The comment thread is no longer available.')
+      throw new NoteCommentError('commentErrorGone')
     }
     validateTarget?.(visibility, Boolean(parentId))
     const saved = await api.addComment({
@@ -226,7 +234,7 @@ const CommentsPanelContent: FunctionComponent<
       ...(visibility === 'collaborative' ? { notifyOthers } : {}),
     })
     if (!saved) {
-      throw new Error('The comment could not be saved. Check that the note is unlocked and you still have access.')
+      throw new NoteCommentError('commentErrorAccess')
     }
   }
 
@@ -256,8 +264,10 @@ const CommentsPanelContent: FunctionComponent<
       <div className="mb-2 flex items-center justify-between">
         <div className="text-passive-0 flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
           <Icon type="comment" size="small" />
-          {anchor?.kind === 'checklist' ? 'Item comments' : 'Note comments'}
-          {comments.length > 0 && <span className="text-passive-1">({comments.length})</span>}
+          {t(anchor?.kind === 'checklist' ? 'editor:checklistItemComments' : 'commentNoteComments')}
+          {comments.length > 0 && (
+            <span className="text-passive-1">({comments.length.toLocaleString(i18n.language)})</span>
+          )}
         </div>
         {resolvedCount > 0 && (
           <button
@@ -265,37 +275,39 @@ const CommentsPanelContent: FunctionComponent<
             onClick={() => setShowResolved((s) => !s)}
             className="text-passive-1 hover:text-info text-xs"
           >
-            {showResolved ? 'Hide resolved' : `Show resolved (${resolvedCount})`}
+            {showResolved
+              ? t('commentHideResolved')
+              : t('commentShowResolved', { number: resolvedCount.toLocaleString(i18n.language) })}
           </button>
         )}
       </div>
       {error && (
         <p role="alert" className="text-danger mb-2 text-xs">
-          {error}
+          {displayCommentError(error, t, i18n.language)}
         </p>
       )}
 
       <div className="mb-2.5 max-h-80 space-y-3 overflow-y-auto overscroll-contain">
         {privateApi.readError && (
           <p role="alert" className="text-passive-0 text-xs">
-            {privateApi.readError}
+            {privateApi.readError === noteComments.commentErrorRead ? t('commentErrorRead') : privateApi.readError}
           </p>
         )}
         {quarantinedCount > 0 && (
           <div className="border-warning bg-warning-faded text-warning rounded border px-2 py-1.5 text-xs">
-            Some comments were hidden because their author proof or stored data could not be verified.
+            {t('commentQuarantined')}
           </div>
         )}
         {visibleThreads.length === 0 ? (
           <div className="text-passive-0 py-2 text-center text-xs">
-            {privateApi.readError ? 'Private comments are unavailable.' : 'No comments yet. Start the conversation.'}
+            {t(privateApi.readError ? 'commentUnavailable' : 'commentEmpty')}
           </div>
         ) : (
           visibleThreads.map(({ comment, replies, visibility }) => (
             <div key={`${visibility}:${comment.id}`} className="space-y-2">
               <span className="text-passive-1 text-[0.65rem]">
-                {visibility === 'private' ? 'Only you' : 'Note members'} ·{' '}
-                {comment.anchor ? 'Anchored comment' : 'Whole note'}
+                {t(visibility === 'private' ? 'commentOnlyYou' : 'commentMembers')} ·{' '}
+                {t(comment.anchor ? 'commentAnchored' : 'editor:viewCommentTargetNote')}
               </span>
               <CommentRow
                 comment={comment}
@@ -327,17 +339,17 @@ const CommentsPanelContent: FunctionComponent<
                 />
               ))}
               {replyingTo === `${visibility}:${comment.id}` && (
-                <div className="ml-6">
+                <div className="ms-6">
                   <p className="text-passive-1 mb-1 text-xs">
-                    Replying {visibility === 'private' ? 'privately' : 'to note members'} to this thread
+                    {t(visibility === 'private' ? 'commentPrivateReply' : 'commentSharedReply')}
                   </p>
                   <CommentComposer
                     key={`${visibility}:${comment.id}`}
                     draftKey={`${visibility}:${note.uuid}:reply:${comment.id}`}
                     candidates={candidates}
                     autoFocus
-                    submitLabel="Reply"
-                    placeholder="Write a reply…"
+                    submitLabel={t('commentReply')}
+                    placeholder={t('commentWriteReply')}
                     showNotifyOthers={visibility === 'collaborative'}
                     defaultNotifyOthers={defaultNotifyOthers}
                     onSubmit={async (text, notifyOthers) => {
@@ -356,27 +368,27 @@ const CommentsPanelContent: FunctionComponent<
         )}
       </div>
 
-      <div className="mb-2 flex flex-wrap items-center gap-1.5" aria-label="New comment options">
+      <div className="mb-2 flex flex-wrap items-center gap-1.5" aria-label={t('commentOptions')}>
         <Dropdown
           portal
-          label="Comment visibility"
+          label={t('commentVisibility')}
           value={scope}
           onChange={(value) => setScope(value as CommentScope)}
           popoverPlacement="bottom-start"
           classNameOverride={{ button: '!min-w-0 !px-2 !py-1 [&_div]:!text-xs', wrapper: 'max-w-full text-xs' }}
           items={[
-            { value: 'private', label: 'Private — only you' },
-            { value: 'collaborative', label: 'Collaborative — note members' },
+            { value: 'private', label: t('commentPrivateChoice') },
+            { value: 'collaborative', label: t('commentSharedChoice') },
           ]}
         />
         {targetControl}
       </div>
       {scope === 'private' && !privateHintDismissed && (
         <div className="text-passive-1 mb-2 flex items-start gap-1 text-xs">
-          <p className="flex-1">Encrypted in your account. Never shared with note members.</p>
+          <p className="flex-1">{t('commentPrivateHint')}</p>
           <button
             type="button"
-            aria-label="Don't show private comment explanation again"
+            aria-label={t('commentDismissHint')}
             onClick={() => application.setPreference(COMMENT_PRIVATE_HINT_DISMISSED_PREF_KEY, true)}
           >
             ×
@@ -394,7 +406,7 @@ const CommentsPanelContent: FunctionComponent<
           onSubmit={(text, notifyOthers) => perform(submit(text, undefined, notifyOthers))}
         />
       ) : (
-        <p className="text-passive-1 text-xs">Comments are read-only for this account or note.</p>
+        <p className="text-passive-1 text-xs">{t('commentReadOnly')}</p>
       )}
     </div>
   )

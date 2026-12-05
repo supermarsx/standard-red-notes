@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { FunctionComponent, KeyboardEvent, useCallback, useMemo, useRef, useState } from 'react'
 import Icon from '@/Components/Icon/Icon'
 import { useEditorControlsState } from '@/Components/SuperEditor/EditorControlsContext'
@@ -28,13 +29,14 @@ export const CommentComposer: FunctionComponent<Props> = ({
   candidates,
   placeholder,
   autoFocus,
-  submitLabel = 'Comment',
+  submitLabel,
   onSubmit,
   onCancel,
   draftKey,
   showNotifyOthers = false,
   defaultNotifyOthers = false,
 }) => {
+  const { t } = useTranslation('sharing')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const controls = useEditorControlsState()
   const [value, setLocalValue] = useState(() => (draftKey ? (controls.drafts.get(draftKey) ?? '') : ''))
@@ -190,7 +192,9 @@ export const CommentComposer: FunctionComponent<Props> = ({
         onChange={handleChange}
         onKeyDown={handleKeyDown}
         onClick={(event) => recomputeQuery(value, event.currentTarget.selectionStart ?? 0)}
-        placeholder={placeholder ?? 'Add a comment… use @ to mention someone'}
+        dir="auto"
+        aria-label={placeholder ?? t('editor:blockComment')}
+        placeholder={placeholder ?? t('commentPlaceholder')}
         rows={2}
         className="border-border bg-default text-text focus:border-info w-full resize-y rounded border px-2 py-1.5 text-sm focus:outline-none"
       />
@@ -198,6 +202,7 @@ export const CommentComposer: FunctionComponent<Props> = ({
         <ul
           className="border-border bg-default shadow-main absolute right-0 left-0 z-10 mt-1 max-h-44 overflow-y-auto rounded border py-1"
           role="listbox"
+          aria-label={t('commentMentions')}
         >
           {filtered.map((candidate, index) => (
             <li key={candidate.userUuid} role="option" aria-selected={index === highlighted}>
@@ -209,7 +214,7 @@ export const CommentComposer: FunctionComponent<Props> = ({
                   insertMention(candidate)
                 }}
                 onMouseEnter={() => setHighlighted(index)}
-                className={`flex w-full items-center gap-2 px-2 py-1 text-left text-sm ${
+                className={`flex w-full items-center gap-2 px-2 py-1 text-start text-sm ${
                   index === highlighted ? 'bg-info-backdrop text-info' : 'text-text'
                 }`}
               >
@@ -222,13 +227,13 @@ export const CommentComposer: FunctionComponent<Props> = ({
       )}
       <div className="mt-1.5 flex items-center justify-end gap-2">
         {showNotifyOthers && (
-          <label className="text-passive-1 mr-auto flex items-center gap-1.5 text-xs">
+          <label className="text-passive-1 me-auto flex items-center gap-1.5 text-xs">
             <input
               type="checkbox"
               checked={notifyOthers}
               onChange={(event) => setNotifyOverride(event.target.checked)}
             />
-            Notify other users
+            {t('commentNotify')}
           </label>
         )}
         {onCancel && (
@@ -237,7 +242,7 @@ export const CommentComposer: FunctionComponent<Props> = ({
             onClick={onCancel}
             className="text-passive-1 hover:bg-contrast rounded px-2 py-1 text-xs"
           >
-            Cancel
+            {t('common:cancel')}
           </button>
         )}
         <button
@@ -246,7 +251,7 @@ export const CommentComposer: FunctionComponent<Props> = ({
           disabled={isSubmitting || value.trim().length === 0}
           className="bg-info text-info-contrast rounded px-3 py-1 text-xs font-semibold disabled:opacity-50"
         >
-          {submitLabel}
+          {submitLabel ?? t('editor:blockComment')}
         </button>
       </div>
     </div>

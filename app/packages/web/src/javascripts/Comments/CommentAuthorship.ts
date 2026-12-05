@@ -33,6 +33,7 @@ const MAX_TRUSTED_SIGNING_KEY_HISTORY = 32
 export type DisplayNoteComment = NoteComment & {
   authorshipStatus: 'verified' | 'legacy'
   displayAuthorName: string
+  displayAuthorNameKey?: 'account:you' | 'sharing:commentVerifiedAuthor'
   verifiedAuthorUuid?: string
 }
 
@@ -42,7 +43,10 @@ export type DisplayNoteComments = {
 }
 
 export type CommentAuthorshipVerification =
-  | { status: 'verified'; comment: NoteComment; displayAuthorName: string }
+  | ({ status: 'verified'; comment: NoteComment } & Pick<
+      DisplayNoteComment,
+      'displayAuthorName' | 'displayAuthorNameKey'
+    >)
   | { status: 'legacy'; comment: NoteComment }
   | { status: 'invalid' }
 
@@ -171,12 +175,17 @@ function currentSelfKeyMatches(application: WebApplication, authorUuid: string, 
   }
 }
 
-function trustedDisplayName(contact: ReturnType<WebApplication['contacts']['findContact']>, isSelf: boolean): string {
+function trustedDisplayName(
+  contact: ReturnType<WebApplication['contacts']['findContact']>,
+  isSelf: boolean,
+): Pick<DisplayNoteComment, 'displayAuthorName' | 'displayAuthorNameKey'> {
   if (isSelf) {
-    return 'You'
+    return { displayAuthorName: 'You', displayAuthorNameKey: 'account:you' }
   }
   const name = contact?.name?.trim()
-  return name ? name.slice(0, MAX_COMMENT_AUTHOR_NAME_LENGTH) : 'Verified collaborator'
+  return name
+    ? { displayAuthorName: name.slice(0, MAX_COMMENT_AUTHOR_NAME_LENGTH) }
+    : { displayAuthorName: 'Verified collaborator', displayAuthorNameKey: 'sharing:commentVerifiedAuthor' }
 }
 
 export function verifyCommentAuthorship(
@@ -211,7 +220,7 @@ export function verifyCommentAuthorship(
     return {
       status: 'verified',
       comment,
-      displayAuthorName: trustedDisplayName(contact, isSelf),
+      ...trustedDisplayName(contact, isSelf),
     }
   } catch {
     return { status: 'invalid' }
@@ -585,6 +594,7 @@ export function readDisplayNoteComments(application: WebApplication, note: SNNot
       ...verification.comment,
       authorshipStatus: 'verified',
       displayAuthorName: verification.displayAuthorName,
+      displayAuthorNameKey: verification.displayAuthorNameKey,
       verifiedAuthorUuid: verification.comment.authorUuid,
     })
   }

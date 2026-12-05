@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { createRoot } from 'react-dom/client'
 import { useApplication } from '@/Components/ApplicationProvider'
 import { useNoteComments } from '@/Comments/useNoteComments'
@@ -35,6 +36,11 @@ jest.mock('./CommentComposer', () => ({
   ),
 }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 it('defaults to private without shared room access, keeps threads visible across draft visibility and target changes, and replies in the original scope', async () => {
   jest.mocked(useMentionCandidates).mockReturnValue([])
@@ -88,16 +94,30 @@ it('defaults to private without shared room access, keeps threads visible across
       id: 'thread-a',
       authorUuid: 'user-b',
       verifiedAuthorUuid: 'user-b',
-      displayAuthorName: 'Peer',
+      displayAuthorName: 'Verified collaborator',
       authorshipStatus: 'verified',
       text: 'A shared thread',
-      createdAt: new Date().toISOString(),
+      createdAt: '2024-07-14T12:34:00Z',
     },
   ] as never
   await act(async () => root.render(<CommentsPanel note={note} />))
   await act(async () =>
     [...container.querySelectorAll('button')].find((button) => button.textContent === 'Reply')!.click(),
   )
+  await act(async () => changeLanguage('pt-BR'))
+  expect(container.textContent).toContain('Resposta aos membros da nota nesta conversa')
+  expect(container.textContent).toContain('A shared thread')
+  expect(container.textContent).toContain('Verified collaborator')
+  expect(container.textContent).toContain(
+    new Date('2024-07-14T12:34:00Z').toLocaleString('pt-BR', {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    }),
+  )
+  expect(container.querySelector('[role="combobox"]')?.textContent).toContain('Colaborativo — membros da nota')
+  await act(async () => changeLanguage('en-US'))
   await act(async () =>
     [...container.querySelectorAll('button')].find((button) => button.textContent === 'Submit test comment')!.click(),
   )
@@ -201,5 +221,36 @@ it('shows private read failures instead of presenting missing history as an empt
   } finally {
     await act(async () => root.unmount())
     container.remove()
+  }
+})
+
+it('updates a visible save error in place while preserving private comment scope', async () => {
+  jest.mocked(useApplication).mockReturnValue({
+    sessions: { getUser: () => ({ uuid: 'local-user' }), isCurrentSessionReadOnly: () => false },
+    isAuthorizedToRenderItem: () => true,
+  } as never)
+  const addComment = jest.fn().mockResolvedValue(undefined)
+  jest.mocked(usePrivateNoteComments).mockReturnValue({
+    comments: [],
+    quarantinedCount: 0,
+    selfUuid: 'local-user',
+    addComment,
+  } as never)
+  const container = document.createElement('div')
+  const root = createRoot(container)
+  try {
+    await act(async () => root.render(<CommentsPanel note={{ uuid: 'test-note' } as never} />))
+    await act(async () =>
+      [...container.querySelectorAll('button')].find((button) => button.textContent === 'Submit test comment')!.click(),
+    )
+    const error = container.querySelector('[role="alert"]')
+    expect(error?.textContent).toContain('Check that the note is unlocked')
+    await act(async () => changeLanguage('fr'))
+    expect(container.querySelector('[role="alert"]')).toBe(error)
+    expect(error?.textContent).toContain('Vérifiez que la note est déverrouillée')
+    expect(container.querySelector('[role="combobox"]')?.textContent).toContain('Privé')
+    expect(addComment).toHaveBeenCalledTimes(1)
+  } finally {
+    await act(async () => root.unmount())
   }
 })

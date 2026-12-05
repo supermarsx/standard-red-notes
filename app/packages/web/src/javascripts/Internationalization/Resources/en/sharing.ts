@@ -5,10 +5,12 @@
  */
 import collaboration from './collaboration'
 import sharingOverview from './sharingOverview'
+import noteComments from './noteComments'
 
 const sharing = {
   ...collaboration,
   ...sharingOverview,
+  ...noteComments,
   vaultSelectionMenu: 'Vault selection menu',
   vaultOptionsMenu: 'Vault options menu',
   vaultOptions: 'Vault options',

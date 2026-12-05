@@ -1,3 +1,5 @@
+import noteComments from '@/Internationalization/Resources/en/noteComments'
+import { NoteCommentError } from '@/Comments/NoteCommentError'
 import { ContentType, PrefKey, SNNote, SNUserPrefs, DecryptedItemInterface, ItemContent } from '@standardnotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
 import { NoteComment, normalizeComment, MAX_NOTE_COMMENTS, utf8ByteLength, generateCommentId } from './comments'
@@ -95,9 +97,7 @@ function readCatalog(application: WebApplication, owner: string): Catalog {
         item.content_type === PRIVATE_COMMENT_CONTENT_TYPE && !item.shared_vault_uuid && !item.key_system_identifier,
     )
   ) {
-    throw new Error(
-      'Private comments are still encrypted or unavailable. Wait for account decryption before editing them.',
-    )
+    throw new NoteCommentError('commentErrorDecrypt')
   }
   const raw = personalPreferences(application)?.getPref(PRIVATE_NOTE_COMMENTS_KEY)
   const items = application.items
@@ -108,7 +108,7 @@ function readCatalog(application: WebApplication, owner: string): Catalog {
     )
   // Recheck protection even for unchanged immutable objects.
   if (items.some((item) => !application.isAuthorizedToRenderItem(item))) {
-    throw new Error('Private comments are locked.')
+    throw new NoteCommentError('commentErrorLocked')
   }
   const cached = catalogCache.get(application)
   if (
@@ -122,12 +122,10 @@ function readCatalog(application: WebApplication, owner: string): Catalog {
   const legacy =
     raw === undefined ? { version: 1 as const, ownerUuid: owner, notes: {} } : normalizePrivateComments(raw, owner)
   if (!legacy) {
-    throw new Error(
-      'Private comments could not be read safely. Export your account data before repairing this preference.',
-    )
+    throw new NoteCommentError('commentErrorPreference')
   }
   if (items.length > MAX_PRIVATE_OPERATION_RECORDS + MAX_PRIVATE_TOMBSTONE_RECORDS) {
-    throw new Error('Private comment storage exceeds its safe record limit. Export your account data before repair.')
+    throw new NoteCommentError('commentErrorRecordLimit')
   }
   const records: PrivateCommentOperation[] = []
   let bytes = 0,
@@ -142,7 +140,7 @@ function readCatalog(application: WebApplication, owner: string): Catalog {
       parsedCache.set(item, parsed)
     }
     if (!parsed.record) {
-      throw new Error('Private comment history could not be read safely. Export your account data before repair.')
+      throw new NoteCommentError('commentErrorHistory')
     }
     records.push(parsed.record)
     if (parsed.record.changes.every((change) => change.deleted)) {
@@ -277,10 +275,7 @@ export function readPrivateNoteComments(application: WebApplication, noteUuid: s
   try {
     return readCatalog(application, owner).projection.notes.get(noteUuid) ?? []
   } catch {
-    readErrors.set(
-      application,
-      'Private comment history could not be read safely. Keep this tab open and wait for decryption or restore access before editing comments.',
-    )
+    readErrors.set(application, noteComments.commentErrorRead)
     return []
   }
 }
@@ -307,20 +302,20 @@ export async function mutatePrivateNoteComments(
     .catch(() => undefined)
     .then(async () => {
       if (!valid() || !application.sync.isDatabaseLoaded()) {
-        throw new Error('Private comments are unavailable until your account data is loaded and unlocked.')
+        throw new NoteCommentError('commentErrorLoading')
       }
       let catalog = readCatalog(application, user!.uuid)
       if (catalog.ordinaryCount >= 128) {
         await compactPrivateComments(application, user!.uuid, valid).catch(() => undefined)
         if (!valid()) {
-          throw new Error('The account changed before this private comment could be saved.')
+          throw new NoteCommentError('commentErrorAccount')
         }
         catalog = readCatalog(application, user!.uuid)
       }
       const previous = catalog.projection.notes.get(noteUuid) ?? []
       const next = update(previous.map((comment) => ({ ...comment })))
       if (!valid()) {
-        throw new Error('The account changed before this private comment could be saved.')
+        throw new NoteCommentError('commentErrorAccount')
       }
       if (
         !validPrivateCommentList(next, user!.uuid) ||
@@ -328,9 +323,7 @@ export async function mutatePrivateNoteComments(
           catalog.projection.notes.size >= MAX_PRIVATE_COMMENT_NOTES &&
           next.length)
       ) {
-        throw new Error(
-          'Private comment storage is full. Delete older private comments or export them before adding more.',
-        )
+        throw new NoteCommentError('commentErrorFull')
       }
       const changes = new Map<string, PrivateCommentChange>()
       // Copy every still-unrepresented legacy comment before leaving the singleton behind.
@@ -349,7 +342,7 @@ export async function mutatePrivateNoteComments(
       for (const comment of next) {
         const key = privateCommentKey(noteUuid, comment.id)
         if (catalog.projection.deleted.has(key)) {
-          throw new Error('This private comment was deleted. Add a new comment instead of restoring an old copy.')
+          throw new NoteCommentError('commentErrorDeleted')
         }
         if (JSON.stringify(before.get(comment.id)) !== JSON.stringify(comment)) {
           changes.set(key, { noteUuid, id: comment.id, clock, comment })
@@ -366,9 +359,7 @@ export async function mutatePrivateNoteComments(
           user!.uuid,
         )
         if (!operation) {
-          throw new Error(
-            'Private comment storage is full or this change is invalid. Export older comments before adding more.',
-          )
+          throw new NoteCommentError('commentErrorInvalidChange')
         }
         const deletionOnly = operation.changes.every((change) => change.deleted)
         const newBytes = utf8ByteLength(JSON.stringify(operation))
@@ -379,12 +370,10 @@ export async function mutatePrivateNoteComments(
             : catalog.ordinaryCount >= MAX_PRIVATE_OPERATION_RECORDS) ||
           (deletionOnly ? catalog.deletionBytes : catalog.bytes) + newBytes > MAX_PRIVATE_OPERATION_CATALOG_BYTES
         ) {
-          throw new Error(
-            'Private comment storage is full. Export your account data before repair; deletion history cannot safely be discarded.',
-          )
+          throw new NoteCommentError('commentErrorDeletionHistory')
         }
         if (!valid()) {
-          throw new Error('The account changed before this private comment could be saved.')
+          throw new NoteCommentError('commentErrorAccount')
         }
         await application.mutator.createItem(
           PRIVATE_COMMENT_CONTENT_TYPE,
@@ -393,7 +382,7 @@ export async function mutatePrivateNoteComments(
         )
       }
       if (!valid()) {
-        throw new Error('The account changed before this private comment could be saved.')
+        throw new NoteCommentError('commentErrorAccount')
       }
       // Surface failures; the immutable local operation remains available for retry.
       await application.sync.sync({ sourceDescription: 'Private note comment operations' })
