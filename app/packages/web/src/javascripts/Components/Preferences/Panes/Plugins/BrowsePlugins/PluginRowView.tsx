@@ -26,7 +26,6 @@ const PluginRowView: FunctionComponent<Props> = ({ plugin }) => {
 
   const pluginType = plugin.content_type === ContentType.TYPES.Theme ? 'theme' : 'note type'
 
-  const hasSubscription = application.hasValidFirstPartySubscription()
   const replacement = builtInReplacement(plugin)
 
   return (
@@ -47,7 +46,6 @@ const PluginRowView: FunctionComponent<Props> = ({ plugin }) => {
       </div>
 
       <Button
-        disabled={!replacement && !hasSubscription}
         small
         className="cursor-pointer"
         onClick={replacement ? () => application.openPreferences(replacement.pane) : install}

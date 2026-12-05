@@ -28,13 +28,11 @@ import {
   SyncServiceInterface,
   VaultServiceInterface,
 } from '@standardnotes/snjs'
-import { action, computed, makeObservable, observable } from 'mobx'
+import { action, makeObservable, observable } from 'mobx'
 import { AbstractViewController } from './Abstract/AbstractViewController'
-import { CrossControllerEvent } from './CrossControllerEvent'
 import { FilesController } from './FilesController'
 import { ItemListController } from './ItemList/ItemListController'
 import { NavigationController } from './Navigation/NavigationController'
-import { SubscriptionController } from './Subscription/SubscriptionController'
 import { ItemGroupController } from '@/Components/NoteView/Controller/ItemGroupController'
 import { VaultDisplayServiceInterface } from '@standardnotes/ui-services'
 import { FeaturesController } from './FeaturesController'
@@ -47,7 +45,6 @@ export class LinkingController extends AbstractViewController implements Interna
   constructor(
     private itemListController: ItemListController,
     private filesController: FilesController,
-    private subscriptionController: SubscriptionController,
     private navigationController: NavigationController,
     private featuresController: FeaturesController,
     private itemControllerGroup: ItemGroupController,
@@ -63,8 +60,6 @@ export class LinkingController extends AbstractViewController implements Interna
 
     makeObservable(this, {
       isLinkingPanelOpen: observable,
-
-      isEntitledToNoteLinking: computed,
 
       setIsLinkingPanelOpen: action,
     })
@@ -89,10 +84,6 @@ export class LinkingController extends AbstractViewController implements Interna
     }
 
     return Promise.resolve()
-  }
-
-  get isEntitledToNoteLinking() {
-    return this.subscriptionController.hasFirstPartyOnlineOrOfflineSubscription()
   }
 
   setIsLinkingPanelOpen = (open: boolean) => {
@@ -408,13 +399,6 @@ export class LinkingController extends AbstractViewController implements Interna
     let didLink: boolean
 
     if (isNote(item)) {
-      if (isNote(itemToLink) && !this.isEntitledToNoteLinking) {
-        void this.publishCrossControllerEventSync(CrossControllerEvent.DisplayPremiumModal, {
-          featureName: 'Note linking',
-        })
-        return false
-      }
-
       if (item.uuid === this.activeItem?.uuid) {
         await this.ensureActiveItemIsInserted()
       }
@@ -454,14 +438,6 @@ export class LinkingController extends AbstractViewController implements Interna
   }
 
   linkItemToSelectedItem = async (itemToLink: LinkableItem): Promise<boolean> => {
-    const cannotLinkItem = !this.isEntitledToNoteLinking && itemToLink instanceof SNNote
-    if (cannotLinkItem) {
-      void this.publishCrossControllerEventSync(CrossControllerEvent.DisplayPremiumModal, {
-        featureName: 'Note linking',
-      })
-      return false
-    }
-
     await this.ensureActiveItemIsInserted()
     const activeItem = this.activeItem
 

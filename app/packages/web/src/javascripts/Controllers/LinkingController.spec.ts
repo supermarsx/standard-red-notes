@@ -84,7 +84,6 @@ describe('LinkingController', () => {
         new LinkingController(
           application.itemListController,
           application.filesController,
-          application.subscriptionController,
           application.navigationController,
           application.featuresController,
           application.itemControllerGroup,
@@ -243,6 +242,14 @@ describe('LinkingController', () => {
   })
 
   describe('linkItems', () => {
+    it('links two notes without a subscription', async () => {
+      const source = createNote('Source', { uuid: 'source' })
+      const related = createNote('Related', { uuid: 'related' })
+      application.mutator.linkNoteToNote = jest.fn()
+      await application.linkingController.linkItems(source, related, false)
+      expect(application.mutator.linkNoteToNote).toHaveBeenCalledWith(source, related)
+    })
+
     it('should move file to same vault as note if file does not belong to any vault', async () => {
       InternalFeatureService.get().enableFeature(InternalFeature.Vaults)
 

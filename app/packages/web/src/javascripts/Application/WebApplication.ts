@@ -1297,10 +1297,6 @@ export class WebApplication extends SNApplication implements WebApplicationInter
     return true
   }
 
-  entitledToPerTagPreferences(): boolean {
-    return this.hasValidFirstPartySubscription()
-  }
-
   get entitledToFiles(): boolean {
     return this.featuresController.entitledToFiles
   }

@@ -16,8 +16,7 @@ import { mergeRefs } from '@/Hooks/mergeRefs'
 const LinkedItemsPanel = ({ item }: { item: DecryptedItem }) => {
   const application = useApplication()
 
-  const { linkItems, unlinkItems, activateItem, createAndAddNewTag, isEntitledToNoteLinking } =
-    application.linkingController
+  const { linkItems, unlinkItems, activateItem, createAndAddNewTag } = application.linkingController
 
   const { notesLinkedToItem, notesLinkingToItem, filesLinkedToItem, filesLinkingToItem, tagsLinkedToItem } =
     useItemLinks(item)
@@ -90,7 +89,6 @@ const LinkedItemsPanel = ({ item }: { item: DecryptedItem }) => {
                   results={unlinkedItems}
                   searchQuery={searchQuery}
                   shouldShowCreateTag={shouldShowCreateTag}
-                  isEntitledToNoteLinking={isEntitledToNoteLinking}
                   onClickCallback={() => {
                     setSearchQuery('')
                     searchInputRef.current?.focus()

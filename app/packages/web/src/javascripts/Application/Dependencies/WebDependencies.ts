@@ -308,7 +308,6 @@ export class WebDependencies extends DependencyContainer {
       return new LinkingController(
         this.get<ItemListController>(Web_TYPES.ItemListController),
         this.get<FilesController>(Web_TYPES.FilesController),
-        this.get<SubscriptionController>(Web_TYPES.SubscriptionController),
         this.get<NavigationController>(Web_TYPES.NavigationController),
         this.get<FeaturesController>(Web_TYPES.FeaturesController),
         this.get<ItemGroupController>(Web_TYPES.ItemGroupController),

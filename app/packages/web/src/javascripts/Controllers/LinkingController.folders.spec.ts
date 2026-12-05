@@ -106,7 +106,6 @@ describe('folder attribution', () => {
     new LinkingController(
       application.itemListController,
       application.filesController,
-      application.subscriptionController,
       application.navigationController,
       application.featuresController,
       application.itemControllerGroup,

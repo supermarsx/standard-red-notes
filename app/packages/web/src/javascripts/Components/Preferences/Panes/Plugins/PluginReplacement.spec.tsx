@@ -72,3 +72,25 @@ it('labels installed legacy plugins without removing them or their data', () => 
     act(() => root.unmount())
   }
 })
+
+it('allows installing catalog plugins without a subscription', async () => {
+  const container = document.createElement('div')
+  const root = createRoot(container)
+  const plugin = {
+    identifier: 'com.example.test-theme',
+    content_type: 'SN|Theme',
+    name: 'Test theme',
+    publisher: 'Example',
+  }
+  mockApplication.pluginsService.installPlugin.mockResolvedValue(plugin)
+  Object.assign(mockApplication, { alerts: { alertV2: jest.fn().mockResolvedValue(undefined) } })
+  try {
+    await act(() => root.render(createElement(PluginRowView, { plugin: plugin as never })))
+    const install = container.querySelector('button')!
+    expect(install.disabled).toBe(false)
+    await act(async () => install.click())
+    expect(mockApplication.pluginsService.installPlugin).toHaveBeenCalledWith(plugin)
+  } finally {
+    await act(() => root.unmount())
+  }
+})

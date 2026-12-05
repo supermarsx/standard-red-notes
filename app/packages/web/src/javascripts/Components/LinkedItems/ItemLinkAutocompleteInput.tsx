@@ -13,13 +13,11 @@ import { LinkingController } from '@/Controllers/LinkingController'
 import { ElementIds } from '@/Constants/ElementIDs'
 import { getLinkingSearchResults } from '@/Utils/Items/Search/getSearchResults'
 import { useApplication } from '../ApplicationProvider'
-import { DecryptedItem, SNNote } from '@standardnotes/snjs'
+import { DecryptedItem } from '@standardnotes/snjs'
 import { Combobox, ComboboxItem, ComboboxPopover, useComboboxStore, VisuallyHidden } from '@ariakit/react'
 import LinkedItemMeta from './LinkedItemMeta'
 import { LinkedItemSearchResultsAddTagOption } from './LinkedItemSearchResultsAddTagOption'
 import { Slot } from '@radix-ui/react-slot'
-import Icon from '../Icon/Icon'
-import { PremiumFeatureIconName } from '../Icon/PremiumFeatureIcon'
 import { KeyboardKey } from '@standardnotes/ui-services'
 import { mergeRefs } from '@/Hooks/mergeRefs'
 
@@ -39,7 +37,7 @@ const ItemLinkAutocompleteInput = forwardRef(
   ) => {
     const application = useApplication()
 
-    const { getLinkedTagsForItem, linkItems, createAndAddNewTag, isEntitledToNoteLinking } = linkingController
+    const { getLinkedTagsForItem, linkItems, createAndAddNewTag } = linkingController
 
     const tagsLinkedToItem = getLinkedTagsForItem(item) || []
 
@@ -113,8 +111,6 @@ const ItemLinkAutocompleteInput = forwardRef(
             )}
           >
             {unlinkedItems.map((result) => {
-              const cannotLinkItem = !isEntitledToNoteLinking && result instanceof SNNote
-
               return (
                 <ComboboxItem
                   key={result.uuid}
@@ -126,7 +122,6 @@ const ItemLinkAutocompleteInput = forwardRef(
                   }}
                 >
                   <LinkedItemMeta item={result} searchQuery={searchQuery} />
-                  {cannotLinkItem && <Icon type={PremiumFeatureIconName} className="text-info ml-auto flex-shrink-0" />}
                 </ComboboxItem>
               )
             })}
