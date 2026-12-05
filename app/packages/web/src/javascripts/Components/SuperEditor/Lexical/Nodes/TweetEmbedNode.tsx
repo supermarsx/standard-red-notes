@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { useCallback, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import {
   $getNodeByKey,
   DecoratorNode,
@@ -44,6 +45,7 @@ const DEFAULT_TWEET_EMBED: TweetEmbedData = { url: '' }
 
 function TweetEmbedComponent({ data, nodeKey }: { data: TweetEmbedData; nodeKey: NodeKey }): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
+  const { t } = useTranslation(['editor', 'common'])
   const reference = parseTweetUrl(data.url)
   const safeUrl = reference?.url ?? ''
   const [draft, setDraft] = useState(data.url)
@@ -70,12 +72,14 @@ function TweetEmbedComponent({ data, nodeKey }: { data: TweetEmbedData; nodeKey:
         data-super-widget-layout="compact"
       >
         <div className="border-border text-passive-1 flex items-center justify-between border-b px-2 py-1 text-xs">
-          <span className="font-semibold">Tweet / X post</span>
+          <span className="font-semibold">{t('tweetEmbedTitle')}</span>
         </div>
         <div className="p-2">
           <input
             className="border-border bg-default text-foreground focus:border-info w-full rounded border px-2 py-1 text-sm outline-none"
-            placeholder="Paste a tweet / X post URL (https://x.com/…/status/…)"
+            dir="ltr"
+            aria-label={t('tweetEmbedUrl')}
+            placeholder={t('tweetEmbedUrlHint')}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
@@ -87,7 +91,7 @@ function TweetEmbedComponent({ data, nodeKey }: { data: TweetEmbedData; nodeKey:
           />
           {draft.trim() && !sanitizeTweetUrl(draft) ? (
             <div className="text-danger mt-1 text-xs" data-srn-print-exclude="true">
-              Enter a valid twitter.com or x.com status URL.
+              {t('tweetEmbedInvalidUrl')}
             </div>
           ) : null}
           <button
@@ -96,7 +100,7 @@ function TweetEmbedComponent({ data, nodeKey }: { data: TweetEmbedData; nodeKey:
             disabled={!sanitizeTweetUrl(draft)}
             onClick={() => commit(draft)}
           >
-            Embed post
+            {t('tweetEmbedAdd')}
           </button>
         </div>
       </div>
@@ -110,34 +114,41 @@ function TweetEmbedComponent({ data, nodeKey }: { data: TweetEmbedData; nodeKey:
       data-super-widget-layout="compact"
     >
       <div className="border-border text-passive-1 flex items-center justify-between border-b px-2 py-1 text-xs">
-        <span className="font-semibold">Tweet / X post</span>
+        <span className="font-semibold">{t('tweetEmbedTitle')}</span>
         <button type="button" className="hover:bg-contrast rounded px-2 py-0.5" onClick={() => setEditing(true)}>
-          Edit
+          {t('common:edit')}
         </button>
       </div>
       {!reference ? (
         <div className="text-danger p-2 text-sm" data-srn-print-exclude="true">
-          Enter a valid twitter.com or x.com status URL.
+          {t('tweetEmbedInvalidUrl')}
         </div>
       ) : (
         /* A reference built entirely from the URL in the note. Nothing here
            fetches the post, so opening a note never tells X that it was read. */
         <div className="p-2">
-          <blockquote className="border-info m-0 border-l-2 pl-3">
-            <span className="text-foreground block text-sm font-semibold">@{reference.handle}</span>
-            <span className="text-passive-1 block text-xs">Post {reference.statusId} on X</span>
+          <blockquote className="border-info m-0 border-s-2 ps-3">
+            <span className="text-foreground block text-sm font-semibold">
+              <bdi dir="ltr">@{reference.handle}</bdi>
+            </span>
+            <span className="text-passive-1 block text-xs">
+              <Trans
+                t={t}
+                i18nKey="tweetEmbedPost"
+                components={{ postId: <bdi dir="ltr">{reference.statusId}</bdi> }}
+              />
+            </span>
             <a
               href={reference.url}
               target="_blank"
               rel="noopener noreferrer"
               className="text-info mt-1 inline-block text-sm underline"
             >
-              Open on X
+              {t('tweetEmbedOpen')}
             </a>
           </blockquote>
           <p className="text-passive-1 mt-1 text-xs" data-srn-print-exclude="true">
-            Shown as a link on purpose: rendering the post would require loading X&apos;s script, which would tell X
-            each time you open this note.
+            {t('tweetEmbedPrivacy')}
           </p>
         </div>
       )}

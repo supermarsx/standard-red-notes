@@ -33,7 +33,7 @@ const BLOCK_NAME_I18N_KEYS: Record<string, string> = {
   'Stock Chart': 'blockStockChart',
   Embed: 'blockEmbed',
   'Embed website': 'blockEmbedWebsite',
-  Tweet: 'blockTweet',
+  Tweet: 'tweetEmbedTitle',
   'Shipment Tracking': 'shipmentTrackingTitle',
   Equation: 'blockEquation',
   'Inline Equation': 'blockInlineEquation',

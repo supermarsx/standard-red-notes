@@ -20,6 +20,14 @@
     "recoveryListUnavailable": "一覧を利用できません"
   },
   "editor": {
+    "tweetEmbedTitle": "X（Twitter）の投稿",
+    "tweetEmbedUrl": "投稿のURL",
+    "tweetEmbedUrlHint": "XまたはTwitterの投稿URLを貼り付け",
+    "tweetEmbedInvalidUrl": "x.comまたはtwitter.comの有効な投稿URLを入力してください。",
+    "tweetEmbedAdd": "投稿を追加",
+    "tweetEmbedPost": "Xの投稿 <postId/>",
+    "tweetEmbedOpen": "Xで開く",
+    "tweetEmbedPrivacy": "この参照はノートに保存されたURLを使います。リンクを開いたときにのみXに接続します。",
     "shipmentTrackingTitle": "配送追跡",
     "shipmentTrackingReady": "確認できます",
     "shipmentTrackingNumber": "追跡番号",

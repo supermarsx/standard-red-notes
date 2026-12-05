@@ -20,6 +20,14 @@
     "recoveryListUnavailable": "Liste kullanılamıyor"
   },
   "editor": {
+    "tweetEmbedTitle": "X (Twitter) gönderisi",
+    "tweetEmbedUrl": "Gönderi adresi",
+    "tweetEmbedUrlHint": "X veya Twitter gönderisinin adresini yapıştırın",
+    "tweetEmbedInvalidUrl": "Geçerli bir x.com veya twitter.com gönderi adresi girin.",
+    "tweetEmbedAdd": "Gönderi ekle",
+    "tweetEmbedPost": "X’teki <postId/> numaralı gönderi",
+    "tweetEmbedOpen": "X’te aç",
+    "tweetEmbedPrivacy": "Bu başvuru, notunuza kaydedilen adresi kullanır. X’e yalnızca bağlantıyı açtığınızda bağlanılır.",
     "shipmentTrackingTitle": "Gönderi takibi",
     "shipmentTrackingReady": "Sorgulanmaya hazır",
     "shipmentTrackingNumber": "Takip numarası",

@@ -20,6 +20,14 @@
     "recoveryListUnavailable": "Список недоступен"
   },
   "editor": {
+    "tweetEmbedTitle": "Публикация в X (Twitter)",
+    "tweetEmbedUrl": "Адрес публикации",
+    "tweetEmbedUrlHint": "Вставьте адрес публикации из X или Twitter",
+    "tweetEmbedInvalidUrl": "Введите действительный адрес публикации на x.com или twitter.com.",
+    "tweetEmbedAdd": "Добавить публикацию",
+    "tweetEmbedPost": "Публикация <postId/> в X",
+    "tweetEmbedOpen": "Открыть в X",
+    "tweetEmbedPrivacy": "Эта ссылка использует адрес, сохранённый в заметке. Подключение к X происходит только при открытии ссылки.",
     "shipmentTrackingTitle": "Отслеживание отправлений",
     "shipmentTrackingReady": "Можно проверить",
     "shipmentTrackingNumber": "Трек-номер",

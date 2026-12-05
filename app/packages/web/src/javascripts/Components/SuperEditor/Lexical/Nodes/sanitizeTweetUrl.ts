@@ -2,14 +2,9 @@
  * Pure URL validator/normalizer for the Super editor "Tweet / X post" embed
  * block.
  *
- * The Tweet block renders the official X/Twitter embed by handing a status URL
- * to platform.twitter.com/widgets.js. Because that widget reads the link from
- * the rendered <blockquote>, we MUST only ever feed it a canonical
- * twitter.com / x.com status URL — never an arbitrary origin or a dangerous
- * scheme (`javascript:`, `data:`, etc.). This function is the gate: it accepts
- * only http(s) URLs whose host is a twitter.com / x.com domain and whose path
- * is a `/<user>/status/<id>` permalink, and returns a normalized canonical
- * https URL. Anything else returns '' ("not embeddable").
+ * The block shows a local reference with a link to the original post. Only
+ * http(s) URLs on a twitter.com or x.com domain with a `/<user>/status/<id>`
+ * permalink are accepted. A valid URL becomes a canonical HTTPS link.
  */
 
 /** Allowed apex hosts (matched exactly or as a `*.host` subdomain). */

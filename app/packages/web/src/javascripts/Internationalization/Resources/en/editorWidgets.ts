@@ -1,4 +1,12 @@
 const editorWidgets = {
+  tweetEmbedTitle: 'Post on X (Twitter)',
+  tweetEmbedUrl: 'Post URL',
+  tweetEmbedUrlHint: 'Paste a post URL from X or Twitter',
+  tweetEmbedInvalidUrl: 'Enter a valid x.com or twitter.com post URL.',
+  tweetEmbedAdd: 'Add post',
+  tweetEmbedPost: 'Post <postId/> on X',
+  tweetEmbedOpen: 'Open on X',
+  tweetEmbedPrivacy: 'This reference uses the URL saved in your note. X is contacted only if you open the link.',
   shipmentTrackingTitle: 'Shipment tracking',
   shipmentTrackingReady: 'Ready to check',
   shipmentTrackingNumber: 'Tracking number',

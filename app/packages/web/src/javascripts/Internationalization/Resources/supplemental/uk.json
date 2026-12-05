@@ -20,6 +20,14 @@
     "recoveryListUnavailable": "Список недоступний"
   },
   "editor": {
+    "tweetEmbedTitle": "Допис у X (Twitter)",
+    "tweetEmbedUrl": "Адреса допису",
+    "tweetEmbedUrlHint": "Вставте адресу допису з X або Twitter",
+    "tweetEmbedInvalidUrl": "Введіть дійсну адресу допису на x.com або twitter.com.",
+    "tweetEmbedAdd": "Додати допис",
+    "tweetEmbedPost": "Допис <postId/> у X",
+    "tweetEmbedOpen": "Відкрити в X",
+    "tweetEmbedPrivacy": "Це посилання використовує адресу, збережену в нотатці. З’єднання з X відбувається лише після відкриття посилання.",
     "shipmentTrackingTitle": "Відстеження відправлень",
     "shipmentTrackingReady": "Можна перевірити",
     "shipmentTrackingNumber": "Номер відстеження",

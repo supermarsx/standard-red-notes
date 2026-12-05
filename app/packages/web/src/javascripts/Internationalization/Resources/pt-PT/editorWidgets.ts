@@ -1,4 +1,13 @@
 const editorWidgets = {
+  tweetEmbedTitle: 'Publicação no X (Twitter)',
+  tweetEmbedUrl: 'URL da publicação',
+  tweetEmbedUrlHint: 'Cole o URL de uma publicação do X ou Twitter',
+  tweetEmbedInvalidUrl: 'Introduza um URL válido de uma publicação em x.com ou twitter.com.',
+  tweetEmbedAdd: 'Adicionar publicação',
+  tweetEmbedPost: 'Publicação <postId/> no X',
+  tweetEmbedOpen: 'Abrir no X',
+  tweetEmbedPrivacy:
+    'Esta referência utiliza o URL guardado na sua nota. Só é estabelecida ligação ao X se abrir a ligação.',
   shipmentTrackingTitle: 'Seguimento de encomendas',
   shipmentTrackingReady: 'Pronto para consultar',
   shipmentTrackingNumber: 'Número de seguimento',

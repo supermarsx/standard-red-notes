@@ -63,7 +63,7 @@ describe('the Tweet block contacts nobody', () => {
   })
 
   it('still offers a way out to the original post', () => {
-    expect(source).toContain('Open on X')
+    expect(source).toContain("t('tweetEmbedOpen')")
     expect(source).toContain('rel="noopener noreferrer"')
   })
 })

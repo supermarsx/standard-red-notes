@@ -20,6 +20,14 @@
     "recoveryListUnavailable": "Elenco non disponibile"
   },
   "editor": {
+    "tweetEmbedTitle": "Post su X (Twitter)",
+    "tweetEmbedUrl": "URL del post",
+    "tweetEmbedUrlHint": "Incolla l’URL di un post di X o Twitter",
+    "tweetEmbedInvalidUrl": "Inserisci un URL valido di un post su x.com o twitter.com.",
+    "tweetEmbedAdd": "Aggiungi post",
+    "tweetEmbedPost": "Post <postId/> su X",
+    "tweetEmbedOpen": "Apri su X",
+    "tweetEmbedPrivacy": "Questo riferimento usa l’URL salvato nella nota. X viene contattato solo se apri il link.",
     "shipmentTrackingTitle": "Tracciamento spedizioni",
     "shipmentTrackingReady": "Pronto per la ricerca",
     "shipmentTrackingNumber": "Numero di tracciamento",

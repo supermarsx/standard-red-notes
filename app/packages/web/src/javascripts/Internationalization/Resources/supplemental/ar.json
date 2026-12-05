@@ -20,6 +20,14 @@
     "recoveryListUnavailable": "القائمة غير متاحة"
   },
   "editor": {
+    "tweetEmbedTitle": "منشور على X (Twitter)",
+    "tweetEmbedUrl": "رابط المنشور",
+    "tweetEmbedUrlHint": "ألصق رابط منشور على X أو Twitter",
+    "tweetEmbedInvalidUrl": "أدخل رابط منشور صالحًا من x.com أو twitter.com.",
+    "tweetEmbedAdd": "إضافة المنشور",
+    "tweetEmbedPost": "المنشور <postId/> على X",
+    "tweetEmbedOpen": "الفتح على X",
+    "tweetEmbedPrivacy": "يستخدم هذا المرجع الرابط المحفوظ في ملاحظتك. لا يتم الاتصال بمنصة X إلا إذا فتحت الرابط.",
     "shipmentTrackingTitle": "تتبّع الشحنات",
     "shipmentTrackingReady": "جاهزة للاستعلام",
     "shipmentTrackingNumber": "رقم التتبّع",

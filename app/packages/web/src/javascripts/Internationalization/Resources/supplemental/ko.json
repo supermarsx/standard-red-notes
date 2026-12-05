@@ -20,6 +20,14 @@
     "recoveryListUnavailable": "목록을 사용할 수 없습니다"
   },
   "editor": {
+    "tweetEmbedTitle": "X(Twitter) 게시물",
+    "tweetEmbedUrl": "게시물 URL",
+    "tweetEmbedUrlHint": "X 또는 Twitter 게시물의 URL 붙여넣기",
+    "tweetEmbedInvalidUrl": "유효한 x.com 또는 twitter.com 게시물 URL을 입력하세요.",
+    "tweetEmbedAdd": "게시물 추가",
+    "tweetEmbedPost": "X의 게시물 <postId/>",
+    "tweetEmbedOpen": "X에서 열기",
+    "tweetEmbedPrivacy": "이 참조에는 노트에 저장된 URL이 사용됩니다. 링크를 열 때만 X에 연결됩니다.",
     "shipmentTrackingTitle": "배송 추적",
     "shipmentTrackingReady": "조회할 수 있음",
     "shipmentTrackingNumber": "운송장 번호",

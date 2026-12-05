@@ -20,6 +20,14 @@
     "recoveryListUnavailable": "列表不可用"
   },
   "editor": {
+    "tweetEmbedTitle": "X（Twitter）帖子",
+    "tweetEmbedUrl": "帖子网址",
+    "tweetEmbedUrlHint": "粘贴 X 或 Twitter 帖子的网址",
+    "tweetEmbedInvalidUrl": "请输入有效的 x.com 或 twitter.com 帖子网址。",
+    "tweetEmbedAdd": "添加帖子",
+    "tweetEmbedPost": "X 上的帖子 <postId/>",
+    "tweetEmbedOpen": "在 X 上打开",
+    "tweetEmbedPrivacy": "此引用使用笔记中保存的网址。只有打开链接时才会连接到 X。",
     "shipmentTrackingTitle": "物流查询",
     "shipmentTrackingReady": "可以查询",
     "shipmentTrackingNumber": "物流单号",

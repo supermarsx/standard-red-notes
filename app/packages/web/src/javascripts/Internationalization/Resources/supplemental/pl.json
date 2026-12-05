@@ -20,6 +20,14 @@
     "recoveryListUnavailable": "Lista jest niedostępna"
   },
   "editor": {
+    "tweetEmbedTitle": "Wpis w serwisie X (Twitter)",
+    "tweetEmbedUrl": "Adres URL wpisu",
+    "tweetEmbedUrlHint": "Wklej adres URL wpisu z serwisu X lub Twitter",
+    "tweetEmbedInvalidUrl": "Wpisz poprawny adres URL wpisu z x.com lub twitter.com.",
+    "tweetEmbedAdd": "Dodaj wpis",
+    "tweetEmbedPost": "Wpis <postId/> w serwisie X",
+    "tweetEmbedOpen": "Otwórz w serwisie X",
+    "tweetEmbedPrivacy": "To odwołanie używa adresu URL zapisanego w notatce. Połączenie z X nastąpi dopiero po otwarciu linku.",
     "shipmentTrackingTitle": "Śledzenie przesyłki",
     "shipmentTrackingReady": "Gotowa do sprawdzenia",
     "shipmentTrackingNumber": "Numer przesyłki",

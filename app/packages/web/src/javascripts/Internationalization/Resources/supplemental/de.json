@@ -20,6 +20,14 @@
     "recoveryListUnavailable": "Liste nicht verfügbar"
   },
   "editor": {
+    "tweetEmbedTitle": "Beitrag auf X (Twitter)",
+    "tweetEmbedUrl": "Beitrags-URL",
+    "tweetEmbedUrlHint": "URL eines Beitrags von X oder Twitter einfügen",
+    "tweetEmbedInvalidUrl": "Geben Sie eine gültige Beitrags-URL von x.com oder twitter.com ein.",
+    "tweetEmbedAdd": "Beitrag hinzufügen",
+    "tweetEmbedPost": "Beitrag <postId/> auf X",
+    "tweetEmbedOpen": "Auf X öffnen",
+    "tweetEmbedPrivacy": "Diese Referenz verwendet die in Ihrer Notiz gespeicherte URL. Eine Verbindung zu X wird erst beim Öffnen des Links hergestellt.",
     "shipmentTrackingTitle": "Sendungsverfolgung",
     "shipmentTrackingReady": "Bereit zur Abfrage",
     "shipmentTrackingNumber": "Sendungsnummer",

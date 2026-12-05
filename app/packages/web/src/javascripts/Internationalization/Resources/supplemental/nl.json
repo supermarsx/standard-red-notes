@@ -20,6 +20,14 @@
     "recoveryListUnavailable": "Lijst niet beschikbaar"
   },
   "editor": {
+    "tweetEmbedTitle": "Bericht op X (Twitter)",
+    "tweetEmbedUrl": "URL van het bericht",
+    "tweetEmbedUrlHint": "Plak de URL van een bericht op X of Twitter",
+    "tweetEmbedInvalidUrl": "Voer een geldige URL van een bericht op x.com of twitter.com in.",
+    "tweetEmbedAdd": "Bericht toevoegen",
+    "tweetEmbedPost": "Bericht <postId/> op X",
+    "tweetEmbedOpen": "Openen op X",
+    "tweetEmbedPrivacy": "Deze verwijzing gebruikt de URL die in je notitie is opgeslagen. Er wordt alleen contact gemaakt met X als je de link opent.",
     "shipmentTrackingTitle": "Zending volgen",
     "shipmentTrackingReady": "Klaar om op te zoeken",
     "shipmentTrackingNumber": "Volgnummer",
