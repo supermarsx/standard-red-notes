@@ -27,6 +27,7 @@ import {
 } from '@/Components/SuperEditor/Plugins/ToolbarPlugin/typographyGallery'
 import ApplicationProvider from '@/Components/ApplicationProvider'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -119,6 +120,56 @@ const render = (
   })
 }
 
+it('updates an open overflow palette in place, returns keyboard focus on Escape, and applies the original style', async () => {
+  const i18n = initializeI18n()
+  await changeLanguage('en-US')
+  const wideRect = Element.prototype.getBoundingClientRect
+  Element.prototype.getBoundingClientRect = function () {
+    return { ...wideRect.call(this), width: 120, right: 120 }
+  }
+  const originalAnimate = Object.getOwnPropertyDescriptor(Element.prototype, 'animate')
+  Object.defineProperty(Element.prototype, 'animate', {
+    configurable: true,
+    value: () => ({ finished: Promise.resolve(), cancel: () => undefined }),
+  })
+  const onApplyBlock = jest.fn()
+  try {
+    render({ activeBlockType: 'h1', onApplyBlock })
+    const overflow = container.querySelector<HTMLButtonElement>('button[aria-expanded]')!
+    const visibleCount = overflow.textContent?.trim()
+    expect(overflow.getAttribute('aria-label')).toBe(`More block styles (${visibleCount})`)
+    await act(async () => overflow.click())
+    expect(overflow.getAttribute('aria-expanded')).toBe('true')
+    await act(() => changeLanguage('ja'))
+    expect(overflow.getAttribute('aria-label')).toBe(`その他のブロックスタイル（${visibleCount} 件）`)
+    expect(container.querySelector('button[aria-pressed=true]')?.getAttribute('aria-label')).toBe(
+      i18n.t('editor:contextHeadingNumber', { level: 1 }),
+    )
+    const getSquare = () => document.querySelector<HTMLButtonElement>('[data-popover] button[title="強い強調"]')!
+    expect(getSquare()?.textContent).toContain('強く強調したテキスト')
+    await act(async () => {
+      getSquare().focus()
+      getSquare().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+    expect(overflow.getAttribute('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(overflow)
+    await act(async () => overflow.click())
+    await act(async () => getSquare().click())
+    expect(overflow.getAttribute('aria-expanded')).toBe('false')
+    expect(onApplyBlock).toHaveBeenCalledTimes(1)
+    expect(onApplyBlock.mock.calls[0][0]).toBe(GALLERY_BLOCKS.find(({ key }) => key === 'strong'))
+    render({ activeBlockType: 'h6' })
+    expect(container.textContent).toContain(i18n.t('editor:none'))
+  } finally {
+    await act(() => changeLanguage('en-US'))
+    if (originalAnimate) {
+      Object.defineProperty(Element.prototype, 'animate', originalAnimate)
+    } else {
+      Reflect.deleteProperty(Element.prototype, 'animate')
+    }
+  }
+})
+
 describe('BlockStyleGalleryBar (post-restack)', () => {
   it('applies the complete chosen style through an actual gallery click', async () => {
     const editor = createHeadlessEditor({
@@ -180,7 +231,8 @@ describe('BlockStyleGalleryBar (post-restack)', () => {
     const scaled = Array.from(container.querySelectorAll('div')).filter((d) =>
       (d.getAttribute('style') ?? '').includes('scale('),
     )
-    expect(scaled.length).toBe(GALLERY_BLOCKS.length) // one scaling wrapper per inline square
+    // Each inline square has one scaling wrapper.
+    expect(scaled.length).toBe(GALLERY_BLOCKS.length)
   })
 
   it('renders the new default order: first square is Normal, second is Normal (spaced)', () => {
