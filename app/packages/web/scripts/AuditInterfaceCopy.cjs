@@ -13,21 +13,33 @@ const labelAttributes = new Set([
   'description',
   'label',
   'placeholder',
+  'subtitle',
   'title',
   'tooltip',
   'tooltipText',
 ])
-const dialogAttributes = new Set(['cancelButtonText', 'confirmButtonText', 'message', 'text', 'title'])
-const objectCopyCalls = new Set(['addToast', 'alertDialog', 'confirmDialog'])
+const dialogAttributes = new Set(['cancelButtonText', 'closeButtonText', 'confirmButtonText', 'message', 'text', 'title'])
+const objectCopyCalls = new Set(['addToast', 'alertDialog', 'confirmDialog', 'alerts.alertV2', 'alerts.confirmV2'])
+const positionalDialogArguments = new Map([
+  ['window.alert', [0]],
+  ['window.confirm', [0]],
+  ['window.prompt', [0]],
+  ['alerts.alert', [0, 1, 2]],
+  ['alerts.confirm', [0, 1, 2, 4]],
+  ['alerts.blockingDialog', [0, 1]],
+])
 
 function inspect(file) {
   const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true)
   const results = []
+  const reportedPositions = new Set()
 
   function report(node, kind, value) {
     const text = value.trim().replace(/\s+/g, ' ')
-    if (/\p{L}{2}/u.test(text)) {
-      const { line } = source.getLineAndCharacterOfPosition(node.getStart(source))
+    const position = node.getStart(source)
+    if (/\p{L}{2}/u.test(text) && !reportedPositions.has(position)) {
+      reportedPositions.add(position)
+      const { line } = source.getLineAndCharacterOfPosition(position)
       results.push({ line: line + 1, kind, text })
     }
   }
@@ -54,7 +66,8 @@ function inspect(file) {
   }
 
   function inspectCall(node) {
-    const call = node.expression.getText(source)
+    const expression = node.expression.getText(source)
+    const call = expression.match(/(?:^|\.)(alerts\.\w+)$/)?.[1] ?? expression
     const argument = node.arguments[0]
     if (!argument) {
       return
@@ -66,8 +79,13 @@ function inspect(file) {
           inspectExpression(property.initializer, call + '.' + property.name.getText(source))
         }
       }
-    } else if (call === 'window.alert' || call === 'window.confirm' || call === 'window.prompt') {
-      inspectExpression(argument, call)
+    } else {
+      for (const index of positionalDialogArguments.get(call) ?? []) {
+        const argument = node.arguments[index]
+        if (argument) {
+          inspectExpression(argument, call)
+        }
+      }
     }
   }
 
@@ -87,6 +105,11 @@ function inspect(file) {
       inspectExpression(node.expression, 'text')
     } else if (ts.isCallExpression(node)) {
       inspectCall(node)
+    } else if (ts.isPropertyAssignment(node)) {
+      const key = ts.isIdentifier(node.name) || ts.isStringLiteralLike(node.name) ? node.name.text : undefined
+      if (labelAttributes.has(key)) {
+        inspectExpression(node.initializer, key)
+      }
     }
     ts.forEachChild(node, visit)
   }
@@ -99,6 +122,9 @@ function inspect(file) {
 
 function walk(entry) {
   if (fs.statSync(entry).isDirectory()) {
+    if (entry === path.join(sourceRoot, 'Internationalization', 'Resources') || path.basename(entry) === '__tests__') {
+      return []
+    }
     return fs.readdirSync(entry).flatMap((name) => walk(path.join(entry, name)))
   }
   if (/\.tsx?$/.test(entry) && !/\.(?:spec|test|stories|d)\.tsx?$/.test(entry)) {
