@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { BrandLockup } from '@/Branding/BrandMark'
 
 type Props = {
@@ -6,7 +7,20 @@ type Props = {
 }
 
 type VerifyState =
-  { status: 'verifying' } | { status: 'success'; alreadyConfirmed: boolean } | { status: 'error'; message: string }
+  | { status: 'verifying' }
+  | { status: 'success'; alreadyConfirmed: boolean }
+  | { status: 'error'; reason: 'invalid' | 'network' }
+  | { status: 'error'; reason: 'server'; message?: string }
+
+const verificationErrorKeys = new Map<
+  string,
+  'emailConfirmInvalid' | 'emailConfirmUsed' | 'emailConfirmExpired' | 'emailConfirmVerificationFailed'
+>([
+  ['This confirmation link is invalid.', 'emailConfirmInvalid'],
+  ['This confirmation link has already been used.', 'emailConfirmUsed'],
+  ['This confirmation link has expired. Please request a new one.', 'emailConfirmExpired'],
+  ['Could not verify the confirmation link.', 'emailConfirmVerificationFailed'],
+] as const)
 
 /**
  * Standard Red Notes: public, unauthenticated landing for the email-confirmation
@@ -18,6 +32,8 @@ type VerifyState =
  * exists).
  */
 const EmailConfirmationView = ({ token }: Props) => {
+  const { t } = useTranslation('auth')
+  const emailInputId = useId()
   const [state, setState] = useState<VerifyState>({ status: 'verifying' })
   const [resendEmail, setResendEmail] = useState('')
   const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent'>('idle')
@@ -32,7 +48,7 @@ const EmailConfirmationView = ({ token }: Props) => {
     const verify = async () => {
       if (!token) {
         if (!cancelled) {
-          setState({ status: 'error', message: 'This confirmation link is invalid.' })
+          setState({ status: 'error', reason: 'invalid' })
         }
         return
       }
@@ -56,14 +72,11 @@ const EmailConfirmationView = ({ token }: Props) => {
         if (response.ok && body.success) {
           setState({ status: 'success', alreadyConfirmed: body.alreadyConfirmed === true })
         } else {
-          setState({
-            status: 'error',
-            message: body.error?.message ?? 'This confirmation link is invalid or has expired.',
-          })
+          setState({ status: 'error', reason: 'server', message: body.error?.message })
         }
       } catch {
         if (!cancelled) {
-          setState({ status: 'error', message: 'Could not reach the server. Please try again later.' })
+          setState({ status: 'error', reason: 'network' })
         }
       }
     }
@@ -94,50 +107,71 @@ const EmailConfirmationView = ({ token }: Props) => {
     setResendState('sent')
   }
 
+  let errorMessage: string | undefined
+  if (state.status === 'error') {
+    if (state.reason === 'server') {
+      const knownKey = state.message && verificationErrorKeys.get(state.message)
+      errorMessage = knownKey ? t(knownKey) : (state.message ?? t('emailConfirmInvalidOrExpired'))
+    } else {
+      errorMessage = t(state.reason === 'invalid' ? 'emailConfirmInvalid' : 'emailConfirmNetworkError')
+    }
+  }
+
   return (
     <div className="bg-default text-foreground flex h-full w-full justify-center overflow-auto px-4 py-16">
       <div className="w-full max-w-md">
         <BrandLockup size={32} className="mb-4 justify-center text-sm" />
-        <h1 className="mb-6 text-center text-2xl font-bold">Email confirmation</h1>
+        <h1 className="mb-6 text-center text-2xl font-bold">{t('emailConfirmTitle')}</h1>
 
         {state.status === 'verifying' && (
-          <div className="border-border text-passive-0 rounded border border-solid p-6 text-center">
-            Confirming your email address…
+          <div className="border-border text-passive-0 rounded border border-solid p-6 text-center" role="status">
+            {t('emailConfirmVerifying')}
           </div>
         )}
 
         {state.status === 'success' && (
           <div className="border-info bg-info-faded rounded border border-solid p-6 text-center">
-            <div className="text-info text-lg font-bold">
-              {state.alreadyConfirmed ? 'Already confirmed' : 'Email confirmed'}
-            </div>
-            <div className="text-passive-0 mt-2">
-              {state.alreadyConfirmed
-                ? 'Your email address was already confirmed. You can sign in.'
-                : 'Thank you — your email address is confirmed. You can now sign in.'}
+            <div role="status">
+              <div className="text-info text-lg font-bold">
+                {t(state.alreadyConfirmed ? 'emailConfirmAlreadyConfirmed' : 'emailConfirmConfirmed')}
+              </div>
+              <div className="text-passive-0 mt-2">
+                {t(state.alreadyConfirmed ? 'emailConfirmAlreadyConfirmedMessage' : 'emailConfirmConfirmedMessage')}
+              </div>
             </div>
             <a
               href="/"
               className="bg-info text-info-contrast mt-5 inline-block rounded px-4 py-2 font-semibold no-underline"
             >
-              Continue to sign in
+              {t('emailConfirmContinue')}
             </a>
           </div>
         )}
 
         {state.status === 'error' && (
           <div className="border-border rounded border border-solid p-6">
-            <div className="text-danger text-center text-lg font-bold">Confirmation failed</div>
-            <div className="text-passive-0 mt-2 text-center">{state.message}</div>
+            <div role="alert">
+              <div className="text-danger text-center text-lg font-bold">{t('emailConfirmFailed')}</div>
+              <div className="text-passive-0 mt-2 text-center" dir="auto">
+                {errorMessage}
+              </div>
+            </div>
 
             {resendState === 'sent' ? (
-              <div className="border-info bg-info-faded mt-6 rounded border border-solid p-3 text-center text-sm">
-                If an account exists for that address and is not yet confirmed, a new confirmation link is on its way.
+              <div
+                className="border-info bg-info-faded mt-6 rounded border border-solid p-3 text-center text-sm"
+                role="status"
+              >
+                {t('emailConfirmResendSent')}
               </div>
             ) : (
               <form onSubmit={resend} className="mt-6">
-                <label className="mb-1 block text-sm font-semibold">Request a new confirmation link</label>
+                <label className="mb-1 block text-sm font-semibold" htmlFor={emailInputId}>
+                  {t('emailConfirmResendLabel')}
+                </label>
                 <input
+                  id={emailInputId}
+                  dir="ltr"
                   type="email"
                   autoComplete="email"
                   required
@@ -151,7 +185,7 @@ const EmailConfirmationView = ({ token }: Props) => {
                   disabled={resendState === 'sending'}
                   className="bg-info text-info-contrast mt-3 w-full rounded px-4 py-2 font-semibold disabled:opacity-50"
                 >
-                  {resendState === 'sending' ? 'Sending…' : 'Send new link'}
+                  {t(resendState === 'sending' ? 'emailConfirmResendSending' : 'emailConfirmResendSubmit')}
                 </button>
               </form>
             )}
