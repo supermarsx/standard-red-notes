@@ -198,6 +198,14 @@ describe('AdminGroupsTab — 4 subtabs each mount their panel', () => {
               'Full administrative access — manage users, roles, groups, server settings, and every admin panel.',
             permissionNames: ['server:content-limit'],
           },
+          {
+            uuid: 'full-role',
+            name: 'PRO_USER',
+            label: 'Pro user',
+            description: 'Every end-user feature unlocked, with premium editors at the highest tier.',
+            isBuiltIn: true,
+            permissionNames: [],
+          },
         ],
         permissions: ['server:content-limit'],
       },
@@ -211,12 +219,17 @@ describe('AdminGroupsTab — 4 subtabs each mount their panel', () => {
     })
     await render(createElement(AdminGroupsTab, { application: asApp(application), noteIfForbidden: jest.fn() }))
     expect(container.textContent).toContain('Admin user')
+    expect(container.textContent).toContain('Full user')
+    expect(container.textContent).toContain('shared vaults, and built-in editors')
+    expect(container.textContent).not.toContain('premium editors')
 
     try {
       await act(() => changeLanguage('pt-PT'))
       expect(container.textContent).toContain('Administrador')
       expect(container.textContent).toContain('ADMIN_USER')
       expect(container.textContent).toContain('Acesso administrativo total')
+      expect(container.textContent).toContain('Utilizador completo')
+      expect(container.textContent).toContain('cofres partilhados e editores integrados')
       expect(application.legacyApi.adminListRolesWithPermissions).toHaveBeenCalledTimes(1)
 
       await clickTab('Grupos')

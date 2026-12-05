@@ -74,8 +74,7 @@ const adminGroupDetails = {
   adminGroupAdminRole: 'Admin user',
   adminGroupAdminHelp:
     'Full administrative access to manage users, roles, groups, server settings and all admin panels.',
-  adminGroupFullHelp:
-    'Access to every end-user feature, including notes, files, vaults, and premium editors at the highest tier.',
+  adminGroupFullHelp: 'Access to all user features, including notes, files, shared vaults, and built-in editors.',
   adminGroupCoreHelp: 'Standard account with core note-taking and sync at baseline limits.',
   adminGroupVaultsHelp: 'Shared vaults and team features alongside core note-taking.',
   adminGroupCategory_general: 'General',

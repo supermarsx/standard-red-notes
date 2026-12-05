@@ -22,6 +22,7 @@ import {
   formatAdminUserSubscription,
 } from './adminHelpers'
 import { BAN_LABEL_KEYS, describeAdminUsersActiveFilters, SUBSCRIPTION_LABEL_KEYS } from './adminUsersUi'
+import { canonicalRoleLabel } from './adminRolesUi'
 import {
   adminTokenUsageProgress,
   describeAdminTokenRollOff,
@@ -419,6 +420,11 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
     }),
     [language],
   )
+  const formatRoleNames = (names: string[] | null | undefined) =>
+    formatAdminUserRoles(
+      names?.map((name) => canonicalRoleLabel(name, t)),
+      listFormat,
+    )
   const [adminSessionsRevision, setAdminSessionsRevision] = useState(0)
   const [lookingUp, setLookingUp] = useState(false)
 
@@ -1811,7 +1817,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                 label={t('adminUserFilterRole')}
                 items={[
                   { label: t('adminUserFilterAny'), value: '' },
-                  ...availableRoles.map((role) => ({ label: role, value: role })),
+                  ...availableRoles.map((role) => ({ label: canonicalRoleLabel(role, t), value: role })),
                 ]}
                 value={filters.role}
                 onChange={(value) => setFilterField('role', value)}
@@ -2097,7 +2103,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                       <td className="px-3 py-2.5 whitespace-nowrap">
                         {formatAdminUserDate(row.createdAt, dateFormat)}
                       </td>
-                      <td className="px-3 py-2.5">{formatAdminUserRoles(row.roles, listFormat)}</td>
+                      <td className="px-3 py-2.5">{formatRoleNames(row.roles)}</td>
                       <td className="px-3 py-2.5">{formatAdminUserSubscription(row.subscription, t)}</td>
                       <td className="px-3 py-2.5">
                         {row.banned || row.suspended ? (
@@ -2755,11 +2761,11 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
                 {permissions ? (
                   <>
                     <Text>
-                      Direct roles: <strong>{permissions.directRoleNames.join(', ') || '(none)'}</strong>
+                      Direct roles: <strong>{formatRoleNames(permissions.directRoleNames)}</strong>
                     </Text>
                     {permissions.groupRoleNames.length > 0 && (
                       <Text>
-                        Via groups: <strong>{permissions.groupRoleNames.join(', ')}</strong>
+                        Via groups: <strong>{formatRoleNames(permissions.groupRoleNames)}</strong>
                       </Text>
                     )}
                     <Text>

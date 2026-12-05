@@ -1,4 +1,5 @@
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
@@ -8,14 +9,7 @@ import DecoratedInput from '@/Components/Input/DecoratedInput'
 import { ToastType, addToast } from '@standardnotes/toast'
 import { AdminAssignmentsView } from './adminHelpers'
 import { MaskedAiProfile } from './aiProfiles'
-
-/** The four canonical roles a profile may be assigned to (server-validated). */
-const ASSIGNABLE_ROLES: { name: string; label: string }[] = [
-  { name: 'ADMIN_USER', label: 'Admin (internal team)' },
-  { name: 'PRO_USER', label: 'Full user (Pro)' },
-  { name: 'CORE_USER', label: 'Core user' },
-  { name: 'VAULTS_USER', label: 'Vaults user' },
-]
+import { CANONICAL_ROLE_NAMES, canonicalRoleLabel } from './adminRolesUi'
 
 type Props = {
   profiles: MaskedAiProfile[]
@@ -34,6 +28,7 @@ const signatureOf = (assignments: AdminAssignmentsView): string => JSON.stringif
  * effective profile with precedence USER > ROLE > server default.
  */
 const ProfileAssignmentsSection: FunctionComponent<Props> = ({ profiles, assignments, busy, onSave }) => {
+  const { t } = useTranslation('settings')
   const signature = useMemo(() => signatureOf(assignments), [assignments])
   const [userRows, setUserRows] = useState<UserRow[]>(() =>
     Object.entries(assignments.users ?? {}).map(([identifier, profileId]) => ({ identifier, profileId })),
@@ -149,18 +144,18 @@ const ProfileAssignmentsSection: FunctionComponent<Props> = ({ profiles, assignm
 
       <Subtitle className="mt-4">By role</Subtitle>
       <div className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-2">
-        {ASSIGNABLE_ROLES.map((role) => (
-          <div key={role.name} className="border-border flex items-center justify-between gap-2 rounded border p-2">
-            <span className="text-foreground text-sm font-medium">{role.label}</span>
+        {CANONICAL_ROLE_NAMES.map((role) => (
+          <label key={role} className="border-border flex items-center justify-between gap-2 rounded border p-2">
+            <span className="text-foreground text-sm font-medium">{canonicalRoleLabel(role, t)}</span>
             <select
               className="border-border bg-default text-foreground rounded border px-2 py-1.5"
-              value={roleMap[role.name] ?? ''}
-              onChange={(event) => setRole(role.name, event.target.value)}
+              value={roleMap[role] ?? ''}
+              onChange={(event) => setRole(role, event.target.value)}
               disabled={busy}
             >
               {profileOptions(true)}
             </select>
-          </div>
+          </label>
         ))}
       </div>
 

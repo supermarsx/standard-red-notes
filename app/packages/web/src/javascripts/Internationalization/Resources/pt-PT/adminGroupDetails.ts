@@ -77,7 +77,7 @@ export default {
   adminGroupAdminHelp:
     'Acesso administrativo total à gestão de utilizadores, funções, grupos, definições do servidor e painéis de administração.',
   adminGroupFullHelp:
-    'Acesso a todas as funcionalidades, incluindo notas, ficheiros, cofres e editores premium, no nível mais elevado.',
+    'Acesso a todas as funcionalidades de utilizador, incluindo notas, ficheiros, cofres partilhados e editores integrados.',
   adminGroupCoreHelp: 'Conta padrão com edição básica de notas e sincronização, sujeita aos limites do nível base.',
   adminGroupVaultsHelp: 'Cofres partilhados e funcionalidades de equipa, além da edição básica de notas.',
   adminGroupCategory_general: 'Geral',

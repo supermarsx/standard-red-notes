@@ -22,7 +22,7 @@ import {
   PermissionCatalogEntry,
   RoleHolders,
   RoleSetResolution,
-  CANONICAL_ROLE_LABELS,
+  canonicalRoleLabel,
   canonicalRoleDescription,
   conferrableRoleNames,
   filterPermissionNames,
@@ -100,13 +100,6 @@ type Props = {
   noteIfForbidden: (response: { status?: number }) => void
 }
 
-const roleLabelKeys: Readonly<Record<string, string>> = {
-  ADMIN_USER: 'adminGroupAdminRole',
-  PRO_USER: 'adminSignupFull',
-  CORE_USER: 'adminSignupCore',
-  VAULTS_USER: 'adminSignupVaults',
-}
-
 const roleDescriptionKeys: Readonly<Record<string, string>> = {
   ADMIN_USER: 'adminGroupAdminHelp',
   PRO_USER: 'adminGroupFullHelp',
@@ -118,14 +111,7 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
   const { t, i18n } = useTranslation(['settings', 'account', 'common', 'editor'])
   const language = i18n.resolvedLanguage
   const formatNames = useMemo(() => new Intl.ListFormat(language, { type: 'unit', style: 'short' }), [language])
-  const roleLabel = useCallback(
-    (name: string, label?: string) => {
-      if (label && label !== CANONICAL_ROLE_LABELS[name]) return label
-      const key = roleLabelKeys[name]
-      return typeof key === 'string' ? t(key) : name
-    },
-    [t],
-  )
+  const roleLabel = useCallback((name: string, label?: string) => canonicalRoleLabel(name, t, label || name), [t])
   const categoryLabel = useCallback(
     (category: string) => t(`adminGroupCategory_${category}`, { defaultValue: category }),
     [t],
@@ -645,11 +631,11 @@ const AdminGroupsTab: FunctionComponent<Props> = ({ application, noteIfForbidden
                   {roles.map((role) => {
                     const isEditing = editingRoleUuid === role.uuid
                     const holderInfo = holders[role.uuid]
-                    // DB description wins (server already resolves that); fall back
-                    // to the canonical default so the built-in four always show one.
                     const defaultDescription = canonicalRoleDescription(role.name)
+                    // Older servers can still return retired Full user wording.
+                    const useFullUserDescription = role.name === 'PRO_USER' && role.isCustom !== true
                     const description =
-                      role.description && role.description !== defaultDescription
+                      !useFullUserDescription && role.description && role.description !== defaultDescription
                         ? role.description
                         : defaultDescription
                           ? t(roleDescriptionKeys[role.name], { defaultValue: defaultDescription })

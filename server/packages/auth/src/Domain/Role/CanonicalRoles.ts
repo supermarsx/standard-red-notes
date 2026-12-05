@@ -8,8 +8,8 @@ import { RoleName } from '@standardnotes/domain-core'
  * role rows — no enum change and no destructive migration:
  *
  *   - Admin user   -> ADMIN_USER          (the admin / internal-team role)
- *   - Full user    -> PRO_USER           (the full-feature / pro tier)
- *   - Core user    -> CORE_USER          (the basic / standard tier)
+ *   - Full user    -> PRO_USER           (the full-feature role)
+ *   - Core user    -> CORE_USER          (the standard role)
  *   - Vaults user  -> VAULTS_USER        (the vault / collaboration role)
  *
  * PLUS_USER (and any legacy seeded role such as TRANSITION_USER) is deliberately
@@ -27,7 +27,7 @@ export interface CanonicalRoleDefinition {
    * Grounded in the real entitlements: the RoleName power hierarchy
    * (hasMoreOrEqualPowerTo) and the seeded role_permissions —
    *   - AdminUser outranks every role (admin / full server control)
-   *   - ProUser >= Core/Plus/Pro (every paid end-user feature + editors)
+   *   - ProUser >= Core/Plus/Pro (all user features and editors)
    *   - VaultsUser is a Core sibling with the shared-vault / collaboration grant
    *   - CoreUser is the baseline account (sync + core note-taking)
    * Used as the DEFAULT description for the built-in roles, whose DB
@@ -45,8 +45,7 @@ export const CANONICAL_ADMIN_ROLES: CanonicalRoleDefinition[] = [
   {
     name: RoleName.NAMES.ProUser,
     label: 'Full user',
-    description:
-      'Every end-user feature unlocked — notes, files, vaults, and the premium editors, at the highest tier.',
+    description: 'Access to all user features, including notes, files, shared vaults, and built-in editors.',
   },
   {
     name: RoleName.NAMES.CoreUser,
@@ -72,7 +71,7 @@ export const isCanonicalAdminRole = (name: string): boolean => orderByName.has(n
  * Standard Red Notes: role names a NEW self-service signup may be given by
  * default — every canonical role EXCEPT the admin role. New accounts must never
  * default to ADMIN_USER, so it is excluded here; the remaining canonical roles
- * (Full/Core/Vaults) are all safe end-user tiers. Used to validate the
+ * (Full/Core/Vaults) are all end-user roles. Used to validate the
  * admin-configurable "default role for new users" (REGISTRATION_DEFAULT_ROLE /
  * the persisted overlay) before Register assigns it.
  */

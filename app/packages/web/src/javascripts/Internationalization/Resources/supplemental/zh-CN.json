@@ -3732,7 +3732,7 @@
     "adminGroupMemberRemoveError": "无法移除成员。",
     "adminGroupAdminRole": "管理员",
     "adminGroupAdminHelp": "可全面管理用户、角色、群组、服务器设置和所有管理面板。",
-    "adminGroupFullHelp": "可使用最高级别的全部用户功能，包括笔记、文件、保管库和高级编辑器。",
+    "adminGroupFullHelp": "可使用全部用户功能，包括笔记、文件、共享保管库和内置编辑器。",
     "adminGroupCoreHelp": "标准账户，可在基础限额内使用笔记和同步功能。",
     "adminGroupVaultsHelp": "除基本笔记功能外，还提供共享保管库和团队功能。",
     "adminGroupCategory_general": "常规",

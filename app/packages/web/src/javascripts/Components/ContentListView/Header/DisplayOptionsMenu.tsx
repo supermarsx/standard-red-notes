@@ -21,7 +21,6 @@ import { DisplayOptionsMenuProps } from './DisplayOptionsMenuProps'
 import NewNotePreferences from './NewNotePreferences'
 import { PreferenceMode } from './PreferenceMode'
 import { classNames } from '@standardnotes/utils'
-import NoSubscriptionBanner from '@/Components/NoSubscriptionBanner/NoSubscriptionBanner'
 import MenuRadioButtonItem from '@/Components/Menu/MenuRadioButtonItem'
 import MenuSwitchButtonItem from '@/Components/Menu/MenuSwitchButtonItem'
 import { Pill } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -93,12 +92,10 @@ const DisplayOptionsMenu: FunctionComponent<DisplayOptionsMenuProps> = ({
   const selectedTagPreferences = isSystemTag
     ? application.getPreference(PrefKey.SystemViewPreferences)?.[selectedTag.uuid as SystemViewId]
     : selectedTag.preferences
-  const hasSubscription = application.subscriptionController.hasFirstPartyOnlineOrOfflineSubscription()
   const [currentMode, setCurrentMode] = useState<PreferenceMode>(
-    (hasSubscription && isRegularTag) || selectedTagPreferences ? 'tag' : 'global',
+    isRegularTag || selectedTagPreferences ? 'tag' : 'global',
   )
   const [preferences, setPreferences] = useState<TagPreferences>({})
-  const controlsDisabled = currentMode === 'tag' && !hasSubscription
   const isDailyEntry = selectedTagPreferences?.entryMode === 'daily'
 
   const reloadPreferences = useCallback(() => {
@@ -320,7 +317,7 @@ const DisplayOptionsMenu: FunctionComponent<DisplayOptionsMenuProps> = ({
   return (
     <Menu className="text-sm" a11yLabel={t('notesListOptionsMenu')}>
       <div className="text-text my-1 px-3 text-base font-semibold uppercase lg:text-xs">{t('preferencesFor')}</div>
-      <div className={classNames('mt-1.5 flex w-full justify-between px-3', !controlsDisabled && 'mb-3')}>
+      <div className="mt-1.5 mb-3 flex w-full justify-between px-3">
         <div className="flex items-center gap-1.5">
           <TabButton label={t('global')} mode="global" currentMode={currentMode} setCurrentMode={setCurrentMode} />
           <TabButton
@@ -338,19 +335,10 @@ const DisplayOptionsMenu: FunctionComponent<DisplayOptionsMenuProps> = ({
         )}
       </div>
 
-      {controlsDisabled && (
-        <NoSubscriptionBanner
-          className="m-2 mt-2 mb-3"
-          application={application}
-          title={t('upgradeForPerTopicPreferences')}
-          message={DailyEntryModeEnabled ? t('perTopicPreferencesMessageWithDaily') : t('perTopicPreferencesMessage')}
-        />
-      )}
-
       <MenuSection title={t('sortBy')}>
         {(isSearching || isRelevanceSortActive) && (
           <MenuRadioButtonItem
-            disabled={controlsDisabled || isDailyEntry || !isSearching}
+            disabled={isDailyEntry || !isSearching}
             className="py-2"
             onClick={selectRelevanceSort}
             checked={isRelevanceSortActive}
@@ -361,7 +349,7 @@ const DisplayOptionsMenu: FunctionComponent<DisplayOptionsMenuProps> = ({
           </MenuRadioButtonItem>
         )}
         <MenuRadioButtonItem
-          disabled={controlsDisabled || isDailyEntry}
+          disabled={isDailyEntry}
           className="py-2"
           onClick={() => {
             exitRelevanceSortIfActive()
@@ -378,7 +366,7 @@ const DisplayOptionsMenu: FunctionComponent<DisplayOptionsMenuProps> = ({
           </div>
         </MenuRadioButtonItem>
         <MenuRadioButtonItem
-          disabled={controlsDisabled || isDailyEntry}
+          disabled={isDailyEntry}
           className="py-2"
           onClick={() => {
             exitRelevanceSortIfActive()
@@ -395,7 +383,7 @@ const DisplayOptionsMenu: FunctionComponent<DisplayOptionsMenuProps> = ({
           </div>
         </MenuRadioButtonItem>
         <MenuRadioButtonItem
-          disabled={controlsDisabled || isDailyEntry}
+          disabled={isDailyEntry}
           className="py-2"
           onClick={() => {
             exitRelevanceSortIfActive()
@@ -412,7 +400,7 @@ const DisplayOptionsMenu: FunctionComponent<DisplayOptionsMenuProps> = ({
           </div>
         </MenuRadioButtonItem>
         <MenuRadioButtonItem
-          disabled={controlsDisabled || isDailyEntry}
+          disabled={isDailyEntry}
           className="py-2"
           onClick={() => {
             exitRelevanceSortIfActive()
@@ -429,7 +417,6 @@ const DisplayOptionsMenu: FunctionComponent<DisplayOptionsMenuProps> = ({
       <MenuSection title={t('view')}>
         {!shouldHideNonApplicableOptions && (
           <MenuSwitchButtonItem
-            disabled={controlsDisabled}
             className="hover:bg-contrast focus:bg-info-backdrop py-1"
             checked={!preferences.hideNotePreview}
             onChange={toggleHidePreview}
@@ -438,7 +425,6 @@ const DisplayOptionsMenu: FunctionComponent<DisplayOptionsMenuProps> = ({
           </MenuSwitchButtonItem>
         )}
         <MenuSwitchButtonItem
-          disabled={controlsDisabled}
           className="hover:bg-contrast focus:bg-info-backdrop py-1"
           checked={!preferences.hideDate}
           onChange={toggleHideDate}
@@ -446,7 +432,6 @@ const DisplayOptionsMenu: FunctionComponent<DisplayOptionsMenuProps> = ({
           {t('showDate')}
         </MenuSwitchButtonItem>
         <MenuSwitchButtonItem
-          disabled={controlsDisabled}
           className="hover:bg-contrast focus:bg-info-backdrop py-1"
           checked={!preferences.hideTags}
           onChange={toggleHideTags}
@@ -454,7 +439,6 @@ const DisplayOptionsMenu: FunctionComponent<DisplayOptionsMenuProps> = ({
           {t('showTags')}
         </MenuSwitchButtonItem>
         <MenuSwitchButtonItem
-          disabled={controlsDisabled}
           className="hover:bg-contrast focus:bg-info-backdrop py-1"
           checked={!preferences.hideEditorIcon}
           onChange={toggleEditorIcon}
@@ -466,7 +450,6 @@ const DisplayOptionsMenu: FunctionComponent<DisplayOptionsMenuProps> = ({
       {!shouldHideNonApplicableOptions && (
         <MenuSection title={t('other')}>
           <MenuSwitchButtonItem
-            disabled={controlsDisabled}
             className="hover:bg-contrast focus:bg-info-backdrop py-1"
             checked={!preferences.hidePinned}
             onChange={toggleHidePinned}
@@ -474,7 +457,6 @@ const DisplayOptionsMenu: FunctionComponent<DisplayOptionsMenuProps> = ({
             {t('showPinned')}
           </MenuSwitchButtonItem>
           <MenuSwitchButtonItem
-            disabled={controlsDisabled}
             className="hover:bg-contrast focus:bg-info-backdrop py-1"
             checked={!preferences.hideProtected}
             onChange={toggleHideProtected}
@@ -482,7 +464,6 @@ const DisplayOptionsMenu: FunctionComponent<DisplayOptionsMenuProps> = ({
             {t('showProtected')}
           </MenuSwitchButtonItem>
           <MenuSwitchButtonItem
-            disabled={controlsDisabled}
             className="hover:bg-contrast focus:bg-info-backdrop py-1"
             checked={Boolean(preferences.showArchived)}
             onChange={toggleShowArchived}
@@ -490,7 +471,6 @@ const DisplayOptionsMenu: FunctionComponent<DisplayOptionsMenuProps> = ({
             {t('showArchived')}
           </MenuSwitchButtonItem>
           <MenuSwitchButtonItem
-            disabled={controlsDisabled}
             className="hover:bg-contrast focus:bg-info-backdrop py-1"
             checked={Boolean(preferences.showTrashed)}
             onChange={toggleShowTrashed}
@@ -503,7 +483,6 @@ const DisplayOptionsMenu: FunctionComponent<DisplayOptionsMenuProps> = ({
       {currentMode === 'tag' && !isSystemTag && DailyEntryModeEnabled && !isTableViewEnabled && (
         <MenuSection>
           <MenuSwitchButtonItem
-            disabled={controlsDisabled}
             className="hover:bg-contrast focus:bg-info-backdrop py-1"
             checked={isDailyEntry}
             onChange={toggleEntryMode}
@@ -524,7 +503,6 @@ const DisplayOptionsMenu: FunctionComponent<DisplayOptionsMenuProps> = ({
       {currentMode === 'tag' && !isSystemTag && !isDailyEntry && (
         <MenuSection>
           <MenuSwitchButtonItem
-            disabled={controlsDisabled}
             className="hover:bg-contrast focus:bg-info-backdrop py-1"
             checked={isTableViewEnabled}
             onChange={toggleTableView}
@@ -545,7 +523,6 @@ const DisplayOptionsMenu: FunctionComponent<DisplayOptionsMenuProps> = ({
       {!shouldHideNonApplicableOptions && (!isSystemTag || currentMode === 'global') && (
         <MenuSection title={t('newNoteDefaults')}>
           <NewNotePreferences
-            disabled={controlsDisabled}
             application={application}
             selectedTag={selectedTag}
             mode={currentMode}

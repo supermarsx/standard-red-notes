@@ -41,7 +41,7 @@ describe('describeAdminUsersActiveFilters', () => {
   it('describes role and date bounds', () => {
     expect(describeAdminUsersActiveFilters({ ...base, role: 'PRO_USER' })[0]).toEqual({
       key: 'role',
-      label: 'Role: PRO_USER',
+      label: 'Role: Full user',
     })
     expect(describeAdminUsersActiveFilters({ ...base, createdAfter: '2026-01-01' })[0].label).toBe(
       'Created after 1/1/2026',
@@ -73,9 +73,13 @@ describe('describeAdminUsersActiveFilters', () => {
   it('localizes a search value and date chip without changing the filter data', async () => {
     await changeLanguage('pt-PT')
     expect(
-      describeAdminUsersActiveFilters({ ...base, email: ' a@b.com ', createdAfter: '2026-01-02' }, 'pt-PT'),
+      describeAdminUsersActiveFilters(
+        { ...base, email: ' a@b.com ', role: 'PRO_USER', createdAfter: '2026-01-02' },
+        'pt-PT',
+      ),
     ).toEqual([
       { key: 'email', label: 'O e-mail contém «a@b.com»' },
+      { key: 'role', label: 'Função: Utilizador completo' },
       { key: 'createdAfter', label: 'Criado depois de 02/01/2026' },
     ])
   })

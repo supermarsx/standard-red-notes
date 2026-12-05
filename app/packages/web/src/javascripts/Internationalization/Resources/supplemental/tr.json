@@ -3184,7 +3184,7 @@
     "adminGroupMemberRemoveError": "Üye kaldırılamadı.",
     "adminGroupAdminRole": "Yönetici",
     "adminGroupAdminHelp": "Kullanıcıları, rolleri, grupları, sunucu ayarlarını ve tüm yönetim panellerini yönetmek için tam erişim.",
-    "adminGroupFullHelp": "Notlar, dosyalar, kasalar ve premium düzenleyiciler dahil en üst düzeyde tüm kullanıcı özelliklerine erişim.",
+    "adminGroupFullHelp": "Notlar, dosyalar, paylaşılan kasalar ve yerleşik düzenleyiciler dahil tüm kullanıcı özelliklerine erişim.",
     "adminGroupCoreHelp": "Temel sınırlar dahilinde not alma ve eşitleme sunan standart hesap.",
     "adminGroupVaultsHelp": "Temel not alma özelliklerinin yanı sıra paylaşılan kasalar ve ekip özellikleri.",
     "adminGroupCategory_general": "Genel",

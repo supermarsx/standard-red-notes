@@ -1,6 +1,7 @@
 import type { SyncFallbackReason } from '@/Services/SyncTransport/syncTransportProtocol'
 import { buildChecksBlock, witnessFrom, type CheckReading, type WitnessBoard, type WitnessId } from './diagnosticChecks'
 import { remedyForClientGap, type Remedy, type RemedyEffort } from './diagnosticRemedies'
+import { canonicalRoleDescription } from './adminRolesUi'
 import {
   buildSectionModel,
   diagnosticFinding,
@@ -198,7 +199,7 @@ const ROLE_LABEL: Record<AccountRole, SafeValue> = {
 const ROLE_NOTE: Record<AccountRole, string> = {
   ADMIN_USER:
     'The role every endpoint behind this pane is gated on. Without it the admin endpoints answer 403 and most of this pane has nothing to show; it changes nothing about whether notes sync.',
-  PRO_USER: 'Every end-user feature at the highest tier. On this fork the features are entitled regardless.',
+  PRO_USER: canonicalRoleDescription('PRO_USER'),
   CORE_USER: 'A standard account. The ordinary role for a user who was never given another.',
   VAULTS_USER:
     'Shared vaults and collaboration. Whether collaboration actually works for this account additionally needs the per-account switch below, which no server reports to a client yet.',

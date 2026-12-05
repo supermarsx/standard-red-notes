@@ -3222,7 +3222,7 @@
     "adminGroupMemberRemoveError": "Nie udało się usunąć członka.",
     "adminGroupAdminRole": "Administrator",
     "adminGroupAdminHelp": "Pełny dostęp administracyjny do zarządzania użytkownikami, rolami, grupami, ustawieniami serwera i wszystkimi panelami administracyjnymi.",
-    "adminGroupFullHelp": "Dostęp do wszystkich funkcji, w tym notatek, plików, sejfów i edytorów premium, na najwyższym poziomie.",
+    "adminGroupFullHelp": "Dostęp do wszystkich funkcji użytkownika, w tym notatek, plików, współdzielonych sejfów oraz wbudowanych edytorów.",
     "adminGroupCoreHelp": "Standardowe konto z podstawowymi funkcjami notatek i synchronizacją w ramach podstawowych limitów.",
     "adminGroupVaultsHelp": "Współdzielone sejfy i funkcje zespołowe wraz z podstawowymi funkcjami notatek.",
     "adminGroupCategory_general": "Ogólne",

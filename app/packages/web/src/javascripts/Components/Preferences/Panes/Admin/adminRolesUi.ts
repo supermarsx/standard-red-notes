@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next'
+
 /**
  * Standard Red Notes: pure UI helpers for the Admin ROLES section (managing the
  * roles themselves — which permissions each role grants). Kept separate from
@@ -28,15 +30,33 @@ export type AdminRole = {
  * mapped onto the underlying RoleName enum. Mirrors the server's CanonicalRoles
  * so role names render with friendly labels everywhere they are listed.
  */
-export const CANONICAL_ROLE_LABELS: Record<string, string> = {
+const CANONICAL_ROLE_LABELS = {
   ADMIN_USER: 'Admin user',
   PRO_USER: 'Full user',
   CORE_USER: 'Core user',
   VAULTS_USER: 'Vaults user',
-}
+} as const
 
-/** Friendly label for a role name; falls back to the raw name (e.g. legacy roles). */
-export const canonicalRoleLabel = (name: string): string => CANONICAL_ROLE_LABELS[name] ?? name
+type CanonicalRoleName = keyof typeof CANONICAL_ROLE_LABELS
+
+export const CANONICAL_ROLE_NAMES = Object.keys(CANONICAL_ROLE_LABELS) as CanonicalRoleName[]
+
+const ROLE_LABEL_KEYS = {
+  ADMIN_USER: 'adminGroupAdminRole',
+  PRO_USER: 'adminSignupFull',
+  CORE_USER: 'adminSignupCore',
+  VAULTS_USER: 'adminSignupVaults',
+} as const satisfies Record<CanonicalRoleName, string>
+
+/** Use the current label for built-in roles and preserve the label for custom roles. */
+export const canonicalRoleLabel = (name: string, t?: TFunction<'settings'>, fallback = name): string => {
+  if (!Object.hasOwn(CANONICAL_ROLE_LABELS, name)) {
+    return fallback
+  }
+  const role = name as CanonicalRoleName
+  const defaultValue = CANONICAL_ROLE_LABELS[role]
+  return t?.(ROLE_LABEL_KEYS[role], { defaultValue }) ?? defaultValue
+}
 
 /**
  * Canonical DEFAULT description per role, grounded in what each role actually
@@ -48,7 +68,7 @@ export const canonicalRoleLabel = (name: string): string => CANONICAL_ROLE_LABEL
  */
 export const CANONICAL_ROLE_DESCRIPTIONS: Record<string, string> = {
   ADMIN_USER: 'Full administrative access — manage users, roles, groups, server settings, and every admin panel.',
-  PRO_USER: 'Every end-user feature unlocked — notes, files, vaults, and the premium editors, at the highest tier.',
+  PRO_USER: 'Access to all user features, including notes, files, shared vaults, and built-in editors.',
   CORE_USER: 'A standard account — core note-taking and sync with baseline limits.',
   VAULTS_USER: 'Collaboration-focused — shared vaults and team features on top of core note-taking.',
 }

@@ -44,6 +44,9 @@ describe('CanonicalRoles', () => {
     expect(canonicalAdminRoleLabel(RoleName.NAMES.CoreUser)).toBe('Core user')
     expect(canonicalAdminRoleLabel('UNKNOWN_ROLE')).toBeNull()
     expect(canonicalAdminRoleDescription(RoleName.NAMES.VaultsUser)).toContain('shared vaults')
+    expect(canonicalAdminRoleDescription(RoleName.NAMES.ProUser)).toBe(
+      'Access to all user features, including notes, files, shared vaults, and built-in editors.',
+    )
     expect(canonicalAdminRoleDescription('UNKNOWN_ROLE')).toBeNull()
     expect(canonicalAdminRoleOrder(RoleName.NAMES.AdminUser)).toBe(0)
     expect(canonicalAdminRoleOrder(RoleName.NAMES.VaultsUser)).toBe(3)

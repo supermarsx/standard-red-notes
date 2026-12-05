@@ -3046,7 +3046,7 @@
     "adminGroupMemberRemoveError": "Não foi possível remover o membro.",
     "adminGroupAdminRole": "Administrador",
     "adminGroupAdminHelp": "Acesso administrativo total ao gerenciamento de usuários, funções, grupos, configurações do servidor e painéis de administração.",
-    "adminGroupFullHelp": "Acesso a todos os recursos, incluindo notas, arquivos, cofres e editores premium no nível mais alto.",
+    "adminGroupFullHelp": "Acesso a todos os recursos de usuário, incluindo notas, arquivos, cofres compartilhados e editores integrados.",
     "adminGroupCoreHelp": "Conta padrão com edição básica de notas e sincronização, sujeita aos limites do nível básico.",
     "adminGroupVaultsHelp": "Cofres compartilhados e recursos de equipe, além da edição básica de notas.",
     "adminGroupCategory_general": "Geral",

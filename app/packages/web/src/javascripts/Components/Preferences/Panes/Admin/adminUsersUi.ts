@@ -6,6 +6,7 @@
 
 import type { TFunction } from 'i18next'
 import type { AdminUsersFilterState } from './adminHelpers'
+import { canonicalRoleLabel } from './adminRolesUi'
 
 export type AdminUsersActiveFilterChip = {
   /** The filter-state key the chip describes (also used as the React key). */
@@ -53,7 +54,7 @@ export const describeAdminUsersActiveFilters = (
     chips.push({ key: 'banned', label: t(BAN_LABEL_KEYS[filters.banned]) })
   }
   if (filters.role !== '') {
-    chips.push({ key: 'role', label: t('adminUserFilterRoleChip', { role: filters.role }) })
+    chips.push({ key: 'role', label: t('adminUserFilterRoleChip', { role: canonicalRoleLabel(filters.role, t) }) })
   }
   if (filters.createdAfter !== '') {
     chips.push({

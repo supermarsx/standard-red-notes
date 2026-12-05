@@ -3184,7 +3184,7 @@
     "adminGroupMemberRemoveError": "Das Mitglied konnte nicht entfernt werden.",
     "adminGroupAdminRole": "Administrator",
     "adminGroupAdminHelp": "Vollständiger Administratorzugriff auf Benutzer, Rollen, Gruppen, Servereinstellungen und alle Administrationsbereiche.",
-    "adminGroupFullHelp": "Zugriff auf sämtliche Funktionen der höchsten Stufe, darunter Notizen, Dateien, Tresore und Premium-Editoren.",
+    "adminGroupFullHelp": "Zugriff auf alle Benutzerfunktionen, einschließlich Notizen, Dateien, gemeinsamer Tresore und integrierter Editoren.",
     "adminGroupCoreHelp": "Standardkonto mit grundlegender Notizbearbeitung und Synchronisierung zu den Limits der Basisstufe.",
     "adminGroupVaultsHelp": "Gemeinsame Tresore und Teamfunktionen zusätzlich zur grundlegenden Notizbearbeitung.",
     "adminGroupCategory_general": "Allgemein",

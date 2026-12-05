@@ -113,7 +113,9 @@ describe('adminRolesUi', () => {
 
     it('describes each role accurately to what it grants', () => {
       expect(canonicalRoleDescription('ADMIN_USER')).toMatch(/administrative/i)
-      expect(canonicalRoleDescription('PRO_USER')).toMatch(/every end-user feature/i)
+      expect(canonicalRoleDescription('PRO_USER')).toBe(
+        'Access to all user features, including notes, files, shared vaults, and built-in editors.',
+      )
       expect(canonicalRoleDescription('CORE_USER')).toMatch(/standard account/i)
       expect(canonicalRoleDescription('VAULTS_USER')).toMatch(/collaboration/i)
     })

@@ -3732,7 +3732,7 @@
     "adminGroupMemberRemoveError": "구성원을 제거하지 못했습니다.",
     "adminGroupAdminRole": "관리자",
     "adminGroupAdminHelp": "사용자, 역할, 그룹, 서버 설정과 모든 관리자 패널을 관리할 수 있습니다.",
-    "adminGroupFullHelp": "노트, 파일, 보관함 및 프리미엄 편집기를 포함한 모든 사용자 기능을 최고 등급으로 이용할 수 있습니다.",
+    "adminGroupFullHelp": "노트, 파일, 공유 보관함 및 기본 제공 편집기를 포함한 모든 사용자 기능을 이용할 수 있습니다.",
     "adminGroupCoreHelp": "기본 한도 내에서 노트 작성과 동기화를 사용할 수 있는 표준 계정입니다.",
     "adminGroupVaultsHelp": "기본 노트 기능과 함께 공유 보관함 및 팀 기능을 이용할 수 있습니다.",
     "adminGroupCategory_general": "일반",

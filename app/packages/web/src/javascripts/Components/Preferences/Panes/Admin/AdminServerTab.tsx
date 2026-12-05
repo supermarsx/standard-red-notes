@@ -66,6 +66,7 @@ import {
   serviceStatusLabel,
 } from './adminHelpers'
 import SettingSourceChip from './SettingSourceChip'
+import { canonicalRoleLabel } from './adminRolesUi'
 
 type Props = {
   application: WebApplication
@@ -104,12 +105,6 @@ const registrationDefaults = {
   adminProfilesRetry: 'Retry',
   adminProfilesSaving: 'Saving…',
 }
-
-const REGISTRATION_ROLE_KEYS = {
-  CORE_USER: 'adminSignupCore',
-  PRO_USER: 'adminSignupFull',
-  VAULTS_USER: 'adminSignupVaults',
-} as const
 
 const REGISTRATION_DOMAIN_MODE_ITEMS = [
   { key: 'adminSignupAnyDomain', value: 'off' },
@@ -215,10 +210,7 @@ const AdminServerTab: FunctionComponent<Props> = ({ application, noteIfForbidden
     },
     [settingsText],
   )
-  const registrationRoleLabel = (role: string): string => {
-    const key = REGISTRATION_ROLE_KEYS[role as keyof typeof REGISTRATION_ROLE_KEYS]
-    return Object.hasOwn(REGISTRATION_ROLE_KEYS, role) ? registrationText(key) : role
-  }
+  const registrationRoleLabel = (role: string): string => canonicalRoleLabel(role, settingsText)
   const locale = i18n.resolvedLanguage ?? i18n.language
   const subTab = useTabState({ defaultTab: 'general' })
 

@@ -11,7 +11,6 @@ import { AddSmartViewModalController } from '@/Components/SmartViewBuilder/AddSm
 import EditSmartViewModal from './EditSmartViewModal'
 import SmartViewItem from './SmartViewItem'
 import { FeaturesController } from '@/Controllers/FeaturesController'
-import NoSubscriptionBanner from '@/Components/NoSubscriptionBanner/NoSubscriptionBanner'
 import { EditSmartViewModalController } from './EditSmartViewModalController'
 import { STRING_DELETE_TAG } from '@/Constants/Strings'
 import { confirmDialog } from '@standardnotes/ui-services'
@@ -61,14 +60,6 @@ const SmartViews = ({ application, featuresController }: Props) => {
       <PreferencesGroup>
         <PreferencesSegment>
           <Title>Smart Views</Title>
-          {!featuresController.hasSmartViews && (
-            <NoSubscriptionBanner
-              className="mt-2"
-              application={application}
-              title="Upgrade for smart views"
-              message="Create smart views to organize your notes according to conditions you define."
-            />
-          )}
           {featuresController.hasSmartViews && (
             <>
               <div className="my-2 flex flex-col">

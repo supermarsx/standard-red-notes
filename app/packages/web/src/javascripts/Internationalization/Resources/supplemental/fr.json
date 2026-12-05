@@ -3203,7 +3203,7 @@
     "adminGroupMemberRemoveError": "Impossible de retirer le membre.",
     "adminGroupAdminRole": "Administrateur",
     "adminGroupAdminHelp": "Accès administratif complet pour gérer les utilisateurs, les rôles, les groupes, les réglages du serveur et tous les panneaux d’administration.",
-    "adminGroupFullHelp": "Accès à toutes les fonctionnalités utilisateur, dont les notes, les fichiers, les coffres et les éditeurs premium au niveau le plus élevé.",
+    "adminGroupFullHelp": "Accès à toutes les fonctionnalités utilisateur, dont les notes, les fichiers, les coffres partagés et les éditeurs intégrés.",
     "adminGroupCoreHelp": "Compte standard avec fonctions de base de prise de notes et de synchronisation, dans les limites du niveau de base.",
     "adminGroupVaultsHelp": "Coffres partagés et fonctions d’équipe en complément de la prise de notes de base.",
     "adminGroupCategory_general": "Général",

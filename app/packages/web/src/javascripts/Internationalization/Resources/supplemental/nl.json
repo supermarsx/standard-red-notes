@@ -3184,7 +3184,7 @@
     "adminGroupMemberRemoveError": "Het lid kon niet worden verwijderd.",
     "adminGroupAdminRole": "Beheerder",
     "adminGroupAdminHelp": "Volledige beheerderstoegang voor het beheer van gebruikers, rollen, groepen, serverinstellingen en alle beheerpanelen.",
-    "adminGroupFullHelp": "Toegang tot alle gebruikersfuncties, inclusief notities, bestanden, kluizen en premium editors op het hoogste niveau.",
+    "adminGroupFullHelp": "Toegang tot alle gebruikersfuncties, waaronder notities, bestanden, gedeelde kluizen en ingebouwde editors.",
     "adminGroupCoreHelp": "Standaardaccount met basisfuncties voor notities en synchronisatie binnen de basislimieten.",
     "adminGroupVaultsHelp": "Gedeelde kluizen en teamfuncties naast de basisfuncties voor notities.",
     "adminGroupCategory_general": "Algemeen",

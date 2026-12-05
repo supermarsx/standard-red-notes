@@ -230,7 +230,7 @@ it('preserves selected rows while localizing bulk confirmation and a partial fai
           uuid: 'first',
           email: 'first@example.com',
           createdAt: date,
-          roles: ['ROLE_A', 'ROLE_B'],
+          roles: ['PRO_USER', 'ROLE_B'],
           subscription: { plan: 'PRO_PLAN', active: true },
           banned: true,
           banType: 'shadow',
@@ -248,12 +248,15 @@ it('preserves selected rows while localizing bulk confirmation and a partial fai
   )
   expect(container.textContent).toContain('Selected: 2')
   expect(container.textContent).toContain('Page 1 of 2')
+  expect(container.querySelector('table')?.textContent).toContain('Full user')
 
   try {
     await act(() => changeLanguage('pt-PT'))
     expect(container.textContent).toContain('Selecionadas: 2')
     expect(container.querySelector('table')?.textContent).toContain('Bloqueio silencioso')
     expect(container.querySelector('table')?.textContent).toContain('PRO_PLAN (ativo)')
+    expect(container.querySelector('table')?.textContent).toContain('Utilizador completo')
+    expect(container.querySelector('table')?.textContent).toContain('ROLE_B')
     expect(container.textContent).toContain('Página 1 de 2')
     expect(container.querySelector('button[aria-label="Página seguinte"]')).not.toBeNull()
     expect(container.querySelector('[aria-label="Selecionar first@example.com"]')).not.toBeNull()

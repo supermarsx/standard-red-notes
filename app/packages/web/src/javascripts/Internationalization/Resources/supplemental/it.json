@@ -3203,7 +3203,7 @@
     "adminGroupMemberRemoveError": "Impossibile rimuovere il membro.",
     "adminGroupAdminRole": "Amministratore",
     "adminGroupAdminHelp": "Accesso amministrativo completo per gestire utenti, ruoli, gruppi, impostazioni del server e tutti i pannelli di amministrazione.",
-    "adminGroupFullHelp": "Accesso a tutte le funzionalità, incluse note, file, casseforti ed editor premium, al livello più alto.",
+    "adminGroupFullHelp": "Accesso a tutte le funzionalità utente, tra cui note, file, casseforti condivise ed editor integrati.",
     "adminGroupCoreHelp": "Account standard con funzioni di base per note e sincronizzazione, entro i limiti del livello base.",
     "adminGroupVaultsHelp": "Casseforti condivise e funzioni per i team oltre alle funzioni di base per le note.",
     "adminGroupCategory_general": "Generale",

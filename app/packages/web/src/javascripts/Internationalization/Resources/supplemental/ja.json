@@ -3187,7 +3187,7 @@
     "adminGroupMemberRemoveError": "メンバーを削除できませんでした。",
     "adminGroupAdminRole": "管理者",
     "adminGroupAdminHelp": "ユーザー、ロール、グループ、サーバー設定、すべての管理パネルを管理できます。",
-    "adminGroupFullHelp": "ノート、ファイル、保管庫、プレミアムエディターなど、すべてのユーザー向け機能を最上位レベルで使えます。",
+    "adminGroupFullHelp": "ノート、ファイル、共有保管庫、組み込みエディターなど、すべてのユーザー向け機能を使えます。",
     "adminGroupCoreHelp": "標準アカウント。基本的なノート作成と同期を標準の上限内で使えます。",
     "adminGroupVaultsHelp": "基本的なノート機能に加え、共有保管庫とチーム機能を使えます。",
     "adminGroupCategory_general": "一般",
