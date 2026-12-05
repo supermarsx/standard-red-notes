@@ -239,5 +239,46 @@
       "Como limpar os dados locais",
       "Último recurso que apaga o banco de dados do dispositivo."
     ]
+  },
+  "bodies": {
+    "getting-started/welcome": [
+      "O Standard Red Notes é um aplicativo privado de notas com criptografia de ponta a ponta. As notas são criptografadas no seu dispositivo antes de chegarem ao servidor, de modo que só você pode lê-las. O aplicativo é gratuito, pode ser instalado no seu próprio servidor e inclui todos os recursos em um único plano.",
+      "O Standard Red Notes é uma versão independente derivada do Standard Notes original. Ele mantém a criptografia de ponta a ponta e a hospedagem própria e inclui recursos de IA, como um assistente e ações para aprimorar, resumir e ampliar um texto selecionado, e recursos de colaboração, como cofres compartilhados, edição conjunta em tempo real e uma visualização em grafo das notas vinculadas.",
+      "O que está incluído",
+      "Todos os editores e tipos de nota: texto formatado, editor de blocos Super, Markdown, código, planilhas, listas de verificação e diagramas.",
+      "Notas, etiquetas, pastas aninhadas e visualizações inteligentes sem limite.",
+      "Arquivos anexos com criptografia de ponta a ponta.",
+      "Autenticação de dois fatores por aplicativo autenticador ou link de uso único enviado por e-mail.",
+      "Backups criptografados e importação e exportação no formato nativo e em Markdown.",
+      "Assistente de IA opcional que pode funcionar inteiramente com um modelo local.",
+      "Hospedagem própria, sincronização entre dispositivos, cofres compartilhados e colaboração em tempo real.",
+      "A criptografia de ponta a ponta reforça a privacidade das suas notas e torna ainda mais importante proteger sua senha. Leia “Como funciona a criptografia de ponta a ponta” e “Sua senha e sua chave” antes de guardar informações importantes."
+    ],
+    "getting-started/create-first-note": [
+      "Clique no botão “+” (Criar nova nota) no topo da lista de notas.",
+      "Digite um título e pressione Tab ou clique no corpo da nota para começar a escrever.",
+      "Abra o menu de opções da nota pelo ícone “…” ou de informações para mudar o tipo da nota, fixá-la, adicioná-la aos favoritos ou protegê-la.",
+      "Uma nota nova usa seu editor padrão. Você pode trocar o editor de cada nota a qualquer momento e escolher outro editor padrão em Preferências → Geral.",
+      "Ao mudar o tipo da nota, o conteúdo é convertido quando possível. Converter entre formatos muito diferentes, como de uma planilha para texto simples, pode eliminar a formatação. Duplique a nota antes de convertê-la para manter o original."
+    ],
+    "getting-started/interface-tour": [
+      "O aplicativo tem três painéis principais, da esquerda para a direita:",
+      "Navegação — suas visualizações (Todas as notas, Favoritos, Arquivos e Lixeira), etiquetas e visualizações inteligentes.",
+      "Lista de notas — notas da visualização selecionada, com ordenação e busca.",
+      "Editor — a nota aberta e suas opções.",
+      "Em telas estreitas, os painéis ficam empilhados e você pode alternar entre eles com gestos de voltar. Recolha os painéis ou ative o modo de foco para escrever sem distrações."
+    ],
+    "getting-started/no-account": [
+      "Você pode usar o Standard Red Notes sem criar uma conta. As notas são armazenadas em um banco de dados criptografado no seu dispositivo. Isso é útil para experimentar o aplicativo ou trabalhar apenas offline.",
+      "Quando quiser sincronizar entre dispositivos ou manter um backup fora do dispositivo, crie uma conta e entre. As notas locais são criptografadas e enviadas ao seu servidor na primeira sincronização.",
+      "Sem uma conta, o servidor não guarda uma cópia das suas notas. Se você limpar os dados locais do aplicativo ou perder o dispositivo, também perderá as notas. Exporte regularmente um backup criptografado."
+    ],
+    "getting-started/account-setup": [
+      "Abra o menu da conta e escolha Criar conta, ou Entrar caso já tenha uma conta.",
+      "Confirme o endereço do servidor de sincronização. Se você usa hospedagem própria, insira a URL do seu servidor.",
+      "Digite seu e-mail e uma senha forte e crie a conta.",
+      "Sua senha participa da geração das chaves de criptografia e não pode ser revelada pelo servidor. Escolha uma senha longa e exclusiva, guarde-a em um gerenciador de senhas e mantenha backups testados. Se ativar a recuperação da conta mais tarde, proteja também o código de recuperação gerado separadamente.",
+      "Para usar outro dispositivo, instale o aplicativo, configure o mesmo servidor de sincronização e entre com as mesmas credenciais. As notas criptografadas serão baixadas e descriptografadas no dispositivo."
+    ]
   }
 }

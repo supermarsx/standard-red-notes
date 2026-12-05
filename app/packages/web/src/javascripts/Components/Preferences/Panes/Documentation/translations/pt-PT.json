@@ -276,6 +276,173 @@
       "Introduza o endereço de e-mail e uma palavra-passe forte, e crie a conta.",
       "A criação das suas chaves de cifragem depende da palavra-passe e o servidor não a pode revelar. Escolha uma palavra-passe longa e única, guarde-a num gestor de palavras-passe e teste as cópias de segurança. Se mais tarde ativar a recuperação de conta, proteja também o código de recuperação gerado separadamente.",
       "Para utilizar um segundo dispositivo, instale a aplicação, indique o mesmo servidor de sincronização e inicie sessão com as mesmas credenciais. As notas cifradas são transferidas e decifradas no dispositivo."
+    ],
+    "encryption/how-it-works": [
+      "Quando guarda uma nota, a aplicação cifra o seu conteúdo no dispositivo com chaves derivadas da palavra-passe da sua conta. Só o resultado cifrado é enviado e guardado no servidor. Quando abre a aplicação noutro dispositivo e inicia sessão, os dados cifrados são transferidos e decifrados no dispositivo com a sua chave.",
+      "É este o significado de «ponta a ponta»: os dados só podem ser lidos nas pontas, ou seja, nos seus dispositivos. O servidor e a rede não os conseguem ler.",
+      "A sua palavra-passe passa por uma função de derivação de chaves para gerar a chave mestra. Isto acontece no dispositivo, sem intervenção do servidor.",
+      "Cada elemento é cifrado com técnicas modernas de cifragem autenticada, que permitem detetar adulterações.",
+      "O servidor autentica-o e armazena ou retransmite dados cifrados, mas não os pode decifrar.",
+      "A cifragem protege o conteúdo das notas e dos ficheiros. O servidor precisa de ver alguns metadados para sincronizar os dados com eficiência, como a existência de um elemento e as datas de criação e alteração."
+    ],
+    "encryption/your-password": [
+      "A palavra-passe da sua conta é utilizada para derivar a chave de cifragem. O servidor guarda apenas um valor que lhe permite verificar a sua identidade ao iniciar sessão. A sua palavra-passe e a sua chave permanecem no dispositivo.",
+      "Porque é que um administrador não pode repor a palavra-passe",
+      "O servidor não pode decifrar os seus dados, pelo que um administrador não pode escolher uma nova palavra-passe e voltar a cifrar as suas notas. Para mudar a palavra-passe, a aplicação tem de confirmar que possui a chave raiz atual.",
+      "O Standard Red Notes permite recuperar a conta sem ter sessão iniciada, desde que tenha ativado a funcionalidade antes de sair da sessão. A aplicação cria um código de recuperação separado e difícil de adivinhar. Guarda no servidor apenas os dados da chave raiz cifrados com esse código. Se perder tanto a palavra-passe como o código, o servidor não poderá recuperar a conta.",
+      "Utilize uma frase-passe longa que consiga memorizar ou guarde a palavra-passe num gestor de palavras-passe.",
+      "Exporte regularmente cópias de segurança cifradas. Pode restaurá-las em qualquer dispositivo com a palavra-passe.",
+      "Se ativar a recuperação de conta, guarde o código que é apresentado uma única vez num local separado da conta e da sua única cópia de segurança.",
+      "Ao mudar a palavra-passe, as chaves voltam a ser cifradas. Guarde uma cópia de segurança recente antes de prosseguir.",
+      "Trate a palavra-passe da conta e o código de recuperação como duas chaves diferentes para o mesmo cofre. Quem copiar o código de recuperação pode decifrar, sem ligação à Internet, as chaves da conta guardadas no servidor. A autenticação multifator não impede esse acesso. Substitua imediatamente qualquer código que possa ter sido exposto."
+    ],
+    "encryption/what-server-sees": [
+      "Dados que o servidor não pode ver",
+      "O texto das notas.",
+      "O conteúdo dos ficheiros.",
+      "O conteúdo das etiquetas, os títulos das notas e os dados dos editores. Estes dados também são cifrados.",
+      "A palavra-passe e as chaves de cifragem.",
+      "Dados que o servidor pode ver",
+      "O endereço de e-mail usado para iniciar sessão e, opcionalmente, receber códigos de utilização única.",
+      "A existência de elementos e as datas em que foram criados ou alterados pela última vez. O servidor usa estes dados para sincronizar alterações.",
+      "O tamanho dos elementos e ficheiros cifrados.",
+      "O endereço IP e as informações de sessão e dispositivo das sessões ativas.",
+      "Com alojamento próprio, até estes metadados ficam numa infraestrutura que controla."
+    ],
+    "encryption/encrypted-vs-decrypted": [
+      "Na aplicação, as notas são apresentadas decifradas e pode ler e escrever normalmente. A distinção torna-se importante quando os dados saem da aplicação, por exemplo, numa cópia de segurança.",
+      "Cópia de segurança cifrada",
+      "Os dados estão cifrados, mas devem ser guardados num local protegido. Para os restaurar, é necessária a palavra-passe ou a chave da cópia de segurança. Uma cópia pode ser usada para tentar decifrá-los sem ligação à Internet.",
+      "Cópia de segurança decifrada",
+      "Os dados estão em formato legível e sem proteção. Qualquer pessoa com acesso ao ficheiro pode ler todo o conteúdo.",
+      "Prefira cópias de segurança cifradas para arquivo. Evite publicá-las ou guardar a respetiva palavra-passe ou o código de recuperação da conta no mesmo local. Crie uma cópia decifrada apenas se precisar dos dados em formato legível e proteja ou elimine todas as cópias."
+    ],
+    "security/two-factor": [
+      "Abra Preferências → Segurança.",
+      "Ative a autenticação de dois fatores e leia o código QR apresentado com uma aplicação de autenticação compatível com TOTP.",
+      "Guarde a chave secreta ou de reserva num local seguro para o caso de perder o acesso à aplicação de autenticação.",
+      "Introduza o código atual de 6 dígitos para confirmar e concluir a ativação.",
+      "Depois de ativar a opção, terá de introduzir a palavra-passe e o código atual da aplicação de autenticação sempre que iniciar sessão.",
+      "Proteja a chave secreta. Pode mantê-la impressa num local seguro ou guardá-la num gestor de palavras-passe. Se perder o dispositivo de autenticação sem ter guardado a chave, poderá ficar sem conseguir iniciar novas sessões."
+    ],
+    "security/magic-link": [
+      "Como alternativa a uma aplicação de autenticação, o Standard Red Notes permite utilizar o e-mail como segundo fator. Ao iniciar sessão, recebe por e-mail um código de utilização única. Introduza-o para concluir a autenticação.",
+      "O servidor deve ter um serviço de retransmissão de e-mail a funcionar para poder ativar a autenticação de dois fatores por e-mail.",
+      "O código só é enviado por e-mail. O ecrã de início de sessão não autenticado nunca o recebe nem apresenta.",
+      "Se a entrega do e-mail falhar, o início de sessão é interrompido. O código não é apresentado no ecrã como alternativa.",
+      "A autenticação de dois fatores por e-mail faz com que a segurança da conta também dependa da segurança do seu e-mail. Proteja bem a conta de e-mail."
+    ],
+    "security/sessions": [
+      "Em cada dispositivo onde inicia sessão é criada uma sessão. Em Preferências → Segurança, pode consultar as sessões ativas e revogar as que não reconhece.",
+      "Abra Preferências → Segurança e procure a lista de sessões ativas.",
+      "Verifique o dispositivo, a aplicação e a data da última atividade de cada sessão.",
+      "Revogue as sessões em que já não confia. A sessão é imediatamente terminada no dispositivo correspondente.",
+      "Revogue de imediato as sessões em dispositivos perdidos ou vendidos. Os dados nesses dispositivos permanecem cifrados, e a revogação impede novas sincronizações."
+    ],
+    "security/change-password": [
+      "Comece por exportar uma cópia de segurança cifrada atualizada.",
+      "Abra Preferências → Conta e escolha a opção para alterar a palavra-passe.",
+      "Introduza a palavra-passe atual e a nova palavra-passe. As chaves voltam a ser cifradas com a nova palavra-passe.",
+      "Volte a iniciar sessão nos outros dispositivos com a nova palavra-passe.",
+      "Alterar a palavra-passe invalida os dados de recuperação da conta guardados no servidor. Os outros dispositivos também poderão ter de voltar a autenticar-se. Mantenha a cópia de segurança até todos os dispositivos estarem atualizados e a sincronizar. Depois, se quiser voltar a utilizar a recuperação de conta, ative-a novamente e guarde o novo código."
+    ],
+    "security/account-recovery": [
+      "A recuperação de conta é opcional e vem desativada por predefinição. Com sessão iniciada, pode ativá-la em Preferências → Segurança, introduzindo a sua palavra-passe atual. A aplicação cifra os dados da chave raiz da conta com um segredo de recuperação difícil de adivinhar e guarda no servidor apenas o resultado cifrado. O código de recuperação inclui o identificador necessário para encontrar esses dados e o segredo. É apresentado uma única vez e não é enviado para o servidor.",
+      "Ativar e guardar o código em segurança",
+      "Com sessão iniciada, abra Preferências → Segurança → Recuperação de conta.",
+      "Leia o aviso de segurança, introduza a palavra-passe atual da conta e escolha Ativar recuperação de conta.",
+      "Copie o código gerado para um gestor de palavras-passe protegido ou um conjunto de recuperação offline, separado da conta de notas.",
+      "Confirme que guardou o código antes de fechar o ecrã, pois só é apresentado uma vez.",
+      "Qualquer pessoa que obtenha o código pode descarregar os dados cifrados que o servidor guarda e decifrar as chaves da conta sem ligação à Internet. A autenticação multifator continua a proteger o início de sessão normal, mas não protege um código de recuperação copiado. Se alguém tiver acesso ao código, considere as chaves da conta comprometidas.",
+      "Recuperar a conta a partir do ecrã de início de sessão",
+      "Utilize um computador em que confie, abra Iniciar sessão e escolha Recuperar conta com um código de recuperação.",
+      "Introduza o código de recuperação completo e escreva duas vezes uma nova palavra-passe forte.",
+      "A aplicação obtém apenas os dados de recuperação cifrados, decifra-os no dispositivo, inicia sessão com a chave raiz recuperada e altera as credenciais através do processo de alteração autenticado.",
+      "Guarde o código de recuperação de substituição apresentado após a alteração da palavra-passe. A palavra-passe anterior e o código anterior deixam de funcionar.",
+      "A recuperação segue o processo normal de alteração de credenciais e não permite que um administrador reponha a palavra-passe. Se conseguir iniciar sessão mas não conseguir alterar a palavra-passe ou voltar a ativar a recuperação, siga a indicação do ecrã. Poderá ter sessão iniciada e ainda precisar de repetir a alteração da palavra-passe ou voltar a ativar a recuperação nas preferências de segurança.",
+      "Substituir ou desativar",
+      "Substitua imediatamente o código se suspeitar que foi copiado. A substituição invalida o código anterior.",
+      "Alterar as credenciais elimina os dados de recuperação guardados. Volte a ativar a recuperação apenas depois de concluir a alteração da palavra-passe.",
+      "Desativar a recuperação elimina permanentemente os dados de recuperação guardados no servidor e invalida todos os códigos de recuperação emitidos.",
+      "Os dados de recuperação guardados por versões antigas não podem ser utilizados neste processo. Só podem ser eliminados.",
+      "Mantenha cópias de segurança independentes e testadas, mesmo com a recuperação ativada."
+    ],
+    "security/protected-notes": [
+      "Pode proteger qualquer nota no menu de opções da nota. Para ver ou editar uma nota protegida, terá de voltar a autenticar-se com a palavra-passe da conta ou, quando disponível, com o código do dispositivo ou por biometria.",
+      "Também pode definir um código para a aplicação ou ativar o bloqueio biométrico. A aplicação pedirá autenticação ao abrir ou após um período de inatividade.",
+      "Nas aplicações web e de computador compatíveis, uma chave de acesso local (passkey) pode acrescentar um passo ao desbloqueio. Defina primeiro um código para a aplicação. O código continua a ser o método de recuperação e, após ser verificado, permite desativar o requisito da chave de acesso.",
+      "A proteção ajuda a impedir olhares indiscretos e o acesso ocasional. Todas as notas permanecem cifradas, com ou sem esta proteção."
+    ],
+    "sync/how-it-works": [
+      "Com sessão iniciada e ligação à Internet, a aplicação sincroniza continuamente as alterações cifradas com o servidor. Coloca as alterações locais numa fila para envio, recebe as alterações remotas e integra-as. Os dados mantêm-se cifrados durante a transferência e no armazenamento.",
+      "A primeira sincronização após iniciar sessão num dispositivo novo transfere todos os seus dados cifrados. A partir daí, são sincronizadas apenas as alterações."
+    ],
+    "sync/multi-device": [
+      "Instale a aplicação no novo dispositivo.",
+      "Configure a aplicação para utilizar o mesmo servidor de sincronização.",
+      "Inicie sessão com o e-mail e a palavra-passe. Se tiver ativado um segundo fator, também terá de o usar.",
+      "Com os dispositivos ligados à Internet, as alterações feitas num dispositivo aparecem nos restantes em segundos."
+    ],
+    "sync/conflicts": [
+      "Se editar a mesma nota em dois dispositivos antes de sincronizar, por exemplo, se ambos estiverem sem ligação à Internet, a aplicação preserva as duas versões. Uma cópia em conflito aparece junto ao original para que possa combinar as alterações e eliminar a cópia que sobra.",
+      "Os conflitos ajudam a proteger o seu trabalho. Para resolver um conflito, copie o que precisar da cópia em conflito para a nota principal e, em seguida, mova a cópia para o lixo."
+    ],
+    "sync/offline": [
+      "A aplicação foi concebida para funcionar sem ligação à Internet. Pode ler e escrever enquanto estiver offline. As alterações são guardadas no dispositivo e sincronizadas quando voltar a ter ligação.",
+      "Se o dispositivo não conseguir abrir a base de dados de sincronização ou se o limite de armazenamento do navegador impedir a escrita, aparece um aviso persistente sobre o armazenamento local. Liberte espaço em disco, verifique as permissões de armazenamento do navegador e tente guardar novamente. A ação nas definições de Armazenamento abre os detalhes de utilização. Evite apagar os dados do site enquanto houver notas por sincronizar. O aviso desaparece quando uma escrita for bem-sucedida no armazenamento local afetado. Pedidos ou escritas noutro local não removem o aviso.",
+      "A aplicação verifica a estimativa de utilização do armazenamento do navegador ao iniciar e periodicamente enquanto está visível. As verificações ao retomar a aplicação ocorrem, no máximo, uma vez por minuto. A estimativa diz respeito ao limite de armazenamento do site no navegador e não ao espaço livre em disco. Quando não é possível obter uma estimativa, o aviso mantém-se. Estes avisos dizem respeito a este navegador e a este dispositivo. Uma falha de armazenamento num computador não explica por que motivo outro colaborador só tem acesso de leitura.",
+      "Enquanto estiver offline, as alterações existem apenas neste dispositivo até serem sincronizadas. Evite apagar os dados locais antes de concluir uma sincronização."
+    ],
+    "backups/why-backups": [
+      "Um administrador do servidor não pode repor a palavra-passe para decifrar as suas notas. A recuperação opcional só funciona se a tiver ativado antes de perder a palavra-passe e se ainda tiver o código de recuperação separado. As cópias de segurança continuam a ser essenciais em caso de perda do dispositivo, eliminação acidental, problemas na conta, indisponibilidade dos dados de recuperação ou perda do código.",
+      "Exporte regularmente uma cópia de segurança cifrada e guarde cópias em mais do que um local.",
+      "Pode restaurar uma cópia de segurança cifrada em qualquer dispositivo com a sua palavra-passe.",
+      "Se ativar a recuperação de conta, guarde o código de alta entropia num local separado da conta e da sua única cópia de segurança.",
+      "Para recuperar dados sem esse código, mantenha uma cópia que possa usar em separado, como uma exportação decifrada bem protegida ou uma exportação cifrada cuja palavra-passe ainda conheça.",
+      "Verifique ocasionalmente se consegue restaurar uma cópia de segurança."
+    ],
+    "backups/export-import": [
+      "Exportar",
+      "No menu da conta, selecione Exportar. Pode escolher os seguintes formatos:",
+      "Formato nativo cifrado. Um arquivo completo e cifrado, recomendado para cópias de segurança.",
+      "Formato nativo decifrado. Um arquivo completo em formato legível, sem cifragem.",
+      "Markdown. Notas em ficheiros de texto .md, para utilizar noutras ferramentas.",
+      "Importar",
+      "Utilize Importar para adicionar uma cópia de segurança no formato nativo do Standard Notes ou do Standard Red Notes. Para importar uma cópia cifrada, introduza a palavra-passe que a protege. As cópias decifradas podem ser importadas diretamente.",
+      "Exporte uma cópia de segurança no formato nativo antes de importar dados. Assim, poderá voltar ao estado anterior se o resultado da importação não for o esperado."
+    ],
+    "backups/automatic": [
+      "Em Preferências → Cópias de segurança, pode ativar as cópias automáticas para guardar uma nova cópia segundo um calendário. Os destinos disponíveis dependem da plataforma. Por exemplo, a aplicação para computador pode guardar cópias numa pasta local.",
+      "Além das cópias automáticas, faça ocasionalmente uma exportação manual e guarde-a fora do dispositivo."
+    ],
+    "backups/restore": [
+      "Abra Importar no menu da conta.",
+      "Escolha o ficheiro da cópia de segurança no formato nativo, cifrado ou decifrado.",
+      "Se a cópia estiver cifrada, introduza a palavra-passe que a protege.",
+      "Verifique as notas importadas e resolva eventuais duplicados.",
+      "A importação acrescenta elementos e mantém os dados que já tem. Se estiver a recuperar dados para uma nova conta, importe antes de criar notas para evitar misturar dados."
+    ],
+    "troubleshooting/cant-sign-in": [
+      "Verificar a palavra-passe",
+      "Confirme que está a usar a palavra-passe exata da conta. Se ativou a recuperação antes de perder a palavra-passe e ainda tiver o código separado, volte ao ecrã de início de sessão e escolha Recuperar conta com um código de recuperação. Nos restantes casos, um administrador não pode repor a palavra-passe para decifrar a conta atual. Restaure uma cópia de segurança que possa utilizar de forma independente numa nova conta. Se estiver cifrada, vai precisar da respetiva palavra-passe.",
+      "Problemas com cookies em alojamento próprio",
+      "Num servidor próprio, erros 401 repetidos logo após iniciar sessão, sobretudo se a consola do navegador indicar que um cookie foi «rejected for invalid domain», significam que o cookie de sessão não está a ser guardado ou enviado. Para localhost ou endereços IP, deixe o domínio do cookie em branco para o restringir ao anfitrião. Em ligações HTTP sem cifragem, desative o atributo Secure. Confirme que o cliente envia credenciais nos pedidos entre origens.",
+      "Depois de corrigir as definições dos cookies, recarregue completamente a aplicação e inicie sessão novamente para guardar um novo cookie válido."
+    ],
+    "troubleshooting/not-syncing": [
+      "Confirme que tem ligação à Internet e sessão iniciada com uma conta.",
+      "Verifique se a aplicação está configurada para utilizar o servidor de sincronização correto.",
+      "Se tiver alojamento próprio, confirme que o servidor funciona e que os cookies de autenticação estão corretamente configurados.",
+      "Procure cópias em conflito. Estas indicam que houve sincronização, mas que as versões da nota divergiram.",
+      "Para evitar perder alterações locais, mantenha os dados no dispositivo até confirmar que o envio para o servidor foi bem-sucedido."
+    ],
+    "troubleshooting/lost-2fa": [
+      "Se perder o dispositivo de autenticação, volte a adicionar a conta numa nova aplicação de autenticação com a chave secreta ou de reserva que guardou ao configurar a autenticação de dois fatores. Se tiver ativado anteriormente a autenticação por e-mail e o servidor ainda conseguir enviar mensagens, pode iniciar sessão com o código recebido por e-mail.",
+      "Sem a chave secreta nem um segundo fator alternativo, pode não conseguir iniciar novas sessões. Guarde a chave secreta em segurança quando configurar a autenticação."
+    ],
+    "troubleshooting/reset": [
+      "Apagar os dados locais remove a base de dados cifrada do dispositivo. Se tiver uma conta sincronizada, pode recuperá-la iniciando sessão e transferindo novamente os dados do servidor. Os dados guardados sem conta ou ainda por sincronizar são eliminados definitivamente.",
+      "Exporte sempre uma cópia de segurança antes de apagar dados locais e confirme que as alterações mais recentes foram sincronizadas."
     ]
   }
 }

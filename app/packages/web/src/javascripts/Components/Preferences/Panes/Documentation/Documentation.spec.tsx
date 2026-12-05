@@ -90,6 +90,27 @@ it('keeps the query and searches translated titles, summaries and body text', as
   expect(host.textContent).toContain('Porque são importantes as cópias de segurança')
 })
 
+it('updates article bodies in place and identifies the English fallback when a translation is missing', async () => {
+  await clickButton(host, 'Creating your first note')
+  expect(host.querySelector('article [lang="en-US"]')?.textContent).toContain('press Tab')
+
+  await act(async () => changeLanguage('pt-BR'))
+  expect(heading('article > h2')).toBe('Como criar sua primeira nota')
+  expect(host.querySelector('article')?.textContent).toContain('pressione Tab')
+  expect(host.querySelector('article [lang="en-US"]')).toBeNull()
+
+  await clickButton(host, 'Como criar uma conta e entrar')
+  expect(host.querySelector('article')?.textContent).toContain('Escolha uma senha longa e exclusiva')
+
+  await clickButton(host, 'Como exportar e importar dados')
+  expect(host.querySelector('article [lang="en-US"]')?.textContent).toContain('plain .md files')
+
+  await act(async () => changeLanguage('pt-PT'))
+  expect(heading('article > h2')).toBe('Exportar e importar dados')
+  expect(host.querySelector('article')?.textContent).toContain('ficheiros de texto .md')
+  expect(host.querySelector('article [lang="en-US"]')).toBeNull()
+})
+
 it.each([
   ['ar', 'الوثائق', 'البدء', 'rtl'],
   ['ko', '문서', '시작하기', 'ltr'],
@@ -102,6 +123,10 @@ it.each([
 
 const localizedCodes = SUPPORTED_LOCALE_CODES.filter((language) => !language.startsWith('en'))
 const metadataIds = DOC_CATEGORIES.flatMap((category) => [category.id, ...category.pages.map((page) => page.id)])
+const translatedBodyCategories: Record<string, string[]> = {
+  'pt-PT': ['getting-started', 'encryption', 'security', 'sync', 'backups', 'troubleshooting'],
+  'pt-BR': ['getting-started'],
+}
 
 function translatableStrings(block: DocBlock): number {
   switch (block.type) {
@@ -126,11 +151,17 @@ it.each(localizedCodes)('keeps the translated %s navigation aligned with the can
     expect(row).toHaveLength(2)
     expect(row.every((value) => value.trim().length > 0)).toBe(true)
   }
-  for (const [id, strings] of Object.entries(catalog.bodies ?? {})) {
+  const bodies: Record<string, string[]> = catalog.bodies ?? {}
+  const expectedBodies = DOC_CATEGORIES.filter((category) =>
+    translatedBodyCategories[code]?.includes(category.id),
+  ).flatMap((category) => category.pages.map((page) => page.id))
+  expect(Object.keys(bodies).sort()).toEqual(expectedBodies.sort())
+  for (const [id, strings] of Object.entries(bodies)) {
     const page = DOC_CATEGORIES.flatMap((category) => category.pages).find((page) => page.id === id)
     if (!page) {
       throw new Error(`Unknown documentation page ${id}`)
     }
     expect(strings).toHaveLength(page.blocks.reduce((count, block) => count + translatableStrings(block), 0))
+    expect(strings.every((value) => value.trim().length > 0)).toBe(true)
   }
 })
