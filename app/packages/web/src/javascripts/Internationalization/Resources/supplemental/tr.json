@@ -3864,6 +3864,15 @@
     "linkExpired": "Süresi doldu"
   },
   "settings": {
+    "deleteAccountSettingsTitle": "Hesabı sil",
+    "deleteAccountSettingsHelp": "Hesabı silmek kalıcıdır ve tüm cihazlarda oturumunuzu kapatır.",
+    "deleteAccountSettingsAction": "Hesabımı sil",
+    "deleteAccountConfirm": "Hesabınız ve verileriniz kalıcı olarak silinsin mi? Silmeden önce hesap parolanızı doğrulamanız istenecek.",
+    "deleteAccountSuccess": "Sunucu silme isteğini kabul etti. Bu cihazda hesabınızın oturumu kapatıldı.",
+    "deleteAccountFailed": "Hesap silinemedi. Tekrar deneyin.",
+    "deleteAccountUnconfirmed": "Hesabın silindiği doğrulanamadı. Tekrar denemeden önce bağlantınızı kontrol edin.",
+    "deleteAccountReadOnly": "Bu oturum salt okunur. Hesabı silmeden önce değişikliklere izin veren bir oturum açın.",
+    "deleteAccountUpdateRequired": "Hesabınızı silmeden önce Standard Red Notes’u güncelleyin.",
     "passwordChangeChecking": "Eşitleme, mesajlar ve kasa davetleri kontrol ediliyor…",
     "passwordChangeCheckFailed": "Parola değiştirilmeden önceki kontroller tamamlanamadı. Bağlantınızı kontrol edip tekrar deneyin.",
     "passwordChangePendingInvites": "Bekleyen kasa davetleriniz var. Parolanızı değiştirirseniz bu davetler silinir. Davetleri yanıtlamak istiyorsanız devam etmeden önce kabul edin veya reddedin.",

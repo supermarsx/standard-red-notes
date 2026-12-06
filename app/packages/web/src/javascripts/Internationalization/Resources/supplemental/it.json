@@ -3903,6 +3903,15 @@
     "linkExpired": "Scaduto"
   },
   "settings": {
+    "deleteAccountSettingsTitle": "Elimina account",
+    "deleteAccountSettingsHelp": "L’eliminazione dell’account è definitiva e ti disconnette da tutti i dispositivi.",
+    "deleteAccountSettingsAction": "Elimina il mio account",
+    "deleteAccountConfirm": "Eliminare definitivamente l’account e i relativi dati? Dovrai confermare la password dell’account prima di eliminarlo.",
+    "deleteAccountSuccess": "Il server ha accettato la richiesta di eliminazione. L’account è stato disconnesso da questo dispositivo.",
+    "deleteAccountFailed": "Impossibile eliminare l’account. Riprova.",
+    "deleteAccountUnconfirmed": "Impossibile confermare l’eliminazione dell’account. Controlla la connessione prima di riprovare.",
+    "deleteAccountReadOnly": "Questa sessione è di sola lettura. Accedi con una sessione che permetta di apportare modifiche prima di eliminare l’account.",
+    "deleteAccountUpdateRequired": "Aggiorna Standard Red Notes prima di eliminare l’account.",
     "passwordChangeChecking": "Verifica di sincronizzazione, messaggi e inviti ai caveau…",
     "passwordChangeCheckFailed": "Impossibile completare le verifiche prima di cambiare la password. Controlla la connessione e riprova.",
     "passwordChangePendingInvites": "Hai inviti a caveau in attesa. Cambiando la password, li eliminerai. Accetta o rifiuta gli inviti prima di continuare se vuoi rispondere.",

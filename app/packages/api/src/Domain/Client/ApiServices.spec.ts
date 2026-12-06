@@ -497,6 +497,17 @@ describe('SubscriptionApiService', () => {
 })
 
 describe('UserApiService', () => {
+  it('releases the account deletion lock after a transport failure', async () => {
+    const response = { status: 200, data: { message: 'Deleted' } }
+    const deleteAccount = jest.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(response)
+    const service = new UserApiService({ deleteAccount } as never, {} as never, ApiVersion.v0)
+    const dto = { userUuid: 'user-1', serverPassword: 'fixture' }
+
+    await expect(service.deleteAccount(dto)).rejects.toThrow(ErrorMessage.GenericFail)
+    await expect(service.deleteAccount(dto)).resolves.toBe(response)
+    expect(deleteAccount).toHaveBeenCalledTimes(2)
+  })
+
   const keyParams = { getPortableValue: () => ({ pw_nonce: 'nonce', version: '004' }) } as never
 
   it('deleteAccount should send the server password header and release the lock', async () => {

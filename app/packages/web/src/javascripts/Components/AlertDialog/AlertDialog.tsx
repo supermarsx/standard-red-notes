@@ -7,8 +7,16 @@ const AlertDialog = ({
   children,
   closeDialog,
   className,
+  'aria-labelledby': labelledBy,
+  'aria-describedby': describedBy,
   ...props
-}: { children: ReactNode; closeDialog: () => void; className?: string } & Partial<DialogStoreProps>) => {
+}: {
+  children: ReactNode
+  closeDialog: () => void
+  className?: string
+  'aria-labelledby'?: string
+  'aria-describedby'?: string
+} & Partial<DialogStoreProps>) => {
   const dialog = useDialogStore({
     open: true,
     ...props,
@@ -27,6 +35,8 @@ const AlertDialog = ({
     <Dialog
       store={dialog}
       role="alertdialog"
+      aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
       className="z-modal pointer-events-auto fixed top-0 left-0 flex h-full w-full items-center justify-center"
       modal={false}
       portal={true}

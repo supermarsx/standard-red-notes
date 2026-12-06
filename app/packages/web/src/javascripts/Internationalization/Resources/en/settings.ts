@@ -111,6 +111,18 @@ const settings = {
   ...localBackup,
   ...importUi,
   ...accountProfile,
+  deleteAccountSettingsTitle: 'Delete account',
+  deleteAccountSettingsHelp: 'Account deletion is permanent and signs you out on all devices.',
+  deleteAccountSettingsAction: 'Delete my account',
+  deleteAccountConfirm:
+    'Permanently delete your account and its data? You’ll be asked to confirm your account password before deletion.',
+  deleteAccountSuccess:
+    'The server accepted the deletion request. You’ve been signed out of this account on this device.',
+  deleteAccountFailed: 'Could not delete the account. Try again.',
+  deleteAccountUnconfirmed: 'Could not confirm account deletion. Check your connection before trying again.',
+  deleteAccountReadOnly:
+    'This session is read-only. Sign in with a session that can make changes before deleting the account.',
+  deleteAccountUpdateRequired: 'Update Standard Red Notes before deleting your account.',
   passwordChangeChecking: 'Checking sync, messages and vault invitations…',
   passwordChangeCheckFailed:
     'Could not finish the checks before changing your password. Check your connection and try again.',

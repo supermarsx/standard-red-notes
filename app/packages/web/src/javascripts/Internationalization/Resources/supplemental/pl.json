@@ -3942,6 +3942,15 @@
     "linkExpired": "Wygasły"
   },
   "settings": {
+    "deleteAccountSettingsTitle": "Usuń konto",
+    "deleteAccountSettingsHelp": "Usunięcie konta jest trwałe i powoduje wylogowanie na wszystkich urządzeniach.",
+    "deleteAccountSettingsAction": "Usuń moje konto",
+    "deleteAccountConfirm": "Usunąć trwale konto i jego dane? Przed usunięciem trzeba potwierdzić hasło do konta.",
+    "deleteAccountSuccess": "Serwer przyjął żądanie usunięcia. Wylogowano z tego konta na tym urządzeniu.",
+    "deleteAccountFailed": "Nie udało się usunąć konta. Spróbuj ponownie.",
+    "deleteAccountUnconfirmed": "Nie udało się potwierdzić usunięcia konta. Przed ponowną próbą sprawdź połączenie.",
+    "deleteAccountReadOnly": "Ta sesja jest tylko do odczytu. Przed usunięciem konta zaloguj się w sesji umożliwiającej wprowadzanie zmian.",
+    "deleteAccountUpdateRequired": "Zaktualizuj Standard Red Notes przed usunięciem konta.",
     "passwordChangeChecking": "Sprawdzanie synchronizacji, wiadomości i zaproszeń do skarbców…",
     "passwordChangeCheckFailed": "Nie udało się ukończyć sprawdzania przed zmianą hasła. Sprawdź połączenie i spróbuj ponownie.",
     "passwordChangePendingInvites": "Masz oczekujące zaproszenia do skarbców. Zmiana hasła je usunie. Zaakceptuj lub odrzuć je przed kontynuowaniem, jeśli chcesz na nie odpowiedzieć.",

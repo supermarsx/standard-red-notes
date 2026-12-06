@@ -48,8 +48,9 @@ export interface UserServiceInterface extends AbstractService<AccountEvent, Acco
     mergeLocal: boolean,
     awaitSync?: boolean,
   ): Promise<HttpResponse<SignInResponse>>
-  deleteAccount(): Promise<{
+  deleteAccount(options?: { showSuccess?: boolean }): Promise<{
     error: boolean
+    canceled?: true
     message?: string
   }>
   changeCredentials(parameters: {

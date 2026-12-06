@@ -356,8 +356,9 @@ export class UserService
     }
   }
 
-  public async deleteAccount(): Promise<{
+  public async deleteAccount(options?: { showSuccess?: boolean }): Promise<{
     error: boolean
+    canceled?: true
     message?: string
   }> {
     const { success, challengeResponse } = await this.protections.authorizeAccountDeletion()
@@ -365,6 +366,7 @@ export class UserService
     if (!success) {
       return {
         error: true,
+        canceled: true,
         message: Messages.INVALID_PASSWORD,
       }
     }
@@ -386,7 +388,7 @@ export class UserService
 
     await this.signOut(true)
 
-    if (this.alerts) {
+    if (options?.showSuccess !== false && this.alerts) {
       void this.alerts.alert(InfoStrings.AccountDeleted)
     }
 

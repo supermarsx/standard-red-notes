@@ -3771,6 +3771,15 @@
     "linkExpired": "Expirado"
   },
   "settings": {
+    "deleteAccountSettingsTitle": "Excluir conta",
+    "deleteAccountSettingsHelp": "A exclusão da conta é permanente e encerra a sessão em todos os dispositivos.",
+    "deleteAccountSettingsAction": "Excluir minha conta",
+    "deleteAccountConfirm": "Excluir permanentemente sua conta e os dados dela? Você precisará confirmar a senha da conta antes da exclusão.",
+    "deleteAccountSuccess": "O servidor aceitou a solicitação de exclusão. A sessão desta conta foi encerrada neste dispositivo.",
+    "deleteAccountFailed": "Não foi possível excluir a conta. Tente novamente.",
+    "deleteAccountUnconfirmed": "Não foi possível confirmar a exclusão da conta. Verifique a conexão antes de tentar novamente.",
+    "deleteAccountReadOnly": "Esta sessão é somente leitura. Entre com uma sessão que permita alterações antes de excluir a conta.",
+    "deleteAccountUpdateRequired": "Atualize o Standard Red Notes antes de excluir a conta.",
     "passwordChangeChecking": "Verificando a sincronização, as mensagens e os convites para cofres…",
     "passwordChangeCheckFailed": "Não foi possível concluir as verificações antes de alterar a senha. Confira a conexão e tente novamente.",
     "passwordChangePendingInvites": "Você tem convites para cofres pendentes. A alteração da senha vai excluí-los. Para mantê-los disponíveis, aceite ou recuse os convites antes de continuar.",

@@ -3864,6 +3864,15 @@
     "linkExpired": "Abgelaufen"
   },
   "settings": {
+    "deleteAccountSettingsTitle": "Konto löschen",
+    "deleteAccountSettingsHelp": "Die Löschung deines Kontos ist endgültig und meldet dich auf allen Geräten ab.",
+    "deleteAccountSettingsAction": "Mein Konto löschen",
+    "deleteAccountConfirm": "Dein Konto und seine Daten endgültig löschen? Vor der Löschung musst du dein Kontopasswort bestätigen.",
+    "deleteAccountSuccess": "Der Server hat die Löschanfrage angenommen. Du wurdest auf diesem Gerät von diesem Konto abgemeldet.",
+    "deleteAccountFailed": "Das Konto konnte nicht gelöscht werden. Versuche es erneut.",
+    "deleteAccountUnconfirmed": "Die Löschung des Kontos konnte nicht bestätigt werden. Prüfe deine Verbindung, bevor du es erneut versuchst.",
+    "deleteAccountReadOnly": "Diese Sitzung ist schreibgeschützt. Melde dich mit einer Sitzung an, die Änderungen erlaubt, bevor du das Konto löschst.",
+    "deleteAccountUpdateRequired": "Aktualisiere Standard Red Notes, bevor du dein Konto löschst.",
     "passwordChangeChecking": "Synchronisierung, Nachrichten und Tresoreinladungen werden geprüft…",
     "passwordChangeCheckFailed": "Die Prüfungen vor der Passwortänderung konnten nicht abgeschlossen werden. Prüfe deine Verbindung und versuche es erneut.",
     "passwordChangePendingInvites": "Du hast ausstehende Tresoreinladungen. Eine Passwortänderung löscht sie. Nimm die Einladungen vor dem Fortfahren an oder lehne sie ab, wenn du sie noch bearbeiten möchtest.",

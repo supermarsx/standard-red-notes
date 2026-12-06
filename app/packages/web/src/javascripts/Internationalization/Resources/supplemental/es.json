@@ -3903,6 +3903,15 @@
     "linkExpired": "Caducado"
   },
   "settings": {
+    "deleteAccountSettingsTitle": "Eliminar cuenta",
+    "deleteAccountSettingsHelp": "Eliminar la cuenta es permanente y cierra la sesión en todos los dispositivos.",
+    "deleteAccountSettingsAction": "Eliminar mi cuenta",
+    "deleteAccountConfirm": "¿Eliminar permanentemente tu cuenta y sus datos? Tendrás que confirmar la contraseña antes de eliminarla.",
+    "deleteAccountSuccess": "El servidor aceptó la solicitud de eliminación. Se ha cerrado la sesión de esta cuenta en este dispositivo.",
+    "deleteAccountFailed": "No se pudo eliminar la cuenta. Inténtalo de nuevo.",
+    "deleteAccountUnconfirmed": "No se pudo confirmar la eliminación de la cuenta. Comprueba la conexión antes de volver a intentarlo.",
+    "deleteAccountReadOnly": "Esta sesión es de solo lectura. Inicia una sesión que permita hacer cambios antes de eliminar la cuenta.",
+    "deleteAccountUpdateRequired": "Actualiza Standard Red Notes antes de eliminar tu cuenta.",
     "passwordChangeChecking": "Comprobando la sincronización, los mensajes y las invitaciones a bóvedas…",
     "passwordChangeCheckFailed": "No se pudieron completar las comprobaciones previas al cambio de contraseña. Comprueba la conexión e inténtalo de nuevo.",
     "passwordChangePendingInvites": "Tienes invitaciones a bóvedas pendientes. Si cambias la contraseña, se eliminarán. Acepta o rechaza las invitaciones antes de continuar si quieres atenderlas.",

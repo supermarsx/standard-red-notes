@@ -3903,6 +3903,15 @@
     "linkExpired": "Expiré"
   },
   "settings": {
+    "deleteAccountSettingsTitle": "Supprimer le compte",
+    "deleteAccountSettingsHelp": "La suppression du compte est définitive et vous déconnecte sur tous les appareils.",
+    "deleteAccountSettingsAction": "Supprimer mon compte",
+    "deleteAccountConfirm": "Supprimer définitivement votre compte et ses données ? Vous devrez confirmer le mot de passe du compte avant la suppression.",
+    "deleteAccountSuccess": "Le serveur a accepté la demande de suppression. La session de ce compte a été fermée sur cet appareil.",
+    "deleteAccountFailed": "Impossible de supprimer le compte. Réessayez.",
+    "deleteAccountUnconfirmed": "Impossible de confirmer la suppression du compte. Vérifiez votre connexion avant de réessayer.",
+    "deleteAccountReadOnly": "Cette session est en lecture seule. Ouvrez une session qui autorise les modifications avant de supprimer le compte.",
+    "deleteAccountUpdateRequired": "Mettez Standard Red Notes à jour avant de supprimer votre compte.",
     "passwordChangeChecking": "Vérification de la synchronisation, des messages et des invitations aux coffres…",
     "passwordChangeCheckFailed": "Impossible de terminer les vérifications avant de changer le mot de passe. Vérifiez votre connexion et réessayez.",
     "passwordChangePendingInvites": "Vous avez des invitations à des coffres en attente. Le changement de mot de passe les supprimera. Acceptez-les ou refusez-les avant de poursuivre si vous souhaitez y répondre.",

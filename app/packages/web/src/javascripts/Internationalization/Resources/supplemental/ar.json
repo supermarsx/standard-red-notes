@@ -4015,6 +4015,15 @@
     "linkExpired": "منتهي الصلاحية"
   },
   "settings": {
+    "deleteAccountSettingsTitle": "حذف الحساب",
+    "deleteAccountSettingsHelp": "حذف الحساب نهائي ويؤدي إلى تسجيل خروجك على كل الأجهزة.",
+    "deleteAccountSettingsAction": "حذف حسابي",
+    "deleteAccountConfirm": "هل تريد حذف حسابك وبياناته نهائيًا؟ سيُطلب منك تأكيد كلمة مرور الحساب قبل الحذف.",
+    "deleteAccountSuccess": "قبل الخادم طلب الحذف. تم تسجيل خروجك من هذا الحساب على هذا الجهاز.",
+    "deleteAccountFailed": "تعذّر حذف الحساب. حاول مجددًا.",
+    "deleteAccountUnconfirmed": "تعذّر تأكيد حذف الحساب. تحقّق من الاتصال قبل المحاولة مجددًا.",
+    "deleteAccountReadOnly": "هذه الجلسة للقراءة فقط. سجّل الدخول في جلسة تسمح بإجراء التغييرات قبل حذف الحساب.",
+    "deleteAccountUpdateRequired": "حدّث Standard Red Notes قبل حذف حسابك.",
     "passwordChangeChecking": "جارٍ التحقق من المزامنة والرسائل ودعوات الخزائن…",
     "passwordChangeCheckFailed": "تعذّر إكمال عمليات التحقق قبل تغيير كلمة المرور. تحقّق من الاتصال وحاول مجددًا.",
     "passwordChangePendingInvites": "لديك دعوات خزائن معلّقة. سيؤدي تغيير كلمة المرور إلى حذفها. إذا أردت الرد عليها، فاقبلها أو ارفضها قبل المتابعة.",

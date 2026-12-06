@@ -310,6 +310,19 @@ const ptPT: LocaleResource = {
     ...pluginSettings,
     ...localBackup,
     ...accountProfile,
+    deleteAccountSettingsTitle: 'Eliminar conta',
+    deleteAccountSettingsHelp: 'A eliminação da conta é permanente e termina a sessão em todos os dispositivos.',
+    deleteAccountSettingsAction: 'Eliminar a minha conta',
+    deleteAccountConfirm:
+      'Eliminar permanentemente a sua conta e os respetivos dados? Terá de confirmar a palavra-passe da conta antes da eliminação.',
+    deleteAccountSuccess:
+      'O servidor aceitou o pedido de eliminação. A sessão desta conta foi terminada neste dispositivo.',
+    deleteAccountFailed: 'Não foi possível eliminar a conta. Tente novamente.',
+    deleteAccountUnconfirmed:
+      'Não foi possível confirmar a eliminação da conta. Verifique a ligação antes de tentar novamente.',
+    deleteAccountReadOnly:
+      'Esta sessão é só de leitura. Inicie uma sessão que permita alterações antes de eliminar a conta.',
+    deleteAccountUpdateRequired: 'Atualize o Standard Red Notes antes de eliminar a conta.',
     passwordChangeChecking: 'A verificar a sincronização, as mensagens e os convites para cofres…',
     passwordChangeCheckFailed:
       'Não foi possível concluir as verificações antes de alterar a palavra-passe. Verifique a ligação e tente novamente.',

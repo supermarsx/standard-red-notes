@@ -3864,6 +3864,15 @@
     "linkExpired": "Verlopen"
   },
   "settings": {
+    "deleteAccountSettingsTitle": "Account verwijderen",
+    "deleteAccountSettingsHelp": "Het verwijderen van je account is definitief en meldt je af op alle apparaten.",
+    "deleteAccountSettingsAction": "Mijn account verwijderen",
+    "deleteAccountConfirm": "Je account en de bijbehorende gegevens definitief verwijderen? Voor verwijdering moet je je accountwachtwoord bevestigen.",
+    "deleteAccountSuccess": "De server heeft het verwijderingsverzoek geaccepteerd. Je bent op dit apparaat bij dit account afgemeld.",
+    "deleteAccountFailed": "Het account kon niet worden verwijderd. Probeer het opnieuw.",
+    "deleteAccountUnconfirmed": "De verwijdering van het account kon niet worden bevestigd. Controleer je verbinding voordat je het opnieuw probeert.",
+    "deleteAccountReadOnly": "Deze sessie is alleen-lezen. Meld je aan met een sessie die wijzigingen toestaat voordat je het account verwijdert.",
+    "deleteAccountUpdateRequired": "Werk Standard Red Notes bij voordat je je account verwijdert.",
     "passwordChangeChecking": "Synchronisatie, berichten en kluisuitnodigingen controleren…",
     "passwordChangeCheckFailed": "De controles voorafgaand aan het wijzigen van je wachtwoord konden niet worden voltooid. Controleer je verbinding en probeer het opnieuw.",
     "passwordChangePendingInvites": "Je hebt openstaande kluisuitnodigingen. Als je je wachtwoord wijzigt, worden ze verwijderd. Accepteer of weiger de uitnodigingen voordat je doorgaat als je erop wilt reageren.",

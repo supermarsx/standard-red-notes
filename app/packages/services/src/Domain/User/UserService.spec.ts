@@ -108,6 +108,37 @@ describe('UserService', () => {
     },
   }
 
+  describe('account deletion feedback', () => {
+    it('does not request deletion when the challenge is canceled', async () => {
+      protectionService.authorizeAccountDeletion = jest.fn().mockResolvedValue({ success: false })
+      userApiService.deleteAccount = jest.fn()
+
+      await expect(createService().deleteAccount()).resolves.toMatchObject({ error: true, canceled: true })
+      expect(userApiService.deleteAccount).not.toHaveBeenCalled()
+      expect(alertService.alert).not.toHaveBeenCalled()
+    })
+
+    it('lets the caller present a successful deletion after local sign-out', async () => {
+      protectionService.authorizeAccountDeletion = jest.fn().mockResolvedValue({
+        success: true,
+        challengeResponse: { getValueForType: () => ({ value: 'local-password-fixture' }) },
+      })
+      encryptionService.getRootKeyParams = jest.fn()
+      encryptionService.computeRootKey = jest.fn().mockResolvedValue({ serverPassword: 'server-password-fixture' })
+      userApiService.deleteAccount = jest.fn().mockResolvedValue({ status: 200, data: { message: 'Deleted' } })
+      const service = createService()
+      const signOut = jest.spyOn(service, 'signOut').mockResolvedValue(undefined)
+
+      await expect(service.deleteAccount({ showSuccess: false })).resolves.toEqual({ error: false })
+      expect(userApiService.deleteAccount).toHaveBeenCalledWith({
+        userUuid: '1-2-3',
+        serverPassword: 'server-password-fixture',
+      })
+      expect(signOut).toHaveBeenCalledWith(true)
+      expect(alertService.alert).not.toHaveBeenCalled()
+    })
+  })
+
   const errorSessionResponse = (message: string) => ({
     response: {
       status: 500,

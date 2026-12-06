@@ -41,11 +41,11 @@ export class UserApiService implements UserApiServiceInterface {
         { headers: [{ key: 'x-server-password', value: dto.serverPassword }] },
       )
 
-      this.unlockOperation(UserApiOperations.DeletingAccount)
-
       return response
     } catch {
       throw new ApiCallError(ErrorMessage.GenericFail)
+    } finally {
+      this.unlockOperation(UserApiOperations.DeletingAccount)
     }
   }
 

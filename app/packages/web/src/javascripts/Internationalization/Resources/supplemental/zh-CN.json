@@ -4399,6 +4399,15 @@
     "linkExpired": "已过期"
   },
   "settings": {
+    "deleteAccountSettingsTitle": "删除账户",
+    "deleteAccountSettingsHelp": "删除账户不可撤销，且会在所有设备上退出登录。",
+    "deleteAccountSettingsAction": "删除我的账户",
+    "deleteAccountConfirm": "要永久删除账户及其数据吗？删除前需要确认账户密码。",
+    "deleteAccountSuccess": "服务器已接受删除请求。此设备上的该账户已退出登录。",
+    "deleteAccountFailed": "无法删除账户。请重试。",
+    "deleteAccountUnconfirmed": "无法确认账户是否已删除。请检查连接后再试。",
+    "deleteAccountReadOnly": "此会话为只读。请在允许更改的会话中登录后再删除账户。",
+    "deleteAccountUpdateRequired": "请先更新 Standard Red Notes，再删除账户。",
     "passwordChangeChecking": "正在检查同步、消息和保险库邀请…",
     "passwordChangeCheckFailed": "无法完成更改密码前的检查。请检查连接后重试。",
     "passwordChangePendingInvites": "您还有待处理的保险库邀请。更改密码会删除这些邀请。如果您希望处理邀请，请先接受或拒绝，然后再继续。",
