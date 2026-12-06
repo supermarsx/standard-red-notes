@@ -74,6 +74,7 @@ import checklistSettings from './pt-PT/checklistSettings'
 import checklistPanel from './pt-PT/checklistPanel'
 import tradingView from './pt-PT/tradingView'
 import stockChart from './pt-PT/stockChart'
+import editorControls from './pt-PT/editorControls'
 import markdownPreview from './pt-PT/markdownPreview'
 import baseEditor from './pt-PT/baseEditor'
 import todoAggregate from './pt-PT/todoAggregate'
@@ -712,6 +713,7 @@ const ptPT: LocaleResource = {
     ...checklistPanel,
     ...tradingView,
     ...stockChart,
+    ...editorControls,
     ...markdownPreview,
     ...tableOfContents,
     ...dataTable,
@@ -1053,7 +1055,7 @@ const ptPT: LocaleResource = {
     viewRuler: 'Régua',
     viewGridlines: 'Linhas de grelha',
     viewLineNumbers: 'Números de linha',
-    viewDocumentMinimap: 'Mapa do documento',
+    viewDocumentMinimap: 'Minimapa do documento',
     viewPageContentGroup: 'Conteúdo da página',
     viewPageBands: 'Cabeçalho, rodapé e números de página',
     viewBookmarkGroup: 'Marcadores',

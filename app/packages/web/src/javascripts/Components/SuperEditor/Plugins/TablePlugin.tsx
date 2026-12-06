@@ -9,6 +9,7 @@
 import { $isTableNode, TableNode, TableRowNode } from '@lexical/table'
 import { $createParagraphNode, $getNodeByKey, LexicalEditor } from 'lexical'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { mergeRegister } from '@lexical/utils'
 import DecoratedInput from '@/Components/Input/DecoratedInput'
@@ -118,6 +119,7 @@ export function InsertTableDialog({
   activeEditor: LexicalEditor
   onClose: () => void
 }): React.JSX.Element {
+  const { t } = useTranslation('editor')
   const [rows, setRows] = useState('5')
   const [columns, setColumns] = useState('5')
 
@@ -153,30 +155,26 @@ export function InsertTableDialog({
     <>
       <TableGridPicker onSelect={insertTable} />
       <label className="mb-2.5 flex items-center justify-between gap-3">
-        Columns:
+        {t('columns')}
         <DecoratedInput type="number" value={columns} onChange={setColumns} onEnter={onClick} ref={focusOnMount} />
       </label>
       <label className="mb-1 flex items-center justify-between gap-3">
-        Rows:
+        {t('rows')}
         <DecoratedInput type="number" value={rows} onChange={setRows} onEnter={onClick} />
       </label>
       {!isValid && (
         <div className="text-danger mb-2.5 text-xs" role="alert">
           {!parsedColumns.isValid && (
-            <div>
-              Columns must be a whole number between {MIN_TABLE_COLUMNS} and {MAX_TABLE_COLUMNS}.
-            </div>
+            <div>{t('editorControlsTableColumnsRange', { min: MIN_TABLE_COLUMNS, max: MAX_TABLE_COLUMNS })}</div>
           )}
           {!parsedRows.isValid && (
-            <div>
-              Rows must be a whole number between {MIN_TABLE_ROWS} and {MAX_TABLE_ROWS}.
-            </div>
+            <div>{t('editorControlsTableRowsRange', { min: MIN_TABLE_ROWS, max: MAX_TABLE_ROWS })}</div>
           )}
         </div>
       )}
       <div className="flex justify-end">
         <Button onClick={onClick} disabled={!isValid} small={isMobileScreen()}>
-          Confirm
+          {t('common:confirm')}
         </Button>
       </div>
     </>
@@ -188,6 +186,7 @@ export function InsertTableDialog({
  * Larger custom sizes are entered via the number inputs below it.
  */
 function TableGridPicker({ onSelect }: { onSelect: (rows: number, columns: number) => void }): React.JSX.Element {
+  const { t } = useTranslation('editor')
   const [hovered, setHovered] = useState<{ rows: number; columns: number } | null>(null)
 
   const cells = useMemo(() => {
@@ -200,7 +199,7 @@ function TableGridPicker({ onSelect }: { onSelect: (rows: number, columns: numbe
     return result
   }, [])
 
-  const label = hovered ? `${hovered.columns} × ${hovered.rows} table` : 'Drag to select size'
+  const label = hovered ? t('editorControlsTableDimensions', hovered) : t('editorControlsTablePickSize')
 
   return (
     <div className="mb-2.5">
@@ -209,7 +208,7 @@ function TableGridPicker({ onSelect }: { onSelect: (rows: number, columns: numbe
         style={{ gridTemplateColumns: `repeat(${TABLE_GRID_PICKER_COLUMNS}, 1rem)` }}
         onMouseLeave={() => setHovered(null)}
         role="grid"
-        aria-label="Table size picker"
+        aria-label={t('editorControlsTableSizePicker')}
       >
         {cells.map(({ row, column }) => {
           const isActive = hovered != null && row <= hovered.rows && column <= hovered.columns
@@ -221,7 +220,7 @@ function TableGridPicker({ onSelect }: { onSelect: (rows: number, columns: numbe
               onMouseEnter={() => setHovered({ rows: row, columns: column })}
               onFocus={() => setHovered({ rows: row, columns: column })}
               onClick={() => onSelect(row, column)}
-              aria-label={`${column} by ${row} table`}
+              aria-label={t('editorControlsTableDimensionChoice', { columns: column, rows: row })}
             />
           )
         })}

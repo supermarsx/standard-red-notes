@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { loadNoteLayout, NOTE_LAYOUT_SETTINGS_CHANGED_EVENT } from '../../Layout/layoutSettings'
 import { collectVisualLines, minimapScrollTarget, visibleLineStart, VisualLine } from './geometry'
@@ -16,6 +17,7 @@ const EMPTY: Snapshot = { lines: [], contentHeight: 1, width: 1, viewportTop: 0,
 
 /** A screen-only view of the existing editor DOM, with no cloned editor or document writes. */
 export function EditorNavigationAids({ noteUuid, children }: { noteUuid?: string; children: ReactNode }) {
+  const { t } = useTranslation('editor')
   const [editor] = useLexicalComposerContext()
   const [layout, setLayout] = useState(() => loadNoteLayout(noteUuid))
   const [snapshot, setSnapshot] = useState<Snapshot>(EMPTY)
@@ -190,7 +192,8 @@ export function EditorNavigationAids({ noteUuid, children }: { noteUuid?: string
         <button
           type="button"
           className="srn-note-minimap"
-          aria-label="Document minimap. Click to scroll; use arrow keys, Page Up or Page Down to navigate."
+          aria-label={t('viewDocumentMinimap')}
+          aria-description={t('editorControlsMinimapHelp')}
           onPointerDown={(event) => {
             event.preventDefault()
             const box = event.currentTarget.getBoundingClientRect()

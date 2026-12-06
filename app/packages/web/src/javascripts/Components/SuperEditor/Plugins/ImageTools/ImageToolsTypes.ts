@@ -35,13 +35,6 @@ export const ImageSizePresetFractions: Record<ImageSizePreset, number> = {
   full: 1,
 }
 
-export const ImageSizePresetLabels: Record<ImageSizePreset, string> = {
-  small: 'Small',
-  medium: 'Medium',
-  large: 'Large',
-  full: 'Full width',
-}
-
 /** Smallest width (px) a resized image is allowed to shrink to. */
 export const MinImageWidth = 40
 

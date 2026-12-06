@@ -1,12 +1,13 @@
 import { IconType, classNames } from '@standardnotes/snjs'
 import { ElementFormatType } from 'lexical'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import IconButton from '@/Components/Button/IconButton'
 import StyledTooltip from '@/Components/StyledTooltip/StyledTooltip'
 import { ImageAlignmentOptions } from '@/Components/FilePreview/ImageAlignmentOptions'
 import { getOverflows } from '@/Components/Popover/Utils/Collisions'
 import { ownSuperEditorContentElement } from '../../ownSuperEditorElements'
-import { ImageFloat, ImageSizePreset, ImageSizePresetLabels } from './ImageToolsTypes'
+import { ImageFloat, ImageSizePreset } from './ImageToolsTypes'
 
 export type ImageToolbarProps = {
   /** Whether the toolbar is shown (image selected/hovered). */
@@ -51,6 +52,7 @@ export default function ImageToolbar({
   onToggleCaption,
   boundaryElement,
 }: ImageToolbarProps) {
+  const { t } = useTranslation('editor')
   const [showPresets, setShowPresets] = useState(false)
 
   if (!visible) {
@@ -62,8 +64,9 @@ export default function ImageToolbar({
     onFloatChange(next)
   }
 
-  const floatLabel =
-    float === 'none' ? 'Wrap text: off' : float === 'left' ? 'Wrap text: float left' : 'Wrap text: float right'
+  const floatLabel = t(`editorControlsImageFloat_${float}`)
+  const resizeLabel = t('editorControlsImageResize')
+  const captionLabel = t(captionEnabled ? 'editorControlsImageRemoveCaption' : 'editorControlsImageAddCaption')
 
   return (
     <div
@@ -93,11 +96,11 @@ export default function ImageToolbar({
         </div>
 
         <div className="relative flex items-center px-1 py-0.5">
-          <StyledTooltip label="Resize">
+          <StyledTooltip label={resizeLabel} localizeLabel={false}>
             <IconButton
               className="hover:bg-contrast rounded p-1"
               icon={'image' as IconType}
-              title="Resize"
+              title={resizeLabel}
               focusable={true}
               onClick={(e) => {
                 e.preventDefault()
@@ -121,7 +124,7 @@ export default function ImageToolbar({
                   }}
                   onMouseDown={(e) => e.preventDefault()}
                 >
-                  {ImageSizePresetLabels[preset]}
+                  {t(`editorControlsImageSize_${preset}`)}
                 </button>
               ))}
             </div>
@@ -129,7 +132,7 @@ export default function ImageToolbar({
         </div>
 
         <div className="flex items-center px-1 py-0.5">
-          <StyledTooltip label={floatLabel}>
+          <StyledTooltip label={floatLabel} localizeLabel={false}>
             <IconButton
               className={classNames('hover:bg-contrast rounded p-1', float !== 'none' && '!bg-info text-info-contrast')}
               icon={'line-width' as IconType}
@@ -146,11 +149,11 @@ export default function ImageToolbar({
         </div>
 
         <div className="flex items-center px-1 py-0.5">
-          <StyledTooltip label={captionEnabled ? 'Remove caption' : 'Add caption'}>
+          <StyledTooltip label={captionLabel} localizeLabel={false}>
             <IconButton
               className={classNames('hover:bg-contrast rounded p-1', captionEnabled && '!bg-info text-info-contrast')}
               icon={'text-paragraph-long' as IconType}
-              title={captionEnabled ? 'Remove caption' : 'Add caption'}
+              title={captionLabel}
               focusable={true}
               onClick={(e) => {
                 e.preventDefault()

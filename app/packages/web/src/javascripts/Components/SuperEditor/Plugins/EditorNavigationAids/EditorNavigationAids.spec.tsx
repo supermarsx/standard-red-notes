@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { EditorNavigationAids } from './EditorNavigationAids'
 import { ScreenNavigationControls } from '../../Layout/ScreenNavigationControls'
 import {
@@ -72,5 +73,40 @@ it('renders labelled off-by-default Layout controls and sends independent prefer
     expect(change).toHaveBeenLastCalledWith({ minimap: true })
   } finally {
     act(() => root.unmount())
+  }
+})
+
+it('relabels the focused minimap in place without restarting its editor listener', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = createRoot(host)
+  const canvas = jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  try {
+    saveNoteLayout('note', normalizeNoteLayout({ minimap: true }))
+    act(() =>
+      root.render(
+        <EditorNavigationAids noteUuid="note">
+          <div>Content</div>
+        </EditorNavigationAids>,
+      ),
+    )
+    const minimap = host.querySelector<HTMLButtonElement>('[aria-label="Document minimap"]')!
+    act(() => minimap.focus())
+
+    await act(async () => {
+      await changeLanguage('pt-BR')
+    })
+
+    expect(host.querySelector('[aria-label="Minimapa do documento"]')).toBe(minimap)
+    expect(minimap.getAttribute('aria-description')).toContain('Clique para rolar.')
+    expect(document.activeElement).toBe(minimap)
+    expect(registerRootListener).toHaveBeenCalledTimes(1)
+  } finally {
+    act(() => root.unmount())
+    host.remove()
+    canvas.mockRestore()
+    await changeLanguage('en-US')
   }
 })

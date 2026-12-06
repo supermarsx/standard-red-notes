@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   caption: string
@@ -16,6 +17,7 @@ type Props = {
  * trigger Lexical editor shortcuts.
  */
 export default function ImageCaption({ caption, enabled, onChange }: Props) {
+  const { t } = useTranslation('editor')
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -33,12 +35,12 @@ export default function ImageCaption({ caption, enabled, onChange }: Props) {
     <div
       ref={ref}
       role="textbox"
-      aria-label="Image caption"
+      aria-label={t('editorControlsImageCaption')}
       contentEditable
       suppressContentEditableWarning
       data-image-caption="true"
       className="text-passive-1 focus:bg-contrast mt-1 min-h-[1.5rem] w-full max-w-full px-1 text-center text-sm italic outline-none"
-      data-placeholder="Add a caption…"
+      data-placeholder={t('editorControlsImageCaptionPlaceholder')}
       onClick={(e) => {
         e.stopPropagation()
       }}
