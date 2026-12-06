@@ -7,6 +7,7 @@ import { getAssistantAccountScope } from '@/Assistant/personaSettings'
 import { FunctionComponent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useDiagnosticCheckCopy } from './diagnosticCheckCopy'
 import {
+  diagnosticReadingValue,
   diagnosticVerdictCensus,
   diagnosticVerdictKeys,
   diagnosticSectionTitle,
@@ -2502,7 +2503,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
                       </Button>
                     )}
                   </div>
-                  <div className="mt-1 font-mono text-sm">{row.value}</div>
+                  <div className="mt-1 font-mono text-sm">{diagnosticReadingValue(row.value, ui)}</div>
                   {reading.outcome !== undefined && (
                     <div className="text-passive-0 mt-1 text-sm">{reading.outcome.detail}</div>
                   )}

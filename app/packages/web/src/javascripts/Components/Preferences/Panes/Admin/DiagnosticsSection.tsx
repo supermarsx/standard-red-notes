@@ -7,6 +7,7 @@ import { useDiagnosticCheckCopy } from './diagnosticCheckCopy'
 import { FindingCard, StatusChip } from './diagnosticsPresentation'
 import {
   diagnosticReadingKeys,
+  diagnosticReadingValue,
   diagnosticSectionTitle,
   diagnosticVerdictCensus,
   diagnosticVerdictKeys,
@@ -228,7 +229,7 @@ const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => 
                     : checkCopy.title(row.check.id)}
                 </td>
                 <td role="cell" className="font-mono break-words">
-                  {row.value}
+                  {diagnosticReadingValue(row.value, copy)}
                 </td>
                 <td role="cell" className="whitespace-nowrap">
                   <StatusChip verdict={row.verdict} label={copy(diagnosticVerdictKeys[row.verdict])} />

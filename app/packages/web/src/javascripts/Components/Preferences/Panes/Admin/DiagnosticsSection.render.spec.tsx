@@ -593,18 +593,22 @@ describe('DiagnosticsSection — the silences', () => {
     expect(text).toContain(READING_TAG.unanswered)
   })
 
-  it('updates the visible counts, reading tags and legend when the language changes', async () => {
+  it('updates readings, counts, tags and legends when the language changes', async () => {
     try {
       await render(threeReadings())
       const block = container.querySelector('[data-diagnostics-block="Readings"]')
       const row = block?.querySelector('[data-diagnostics-reading="unanswered"]')
+      const untestedValue = block?.querySelector('[data-diagnostics-reading="untested"] td:nth-child(2)')
       const legend = container.querySelector('[data-diagnostics-legend]')
 
       expect(row?.querySelector('[title]')?.getAttribute('title')).toBe(READING_MEANING.unanswered)
+      expect(untestedValue?.textContent).toBe('not tested (run it from this pane)')
 
       await act(() => changeLanguage('pt-PT'))
       expect(block?.querySelector('[data-diagnostics-block-counts]')?.textContent).toContain('1 desconhecido')
       expect(row?.querySelector('[title]')?.textContent).toBe('sem resposta')
+      expect(row?.querySelector('td:nth-child(2)')?.textContent).toBe('não comunicado')
+      expect(untestedValue?.textContent).toBe('não testado (execute a verificação neste painel)')
       expect(row?.querySelector('[title]')?.getAttribute('title')).toBe(
         'esta versão pediu o valor e não recebeu resposta',
       )
@@ -615,6 +619,7 @@ describe('DiagnosticsSection — the silences', () => {
         `غير معروف (${(1).toLocaleString('ar')})`,
       )
       expect(row?.querySelector('[title]')?.textContent).toBe('لا إجابة')
+      expect(untestedValue?.textContent).toBe('لم يُختبر (شغّل الفحص من هذه اللوحة)')
       expect(legend?.textContent).toContain('يعمل مع قيود')
       expect(block?.getAttribute('data-diagnostics-census')).toBe(
         'answered=1,unanswered=1,untested=1,not-applicable=1,unavailable=2',

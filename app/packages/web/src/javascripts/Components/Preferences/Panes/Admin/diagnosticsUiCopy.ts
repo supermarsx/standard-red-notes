@@ -1,7 +1,20 @@
 import { useTranslation } from 'react-i18next'
 import { useCallback } from 'react'
 import englishDiagnosticsUi from '@/Internationalization/Resources/en/adminDiagnosticsUi'
-import { VERDICT_SEVERITY, VERDICTS, type RowReading, type SectionId, type Verdict } from './diagnosticsSections'
+import {
+  NOTHING_TO_REPORT,
+  NOT_AVAILABLE_HERE,
+  NOT_PUBLISHED,
+  NOT_TESTED,
+  UNRECOGNISED,
+  VERDICT_SEVERITY,
+  VERDICTS,
+  type RowReading,
+  type SafeValue,
+  type SectionId,
+  type Verdict,
+} from './diagnosticsSections'
+import { NOT_REPORTED, WITHHELD } from './reportAllowlist'
 
 export type DiagnosticUiKey = keyof typeof englishDiagnosticsUi
 type DiagnosticUiValues = Record<string, string>
@@ -59,6 +72,85 @@ export const diagnosticReadingKeys = {
   'not-applicable': { label: 'adminDiagUiReadingNothing', detail: 'adminDiagUiReadingNothingDetail' },
   unavailable: { label: 'adminDiagUiReadingUnavailable', detail: 'adminDiagUiReadingUnavailableDetail' },
 } as const satisfies Record<Exclude<RowReading, 'answered'>, { label: DiagnosticUiKey; detail: DiagnosticUiKey }>
+
+const qualifiedReadingLabels = new Map<string, DiagnosticUiKey>([
+  [NOTHING_TO_REPORT, diagnosticReadingKeys['not-applicable'].label],
+  [NOT_AVAILABLE_HERE, diagnosticReadingKeys.unavailable.label],
+  [NOT_TESTED, diagnosticReadingKeys.untested.label],
+])
+
+const readingLabels = new Map<string, DiagnosticUiKey>([
+  ...qualifiedReadingLabels,
+  [NOT_REPORTED, 'adminDiagValueNotReported'],
+  [String(NOT_PUBLISHED), 'adminDiagValueNotPublished'],
+  [UNRECOGNISED, 'adminDiagValueUnrecognised'],
+  [WITHHELD, 'adminDiagValueWithheld'],
+  ['yes', 'adminDiagValueYes'],
+  ['no', 'adminDiagValueNo'],
+  ['set', 'adminDiagValueSet'],
+  ['not set', 'adminDiagValueUnset'],
+  ['secure', 'adminDiagValueSecure'],
+  ['not secure', 'adminDiagValueInsecure'],
+  ['enabled', 'adminDiagValueEnabled'],
+  ['disabled', 'adminDiagValueDisabled'],
+])
+
+const readingReasons = new Map<string, DiagnosticUiKey>([
+  ['the socket is up', 'adminDiagReasonSocketUp'],
+  ['nothing is withheld', 'adminDiagReasonNothingWithheld'],
+  ['another tab holds the socket lane', 'adminDiagReasonSocketInOtherTab'],
+  ['no condition is unmet', 'adminDiagReasonConditionsMet'],
+  ['no sync round has settled yet', 'adminDiagReasonNoSyncRound'],
+  ['this tab is not on a socket', 'adminDiagReasonNoTabSocket'],
+  ['this browser cannot ask its other tabs', 'adminDiagReasonNoTabBroadcast'],
+  ['this tab is not standing by', 'adminDiagReasonTabNotWaiting'],
+  ['this browser does not expose it', 'adminDiagReasonBrowserHidesValue'],
+  ['this browser cannot be asked', 'adminDiagReasonBrowserCannotQuery'],
+  ['no service worker is registered for this page', 'adminDiagReasonNoServiceWorker'],
+  ['this page has no Cache Storage', 'adminDiagReasonNoCacheStorage'],
+  ['this page carries no build revision to compare with', 'adminDiagReasonNoComparablePageBuild'],
+  ['this browser has no client hints', 'adminDiagReasonNoClientHints'],
+  ['run it from this pane', 'adminDiagReasonRunCheckHere'],
+  ['nothing to test here', 'adminDiagReasonNoCheck'],
+  ['the server names no build to compare with', 'adminDiagReasonNoComparableServerBuild'],
+  ['this tab has started no sync worker', 'adminDiagReasonNoSyncWorker'],
+  ['this page carries no build revision', 'adminDiagReasonNoPageBuild'],
+  ['the web app names no build to compare with', 'adminDiagReasonNoComparableWebBuild'],
+  ['this account has no note to ask about', 'adminDiagReasonNoAccountNote'],
+  ['the read answered', 'adminDiagReasonReadAnswered'],
+  ['this database driver keeps no pool', 'adminDiagReasonNoDatabasePool'],
+  ['runs inside this process; there is nothing to probe', 'adminDiagReasonInProcessProbe'],
+  ['events fan out in-process; no queue is consumed', 'adminDiagReasonNoQueueConsumer'],
+  ['the durable backend runs in this process', 'adminDiagReasonInProcessBackend'],
+  ['no gRPC failure recorded', 'adminDiagReasonNoGrpcFailure'],
+  ['no client surface exposes the role names', 'adminDiagReasonRoleNamesHidden'],
+  ['an included plan does not expire', 'adminDiagReasonIncludedPlan'],
+])
+
+export function diagnosticReadingValue(value: SafeValue, copy: DiagnosticUiCopy): string {
+  const text = String(value)
+  const label = readingLabels.get(text)
+  if (label) {
+    return copy(label)
+  }
+
+  // Only the three fixed prefixes used by the qualified reading constructors
+  // are localizable. Leave identifiers and other admitted diagnostic values intact.
+  const reasonStart = text.indexOf(' (')
+  if (reasonStart < 0 || !text.endsWith(')')) {
+    return text
+  }
+  const prefix = qualifiedReadingLabels.get(text.slice(0, reasonStart))
+  if (!prefix) {
+    return text
+  }
+  const reason = text.slice(reasonStart + 2, -1)
+  const reasonKey = readingReasons.get(reason)
+  return copy('adminDiagValueQualified', {
+    status: copy(prefix),
+    reason: reasonKey ? copy(reasonKey) : reason,
+  })
+}
 
 const verdictsBySeverity = [...VERDICTS].sort((left, right) => VERDICT_SEVERITY[right] - VERDICT_SEVERITY[left])
 
