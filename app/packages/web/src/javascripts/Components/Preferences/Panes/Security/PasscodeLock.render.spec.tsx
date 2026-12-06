@@ -36,7 +36,6 @@ const mount = async (overrides: Partial<WebApplication> = {}) => {
     accountMenuController: {
       setIsEncryptionEnabled: jest.fn(),
       setIsBackupEncrypted: jest.fn(),
-      setEncryptionStatusString: jest.fn(),
     },
     isNativeMobileWeb: () => false,
     isEphemeralSession: () => false,

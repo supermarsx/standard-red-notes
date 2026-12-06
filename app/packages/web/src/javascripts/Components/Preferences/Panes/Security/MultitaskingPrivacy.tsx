@@ -7,12 +7,14 @@ import { Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import Button from '@/Components/Button/Button'
 import PreferencesGroup from '@/Components/Preferences/PreferencesComponents/PreferencesGroup'
 import { isIOS } from '@standardnotes/ui-services'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   application: WebApplication
 }
 
 const MultitaskingPrivacy = ({ application }: Props) => {
+  const { t } = useTranslation('settings')
   const [hasScreenshotPrivacy, setHasScreenshotPrivacy] = useState<boolean>(false)
 
   useEffect(() => {
@@ -28,17 +30,19 @@ const MultitaskingPrivacy = ({ application }: Props) => {
     ;(application.device as MobileDeviceInterface).setAndroidScreenshotPrivacy(enable)
   }
 
-  const screenshotPrivacyFeatureText = isIOS() ? 'Multitasking Privacy' : 'Multitasking/Screenshot Privacy'
-  const screenshotPrivacyTitle = hasScreenshotPrivacy
-    ? `Disable ${screenshotPrivacyFeatureText}`
-    : `Enable ${screenshotPrivacyFeatureText}`
+  const screenshotPrivacyTitle = t(isIOS() ? 'mobileAppSwitcherPrivacy' : 'mobileScreenshotPrivacy')
 
   return (
     <div>
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>{screenshotPrivacyFeatureText}</Title>
-          <Button className={'mt-1'} label={screenshotPrivacyTitle} onClick={onScreenshotPrivacyPress} primary />
+          <Title>{screenshotPrivacyTitle}</Title>
+          <Button
+            className="mt-1"
+            label={t(hasScreenshotPrivacy ? 'mobileScreenPrivacyDisable' : 'mobileScreenPrivacyEnable')}
+            onClick={onScreenshotPrivacyPress}
+            primary
+          />
         </PreferencesSegment>
       </PreferencesGroup>
     </div>

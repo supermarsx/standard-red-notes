@@ -42,12 +42,6 @@ export const STRING_SIGN_OUT_CONFIRMATION = () =>
     .t`This action will remove this workspace and its related data from this device. Your synced data will not be affected.`
 export const STRING_ERROR_DECRYPTING_IMPORT =
   'There was an error decrypting your items. Make sure the password you entered is correct and try again.'
-export const STRING_E2E_ENABLED =
-  'End-to-end encryption is enabled. Your data is encrypted on your device first, then synced to your private cloud.'
-export const STRING_LOCAL_ENC_ENABLED =
-  'Encryption is enabled. Your data is encrypted using your passcode before it is saved to your device storage.'
-export const STRING_ENC_NOT_ENABLED =
-  'Encryption is not enabled. Sign in, register, or add a passcode lock to enable encryption.'
 export const STRING_REMOVE_PASSCODE_CONFIRMATION = 'Are you sure you want to remove your application passcode?'
 export const STRING_REMOVE_PASSCODE_OFFLINE_ADDENDUM = ' This will remove encryption from your local data.'
 export const STRING_NON_MATCHING_PASSCODES = 'The two passcodes you entered do not match. Please try again.'

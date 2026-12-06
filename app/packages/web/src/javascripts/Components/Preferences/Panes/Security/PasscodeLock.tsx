@@ -1,4 +1,3 @@
-import { STRING_E2E_ENABLED, STRING_ENC_NOT_ENABLED, STRING_LOCAL_ENC_ENABLED } from '@/Constants/Strings'
 import { WebApplication } from '@/Application/WebApplication'
 import { getPlatform, isDesktopApplication, preventRefreshing } from '@/Utils'
 import { achievements, METRICS } from '@/Achievements'
@@ -34,7 +33,7 @@ const PasscodeLock = ({ application }: Props) => {
     )
   }
 
-  const { setIsEncryptionEnabled, setIsBackupEncrypted, setEncryptionStatusString } = application.accountMenuController
+  const { setIsEncryptionEnabled, setIsBackupEncrypted } = application.accountMenuController
 
   const passcodeInputRef = useRef<HTMLInputElement>(null)
 
@@ -72,16 +71,9 @@ const PasscodeLock = ({ application }: Props) => {
 
     const encryptionEnabled = hasUser || hasPasscode
 
-    const encryptionStatusString = hasUser
-      ? STRING_E2E_ENABLED
-      : hasPasscode
-        ? STRING_LOCAL_ENC_ENABLED
-        : STRING_ENC_NOT_ENABLED
-
-    setEncryptionStatusString(encryptionStatusString)
     setIsEncryptionEnabled(encryptionEnabled)
     setIsBackupEncrypted(encryptionEnabled)
-  }, [application, setEncryptionStatusString, setIsBackupEncrypted, setIsEncryptionEnabled])
+  }, [application, setIsBackupEncrypted, setIsEncryptionEnabled])
 
   const selectDesktopAutoLockInterval = async (interval: number) => {
     if (!(await application.authorizeAutolockIntervalChange())) {

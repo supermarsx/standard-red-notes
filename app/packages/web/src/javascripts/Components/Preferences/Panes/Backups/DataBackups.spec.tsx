@@ -32,7 +32,6 @@ it('relabels the backup settings and translates import and backup results', asyn
       isEncryptionEnabled: true,
       setIsBackupEncrypted: jest.fn(),
       setIsEncryptionEnabled: jest.fn(),
-      setEncryptionStatusString: jest.fn(),
     },
     encryption: { supportedVersions: () => ['004'] },
     createEncryptedBackupFile: { execute: jest.fn().mockResolvedValue(unavailable) },

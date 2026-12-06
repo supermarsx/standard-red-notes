@@ -3,21 +3,22 @@ import Icon from '@/Components/Icon/Icon'
 import { ContentType, StaticItemCounter } from '@standardnotes/snjs'
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent } from 'react'
+import { useTranslation } from 'react-i18next'
 import EncryptionStatusItem from './EncryptionStatusItem'
-import { formatCount } from './formatCount'
 
 const EncryptionEnabled: FunctionComponent = () => {
+  const { t } = useTranslation('settings')
   const application = useApplication()
   const itemCounter = new StaticItemCounter()
   const count = itemCounter.countNotesAndTags(
     application.items.getItems([ContentType.TYPES.Note, ContentType.TYPES.Tag]),
   )
   const files = application.items.getItems([ContentType.TYPES.File])
-  const notes = formatCount(count.notes, 'notes')
-  const tags = formatCount(count.tags, 'tags')
-  const archived = formatCount(count.archived, 'archived notes')
-  const deleted = formatCount(count.deleted, 'trashed notes')
-  const filesCount = formatCount(files.length, 'files')
+  const notes = t('encryptionCountNotes', { count: count.notes })
+  const tags = t('encryptionCountTags', { count: count.tags })
+  const archived = t('encryptionCountArchived', { count: count.archived })
+  const deleted = t('encryptionCountDeleted', { count: count.deleted })
+  const filesCount = t('encryptionCountFiles', { count: files.length })
 
   const noteIcon = <Icon type="rich-text" className="min-h-5 min-w-5" />
   const tagIcon = <Icon type="hashtag" className="min-h-5 min-w-5" />

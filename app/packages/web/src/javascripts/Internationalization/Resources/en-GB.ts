@@ -172,6 +172,7 @@ const enGB: typeof en = {
   },
   settings: {
     ...en.settings,
+    encryptionCountDeleted: 'Notes in the bin: {{count, number}}',
     importBackupCancelled: 'Backup import cancelled.',
     adminFactorResetConfirm:
       'Reset all sign-in factors for {{email}}? This removes their authenticator, recovery codes and security keys, disables magic-link sign-in, revokes trusted devices and app passwords, and signs out every open session. They must sign in with their account password and enrol their factors again.',

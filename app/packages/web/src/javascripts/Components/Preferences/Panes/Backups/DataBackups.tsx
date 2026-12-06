@@ -1,5 +1,4 @@
 import { alertDialog } from '@standardnotes/ui-services'
-import { STRING_E2E_ENABLED, STRING_LOCAL_ENC_ENABLED, STRING_ENC_NOT_ENABLED } from '@/Constants/Strings'
 import { BackupFile } from '@standardnotes/snjs'
 import { ChangeEventHandler, MouseEventHandler, useCallback, useEffect, useRef, useState } from 'react'
 import { WebApplication } from '@/Application/WebApplication'
@@ -26,13 +25,8 @@ const DataBackups = ({ application }: Props) => {
   const { t } = useTranslation('settings')
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [isImportDataLoading, setIsImportDataLoading] = useState(false)
-  const {
-    isBackupEncrypted,
-    isEncryptionEnabled,
-    setIsBackupEncrypted,
-    setIsEncryptionEnabled,
-    setEncryptionStatusString,
-  } = application.accountMenuController
+  const { isBackupEncrypted, isEncryptionEnabled, setIsBackupEncrypted, setIsEncryptionEnabled } =
+    application.accountMenuController
 
   const refreshEncryptionStatus = useCallback(() => {
     const hasUser = application.hasAccount()
@@ -40,16 +34,9 @@ const DataBackups = ({ application }: Props) => {
 
     const encryptionEnabled = hasUser || hasPasscode
 
-    const encryptionStatusString = hasUser
-      ? STRING_E2E_ENABLED
-      : hasPasscode
-        ? STRING_LOCAL_ENC_ENABLED
-        : STRING_ENC_NOT_ENABLED
-
-    setEncryptionStatusString(encryptionStatusString)
     setIsEncryptionEnabled(encryptionEnabled)
     setIsBackupEncrypted(encryptionEnabled)
-  }, [application, setEncryptionStatusString, setIsBackupEncrypted, setIsEncryptionEnabled])
+  }, [application, setIsBackupEncrypted, setIsEncryptionEnabled])
 
   useEffect(() => {
     refreshEncryptionStatus()

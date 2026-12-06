@@ -8,12 +8,14 @@ import { Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import PreferencesGroup from '@/Components/Preferences/PreferencesComponents/PreferencesGroup'
 import Button from '@/Components/Button/Button'
 import { classNames } from '@standardnotes/utils'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   application: WebApplication
 }
 
 const BiometricsLock = ({ application }: Props) => {
+  const { t } = useTranslation('settings')
   const [hasBiometrics, setHasBiometrics] = useState(false)
   const [supportsBiometrics, setSupportsBiometrics] = useState(false)
   const [biometricsTimingOptions, setBiometricsTimingOptions] = useState(() =>
@@ -54,8 +56,6 @@ const BiometricsLock = ({ application }: Props) => {
     }
   }
 
-  const biometricTitle = hasBiometrics ? 'Disable Biometrics Lock' : 'Enable Biometrics Lock'
-
   if (!supportsBiometrics) {
     return null
   }
@@ -64,25 +64,36 @@ const BiometricsLock = ({ application }: Props) => {
     <div>
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>Biometrics Lock</Title>
-          <Button className={'mt-1'} label={biometricTitle} onClick={onBiometricsPress} primary />
+          <Title>{t('biometricsLockTitle')}</Title>
+          <Button
+            className="mt-1"
+            label={t(hasBiometrics ? 'biometricsLockDisable' : 'biometricsLockEnable')}
+            onClick={onBiometricsPress}
+            primary
+          />
           {hasBiometrics && (
-            <div className="mt-2 flex flex-row items-center">
-              <div className={'mr-3'}>Require Biometrics</div>
+            <div
+              className="mt-2 flex flex-row flex-wrap items-center gap-3"
+              role="group"
+              aria-label={t('biometricsLockRequire')}
+            >
+              <div>{t('biometricsLockRequire')}</div>
               {biometricsTimingOptions.map((option) => {
                 return (
-                  <a
+                  <button
+                    type="button"
                     key={option.key}
+                    aria-pressed={option.selected}
                     className={classNames(
-                      'mr-3 cursor-pointer rounded px-1.5 py-0.5',
+                      'cursor-pointer rounded px-1.5 py-0.5',
                       option.selected ? 'bg-info text-info-contrast' : 'text-info',
                     )}
                     onClick={() => {
-                      void setBiometricsTimingValue(option.key as MobileUnlockTiming)
+                      void setBiometricsTimingValue(option.key)
                     }}
                   >
-                    {option.title}
-                  </a>
+                    {t(option.key === MobileUnlockTiming.Immediately ? 'passcodeLockImmediate' : 'passcodeLockOnQuit')}
+                  </button>
                 )
               })}
             </div>

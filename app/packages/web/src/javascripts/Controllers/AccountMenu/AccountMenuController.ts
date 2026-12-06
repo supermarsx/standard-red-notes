@@ -23,7 +23,6 @@ export class AccountMenuController extends AbstractViewController implements Int
   server: string | undefined = undefined
   notesAndTags: (SNNote | SNTag)[] = []
   isEncryptionEnabled = false
-  encryptionStatusString = ''
   isBackupEncrypted = false
   showSignIn = false
   deletingAccount = false
@@ -71,7 +70,6 @@ export class AccountMenuController extends AbstractViewController implements Int
       server: observable,
       notesAndTags: observable,
       isEncryptionEnabled: observable,
-      encryptionStatusString: observable,
       isBackupEncrypted: observable,
       showSignIn: observable,
       deletingAccount: observable,
@@ -83,7 +81,6 @@ export class AccountMenuController extends AbstractViewController implements Int
       toggleShow: action,
       setSigningOut: action,
       setIsEncryptionEnabled: action,
-      setEncryptionStatusString: action,
       setIsBackupEncrypted: action,
       setOtherSessionsSignOut: action,
       setCurrentPane: action,
@@ -140,10 +137,6 @@ export class AccountMenuController extends AbstractViewController implements Int
 
   setIsEncryptionEnabled = (isEncryptionEnabled: boolean): void => {
     this.isEncryptionEnabled = isEncryptionEnabled
-  }
-
-  setEncryptionStatusString = (encryptionStatusString: string): void => {
-    this.encryptionStatusString = encryptionStatusString
   }
 
   setIsBackupEncrypted = (isBackupEncrypted: boolean): void => {
