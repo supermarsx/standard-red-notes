@@ -2688,6 +2688,20 @@ describe('AdminDiagnosticsTab — Checks', () => {
       expect(text).not.toContain('2 had nothing to test here')
       expect(item?.textContent).not.toContain('another tab')
     }
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      const item = activePanel().querySelector('[data-diagnostics-probe="negotiation"]')
+      expect(item?.textContent).toContain('por HTTP: HTTP_FALLBACK capability-unavailable')
+      expect(item?.textContent).toContain('O servidor respondeu que não anuncia a sincronização por WebSocket.')
+
+      await openSubtab('WebSocket')
+      const row = sectionRow('Socket ativo deste separador')
+      expect(row[1]).toBe('por HTTP: HTTP_FALLBACK capability-unavailable')
+      expect(row.join(' ')).toContain('O WebSocket está indisponível neste separador (HTTP_FALLBACK).')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('reports a fallback with no reason, and no transport at all, as degraded too', async () => {

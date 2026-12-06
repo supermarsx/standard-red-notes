@@ -1,4 +1,20 @@
 const adminDiagnosticsUi = {
+  adminDiagLiveSocketAbsent: 'transporte em tempo real indisponível · sincronização por HTTP',
+  adminDiagLiveSocketAbsentDetail:
+    'Este cliente sincroniza por HTTP porque o transporte em tempo real está indisponível.',
+  adminDiagLiveSocketReadyOne: 'READY · 1 operação negociada',
+  adminDiagLiveSocketReadyCount: 'READY · operações negociadas: {{operationCount}}',
+  adminDiagLiveSocketReadyDetail: 'O WebSocket deste separador está ativo e negociou: {{operations}}.',
+  adminDiagLiveSocketReadyEmpty: 'O WebSocket deste separador está ativo e não negociou operações.',
+  adminDiagLiveSocketRetry: 'por HTTP · a tentar restabelecer a ligação, sem sucesso até agora',
+  adminDiagLiveSocketRetryDetail:
+    'Este separador está entre tentativas de ligação ({{state}}) e ainda não se ligou desde o início do registo. A sincronização continua por HTTP. O registo indica o que terminou cada tentativa.',
+  adminDiagLiveSocketDial: 'a estabelecer ligação: {{state}}',
+  adminDiagLiveSocketDialDetail:
+    'Está em curso uma tentativa de ligação ({{state}}). Esta indicação atualiza-se automaticamente quando o estado da ligação muda.',
+  adminDiagLiveSocketHttp: 'por HTTP: {{status}}',
+  adminDiagLiveSocketHttpDetail:
+    'O WebSocket está indisponível neste separador ({{state}}). A aplicação continua a sincronizar por HTTP.',
   'adminDiagSyncFallback-http-only': 'Este cliente está configurado para usar apenas HTTP.',
   'adminDiagSyncFallback-unsupported-browser':
     'O navegador não disponibiliza um worker ou um WebSocket que o transporte possa usar.',

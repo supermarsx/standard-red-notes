@@ -10,6 +10,7 @@ import {
   VERDICT_SEVERITY,
   VERDICTS,
   type DiagnosticFinding,
+  type DiagnosticRow,
   type RowReading,
   type SafeValue,
   type SectionId,
@@ -21,6 +22,19 @@ export type DiagnosticUiKey = keyof typeof englishDiagnosticsUi
 type DiagnosticUiValues = Record<string, string>
 export type DiagnosticUiCopy = (key: DiagnosticUiKey, values?: DiagnosticUiValues) => string
 export type DiagnosticUiMessage = { key: DiagnosticUiKey; values?: DiagnosticUiValues }
+
+export function diagnosticRowValue(row: DiagnosticRow, copy: DiagnosticUiCopy): string {
+  const message = row.ui?.value
+  return message ? copy(message.key, message.values) : diagnosticReadingValue(row.value, copy)
+}
+
+export function diagnosticCheckDetail(
+  detail: string,
+  messages: readonly DiagnosticUiMessage[] | undefined,
+  copy: DiagnosticUiCopy,
+): string {
+  return messages ? messages.map(({ key, values }) => copy(key, values)).join(' ') : detail
+}
 
 export function diagnosticFindingTitle(finding: DiagnosticFinding, copy: DiagnosticUiCopy): string {
   return finding.ui ? copy(finding.ui.title, finding.ui.titleValues) : finding.title

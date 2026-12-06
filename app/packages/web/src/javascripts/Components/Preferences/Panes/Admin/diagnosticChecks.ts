@@ -7,7 +7,7 @@ import {
   type FileTransferStage,
 } from './diagnosticFileTransfer'
 import type { Remedy, RemedyEffort } from './diagnosticRemedies'
-import type { DiagnosticUiKey } from './diagnosticsUiCopy'
+import type { DiagnosticUiKey, DiagnosticUiMessage } from './diagnosticsUiCopy'
 import {
   diagnosticFinding,
   diagnosticRow,
@@ -285,6 +285,8 @@ export type CheckOutcome = {
    * where the reader already knows their own hosts, and never copied anywhere.
    */
   readonly detail: string
+  readonly detailUi?: readonly DiagnosticUiMessage[]
+  readonly resultUi?: DiagnosticUiMessage
   readonly unavailableReasonKey?: DiagnosticUiKey
   /**
    * The check ran out of time: its request was accepted and never answered.
@@ -388,7 +390,8 @@ export function checkRow(reading: CheckReading): DiagnosticRow {
     verdict: CHECK_STATE_VERDICT[outcome.state],
     evidence: EVIDENCE_DIRECT,
     note: `${outcome.detail} What this check does: ${definition.does}`,
-    check: { id: definition.id, detail: outcome.detail },
+    ui: outcome.resultUi ? { value: outcome.resultUi } : undefined,
+    check: { id: definition.id, detail: outcome.detail, detailUi: outcome.detailUi },
   })
 }
 

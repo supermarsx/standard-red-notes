@@ -7,8 +7,9 @@ import { getAssistantAccountScope } from '@/Assistant/personaSettings'
 import { FunctionComponent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useDiagnosticCheckCopy } from './diagnosticCheckCopy'
 import {
+  diagnosticCheckDetail,
   diagnosticFindingTitle,
-  diagnosticReadingValue,
+  diagnosticRowValue,
   diagnosticVerdictCensus,
   diagnosticVerdictKeys,
   diagnosticSectionTitle,
@@ -2505,9 +2506,11 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
                       </Button>
                     )}
                   </div>
-                  <div className="mt-1 font-mono text-sm">{diagnosticReadingValue(row.value, ui)}</div>
+                  <div className="mt-1 font-mono text-sm">{diagnosticRowValue(row, ui)}</div>
                   {reading.outcome !== undefined && (
-                    <div className="text-passive-0 mt-1 text-sm">{reading.outcome.detail}</div>
+                    <div className="text-passive-0 mt-1 text-sm">
+                      {diagnosticCheckDetail(reading.outcome.detail, reading.outcome.detailUi, ui)}
+                    </div>
                   )}
                   <div className="text-passive-0 mt-1 text-sm">
                     {ui('adminDiagUiWhatItDoes', { detail: checkCopy.description(definition.id) })}

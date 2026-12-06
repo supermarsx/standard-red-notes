@@ -1044,7 +1044,11 @@ export type DiagnosticRow = {
     readonly note?: DiagnosticUiKey
     readonly noteSuffix?: DiagnosticUiKey
   }
-  readonly check?: { readonly id: import('./diagnosticChecks').CheckId; readonly detail?: string }
+  readonly check?: {
+    readonly id: import('./diagnosticChecks').CheckId
+    readonly detail?: string
+    readonly detailUi?: readonly DiagnosticUiMessage[]
+  }
   readonly __diagnosticRow: 'built-by-diagnosticRow'
 }
 

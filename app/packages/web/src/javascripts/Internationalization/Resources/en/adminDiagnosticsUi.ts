@@ -1,4 +1,19 @@
 const adminDiagnosticsUi = {
+  adminDiagLiveSocketAbsent: 'no realtime transport in this client; syncing over HTTP',
+  adminDiagLiveSocketAbsentDetail:
+    'No realtime transport is installed in this client, so everything it sends goes over HTTP. Live updates are unavailable.',
+  adminDiagLiveSocketReadyOne: 'READY, 1 operation negotiated',
+  adminDiagLiveSocketReadyCount: 'READY, {{operationCount}} operations negotiated',
+  adminDiagLiveSocketReadyDetail: 'This tab’s socket is up and negotiated: {{operations}}.',
+  adminDiagLiveSocketReadyEmpty: 'This tab’s socket is up and negotiated no operations.',
+  adminDiagLiveSocketRetry: 'on HTTP: reconnecting, and has not connected once',
+  adminDiagLiveSocketRetryDetail:
+    'This tab is between connection attempts ({{state}}) and has yet to connect since the ledger began. Sync continues over HTTP. The ledger records what ended each attempt.',
+  adminDiagLiveSocketDial: 'dialling: {{state}}',
+  adminDiagLiveSocketDialDetail:
+    'A connection attempt is in progress ({{state}}). This reading updates automatically when the connection status changes.',
+  adminDiagLiveSocketHttp: 'on HTTP: {{status}}',
+  adminDiagLiveSocketHttpDetail: 'WebSocket is unavailable for this tab ({{state}}). The app keeps working over HTTP.',
   'adminDiagSyncFallback-http-only': 'This client is configured never to use the socket.',
   'adminDiagSyncFallback-unsupported-browser': 'This browser has no worker or WebSocket support the transport can use.',
   'adminDiagSyncFallback-capability-unavailable':

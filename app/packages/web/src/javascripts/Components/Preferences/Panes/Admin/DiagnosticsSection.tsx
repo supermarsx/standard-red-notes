@@ -6,9 +6,10 @@ import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import { useDiagnosticCheckCopy } from './diagnosticCheckCopy'
 import { FindingCard, StatusChip } from './diagnosticsPresentation'
 import {
+  diagnosticCheckDetail,
   diagnosticFindingTitle,
   diagnosticReadingKeys,
-  diagnosticReadingValue,
+  diagnosticRowValue,
   diagnosticSectionTitle,
   diagnosticVerdictCensus,
   diagnosticVerdictKeys,
@@ -235,9 +236,7 @@ const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => 
                     : checkCopy.title(row.check.id)}
                 </td>
                 <td role="cell" className="font-mono break-words">
-                  {row.ui?.value
-                    ? copy(row.ui.value.key, row.ui.value.values)
-                    : diagnosticReadingValue(row.value, copy)}
+                  {diagnosticRowValue(row, copy)}
                 </td>
                 <td role="cell" className="whitespace-nowrap">
                   <StatusChip verdict={row.verdict} label={copy(diagnosticVerdictKeys[row.verdict])} />
@@ -253,7 +252,10 @@ const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => 
                       : row.note
                     : row.check.detail === undefined
                       ? checkCopy.description(row.check.id)
-                      : checkCopy.completedNote(row.check.detail, checkCopy.description(row.check.id))}
+                      : checkCopy.completedNote(
+                          diagnosticCheckDetail(row.check.detail, row.check.detailUi, copy),
+                          checkCopy.description(row.check.id),
+                        )}
                   {row.ui?.noteSuffix && ` ${copy(row.ui.noteSuffix)}`}
                 </td>
               </tr>

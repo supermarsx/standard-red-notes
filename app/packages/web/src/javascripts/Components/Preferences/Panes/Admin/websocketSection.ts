@@ -3348,8 +3348,10 @@ export function describeLiveSocketCheck(
     return {
       state: 'degraded',
       result: safeConstant('no realtime transport in this client; syncing over HTTP'),
+      resultUi: { key: 'adminDiagLiveSocketAbsent' },
       detail:
         'No realtime transport is installed in this client, so everything it sends goes over HTTP. Nothing is failing; live updates are what is missing.',
+      detailUi: [{ key: 'adminDiagLiveSocketAbsentDetail' }],
     }
   }
 
@@ -3357,6 +3359,7 @@ export function describeLiveSocketCheck(
 
   if (state === 'READY') {
     const count = transport.operations.length
+    const operations = transport.operations.join(', ')
 
     return {
       state: 'pass',
@@ -3365,7 +3368,16 @@ export function describeLiveSocketCheck(
         safeCount(count),
         safeConstant(count === 1 ? 'operation negotiated' : 'operations negotiated'),
       ),
-      detail: `This tab’s socket is up and negotiated: ${transport.operations.join(', ') || 'nothing'}.`,
+      resultUi:
+        count === 1
+          ? { key: 'adminDiagLiveSocketReadyOne' }
+          : { key: 'adminDiagLiveSocketReadyCount', values: { operationCount: String(count) } },
+      detail: `This tab’s socket is up and negotiated: ${operations || 'nothing'}.`,
+      detailUi: [
+        operations
+          ? { key: 'adminDiagLiveSocketReadyDetail', values: { operations } }
+          : { key: 'adminDiagLiveSocketReadyEmpty' },
+      ],
     }
   }
 
@@ -3374,6 +3386,7 @@ export function describeLiveSocketCheck(
       state: 'not-applicable',
       result: safeNotAvailableHere('another tab holds the socket lane'),
       detail: englishDiagnosticText('adminDiagBrowserWitnessDeferred'),
+      detailUi: [{ key: 'adminDiagBrowserWitnessDeferred' }],
       unavailableReasonKey: 'adminDiagBrowserWitnessDeferred',
     }
   }
@@ -3392,14 +3405,18 @@ export function describeLiveSocketCheck(
       return {
         state: 'degraded',
         result: safeConstant('on HTTP: reconnecting, and has not connected once'),
+        resultUi: { key: 'adminDiagLiveSocketRetry' },
         detail: `This tab is between connection attempts (${state}) and has not arrived on the socket once since the ledger began. The app keeps working over HTTP; what is lost is the realtime lane. The ledger below names what ends each attempt.`,
+        detailUi: [{ key: 'adminDiagLiveSocketRetryDetail', values: { state } }],
       }
     }
 
     return {
       state: 'unknown',
       result: safeTokens(safeConstant('dialling:'), safeEnum(state, SOCKET_TRANSPORT_STATES)),
+      resultUi: { key: 'adminDiagLiveSocketDial', values: { state } },
       detail: `A connection attempt is in progress (${state}), so whether this tab gets a socket is not settled yet. This row updates by itself.`,
+      detailUi: [{ key: 'adminDiagLiveSocketDialDetail', values: { state } }],
     }
   }
 
@@ -3413,9 +3430,17 @@ export function describeLiveSocketCheck(
             safeEnum(state, SOCKET_TRANSPORT_STATES),
             safeEnum(reason, SOCKET_FALLBACK_REASONS),
           ),
+    resultUi: {
+      key: 'adminDiagLiveSocketHttp',
+      values: { status: reason === undefined ? state : `${state} ${reason}` },
+    },
     detail: `This tab is not on the socket (${state}${
       reason === undefined ? '' : `, ${reason}: ${SYNC_FALLBACK_REASON_EXPLANATIONS[reason]}`
     }). The app keeps working over HTTP; what is lost is the realtime lane.`,
+    detailUi: [
+      { key: 'adminDiagLiveSocketHttpDetail', values: { state } },
+      ...(reason === undefined ? [] : [{ key: diagnosticFallbackReasonKey(reason) }]),
+    ],
   }
 }
 
