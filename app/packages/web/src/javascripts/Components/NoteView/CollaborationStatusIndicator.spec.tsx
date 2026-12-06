@@ -20,7 +20,7 @@
  */
 import { act, createElement, ReactNode, useEffect, useState } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import i18n, { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 /**
  * Like the real Popover, this keeps its content mounted for an exit animation
@@ -827,7 +827,17 @@ describe('the popup', () => {
       expect(nameOf('peer-2')).toBe('grace@example.com')
       expect(statusOf('peer-2')).toBe('Nesta nota')
       expect(roleOf('peer-2')).toBe('Pode editar')
+      expect(label()).toContain('Colaboração encriptada ativa. 1 colaborador nesta nota: grace@example.com.')
       expect(mockApplication.vaultUsers.getSharedVaultUsersFromServer).toHaveBeenCalledTimes(requestCount)
+      await act(async () => {
+        CollaborationStatusRegistry.setStatus(ROOM, {
+          kind: 'unavailable',
+          recovery: 'terminal',
+          reason: 'Sign in to use live collaboration.',
+        })
+      })
+      expect(popup()).toBe(dialog)
+      expect(label()).toContain('Colaboração encriptada indisponível. Inicie sessão para usar a colaboração em direto.')
     } finally {
       await act(async () => {
         await changeLanguage('en-US')
@@ -1142,7 +1152,11 @@ describe('drawn from finished data', () => {
           { 'data-open': 'true' },
           createElement(CollaboratorsPopover, {
             id: 'popup',
-            session: describeSession({ status: { kind: 'active' }, hasBeenActive: true }, 'quiet'),
+            session: describeSession(
+              { status: { kind: 'active' }, hasBeenActive: true },
+              'quiet',
+              i18n.getFixedT('en-US', 'sharing'),
+            ),
             attendance: '',
             collaborators,
             collapsed: false,

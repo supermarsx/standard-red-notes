@@ -19,6 +19,7 @@ import {
   describeAttendance,
   describeSession,
   FirstPreparationPhase,
+  localizeCollaborationReason,
   normalizeCollaboratorsCollapsed,
   PRESENCE_CLOCK_TICK_MS,
   presenceNeedsClock,
@@ -426,55 +427,54 @@ const CollaborationStatusIndicator: FunctionComponent<Props> = ({ note }) => {
     return assistantIndicator
   }
 
-  let session = describeSession(state, firstPreparationPhase)
+  let session = describeSession(state, firstPreparationPhase, t)
   if (isTransientRecovery) {
     const phase = recoveryPhase?.room === noteUuid ? recoveryPhase.phase : 'quiet'
-    const reason = state?.status.kind === 'unavailable' ? state.status.reason : undefined
+    const reason =
+      state?.status.kind === 'unavailable' ? localizeCollaborationReason(state.status.reason, t) : undefined
+    const heading = t(
+      phase === 'paused'
+        ? 'collabSessionPaused'
+        : phase === 'retrying'
+          ? 'collabSessionRetrying'
+          : 'collabSessionRestoring',
+    )
     session = {
       tone: phase === 'paused' ? 'warning' : phase === 'retrying' ? 'busy' : 'quiet',
       icon: phase === 'paused' ? 'cloud-off' : 'user',
       animateIcon: false,
-      summary:
-        phase === 'paused'
-          ? 'Live collaboration paused.'
-          : phase === 'retrying'
-            ? 'Reconnecting collaboration.'
-            : 'Restoring collaboration.',
-      heading:
-        phase === 'paused'
-          ? 'Live collaboration paused'
-          : phase === 'retrying'
-            ? 'Reconnecting collaboration'
-            : 'Restoring collaboration',
+      summary: t('collabSessionSentence', { heading }),
+      heading,
       detail:
         phase === 'paused'
-          ? `${reason ?? 'The encrypted room has not recovered yet.'} Editing resumes when a socket saver is ready. Check your connection if this continues.`
-          : 'The encrypted room is recovering. Editing resumes when a socket saver is ready; pending changes remain on this device.',
+          ? t('collabSessionRecoveryPausedDetail', { reason: reason ?? t('collabSessionRecoveryReason') })
+          : t('collabSessionRecoveringDetail'),
     }
   } else if (state?.status.kind === 'preparing' && state.status.readonly === true && !state.status.awaitingPeerState) {
     session = {
       ...session,
       summary:
         firstPreparationPhase === 'stood-down'
-          ? 'Live collaboration paused.'
-          : 'Preparing encrypted collaboration. Editing starts when a socket saver is ready.',
-      detail:
-        'Editing is read-only until the encrypted room and its socket saver are ready. Check your connection if preparation does not finish.',
+          ? t('collabSessionSentence', { heading: t('collabSessionPaused') })
+          : t('collabSessionReadonlySummary'),
+      detail: t('collabSessionReadonlyDetail'),
     }
   } else if (
     state?.status.kind === 'unavailable' &&
     (state.status.recovery === 'terminal' || state.status.retriesExhausted === true)
   ) {
+    const reason = localizeCollaborationReason(state.status.reason, t)
     session = {
       tone: 'warning',
       icon: 'cloud-off',
       animateIcon: false,
-      summary: `Encrypted collaboration unavailable. ${state.status.reason}`,
-      heading: 'Encrypted collaboration unavailable',
-      detail: state.status.reason,
+      summary: t('collabSessionWithReason', { heading: t('collabSessionUnavailable'), reason }),
+      heading: t('collabSessionUnavailable'),
+      detail: reason,
     }
   }
-  const attendance = describeAttendance(collaborators, state?.status.kind === 'active')
+  const locale = i18n.resolvedLanguage ?? i18n.language
+  const attendance = describeAttendance(collaborators, state?.status.kind === 'active', t, locale)
   const label = attendance ? `${session.summary} ${attendance}` : session.summary
   const showAvatars = isDesktopScreen && !collapsed && present.length > 0
   const showCount = !showAvatars && present.length > 0
@@ -505,7 +505,7 @@ const CollaborationStatusIndicator: FunctionComponent<Props> = ({ note }) => {
             {session.animateIcon ? <Spinner className="h-3 w-3" /> : <Icon type={session.icon} size="small" />}
             {showCount && (
               <span className="text-[0.65rem] leading-none font-bold" data-collaborator-count>
-                {present.length.toLocaleString(i18n.resolvedLanguage ?? i18n.language)}
+                {present.length.toLocaleString(locale)}
               </span>
             )}
           </span>

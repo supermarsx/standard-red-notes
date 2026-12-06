@@ -36,6 +36,7 @@ import vaultModal from './pt-PT/vaultModal'
 import vaultInviteUi from './pt-PT/vaultInviteUi'
 import vaultCardUi from './pt-PT/vaultCardUi'
 import collabRoster from './pt-PT/collabRoster'
+import collabSession from './pt-PT/collabSession'
 import collaboration from './pt-PT/collaboration'
 import sharingOverview from './pt-PT/sharingOverview'
 import noteComments from './pt-PT/noteComments'
@@ -2055,6 +2056,7 @@ const ptPT: LocaleResource = {
     ...vaultInviteUi,
     ...vaultCardUi,
     ...collabRoster,
+    ...collabSession,
     ...collaboration,
     ...sharingOverview,
     ...noteComments,

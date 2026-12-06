@@ -22,6 +22,13 @@ import type { TFunction } from 'i18next'
 import { CollaborationRoomState } from '../SuperEditor/Collaboration/CollaborationStatusRegistry'
 import { PresentPeer } from '../SuperEditor/Collaboration/PresenceRegistry'
 import { collaboratorColor, collaboratorInitials } from '../SuperEditor/Collaboration/collaboratorColor'
+import {
+  SUPER_COLLABORATION_CONDITIONAL_REASON,
+  SUPER_COLLABORATION_CRYPTO_UNAVAILABLE_REASON,
+  SUPER_COLLABORATION_SIGN_IN_REASON,
+  SUPER_COLLABORATION_TRANSPORT_REASON,
+  SUPER_COLLABORATION_VAULT_KEY_REASON,
+} from '../SuperEditor/Collaboration/CollaborationAvailability'
 
 /** How many avatars the title bar shows before the rest fold into "+N". */
 export const MAX_BAR_AVATARS = 3
@@ -466,6 +473,19 @@ export type SessionPresentation = {
 /** Where a first, never-yet-live preparation is in its life. See the indicator. */
 export type FirstPreparationPhase = 'quiet' | 'visible' | 'stood-down'
 
+const availabilityReasonKeys = new Map<string, string>([
+  [SUPER_COLLABORATION_CONDITIONAL_REASON, 'collabSessionReasonAccess'],
+  [SUPER_COLLABORATION_CRYPTO_UNAVAILABLE_REASON, 'collabSessionReasonCrypto'],
+  [SUPER_COLLABORATION_SIGN_IN_REASON, 'collabSessionReasonSignIn'],
+  [SUPER_COLLABORATION_TRANSPORT_REASON, 'collabSessionReasonTransport'],
+  [SUPER_COLLABORATION_VAULT_KEY_REASON, 'collabSessionReasonKey'],
+])
+
+export function localizeCollaborationReason(reason: string, t: TFunction<'sharing'>): string {
+  const key = availabilityReasonKeys.get(reason)
+  return key ? t(key) : reason
+}
+
 /**
  * Whether the session has something to say BY ITSELF — the rule that keeps the
  * title bar silent on a note nobody shares:
@@ -499,15 +519,16 @@ export function sessionSpeaksForItself(
 export function describeSession(
   state: CollaborationRoomState | undefined,
   phase: FirstPreparationPhase,
+  t: TFunction<'sharing'>,
 ): SessionPresentation {
   if (!state) {
     return {
       tone: 'quiet',
       icon: 'user',
       animateIcon: false,
-      summary: 'Live collaboration is not running for this note.',
-      heading: 'Live collaboration is not running',
-      detail: 'This note is not being edited live. Changes to it are still saved and synced as usual.',
+      summary: t('collabSessionOfflineSummary'),
+      heading: t('collabSessionOffline'),
+      detail: t('collabSessionOfflineDetail'),
     }
   }
 
@@ -516,9 +537,9 @@ export function describeSession(
       tone: 'live',
       icon: 'user',
       animateIcon: false,
-      summary: 'Encrypted collaboration active.',
-      heading: 'Encrypted collaboration active',
-      detail: 'End-to-end encrypted live editing is on.',
+      summary: t('collabSessionSentence', { heading: t('collabSessionActive') }),
+      heading: t('collabSessionActive'),
+      detail: t('collabSessionActiveDetail'),
     }
   }
 
@@ -528,9 +549,9 @@ export function describeSession(
         tone: 'warning',
         icon: 'sync',
         animateIcon: true,
-        summary: 'Reconnecting encrypted collaboration. Your edits are still being saved.',
-        heading: 'Reconnecting encrypted collaboration',
-        detail: 'Live editing dropped and is reconnecting. Your edits are still saved as usual meanwhile.',
+        summary: t('collabSessionReconnectSummary'),
+        heading: t('collabSessionReconnect'),
+        detail: t('collabSessionReconnectDetail'),
       }
     }
     if (state.status.awaitingPeerState) {
@@ -538,11 +559,9 @@ export function describeSession(
         tone: 'warning',
         icon: 'sync',
         animateIcon: true,
-        summary: "Waiting for a collaborator's copy of this note. Editing resumes when it arrives.",
-        heading: 'Waiting for a collaborator',
-        detail:
-          "This note is being edited live elsewhere and a collaborator's copy has not arrived yet. " +
-          'The editor is read-only until it does; if no one answers, this device takes over shortly.',
+        summary: t('collabSessionWaitSummary'),
+        heading: t('collabSessionWait'),
+        detail: t('collabSessionWaitDetail'),
       }
     }
     if (phase === 'stood-down') {
@@ -550,44 +569,40 @@ export function describeSession(
         tone: 'quiet',
         icon: 'cloud-off',
         animateIcon: false,
-        summary: 'Live collaboration paused.',
-        heading: 'Live collaboration paused',
-        detail:
-          'The encrypted room has not finished setting up, so live editing is paused. ' +
-          'Your edits are still saved as usual.',
+        summary: t('collabSessionSentence', { heading: t('collabSessionPaused') }),
+        heading: t('collabSessionPaused'),
+        detail: t('collabSessionPreparationPaused'),
       }
     }
     return {
       tone: phase === 'visible' ? 'busy' : 'quiet',
       icon: phase === 'visible' ? 'sync' : 'user',
       animateIcon: phase === 'visible',
-      summary: 'Preparing encrypted collaboration. You can keep editing.',
-      heading: 'Preparing encrypted collaboration',
-      detail: 'Setting up the end-to-end encrypted room. You can keep editing while this finishes.',
+      summary: t('collabSessionPrepareSummary'),
+      heading: t('collabSessionPrepare'),
+      detail: t('collabSessionPrepareDetail'),
     }
   }
 
+  const reason = localizeCollaborationReason(state.status.reason, t)
   if (!state.hasBeenActive && !state.status.retriesExhausted) {
     return {
       tone: 'quiet',
       icon: 'cloud-off',
       animateIcon: false,
-      summary: `Live collaboration paused. ${state.status.reason}`,
-      heading: 'Live collaboration paused',
-      detail: state.status.reason,
+      summary: t('collabSessionWithReason', { heading: t('collabSessionPaused'), reason }),
+      heading: t('collabSessionPaused'),
+      detail: reason,
     }
   }
 
-  const standDown = state.status.retriesExhausted
-    ? ' Automatic retries have paused; they resume when you return to this tab or edit the note.'
-    : ''
   return {
     tone: 'warning',
     icon: 'cloud-off',
     animateIcon: false,
-    summary: `Encrypted collaboration unavailable. ${state.status.reason}`,
-    heading: 'Encrypted collaboration unavailable',
-    detail: `${state.status.reason}${standDown}`,
+    summary: t('collabSessionWithReason', { heading: t('collabSessionUnavailable'), reason }),
+    heading: t('collabSessionUnavailable'),
+    detail: state.status.retriesExhausted ? t('collabSessionRetriesPaused', { reason }) : reason,
   }
 }
 
@@ -597,38 +612,48 @@ const MAX_NAMES_IN_LABEL = 3
  * Who is here, as one sentence. It always carries the count, because it becomes
  * part of the trigger's accessible name and the trigger shows only initials.
  */
-export function describeAttendance(collaborators: Collaborator[], roomIsLive: boolean): string {
+export function describeAttendance(
+  collaborators: Collaborator[],
+  roomIsLive: boolean,
+  t: TFunction<'sharing'>,
+  locale: string,
+): string {
   const others = collaborators.filter((collaborator) => !collaborator.isSelf)
   const present = others.filter((collaborator) => collaborator.isPresent)
   const here = present.filter((collaborator) => collaborator.presence !== 'reconnecting')
   const reconnecting = present.filter((collaborator) => collaborator.presence === 'reconnecting')
 
-  const counted = (people: Collaborator[], what: string): string => {
+  const counted = (
+    people: Collaborator[],
+    key: 'collabSessionAttending' | 'collabSessionAttendingReconnect' | 'collabSessionAttendingReconnectAlso',
+  ): string => {
     const named = people.slice(0, MAX_NAMES_IN_LABEL).map((collaborator) => collaborator.name)
     const more = people.length - named.length
-    const names = more > 0 ? `${named.join(', ')} and ${more} more` : named.join(', ')
-    return `${people.length} ${what}: ${names}.`
+    const listed = new Intl.ListFormat(locale, { style: 'short', type: 'unit' }).format(named)
+    const names = more > 0 ? t('collabSessionAttendanceMore', { names: listed, more }) : listed
+    return t(key, { count: people.length, names })
   }
 
   if (present.length > 0) {
     const sentences: string[] = []
     if (here.length > 0) {
-      sentences.push(counted(here, `${here.length === 1 ? 'collaborator' : 'collaborators'} here now`))
+      sentences.push(counted(here, 'collabSessionAttending'))
     }
     if (reconnecting.length > 0) {
       // After "N here now" the noun is understood; standing alone, the sentence has to carry it.
-      const who = here.length > 0 ? '' : reconnecting.length === 1 ? 'collaborator ' : 'collaborators '
-      sentences.push(counted(reconnecting, `${who}reconnecting`))
+      sentences.push(
+        counted(
+          reconnecting,
+          here.length > 0 ? 'collabSessionAttendingReconnectAlso' : 'collabSessionAttendingReconnect',
+        ),
+      )
     }
     return sentences.join(' ')
   }
 
-  const access =
-    others.length === 0
-      ? ''
-      : `${others.length} other ${others.length === 1 ? 'person has' : 'people have'} access to this note.`
+  const access = others.length > 0 ? t('collabSessionAttendanceAccess', { count: others.length }) : ''
   if (roomIsLive) {
-    return `No one else is in this note right now.${access ? ` ${access}` : ''}`
+    return [t('collabSessionAttendanceNobody'), access].filter(Boolean).join(' ')
   }
   return access
 }

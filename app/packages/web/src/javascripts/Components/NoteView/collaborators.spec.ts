@@ -10,8 +10,8 @@ import {
   buildCollaborators,
   connectedDeviceLabel,
   COLLABORATORS_COLLAPSED_PREF_KEY,
-  describeAttendance,
-  describeSession,
+  describeAttendance as describeLocalizedAttendance,
+  describeSession as describeLocalizedSession,
   FirstPreparationPhase,
   IDLE_AFTER_MS,
   normalizeCollaboratorsCollapsed,
@@ -27,10 +27,15 @@ import {
   UNKNOWN_MEMBER_NAME,
   unknownMemberExplanation,
   unknownPresenceReason,
+  type Collaborator,
 } from './collaborators'
 
 const NOW = 1_800_000_000_000
 const t = i18n.getFixedT('en-US', 'sharing')
+const describeAttendance = (collaborators: Collaborator[], live: boolean) =>
+  describeLocalizedAttendance(collaborators, live, t, 'en-US')
+const describeSession = (state: CollaborationRoomState | undefined, phase: FirstPreparationPhase) =>
+  describeLocalizedSession(state, phase, t)
 
 beforeAll(async () => {
   initializeI18n()

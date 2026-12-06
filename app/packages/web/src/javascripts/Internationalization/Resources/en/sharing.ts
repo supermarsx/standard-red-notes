@@ -12,6 +12,7 @@ import sharedViewPlaceholders from './sharedViewPlaceholders'
 import vaultInviteUi from './vaultInviteUi'
 import vaultCardUi from './vaultCardUi'
 import collabRoster from './collabRoster'
+import collabSession from './collabSession'
 
 const sharing = {
   ...vaultModal,
@@ -23,6 +24,7 @@ const sharing = {
   ...vaultInviteUi,
   ...vaultCardUi,
   ...collabRoster,
+  ...collabSession,
   vaultSelectionMenu: 'Vault selection menu',
   noteVaultPickerTitle: 'Choose note vault',
   noteVaultPickerAdd: 'Add to vault',
