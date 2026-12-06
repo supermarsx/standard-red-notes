@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { useApplication } from '@/Components/ApplicationProvider'
 import Button from '@/Components/Button/Button'
@@ -6,65 +7,54 @@ import { Title, Text } from '../../PreferencesComponents/Content'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 
-const reasonText = {
-  conflict:
-    'A note matches rules for different vaults. Its vault was kept unchanged. Remove or align the conflicting rules.',
-  locked: 'Unlock the source and destination vaults, then retry.',
-  permission: 'A source or destination vault is read-only for your account.',
-  'linked-items':
-    'Related topics, notes or files are outside the target vault. Move those related items explicitly, then retry.',
-  saving: 'Waiting for a safe, authoritative note saver. The note will be retried automatically.',
-  unavailable: 'The selected vault is unavailable. Update or remove the rule.',
-  'move-failed': 'An assignment could not finish. Check sync and vault access, then retry.',
-}
+type RuleAction = 'retry' | 'remove'
 
 export default observer(function AutoVaultRulesPanel() {
   const application = useApplication()
   const service = application.autoVaultRulesService
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const retry = async () => {
-    setBusy(true)
+  const { t, i18n } = useTranslation('notes')
+  const [pending, setPending] = useState<RuleAction>()
+  const [failed, setFailed] = useState<RuleAction>()
+  const run = async (action: RuleAction, operation: () => Promise<void>) => {
+    if (pending) {
+      return
+    }
+    setPending(action)
+    setFailed(undefined)
     try {
-      await service.applyRules()
-      setError('')
+      await operation()
     } catch {
-      setError('Could not apply rules. Try again.')
+      setFailed(action)
     } finally {
-      setBusy(false)
+      setPending(undefined)
     }
   }
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Automatic vault assignments</Title>
-        <Text>
-          Choose a vault in a topic or folder’s options to assign its existing and future notes. Conflicting
-          destinations keep notes in their current vault until you resolve the rules.
-        </Text>
-        {service.rules.length === 0 && <p className="mt-2">No automatic vault rules.</p>}
+        <Title>{t('autoVaultRulesTitle')}</Title>
+        <Text>{t('autoVaultRulesDescription')}</Text>
+        {service.rules.length === 0 && <p className="mt-2">{t('autoVaultRulesEmpty')}</p>}
         <ul className="divide-border mt-2 divide-y">
           {service.rules.map((rule) => {
             const source = application.items.findItem(rule.sourceUuid) as { title?: string } | undefined
             const vault = application.vaults.getVaults().find((candidate) => candidate.uuid === rule.vaultUuid)
+            const vaultName = vault?.name || t('autoVaultRulesUnavailableVault')
             return (
               <li key={`${rule.kind}:${rule.sourceUuid}`} className="py-2">
                 <p>
-                  {source?.title || `Unavailable ${rule.kind === 'tag' ? 'topic' : 'folder'}`} →{' '}
-                  {vault?.name || 'Unavailable vault'}
-                  {vault?.isSharedVaultListing() && ' (shared)'}
+                  <bdi>
+                    {source?.title ||
+                      t(rule.kind === 'tag' ? 'autoVaultRulesUnavailableTopic' : 'autoVaultRulesUnavailableFolder')}
+                  </bdi>{' '}
+                  {i18n.dir() === 'rtl' ? '←' : '→'}{' '}
+                  <bdi>{vault?.isSharedVaultListing() ? t('sharedVaultOption', { name: vaultName }) : vaultName}</bdi>
                 </p>
                 <Button
                   small
-                  label="Remove rule"
-                  disabled={busy}
-                  onClick={() => {
-                    setBusy(true)
-                    void service
-                      .setRule(rule.kind, rule.sourceUuid)
-                      .catch(() => setError('Could not remove rule.'))
-                      .finally(() => setBusy(false))
-                  }}
+                  label={t('removeVaultRule')}
+                  disabled={Boolean(pending)}
+                  onClick={() => void run('remove', () => service.setRule(rule.kind, rule.sourceUuid))}
                 />
               </li>
             )
@@ -72,18 +62,25 @@ export default observer(function AutoVaultRulesPanel() {
         </ul>
         {service.problems.length > 0 && (
           <div role="status" className="mt-3">
-            <p>{service.problems.length} assignments need attention:</p>
+            <p>{t('autoVaultRulesProblems', { count: service.problems.length })}</p>
             <ul>
               {[...new Set(service.problems.map((problem) => problem.reason))].map((reason) => (
-                <li key={reason}>{reasonText[reason]}</li>
+                <li key={reason}>{t(`autoVaultRulesProblem_${reason}`)}</li>
               ))}
             </ul>
           </div>
         )}
-        {error && <p role="alert">{error}</p>}
+        {failed && (
+          <p role="alert">{t(failed === 'retry' ? 'autoVaultRulesRetryFailed' : 'autoVaultRulesRemoveFailed')}</p>
+        )}
         <div className="mt-3 flex gap-3">
-          <Button label="Retry assignments" disabled={busy || !service.rules.length} onClick={() => void retry()} />
-          <Button label="Review sync" onClick={() => application.openPreferences('sync')} />
+          <Button
+            label={t(pending === 'retry' ? 'autoVaultRulesRetrying' : 'autoVaultRulesRetry')}
+            aria-busy={pending === 'retry'}
+            disabled={Boolean(pending) || !service.rules.length}
+            onClick={() => void run('retry', () => service.applyRules())}
+          />
+          <Button label={t('autoVaultRulesReviewSync')} onClick={() => application.openPreferences('sync')} />
         </div>
       </PreferencesSegment>
     </PreferencesGroup>

@@ -19,6 +19,7 @@ import appUpdateNotice from './pt-PT/appUpdateNotice'
 import templatesView from './pt-PT/templatesView'
 import notesAndFolders from './pt-PT/notesAndFolders'
 import trashActions from './pt-PT/trashActions'
+import autoVaultRules from './pt-PT/autoVaultRules'
 import autoOrganizeUi from './pt-PT/autoOrganizeUi'
 import bulkOrganizer from './pt-PT/bulkOrganizer'
 import audioRecorder from './pt-PT/audioRecorder'
@@ -1632,6 +1633,7 @@ const ptPT: LocaleResource = {
     ...templatesView,
     ...notesAndFolders,
     ...trashActions,
+    ...autoVaultRules,
     ...autoOrganizeUi,
     ...bulkOrganizer,
     ...noteTypeGroups,

@@ -19,17 +19,17 @@ export default observer(function AutoVaultRuleControl({
   const [selected, setSelected] = useState(current)
   useEffect(() => setSelected(current), [source.uuid, current])
   const [saving, setSaving] = useState(false)
-  const [saveFailed, setSaveFailed] = useState(false)
+  const [failed, setFailed] = useState<'save' | 'remove'>()
   const vaults = application.vaults.getVaults()
   const target = vaults.find((vault) => vault.uuid === selected)
   const preview = selected ? service.previewRule(kind, source.uuid, selected) : undefined
   const save = async () => {
     setSaving(true)
-    setSaveFailed(false)
+    setFailed(undefined)
     try {
       await service.setRule(kind, source.uuid, selected || undefined)
     } catch {
-      setSaveFailed(true)
+      setFailed(selected ? 'save' : 'remove')
     } finally {
       setSaving(false)
     }
@@ -65,13 +65,14 @@ export default observer(function AutoVaultRuleControl({
       {target?.isSharedVaultListing() && <p className="text-warning mt-2 text-xs">{t('sharedVaultWarning')}</p>}
       <Button
         className="mt-2"
-        label={selected ? t('saveVaultRule') : t('removeVaultRule')}
+        label={saving ? t('autoVaultRulesSaving') : t(selected ? 'saveVaultRule' : 'removeVaultRule')}
+        aria-busy={saving}
         disabled={saving || selected === current}
         onClick={() => void save()}
       />
-      {saveFailed && (
+      {failed && (
         <p role="alert" className="text-danger mt-2">
-          {t('vaultRuleSaveFailed')}
+          {t(failed === 'remove' ? 'autoVaultRulesRemoveFailed' : 'vaultRuleSaveFailed')}
         </p>
       )}
       <button className="text-info mt-2 block" onClick={() => application.openPreferences('vaults')}>
