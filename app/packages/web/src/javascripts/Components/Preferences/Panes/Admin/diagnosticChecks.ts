@@ -1381,6 +1381,13 @@ export function describeControlPlaneRead(input: {
       detail: cannotLook
         ? `The admin endpoint answered ${input.status}, so this session cannot read it. That is why this pane is empty, and it says nothing about whether the deployment is working.`
         : `The admin endpoint answered ${input.status}.`,
+      resultUi: { key: 'adminDiagProbeHttpResponse', values: { status: String(input.status) } },
+      detailUi: [
+        {
+          key: cannotLook ? 'adminDiagProbeControlUnreadable' : 'adminDiagProbeControlError',
+          values: { status: String(input.status) },
+        },
+      ],
     }
   }
   if (input.carriedBy === 'socket') {
@@ -1408,6 +1415,16 @@ export function describeControlPlaneRead(input: {
         timed === undefined
           ? 'Succeeded, and the socket’s API_RPC lane carried it — measured on this read, not inferred.'
           : `Succeeded, and the socket’s API_RPC lane carried it — measured on this read, not inferred. The read took ${timed} ms end to end, through whatever sits between this browser and the gateway.`,
+      resultUi:
+        timed === undefined
+          ? { key: 'adminDiagProbeControlSocket' }
+          : { key: 'adminDiagProbeControlSocketTimed', values: { milliseconds: String(timed) } },
+      detailUi: [
+        { key: 'adminDiagProbeControlSocketDetail' },
+        ...(timed === undefined
+          ? []
+          : [{ key: 'adminDiagProbeControlRoundTrip' as const, values: { milliseconds: String(timed) } }]),
+      ],
     }
   }
 
@@ -1417,11 +1434,15 @@ export function describeControlPlaneRead(input: {
         result: safeConstant('answered over HTTP, although this socket negotiated API_RPC'),
         detail:
           'The read succeeded, over HTTP: the socket’s control-plane lane was offered it first and did not carry it. That is the stranded-lane case — every admin and settings read is quietly taking the slower path. The ledger in this section counts the refusals and says which kind.',
+        resultUi: { key: 'adminDiagProbeControlFallback' },
+        detailUi: [{ key: 'adminDiagProbeControlFallbackDetail' }],
       }
     : {
         state: 'pass',
         result: safeConstant('answered over HTTP'),
         detail: 'Succeeded, over HTTP. This tab’s socket did not negotiate API_RPC, so HTTP is the lane for it.',
+        resultUi: { key: 'adminDiagProbeControlHttp' },
+        detailUi: [{ key: 'adminDiagProbeControlHttpDetail' }],
       }
 }
 
@@ -1618,6 +1639,8 @@ export function describeCheckTimeout(deadlineMs: number): Omit<CheckOutcome, 'id
     state: 'fail',
     result: safeTokens(safeConstant('no answer within'), safeCount(seconds), safeConstant('s')),
     detail: `The check sent its request and nothing came back in ${seconds} seconds. That is not a refusal: something accepted the request and never answered it, which is what a server waiting on a dependency it cannot reach looks like.`,
+    resultUi: { key: 'adminDiagProbeDeadline', values: { seconds: String(seconds) } },
+    detailUi: [{ key: 'adminDiagProbeDeadlineDetail' }],
     timedOut: true,
   }
 }
@@ -1629,6 +1652,8 @@ export function describeSyncTimeout(deadlineMs: number): Omit<CheckOutcome, 'id'
     state: 'fail',
     result: safeTokens(safeConstant('application sync check unfinished after'), safeCount(seconds), safeConstant('s')),
     detail: `The application sync check did not finish within ${seconds} seconds. It may be waiting in the app queue, recovering earlier work, waiting for a server response, or observing transport completion. Network dispatch or acceptance was not established.`,
+    resultUi: { key: 'adminDiagProbeSyncDeadline', values: { seconds: String(seconds) } },
+    detailUi: [{ key: 'adminDiagProbeSyncDeadlineDetail' }],
     timedOut: true,
   }
 }

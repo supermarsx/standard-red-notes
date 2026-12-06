@@ -125,6 +125,24 @@ const adminDiagnosticsUi = {
   adminDiagProbeTicketDisabledDetail:
     'O transporte de sincronização não arrancou. Consulte as condições de arranque nesta secção.',
   adminDiagProbeTicketHttp: 'O pedido de bilhete foi recusado com HTTP {{status}}.',
+  adminDiagProbeControlUnreadable:
+    'O ponto de acesso de administração devolveu HTTP {{status}}. Esta sessão não tem acesso, pelo que a disponibilidade é desconhecida.',
+  adminDiagProbeControlError: 'O ponto de acesso de administração devolveu HTTP {{status}}.',
+  adminDiagProbeControlSocket: 'resposta pelo canal de controlo do WebSocket',
+  adminDiagProbeControlSocketTimed: 'resposta pelo canal de controlo do WebSocket · {{milliseconds}} ms',
+  adminDiagProbeControlSocketDetail: 'A leitura foi concluída pelo canal API_RPC do WebSocket.',
+  adminDiagProbeControlRoundTrip: 'A ida e volta entre este navegador e o gateway demorou {{milliseconds}} ms.',
+  adminDiagProbeControlFallback: 'resposta por HTTP após negociação de API_RPC',
+  adminDiagProbeControlFallbackDetail:
+    'A leitura recorreu a HTTP. O registo nesta secção indica por que motivo os pedidos saem do canal API_RPC.',
+  adminDiagProbeControlHttp: 'resposta por HTTP',
+  adminDiagProbeControlHttpDetail:
+    'A leitura foi concluída por HTTP. Este separador não dispõe de um canal API_RPC negociado.',
+  adminDiagProbeDeadline: 'sem resposta em {{seconds}} s',
+  adminDiagProbeDeadlineDetail: 'O tempo de espera por uma resposta terminou.',
+  adminDiagProbeSyncDeadline: 'verificação de sincronização por concluir após {{seconds}} s',
+  adminDiagProbeSyncDeadlineDetail:
+    'A sincronização pode estar em fila, a recuperar operações anteriores ou a aguardar o transporte. O envio pela rede e a aceitação continuam por confirmar.',
   adminDiagSyncObservationNeverProbed:
     'Consulte as condições de arranque do WebSocket para saber se o gateway não foi associado. Atualize o diagnóstico após o gateway arrancar para ver o resultado de prontidão registado.',
   adminDiagSyncObservationProbeFailed:

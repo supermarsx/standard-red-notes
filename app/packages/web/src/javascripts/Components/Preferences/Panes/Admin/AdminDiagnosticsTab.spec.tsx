@@ -3350,6 +3350,16 @@ describe('AdminDiagnosticsTab — failure and secrecy', () => {
     expect(sectionRow('Revision history read')[1]).toBe('answered')
     // The check that writes has not been asked to, and says so.
     expect(sectionRowStatus('File transfer round trip')).toBe('untested')
+
+    await openSubtab('Checks')
+    try {
+      await act(() => changeLanguage('ru'))
+      const read = activePanel().querySelector('[data-diagnostics-probe="control-plane"]')
+      expect(read?.textContent).toMatch(/ответ по каналу управления WebSocket · \d+ мс/)
+      expect(read?.textContent).toMatch(/Обмен между браузером и шлюзом занял \d+ мс/)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   /**
@@ -3690,7 +3700,10 @@ describe('AdminDiagnosticsTab — an unreadable diagnostics endpoint', () => {
 
     for (const status of [401, 403, 404]) {
       expect({ status, check: await statusOfCheck(status) }).toEqual({ status, check: 'undetermined' })
-      expect(activePanel().textContent).toContain('says nothing about whether the deployment is working')
+      expect(activePanel().textContent).toContain(`The admin endpoint returned HTTP ${status}.`)
+      expect(activePanel().textContent).toContain(
+        'This session cannot read the endpoint, so its availability is unknown.',
+      )
     }
     for (const status of [500, 502]) {
       expect({ status, check: await statusOfCheck(status) }).toEqual({ status, check: 'broken' })
@@ -4384,5 +4397,15 @@ describe('Diagnostics sync operation accuracy', () => {
     expect(report).toContain('Locate where application sync is waiting')
     expect(report).not.toContain('SERVER_NOT_ANSWERING')
     expect(report).not.toContain('The server is accepting requests and not answering them')
+
+    await openSubtab('Checks')
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      const sync = activePanel().querySelector('[data-diagnostics-probe="sync"]')
+      expect(sync?.textContent).toContain('verificação de sincronização por concluir após 45 s')
+      expect(sync?.textContent).toContain('O envio pela rede e a aceitação continuam por confirmar.')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 })

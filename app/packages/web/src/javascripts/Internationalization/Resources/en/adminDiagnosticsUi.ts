@@ -123,6 +123,23 @@ const adminDiagnosticsUi = {
   adminDiagProbeTicketDisabled: 'Ticket refused (SYNC_DISABLED)',
   adminDiagProbeTicketDisabledDetail: 'The sync transport did not start. Check the startup conditions in this section.',
   adminDiagProbeTicketHttp: 'The ticket request was refused with HTTP {{status}}.',
+  adminDiagProbeControlUnreadable:
+    'The admin endpoint returned HTTP {{status}}. This session cannot read the endpoint, so its availability is unknown.',
+  adminDiagProbeControlError: 'The admin endpoint returned HTTP {{status}}.',
+  adminDiagProbeControlSocket: 'answered over the socket’s control-plane lane',
+  adminDiagProbeControlSocketTimed: 'answered over the socket’s control-plane lane · {{milliseconds}} ms',
+  adminDiagProbeControlSocketDetail: 'The read succeeded over the WebSocket’s API_RPC channel.',
+  adminDiagProbeControlRoundTrip: 'The round trip between this browser and the gateway took {{milliseconds}} ms.',
+  adminDiagProbeControlFallback: 'answered over HTTP, although this socket negotiated API_RPC',
+  adminDiagProbeControlFallbackDetail:
+    'The read fell back to HTTP. The ledger in this section shows why requests leave the API_RPC channel.',
+  adminDiagProbeControlHttp: 'answered over HTTP',
+  adminDiagProbeControlHttpDetail: 'The read succeeded over HTTP. This tab has no negotiated API_RPC channel.',
+  adminDiagProbeDeadline: 'no answer within {{seconds}} s',
+  adminDiagProbeDeadlineDetail: 'The check timed out while waiting for a response.',
+  adminDiagProbeSyncDeadline: 'application sync check unfinished after {{seconds}} s',
+  adminDiagProbeSyncDeadlineDetail:
+    'Sync may still be queued, recovering earlier work, or waiting for transport. Network dispatch or acceptance was not established.',
   adminDiagSyncObservationNeverProbed:
     'Check the WebSocket startup conditions for a gateway that did not attach. Refresh diagnostics after the gateway starts to read the recorded readiness result.',
   adminDiagSyncObservationProbeFailed:
