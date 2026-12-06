@@ -34,4 +34,32 @@ describe('account safety alerts', () => {
     )
     expect(alert).toHaveBeenLastCalledWith('Ваш сеанс был отозван, и все локальные данные удалены с этого устройства.')
   })
+
+  it('localizes protection progress, upgrade outcomes, and storage recovery', async () => {
+    initializeI18n()
+    await changeLanguage('pt-PT')
+    const service = new LocalizedWebAlertService()
+    const dismiss = jest.fn()
+    const blockingDialog = jest.spyOn(service, 'blockingDialog').mockReturnValue(dismiss)
+    const alert = jest.spyOn(service, 'alert').mockResolvedValue(undefined)
+
+    expect(service.showProtectionProgress('upgradeLocalEncryption')).toBe(dismiss)
+    expect(blockingDialog).toHaveBeenLastCalledWith(
+      'Mantenha a aplicação aberta até o processo terminar.',
+      'A atualizar a encriptação local…',
+    )
+    await service.notifyEncryptionUpgradeOutcome('failed')
+    expect(alert).toHaveBeenLastCalledWith('Não foi possível atualizar a encriptação. Tente novamente.')
+
+    await changeLanguage('ru')
+    service.showProtectionProgress('addPasscode')
+    expect(blockingDialog).toHaveBeenLastCalledWith(
+      'Не закрывайте приложение до завершения операции.',
+      'Установка кода доступа…',
+    )
+    await service.notifyEncryptionUpgradeOutcome('accountUpgraded')
+    expect(alert).toHaveBeenLastCalledWith(expect.stringContaining('На других устройствах'))
+    await service.notifyStorageDecryptionFailed()
+    expect(alert).toHaveBeenLastCalledWith(expect.stringContaining('help@standardnotes.com'), 'Ошибка хранилища')
+  })
 })

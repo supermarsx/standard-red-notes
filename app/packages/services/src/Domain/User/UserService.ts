@@ -585,9 +585,8 @@ export class UserService
     if (!response) {
       return { canceled: true }
     }
-    const dismissBlockingDialog = await this.alerts.blockingDialog(
-      Messages.DO_NOT_CLOSE_APPLICATION,
-      Messages.UPGRADING_ENCRYPTION,
+    const dismissBlockingDialog = await this.alerts.showProtectionProgress(
+      hasAccount ? 'upgradeAccountEncryption' : 'upgradeLocalEncryption',
     )
     try {
       let passcode: string | undefined
@@ -632,10 +631,7 @@ export class UserService
       return false
     }
 
-    const dismissBlockingDialog = await this.alerts.blockingDialog(
-      Messages.DO_NOT_CLOSE_APPLICATION,
-      Messages.SETTING_PASSCODE,
-    )
+    const dismissBlockingDialog = await this.alerts.showProtectionProgress('addPasscode')
     try {
       await this.setPasscodeWithoutWarning(passcode, KeyParamsOrigination.PasscodeCreate)
       return true
@@ -649,10 +645,7 @@ export class UserService
       return false
     }
 
-    const dismissBlockingDialog = await this.alerts.blockingDialog(
-      Messages.DO_NOT_CLOSE_APPLICATION,
-      Messages.REMOVING_PASSCODE,
-    )
+    const dismissBlockingDialog = await this.alerts.showProtectionProgress('removePasscode')
     try {
       await this.removePasscodeWithoutWarning()
       return true
@@ -675,11 +668,8 @@ export class UserService
       return false
     }
 
-    const dismissBlockingDialog = await this.alerts.blockingDialog(
-      Messages.DO_NOT_CLOSE_APPLICATION,
-      origination === KeyParamsOrigination.ProtocolUpgrade
-        ? Messages.ProtocolUpgradeStrings.UpgradingPasscode
-        : Messages.CHANGING_PASSCODE,
+    const dismissBlockingDialog = await this.alerts.showProtectionProgress(
+      origination === KeyParamsOrigination.ProtocolUpgrade ? 'upgradeLocalEncryption' : 'changePasscode',
     )
     try {
       await this.removePasscodeWithoutWarning()

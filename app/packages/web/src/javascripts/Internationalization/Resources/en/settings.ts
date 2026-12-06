@@ -180,6 +180,19 @@ const settings = {
   workspaceRemovalUnsynced:
     'Unsynced items: {{count, number}}. If you sign out, these changes will be lost forever. Are you sure you want to sign out?',
   sessionRevokedNotice: 'Your session has been revoked and all local data has been removed from this device.',
+  storageDecryptionFailedTitle: 'Storage error',
+  storageDecryptionFailedDetail:
+    'The app could not decrypt local storage. Restart the app and try again. If the problem persists and you have an account, you can reinstall the app and sign in again. Otherwise, contact {{email}} for support.',
+  protectionKeepAppOpen: 'Keep the app open until this process finishes.',
+  protectionAddingPasscode: 'Setting passcode…',
+  protectionChangingPasscode: 'Changing passcode…',
+  protectionRemovingPasscode: 'Removing passcode…',
+  protectionUpgradingAccount: 'Upgrading account encryption…',
+  protectionUpgradingLocal: 'Upgrading local encryption…',
+  protectionAccountUpgraded:
+    'Your encryption has been upgraded. Other devices where you’re signed in may ask for your credentials again.',
+  protectionLocalUpgraded: 'Your encryption has been upgraded.',
+  protectionUpgradeFailed: 'Could not upgrade encryption. Try again.',
   workspaceRemovalConfirmation:
     'This removes the workspace and its data from this device. Data already synced to your account stays there.',
   workspaceRemovalOtherSessions:

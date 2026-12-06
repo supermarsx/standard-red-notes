@@ -383,6 +383,19 @@ const ptPT: LocaleResource = {
     workspaceRemovalUnsynced:
       'Itens por sincronizar: {{count, number}}. Se terminar a sessão, estas alterações serão perdidas para sempre. Quer terminar a sessão?',
     sessionRevokedNotice: 'A sua sessão foi revogada e todos os dados locais foram removidos deste dispositivo.',
+    storageDecryptionFailedTitle: 'Erro de armazenamento',
+    storageDecryptionFailedDetail:
+      'Não foi possível desencriptar o armazenamento local. Reinicie a aplicação e tente novamente. Se o problema persistir e tiver uma conta, pode reinstalar a aplicação e voltar a iniciar sessão. Caso contrário, contacte {{email}} para obter ajuda.',
+    protectionKeepAppOpen: 'Mantenha a aplicação aberta até o processo terminar.',
+    protectionAddingPasscode: 'A definir o código de acesso…',
+    protectionChangingPasscode: 'A alterar o código de acesso…',
+    protectionRemovingPasscode: 'A remover o código de acesso…',
+    protectionUpgradingAccount: 'A atualizar a encriptação da conta…',
+    protectionUpgradingLocal: 'A atualizar a encriptação local…',
+    protectionAccountUpgraded:
+      'A encriptação foi atualizada. Os outros dispositivos onde tem sessão iniciada poderão voltar a pedir as suas credenciais.',
+    protectionLocalUpgraded: 'A encriptação foi atualizada.',
+    protectionUpgradeFailed: 'Não foi possível atualizar a encriptação. Tente novamente.',
     workspaceRemovalConfirmation:
       'Esta ação remove o espaço de trabalho e os respetivos dados deste dispositivo. Os dados já sincronizados permanecem na sua conta.',
     workspaceRemovalOtherSessions:

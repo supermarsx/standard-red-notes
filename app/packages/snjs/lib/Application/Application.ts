@@ -55,11 +55,9 @@ import {
   ItemsEncryptionService,
   EncryptionServiceEvent,
   Challenge,
-  ErrorAlertStrings,
   SessionsClientInterface,
   ProtectionsClientInterface,
   UserService,
-  ProtocolUpgradeStrings,
   CredentialsChangeFunctionResponse,
   AccountEvent,
   PayloadManagerInterface,
@@ -433,7 +431,7 @@ export class SNApplication implements ApplicationInterface, AppGroupManagedAppli
       try {
         await this.storage.decryptStorage()
       } catch {
-        void this.alerts.alert(ErrorAlertStrings.StorageDecryptErrorBody, ErrorAlertStrings.StorageDecryptErrorTitle)
+        void this.alerts.notifyStorageDecryptionFailed()
       }
     }
 
@@ -634,13 +632,9 @@ export class SNApplication implements ApplicationInterface, AppGroupManagedAppli
   }> {
     const result = await this.user.performProtocolUpgrade()
     if (result.success) {
-      if (this.hasAccount()) {
-        void this.alerts.alert(ProtocolUpgradeStrings.SuccessAccount)
-      } else {
-        void this.alerts.alert(ProtocolUpgradeStrings.SuccessPasscodeOnly)
-      }
+      void this.alerts.notifyEncryptionUpgradeOutcome(this.hasAccount() ? 'accountUpgraded' : 'localUpgraded')
     } else if (result.error) {
-      void this.alerts.alert(ProtocolUpgradeStrings.Fail)
+      void this.alerts.notifyEncryptionUpgradeOutcome('failed')
     }
     return result
   }
