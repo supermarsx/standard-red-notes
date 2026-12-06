@@ -48,6 +48,7 @@ import ToolbarPlugin from './ToolbarPlugin'
 import { ChecklistTotalsPlugin } from '../../Checklist/ChecklistTotalsPlugin'
 import { $calculateChecklistTotals } from '../../Checklist/checklistTotals'
 import ApplicationProvider from '@/Components/ApplicationProvider'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import AndroidBackHandlerProvider from '@/NativeMobileWeb/useAndroidBackHandler'
 
 jest.mock('@/Components/Comments/CommentsPanel', () => ({
@@ -137,7 +138,12 @@ const fakeApp = {
 let container: HTMLElement
 let root: Root
 
-beforeEach(() => {
+beforeAll(() => {
+  initializeI18n()
+})
+
+beforeEach(async () => {
+  await changeLanguage('en-US')
   Element.prototype.animate = (() => ({
     finished: Promise.resolve(),
     cancel: () => undefined,
@@ -202,6 +208,11 @@ describe('checklist bulk-completion toolbar group renders', () => {
     expect(group).not.toBeNull()
     const buttons = group!.querySelectorAll('button')
     expect(buttons).toHaveLength(7)
+    expect(
+      Array.from(buttons)
+        .slice(0, 3)
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['Mark all items completed', 'Mark selected items completed', 'Mark selected items not completed'])
     expect(group!.querySelector('[role="separator"]')).not.toBeNull()
   })
 
@@ -369,7 +380,7 @@ it('places TOC insertion, navigation and formatting together in Review beside co
     'Navigate headings',
     'Format',
   ])
-  expect(container.querySelector('[aria-label="Comment tools"]')).not.toBeNull()
+  expect(container.querySelector('[role="group"][aria-label="Comments"]')).not.toBeNull()
   await act(async () => group.querySelector<HTMLButtonElement>('button')!.click())
   editor.getEditorState().read(() =>
     expect(
@@ -385,12 +396,12 @@ it('shows concise visible labels beside list icons in the Insert Lists group', a
   await mount(false)
   await clickTab('Insert')
   const groups = [...container.querySelectorAll<HTMLElement>('[role="group"]')]
-  const lists = groups.find((group) => group.getAttribute('aria-label') === 'blockCategoryLists')!
+  const lists = groups.find((group) => group.getAttribute('aria-label') === 'Lists')!
   expect(lists).toBeDefined()
   const labels = [...lists.querySelectorAll('button span')].map((label) => label.textContent?.trim())
   expect(labels.some((label) => /bulleted/i.test(label ?? ''))).toBe(true)
   expect(labels.some((label) => /numbered/i.test(label ?? ''))).toBe(true)
-  expect(labels.some((label) => /checklist/i.test(label ?? ''))).toBe(true)
+  expect(labels).toContain('Check List')
   for (const button of lists.querySelectorAll('button')) {
     expect(button.querySelector('svg')).not.toBeNull()
   }
@@ -405,8 +416,8 @@ it('gives images a dedicated large Insert control without duplicating URL insert
   expect(['true', 'menu']).toContain(button.getAttribute('aria-haspopup'))
   expect(button.className).toContain('md:h-(--super-ribbon-command-height)')
   expect(container.querySelectorAll('[aria-label="Insert image"]')).toHaveLength(1)
-  const media = container.querySelector('[role="group"][aria-label="blockCategoryMedia"]')!
-  expect(media.textContent).not.toContain('blockImageFromUrl')
+  const media = container.querySelector('[role="group"][aria-label="Media"]')!
+  expect(media.textContent).not.toContain('Image from URL')
 })
 
 it('uses ribbon groups for per-item settings and Review, with no duplicate task or comment list', async () => {
@@ -433,9 +444,20 @@ it('uses ribbon groups for per-item settings and Review, with no duplicate task 
   expect(tasks.closest('[role="toolbar"]')).not.toBeNull()
   expect(tasks.querySelectorAll('[role="combobox"]')).toHaveLength(2)
   expect(tasks.querySelectorAll('[aria-label="Selected checklist item"]')).toHaveLength(1)
-  await act(async () => tasks.querySelector<HTMLButtonElement>('[aria-label="Item comments"]')!.click())
+  const before = editor.getEditorState().toJSON()
+  await act(async () => {
+    await changeLanguage('pt-PT')
+  })
+  expect(findTab('Lista de verificação')?.getAttribute('aria-selected')).toBe('true')
+  expect(tasks.getAttribute('aria-label')).toBe('Tarefas da lista de verificação')
+  expect(editor.getEditorState().toJSON()).toEqual(before)
+  await act(async () => tasks.querySelector<HTMLButtonElement>('[aria-label="Comentários do item"]')!.click())
+  expect(findTab('Rever')?.getAttribute('aria-selected')).toBe('true')
+  await act(async () => {
+    await changeLanguage('en-US')
+  })
   expect(findTab('Review')?.getAttribute('aria-selected')).toBe('true')
-  const review = container.querySelector<HTMLElement>('[aria-label="Comment tools"]')!
+  const review = container.querySelector<HTMLElement>('[role="group"][aria-label="Comments"]')!
   expect(review.classList.contains('super-toolbar-group')).toBe(true)
   expect(review.closest('[role="toolbar"]')).not.toBeNull()
   expect(review.querySelectorAll('button')).toHaveLength(5)
@@ -444,13 +466,13 @@ it('uses ribbon groups for per-item settings and Review, with no duplicate task 
   expect(sharing.querySelectorAll('button')).toHaveLength(2)
   expect(container.querySelector('[aria-label="Comment draft"]')).toBeNull()
   await clickTab('Home')
-  expect(container.querySelector('[aria-label="Comment tools"]')).toBeNull()
+  expect(container.querySelector('[role="group"][aria-label="Comments"]')).toBeNull()
   await clickTab('Review')
   await act(async () => editor.setEditable(false))
   expect(findTab('Review')).toBeDefined()
   expect(findTab('Checklist')).toBeUndefined()
   expect(findTab('Home')).toBeDefined()
-  expect(container.querySelector('[aria-label="Comment tools"]')).toBeNull()
+  expect(container.querySelector('[role="group"][aria-label="Comments"]')).toBeNull()
   expect(container.querySelector('#super-mobile-toolbar')?.classList.contains('hidden')).toBe(false)
   await act(async () => editor.setEditable(true))
   expect(findTab('Review')?.getAttribute('aria-selected')).toBe('true')

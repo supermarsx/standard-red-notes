@@ -14,6 +14,7 @@ const enGB: typeof en = {
   },
   editor: {
     ...en.editor,
+    checklistPanelOrganization: 'Checklist organisation',
     assistantRuntimeStepsHelp:
       'Maximum number of model turns before the agent stops and summarises. Default: {{defaultSteps, number}}. Maximum: {{maxSteps, number}}.',
     tableFilterUnknownOperator:

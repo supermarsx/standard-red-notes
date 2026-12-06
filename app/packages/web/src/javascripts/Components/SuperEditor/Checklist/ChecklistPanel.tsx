@@ -3,6 +3,7 @@ import Dropdown from '@/Components/Dropdown/Dropdown'
 import ToolbarButton from '../Plugins/ToolbarPlugin/ToolbarButton'
 import Icon from '@/Components/Icon/Icon'
 import { ReactElement, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { $getNodeByKey, $getSelection, $isRangeSelection, $isElementNode, LexicalNode } from 'lexical'
 import { $isListItemNode } from '@lexical/list'
@@ -64,6 +65,7 @@ export function ChecklistPanel({
   onOpenReview: () => void
   flushChanges?: () => void
 }): ReactElement {
+  const { t, i18n } = useTranslation(['editor', 'account', 'notes'])
   const [editor] = useLexicalComposerContext()
   const application = useApplicationOrNull()
   const { propagateSubtasks } = useEditorBehavior(application)
@@ -100,7 +102,7 @@ export function ChecklistPanel({
         setRow({
           key: node.getKey(),
           todoId: $getChecklistTodoId(node),
-          text: text || 'Untitled task',
+          text,
           checked: $getChecklistCheckedForUser(node, selfUuid),
           ticks: $getChecklistPersonalTicks(node),
           perPerson: $isChecklistPerPerson(node),
@@ -186,49 +188,52 @@ export function ChecklistPanel({
   }
   const tickName = (userId: string) => {
     if (userId === selfUuid) {
-      return 'You'
+      return t('account:you')
     }
     return application?.contacts.findContact(userId)?.name || userId
   }
+  const task = row?.text || t('checklistPanelUntitled')
+  const tickedBy = row?.ticks.length
+    ? new Intl.ListFormat(i18n.language, { style: 'long', type: 'conjunction' }).format(row.ticks.map(tickName))
+    : ''
+  const completionLabel = t('checklistPanelCompleteTask', { task })
+  const pinLabel = t(row?.pinned ? 'checklistUnpinItem' : 'checklistPinItem')
+  const itemCommentsLabel = t('checklistItemComments')
   const dropdownStyle = { button: '!min-w-0 !px-2 !py-1 !text-xs', wrapper: 'min-w-0 max-w-52' }
   return (
     <>
       <section
         hidden={activeSection !== 'checklist'}
-        aria-label="Checklist tasks"
+        aria-label={t('checklistPanelTasks')}
         className="super-toolbar-group bg-contrast flex flex-shrink-0 flex-col rounded-lg px-1 py-0.5 text-sm"
       >
         {row ? (
-          <div className="super-ribbon-commands" role="group" aria-label="Selected checklist item">
+          <div className="super-ribbon-commands" role="group" aria-label={t('checklistPanelSelectedTask')}>
             <div className="text-passive-1 flex max-w-48 flex-col text-xs">
-              <span className="truncate" title={row.text}>
-                {row.text}
+              <span className="truncate" title={task}>
+                <bdi>{task}</bdi>
               </span>
               {row.perPerson && (
-                <span
-                  className="truncate"
-                  title={row.ticks.map(tickName).join(', ')}
-                  aria-label={`Ticks for ${row.text}`}
-                >
-                  {row.ticks.length ? `Ticked by ${row.ticks.map(tickName).join(', ')}` : 'No one has ticked this yet'}
+                <span className="truncate" title={tickedBy} aria-label={t('checklistPanelTicksFor', { task })}>
+                  {tickedBy ? t('checklistPanelTickedBy', { people: tickedBy }) : t('checklistPanelNoTicks')}
                 </span>
               )}
             </div>
             <div className="flex items-center gap-0.5">
               <ToolbarButton
-                name={`Complete ${row.text}`}
-                aria-label={`Complete ${row.text}`}
+                name={<span>{completionLabel}</span>}
+                aria-label={completionLabel}
                 active={row.checked}
                 disabled={!editable || (row.perPerson && !selfUuid)}
                 onSelect={() => change(row.key, { checked: !row.checked })}
                 aria-pressed={row.checked}
               >
                 <Icon type="list-check" size="small" />
-                <span className="ms-1.5 text-xs">Completed</span>
+                <span className="ms-1.5 text-xs">{t('scheduleCompleted')}</span>
               </ToolbarButton>
               <ToolbarButton
-                name={row.pinned ? 'Unpin item' : 'Pin item'}
-                aria-label={row.pinned ? 'Unpin item' : 'Pin item'}
+                name={pinLabel}
+                aria-label={pinLabel}
                 iconName="pin-filled"
                 active={row.pinned}
                 aria-pressed={row.pinned}
@@ -236,8 +241,8 @@ export function ChecklistPanel({
                 onSelect={() => change(row.key, { pinned: !row.pinned })}
               />
               <ToolbarButton
-                name="Item comments"
-                aria-label="Item comments"
+                name={itemCommentsLabel}
+                aria-label={itemCommentsLabel}
                 iconName="comment"
                 disabled={!row.todoId && !editable}
                 onSelect={() => showComments(row)}
@@ -247,13 +252,13 @@ export function ChecklistPanel({
               {row.recurring && (
                 <Dropdown
                   portal
-                  label={`Subtasks on recurrence for ${row.text}`}
+                  label={t('checklistPanelSubtasksFor', { task })}
                   value={propagateSubtasks && row.carriesSubtasks ? 'carry' : 'off'}
                   disabled={!editable || !propagateSubtasks}
                   onChange={(value) => change(row.key, { carriesSubtasks: value === 'carry' })}
                   items={[
-                    { value: 'carry', label: 'Carry subtasks' },
-                    { value: 'off', label: 'Leave subtasks unchanged' },
+                    { value: 'carry', label: t('checklistPanelCarrySubtasks') },
+                    { value: 'off', label: t('checklistPanelLeaveSubtasks') },
                   ]}
                   classNameOverride={dropdownStyle}
                   popoverPlacement="bottom-start"
@@ -261,27 +266,27 @@ export function ChecklistPanel({
               )}
               <Dropdown
                 portal
-                label={`Completion mode for ${row.text}`}
+                label={t('checklistPanelCompletionModeFor', { task })}
                 value={row.perPerson ? 'personal' : 'shared'}
                 disabled={!editable}
                 onChange={(value) => change(row.key, { perPerson: value === 'personal' })}
                 items={[
-                  { value: 'shared', label: 'Single tick' },
-                  { value: 'personal', label: 'Per person (multi-tick)' },
+                  { value: 'shared', label: t('checklistPanelSharedMode') },
+                  { value: 'personal', label: t('checklistPanelPersonalMode') },
                 ]}
                 classNameOverride={dropdownStyle}
                 popoverPlacement="bottom-start"
               />
               <Dropdown
                 portal
-                label={`Priority for ${row.text}`}
+                label={t('checklistPanelPriorityFor', { task })}
                 value={row.priority}
                 disabled={!editable}
                 onChange={(value) => change(row.key, { priority: value as ChecklistPriority })}
                 items={[
-                  { value: 'high', label: '⚑ High' },
-                  { value: 'normal', label: 'Normal' },
-                  { value: 'low', label: '⚑ Low' },
+                  { value: 'high', label: `⚑ ${t('checklistPanelPriorityHigh')}` },
+                  { value: 'normal', label: t('checklistPanelPriorityNormal') },
+                  { value: 'low', label: `⚑ ${t('checklistPanelPriorityLow')}` },
                 ]}
                 classNameOverride={dropdownStyle}
                 popoverPlacement="bottom-start"
@@ -289,25 +294,25 @@ export function ChecklistPanel({
             </div>
           </div>
         ) : (
-          <p className="text-passive-1 text-xs">Place the cursor in a checklist item to change its settings.</p>
+          <p className="text-passive-1 text-xs">{t('checklistPanelSelectTask')}</p>
         )}
         <span
           aria-hidden
           className="text-passive-1 mt-px hidden truncate text-center text-[10px] leading-none font-medium tracking-wide uppercase select-none md:block"
         >
-          Item settings
+          {t('checklistPanelItemSettings')}
         </span>
       </section>
       <section
         hidden={activeSection !== 'checklist'}
-        aria-label="Checklist organization"
+        aria-label={t('checklistPanelOrganization')}
         className="super-toolbar-group bg-contrast flex flex-shrink-0 flex-col rounded-lg px-1 py-0.5 text-sm"
       >
         <div className="flex flex-1 items-center justify-center">
           <ChecklistOrganizeMenu flushChanges={flushChanges} />
         </div>
         <span aria-hidden className="text-passive-1 hidden text-center text-[10px] font-medium uppercase md:block">
-          Organize
+          {t('notes:organize')}
         </span>
       </section>
     </>

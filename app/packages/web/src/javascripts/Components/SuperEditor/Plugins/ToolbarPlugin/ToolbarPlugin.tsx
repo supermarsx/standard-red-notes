@@ -2885,6 +2885,7 @@ const ToolbarPlugin = ({
     // touches no checklist row; the tooltip then tells the user what to do.
     [ToolbarButtonId.CompleteAllChecklistItems]: (
       <ToolbarButton
+        aria-label={t('completeAllChecklistItems')}
         name={
           <>
             <div className="mb-1 font-semibold">{t('completeAllChecklistItems')}</div>
@@ -2900,6 +2901,7 @@ const ToolbarPlugin = ({
     ),
     [ToolbarButtonId.CompleteSelectedChecklistItems]: (
       <ToolbarButton
+        aria-label={t('completeSelectedChecklistItems')}
         name={hasChecklistSelection ? t('completeSelectedChecklistItems') : t('noChecklistItemsSelected')}
         iconName="check-circle-filled"
         disabled={!hasChecklistSelection}
@@ -2908,6 +2910,7 @@ const ToolbarPlugin = ({
     ),
     [ToolbarButtonId.UncompleteSelectedChecklistItems]: (
       <ToolbarButton
+        aria-label={t('uncompleteSelectedChecklistItems')}
         name={hasChecklistSelection ? t('uncompleteSelectedChecklistItems') : t('noChecklistItemsSelected')}
         iconName="check-circle"
         disabled={!hasChecklistSelection}

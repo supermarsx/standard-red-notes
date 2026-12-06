@@ -19,6 +19,7 @@ import { $createListItemNode, $createListNode, ListItemNode, ListNode } from '@l
 import { $createParagraphNode, $createTextNode, $getRoot, $getSelection, type LexicalEditor } from 'lexical'
 import { act, createElement, useEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { CheckListPlugin } from './CheckListPlugin'
 import { $setChecklistFlags } from '../Lexical/Nodes/ChecklistItemNode'
 import { CHECKLIST_ACTIVE_ITEM_ATTR, CHECKLIST_DUE_REVEAL_ATTR } from '../Checklist/ChecklistDueControls'
@@ -117,7 +118,12 @@ describe('the schedule affordance follows the caret through the real plugin', ()
   let container: HTMLElement
   let root: Root
 
-  beforeEach(() => {
+  beforeAll(() => {
+    initializeI18n()
+  })
+
+  beforeEach(async () => {
+    await changeLanguage('en-US')
     editor = undefined
     container = document.createElement('div')
     document.body.appendChild(container)
@@ -145,7 +151,7 @@ describe('the schedule affordance follows the caret through the real plugin', ()
 
   const revealedCount = () => container.querySelectorAll(`[${CHECKLIST_DUE_REVEAL_ATTR}='active']`).length
 
-  it('keeps priority, pin and multi-tick indicators visible on their own item and updates them without editing task text', () => {
+  it('keeps task indicators visible and translates them without editing task text', async () => {
     act(() =>
       editor!.update(
         () => {
@@ -168,6 +174,16 @@ describe('the schedule affordance follows the caret through the real plugin', ()
     expect(rows()[0].querySelector('[data-checklist-indicators]')?.getAttribute('aria-label')).toContain(
       'Per-person completion: 1 ticked',
     )
+    const indicators = rows()[0].querySelector('[data-checklist-indicators]')
+    const before = editor!.getEditorState().toJSON()
+    await act(async () => {
+      await changeLanguage('pt-PT')
+    })
+    expect(rows()[0].querySelector('[data-checklist-indicators]')).toBe(indicators)
+    expect(indicators?.textContent).toBe('Afixado⚑ Alta☑ 1')
+    expect(indicators?.getAttribute('aria-label')).toContain('Marcações de conclusão por pessoa: 1')
+    expect(rows()[0].title).toContain('Consulte a lista de verificação')
+    expect(editor!.getEditorState().toJSON()).toEqual(before)
     act(() =>
       editor!.update(
         () => {

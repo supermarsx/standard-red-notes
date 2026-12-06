@@ -1,4 +1,4 @@
-import { syncChecklistItemIndicators } from '../Checklist/ChecklistItemIndicators'
+import { checklistIndicatorLabel, syncChecklistItemIndicators } from '../Checklist/ChecklistItemIndicators'
 import { recurringSubtasksEnabled, refreshEditorBehavior } from '@/View/editorBehavior'
 import i18n from '@/Internationalization/i18n'
 import {
@@ -494,7 +494,7 @@ export function CheckListPlugin({
               element.setAttribute('data-checklist-per-person', 'true')
               element.setAttribute(
                 'title',
-                `Per-person completion · ${$getChecklistPersonalTicks(item).length} ticked. See Checklist for who has ticked.`,
+                checklistIndicatorLabel('checklistPanelPersonalTicksTitle', $getChecklistPersonalTicks(item).length),
               )
             } else {
               element.removeAttribute('data-checklist-per-person')

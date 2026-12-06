@@ -8,6 +8,7 @@ import { $createTextNode, $getRoot, $createParagraphNode, $setSelection } from '
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { ChecklistPanel } from './ChecklistPanel'
 import { useApplicationOrNull } from '@/Components/ApplicationProvider'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { $getChecklistPersonalTicks, $setChecklistPersonalTick, $isChecklistPerPerson } from './checklistPersonalTicks'
 import {
   $getChecklistFlags,
@@ -36,7 +37,11 @@ jest.mock('@/Components/Comments/CommentsPanel', () => ({
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 const flushChanges = jest.fn()
 const openReview = jest.fn()
-beforeEach(() => {
+beforeAll(() => {
+  initializeI18n()
+})
+beforeEach(async () => {
+  await changeLanguage('en-US')
   jest.mocked(useApplicationOrNull).mockReturnValue(undefined)
   flushChanges.mockClear()
   openReview.mockClear()
@@ -248,11 +253,25 @@ it('shows every personal tick, lets you toggle only yours, and preserves shared 
     expect(mode.textContent).toContain('Single tick')
     expect(container.textContent).not.toContain('Ticked by Bob')
     await act(async () => mode.click())
+    const before = editor.getEditorState().toJSON()
+    await act(async () => {
+      await changeLanguage('pt-PT')
+    })
+    expect(container.querySelector('[aria-label="Item selecionado da lista de verificação"]')).not.toBeNull()
+    expect(container.querySelector('[aria-label="Concluir Review release"]')).not.toBeNull()
+    expect(container.querySelector('[role="combobox"]')).toBe(mode)
+    expect(mode.getAttribute('aria-expanded')).toBe('true')
+    expect(mode.textContent).toContain('Marcação única')
+    expect(editor.getEditorState().toJSON()).toEqual(before)
     await act(async () =>
       [...document.querySelectorAll<HTMLElement>('[role="option"]')]
-        .find((option) => option.textContent === 'Per person (multi-tick)')!
+        .find((option) => option.textContent === 'Uma marcação por pessoa')!
         .click(),
     )
+    expect(container.textContent).toContain('Quem assinalou: Bob')
+    await act(async () => {
+      await changeLanguage('en-US')
+    })
     editor
       .getEditorState()
       .read(() =>
@@ -265,7 +284,7 @@ it('shows every personal tick, lets you toggle only yours, and preserves shared 
     await act(async () => tick().click())
     expect(tick().getAttribute('aria-pressed')).toBe('true')
     expect(container.querySelectorAll('[aria-label="Selected checklist item"]')).toHaveLength(1)
-    expect(container.textContent).toContain('Ticked by You, Bob')
+    expect(container.textContent).toContain('Ticked by You and Bob')
     expect(flushChanges).toHaveBeenCalledTimes(1)
     await act(async () => tick().click())
     editor.getEditorState().read(() => {
@@ -318,9 +337,9 @@ it.each([false, true])(
     await act(async () => root.render(<Sections />))
     const organization = container.querySelector('[aria-label="Checklist organization"]')!
     expect([...organization.querySelectorAll('button')].map((node) => node.getAttribute('aria-label'))).toEqual([
-      'Sink completed within selection',
-      'Sink completed within heading section',
-      'Move section’s completed to Completed tasks',
+      'Move completed tasks to the end of the selection',
+      'Move completed tasks to the end of the heading section',
+      'Move this section’s completed tasks to a separate section',
     ])
     expect([...organization.querySelectorAll('button')].map((node) => node.textContent)).toEqual([
       'Selection',
@@ -334,7 +353,9 @@ it.each([false, true])(
       await act(async () => editor.setEditable(false))
     }
     await act(async () =>
-      container.querySelector<HTMLButtonElement>('[aria-label="Sink completed within heading section"]')!.click(),
+      container
+        .querySelector<HTMLButtonElement>('[aria-label="Move completed tasks to the end of the heading section"]')!
+        .click(),
     )
     editor
       .getEditorState()

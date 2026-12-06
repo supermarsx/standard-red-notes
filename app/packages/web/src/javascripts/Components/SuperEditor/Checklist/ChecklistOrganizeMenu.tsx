@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { $getNodeByKey, $getSelection, $isRangeSelection, $setSelection, BaseSelection } from 'lexical'
 import Icon from '@/Components/Icon/Icon'
@@ -7,6 +8,7 @@ import { $organizeCompletedTasks, ChecklistOrganizationAction } from './Checklis
 
 /** Explicit organization, without changing the automatic sorting preference. */
 export function ChecklistOrganizeMenu({ flushChanges }: { flushChanges?: () => void }) {
+  const { t } = useTranslation('editor')
   const [editor] = useLexicalComposerContext()
   const [editable, setEditable] = useState(editor.isEditable())
   const selection = useRef<BaseSelection | null>(null)
@@ -51,20 +53,20 @@ export function ChecklistOrganizeMenu({ flushChanges }: { flushChanges?: () => v
         [
           {
             action: 'selection',
-            label: 'Selection',
-            description: 'Sink completed within selection',
+            label: t('ribbonGroup_selection'),
+            description: t('checklistPanelOrganizeSelection'),
             icon: 'arrow-down',
           },
           {
             action: 'section',
-            label: 'Section',
-            description: 'Sink completed within heading section',
+            label: t('checklistPanelSection'),
+            description: t('checklistPanelOrganizeSection'),
             icon: 'sort-descending',
           },
           {
             action: 'completed-section',
-            label: 'Completed',
-            description: 'Move section’s completed to Completed tasks',
+            label: t('scheduleCompleted'),
+            description: t('checklistPanelOrganizeCompleted'),
             icon: 'list-check',
           },
         ] as const

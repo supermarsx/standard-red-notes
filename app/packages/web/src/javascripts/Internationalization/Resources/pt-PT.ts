@@ -61,6 +61,7 @@ import cameraCapture from './pt-PT/cameraCapture'
 import checklistTotals from './pt-PT/checklistTotals'
 import accordion from './pt-PT/accordion'
 import checklistSettings from './pt-PT/checklistSettings'
+import checklistPanel from './pt-PT/checklistPanel'
 import baseEditor from './pt-PT/baseEditor'
 import todoAggregate from './pt-PT/todoAggregate'
 import dataTable from './pt-PT/dataTable'
@@ -689,6 +690,7 @@ const ptPT: LocaleResource = {
     ...checklistTotals,
     ...accordion,
     ...checklistSettings,
+    ...checklistPanel,
     ...tableOfContents,
     ...dataTable,
     ...todoAggregate,
