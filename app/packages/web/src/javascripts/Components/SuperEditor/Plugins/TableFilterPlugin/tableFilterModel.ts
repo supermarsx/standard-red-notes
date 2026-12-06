@@ -104,6 +104,21 @@ export type ColumnFilter = {
   conditions: FilterCondition[]
 }
 
+export type FilterDiagnostic =
+  | {
+      kind:
+        | 'badState'
+        | 'badList'
+        | 'badColumn'
+        | 'missingColumn'
+        | 'duplicateColumn'
+        | 'noConditions'
+        | 'badCondition'
+        | 'tooManyConditions'
+        | 'noReadableConditions'
+    }
+  | { kind: 'unknownOperator'; operator: string }
+
 export type TableFilterState = {
   filters: ColumnFilter[]
   /**
@@ -112,7 +127,7 @@ export type TableFilterState = {
    * written, so anything this build cannot read is reported here rather than
    * guessed at. See `unparseTableFilterState`.
    */
-  unreadable: string[]
+  unreadable: FilterDiagnostic[]
   /**
    * The RAW stored entries that produced those complaints, kept verbatim and
    * written back on every save. Without this, a build that cannot read a newer
@@ -127,40 +142,6 @@ export const EMPTY_TABLE_FILTER_STATE: TableFilterState = { filters: [], unreada
 
 /** Hard cap so a malformed or hostile payload cannot grow without bound. */
 export const MAX_CONDITIONS_PER_COLUMN = 8
-
-const OPERATOR_LABELS: Record<FilterOperator, string> = {
-  contains: 'contains',
-  notContains: 'does not contain',
-  equals: 'is',
-  notEquals: 'is not',
-  startsWith: 'starts with',
-  endsWith: 'ends with',
-  eq: 'is equal to',
-  neq: 'is not equal to',
-  lt: 'is less than',
-  lte: 'is at most',
-  gt: 'is greater than',
-  gte: 'is at least',
-  between: 'is between',
-  isTrue: 'is true',
-  isFalse: 'is false',
-  isEmpty: 'is empty',
-  isNotEmpty: 'is not empty',
-}
-
-const DATE_OPERATOR_LABELS: Partial<Record<FilterOperator, string>> = {
-  eq: 'is on',
-  neq: 'is not on',
-  lt: 'is before',
-  lte: 'is on or before',
-  gt: 'is after',
-  gte: 'is on or after',
-  between: 'is between',
-}
-
-/** Human label for an operator, specialised per column type where it helps. */
-export const operatorLabel = (operator: FilterOperator, type: ColumnType): string =>
-  (type === 'date' ? DATE_OPERATOR_LABELS[operator] : undefined) ?? OPERATOR_LABELS[operator]
 
 const TEXT_OPERATORS: FilterOperator[] = [
   'contains',
@@ -239,7 +220,7 @@ export const parseTableFilterState = (jsonValue: unknown): TableFilterState => {
   if (!isRecord(jsonValue)) {
     return {
       filters: [],
-      unreadable: ['Stored filter state was not an object and was ignored.'],
+      unreadable: [{ kind: 'badState' }],
       preserved: [],
     }
   }
@@ -251,37 +232,37 @@ export const parseTableFilterState = (jsonValue: unknown): TableFilterState => {
   if (!Array.isArray(rawFilters)) {
     return {
       filters: [],
-      unreadable: ['Stored filter list was not an array and was ignored.'],
+      unreadable: [{ kind: 'badList' }],
       preserved: [],
     }
   }
 
   const filters: ColumnFilter[] = []
-  const unreadable: string[] = []
+  const unreadable: FilterDiagnostic[] = []
   const preserved: unknown[] = []
   const seenColumnIds = new Set<string>()
 
   for (const rawFilter of rawFilters) {
     if (!isRecord(rawFilter)) {
-      unreadable.push('A stored column filter was not an object and was ignored.')
+      unreadable.push({ kind: 'badColumn' })
       preserved.push(rawFilter)
       continue
     }
     const columnId = typeof rawFilter.columnId === 'string' ? rawFilter.columnId : ''
     if (columnId.length === 0) {
-      unreadable.push('A stored column filter had no column id and was ignored.')
+      unreadable.push({ kind: 'missingColumn' })
       preserved.push(rawFilter)
       continue
     }
     if (seenColumnIds.has(columnId)) {
-      unreadable.push('Two stored filters named the same column; the second was ignored.')
+      unreadable.push({ kind: 'duplicateColumn' })
       preserved.push(rawFilter)
       continue
     }
 
     const rawConditions = rawFilter.conditions
     if (!Array.isArray(rawConditions) || rawConditions.length === 0) {
-      unreadable.push('A stored column filter listed no conditions and was ignored.')
+      unreadable.push({ kind: 'noConditions' })
       preserved.push(rawFilter)
       continue
     }
@@ -292,15 +273,13 @@ export const parseTableFilterState = (jsonValue: unknown): TableFilterState => {
     for (const rawCondition of rawConditions.slice(0, MAX_CONDITIONS_PER_COLUMN)) {
       if (!isRecord(rawCondition)) {
         columnIsUnreadable = true
-        unreadable.push('A stored condition was not an object, so its whole column filter was dropped.')
+        unreadable.push({ kind: 'badCondition' })
         break
       }
       if (!isFilterOperator(rawCondition.operator)) {
         columnIsUnreadable = true
         const name = typeof rawCondition.operator === 'string' ? rawCondition.operator : String(rawCondition.operator)
-        unreadable.push(
-          `This build does not recognise the filter operator "${name}", so that whole column filter was dropped rather than applied as something else.`,
-        )
+        unreadable.push({ kind: 'unknownOperator', operator: name })
         break
       }
       conditions.push({
@@ -315,12 +294,10 @@ export const parseTableFilterState = (jsonValue: unknown): TableFilterState => {
       continue
     }
     if (rawConditions.length > MAX_CONDITIONS_PER_COLUMN) {
-      unreadable.push(
-        `A stored column filter listed more than ${MAX_CONDITIONS_PER_COLUMN} conditions; the rest were ignored.`,
-      )
+      unreadable.push({ kind: 'tooManyConditions' })
     }
     if (conditions.length === 0) {
-      unreadable.push('A stored column filter had no readable conditions and was ignored.')
+      unreadable.push({ kind: 'noReadableConditions' })
       preserved.push(rawFilter)
       continue
     }
@@ -593,57 +570,3 @@ export const summarizeFilters = (
  */
 export const filterIsDisclosable = (summary: FilterSummary): boolean =>
   summary.activeColumnCount > 0 || summary.unreadableCount > 0 || summary.staleColumnCount > 0
-
-const plural = (count: number, singular: string, pluralForm = `${singular}s`) =>
-  `${count} ${count === 1 ? singular : pluralForm}`
-
-/**
- * The on-screen indicator. A table showing 3 of 40 rows is claiming to be a
- * 3-row table unless it says otherwise, so this string is rendered whenever any
- * filter is active and names the hidden count outright.
- */
-export const filterIndicatorText = (summary: FilterSummary): string => {
-  const base = `Filtered: showing ${summary.shown} of ${plural(summary.total, 'row')} — ${
-    summary.hidden
-  } hidden by ${plural(summary.activeColumnCount, 'column filter')}`
-  const notes: string[] = []
-  if (summary.unreadableCount > 0) {
-    notes.push(`${plural(summary.unreadableCount, 'stored filter')} could not be read by this build and is not applied`)
-  }
-  if (summary.staleColumnCount > 0) {
-    notes.push(`${plural(summary.staleColumnCount, 'filter')} names a column that no longer exists and is not applied`)
-  }
-  return notes.length === 0 ? base : `${base}. ${notes.join('. ')}`
-}
-
-/**
- * The printed/exported counterpart. Export and print always contain EVERY row:
- * an export that silently omits rows is a data-loss bug wearing a feature's
- * clothes, so the active filter is NOTED rather than applied.
- */
-export const filterPrintNoticeText = (summary: FilterSummary): string =>
-  `All ${plural(summary.total, 'row')} shown. ${plural(
-    summary.activeColumnCount,
-    'column filter',
-  )} active on screen was not applied here.`
-
-export const describeConditionsForLabel = (filter: ColumnFilter, type: ColumnType): string => {
-  const active = filter.conditions.filter((condition) => conditionIsActive(condition, type))
-  if (active.length === 0) {
-    return 'No filter'
-  }
-  const joiner = filter.combinator === 'any' ? ' or ' : ' and '
-  return active
-    .map((condition) => {
-      const label = operatorLabel(condition.operator, type)
-      const arity = operatorArity(condition.operator)
-      if (arity === 0) {
-        return label
-      }
-      if (arity === 2) {
-        return `${label} ${condition.value} and ${condition.value2}`
-      }
-      return `${label} ${condition.value}`
-    })
-    .join(joiner)
-}

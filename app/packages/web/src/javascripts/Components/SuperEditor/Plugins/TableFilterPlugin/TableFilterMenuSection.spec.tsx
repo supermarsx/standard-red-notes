@@ -19,6 +19,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { act, useEffect, useState } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+
 import { LexicalComposer } from '@lexical/react/LexicalComposer'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import {
@@ -54,7 +56,9 @@ const GRID: string[][] = [
 let container: HTMLElement
 let root: Root
 
-beforeEach(() => {
+beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -63,6 +67,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount())
   container.remove()
+  await changeLanguage('en-US')
 })
 
 /**
@@ -176,6 +181,28 @@ const filtersOf = (editor: LexicalEditor) =>
   })
 
 describe('the Filtering group renders in the table actions menu', () => {
+  it('updates the open menu and its filter controls when the interface language changes', async () => {
+    const editor = await mountSection()
+    const disclosure = buttonNamed('Filter Price')
+    await act(async () => {
+      disclosure.click()
+    })
+    const input = container.querySelector<HTMLInputElement>('[data-srn-table-filter-value="0"]')!
+    input.focus()
+    const before = editor.getEditorState().toJSON()
+
+    await act(async () => {
+      await changeLanguage('pt-PT')
+    })
+
+    expect(sectionText()).toContain('Filtragem')
+    expect(disclosure.textContent).toContain('Ocultar filtro de Price')
+    expect(sectionText()).toContain('Sem filtro. Linhas visíveis: 3.')
+    expect(container.querySelector('[data-srn-table-filter-value="0"]')).toBe(input)
+    expect(document.activeElement).toBe(input)
+    expect(editor.getEditorState().toJSON()).toEqual(before)
+  })
+
   it('is in the DOM, inside the menu, naming the selected column', async () => {
     await mountSection(1)
     const section = container.querySelector('[data-srn-table-filter-section="true"]')
@@ -188,7 +215,7 @@ describe('the Filtering group renders in the table actions menu', () => {
   it('says all rows are shown while nothing is filtered', async () => {
     await mountSection(1)
     expect(container.querySelector('[data-srn-table-filter-menu-status]')?.textContent).toBe(
-      'No filter. All 3 rows shown.',
+      'No filter. Rows shown: 3.',
     )
     expect(container.querySelector('[data-srn-table-filter-show-all]')).toBeNull()
   })
@@ -222,7 +249,7 @@ describe('the Filtering group renders in the table actions menu', () => {
     expect(panel?.querySelector('[data-srn-table-filter-operator="contains"]')).not.toBeNull()
     expect(panel?.querySelector('[data-srn-table-filter-operator="between"]')).toBeNull()
     expect(panel?.querySelector('[data-srn-table-filter-column-type="text"]')).not.toBeNull()
-    expect(sectionText()).toContain('Hide Name')
+    expect(sectionText()).toContain('Hide filter for Name')
   })
 
   it('persists the chosen filter onto the table node, keyed by a minted column id', async () => {
@@ -247,7 +274,7 @@ describe('the Filtering group renders in the table actions menu', () => {
     expect(filters[0].conditions).toEqual([{ operator: 'lt', value: '30', value2: '' }])
 
     expect(container.querySelector('[data-srn-table-filter-menu-status]')?.textContent).toBe(
-      'Filtered: showing 2 of 3 rows — 1 hidden by 1 column filter',
+      'Filtered: 2 of 3 rows shown. Rows hidden: 1. Active column filters: 1.',
     )
     expect(sectionText()).toContain('Clear filter on Price')
   })
@@ -273,7 +300,7 @@ describe('the Filtering group renders in the table actions menu', () => {
     })
     expect(filtersOf(editor)).toHaveLength(0)
     expect(container.querySelector('[data-srn-table-filter-menu-status]')?.textContent).toBe(
-      'No filter. All 3 rows shown.',
+      'No filter. Rows shown: 3.',
     )
   })
 })

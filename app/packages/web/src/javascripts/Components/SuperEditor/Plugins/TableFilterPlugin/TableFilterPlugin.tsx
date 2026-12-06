@@ -36,18 +36,23 @@ import { $isTableNode, TableNode } from '@lexical/table'
 import { $getNodeByKey, $nodesOfType, HISTORY_MERGE_TAG, LexicalEditor, setDOMUnmanaged } from 'lexical'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 
 import TableFilterPanel from './TableFilterPanel'
+import {
+  describeConditionsForLabel,
+  filterColumnLabel,
+  filterIndicatorText,
+  filterPrintNoticeText,
+} from './tableFilterCopy'
 import {
   ColumnCombinator,
   ColumnFilter,
   ColumnType,
   conditionIsActive,
-  describeConditionsForLabel,
   FilterCondition,
-  filterIndicatorText,
+  FilterDiagnostic,
   filterIsDisclosable,
-  filterPrintNoticeText,
   FilterSummary,
 } from './tableFilterModel'
 import {
@@ -112,16 +117,15 @@ export const createFilterChip = (): HTMLElement => {
 export const syncFilterChip = (
   cellElement: HTMLElement,
   columnIndex: number,
-  columnLabel: string,
-  activeDescription: string | null,
+  label: string,
+  active: boolean,
   isOpen: boolean,
 ): HTMLElement => {
   const existing = cellElement.querySelector<HTMLElement>(`:scope > [${FILTER_CHIP_ATTR}]`)
   const chip = existing ?? createFilterChip()
   chip.setAttribute(FILTER_CHIP_COLUMN_INDEX_ATTR, String(columnIndex))
-  chip.setAttribute('data-srn-table-filter-active', activeDescription === null ? 'false' : 'true')
+  chip.setAttribute('data-srn-table-filter-active', active ? 'true' : 'false')
   chip.setAttribute('aria-expanded', isOpen ? 'true' : 'false')
-  const label = activeDescription === null ? `Filter ${columnLabel}` : `Filter ${columnLabel}: ${activeDescription}`
   chip.setAttribute('aria-label', label)
   chip.setAttribute('title', label)
   if (!existing) {
@@ -164,7 +168,7 @@ const tableElementOf = (editor: LexicalEditor, tableKey: string): HTMLTableEleme
 type ColumnView = {
   columnIndex: number
   columnId: string | null
-  label: string
+  headerLabel: string
   type: ColumnType
   filter: ColumnFilter | null
   hasActiveCondition: boolean
@@ -175,7 +179,7 @@ type TableView = {
   caption: HTMLElement
   columns: ColumnView[]
   summary: FilterSummary
-  unreadable: string[]
+  unreadable: FilterDiagnostic[]
 }
 
 type OpenColumn = { tableKey: string; columnIndex: number }
@@ -205,7 +209,9 @@ const TableFilterCaptionContent = ({
   onClearColumn: (tableKey: string, columnIndex: number) => void
   onClearAll: (tableKey: string) => void
 }) => {
+  const { t } = useTranslation('editor')
   const disclosable = filterIsDisclosable(view.summary)
+  const statusText = disclosable ? filterIndicatorText(t, view.summary) : null
   const openColumn =
     open && open.tableKey === view.tableKey
       ? view.columns.find((column) => column.columnIndex === open.columnIndex)
@@ -216,8 +222,8 @@ const TableFilterCaptionContent = ({
     <>
       {disclosable && (
         <div className="Lexical__tableFilterStatus" role="status" data-srn-table-filter-status="true">
-          <span {...{ [FILTER_STATUS_SCREEN_ATTR]: 'true' }}>{filterIndicatorText(view.summary)}</span>
-          <span {...{ [FILTER_STATUS_PRINT_ATTR]: 'true' }}>{filterPrintNoticeText(view.summary)}</span>
+          <span {...{ [FILTER_STATUS_SCREEN_ATTR]: 'true' }}>{statusText}</span>
+          <span {...{ [FILTER_STATUS_PRINT_ATTR]: 'true' }}>{filterPrintNoticeText(t, view.summary)}</span>
           {editable && (
             <span
               role="button"
@@ -226,7 +232,7 @@ const TableFilterCaptionContent = ({
               {...{ [FILTER_CLEAR_ATTR]: 'true' }}
               onClick={() => onClearAll(view.tableKey)}
             >
-              Show all rows
+              {t('tableFilterShowAll')}
             </span>
           )}
           {/*
@@ -244,18 +250,18 @@ const TableFilterCaptionContent = ({
                 data-srn-table-filter-edit={column.columnIndex}
                 onClick={() => onOpenColumn({ tableKey: view.tableKey, columnIndex: column.columnIndex })}
               >
-                {`Edit ${column.label}`}
+                {t('tableFilterEditColumn', { column: filterColumnLabel(t, column.columnIndex, column.headerLabel) })}
               </span>
             ))}
         </div>
       )}
       {editable && openColumn && (
         <TableFilterPanel
-          columnLabel={openColumn.label}
+          columnLabel={filterColumnLabel(t, openColumn.columnIndex, openColumn.headerLabel)}
           columnType={openColumn.type}
           conditions={openColumn.filter?.conditions ?? []}
           combinator={openColumn.filter?.combinator ?? 'all'}
-          statusText={disclosable ? filterIndicatorText(view.summary) : null}
+          statusText={statusText}
           unreadable={view.unreadable}
           onChange={(conditions, combinator) =>
             onWriteFilter(view.tableKey, openColumn.columnIndex, conditions, combinator)
@@ -269,6 +275,7 @@ const TableFilterCaptionContent = ({
 }
 
 export default function TableFilterPlugin(): React.JSX.Element | null {
+  const { t } = useTranslation('editor')
   const [editor] = useLexicalComposerContext()
   const editable = useLexicalEditable()
   const [views, setViews] = useState<TableView[]>([])
@@ -349,7 +356,7 @@ export default function TableFilterPlugin(): React.JSX.Element | null {
             return {
               columnIndex,
               columnId: column.columnId,
-              label: column.label,
+              headerLabel: column.headerLabel,
               type: column.type,
               filter,
               hasActiveCondition:
@@ -387,16 +394,21 @@ export default function TableFilterPlugin(): React.JSX.Element | null {
                 continue
               }
               const column = columns[columnIndex]
-              const label = column ? column.label : `Column ${columnIndex + 1}`
-              const description =
-                column && column.hasActiveCondition && column.filter
-                  ? describeConditionsForLabel(column.filter, column.type)
-                  : null
+              const accessibleLabel = t('tableFilterOpen', {
+                column: filterColumnLabel(t, columnIndex, column?.headerLabel ?? ''),
+              })
+              const activeFilter = column?.hasActiveCondition ? column.filter : null
+              const label = activeFilter
+                ? t('tableFilterActiveLabel', {
+                    label: accessibleLabel,
+                    conditions: describeConditionsForLabel(t, activeFilter, column.type),
+                  })
+                : accessibleLabel
               syncFilterChip(
                 cellElement,
                 columnIndex,
                 label,
-                description,
+                activeFilter !== null,
                 open !== null && open.tableKey === tableKey && open.columnIndex === columnIndex,
               )
               chipHosts.add(cellElement)
@@ -478,7 +490,7 @@ export default function TableFilterPlugin(): React.JSX.Element | null {
     apply()
 
     return cleanup
-  }, [editor, editable, open])
+  }, [editor, editable, open, t])
 
   const portals = useMemo(
     () =>

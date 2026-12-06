@@ -104,6 +104,7 @@ import timelineEditor from './pt-PT/timelineEditor'
 import editorWidgets from './pt-PT/editorWidgets'
 import canvasEditor from './pt-PT/canvasEditor'
 import ganttChart from './pt-PT/ganttChart'
+import tableFilter from './pt-PT/tableFilter'
 import tableCellMenu from './pt-PT/tableCellMenu'
 import { portugueseTooltips } from './pt-PT/tooltips'
 import assistantConnectionModel from './pt-PT/assistantConnectionModel'
@@ -691,6 +692,7 @@ const ptPT: LocaleResource = {
     ...editorWidgets,
     ...canvasEditor,
     ...ganttChart,
+    ...tableFilter,
     ...tableCellMenu,
     ...assistantExtras,
     ...assistantReview,

@@ -108,7 +108,7 @@ const visibleRowValues = (editor: LexicalEditor, headerLabel: string): string[] 
   editor.getEditorState().read(() => {
     const table = $getRoot().getFirstChild() as TableNode
     const projection = $projectTableFilters(table)
-    const columnIndex = projection.columns.findIndex((column) => column.label === headerLabel)
+    const columnIndex = projection.columns.findIndex((column) => column.headerLabel === headerLabel)
     if (columnIndex < 0) {
       throw new Error(`This table has no column labelled "${headerLabel}"`)
     }
@@ -480,7 +480,7 @@ describe('column type detection drives the operators offered', () => {
     editor.update($seed, { discrete: true })
     editor.getEditorState().read(() => {
       const projection = $projectTableFilters($getRoot().getFirstChild() as TableNode)
-      expect(projection.columns.map((column) => [column.label, column.type])).toEqual([
+      expect(projection.columns.map((column) => [column.headerLabel, column.type])).toEqual([
         ['Name', 'text'],
         ['Price', 'number'],
         ['Due', 'date'],
@@ -509,7 +509,7 @@ describe('column type detection drives the operators offered', () => {
       const projection = $projectTableFilters($getRoot().getFirstChild() as TableNode)
       expect(projection.grid.headerRowCount).toBe(0)
       expect(projection.bodyRows).toHaveLength(4)
-      expect(projection.columns[0].label).toBe('Name')
+      expect(projection.columns[0].headerLabel).toBe('Name')
     })
   })
 })

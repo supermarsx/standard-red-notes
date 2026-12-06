@@ -194,7 +194,7 @@ const cellText = (cell: TableCellNode): string => cell.getTextContent()
 export type ProjectedColumn = {
   /** `null` until this column has been filtered at least once. */
   columnId: string | null
-  label: string
+  headerLabel: string
   type: ColumnType
 }
 
@@ -247,7 +247,7 @@ export const $projectTableFilters = (tableNode: TableNode): TableFilterProjectio
 
   const columns: ProjectedColumn[] = headerTexts.map((label, column) => ({
     columnId: $readColumnId(grid, column),
-    label: label.length > 0 ? label : `Column ${column + 1}`,
+    headerLabel: label,
     type: detectColumnType(bodyRows.map((row) => row.values[column] ?? '')),
   }))
 

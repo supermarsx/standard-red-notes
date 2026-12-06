@@ -20,7 +20,9 @@
  */
 
 import { ChangeEvent, useCallback, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 
+import { columnTypeLabels, filterDiagnosticText, operatorLabel } from './tableFilterCopy'
 import {
   ColumnCombinator,
   ColumnType,
@@ -28,22 +30,14 @@ import {
   createCondition,
   defaultOperatorForColumnType,
   FilterCondition,
+  FilterDiagnostic,
   FilterOperator,
   MAX_CONDITIONS_PER_COLUMN,
   operatorArity,
-  operatorLabel,
   operatorsForColumnType,
 } from './tableFilterModel'
 
 export const TABLE_FILTER_PANEL_ATTR = 'data-srn-table-filter-panel'
-
-const COLUMN_TYPE_LABELS: Record<ColumnType, string> = {
-  text: 'text',
-  number: 'number',
-  currency: 'currency',
-  date: 'date',
-  boolean: 'yes / no',
-}
 
 type TableFilterPanelProps = {
   columnLabel: string
@@ -56,7 +50,7 @@ type TableFilterPanelProps = {
   /** The live "Filtered: showing X of Y rows" line, when a filter is active. */
   statusText?: string | null
   /** Stored filters this build could not read; reported, never guessed at. */
-  unreadable?: string[]
+  unreadable?: FilterDiagnostic[]
 }
 
 const TableFilterPanel = ({
@@ -70,6 +64,7 @@ const TableFilterPanel = ({
   statusText,
   unreadable = [],
 }: TableFilterPanelProps) => {
+  const { t } = useTranslation('editor')
   const operators = operatorsForColumnType(columnType)
   // A column with no stored filter still shows one blank condition row, so the
   // panel never opens empty. Memoised because every callback below depends on it.
@@ -126,12 +121,14 @@ const TableFilterPanel = ({
       className="Lexical__tableFilterPanel"
       data-srn-print-exclude="true"
       role="group"
-      aria-label={`Filter ${columnLabel}`}
+      aria-label={t('tableFilterOpen', { column: columnLabel })}
       {...{ [TABLE_FILTER_PANEL_ATTR]: 'true' }}
     >
       <div className="Lexical__tableFilterPanelRow">
-        <strong>{columnLabel}</strong>
-        <span data-srn-table-filter-column-type={columnType}>({COLUMN_TYPE_LABELS[columnType]})</span>
+        <strong>
+          <bdi>{columnLabel}</bdi>
+        </strong>
+        <span data-srn-table-filter-column-type={columnType}>({t(columnTypeLabels[columnType])})</span>
       </div>
 
       {effectiveConditions.map((condition, index) => {
@@ -150,7 +147,7 @@ const TableFilterPanel = ({
                 data-srn-table-filter-operator={operator}
                 onClick={() => setOperator(index, operator)}
               >
-                {operatorLabel(operator, columnType)}
+                {operatorLabel(t, operator, columnType)}
               </button>
             ))}
             {arity >= 1 && (
@@ -158,7 +155,10 @@ const TableFilterPanel = ({
                 type="text"
                 value={condition.value}
                 data-srn-table-filter-value={index}
-                aria-label={`${operatorLabel(condition.operator, columnType)} value for ${columnLabel}`}
+                aria-label={t('tableFilterValue', {
+                  column: columnLabel,
+                  operator: operatorLabel(t, condition.operator, columnType),
+                })}
                 onChange={onValueChange(index, 'value')}
               />
             )}
@@ -167,16 +167,16 @@ const TableFilterPanel = ({
                 type="text"
                 value={condition.value2}
                 data-srn-table-filter-value2={index}
-                aria-label={`Upper bound for ${columnLabel}`}
+                aria-label={t('tableFilterUpperBound', { column: columnLabel })}
                 onChange={onValueChange(index, 'value2')}
               />
             )}
             {!conditionIsActive(condition, columnType) && (
-              <span data-srn-table-filter-inert="true">not applied yet</span>
+              <span data-srn-table-filter-inert="true">{t('tableFilterNotApplied')}</span>
             )}
             {effectiveConditions.length > 1 && (
               <button type="button" data-srn-table-filter-remove={index} onClick={() => removeCondition(index)}>
-                Remove
+                {t('tableFilterRemove')}
               </button>
             )}
           </div>
@@ -184,14 +184,14 @@ const TableFilterPanel = ({
       })}
 
       {effectiveConditions.length > 1 && (
-        <div className="Lexical__tableFilterPanelRow" role="group" aria-label="Combine this column's conditions">
+        <div className="Lexical__tableFilterPanelRow" role="group" aria-label={t('tableFilterCombine')}>
           <button
             type="button"
             aria-pressed={combinator === 'all'}
             data-srn-table-filter-combinator="all"
             onClick={() => onChange(effectiveConditions, 'all')}
           >
-            Match all
+            {t('tableFilterMatchAll')}
           </button>
           <button
             type="button"
@@ -199,24 +199,24 @@ const TableFilterPanel = ({
             data-srn-table-filter-combinator="any"
             onClick={() => onChange(effectiveConditions, 'any')}
           >
-            Match any
+            {t('tableFilterMatchAny')}
           </button>
-          <span>Columns always combine with AND.</span>
+          <span>{t('tableFilterAndColumns')}</span>
         </div>
       )}
 
       <div className="Lexical__tableFilterPanelRow">
         {effectiveConditions.length < MAX_CONDITIONS_PER_COLUMN && (
           <button type="button" data-srn-table-filter-add="true" onClick={addCondition}>
-            Add condition
+            {t('tableFilterAdd')}
           </button>
         )}
         <button type="button" data-srn-table-filter-clear-column="true" onClick={onClear}>
-          Clear this column
+          {t('tableFilterClear')}
         </button>
         {onClose && (
           <button type="button" data-srn-table-filter-close="true" onClick={onClose}>
-            Done
+            {t('tableFilterDone')}
           </button>
         )}
       </div>
@@ -225,7 +225,7 @@ const TableFilterPanel = ({
 
       {unreadable.length > 0 && (
         <div className="Lexical__tableFilterUnreadable" data-srn-table-filter-unreadable="true">
-          {unreadable.join(' ')}
+          {unreadable.map((diagnostic) => filterDiagnosticText(t, diagnostic)).join(' ')}
         </div>
       )}
     </div>

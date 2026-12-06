@@ -8,6 +8,16 @@
  * table, and the "showing X of Y rows" copy going missing while rows are hidden.
  */
 
+import { initializeI18n } from '@/Internationalization/i18n'
+
+import {
+  describeConditionsForLabel,
+  filterColumnLabel,
+  filterDiagnosticText,
+  filterIndicatorText,
+  filterPrintNoticeText,
+  operatorLabel,
+} from './tableFilterCopy'
 import {
   ColumnDescriptor,
   ColumnFilter,
@@ -15,17 +25,13 @@ import {
   conditionIsActive,
   createCondition,
   defaultOperatorForColumnType,
-  describeConditionsForLabel,
   FILTER_OPERATORS,
-  filterIndicatorText,
   filterIsDisclosable,
-  filterPrintNoticeText,
   isFilterOperator,
   matchesColumnFilter,
   matchesCondition,
   MAX_CONDITIONS_PER_COLUMN,
   operatorArity,
-  operatorLabel,
   operatorsForColumnType,
   parseTableFilterState,
   resolveActiveFilters,
@@ -33,6 +39,8 @@ import {
   tableFilterStatesEqual,
   unparseTableFilterState,
 } from './tableFilterModel'
+
+const t = initializeI18n().getFixedT('en-US', 'editor')
 
 const condition = (operator: Parameters<typeof operatorArity>[0], value = '', value2 = '') => ({
   operator,
@@ -71,9 +79,9 @@ describe('operator sets per column type', () => {
 
   it('labels the shared ordered operators as dates for a date column', () => {
     expect(operatorsForColumnType('date')).toEqual(operatorsForColumnType('number'))
-    expect(operatorLabel('lt', 'date')).toBe('is before')
-    expect(operatorLabel('gte', 'date')).toBe('is on or after')
-    expect(operatorLabel('lt', 'number')).toBe('is less than')
+    expect(operatorLabel(t, 'lt', 'date')).toBe('is before')
+    expect(operatorLabel(t, 'gte', 'date')).toBe('is on or after')
+    expect(operatorLabel(t, 'lt', 'number')).toBe('is less than')
   })
 
   it('offers only truth and presence for a boolean column', () => {
@@ -82,7 +90,7 @@ describe('operator sets per column type', () => {
 
   it('gives every declared operator a label and an arity', () => {
     for (const operator of FILTER_OPERATORS) {
-      expect(operatorLabel(operator, 'text').length).toBeGreaterThan(0)
+      expect(operatorLabel(t, operator, 'text').length).toBeGreaterThan(0)
       expect([0, 1, 2]).toContain(operatorArity(operator))
     }
     expect(operatorArity('between')).toBe(2)
@@ -282,8 +290,8 @@ describe('normalize on read', () => {
     })
     expect(state.filters).toEqual([])
     expect(state.unreadable).toHaveLength(1)
-    expect(state.unreadable[0]).toContain('matchesRegex')
-    expect(state.unreadable[0]).toContain('dropped')
+    expect(state.unreadable).toEqual([{ kind: 'unknownOperator', operator: 'matchesRegex' }])
+    expect(filterDiagnosticText(t, state.unreadable[0])).toContain('operator “matchesRegex”')
   })
 
   it('drops the WHOLE column filter when only one of its conditions is unreadable', () => {
@@ -369,7 +377,8 @@ describe('normalize on read', () => {
     }))
     const state = parseTableFilterState({ filters: [{ columnId: 'c1', conditions }] })
     expect(state.filters[0].conditions).toHaveLength(MAX_CONDITIONS_PER_COLUMN)
-    expect(state.unreadable.join(' ')).toContain(String(MAX_CONDITIONS_PER_COLUMN))
+    expect(state.unreadable).toEqual([{ kind: 'tooManyConditions' }])
+    expect(filterDiagnosticText(t, state.unreadable[0])).toContain(String(MAX_CONDITIONS_PER_COLUMN))
   })
 
   it('agrees with isFilterOperator about what it will accept', () => {
@@ -402,15 +411,17 @@ describe('the disclosure copy', () => {
     const summary = summarizeFilters(visibility, state, columns)
 
     expect(summary).toMatchObject({ shown: 3, total: 40, hidden: 37, activeColumnCount: 1 })
-    expect(filterIndicatorText(summary)).toBe('Filtered: showing 3 of 40 rows — 37 hidden by 1 column filter')
+    expect(filterIndicatorText(t, summary)).toBe(
+      'Filtered: 3 of 40 rows shown. Rows hidden: 37. Active column filters: 1.',
+    )
     expect(filterIsDisclosable(summary)).toBe(true)
   })
 
   it('says every row is shown, and that the filter was not applied, for print', () => {
     const state = { filters, unreadable: [], preserved: [] }
     const summary = summarizeFilters(computeRowVisibility(rows, filters, columns), state, columns)
-    expect(filterPrintNoticeText(summary)).toBe(
-      'All 40 rows shown. 1 column filter active on screen was not applied here.',
+    expect(filterPrintNoticeText(t, summary)).toBe(
+      'All rows shown (40). Filters active on screen (1) were skipped here.',
     )
   })
 
@@ -427,7 +438,7 @@ describe('the disclosure copy', () => {
     })
     const summary = summarizeFilters(computeRowVisibility(rows, state.filters, columns), state, columns)
     expect(filterIsDisclosable(summary)).toBe(true)
-    expect(filterIndicatorText(summary)).toContain('could not be read by this build and is not applied')
+    expect(filterIndicatorText(t, summary)).toContain('Stored filters this version could not read or apply: 1.')
   })
 
   it('is disclosable, and says so, when a filter names a deleted column', () => {
@@ -438,27 +449,40 @@ describe('the disclosure copy', () => {
     }
     const summary = summarizeFilters(computeRowVisibility(rows, state.filters, columns), state, columns)
     expect(filterIsDisclosable(summary)).toBe(true)
-    expect(filterIndicatorText(summary)).toContain('names a column that no longer exists')
+    expect(filterIndicatorText(t, summary)).toContain('Filters skipped because their columns are missing: 1.')
+  })
+
+  it('localizes a generated column label without changing matching author text', () => {
+    const portuguese = initializeI18n().getFixedT('pt-PT', 'editor')
+    expect(filterColumnLabel(portuguese, 1, '')).toBe('Coluna 2')
+    expect(filterColumnLabel(portuguese, 1, 'Column 2')).toBe('Column 2')
   })
 
   it('describes a column filter in words for the chip and the menu', () => {
     expect(
       describeConditionsForLabel(
+        t,
         { columnId: 'price', combinator: 'all', conditions: [condition('gt', '10'), condition('lte', '50')] },
         'number',
       ),
     ).toBe('is greater than 10 and is at most 50')
     expect(
       describeConditionsForLabel(
+        t,
         { columnId: 'due', combinator: 'any', conditions: [condition('lt', '2026-01-01'), condition('isEmpty')] },
         'date',
       ),
     ).toBe('is before 2026-01-01 or is empty')
     expect(
-      describeConditionsForLabel({ columnId: 'x', combinator: 'all', conditions: [condition('contains', '')] }, 'text'),
+      describeConditionsForLabel(
+        t,
+        { columnId: 'x', combinator: 'all', conditions: [condition('contains', '')] },
+        'text',
+      ),
     ).toBe('No filter')
     expect(
       describeConditionsForLabel(
+        t,
         { columnId: 'x', combinator: 'all', conditions: [condition('between', '1', '9')] },
         'number',
       ),

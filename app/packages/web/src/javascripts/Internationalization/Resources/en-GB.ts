@@ -14,6 +14,7 @@ const enGB: typeof en = {
   },
   editor: {
     ...en.editor,
+    tableFilterUnknownOperator: 'A column filter was skipped because this version does not recognise the filter operator “{{operator}}”.',
     tableWidthUnrecognized:
       'This table has a saved width setting this version does not recognise. It is showing as “{{method}}” until you choose one.',
     tableColumnWidthUnrecognized:

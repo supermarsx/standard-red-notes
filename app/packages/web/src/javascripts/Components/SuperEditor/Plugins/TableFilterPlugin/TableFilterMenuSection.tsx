@@ -17,17 +17,19 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { $getTableNodeFromLexicalNodeOrThrow, TableCellNode, TableNode } from '@lexical/table'
 import { HISTORY_MERGE_TAG } from 'lexical'
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import MenuItem from '@/Components/Menu/MenuItem'
 import MenuItemSeparator from '@/Components/Menu/MenuItemSeparator'
 
 import TableFilterPanel from './TableFilterPanel'
+import { describeConditionsForLabel, filterColumnLabel, filterIndicatorText } from './tableFilterCopy'
 import {
   ColumnCombinator,
+  ColumnFilter,
   ColumnType,
-  describeConditionsForLabel,
   FilterCondition,
-  filterIndicatorText,
+  FilterDiagnostic,
   filterIsDisclosable,
   FilterSummary,
 } from './tableFilterModel'
@@ -42,13 +44,11 @@ import {
 
 type Snapshot = {
   columnIndex: number
-  columnLabel: string
+  headerLabel: string
   columnType: ColumnType
-  conditions: FilterCondition[]
-  combinator: ColumnCombinator
-  columnDescription: string | null
+  filter: ColumnFilter | null
   summary: FilterSummary
-  unreadable: string[]
+  unreadable: FilterDiagnostic[]
 }
 
 /** The grid position whose own cell is this one, or -1. */
@@ -65,6 +65,7 @@ const columnIndexOfCell = (projection: TableFilterProjection, cellKey: string): 
 }
 
 const TableFilterMenuSection = ({ tableCellNode }: { tableCellNode: TableCellNode }) => {
+  const { t } = useTranslation('editor')
   const [editor] = useLexicalComposerContext()
   const [expanded, setExpanded] = useState(false)
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
@@ -88,11 +89,9 @@ const TableFilterMenuSection = ({ tableCellNode }: { tableCellNode: TableCellNod
             : projection.state.filters.find((entry) => entry.columnId === column.columnId)
         return {
           columnIndex,
-          columnLabel: column.label,
+          headerLabel: column.headerLabel,
           columnType: column.type,
-          conditions: filter ? filter.conditions : [],
-          combinator: filter ? filter.combinator : 'all',
-          columnDescription: filter ? describeConditionsForLabel(filter, column.type) : null,
+          filter: filter ?? null,
           summary: projection.summary,
           unreadable: projection.state.unreadable,
         }
@@ -163,15 +162,16 @@ const TableFilterMenuSection = ({ tableCellNode }: { tableCellNode: TableCellNod
   }
 
   const disclosable = filterIsDisclosable(snapshot.summary)
+  const column = filterColumnLabel(t, snapshot.columnIndex, snapshot.headerLabel)
+  const label = t(expanded ? 'tableFilterHide' : 'tableFilterOpen', { column })
+  const statusText = disclosable ? filterIndicatorText(t, snapshot.summary) : null
 
   return (
     <div data-srn-table-filter-section="true">
       <MenuItemSeparator />
-      <div className="text-text px-3 py-1 text-sm font-semibold uppercase lg:text-xs">Filtering</div>
+      <div className="text-text px-3 py-1 text-sm font-semibold uppercase lg:text-xs">{t('tableFilterTitle')}</div>
       <div className="text-passive-0 px-3 pb-1 text-xs" role="status" data-srn-table-filter-menu-status="true">
-        {disclosable
-          ? filterIndicatorText(snapshot.summary)
-          : `No filter. All ${snapshot.summary.total} ${snapshot.summary.total === 1 ? 'row' : 'rows'} shown.`}
+        {statusText ?? t('tableFilterNoFilterStatus', { total: snapshot.summary.total })}
       </div>
       <MenuItem
         icon="tune"
@@ -179,31 +179,35 @@ const TableFilterMenuSection = ({ tableCellNode }: { tableCellNode: TableCellNod
         data-srn-table-filter-disclosure="true"
         onClick={() => setExpanded((current) => !current)}
       >
-        {expanded ? 'Hide' : 'Filter'} {snapshot.columnLabel}
-        {snapshot.columnDescription ? ` (${snapshot.columnDescription})` : ''}
+        {snapshot.filter
+          ? t('tableFilterWithConditions', {
+              label,
+              conditions: describeConditionsForLabel(t, snapshot.filter, snapshot.columnType),
+            })
+          : label}
       </MenuItem>
       {expanded && (
         <div className="px-3 pb-2">
           <TableFilterPanel
-            columnLabel={snapshot.columnLabel}
+            columnLabel={column}
             columnType={snapshot.columnType}
-            conditions={snapshot.conditions}
-            combinator={snapshot.combinator}
-            statusText={disclosable ? filterIndicatorText(snapshot.summary) : null}
+            conditions={snapshot.filter?.conditions ?? []}
+            combinator={snapshot.filter?.combinator ?? 'all'}
+            statusText={statusText}
             unreadable={snapshot.unreadable}
             onChange={onChange}
             onClear={onClearColumn}
           />
         </div>
       )}
-      {snapshot.columnDescription !== null && (
+      {snapshot.filter !== null && (
         <MenuItem data-srn-table-filter-clear-this-column="true" onClick={onClearColumn}>
-          Clear filter on {snapshot.columnLabel}
+          {t('tableFilterClearColumn', { column })}
         </MenuItem>
       )}
       {disclosable && (
         <MenuItem data-srn-table-filter-show-all="true" onClick={onClearAll}>
-          Show all rows
+          {t('tableFilterShowAll')}
         </MenuItem>
       )}
     </div>

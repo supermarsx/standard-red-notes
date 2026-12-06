@@ -36,6 +36,8 @@ import { $createTextNode, $getRoot, isDOMUnmanaged, LexicalEditor } from 'lexica
 import { act, createElement, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+
 import TableFilterPlugin, {
   createFilterChip,
   FILTER_CAPTION_ATTR,
@@ -92,7 +94,9 @@ const blockBodies = (css: string, prelude: string): string[] => {
   }
 }
 
-beforeAll(() => {
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   compiledCss = sass.compile(TABLE_FILTER_SCSS, { style: 'expanded' }).css
   printCss = blockBodies(compiledCss, '@media print').join('\n')
   coarsePointerCss = blockBodies(compiledCss, '@media (pointer: coarse)').join('\n')
@@ -230,12 +234,12 @@ describe('the injected filter chip', () => {
 
   it('names the column, and the active filter, in its accessible name and tooltip', () => {
     const cell = document.createElement('th')
-    const chip = syncFilterChip(cell, 1, 'Price', null, false)
+    const chip = syncFilterChip(cell, 1, 'Filter Price', false, false)
     expect(chip.getAttribute('aria-label')).toBe('Filter Price')
     expect(chip.getAttribute('title')).toBe('Filter Price')
     expect(chip.getAttribute('data-srn-table-filter-active')).toBe('false')
 
-    const again = syncFilterChip(cell, 1, 'Price', 'is less than 30', true)
+    const again = syncFilterChip(cell, 1, 'Filter Price: is less than 30', true, true)
     expect(again).toBe(chip)
     expect(chip.getAttribute('aria-label')).toBe('Filter Price: is less than 30')
     expect(chip.getAttribute('data-srn-table-filter-active')).toBe('true')
@@ -247,7 +251,7 @@ describe('the injected filter chip', () => {
     const cell = document.createElement('th')
     const managed = document.createElement('p')
     cell.appendChild(managed)
-    const chip = syncFilterChip(cell, 0, 'Name', null, false)
+    const chip = syncFilterChip(cell, 0, 'Filter Name', false, false)
     expect(cell.children[0]).toBe(managed)
     expect(cell.lastElementChild).toBe(chip)
   })
@@ -361,9 +365,9 @@ describe('the mounted editor', () => {
       expect(bodyRows(harness.container)[1].textContent).toContain('Banana')
 
       const screenStatus = harness.container.querySelector<HTMLElement>(`[${FILTER_STATUS_SCREEN_ATTR}]`)
-      expect(screenStatus?.textContent).toBe('Filtered: showing 2 of 3 rows — 1 hidden by 1 column filter')
+      expect(screenStatus?.textContent).toBe('Filtered: 2 of 3 rows shown. Rows hidden: 1. Active column filters: 1.')
       const printStatus = harness.container.querySelector<HTMLElement>(`[${FILTER_STATUS_PRINT_ATTR}]`)
-      expect(printStatus?.textContent).toBe('All 3 rows shown. 1 column filter active on screen was not applied here.')
+      expect(printStatus?.textContent).toBe('All rows shown (3). Filters active on screen (1) were skipped here.')
       expect(harness.container.querySelector<HTMLElement>('[data-srn-table-filter-status]')?.getAttribute('role')).toBe(
         'status',
       )
@@ -383,6 +387,56 @@ describe('the mounted editor', () => {
       expect(harness.container.querySelector(`[${FILTER_STATUS_SCREEN_ATTR}]`)).toBeNull()
     } finally {
       harness.unmount()
+    }
+  })
+
+  it('translates the installed chip and caption in place while preserving a focused filter and note data', async () => {
+    const harness = mount()
+    try {
+      const chip = harness.container.querySelectorAll<HTMLElement>(`[${FILTER_CHIP_ATTR}]`)[1]
+      await act(async () => {
+        chip.click()
+      })
+      const operator = harness.container.querySelector<HTMLElement>('[data-srn-table-filter-operator="lt"]')!
+      await act(async () => {
+        operator.click()
+      })
+      const input = harness.container.querySelector<HTMLInputElement>('[data-srn-table-filter-value="0"]')!
+      await act(async () => {
+        setInputValue(input, '30')
+      })
+      await act(async () => {
+        input.focus()
+      })
+      input.setSelectionRange(1, 1)
+      expect(input.selectionStart).toBe(1)
+      const before = harness.editor.getEditorState().toJSON()
+
+      await act(async () => {
+        await changeLanguage('pt-PT')
+      })
+
+      expect(harness.container.querySelectorAll(`[${FILTER_CHIP_ATTR}]`)[1]).toBe(chip)
+      expect(chip.getAttribute('aria-label')).toBe('Filtrar Price: é inferior a 30')
+      expect(chip.getAttribute('title')).toBe('Filtrar Price: é inferior a 30')
+      expect(operator.textContent).toBe('é inferior a')
+      expect(operator.getAttribute('aria-pressed')).toBe('true')
+      expect(harness.container.querySelector('[data-srn-table-filter-value="0"]')).toBe(input)
+      expect(document.activeElement).toBe(input)
+      expect(input.value).toBe('30')
+      expect(input.selectionStart).toBe(1)
+      expect(input.getAttribute('aria-label')).toBe('Valor de Price (é inferior a)')
+      expect(harness.container.querySelector(`[${FILTER_STATUS_SCREEN_ATTR}]`)?.textContent).toContain(
+        'Linhas ocultas: 1.',
+      )
+      expect(harness.container.querySelector(`[${FILTER_STATUS_PRINT_ATTR}]`)?.textContent).toContain(
+        'Todas as linhas visíveis',
+      )
+      expect(filteredFlags(harness.container)).toEqual(['shown', 'true', 'shown'])
+      expect(harness.editor.getEditorState().toJSON()).toEqual(before)
+    } finally {
+      harness.unmount()
+      await changeLanguage('en-US')
     }
   })
 
@@ -446,7 +500,7 @@ describe('the mounted editor', () => {
       // and the caption says so rather than letting the table read as empty.
       expect(filteredFlags(harness.container)).toEqual(['true', 'true', 'true'])
       expect(harness.container.querySelector(`[${FILTER_STATUS_SCREEN_ATTR}]`)?.textContent).toBe(
-        'Filtered: showing 0 of 3 rows — 3 hidden by 1 column filter',
+        'Filtered: 0 of 3 rows shown. Rows hidden: 3. Active column filters: 1.',
       )
 
       // The same two conditions under "any" keep Banana (40) and Cherry (5).
@@ -455,7 +509,7 @@ describe('the mounted editor', () => {
       })
       expect(filteredFlags(harness.container)).toEqual(['true', 'shown', 'shown'])
       expect(harness.container.querySelector(`[${FILTER_STATUS_SCREEN_ATTR}]`)?.textContent).toBe(
-        'Filtered: showing 2 of 3 rows — 1 hidden by 1 column filter',
+        'Filtered: 2 of 3 rows shown. Rows hidden: 1. Active column filters: 1.',
       )
     } finally {
       harness.unmount()
