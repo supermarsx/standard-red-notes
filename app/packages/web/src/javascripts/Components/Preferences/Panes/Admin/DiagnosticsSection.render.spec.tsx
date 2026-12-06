@@ -723,6 +723,54 @@ describe('DiagnosticsSection — the silences', () => {
     }
   })
 
+  it('updates Assistant chat accounting copy without changing failure codes or retained-storage readings', async () => {
+    const section = buildBrowserSection({
+      assistantHistory: {
+        failures: 1,
+        recoveries: 0,
+        active: true,
+        latest: { code: 'STORAGE_RECORD_LIMIT', stage: 'validate' },
+      },
+      assistantChatStorage: {
+        activeChats: 4,
+        trashedChats: 2,
+        deletedChats: 3,
+        deletedResidualRecords: 7,
+        writerRecords: 600,
+        budgetedWriterRecords: 512,
+        budgetedSerializedUnits: 4000,
+        trashedSerializedUnits: 3000,
+        deletedSerializedUnits: 2000,
+        trashRetentionDays: 30,
+        lifecycleRecords: 5,
+        invalidRecords: 1,
+        serializedUnits: 9000,
+        limits: { chats: 100, writersPerChat: 64, records: 512, serializedUnits: 16777216, recordUnits: 1048576 },
+      },
+    })
+    try {
+      await render(section)
+      const assistant = container.querySelector('[data-diagnostics-block="Assistant chat persistence"]')
+      const row = (label: string) =>
+        [...(assistant?.querySelectorAll('tr') ?? [])]
+          .find((element) => element.querySelector('td')?.textContent === label)
+          ?.querySelectorAll('td')
+
+      expect(row('Assistant active writer records')?.[1].textContent).toBe('512')
+      await act(() => changeLanguage('pt-PT'))
+      expect(row('Registos ativos de escritores do Assistente')?.[1].textContent).toBe('512')
+      expect(row('Último código de falha ao guardar uma conversa do Assistente')?.[1].textContent).toBe(
+        'STORAGE_RECORD_LIMIT',
+      )
+      expect(row('Unidades de armazenamento serializado do Assistente')?.[3].textContent).toContain(
+        'Unidades de código UTF-16',
+      )
+      expect(section.reportLines.join('\n')).toContain('Assistant writer records: 600')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('updates browser finding headlines and preserves the storage-specific explanation on a language change', async () => {
     const section = buildBrowserSection({
       observations: { secureContext: false, storageUsedFraction: 0.99, storagePersisted: true },

@@ -61,6 +61,67 @@ const adminDiagnosticsUi = {
   adminDiagUiGenericAdvice: 'Recomendação genérica',
   adminDiagUiFullSteps: 'Motivo e passos completos',
   adminDiagUiStatusLegend: 'O que significam os estados',
+  adminDiagBrowserAssistantSaveFailures: 'Falhas ao guardar conversas do Assistente neste separador',
+  adminDiagBrowserAssistantSaveRecoveries: 'Gravações de conversas recuperadas neste separador',
+  adminDiagBrowserAssistantSaveUnresolved: 'Falha de gravação do Assistente por resolver',
+  adminDiagBrowserAssistantRecentSaveFailure: 'Último código de falha ao guardar uma conversa do Assistente',
+  adminDiagBrowserAssistantRecentSaveStage: 'Fase da última falha de gravação do Assistente',
+  adminDiagBrowserAssistantRecentSaveCause: 'Categoria da última exceção ao guardar uma conversa',
+  adminDiagBrowserAssistantHistoryScope:
+    'Dados da conta atual neste separador. São apresentados apenas valores de diagnóstico predefinidos.',
+  adminDiagBrowserAssistantActiveChats: 'Conversas ativas do Assistente',
+  adminDiagBrowserAssistantActiveChatsDetail: 'Conversas atualmente disponíveis no histórico.',
+  adminDiagBrowserAssistantTrashedChats: 'Conversas do Assistente no Lixo',
+  adminDiagBrowserAssistantTrashedChatsDetail:
+    'Mantêm o histórico até expirar o prazo de retenção e ficam fora dos limites ativos.',
+  adminDiagBrowserAssistantDeletedMarkers: 'Marcadores de conversas eliminadas do Assistente',
+  adminDiagBrowserAssistantDeletedMarkersDetail:
+    'Impedem que dispositivos com dados antigos restaurem conversas eliminadas.',
+  adminDiagBrowserAssistantDeletedResiduals: 'Registos residuais de conversas eliminadas',
+  adminDiagBrowserAssistantDeletedResidualsDetail:
+    'Dados dos escritores e do ciclo de vida que ficaram após a eliminação. A limpeza pode removê-los e preservar os marcadores de eliminação.',
+  adminDiagBrowserAssistantWriterRecords: 'Registos por escritor do Assistente',
+  adminDiagBrowserAssistantWriterRecordsDetail:
+    'Total retido, incluindo o Lixo e os registos residuais. O limite ativo aplica-se aos registos dos escritores de conversas ativas.',
+  adminDiagBrowserAssistantLifecycleRecords: 'Registos do ciclo de vida do Assistente',
+  adminDiagBrowserAssistantLifecycleRecordsDetail:
+    'O envio para o Lixo e a eliminação têm registos separados dos registos dos escritores.',
+  adminDiagBrowserAssistantInvalidRecords: 'Registos inválidos do Assistente',
+  adminDiagBrowserAssistantInvalidRecordsDetail:
+    'Registos autorizados que não puderam ser lidos. O conteúdo é omitido do relatório.',
+  adminDiagBrowserAssistantSerializedUnits: 'Unidades de armazenamento serializado do Assistente',
+  adminDiagBrowserAssistantSerializedUnitsDetail:
+    'Unidades de código UTF-16 dos registos serializados e validados, incluindo os do ciclo de vida e os marcadores de eliminação. Os registos inválidos são contados em separado. A medida em disco é distinta.',
+  adminDiagBrowserAssistantActiveWriterRecords: 'Registos ativos de escritores do Assistente',
+  adminDiagBrowserAssistantActiveWriterRecordsDetail:
+    'O limite de registos dos escritores aplica-se apenas aos das conversas ativas.',
+  adminDiagBrowserAssistantActiveSerializedUnits: 'Unidades serializadas ativas do Assistente',
+  adminDiagBrowserAssistantActiveSerializedUnitsDetail:
+    'Unidades validadas do catálogo ativo usadas para verificar o limite. As conversas no Lixo e os grupos eliminados ficam de fora.',
+  adminDiagBrowserAssistantTrashedSerializedUnits: 'Unidades serializadas do Assistente no Lixo',
+  adminDiagBrowserAssistantTrashedSerializedUnitsDetail: 'Histórico retido no Lixo, fora dos limites ativos.',
+  adminDiagBrowserAssistantDeletedSerializedUnits: 'Unidades serializadas de conversas eliminadas',
+  adminDiagBrowserAssistantDeletedSerializedUnitsDetail:
+    'Marcadores de eliminação e registos residuais, fora dos limites ativos.',
+  adminDiagBrowserAssistantTrashRetentionDays: 'Dias de retenção do Lixo do Assistente',
+  adminDiagBrowserAssistantTrashRetentionDaysDetail:
+    'O Lixo pode ser eliminado definitivamente após este prazo. Os marcadores mantêm-se para impedir que conversas eliminadas voltem a aparecer.',
+  adminDiagBrowserAssistantChatCountLimit: 'Limite de conversas do Assistente',
+  adminDiagBrowserAssistantChatCountLimitDetail:
+    'Limite de conversas ativas da aplicação. O Lixo e as conversas eliminadas definitivamente ficam de fora.',
+  adminDiagBrowserAssistantWritersPerChatLimit: 'Limite de escritores por conversa',
+  adminDiagBrowserAssistantWritersPerChatLimitDetail: 'Número máximo de escritores configurado para cada conversa.',
+  adminDiagBrowserAssistantWriterRecordLimit: 'Limite de registos de escritores',
+  adminDiagBrowserAssistantWriterRecordLimitDetail:
+    'Limite de registos ativos de escritores. O Lixo e os grupos eliminados definitivamente ficam de fora.',
+  adminDiagBrowserAssistantSerializedUnitLimit: 'Limite de unidades de armazenamento serializado',
+  adminDiagBrowserAssistantSerializedUnitLimitDetail:
+    'Limite do catálogo ativo em unidades UTF-16, excluindo o Lixo e os grupos eliminados. A quota de disco do navegador é independente.',
+  adminDiagBrowserAssistantIndividualRecordLimit: 'Limite de unidades por registo',
+  adminDiagBrowserAssistantIndividualRecordLimitDetail:
+    'Tamanho serializado máximo de um registo em unidades de código UTF-16.',
+  adminDiagBrowserAssistantHistoryDescription:
+    'Gravações observadas para a conta atual neste separador. O relatório omite conteúdo, identificadores e mensagens de exceção. O número de falhas pode ser zero mesmo quando ainda não foi feita nenhuma tentativa.',
   adminDiagBrowserCspRefusalCount: 'Violações da política de segurança de conteúdos desde o carregamento',
   adminDiagBrowserCspRefusalCountDetail:
     'Número de violações registadas por esta página desde que começou a funcionar. Um zero significa que nenhuma foi observada nesse período. Uma violação que impediu o carregamento inicial não pode ser contada.',

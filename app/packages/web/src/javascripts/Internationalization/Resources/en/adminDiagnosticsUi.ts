@@ -60,6 +60,64 @@ const adminDiagnosticsUi = {
   adminDiagUiGenericAdvice: 'Generic advice',
   adminDiagUiFullSteps: 'Why, and the full steps',
   adminDiagUiStatusLegend: 'What the statuses mean',
+  adminDiagBrowserAssistantSaveFailures: 'Assistant chat save failures in this tab',
+  adminDiagBrowserAssistantSaveRecoveries: 'Assistant chat save recoveries in this tab',
+  adminDiagBrowserAssistantSaveUnresolved: 'Assistant chat save failure remains unresolved',
+  adminDiagBrowserAssistantRecentSaveFailure: 'Most recent Assistant chat save failure',
+  adminDiagBrowserAssistantRecentSaveStage: 'Most recent Assistant chat save failure stage',
+  adminDiagBrowserAssistantRecentSaveCause: 'Most recent Assistant save exception category',
+  adminDiagBrowserAssistantHistoryScope: 'Current account in this browser tab; closed diagnostic values only.',
+  adminDiagBrowserAssistantActiveChats: 'Assistant active chats',
+  adminDiagBrowserAssistantActiveChatsDetail: 'Chats currently available in history.',
+  adminDiagBrowserAssistantTrashedChats: 'Assistant trashed chats',
+  adminDiagBrowserAssistantTrashedChatsDetail:
+    'Chats moved to Trash retain history until expiry, but do not consume active-chat budgets.',
+  adminDiagBrowserAssistantDeletedMarkers: 'Assistant deleted chat markers',
+  adminDiagBrowserAssistantDeletedMarkersDetail: 'Deletion markers prevent old devices from restoring deleted chats.',
+  adminDiagBrowserAssistantDeletedResiduals: 'Assistant deleted residual records',
+  adminDiagBrowserAssistantDeletedResidualsDetail:
+    'Writer and lifecycle records remaining behind deletion markers; cleanup can reclaim these without dropping deletion protection.',
+  adminDiagBrowserAssistantWriterRecords: 'Assistant writer records',
+  adminDiagBrowserAssistantWriterRecordsDetail:
+    'All retained per-writer records, including Trash and deleted residuals. Compare active writer records, not this total, with the active cap.',
+  adminDiagBrowserAssistantLifecycleRecords: 'Assistant lifecycle records',
+  adminDiagBrowserAssistantLifecycleRecordsDetail:
+    'Trash and deletion lifecycle records are separate from writer records.',
+  adminDiagBrowserAssistantInvalidRecords: 'Assistant invalid records',
+  adminDiagBrowserAssistantInvalidRecordsDetail:
+    'Authorized records that could not be parsed; no contents are exported.',
+  adminDiagBrowserAssistantSerializedUnits: 'Assistant serialized storage units',
+  adminDiagBrowserAssistantSerializedUnitsDetail:
+    'UTF-16 code units in validated serialized records, including lifecycle and deletion markers; invalid records are counted separately. Not disk bytes.',
+  adminDiagBrowserAssistantActiveWriterRecords: 'Assistant active writer records',
+  adminDiagBrowserAssistantActiveWriterRecordsDetail:
+    'Only records in active chats count toward the writer-record cap.',
+  adminDiagBrowserAssistantActiveSerializedUnits: 'Assistant active serialized storage units',
+  adminDiagBrowserAssistantActiveSerializedUnitsDetail:
+    'Validated active catalog units used for admission; excludes entire trashed and deleted groups.',
+  adminDiagBrowserAssistantTrashedSerializedUnits: 'Assistant trashed serialized storage units',
+  adminDiagBrowserAssistantTrashedSerializedUnitsDetail: 'Retained trash history, excluded from active budgets.',
+  adminDiagBrowserAssistantDeletedSerializedUnits: 'Assistant deleted serialized storage units',
+  adminDiagBrowserAssistantDeletedSerializedUnitsDetail:
+    'Deletion markers and any residual records, excluded from active budgets.',
+  adminDiagBrowserAssistantTrashRetentionDays: 'Assistant trash retention days',
+  adminDiagBrowserAssistantTrashRetentionDaysDetail:
+    'Trash is eligible for permanent cleanup after this many days. Deletion markers remain to prevent resurrection.',
+  adminDiagBrowserAssistantChatCountLimit: 'Assistant chat count limit',
+  adminDiagBrowserAssistantChatCountLimitDetail:
+    'Application active-chat count cap; Trash and permanently deleted chats are exempt.',
+  adminDiagBrowserAssistantWritersPerChatLimit: 'Assistant writers per chat limit',
+  adminDiagBrowserAssistantWritersPerChatLimitDetail: 'Configured per-chat writer cap.',
+  adminDiagBrowserAssistantWriterRecordLimit: 'Assistant writer record limit',
+  adminDiagBrowserAssistantWriterRecordLimitDetail:
+    'Active writer-record cap; entire trashed and permanently deleted groups are exempt.',
+  adminDiagBrowserAssistantSerializedUnitLimit: 'Assistant serialized storage unit limit',
+  adminDiagBrowserAssistantSerializedUnitLimitDetail:
+    'Active catalog cap in UTF-16 code units; excludes Trash and deleted groups and is distinct from browser disk quota.',
+  adminDiagBrowserAssistantIndividualRecordLimit: 'Assistant individual record unit limit',
+  adminDiagBrowserAssistantIndividualRecordLimitDetail: 'Maximum serialized size of one record in UTF-16 code units.',
+  adminDiagBrowserAssistantHistoryDescription:
+    'Observed saves for the current account in this tab only. No chat contents, identifiers, or exception text are reported. No recorded failure does not establish that a save was attempted.',
   adminDiagBrowserCspRefusalCount: 'Content-Security-Policy refusals since this page loaded',
   adminDiagBrowserCspRefusalCountDetail:
     'How many times this page’s Content-Security-Policy refused something, counted by the page itself from the moment it started. A refusal is silent everywhere but the console: the page carries on without a script that never ran, a style that never applied or a request that never left. Zero is "none observed while listening", which the row below puts a duration on — a refusal that stopped the page starting at all could not have been counted by it.',

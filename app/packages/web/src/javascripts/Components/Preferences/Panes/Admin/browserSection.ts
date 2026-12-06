@@ -1304,6 +1304,24 @@ type BrowserReading =
   | 'MobileFormFactor'
   | 'ClientHints'
   | 'ClockOffset'
+  | 'AssistantActiveChats'
+  | 'AssistantTrashedChats'
+  | 'AssistantDeletedMarkers'
+  | 'AssistantDeletedResiduals'
+  | 'AssistantWriterRecords'
+  | 'AssistantLifecycleRecords'
+  | 'AssistantInvalidRecords'
+  | 'AssistantSerializedUnits'
+  | 'AssistantActiveWriterRecords'
+  | 'AssistantActiveSerializedUnits'
+  | 'AssistantTrashedSerializedUnits'
+  | 'AssistantDeletedSerializedUnits'
+  | 'AssistantTrashRetentionDays'
+  | 'AssistantChatCountLimit'
+  | 'AssistantWritersPerChatLimit'
+  | 'AssistantWriterRecordLimit'
+  | 'AssistantSerializedUnitLimit'
+  | 'AssistantIndividualRecordLimit'
 
 function browserReadingCopy(name: BrowserReading): Pick<DiagnosticRowInput, 'label' | 'note' | 'ui'> {
   const label = `adminDiagBrowser${name}` as const
@@ -2064,28 +2082,39 @@ export function buildBrowserSection(input: BrowserSectionInput = {}): SectionMod
   })
 }
 
+type AssistantHistoryReading =
+  | 'AssistantSaveFailures'
+  | 'AssistantSaveRecoveries'
+  | 'AssistantSaveUnresolved'
+  | 'AssistantRecentSaveFailure'
+  | 'AssistantRecentSaveStage'
+  | 'AssistantRecentSaveCause'
+
+function assistantHistoryReadingCopy(name: AssistantHistoryReading): Pick<DiagnosticRowInput, 'label' | 'note' | 'ui'> {
+  const label = `adminDiagBrowser${name}` as const
+  const note = 'adminDiagBrowserAssistantHistoryScope'
+  return { label: safeConstant(englishDiagnosticsUi[label]), note: englishDiagnosticsUi[note], ui: { label, note } }
+}
+
 function buildAssistantHistoryBlock(
   history: AssistantHistoryDiagnostics,
   storage?: AssistantChatStorageStats,
 ): DiagnosticBlock {
   const rows = [
     diagnosticRow({
-      note: 'Current account in this browser tab; closed diagnostic values only.',
-      label: safeConstant('Assistant chat save failures in this tab'),
+      ...assistantHistoryReadingCopy('AssistantSaveFailures'),
       value: safeCount(history.failures),
       verdict: history.active ? 'degraded' : 'informational',
       evidence: EVIDENCE_DIRECT,
     }),
     diagnosticRow({
-      note: 'Current account in this browser tab; closed diagnostic values only.',
-      label: safeConstant('Assistant chat save recoveries in this tab'),
+      ...assistantHistoryReadingCopy('AssistantSaveRecoveries'),
       value: safeCount(history.recoveries),
       verdict: 'informational',
       evidence: EVIDENCE_DIRECT,
     }),
     diagnosticRow({
-      note: 'Current account in this browser tab; closed diagnostic values only.',
-      label: safeConstant('Assistant chat save failure remains unresolved'),
+      ...assistantHistoryReadingCopy('AssistantSaveUnresolved'),
       value: safeYesNo(history.active),
       verdict: history.active ? 'degraded' : 'informational',
       evidence: EVIDENCE_DIRECT,
@@ -2093,15 +2122,13 @@ function buildAssistantHistoryBlock(
     ...(history.latest
       ? [
           diagnosticRow({
-            note: 'Current account in this browser tab; closed diagnostic values only.',
-            label: safeConstant('Most recent Assistant chat save failure'),
+            ...assistantHistoryReadingCopy('AssistantRecentSaveFailure'),
             value: safeEnum(history.latest.code, ASSISTANT_CHAT_STORAGE_FAILURE_CODES),
             verdict: 'informational',
             evidence: EVIDENCE_DIRECT,
           }),
           diagnosticRow({
-            note: 'Current account in this browser tab; closed diagnostic values only.',
-            label: safeConstant('Most recent Assistant chat save failure stage'),
+            ...assistantHistoryReadingCopy('AssistantRecentSaveStage'),
             value: safeEnum(history.latest.stage, ASSISTANT_CHAT_STORAGE_FAILURE_STAGES),
             verdict: 'informational',
             evidence: EVIDENCE_DIRECT,
@@ -2109,8 +2136,7 @@ function buildAssistantHistoryBlock(
           ...(history.latest.cause
             ? [
                 diagnosticRow({
-                  note: 'Current account in this browser tab; closed diagnostic values only.',
-                  label: safeConstant('Most recent Assistant save exception category'),
+                  ...assistantHistoryReadingCopy('AssistantRecentSaveCause'),
                   value: safeEnum(history.latest.cause, ASSISTANT_CHAT_STORAGE_FAILURE_CAUSES),
                   verdict: 'informational',
                   evidence: EVIDENCE_DIRECT,
@@ -2121,95 +2147,30 @@ function buildAssistantHistoryBlock(
       : []),
   ]
   const storageRows = [
-    ['Assistant active chats', storage?.activeChats, 'Chats currently available in history.'],
-    [
-      'Assistant trashed chats',
-      storage?.trashedChats,
-      'Chats moved to Trash retain history until expiry, but do not consume active-chat budgets.',
-    ],
-    [
-      'Assistant deleted chat markers',
-      storage?.deletedChats,
-      'Deletion markers prevent old devices from restoring deleted chats.',
-    ],
-    [
-      'Assistant deleted residual records',
-      storage?.deletedResidualRecords,
-      'Writer and lifecycle records remaining behind deletion markers; cleanup can reclaim these without dropping deletion protection.',
-    ],
-    [
-      'Assistant writer records',
-      storage?.writerRecords,
-      'All retained per-writer records, including Trash and deleted residuals. Compare active writer records, not this total, with the active cap.',
-    ],
-    [
-      'Assistant lifecycle records',
-      storage?.lifecycleRecords,
-      'Trash and deletion lifecycle records are separate from writer records.',
-    ],
-    [
-      'Assistant invalid records',
-      storage?.invalidRecords,
-      'Authorized records that could not be parsed; no contents are exported.',
-    ],
-    [
-      'Assistant serialized storage units',
-      storage?.serializedUnits,
-      'UTF-16 code units in validated serialized records, including lifecycle and deletion markers; invalid records are counted separately. Not disk bytes.',
-    ],
-    [
-      'Assistant active writer records',
-      storage?.budgetedWriterRecords,
-      'Only records in active chats count toward the writer-record cap.',
-    ],
-    [
-      'Assistant active serialized storage units',
-      storage?.budgetedSerializedUnits,
-      'Validated active catalog units used for admission; excludes entire trashed and deleted groups.',
-    ],
-    [
-      'Assistant trashed serialized storage units',
-      storage?.trashedSerializedUnits,
-      'Retained trash history, excluded from active budgets.',
-    ],
-    [
-      'Assistant deleted serialized storage units',
-      storage?.deletedSerializedUnits,
-      'Deletion markers and any residual records, excluded from active budgets.',
-    ],
-    [
-      'Assistant trash retention days',
-      storage?.trashRetentionDays,
-      'Trash is eligible for permanent cleanup after this many days. Deletion markers remain to prevent resurrection.',
-    ],
-    [
-      'Assistant chat count limit',
-      storage?.limits.chats,
-      'Application active-chat count cap; Trash and permanently deleted chats are exempt.',
-    ],
-    ['Assistant writers per chat limit', storage?.limits.writersPerChat, 'Configured per-chat writer cap.'],
-    [
-      'Assistant writer record limit',
-      storage?.limits.records,
-      'Active writer-record cap; entire trashed and permanently deleted groups are exempt.',
-    ],
-    [
-      'Assistant serialized storage unit limit',
-      storage?.limits.serializedUnits,
-      'Active catalog cap in UTF-16 code units; excludes Trash and deleted groups and is distinct from browser disk quota.',
-    ],
-    [
-      'Assistant individual record unit limit',
-      storage?.limits.recordUnits,
-      'Maximum serialized size of one record in UTF-16 code units.',
-    ],
+    ['AssistantActiveChats', storage?.activeChats],
+    ['AssistantTrashedChats', storage?.trashedChats],
+    ['AssistantDeletedMarkers', storage?.deletedChats],
+    ['AssistantDeletedResiduals', storage?.deletedResidualRecords],
+    ['AssistantWriterRecords', storage?.writerRecords],
+    ['AssistantLifecycleRecords', storage?.lifecycleRecords],
+    ['AssistantInvalidRecords', storage?.invalidRecords],
+    ['AssistantSerializedUnits', storage?.serializedUnits],
+    ['AssistantActiveWriterRecords', storage?.budgetedWriterRecords],
+    ['AssistantActiveSerializedUnits', storage?.budgetedSerializedUnits],
+    ['AssistantTrashedSerializedUnits', storage?.trashedSerializedUnits],
+    ['AssistantDeletedSerializedUnits', storage?.deletedSerializedUnits],
+    ['AssistantTrashRetentionDays', storage?.trashRetentionDays],
+    ['AssistantChatCountLimit', storage?.limits.chats],
+    ['AssistantWritersPerChatLimit', storage?.limits.writersPerChat],
+    ['AssistantWriterRecordLimit', storage?.limits.records],
+    ['AssistantSerializedUnitLimit', storage?.limits.serializedUnits],
+    ['AssistantIndividualRecordLimit', storage?.limits.recordUnits],
   ] as const
   rows.push(
-    ...storageRows.map(([label, value, note]) =>
+    ...storageRows.map(([name, value]) =>
       diagnosticRow({
-        label: safeConstant(label),
+        ...browserReadingCopy(name),
         value: safeCount(value),
-        note,
         verdict: value === undefined ? 'undetermined' : 'informational',
         evidence: value === undefined ? EVIDENCE_ABSENT : EVIDENCE_DIRECT,
       }),
@@ -2217,9 +2178,8 @@ function buildAssistantHistoryBlock(
   )
   return {
     heading: safeConstant('Assistant chat persistence'),
-    ui: { heading: 'adminDiagBrowserHeadingAssistant' },
-    description:
-      'Observed saves for the current account in this tab only. No chat contents, identifiers, or exception text are reported. No recorded failure does not establish that a save was attempted.',
+    ui: { heading: 'adminDiagBrowserHeadingAssistant', description: 'adminDiagBrowserAssistantHistoryDescription' },
+    description: englishDiagnosticsUi.adminDiagBrowserAssistantHistoryDescription,
     rows,
     findings: history.active
       ? [
