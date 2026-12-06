@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import {
   $getNodeByKey,
   DecoratorNode,
@@ -11,6 +11,7 @@ import {
   Spread,
 } from 'lexical'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
+import { useTranslation } from 'react-i18next'
 
 /**
  * Timing-diagram block for true HARDWARE / digital-signal timing (clocks, data
@@ -89,11 +90,17 @@ function loadWaveDrom(): Promise<WaveDromModule> {
 
 let renderSeq = 0
 
+type TimingDiagramError =
+  | { key: 'timingDiagramInvalidJson' | 'timingDiagramRenderFailed'; detail: string }
+  | { key: 'timingDiagramInvalidShape'; detail?: undefined }
+
 function TimingDiagramComponent({ data, nodeKey }: { data: TimingDiagramData; nodeKey: NodeKey }): React.JSX.Element {
+  const { t } = useTranslation(['editor', 'common'])
   const [editor] = useLexicalComposerContext()
+  const headingId = useId()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(data.source)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<TimingDiagramError | null>(null)
   const outputRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -111,15 +118,15 @@ function TimingDiagramComponent({ data, nodeKey }: { data: TimingDiagramData; no
       setError(null)
       return
     }
-    let parsed: object
+    let parsed: unknown
     try {
-      const value = JSON.parse(trimmed)
-      if (!value || typeof value !== 'object') {
-        throw new Error('WaveJSON must be an object')
-      }
-      parsed = value
+      parsed = JSON.parse(trimmed)
     } catch (e) {
-      setError(`Invalid WaveJSON: ${e instanceof Error ? e.message : String(e)}`)
+      setError({ key: 'timingDiagramInvalidJson', detail: e instanceof Error ? e.message : String(e) })
+      return
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      setError({ key: 'timingDiagramInvalidShape' })
       return
     }
     try {
@@ -133,14 +140,13 @@ function TimingDiagramComponent({ data, nodeKey }: { data: TimingDiagramData; no
       wavedrom.renderWaveForm(seq, parsed, 'WaveDrom_Display_')
       setError(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError({ key: 'timingDiagramRenderFailed', detail: e instanceof Error ? e.message : String(e) })
     }
   }, [])
 
   useEffect(() => {
     void render(data.source)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data.source])
+  }, [data.source, render])
 
   const commit = useCallback(() => {
     setEditing(false)
@@ -158,21 +164,28 @@ function TimingDiagramComponent({ data, nodeKey }: { data: TimingDiagramData; no
       className="border-border bg-default my-2 rounded border"
       data-timing-block="true"
       data-super-widget-layout="canvas"
+      role="group"
+      aria-labelledby={headingId}
     >
       <div className="border-border text-passive-1 flex items-center justify-between border-b px-2 py-1 text-xs">
-        <span className="font-semibold">Timing diagram</span>
+        <span id={headingId} className="font-semibold">
+          {t('blockTimingDiagram')}
+        </span>
         <button
           className="hover:bg-contrast rounded px-2 py-0.5"
           onClick={() => (editing ? commit() : setEditing(true))}
           type="button"
+          aria-expanded={editing}
         >
-          {editing ? 'Done' : 'Edit'}
+          {t(editing ? 'common:done' : 'common:edit')}
         </button>
       </div>
 
       {editing ? (
         <textarea
           className="bg-default text-foreground w-full resize-y p-2 font-mono text-sm outline-none"
+          aria-label={t('timingDiagramSource')}
+          dir="ltr"
           rows={Math.max(6, draft.split('\n').length + 1)}
           value={draft}
           spellCheck={false}
@@ -186,7 +199,13 @@ function TimingDiagramComponent({ data, nodeKey }: { data: TimingDiagramData; no
         <div ref={outputRef} />
         {error ? (
           <div className="text-danger mt-1 text-xs" data-srn-print-exclude="true">
-            {error}
+            <p role="status">{t(error.key)}</p>
+            {error.detail && (
+              <details>
+                <summary>{t('diagramTechnicalDetails')}</summary>
+                <code dir="auto">{error.detail}</code>
+              </details>
+            )}
           </div>
         ) : null}
       </div>

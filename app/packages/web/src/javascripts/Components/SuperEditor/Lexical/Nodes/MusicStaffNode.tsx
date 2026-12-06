@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import {
   $getNodeByKey,
   DecoratorNode,
@@ -11,6 +11,7 @@ import {
   Spread,
 } from 'lexical'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
+import { useTranslation } from 'react-i18next'
 
 /**
  * Music-staff block. The user writes **ABC notation** and we render it to a
@@ -80,7 +81,9 @@ function loadAbcjs(): Promise<AbcjsModule> {
 }
 
 function MusicStaffComponent({ data, nodeKey }: { data: MusicStaffData; nodeKey: NodeKey }): React.JSX.Element {
+  const { t } = useTranslation(['editor', 'common'])
   const [editor] = useLexicalComposerContext()
+  const headingId = useId()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(data.source)
   const [error, setError] = useState<string | null>(null)
@@ -112,8 +115,7 @@ function MusicStaffComponent({ data, nodeKey }: { data: MusicStaffData; nodeKey:
 
   useEffect(() => {
     void render(data.source)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data.source])
+  }, [data.source, render])
 
   const commit = useCallback(() => {
     setEditing(false)
@@ -131,21 +133,28 @@ function MusicStaffComponent({ data, nodeKey }: { data: MusicStaffData; nodeKey:
       className="border-border bg-default my-2 rounded border"
       data-music-staff-block="true"
       data-super-widget-layout="canvas"
+      role="group"
+      aria-labelledby={headingId}
     >
       <div className="border-border text-passive-1 flex items-center justify-between border-b px-2 py-1 text-xs">
-        <span className="font-semibold">Music staff</span>
+        <span id={headingId} className="font-semibold">
+          {t('blockMusicStaff')}
+        </span>
         <button
           className="hover:bg-contrast rounded px-2 py-0.5"
           onClick={() => (editing ? commit() : setEditing(true))}
           type="button"
+          aria-expanded={editing}
         >
-          {editing ? 'Done' : 'Edit'}
+          {t(editing ? 'common:done' : 'common:edit')}
         </button>
       </div>
 
       {editing ? (
         <textarea
           className="bg-default text-foreground w-full resize-y p-2 font-mono text-sm outline-none"
+          aria-label={t('musicStaffSource')}
+          dir="ltr"
           rows={Math.max(6, draft.split('\n').length + 1)}
           value={draft}
           spellCheck={false}
@@ -159,7 +168,11 @@ function MusicStaffComponent({ data, nodeKey }: { data: MusicStaffData; nodeKey:
         <div ref={outputRef} />
         {error ? (
           <div className="text-danger mt-1 text-xs" data-srn-print-exclude="true">
-            {error}
+            <p role="status">{t('musicStaffRenderFailed')}</p>
+            <details>
+              <summary>{t('diagramTechnicalDetails')}</summary>
+              <code dir="auto">{error}</code>
+            </details>
           </div>
         ) : null}
       </div>
