@@ -11,6 +11,8 @@ import { IsNativeMobileWeb } from '@standardnotes/ui-services'
 
 jest.mock('@standardnotes/toast', () => ({
   addToast: jest.fn(),
+  updateToast: jest.fn(),
+  toastStore: { listen: () => () => undefined },
   ToastType: { Success: 'success', Error: 'error', Loading: 'loading' },
 }))
 

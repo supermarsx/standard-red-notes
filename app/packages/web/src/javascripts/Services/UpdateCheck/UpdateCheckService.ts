@@ -1,5 +1,7 @@
 import { ApplicationEvent, PrefKey, PrefDefaults, UpdateCheckIntervalValue } from '@standardnotes/snjs'
-import { addToast, ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import i18n from 'i18next'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { WebApplication } from '@/Application/WebApplication'
 
 /**
@@ -287,21 +289,22 @@ export class UpdateCheckService {
   /** One non-spammy toast per session when an update is discovered. */
   private showUpdateAvailableToast(status: UpdateStatusResponse): void {
     const releaseUrl = status.releaseUrl
-    addToast({
-      type: ToastType.Regular,
-      title: 'Update available',
-      message: `Version ${status.latestVersion ?? 'unknown'} of your server's release channel is available.`,
+    const version = status.latestVersion
+    addLocalizedToast({ type: ToastType.Regular, autoClose: false }, () => ({
+      title: i18n.t('settings:footerUpdateAvailable'),
+      message: version
+        ? i18n.t('settings:serverReleaseAvailable', { version })
+        : i18n.t('settings:serverReleaseAvailableUnversioned'),
       actions: releaseUrl
         ? [
             {
-              label: 'View release',
+              label: i18n.t('settings:viewRelease'),
               handler: () => {
                 window.open(releaseUrl, '_blank', 'noopener noreferrer')
               },
             },
           ]
         : undefined,
-      autoClose: false,
-    })
+    }))
   }
 }

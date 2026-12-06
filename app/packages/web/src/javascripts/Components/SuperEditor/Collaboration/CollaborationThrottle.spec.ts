@@ -1,9 +1,17 @@
 import { addToast } from '@standardnotes/toast'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { showCollaborationThrottle } from './CollaborationThrottle'
 
-jest.mock('@standardnotes/toast', () => ({ addToast: jest.fn(), ToastType: { Regular: 'regular' } }))
+jest.mock('@standardnotes/toast', () => ({
+  addToast: jest.fn(),
+  updateToast: jest.fn(),
+  toastStore: { listen: () => () => undefined },
+  ToastType: { Regular: 'regular' },
+}))
 
-it('coalesces a burst across collaboration consumers and allows a later reminder', () => {
+it('coalesces a burst across collaboration consumers and allows a later reminder', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   jest.useFakeTimers().setSystemTime(100_000)
   showCollaborationThrottle()
   showCollaborationThrottle()

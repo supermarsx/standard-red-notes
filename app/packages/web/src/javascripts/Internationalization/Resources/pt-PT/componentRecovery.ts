@@ -11,6 +11,14 @@ const componentRecovery = {
   recoveryRegionNoteList: 'Lista de notas',
   recoveryLoadTitle: 'Não foi possível carregar {{region}}',
   recoveryRenderTitle: 'Ocorreu um erro em: {{region}}',
+  serverTemporarilyUnavailable:
+    'A aplicação pode estar offline ou a reiniciar (HTTP 502). Tente novamente dentro de instantes.',
+  requestRateLimited:
+    'O servidor limitou temporariamente a frequência deste pedido. Aguarde um momento e tente novamente.',
+  realtimeRateLimited:
+    'A sincronização em tempo real está temporariamente limitada. Mantenha a aplicação aberta enquanto a ligação é restabelecida.',
+  collaborationRateLimited:
+    'A colaboração em tempo real está temporariamente limitada. Mantenha esta nota aberta enquanto a ligação é restabelecida.',
   recoveryRetryFailed:
     'A nova tentativa não resolveu o problema. O mesmo erro voltou a ocorrer. Recarregue a página para recuperar esta parte da aplicação.',
   recoveryLoadHelp:

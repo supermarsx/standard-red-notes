@@ -1,5 +1,9 @@
 {
   "errors": {
+    "serverTemporarilyUnavailable": "L’app potrebbe essere offline o in fase di riavvio (HTTP 502). Riprova tra poco.",
+    "requestRateLimited": "Il server ha limitato temporaneamente la frequenza di questa richiesta. Attendi un momento e riprova.",
+    "realtimeRateLimited": "La sincronizzazione in tempo reale è temporaneamente limitata. Tieni aperta l’app mentre viene ristabilita la connessione.",
+    "collaborationRateLimited": "La collaborazione in tempo reale è temporaneamente limitata. Tieni aperta questa nota mentre viene ristabilita la connessione.",
     "legacyEditorOfflineTitle": "Questa estensione è configurata per l’esecuzione locale",
     "legacyEditorOfflineDescription": "L’app web non può aprire le estensioni installate in locale.",
     "legacyEditorOfflineContinue": "Usa l’app desktop per aprire l’estensione o passa la nota a {{editor}}.",
@@ -2711,6 +2715,8 @@
     "baseColumns": "Colonne"
   },
   "notes": {
+    "sharedTextNoteCreated": "È stata creata una nota dal testo condiviso.",
+    "noteCreatedNotice": "È stata creata una nuova nota.",
     "printCalendarDate": "Data",
     "printCalendarEvent": "Evento",
     "printChecked": "Selezionato",
@@ -3585,6 +3591,7 @@
     "noteTypePickerExportLossy": "La conversione in Markdown o in testo semplice può causare la perdita di formattazione. Controlla l’anteprima prima di salvare."
   },
   "files": {
+    "sharedLinkImageFetching": "Recupero dell’immagine dal link condiviso…",
     "bulkFilesRegion": "Azioni in blocco sui file ({{count, number}} selezionati)",
     "bulkFilesSelected": "File selezionati: {{count, number}}",
     "bulkFilesSelectAll": "Seleziona tutti ({{count, number}})",
@@ -3909,6 +3916,8 @@
     "protectedItemNotice": "Questo articolo è protetto, per favore autorizza prima."
   },
   "sharing": {
+    "collabPresenceJoined": "{{name}} si è unito a questa nota.",
+    "collabPresenceLeft": "{{name}} ha lasciato questa nota.",
     "collabSessionOfflineSummary": "La collaborazione in diretta è inattiva per questa nota.",
     "collabSessionOffline": "Collaborazione in diretta inattiva",
     "collabSessionOfflineDetail": "Questa nota non è modificata in diretta. Le modifiche vengono salvate e sincronizzate come di consueto.",
@@ -4372,6 +4381,7 @@
     "linkExpired": "Scaduto"
   },
   "settings": {
+    "serverReleaseAvailableUnversioned": "È disponibile una versione più recente nel canale di rilascio configurato sul server.",
     "deleteAccountSettingsTitle": "Elimina account",
     "deleteAccountSettingsHelp": "L’eliminazione dell’account è definitiva e ti disconnette da tutti i dispositivi.",
     "deleteAccountSettingsAction": "Elimina il mio account",

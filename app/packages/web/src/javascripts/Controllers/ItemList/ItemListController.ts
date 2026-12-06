@@ -81,7 +81,9 @@ import { NoteViewController } from '@/Components/NoteView/Controller/NoteViewCon
 import { FileViewController } from '@/Components/NoteView/Controller/FileViewController'
 import { TemplateNoteViewAutofocusBehavior } from '@/Components/NoteView/Controller/TemplateNoteViewControllerOptions'
 import { ItemsReloadSource } from './ItemsReloadSource'
-import { addToast, ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import i18n from 'i18next'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import {
   IsNativeMobileWeb,
   KeyboardService,
@@ -2128,13 +2130,9 @@ export class ItemListController
    * placeholder/daily/auto creation.
    */
   flashNoteCreated = (uuid: UuidString) => {
-    addToast({
-      id: NoteCreatedToastId,
-      type: ToastType.Success,
-      message: 'New note created',
-      autoClose: true,
-      duration: 1500,
-    })
+    addLocalizedToast({ id: NoteCreatedToastId, type: ToastType.Success, autoClose: true, duration: 1500 }, () => ({
+      message: i18n.t('notes:noteCreatedNotice'),
+    }))
 
     this.recentlyCreatedNoteUuid = uuid
 

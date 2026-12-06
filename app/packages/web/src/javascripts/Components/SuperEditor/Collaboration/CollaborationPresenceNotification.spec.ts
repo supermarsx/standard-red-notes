@@ -1,10 +1,31 @@
-import { addToast, ToastType } from '@standardnotes/toast'
+import { addToast, toastStore, ToastType, updateToast } from '@standardnotes/toast'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { showCollaborationPresenceActivity } from './CollaborationPresenceNotification'
 
 jest.mock('@standardnotes/toast', () => ({
   addToast: jest.fn(),
+  updateToast: jest.fn(),
+  toastStore: { listen: jest.fn() },
   ToastType: { Regular: 'regular' },
 }))
+
+const listeners = new Set<Parameters<typeof toastStore.listen>[0]>()
+
+beforeAll(() => {
+  initializeI18n()
+})
+
+beforeEach(async () => {
+  await changeLanguage('en-US')
+  jest.mocked(toastStore.listen).mockImplementation((listener) => {
+    listeners.add(listener)
+    return () => listeners.delete(listener)
+  })
+})
+
+afterEach(() => {
+  listeners.forEach((listener) => listener([], undefined))
+})
 
 describe('showCollaborationPresenceActivity', () => {
   it('suppresses other sessions belonging to this account, without comparing display names', () => {
@@ -14,7 +35,8 @@ describe('showCollaborationPresenceActivity', () => {
     showCollaborationPresenceActivity({ action: 'joined', label: 'Me', userUuid: 'another-user' }, 'self')
     expect(addToast).toHaveBeenCalledTimes(1)
   })
-  it('renders joined and left transitions as transient in-app notifications', () => {
+  it('relocalizes joined and left activity without replacing the notifications', async () => {
+    jest.mocked(addToast).mockReturnValueOnce('joined').mockReturnValueOnce('left')
     showCollaborationPresenceActivity({ action: 'joined', label: 'Alice' })
     showCollaborationPresenceActivity({ action: 'left', label: 'Alice' })
 
@@ -26,5 +48,9 @@ describe('showCollaborationPresenceActivity', () => {
       type: ToastType.Regular,
       message: 'Alice left this note.',
     })
+    await changeLanguage('pt-PT')
+    expect(updateToast).toHaveBeenCalledWith('joined', { message: 'Alice entrou nesta nota.' })
+    expect(updateToast).toHaveBeenCalledWith('left', { message: 'Alice saiu desta nota.' })
+    expect(addToast).toHaveBeenCalledTimes(2)
   })
 })

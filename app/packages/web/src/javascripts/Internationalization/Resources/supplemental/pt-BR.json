@@ -1,5 +1,9 @@
 {
   "errors": {
+    "serverTemporarilyUnavailable": "O aplicativo pode estar offline ou reiniciando (HTTP 502). Tente novamente em instantes.",
+    "requestRateLimited": "O servidor limitou temporariamente a frequência dessa solicitação. Aguarde um momento e tente novamente.",
+    "realtimeRateLimited": "A sincronização em tempo real está temporariamente limitada. Mantenha o aplicativo aberto enquanto ele tenta se reconectar.",
+    "collaborationRateLimited": "A colaboração em tempo real está temporariamente limitada. Mantenha esta nota aberta enquanto a conexão é restabelecida.",
     "legacyEditorOfflineTitle": "Esta extensão está configurada para ser executada localmente",
     "legacyEditorOfflineDescription": "O aplicativo Web não consegue abrir extensões instaladas localmente.",
     "legacyEditorOfflineContinue": "Use o aplicativo para computador para abrir esta extensão ou mude a nota para {{editor}}.",
@@ -2707,6 +2711,8 @@
     "baseColumns": "Colunas"
   },
   "notes": {
+    "sharedTextNoteCreated": "Uma nota foi criada com o texto compartilhado.",
+    "noteCreatedNotice": "Uma nova nota foi criada.",
     "printCalendarDate": "Data",
     "printCalendarEvent": "Evento",
     "printChecked": "Marcado",
@@ -3445,6 +3451,7 @@
     "findInNote": "Localizar na nota"
   },
   "files": {
+    "sharedLinkImageFetching": "Buscando a imagem do link compartilhado…",
     "bulkFilesRegion": "Ações em lote para arquivos ({{count, number}} selecionados)",
     "bulkFilesSelected": "Arquivos selecionados: {{count, number}}",
     "bulkFilesSelectAll": "Selecionar todos ({{count, number}})",
@@ -3771,6 +3778,8 @@
     "protectedItemNotice": "Este item é protegido. por favor autorize primeiro."
   },
   "sharing": {
+    "collabPresenceJoined": "{{name}} entrou nesta nota.",
+    "collabPresenceLeft": "{{name}} saiu desta nota.",
     "collabSessionOfflineSummary": "A colaboração ao vivo está inativa nesta nota.",
     "collabSessionOffline": "Colaboração ao vivo inativa",
     "collabSessionOfflineDetail": "Esta nota não está sendo editada ao vivo. As alterações continuam sendo salvas e sincronizadas normalmente.",
@@ -4233,6 +4242,7 @@
     "linkExpired": "Expirado"
   },
   "settings": {
+    "serverReleaseAvailableUnversioned": "Uma versão mais recente está disponível no canal de versões configurado no servidor.",
     "deleteAccountSettingsTitle": "Excluir conta",
     "deleteAccountSettingsHelp": "A exclusão da conta é permanente e encerra a sessão em todos os dispositivos.",
     "deleteAccountSettingsAction": "Excluir minha conta",

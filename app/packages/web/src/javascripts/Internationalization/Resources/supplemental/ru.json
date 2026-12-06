@@ -1,5 +1,9 @@
 {
   "errors": {
+    "serverTemporarilyUnavailable": "Приложение может быть недоступно или перезапускаться (HTTP 502). Повторите попытку через несколько секунд.",
+    "requestRateLimited": "Сервер временно ограничил частоту этого запроса. Подождите немного и повторите попытку.",
+    "realtimeRateLimited": "Синхронизация в реальном времени временно ограничена. Оставьте приложение открытым, пока соединение восстанавливается.",
+    "collaborationRateLimited": "Совместная работа в реальном времени временно ограничена. Оставьте заметку открытой, пока соединение восстанавливается.",
     "legacyEditorOfflineTitle": "Расширение настроено на локальный запуск",
     "legacyEditorOfflineDescription": "Веб-приложение не может открывать локально установленные расширения.",
     "legacyEditorOfflineContinue": "Откройте расширение в настольном приложении или переключите заметку на {{editor}}.",
@@ -2939,6 +2943,8 @@
     "baseColumns": "Столбцы"
   },
   "notes": {
+    "sharedTextNoteCreated": "Из общего текста создана заметка.",
+    "noteCreatedNotice": "Создана новая заметка.",
     "printCalendarDate": "Дата",
     "printCalendarEvent": "Событие",
     "printChecked": "Отмечено",
@@ -3908,6 +3914,7 @@
     "noteTypePickerExportLossy": "При преобразовании в Markdown или обычный текст форматирование может потеряться. Проверьте предпросмотр перед сохранением."
   },
   "files": {
+    "sharedLinkImageFetching": "Загрузка изображения по общей ссылке…",
     "bulkFilesRegion": "Групповые действия с файлами (выбрано: {{count, number}})",
     "bulkFilesSelected": "Выбрано файлов: {{count, number}}",
     "bulkFilesSelectAll": "Выбрать все ({{count, number}})",
@@ -4453,6 +4460,8 @@
     "protectedItemNotice": "Этот элемент защищён. Сначала подтвердите свою личность."
   },
   "sharing": {
+    "collabPresenceJoined": "К этой заметке подключился пользователь {{name}}.",
+    "collabPresenceLeft": "От этой заметки отключился пользователь {{name}}.",
     "collabSessionOfflineSummary": "Совместное редактирование этой заметки не запущено.",
     "collabSessionOffline": "Совместное редактирование не запущено",
     "collabSessionOfflineDetail": "Заметка не редактируется совместно в реальном времени. Изменения по-прежнему сохраняются и синхронизируются.",
@@ -4960,6 +4969,7 @@
     "linkExpired": "Истекла"
   },
   "settings": {
+    "serverReleaseAvailableUnversioned": "В настроенном канале выпусков сервера доступна более новая версия.",
     "deleteAccountSettingsTitle": "Удалить аккаунт",
     "deleteAccountSettingsHelp": "Удаление аккаунта необратимо и приводит к выходу на всех устройствах.",
     "deleteAccountSettingsAction": "Удалить мой аккаунт",

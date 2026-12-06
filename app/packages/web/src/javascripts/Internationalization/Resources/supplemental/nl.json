@@ -1,5 +1,9 @@
 {
   "errors": {
+    "serverTemporarilyUnavailable": "De app is mogelijk offline of wordt opnieuw opgestart (HTTP 502). Probeer het zo opnieuw.",
+    "requestRateLimited": "De server heeft deze aanvraag tijdelijk beperkt. Wacht even en probeer het opnieuw.",
+    "realtimeRateLimited": "Realtime synchronisatie is tijdelijk beperkt. Houd de app open terwijl de verbinding wordt hersteld.",
+    "collaborationRateLimited": "Live samenwerking is tijdelijk beperkt. Houd deze notitie open terwijl de verbinding wordt hersteld.",
     "legacyEditorOfflineTitle": "Deze extensie is ingesteld voor lokaal gebruik",
     "legacyEditorOfflineDescription": "De web-app kan lokaal geïnstalleerde extensies niet openen.",
     "legacyEditorOfflineContinue": "Open deze extensie in de desktop-app of wijzig de notitie in {{editor}}.",
@@ -2693,6 +2697,8 @@
     "baseColumns": "Kolommen"
   },
   "notes": {
+    "sharedTextNoteCreated": "Er is een notitie gemaakt van de gedeelde tekst.",
+    "noteCreatedNotice": "Er is een nieuwe notitie gemaakt.",
     "printCalendarDate": "Datum",
     "printCalendarEvent": "Gebeurtenis",
     "printChecked": "Aangevinkt",
@@ -3554,6 +3560,7 @@
     "noteTypePickerExportLossy": "Bij conversie naar Markdown of platte tekst kan opmaak verloren gaan. Controleer het voorbeeld voordat je opslaat."
   },
   "files": {
+    "sharedLinkImageFetching": "Afbeelding ophalen via de gedeelde link…",
     "bulkFilesRegion": "Bestandsacties voor meerdere items ({{count, number}} geselecteerd)",
     "bulkFilesSelected": "Geselecteerde bestanden: {{count, number}}",
     "bulkFilesSelectAll": "Alles selecteren ({{count, number}})",
@@ -3875,6 +3882,8 @@
     "protectedItemNotice": "Dit artikel is beschermd.Voorst toestemming geven."
   },
   "sharing": {
+    "collabPresenceJoined": "{{name}} neemt nu deel aan deze notitie.",
+    "collabPresenceLeft": "{{name}} heeft deze notitie verlaten.",
     "collabSessionOfflineSummary": "Live samenwerken is inactief voor deze notitie.",
     "collabSessionOffline": "Live samenwerken inactief",
     "collabSessionOfflineDetail": "Deze notitie wordt niet live bewerkt. Wijzigingen worden zoals gewoonlijk opgeslagen en gesynchroniseerd.",
@@ -4333,6 +4342,7 @@
     "linkExpired": "Verlopen"
   },
   "settings": {
+    "serverReleaseAvailableUnversioned": "Er is een nieuwere versie beschikbaar in het ingestelde releasekanaal van de server.",
     "deleteAccountSettingsTitle": "Account verwijderen",
     "deleteAccountSettingsHelp": "Het verwijderen van je account is definitief en meldt je af op alle apparaten.",
     "deleteAccountSettingsAction": "Mijn account verwijderen",

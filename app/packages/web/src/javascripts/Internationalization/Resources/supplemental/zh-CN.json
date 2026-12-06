@@ -1,5 +1,9 @@
 {
   "errors": {
+    "serverTemporarilyUnavailable": "应用可能已离线或正在重启（HTTP 502）。请稍后重试。",
+    "requestRateLimited": "服务器暂时限制了此请求的频率。请稍等片刻后重试。",
+    "realtimeRateLimited": "实时同步暂时受限。重新连接期间请保持应用打开。",
+    "collaborationRateLimited": "实时协作暂时受限。重新连接期间请保持此笔记打开。",
     "legacyEditorOfflineTitle": "此扩展配置为在本地运行",
     "legacyEditorOfflineDescription": "网页版无法打开本地安装的扩展。",
     "legacyEditorOfflineContinue": "请使用桌面版打开此扩展，或将笔记切换为 {{editor}}。",
@@ -2903,6 +2907,8 @@
     "baseColumns": "列"
   },
   "notes": {
+    "sharedTextNoteCreated": "已根据分享的文本创建笔记。",
+    "noteCreatedNotice": "已创建新笔记。",
     "printCalendarDate": "日期",
     "printCalendarEvent": "事件",
     "printChecked": "已勾选",
@@ -3844,6 +3850,7 @@
     "noteTypePickerExportLossy": "转换为 Markdown 或纯文本可能丢失格式。请在保存前查看预览。"
   },
   "files": {
+    "sharedLinkImageFetching": "正在从分享的链接获取图像……",
     "bulkFilesRegion": "文件批量操作（已选 {{count, number}} 个）",
     "bulkFilesSelected": "已选文件：{{count, number}} 个",
     "bulkFilesSelectAll": "全选（{{count, number}} 个）",
@@ -4383,6 +4390,8 @@
     "protectedItemNotice": "此項目已保護,請先批准。"
   },
   "sharing": {
+    "collabPresenceJoined": "{{name}} 已加入此笔记。",
+    "collabPresenceLeft": "{{name}} 已离开此笔记。",
     "collabSessionOfflineSummary": "此笔记的实时协作未运行。",
     "collabSessionOffline": "实时协作未运行",
     "collabSessionOfflineDetail": "此笔记当前未进行实时编辑。更改仍会照常保存和同步。",
@@ -4876,6 +4885,7 @@
     "linkExpired": "已过期"
   },
   "settings": {
+    "serverReleaseAvailableUnversioned": "服务器配置的发布渠道有更新版本。",
     "deleteAccountSettingsTitle": "删除账户",
     "deleteAccountSettingsHelp": "删除账户不可撤销，且会在所有设备上退出登录。",
     "deleteAccountSettingsAction": "删除我的账户",

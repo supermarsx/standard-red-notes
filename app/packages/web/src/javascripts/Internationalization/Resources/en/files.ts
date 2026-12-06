@@ -170,6 +170,7 @@ const files = {
   // PdfPreview
   unableToRenderPdf: 'Unable to render this PDF.',
   pdfCorruptedOrProtected: 'The file may be corrupted or password-protected.',
+  sharedLinkImageFetching: 'Fetching the image from the shared link…',
   bulkFilesRegion: 'Bulk file actions ({{count, number}} selected)',
   bulkFilesSelected: 'Files selected: {{count, number}}',
   bulkFilesSelectAll: 'Select all {{count, number}}',

@@ -1,5 +1,9 @@
 {
   "errors": {
+    "serverTemporarilyUnavailable": "Застосунок може бути недоступний або перезапускатися (HTTP 502). Повторіть спробу за кілька секунд.",
+    "requestRateLimited": "Сервер тимчасово обмежив частоту цього запиту. Зачекайте трохи й повторіть спробу.",
+    "realtimeRateLimited": "Синхронізацію в реальному часі тимчасово обмежено. Тримайте застосунок відкритим, поки з’єднання відновлюється.",
+    "collaborationRateLimited": "Спільну роботу в реальному часі тимчасово обмежено. Тримайте нотатку відкритою, поки з’єднання відновлюється.",
     "legacyEditorOfflineTitle": "Розширення налаштовано для локального запуску",
     "legacyEditorOfflineDescription": "Вебзастосунок не може відкривати локально встановлені розширення.",
     "legacyEditorOfflineContinue": "Відкрийте розширення в настільному застосунку або змініть тип нотатки на {{editor}}.",
@@ -2729,6 +2733,8 @@
     "baseColumns": "Стовпці"
   },
   "notes": {
+    "sharedTextNoteCreated": "З поширеного тексту створено нотатку.",
+    "noteCreatedNotice": "Створено нову нотатку.",
     "printCalendarDate": "Дата",
     "printCalendarEvent": "Подія",
     "printChecked": "Позначено",
@@ -3616,6 +3622,7 @@
     "noteTypePickerExportLossy": "Перетворення на Markdown або звичайний текст може призвести до втрати форматування. Перегляньте результат перед збереженням."
   },
   "files": {
+    "sharedLinkImageFetching": "Отримання зображення за поширеним посиланням…",
     "bulkFilesRegion": "Групові дії з файлами (вибрано: {{count, number}})",
     "bulkFilesSelected": "Вибрано файлів: {{count, number}}",
     "bulkFilesSelectAll": "Вибрати всі ({{count, number}})",
@@ -3943,6 +3950,8 @@
     "protectedItemNotice": "Цей пункт захищений, будь ласка, надайте згоду."
   },
   "sharing": {
+    "collabPresenceJoined": "До цієї нотатки приєднано користувача {{name}}.",
+    "collabPresenceLeft": "Від цієї нотатки від’єднано користувача {{name}}.",
     "collabSessionOfflineSummary": "Спільне редагування цієї нотатки не запущено.",
     "collabSessionOffline": "Спільне редагування не запущено",
     "collabSessionOfflineDetail": "Нотатку не редагують спільно в реальному часі. Зміни зберігаються й синхронізуються як завжди.",
@@ -4411,6 +4420,7 @@
     "linkExpired": "Термін минув"
   },
   "settings": {
+    "serverReleaseAvailableUnversioned": "У налаштованому каналі випусків сервера доступна новіша версія.",
     "deleteAccountSettingsTitle": "Видалити обліковий запис",
     "deleteAccountSettingsHelp": "Видалення облікового запису незворотне й завершує сеанси на всіх пристроях.",
     "deleteAccountSettingsAction": "Видалити мій обліковий запис",

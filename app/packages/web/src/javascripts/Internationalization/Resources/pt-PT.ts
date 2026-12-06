@@ -659,6 +659,8 @@ const ptPT: LocaleResource = {
     updateCheckFailed: 'Não foi possível contactar o servidor. Tente novamente mais tarde.',
     updateSourceUnreachable: 'O servidor não conseguiu contactar a fonte de atualizações configurada.',
     updateSourceInvalid: 'A fonte de atualizações devolveu uma resposta que o servidor não reconheceu.',
+    serverReleaseAvailableUnversioned:
+      'Está disponível uma versão mais recente no canal de versões configurado no servidor.',
     serverReleaseAvailable: 'Está disponível a versão {{version}}.',
     viewRelease: 'Ver versão',
     upToDate: 'Está atualizado.',
@@ -1842,6 +1844,7 @@ const ptPT: LocaleResource = {
     // PdfPreview
     unableToRenderPdf: 'Não é possível apresentar este PDF.',
     pdfCorruptedOrProtected: 'O ficheiro pode estar danificado ou protegido por palavra-passe.',
+    sharedLinkImageFetching: 'A obter a imagem da ligação partilhada…',
     bulkFilesRegion: 'Ações em lote para ficheiros ({{count, number}} selecionados)',
     bulkFilesSelected: 'Ficheiros selecionados: {{count, number}}',
     bulkFilesSelectAll: 'Selecionar todos ({{count, number}})',
@@ -1918,6 +1921,8 @@ const ptPT: LocaleResource = {
     ocrFailed: 'O OCR falhou. Os dados de idioma podem não ter sido transferidos.',
   },
   notes: {
+    sharedTextNoteCreated: 'Foi criada uma nota a partir do texto partilhado.',
+    noteCreatedNotice: 'Foi criada uma nova nota.',
     noteRegionLabel: 'Nota',
     ...linkedItems,
     ...reviewRibbon,

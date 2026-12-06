@@ -19,6 +19,8 @@ const collabSession = {
   collabSessionPrepare: 'Preparing encrypted collaboration',
   collabSessionPrepareDetail: 'Setting up the end-to-end encrypted room. You can keep editing while this finishes.',
   collabSessionUnavailable: 'Encrypted collaboration unavailable',
+  collabPresenceJoined: '{{name}} joined this note.',
+  collabPresenceLeft: '{{name}} left this note.',
   collabSessionRetrying: 'Reconnecting collaboration',
   collabSessionRestoring: 'Restoring collaboration',
   collabSessionRecoveryReason: 'The encrypted room has not recovered yet.',

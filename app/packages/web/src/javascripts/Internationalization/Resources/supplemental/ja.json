@@ -1,5 +1,9 @@
 {
   "errors": {
+    "serverTemporarilyUnavailable": "アプリがオフラインか、再起動中の可能性があります（HTTP 502）。しばらくしてから再試行してください。",
+    "requestRateLimited": "サーバーがこのリクエストの頻度を一時的に制限しました。少し待ってから再試行してください。",
+    "realtimeRateLimited": "リアルタイム同期が一時的に制限されています。再接続が完了するまでアプリを開いたままにしてください。",
+    "collaborationRateLimited": "共同編集が一時的に制限されています。再接続が完了するまでこのノートを開いたままにしてください。",
     "legacyEditorOfflineTitle": "この拡張機能はローカルで動作するように設定されています",
     "legacyEditorOfflineDescription": "ウェブアプリではローカルにインストールされた拡張機能を開けません。",
     "legacyEditorOfflineContinue": "デスクトップアプリでこの拡張機能を開くか、ノートを {{editor}} に切り替えてください。",
@@ -2693,6 +2697,8 @@
     "baseColumns": "列"
   },
   "notes": {
+    "sharedTextNoteCreated": "共有テキストからノートを作成しました。",
+    "noteCreatedNotice": "新しいノートを作成しました。",
     "printCalendarDate": "日付",
     "printCalendarEvent": "予定",
     "printChecked": "チェック済み",
@@ -3555,6 +3561,7 @@
     "noteTypePickerExportLossy": "Markdown やプレーンテキストに変換すると書式が失われる場合があります。保存する前にプレビューを確認してください。"
   },
   "files": {
+    "sharedLinkImageFetching": "共有リンクから画像を取得中…",
     "bulkFilesRegion": "ファイルの一括操作（{{count, number}} 件選択中）",
     "bulkFilesSelected": "選択したファイル数：{{count, number}}",
     "bulkFilesSelectAll": "すべて選択（{{count, number}} 件）",
@@ -3876,6 +3883,8 @@
     "protectedItemNotice": "この項目は保護されていますので、まず許可してください。"
   },
   "sharing": {
+    "collabPresenceJoined": "{{name}} さんがこのノートに参加しました。",
+    "collabPresenceLeft": "{{name}} さんがこのノートから退出しました。",
     "collabSessionOfflineSummary": "このノートではライブ共同編集が動作していません。",
     "collabSessionOffline": "ライブ共同編集は無効です",
     "collabSessionOfflineDetail": "このノートはライブ編集されていません。変更は通常どおり保存および同期されます。",
@@ -4336,6 +4345,7 @@
     "linkExpired": "期限切れ"
   },
   "settings": {
+    "serverReleaseAvailableUnversioned": "サーバーに設定されたリリースチャネルに新しいバージョンがあります。",
     "deleteAccountSettingsTitle": "アカウントを削除",
     "deleteAccountSettingsHelp": "アカウントの削除は取り消せません。すべてのデバイスからログアウトします。",
     "deleteAccountSettingsAction": "自分のアカウントを削除",

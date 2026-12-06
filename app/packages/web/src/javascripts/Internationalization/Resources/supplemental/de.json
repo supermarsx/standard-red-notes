@@ -1,5 +1,9 @@
 {
   "errors": {
+    "serverTemporarilyUnavailable": "Die App ist möglicherweise offline oder wird neu gestartet (HTTP 502). Versuche es gleich noch einmal.",
+    "requestRateLimited": "Der Server hat die Häufigkeit dieser Anfrage vorübergehend begrenzt. Warte kurz und versuche es erneut.",
+    "realtimeRateLimited": "Die Echtzeitsynchronisierung ist vorübergehend eingeschränkt. Lass die App offen, während die Verbindung wiederhergestellt wird.",
+    "collaborationRateLimited": "Die Live-Zusammenarbeit ist vorübergehend eingeschränkt. Lass diese Notiz offen, während die Verbindung wiederhergestellt wird.",
     "legacyEditorOfflineTitle": "Diese Erweiterung ist für den lokalen Betrieb eingerichtet",
     "legacyEditorOfflineDescription": "Die Web-App kann lokal installierte Erweiterungen nicht öffnen.",
     "legacyEditorOfflineContinue": "Öffnen Sie diese Erweiterung in der Desktop-App oder stellen Sie die Notiz auf {{editor}} um.",
@@ -2693,6 +2697,8 @@
     "baseColumns": "Spalten"
   },
   "notes": {
+    "sharedTextNoteCreated": "Aus dem geteilten Text wurde eine Notiz erstellt.",
+    "noteCreatedNotice": "Eine neue Notiz wurde erstellt.",
     "printCalendarDate": "Datum",
     "printCalendarEvent": "Ereignis",
     "printChecked": "Aktiviert",
@@ -3554,6 +3560,7 @@
     "noteTypePickerExportLossy": "Beim Konvertieren in Markdown oder Nur-Text können Formatierungen verloren gehen. Prüfen Sie die Vorschau vor dem Speichern."
   },
   "files": {
+    "sharedLinkImageFetching": "Bild wird über den geteilten Link abgerufen …",
     "bulkFilesRegion": "Dateiaktionen für mehrere Elemente ({{count, number}} ausgewählt)",
     "bulkFilesSelected": "Ausgewählte Dateien: {{count, number}}",
     "bulkFilesSelectAll": "Alle auswählen ({{count, number}})",
@@ -3875,6 +3882,8 @@
     "protectedItemNotice": "Dieser Artikel ist geschützt. Bitte autorisieren Sie es zuerst."
   },
   "sharing": {
+    "collabPresenceJoined": "{{name}} ist dieser Notiz beigetreten.",
+    "collabPresenceLeft": "{{name}} hat diese Notiz verlassen.",
     "collabSessionOfflineSummary": "Die Live-Zusammenarbeit ist für diese Notiz inaktiv.",
     "collabSessionOffline": "Live-Zusammenarbeit inaktiv",
     "collabSessionOfflineDetail": "Diese Notiz wird nicht live bearbeitet. Änderungen werden wie gewohnt gespeichert und synchronisiert.",
@@ -4333,6 +4342,7 @@
     "linkExpired": "Abgelaufen"
   },
   "settings": {
+    "serverReleaseAvailableUnversioned": "Im konfigurierten Veröffentlichungs­kanal des Servers ist eine neuere Version verfügbar.",
     "deleteAccountSettingsTitle": "Konto löschen",
     "deleteAccountSettingsHelp": "Die Löschung deines Kontos ist endgültig und meldet dich auf allen Geräten ab.",
     "deleteAccountSettingsAction": "Mein Konto löschen",

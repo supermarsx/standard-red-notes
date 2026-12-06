@@ -1,5 +1,9 @@
 {
   "errors": {
+    "serverTemporarilyUnavailable": "قد يكون التطبيق غير متصل أو قيد إعادة التشغيل (HTTP 502). حاول مرة أخرى بعد قليل.",
+    "requestRateLimited": "حدّ الخادم مؤقتًا من معدل إرسال هذا الطلب. انتظر قليلًا ثم حاول مجددًا.",
+    "realtimeRateLimited": "المزامنة الفورية محدودة مؤقتًا. أبقِ التطبيق مفتوحًا أثناء إعادة الاتصال.",
+    "collaborationRateLimited": "التعاون المباشر محدود مؤقتًا. أبقِ هذه الملاحظة مفتوحة أثناء إعادة الاتصال.",
     "legacyEditorOfflineTitle": "هذا الامتداد مضبوط للعمل محليًا",
     "legacyEditorOfflineDescription": "لا يمكن لتطبيق الويب فتح الامتدادات المثبّتة محليًا.",
     "legacyEditorOfflineContinue": "استخدم تطبيق سطح المكتب لفتح هذا الامتداد أو بدّل نوع الملاحظة إلى {{editor}}.",
@@ -2761,6 +2765,8 @@
     "baseColumns": "الأعمدة"
   },
   "notes": {
+    "sharedTextNoteCreated": "أُنشئت ملاحظة من النص المشترك.",
+    "noteCreatedNotice": "أُنشئت ملاحظة جديدة.",
     "printCalendarDate": "التاريخ",
     "printCalendarEvent": "الحدث",
     "printChecked": "محدد",
@@ -3673,6 +3679,7 @@
     "noteTypePickerExportLossy": "قد تفقد بعض التنسيق عند التحويل إلى Markdown أو نص عادي. راجع المعاينة قبل الحفظ."
   },
   "files": {
+    "sharedLinkImageFetching": "جارٍ جلب الصورة من الرابط المشترك…",
     "bulkFilesRegion": "إجراءات مجمّعة للملفات (المحدد: {{count, number}})",
     "bulkFilesSelected": "عدد الملفات المحددة: {{count, number}}",
     "bulkFilesSelectAll": "تحديد الكل ({{count, number}})",
@@ -4006,6 +4013,8 @@
     "protectedItemNotice": "هذا البند محمي، يرجى الموافقة عليه أولاً."
   },
   "sharing": {
+    "collabPresenceJoined": "انضم {{name}} إلى هذه الملاحظة.",
+    "collabPresenceLeft": "غادر {{name}} هذه الملاحظة.",
     "collabSessionOfflineSummary": "التعاون المباشر غير نشط لهذه الملاحظة.",
     "collabSessionOffline": "التعاون المباشر غير نشط",
     "collabSessionOfflineDetail": "لا تُحرَّر هذه الملاحظة مباشرة الآن. تُحفَظ التغييرات وتُزامَن كالمعتاد.",
@@ -4484,6 +4493,7 @@
     "linkExpired": "منتهي الصلاحية"
   },
   "settings": {
+    "serverReleaseAvailableUnversioned": "يتوفر إصدار أحدث في قناة الإصدارات المضبوطة على الخادم.",
     "deleteAccountSettingsTitle": "حذف الحساب",
     "deleteAccountSettingsHelp": "حذف الحساب نهائي ويؤدي إلى تسجيل خروجك على كل الأجهزة.",
     "deleteAccountSettingsAction": "حذف حسابي",

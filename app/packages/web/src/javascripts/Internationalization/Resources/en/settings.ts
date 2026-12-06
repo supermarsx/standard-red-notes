@@ -398,6 +398,7 @@ const settings = {
   updateCheckFailed: "Couldn't reach your server. Try again later.",
   updateSourceUnreachable: "The server couldn't reach the configured update source.",
   updateSourceInvalid: 'The configured update source returned an unrecognized response.',
+  serverReleaseAvailableUnversioned: 'A newer release is available from the configured server release channel.',
   serverReleaseAvailable: 'Version {{version}} is available.',
   viewRelease: 'View release',
   upToDate: 'Up to date.',

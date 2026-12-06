@@ -1,4 +1,12 @@
-import { addToast, ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import i18n from 'i18next'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+
+const throttleMessages = {
+  request: 'errors:requestRateLimited',
+  realtime: 'errors:realtimeRateLimited',
+  collaboration: 'errors:collaborationRateLimited',
+} as const
 
 let lastNoticeAt = -Infinity
 
@@ -9,15 +17,9 @@ export function showCollaborationThrottle(scope: 'collaboration' | 'realtime' | 
   }
   lastNoticeAt = Date.now()
   try {
-    addToast({
-      type: ToastType.Regular,
-      message:
-        scope === 'request'
-          ? 'The server temporarily rate-limited this request. Wait a moment and retry.'
-          : scope === 'realtime'
-            ? 'Realtime sync is temporarily throttled. Retrying automatically; keep the app open.'
-            : 'Live collaboration is temporarily throttled. Retrying automatically; keep this note open.',
-    })
+    addLocalizedToast({ type: ToastType.Regular }, () => ({
+      message: i18n.t(throttleMessages[scope]),
+    }))
   } catch {
     // A notification must never interrupt room recovery.
   }

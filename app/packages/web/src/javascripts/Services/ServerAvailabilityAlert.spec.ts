@@ -1,7 +1,18 @@
 import { addToast } from '@standardnotes/toast'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { ServerAvailabilityAlert, fetchWithServerAvailability } from './ServerAvailabilityAlert'
 import { showCollaborationThrottle } from '@/Components/SuperEditor/Collaboration/CollaborationThrottle'
-jest.mock('@standardnotes/toast', () => ({ addToast: jest.fn(), ToastType: { Error: 'error', Regular: 'regular' } }))
+jest.mock('@standardnotes/toast', () => ({
+  addToast: jest.fn(),
+  updateToast: jest.fn(),
+  toastStore: { listen: () => () => undefined },
+  ToastType: { Error: 'error', Regular: 'regular' },
+}))
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 it('shows a bounded 502 outage toast once across concurrent requests, then allows a reminder', () => {
   let now = 0

@@ -11,6 +11,10 @@ export const componentRecovery = {
   recoveryRegionNoteList: 'Note list',
   recoveryLoadTitle: "{{region}} couldn't load",
   recoveryRenderTitle: 'Something went wrong in {{region}}',
+  serverTemporarilyUnavailable: 'The app may be offline or restarting (HTTP 502). Please try again shortly.',
+  requestRateLimited: 'The server temporarily rate-limited this request. Wait a moment and retry.',
+  realtimeRateLimited: 'Realtime sync is temporarily throttled. Keep the app open while it retries.',
+  collaborationRateLimited: 'Live collaboration is temporarily throttled. Keep this note open while it retries.',
   recoveryRetryFailed:
     "Trying again didn't help. The same error came back. Reloading the page is the only thing that can fix this.",
   recoveryLoadHelp: "This part of the app couldn't load. It may have just been updated. Reload to get the latest.",

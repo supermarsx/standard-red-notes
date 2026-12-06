@@ -1,5 +1,9 @@
 {
   "errors": {
+    "serverTemporarilyUnavailable": "Aplikacja może być niedostępna lub ponownie się uruchamiać (HTTP 502). Spróbuj ponownie za chwilę.",
+    "requestRateLimited": "Serwer tymczasowo ograniczył częstotliwość tego żądania. Odczekaj chwilę i spróbuj ponownie.",
+    "realtimeRateLimited": "Synchronizacja w czasie rzeczywistym jest tymczasowo ograniczona. Pozostaw aplikację otwartą podczas ponownego łączenia.",
+    "collaborationRateLimited": "Współpraca na żywo jest tymczasowo ograniczona. Pozostaw tę notatkę otwartą podczas ponownego łączenia.",
     "legacyEditorOfflineTitle": "To rozszerzenie jest ustawione do pracy lokalnej",
     "legacyEditorOfflineDescription": "Aplikacja internetowa nie może otwierać lokalnie zainstalowanych rozszerzeń.",
     "legacyEditorOfflineContinue": "Otwórz to rozszerzenie w aplikacji komputerowej lub zmień typ notatki na {{editor}}.",
@@ -2729,6 +2733,8 @@
     "baseColumns": "Kolumny"
   },
   "notes": {
+    "sharedTextNoteCreated": "Utworzono notatkę z udostępnionego tekstu.",
+    "noteCreatedNotice": "Utworzono nową notatkę.",
     "printCalendarDate": "Data",
     "printCalendarEvent": "Wydarzenie",
     "printChecked": "Zaznaczone",
@@ -3616,6 +3622,7 @@
     "noteTypePickerExportLossy": "Konwersja do Markdown lub zwykłego tekstu może usunąć formatowanie. Sprawdź podgląd przed zapisaniem."
   },
   "files": {
+    "sharedLinkImageFetching": "Pobieranie obrazu z udostępnionego linku…",
     "bulkFilesRegion": "Działania zbiorcze na plikach (zaznaczono: {{count, number}})",
     "bulkFilesSelected": "Zaznaczone pliki: {{count, number}}",
     "bulkFilesSelectAll": "Zaznacz wszystkie ({{count, number}})",
@@ -3943,6 +3950,8 @@
     "protectedItemNotice": "Ten artykuł jest chroniony. proszę najpierw zaakceptować."
   },
   "sharing": {
+    "collabPresenceJoined": "Do tej notatki dołącza: {{name}}.",
+    "collabPresenceLeft": "Tę notatkę opuszcza: {{name}}.",
     "collabSessionOfflineSummary": "Współpraca na żywo jest nieaktywna dla tej notatki.",
     "collabSessionOffline": "Współpraca na żywo nieaktywna",
     "collabSessionOfflineDetail": "Ta notatka nie jest edytowana na żywo. Zmiany są zapisywane i synchronizowane jak zwykle.",
@@ -4411,6 +4420,7 @@
     "linkExpired": "Wygasły"
   },
   "settings": {
+    "serverReleaseAvailableUnversioned": "W skonfigurowanym kanale wydań serwera dostępna jest nowsza wersja.",
     "deleteAccountSettingsTitle": "Usuń konto",
     "deleteAccountSettingsHelp": "Usunięcie konta jest trwałe i powoduje wylogowanie na wszystkich urządzeniach.",
     "deleteAccountSettingsAction": "Usuń moje konto",

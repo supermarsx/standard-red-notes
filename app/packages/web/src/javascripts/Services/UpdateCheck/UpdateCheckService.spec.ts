@@ -6,14 +6,68 @@ import {
   UPDATE_CHECK_EVERY_LOAD_MS,
   UPDATE_CHECK_INTERVAL_OPTIONS,
   UPDATE_CHECK_NEVER_MS,
+  UpdateCheckService,
 } from './UpdateCheckService'
 import { PrefDefaults, PrefKey } from '@standardnotes/snjs'
+import { addToast, toastStore, updateToast } from '@standardnotes/toast'
+import type { WebApplication } from '@/Application/WebApplication'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+
+jest.mock('@standardnotes/toast', () => ({
+  addToast: jest.fn(),
+  updateToast: jest.fn(),
+  toastStore: { listen: jest.fn() },
+  ToastType: { Regular: 'regular' },
+}))
 
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
 
 it('keeps optional upstream release checks off until enabled', () => {
   expect(PrefDefaults[PrefKey.UpdateCheckAutoEnabled]).toBe(false)
+})
+
+it('updates the visible server release notification when the language changes', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  let removeNotice: (() => void) | undefined
+  jest.mocked(toastStore.listen).mockImplementation((listener) => {
+    removeNotice = () => listener([], undefined)
+    return () => undefined
+  })
+  jest.mocked(addToast).mockReturnValue('update')
+  const service = new UpdateCheckService({
+    addEventObserver: () => () => undefined,
+    assistantConfigRequest: async () => ({
+      configured: true,
+      updateAvailable: true,
+      latestVersion: '1.2.3',
+      releaseUrl: 'https://example.test/release',
+    }),
+  } as unknown as WebApplication)
+  try {
+    expect(await service.check({ force: true })).toMatchObject({ ok: true })
+    expect(addToast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: 'Version 1.2.3 is available.',
+        actions: [{ label: 'View release', handler: expect.any(Function) }],
+      }),
+    )
+    await changeLanguage('pt-PT')
+    expect(updateToast).toHaveBeenCalledWith(
+      'update',
+      expect.objectContaining({
+        message: 'Está disponível a versão 1.2.3.',
+        actions: [{ label: 'Ver versão', handler: expect.any(Function) }],
+      }),
+    )
+    expect(addToast).toHaveBeenCalledTimes(1)
+  } finally {
+    removeNotice?.()
+    service.deinit()
+    localStorage.clear()
+    await changeLanguage('en-US')
+  }
 })
 
 describe('updateCheckIntervalToMs', () => {

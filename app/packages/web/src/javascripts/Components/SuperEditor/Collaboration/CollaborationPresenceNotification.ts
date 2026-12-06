@@ -1,4 +1,6 @@
-import { addToast, ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import i18n from 'i18next'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import type { CollaborationPresenceActivity } from './EphemeralRoomPresence'
 
 /** Render one memory-only in-app activity notification. No item is persisted. */
@@ -11,10 +13,10 @@ export function showCollaborationPresenceActivity(
     return
   }
   try {
-    addToast({
-      type: ToastType.Regular,
-      message: `${activity.label} ${activity.action === 'joined' ? 'joined' : 'left'} this note.`,
-    })
+    const key = activity.action === 'joined' ? 'sharing:collabPresenceJoined' : 'sharing:collabPresenceLeft'
+    addLocalizedToast({ type: ToastType.Regular }, () => ({
+      message: i18n.t(key, { name: activity.label }),
+    }))
   } catch {
     // A transient notification failure cannot affect collaboration state.
   }

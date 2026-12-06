@@ -1,5 +1,9 @@
 {
   "errors": {
+    "serverTemporarilyUnavailable": "Uygulama çevrimdışı veya yeniden başlatılıyor olabilir (HTTP 502). Biraz sonra tekrar deneyin.",
+    "requestRateLimited": "Sunucu bu isteğin sıklığını geçici olarak sınırladı. Biraz bekleyip tekrar deneyin.",
+    "realtimeRateLimited": "Gerçek zamanlı eşitleme geçici olarak sınırlandı. Bağlantı yeniden kurulurken uygulamayı açık tutun.",
+    "collaborationRateLimited": "Canlı iş birliği geçici olarak sınırlandı. Bağlantı yeniden kurulurken bu notu açık tutun.",
     "legacyEditorOfflineTitle": "Bu uzantı yerel olarak çalışacak şekilde ayarlanmış",
     "legacyEditorOfflineDescription": "Web uygulaması yerel olarak yüklenmiş uzantıları açamaz.",
     "legacyEditorOfflineContinue": "Bu uzantıyı açmak için masaüstü uygulamasını kullanın veya notu {{editor}} türüne geçirin.",
@@ -2693,6 +2697,8 @@
     "baseColumns": "Sütunlar"
   },
   "notes": {
+    "sharedTextNoteCreated": "Paylaşılan metinden bir not oluşturuldu.",
+    "noteCreatedNotice": "Yeni not oluşturuldu.",
     "printCalendarDate": "Tarih",
     "printCalendarEvent": "Etkinlik",
     "printChecked": "İşaretli",
@@ -3554,6 +3560,7 @@
     "noteTypePickerExportLossy": "Markdown’a veya düz metne dönüştürürken biçimlendirme kaybolabilir. Kaydetmeden önce önizlemeyi inceleyin."
   },
   "files": {
+    "sharedLinkImageFetching": "Paylaşılan bağlantıdan görsel alınıyor…",
     "bulkFilesRegion": "Toplu dosya işlemleri ({{count, number}} seçili)",
     "bulkFilesSelected": "Seçili dosya sayısı: {{count, number}}",
     "bulkFilesSelectAll": "Tümünü seç ({{count, number}})",
@@ -3875,6 +3882,8 @@
     "protectedItemNotice": "Bu ürün korunmuştur lütfen önce izin verin."
   },
   "sharing": {
+    "collabPresenceJoined": "{{name}} bu nota katıldı.",
+    "collabPresenceLeft": "{{name}} bu nottan ayrıldı.",
     "collabSessionOfflineSummary": "Bu notta canlı iş birliği etkin değil.",
     "collabSessionOffline": "Canlı iş birliği etkin değil",
     "collabSessionOfflineDetail": "Bu not canlı olarak düzenlenmiyor. Değişiklikler her zamanki gibi kaydediliyor ve eşitleniyor.",
@@ -4333,6 +4342,7 @@
     "linkExpired": "Süresi doldu"
   },
   "settings": {
+    "serverReleaseAvailableUnversioned": "Sunucuda yapılandırılan sürüm kanalında daha yeni bir sürüm var.",
     "deleteAccountSettingsTitle": "Hesabı sil",
     "deleteAccountSettingsHelp": "Hesabı silmek kalıcıdır ve tüm cihazlarda oturumunuzu kapatır.",
     "deleteAccountSettingsAction": "Hesabımı sil",

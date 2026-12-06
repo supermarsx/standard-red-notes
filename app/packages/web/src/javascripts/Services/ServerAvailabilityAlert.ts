@@ -1,4 +1,6 @@
-import { addToast, ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import i18n from 'i18next'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { showCollaborationThrottle } from '@/Components/SuperEditor/Collaboration/CollaborationThrottle'
 
 /** Coalesce one outage across SDK calls, socket RPC and raw app-server fetches. */
@@ -14,10 +16,9 @@ export class ServerAvailabilityAlert {
       return
     }
     this.lastToastAt = this.now()
-    addToast({
-      type: ToastType.Error,
-      message: 'The app may be offline or restarting (HTTP 502). Please try again shortly.',
-    })
+    addLocalizedToast({ type: ToastType.Error }, () => ({
+      message: i18n.t('errors:serverTemporarilyUnavailable'),
+    }))
   }
 }
 

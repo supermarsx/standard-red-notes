@@ -22,6 +22,8 @@ const collabSession = {
   collabSessionPrepareDetail:
     'A sala com encriptação de ponta a ponta está a ser preparada. Pode continuar a editar entretanto.',
   collabSessionUnavailable: 'Colaboração encriptada indisponível',
+  collabPresenceJoined: '{{name}} entrou nesta nota.',
+  collabPresenceLeft: '{{name}} saiu desta nota.',
   collabSessionRetrying: 'A restabelecer a ligação de colaboração',
   collabSessionRestoring: 'A restaurar a colaboração',
   collabSessionRecoveryReason: 'A sala encriptada ainda não recuperou.',

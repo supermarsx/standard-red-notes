@@ -27,6 +27,8 @@ import clipper from './clipper'
 import autoOrganizeUi from './autoOrganizeUi'
 
 const notes = {
+  sharedTextNoteCreated: 'Created a note from shared text.',
+  noteCreatedNotice: 'New note created.',
   noteRegionLabel: 'Note',
   ...templatesView,
   ...notesAndFolders,

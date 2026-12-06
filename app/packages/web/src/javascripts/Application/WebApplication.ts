@@ -65,7 +65,9 @@ import { getManualSyncModeEnabled, subscribeManualSyncMode } from '@/Utils/Manua
 import { VisibilityObserver } from './VisibilityObserver'
 import { LocalizedWebAlertService } from './LocalizedWebAlertService'
 import { DevMode } from './DevMode'
-import { ToastType, addToast, dismissToast } from '@standardnotes/toast'
+import { ToastType, dismissToast } from '@standardnotes/toast'
+import i18n from 'i18next'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { WebDependencies } from './Dependencies/WebDependencies'
 import { WebProofOfWorkSolver } from '../Utils/ProofOfWork/WebProofOfWorkSolver'
 import { Web_TYPES } from './Dependencies/Types'
@@ -1192,10 +1194,9 @@ export class WebApplication extends SNApplication implements WebApplicationInter
 
     this.itemListController.selectItem(insertedNote.uuid, true).catch(console.error)
 
-    addToast({
-      type: ToastType.Success,
-      message: 'Successfully created note from shared text',
-    })
+    addLocalizedToast({ type: ToastType.Success }, () => ({
+      message: i18n.t('notes:sharedTextNoteCreated'),
+    }))
   }
 
   async handleReceivedLinkEvent({ link, title }: { link: string; title: string | undefined }) {
@@ -1205,10 +1206,9 @@ export class WebApplication extends SNApplication implements WebApplicationInter
     const isImagePath = !!finalPath && /\.(png|svg|webp|jpe?g)/.test(finalPath)
 
     if (isImagePath) {
-      const fetchToastUuid = addToast({
-        type: ToastType.Loading,
-        message: 'Fetching image from link...',
-      })
+      const fetchToastUuid = addLocalizedToast({ type: ToastType.Loading }, () => ({
+        message: i18n.t('files:sharedLinkImageFetching'),
+      }))
       try {
         const imgResponse = await fetch(link)
         if (!imgResponse.ok) {

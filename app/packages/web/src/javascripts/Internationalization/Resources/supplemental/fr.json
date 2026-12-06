@@ -1,5 +1,9 @@
 {
   "errors": {
+    "serverTemporarilyUnavailable": "L’application est peut-être hors ligne ou en cours de redémarrage (HTTP 502). Réessayez dans quelques instants.",
+    "requestRateLimited": "Le serveur a temporairement limité la fréquence de cette requête. Patientez un instant et réessayez.",
+    "realtimeRateLimited": "La synchronisation en temps réel est temporairement limitée. Gardez l’application ouverte pendant la reconnexion.",
+    "collaborationRateLimited": "La collaboration en temps réel est temporairement limitée. Gardez cette note ouverte pendant la reconnexion.",
     "legacyEditorOfflineTitle": "Cette extension est configurée pour s’exécuter localement",
     "legacyEditorOfflineDescription": "L’application web ne peut pas ouvrir les extensions installées localement.",
     "legacyEditorOfflineContinue": "Ouvrez cette extension dans l’application de bureau ou passez la note en {{editor}}.",
@@ -2711,6 +2715,8 @@
     "baseColumns": "Colonnes"
   },
   "notes": {
+    "sharedTextNoteCreated": "Une note a été créée à partir du texte partagé.",
+    "noteCreatedNotice": "Une nouvelle note a été créée.",
     "printCalendarDate": "Date",
     "printCalendarEvent": "Événement",
     "printChecked": "Coché",
@@ -3585,6 +3591,7 @@
     "noteTypePickerExportLossy": "La conversion en Markdown ou en texte brut peut entraîner une perte de mise en forme. Vérifiez l’aperçu avant d’enregistrer."
   },
   "files": {
+    "sharedLinkImageFetching": "Récupération de l’image depuis le lien partagé…",
     "bulkFilesRegion": "Actions groupées sur les fichiers ({{count, number}} sélectionnés)",
     "bulkFilesSelected": "Fichiers sélectionnés : {{count, number}}",
     "bulkFilesSelectAll": "Tout sélectionner ({{count, number}})",
@@ -3909,6 +3916,8 @@
     "protectedItemNotice": "Ce site est protégé, veuillez en autoriser d'abord."
   },
   "sharing": {
+    "collabPresenceJoined": "{{name}} a rejoint cette note.",
+    "collabPresenceLeft": "{{name}} a quitté cette note.",
     "collabSessionOfflineSummary": "La collaboration en direct est inactive pour cette note.",
     "collabSessionOffline": "Collaboration en direct inactive",
     "collabSessionOfflineDetail": "Cette note n’est pas modifiée en direct. Les changements sont enregistrés et synchronisés comme d’habitude.",
@@ -4372,6 +4381,7 @@
     "linkExpired": "Expiré"
   },
   "settings": {
+    "serverReleaseAvailableUnversioned": "Une version plus récente est disponible sur le canal de publication configuré sur le serveur.",
     "deleteAccountSettingsTitle": "Supprimer le compte",
     "deleteAccountSettingsHelp": "La suppression du compte est définitive et vous déconnecte sur tous les appareils.",
     "deleteAccountSettingsAction": "Supprimer mon compte",
