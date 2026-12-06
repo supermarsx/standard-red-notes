@@ -48,6 +48,7 @@
  */
 
 import type { DiagnosticUiKey, DiagnosticUiMessage } from './diagnosticsUiCopy'
+import { englishDiagnosticText } from '@/Internationalization/Resources/en/adminDiagnosticsUi'
 import {
   CLIENT_KNOWN_OPERATIONS,
   countOf,
@@ -221,7 +222,22 @@ export type Remedy = {
   ui?: {
     summary: DiagnosticUiMessage
     steps?: readonly DiagnosticUiKey[]
-    because?: readonly DiagnosticUiKey[]
+    because?: readonly (DiagnosticUiKey | DiagnosticUiMessage)[]
+  }
+}
+
+function localizedRemedyCopy(
+  summary: DiagnosticUiKey,
+  steps: readonly DiagnosticUiKey[],
+  because: readonly (DiagnosticUiKey | DiagnosticUiMessage)[],
+): Pick<Remedy, 'summary' | 'steps' | 'because' | 'ui'> {
+  return {
+    summary: englishDiagnosticText(summary),
+    steps: steps.map((step) => englishDiagnosticText(step)),
+    because: because.map((fact) => {
+      return typeof fact === 'string' ? englishDiagnosticText(fact) : englishDiagnosticText(fact.key, fact.values)
+    }),
+    ui: { summary: { key: summary }, steps, because },
   }
 }
 
@@ -584,20 +600,27 @@ function connectionTokenRemedy(topology: DeploymentTopology): Remedy {
 }
 
 function killSwitchRemedy(topology: DeploymentTopology): Remedy {
+  const because =
+    topology.syncSwitchSetting === 'false'
+      ? 'adminDiagTicketRemedySwitchReason'
+      : ({
+          key: 'adminDiagTicketRemedySwitchChanged',
+          values: {
+            setting:
+              topology.syncSwitchSetting === undefined
+                ? 'unknown'
+                : knownToken(topology.syncSwitchSetting, SYNC_SWITCH_SETTINGS),
+          },
+        } as const)
   return {
     code: 'WEBSOCKET_SYNC_DISABLED_BY_CONFIGURATION',
-    summary: 'Realtime sync is switched off by configuration. Remove the switch. Restart only — no rebuild.',
-    steps: [
-      'Unset WEBSOCKET_SYNC_ENABLED, or set it to exactly "true". Only the exact string "false" disables the lane; any other value makes the gateway refuse to start, so it cannot be the cause here.',
-      'Restart the container, then re-run the checks on this page.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagTicketRemedySwitch',
+      ['adminDiagTicketRemedySwitchStep', 'adminDiagTicketRemedyOriginsStep3'],
+      [because],
+    ),
     effort: 'restart',
     basis: 'verified',
-    because: [
-      topology.syncSwitchSetting === 'false'
-        ? 'WEBSOCKET_SYNC_ENABLED is set to "false". This is a deliberate kill switch, not a misconfiguration — someone turned the lane off.'
-        : `WEBSOCKET_SYNC_ENABLED currently reads as "${topology.syncSwitchSetting === undefined ? 'unknown' : knownToken(topology.syncSwitchSetting, SYNC_SWITCH_SETTINGS)}", which does not match the boot-time observation. The value changed after the container started; the restart is what will apply it.`,
-    ],
   }
 }
 
@@ -715,40 +738,39 @@ export function remedyForLiveReason(
     case 'no-allowed-origins':
       return {
         code: reason,
-        summary:
-          'No request origin is permitted, so the handshake is refused before it starts. Restart only — no rebuild.',
-        steps: [
-          'Set WEBSOCKET_SYNC_ALLOWED_ORIGINS to the exact origins clients connect from, or set PUBLIC_URL and let the same-origin entry be derived from it.',
-          'An explicit list is strict: one unsafe member fails startup rather than being skipped.',
-          'Restart the container, then re-run the checks on this page.',
-        ],
+        ...localizedRemedyCopy(
+          'adminDiagTicketRemedyOrigins',
+          [
+            'adminDiagTicketRemedyOriginsStep1',
+            'adminDiagTicketRemedyOriginsStep2',
+            'adminDiagTicketRemedyOriginsStep3',
+          ],
+          isRecorded(topology)
+            ? [
+                present(topology, 'WEBSOCKET_SYNC_ALLOWED_ORIGINS')
+                  ? 'adminDiagTicketRemedyOriginsReason1'
+                  : 'adminDiagTicketRemedyOriginsReason2',
+                present(topology, 'PUBLIC_URL')
+                  ? 'adminDiagTicketRemedyOriginsReason3'
+                  : 'adminDiagTicketRemedyOriginsReason4',
+              ]
+            : ['adminDiagTicketRemedyOriginsReason5'],
+        ),
         effort: 'restart',
         basis: isRecorded(topology) ? 'verified' : 'generic',
-        because: isRecorded(topology)
-          ? [
-              present(topology, 'WEBSOCKET_SYNC_ALLOWED_ORIGINS')
-                ? 'WEBSOCKET_SYNC_ALLOWED_ORIGINS is set, so the list is present but resolved to nothing usable.'
-                : 'WEBSOCKET_SYNC_ALLOWED_ORIGINS is not set.',
-              present(topology, 'PUBLIC_URL')
-                ? 'PUBLIC_URL is set, so a same-origin entry should have been derived — a malformed or non-network URL yields an empty list instead of an error.'
-                : 'PUBLIC_URL is not set, so nothing could be derived from it either.',
-            ]
-          : ['The deployment topology was not reported, so only the generic advice applies.'],
       }
     case 'ticket-store-unavailable':
     case 'command-lease-store-unavailable':
     case 'socket-budget-store-unavailable':
       return {
         code: reason,
-        summary:
-          'Redis is bound but not answering. This is an infrastructure fault, not a missing setting — nothing in the gateway configuration fixes it.',
-        steps: [
-          'Check that the Redis this gateway points at is up and reachable from the gateway container.',
-          'The gateway retries on its own with a bounded backoff, so this clears without a restart once Redis answers.',
-        ],
+        ...localizedRemedyCopy(
+          'adminDiagTicketRemedyRedis',
+          ['adminDiagTicketRemedyRedisStep1', 'adminDiagTicketRemedyRedisStep2'],
+          ['adminDiagTicketRemedyRedisReason1'],
+        ),
         effort: 'wait',
         basis: 'verified',
-        because: ['The gate passed, so Redis is configured; the store itself is not responding.'],
       }
     /**
      * The session plane, not the durable one. On the api-gateway this adapter
@@ -761,23 +783,20 @@ export function remedyForLiveReason(
     case 'authorization-adapter-unavailable':
       return {
         code: reason,
-        summary:
-          'The session-revalidation adapter is not ready. On this gateway that means AUTH_JWT_SECRET is empty. Restart only — no rebuild.',
-        steps: [
-          'Set AUTH_JWT_SECRET, and set it to the SAME value the auth server uses. A session token signed by one and verified by the other must agree on the key.',
-          'This is not the durable backend and not the connection-token secret: those are separate variables with separate conditions. Every socket capability rests on this one, because each command revalidates the session before it runs.',
-          'Restart the container, then re-run the checks on this page.',
-        ],
+        ...localizedRemedyCopy(
+          'adminDiagTicketRemedyAuth',
+          ['adminDiagTicketRemedyAuthStep1', 'adminDiagTicketRemedyAuthStep2', 'adminDiagTicketRemedyOriginsStep3'],
+          isRecorded(topology)
+            ? [
+                present(topology, 'AUTH_JWT_SECRET')
+                  ? 'adminDiagTicketRemedyAuthReason1'
+                  : 'adminDiagTicketRemedyAuthReason2',
+                'adminDiagTicketRemedyAuthReason3',
+              ]
+            : ['adminDiagTicketRemedyOriginsReason5'],
+        ),
         effort: 'restart',
         basis: isRecorded(topology) ? 'verified' : 'generic',
-        because: isRecorded(topology)
-          ? [
-              present(topology, 'AUTH_JWT_SECRET')
-                ? 'AUTH_JWT_SECRET is set now but the adapter still reports the session plane unready — confirm the value reached this process, and that it is not whitespace.'
-                : 'AUTH_JWT_SECRET is not set on this deployment.',
-              'This is independent of the durable backend: an unbound gRPC proxy withholds SYNC_ITEMS only, whereas this closes the lane outright.',
-            ]
-          : ['The deployment topology was not reported, so only the generic advice applies.'],
       }
     /**
      * Reported, but no longer a lane precondition: the invite bus gates
@@ -789,51 +808,44 @@ export function remedyForLiveReason(
     case 'invite-event-store-unavailable':
       return {
         code: reason,
-        summary:
-          'The durable invite-event store is not answering. This withholds INVITE_EVENTS only; the socket and every other capability stay up.',
-        steps: [
-          'Check that the Redis this gateway points at is up and reachable from the gateway container.',
-          'Do not restart on this alone. It clears by itself when Redis answers, and a restart costs every live socket for a condition that no longer closes the lane.',
-          'While it persists, invitations are delivered by the ordinary HTTP polling path instead of being pushed.',
-        ],
+        ...localizedRemedyCopy(
+          'adminDiagTicketRemedyInvites',
+          ['adminDiagTicketRemedyRedisStep1', 'adminDiagTicketRemedyInvitesStep2', 'adminDiagTicketRemedyInvitesStep3'],
+          ['adminDiagTicketRemedyInvitesReason1', 'adminDiagTicketRemedyInvitesReason2'],
+        ),
         effort: 'wait',
         basis: 'verified',
-        because: [
-          'The gate passed, so Redis is configured; the invite store itself is not responding.',
-          'This reason was removed from the lane conjunction precisely because gating the whole socket on it turned a brief reconnect into an HTTP-only session.',
-        ],
       }
     case 'durable-backend-unavailable':
       return {
         code: reason,
-        summary: 'The durable syncing backend is configured but not reachable. Check the backend, not the gateway.',
-        steps: [
-          'Check that the syncing server is up and that its gRPC listener is reachable from the gateway.',
-          'If the gateway and the syncing server disagree on SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET, or either side has one shorter than 32 bytes, the backend never reports ready even while the connection succeeds.',
-        ],
+        ...localizedRemedyCopy(
+          'adminDiagTicketRemedyBackend',
+          ['adminDiagTicketRemedyBackendStep1', 'adminDiagTicketRemedyBackendStep2'],
+          ['adminDiagTicketRemedyBackendReason1'],
+        ),
         effort: 'restart',
         basis: 'verified',
-        because: ['The boot gate passed, so a proxy is bound; readiness is what is failing.'],
       }
     case 'gateway-stopping':
       return {
         code: reason,
-        summary: 'The gateway is shutting down and is refusing new tickets. Expected during a restart.',
-        steps: [],
+        ...localizedRemedyCopy('adminDiagLaneFindingStopping', [], ['adminDiagTicketRemedyStoppingReason1']),
         effort: 'wait',
         basis: 'verified',
-        because: ['This clears by itself once the process finishes restarting.'],
       }
     case 'disabled-by-configuration':
       return killSwitchRemedy(topology ?? {})
     case 'sync-not-configured':
       return {
         code: reason,
-        summary: 'The lane was never composed at boot. The unmet boot-gate conditions are the real finding.',
-        steps: ['Work through the Boot gate section — this reason is a consequence of those, not a separate problem.'],
+        ...localizedRemedyCopy(
+          'adminDiagTicketRemedyBoot',
+          ['adminDiagTicketRemedyBootStep1'],
+          ['adminDiagTicketRemedyBootReason1'],
+        ),
         effort: 'none',
         basis: 'verified',
-        because: ['A live refusal on top of an unmet gate restates the gate.'],
       }
     default:
       return undefined

@@ -685,7 +685,7 @@ describe('AdminDiagnosticsTab — the shell', () => {
             },
             live: {
               capabilities: [{ id: 'ws-sync', endpoint: '/sockets/sync', version: 1 }],
-              unavailabilityReasons: ['no-allowed-origins', unknownCode],
+              unavailabilityReasons: ['no-allowed-origins', 'disabled-by-configuration', unknownCode],
               ticketAvailable: false,
             },
             protocol: { version: 1, serverOperations: ['SYNC_ITEMS', unknownCode] },
@@ -716,6 +716,14 @@ describe('AdminDiagnosticsTab — the shell', () => {
       const refusals = activePanel().querySelector('[data-diagnostics-block="Live refusals"]')
       expect(refusals?.textContent).toContain('O gateway recusou bilhetes e comunicou a causa')
       expect(refusals?.textContent).not.toContain(unknownCode)
+      const origins = refusals?.querySelector('[data-diagnostics-finding="no-allowed-origins"]')
+      expect(origins?.textContent).toContain('Nenhuma origem é permitida. A negociação é recusada antes de começar.')
+      expect(origins?.querySelector('ol')?.textContent).toContain(
+        'Reinicie o contentor e volte a executar as verificações',
+      )
+      const switchFinding = refusals?.querySelector('[data-diagnostics-finding="disabled-by-configuration"]')
+      expect(switchFinding?.querySelector('ul')?.textContent).toContain('WEBSOCKET_SYNC_ENABLED tem agora o valor')
+      expect(switchFinding?.textContent).not.toContain('{{setting}}')
       const fileFinding = activePanel().querySelector('[data-diagnostics-finding="FILES_V1_WITHHELD"]')
       const files = activePanel().querySelector('[data-diagnostics-block="FILES_V1 sub-gate"]')
       expect(files?.querySelector('summary')?.textContent).toContain('Requisitos de FILES_V1')

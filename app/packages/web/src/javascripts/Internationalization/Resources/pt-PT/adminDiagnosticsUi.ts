@@ -22,6 +22,64 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Detetado em: {{sources}}',
   adminDiagUiContext: 'Contexto: {{count}} observações que não são falhas',
   adminDiagUiDiagnosis: 'Diagnóstico da ligação em tempo real',
+  adminDiagTicketRemedyOrigins:
+    'Nenhuma origem é permitida. A negociação é recusada antes de começar. Basta reiniciar o contentor.',
+  adminDiagTicketRemedyOriginsStep1:
+    'Defina WEBSOCKET_SYNC_ALLOWED_ORIGINS com as origens exatas dos clientes, ou defina PUBLIC_URL para autorizar a mesma origem.',
+  adminDiagTicketRemedyOriginsStep2: 'Uma origem insegura na lista explícita impede o arranque.',
+  adminDiagTicketRemedyOriginsStep3: 'Reinicie o contentor e volte a executar as verificações desta página.',
+  adminDiagTicketRemedyOriginsReason1:
+    'WEBSOCKET_SYNC_ALLOWED_ORIGINS está definido, mas não produziu origens utilizáveis.',
+  adminDiagTicketRemedyOriginsReason2: 'WEBSOCKET_SYNC_ALLOWED_ORIGINS não está definido.',
+  adminDiagTicketRemedyOriginsReason3:
+    'PUBLIC_URL está definido. Um URL inválido ou sem endereço de rede produz uma lista de origens vazia.',
+  adminDiagTicketRemedyOriginsReason4: 'PUBLIC_URL não está definido e não foi possível deduzir uma origem.',
+  adminDiagTicketRemedyOriginsReason5:
+    'A topologia da instalação é desconhecida. Os passos apresentados são genéricos.',
+  adminDiagTicketRemedyRedis: 'O Redis está configurado, mas não responde. Verifique a infraestrutura do Redis.',
+  adminDiagTicketRemedyRedisStep1:
+    'Confirme que o Redis está em funcionamento e que o contentor do gateway lhe consegue aceder.',
+  adminDiagTicketRemedyRedisStep2:
+    'O gateway repete as tentativas automaticamente com um intervalo limitado. Quando o Redis responder, a ligação recupera sem reinício.',
+  adminDiagTicketRemedyRedisReason1:
+    'A validação de arranque confirma a configuração do Redis. O armazenamento não está a responder.',
+  adminDiagTicketRemedyAuth:
+    'O adaptador de revalidação da sessão não está pronto. Neste gateway, AUTH_JWT_SECRET está vazio. Basta reiniciar após corrigir a configuração.',
+  adminDiagTicketRemedyAuthStep1:
+    'Defina AUTH_JWT_SECRET com o mesmo valor no gateway e no servidor de autenticação. A assinatura e a validação do token usam a mesma chave.',
+  adminDiagTicketRemedyAuthStep2:
+    'Cada comando revalida a sessão com esta chave. O serviço de sincronização durável e os bilhetes do socket usam chaves próprias.',
+  adminDiagTicketRemedyAuthReason1:
+    'AUTH_JWT_SECRET está definido, mas o adaptador não está pronto. Confirme que o valor chegou ao processo e não contém apenas espaços.',
+  adminDiagTicketRemedyAuthReason2: 'AUTH_JWT_SECRET não está definido nesta instalação.',
+  adminDiagTicketRemedyAuthReason3: 'Esta condição fecha todo o canal. Um proxy gRPC sem ligação só impede SYNC_ITEMS.',
+  adminDiagTicketRemedyInvites:
+    'O armazenamento de eventos de convite não responde. Só INVITE_EVENTS fica indisponível. O socket mantém as outras operações.',
+  adminDiagTicketRemedyInvitesStep2:
+    'A entrega recupera automaticamente quando o Redis responder. Um reinício interromperia os sockets ativos.',
+  adminDiagTicketRemedyInvitesStep3: 'Entretanto, os convites são consultados por HTTP.',
+  adminDiagTicketRemedyInvitesReason1: 'O Redis está configurado. O armazenamento de convites não responde.',
+  adminDiagTicketRemedyInvitesReason2: 'Uma interrupção breve no Redis só afeta os convites neste canal.',
+  adminDiagTicketRemedyBackend:
+    'O serviço durável de sincronização está configurado, mas está inacessível. Verifique a ligação ao serviço.',
+  adminDiagTicketRemedyBackendStep1:
+    'Confirme que o servidor de sincronização está em execução e que o gateway consegue aceder à sua porta gRPC.',
+  adminDiagTicketRemedyBackendStep2:
+    'Defina o mesmo SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET no gateway e no servidor de sincronização, com pelo menos 32 bytes. A verificação de prontidão pode falhar mesmo com a ligação aberta.',
+  adminDiagTicketRemedyBackendReason1: 'O proxy está associado. A verificação de prontidão é que falhou.',
+  adminDiagTicketRemedyStoppingReason1: 'A emissão de bilhetes recupera quando o processo terminar o reinício.',
+  adminDiagTicketRemedyBoot: 'O canal não foi criado no arranque. Consulte os requisitos por cumprir.',
+  adminDiagTicketRemedyBootStep1:
+    'Resolva os requisitos na secção de arranque. A recusa é uma consequência desses requisitos.',
+  adminDiagTicketRemedyBootReason1: 'A recusa atual corresponde a requisitos de arranque por cumprir.',
+  adminDiagTicketRemedySwitch:
+    'A sincronização em tempo real foi desativada na configuração. Altere a opção e reinicie o contentor.',
+  adminDiagTicketRemedySwitchStep:
+    'Remova WEBSOCKET_SYNC_ENABLED ou defina exatamente «true». Só «false» desativa o canal. Outros valores impedem o arranque.',
+  adminDiagTicketRemedySwitchReason:
+    'WEBSOCKET_SYNC_ENABLED está definido como «false». A configuração desativa o canal explicitamente.',
+  adminDiagTicketRemedySwitchChanged:
+    'WEBSOCKET_SYNC_ENABLED tem agora o valor «{{setting}}». É diferente do observado no arranque. Reinicie para aplicar o valor atual.',
   adminDiagSocketDescCount: 'Capacidades anunciadas',
   adminDiagSocketDescCountNote:
     'O cliente consulta esta lista antes de abrir um socket. Se estiver vazia, não tenta a ligação e indica capability-unavailable. Uma lista com entradas permite tentar a ligação.',

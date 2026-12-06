@@ -193,9 +193,11 @@ const RemedyReasoning: FunctionComponent<{ remedy: Remedy; copy: DiagnosticUiCop
     )}
     {remedy.because.length > 0 && (
       <ul className="text-passive-0 mt-2 list-disc ps-5 text-sm">
-        {remedy.because.map((fact, index) => (
-          <li key={fact}>{remedy.ui?.because?.[index] ? copy(remedy.ui.because[index]) : fact}</li>
-        ))}
+        {remedy.because.map((fact, index) => {
+          const message = remedy.ui?.because?.[index]
+          const localized = typeof message === 'string' ? copy(message) : message && copy(message.key, message.values)
+          return <li key={fact}>{localized ?? fact}</li>
+        })}
       </ul>
     )}
   </>

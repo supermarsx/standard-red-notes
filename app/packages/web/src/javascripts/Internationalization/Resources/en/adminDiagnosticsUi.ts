@@ -22,6 +22,69 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Seen in: {{sources}}',
   adminDiagUiContext: 'Context: {{count}} finding(s) that are not faults',
   adminDiagUiDiagnosis: 'Realtime lane diagnosis',
+  adminDiagTicketRemedyOrigins:
+    'No request origin is permitted, so the handshake is refused before it starts. Restart only — no rebuild.',
+  adminDiagTicketRemedyOriginsStep1:
+    'Set WEBSOCKET_SYNC_ALLOWED_ORIGINS to the exact origins clients connect from, or set PUBLIC_URL and let the same-origin entry be derived from it.',
+  adminDiagTicketRemedyOriginsStep2:
+    'An explicit list is strict: one unsafe member fails startup rather than being skipped.',
+  adminDiagTicketRemedyOriginsStep3: 'Restart the container, then re-run the checks on this page.',
+  adminDiagTicketRemedyOriginsReason1:
+    'WEBSOCKET_SYNC_ALLOWED_ORIGINS is set, so the list is present but resolved to nothing usable.',
+  adminDiagTicketRemedyOriginsReason2: 'WEBSOCKET_SYNC_ALLOWED_ORIGINS is not set.',
+  adminDiagTicketRemedyOriginsReason3:
+    'PUBLIC_URL is set, so a same-origin entry should have been derived — a malformed or non-network URL yields an empty list instead of an error.',
+  adminDiagTicketRemedyOriginsReason4: 'PUBLIC_URL is not set, so nothing could be derived from it either.',
+  adminDiagTicketRemedyOriginsReason5: 'The deployment topology was not reported, so only the generic advice applies.',
+  adminDiagTicketRemedyRedis:
+    'Redis is bound but not answering. This is an infrastructure fault, not a missing setting — nothing in the gateway configuration fixes it.',
+  adminDiagTicketRemedyRedisStep1:
+    'Check that the Redis this gateway points at is up and reachable from the gateway container.',
+  adminDiagTicketRemedyRedisStep2:
+    'The gateway retries on its own with a bounded backoff, so this clears without a restart once Redis answers.',
+  adminDiagTicketRemedyRedisReason1: 'The gate passed, so Redis is configured; the store itself is not responding.',
+  adminDiagTicketRemedyAuth:
+    'The session-revalidation adapter is not ready. On this gateway that means AUTH_JWT_SECRET is empty. Restart only — no rebuild.',
+  adminDiagTicketRemedyAuthStep1:
+    'Set AUTH_JWT_SECRET, and set it to the SAME value the auth server uses. A session token signed by one and verified by the other must agree on the key.',
+  adminDiagTicketRemedyAuthStep2:
+    'This is not the durable backend and not the connection-token secret: those are separate variables with separate conditions. Every socket capability rests on this one, because each command revalidates the session before it runs.',
+  adminDiagTicketRemedyAuthReason1:
+    'AUTH_JWT_SECRET is set now but the adapter still reports the session plane unready — confirm the value reached this process, and that it is not whitespace.',
+  adminDiagTicketRemedyAuthReason2: 'AUTH_JWT_SECRET is not set on this deployment.',
+  adminDiagTicketRemedyAuthReason3:
+    'This is independent of the durable backend: an unbound gRPC proxy withholds SYNC_ITEMS only, whereas this closes the lane outright.',
+  adminDiagTicketRemedyInvites:
+    'The durable invite-event store is not answering. This withholds INVITE_EVENTS only; the socket and every other capability stay up.',
+  adminDiagTicketRemedyInvitesStep2:
+    'Do not restart on this alone. It clears by itself when Redis answers, and a restart costs every live socket for a condition that no longer closes the lane.',
+  adminDiagTicketRemedyInvitesStep3:
+    'While it persists, invitations are delivered by the ordinary HTTP polling path instead of being pushed.',
+  adminDiagTicketRemedyInvitesReason1:
+    'The gate passed, so Redis is configured; the invite store itself is not responding.',
+  adminDiagTicketRemedyInvitesReason2:
+    'This reason was removed from the lane conjunction precisely because gating the whole socket on it turned a brief reconnect into an HTTP-only session.',
+  adminDiagTicketRemedyBackend:
+    'The durable syncing backend is configured but not reachable. Check the backend, not the gateway.',
+  adminDiagTicketRemedyBackendStep1:
+    'Check that the syncing server is up and that its gRPC listener is reachable from the gateway.',
+  adminDiagTicketRemedyBackendStep2:
+    'If the gateway and the syncing server disagree on SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET, or either side has one shorter than 32 bytes, the backend never reports ready even while the connection succeeds.',
+  adminDiagTicketRemedyBackendReason1: 'The boot gate passed, so a proxy is bound; readiness is what is failing.',
+  adminDiagTicketRemedyStoppingReason1: 'This clears by itself once the process finishes restarting.',
+  adminDiagTicketRemedyBoot:
+    'The lane was never composed at boot. The unmet boot-gate conditions are the real finding.',
+  adminDiagTicketRemedyBootStep1:
+    'Work through the Boot gate section — this reason is a consequence of those, not a separate problem.',
+  adminDiagTicketRemedyBootReason1: 'A live refusal on top of an unmet gate restates the gate.',
+  adminDiagTicketRemedySwitch:
+    'Realtime sync is switched off by configuration. Remove the switch. Restart only — no rebuild.',
+  adminDiagTicketRemedySwitchStep:
+    'Unset WEBSOCKET_SYNC_ENABLED, or set it to exactly "true". Only the exact string "false" disables the lane; any other value makes the gateway refuse to start, so it cannot be the cause here.',
+  adminDiagTicketRemedySwitchReason:
+    'WEBSOCKET_SYNC_ENABLED is set to "false". This is a deliberate kill switch, not a misconfiguration — someone turned the lane off.',
+  adminDiagTicketRemedySwitchChanged:
+    'WEBSOCKET_SYNC_ENABLED currently reads as "{{setting}}", which does not match the boot-time observation. The value changed after the container started; the restart is what will apply it.',
   adminDiagSocketDescCount: 'Capability entries advertised',
   adminDiagSocketDescCountNote:
     'What the capability descriptor offers. An EMPTY list is conclusive in the bad direction: the transport reads this before it will attempt a socket at all, so an empty list means no client on this deployment ever tries, and the fallback reason above reads capability-unavailable. A non-empty list is necessary and not sufficient, which is why it is reported as undetermined.',
