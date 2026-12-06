@@ -19,7 +19,7 @@ import { readFileSync, readdirSync } from 'fs'
 import { join, sep, basename } from 'path'
 import { WebApplication } from '@/Application/WebApplication'
 import { WebApplicationGroup } from '@/Application/WebApplicationGroup'
-import en from '@/Internationalization/Resources/en'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 // ---------------------------------------------------------------------------
 // Pane state. The toggles read this via useResponsiveAppPane. Collapse state is
@@ -70,15 +70,6 @@ const setFocusMode = (enabled: boolean) => {
   })
 }
 
-// Real English strings, so the assertions below check the shipped copy rather
-// than whatever a stub happens to return.
-jest.mock('react-i18next', () => ({
-  __esModule: true,
-  useTranslation: (namespace: 'navigation' | 'notes') => ({
-    t: (key: string) => (en[namespace] as Record<string, string>)[key],
-  }),
-}))
-
 // Footer's other widgets are irrelevant here and each drag in large dependency
 // trees; the footer's own markup (the <footer id="footer-bar"> element) is real.
 const stub = (testId: string) => ({
@@ -103,6 +94,11 @@ import EditorPane from '../NoteGroupView/EditorPane'
 import ApplicationProvider from '../ApplicationProvider'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 const noop = () => {}
 
