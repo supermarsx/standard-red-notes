@@ -1411,6 +1411,12 @@ describe('gateway admission and traffic', () => {
 
     const omitted = build({ counters: counters({ originAdmitted: false, allowedOriginCount: 3 }) })
     expect(findingOf(omitted, 'SOCKET_ORIGIN_NOT_ADMITTED')?.remedy?.summary).toContain('not among them')
+
+    const unknown = build({ counters: counters({ originAdmitted: false }) })
+    const finding = findingOf(unknown, 'SOCKET_ORIGIN_NOT_ADMITTED')
+    expect(finding?.verdict).toBe('broken')
+    expect(finding?.remedy?.ui?.summary.key).toBe('adminDiagGatewayOriginUnknown')
+    expect(finding?.remedy?.because.join(' ')).toContain('The number of origin rules is unknown.')
   })
 
   it('keeps cumulative rejected handshakes informational without claiming a ticket-secret disagreement', () => {

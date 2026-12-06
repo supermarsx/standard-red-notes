@@ -81,6 +81,42 @@ const adminDiagnosticsUi = {
     'O servidor respondeu ao pedido de capacidades. O gateway escolhe as capacidades a oferecer quando arranca.',
   adminDiagSocketDescriptorRefusedRetryEvidence:
     'O cliente deixou de insistir quando o servidor não ofereceu sincronização. Novas tentativas só acrescentariam carga até a configuração mudar.',
+  adminDiagGatewayOriginDeniedTitle: 'A origem deste navegador seria recusada pelo WebSocket',
+  adminDiagGatewayOriginDeniedDetail:
+    'O gateway recusou a origem deste pedido administrativo. Uma ligação desta página seria fechada antes da autenticação. Os clientes de origens permitidas continuam a poder ligar-se.',
+  adminDiagGatewayOriginEmpty: 'Nenhuma origem é permitida. Atualize a configuração de origens e reinicie o gateway.',
+  adminDiagGatewayOriginOmitted:
+    'O gateway permite outras origens, mas exclui a deste cliente. Atualize a configuração de origens e reinicie o gateway.',
+  adminDiagGatewayOriginUnknown:
+    'O gateway recusou a origem deste cliente. Verifique a configuração de origens antes de reiniciar o gateway.',
+  adminDiagGatewayOriginAdd:
+    'Inclua a origem da aplicação em WEBSOCKET_SYNC_ALLOWED_ORIGINS. Faça corresponder o esquema, o anfitrião e a porta efetiva. HTTPS usa a porta 443 por predefinição.',
+  adminDiagGatewayOriginProxy: 'Se usar um proxy inverso, utilize a origem pública que o navegador vê.',
+  adminDiagGatewayOriginPublicUrl: 'Defina PUBLIC_URL para derivar automaticamente a regra de mesma origem.',
+  adminDiagGatewayOriginEmptyEvidence:
+    'O gateway comunica zero regras de origem. O motivo de recusa em tempo real para esta condição é no-allowed-origins.',
+  adminDiagGatewayOriginOmittedEvidence:
+    'O gateway recusou esta origem e comunicou uma contagem de regras superior a zero.',
+  adminDiagGatewayOriginUnknownEvidence: 'O gateway recusou esta origem. O número de regras de origem é desconhecido.',
+  adminDiagGatewayOriginPrivacyEvidence:
+    'Este painel e o relatório copiado mostram apenas se a origem foi admitida e quantas regras o gateway comunicou.',
+  adminDiagGatewayHandshakeHistoryTitle: 'O gateway registou negociações rejeitadas desde o arranque',
+  adminDiagGatewayHandshakeHistoryDetail:
+    'Os totais incluem bilhetes emitidos e negociações rejeitadas neste gateway. A hora, o cliente e a causa ficam indeterminados. Os resultados positivos das verificações em tempo real mantêm-se válidos.',
+  adminDiagGatewayHandshakeAdvice:
+    'Use as verificações em tempo real para saber se a falha continua. Se o WebSocket e a ronda de teste da sincronização passarem, nenhuma alteração de configuração é indicada.',
+  adminDiagGatewayHandshakeCheck:
+    'Execute as verificações em tempo real do WebSocket e da sincronização. Atualize o diagnóstico mais tarde para ver se o número de rejeições aumenta.',
+  adminDiagGatewayHandshakeLogs:
+    'Se novas recusas coincidirem com falhas de ligação, consulte o registo do gateway. Durante novas ligações, o gateway pode recusar bilhetes expirados ou reutilizados.',
+  adminDiagGatewayHandshakeSignature:
+    'Em caso de erros de assinatura inválida, confirme que WEB_SOCKET_CONNECTION_TOKEN_SECRET coincide entre quem emite e quem aceita bilhetes. Em caso de expiração, verifique os relógios desses processos.',
+  adminDiagGatewayHandshakeRestart:
+    'Reinicie os processos afetados após corrigir um problema de configuração confirmado.',
+  adminDiagGatewayHandshakeLifetime:
+    'Os totais acumulam-se no gateway desde o arranque e podem incluir outros clientes.',
+  adminDiagGatewayHandshakeCauseUnknown:
+    'Os contadores não identificam o motivo de rejeição nem permitem associar bilhetes emitidos a bilhetes rejeitados.',
   adminDiagGatewayAdmissionHeading: 'Admissão e tráfego no gateway',
   adminDiagGatewayAdmissionDescription:
     'Contadores de ligações e indicação de admissibilidade da origem deste cliente.',

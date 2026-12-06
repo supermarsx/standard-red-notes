@@ -1327,6 +1327,35 @@ describe('AdminDiagnosticsTab — WebSocket', () => {
    * an operator looking for a missing endpoint instead of at the boot gate, where
    * the actual finding is.
    */
+  it('localizes gateway findings and their configuration guidance when the language changes', async () => {
+    await openWebsocket(
+      makeApplication({
+        ...answering({
+          status: 200,
+          ok: true,
+          data: {
+            ...unavailablePayload,
+            admission: { originAdmitted: false, allowedOriginCount: 2, ticketsIssued: 11, handshakeRejected: 1 },
+          },
+        }),
+      }),
+    )
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      const findingCopy = (code: string) =>
+        activePanel().querySelector(`[data-diagnostics-finding="${code}"]`)?.textContent
+      expect(findingCopy('SOCKET_ORIGIN_NOT_ADMITTED')).toContain('A origem deste navegador seria recusada')
+      expect(findingCopy('SOCKET_ORIGIN_NOT_ADMITTED')).toContain(
+        'Inclua a origem da aplicação em WEBSOCKET_SYNC_ALLOWED_ORIGINS.',
+      )
+      expect(findingCopy('SOCKET_HANDSHAKE_REJECTED')).toContain('O gateway registou negociações rejeitadas')
+      expect(findingCopy('SOCKET_HANDSHAKE_REJECTED')).toContain('Em caso de erros de assinatura inválida')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('says no gateway is attached rather than blaming the server build', async () => {
     const text = await openWebsocket(
       makeApplication({

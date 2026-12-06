@@ -632,33 +632,39 @@ function remedyForWithheldSyncItems(): Remedy {
  * produce identical screens while needing opposite actions.
  */
 function remedyForRefusedOrigin(allowedOriginCount: number | undefined): Remedy {
-  const listEmpty = allowedOriginCount === 0
+  const originRules = allowedOriginCount === undefined ? 'unknown' : allowedOriginCount === 0 ? 'empty' : 'configured'
 
   return {
     code: 'SOCKET_ORIGIN_NOT_ADMITTED',
-    summary: listEmpty
-      ? 'No origin is permitted at all, so the handshake is refused before it starts. Restart only — no rebuild.'
-      : 'Origins ARE permitted and this client’s is not among them, so this browser is turned away while others connect. Restart only — no rebuild.',
-    steps: listEmpty
-      ? [
-          'Set WEBSOCKET_SYNC_ALLOWED_ORIGINS to the exact origins clients connect from, or set PUBLIC_URL and let the same-origin entry be derived from it.',
-          'An explicit list is strict: one unsafe member fails startup rather than being skipped, so an empty resolved list can also mean a list that was rejected whole.',
-          'Restart the container, then re-run the checks on this page.',
-        ]
-      : [
-          'Add the origin this app is served from to WEBSOCKET_SYNC_ALLOWED_ORIGINS. The scheme, host and port must all match — https://notes.example and https://notes.example:443 are the same origin, http:// and https:// are not.',
-          'If clients reach the app through a reverse proxy under a different name, the allowlist needs the name the BROWSER uses, not the one the container sees.',
-          'Set PUBLIC_URL as well, so the same-origin entry is derived rather than maintained by hand.',
-          'Restart the container, then re-run the checks on this page.',
-        ],
+    ...localizedRemedyCopy(
+      originRules === 'empty'
+        ? 'adminDiagGatewayOriginEmpty'
+        : originRules === 'configured'
+          ? 'adminDiagGatewayOriginOmitted'
+          : 'adminDiagGatewayOriginUnknown',
+      originRules === 'empty'
+        ? [
+            'adminDiagTicketRemedyOriginsStep1',
+            'adminDiagTicketRemedyOriginsStep2',
+            'adminDiagTicketRemedyOriginsStep3',
+          ]
+        : [
+            'adminDiagGatewayOriginAdd',
+            'adminDiagGatewayOriginProxy',
+            'adminDiagGatewayOriginPublicUrl',
+            'adminDiagTicketRemedyOriginsStep3',
+          ],
+      [
+        originRules === 'empty'
+          ? 'adminDiagGatewayOriginEmptyEvidence'
+          : originRules === 'configured'
+            ? 'adminDiagGatewayOriginOmittedEvidence'
+            : 'adminDiagGatewayOriginUnknownEvidence',
+        'adminDiagGatewayOriginPrivacyEvidence',
+      ],
+    ),
     effort: CONFIG_AND_RESTART,
     basis: 'verified',
-    because: [
-      listEmpty
-        ? 'The gateway reports that no origin is permitted, which is the same condition it reports as the live refusal reason no-allowed-origins.'
-        : 'The gateway was asked about this client’s own origin and answered that it would not admit it, while reporting a non-empty allowlist.',
-      'The origin itself is never carried into this panel or the copyable report — only the gateway’s yes or no about it, and how many entries the list holds.',
-    ],
   }
 }
 
@@ -669,20 +675,18 @@ function remedyForRefusedOrigin(allowedOriginCount: number | undefined): Remedy 
 function remedyForRejectedHandshakes(): Remedy {
   return {
     code: 'SOCKET_HANDSHAKE_REJECTED',
-    summary:
-      'The gateway has recorded rejected handshakes since startup. This historical count does not establish an ongoing fault. If the socket and round-trip checks pass, no configuration change is indicated.',
-    steps: [
-      'Run the live socket and sync round-trip checks. Refresh diagnostics later to see whether the rejected-handshake count is still increasing.',
-      'If new refusals coincide with connection failures, inspect gateway logs for the actual rejection reason. Expired or replayed single-use tickets can be refused during reconnects without a deployment fault.',
-      'Only if logs indicate invalid ticket signatures, check that WEB_SOCKET_CONNECTION_TOKEN_SECRET agrees across the processes minting and redeeming tickets. Check their clocks for expiry failures.',
-      'Restart affected processes only after correcting a confirmed configuration problem.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagGatewayHandshakeAdvice',
+      [
+        'adminDiagGatewayHandshakeCheck',
+        'adminDiagGatewayHandshakeLogs',
+        'adminDiagGatewayHandshakeSignature',
+        'adminDiagGatewayHandshakeRestart',
+      ],
+      ['adminDiagGatewayHandshakeLifetime', 'adminDiagGatewayHandshakeCauseUnknown'],
+    ),
     effort: 'none',
     basis: 'verified',
-    because: [
-      'These are cumulative gateway-wide totals since startup, not a recent failure rate or a diagnosis of this tab.',
-      'The counters carry neither the rejected ticket reason nor evidence that the rejected handshakes used the tickets counted here.',
-    ],
   }
 }
 
@@ -2372,9 +2376,12 @@ function buildAdmissionBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('SOCKET_ORIGIN_NOT_ADMITTED'),
-        title: 'This browser’s origin would not be admitted onto the socket',
-        detail:
-          'The gateway was asked about the origin this admin request arrived from and answered no, so a socket from this page is closed before it authenticates. Every other row in this section can read perfectly healthy while this holds, because the deployment IS healthy — for clients served from an origin on its list.',
+        title: englishDiagnosticText('adminDiagGatewayOriginDeniedTitle'),
+        detail: englishDiagnosticText('adminDiagGatewayOriginDeniedDetail'),
+        ui: {
+          title: 'adminDiagGatewayOriginDeniedTitle',
+          detail: 'adminDiagGatewayOriginDeniedDetail',
+        },
         verdict: 'broken',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForRefusedOrigin(originCount),
@@ -2386,9 +2393,12 @@ function buildAdmissionBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('SOCKET_HANDSHAKE_REJECTED'),
-        title: 'The gateway recorded rejected handshakes since startup',
-        detail:
-          'The lifetime totals show tickets issued and handshakes rejected somewhere on this gateway. They do not show whether refusals are current, which client encountered them, or why. Passing live checks remain passing.',
+        title: englishDiagnosticText('adminDiagGatewayHandshakeHistoryTitle'),
+        detail: englishDiagnosticText('adminDiagGatewayHandshakeHistoryDetail'),
+        ui: {
+          title: 'adminDiagGatewayHandshakeHistoryTitle',
+          detail: 'adminDiagGatewayHandshakeHistoryDetail',
+        },
         verdict: 'informational',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForRejectedHandshakes(),

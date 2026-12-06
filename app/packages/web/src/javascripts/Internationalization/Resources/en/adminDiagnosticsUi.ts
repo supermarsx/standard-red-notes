@@ -80,6 +80,40 @@ const adminDiagnosticsUi = {
     'The server answered the capability request. The gateway decides which capabilities to offer when it starts.',
   adminDiagSocketDescriptorRefusedRetryEvidence:
     'The client stopped retrying when the server offered no sync capability. Further attempts would add load until the configuration changes.',
+  adminDiagGatewayOriginDeniedTitle: 'This browser’s origin would not be admitted onto the socket',
+  adminDiagGatewayOriginDeniedDetail:
+    'The gateway declined the origin of this admin request. A connection from this page would close before authentication. Clients from allowed origins can still connect.',
+  adminDiagGatewayOriginEmpty: 'No origin is permitted. Update the origin configuration and restart the gateway.',
+  adminDiagGatewayOriginOmitted:
+    'The gateway permits other origins and this client’s origin is not among them. Update the origin configuration and restart the gateway.',
+  adminDiagGatewayOriginUnknown:
+    'The gateway refused this client’s origin. Check the origin configuration before restarting the gateway.',
+  adminDiagGatewayOriginAdd:
+    'Include the app’s origin in WEBSOCKET_SYNC_ALLOWED_ORIGINS. Match the scheme, host and effective port. HTTPS uses port 443 by default.',
+  adminDiagGatewayOriginProxy: 'If you use a reverse proxy, use the public origin that the browser sees.',
+  adminDiagGatewayOriginPublicUrl: 'Set PUBLIC_URL to derive the same-origin rule automatically.',
+  adminDiagGatewayOriginEmptyEvidence:
+    'The gateway reports zero origin rules. The live refusal reason for this condition is no-allowed-origins.',
+  adminDiagGatewayOriginOmittedEvidence: 'The gateway declined this origin and reported a positive rule count.',
+  adminDiagGatewayOriginUnknownEvidence: 'The gateway declined this origin. The number of origin rules is unknown.',
+  adminDiagGatewayOriginPrivacyEvidence:
+    'This panel and the copied report show only whether the origin was admitted and how many rules the gateway reported.',
+  adminDiagGatewayHandshakeHistoryTitle: 'The gateway recorded rejected handshakes since startup',
+  adminDiagGatewayHandshakeHistoryDetail:
+    'The totals include tickets issued and handshakes rejected on this gateway. They leave the timing, client and cause undetermined. Passing live checks remain valid.',
+  adminDiagGatewayHandshakeAdvice:
+    'Use live checks to establish whether the fault persists. If the socket and sync round-trip checks pass, no configuration change is indicated.',
+  adminDiagGatewayHandshakeCheck:
+    'Run the live socket and sync round-trip checks. Refresh diagnostics later to see whether the rejection count increases.',
+  adminDiagGatewayHandshakeLogs:
+    'If new refusals coincide with connection failures, check the gateway logs for the cause. The gateway may refuse expired or reused tickets during reconnects.',
+  adminDiagGatewayHandshakeSignature:
+    'For invalid signature errors, check that WEB_SOCKET_CONNECTION_TOKEN_SECRET matches across ticket issuers and redeemers. For expiry errors, check their clocks.',
+  adminDiagGatewayHandshakeRestart: 'Restart affected processes after correcting a confirmed configuration problem.',
+  adminDiagGatewayHandshakeLifetime:
+    'The totals accumulate across the gateway from startup and can include other clients.',
+  adminDiagGatewayHandshakeCauseUnknown:
+    'The counters leave the rejection reason and the link between issued and rejected tickets unknown.',
   adminDiagGatewayAdmissionHeading: 'Gateway admission and traffic',
   adminDiagGatewayAdmissionDescription:
     'Whether clients arrive, and whether they are being turned away. Counters and one boolean about this client’s own origin — never the allowlist, and never an address.',
