@@ -22,6 +22,33 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Detetado em: {{sources}}',
   adminDiagUiContext: 'Contexto: {{count}} observações que não são falhas',
   adminDiagUiDiagnosis: 'Diagnóstico da ligação em tempo real',
+  adminDiagClientRemedyGeneric:
+    'Estas operações precisam de uma atualização do cliente. Nenhuma definição do servidor as ativa.',
+  adminDiagClientRemedyCountedAbove:
+    'As operações contadas na linha acima precisam de uma atualização do cliente. Nenhuma definição do servidor as ativa.',
+  adminDiagClientRemedyNamed:
+    'Para utilizar {{operations}}, atualize o cliente. Nenhuma definição do servidor ativa estas operações.',
+  adminDiagClientRemedyOne: 'O cliente não reconhece {{count}} operação. Nenhuma definição do servidor a ativa.',
+  adminDiagClientRemedyMany: 'O cliente não reconhece {{count}} operações. Nenhuma definição do servidor as ativa.',
+  adminDiagClientRemedyMixedOne:
+    'O cliente não consegue utilizar {{operations}} e não reconhece {{count}} outra operação. Nenhuma definição do servidor as ativa.',
+  adminDiagClientRemedyMixedMany:
+    'O cliente não consegue utilizar {{operations}} e não reconhece {{count}} outras operações. Nenhuma definição do servidor as ativa.',
+  adminDiagClientRemedyUpdate: 'Atualize o cliente. Alterar o servidor não resolve este problema.',
+  adminDiagClientRemedyMismatch:
+    'O servidor anuncia a operação, mas o cliente não a implementa. Só uma nova versão do cliente pode resolver a diferença.',
+  adminDiagClientRemedyKnownSet:
+    'As operações desconhecidas são contadas sem mostrar os nomes que o servidor enviou, pois este ecrã pode ser partilhado publicamente. Esta versão declara {{operations}}. As operações em falta estão fora dessa lista.',
+  adminDiagClientRemedyUnconsumed:
+    'O cliente aceita a operação na negociação, mas não consegue processá-la. O tráfego continua a usar HTTP mesmo quando o socket parece funcionar. É preciso atualizar o cliente.',
+  adminDiagClientRemedyUnconsumedUpdate:
+    'Atualize o cliente. A operação é negociada, mas acaba por ser descartada pelo cliente. Alterar o servidor não muda o resultado.',
+  adminDiagClientRemedyUnconsumedHandshake:
+    'A negociação bem-sucedida confirma apenas que a operação foi acordada. Neste caso, a operação aparece na lista negociada sem transportar tráfego.',
+  adminDiagClientRemedyUnconsumedFallback:
+    'O tráfego passa automaticamente para HTTP. É mais lento, mas funciona sem erros visíveis para o utilizador.',
+  adminDiagClientRemedyUnconsumedEvidence:
+    'A operação foi negociada, mas esta versão não tem um componente que a processe. Só uma atualização do cliente resolve a diferença.',
   adminDiagStartupRemedyUnknownOne:
     'A verificação de arranque indica {{count}} condição por cumprir que esta versão não conhece. Atualizar o cliente permite consultar a explicação. A condição continua por resolver e esta versão não sabe que definição a corrige.',
   adminDiagStartupRemedyUnknownMany:

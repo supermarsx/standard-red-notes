@@ -895,22 +895,57 @@ export function remedyForClientGap(subjects: readonly ClientGapSubject[]): Remed
     (subject) => subject === CLIENT_GAP_COUNTED_ELSEWHERE || isClientKnownOperation(subject),
   )
   const unnameable = subjects.length - named.length
-  const parts = [
-    ...(named.length > 0 ? [named.join(', ')] : []),
-    ...(unnameable > 0 ? [`${unnameable} operation${unnameable === 1 ? '' : 's'} this build does not recognise`] : []),
-  ]
+  const operations = named.filter((name) => name !== CLIENT_GAP_COUNTED_ELSEWHERE).join(', ')
+  const summary = clientGapSummary(operations, unnameable, named.includes(CLIENT_GAP_COUNTED_ELSEWHERE))
 
   return {
     code: 'CLIENT_GAP',
-    summary: `No server configuration enables ${
-      parts.length > 0 ? parts.join(' and ') : 'the operations this client build cannot consume'
-    } — this client build has no handler for it.`,
-    steps: ['Update the client. Nothing on the server changes this.'],
+    ...localizedRemedyCopy(
+      summary,
+      ['adminDiagClientRemedyUpdate'],
+      [
+        'adminDiagClientRemedyMismatch',
+        { key: 'adminDiagClientRemedyKnownSet', values: { operations: CLIENT_KNOWN_OPERATIONS.join(', ') } },
+      ],
+    ),
     effort: 'client-update',
     basis: 'verified',
-    because: [
-      'The server advertises the operation and the client does not implement it, so the two lists disagree in the direction only a client release can close.',
-      `An operation outside this build's own set is counted and never named: the name arrives over the wire and this screen is written to be pasted in public. This build declares ${CLIENT_KNOWN_OPERATIONS.join(', ')}, so the gap is in the names outside that list.`,
-    ],
+  }
+}
+
+function clientGapSummary(operations: string, unknownCount: number, countedAbove: boolean): DiagnosticUiMessage {
+  if (unknownCount > 0) {
+    const count = String(unknownCount)
+    if (operations) {
+      return {
+        key: unknownCount === 1 ? 'adminDiagClientRemedyMixedOne' : 'adminDiagClientRemedyMixedMany',
+        values: { operations, count },
+      }
+    }
+    return {
+      key: unknownCount === 1 ? 'adminDiagClientRemedyOne' : 'adminDiagClientRemedyMany',
+      values: { count },
+    }
+  }
+  if (operations) {
+    return { key: 'adminDiagClientRemedyNamed', values: { operations } }
+  }
+  return { key: countedAbove ? 'adminDiagClientRemedyCountedAbove' : 'adminDiagClientRemedyGeneric' }
+}
+
+export function remedyForUnconsumedOperation(): Remedy {
+  return {
+    code: 'RECOGNIZED_BUT_UNCONSUMED',
+    ...localizedRemedyCopy(
+      'adminDiagClientRemedyUnconsumed',
+      [
+        'adminDiagClientRemedyUnconsumedUpdate',
+        'adminDiagClientRemedyUnconsumedHandshake',
+        'adminDiagClientRemedyUnconsumedFallback',
+      ],
+      ['adminDiagClientRemedyUnconsumedEvidence'],
+    ),
+    effort: 'client-update',
+    basis: 'verified',
   }
 }

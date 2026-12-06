@@ -22,6 +22,35 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Seen in: {{sources}}',
   adminDiagUiContext: 'Context: {{count}} finding(s) that are not faults',
   adminDiagUiDiagnosis: 'Realtime lane diagnosis',
+  adminDiagClientRemedyGeneric:
+    'No server configuration enables the operations this client build cannot consume — this client build has no handler for it.',
+  adminDiagClientRemedyCountedAbove:
+    'No server configuration enables the operations counted in the row above — this client build has no handler for it.',
+  adminDiagClientRemedyNamed:
+    'No server configuration enables {{operations}} — this client build has no handler for it.',
+  adminDiagClientRemedyOne:
+    'No server configuration enables {{count}} operation this build does not recognise — this client build has no handler for it.',
+  adminDiagClientRemedyMany:
+    'No server configuration enables {{count}} operations this build does not recognise — this client build has no handler for it.',
+  adminDiagClientRemedyMixedOne:
+    'No server configuration enables {{operations}} and {{count}} operation this build does not recognise — this client build has no handler for it.',
+  adminDiagClientRemedyMixedMany:
+    'No server configuration enables {{operations}} and {{count}} operations this build does not recognise — this client build has no handler for it.',
+  adminDiagClientRemedyUpdate: 'Update the client. Nothing on the server changes this.',
+  adminDiagClientRemedyMismatch:
+    'The server advertises the operation and the client does not implement it, so the two lists disagree in the direction only a client release can close.',
+  adminDiagClientRemedyKnownSet:
+    "An operation outside this build's own set is counted and never named: the name arrives over the wire and this screen is written to be pasted in public. This build declares {{operations}}, so the gap is in the names outside that list.",
+  adminDiagClientRemedyUnconsumed:
+    'This client tolerates the operation at the handshake and has no handler for it, so its traffic stays on HTTP while the socket looks healthy. Only a client release closes it; no server setting does.',
+  adminDiagClientRemedyUnconsumedUpdate:
+    'Update the client. The operation is negotiated and then dropped on this side, so nothing on the server changes the outcome.',
+  adminDiagClientRemedyUnconsumedHandshake:
+    'Do not read the healthy handshake as the lane working. This is the single row most often misread that way: the operation appears in the negotiated set and carries nothing.',
+  adminDiagClientRemedyUnconsumedFallback:
+    'Expect no user-visible error in the meantime. The traffic falls back to HTTP, which is slower and correct.',
+  adminDiagClientRemedyUnconsumedEvidence:
+    'The operation is in the negotiated set and this build declares no consumer for it, which is a disagreement only a client release can close.',
   adminDiagStartupRemedyUnknownOne:
     'The gate reports {{count}} unmet condition outside the closed set this build knows. Updating the client is what restores the explanation — it does not itself clear the condition, and this build cannot say which setting does.',
   adminDiagStartupRemedyUnknownMany:

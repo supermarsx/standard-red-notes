@@ -11,6 +11,7 @@ import type { DiagnosticUiKey } from './diagnosticsUiCopy'
 import { LANE_STATE_CARRIER } from '@/Services/SyncTransport/LaneDegradationLedger'
 import {
   remedyForClientGap,
+  remedyForUnconsumedOperation,
   remedyForLiveReason,
   remedyForPrecondition,
   remedyForUnrecognisedPreconditions,
@@ -855,24 +856,6 @@ const SYNC_ITEMS_CAUSE_REMEDY: Record<SyncItemsCause, Remedy> = {
       'No gate was recorded, so the cause is a gap in what the server publishes rather than a deployment fault.',
     ],
   },
-}
-
-function remedyForUnconsumedOperation(): Remedy {
-  return {
-    code: 'RECOGNIZED_BUT_UNCONSUMED',
-    summary:
-      'This client tolerates the operation at the handshake and has no handler for it, so its traffic stays on HTTP while the socket looks healthy. Only a client release closes it; no server setting does.',
-    steps: [
-      'Update the client. The operation is negotiated and then dropped on this side, so nothing on the server changes the outcome.',
-      'Do not read the healthy handshake as the lane working. This is the single row most often misread that way: the operation appears in the negotiated set and carries nothing.',
-      'Expect no user-visible error in the meantime. The traffic falls back to HTTP, which is slower and correct.',
-    ],
-    effort: 'client-update',
-    basis: 'verified',
-    because: [
-      'The operation is in the negotiated set and this build declares no consumer for it, which is a disagreement only a client release can close.',
-    ],
-  }
 }
 
 function remedyForAbsentPushBridge(): Remedy {
