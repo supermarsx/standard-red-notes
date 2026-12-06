@@ -58,6 +58,28 @@ const adminDiagnosticsUi = {
     'This account already holds as many sync sockets as the deployment allows, counting its other devices, or this socket lost its reservation.',
   'adminDiagSyncFallback-save-refused':
     'The gateway refused a save before executing it (not authorized, read-only, content limit or not ready). That save went over HTTP and the socket stayed up; saves use HTTP for a backoff window before the socket is tried again.',
+  adminDiagSocketTransportNoStatus:
+    'No transport status was reported. Without that reading, this panel cannot determine whether a realtime connection is available.',
+  adminDiagSocketTransportReadyEvidence: 'The WebSocket is ready. This tab has no fallback reason to report.',
+  adminDiagSocketTransportNoReason:
+    'No fallback reason was reported. This is expected when the WebSocket is ready. If the transport status is missing, the reason is unknown.',
+  adminDiagSocketTransportDispositionNote:
+    'Permanent means that server capabilities, client support or configuration prevent WebSocket use. Retrying alone will have no effect. Retryable means that another attempt can succeed. Deferred means that another tab holds the connection and this one is waiting for it to become available.',
+  adminDiagSocketTransportOperationsNote:
+    'The count comes from this client’s handshake. See Negotiated capabilities for the operation names and the effects of any missing operations.',
+  adminDiagSocketDescriptorRefusedTitle: 'The server does not advertise WebSocket sync',
+  adminDiagSocketDescriptorRefusedDetail:
+    'The capability check answered without offering WebSocket sync. Check the socket startup conditions below to see what prevented the gateway from enabling it.',
+  adminDiagSocketDescriptorRefusedRemedy:
+    'Review the startup conditions and the WebSocket sync switch to determine why the gateway withheld the capability.',
+  adminDiagSocketDescriptorRefusedBootStep:
+    'Check the socket startup conditions below. Each unmet condition describes what needs to change for this deployment.',
+  adminDiagSocketDescriptorRefusedSwitchStep:
+    'If the startup conditions show no cause, check the realtime sync switch in Environment & setup. The exact value "false" disables WebSocket sync.',
+  adminDiagSocketDescriptorRefusedBootEvidence:
+    'The server answered the capability request. The gateway decides which capabilities to offer when it starts.',
+  adminDiagSocketDescriptorRefusedRetryEvidence:
+    'The client stopped retrying when the server offered no sync capability. Further attempts would add load until the configuration changes.',
   adminDiagSocketTransportHeading: 'This client’s transport',
   adminDiagSocketTransportDescription:
     'What this browser is actually on, read from its own transport rather than reported by the server. The only direct observation in this section, and the one row that still stands when the diagnostics endpoint cannot be read at all.',

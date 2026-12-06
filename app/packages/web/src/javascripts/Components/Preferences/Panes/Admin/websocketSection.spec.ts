@@ -788,7 +788,8 @@ describe('the transport block', () => {
 
     expect(row.evidence.kind).toBe('absent')
     expect(row.verdict).toBe('undetermined')
-    expect(row.note).toContain('NOT the same as')
+    expect(row.note).toContain('cannot determine whether a realtime connection is available')
+    expect(row.ui?.note).toBe('adminDiagSocketTransportNoStatus')
   })
 
   it('prints the protocol’s own sentence for every fallback reason', () => {

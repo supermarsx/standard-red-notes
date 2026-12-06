@@ -741,18 +741,13 @@ function remedyForRefusedControlPlaneReads(stranded: boolean): Remedy {
 function remedyForRefusedCapabilityDescriptor(): Remedy {
   return {
     code: 'SOCKET_CAPABILITY_REFUSED',
-    summary:
-      'The descriptor was read and offered no sync capability, so this client stood down. Nothing here is the fix: the lane-gating condition or the kill switch is, and both are in the boot gate.',
-    steps: [
-      'Work through the boot-gate block in this section. Every condition it names is ranked in this report with the fix for THIS topology, and this reason is a consequence of them rather than a separate problem.',
-      'If the boot gate names nothing at all, read the realtime sync switch in Environment & setup. Only the exact string "false" disables the lane, and a lane disabled that way is a correct configuration refusing correctly.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagSocketDescriptorRefusedRemedy',
+      ['adminDiagSocketDescriptorRefusedBootStep', 'adminDiagSocketDescriptorRefusedSwitchStep'],
+      ['adminDiagSocketDescriptorRefusedBootEvidence', 'adminDiagSocketDescriptorRefusedRetryEvidence'],
+    ),
     effort: 'none',
     basis: 'verified',
-    because: [
-      'The capability descriptor answered and advertised no sync capability, which is a decision the gateway took at boot rather than a failure at read time.',
-      'A client that stood down on an empty descriptor is behaving correctly: retrying it forever would turn a configuration state into load.',
-    ],
   }
 }
 
@@ -1001,9 +996,6 @@ const TRANSPORT_VERDICT: Record<SyncTransportState, Verdict> = {
   HALF_OPEN: 'degraded',
 }
 
-const TRANSPORT_NO_STATUS_NOTE =
-  'No transport status was read. That is NOT the same as "no socket": this build cannot tell a client with no realtime transport installed from a caller that did not supply the status, so neither is claimed. Every other row in this block reads "not reported" with it.'
-
 const TRANSPORT_DEFERRED_NOTE =
   'Not negotiated HERE, and not a fault: another tab of this account owns the socket lane, so this tab stands down and sends over HTTP by design. One socket per account is the intended arrangement — two tabs competing for the lane is the defect this replaced. Close or reload the other tab and this one takes the lease over within its TTL.'
 
@@ -1053,7 +1045,8 @@ function buildTransportBlock(transport: TransportStatusInput | undefined): Diagn
     value: safeNothingToReport('the socket is up'),
     verdict: 'not-applicable' as const,
     evidence: evidenceNothingToReport(
-      'This tab’s transport is READY, so it has not fallen back and there is no fallback reason to report.',
+      englishDiagnosticText('adminDiagSocketTransportReadyEvidence'),
+      'adminDiagSocketTransportReadyEvidence',
     ),
   }
 
@@ -1062,13 +1055,13 @@ function buildTransportBlock(transport: TransportStatusInput | undefined): Diagn
       label: safeConstant(englishDiagnosticsUi.adminDiagSocketTransportCurrent),
       ui: {
         label: 'adminDiagSocketTransportCurrent',
-        note: state === undefined ? undefined : reading.detailKey,
+        note: state === undefined ? 'adminDiagSocketTransportNoStatus' : reading.detailKey,
       },
       value: safeEnum(state, SOCKET_TRANSPORT_STATES),
       ...absentOr(state, transportStateVerdict(state, reason)),
       note:
         state === undefined
-          ? TRANSPORT_NO_STATUS_NOTE
+          ? englishDiagnosticText('adminDiagSocketTransportNoStatus')
           : disposition === 'deferred'
             ? `${TRANSPORT_DEFERRED_NOTE} ${reading.detail}`
             : reading.detail,
@@ -1077,33 +1070,29 @@ function buildTransportBlock(transport: TransportStatusInput | undefined): Diagn
       label: safeConstant(englishDiagnosticsUi.adminDiagSocketTransportReason),
       ui: {
         label: 'adminDiagSocketTransportReason',
-        note: reason === undefined ? undefined : diagnosticFallbackReasonKey(reason),
+        note: reason === undefined ? 'adminDiagSocketTransportNoReason' : diagnosticFallbackReasonKey(reason),
       },
       ...(notFallenBack
         ? NO_FALLBACK
         : { value: safeEnum(reason, SOCKET_FALLBACK_REASONS), ...absentOr(reason, 'informational') }),
       note:
         reason === undefined
-          ? 'The transport reported no fallback reason. On a READY socket that is correct and expected; with no transport status at all it means nothing was read.'
+          ? englishDiagnosticText('adminDiagSocketTransportNoReason')
           : SYNC_FALLBACK_REASON_EXPLANATIONS[reason],
     }),
     diagnosticRow({
-      label: safeConstant(englishDiagnosticsUi.adminDiagSocketTransportDisposition),
-      ui: { label: 'adminDiagSocketTransportDisposition' },
+      ...socketRowCopy('adminDiagSocketTransportDisposition', 'adminDiagSocketTransportDispositionNote'),
       ...(notFallenBack
         ? NO_FALLBACK
         : {
             value: safeEnum(disposition, SOCKET_FALLBACK_DISPOSITIONS),
             ...absentOr(disposition, disposition === 'permanent' ? 'degraded' : 'informational'),
           }),
-      note: 'Three answers, not two. "permanent" describes an absence rather than a fault — this deployment does not advertise the socket lane, or this client is built or configured never to use it — and no amount of retrying makes one succeed. "retryable" clears on the next attempt, so a transport sitting on one is mid-recovery rather than broken. "deferred" is neither: the lane is standing down because an external condition holds which is EXPECTED and clears by itself, and the only member today is another tab of this account holding the socket. This row read a boolean before, so "deferred" was answered "retryable" — a correct steady state described as a recovery in progress.',
     }),
     diagnosticRow({
-      label: safeConstant(englishDiagnosticsUi.adminDiagSocketTransportOperations),
-      ui: { label: 'adminDiagSocketTransportOperations' },
+      ...socketRowCopy('adminDiagSocketTransportOperations', 'adminDiagSocketTransportOperationsNote'),
       value: safeCount(operations),
       ...absentOr(operations, 'informational'),
-      note: 'How many operations THIS client negotiated, measured on its own handshake rather than reported by anyone. The count is context; which operations they are, and what each missing one costs, is the Negotiated capabilities block below.',
     }),
   ]
 
@@ -1113,9 +1102,12 @@ function buildTransportBlock(transport: TransportStatusInput | undefined): Diagn
     findings.push(
       diagnosticFinding({
         code: safeConstant('SOCKET_CAPABILITY_REFUSED'),
-        title: 'The server ANSWERED that it does not advertise the socket lane',
-        detail:
-          'This is not a timeout or a guess: the capability descriptor was read and it offered no sync capability, so the client stood down rather than retrying forever. The boot gate block below is where the reason lives — a lane-gating condition unmet, or the kill switch set — and the fix is there, not here.',
+        title: englishDiagnosticText('adminDiagSocketDescriptorRefusedTitle'),
+        detail: englishDiagnosticText('adminDiagSocketDescriptorRefusedDetail'),
+        ui: {
+          title: 'adminDiagSocketDescriptorRefusedTitle',
+          detail: 'adminDiagSocketDescriptorRefusedDetail',
+        },
         verdict: 'degraded',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForRefusedCapabilityDescriptor(),

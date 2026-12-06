@@ -58,6 +58,29 @@ const adminDiagnosticsUi = {
     'A conta atingiu o limite de ligações de sincronização, incluindo noutros dispositivos, ou esta ligação perdeu a reserva.',
   'adminDiagSyncFallback-save-refused':
     'O gateway recusou a gravação antes de a executar. Pode dever-se a permissões, ao modo só de leitura, ao limite de conteúdo ou à indisponibilidade. A ligação manteve-se ativa e as gravações recorrem temporariamente a HTTP.',
+  adminDiagSocketTransportNoStatus:
+    'O estado do transporte não foi comunicado. Sem essa informação, o painel não pode determinar se há uma ligação em tempo real disponível.',
+  adminDiagSocketTransportReadyEvidence:
+    'O WebSocket está pronto. Este separador não tem um motivo de recurso a HTTP a comunicar.',
+  adminDiagSocketTransportNoReason:
+    'Não foi comunicado um motivo de recurso a HTTP. Isto é esperado quando o WebSocket está pronto. Se faltar o estado do transporte, o motivo é desconhecido.',
+  adminDiagSocketTransportDispositionNote:
+    'Permanente significa que as capacidades do servidor, o suporte do cliente ou a configuração impedem o uso do WebSocket. Repetir a tentativa não resolve. Repetível indica que outra tentativa pode resultar. Adiado indica que outro separador detém a ligação e que este aguarda que fique disponível.',
+  adminDiagSocketTransportOperationsNote:
+    'A contagem vem da negociação deste cliente. Consulte as capacidades negociadas para ver os nomes das operações e o efeito das que estiverem em falta.',
+  adminDiagSocketDescriptorRefusedTitle: 'O servidor não anuncia sincronização por WebSocket',
+  adminDiagSocketDescriptorRefusedDetail:
+    'A verificação de capacidades respondeu sem oferecer sincronização por WebSocket. Consulte abaixo as condições de arranque para saber o que impediu o gateway de a ativar.',
+  adminDiagSocketDescriptorRefusedRemedy:
+    'Reveja as condições de arranque e o interruptor de sincronização por WebSocket para saber por que razão o gateway não ofereceu a capacidade.',
+  adminDiagSocketDescriptorRefusedBootStep:
+    'Verifique as condições de arranque abaixo. Cada condição por cumprir descreve o que precisa de mudar nesta instalação.',
+  adminDiagSocketDescriptorRefusedSwitchStep:
+    'Se as condições de arranque não indicarem uma causa, verifique o interruptor de sincronização em tempo real nas definições do ambiente. O valor exato "false" desativa a sincronização por WebSocket.',
+  adminDiagSocketDescriptorRefusedBootEvidence:
+    'O servidor respondeu ao pedido de capacidades. O gateway escolhe as capacidades a oferecer quando arranca.',
+  adminDiagSocketDescriptorRefusedRetryEvidence:
+    'O cliente deixou de insistir quando o servidor não ofereceu sincronização. Novas tentativas só acrescentariam carga até a configuração mudar.',
   adminDiagSocketTransportHeading: 'Transporte deste cliente',
   adminDiagSocketTransportDescription:
     'Transporte usado por este navegador, observado diretamente. Está disponível mesmo quando o servidor não fornece diagnósticos.',

@@ -2699,6 +2699,10 @@ describe('AdminDiagnosticsTab — Checks', () => {
       const row = sectionRow('Socket ativo deste separador')
       expect(row[1]).toBe('por HTTP: HTTP_FALLBACK capability-unavailable')
       expect(row.join(' ')).toContain('O WebSocket está indisponível neste separador (HTTP_FALLBACK).')
+      expect(sectionRow('Classificação do motivo').join(' ')).toContain('Permanente significa')
+      const finding = activePanel().querySelector('[data-diagnostics-finding="SOCKET_CAPABILITY_REFUSED"]')
+      expect(finding?.textContent).toContain('O servidor não anuncia sincronização por WebSocket')
+      expect(finding?.textContent).toContain('O valor exato "false" desativa a sincronização por WebSocket.')
     } finally {
       await act(() => changeLanguage('en-US'))
     }
