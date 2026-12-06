@@ -140,6 +140,14 @@ const adminDiagnosticsUi = {
   adminDiagProbeSyncDeadline: 'application sync check unfinished after {{seconds}} s',
   adminDiagProbeSyncDeadlineDetail:
     'Sync may still be queued, recovering earlier work, or waiting for transport. Network dispatch or acceptance was not established.',
+  adminDiagProbeRequestFailed: 'the request did not complete',
+  adminDiagProbeRequestFailedDetail: 'The check ended without a usable response.',
+  adminDiagProbeRevisionNoNote: 'This account has no notes. The check sent no revision-history request.',
+  adminDiagProbeRevisionAnswered: 'answered',
+  adminDiagProbeRevisionAnsweredDetail: 'The revisions service listed the history of one note through the gateway.',
+  adminDiagProbeRevisionUnavailable:
+    'The revision-history request returned HTTP {{status}}. The check could not establish whether the service is available.',
+  adminDiagProbeRevisionError: 'The revision-history request failed with HTTP {{status}}.',
   adminDiagSyncObservationNeverProbed:
     'Check the WebSocket startup conditions for a gateway that did not attach. Refresh diagnostics after the gateway starts to read the recorded readiness result.',
   adminDiagSyncObservationProbeFailed:

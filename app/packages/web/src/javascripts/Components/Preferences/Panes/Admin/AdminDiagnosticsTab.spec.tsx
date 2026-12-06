@@ -3869,6 +3869,33 @@ describe('AdminDiagnosticsTab — running one check', () => {
     }
   })
 
+  it('localises revision history and request failures without showing exception text', async () => {
+    const application = makeApplication()
+    const originalRequest = application.httpOnlyJsonRequest.getMockImplementation()!
+    const privateText = 'private-request-url'
+    application.httpOnlyJsonRequest.mockImplementation((method, path, ...options) => {
+      if (path === '/v1/sockets/sync/ticket') {
+        return Promise.reject(new Error(privateText))
+      }
+      return originalRequest(method, path, ...options)
+    })
+    await renderTab(application)
+    await openSubtab('Checks')
+    await clickProbe('ticket')
+
+    expect(probeItem('revisions').textContent).toContain('The revisions service listed the history of one note')
+    expect(probeItem('ticket').textContent).toContain('The check ended without a usable response.')
+    expect(activePanel().textContent).not.toContain(privateText)
+    try {
+      await act(() => changeLanguage('ru'))
+      expect(probeItem('revisions').textContent).toContain('Служба версий вернула через шлюз список версий')
+      expect(probeItem('ticket').textContent).toContain('запрос не завершён')
+      expect(activePanel().textContent).not.toContain(privateText)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   /**
    * *** THE MERGE, AND THE REASON IT IS NOT A REPLACE. *** Returning only the
    * fresh outcome would blank the other four, which makes "re-run one check"

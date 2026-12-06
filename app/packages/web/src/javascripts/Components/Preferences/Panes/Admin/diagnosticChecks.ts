@@ -1453,6 +1453,7 @@ export function describeRevisionsRead(read: { readonly status: number } | 'no-no
       state: 'not-applicable',
       result: safeNotAvailableHere('this account has no note to ask about'),
       detail: 'This account holds no note, so there is no revision history to ask the server for. Nothing was sent.',
+      detailUi: [{ key: 'adminDiagProbeRevisionNoNote' }],
     }
   }
   if (read.status >= 200 && read.status < 300) {
@@ -1460,6 +1461,8 @@ export function describeRevisionsRead(read: { readonly status: number } | 'no-no
       state: 'pass',
       result: safeConstant('answered'),
       detail: 'The revisions service listed the history of one note through the gateway.',
+      resultUi: { key: 'adminDiagProbeRevisionAnswered' },
+      detailUi: [{ key: 'adminDiagProbeRevisionAnsweredDetail' }],
     }
   }
 
@@ -1471,6 +1474,13 @@ export function describeRevisionsRead(read: { readonly status: number } | 'no-no
     detail: refused
       ? `The revisions read answered ${read.status}. This session was refused, or the route is not on this server, which says nothing about whether the service works.`
       : `The revisions read answered ${read.status}: the gateway reached for the revisions service and did not get an answer from it.`,
+    resultUi: { key: 'adminDiagProbeHttpResponse', values: { status: String(read.status) } },
+    detailUi: [
+      {
+        key: refused ? 'adminDiagProbeRevisionUnavailable' : 'adminDiagProbeRevisionError',
+        values: { status: String(read.status) },
+      },
+    ],
   }
 }
 

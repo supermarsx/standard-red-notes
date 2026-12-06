@@ -143,6 +143,15 @@ const adminDiagnosticsUi = {
   adminDiagProbeSyncDeadline: 'verificação de sincronização por concluir após {{seconds}} s',
   adminDiagProbeSyncDeadlineDetail:
     'A sincronização pode estar em fila, a recuperar operações anteriores ou a aguardar o transporte. O envio pela rede e a aceitação continuam por confirmar.',
+  adminDiagProbeRequestFailed: 'o pedido não foi concluído',
+  adminDiagProbeRequestFailedDetail: 'A verificação terminou sem uma resposta utilizável.',
+  adminDiagProbeRevisionNoNote:
+    'Esta conta não tem notas. A verificação não enviou qualquer pedido de histórico de revisões.',
+  adminDiagProbeRevisionAnswered: 'respondeu',
+  adminDiagProbeRevisionAnsweredDetail: 'O serviço de revisões apresentou o histórico de uma nota através do gateway.',
+  adminDiagProbeRevisionUnavailable:
+    'O pedido de histórico de revisões devolveu HTTP {{status}}. A verificação não conseguiu determinar se o serviço está disponível.',
+  adminDiagProbeRevisionError: 'O pedido de histórico de revisões falhou com HTTP {{status}}.',
   adminDiagSyncObservationNeverProbed:
     'Consulte as condições de arranque do WebSocket para saber se o gateway não foi associado. Atualize o diagnóstico após o gateway arrancar para ver o resultado de prontidão registado.',
   adminDiagSyncObservationProbeFailed:

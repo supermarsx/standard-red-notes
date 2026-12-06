@@ -266,13 +266,13 @@ type DiagnosticRun = {
   timer?: ReturnType<typeof setTimeout>
 }
 
-/** A request that threw before any answer arrived. Closed copy; the message stays on screen. */
-const REQUEST_DID_NOT_COMPLETE = safeConstant('the request did not complete')
-
-const requestThrew = (error: unknown): CheckFinding => ({
+/** Exceptions may contain request URLs or other private data. Keep the displayed finding closed. */
+const requestThrew = (): CheckFinding => ({
   state: 'fail',
-  result: REQUEST_DID_NOT_COMPLETE,
-  detail: `The request threw before an answer arrived: ${String(error)}.`,
+  result: safeConstant('the request did not complete'),
+  detail: 'The check could not complete the request.',
+  resultUi: { key: 'adminDiagProbeRequestFailed' },
+  detailUi: [{ key: 'adminDiagProbeRequestFailedDetail' }],
 })
 
 /** An HTTP status as a closed result: a literal of this build and a bounded count. */
@@ -1482,8 +1482,8 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
             resultUi: { key: 'adminDiagProbeCapabilitiesCount', values: { total: String(advertised) } },
             detailUi: [{ key: 'adminDiagProbeCapabilitiesListed' }],
           }
-        } catch (error) {
-          return requestThrew(error)
+        } catch {
+          return requestThrew()
         }
       },
       ticket: async (signal) => {
@@ -1522,8 +1522,8 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
             resultUi: { key: 'adminDiagProbeHttpResponse', values: { status: String(response.status) } },
             detailUi: [{ key: 'adminDiagProbeTicketHttp', values: { status: String(response.status) } }],
           }
-        } catch (error) {
-          return requestThrew(error)
+        } catch {
+          return requestThrew()
         }
       },
       'control-plane': async (signal) => {
@@ -1543,8 +1543,8 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
             apiRpcNegotiated: status?.state === 'READY' && status.operations.includes('API_RPC'),
             elapsedMs,
           })
-        } catch (error) {
-          return requestThrew(error)
+        } catch {
+          return requestThrew()
         }
       },
       'server-build': async (signal) => {
@@ -1570,8 +1570,8 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
             markerRead: marker.ok ? 'answered' : 'failed',
             readiness: { status: response.status, body: response.data },
           })
-        } catch (error) {
-          return requestThrew(error)
+        } catch {
+          return requestThrew()
         }
       },
       sync: async (_signal, _isCurrent, isUserInitiated) => {
@@ -1665,11 +1665,11 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
                   ? describeSyncTimeout(CHECK_DEADLINE_MS[id])
                   : describeCheckTimeout(CHECK_DEADLINE_MS[id])
                 : settled
-          } catch (error) {
+          } catch {
             if (!isCurrent()) {
               break
             }
-            finding = requestThrew(error)
+            finding = requestThrew()
           } finally {
             check.abort()
             run.controller.signal.removeEventListener('abort', abortCheck)
