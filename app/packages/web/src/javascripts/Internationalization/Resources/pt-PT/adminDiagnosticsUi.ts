@@ -111,6 +111,47 @@ const adminDiagnosticsUi = {
   adminDiagLedgerHistoryEntry: 'Mudança {{number}}',
   adminDiagLedgerHistoryEntryNote:
     'Mudança registada por ordem de ocorrência, com o novo estado, motivo, estado do WebSocket e tempo decorrido quando disponíveis.',
+  adminDiagSyncRemedyReadySummary:
+    'A porta de comandos duráveis está associada e falhou a verificação de prontidão. O WebSocket não oferece sincronização de notas. Verifique as duas variáveis e reinicie o serviço.',
+  adminDiagSyncRemedyReadyStepAuth:
+    'Defina AUTH_JWT_SECRET com o valor usado pelo servidor de autenticação. Um valor diferente impede a revalidação da sessão. Um valor vazio impede o gateway de arrancar.',
+  adminDiagSyncRemedyReadyStepGrpc:
+    'Para gRPC, defina SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET com pelo menos 32 bytes e o mesmo valor no gateway e no servidor de sincronização.',
+  adminDiagSyncRemedyReadyStepConditions:
+    'A lista de condições pode estar vazia quando a porta está associada e ainda falha a verificação de prontidão.',
+  adminDiagSyncRemedyReadyStepRestart:
+    'Reinicie o serviço e atualize o diagnóstico. A verificação devolve um único resultado, pelo que deve verificar ambas as variáveis.',
+  adminDiagSyncRemedyReadyEvidenceResult:
+    'A verificação de prontidão da negociação falhou na porta de comandos duráveis associada.',
+  adminDiagSyncRemedyReadyEvidenceHttp:
+    'As notas sincronizam por HTTP. A colaboração, a API RPC, os convites e os ficheiros continuam a usar o WebSocket.',
+  adminDiagSyncRemedyPreconditionSummary:
+    'O canal WebSocket não arrancou e não chegou a oferecer SYNC_ITEMS. As condições de arranque indicam a causa.',
+  adminDiagSyncRemedyPreconditionStepConditions:
+    'Siga as instruções das condições de arranque por cumprir neste relatório. Cada uma tem orientações específicas para a instalação.',
+  adminDiagSyncRemedyPreconditionStepBackend:
+    'Resolva primeiro o arranque do canal WebSocket. A verificação do serviço de sincronização durável depende desse canal.',
+  adminDiagSyncRemedyPreconditionEvidenceResult:
+    'O diagnóstico indica pelo menos uma condição de arranque do WebSocket por cumprir.',
+  adminDiagSyncRemedyNotBuiltSummary:
+    'O canal de sincronização não foi criado no arranque. Consulte o diagnóstico das condições de arranque para identificar a causa.',
+  adminDiagSyncRemedyNotBuiltStepConditions:
+    'Na secção WebSocket, consulte as condições de arranque e aplique as orientações apresentadas no relatório.',
+  adminDiagSyncRemedyNotBuiltStepSwitch:
+    'Verifique a opção de sincronização em tempo real nas definições do ambiente. Desativá-la por configuração produz este resultado.',
+  adminDiagSyncRemedyNotBuiltEvidenceResult:
+    'O diagnóstico indica que a decisão de não criar o canal ocorreu no arranque.',
+  adminDiagSyncRemedyUnboundSummary:
+    'Não há uma porta de comandos duráveis associada para a sincronização de notas. Consulte a condição indicada no diagnóstico de arranque.',
+  adminDiagSyncRemedyUnboundStepProxy:
+    'Siga as instruções da condição de arranque não cumprida. Em instalações com vários contentores, SERVICE_PROXY_TYPE controla se o gateway consulta o URL gRPC.',
+  adminDiagSyncRemedyUnboundStepSecret:
+    'SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET só é verificada depois de a porta estar associada e poder autenticar uma ligação.',
+  adminDiagSyncRemedyUnboundStepHttp:
+    'As notas continuam a sincronizar por HTTP. A colaboração, a API RPC, os convites e os ficheiros continuam disponíveis no WebSocket.',
+  adminDiagSyncRemedyUnboundEvidenceResult:
+    'O diagnóstico indica que a porta durável ainda não está associada, pelo que a verificação de prontidão não se aplica.',
+  adminDiagSyncRemedyUnboundEvidenceImpact: 'O cliente continua a sincronizar notas por HTTP automaticamente.',
   adminDiagLedgerCredentials401Title: 'O WebSocket recusou pedidos administrativos com 401',
   adminDiagLedgerCredentials498Title: 'O WebSocket recusou pedidos administrativos com credenciais expiradas',
   adminDiagLedgerCredentials401Detail:

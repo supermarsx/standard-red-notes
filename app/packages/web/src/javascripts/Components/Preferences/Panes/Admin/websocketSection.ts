@@ -607,20 +607,18 @@ const CONFIG_AND_RESTART: RemedyEffort = 'restart'
 function remedyForWithheldSyncItems(): Remedy {
   return {
     code: 'SYNC_ITEMS_WITHHELD',
-    summary:
-      'The durable command port is bound and FAILED the readiness check the handshake makes, so the socket will not offer note syncing. Two variables decide that check. Restart only — no rebuild.',
-    steps: [
-      'Set AUTH_JWT_SECRET to the same value the auth server uses. Every socket command revalidates the session behind it before it runs, so a secret that DISAGREES with the one the auth server holds fails the readiness check without any gRPC involvement at all. An EMPTY one is a different failure and not this one: the gateway requires this variable non-optionally at boot, so an empty value is a fatal startup and a restart loop rather than a withheld operation — there would be no gateway left to serve this page.',
-      'For the gRPC durable port, set SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET to at least 32 bytes and to the IDENTICAL value on the syncing server. Below 32 bytes the adapter counts it as unconfigured; two valid secrets that disagree fail exactly like one short secret.',
-      'Do not read the empty condition list as a clean bill of health. This is the one cause that leaves it empty — the port IS bound, so nothing is unmet — and it is the reason this pane once reported the deployment fully available.',
-      'Restart, then re-read this pane. The Environment & setup section reports which of the two variables is set, and the readiness check itself reports a single boolean, so it cannot say which of them failed: check both.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagSyncRemedyReadySummary',
+      [
+        'adminDiagSyncRemedyReadyStepAuth',
+        'adminDiagSyncRemedyReadyStepGrpc',
+        'adminDiagSyncRemedyReadyStepConditions',
+        'adminDiagSyncRemedyReadyStepRestart',
+      ],
+      ['adminDiagSyncRemedyReadyEvidenceResult', 'adminDiagSyncRemedyReadyEvidenceHttp'],
+    ),
     effort: CONFIG_AND_RESTART,
     basis: 'verified',
-    because: [
-      'The gate read the handshake’s own readiness predicate and it answered NOT ready, over a durable command port that is bound.',
-      'Notes sync over HTTP while this holds, and collaboration, API RPC, invite events and files stay realtime on the same socket — which is why every other panel on this screen looks healthy.',
-    ],
   }
 }
 
@@ -768,43 +766,37 @@ function remedyForRefusedCapabilityDescriptor(): Remedy {
 const SYNC_ITEMS_CAUSE_REMEDY: Record<SyncItemsCause, Remedy> = {
   LANE_PRECONDITION_UNMET: {
     code: 'SYNC_ITEMS_WITHHELD',
-    summary:
-      'The socket lane itself did not come up, so SYNC_ITEMS was never on offer. The unmet boot conditions are the finding; this is their consequence.',
-    steps: [
-      'Work through the unmet conditions ranked in this report. Each carries the fix for THIS deployment’s topology, which is not always the fix the condition’s own name suggests.',
-      'Do not change anything about the durable backend on account of this row. The lane is the blocker and the backend is not reached until it is up.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagSyncRemedyPreconditionSummary',
+      ['adminDiagSyncRemedyPreconditionStepConditions', 'adminDiagSyncRemedyPreconditionStepBackend'],
+      ['adminDiagSyncRemedyPreconditionEvidenceResult'],
+    ),
     effort: 'none',
     basis: 'verified',
-    because: ['The gate reported at least one unmet lane precondition, which outranks every later reading.'],
   },
   SYNC_LANE_NOT_BUILT: {
     code: 'SYNC_ITEMS_WITHHELD',
-    summary:
-      'The sync lane was not built when this process started, so nothing on the socket offers note syncing. The boot gate says which condition stopped it.',
-    steps: [
-      'Read the boot-gate block in this section and act on the conditions ranked in this report.',
-      'Check the realtime sync switch in Environment & setup. A lane switched off by configuration reports exactly this, and that is a correct refusal rather than a fault.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagSyncRemedyNotBuiltSummary',
+      ['adminDiagSyncRemedyNotBuiltStepConditions', 'adminDiagSyncRemedyNotBuiltStepSwitch'],
+      ['adminDiagSyncRemedyNotBuiltEvidenceResult'],
+    ),
     effort: 'none',
     basis: 'verified',
-    because: ['The gate recorded that the lane was not built, which is a decision taken once at boot.'],
   },
   DURABLE_BACKEND_UNBOUND: {
     code: 'SYNC_ITEMS_WITHHELD',
-    summary:
-      'No durable command port is bound, so the handshake has nothing to carry note-syncing commands to. The condition that binds it is in the boot gate and is ranked in this report. Restart only — no rebuild.',
-    steps: [
-      'Act on the unmet boot condition ranked in this report, not on this row. On a multi-container stack the switch is SERVICE_PROXY_TYPE rather than the URL, because the gateway reads the URL only inside the gRPC branch.',
-      'Do not set SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET expecting this to clear. That secret is what the readiness check tests once a port IS bound; with nothing bound there is no connection for it to authenticate.',
-      'Expect notes to keep syncing over HTTP throughout. The socket stays up and keeps carrying collaboration, API RPC, invite events and files, which is why every other block here looks healthy.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagSyncRemedyUnboundSummary',
+      [
+        'adminDiagSyncRemedyUnboundStepProxy',
+        'adminDiagSyncRemedyUnboundStepSecret',
+        'adminDiagSyncRemedyUnboundStepHttp',
+      ],
+      ['adminDiagSyncRemedyUnboundEvidenceResult', 'adminDiagSyncRemedyUnboundEvidenceImpact'],
+    ),
     effort: 'restart',
     basis: 'verified',
-    because: [
-      'The gate reported the durable command port unbound, which is a different state from a bound port that failed its readiness check.',
-      'Note syncing falls back to HTTP transparently, so no user-visible error accompanies this.',
-    ],
   },
   // The one cause with its own remedy. Present so the `Record` is exhaustive and
   // a cause added server-side cannot fall through to a neighbour's sentence; the

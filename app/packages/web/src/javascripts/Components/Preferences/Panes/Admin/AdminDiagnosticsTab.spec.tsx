@@ -1129,6 +1129,10 @@ describe('AdminDiagnosticsTab — WebSocket', () => {
         'Defina SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET com o mesmo valor, de pelo menos 32 bytes',
       )
       expect(finding?.querySelector('ul')?.textContent).toContain('O proxy de serviço associado é “http”.')
+      const withheld = activePanel().querySelector('[data-diagnostics-finding="SYNC_ITEMS_WITHHELD"]')
+      expect(withheld?.querySelector('ol')?.textContent).toContain(
+        'Siga as instruções das condições de arranque por cumprir neste relatório.',
+      )
     } finally {
       await act(() => changeLanguage('en-US'))
     }
@@ -1231,6 +1235,17 @@ describe('AdminDiagnosticsTab — WebSocket', () => {
 
     expect(text).toContain('DURABLE_BACKEND_NOT_READY')
     expect(sectionRow('Unmet boot conditions')[1]).toBe('0')
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      const finding = activePanel().querySelector('[data-diagnostics-finding="SYNC_ITEMS_WITHHELD"]')
+      const steps = finding?.querySelector('ol')?.textContent
+      expect(steps).toContain('Defina AUTH_JWT_SECRET com o valor usado pelo servidor de autenticação.')
+      expect(steps).toContain('SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET com pelo menos 32 bytes')
+      expect(finding?.querySelector('ul')?.textContent).toContain('As notas sincronizam por HTTP.')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   /**
