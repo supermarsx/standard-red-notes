@@ -155,7 +155,8 @@ describe('assistant editor change decorations', () => {
 
     expect(pluginSource).toContain('role="status"')
     expect(pluginSource).toContain('aria-live="polite"')
-    expect(pluginSource).toContain("element.dataset.assistantChangeMarker = 'AI changed'")
+    expect(pluginSource).toContain("const marker = t('assistantReviewMarker')")
+    expect(pluginSource).toContain('element.dataset.assistantChangeMarker = markerRef.current')
     expect(pluginSource).toContain('stopUpdates()')
     expect(themeSource).toContain('var(--sn-stylekit-info-color)')
     expect(themeSource).toContain('@media (prefers-reduced-motion: reduce)')

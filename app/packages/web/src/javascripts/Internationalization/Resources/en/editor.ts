@@ -8,6 +8,7 @@ import toolbarCommands from './toolbarCommands'
 import kanbanEditor from './kanbanEditor'
 import ribbonAndChecklist from './ribbonAndChecklist'
 import assistantExtras from './assistantExtras'
+import assistantReview from './assistantReview'
 import layoutExtras from './layoutExtras'
 import checklistTotals from './checklistTotals'
 import accordion from './accordion'
@@ -422,6 +423,7 @@ const editor = {
   ...ribbonAndChecklist,
   ...toolbarCommands,
   ...assistantExtras,
+  ...assistantReview,
   ...layoutExtras,
   // Clipboard
   cut: 'Cut',

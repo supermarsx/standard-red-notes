@@ -36,6 +36,7 @@ import noteComments from './pt-PT/noteComments'
 import shareLinkModal from './pt-PT/shareLinkModal'
 import sharedViewPlaceholders from './pt-PT/sharedViewPlaceholders'
 import assistantExtras from './pt-PT/assistantExtras'
+import assistantReview from './pt-PT/assistantReview'
 import layoutExtras from './pt-PT/layoutExtras'
 import caldavDueDates from './pt-PT/caldavDueDates'
 import syncExtras from './pt-PT/syncExtras'
@@ -690,6 +691,7 @@ const ptPT: LocaleResource = {
     ...ganttChart,
     ...tableCellMenu,
     ...assistantExtras,
+    ...assistantReview,
     ...layoutExtras,
     ribbonGroup_pageFlow: 'Fluxo de texto',
     ribbonGroup_pageDisplay: 'Visualização da página',

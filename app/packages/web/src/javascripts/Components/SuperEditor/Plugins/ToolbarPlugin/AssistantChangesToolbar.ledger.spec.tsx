@@ -25,6 +25,7 @@ import {
   NoteAssistantChangesKey,
 } from '@/Assistant/assistantChangeLedger'
 import { buildAssistantNoteChange, captureAssistantNoteSnapshot } from '@/Assistant/assistantNoteChanges'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import AssistantChangesToolbar from './AssistantChangesToolbar'
 
 jest.mock('@ariakit/react', () => ({
@@ -60,6 +61,7 @@ describe('AI changes toolbar with real encrypted note ledger', () => {
   let current: SNNote
   let allowed: boolean
   let application: WebApplication
+  let waitForMutation: Promise<void> | undefined
   const applicationObservers = new Set<(event: ApplicationEvent) => unknown>()
   const itemObservers = new Map<
     string,
@@ -76,7 +78,9 @@ describe('AI changes toolbar with real encrypted note ledger', () => {
     }
   }
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
     if (!globalThis.TextEncoder) {
       Object.defineProperty(globalThis, 'TextEncoder', { value: NodeTextEncoder, configurable: true })
     }
@@ -85,6 +89,7 @@ describe('AI changes toolbar with real encrypted note ledger', () => {
     root = createRoot(container)
     current = createNote('after AI edit')
     allowed = true
+    waitForMutation = undefined
     applicationObservers.clear()
     itemObservers.clear()
     application = {
@@ -117,6 +122,7 @@ describe('AI changes toolbar with real encrypted note ledger', () => {
       sync: { sync: jest.fn().mockResolvedValue(undefined) },
       mutator: {
         changeItem: async (note: SNNote, mutate: (mutator: NoteMutator) => void, type: MutationType) => {
+          await waitForMutation
           const mutator = new NoteMutator(note, type)
           mutate(mutator)
           current = new SNNote(mutator.getResult())
@@ -133,9 +139,10 @@ describe('AI changes toolbar with real encrypted note ledger', () => {
       ),
     )
   })
-  afterEach(() => {
+  afterEach(async () => {
     act(() => root.unmount())
     container.remove()
+    await changeLanguage('en-US')
   })
 
   const registerActualEdit = () => {
@@ -167,8 +174,7 @@ describe('AI changes toolbar with real encrypted note ledger', () => {
     current = new SNNote(mutator.getResult())
     act(() => notifyItem())
   }
-  const open = () =>
-    act(() => container.querySelector<HTMLButtonElement>('[aria-label="AI changes, 1 change"]')!.click())
+  const open = () => act(() => container.querySelector<HTMLButtonElement>('[aria-label="AI changes (1)"]')!.click())
 
   it('refreshes the actual stored record count and operation after a note event, then hides fragments on permission loss', () => {
     expect(container.textContent).toContain('AI changes (0)')
@@ -209,7 +215,7 @@ describe('AI changes toolbar with real encrypted note ledger', () => {
     })
     expect(current.text).toBe('before AI edit')
     expect(getAssistantChangeLedger(current).records[0].status).toBe('undone')
-    expect(container.textContent).toContain('undone')
+    expect(container.textContent).toContain('Undone')
     expect(container.textContent).toContain('AI changes (1)')
   })
 
@@ -234,5 +240,54 @@ describe('AI changes toolbar with real encrypted note ledger', () => {
     expect(current.text).toBe('later human edit')
     expect(getAssistantChangeLedger(current).records[0].status).toBe('applied')
     expect(container.querySelector('[role="alert"]')?.textContent).toContain('note changed again')
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('A nota voltou a mudar')
+    expect(current.text).toBe('later human edit')
+    expect(getAssistantChangeLedger(current).records[0].status).toBe('applied')
+  })
+
+  it('updates open review copy without losing focus, snapshots, or an in-flight decision', async () => {
+    registerActualEdit()
+    open()
+    const dialog = container.querySelector('[role="dialog"]')!
+    const diff = dialog.querySelector<HTMLPreElement>('pre[aria-label="AI changes made to Tracked note"]')!
+    const diffDetails = diff.closest('details')!
+    const summary = diffDetails.querySelector('summary')!
+    act(() => {
+      diffDetails.open = true
+      summary.focus()
+    })
+    const originalPatch = diff.textContent
+    const before = current
+
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.querySelector('[role="dialog"]')).toBe(dialog)
+    expect(dialog.querySelector('pre[aria-label="Alterações da IA em Tracked note"]')).toBe(diff)
+    expect(diffDetails.open).toBe(true)
+    expect(document.activeElement).toBe(summary)
+    expect(diff.textContent).toBe(originalPatch)
+    expect(current).toBe(before)
+
+    let finish!: () => void
+    waitForMutation = new Promise((resolve) => (finish = resolve))
+    try {
+      const accept = [...dialog.querySelectorAll('button')].find((button) => button.textContent === 'Aceitar')!
+      await act(async () => accept.click())
+      expect(dialog.querySelector('[role="status"]')?.textContent).toBe('A guardar…')
+      await act(() => changeLanguage('en-US'))
+      expect(dialog.querySelector('[role="status"]')?.textContent).toBe('Saving…')
+      expect(accept.disabled).toBe(true)
+      expect(current).toBe(before)
+    } finally {
+      await act(async () => {
+        finish()
+        await flush()
+      })
+    }
+
+    expect(current.text).toBe('after AI edit')
+    expect(getAssistantChangeLedger(current).records[0].status).toBe('accepted')
+    expect(dialog.textContent).toContain('Accepted')
+    expect(dialog.querySelector('[role="status"]')).toBeNull()
   })
 })

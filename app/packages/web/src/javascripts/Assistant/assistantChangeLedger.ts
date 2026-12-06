@@ -8,6 +8,7 @@ import {
   SNNote,
 } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
+import { AssistantChangeActionError } from './assistantChangeActionError'
 import {
   applyAssistantNoteChange,
   AssistantNoteChange,
@@ -414,14 +415,17 @@ export async function withAssistantChangeLedgerMutation<T>(
 
 function assertWritable(application: WebApplication, note: SNNote): void {
   if (note.locked || isLitePayload(note.payload) || !application.isAuthorizedToRenderItem(note)) {
-    throw new Error('This note is no longer available for an assistant change action.')
+    throw new AssistantChangeActionError(
+      'unavailable',
+      'This note is no longer available for an assistant change action.',
+    )
   }
   if (application.sessions.isCurrentSessionReadOnly()) {
-    throw new Error('This session is read-only.')
+    throw new AssistantChangeActionError('sessionReadOnly', 'This session is read-only.')
   }
   const vault = application.vaults.getItemVault(note)
   if (vault?.isSharedVaultListing() && application.vaultUsers.isCurrentUserReadonlyVaultMember(vault)) {
-    throw new Error('This shared vault is read-only for the current user.')
+    throw new AssistantChangeActionError('vaultReadOnly', 'This shared vault is read-only for the current user.')
   }
 }
 
@@ -434,13 +438,16 @@ async function persistAssistantChangeStatusUnlocked(
   await flushAssistantNoteEditors(application, noteUuid)
   const note = application.items.findItem<SNNote>(noteUuid)
   if (!note || !isNote(note)) {
-    throw new Error('The changed note no longer exists.')
+    throw new AssistantChangeActionError('unavailable', 'The changed note no longer exists.')
   }
   assertWritable(application, note)
   const ledger = getAssistantChangeLedger(note)
   const current = ledger.records.find((record) => record.changeId === changeId)
   if (!current) {
-    throw new Error('This assistant change is no longer in the retained note history.')
+    throw new AssistantChangeActionError(
+      'notRetained',
+      'This assistant change is no longer in the retained note history.',
+    )
   }
   const updated: AssistantChangeRecord = { ...current, status, updatedAt: new Date().toISOString() }
   const envelope: AssistantChangeLedgerEnvelope = {
@@ -561,11 +568,17 @@ export async function undoAssistantChange(
   return withAssistantChangeLedgerMutation(application, noteUuid, async () => {
     const note = application.items.findItem<SNNote>(noteUuid)
     if (!note || !isNote(note) || !application.isAuthorizedToRenderItem(note)) {
-      throw new Error('The changed note no longer exists or belongs to this session.')
+      throw new AssistantChangeActionError(
+        'unavailable',
+        'The changed note no longer exists or belongs to this session.',
+      )
     }
     const record = getAssistantChangeLedger(note).records.find((candidate) => candidate.changeId === changeId)
     if (!record) {
-      throw new Error('This assistant change is no longer in the retained note history.')
+      throw new AssistantChangeActionError(
+        'notRetained',
+        'This assistant change is no longer in the retained note history.',
+      )
     }
     if (record.status === 'undone') {
       return record
@@ -574,7 +587,10 @@ export async function undoAssistantChange(
     const current = application.items.findItem<SNNote>(noteUuid)
     const updated = current && getAssistantChangeLedger(current).records.find((entry) => entry.changeId === changeId)
     if (!updated) {
-      throw new Error('This assistant change is no longer in the retained note history.')
+      throw new AssistantChangeActionError(
+        'notRetained',
+        'This assistant change is no longer in the retained note history.',
+      )
     }
     return updated
   })

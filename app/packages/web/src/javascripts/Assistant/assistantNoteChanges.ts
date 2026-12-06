@@ -8,6 +8,7 @@ import {
   SNNote,
 } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
+import { AssistantChangeActionError } from './assistantChangeActionError'
 
 const MAX_DIFF_CELLS = 160_000
 const MAX_DIFF_CHARS = 12_000
@@ -276,14 +277,17 @@ export async function flushAssistantNoteEditors(application: WebApplication, not
 
 function assertWritable(application: WebApplication, note: SNNote): void {
   if (note.locked || isLitePayload(note.payload) || !application.isAuthorizedToRenderItem(note)) {
-    throw new Error('This note is no longer available for an assistant history action.')
+    throw new AssistantChangeActionError(
+      'unavailable',
+      'This note is no longer available for an assistant history action.',
+    )
   }
   if (application.sessions.isCurrentSessionReadOnly()) {
-    throw new Error('This session is read-only.')
+    throw new AssistantChangeActionError('sessionReadOnly', 'This session is read-only.')
   }
   const vault = application.vaults.getItemVault(note)
   if (vault?.isSharedVaultListing() && application.vaultUsers.isCurrentUserReadonlyVaultMember(vault)) {
-    throw new Error('This shared vault is read-only for the current user.')
+    throw new AssistantChangeActionError('vaultReadOnly', 'This shared vault is read-only for the current user.')
   }
 }
 
@@ -297,7 +301,7 @@ export async function applyAssistantNoteChange(
   await flushAssistantNoteEditors(application, change.noteUuid)
   const candidate = application.items.findItem<SNNote>(change.noteUuid)
   if (!candidate || !isNote(candidate)) {
-    throw new Error('The changed note no longer exists.')
+    throw new AssistantChangeActionError('unavailable', 'The changed note no longer exists.')
   }
   assertWritable(application, candidate)
 
@@ -309,7 +313,10 @@ export async function applyAssistantNoteChange(
     return { position, alreadyApplied: true }
   }
   if (!alreadyApplied && !assistantNoteSnapshotMatches(candidate, expected)) {
-    throw new Error('The note changed again after this assistant action. Review the latest note before replacing it.')
+    throw new AssistantChangeActionError(
+      'noteChanged',
+      'The note changed again after this assistant action. Review the latest note before replacing it.',
+    )
   }
 
   await application.mutator.changeItem<NoteMutator, SNNote>(

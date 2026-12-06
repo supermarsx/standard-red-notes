@@ -8,13 +8,16 @@ import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { $createParagraphNode, $createTextNode, $getRoot, LexicalEditor } from 'lexical'
 import { NoteType } from '@standardnotes/snjs'
-import { AssistantChangeDecorationsPlugin } from './AssistantChangeDecorationsPlugin'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { ASSISTANT_CHANGE_DECORATION_MS, AssistantChangeDecorationsPlugin } from './AssistantChangeDecorationsPlugin'
 
 let mockLedger: unknown
 jest.mock('@/Assistant/useAssistantChangeLedger', () => ({ useAssistantChangeLedger: () => mockLedger }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-it('skips full-document serialization for selection-only updates while retaining content-change validation', () => {
+it('skips selection-only serialization and localizes the active marker without restarting its timer', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   jest.useFakeTimers()
   const container = document.createElement('div')
   document.body.append(container)
@@ -70,7 +73,8 @@ it('skips full-document serialization for selection-only updates while retaining
     act(render)
     act(render)
     act(() => jest.advanceTimersByTime(0))
-    expect(container.querySelector('[data-assistant-change-marker]')).not.toBeNull()
+    const marked = container.querySelector('[data-assistant-change-marker]')
+    expect(marked?.getAttribute('data-assistant-change-marker')).toBe('AI changed')
     serialize = jest.spyOn(Object.getPrototypeOf(editor!.getEditorState()), 'toJSON')
     act(() => editor!.update(() => $getRoot().getFirstChild()?.selectEnd(), { discrete: true }))
     expect(serialize).not.toHaveBeenCalled()
@@ -80,10 +84,18 @@ it('skips full-document serialization for selection-only updates while retaining
       }),
     )
     expect(serialize).toHaveBeenCalled()
+    act(() => jest.advanceTimersByTime(3_000))
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.querySelector('[data-assistant-change-marker]')).toBe(marked)
+    expect(marked?.getAttribute('data-assistant-change-marker')).toBe('Alterado pela IA')
+    expect(container.querySelector('[role="status"]')?.textContent).toBe('Blocos alterados pela IA nesta nota: 1.')
+    act(() => jest.advanceTimersByTime(ASSISTANT_CHANGE_DECORATION_MS - 3_000))
+    expect(container.querySelector('[data-assistant-change-marker]')).toBeNull()
   } finally {
     serialize?.mockRestore()
     act(() => root.unmount())
     container.remove()
     jest.useRealTimers()
+    await changeLanguage('en-US')
   }
 })

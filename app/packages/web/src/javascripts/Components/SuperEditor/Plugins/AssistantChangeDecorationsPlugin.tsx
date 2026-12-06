@@ -7,6 +7,7 @@ import { $isListItemNode } from '@lexical/list'
 import { SNNote } from '@standardnotes/snjs'
 import { $getNodeByKey, $getRoot, $isElementNode, LexicalEditor, LexicalNode } from 'lexical'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { $getChecklistTodoId } from '../Lexical/Nodes/ChecklistItemNode'
 
 export const ASSISTANT_CHANGE_DECORATION_MS = 6_000
@@ -154,17 +155,28 @@ function activeRecentRecord(records: AssistantChangeRecord[], now: number): Assi
 
 export function AssistantChangeDecorationsPlugin({ noteUuid }: { noteUuid: string }) {
   const [editor] = useLexicalComposerContext()
+  const { t } = useTranslation('editor')
   const { note, records } = useAssistantChangeLedger(noteUuid)
-  const [announcement, setAnnouncement] = useState('')
+  const [announcedCount, setAnnouncedCount] = useState<number>()
   const announcedChangeRef = useRef<string | undefined>(undefined)
   const record = useMemo(() => activeRecentRecord(records, Date.now()), [records])
+  const marker = t('assistantReviewMarker')
+  const markerRef = useRef(marker)
+  const decoratedRef = useRef(new Set<HTMLElement>())
+
+  useEffect(() => {
+    markerRef.current = marker
+    for (const element of decoratedRef.current) {
+      element.dataset.assistantChangeMarker = marker
+    }
+  }, [marker])
 
   useEffect(() => {
     if (!record) {
       return
     }
 
-    const decorated = new Set<HTMLElement>()
+    const decorated = decoratedRef.current
     let active = true
     let unregisterUpdate: (() => void) | undefined
     const stopUpdates = (): void => {
@@ -192,13 +204,13 @@ export function AssistantChangeDecorationsPlugin({ noteUuid }: { noteUuid: strin
           continue
         }
         element.dataset.assistantChangeId = record.changeId
-        element.dataset.assistantChangeMarker = 'AI changed'
+        element.dataset.assistantChangeMarker = markerRef.current
         element.classList.add('assistant-change-highlight')
         decorated.add(element)
       }
       if (decorated.size > 0 && announcedChangeRef.current !== record.changeId) {
         announcedChangeRef.current = record.changeId
-        setAnnouncement(`AI changed ${decorated.size} ${decorated.size === 1 ? 'block' : 'blocks'} in this note.`)
+        setAnnouncedCount(decorated.size)
       }
     }
 
@@ -224,7 +236,7 @@ export function AssistantChangeDecorationsPlugin({ noteUuid }: { noteUuid: strin
 
   return (
     <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-      {announcement}
+      {announcedCount === undefined ? undefined : t('assistantReviewAnnouncement', { count: announcedCount })}
     </span>
   )
 }
