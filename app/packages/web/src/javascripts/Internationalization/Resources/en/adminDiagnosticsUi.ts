@@ -22,6 +22,65 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Seen in: {{sources}}',
   adminDiagUiContext: 'Context: {{count}} finding(s) that are not faults',
   adminDiagUiDiagnosis: 'Realtime lane diagnosis',
+  adminDiagSyncItemsUnknownCauseNote:
+    'The server named a cause outside the closed set this build knows, so it is refused rather than paraphrased as one this build does know. The state above is the server’s own verdict and still stands.',
+  adminDiagSyncItemsObserved: 'that the gate read the handshake’s own readiness predicate and it answered ready',
+  adminDiagSyncItemsClaim: 'that this client’s socket negotiated SYNC_ITEMS',
+  adminDiagSyncItemsLaneUnmetTitle: 'SYNC_ITEMS is withheld because the socket lane itself did not come up',
+  adminDiagSyncItemsLaneUnmetDetail:
+    'Nothing is negotiated over a socket that never opens, so this is a consequence of the unmet boot conditions on this screen rather than an independent problem — fix those and it clears with them. Note syncing is on HTTP in the meantime, and so is everything else.',
+  adminDiagSyncItemsLaneMissingTitle: 'A gateway is attached but it was given no sync lane',
+  adminDiagSyncItemsLaneMissingDetail:
+    'The socket accepts clients and then negotiates nothing at all — not note syncing, not collaboration, not API RPC — because the lane object the handshake reads its operations from was never built. Tickets still mint, so this looks healthy from every other panel. The unmet conditions in this report name why the lane was not built.',
+  adminDiagSyncItemsBackendUnboundTitle: 'SYNC_ITEMS is withheld because no durable command port is bound',
+  adminDiagSyncItemsBackendUnboundDetail:
+    'The handshake offers note syncing only when a durable backend exists to carry the commands, and this deployment bound none. This is NOT the under-length-secret case: nothing here is about SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET, because there is no bound port for a secret to authenticate. The condition is named in the list on this screen, and the fix printed beside it there is the one written for THIS deployment’s topology — which is not always the fix the condition’s own name suggests. The socket stays up and keeps carrying everything else.',
+  adminDiagSyncItemsBackendNotReadyTitle:
+    'SYNC_ITEMS is withheld: the durable command port FAILED the handshake’s readiness check',
+  adminDiagSyncItemsBackendNotReadyDetail:
+    'This is the state no condition list can show you. A port is bound, so nothing reads as unmet, and the socket still refuses to offer note syncing — notes sync over HTTP while collaboration, API RPC, invite events and files stay realtime, which is exactly why every other panel looks healthy. A deployment with no durable port at all reports a different cause with a different fix, so this one is about a port that exists and refuses: for the gRPC port the check needs SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET at least 32 bytes long and identical on the syncing server, and a bound proxy is not evidence of that. The gate reports only the single boolean the handshake computes, so it names the term you can act on rather than guessing which one failed.',
+  adminDiagSyncItemsNeverProbedTitle: 'This server recorded no reading of the handshake predicate',
+  adminDiagSyncItemsNeverProbedDetail:
+    'The gate cannot say whether SYNC_ITEMS is offered, so this screen does not guess: it is neither a healthy lane nor a withheld operation. Two things report exactly this: a host built before the gate took its own reading, and a current host whose realtime gateway FAILED TO ATTACH — the reading is taken after the attach returns, so a gateway that threw leaves it unread. Check the realtime rows on this screen for which of the two you are looking at. Either way the Capabilities section is the measurement to use: what this client actually negotiated is observed here and needs no server call.',
+  adminDiagSyncItemsProbeFailedTitle: 'The readiness check threw while the gate was reading it',
+  adminDiagSyncItemsProbeFailedDetail:
+    'The server asked the durable backend whether it was ready and the question itself failed, so the answer is unknown rather than no. The thrown message is deliberately not sent here because it can embed a resolved service address; the gateway’s boot log carries it. Meanwhile the Capabilities section — what this client negotiated — is a direct measurement that does not depend on this reading.',
+  adminDiagSyncItemsGateUnrecordedTitle:
+    'The boot gate has not been recorded, so there is no lane to read the verdict from',
+  adminDiagSyncItemsGateUnrecordedDetail:
+    'The server answered while it was still starting, or this build never wired the recorder. Nothing about SYNC_ITEMS can be confirmed yet; reload in a moment. If it persists well past startup then the recorder is not wired in this build, which an upgrade fixes rather than any setting.',
+  adminDiagSyncItemsNotReadTitle: 'The SYNC_ITEMS verdict was not read from the server',
+  adminDiagSyncItemsNotReadDetail:
+    'No diagnostics answer has been read, so there is no verdict to show. This is not a finding about note syncing: the transport verdict on this screen is measured by this client and still stands.',
+  adminDiagSyncItemsNotReportedTitle: 'This server build does not report the SYNC_ITEMS verdict',
+  adminDiagSyncItemsNotReportedDetail:
+    'The running server predates the three-state verdict and sends only a single boolean. That boolean was derived on those builds from whether a proxy OBJECT had been constructed, not from the predicate the handshake asks — a deployment with the proxy bound and a short or missing internal secret got a green claim over a socket that withheld the operation — so this panel will not repeat it. Nothing here says note syncing is broken; it says this build cannot tell you. The Capabilities section measures what this client actually negotiated and needs no server call, and a server upgrade restores the verdict.',
+  adminDiagSyncItemsUnknownStateTitle: 'The server reported a SYNC_ITEMS state this client build does not recognise',
+  adminDiagSyncItemsUnknownStateDetail:
+    'The server is newer than this client and named a state outside the closed set this build knows, so the panel will not map it onto one of the three it does know. Update the client to read this server’s verdict; until then the Capabilities section is the measurement that does not depend on it.',
+  adminDiagSyncItemsUnknownCauseTitle: 'The server named a SYNC_ITEMS cause this client build does not recognise',
+  adminDiagSyncItemsUnknownCauseDetail:
+    'The state above is the server’s own verdict and stands. The reason it gave is outside the closed set this build knows, so the panel will not paraphrase it as one it does know; any server-reported fix below is printed as sent, with addresses redacted. Updating the client restores the explanation.',
+  adminDiagSyncItemsMissingCauseTitle: 'The server reported this SYNC_ITEMS state without naming a cause',
+  adminDiagSyncItemsMissingCauseDetail:
+    'The state above is the server’s own verdict and stands, but it arrived with no reason attached, so this build cannot say why. The gate’s condition list and the Capabilities section are what is left to narrow it.',
+  adminDiagSyncItemsReadyTitle: 'SYNC_ITEMS is advertised on the socket',
+  adminDiagSyncItemsReadyDetail:
+    'The gate read the handshake’s own predicate on the lane the gateway was handed, and it answered ready — so note syncing is offered over the socket rather than falling back to HTTP.',
+  adminDiagSyncItemsHeading: 'SYNC_ITEMS — note syncing over the socket',
+  adminDiagSyncItemsBlockDetail:
+    'Its own block because it is its own decision: the socket can be perfectly healthy and carrying collaboration, API RPC, invite events and files while note syncing falls back to HTTP. The verdict is read whole from the gate — three states, a closed cause and the raw predicate reading — and never derived from the older advertised boolean, which reported a constructed proxy object rather than a ready backend.',
+  adminDiagSyncItemsSocketLabel: 'SYNC_ITEMS on the socket',
+  adminDiagSyncItemsCauseLabel: 'Why, as the gate names it',
+  adminDiagSyncItemsNoWithholding:
+    'The gate reports SYNC_ITEMS as ADVERTISED, so there is no withholding for it to give a cause for.',
+  adminDiagSyncItemsProbeLabel: 'Handshake predicate reading',
+  adminDiagSyncItemsProbeNote:
+    'The raw reading the gate took of the predicate the handshake itself asks, which is what lets "unknown" be told apart from "no". NEVER_PROBED is a host that took no reading; PROBE_FAILED is the question itself throwing, and the thrown message is deliberately not sent here because it can embed a resolved service address. Neither is a withheld operation.',
+  adminDiagSyncItemsStructuredLabel: 'Server reports the structured verdict',
+  adminDiagSyncItemsStructuredNote:
+    'Whether the running server sends the three-state verdict at all. A server that does not sends only a single boolean, and this panel will NOT fall back to it: that boolean was derived from whether a proxy object had been constructed, not from the predicate the handshake asks, so it read green over sockets that withheld the operation. The capability rows below measure what this client actually negotiated and need no server call.',
+  adminDiagSyncItemsServerReports: 'The server reports: {{remedy}}',
   adminDiagLaneConditionSecret:
     'WEB_SOCKET_CONNECTION_TOKEN_SECRET was not set when the container was configured, so the gateway signs no socket tickets and the lane is closed outright — every request is an HTTP request. It must be the same value on every replica that shares ticket state.',
   adminDiagLaneConditionDisabled:

@@ -1093,6 +1093,7 @@ export const SYNC_ITEMS_STATE_REPORT: Record<SyncItemsState, string> = {
 }
 
 type SyncItemsCopy = {
+  ui: { title: DiagnosticUiKey; detail: DiagnosticUiKey }
   /** One clause, the finding's title. Written by this build, never the server. */
   title: string
   /** What it means and what to do, in an operator's terms. */
@@ -1119,49 +1120,22 @@ type SyncItemsCopy = {
  * fall-through string for an unmapped member would be the defect pattern this
  * file has already been corrected for twice.
  */
+type SyncItemsCopyKey =
+  Extract<DiagnosticUiKey, `adminDiagSyncItems${string}Title`> extends `${infer Key}Title` ? Key : never
+
+function syncItemsCopy(key: SyncItemsCopyKey, deferToConditions = false): SyncItemsCopy {
+  const ui = { title: `${key}Title`, detail: `${key}Detail` } as const
+  return { ui, title: englishDiagnosticText(ui.title), detail: englishDiagnosticText(ui.detail), deferToConditions }
+}
+
 export const SYNC_ITEMS_CAUSE_COPY = {
-  LANE_PRECONDITION_UNMET: {
-    title: 'SYNC_ITEMS is withheld because the socket lane itself did not come up',
-    detail:
-      'Nothing is negotiated over a socket that never opens, so this is a consequence of the unmet boot conditions on this screen rather than an independent problem — fix those and it clears with them. Note syncing is on HTTP in the meantime, and so is everything else.',
-    deferToConditions: true,
-  },
-  SYNC_LANE_NOT_BUILT: {
-    title: 'A gateway is attached but it was given no sync lane',
-    detail:
-      'The socket accepts clients and then negotiates nothing at all — not note syncing, not collaboration, not API RPC — because the lane object the handshake reads its operations from was never built. Tickets still mint, so this looks healthy from every other panel. The unmet conditions in this report name why the lane was not built.',
-    deferToConditions: false,
-  },
-  DURABLE_BACKEND_UNBOUND: {
-    title: 'SYNC_ITEMS is withheld because no durable command port is bound',
-    detail:
-      'The handshake offers note syncing only when a durable backend exists to carry the commands, and this deployment bound none. This is NOT the under-length-secret case: nothing here is about SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET, because there is no bound port for a secret to authenticate. The condition is named in the list on this screen, and the fix printed beside it there is the one written for THIS deployment’s topology — which is not always the fix the condition’s own name suggests. The socket stays up and keeps carrying everything else.',
-    deferToConditions: true,
-  },
-  DURABLE_BACKEND_NOT_READY: {
-    title: 'SYNC_ITEMS is withheld: the durable command port FAILED the handshake’s readiness check',
-    detail:
-      'This is the state no condition list can show you. A port is bound, so nothing reads as unmet, and the socket still refuses to offer note syncing — notes sync over HTTP while collaboration, API RPC, invite events and files stay realtime, which is exactly why every other panel looks healthy. A deployment with no durable port at all reports a different cause with a different fix, so this one is about a port that exists and refuses: for the gRPC port the check needs SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET at least 32 bytes long and identical on the syncing server, and a bound proxy is not evidence of that. The gate reports only the single boolean the handshake computes, so it names the term you can act on rather than guessing which one failed.',
-    deferToConditions: false,
-  },
-  NEVER_PROBED: {
-    title: 'This server recorded no reading of the handshake predicate',
-    detail:
-      'The gate cannot say whether SYNC_ITEMS is offered, so this screen does not guess: it is neither a healthy lane nor a withheld operation. Two things report exactly this: a host built before the gate took its own reading, and a current host whose realtime gateway FAILED TO ATTACH — the reading is taken after the attach returns, so a gateway that threw leaves it unread. Check the realtime rows on this screen for which of the two you are looking at. Either way the Capabilities section is the measurement to use: what this client actually negotiated is observed here and needs no server call.',
-    deferToConditions: false,
-  },
-  PROBE_FAILED: {
-    title: 'The readiness check threw while the gate was reading it',
-    detail:
-      'The server asked the durable backend whether it was ready and the question itself failed, so the answer is unknown rather than no. The thrown message is deliberately not sent here because it can embed a resolved service address; the gateway’s boot log carries it. Meanwhile the Capabilities section — what this client negotiated — is a direct measurement that does not depend on this reading.',
-    deferToConditions: false,
-  },
-  GATE_NOT_RECORDED: {
-    title: 'The boot gate has not been recorded, so there is no lane to read the verdict from',
-    detail:
-      'The server answered while it was still starting, or this build never wired the recorder. Nothing about SYNC_ITEMS can be confirmed yet; reload in a moment. If it persists well past startup then the recorder is not wired in this build, which an upgrade fixes rather than any setting.',
-    deferToConditions: false,
-  },
+  LANE_PRECONDITION_UNMET: syncItemsCopy('adminDiagSyncItemsLaneUnmet', true),
+  SYNC_LANE_NOT_BUILT: syncItemsCopy('adminDiagSyncItemsLaneMissing'),
+  DURABLE_BACKEND_UNBOUND: syncItemsCopy('adminDiagSyncItemsBackendUnbound', true),
+  DURABLE_BACKEND_NOT_READY: syncItemsCopy('adminDiagSyncItemsBackendNotReady'),
+  NEVER_PROBED: syncItemsCopy('adminDiagSyncItemsNeverProbed'),
+  PROBE_FAILED: syncItemsCopy('adminDiagSyncItemsProbeFailed'),
+  GATE_NOT_RECORDED: syncItemsCopy('adminDiagSyncItemsGateUnrecorded'),
 } satisfies Record<SyncItemsCause, SyncItemsCopy>
 
 /** Every cause has copy. */
@@ -1180,48 +1154,18 @@ export type NoStraySyncItemsCauseCopy = AssertNever<Exclude<keyof typeof SYNC_IT
  */
 export const SYNC_ITEMS_NO_VERDICT_COPY = {
   /** Nothing was read from the server at all. */
-  'not-read': {
-    title: 'The SYNC_ITEMS verdict was not read from the server',
-    detail:
-      'No diagnostics answer has been read, so there is no verdict to show. This is not a finding about note syncing: the transport verdict on this screen is measured by this client and still stands.',
-    deferToConditions: false,
-  },
+  'not-read': syncItemsCopy('adminDiagSyncItemsNotRead'),
   /** An older server: the boolean, and nothing else. */
-  'not-reported': {
-    title: 'This server build does not report the SYNC_ITEMS verdict',
-    detail:
-      'The running server predates the three-state verdict and sends only a single boolean. That boolean was derived on those builds from whether a proxy OBJECT had been constructed, not from the predicate the handshake asks — a deployment with the proxy bound and a short or missing internal secret got a green claim over a socket that withheld the operation — so this panel will not repeat it. Nothing here says note syncing is broken; it says this build cannot tell you. The Capabilities section measures what this client actually negotiated and needs no server call, and a server upgrade restores the verdict.',
-    deferToConditions: false,
-  },
+  'not-reported': syncItemsCopy('adminDiagSyncItemsNotReported'),
   /** A fourth state from a newer server. */
-  'state-unrecognised': {
-    title: 'The server reported a SYNC_ITEMS state this client build does not recognise',
-    detail:
-      'The server is newer than this client and named a state outside the closed set this build knows, so the panel will not map it onto one of the three it does know. Update the client to read this server’s verdict; until then the Capabilities section is the measurement that does not depend on it.',
-    deferToConditions: false,
-  },
+  'state-unrecognised': syncItemsCopy('adminDiagSyncItemsUnknownState'),
   /** A recognised state, a cause from outside the closed set. */
-  'cause-unrecognised': {
-    title: 'The server named a SYNC_ITEMS cause this client build does not recognise',
-    detail:
-      'The state above is the server’s own verdict and stands. The reason it gave is outside the closed set this build knows, so the panel will not paraphrase it as one it does know; any server-reported fix below is printed as sent, with addresses redacted. Updating the client restores the explanation.',
-    deferToConditions: false,
-  },
+  'cause-unrecognised': syncItemsCopy('adminDiagSyncItemsUnknownCause'),
   /** A recognised state with no cause at all, which the contract allows only for ADVERTISED. */
-  'cause-missing': {
-    title: 'The server reported this SYNC_ITEMS state without naming a cause',
-    detail:
-      'The state above is the server’s own verdict and stands, but it arrived with no reason attached, so this build cannot say why. The gate’s condition list and the Capabilities section are what is left to narrow it.',
-    deferToConditions: false,
-  },
+  'cause-missing': syncItemsCopy('adminDiagSyncItemsMissingCause'),
 } satisfies Record<string, SyncItemsCopy>
 
-const SYNC_ITEMS_ADVERTISED_COPY: SyncItemsCopy = {
-  title: 'SYNC_ITEMS is advertised on the socket',
-  detail:
-    'The gate read the handshake’s own predicate on the lane the gateway was handed, and it answered ready — so note syncing is offered over the socket rather than falling back to HTTP.',
-  deferToConditions: false,
-}
+const SYNC_ITEMS_ADVERTISED_COPY = syncItemsCopy('adminDiagSyncItemsReady')
 
 /**
  * The whole SYNC_ITEMS verdict, as the panel and the report both render it.
@@ -1238,6 +1182,7 @@ export type SyncItemsVerdict = {
   label: string
   title: string
   detail: string
+  ui: SyncItemsCopy['ui']
   /** The cause, when the server named one this build recognises. */
   cause: SyncItemsCause | null
   /** The server named a cause outside this build's closed set. */
@@ -1277,6 +1222,7 @@ export function describeSyncItems(payload: SyncDiagnosticsPayload | undefined): 
     ...SYNC_ITEMS_STATE_CHIP[state],
     title: copy.title,
     detail: copy.detail,
+    ui: copy.ui,
     cause: null,
     unrecognisedCause: false,
     remedy: null,
@@ -1492,8 +1438,10 @@ export function diagnose(
   const syncItems = describeSyncItems(payload)
   if (syncItems.state === 'WITHHELD') {
     findings.push({
-      title: syncItems.title,
-      detail: syncItems.remedy ? `${syncItems.detail} The server reports: ${syncItems.remedy}` : syncItems.detail,
+      title: copy(syncItems.ui.title),
+      detail: syncItems.remedy
+        ? `${copy(syncItems.ui.detail)} ${copy('adminDiagSyncItemsServerReports', { remedy: syncItems.remedy })}`
+        : copy(syncItems.ui.detail),
     })
   }
 

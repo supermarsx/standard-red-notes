@@ -812,7 +812,7 @@ export type Witness = {
  * writing that sentence down, and the renderer prints it under the row.
  */
 export type SettledAbsenceEvidence =
-  | { readonly kind: 'not-applicable'; readonly because: string }
+  | { readonly kind: 'not-applicable'; readonly because: string; readonly becauseUi?: DiagnosticUiKey }
   | { readonly kind: 'unavailable'; readonly because: string; readonly becauseUi?: DiagnosticUiKey }
 
 /** A check exists that establishes this row, and it has not been run. */
@@ -831,8 +831,8 @@ export const EVIDENCE_DIRECT: Evidence = { kind: 'direct' }
 export const EVIDENCE_ABSENT: Evidence = { kind: 'absent' }
 
 /** Nothing happened that this row would describe. `because` names what established that. */
-export function evidenceNothingToReport(because: string): Evidence {
-  return { kind: 'not-applicable', because }
+export function evidenceNothingToReport(because: string, becauseUi?: DiagnosticUiKey): Evidence {
+  return { kind: 'not-applicable', because, ...(becauseUi === undefined ? {} : { becauseUi }) }
 }
 
 /** Nothing here can produce this value at all. `because` names which surface is missing. */
@@ -983,7 +983,7 @@ export function diagnosticEvidenceCaveat(
     return claimed === 'undetermined' ? undefined : copy('adminDiagUiEvidenceAbsent')
   }
   if (evidence.kind === 'not-applicable' || evidence.kind === 'unavailable') {
-    return evidence.kind === 'unavailable' && evidence.becauseUi ? copy(evidence.becauseUi) : evidence.because
+    return evidence.becauseUi ? copy(evidence.becauseUi) : evidence.because
   }
   if (evidence.kind === 'untested') {
     return copy('adminDiagUiEvidenceUntested', { how: evidence.how })
@@ -1096,6 +1096,7 @@ export type DiagnosticFinding = {
     readonly title: DiagnosticUiKey
     readonly detail: DiagnosticUiKey
     readonly detailValues?: DiagnosticUiMessage['values']
+    readonly detailSuffix?: DiagnosticUiMessage
   }
   readonly claimed: Verdict
   readonly verdict: Verdict

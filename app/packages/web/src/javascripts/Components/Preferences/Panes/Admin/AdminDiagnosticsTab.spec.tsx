@@ -677,6 +677,11 @@ describe('AdminDiagnosticsTab — the shell', () => {
                 { code: 'TEST_UNKNOWN_REQUIREMENT' },
               ],
               files: { advertised: false, unmetCondition: 'VALET_TOKEN_SECRET' },
+              syncItems: {
+                state: 'WITHHELD',
+                cause: 'DURABLE_BACKEND_NOT_READY',
+                remedy: 'Check the syncing server configuration.',
+              },
             },
             live: { unavailabilityReasons: ['no-allowed-origins', unknownCode], ticketAvailable: false },
             protocol: { version: 1, serverOperations: ['SYNC_ITEMS', unknownCode] },
@@ -696,12 +701,17 @@ describe('AdminDiagnosticsTab — the shell', () => {
       expect(findings()).toContain('O serviço durável de sincronização por gRPC não está associado.')
       expect(findings()).toContain('Requisitos por cumprir que esta versão não reconhece: 2')
       expect(findings()).toContain('FILES_V1 não anunciado (VALET_TOKEN_SECRET)')
+      expect(findings()).toContain('SYNC_ITEMS foi retido porque a porta de comandos duráveis falhou')
       expect(findings()).not.toContain(unknownCode)
       expect(findings()).not.toContain('TEST_UNKNOWN_REQUIREMENT')
       await openSubtab('WebSocket')
       const fileFinding = activePanel().querySelector('[data-diagnostics-finding="FILES_V1_WITHHELD"]')
       expect(fileFinding?.textContent).toContain('O transporte de ficheiros em tempo real foi desativado no arranque')
       expect(fileFinding?.textContent).toContain('VALET_TOKEN_SECRET não estava definido')
+      const syncFinding = activePanel().querySelector('[data-diagnostics-finding="SYNC_ITEMS_WITHHELD"]')
+      expect(activePanel().textContent).toContain('SYNC_ITEMS — sincronização de notas no socket')
+      expect(syncFinding?.textContent).toContain('SYNC_ITEMS foi retido porque a porta de comandos duráveis falhou')
+      expect(syncFinding?.textContent).toContain('O servidor comunica: Check the syncing server configuration.')
     } finally {
       await act(() => changeLanguage('en-US'))
     }

@@ -252,6 +252,7 @@ export const FindingCard: FunctionComponent<{ finding: DiagnosticFinding; source
         <summary className="text-passive-0 cursor-pointer text-xs">{copy('adminDiagUiFullSteps')}</summary>
         <div className="text-passive-0 mt-1 text-sm">
           {finding.ui ? copy(finding.ui.detail, finding.ui.detailValues) : finding.detail}
+          {finding.ui?.detailSuffix && ` ${copy(finding.ui.detailSuffix.key, finding.ui.detailSuffix.values)}`}
         </div>
         {finding.caveat !== undefined && (
           <div className="text-passive-0 mt-1 text-sm italic">{diagnosticEvidenceCaveat(finding, copy)}</div>

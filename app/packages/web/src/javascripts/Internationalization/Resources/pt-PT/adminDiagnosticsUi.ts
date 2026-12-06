@@ -22,6 +22,62 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Detetado em: {{sources}}',
   adminDiagUiContext: 'Contexto: {{count}} observações que não são falhas',
   adminDiagUiDiagnosis: 'Diagnóstico da ligação em tempo real',
+  adminDiagSyncItemsLaneUnmetTitle: 'SYNC_ITEMS foi retido porque o canal do socket não arrancou',
+  adminDiagSyncItemsLaneUnmetDetail:
+    'Um socket que não abre não negocia operações. Corrija os requisitos de arranque indicados neste ecrã. Até lá, a sincronização de notas e o restante tráfego usam HTTP.',
+  adminDiagSyncItemsLaneMissingTitle: 'O gateway está ligado, mas não recebeu um canal de sincronização',
+  adminDiagSyncItemsLaneMissingDetail:
+    'O socket aceita clientes e emite bilhetes, mas não negocia operações. O canal que fornece as operações à negociação não foi criado. Consulte os requisitos por cumprir neste relatório.',
+  adminDiagSyncItemsBackendUnboundTitle:
+    'SYNC_ITEMS foi retido porque não existe uma porta de comandos duráveis associada',
+  adminDiagSyncItemsBackendUnboundDetail:
+    'A sincronização pelo socket requer um serviço durável de comandos. Nesta instalação a porta não está associada e ainda não há uma porta para autenticar com SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET. Consulte o requisito e a solução específica da instalação. O socket continua a transportar as outras operações.',
+  adminDiagSyncItemsBackendNotReadyTitle:
+    'SYNC_ITEMS foi retido porque a porta de comandos duráveis falhou a verificação de prontidão',
+  adminDiagSyncItemsBackendNotReadyDetail:
+    'A porta está associada, por isso a lista de requisitos pode estar vazia. As notas usam HTTP enquanto colaboração, API RPC, convites e ficheiros continuam no socket. Por gRPC, a verificação exige SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET com pelo menos 32 bytes e o mesmo valor no servidor de sincronização. O resultado indica que a verificação falhou sem identificar a condição exata.',
+  adminDiagSyncItemsNeverProbedTitle: 'O servidor não registou a verificação efetuada durante a negociação',
+  adminDiagSyncItemsNeverProbedDetail:
+    'O estado de SYNC_ITEMS é desconhecido. A versão do servidor pode ser anterior à verificação, ou o gateway pode ter falhado antes de a registar. Consulte as linhas de tempo real e a secção Capacidades para ver o que este cliente negociou.',
+  adminDiagSyncItemsProbeFailedTitle: 'A verificação de prontidão terminou com um erro',
+  adminDiagSyncItemsProbeFailedDetail:
+    'O servidor não conseguiu concluir a verificação do serviço durável. O resultado é desconhecido. Consulte o registo de arranque do gateway para ver o erro. A secção Capacidades mostra o que o cliente negociou.',
+  adminDiagSyncItemsGateUnrecordedTitle: 'A decisão de arranque ainda não foi registada',
+  adminDiagSyncItemsGateUnrecordedDetail:
+    'O servidor pode estar a arrancar ou usar uma versão que não regista a decisão. Atualize a página dentro de instantes. Se persistir após o arranque, atualize o servidor.',
+  adminDiagSyncItemsNotReadTitle: 'O estado de SYNC_ITEMS não foi lido do servidor',
+  adminDiagSyncItemsNotReadDetail:
+    'Ainda não há uma resposta de diagnóstico. O estado do transporte medido pelo cliente continua válido.',
+  adminDiagSyncItemsNotReportedTitle: 'Esta versão do servidor não comunica o estado de SYNC_ITEMS',
+  adminDiagSyncItemsNotReportedDetail:
+    'O servidor só envia um valor binário que indica a criação do proxy. Esse valor não comprova a negociação. Consulte Capacidades para ver o resultado no cliente ou atualize o servidor.',
+  adminDiagSyncItemsUnknownStateTitle: 'O servidor comunicou um estado de SYNC_ITEMS desconhecido',
+  adminDiagSyncItemsUnknownStateDetail:
+    'Atualize o cliente para interpretar o estado. Pode consultar em Capacidades o que este cliente negociou.',
+  adminDiagSyncItemsUnknownCauseTitle: 'O servidor comunicou uma causa de SYNC_ITEMS desconhecida',
+  adminDiagSyncItemsUnknownCauseDetail:
+    'O estado comunicado continua válido. A causa não é reconhecida. Os endereços são ocultados nas recomendações apresentadas. Atualize o cliente para ver a explicação.',
+  adminDiagSyncItemsMissingCauseTitle: 'O servidor comunicou o estado de SYNC_ITEMS sem indicar a causa',
+  adminDiagSyncItemsMissingCauseDetail: 'Consulte os requisitos e as capacidades negociadas para investigar a causa.',
+  adminDiagSyncItemsReadyTitle: 'SYNC_ITEMS é anunciado no socket',
+  adminDiagSyncItemsReadyDetail: 'A verificação de prontidão passou. O socket oferece a sincronização de notas.',
+  adminDiagSyncItemsHeading: 'SYNC_ITEMS — sincronização de notas no socket',
+  adminDiagSyncItemsBlockDetail:
+    'Um socket ativo pode transportar colaboração, API RPC, convites e ficheiros enquanto as notas usam HTTP. Este bloco mostra o estado, a causa e a verificação de prontidão do servidor.',
+  adminDiagSyncItemsSocketLabel: 'SYNC_ITEMS no socket',
+  adminDiagSyncItemsCauseLabel: 'Causa comunicada pelo servidor',
+  adminDiagSyncItemsNoWithholding: 'O servidor anuncia SYNC_ITEMS, pelo que não existe uma causa de retenção.',
+  adminDiagSyncItemsProbeLabel: 'Verificação durante a negociação',
+  adminDiagSyncItemsProbeNote:
+    'NEVER_PROBED indica que não houve verificação. PROBE_FAILED indica que houve um erro durante a verificação. Nenhum dos estados indica retenção de SYNC_ITEMS.',
+  adminDiagSyncItemsStructuredLabel: 'O servidor comunica o estado detalhado',
+  adminDiagSyncItemsStructuredNote:
+    'Os servidores antigos só indicam se foi criado um proxy. Consulte Capacidades para ver o que o cliente negociou.',
+  adminDiagSyncItemsServerReports: 'O servidor comunica: {{remedy}}',
+  adminDiagSyncItemsUnknownCauseNote:
+    'O servidor comunicou uma causa que este cliente não reconhece. O estado comunicado continua válido.',
+  adminDiagSyncItemsObserved: 'uma resposta positiva na verificação de prontidão da negociação',
+  adminDiagSyncItemsClaim: 'a negociação de SYNC_ITEMS pelo socket deste cliente',
   adminDiagLaneConditionSecret:
     'WEB_SOCKET_CONNECTION_TOKEN_SECRET não estava definido no arranque. O gateway não pode assinar bilhetes e todo o tráfego usa HTTP. As réplicas que partilham bilhetes precisam do mesmo valor.',
   adminDiagLaneConditionDisabled:

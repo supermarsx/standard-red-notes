@@ -1469,6 +1469,7 @@ function buildSyncItemsBlock(payload: SyncDiagnosticsPayload | undefined, witnes
    * a server this build never asked.
    */
   const reportsVerdict = payload === undefined ? undefined : verdict.reported
+  const causeNote = verdict.unrecognisedCause ? 'adminDiagSyncItemsUnknownCauseNote' : verdict.ui.title
 
   const rows: DiagnosticRow[] = [
     diagnosticRow({
@@ -1479,13 +1480,15 @@ function buildSyncItemsBlock(payload: SyncDiagnosticsPayload | undefined, witnes
         verdict.state === 'NOT_OBSERVED'
           ? EVIDENCE_ABSENT
           : verdict.state === 'ADVERTISED'
-            ? necessaryProxy(
-                'that the gate read the handshake’s own readiness predicate and it answered ready',
-                'that this client’s socket negotiated SYNC_ITEMS',
-                witness('sync-items'),
-              )
+            ? evidenceProxy({
+                observed: { key: 'adminDiagSyncItemsObserved' },
+                cannotConfirm: { key: 'adminDiagSyncItemsClaim' },
+                necessaryCondition: true,
+                confirmedBy: witness('sync-items'),
+              })
             : EVIDENCE_DIRECT,
       note: verdict.detail,
+      ui: { label: 'adminDiagSyncItemsSocketLabel', note: verdict.ui.detail },
     }),
     diagnosticRow({
       label: safeConstant('Why, as the gate names it'),
@@ -1507,26 +1510,27 @@ function buildSyncItemsBlock(payload: SyncDiagnosticsPayload | undefined, witnes
         ? {
             verdict: 'not-applicable' as const,
             evidence: evidenceNothingToReport(
-              'The gate reports SYNC_ITEMS as ADVERTISED, so there is no withholding for it to give a cause for.',
+              englishDiagnosticText('adminDiagSyncItemsNoWithholding'),
+              'adminDiagSyncItemsNoWithholding',
             ),
           }
         : absentOr(causeNamed || undefined, 'informational')),
-      note: verdict.unrecognisedCause
-        ? 'The server named a cause outside the closed set this build knows, so it is refused rather than paraphrased as one this build does know. The state above is the server’s own verdict and still stands.'
-        : verdict.title,
+      note: englishDiagnosticText(causeNote),
+      ui: { label: 'adminDiagSyncItemsCauseLabel', note: causeNote },
     }),
-    observedRow({
+    diagnosticRow({
       label: safeConstant('Handshake predicate reading'),
-      observed: probe,
       value: safeEnum(probe, SYNC_ITEMS_PROBES),
-      verdict: 'informational',
-      note: 'The raw reading the gate took of the predicate the handshake itself asks, which is what lets "unknown" be told apart from "no". NEVER_PROBED is a host that took no reading; PROBE_FAILED is the question itself throwing, and the thrown message is deliberately not sent here because it can embed a resolved service address. Neither is a withheld operation.',
+      ...absentOr(probe, 'informational'),
+      note: englishDiagnosticText('adminDiagSyncItemsProbeNote'),
+      ui: { label: 'adminDiagSyncItemsProbeLabel', note: 'adminDiagSyncItemsProbeNote' },
     }),
     diagnosticRow({
       label: safeConstant('Server reports the structured verdict'),
       value: safeYesNo(reportsVerdict),
       ...absentOr(reportsVerdict, reportsVerdict === true ? 'informational' : 'undetermined'),
-      note: 'Whether the running server sends the three-state verdict at all. A server that does not sends only a single boolean, and this panel will NOT fall back to it: that boolean was derived from whether a proxy object had been constructed, not from the predicate the handshake asks, so it read green over sockets that withheld the operation. The capability rows below measure what this client actually negotiated and need no server call.',
+      note: englishDiagnosticText('adminDiagSyncItemsStructuredNote'),
+      ui: { label: 'adminDiagSyncItemsStructuredLabel', note: 'adminDiagSyncItemsStructuredNote' },
     }),
   ]
 
@@ -1557,7 +1561,16 @@ function buildSyncItemsBlock(payload: SyncDiagnosticsPayload | undefined, witnes
         // condition instead. Prose for the screen: a finding's detail is not a
         // path into the copyable report, which is what makes printing server copy
         // here affordable at all.
-        detail: verdict.remedy === null ? verdict.detail : `${verdict.detail} The server reports: ${verdict.remedy}`,
+        detail:
+          verdict.remedy === null
+            ? verdict.detail
+            : `${verdict.detail} ${englishDiagnosticText('adminDiagSyncItemsServerReports', { remedy: verdict.remedy })}`,
+        ui: {
+          ...verdict.ui,
+          ...(verdict.remedy === null
+            ? {}
+            : { detailSuffix: { key: 'adminDiagSyncItemsServerReports', values: { remedy: verdict.remedy } } }),
+        },
         verdict: 'degraded',
         evidence: EVIDENCE_DIRECT,
         ...(remedy === undefined ? {} : { remedy }),
@@ -1567,8 +1580,8 @@ function buildSyncItemsBlock(payload: SyncDiagnosticsPayload | undefined, witnes
 
   return {
     heading: safeConstant('SYNC_ITEMS — note syncing over the socket'),
-    description:
-      'Its own block because it is its own decision: the socket can be perfectly healthy and carrying collaboration, API RPC, invite events and files while note syncing falls back to HTTP. The verdict is read whole from the gate — three states, a closed cause and the raw predicate reading — and never derived from the older advertised boolean, which reported a constructed proxy object rather than a ready backend.',
+    description: englishDiagnosticText('adminDiagSyncItemsBlockDetail'),
+    ui: { heading: 'adminDiagSyncItemsHeading', description: 'adminDiagSyncItemsBlockDetail' },
     rows,
     findings,
   }
