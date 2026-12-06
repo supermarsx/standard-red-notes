@@ -535,6 +535,7 @@ describe('making an edit', () => {
       ok: false,
       stage: 'unreadable',
       reason: 'Parse error on line 2:',
+      copyKey: 'mermaidFlowReadRejected',
       line: undefined,
       details: ['Parse error on line 2:\nMermaid does not expect the text to end here.'],
     })
@@ -561,6 +562,7 @@ describe('making an edit', () => {
       ok: false,
       stage: 'unreadable',
       reason: 'No such shape: cy.',
+      copyKey: 'mermaidFlowReadRejected',
       line: undefined,
       details: ['No such shape: cy.'],
     })
@@ -571,6 +573,7 @@ describe('making an edit', () => {
       ok: false,
       stage: 'unreadable',
       reason: 'No such shape: cy.',
+      copyKey: 'mermaidFlowReadRejected',
       details: ['No such shape: cy.'],
     })
   })

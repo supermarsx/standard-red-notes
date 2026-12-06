@@ -3,6 +3,7 @@ import { parseMermaidFlowSource } from './MermaidFlowDoc'
 import {
   applyMermaidFlowEdit,
   inspectMermaidFlowchart,
+  type MermaidFlowDiagnostic,
   type MermaidFlowEdit,
   type MermaidFlowInspection,
 } from './MermaidOracle'
@@ -13,7 +14,7 @@ export function useMermaidFlowBuilder(code: string, onCodeChange: (code: string)
   const source = code.trim() ? code : EMPTY_FLOWCHART
   const [result, setResult] = useState<{ source: string; inspection: MermaidFlowInspection }>()
   const [editing, setEditing] = useState(false)
-  const [error, setError] = useState<string>()
+  const [error, setError] = useState<MermaidFlowDiagnostic>()
   const active = useRef<{ code: string; onCodeChange: typeof onCodeChange } | null>(null)
   const pending = useRef(false)
   const verifiedEdit = useRef<typeof result>(undefined)
@@ -43,7 +44,13 @@ export function useMermaidFlowBuilder(code: string, onCodeChange: (code: string)
         if (!cancelled) {
           setResult({
             source,
-            inspection: { ok: false, stage: 'unreadable', reason: 'The diagram could not be loaded.', details: [] },
+            inspection: {
+              ok: false,
+              stage: 'unreadable',
+              copyKey: 'mermaidFlowLoadFailed',
+              reason: 'The diagram could not be loaded.',
+              details: [],
+            },
           })
         }
       },
@@ -68,7 +75,7 @@ export function useMermaidFlowBuilder(code: string, onCodeChange: (code: string)
         return false
       }
       if (!outcome.ok) {
-        setError(outcome.reason)
+        setError(outcome)
         return false
       }
       if (outcome.text !== source) {
@@ -85,7 +92,7 @@ export function useMermaidFlowBuilder(code: string, onCodeChange: (code: string)
       return true
     } catch {
       if (active.current?.code === code) {
-        setError('The diagram edit could not be applied.')
+        setError({ copyKey: 'mermaidFlowEditFailed', details: [] })
       }
       return false
     } finally {

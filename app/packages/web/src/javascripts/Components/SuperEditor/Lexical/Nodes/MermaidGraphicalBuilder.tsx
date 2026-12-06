@@ -33,6 +33,7 @@ import {
   type MermaidFlowLinkStroke,
 } from './MermaidFlowEdits'
 import { useMermaidFlowBuilder } from './useMermaidFlowBuilder'
+import type { MermaidFlowDiagnostic } from './MermaidOracle'
 
 const field = 'border-border bg-default text-foreground min-w-0 rounded border px-1.5 py-1 focus:border-info'
 const button = 'border-border hover:bg-contrast rounded border px-2 py-1 disabled:opacity-50'
@@ -139,6 +140,27 @@ function DraftField({
   )
 }
 
+function FlowDiagnostic({ diagnostic, alert }: { diagnostic: MermaidFlowDiagnostic; alert?: boolean }) {
+  const { t } = useTranslation('editor')
+  const reason = diagnostic.copyKey === undefined ? diagnostic.reason : t(diagnostic.copyKey)
+
+  return (
+    <>
+      <p role={alert ? 'alert' : undefined} data-mermaid-blockers={alert ? undefined : 'true'}>
+        {diagnostic.line === undefined ? reason : t('mermaidFlowErrorAtLine', { line: diagnostic.line + 1, reason })}
+      </p>
+      {diagnostic.details.length > 0 && (
+        <details className="mt-1">
+          <summary className="cursor-pointer">{t('diagramTechnicalDetails')}</summary>
+          <pre dir="ltr" className="mt-1 break-words whitespace-pre-wrap">
+            {diagnostic.details.join('\n')}
+          </pre>
+        </details>
+      )}
+    </>
+  )
+}
+
 function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: (next: string) => void }) {
   const { t, i18n } = useTranslation('editor')
   const { inspection, editing, error, edit } = useMermaidFlowBuilder(code, onCodeChange)
@@ -163,12 +185,8 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
           <div>
             <strong>{t('mermaidFlowBlocked')}</strong>
             {diagramType !== 'unknown' && <code className="ms-2">{diagramType}</code>}
-            <p>{t('mermaidFlowUseSource')}</p>
-            <p data-mermaid-blockers="true">
-              {inspection.line
-                ? t('mermaidFlowErrorAtLine', { line: inspection.line, reason: inspection.reason })
-                : inspection.reason}
-            </p>
+            {inspection.copyKey !== 'mermaidFlowUseSource' && <p>{t('mermaidFlowUseSource')}</p>}
+            <FlowDiagnostic diagnostic={inspection} />
           </div>
         </div>
         {replacementSource === code ? (
@@ -237,9 +255,9 @@ function GraphicalBuilder({ code, onCodeChange }: { code: string; onCodeChange: 
         </label>
       </div>
       {error && (
-        <p className="text-danger mb-2" role="alert">
-          {error}
-        </p>
+        <div className="text-danger mb-2">
+          <FlowDiagnostic diagnostic={error} alert />
+        </div>
       )}
 
       <MermaidFlowBuilderGroups

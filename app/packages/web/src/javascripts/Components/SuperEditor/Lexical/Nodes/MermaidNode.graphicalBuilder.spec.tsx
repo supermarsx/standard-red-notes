@@ -719,6 +719,31 @@ describe('what the builder cannot model, it refuses to touch', () => {
     expect(blockers!.textContent).toBeTruthy()
   })
 
+  it('relocalizes a read failure while preserving parser details and diagram source', async () => {
+    const invalid = src('flowchart LR', '  A -->')
+    await mountWith(invalid)
+    const blocker = blockedBuilder()?.querySelector('[data-mermaid-blockers]')
+    const details = blockedBuilder()?.querySelector('details')
+    const originalDetail = details?.querySelector('pre')?.textContent
+    expect(blocker?.textContent).toBe('Mermaid could not read this source.')
+    expect(details?.querySelector('summary')?.textContent).toBe('Technical details')
+    expect(details?.open).toBe(false)
+    expect(originalDetail).toBeTruthy()
+
+    details!.open = true
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(blocker?.textContent).toBe('O Mermaid não conseguiu ler este código-fonte.')
+      expect(details?.querySelector('summary')?.textContent).toBe('Detalhes técnicos')
+      expect(details?.querySelector('pre')?.textContent).toBe(originalDetail)
+      expect(details?.open).toBe(true)
+      expect(committedSource()).toBe(invalid)
+      expect(builder()).toBeNull()
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('edits multiline labels in the corporate chart and keeps its other statements', async () => {
     await mountWith(COMPLEX_CORPORATE_FLOW)
     const minority = Array.from(builder()!.querySelectorAll('textarea')).find(

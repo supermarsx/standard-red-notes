@@ -556,32 +556,44 @@ export type MermaidFlowEdit = (document: MermaidFlowDocument, reading: MermaidFl
  *   `changed-meaning` mermaid reads the result as something other than what was asked.
  * In every one of them the diagram's text is untouched.
  */
+type MermaidFlowDiagnosticCopy = {
+  copyKey:
+    | 'mermaidFlowUseSource'
+    | 'mermaidFlowReadRejected'
+    | 'mermaidFlowReadUnsupported'
+    | 'mermaidFlowReadMismatch'
+    | 'mermaidFlowLoadFailed'
+    | 'mermaidFlowEditRejected'
+    | 'mermaidFlowEditChangedMeaning'
+    | 'mermaidFlowEditFailed'
+}
+
+export type MermaidFlowDiagnostic = (MermaidFlowDiagnosticCopy | { copyKey?: undefined; reason: string }) & {
+  /** Source line, counted from zero. */
+  line?: number
+  details: string[]
+}
+
 export type MermaidFlowEditOutcome =
   | { ok: true; text: string; reading: MermaidFlowReading }
-  | {
+  | ({
       ok: false
       stage: 'unreadable' | 'not-understood' | 'refused' | 'rejected' | 'changed-meaning'
       reason: string
-      /** The line of the source the reason is about, counted from 0, when there is one. */
-      line?: number
-      /** The particulars, for a log or a disclosure: what differed, or mermaid's full message. */
-      details: string[]
-    }
+    } & MermaidFlowDiagnostic)
 
 export type MermaidFlowReader = (text: string) => Promise<MermaidFlowReadResult>
 
 /** What the builder can do with a text: mermaid's reading of it, and whether it may be edited. */
 export type MermaidFlowInspection =
   | { ok: true; reading: MermaidFlowReading; document: MermaidFlowDocument }
-  | {
+  | ({
       ok: false
       stage: 'unreadable' | 'not-understood'
       reason: string
-      line?: number
-      details: string[]
       /** Mermaid's reading, when mermaid has one: the outline can still show the diagram read-only. */
       reading?: MermaidFlowReading
-    }
+    } & MermaidFlowDiagnostic)
 
 const firstLine = (message: string): string => message.split('\n')[0].trim()
 
@@ -599,7 +611,13 @@ export async function inspectMermaidFlowchart(
   // because it does not parse YAML.)
   const before = await read(text)
   if (!before.ok) {
-    return { ok: false, stage: 'unreadable', reason: firstLine(before.message), details: [before.message] }
+    const copyKey =
+      before.kind === 'not-flowchart'
+        ? 'mermaidFlowUseSource'
+        : before.kind === 'unfamiliar'
+          ? 'mermaidFlowReadUnsupported'
+          : 'mermaidFlowReadRejected'
+    return { ok: false, stage: 'unreadable', reason: firstLine(before.message), copyKey, details: [before.message] }
   }
   await loadMermaidFlowGrammar()
   const document = parseMermaidFlowSource(text)
@@ -608,6 +626,7 @@ export async function inspectMermaidFlowchart(
     return {
       ok: false,
       stage: 'not-understood',
+      copyKey: 'mermaidFlowReadUnsupported',
       reason: problem ? problem.message : 'The builder could not read this diagram.',
       line: problem?.line,
       details: problem ? [`${problem.kind}: ${problem.message}`] : [],
@@ -619,6 +638,7 @@ export async function inspectMermaidFlowchart(
     return {
       ok: false,
       stage: 'not-understood',
+      copyKey: 'mermaidFlowReadMismatch',
       reason: 'The builder does not read this diagram the way mermaid does, so it will not edit it.',
       details: differences,
       reading: before.reading,
@@ -650,6 +670,7 @@ export async function applyMermaidFlowEdit(
       ok: false,
       stage: inspection.stage,
       reason: inspection.reason,
+      copyKey: inspection.copyKey,
       line: inspection.line,
       details: inspection.details,
     }
@@ -666,6 +687,7 @@ export async function applyMermaidFlowEdit(
     return {
       ok: false,
       stage: 'rejected',
+      copyKey: 'mermaidFlowEditRejected',
       reason: `Mermaid would not accept the result: ${firstLine(after.message)}`,
       details: [after.message],
     }
@@ -675,6 +697,7 @@ export async function applyMermaidFlowEdit(
     return {
       ok: false,
       stage: 'changed-meaning',
+      copyKey: 'mermaidFlowEditChangedMeaning',
       reason: 'Mermaid would read the result as something other than what was asked, so nothing was changed.',
       details: faults,
     }
