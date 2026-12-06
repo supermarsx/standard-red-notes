@@ -2400,7 +2400,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
             <span data-diagnostics-lane-diagnosis="true">{diagnosis.headline}</span>
           </Text>
           {diagnosis.findings.length > 0 && (
-            <ul className="mt-3 flex list-none flex-col gap-3">
+            <ul className="mt-3 flex list-none flex-col gap-3" data-diagnostics-lane-findings>
               {diagnosis.findings.map((finding) => (
                 <li key={finding.title} className="border-border rounded border p-3">
                   <div className="text-sm font-semibold">{finding.title}</div>

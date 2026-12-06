@@ -22,6 +22,33 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Seen in: {{sources}}',
   adminDiagUiContext: 'Context: {{count}} finding(s) that are not faults',
   adminDiagUiDiagnosis: 'Realtime lane diagnosis',
+  adminDiagLaneFindingUnconfigured: 'The sync lane was never composed at boot — see the gate conditions above.',
+  adminDiagLaneFindingStopping: 'The gateway is shutting down and is refusing new tickets. Expected during a restart.',
+  adminDiagLaneFindingDisabled: 'WEBSOCKET_SYNC_ENABLED is set to the exact string "false".',
+  adminDiagLaneFindingOrigins:
+    'No request origin is permitted. Set WEBSOCKET_SYNC_ALLOWED_ORIGINS, or PUBLIC_URL so same-origin is derived.',
+  adminDiagLaneFindingTickets: 'The shared ticket store is not answering. Redis is bound but unhealthy.',
+  adminDiagLaneFindingLeases: 'The shared command-lease store is not answering. Redis is bound but unhealthy.',
+  adminDiagLaneFindingBudget: 'The shared socket-budget store is not answering. Redis is bound but unhealthy.',
+  adminDiagLaneFindingAuthorization: 'The collaboration authorization adapter is not ready.',
+  adminDiagLaneFindingBackend: 'The durable syncing backend is not reachable over gRPC.',
+  adminDiagLaneFindingInvites: 'The durable invite-event store is not answering. Redis is bound but unhealthy.',
+  adminDiagLaneFindingBootMissingTitle: 'The boot gate has not been recorded',
+  adminDiagLaneFindingBootMissingDetail:
+    'The server answered but has no record of the sync gate decision — it is still starting, or this build does not record it. The conditions below cannot be trusted yet; reload in a moment.',
+  adminDiagLaneFindingGatewayMissingTitle: 'The lane is enabled but no attached gateway was recorded',
+  adminDiagLaneFindingGatewayMissingDetail:
+    'The boot gate built the sync lane and the host recorded no successful gateway attach. On a current server build that combination means the host declined to attach AFTER the gate passed — an invalid WEBSOCKET_REDIS_NAMESPACE does exactly this, closing the push bridge rather than publishing on a sibling stack’s channels — so tickets mint while nothing is ever delivered. On a server older than the attach-outcome record the field is never set and this line only means it was not reported.',
+  adminDiagLaneFindingPushMissingTitle: 'The socket is attached with no push bridge',
+  adminDiagLaneFindingPushMissingDetail:
+    'The lane accepts clients, but nothing carries server-side change notifications to them, so a save on one device never reaches another until that device syncs on its own. This is a misconfiguration rather than a topology: a process that was asked for a Redis-backed plane without a reachable Redis host. A deployment that simply has no Redis reports an in-process bridge instead and is healthy, and a multi-container one reports redis — only "none" is a fault. The other way to reach it is a server build older than the in-process plane, which an upgrade fixes rather than any setting.',
+  adminDiagLaneFindingClientGapTitle:
+    'This client does not implement {{missing}} of the {{total}} operations this server advertises',
+  adminDiagLaneFindingClientGapDetail:
+    'The server build can negotiate them and this client build has no handler, so they will never be used however the server is configured. Nothing on the server fixes this — it needs a client change. They are counted rather than named on purpose: an operation name arrives over the wire and this screen is written to be pasted into an issue, so the only names printed anywhere on it are the ones this build itself declares — {{operations}}. Read the two together: an operation missing from that list and present in the count is a client gap, and the count is how many.',
+  adminDiagLaneFindingRecognizedOnlyTitle: '{{operations}} is advertised but carries nothing',
+  adminDiagLaneFindingRecognizedOnlyDetail:
+    'This client recognises the operation at the handshake so the advertisement does not cost the socket, but it has no handler, so that traffic stays on HTTP. It needs a client change, not server configuration.',
   adminDiagLaneReadAuthTitle: 'The diagnostics request was not authenticated (401)',
   adminDiagLaneReadAuthDetail:
     'The server rejected the request before it reached any role check, so this is NOT an admin-role problem — this endpoint answers 403 for that, and it answered 401. Reload the page; if that does not clear it, sign out and back in. One mechanism worth knowing on this deployment: an admin request can travel over the websocket API_RPC lane, and that lane carries a session credential captured once when the socket ticket was minted and never refreshed afterwards, so a session renewed since the socket connected can be refused there while plain HTTP requests still succeed. Reconnecting the socket, or a reload, re-mints it.',

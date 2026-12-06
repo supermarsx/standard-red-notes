@@ -658,6 +658,37 @@ describe('AdminDiagnosticsTab — the shell', () => {
     }
   })
 
+  it('updates realtime findings without showing names the server sent outside the known lists', async () => {
+    const unknownCode = 'TEST_UNKNOWN_LANE_OPERATION'
+    await renderTab(
+      makeApplication(
+        answering({
+          status: 200,
+          ok: true,
+          data: {
+            ...unavailablePayload,
+            gate: { recorded: true, syncLaneEnabled: true, gatewayAttached: false, unmetPreconditions: [] },
+            live: { unavailabilityReasons: ['no-allowed-origins', unknownCode], ticketAvailable: false },
+            protocol: { version: 1, serverOperations: ['SYNC_ITEMS', unknownCode] },
+          },
+        }),
+      ),
+    )
+    const findings = () => container.querySelector('[data-diagnostics-lane-findings]')?.textContent
+    expect(findings()).toContain('No request origin is permitted.')
+    expect(findings()).toContain('This client does not implement 1 of the 2 operations')
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(findings()).toContain('Nenhuma origem de pedido é permitida.')
+      expect(findings()).toContain('Este cliente não implementa 1 das 2 operações')
+      expect(findings()).toContain('WEBSOCKET_REDIS_NAMESPACE')
+      expect(findings()).not.toContain(unknownCode)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('renders at all — header, chips, controls and every sub-tab control', async () => {
     const text = await renderTab(makeApplication())
 

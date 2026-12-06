@@ -904,19 +904,18 @@ export type Diagnosis = {
  * standing between a server-chosen string and the screen. A reason added
  * server-side now fails this file to compile instead.
  */
-const LIVE_REASON_COPY: Record<KnownLiveRefusalReason, string> = {
-  'sync-not-configured': 'The sync lane was never composed at boot — see the gate conditions above.',
-  'gateway-stopping': 'The gateway is shutting down and is refusing new tickets. Expected during a restart.',
-  'disabled-by-configuration': 'WEBSOCKET_SYNC_ENABLED is set to the exact string "false".',
-  'no-allowed-origins':
-    'No request origin is permitted. Set WEBSOCKET_SYNC_ALLOWED_ORIGINS, or PUBLIC_URL so same-origin is derived.',
-  'ticket-store-unavailable': 'The shared ticket store is not answering. Redis is bound but unhealthy.',
-  'command-lease-store-unavailable': 'The shared command-lease store is not answering. Redis is bound but unhealthy.',
-  'socket-budget-store-unavailable': 'The shared socket-budget store is not answering. Redis is bound but unhealthy.',
-  'authorization-adapter-unavailable': 'The collaboration authorization adapter is not ready.',
-  'durable-backend-unavailable': 'The durable syncing backend is not reachable over gRPC.',
-  'invite-event-store-unavailable': 'The durable invite-event store is not answering. Redis is bound but unhealthy.',
-}
+const LIVE_REASON_KEYS = {
+  'sync-not-configured': 'adminDiagLaneFindingUnconfigured',
+  'gateway-stopping': 'adminDiagLaneFindingStopping',
+  'disabled-by-configuration': 'adminDiagLaneFindingDisabled',
+  'no-allowed-origins': 'adminDiagLaneFindingOrigins',
+  'ticket-store-unavailable': 'adminDiagLaneFindingTickets',
+  'command-lease-store-unavailable': 'adminDiagLaneFindingLeases',
+  'socket-budget-store-unavailable': 'adminDiagLaneFindingBudget',
+  'authorization-adapter-unavailable': 'adminDiagLaneFindingAuthorization',
+  'durable-backend-unavailable': 'adminDiagLaneFindingBackend',
+  'invite-event-store-unavailable': 'adminDiagLaneFindingInvites',
+} as const satisfies Record<KnownLiveRefusalReason, DiagnosticUiKey>
 
 /**
  * The Boot gate section's header, kept here rather than inline in the JSX so the
@@ -1388,9 +1387,8 @@ export function diagnose(
 
   if (gate.recorded === false) {
     findings.push({
-      title: 'The boot gate has not been recorded',
-      detail:
-        'The server answered but has no record of the sync gate decision — it is still starting, or this build does not record it. The conditions below cannot be trusted yet; reload in a moment.',
+      title: copy('adminDiagLaneFindingBootMissingTitle'),
+      detail: copy('adminDiagLaneFindingBootMissingDetail'),
     })
   }
 
@@ -1444,9 +1442,8 @@ export function diagnose(
   // simply never recorded and `false` means "not reported" rather than "no".
   if (gate.recorded === true && gate.gatewayAttached === false && gate.syncLaneEnabled === true) {
     findings.push({
-      title: 'The lane is enabled but no attached gateway was recorded',
-      detail:
-        'The boot gate built the sync lane and the host recorded no successful gateway attach. On a current server build that combination means the host declined to attach AFTER the gate passed — an invalid WEBSOCKET_REDIS_NAMESPACE does exactly this, closing the push bridge rather than publishing on a sibling stack’s channels — so tickets mint while nothing is ever delivered. On a server older than the attach-outcome record the field is never set and this line only means it was not reported.',
+      title: copy('adminDiagLaneFindingGatewayMissingTitle'),
+      detail: copy('adminDiagLaneFindingGatewayMissingDetail'),
     })
   }
 
@@ -1470,7 +1467,7 @@ export function diagnose(
     // the title did not — so a count is strictly more than it used to carry.
     const reasons = admitMembers(live.unavailabilityReasons ?? [], KNOWN_LIVE_REFUSAL_REASONS)
     for (const reason of reasons.named) {
-      findings.push({ title: reason, detail: LIVE_REASON_COPY[reason] })
+      findings.push({ title: reason, detail: copy(LIVE_REASON_KEYS[reason]) })
     }
     if (reasons.unnameable > 0) {
       findings.push({
@@ -1517,9 +1514,8 @@ export function diagnose(
   // and would contradict the Push bridge row on this same screen.
   if (live.realtime?.attached === true && live.realtime.pushBridge === 'none') {
     findings.push({
-      title: 'The socket is attached with no push bridge',
-      detail:
-        'The lane accepts clients, but nothing carries server-side change notifications to them, so a save on one device never reaches another until that device syncs on its own. This is a misconfiguration rather than a topology: a process that was asked for a Redis-backed plane without a reachable Redis host. A deployment that simply has no Redis reports an in-process bridge instead and is healthy, and a multi-container one reports redis — only "none" is a fault. The other way to reach it is a server build older than the in-process plane, which an upgrade fixes rather than any setting.',
+      title: copy('adminDiagLaneFindingPushMissingTitle'),
+      detail: copy('adminDiagLaneFindingPushMissingDetail'),
     })
   }
 
@@ -1549,8 +1545,11 @@ export function diagnose(
   const unrecognised = serverOperations.filter((operation) => !isClientKnownOperation(operation)).length
   if (unrecognised > 0) {
     findings.push({
-      title: `This client does not implement ${unrecognised} of the ${serverOperations.length} operations this server advertises`,
-      detail: `The server build can negotiate them and this client build has no handler, so they will never be used however the server is configured. Nothing on the server fixes this — it needs a client change. They are counted rather than named on purpose: an operation name arrives over the wire and this screen is written to be pasted into an issue, so the only names printed anywhere on it are the ones this build itself declares — ${CLIENT_KNOWN_OPERATIONS.join(', ')}. Read the two together: an operation missing from that list and present in the count is a client gap, and the count is how many.`,
+      title: copy('adminDiagLaneFindingClientGapTitle', {
+        missing: String(unrecognised),
+        total: String(serverOperations.length),
+      }),
+      detail: copy('adminDiagLaneFindingClientGapDetail', { operations: CLIENT_KNOWN_OPERATIONS.join(', ') }),
     })
   }
 
@@ -1566,9 +1565,8 @@ export function diagnose(
   )
   if (recognizedOnly.length > 0) {
     findings.push({
-      title: `${recognizedOnly.join(', ')} is advertised but carries nothing`,
-      detail:
-        'This client recognises the operation at the handshake so the advertisement does not cost the socket, but it has no handler, so that traffic stays on HTTP. It needs a client change, not server configuration.',
+      title: copy('adminDiagLaneFindingRecognizedOnlyTitle', { operations: recognizedOnly.join(', ') }),
+      detail: copy('adminDiagLaneFindingRecognizedOnlyDetail'),
     })
   }
 

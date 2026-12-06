@@ -22,6 +22,38 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Detetado em: {{sources}}',
   adminDiagUiContext: 'Contexto: {{count}} observações que não são falhas',
   adminDiagUiDiagnosis: 'Diagnóstico da ligação em tempo real',
+  adminDiagLaneFindingUnconfigured:
+    'O canal de sincronização não foi criado no arranque. Consulte os requisitos acima.',
+  adminDiagLaneFindingStopping: 'O gateway está a encerrar e recusa novos bilhetes. É esperado durante um reinício.',
+  adminDiagLaneFindingDisabled: 'WEBSOCKET_SYNC_ENABLED tem exatamente o valor «false».',
+  adminDiagLaneFindingOrigins:
+    'Nenhuma origem de pedido é permitida. Defina WEBSOCKET_SYNC_ALLOWED_ORIGINS ou PUBLIC_URL para autorizar a mesma origem.',
+  adminDiagLaneFindingTickets:
+    'O armazenamento partilhado de bilhetes não responde. O Redis está associado, mas apresenta falhas.',
+  adminDiagLaneFindingLeases:
+    'O armazenamento partilhado de concessões de comandos não responde. O Redis está associado, mas apresenta falhas.',
+  adminDiagLaneFindingBudget:
+    'O armazenamento partilhado dos limites do socket não responde. O Redis está associado, mas apresenta falhas.',
+  adminDiagLaneFindingAuthorization: 'O adaptador de autorização da colaboração ainda não está pronto.',
+  adminDiagLaneFindingBackend: 'O serviço de sincronização durável está inacessível por gRPC.',
+  adminDiagLaneFindingInvites:
+    'O armazenamento durável de eventos de convite não responde. O Redis está associado, mas apresenta falhas.',
+  adminDiagLaneFindingBootMissingTitle: 'A decisão de arranque não foi registada',
+  adminDiagLaneFindingBootMissingDetail:
+    'O servidor respondeu sem registo da decisão de ativar a sincronização. Pode ainda estar a arrancar ou usar uma compilação que não regista a decisão. Atualize a página dentro de instantes para confirmar os requisitos.',
+  adminDiagLaneFindingGatewayMissingTitle: 'O canal está ativo e não há registo de um gateway ligado',
+  adminDiagLaneFindingGatewayMissingDetail:
+    'O servidor criou o canal, mas não registou a ligação bem-sucedida do gateway. Numa versão atual, um WEBSOCKET_REDIS_NAMESPACE inválido pode fechar a ponte de notificações após a validação. Os bilhetes são emitidos, mas as notificações não chegam. Versões antigas podem não registar o resultado da ligação.',
+  adminDiagLaneFindingPushMissingTitle: 'O socket está ligado sem ponte de notificações',
+  adminDiagLaneFindingPushMissingDetail:
+    'O canal aceita clientes, mas as alterações no servidor só chegam aos outros dispositivos na próxima sincronização destes. Se a ponte foi configurada para Redis, verifique a ligação ao Redis. Uma instalação sem Redis pode usar a ponte no próprio processo. Uma versão antiga pode exigir uma atualização.',
+  adminDiagLaneFindingClientGapTitle:
+    'Este cliente não implementa {{missing}} das {{total}} operações anunciadas pelo servidor',
+  adminDiagLaneFindingClientGapDetail:
+    'O servidor pode negociar estas operações, mas falta o código para as processar no cliente. Atualize o cliente. Só são apresentados os nomes que esta compilação conhece: {{operations}}.',
+  adminDiagLaneFindingRecognizedOnlyTitle: '{{operations}} é anunciado, mas não transporta tráfego',
+  adminDiagLaneFindingRecognizedOnlyDetail:
+    'O cliente reconhece a operação durante a negociação, mas não consegue processá-la. O tráfego continua a usar HTTP. É necessária uma atualização do cliente.',
   adminDiagLaneReadError:
     'Não foi possível ler o diagnóstico do servidor. O estado do transporte mostrado neste ecrã ({{transport}}) foi medido por este cliente e continua válido.',
   adminDiagLaneUnread: 'O diagnóstico ainda não foi lido do servidor.',
