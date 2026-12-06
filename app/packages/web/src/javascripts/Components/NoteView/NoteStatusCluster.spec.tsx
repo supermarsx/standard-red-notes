@@ -142,6 +142,34 @@ it('updates the visible sync status and its accessible label when the language c
   }
 })
 
+it('retranslates an open recovery status and keeps the original title and focused control', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  const title = '<test> & orçamento'
+  try {
+    await renderCluster({
+      type: 'error',
+      translation: { message: 'noteSaveDeleted', description: 'noteSaveRecoveredDetail', noteTitle: title },
+    })
+    const statusButton = Array.from(container.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Note sync status',
+    )!
+    await act(() => {
+      statusButton.focus()
+      statusButton.click()
+    })
+    expect(container.textContent).toContain(`new note titled "${title}"`)
+
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.textContent).toContain('Nota eliminada')
+    expect(container.textContent).toContain(`com o título «${title}»`)
+    expect(window.document.activeElement).toBe(statusButton)
+    expect(container.querySelector('test')).toBeNull()
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
+
 it('pulses actual local and remote changes, including deletion, without spinning for save acknowledgements', async () => {
   jest.useFakeTimers()
   const live = establishDocument()

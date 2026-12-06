@@ -15,13 +15,23 @@ import { useCollaborationActivity } from './useCollaborationActivity'
 import type { NoteViewController } from './Controller/NoteViewController'
 import { CollaborationSaverRegistry } from '../SuperEditor/Collaboration/CollaborationSaverElection'
 import { noteSaveReceiptKey } from './noteSaveReceipt'
+import type noteSaveStatus from '@/Internationalization/Resources/en/noteSaveStatus'
+
+type NoteSaveText = keyof typeof noteSaveStatus
+
+type NoteStatusCopy = {
+  message: NoteSaveText
+  description?: NoteSaveText
+  noteTitle?: string
+}
 
 export type NoteStatus = {
   type: 'saving' | 'saved' | 'error' | 'waiting'
-  message: string
-  description?: ReactNode
   localFailure?: boolean
-}
+} & (
+  | { translation: NoteStatusCopy; message?: never; description?: never }
+  | { translation?: never; message: string; description?: ReactNode }
+)
 
 const IndicatorWithTooltip = ({
   className,
@@ -107,6 +117,13 @@ const NoteStatusIndicator = ({
   const application = useApplication()
   const { t, i18n } = useTranslation(['editor', 'settings'])
   const locale = i18n.resolvedLanguage
+  const translation = status?.translation
+  const values =
+    translation && 'noteTitle' in translation
+      ? { title: translation.noteTitle || t('settings:recentNotesUntitled') }
+      : {}
+  const message = translation ? t(translation.message, values) : status?.message
+  const description = translation?.description ? t(translation.description, values) : status?.description
   const collaboration = useCollaborationStatus(note.uuid)
   const collaborationActive = collaboration?.status.kind === 'active'
   const collaborationActivity = useCollaborationActivity(note.uuid, collaborationActive)
@@ -168,7 +185,7 @@ const NoteStatusIndicator = ({
         {key === 'saveReceiptSynced' && current.lastSyncEnd && (
           <div className="mt-1 text-xs">{current.lastSyncEnd.toLocaleString(locale)}</div>
         )}
-        {isFailure && status?.description && <div className="mt-1 text-xs">{status.description}</div>}
+        {isFailure && description && <div className="mt-1 text-xs">{description}</div>}
         {retryFailed && (
           <p role="alert" className="text-danger mt-1 text-xs">
             {t('saveReceiptRetryFailed')}
@@ -211,8 +228,8 @@ const NoteStatusIndicator = ({
         isTooltipVisible={isTooltipVisible}
         setIsTooltipVisible={setIsTooltipVisible}
       >
-        <div className="text-danger text-sm font-bold">{status.message}</div>
-        {status.description && <div className="mt-0.5">{status.description}</div>}
+        <div className="text-danger text-sm font-bold">{message}</div>
+        {description && <div className="mt-0.5">{description}</div>}
       </IndicatorWithTooltip>
     )
   }
@@ -228,8 +245,8 @@ const NoteStatusIndicator = ({
       >
         {status ? (
           <>
-            <div className="text-warning text-sm font-bold">{status.message}</div>
-            {status.description && <div className="mt-0.5">{status.description}</div>}
+            <div className="text-warning text-sm font-bold">{message}</div>
+            {description && <div className="mt-0.5">{description}</div>}
           </>
         ) : (
           <div className="text-warning text-sm font-bold">{t('noteSyncTakingTooLong')}</div>
@@ -248,8 +265,8 @@ const NoteStatusIndicator = ({
         isTooltipVisible={isTooltipVisible}
         setIsTooltipVisible={setIsTooltipVisible}
       >
-        <div className="text-sm font-bold">{status?.message ?? t('noteSyncLiveCollaboration')}</div>
-        {status?.description && <div className="mt-0.5">{status.description}</div>}
+        <div className="text-sm font-bold">{message ?? t('noteSyncLiveCollaboration')}</div>
+        {description && <div className="mt-0.5">{description}</div>}
         <div className="mt-0.5">{t('noteSyncActivityDescription')}</div>
       </IndicatorWithTooltip>
     )
@@ -269,8 +286,8 @@ const NoteStatusIndicator = ({
         isTooltipVisible={isTooltipVisible}
         setIsTooltipVisible={setIsTooltipVisible}
       >
-        <div className="text-sm font-bold">{status.message}</div>
-        {status.description && <div className="mt-0.5">{status.description}</div>}
+        <div className="text-sm font-bold">{message}</div>
+        {description && <div className="mt-0.5">{description}</div>}
         {status.type === 'waiting' && note.lastSyncEnd && (
           <div className="mt-0.5">
             {t('noteSyncLastSynced', { time: getRelativeTimeString(note.lastSyncEnd, locale) })}

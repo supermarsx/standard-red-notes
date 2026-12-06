@@ -626,8 +626,7 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
         this.controller.showErrorSyncStatus({
           type: 'error',
           localFailure: true,
-          message: 'Offline Saving Issue',
-          description: 'Changes not saved',
+          translation: { message: 'noteSaveLocalIssue', description: 'noteSaveLocalDetail' },
         })
         break
       case ApplicationEvent.UnprotectedSessionBegan: {

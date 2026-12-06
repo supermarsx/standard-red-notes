@@ -10,6 +10,12 @@ import {
 } from '@standardnotes/snjs'
 import { IsNativeMobileWeb } from '@standardnotes/ui-services'
 import { NoteSyncController } from './NoteSyncController'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 describe('NoteSyncController save cancellation', () => {
   let item: SNNote
@@ -426,6 +432,25 @@ describe('NoteSyncController work-preservation on a discovered-gone note (t97)',
     expect(message).toContain('kept as a new note titled "My Note (recovered)"')
   })
 
+  it('uses the active language and treats the recovered title as text in the alert', async () => {
+    const title = '<Orçamento> & revisão'
+    items.getItems.mockReturnValue([{ uuid: 'rescue-uuid', title, conflictOf: item.uuid } as SNNote])
+    await changeLanguage('pt-PT')
+    try {
+      const save = controller.saveAndAwaitLocalPropagation({ text: 'stale edit', bypassDebouncer: true })
+      jest.runOnlyPendingTimers()
+      await save
+
+      expect(alerts.alert).toHaveBeenCalledWith(
+        expect.stringContaining('«&lt;Orçamento&gt; &amp; revisão»'),
+        'Nota eliminada',
+      )
+      expect(controller.status?.translation?.noteTitle).toBe(title)
+    } finally {
+      await changeLanguage('en-US')
+    }
+  })
+
   it('reports a uuid alternation (re-identification) as NOT a deletion, distinct from a conflict rescue', async () => {
     // PayloadsByAlternatingUuid: the successor carries duplicate_of but never conflict_of --
     // nothing was deleted, the note is intact under a new uuid.
@@ -448,7 +473,7 @@ describe('NoteSyncController work-preservation on a discovered-gone note (t97)',
     expect(message).toContain('now titled "My Note"')
     expect(message).not.toContain('was deleted')
     expect(message).not.toContain('kept as a new note')
-    expect(controller.status?.message).toBe('Note re-identified')
+    expect(controller.status?.translation?.message).toBe('noteSaveReidentified')
   })
 
   it('prefers the conflict-copy explanation over the alternation explanation when a candidate carries both fields', async () => {
@@ -503,7 +528,7 @@ describe('NoteSyncController work-preservation on a discovered-gone note (t97)',
     await save
 
     expect(controller.status?.type).toBe('error')
-    expect(controller.status?.message).toBe('Note deleted')
+    expect(controller.status?.translation?.message).toBe('noteSaveDeleted')
 
     controller.showSavingStatus()
     expect(controller.status?.type).toBe('error')

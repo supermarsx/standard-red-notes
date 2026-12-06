@@ -77,6 +77,7 @@ import tradingView from './pt-PT/tradingView'
 import stockChart from './pt-PT/stockChart'
 import editorControls from './pt-PT/editorControls'
 import toolbarFonts from './pt-PT/toolbarFonts'
+import noteSaveStatus from './pt-PT/noteSaveStatus'
 import markdownPreview from './pt-PT/markdownPreview'
 import baseEditor from './pt-PT/baseEditor'
 import todoAggregate from './pt-PT/todoAggregate'
@@ -717,6 +718,7 @@ const ptPT: LocaleResource = {
     ...stockChart,
     ...editorControls,
     ...toolbarFonts,
+    ...noteSaveStatus,
     ...markdownPreview,
     ...tableOfContents,
     ...dataTable,

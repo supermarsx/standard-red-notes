@@ -665,8 +665,7 @@ export class NoteViewController implements ItemViewControllerInterface {
     console.error('Collaboration durability flush failed; the note was saved locally but not relayed.', error)
     this.showErrorSyncStatus({
       type: 'error',
-      message: 'Not synced to collaborators',
-      description: 'This note was saved on this device, but live collaboration updates could not be sent.',
+      translation: { message: 'noteSaveRelayIssue', description: 'noteSaveRelayDetail' },
     })
   }
 

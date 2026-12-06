@@ -3,7 +3,6 @@ import {
   AlertService,
   ButtonType,
   ContentType,
-  InfoStrings,
   ItemManagerInterface,
   MutatorClientInterface,
   SessionsClientInterface,
@@ -11,7 +10,7 @@ import {
   SyncQueueStrategy,
   SyncServiceInterface,
 } from '@standardnotes/snjs'
-import { Deferred } from '@standardnotes/utils'
+import { Deferred, escapeHtmlString } from '@standardnotes/utils'
 import { EditorSaveTimeoutDebounce } from '../Components/NoteView/Controller/EditorSaveTimeoutDebounce'
 import { IsNativeMobileWeb } from '@standardnotes/ui-services'
 import { LargeNoteThreshold } from '@/Constants/Constants'
@@ -27,6 +26,7 @@ import {
 import { action, makeObservable, observable, runInAction } from 'mobx'
 import { CollaborationSaverRegistry } from '@/Components/SuperEditor/Collaboration/CollaborationSaverElection'
 import { writeNoteChangeAuthor, type NoteChangeAuthor } from '@/Components/NoteView/noteChangeAuthor'
+import i18n from '@/Internationalization/i18n'
 
 const NotePreviewCharLimit = 160
 const MinimumStatusChangeDuration = 400
@@ -147,7 +147,7 @@ export class NoteSyncController {
     this.setStatus(
       {
         type: 'saving',
-        message: 'Saving…',
+        translation: { message: 'noteSaveSaving' },
       },
       false,
     )
@@ -156,7 +156,7 @@ export class NoteSyncController {
   showAllChangesSavedStatus() {
     this.setStatus({
       type: 'saved',
-      message: 'All changes saved' + (this.sessions.isSignedOut() ? ' offline' : ''),
+      translation: { message: this.sessions.isSignedOut() ? 'noteSaveSavedOffline' : 'noteSaveSaved' },
     })
   }
 
@@ -164,8 +164,7 @@ export class NoteSyncController {
     this.setStatus(
       {
         type: 'waiting',
-        message: 'Note is too large',
-        description: 'It will be synced less often. Changes will be saved offline normally.',
+        translation: { message: 'noteSaveLarge', description: 'noteSaveLargeDetail' },
       },
       false,
     )
@@ -175,8 +174,7 @@ export class NoteSyncController {
     if (!error) {
       error = {
         type: 'error',
-        message: 'Sync Unreachable',
-        description: 'Changes saved offline',
+        translation: { message: 'noteSaveSyncUnavailable', description: 'noteSaveOfflineDetail' },
       }
     }
     this.setStatus(error)
@@ -416,42 +414,49 @@ export class NoteSyncController {
       return
     }
 
-    const { statusTitle, message } = this.describeDiscoveredGoneNote()
+    const translation = this.describeDiscoveredGoneNote()
 
     this.setStatus(
       {
         type: 'error',
-        message: statusTitle,
-        description: message,
+        translation,
       },
       false,
     )
     this.noteIsGone = true
 
-    void this.alerts.alert(message, statusTitle)
+    void this.alerts.alert(
+      i18n.t(translation.description, {
+        ns: 'editor',
+        title: escapeHtmlString(translation.noteTitle || i18n.t('settings:recentNotesUntitled')),
+      }),
+      i18n.t(translation.message, { ns: 'editor' }),
+    )
   }
 
-  private describeDiscoveredGoneNote(): { statusTitle: string; message: string } {
+  private describeDiscoveredGoneNote() {
     const rescueCopy = this.findRelatedNote((note) => note.conflictOf === this.item.uuid)
     if (rescueCopy) {
       return {
-        statusTitle: 'Note deleted',
-        message: `${InfoStrings.NoteDeletedRemotely} The text you had not yet saved was automatically kept as a new note titled "${rescueCopy.title || 'Untitled'}". Further changes made in this editor will not be saved.`,
-      }
+        message: 'noteSaveDeleted',
+        description: 'noteSaveRecoveredDetail',
+        noteTitle: rescueCopy.title,
+      } as const
     }
 
     const successor = this.findRelatedNote((note) => note.duplicateOf === this.item.uuid)
     if (successor) {
       return {
-        statusTitle: 'Note re-identified',
-        message: `${InfoStrings.NoteReidentifiedRemotely} It is now titled "${successor.title || 'Untitled'}". This editor is no longer connected to it -- open the new copy to keep editing. Further changes made in this editor will not be saved.`,
-      }
+        message: 'noteSaveReidentified',
+        description: 'noteSaveReidentifiedDetail',
+        noteTitle: successor.title,
+      } as const
     }
 
     return {
-      statusTitle: 'Note deleted',
-      message: `${InfoStrings.NoteDeletedRemotely} Further changes made in this editor will not be saved.`,
-    }
+      message: 'noteSaveDeleted',
+      description: 'noteSaveDeletedDetail',
+    } as const
   }
 
   /**
@@ -577,11 +582,11 @@ export class NoteSyncController {
             from,
             to,
             approved: this.alerts.confirm(
-              'This edit removes all or nearly all of the note. Save the change?',
-              'Confirm clearing the note',
-              'Save anyway',
+              i18n.t('editor:noteSaveClearQuestion'),
+              i18n.t('editor:noteSaveClearTitle'),
+              i18n.t('editor:noteSaveClearAccept'),
               ButtonType.Danger,
-              'Keep saved version',
+              i18n.t('editor:noteSaveClearCancel'),
             ),
           }
           this.destructiveChange = decision
@@ -600,8 +605,7 @@ export class NoteSyncController {
           this.setStatus(
             {
               type: 'waiting',
-              message: 'Clearing was not saved',
-              description: 'The saved version is still available.',
+              translation: { message: 'noteSaveClearSkipped', description: 'noteSaveClearKept' },
             },
             false,
           )
