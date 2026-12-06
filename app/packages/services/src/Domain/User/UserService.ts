@@ -463,9 +463,10 @@ export class UserService
     newEmail?: string
     newPassword?: string
     passcode?: string
+    showError?: boolean
   }): Promise<CredentialsChangeFunctionResponse> {
     const result = await this.performCredentialsChange(parameters)
-    if (result.error) {
+    if (result.error && parameters.showError !== false) {
       void this.alerts.alert(result.error.message)
     }
     return result

@@ -1,168 +1,117 @@
-import { FunctionComponent, useCallback, useMemo, useState } from 'react'
-import { c } from 'ttag'
+import { FunctionComponent, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { CredentialsChangeStrings, INVALID_PASSWORD } from '@standardnotes/services'
 import { WebApplication } from '@/Application/WebApplication'
 import { useBeforeUnload } from '@/Hooks/useBeforeUnload'
+import i18n from '@/Internationalization/i18n'
+import { renderSignInCopy, signInErrorCopy } from '@/Components/AccountMenu/signInCopy'
 import ChangeEmailForm from './ChangeEmailForm'
 import ChangeEmailSuccess from './ChangeEmailSuccess'
 import Modal, { ModalAction } from '@/Components/Modal/Modal'
-
-enum SubmitButtonTitles {
-  Default,
-  GeneratingKeys,
-  Finish,
-}
-
-enum Steps {
-  InitialStep,
-  FinishStep,
-}
 
 type Props = {
   onCloseDialog: () => void
   application: WebApplication
 }
 
+function describeEmailChangeError(error: { message?: string }): string {
+  switch (error.message) {
+    case INVALID_PASSWORD:
+    case 'The current password you entered is incorrect. Please try again.':
+      return i18n.t('settings:accountRecoveryIncorrectPassword')
+    case 'The email you entered is already taken. Please try again.':
+      return i18n.t('settings:changeEmailTaken')
+    case CredentialsChangeStrings.Failed:
+      return i18n.t('settings:changeEmailSyncFailed')
+  }
+  if (error.message?.startsWith('Username ')) {
+    return i18n.t('auth:signInValidEmail')
+  }
+  const { key } = signInErrorCopy(error, 'settings:changeEmailFailed')
+  return renderSignInCopy(i18n.getFixedT(null, 'auth'), { key })
+}
+
 const ChangeEmail: FunctionComponent<Props> = ({ onCloseDialog, application }) => {
+  const { t } = useTranslation('settings')
   const [currentPassword, setCurrentPassword] = useState('')
   const [newEmail, setNewEmail] = useState('')
-  const [isContinuing, setIsContinuing] = useState(false)
-  const [lockContinue, setLockContinue] = useState(false)
-  const [submitButtonTitle, setSubmitButtonTitle] = useState(SubmitButtonTitles.Default)
-  const [currentStep, setCurrentStep] = useState(Steps.InitialStep)
+  const [changing, setChanging] = useState(false)
+  const [finished, setFinished] = useState(false)
 
   useBeforeUnload()
 
-  const applicationAlertService = application.alerts
-
-  const validateCurrentPassword = useCallback(async () => {
-    if (!currentPassword || currentPassword.length === 0) {
-      applicationAlertService.alert(c('Error').t`Please enter your current password.`).catch(console.error)
-
-      return false
-    }
-
-    const success = await application.validateAccountPassword(currentPassword)
-    if (!success) {
-      applicationAlertService
-        .alert(c('Error').t`The current password you entered is not correct. Please try again.`)
-        .catch(console.error)
-
-      return false
-    }
-
-    return success
-  }, [application, applicationAlertService, currentPassword])
-
-  const resetProgressState = () => {
-    setSubmitButtonTitle(SubmitButtonTitles.Default)
-    setIsContinuing(false)
+  const alert = (text: string) => {
+    void application.alerts.alert(text).catch(console.error)
   }
 
-  const processEmailChange = useCallback(async () => {
-    await application.performDesktopTextBackup()
-
-    setLockContinue(true)
-
-    const response = await application.changeEmail(newEmail, currentPassword)
-
-    const success = !response.error
-
-    setLockContinue(false)
-
-    return success
-  }, [application, currentPassword, newEmail])
-
-  const dismiss = useCallback(() => {
-    if (lockContinue) {
-      applicationAlertService
-        .alert(c('Error').t`Cannot close window until pending tasks are complete.`)
-        .catch(console.error)
+  const dismiss = () => {
+    if (changing) {
+      alert(i18n.t('settings:changeEmailPendingClose'))
     } else {
       onCloseDialog()
     }
-  }, [applicationAlertService, lockContinue, onCloseDialog])
+  }
 
-  const handleSubmit = useCallback(async () => {
-    if (lockContinue || isContinuing) {
+  const submit = async () => {
+    if (changing) {
       return
     }
-
-    if (currentStep === Steps.FinishStep) {
+    if (finished) {
       dismiss()
-
+      return
+    }
+    if (!currentPassword) {
+      alert(i18n.t('settings:accountRecoveryPasswordRequired'))
+      return
+    }
+    const email = newEmail.trim()
+    if (!email) {
+      alert(i18n.t('auth:signInValidEmail'))
       return
     }
 
-    setIsContinuing(true)
-    setSubmitButtonTitle(SubmitButtonTitles.GeneratingKeys)
-
-    const valid = await validateCurrentPassword()
-
-    if (!valid) {
-      resetProgressState()
-
-      return
+    setChanging(true)
+    try {
+      if (!(await application.validateAccountPassword(currentPassword))) {
+        alert(i18n.t('settings:accountRecoveryIncorrectPassword'))
+        return
+      }
+      await application.performDesktopTextBackup()
+      const { error } = await application.changeEmail(email, currentPassword, undefined, undefined, {
+        showError: false,
+      })
+      if (error) {
+        alert(describeEmailChangeError(error))
+        return
+      }
+      setFinished(true)
+    } catch (error) {
+      console.error(error)
+      alert(i18n.t('settings:changeEmailUnconfirmed'))
+    } finally {
+      setChanging(false)
     }
+  }
 
-    const success = await processEmailChange()
-    if (!success) {
-      resetProgressState()
-
-      return
-    }
-
-    setIsContinuing(false)
-    setSubmitButtonTitle(SubmitButtonTitles.Finish)
-    setCurrentStep(Steps.FinishStep)
-  }, [currentStep, dismiss, isContinuing, lockContinue, processEmailChange, validateCurrentPassword])
-
-  const handleDialogClose = useCallback(() => {
-    if (lockContinue) {
-      applicationAlertService
-        .alert(c('Error').t`Cannot close window until pending tasks are complete.`)
-        .catch(console.error)
-    } else {
-      onCloseDialog()
-    }
-  }, [applicationAlertService, lockContinue, onCloseDialog])
-
-  const submitButtonLabel = useMemo(() => {
-    switch (submitButtonTitle) {
-      case SubmitButtonTitles.GeneratingKeys:
-        return c('Action').t`Generating Keys...`
-      case SubmitButtonTitles.Finish:
-        return c('Action').t`Finish`
-      case SubmitButtonTitles.Default:
-      default:
-        return c('Action').t`Continue`
-    }
-  }, [submitButtonTitle])
-
-  const modalActions = useMemo(
-    (): ModalAction[] => [
-      {
-        label: c('Action').t`Cancel`,
-        onClick: handleDialogClose,
-        type: 'cancel',
-        mobileSlot: 'left',
-      },
-      {
-        label: submitButtonLabel,
-        onClick: handleSubmit,
-        type: 'primary',
-        mobileSlot: 'right',
-      },
-    ],
-    [handleDialogClose, handleSubmit, submitButtonLabel],
-  )
+  const modalActions: ModalAction[] = [
+    { label: t('common:cancel'), onClick: dismiss, type: 'cancel', mobileSlot: 'left' },
+    {
+      label: t(finished ? 'common:done' : changing ? 'changeEmailWorking' : 'changeEmailContinue'),
+      onClick: submit,
+      type: 'primary',
+      mobileSlot: 'right',
+      disabled: changing,
+    },
+  ]
 
   return (
-    <Modal title={c('Title').t`Change Email`} close={handleDialogClose} actions={modalActions}>
+    <Modal title={t('changeEmailTitle')} close={dismiss} actions={modalActions}>
       <div className="px-4.5 py-4">
-        {currentStep === Steps.InitialStep && (
-          <ChangeEmailForm setNewEmail={setNewEmail} setCurrentPassword={setCurrentPassword} />
+        {finished ? (
+          <ChangeEmailSuccess />
+        ) : (
+          <ChangeEmailForm setNewEmail={setNewEmail} setCurrentPassword={setCurrentPassword} disabled={changing} />
         )}
-        {currentStep === Steps.FinishStep && <ChangeEmailSuccess />}
       </div>
     </Modal>
   )

@@ -823,6 +823,7 @@ export class SNApplication implements ApplicationInterface, AppGroupManagedAppli
     currentPassword: string,
     passcode?: string,
     origination = KeyParamsOrigination.EmailChange,
+    options?: { showError?: boolean },
   ): Promise<CredentialsChangeFunctionResponse> {
     return this.user.changeCredentials({
       currentPassword,
@@ -830,6 +831,7 @@ export class SNApplication implements ApplicationInterface, AppGroupManagedAppli
       passcode,
       origination,
       validateNewPasswordStrength: false,
+      showError: options?.showError,
     })
   }
 

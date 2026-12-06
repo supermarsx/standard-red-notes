@@ -199,6 +199,23 @@ describe('UserService', () => {
       validateNewPasswordStrength: false,
     }
 
+    it.each([undefined, false])(
+      'lets a caller present the returned error itself when showError is %s',
+      async (showError) => {
+        prepareCredentialChange()
+        sessionManager.changeCredentials = jest.fn().mockResolvedValue(errorSessionResponse('address unavailable'))
+
+        const result = await createService().changeCredentials({ ...emailChange, showError })
+
+        expect(result.error?.message).toBe('address unavailable')
+        if (showError === false) {
+          expect(alertService.alert).not.toHaveBeenCalled()
+        } else {
+          expect(alertService.alert).toHaveBeenCalledWith('address unavailable')
+        }
+      },
+    )
+
     it('unlocks syncing when the initial server or keychain update rejects', async () => {
       prepareCredentialChange()
       const failure = new Error('keychain unavailable')

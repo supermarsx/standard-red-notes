@@ -12,17 +12,18 @@ import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import Switch from '@/Components/Switch/Switch'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import { WebApplication } from '@/Application/WebApplication'
-import { STRING_FAILED_TO_UPDATE_USER_SETTING } from '@/Constants/Strings'
 import PreferencesGroup from '@/Components/Preferences/PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/PreferencesSegment'
 import Spinner from '@/Components/Spinner/Spinner'
-import { c } from 'ttag'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/Internationalization/i18n'
 
 type Props = {
   application: WebApplication
 }
 
 const Email: FunctionComponent<Props> = ({ application }: Props) => {
+  const { t } = useTranslation('settings')
   const [signInEmailsMutedValue, setSignInEmailsMutedValue] = useState(MuteSignInEmailsOption.NotMuted)
   const [marketingEmailsMutedValue, setMarketingEmailsMutedValue] = useState(MuteMarketingEmailsOption.NotMuted)
   const [isLoading, setIsLoading] = useState(true)
@@ -37,7 +38,7 @@ const Email: FunctionComponent<Props> = ({ application }: Props) => {
       await application.settings.updateSetting(settingName, payload, false)
       return true
     } catch {
-      application.alerts.alert(STRING_FAILED_TO_UPDATE_USER_SETTING()).catch(console.error)
+      application.alerts.alert(i18n.t('settings:accountSettingSaveFailed')).catch(console.error)
       return false
     }
   }
@@ -47,7 +48,7 @@ const Email: FunctionComponent<Props> = ({ application }: Props) => {
       await application.settings.updateSubscriptionSetting(settingName, payload, false)
       return true
     } catch {
-      application.alerts.alert(STRING_FAILED_TO_UPDATE_USER_SETTING()).catch(console.error)
+      application.alerts.alert(i18n.t('settings:accountSettingSaveFailed')).catch(console.error)
       return false
     }
   }
@@ -120,23 +121,19 @@ const Email: FunctionComponent<Props> = ({ application }: Props) => {
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>{c('Title').t`Email`}</Title>
+        <Title>{t('account:email')}</Title>
         <div>
           <div className="flex items-start justify-between gap-2 md:items-center">
             <div className="flex flex-col">
-              <Subtitle>{c('Subtitle').t`Mute sign-in notification emails`}</Subtitle>
-              {isMuteSignInEmailsFeatureAvailable && (
-                <Text>
-                  {c('Info')
-                    .t`Disables email notifications when a new sign-in occurs on your account. (Email notifications are available only to paid subscribers).`}
-                </Text>
-              )}
+              <Subtitle>{t('emailMuteSignIn')}</Subtitle>
+              {isMuteSignInEmailsFeatureAvailable && <Text>{t('emailMuteSignInHelp')}</Text>}
             </div>
             {isLoading ? (
-              <Spinner className="h-5 w-5 flex-shrink-0" />
+              <Spinner className="h-5 w-5 flex-shrink-0" label={t('common:loading')} />
             ) : (
               isMuteSignInEmailsFeatureAvailable && (
                 <Switch
+                  aria-label={t('emailMuteSignIn')}
                   onChange={toggleMuteSignInEmails}
                   checked={signInEmailsMutedValue === MuteSignInEmailsOption.Muted}
                 />
@@ -146,13 +143,14 @@ const Email: FunctionComponent<Props> = ({ application }: Props) => {
           <HorizontalSeparator classes="my-4" />
           <div className="flex items-start justify-between gap-2 md:items-center">
             <div className="flex flex-col">
-              <Subtitle>{c('Subtitle').t`Mute marketing notification emails`}</Subtitle>
-              <Text>{c('Info').t`Disables email notifications with special deals and promotions.`}</Text>
+              <Subtitle>{t('emailMuteMarketing')}</Subtitle>
+              <Text>{t('emailMuteMarketingHelp')}</Text>
             </div>
             {isLoading ? (
-              <Spinner className="h-5 w-5 flex-shrink-0" />
+              <Spinner className="h-5 w-5 flex-shrink-0" label={t('common:loading')} />
             ) : (
               <Switch
+                aria-label={t('emailMuteMarketing')}
                 onChange={toggleMuteMarketingEmails}
                 checked={marketingEmailsMutedValue === MuteMarketingEmailsOption.Muted}
               />

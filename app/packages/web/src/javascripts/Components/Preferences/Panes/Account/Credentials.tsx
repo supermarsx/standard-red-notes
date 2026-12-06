@@ -3,27 +3,27 @@ import Button from '@/Components/Button/Button'
 import { WebApplication } from '@/Application/WebApplication'
 import { observer } from 'mobx-react-lite'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
-import { dateToLocalizedString } from '@standardnotes/snjs'
 import { useCallback, useState, FunctionComponent } from 'react'
 import ChangeEmail from '@/Components/Preferences/Panes/Account/ChangeEmail/ChangeEmail'
 import PasswordWizard from '@/Components/PasswordWizard/PasswordWizard'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 import ModalOverlay from '@/Components/Modal/ModalOverlay'
-import { c, jt } from 'ttag'
+import { Trans, useTranslation } from 'react-i18next'
+import { formatDateForContextMenu } from '@/Utils/DateUtils'
 
 type Props = {
   application: WebApplication
 }
 
 const Credentials: FunctionComponent<Props> = ({ application }: Props) => {
+  const { t, i18n } = useTranslation('settings')
   const [isChangeEmailDialogOpen, setIsChangeEmailDialogOpen] = useState(false)
   const [shouldShowPasswordWizard, setShouldShowPasswordWizard] = useState(false)
 
   const user = application.sessions.getUser()
 
-  const passwordCreatedAtTimestamp = application.getUserPasswordCreationDate() as Date
-  const passwordCreatedOn = dateToLocalizedString(passwordCreatedAtTimestamp)
+  const passwordCreatedOn = formatDateForContextMenu(application.getUserPasswordCreationDate(), i18n.resolvedLanguage)
 
   const presentPasswordWizard = useCallback(() => {
     setShouldShowPasswordWizard(true)
@@ -35,27 +35,32 @@ const Credentials: FunctionComponent<Props> = ({ application }: Props) => {
 
   const closeChangeEmailDialog = () => setIsChangeEmailDialogOpen(false)
 
-  const emailSpan = <span className="wrap font-bold">{user?.email}</span>
-  const passwordDateSpan = <span className="font-bold">{passwordCreatedOn}</span>
-
   return (
     <>
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>{c('Title').t`Credentials`}</Title>
-          <Subtitle>{c('Subtitle').t`Email`}</Subtitle>
-          <Text>{jt`You're signed in as ${emailSpan}`}</Text>
+          <Title>{t('credentialsTitle')}</Title>
+          <Subtitle>{t('account:email')}</Subtitle>
+          {user?.email && (
+            <Text>
+              <Trans
+                t={t}
+                i18nKey="credentialsSignedInAs"
+                components={{ address: <bdi className="wrap font-bold">{user.email}</bdi> }}
+              />
+            </Text>
+          )}
           <Button
             className="mt-3 min-w-20"
-            label={c('Action').t`Change email`}
+            label={t('changeEmailTitle')}
             onClick={() => {
               setIsChangeEmailDialogOpen(true)
             }}
           />
           <HorizontalSeparator classes="my-4" />
-          <Subtitle>{c('Subtitle').t`Password`}</Subtitle>
-          <Text>{jt`Current password was set on ${passwordDateSpan}`}</Text>
-          <Button className="mt-3 min-w-20" label={c('Action').t`Change password`} onClick={presentPasswordWizard} />
+          <Subtitle>{t('account:password')}</Subtitle>
+          {passwordCreatedOn && <Text>{t('credentialsPasswordChangedAt', { date: passwordCreatedOn })}</Text>}
+          <Button className="mt-3 min-w-20" label={t('credentialsChangePassword')} onClick={presentPasswordWizard} />
           <ModalOverlay isOpen={isChangeEmailDialogOpen} close={closeChangeEmailDialog}>
             <ChangeEmail onCloseDialog={closeChangeEmailDialog} application={application} />
           </ModalOverlay>

@@ -59,6 +59,7 @@ export interface UserServiceInterface extends AbstractService<AccountEvent, Acco
     newEmail?: string
     newPassword?: string
     passcode?: string
+    showError?: boolean
   }): Promise<CredentialsChangeFunctionResponse>
   changeCredentialsUsingProvenRootKey(parameters: {
     currentRootKey: RootKeyInterface

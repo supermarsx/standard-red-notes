@@ -71,9 +71,6 @@ export const STRING_DELETE_ACCOUNT_CONFIRMATION = () =>
   c('Info')
     .t`Are you sure you want to permanently delete your account? You will be asked to confirm your account password in the next step. If you have an active paid subscription, cancel the subscription first. Otherwise, if you'd like to keep the subscription, you can re-register with the same email after deletion, and your subscription will be linked back up with your account.`
 
-export const STRING_FAILED_TO_UPDATE_USER_SETTING = () =>
-  c('Error').t`There was an error while trying to update your settings. Please try again.`
-
 export const Strings = {
   protectingNoteWithoutProtectionSources:
     'Access to this note will not be restricted until you set up a passcode or account.',

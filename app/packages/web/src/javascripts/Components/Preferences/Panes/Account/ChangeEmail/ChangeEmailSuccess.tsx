@@ -1,14 +1,12 @@
 import { FunctionComponent } from 'react'
-import { c } from 'ttag'
+import { useTranslation } from 'react-i18next'
 
 const ChangeEmailSuccess: FunctionComponent = () => {
+  const { t } = useTranslation('settings')
   return (
     <div>
-      <div className={'text-info mb-2 font-bold'}>{c('Info').t`Your email has been successfully changed.`}</div>
-      <p>
-        {c('Info')
-          .t`Please ensure you are running the latest version of Standard Red Notes on all platforms to ensure maximum compatibility.`}
-      </p>
+      <div className="text-info mb-2 font-bold">{t('changeEmailSuccess')}</div>
+      <p>{t('changeEmailUpdateApps')}</p>
     </div>
   )
 }
