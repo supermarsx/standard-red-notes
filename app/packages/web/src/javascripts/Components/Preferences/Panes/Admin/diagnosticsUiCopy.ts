@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useCallback } from 'react'
-import englishDiagnosticsUi from '@/Internationalization/Resources/en/adminDiagnosticsUi'
+import englishDiagnosticsUi, { englishDiagnosticText } from '@/Internationalization/Resources/en/adminDiagnosticsUi'
 import {
   NOTHING_TO_REPORT,
   NOT_AVAILABLE_HERE,
@@ -26,8 +26,7 @@ export function diagnosticFindingTitle(finding: DiagnosticFinding, copy: Diagnos
   return finding.ui ? copy(finding.ui.title) : finding.title
 }
 
-export const englishDiagnosticText: DiagnosticUiCopy = (key, values) =>
-  englishDiagnosticsUi[key].replace(/\{\{(\w+)\}\}/g, (original, name: string) => values?.[name] ?? original)
+export { englishDiagnosticText }
 
 export const useDiagnosticUiCopy = () => {
   const { t, i18n } = useTranslation(['settings', 'common'])

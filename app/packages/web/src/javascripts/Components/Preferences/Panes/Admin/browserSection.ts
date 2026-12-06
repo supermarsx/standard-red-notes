@@ -1690,7 +1690,8 @@ function buildSupportingBlock(observed: BrowserObservations, witness: WitnessOf,
             value: safeNotAvailableHere('this browser does not expose it'),
             verdict: 'not-applicable' as const,
             evidence: evidenceNotAvailableHere(
-              'This browser has no navigator.deviceMemory, so there is no figure to read. It is context only, and nothing depends on it.',
+              englishDiagnosticsUi.adminDiagBrowserEvidenceMemory,
+              'adminDiagBrowserEvidenceMemory',
             ),
           }
         : {
@@ -1826,7 +1827,8 @@ function buildPolicyBlock(
             value: safeNotAvailableHere('this browser cannot be asked'),
             verdict: 'not-applicable' as const,
             evidence: evidenceNotAvailableHere(
-              'This browser has no matchMedia to ask whether reduced motion is requested.',
+              englishDiagnosticsUi.adminDiagBrowserEvidenceReducedMotion,
+              'adminDiagBrowserEvidenceReducedMotion',
             ),
           }
         : {
@@ -1841,7 +1843,8 @@ function buildPolicyBlock(
             value: safeNotAvailableHere('no service worker is registered for this page'),
             verdict: 'not-applicable' as const,
             evidence: evidenceNotAvailableHere(
-              'This page has no service worker registration, so there is no app shell held by one and none waiting. A page served over plain HTTP from anywhere but this machine never registers one.',
+              englishDiagnosticsUi.adminDiagBrowserEvidenceShellWaiting,
+              'adminDiagBrowserEvidenceShellWaiting',
             ),
           }
         : {
@@ -1859,7 +1862,8 @@ function buildPolicyBlock(
             value: safeNotAvailableHere('this page has no Cache Storage'),
             verdict: 'not-applicable' as const,
             evidence: evidenceNotAvailableHere(
-              'This page cannot read Cache Storage — it is not a secure context, or the browser withholds it — so no app shell is cached here at all.',
+              englishDiagnosticsUi.adminDiagBrowserEvidenceShellCaches,
+              'adminDiagBrowserEvidenceShellCaches',
             ),
           }
         : {
@@ -1885,7 +1889,8 @@ function buildPolicyBlock(
             ),
             verdict: 'not-applicable' as const,
             evidence: evidenceNotAvailableHere(
-              'There is no shell cache to read here, or the code of this page was built without a revision, so whose build a cache belongs to cannot be asked.',
+              englishDiagnosticsUi.adminDiagBrowserEvidenceShellCacheBuild,
+              'adminDiagBrowserEvidenceShellCacheBuild',
             ),
           }
         : {
@@ -1951,7 +1956,8 @@ function buildIdentityBlock(observed: BrowserObservations): DiagnosticBlock {
               value: safeNotAvailableHere('this browser has no client hints'),
               verdict: 'not-applicable' as const,
               evidence: evidenceNotAvailableHere(
-                'This browser does not implement navigator.userAgentData, which is the only place the form factor is reported. It is not inferred from a screen size.',
+                englishDiagnosticsUi.adminDiagBrowserEvidenceFormFactor,
+                'adminDiagBrowserEvidenceFormFactor',
               ),
             }
           : { value: safeYesNo(observed.mobileFormFactor), ...absentOr(observed.mobileFormFactor, 'informational') }),

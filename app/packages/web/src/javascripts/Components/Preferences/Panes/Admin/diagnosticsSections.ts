@@ -1,6 +1,7 @@
 import type { SyncFallbackReason, SyncTransportState } from '@/Services/SyncTransport/syncTransportProtocol'
 import type { Remedy } from './diagnosticRemedies'
-import type { DiagnosticUiKey, DiagnosticUiMessage } from './diagnosticsUiCopy'
+import type { DiagnosticUiCopy, DiagnosticUiKey, DiagnosticUiMessage } from './diagnosticsUiCopy'
+import { englishDiagnosticText } from '@/Internationalization/Resources/en/adminDiagnosticsUi'
 import { admitToken, NOT_REPORTED, WITHHELD, type DeclaredPattern } from './reportAllowlist'
 import type { Tone } from './syncDiagnostics'
 
@@ -808,7 +809,7 @@ export type Witness = {
  */
 export type SettledAbsenceEvidence =
   | { readonly kind: 'not-applicable'; readonly because: string }
-  | { readonly kind: 'unavailable'; readonly because: string }
+  | { readonly kind: 'unavailable'; readonly because: string; readonly becauseUi?: DiagnosticUiKey }
 
 /** A check exists that establishes this row, and it has not been run. */
 export type UntestedEvidence = {
@@ -831,8 +832,8 @@ export function evidenceNothingToReport(because: string): Evidence {
 }
 
 /** Nothing here can produce this value at all. `because` names which surface is missing. */
-export function evidenceNotAvailableHere(because: string): Evidence {
-  return { kind: 'unavailable', because }
+export function evidenceNotAvailableHere(because: string, becauseUi?: DiagnosticUiKey): Evidence {
+  return { kind: 'unavailable', because, ...(becauseUi === undefined ? {} : { becauseUi }) }
 }
 
 /** A check establishes this and has not been run. `how` says which, and how to run it. */
@@ -906,12 +907,10 @@ const BROKEN_SURVIVES: Record<ProxyRelation, boolean> = {
  * asserts "its failure is conclusive" — cannot reach a `correlated` signal, which
  * is exactly what it used to do for any `informational` or `undetermined` claim.
  */
-const PROXY_CAVEAT: Record<ProxyRelation, (evidence: ProxyEvidence) => string> = {
-  necessary: (evidence) =>
-    `Indirect: this reads ${evidence.observed}, a condition ${evidence.cannotConfirm} requires. Its failure is conclusive; its success would not have been.`,
-  correlated: (evidence) =>
-    `Indirect: this reads ${evidence.observed}, which travels with ${evidence.cannotConfirm} without being required by it. Neither its success nor its failure establishes ${evidence.cannotConfirm}, so no verdict is claimed from it.`,
-}
+const PROXY_CAVEAT = {
+  necessary: 'adminDiagUiEvidenceNecessary',
+  correlated: 'adminDiagUiEvidenceCorrelated',
+} as const satisfies Record<ProxyRelation, DiagnosticUiKey>
 
 /**
  * Cap a claim at what its evidence establishes. The whole point of the pane.
@@ -961,41 +960,47 @@ function capVerdict(claimed: Verdict, evidence: Evidence): Verdict {
  * must never read as the row having proved something: the row's evidence is
  * unchanged, and what moved its verdict is named beside it.
  */
-const WITNESSED_CAVEAT: Record<WitnessState, (evidence: ProxyEvidence, witness: Witness | undefined) => string> = {
-  confirmed: (evidence, witness) =>
-    `Confirmed directly: ${witness?.what ?? ''}. On its own this row reads ${evidence.observed}, which is necessary and would not have been enough.`,
-  refuted: (evidence, witness) =>
-    `This reads ${evidence.observed}, and yet ${witness?.what ?? ''} did NOT hold. So the condition here is met and the fault lies past it — the row that reports that observation carries the verdict; this one claims none.`,
-  'not-run': (evidence, witness) =>
-    `This reads ${evidence.observed}, which is necessary for ${evidence.cannotConfirm} and does not establish it. Not tested yet: ${witness?.how ?? 'run the checks on this pane'}.`,
-  unavailable: (evidence, witness) =>
-    `This reads ${evidence.observed}. Whether ${evidence.cannotConfirm} cannot be confirmed from here: ${witness?.how ?? 'no direct observation is available'}. No verdict is claimed, and that is not a fault.`,
-  unknown: (evidence) =>
-    `This reads ${evidence.observed}, which does not establish ${evidence.cannotConfirm}. Reported as undetermined rather than claiming it.`,
-}
+const WITNESSED_CAVEAT = {
+  confirmed: 'adminDiagUiEvidenceConfirmed',
+  refuted: 'adminDiagUiEvidenceRefuted',
+  'not-run': 'adminDiagUiEvidenceWitnessUntested',
+  unavailable: 'adminDiagUiEvidenceWitnessUnavailable',
+  unknown: 'adminDiagUiEvidenceUnknown',
+} as const satisfies Record<WitnessState, DiagnosticUiKey>
 
-function caveatFor(claimed: Verdict, verdict: Verdict, evidence: Evidence): string | undefined {
+export function diagnosticEvidenceCaveat(
+  { claimed, verdict, evidence }: { claimed: Verdict; verdict: Verdict; evidence: Evidence },
+  copy: DiagnosticUiCopy = englishDiagnosticText,
+): string | undefined {
   if (evidence.kind === 'direct') {
     return undefined
   }
   if (evidence.kind === 'absent') {
-    return claimed === 'undetermined'
-      ? undefined
-      : 'Nothing was reported for this, so no verdict is claimed. An unreported field is not a negative answer.'
+    return claimed === 'undetermined' ? undefined : copy('adminDiagUiEvidenceAbsent')
   }
   if (evidence.kind === 'not-applicable' || evidence.kind === 'unavailable') {
-    return evidence.because
+    return evidence.kind === 'unavailable' && evidence.becauseUi ? copy(evidence.becauseUi) : evidence.because
   }
   if (evidence.kind === 'untested') {
-    return `Not tested yet: ${evidence.how}.`
+    return copy('adminDiagUiEvidenceUntested', { how: evidence.how })
   }
+  const values = { observed: evidence.observed, claim: evidence.cannotConfirm }
   if (claimed === 'healthy') {
-    return WITNESSED_CAVEAT[evidence.confirmedBy?.state ?? 'unknown'](evidence, evidence.confirmedBy)
+    const witness = evidence.confirmedBy
+    const state = witness?.state ?? 'unknown'
+    const key = WITNESSED_CAVEAT[state]
+    if (state === 'not-run' || state === 'unavailable') {
+      const how =
+        witness?.how ??
+        copy(state === 'not-run' ? 'adminDiagUiEvidenceRunChecks' : 'adminDiagUiEvidenceNoDirectReading')
+      return copy(key, { ...values, how })
+    }
+    return copy(key, { ...values, what: witness?.what ?? '' })
   }
   if (verdict !== claimed) {
-    return `This reads ${evidence.observed}, which does not establish ${evidence.cannotConfirm}. Reported as undetermined rather than claiming it.`
+    return copy('adminDiagUiEvidenceUnknown', values)
   }
-  return PROXY_CAVEAT[evidence.relation](evidence)
+  return copy(PROXY_CAVEAT[evidence.relation], values)
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1046,7 +1051,7 @@ export type DiagnosticRowInput = {
 
 export function diagnosticRow(input: DiagnosticRowInput): DiagnosticRow {
   const verdict = capVerdict(input.verdict, input.evidence)
-  const caveat = caveatFor(input.verdict, verdict, input.evidence)
+  const caveat = diagnosticEvidenceCaveat({ claimed: input.verdict, verdict, evidence: input.evidence })
 
   return {
     label: input.label,
@@ -1101,7 +1106,7 @@ export type DiagnosticFindingInput = {
 
 export function diagnosticFinding(input: DiagnosticFindingInput): DiagnosticFinding {
   const verdict = capVerdict(input.verdict, input.evidence)
-  const caveat = caveatFor(input.verdict, verdict, input.evidence)
+  const caveat = diagnosticEvidenceCaveat({ claimed: input.verdict, verdict, evidence: input.evidence })
 
   return {
     code: input.code,

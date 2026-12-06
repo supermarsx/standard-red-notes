@@ -60,6 +60,36 @@ const adminDiagnosticsUi = {
   adminDiagUiGenericAdvice: 'Generic advice',
   adminDiagUiFullSteps: 'Why, and the full steps',
   adminDiagUiStatusLegend: 'What the statuses mean',
+  adminDiagUiEvidenceAbsent:
+    'Nothing was reported for this, so no verdict is claimed. An unreported field is not a negative answer.',
+  adminDiagUiEvidenceUntested: 'Not tested yet: {{how}}.',
+  adminDiagUiEvidenceUnknown:
+    'This reads {{observed}}, which does not establish {{claim}}. Reported as undetermined rather than claiming it.',
+  adminDiagUiEvidenceNecessary:
+    'Indirect: this reads {{observed}}, a condition {{claim}} requires. Its failure is conclusive; its success would not have been.',
+  adminDiagUiEvidenceCorrelated:
+    'Indirect: this reads {{observed}}, which travels with {{claim}} without being required by it. Neither its success nor its failure establishes {{claim}}, so no verdict is claimed from it.',
+  adminDiagUiEvidenceConfirmed:
+    'Confirmed directly: {{what}}. On its own this row reads {{observed}}, which is necessary and would not have been enough.',
+  adminDiagUiEvidenceRefuted:
+    'This reads {{observed}}, and yet {{what}} did NOT hold. So the condition here is met and the fault lies past it — the row that reports that observation carries the verdict; this one claims none.',
+  adminDiagUiEvidenceWitnessUntested:
+    'This reads {{observed}}, which is necessary for {{claim}} and does not establish it. Not tested yet: {{how}}.',
+  adminDiagUiEvidenceWitnessUnavailable:
+    'This reads {{observed}}. Whether {{claim}} cannot be confirmed from here: {{how}}. No verdict is claimed, and that is not a fault.',
+  adminDiagUiEvidenceRunChecks: 'run the checks on this pane',
+  adminDiagUiEvidenceNoDirectReading: 'no direct observation is available',
+  adminDiagBrowserEvidenceMemory:
+    'This browser has no navigator.deviceMemory, so there is no figure to read. It is context only, and nothing depends on it.',
+  adminDiagBrowserEvidenceReducedMotion: 'This browser has no matchMedia to ask whether reduced motion is requested.',
+  adminDiagBrowserEvidenceShellWaiting:
+    'This page has no service worker registration, so there is no app shell held by one and none waiting. A page served over plain HTTP from anywhere but this machine never registers one.',
+  adminDiagBrowserEvidenceShellCaches:
+    'This page cannot read Cache Storage — it is not a secure context, or the browser withholds it — so no app shell is cached here at all.',
+  adminDiagBrowserEvidenceShellCacheBuild:
+    'There is no shell cache to read here, or the code of this page was built without a revision, so whose build a cache belongs to cannot be asked.',
+  adminDiagBrowserEvidenceFormFactor:
+    'This browser does not implement navigator.userAgentData, which is the only place the form factor is reported. It is not inferred from a screen size.',
   adminDiagBrowserAssistantSaveFailures: 'Assistant chat save failures in this tab',
   adminDiagBrowserAssistantSaveRecoveries: 'Assistant chat save recoveries in this tab',
   adminDiagBrowserAssistantSaveUnresolved: 'Assistant chat save failure remains unresolved',
@@ -573,5 +603,8 @@ const adminDiagnosticsUi = {
     'No realtime transport is installed in this client at all, so there is nothing to fall back FROM — every request is an HTTP request.',
   adminDiagUiTransportUnknownHelp: 'Unrecognised transport state.',
 } as const
+
+export const englishDiagnosticText = (key: keyof typeof adminDiagnosticsUi, values?: Record<string, string>): string =>
+  adminDiagnosticsUi[key].replace(/\{\{(\w+)\}\}/g, (original, name: string) => values?.[name] ?? original)
 
 export default adminDiagnosticsUi

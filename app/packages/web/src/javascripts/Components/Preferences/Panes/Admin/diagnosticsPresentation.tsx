@@ -4,7 +4,12 @@ import Icon from '@/Components/Icon/Icon'
 import type { IconNameToSvgMapping } from '@/Components/Icon/IconNameToSvgMapping'
 import { type Remedy, type RemedyEffort } from './diagnosticRemedies'
 import { useDiagnosticCheckCopy } from './diagnosticCheckCopy'
-import { VERDICT_CHIP_LABEL, type DiagnosticFinding, type Verdict } from './diagnosticsSections'
+import {
+  diagnosticEvidenceCaveat,
+  VERDICT_CHIP_LABEL,
+  type DiagnosticFinding,
+  type Verdict,
+} from './diagnosticsSections'
 import type { Tone } from './syncDiagnostics'
 import {
   diagnosticFindingTitle,
@@ -246,7 +251,9 @@ export const FindingCard: FunctionComponent<{ finding: DiagnosticFinding; source
       <details className="mt-2" data-diagnostics-finding-reasoning="true">
         <summary className="text-passive-0 cursor-pointer text-xs">{copy('adminDiagUiFullSteps')}</summary>
         <div className="text-passive-0 mt-1 text-sm">{finding.ui ? copy(finding.ui.detail) : finding.detail}</div>
-        {finding.caveat !== undefined && <div className="text-passive-0 mt-1 text-sm italic">{finding.caveat}</div>}
+        {finding.caveat !== undefined && (
+          <div className="text-passive-0 mt-1 text-sm italic">{diagnosticEvidenceCaveat(finding, copy)}</div>
+        )}
         {finding.remedy !== undefined && <RemedyReasoning remedy={finding.remedy} copy={copy} />}
       </details>
     </div>

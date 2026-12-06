@@ -61,6 +61,37 @@ const adminDiagnosticsUi = {
   adminDiagUiGenericAdvice: 'Recomendação genérica',
   adminDiagUiFullSteps: 'Motivo e passos completos',
   adminDiagUiStatusLegend: 'O que significam os estados',
+  adminDiagUiEvidenceAbsent:
+    'Não foram comunicados dados para esta leitura. O estado fica indeterminado até haver informação suficiente.',
+  adminDiagUiEvidenceUntested: 'Ainda por testar: {{how}}.',
+  adminDiagUiEvidenceUnknown:
+    'Esta leitura indica {{observed}}. A informação disponível deixa por determinar {{claim}}.',
+  adminDiagUiEvidenceNecessary:
+    'Indiretamente, esta leitura indica {{observed}}, uma condição necessária para {{claim}}. A falha da condição é conclusiva. O seu cumprimento exige confirmação adicional.',
+  adminDiagUiEvidenceCorrelated:
+    'Indiretamente, esta leitura indica {{observed}}, um sinal associado a {{claim}}. A condição é facultativa e a leitura não permite tirar uma conclusão sobre {{claim}}.',
+  adminDiagUiEvidenceConfirmed:
+    'Confirmação direta: {{what}}. Esta linha indica {{observed}}, uma condição necessária que, por si só, exige confirmação adicional.',
+  adminDiagUiEvidenceRefuted:
+    'Esta leitura indica {{observed}}, mas a observação direta refutou a afirmação «{{what}}». A condição indicada nesta linha está satisfeita e a conclusão consta da linha da observação direta.',
+  adminDiagUiEvidenceWitnessUntested:
+    'Esta leitura indica {{observed}}, uma condição necessária para {{claim}} que exige confirmação adicional. Ainda por testar: {{how}}.',
+  adminDiagUiEvidenceWitnessUnavailable:
+    'Esta leitura indica {{observed}}. A confirmação de {{claim}} é impossível a partir daqui: {{how}}. O resultado fica em aberto. Esta limitação é normal.',
+  adminDiagUiEvidenceRunChecks: 'execute os testes neste painel',
+  adminDiagUiEvidenceNoDirectReading: 'não há observação direta disponível',
+  adminDiagBrowserEvidenceMemory:
+    'Este navegador não disponibiliza navigator.deviceMemory. Este valor é apenas informativo e nenhuma função depende dele.',
+  adminDiagBrowserEvidenceReducedMotion:
+    'Este navegador não disponibiliza matchMedia para consultar a preferência por movimento reduzido.',
+  adminDiagBrowserEvidenceShellWaiting:
+    'Esta página não tem um service worker registado, pelo que nenhum guarda a interface da aplicação nem está em espera. O HTTP simples só permite registar um service worker na máquina local.',
+  adminDiagBrowserEvidenceShellCaches:
+    'Esta página não consegue ler o Cache Storage. Pode estar fora de um contexto seguro ou o navegador pode bloquear o acesso. A interface da aplicação fica sem cache nesta página.',
+  adminDiagBrowserEvidenceShellCacheBuild:
+    'A revisão da interface em cache não pode ser verificada. A cache está indisponível ou esta página foi compilada sem uma revisão.',
+  adminDiagBrowserEvidenceFormFactor:
+    'Este navegador não implementa navigator.userAgentData, a única origem que indica o tipo de dispositivo. O tamanho do ecrã não é usado para o inferir.',
   adminDiagBrowserAssistantSaveFailures: 'Falhas ao guardar conversas do Assistente neste separador',
   adminDiagBrowserAssistantSaveRecoveries: 'Gravações de conversas recuperadas neste separador',
   adminDiagBrowserAssistantSaveUnresolved: 'Falha de gravação do Assistente por resolver',

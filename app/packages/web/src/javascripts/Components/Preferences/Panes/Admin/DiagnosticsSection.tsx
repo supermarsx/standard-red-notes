@@ -19,6 +19,7 @@ import {
 import {
   blockWorstVerdict,
   BLOCKS_OK,
+  diagnosticEvidenceCaveat,
   isBlockEmpty,
   readingCensus,
   readingOf,
@@ -239,7 +240,9 @@ const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => 
                 </td>
                 <td role="cell" className="text-passive-0 col-span-3 break-words whitespace-normal">
                   <ReadingTag reading={readingOf(row.value)} copy={copy} />
-                  {row.caveat !== undefined && <div className="text-text mb-1">{row.caveat}</div>}
+                  {row.caveat !== undefined && (
+                    <div className="text-text mb-1">{diagnosticEvidenceCaveat(row, copy)}</div>
+                  )}
                   {row.check === undefined
                     ? row.ui?.note
                       ? copy(row.ui.note)

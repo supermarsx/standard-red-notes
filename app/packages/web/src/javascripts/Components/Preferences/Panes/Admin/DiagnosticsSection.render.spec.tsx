@@ -828,6 +828,29 @@ describe('DiagnosticsSection — the silences', () => {
       await act(() => changeLanguage('en-US'))
     }
   })
+
+  it('updates the evidence caveats on both rows and findings when the language changes', async () => {
+    const section = buildBrowserSection({ observations: { workerPresent: false } })
+    try {
+      await render(section)
+      const finding = container.querySelector('[data-diagnostics-finding="TRANSPORT_UNSUPPORTED_BROWSER"]')
+      expect(finding?.querySelector('details')?.textContent).toContain('Its failure is conclusive')
+      expect(container.textContent).toContain('This browser has no navigator.deviceMemory')
+
+      await act(() => changeLanguage('pt-PT'))
+      expect(finding?.querySelector('details')?.textContent).toContain('A falha da condição é conclusiva.')
+      expect(container.textContent).toContain('Este navegador não disponibiliza navigator.deviceMemory.')
+
+      await act(() => changeLanguage('ru'))
+      expect(finding?.querySelector('details')?.textContent).toContain(
+        'Если условие не выполняется, результат однозначен.',
+      )
+      expect(container.textContent).toContain('Браузер не предоставляет navigator.deviceMemory.')
+      expect(finding?.getAttribute('data-diagnostics-finding-status')).toBe('broken')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
 })
 
 /**
