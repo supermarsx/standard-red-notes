@@ -22,6 +22,15 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Detetado em: {{sources}}',
   adminDiagUiContext: 'Contexto: {{count}} observações que não são falhas',
   adminDiagUiDiagnosis: 'Diagnóstico da ligação em tempo real',
+  adminDiagConnectionTokenRemedySummary:
+    'Defina WEB_SOCKET_CONNECTION_TOKEN_SECRET com um valor aleatório forte. Basta reiniciar, sem reconstruir.',
+  adminDiagConnectionTokenRemedySetSecret:
+    'Defina WEB_SOCKET_CONNECTION_TOKEN_SECRET com um valor aleatório forte. O gateway recusa-se a assinar bilhetes do socket com uma chave vazia.',
+  adminDiagConnectionTokenRemedyMatchReplicas:
+    'Use o mesmo valor em todas as réplicas do gateway que partilham o estado dos bilhetes. Caso contrário, um bilhete emitido por uma réplica não será validado por outra.',
+  adminDiagConnectionTokenRemedyPresentAfterBoot:
+    'A variável está agora definida, mas não estava presente quando o contentor foi configurado. O valor chegou após o arranque e será aplicado ao reiniciar.',
+  adminDiagConnectionTokenRemedyMissing: 'A variável não está definida.',
   adminDiagTicketRemedyOrigins:
     'Nenhuma origem é permitida. A negociação é recusada antes de começar. Basta reiniciar o contentor.',
   adminDiagTicketRemedyOriginsStep1:

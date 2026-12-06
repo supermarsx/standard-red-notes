@@ -22,6 +22,15 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Seen in: {{sources}}',
   adminDiagUiContext: 'Context: {{count}} finding(s) that are not faults',
   adminDiagUiDiagnosis: 'Realtime lane diagnosis',
+  adminDiagConnectionTokenRemedySummary:
+    'Set WEB_SOCKET_CONNECTION_TOKEN_SECRET to a strong random value. Restart only — no rebuild.',
+  adminDiagConnectionTokenRemedySetSecret:
+    'Set WEB_SOCKET_CONNECTION_TOKEN_SECRET to a strong random value. The gateway refuses to sign socket tickets with an empty key.',
+  adminDiagConnectionTokenRemedyMatchReplicas:
+    'Use the SAME value on every gateway replica that shares ticket state, or a ticket minted by one will not verify on another.',
+  adminDiagConnectionTokenRemedyPresentAfterBoot:
+    'The variable is set now but was not present when the container was configured — the value arrived after boot, so a restart is what applies it.',
+  adminDiagConnectionTokenRemedyMissing: 'The variable is not set.',
   adminDiagTicketRemedyOrigins:
     'No request origin is permitted, so the handshake is refused before it starts. Restart only — no rebuild.',
   adminDiagTicketRemedyOriginsStep1:

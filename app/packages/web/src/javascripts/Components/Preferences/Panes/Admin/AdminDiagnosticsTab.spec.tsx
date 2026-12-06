@@ -673,6 +673,7 @@ describe('AdminDiagnosticsTab — the shell', () => {
               gatewayAttached: false,
               unmetPreconditions: [
                 { code: 'SYNCING_SERVER_GRPC_UNBOUND' },
+                { code: 'WEB_SOCKET_CONNECTION_TOKEN_SECRET_MISSING' },
                 { code: unknownCode },
                 { code: 'TEST_UNKNOWN_REQUIREMENT' },
               ],
@@ -724,6 +725,13 @@ describe('AdminDiagnosticsTab — the shell', () => {
       const switchFinding = refusals?.querySelector('[data-diagnostics-finding="disabled-by-configuration"]')
       expect(switchFinding?.querySelector('ul')?.textContent).toContain('WEBSOCKET_SYNC_ENABLED tem agora o valor')
       expect(switchFinding?.textContent).not.toContain('{{setting}}')
+      const tokenFinding = activePanel().querySelector(
+        '[data-diagnostics-finding="WEB_SOCKET_CONNECTION_TOKEN_SECRET_MISSING"]',
+      )
+      expect(tokenFinding?.querySelector('ol')?.textContent).toContain(
+        'Use o mesmo valor em todas as réplicas do gateway que partilham o estado dos bilhetes.',
+      )
+      expect(tokenFinding?.querySelector('ul')?.textContent).toContain('O valor chegou após o arranque')
       const fileFinding = activePanel().querySelector('[data-diagnostics-finding="FILES_V1_WITHHELD"]')
       const files = activePanel().querySelector('[data-diagnostics-block="FILES_V1 sub-gate"]')
       expect(files?.querySelector('summary')?.textContent).toContain('Requisitos de FILES_V1')

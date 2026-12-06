@@ -583,19 +583,21 @@ function redisRemedy(topology: DeploymentTopology): Remedy {
 function connectionTokenRemedy(topology: DeploymentTopology): Remedy {
   return {
     code: 'WEB_SOCKET_CONNECTION_TOKEN_SECRET_MISSING',
-    summary: 'Set WEB_SOCKET_CONNECTION_TOKEN_SECRET to a strong random value. Restart only — no rebuild.',
-    steps: [
-      'Set WEB_SOCKET_CONNECTION_TOKEN_SECRET to a strong random value. The gateway refuses to sign socket tickets with an empty key.',
-      'Use the SAME value on every gateway replica that shares ticket state, or a ticket minted by one will not verify on another.',
-      'Restart the container, then re-run the checks on this page.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagConnectionTokenRemedySummary',
+      [
+        'adminDiagConnectionTokenRemedySetSecret',
+        'adminDiagConnectionTokenRemedyMatchReplicas',
+        'adminDiagTicketRemedyOriginsStep3',
+      ],
+      [
+        present(topology, 'WEB_SOCKET_CONNECTION_TOKEN_SECRET')
+          ? 'adminDiagConnectionTokenRemedyPresentAfterBoot'
+          : 'adminDiagConnectionTokenRemedyMissing',
+      ],
+    ),
     effort: 'restart',
     basis: 'verified',
-    because: [
-      present(topology, 'WEB_SOCKET_CONNECTION_TOKEN_SECRET')
-        ? 'The variable is set now but was not present when the container was configured — the value arrived after boot, so a restart is what applies it.'
-        : 'The variable is not set.',
-    ],
   }
 }
 
