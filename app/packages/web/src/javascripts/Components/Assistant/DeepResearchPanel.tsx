@@ -1,4 +1,5 @@
 import { getAssistantCopy, useAssistantCopy, type AssistantCopy } from './useAssistantCopy'
+import { AssistantResearchError } from '@/Assistant/AssistantResearchError'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { classNames } from '@standardnotes/utils'
@@ -61,7 +62,7 @@ function DeepResearchPanelImpl({ application, onClose, onTopicChange }: Props) {
   const [includeWeb, setIncludeWeb] = useState(true)
   const [progress, setProgress] = useState<DeepResearchProgress | null>(null)
   const [report, setReport] = useState<DeepResearchReport | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<Error | string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const runPrincipalRef = useRef<AssistantSessionPrincipal | null>(null)
   const mountedRef = useRef(true)
@@ -142,7 +143,7 @@ function DeepResearchPanelImpl({ application, onClose, onTopicChange }: Props) {
       }
     } catch (caught) {
       if (mountedRef.current && !controller.signal.aborted) {
-        setError(caught instanceof Error ? caught.message : String(caught))
+        setError(caught instanceof Error ? caught : String(caught))
       }
     } finally {
       if (mountedRef.current) {
@@ -239,7 +240,9 @@ function DeepResearchPanelImpl({ application, onClose, onTopicChange }: Props) {
         </div>
 
         {error && (
-          <div className="border-danger bg-default text-danger mt-3 rounded border px-3 py-2 text-sm">{error}</div>
+          <div className="border-danger bg-default text-danger mt-3 rounded border px-3 py-2 text-sm">
+            {error instanceof AssistantResearchError ? copy(error.key) : error instanceof Error ? error.message : error}
+          </div>
         )}
 
         {report && (

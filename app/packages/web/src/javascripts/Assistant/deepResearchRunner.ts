@@ -20,6 +20,7 @@ import { assistantSessionPrincipalMatches, captureAssistantSessionPrincipal } fr
 import { gatherResearchWebEvidence, ResearchWebOptions, researchWebSourcesMarkdown } from './researchWebEvidence'
 import { runDeepWebResearch } from './deepResearchWeb'
 import { loadDeepResearchSettings, DeepResearchSettings } from './deepResearchSettings'
+import { AssistantResearchError } from './AssistantResearchError'
 
 export interface DeepResearchAvailability {
   /** Whether a deep-research run can start right now. */
@@ -94,12 +95,12 @@ export async function runDeepResearchForApplication(
   let corpus: ResearchNote[] = []
   const assertCurrentReadAccess = () => {
     if (!principalIsCurrent()) {
-      throw new Error('Deep research stopped because the active account changed.')
+      throw new AssistantResearchError('assistantResearchErrorAccount')
     }
     if (corpus.length) {
       const live = new Map(application.items.getItems<SNNote>(ContentType.TYPES.Note).map((note) => [note.uuid, note]))
       if (corpus.some((snapshot) => !live.has(snapshot.uuid) || !readableNote(application, live.get(snapshot.uuid)!))) {
-        throw new Error('Deep research stopped because access to its source notes changed.')
+        throw new AssistantResearchError('assistantResearchErrorSourceAccess')
       }
     }
   }

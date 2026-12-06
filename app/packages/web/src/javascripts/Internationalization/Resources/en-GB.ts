@@ -78,6 +78,8 @@ const enGB: typeof en = {
     assistantMoveToTrash: 'Move to bin:',
     assistantEmptyTrash: 'Bin is empty.',
     assistantSummarizingEvidence: 'Summarising evidence',
+    assistantResearchErrorCancelledOrAccount:
+      'Research stopped because it was cancelled or the active account changed.',
     assistantTrashCount: 'Bin ({{count}})',
     assistantHistoryStorageSummary: 'Storage · {{active}} chats · {{trashed}} binned · {{used}}% of chat budget',
     assistantHistoryStorageLimits:

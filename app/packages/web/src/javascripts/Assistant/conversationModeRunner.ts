@@ -1,4 +1,6 @@
 import { AssistantActionNotAllowedError, isAssistantActionNotAllowedError } from './AssistantActionNotAllowedError'
+import { AssistantResearchError } from './AssistantResearchError'
+import { getAssistantCopy } from './assistantCopy'
 import type { AssistantImageAttachment } from './attachments'
 import type { WebApplication } from '@/Application/WebApplication'
 import { run, AgentOptions, AgentResult } from './agent'
@@ -29,17 +31,17 @@ export interface ConversationModeExtras {
 type AbortAwareSession = ToolSession & { setAbortSignal?: (signal: AbortSignal) => void }
 class ModeOutputLimit extends Error {
   constructor(readonly partial: string) {
-    super('The model reached its output limit. This report is incomplete.')
+    super(getAssistantCopy('assistantResearchErrorOutputLimit'))
   }
 }
 class ModeBoundary extends Error {
   constructor(readonly stopReason: 'aborted' | 'time_limit' | 'max_steps') {
     super(
       stopReason === 'time_limit'
-        ? 'Research stopped after reaching the run-time limit.'
+        ? getAssistantCopy('assistantResearchErrorTimeLimit')
         : stopReason === 'max_steps'
-          ? 'Research stopped after reaching the model-call limit.'
-          : 'Research was stopped.',
+          ? getAssistantCopy('assistantResearchErrorCallLimit')
+          : getAssistantCopy('assistantResearchErrorStopped'),
     )
   }
 }
@@ -175,7 +177,7 @@ export async function runConversationMode(
         if (event.kind === 'text-delta') {
           text += event.delta
           if (text.length > 240_000) {
-            throw new Error('Research response exceeded its text limit.')
+            throw new AssistantResearchError('assistantResearchErrorTextLimit')
           }
           if (finalPhase) {
             partialFinal = text
@@ -183,22 +185,22 @@ export async function runConversationMode(
         } else if (event.kind === 'error') {
           throw new Error(event.message)
         } else if (event.kind === 'tool-call') {
-          throw new Error('Research returned a tool call instead of a report. No tool was executed.')
+          throw new AssistantResearchError('assistantResearchErrorUnexpectedTool')
         } else if (event.kind === 'finish') {
           if (event.stopReason === 'error' || event.stopReason === 'tool_use') {
-            throw new Error('Research did not complete a text response. No tool was executed.')
+            throw new AssistantResearchError('assistantResearchErrorIncompleteResponse')
           }
           outputLimited = event.stopReason === 'max_tokens'
           finished = true
         }
       }
       if (!finished) {
-        throw new Error('Research response ended before reporting completion.')
+        throw new AssistantResearchError('assistantResearchErrorEndedEarly')
       }
       check()
       if (outputLimited) {
         if (!finalPhase) {
-          throw new Error('An intermediate research step reached its output limit. No final report was produced.')
+          throw new AssistantResearchError('assistantResearchErrorIntermediateLimit')
         }
         throw new ModeOutputLimit(text)
       }
@@ -232,17 +234,19 @@ export async function runConversationMode(
         requestConfirmation: async (action, value) => {
           check()
           if (!hasWebTool(action)) {
-            throw new AssistantActionNotAllowedError('Internet access became unavailable. Research stopped.')
+            throw new AssistantActionNotAllowedError(getAssistantCopy('assistantResearchErrorWebUnavailable'))
           }
           const approved = await guarded(() => extras.requestWebConfirmation!(action, value))
           check()
           if (!approved) {
             throw new AssistantActionNotAllowedError(
-              `The web ${action === 'search' ? 'search' : 'page read'} was not allowed. Research stopped.`,
+              getAssistantCopy(
+                action === 'search' ? 'assistantResearchErrorSearchDenied' : 'assistantResearchErrorFetchDenied',
+              ),
             )
           }
           if (!hasWebTool(action)) {
-            throw new AssistantActionNotAllowedError('Internet access became unavailable. Research stopped.')
+            throw new AssistantActionNotAllowedError(getAssistantCopy('assistantResearchErrorWebUnavailable'))
           }
           return true
         },
@@ -342,7 +346,7 @@ export async function runConversationMode(
         : error
     if (failure instanceof ModeBoundary) {
       const finalText = partialFinal
-        ? `${partialFinal}\n\n> ${failure.message} This report is incomplete.`
+        ? `${partialFinal}\n\n> ${failure.message} ${getAssistantCopy('assistantResearchErrorPartial')}`
         : deepWeb?.summary
           ? `## Partial research\n\n${deepWeb.summary}\n\n> ${failure.message} Final synthesis was not completed.\n\n${researchWebSourcesMarkdown(deepWeb.evidence)}`
           : failure.message
@@ -363,7 +367,7 @@ export async function runConversationMode(
       options.onTextDelta?.(partialFinal)
     }
     return {
-      finalText: failure instanceof Error ? failure.message : 'Research failed.',
+      finalText: failure instanceof Error ? failure.message : getAssistantCopy('assistantResearchErrorFailed'),
       steps: calls,
       stopReason: 'error',
     }

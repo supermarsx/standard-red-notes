@@ -5,6 +5,8 @@ import { confirmAssistantWebRequest } from '@/Components/Assistant/confirmAssist
 import type { WebApplication } from '@/Application/WebApplication'
 import { webFetch, webSearch } from './webTools'
 import { AssistantActionNotAllowedError } from './AssistantActionNotAllowedError'
+import { AssistantResearchError } from './AssistantResearchError'
+import { getAssistantCopy } from './assistantCopy'
 
 export interface ResearchWebSource {
   title: string
@@ -44,7 +46,7 @@ export async function gatherResearchWebEvidence(
   const current = () => !options.signal?.aborted && options.isCurrent()
   const check = () => {
     if (!current()) {
-      throw new Error('Research stopped because it was cancelled or the active account changed.')
+      throw new AssistantResearchError('assistantResearchErrorCancelledOrAccount')
     }
   }
   const policy = options.webAccessPolicy ?? new AssistantWebAccessPolicy()
@@ -53,14 +55,16 @@ export async function gatherResearchWebEvidence(
   const approve = async (action: 'search' | 'fetch', value: string) => {
     check()
     if (!assistantInternetAccessEnabled(application) || options.isWebToolDenied?.(action)) {
-      throw new AssistantActionNotAllowedError('This web action is disabled or denied.')
+      throw new AssistantActionNotAllowedError(getAssistantCopy('assistantResearchErrorWebUnavailable'))
     }
     const needsApproval = policy.requiresApproval(getAssistantWebAccessMode(application), action, value)
     const result = !needsApproval || (await confirm(action, value))
     check()
     if (!result || !assistantInternetAccessEnabled(application) || options.isWebToolDenied?.(action)) {
       throw new AssistantActionNotAllowedError(
-        `The web ${action === 'search' ? 'search' : 'page read'} was not allowed. Research stopped.`,
+        getAssistantCopy(
+          action === 'search' ? 'assistantResearchErrorSearchDenied' : 'assistantResearchErrorFetchDenied',
+        ),
       )
     }
     return result
@@ -83,7 +87,11 @@ export async function gatherResearchWebEvidence(
       )
       return result
     } catch (error) {
-      options.onToolResult?.(id, 'Web request did not complete.', current() ? 'failed' : 'interrupted')
+      options.onToolResult?.(
+        id,
+        getAssistantCopy('assistantResearchErrorWebRequest'),
+        current() ? 'failed' : 'interrupted',
+      )
       throw error
     }
   }

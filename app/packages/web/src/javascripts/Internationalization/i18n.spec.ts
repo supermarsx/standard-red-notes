@@ -40,6 +40,13 @@ describe('i18n foundation', () => {
     expect(resolveInterfaceLanguage('en-GB', ['en-US'])).toBe('en-GB')
   })
 
+  it('uses the regional spelling for research cancellation', async () => {
+    const instance = await createInstance()
+    const key = 'editor:assistantResearchErrorCancelledOrAccount'
+    expect(instance.t(key, { lng: 'en-US' })).toContain('canceled')
+    expect(instance.t(key, { lng: 'en-GB' })).toContain('cancelled')
+  })
+
   // The four original namespaces are fully translated in every locale and must
   // stay that way: exact key parity with English, no missing/extra keys.
   const CORE_NAMESPACES = ['common', 'navigation', 'account', 'preferences'] as const

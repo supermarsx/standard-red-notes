@@ -233,6 +233,31 @@ export default {
   assistantResearchBudgetDefaults:
     'Valores predefinidos de 600 fontes e 90 minutos. A investigação pode terminar mais cedo quando houver evidência suficiente. Mantenha o separador aberto. O botão Parar termina a investigação. Estes limites aplicam-se a novas investigações neste navegador. Os limites de utilização do fornecedor continuam a aplicar-se.',
   assistantDeepResearchUnavailable: 'A investigação aprofundada está indisponível.',
+  assistantResearchErrorAccount: 'A pesquisa foi interrompida porque a conta ativa mudou.',
+  assistantResearchErrorCleanup:
+    'Após a mudança da conta ativa, não foi possível eliminar em segurança a nota criada pela pesquisa.',
+  assistantResearchErrorSourceAccess: 'A pesquisa foi interrompida porque o acesso às notas de origem mudou.',
+  assistantResearchErrorCancelledOrAccount:
+    'A pesquisa foi interrompida por ter sido cancelada ou por ter mudado a conta ativa.',
+  assistantResearchErrorWebUnavailable:
+    'A pesquisa foi interrompida porque o acesso à Internet está indisponível ou bloqueado.',
+  assistantResearchErrorSearchDenied: 'A pesquisa na Web não foi autorizada. A pesquisa foi interrompida.',
+  assistantResearchErrorFetchDenied: 'A leitura da página Web não foi autorizada. A pesquisa foi interrompida.',
+  assistantResearchErrorWebRequest: 'O pedido à Web não foi concluído.',
+  assistantResearchErrorOutputLimit: 'O modelo atingiu o limite de saída. O relatório está incompleto.',
+  assistantResearchErrorTimeLimit: 'A pesquisa atingiu o limite de tempo e foi interrompida.',
+  assistantResearchErrorCallLimit: 'A pesquisa atingiu o limite de chamadas ao modelo e foi interrompida.',
+  assistantResearchErrorStopped: 'A pesquisa foi interrompida.',
+  assistantResearchErrorTextLimit: 'A resposta ultrapassou o limite de texto.',
+  assistantResearchErrorUnexpectedTool:
+    'A pesquisa devolveu uma chamada de ferramenta em vez de um relatório. Nenhuma ferramenta foi executada.',
+  assistantResearchErrorIncompleteResponse:
+    'A pesquisa não concluiu uma resposta de texto. Nenhuma ferramenta foi executada.',
+  assistantResearchErrorEndedEarly: 'O fluxo de resposta terminou sem confirmar a conclusão.',
+  assistantResearchErrorIntermediateLimit:
+    'Um passo intermédio atingiu o limite de saída. Não foi criado um relatório final.',
+  assistantResearchErrorPartial: 'O relatório está incompleto.',
+  assistantResearchErrorFailed: 'A pesquisa falhou.',
   assistantRunDeepResearch: 'Iniciar investigação aprofundada',
   assistantRetrievedWebSources: 'Fontes da Web consultadas',
   assistantResearchUnavailable: 'O modo de investigação está indisponível.',

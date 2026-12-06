@@ -10,6 +10,7 @@ import { runResearchMode, ResearchModeOptions, ResearchModeResult } from './rese
 import { assistantSessionPrincipalMatches, captureAssistantSessionPrincipal } from './assistantSessionPrincipal'
 import { getAssistantAccountScope, getPersona } from './personaSettings'
 import { gatherResearchWebEvidence } from './researchWebEvidence'
+import { AssistantResearchError } from './AssistantResearchError'
 
 export interface ResearchModeAvailability {
   /** Whether a research run can start right now. */
@@ -65,11 +66,11 @@ export async function runResearchModeForApplication(
 
   const complete = async (system: string, user: string) => {
     if (!principalIsCurrent()) {
-      throw new Error('Research mode stopped because the active account changed.')
+      throw new AssistantResearchError('assistantResearchErrorAccount')
     }
     const response = await runOneShotCompletion(application, system, user, { signal: options.signal })
     if (!principalIsCurrent()) {
-      throw new Error('Research mode stopped because the active account changed.')
+      throw new AssistantResearchError('assistantResearchErrorAccount')
     }
     return response
   }
@@ -109,7 +110,7 @@ export async function runResearchModeForApplication(
      */
     await mutator.setItemToBeDeleted(template)
     if (items.findItem(template.uuid)) {
-      throw new Error('Research mode could not safely discard its generated note after the active account changed.')
+      throw new AssistantResearchError('assistantResearchErrorCleanup')
     }
   }
 

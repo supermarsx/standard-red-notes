@@ -117,7 +117,7 @@ it('stops after cancellation during search without fetching pages', async () => 
       isCurrent: () => true,
       requestConfirmation: async () => true,
     }),
-  ).rejects.toThrow('cancelled')
+  ).rejects.toMatchObject({ key: 'assistantResearchErrorCancelledOrAccount' })
   expect(fetchPage).not.toHaveBeenCalled()
 })
 

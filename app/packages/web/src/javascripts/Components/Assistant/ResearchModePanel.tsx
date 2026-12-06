@@ -1,4 +1,5 @@
 import { getAssistantCopy, useAssistantCopy } from './useAssistantCopy'
+import { AssistantResearchError } from '@/Assistant/AssistantResearchError'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { ApplicationEvent } from '@standardnotes/snjs'
@@ -30,7 +31,7 @@ function ResearchModePanelImpl({ application, onClose, onTopicChange }: Props) {
   const [isRunning, setIsRunning] = useState(false)
   const [result, setResult] = useState<ResearchModeResult | null>(null)
   const [createdNoteUuid, setCreatedNoteUuid] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<Error | string | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const runPrincipalRef = useRef<AssistantSessionPrincipal | null>(null)
   const mountedRef = useRef(true)
@@ -107,7 +108,7 @@ function ResearchModePanelImpl({ application, onClose, onTopicChange }: Props) {
       }
     } catch (caught) {
       if (mountedRef.current && !controller.signal.aborted) {
-        setError(caught instanceof Error ? caught.message : String(caught))
+        setError(caught instanceof Error ? caught : String(caught))
       }
     } finally {
       if (mountedRef.current) {
@@ -191,7 +192,9 @@ function ResearchModePanelImpl({ application, onClose, onTopicChange }: Props) {
         </div>
 
         {error && (
-          <div className="border-danger bg-default text-danger mt-3 rounded border px-3 py-2 text-sm">{error}</div>
+          <div className="border-danger bg-default text-danger mt-3 rounded border px-3 py-2 text-sm">
+            {error instanceof AssistantResearchError ? copy(error.key) : error instanceof Error ? error.message : error}
+          </div>
         )}
 
         {result && (
