@@ -35,8 +35,65 @@ export type AssistantConfirmationField = {
 const MAX_VALUE_LENGTH = 280
 const MAX_FIELDS = 6
 const SENSITIVE_FIELD = /(password|secret|token|api[_-]?key|authorization|credential|cookie)/i
-const BODY_FIELD = /^(text|markdown|body|content|message)$/i
 const TARGET_FIELDS = ['targetTitle', 'targetShortId', 'targetTagTitle', 'targetTagShortId'] as const
+const FIELD_LABELS = {
+  achievement: 'assistantFieldAchievement',
+  action: 'assistantFieldAction',
+  base: 'assistantFieldBase',
+  commentId: 'assistantFieldCommentId',
+  datetime: 'assistantFieldDatetime',
+  doi: 'assistantFieldDoi',
+  editorIdentifier: 'assistantFieldEditorIdentifier',
+  email: 'assistantFieldEmail',
+  enabled: 'assistantFieldEnabled',
+  endPage: 'assistantFieldEndPage',
+  find: 'assistantFieldFind',
+  format: 'assistantFieldFormat',
+  fullReplacement: 'assistantFieldFullReplacement',
+  includeArchived: 'assistantFieldIncludeArchived',
+  includeTrashed: 'assistantFieldIncludeTrashed',
+  key: 'assistantFieldKey',
+  kind: 'assistantFieldKind',
+  limit: 'assistantFieldLimit',
+  markdown: 'assistantFieldMarkdown',
+  message: 'assistantFieldMessage',
+  notifyOthers: 'assistantFieldNotifyOthers',
+  number: 'assistantFieldNumber',
+  offset: 'assistantFieldOffset',
+  operations: 'assistantFieldOperations',
+  options: 'assistantFieldOptions',
+  page: 'assistantFieldPage',
+  path: 'assistantFieldPath',
+  perNote: 'assistantFieldPerNote',
+  provider: 'assistantFieldProvider',
+  query: 'assistantFieldQuery',
+  question: 'assistantFieldQuestion',
+  recurrence: 'assistantFieldRecurrence',
+  ref: 'assistantFieldRef',
+  repository: 'assistantFieldRepository',
+  section: 'assistantFieldSection',
+  setting: 'assistantFieldSetting',
+  site: 'assistantFieldSite',
+  startPage: 'assistantFieldStartPage',
+  tag: 'assistantFieldTag',
+  target: 'assistantFieldTarget',
+  text: 'assistantFieldText',
+  theme: 'assistantFieldTheme',
+  title: 'assistantFieldTitle',
+  todoId: 'assistantFieldTodoId',
+  todos: 'assistantFieldTodos',
+  updateId: 'assistantFieldUpdateId',
+  url: 'assistantFieldUrl',
+  value: 'assistantFieldValue',
+  view: 'assistantFieldView',
+  visibility: 'assistantFieldVisibility',
+  targetTitle: 'assistantFieldTargetTitle',
+  targetShortId: 'assistantFieldTargetShortId',
+  targetTagTitle: 'assistantFieldTargetTagTitle',
+  targetTagShortId: 'assistantFieldTargetTagShortId',
+  existingComment: 'assistantFieldExistingComment',
+  apiKey: 'assistantFieldApiKey',
+} as const
 const NOTE_ACTION_LABELS = {
   pin: 'assistantToolPinNote',
   unpin: 'assistantToolUnpinNote',
@@ -77,41 +134,62 @@ const truncate = (value: string, max = MAX_VALUE_LENGTH) => {
   return value.length > max ? `${value.slice(0, Math.max(0, max - 1))}…` : value
 }
 
-function presentValueWithCompleteness(key: string, value: unknown): { value: string; complete: boolean } {
+function presentValueWithCompleteness(
+  key: string,
+  value: unknown,
+  copy: AssistantCopy,
+): { value: string; complete: boolean } {
   if (SENSITIVE_FIELD.test(key)) {
-    return { value: '[hidden]', complete: false }
+    return { value: copy('assistantFieldHiddenValue'), complete: false }
   }
   if (typeof value === 'string') {
     const normalized = value.replace(/\s+/g, ' ').trim()
-    return { value: truncate(normalized) || '(empty)', complete: normalized.length <= MAX_VALUE_LENGTH }
+    const emptyValue =
+      key === 'targetTitle'
+        ? 'assistantUntitledNote'
+        : key === 'targetTagTitle'
+          ? 'assistantFieldUntitledTag'
+          : 'assistantFieldEmptyValue'
+    return { value: truncate(normalized) || copy(emptyValue), complete: normalized.length <= MAX_VALUE_LENGTH }
   }
   if (value === null) {
-    return { value: 'None', complete: true }
+    return { value: copy('assistantFieldNoneValue'), complete: true }
   }
   if (typeof value === 'undefined') {
-    return { value: 'Not set', complete: true }
+    return { value: copy('assistantFieldUnsetValue'), complete: true }
   }
   if (typeof value === 'object') {
     try {
       const serialized = JSON.stringify(value)
       return { value: truncate(serialized), complete: serialized.length <= MAX_VALUE_LENGTH }
     } catch {
-      return { value: '[unavailable]', complete: false }
+      return { value: copy('assistantFieldUnavailableValue'), complete: false }
     }
   }
   const serialized = String(value)
   return { value: truncate(serialized), complete: serialized.length <= MAX_VALUE_LENGTH }
 }
 
-function presentValue(key: string, value: unknown): string {
-  return presentValueWithCompleteness(key, value).value
+function presentValue(key: string, value: unknown, copy: AssistantCopy): string {
+  return presentValueWithCompleteness(key, value, copy).value
 }
 
-function confirmationFields(args: Record<string, unknown>): {
+function fieldLabel(key: string, copy: AssistantCopy): string {
+  return Object.hasOwn(FIELD_LABELS, key) ? copy(FIELD_LABELS[key as keyof typeof FIELD_LABELS]) : humanize(key)
+}
+
+function visibleFields(args: Record<string, unknown>): [string, unknown][] {
+  return Object.entries(args).filter(([key]) => key !== 'uuid' && key !== 'noteUuid' && key !== 'tagUuid')
+}
+
+function confirmationFields(
+  args: Record<string, unknown>,
+  copy: AssistantCopy,
+): {
   fields: AssistantConfirmationField[]
   reviewIncomplete: boolean
 } {
-  const visible = Object.entries(args).filter(([key]) => key !== 'uuid' && key !== 'noteUuid' && key !== 'tagUuid')
+  const visible = visibleFields(args)
   const priorities = TARGET_FIELDS.flatMap((targetKey) => {
     const match = visible.find(([key]) => key === targetKey)
     return match ? [match] : []
@@ -119,8 +197,8 @@ function confirmationFields(args: Record<string, unknown>): {
   const remaining = visible.filter(([key]) => !TARGET_FIELDS.includes(key as (typeof TARGET_FIELDS)[number]))
   const ordered = [...priorities, ...remaining]
   const shown = ordered.slice(0, MAX_FIELDS).map(([key, value]) => {
-    const presented = presentValueWithCompleteness(key, value)
-    return { field: { label: humanize(key), value: presented.value }, complete: presented.complete }
+    const presented = presentValueWithCompleteness(key, value, copy)
+    return { field: { label: fieldLabel(key, copy), value: presented.value }, complete: presented.complete }
   })
   return {
     fields: shown.map(({ field }) => field),
@@ -128,16 +206,18 @@ function confirmationFields(args: Record<string, unknown>): {
   }
 }
 
-function fieldsDetail(args: Record<string, unknown>, includeBody = true): string | undefined {
-  const entries = Object.entries(args).filter(
-    ([key]) => (includeBody || !BODY_FIELD.test(key)) && key !== 'uuid' && key !== 'noteUuid' && key !== 'tagUuid',
-  )
+function fieldsDetail(args: Record<string, unknown>, copy: AssistantCopy): string | undefined {
+  const entries = visibleFields(args)
   if (entries.length === 0) {
     return undefined
   }
-  const shown = entries.slice(0, MAX_FIELDS).map(([key, value]) => `${humanize(key)}: ${presentValue(key, value)}`)
+  const shown = entries
+    .slice(0, MAX_FIELDS)
+    .map(([key, value]) =>
+      copy('assistantFieldWithValue', { label: fieldLabel(key, copy), value: presentValue(key, value, copy) }),
+    )
   if (entries.length > MAX_FIELDS) {
-    shown.push(`+${entries.length - MAX_FIELDS} more details`)
+    shown.push(copy('assistantFieldMore', { count: entries.length - MAX_FIELDS }))
   }
   return shown.join(' • ')
 }
@@ -194,13 +274,13 @@ export function describeAssistantTool(
     case 'tags.unassign':
       return { label: copy('assistantToolRemoveTag'), detail: copy('assistantToolDetailRemoveTag') }
     case 'app.setPreference':
-      return { label: copy('assistantToolPreference'), detail: fieldsDetail(args) }
+      return { label: copy('assistantToolPreference'), detail: fieldsDetail(args, copy) }
     case 'app.setTheme':
       return {
         label: copy('assistantToolTheme'),
         detail:
           typeof args.theme === 'string'
-            ? copy('assistantToolDetailTheme', { theme: presentValue('theme', args.theme) })
+            ? copy('assistantToolDetailTheme', { theme: presentValue('theme', args.theme, copy) })
             : undefined,
       }
     case 'app.noteAction': {
@@ -212,18 +292,18 @@ export function describeAssistantTool(
       return { label: copy(key), detail: copy('assistantToolDetailNoteStatus') }
     }
     case 'reminders.set':
-      return { label: copy('assistantToolSetReminder'), detail: fieldsDetail(args) }
+      return { label: copy('assistantToolSetReminder'), detail: fieldsDetail(args, copy) }
     case 'reminders.clear':
       return { label: copy('assistantToolClearReminders'), detail: copy('assistantToolDetailClearReminders') }
     case 'configure_achievements':
-      return { label: copy('assistantToolAchievementSettings'), detail: fieldsDetail(args) }
+      return { label: copy('assistantToolAchievementSettings'), detail: fieldsDetail(args, copy) }
     case 'notes.search':
     case 'notes.retrieve':
       return {
         label: copy('assistantToolSearchNotes'),
         detail:
           typeof args.query === 'string'
-            ? copy('assistantToolDetailSearch', { query: presentValue('query', args.query) })
+            ? copy('assistantToolDetailSearch', { query: presentValue('query', args.query, copy) })
             : undefined,
       }
     case 'notes.read':
@@ -278,7 +358,7 @@ export function describeAssistantTool(
         label: copy('assistantToolWebSearch'),
         detail:
           typeof args.query === 'string'
-            ? copy('assistantToolDetailSearch', { query: presentValue('query', args.query) })
+            ? copy('assistantToolDetailSearch', { query: presentValue('query', args.query, copy) })
             : undefined,
       }
     case 'telegram.inbox':
@@ -296,7 +376,7 @@ export function describeAssistantTool(
     case 'delegate':
       return {
         label: copy('assistantToolDelegate'),
-        detail: typeof args.task === 'string' ? presentValue('task', args.task) : undefined,
+        detail: typeof args.task === 'string' ? presentValue('task', args.task, copy) : undefined,
       }
     default:
       return { label: copy('assistantToolUnknown') }
@@ -310,7 +390,7 @@ export function describeAssistantToolConfirmation(
 ): AssistantConfirmationPresentation {
   const presentation = describeAssistantTool(name, args, copy)
   const destructive = isIrreversibleAssistantTool({ name, args })
-  const summary = confirmationFields(args)
+  const summary = confirmationFields(args, copy)
   const fields =
     name === 'telegram.reply' && typeof args.text === 'string'
       ? [
@@ -346,11 +426,14 @@ export function isIrreversibleAssistantTool({ name, args }: AssistantToolConfirm
   )
 }
 
-export function formatAssistantConfirmationText(presentation: AssistantConfirmationPresentation): string {
+export function formatAssistantConfirmationText(
+  presentation: AssistantConfirmationPresentation,
+  copy: AssistantCopy = getAssistantCopy,
+): string {
   return [
     presentation.label,
     presentation.detail,
-    ...presentation.fields.map((field) => `${field.label}: ${field.value}`),
+    ...presentation.fields.map((field) => copy('assistantFieldWithValue', field)),
   ]
     .filter(Boolean)
     .join(' — ')

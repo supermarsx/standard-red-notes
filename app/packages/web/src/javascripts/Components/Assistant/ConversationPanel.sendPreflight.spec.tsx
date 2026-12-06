@@ -341,6 +341,39 @@ describe('Assistant immediate send feedback and preflight fences', () => {
     }
   })
 
+  it('localizes a pending approval’s field names and empty values without exposing credentials', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+    await act(async () => {
+      render('approval')
+      await flush()
+    })
+    const context = jest.mocked(AssistantTools).mock.calls.at(-1)![1]
+    let pending!: Promise<boolean>
+    await act(async () => {
+      pending = context.requestConfirmation({
+        name: 'notes.update',
+        args: { targetTitle: '', targetShortId: '12345678', title: 'R&D', apiKey: 'secret-key' },
+      } as never)
+      await flush()
+    })
+    try {
+      expect(container.textContent).toContain('Target Title')
+      expect(container.textContent).toContain('Untitled note')
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.textContent).toContain('Título da nota de destino')
+      expect(container.textContent).toContain('ID curto da nota de destino')
+      expect(container.textContent).toContain('12345678')
+      expect(container.textContent).toContain('R&D')
+      expect(container.textContent).toContain('[oculto]')
+      expect(container.textContent).not.toContain('secret-key')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+      await act(async () => stop()!.click())
+    }
+    expect(await pending).toBe(false)
+  })
+
   it('reports an unapplied permission write and restores the persisted policy', async () => {
     initializeI18n()
     await changeLanguage('en-US')

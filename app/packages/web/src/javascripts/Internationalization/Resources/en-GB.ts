@@ -82,6 +82,7 @@ const enGB: typeof en = {
     assistantToolRestoreNote: 'Restoring a note from the bin',
     assistantToolDetailAddTag: 'Organising the selected note.',
     assistantToolDetailRemoveTag: 'Updating the selected note’s organisation.',
+    assistantFieldIncludeTrashed: 'Include notes in the bin',
     assistantTransportRequestCancelled: 'Assistant request was cancelled.',
     assistantReportSaveErrorInterrupted:
       'The account changed or saving was cancelled. Try again in the current account.',

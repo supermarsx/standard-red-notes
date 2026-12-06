@@ -798,7 +798,7 @@ export class AssistantTools implements ToolSession {
 
     const note = this.findTrustedTargetNote(args)
     if (note) {
-      presentationArgs.targetTitle = note.title.trim().slice(0, 120) || 'Untitled note'
+      presentationArgs.targetTitle = note.title.trim().slice(0, 120)
       presentationArgs.targetShortId = note.uuid.slice(0, 8)
       if (name === 'comments.manage' && (args.visibility === 'private' || args.visibility === 'collaborative')) {
         const existing = this.readAssistantComments(note, args.visibility).find(
@@ -812,7 +812,7 @@ export class AssistantTools implements ToolSession {
 
     const tag = this.findTrustedTargetTag(args)
     if (tag) {
-      presentationArgs.targetTagTitle = tag.title.trim().slice(0, 120) || 'Untitled tag'
+      presentationArgs.targetTagTitle = tag.title.trim().slice(0, 120)
       presentationArgs.targetTagShortId = tag.uuid.slice(0, 8)
     }
     return { name, args: presentationArgs, ...(callId ? { callId } : {}) }
