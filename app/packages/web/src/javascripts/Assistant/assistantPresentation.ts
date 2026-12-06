@@ -4,6 +4,8 @@
  * the chat UI or a decision the user has to make.
  */
 
+import { getAssistantCopy, type AssistantCopy } from './assistantCopy'
+
 export type AssistantToolConfirmation = {
   name: string
   args: Record<string, unknown>
@@ -35,6 +37,16 @@ const MAX_FIELDS = 6
 const SENSITIVE_FIELD = /(password|secret|token|api[_-]?key|authorization|credential|cookie)/i
 const BODY_FIELD = /^(text|markdown|body|content|message)$/i
 const TARGET_FIELDS = ['targetTitle', 'targetShortId', 'targetTagTitle', 'targetTagShortId'] as const
+const NOTE_ACTION_LABELS = {
+  pin: 'assistantToolPinNote',
+  unpin: 'assistantToolUnpinNote',
+  archive: 'assistantToolArchiveNote',
+  unarchive: 'assistantToolUnarchiveNote',
+  star: 'assistantToolStarNote',
+  unstar: 'assistantToolUnstarNote',
+  trash: 'assistantToolTrashNote',
+  untrash: 'assistantToolRestoreNote',
+} as const
 
 const humanize = (value: string) =>
   value
@@ -112,65 +124,84 @@ function fieldsDetail(args: Record<string, unknown>, includeBody = true): string
 }
 
 /** A concise, friendly status card for an in-flight or completed tool call. */
-export function describeAssistantTool(name: string, rawArgs: unknown): AssistantToolPresentation {
+export function describeAssistantTool(
+  name: string,
+  rawArgs: unknown,
+  copy: AssistantCopy = getAssistantCopy,
+): AssistantToolPresentation {
   const args = isRecord(rawArgs) ? rawArgs : {}
   const title =
     typeof args.title === 'string' && args.title.trim() ? `“${truncate(args.title.trim(), 100)}”` : undefined
 
   switch (name) {
     case 'assistant.askUser':
-      return { label: 'Clarifying your request', detail: 'Choose a suggested answer or provide your own.' }
+      return { label: copy('assistantToolClarify'), detail: 'Choose a suggested answer or provide your own.' }
     case 'notes.create':
     case 'notes.createSuper':
-      return { label: 'Creating a note', detail: title ? `New note ${title}` : 'Preparing a new note' }
+      return { label: copy('assistantToolCreateNote'), detail: title ? `New note ${title}` : 'Preparing a new note' }
     case 'notes.update':
     case 'notes.updateSuper':
-      return { label: 'Updating a note', detail: title ? `Updating ${title}` : 'Applying the requested note changes' }
+      return {
+        label: copy('assistantToolUpdateNote'),
+        detail: title ? `Updating ${title}` : 'Applying the requested note changes',
+      }
     case 'notes.patchBlocks':
       if (
         Array.isArray(args.operations) &&
         args.operations.length > 0 &&
         args.operations.every((operation) => isRecord(operation) && operation.type === 'update-mermaid')
       ) {
-        return { label: 'Updating Mermaid diagrams', detail: 'Editing diagram source or display settings in place.' }
+        return {
+          label: copy('assistantToolUpdateMermaid'),
+          detail: 'Editing diagram source or display settings in place.',
+        }
       }
-      return { label: 'Patching note blocks', detail: 'Applying a bounded structural edit to the selected note.' }
+      return {
+        label: copy('assistantToolPatchBlocks'),
+        detail: 'Applying a bounded structural edit to the selected note.',
+      }
     case 'notes.delete':
-      return { label: 'Deleting a note', detail: 'This permanently removes the selected note.' }
+      return { label: copy('assistantToolDeleteNote'), detail: 'This permanently removes the selected note.' }
     case 'tags.create':
-      return { label: 'Creating a tag', detail: title ? `New tag ${title}` : undefined }
+      return { label: copy('assistantToolCreateTag'), detail: title ? `New tag ${title}` : undefined }
     case 'tags.assign':
-      return { label: 'Adding a tag to a note', detail: 'Organizing the selected note.' }
+      return { label: copy('assistantToolAddTag'), detail: 'Organizing the selected note.' }
     case 'tags.unassign':
-      return { label: 'Removing a tag from a note', detail: 'Updating the selected note’s organization.' }
+      return { label: copy('assistantToolRemoveTag'), detail: 'Updating the selected note’s organization.' }
     case 'app.setPreference':
-      return { label: 'Updating an app preference', detail: fieldsDetail(args) }
+      return { label: copy('assistantToolPreference'), detail: fieldsDetail(args) }
     case 'app.setTheme':
       return {
-        label: 'Changing the theme',
+        label: copy('assistantToolTheme'),
         detail: typeof args.theme === 'string' ? `Theme: ${presentValue('theme', args.theme)}` : undefined,
       }
-    case 'app.noteAction':
-      return { label: `${humanize(String(args.action ?? 'note'))} a note`, detail: 'Updating the note’s status.' }
+    case 'app.noteAction': {
+      const action = args.action
+      const key =
+        typeof action === 'string' && Object.hasOwn(NOTE_ACTION_LABELS, action)
+          ? NOTE_ACTION_LABELS[action as keyof typeof NOTE_ACTION_LABELS]
+          : 'assistantToolNoteStatus'
+      return { label: copy(key), detail: 'Updating the note’s status.' }
+    }
     case 'reminders.set':
-      return { label: 'Setting a reminder', detail: fieldsDetail(args) }
+      return { label: copy('assistantToolSetReminder'), detail: fieldsDetail(args) }
     case 'reminders.clear':
-      return { label: 'Clearing reminders', detail: 'Removing every reminder from the selected note.' }
+      return { label: copy('assistantToolClearReminders'), detail: 'Removing every reminder from the selected note.' }
     case 'configure_achievements':
-      return { label: 'Updating achievement settings', detail: fieldsDetail(args) }
+      return { label: copy('assistantToolAchievementSettings'), detail: fieldsDetail(args) }
     case 'notes.search':
     case 'notes.retrieve':
       return {
-        label: 'Searching your notes',
+        label: copy('assistantToolSearchNotes'),
         detail: typeof args.query === 'string' ? `Looking for: ${presentValue('query', args.query)}` : undefined,
       }
     case 'notes.read':
     case 'notes.readSuper':
     case 'notes.readBlocks':
-      return { label: 'Reading a note', detail: 'Reviewing the selected note.' }
+      return { label: copy('assistantToolReadNote'), detail: 'Reviewing the selected note.' }
     case 'comments.list':
       return {
-        label: 'Reading note comments',
+        label: copy('assistantToolReadComments'),
         detail:
           args.visibility === 'private'
             ? 'Reading your private comments.'
@@ -178,46 +209,46 @@ export function describeAssistantTool(name: string, rawArgs: unknown): Assistant
       }
     case 'comments.manage':
       return {
-        label: 'Updating note comments',
+        label: copy('assistantToolUpdateComments'),
         detail: `${humanize(String(args.action ?? 'comment'))} · ${args.visibility === 'private' ? 'private to you' : 'shared with collaborators'}.`,
       }
     case 'notes.list':
-      return { label: 'Reviewing your notes' }
+      return { label: copy('assistantToolListNotes') }
     case 'tags.list':
-      return { label: 'Reviewing your tags' }
+      return { label: copy('assistantToolListTags') }
     case 'app.openNote':
-      return { label: 'Opening a note' }
+      return { label: copy('assistantToolOpenNote') }
     case 'app.navigate':
       return {
-        label: 'Navigating the app',
+        label: copy('assistantToolNavigate'),
         detail: typeof args.target === 'string' ? `Opening ${humanize(args.target)}` : undefined,
       }
     case 'todo.write':
-      return { label: 'Updating the task plan' }
+      return { label: copy('assistantToolPlan') }
     case 'web.search':
       return {
-        label: 'Searching the web',
+        label: copy('assistantToolWebSearch'),
         detail: typeof args.query === 'string' ? `Looking for: ${presentValue('query', args.query)}` : undefined,
       }
     case 'telegram.inbox':
-      return { label: 'Reading your Telegram inbox' }
+      return { label: copy('assistantToolTelegramInbox') }
     case 'telegram.reply':
-      return { label: 'Replying to your Telegram chat' }
+      return { label: copy('assistantToolTelegramReply') }
     case 'web.repository':
-      return { label: 'Reading a repository' }
+      return { label: copy('assistantToolRepository') }
     case 'web.academic':
-      return { label: 'Searching academic publications' }
+      return { label: copy('assistantToolAcademic') }
     case 'web.pdf':
-      return { label: 'Extracting PDF pages' }
+      return { label: copy('assistantToolPdf') }
     case 'web.fetch':
-      return { label: 'Reading a web page' }
+      return { label: copy('assistantToolWebFetch') }
     case 'delegate':
       return {
-        label: 'Working on a focused subtask',
+        label: copy('assistantToolDelegate'),
         detail: typeof args.task === 'string' ? presentValue('task', args.task) : undefined,
       }
     default:
-      return { label: 'Working on your request' }
+      return { label: copy('assistantToolUnknown') }
   }
 }
 

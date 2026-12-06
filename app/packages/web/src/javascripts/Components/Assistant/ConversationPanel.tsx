@@ -1,4 +1,5 @@
 import { getAssistantCopy, useAssistantCopy, type AssistantCopy } from './useAssistantCopy'
+import { englishAssistantCopy } from '@/Assistant/assistantCopy'
 import i18n from '@/Internationalization/i18n'
 import Spinner from '@/Components/Spinner/Spinner'
 import { AssistantPresence } from '@/Assistant/assistantPresence'
@@ -770,7 +771,7 @@ function ConversationPanelImpl({
             id: tool.id,
             name: tool.name,
             // Persist only the static mapping, never argument-derived details.
-            label: tool.persistedLabel ?? describeAssistantTool(tool.name, {}).label,
+            label: tool.persistedLabel ?? describeAssistantTool(tool.name, {}, englishAssistantCopy).label,
             ...(tool.authorization ? { authorization: tool.authorization } : {}),
             outcome: tool.outcome ?? 'interrupted',
             ...(tool.noteChange
@@ -2869,7 +2870,7 @@ export const MessageBubble = memo(function MessageBubble({
               omittedCounts={message.activityOmittedCounts}
               streaming={message.streaming}
               tools={message.tools.map((tool) => ({
-                label: tool.persistedLabel ?? describeAssistantTool(tool.name, tool.args).label,
+                label: describeAssistantTool(tool.name, tool.persistedLabel ? {} : tool.args, copy).label,
                 outcome: tool.outcome,
                 changed: Boolean(tool.noteChange),
               }))}
@@ -2909,9 +2910,7 @@ export const ToolActivity = memo(function ToolActivity({
   const copy = useAssistantCopy()
   const language = i18n.resolvedLanguage ?? 'en-US'
   const number = useMemo(() => new Intl.NumberFormat(language), [language])
-  const presentation = tool.persistedLabel
-    ? { label: tool.persistedLabel }
-    : describeAssistantTool(tool.name, tool.args)
+  const { label, detail } = describeAssistantTool(tool.name, tool.persistedLabel ? {} : tool.args, copy)
   const state =
     tool.outcome === undefined
       ? copy('assistantWorking')
@@ -2939,8 +2938,8 @@ export const ToolActivity = memo(function ToolActivity({
     <details className="border-border bg-contrast text-neutral group rounded border px-2 py-1 text-[11px] leading-4">
       <summary className="flex min-w-0 cursor-pointer items-center gap-1.5 select-none">
         <Icon type="chevron-right" size="small" className="shrink-0 transition-transform group-open:rotate-90" />
-        <span className="min-w-0 flex-1 truncate font-medium" title={presentation.label}>
-          {presentation.label}
+        <span className="min-w-0 flex-1 truncate font-medium" title={label}>
+          {label}
         </span>
         {tool.noteChange && tool.outcome === 'succeeded' && (
           <span className="shrink-0 tabular-nums">
@@ -2957,7 +2956,7 @@ export const ToolActivity = memo(function ToolActivity({
           {state}
         </span>
       </summary>
-      {presentation.detail && <div className="text-passive-0 mt-1 whitespace-pre-wrap">{presentation.detail}</div>}
+      {!tool.persistedLabel && detail && <div className="text-passive-0 mt-1 whitespace-pre-wrap">{detail}</div>}
       {authorization && <div className="text-passive-1 mt-1">{authorization}</div>}
       {tool.noteChange && tool.outcome === 'succeeded' && (
         <div className="border-border mt-2 border-t pt-2">

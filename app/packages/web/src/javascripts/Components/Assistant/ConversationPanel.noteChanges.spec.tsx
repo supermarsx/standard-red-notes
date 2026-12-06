@@ -2,6 +2,7 @@
 import { act } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { NoteType } from '@standardnotes/snjs'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { ToolActivity, ToolEntry } from './ConversationPanel'
 
 jest.mock('@/Components/Icon/Icon', () => ({ __esModule: true, default: () => <span /> }))
@@ -78,7 +79,9 @@ describe('assistant note change activity', () => {
     expect(onApply).toHaveBeenCalledWith('call-1', 'undo')
   })
 
-  it('keeps a failed action visible in the collapsed summary', () => {
+  it('localizes a restored failed action in the collapsed summary when the language changes', async () => {
+    initializeI18n()
+    await act(() => changeLanguage('en-US'))
     act(() =>
       root.render(
         <ToolActivity
@@ -88,7 +91,16 @@ describe('assistant note change activity', () => {
       ),
     )
     expect(container.querySelector('details')?.open).toBe(false)
-    expect(container.querySelector('summary')?.textContent).toContain('Read note')
-    expect(container.querySelector('summary')?.textContent).toContain('Needs attention')
+    const summary = container.querySelector('summary')!
+    expect(summary.textContent).toContain('Reading a note')
+    expect(summary.textContent).toContain('Needs attention')
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(summary.textContent).toContain('A ler uma nota')
+      await act(() => changeLanguage('ru'))
+      expect(summary.textContent).toContain('Чтение заметки')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 })

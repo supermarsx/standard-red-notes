@@ -78,6 +78,8 @@ const enGB: typeof en = {
     assistantMoveToTrash: 'Move to bin:',
     assistantEmptyTrash: 'Bin is empty.',
     assistantSummarizingEvidence: 'Summarising evidence',
+    assistantToolTrashNote: 'Moving a note to the bin',
+    assistantToolRestoreNote: 'Restoring a note from the bin',
     assistantTransportRequestCancelled: 'Assistant request was cancelled.',
     assistantReportSaveErrorInterrupted:
       'The account changed or saving was cancelled. Try again in the current account.',
