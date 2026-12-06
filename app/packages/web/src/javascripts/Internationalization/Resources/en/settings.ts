@@ -15,6 +15,7 @@ import documentationChrome from './documentationChrome'
 import caldavDueDates from './caldavDueDates'
 import syncExtras from './syncExtras'
 import generalExtras from './generalExtras'
+import notePaneLayouts from './notePaneLayouts'
 import emailRemindersSettings from './emailRemindersSettings'
 import panelSettings from './panelSettings'
 import storageUsage from './storageUsage'
@@ -128,6 +129,7 @@ const settings = {
   ...syncExtras,
   ...caldavDueDates,
   ...generalExtras,
+  ...notePaneLayouts,
   ...emailRemindersSettings,
   ...panelSettings,
   ...storageUsage,

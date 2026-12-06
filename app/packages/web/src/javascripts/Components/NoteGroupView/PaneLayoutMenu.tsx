@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Icon from '../Icon/Icon'
 import Popover from '../Popover/Popover'
 import Menu from '../Menu/Menu'
@@ -15,11 +16,11 @@ export type PaneLayoutOptions = {
   canAddTile: boolean
 }
 const layouts = [
-  { value: TileLayout.Single, label: 'Tabs — one note at a time' },
-  { value: TileLayout.Columns, label: 'Columns — side by side' },
-  { value: TileLayout.Rows, label: 'Rows — stacked' },
-  { value: TileLayout.Grid, label: 'Grid' },
-]
+  { value: TileLayout.Single, label: 'notePaneTabs' },
+  { value: TileLayout.Columns, label: 'notePaneColumnsDescription' },
+  { value: TileLayout.Rows, label: 'notePaneRowsDescription' },
+  { value: TileLayout.Grid, label: 'notePaneGrid' },
+] as const
 
 export default function PaneLayoutMenu({
   layout,
@@ -29,8 +30,10 @@ export default function PaneLayoutMenu({
   canAddTile,
   canSplit,
 }: PaneLayoutOptions & { canSplit: boolean }) {
+  const { t } = useTranslation('settings')
   const [open, setOpen] = useState(false)
   const anchor = useRef<HTMLButtonElement>(null)
+  const layoutTitle = t('notePaneLayouts')
   const close = () => {
     setOpen(false)
     anchor.current?.focus()
@@ -40,9 +43,8 @@ export default function PaneLayoutMenu({
       <button
         type="button"
         ref={anchor}
-        aria-label="Tab and tile layouts"
-        title="Tab and tile layouts"
-        data-localize-tooltip=""
+        aria-label={layoutTitle}
+        title={layoutTitle}
         aria-haspopup="menu"
         aria-expanded={open}
         className="border-border bg-contrast text-passive-0 hover:text-text flex h-9 w-7 flex-shrink-0 touch-manipulation items-center justify-center rounded border md:h-auto md:w-auto md:p-1"
@@ -57,7 +59,7 @@ export default function PaneLayoutMenu({
         <Icon type="chevron-down" size="small" />
       </button>
       <Popover
-        title="Tab and tile layouts"
+        title={layoutTitle}
         anchorElement={anchor}
         open={open}
         togglePopover={close}
@@ -65,10 +67,8 @@ export default function PaneLayoutMenu({
         className="py-1"
         containerClassName="!w-64 !min-w-0"
       >
-        <Menu a11yLabel="Tab and tile layouts" closeMenu={close}>
-          <li className="text-passive-1 px-3 py-1 text-xs">
-            {tileCount} {tileCount === 1 ? 'open note' : 'open notes'}
-          </li>
+        <Menu a11yLabel={layoutTitle} closeMenu={close}>
+          <li className="text-passive-1 px-3 py-1 text-xs">{t('notePaneOpenCount', { count: tileCount })}</li>
           {layouts.map(({ value, label }) => (
             <MenuRadioButtonItem
               key={value}
@@ -79,7 +79,7 @@ export default function PaneLayoutMenu({
                 onLayoutChange(value)
               }}
             >
-              {label}
+              {t(label)}
             </MenuRadioButtonItem>
           ))}
           <MenuItemSeparator />
@@ -91,7 +91,7 @@ export default function PaneLayoutMenu({
               onAddTile()
             }}
           >
-            Open highlighted note in a tile
+            {t('notePaneOpenSelectedTile')}
           </MenuItem>
         </Menu>
       </Popover>

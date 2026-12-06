@@ -1,4 +1,5 @@
 import { FunctionComponent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { classNames } from '@standardnotes/utils'
 import { WebApplication } from '@/Application/WebApplication'
 import Icon from '../Icon/Icon'
@@ -22,6 +23,7 @@ type Props = {
  * tab.
  */
 const EmptyTabView: FunctionComponent<Props> = ({ application, tabId, className }) => {
+  const { t } = useTranslation(['settings', 'navigation'])
   const createNoteInPlace = () => {
     void application.itemListController.openNewNoteInNewTile()
     application.paneController.closeViewTab(tabId)
@@ -31,14 +33,11 @@ const EmptyTabView: FunctionComponent<Props> = ({ application, tabId, className 
     <div className={classNames('flex min-h-0 flex-grow flex-col items-center justify-center p-6', className)}>
       <div className="flex max-w-sm flex-col items-center text-center">
         <Icon type="add" size="large" className="text-passive-1 mb-3" />
-        <h2 className="text-text mb-1 text-lg font-semibold">Empty tab</h2>
-        <p className="text-passive-1 mb-5 text-sm">
-          This tab is empty. Create a new note here, or open an existing note from the list.
-        </p>
+        <h2 className="text-text mb-1 text-lg font-semibold">{t('notePaneEmptyTitle')}</h2>
+        <p className="text-passive-1 mb-5 text-sm">{t('notePaneEmptyHelp')}</p>
         <Button primary onClick={createNoteInPlace}>
-          New note
+          {t('navigation:createNewNote')}
         </Button>
-        <p className="text-passive-2 mt-4 text-xs">Or select a note from the list to open it here.</p>
       </div>
     </div>
   )
