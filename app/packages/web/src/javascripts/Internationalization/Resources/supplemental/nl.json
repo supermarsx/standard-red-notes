@@ -28,6 +28,14 @@
     "recoveryListUnavailable": "Lijst niet beschikbaar"
   },
   "editor": {
+    "imageInsertName": "Afbeelding",
+    "imageInsertTitle": "Afbeelding invoegen",
+    "imageInsertFile": "Afbeeldingsbestand",
+    "imageInsertOptions": "Opties voor het invoegen van een afbeelding",
+    "imageInsertFromUrl": "Via URL",
+    "imageInsertFromFile": "Uit een bestand",
+    "imageInsertFromClipboard": "Vanaf het klembord",
+    "imageInsertUrl": "Afbeeldings-URL",
     "videoEmbedAction": "Insluiten",
     "videoEmbedUrl": "Video-URL",
     "videoEmbedUrlHint": "Plak een URL van YouTube of Vimeo…",

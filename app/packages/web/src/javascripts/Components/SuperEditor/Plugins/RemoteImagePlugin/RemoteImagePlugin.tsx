@@ -1,6 +1,7 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { $createParagraphNode, $insertNodes, $isRootOrShadowRoot, COMMAND_PRIORITY_NORMAL } from 'lexical'
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { INSERT_REMOTE_IMAGE_COMMAND } from '../Commands'
 import { $createRemoteImageNode, RemoteImageNode } from './RemoteImageNode'
 import { mergeRegister, $wrapNodeInElement } from '@lexical/utils'
@@ -9,6 +10,7 @@ import Button from '@/Components/Button/Button'
 import { isMobileScreen } from '../../../../Utils'
 
 export function InsertRemoteImageDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation(['editor', 'common'])
   const [url, setURL] = useState('')
   const [editor] = useLexicalComposerContext()
 
@@ -30,12 +32,12 @@ export function InsertRemoteImageDialog({ onClose }: { onClose: () => void }) {
   return (
     <>
       <label className="flex flex-col gap-1.5">
-        URL:
-        <DecoratedInput value={url} onChange={setURL} ref={focusOnMount} />
+        {t('imageInsertUrl')}
+        <DecoratedInput value={url} dir="ltr" onChange={setURL} ref={focusOnMount} />
       </label>
       <div className="mt-2.5 flex justify-end">
         <Button onClick={onClick} disabled={!url} small={isMobileScreen()}>
-          Confirm
+          {t('common:confirm')}
         </Button>
       </div>
     </>

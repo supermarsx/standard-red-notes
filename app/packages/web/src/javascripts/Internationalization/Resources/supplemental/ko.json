@@ -28,6 +28,14 @@
     "recoveryListUnavailable": "목록을 사용할 수 없습니다"
   },
   "editor": {
+    "imageInsertName": "이미지",
+    "imageInsertTitle": "이미지 삽입",
+    "imageInsertFile": "이미지 파일",
+    "imageInsertOptions": "이미지 삽입 옵션",
+    "imageInsertFromUrl": "URL에서",
+    "imageInsertFromFile": "파일에서",
+    "imageInsertFromClipboard": "클립보드에서",
+    "imageInsertUrl": "이미지 URL",
     "videoEmbedAction": "삽입",
     "videoEmbedUrl": "동영상 URL",
     "videoEmbedUrlHint": "YouTube 또는 Vimeo URL 붙여넣기…",

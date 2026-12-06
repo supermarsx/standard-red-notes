@@ -28,6 +28,14 @@
     "recoveryListUnavailable": "Liste kullanılamıyor"
   },
   "editor": {
+    "imageInsertName": "Görsel",
+    "imageInsertTitle": "Görsel ekle",
+    "imageInsertFile": "Görsel dosyası",
+    "imageInsertOptions": "Görsel ekleme seçenekleri",
+    "imageInsertFromUrl": "URL’den",
+    "imageInsertFromFile": "Dosyadan",
+    "imageInsertFromClipboard": "Panodan",
+    "imageInsertUrl": "Görsel URL’si",
     "videoEmbedAction": "Yerleştir",
     "videoEmbedUrl": "Video URL’si",
     "videoEmbedUrlHint": "YouTube veya Vimeo URL’si yapıştırın…",

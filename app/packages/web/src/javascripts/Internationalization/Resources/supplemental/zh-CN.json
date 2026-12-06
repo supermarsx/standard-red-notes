@@ -28,6 +28,14 @@
     "recoveryListUnavailable": "列表不可用"
   },
   "editor": {
+    "imageInsertName": "图片",
+    "imageInsertTitle": "插入图片",
+    "imageInsertFile": "图片文件",
+    "imageInsertOptions": "图片插入选项",
+    "imageInsertFromUrl": "从网址插入",
+    "imageInsertFromFile": "从文件插入",
+    "imageInsertFromClipboard": "从剪贴板插入",
+    "imageInsertUrl": "图片网址",
     "videoEmbedAction": "嵌入",
     "videoEmbedUrl": "视频 URL",
     "videoEmbedUrlHint": "粘贴 YouTube 或 Vimeo 网址…",

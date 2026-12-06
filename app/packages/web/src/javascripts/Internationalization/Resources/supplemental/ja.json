@@ -28,6 +28,14 @@
     "recoveryListUnavailable": "一覧を利用できません"
   },
   "editor": {
+    "imageInsertName": "画像",
+    "imageInsertTitle": "画像を挿入",
+    "imageInsertFile": "画像ファイル",
+    "imageInsertOptions": "画像の挿入オプション",
+    "imageInsertFromUrl": "URL から",
+    "imageInsertFromFile": "ファイルから",
+    "imageInsertFromClipboard": "クリップボードから",
+    "imageInsertUrl": "画像の URL",
     "videoEmbedAction": "埋め込む",
     "videoEmbedUrl": "動画の URL",
     "videoEmbedUrlHint": "YouTube または Vimeo の URL を貼り付け…",

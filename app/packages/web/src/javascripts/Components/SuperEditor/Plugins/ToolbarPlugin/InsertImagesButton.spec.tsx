@@ -8,6 +8,7 @@ import InsertImagesButton from './InsertImagesButton'
 import type { ToolbarButtonProps } from './ToolbarButton'
 import { MusicStaffBlock } from '../Blocks/MusicStaff'
 import { LexicalIconNameToSvgMapping } from '@/Components/Icon/LexicalIcons'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 jest.mock('./clipboardActions', () => ({ pasteAsImage: jest.fn(async () => undefined) }))
 jest.mock('@/Hooks/useMediaQuery', () => ({
@@ -41,6 +42,10 @@ let editable: boolean
 const dispatchCommand = jest.fn()
 const fromUrl = jest.fn()
 const editor = { isEditable: () => editable, dispatchCommand } as unknown as LexicalEditor
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 beforeEach(async () => {
   jest.clearAllMocks()
   editable = true
@@ -103,6 +108,27 @@ it('does not insert URL or clipboard content after the editor becomes read-only'
   editable = false
   await click('From clipboard')
   expect(pasteAsImage).not.toHaveBeenCalled()
+})
+
+it('relabels the open menu without changing focus or triggering any insertion', async () => {
+  await open()
+  const menu = element.querySelector('menu')!
+  const fromClipboard = Array.from(menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'))[2]
+  await act(async () => fromClipboard.focus())
+  try {
+    await act(async () => changeLanguage('pt-PT'))
+    expect(element.querySelector('menu')).toBe(menu)
+    expect(document.activeElement).toBe(fromClipboard)
+    expect(fromClipboard.textContent).toBe('Da área de transferência')
+    expect(element.querySelector('input[type="file"]')?.getAttribute('aria-label')).toBe('Ficheiro de imagem')
+    expect(fromUrl).not.toHaveBeenCalled()
+    expect(dispatchCommand).not.toHaveBeenCalled()
+    expect(pasteAsImage).not.toHaveBeenCalled()
+    await act(async () => fromClipboard.click())
+    expect(pasteAsImage).toHaveBeenCalledWith(editor)
+  } finally {
+    await act(async () => changeLanguage('en-US'))
+  }
 })
 
 it('closes its menu on Escape and returns focus to the ribbon control', async () => {

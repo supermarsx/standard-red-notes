@@ -28,6 +28,14 @@
     "recoveryListUnavailable": "Список недоступний"
   },
   "editor": {
+    "imageInsertName": "Зображення",
+    "imageInsertTitle": "Вставити зображення",
+    "imageInsertFile": "Файл зображення",
+    "imageInsertOptions": "Способи вставлення зображення",
+    "imageInsertFromUrl": "За URL-адресою",
+    "imageInsertFromFile": "З файлу",
+    "imageInsertFromClipboard": "З буфера обміну",
+    "imageInsertUrl": "URL-адреса зображення",
     "videoEmbedAction": "Вбудувати",
     "videoEmbedUrl": "URL-адреса відео",
     "videoEmbedUrlHint": "Вставте URL-адресу YouTube або Vimeo…",

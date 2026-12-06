@@ -28,6 +28,14 @@
     "recoveryListUnavailable": "Lista indisponível"
   },
   "editor": {
+    "imageInsertName": "Imagem",
+    "imageInsertTitle": "Inserir imagem",
+    "imageInsertFile": "Arquivo de imagem",
+    "imageInsertOptions": "Opções de inserção de imagem",
+    "imageInsertFromUrl": "De um URL",
+    "imageInsertFromFile": "De um arquivo",
+    "imageInsertFromClipboard": "Da área de transferência",
+    "imageInsertUrl": "URL da imagem",
     "videoEmbedAction": "Incorporar",
     "videoEmbedUrl": "URL do vídeo",
     "videoEmbedUrlHint": "Cole um URL do YouTube ou Vimeo…",

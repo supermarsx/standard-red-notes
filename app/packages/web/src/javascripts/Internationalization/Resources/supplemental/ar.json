@@ -28,6 +28,14 @@
     "recoveryListUnavailable": "القائمة غير متاحة"
   },
   "editor": {
+    "imageInsertName": "صورة",
+    "imageInsertTitle": "إدراج صورة",
+    "imageInsertFile": "ملف الصورة",
+    "imageInsertOptions": "خيارات إدراج الصور",
+    "imageInsertFromUrl": "من عنوان URL",
+    "imageInsertFromFile": "من ملف",
+    "imageInsertFromClipboard": "من الحافظة",
+    "imageInsertUrl": "عنوان URL للصورة",
     "videoEmbedAction": "تضمين",
     "videoEmbedUrl": "عنوان URL للفيديو",
     "videoEmbedUrlHint": "ألصق عنوان URL من YouTube أو Vimeo…",

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { LexicalEditor } from 'lexical'
 import Icon from '@/Components/Icon/Icon'
 import Menu from '@/Components/Menu/Menu'
@@ -10,6 +11,7 @@ import ToolbarButton from './ToolbarButton'
 
 /** One large ribbon control, with the same labelled menu rows as other insert actions. */
 export default function InsertImagesButton({ editor, fromUrl }: { editor: LexicalEditor; fromUrl: () => void }) {
+  const { t } = useTranslation('editor')
   const [open, setOpen] = useState(false)
   const anchor = useRef<HTMLButtonElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -24,8 +26,8 @@ export default function InsertImagesButton({ editor, fromUrl }: { editor: Lexica
     <>
       <ToolbarButton
         ref={anchor}
-        name="Insert image"
-        aria-label="Insert image"
+        name={t('imageInsertTitle')}
+        aria-label={t('imageInsertTitle')}
         aria-haspopup="menu"
         aria-expanded={open}
         active={open}
@@ -34,7 +36,7 @@ export default function InsertImagesButton({ editor, fromUrl }: { editor: Lexica
       >
         <span className="flex h-full flex-col items-center justify-center gap-1.5 px-1">
           <Icon type="image" size="custom" className="h-8 w-8" />
-          <span className="text-xs">Image</span>
+          <span className="text-xs">{t('imageInsertName')}</span>
           <Icon type="chevron-down" size="small" />
         </span>
       </ToolbarButton>
@@ -43,7 +45,7 @@ export default function InsertImagesButton({ editor, fromUrl }: { editor: Lexica
         type="file"
         accept="image/*"
         hidden
-        aria-label="Image file"
+        aria-label={t('imageInsertFile')}
         onChange={(event) => {
           const file = event.target.files?.[0]
           if (file?.type.startsWith('image/') && editor.isEditable()) {
@@ -53,7 +55,7 @@ export default function InsertImagesButton({ editor, fromUrl }: { editor: Lexica
         }}
       />
       <Popover
-        title="Insert image"
+        title={t('imageInsertTitle')}
         anchorElement={anchor}
         open={open}
         togglePopover={() => setOpen(!open)}
@@ -64,7 +66,7 @@ export default function InsertImagesButton({ editor, fromUrl }: { editor: Lexica
         containerClassName="md:!min-w-48 md:!w-auto"
       >
         <Menu
-          a11yLabel="Image insertion options"
+          a11yLabel={t('imageInsertOptions')}
           closeMenu={() => {
             close()
             anchor.current?.focus()
@@ -74,16 +76,16 @@ export default function InsertImagesButton({ editor, fromUrl }: { editor: Lexica
           onKeyDown={(event) => event.stopPropagation()}
         >
           <MenuItem onClick={() => perform(fromUrl)}>
-            <Icon type="link" size="medium" className="mr-2" />
-            From URL
+            <Icon type="link" size="medium" className="me-2" />
+            {t('imageInsertFromUrl')}
           </MenuItem>
           <MenuItem onClick={() => perform(() => fileInput.current?.click())}>
-            <Icon type="file" size="medium" className="mr-2" />
-            From file
+            <Icon type="file" size="medium" className="me-2" />
+            {t('imageInsertFromFile')}
           </MenuItem>
           <MenuItem onClick={() => perform(() => void pasteAsImage(editor))}>
-            <Icon type="clipboard" size="medium" className="mr-2" />
-            From clipboard
+            <Icon type="clipboard" size="medium" className="me-2" />
+            {t('imageInsertFromClipboard')}
           </MenuItem>
         </Menu>
       </Popover>
