@@ -22,6 +22,36 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Detetado em: {{sources}}',
   adminDiagUiContext: 'Contexto: {{count}} observações que não são falhas',
   adminDiagUiDiagnosis: 'Diagnóstico da ligação em tempo real',
+  adminDiagSocketBootRecorded: 'Verificação de arranque registada',
+  adminDiagSocketBootRecordedNote:
+    'Indica se o gateway registou a sua decisão de arranque. Sem esse registo, as outras leituras desta secção ficam por determinar. Isto pode ocorrer durante o arranque ou em versões sem registo da decisão.',
+  adminDiagSocketBootBuilt: 'Canal do socket criado no arranque',
+  adminDiagSocketBootBuiltNote:
+    'A decisão é tomada uma vez no arranque. Criar o canal é necessário para aceitar clientes, mas só uma ligação medida no próprio socket confirma que funciona. Se o canal não foi criado, não pode aceitar clientes.',
+  adminDiagSocketBootAttached: 'Gateway associado a este processo',
+  adminDiagSocketBootAttachedNote:
+    'A decisão de arranque e o resultado da associação são registados por componentes diferentes. Podem divergir. Só o resultado confirma que o gateway se associou ao processo.',
+  adminDiagSocketBootTickets: 'Emissão de bilhetes neste momento',
+  adminDiagSocketBootTicketsNote:
+    'O gateway indica se emitiria um bilhete agora, no momento da recolha dos diagnósticos. Uma recusa fecha o canal para todos os clientes. Veja os motivos abaixo.',
+  adminDiagSocketBootUnmet: 'Condições de arranque por cumprir',
+  adminDiagSocketBootUnmetNote:
+    'Conta as condições registadas como não cumpridas. Um total de zero não confirma que o canal funciona. A porta de comandos duráveis pode estar ligada e falhar a verificação de disponibilidade sem deixar nenhuma condição por cumprir.',
+  adminDiagSocketBootUnknown: 'Condições por cumprir que esta versão não reconhece',
+  adminDiagSocketBootUnknownNote:
+    'Conta os códigos de condição que este cliente não reconhece. Os valores enviados pelo servidor ficam omitidos porque o relatório pode ser partilhado. Atualize o cliente para ver as explicações ou consulte o registo de arranque do servidor.',
+  adminDiagSocketBootNoGatewayTitle: 'O canal foi criado, mas a associação do gateway não foi registada',
+  adminDiagSocketBootNoGatewayDetail:
+    'Nas versões atuais, o processo recusou associar o gateway depois da verificação de arranque. Um WEBSOCKET_REDIS_NAMESPACE inválido pode impedir o envio de eventos para evitar publicá-los nos canais de outra instalação. Ainda podem ser emitidos bilhetes sem que os eventos sejam entregues. Versões antigas podem simplesmente não registar o resultado.',
+  adminDiagSocketBootHeading: 'Canal do socket e verificação de arranque',
+  adminDiagSocketBootDescription:
+    'O gateway verifica no arranque o segredo dos bilhetes, o estado Redis partilhado e WEBSOCKET_SYNC_ENABLED. Qualquer falha nesses três requisitos fecha todo o canal. Se falhar apenas o serviço durável gRPC, SYNC_ITEMS fica indisponível e as notas sincronizam por HTTP. A colaboração, RPC da API, eventos de convites e ficheiros continuam no socket.',
+  adminDiagSocketBootStateBuilt: 'Criado',
+  adminDiagSocketBootStateNotBuilt: 'Por criar',
+  adminDiagSocketBootStateAttached: 'Associado',
+  adminDiagSocketBootStateNotAttached: 'Por associar',
+  adminDiagSocketBootStateIssuing: 'A emitir',
+  adminDiagSocketBootStateRefusing: 'A recusar',
   adminDiagGrpcSetupSummary:
     'Como SERVICE_PROXY_TYPE não está definido como “grpc”, o gateway não cria um proxy gRPC nem lê SYNCING_SERVER_GRPC_URL. Altere o tipo de proxy e reinicie. Não é preciso reconstruir.',
   adminDiagGrpcSetupSetMode:

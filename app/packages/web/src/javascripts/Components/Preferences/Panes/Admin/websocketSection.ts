@@ -1241,9 +1241,6 @@ function mergedConditions(
   return [...listed, hostCondition]
 }
 
-const UNMET_COUNT_NOTE =
-  'How many conditions the gate itself reports unmet — a fact about the LIST, never a verdict about the lane. A count of zero is reported as undetermined on purpose: the one cause an operator can fix, a durable command port that is bound and fails the handshake’s readiness check, leaves this list EMPTY because nothing is unmet. An empty list read as health is how this pane once reported a deployment fully available over a socket that refused note syncing.'
-
 /**
  * One finding for one condition — or, for the ones this build cannot name, one
  * finding for all of them, carrying the count.
@@ -1314,15 +1311,23 @@ function buildGateBlock(
   const admitted = admitMembers(conditions, KNOWN_PRECONDITION_CODES)
   const unnameableCount = recorded === true ? admitted.unnameable : undefined
 
+  const laneEnabledCopy = socketRowCopy('adminDiagSocketBootBuilt', 'adminDiagSocketBootBuiltNote')
+  const attachedCopy = socketRowCopy('adminDiagSocketBootAttached', 'adminDiagSocketBootAttachedNote')
+  const ticketAvailableCopy = socketRowCopy('adminDiagSocketBootTickets', 'adminDiagSocketBootTicketsNote')
   const rows: DiagnosticRow[] = [
     diagnosticRow({
-      label: safeConstant('Boot gate recorded'),
+      ...socketRowCopy('adminDiagSocketBootRecorded', 'adminDiagSocketBootRecordedNote'),
       value: safeYesNo(recorded),
       ...absentOr(recorded, recorded === true ? 'informational' : 'undetermined'),
-      note: 'Whether the gateway has written down its boot decision at all. Until it has, nothing else in this block can be read — a request that lands during startup, or a build whose recorder was never wired, reports exactly this. An unrecorded gate is reported as "could not determine", never as a gate that failed.',
     }),
     diagnosticRow({
-      label: safeConstant('Socket lane built at boot'),
+      ...laneEnabledCopy,
+      ui: {
+        ...laneEnabledCopy.ui,
+        ...(laneEnabled === undefined
+          ? {}
+          : { value: { key: laneEnabled ? 'adminDiagSocketBootStateBuilt' : 'adminDiagSocketBootStateNotBuilt' } }),
+      },
       value: safeState(laneEnabled, 'built', 'not built'),
       verdict: laneEnabled === true ? 'healthy' : laneEnabled === false ? 'broken' : 'undetermined',
       evidence:
@@ -1333,10 +1338,15 @@ function buildGateBlock(
               'that a client is being admitted onto it now',
               witness('negotiation'),
             ),
-      note: 'The gate records a DECISION, taken once when the process started. Building the lane is necessary for a client to get onto it and is nowhere near sufficient — which is why a positive reading here is reported as undetermined and the transport row above, measured on this client’s own socket, is the one that can say the lane works. A negative reading is conclusive: an unbuilt lane admits nobody.',
     }),
     diagnosticRow({
-      label: safeConstant('Gateway attached to this process'),
+      ...attachedCopy,
+      ui: {
+        ...attachedCopy.ui,
+        ...(attached === undefined
+          ? {}
+          : { value: { key: attached ? 'adminDiagSocketBootStateAttached' : 'adminDiagSocketBootStateNotAttached' } }),
+      },
       value: safeState(attached, 'attached', 'not attached'),
       verdict: attached === true ? 'healthy' : attached === false ? 'broken' : 'undetermined',
       evidence:
@@ -1347,16 +1357,22 @@ function buildGateBlock(
               'that the gateway is still serving sockets now',
               witness('negotiation'),
             ),
-      note: 'The gate records a decision; the composition root records the attach OUTCOME. They come from different places and can disagree, and showing only the decision is how this pane came to report a working lane over a gateway that was never there.',
     }),
     diagnosticRow({
-      label: safeConstant('Ticket minting right now'),
+      ...ticketAvailableCopy,
+      ui: {
+        ...ticketAvailableCopy.ui,
+        ...(ticketAvailable === undefined
+          ? {}
+          : {
+              value: { key: ticketAvailable ? 'adminDiagSocketBootStateIssuing' : 'adminDiagSocketBootStateRefusing' },
+            }),
+      },
       value: safeState(ticketAvailable, 'issuing', 'refusing'),
       ...absentOr(ticketAvailable, ticketAvailable === true ? 'healthy' : 'broken'),
-      note: 'The gateway’s own answer, asked at the moment the diagnostics were captured rather than at boot: would it mint a socket ticket for a client right now. A refusal closes the lane for everybody and the live refusal reasons below say why.',
     }),
     diagnosticRow({
-      label: safeConstant('Unmet boot conditions'),
+      ...socketRowCopy('adminDiagSocketBootUnmet', 'adminDiagSocketBootUnmetNote'),
       value: safeCount(unmetCount),
       verdict: unmetCount === undefined ? 'undetermined' : unmetCount === 0 ? 'healthy' : 'degraded',
       evidence:
@@ -1369,10 +1385,9 @@ function buildGateBlock(
                 witness('all-operations'),
               )
             : EVIDENCE_DIRECT,
-      note: UNMET_COUNT_NOTE,
     }),
     observedRow({
-      label: safeConstant('Unmet conditions this build cannot name'),
+      ...socketRowCopy('adminDiagSocketBootUnknown', 'adminDiagSocketBootUnknownNote'),
       observed: unnameableCount,
       value: safeCount(unnameableCount),
       // A fact about this build's VOCABULARY, not about the lane — so zero is
@@ -1381,7 +1396,6 @@ function buildGateBlock(
       // effect this build cannot establish, which is precisely what that verdict
       // means. The finding beside it carries the same count and says so.
       verdict: unnameableCount === 0 ? 'informational' : 'undetermined',
-      note: 'How many of the conditions above the gate named outside the closed set this build knows. They are counted and never echoed, because a condition code is a string the server chose and this screen is written to be pasted into an issue — the row that used to print such a code did it through a denylist, and a value with no address shape was measured going straight through. A non-zero reading says the server is newer than this client: a client update restores the explanation, and the server’s boot log names the condition meanwhile.',
     }),
   ]
 
@@ -1410,9 +1424,9 @@ function buildGateBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('LANE_BUILT_WITHOUT_GATEWAY'),
-        title: 'The lane was built and no attached gateway was recorded',
-        detail:
-          'The boot gate built the sync lane and the host recorded no successful attach. On a current server build that combination means the host declined to attach AFTER the gate passed — an invalid WEBSOCKET_REDIS_NAMESPACE does exactly this, closing the push bridge rather than publishing on a sibling stack’s channels — so tickets mint while nothing is ever delivered. On a server older than the attach-outcome record the field is simply never set, and then this says only that it was not reported.',
+        title: englishDiagnosticText('adminDiagSocketBootNoGatewayTitle'),
+        detail: englishDiagnosticText('adminDiagSocketBootNoGatewayDetail'),
+        ui: { title: 'adminDiagSocketBootNoGatewayTitle', detail: 'adminDiagSocketBootNoGatewayDetail' },
         verdict: 'broken',
         evidence: EVIDENCE_DIRECT,
         // The host's own remedy string used to be handed in beside this code and
@@ -1424,9 +1438,9 @@ function buildGateBlock(
   }
 
   return {
-    heading: safeConstant('Socket lane and boot gate'),
-    description:
-      'The conditions the gateway checks at boot, and what it decided. THREE of them gate the socket lane itself — the connection-token secret, shared Redis state and the WEBSOCKET_SYNC_ENABLED kill switch — and an unmet one closes the lane outright. The fourth, the durable gRPC backend, withholds SYNC_ITEMS only: the socket stays up and keeps carrying collaboration, API RPC, invite events and files while note syncing falls back to HTTP.',
+    heading: safeConstant(englishDiagnosticsUi.adminDiagSocketBootHeading),
+    description: englishDiagnosticText('adminDiagSocketBootDescription'),
+    ui: { heading: 'adminDiagSocketBootHeading', description: 'adminDiagSocketBootDescription' },
     rows,
     findings,
   }
