@@ -15,7 +15,7 @@ const LabsFeature = ({ name, description, toggleFeature, isEnabled }: Props) => 
         <Subtitle>{name}</Subtitle>
         <Text>{description}</Text>
       </div>
-      <Switch onChange={toggleFeature} checked={isEnabled} />
+      <Switch aria-label={name} onChange={toggleFeature} checked={isEnabled} />
     </div>
   )
 }

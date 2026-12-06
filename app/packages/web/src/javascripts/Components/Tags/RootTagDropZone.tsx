@@ -4,12 +4,14 @@ import { classNames } from '@standardnotes/utils'
 import { observer } from 'mobx-react-lite'
 import { DragEventHandler, FunctionComponent, useCallback, useState } from 'react'
 import { TagDragDataFormat } from './DragNDrop'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   tagsState: NavigationController
 }
 
 const RootTagDropZone: FunctionComponent<Props> = ({ tagsState }) => {
+  const { t } = useTranslation('settings')
   const [isOver, setIsOver] = useState(false)
 
   const removeDragIndicator = useCallback(() => {
@@ -46,10 +48,7 @@ const RootTagDropZone: FunctionComponent<Props> = ({ tagsState }) => {
       onDrop={onDrop}
     >
       <Icon className="text-neutral" type="link-off" />
-      <p className="content">
-        Move the topic here to <br />
-        remove it from its folder.
-      </p>
+      <p className="content">{t('workspaceMoveTopicToRoot')}</p>
     </div>
   )
 }

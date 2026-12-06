@@ -5,8 +5,8 @@ import { NotesController } from '@/Controllers/NotesController/NotesController'
 import { classNames } from '@standardnotes/utils'
 import { keyboardStringForShortcut, PIN_NOTE_COMMAND } from '@standardnotes/ui-services'
 import { useKeyboardService } from '../KeyboardServiceProvider'
-import { VisuallyHidden } from '@ariakit/react'
 import StyledTooltip from '../StyledTooltip/StyledTooltip'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   className?: string
@@ -15,6 +15,7 @@ type Props = {
 }
 
 const PinNoteButton: FunctionComponent<Props> = ({ className = '', notesController, onClickPreprocessing }: Props) => {
+  const { t } = useTranslation(['settings', 'common'])
   const notes = notesController.selectedNotes
   const pinned = notes.some((note) => note.pinned)
 
@@ -32,10 +33,13 @@ const PinNoteButton: FunctionComponent<Props> = ({ className = '', notesControll
     [keyboardService],
   )
 
-  const label = pinned ? `Unpin note (${shortcut})` : `Pin note (${shortcut})`
+  const label =
+    notes.length > 1
+      ? t(pinned ? 'workspaceUnpinSelectedNotes' : 'workspacePinSelectedNotes')
+      : t(pinned ? 'common:unpin' : 'common:pin')
 
   return (
-    <StyledTooltip label={label}>
+    <StyledTooltip label={shortcut ? `${label} (${shortcut})` : label} localizeLabel={false}>
       <button
         className={classNames(
           'sn-icon-button flex h-10 min-w-10 cursor-pointer items-center justify-center',
@@ -46,7 +50,6 @@ const PinNoteButton: FunctionComponent<Props> = ({ className = '', notesControll
         onClick={togglePinned}
         aria-label={label}
       >
-        <VisuallyHidden>Pin selected notes</VisuallyHidden>
         <Icon type="pin" className="block" />
       </button>
     </StyledTooltip>

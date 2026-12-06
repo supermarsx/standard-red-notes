@@ -12,6 +12,8 @@ import { FileViewController } from '../NoteView/Controller/FileViewController'
 import { WebApplication } from '@/Application/WebApplication'
 import Icon from '../Icon/Icon'
 import { FocusEvent, FormEvent } from 'react'
+import { Translation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { readEditorView } from '@/View/editorViewPreferences'
 import { WritingChromeController, WritingChromeStage } from '@/View/WritingChromeController'
 import NoteTabBar, { TabTarget } from './NoteTabBar'
@@ -26,6 +28,7 @@ import { PANE_VIEW_TAB_ROUTES } from './PaneViewTabRoutes'
 import { loadTabCustomNames, saveTabCustomNames, setTabCustomName, TabCustomNames } from '@/Tabs/tabCustomNames'
 import { NamedWorkspaceDialog } from '../Preferences/Panes/General/NamedWorkspaces'
 import { OPEN_NAMED_WORKSPACES_EVENT } from '@/Services/WorkspaceStartup/workspaceState'
+import StyledTooltip from '../StyledTooltip/StyledTooltip'
 
 /**
  * Standard Red Notes: the editor tile layout defaults to Single (one note shown
@@ -498,6 +501,10 @@ class NoteGroupView extends AbstractComponent<Props, State> {
   }
 
   override render() {
+    return <Translation ns="settings">{this.renderLocalized}</Translation>
+  }
+
+  private renderLocalized = (t: TFunction<'settings'>) => {
     const settingsTabOpen = this.state.viewTabs.some((tab) => tab.id === SETTINGS_TAB_ID)
     const settingsActive = this.state.activeViewTabId === SETTINGS_TAB_ID
     const showMultipleSelection =
@@ -528,11 +535,11 @@ class NoteGroupView extends AbstractComponent<Props, State> {
      * explaining it can never disagree.
      */
     const splitDisabledReason = !hasControllers
-      ? 'Open a tab to split'
+      ? t('workspaceSplitNeedsTab')
       : this.state.isInMobileView
-        ? 'Splitting is unavailable on small screens'
+        ? t('workspaceSplitNeedsSpace')
         : activeViewTab
-          ? 'Switch to a note tab to split'
+          ? t('workspaceSplitNeedsNoteTab')
           : undefined
 
     return (
@@ -665,18 +672,19 @@ class NoteGroupView extends AbstractComponent<Props, State> {
                     )}
                   >
                     {isTiling && (
-                      <button
-                        type="button"
-                        title="Close tile"
-                        data-localize-tooltip=""
-                        onClick={(event) => {
-                          event.stopPropagation()
-                          this.closeTile(controller)
-                        }}
-                        className="bg-default text-text absolute top-1.5 right-1.5 z-10 flex h-6 w-6 items-center justify-center rounded opacity-70 shadow-sm hover:opacity-100"
-                      >
-                        <Icon type="close" size="small" />
-                      </button>
+                      <StyledTooltip label={t('workspaceCloseTile')} localizeLabel={false}>
+                        <button
+                          type="button"
+                          aria-label={t('workspaceCloseTile')}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            this.closeTile(controller)
+                          }}
+                          className="bg-default text-text absolute end-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded opacity-70 shadow-sm hover:opacity-100"
+                        >
+                          <Icon type="close" size="small" />
+                        </button>
+                      </StyledTooltip>
                     )}
                     <div className="min-h-0 flex-grow overflow-auto">{this.renderController(controller)}</div>
                   </div>

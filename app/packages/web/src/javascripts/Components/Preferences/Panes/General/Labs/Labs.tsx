@@ -16,6 +16,7 @@ import LabsFeature from './LabsFeature'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import { MutuallyExclusiveMediaQueryBreakpoints, useMediaQuery } from '@/Hooks/useMediaQuery'
 import { featureTrunkVaultsEnabled } from '@/FeatureTrunk'
+import { useTranslation } from 'react-i18next'
 
 type ExperimentalFeatureItem = {
   identifier: string
@@ -35,6 +36,7 @@ type Props = {
 }
 
 const LabsPane: FunctionComponent<Props> = ({ application }) => {
+  const { t } = useTranslation(['settings', 'preferences'])
   const [experimentalFeatures, setExperimentalFeatures] = useState<ExperimentalFeatureItem[]>([])
 
   const [isPaneGesturesEnabled, setIsPaneGesturesEnabled] = useState(() =>
@@ -85,12 +87,12 @@ const LabsPane: FunctionComponent<Props> = ({ application }) => {
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Labs</Title>
+        <Title>{t('preferences:labs')}</Title>
         <div>
           {canShowPaneGesturesOption && (
             <LabsFeature
-              name="Pane switch gestures"
-              description="Allows using gestures to navigate"
+              name={t('labsPaneGestures')}
+              description={t('labsPaneGesturesDetail')}
               isEnabled={isPaneGesturesEnabled}
               toggleFeature={() => {
                 void application.setPreference(PrefKey.PaneGesturesEnabled, !isPaneGesturesEnabled)
@@ -98,9 +100,12 @@ const LabsPane: FunctionComponent<Props> = ({ application }) => {
             />
           )}
           {experimentalFeatures.map(({ identifier, name, description, isEnabled, isEntitled }, index) => {
+            const isVaultsFeature = identifier === NativeFeatureIdentifier.TYPES.Vaults
+            const featureName = isVaultsFeature ? t('labsPrivateVaults') : name
+            const featureDescription = isVaultsFeature ? t('labsPrivateVaultsDetail') : description
             const toggleFeature = () => {
               if (!isEntitled) {
-                premiumModal.activate(name)
+                premiumModal.activate(featureName)
                 return
               }
 
@@ -113,8 +118,8 @@ const LabsPane: FunctionComponent<Props> = ({ application }) => {
             return (
               <Fragment key={identifier}>
                 <LabsFeature
-                  name={name}
-                  description={description}
+                  name={featureName}
+                  description={featureDescription}
                   toggleFeature={toggleFeature}
                   isEnabled={isEnabled}
                 />
@@ -125,7 +130,7 @@ const LabsPane: FunctionComponent<Props> = ({ application }) => {
           {experimentalFeatures.length === 0 && !canShowPaneGesturesOption && (
             <div className="flex items-center justify-between">
               <div className="flex flex-col">
-                <Text>No experimental features available.</Text>
+                <Text>{t('labsNoExperimentalFeatures')}</Text>
               </div>
             </div>
           )}

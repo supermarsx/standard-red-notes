@@ -6,9 +6,11 @@ import { useResponsiveAppPane } from '../Panes/ResponsivePaneProvider'
 import { useState, useEffect } from 'react'
 import { useApplication } from '../ApplicationProvider'
 import CountBubble from '../Preferences/PreferencesComponents/CountBubble'
+import { useTranslation } from 'react-i18next'
 
 /** This button is displayed in the items list header */
 export const NavigationMenuButton = ({ isVisible }: { isVisible: boolean }) => {
+  const { t, i18n } = useTranslation('settings')
   const application = useApplication()
   const { setPaneLayout } = useResponsiveAppPane()
   const { isMobile } = useIsTabletOrMobileScreen()
@@ -28,15 +30,20 @@ export const NavigationMenuButton = ({ isVisible }: { isVisible: boolean }) => {
   }, [application.status])
 
   return (
-    <div className={classNames(isVisible ? 'flex' : 'hidden', 'relative h-10 w-10', 'mr-3')}>
+    <div className={classNames(isVisible ? 'flex' : 'hidden', 'relative h-10 w-10', 'me-3')}>
       <RoundIconButton
         onClick={() => {
           setPaneLayout(PaneLayout.TagSelection)
         }}
-        label="Open navigation menu"
+        label={t('workspaceOpenNavigationMenu')}
         icon="menu-variant"
       />
-      {isMobile && bubbleCount && <CountBubble position="right" count={bubbleCount} />}
+      {isMobile && bubbleCount && (
+        <CountBubble
+          position={i18n.dir() === 'rtl' ? 'left' : 'right'}
+          count={new Intl.NumberFormat(i18n.resolvedLanguage).format(Number(bubbleCount))}
+        />
+      )}
     </div>
   )
 }

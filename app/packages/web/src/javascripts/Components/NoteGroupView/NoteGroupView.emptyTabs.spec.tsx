@@ -2,7 +2,7 @@
 
 /** Mount the real workspace with the tab strip configured to stay visible. */
 
-import { initializeI18n } from '@/Internationalization/i18n'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { act, createElement, createRef, ReactElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -169,7 +169,7 @@ describe('editor tab bar with no tabs open', () => {
     expect(addButton()).toBeNull()
   })
 
-  it('renders the split toggle as present-but-disabled, with the reason as its tooltip', () => {
+  it('keeps the split toggle disabled and translates its reason without remounting', async () => {
     const { application } = makeApplication([])
     mount(createElement(NoteGroupView, { application }), application)
 
@@ -178,6 +178,13 @@ describe('editor tab bar with no tabs open', () => {
     expect(split).not.toBeNull()
     expect((split as HTMLButtonElement).disabled).toBe(true)
     expect((split as HTMLButtonElement).getAttribute('title')).toBe('Open a tab to split')
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(split?.getAttribute('title')).toBe('Abra um separador para dividir a vista')
+      expect(split?.disabled).toBe(true)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 })
 
@@ -205,6 +212,37 @@ describe('editor tab bar with a tab open', () => {
     const split = splitButton()
     expect((split as HTMLButtonElement).disabled).toBe(true)
     expect((split as HTMLButtonElement).getAttribute('title')).toBe('Splitting is unavailable on small screens')
+  })
+
+  it('localizes close actions for tiles and named tabs without changing the note title', async () => {
+    const { application } = makeApplication([
+      ...controllers,
+      { runtimeId: 'b', item: { uuid: 'uuid-b', title: 'Beta' } },
+    ])
+    const view = createRef<NoteGroupView>()
+    mount(createElement(NoteGroupView, { application, ref: view }), application)
+    act(() => {
+      view.current!.setState({
+        viewTabs: [
+          { id: 'comparison', kind: 'conflict', noteUuid: 'uuid-a', title: 'Imported comparison', icon: 'merge' },
+        ],
+      })
+    })
+    const closeTile = container.querySelector('button[aria-label="Close tile"]')
+    const closeTab = container.querySelector('button[aria-label="Close Imported comparison"]')
+    const closeNote = container.querySelector('button[aria-label="Close note"]')
+    expect(closeTile).not.toBeNull()
+    expect(closeTab).not.toBeNull()
+    expect(closeNote).not.toBeNull()
+    try {
+      await act(() => changeLanguage('ru'))
+      expect(closeTile?.getAttribute('aria-label')).toBe('Закрыть панель')
+      expect(closeTab?.getAttribute('aria-label')).toBe('Закрыть Imported comparison')
+      expect(closeNote?.getAttribute('aria-label')).toBe('Закрыть заметку')
+      expect(container.textContent).toContain('Alpha')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 })
 
