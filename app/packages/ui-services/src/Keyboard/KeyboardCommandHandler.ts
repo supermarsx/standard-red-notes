@@ -5,6 +5,7 @@ export type KeyboardCommandHandler = {
   command: KeyboardCommand
   category?: KeyboardShortcutCategory
   description?: string
+  descriptionKey?: string
   onKeyDown?: (event: KeyboardEvent, data?: unknown) => boolean | void
   onKeyUp?: (event: KeyboardEvent, data?: unknown) => boolean | void
   element?: HTMLElement

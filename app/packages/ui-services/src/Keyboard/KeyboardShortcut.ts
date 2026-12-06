@@ -25,5 +25,6 @@ export interface KeyboardShortcutHelpItem extends Omit<PlatformedKeyboardShortcu
   command?: KeyboardCommand
   category: KeyboardShortcutCategory
   description: string
+  descriptionKey?: string
   id: string
 }

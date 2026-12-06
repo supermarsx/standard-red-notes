@@ -479,6 +479,7 @@ export class KeyboardService {
       ...shortcut,
       category: handler.category,
       description: handler.description,
+      ...(handler.descriptionKey ? { descriptionKey: handler.descriptionKey } : {}),
       id: UuidGenerator.GenerateUuid(),
     }
   }

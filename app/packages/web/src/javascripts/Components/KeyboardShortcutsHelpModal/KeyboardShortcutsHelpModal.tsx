@@ -11,7 +11,11 @@ import {
 } from '@standardnotes/ui-services'
 import { observer } from 'mobx-react-lite'
 import { KeyboardShortcutIndicator } from '../KeyboardShortcutIndicator/KeyboardShortcutIndicator'
-import { shortcutCommandLabel, shortcutNamespaces } from '../Preferences/Panes/Shortcuts/shortcutLabels'
+import {
+  shortcutCategoryKeys,
+  shortcutCommandLabel,
+  shortcutNamespaces,
+} from '../Preferences/Panes/Shortcuts/shortcutLabels'
 
 type GroupedItems = {
   [category in KeyboardShortcutCategory]: KeyboardShortcutHelpItem[]
@@ -29,14 +33,6 @@ const createGroupedItems = (items: KeyboardShortcutHelpItem[]): GroupedItems => 
     acc[item.category].push(item)
     return acc
   }, groupedItems)
-}
-
-const categoryLabels: Record<KeyboardShortcutCategory, string> = {
-  'Current note': 'notes:diffCurrentNote',
-  Formatting: 'editor:trackedChangesFormatting',
-  'Super notes': 'settings:shortcutHelpSuperNotes',
-  'Notes list': 'settings:shortcutHelpNotesList',
-  General: 'preferences:general',
 }
 
 const Item = ({ item, description }: { item: KeyboardShortcutHelpItem; description: string }) => {
@@ -93,15 +89,17 @@ const KeyboardShortcutsModal = ({ keyboardService }: { keyboardService: Keyboard
             items.length > 0 && (
               <div key={category}>
                 <h3 className="p-4 pt-4 pb-0.5 text-base font-semibold">
-                  {t(categoryLabels[category as KeyboardShortcutCategory], { defaultValue: category })}
+                  {t(shortcutCategoryKeys[category as KeyboardShortcutCategory], { defaultValue: category })}
                 </h3>
                 {items.map((item) => (
                   <Item
                     item={item}
                     description={
-                      item.command?.description
-                        ? shortcutCommandLabel(t, item.command.description, item.description)
-                        : item.description
+                      item.descriptionKey
+                        ? t(item.descriptionKey, { defaultValue: item.description })
+                        : item.command?.description
+                          ? shortcutCommandLabel(t, item.command.description, item.description)
+                          : item.description
                     }
                     key={item.id}
                   />

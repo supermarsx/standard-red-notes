@@ -988,6 +988,7 @@ export function CheckListPlugin({
         key: 'Enter',
         category: 'Super notes',
         description: 'Toggle checklist item',
+        descriptionKey: 'settings:shortcutHelpToggleChecklist',
       }),
     )
   }, [application, editor])

@@ -292,6 +292,7 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
           uploadNewFiles()
         },
         'upload',
+        'files:uploadOneFile',
       ),
     [application.commands, t, uploadNewFiles],
   )

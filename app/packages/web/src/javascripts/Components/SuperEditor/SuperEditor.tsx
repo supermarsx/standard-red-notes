@@ -626,6 +626,7 @@ export const SuperEditor: FunctionComponent<Props> = ({
         key: 'k',
         modifiers: [primaryModifier],
         description: 'Link',
+        descriptionKey: 'editor:link',
         category: 'Formatting',
         platform: platform,
       },

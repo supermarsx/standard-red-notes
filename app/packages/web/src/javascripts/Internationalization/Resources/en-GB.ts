@@ -193,6 +193,7 @@ const enGB: typeof en = {
   },
   settings: {
     ...en.settings,
+    'commandTitle_trash-current': 'Move selected notes to the Bin',
     encryptionCountDeleted: 'Notes in the bin: {{count, number}}',
     importBackupCancelled: 'Backup import cancelled.',
     adminFactorResetConfirm:

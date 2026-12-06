@@ -25,7 +25,6 @@ import {
   NoteContent,
   noteTypeForEditorIdentifier,
   ContentReference,
-  pluralize,
   NoteType,
   NativeFeatureIdentifier,
   isLitePayload,
@@ -196,79 +195,73 @@ export class NotesController
     this.disposers.push(
       reaction(
         () => this.selectedNotesCount,
-        (notes_count) => {
+        () => {
           this.disposeCommandRegisters()
-
-          const descriptionSuffix = `${pluralize(notes_count, 'current', 'selected')} ${pluralize(
-            notes_count,
-            'note',
-            'note(s)',
-          )}`
 
           this.commandRegisterDisposers.push(
             application.commands.add(
               'pin-current',
-              `Pin ${descriptionSuffix}`,
+              () => i18n.t('settings:commandTitle_pin-current'),
               () => this.setPinSelectedNotes(true),
               'unpin',
             ),
             application.commands.add(
               'unpin-current',
-              `Unpin ${descriptionSuffix}`,
+              () => i18n.t('settings:commandTitle_unpin-current'),
               () => this.setPinSelectedNotes(false),
               'pin',
             ),
             application.commands.add(
               'star-current',
-              `Star ${descriptionSuffix}`,
+              () => i18n.t('settings:commandTitle_star-current'),
               () => this.setStarSelectedNotes(true),
               'star',
             ),
             application.commands.add(
               'unstar-current',
-              `Unstar ${descriptionSuffix}`,
+              () => i18n.t('settings:commandTitle_unstar-current'),
               () => this.setStarSelectedNotes(false),
               'star',
             ),
             application.commands.add(
               'archive-current',
-              `Archive ${descriptionSuffix}`,
+              () => i18n.t('settings:commandTitle_archive-current'),
               () => this.setArchiveSelectedNotes(true),
               'archive',
             ),
             application.commands.add(
               'unarchive-current',
-              `Unarchive ${descriptionSuffix}`,
+              () => i18n.t('settings:commandTitle_unarchive-current'),
               () => this.setArchiveSelectedNotes(false),
               'unarchive',
             ),
             application.commands.add(
               'restore-current',
-              `Restore ${descriptionSuffix}`,
+              () => i18n.t('settings:commandTitle_restore-current'),
               () => this.setTrashSelectedNotes(false),
               'restore',
             ),
             application.commands.add(
               'trash-current',
-              `Trash ${descriptionSuffix}`,
+              () => i18n.t('settings:commandTitle_trash-current'),
               () => this.setTrashSelectedNotes(true),
               'trash',
             ),
             application.commands.add(
               'delete-current',
-              `Delete ${descriptionSuffix} permanently`,
+              () => i18n.t('settings:commandTitle_delete-current'),
               () => this.deleteNotesPermanently(),
               'trash',
             ),
             application.commands.add(
               'export-current',
-              `Export ${descriptionSuffix}`,
+              () => i18n.t('settings:commandTitle_export-current'),
               this.exportSelectedNotes,
               'download',
             ),
             application.commands.add(
               'duplicate-current',
-              `Duplicate ${descriptionSuffix}`,
+              () => i18n.t('settings:commandTitle_duplicate-current'),
               this.duplicateSelectedNotes,
               'copy',
             ),

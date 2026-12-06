@@ -1,6 +1,6 @@
 export default {
   shortcutSettingsCurrentNote: 'Nota atual',
-  shortcutSettingsRedNotes: 'Red Notes',
+  shortcutSettingsRedNotes: 'Editor de Red Notes',
   shortcutSettingsFormatting: 'Formatação',
   shortcutSettingsNormalParagraph: 'Parágrafo normal',
   shortcutSettingsIndent: 'Aumentar o avanço',

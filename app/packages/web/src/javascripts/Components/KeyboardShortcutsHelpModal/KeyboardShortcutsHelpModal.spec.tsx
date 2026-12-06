@@ -1,7 +1,12 @@
 /** @jest-environment jsdom */
 import { act, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { KeyboardService, SUPER_TOGGLE_SEARCH, TOGGLE_KEYBOARD_SHORTCUTS_MODAL } from '@standardnotes/ui-services'
+import {
+  CREATE_NEW_NOTE_KEYBOARD_COMMAND,
+  KeyboardService,
+  SUPER_TOGGLE_SEARCH,
+  TOGGLE_KEYBOARD_SHORTCUTS_MODAL,
+} from '@standardnotes/ui-services'
 import { Environment, Platform } from '@standardnotes/snjs'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import KeyboardShortcutsHelpModal from './KeyboardShortcutsHelpModal'
@@ -37,6 +42,20 @@ it('keeps the registered shortcut working while a language change updates its op
     description: 'Search in current note',
     onKeyDown: () => undefined,
   })
+  const checklist = keyboard.registerExternalKeyboardShortcutHelpItem({
+    category: 'Super notes',
+    description: 'Toggle checklist item',
+    descriptionKey: 'settings:shortcutHelpToggleChecklist',
+    platform: Platform.WindowsWeb,
+    key: 'Enter',
+  })
+  const upload = keyboard.addCommandHandler({
+    command: CREATE_NEW_NOTE_KEYBOARD_COMMAND,
+    category: 'General',
+    description: 'Upload file',
+    descriptionKey: 'files:uploadOneFile',
+    onKeyDown: () => undefined,
+  })
   const container = document.createElement('div')
   const root = createRoot(container)
   const shortcut = async () => {
@@ -56,11 +75,14 @@ it('keeps the registered shortcut working while a language change updates its op
     const dialog = container.querySelector('[role=dialog]')
     expect(dialog?.getAttribute('aria-label')).toBe(i18n.t('auth:keyboardShortcuts'))
     expect(Array.from(container.querySelectorAll('h3'), (heading) => heading.textContent)).toEqual([
-      'スーパーノート',
+      'レッドノートの編集',
       '一般',
     ])
     expect(dialog?.textContent).toContain('キーボードショートカットのヘルプを表示または非表示にする')
     expect(dialog?.textContent).toContain('Custom command')
+    expect(dialog?.textContent).toContain('チェックリスト項目のチェックを切り替える')
+    expect(dialog?.textContent).toContain(i18n.t('files:uploadOneFile'))
+    expect(dialog?.textContent).not.toContain('Toggle checklist item')
     expect(dialog?.textContent).toContain(i18n.t('settings:shortcutSettingsToggleSearch'))
     expect(container.querySelector('button')?.textContent).toBe('キャンセル')
     expect(keyboard.getRegisteredKeyboardShorcutHelpItems()).toContain(registeredHelp)
@@ -71,6 +93,9 @@ it('keeps the registered shortcut working while a language change updates its op
     await act(async () => root.unmount())
     other()
     search()
+    checklist()
+    upload()
     keyboard.deinit()
+    await changeLanguage('en-US')
   }
 })

@@ -11,7 +11,7 @@ type CommandInfo = {
 type CommandDescription = { id: string } & CommandInfo
 
 export class CommandService {
-  #commandInfo = new Map<string, CommandInfo>()
+  #commandInfo = new Map<string, Omit<CommandInfo, 'description'> & { describe: () => string }>()
   #commandHandlers = new Map<string, () => void>()
 
   constructor(
@@ -19,8 +19,15 @@ export class CommandService {
     private generateUuid: GenerateUuid,
   ) {}
 
-  public add(id: string, description: string, handler: () => void, icon?: IconType, shortcut_id?: KeyboardCommand) {
-    this.#commandInfo.set(id, { description, icon: icon ?? 'info', shortcut_id })
+  public add(
+    id: string,
+    description: string | (() => string),
+    handler: () => void,
+    icon?: IconType,
+    shortcut_id?: KeyboardCommand,
+  ) {
+    const describe = typeof description === 'string' ? () => description : description
+    this.#commandInfo.set(id, { describe, icon: icon ?? 'info', shortcut_id })
     this.#commandHandlers.set(id, handler)
     return () => {
       this.#commandInfo.delete(id)
@@ -34,10 +41,17 @@ export class CommandService {
     description: string,
     handler: (event?: KeyboardEvent, data?: unknown) => void,
     icon?: IconType,
+    descriptionKey?: string,
   ) {
     return mergeRegister(
       this.add(id.description ?? this.generateUuid.execute().getValue(), description, handler, icon, id),
-      this.keyboardService.addCommandHandler({ command: id, category, description, onKeyDown: handler }),
+      this.keyboardService.addCommandHandler({
+        command: id,
+        category,
+        description,
+        descriptionKey,
+        onKeyDown: handler,
+      }),
     )
   }
 
@@ -50,8 +64,8 @@ export class CommandService {
 
   public getCommandDescriptions() {
     const descriptions: CommandDescription[] = []
-    for (const [id, { description, icon, shortcut_id }] of this.#commandInfo) {
-      descriptions.push({ id, description, icon, shortcut_id })
+    for (const [id, { describe, icon, shortcut_id }] of this.#commandInfo) {
+      descriptions.push({ id, description: describe(), icon, shortcut_id })
     }
     return descriptions
   }
@@ -61,6 +75,7 @@ export class CommandService {
     if (!command) {
       return
     }
-    return { id, ...command }
+    const { describe, ...details } = command
+    return { id, ...details, description: describe() }
   }
 }

@@ -15,6 +15,7 @@ import i18next from 'i18next'
 import { buildI18nResources } from '@/Internationalization/Resources'
 import { GLOBAL_COMMANDS, registerGlobalCommands } from './GlobalCommands'
 import { AppPaneId } from '../Panes/AppPaneMetadata'
+import { CommandService } from './CommandService'
 
 describe('GLOBAL_COMMANDS — a single Files entry', () => {
   // Commands whose title names Files as the destination. Keyword matching is
@@ -73,4 +74,21 @@ it('registers translated command titles while retaining stable command IDs', asy
   )
   unregister()
   expect(dispose).toHaveBeenCalledTimes(add.mock.calls.length)
+})
+
+it('resolves registered note action names again when the interface language changes', async () => {
+  const instance = i18next.createInstance()
+  await instance.init({ resources: buildI18nResources(), lng: 'en-US', fallbackLng: false })
+  const commands = new CommandService({} as never, {} as never)
+  const run = jest.fn()
+  const dispose = commands.add('trash-current', () => instance.t('settings:commandTitle_trash-current'), run)
+  expect(commands.getCommandDescriptions()[0].description).toBe('Move selected notes to Trash')
+  await instance.changeLanguage('en-GB')
+  expect(commands.getCommandDescription('trash-current')?.description).toBe('Move selected notes to the Bin')
+  await instance.changeLanguage('pt-PT')
+  expect(commands.getCommandDescriptions()[0].description).toBe('Mover notas selecionadas para o lixo')
+  commands.triggerCommand('trash-current')
+  expect(run).toHaveBeenCalledTimes(1)
+  dispose()
+  expect(commands.getCommandDescriptions()).toEqual([])
 })
