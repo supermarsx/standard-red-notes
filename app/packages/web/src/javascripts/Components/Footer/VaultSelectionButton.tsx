@@ -1,5 +1,6 @@
 import { classNames } from '@standardnotes/utils'
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Icon from '../Icon/Icon'
 import Popover from '../Popover/Popover'
 import StyledTooltip from '../StyledTooltip/StyledTooltip'
@@ -9,6 +10,7 @@ import RoundIconButton from '../Button/RoundIconButton'
 import { observer } from 'mobx-react-lite'
 
 const VaultSelectionButton = ({ isMobileNavigation = false }: { isMobileNavigation?: boolean }) => {
+  const { t } = useTranslation('sharing')
   const application = useApplication()
   const buttonRef = useRef<HTMLButtonElement>(null)
   const exclusivelyShownVault = application.vaultDisplayService.exclusivelyShownVault
@@ -22,18 +24,21 @@ const VaultSelectionButton = ({ isMobileNavigation = false }: { isMobileNavigati
 
   return (
     <>
-      <StyledTooltip label="Open vault selection menu">
+      <StyledTooltip label={t('vaultSelectionMenu')} localizeLabel={false}>
         {isMobileNavigation ? (
           <RoundIconButton
             className="bg-default ml-2.5"
             onClick={toggleMenu}
-            label="Go to vaults menu"
+            label={t('vaultSelectionMenu')}
+            aria-expanded={isOpen}
             icon="safe-square"
           />
         ) : (
           <button
             onClick={toggleMenu}
             className="flex h-full cursor-pointer items-center justify-center"
+            aria-label={t('vaultSelectionMenu')}
+            aria-expanded={isOpen}
             ref={buttonRef}
           >
             <div className="flex items-center">
@@ -54,7 +59,7 @@ const VaultSelectionButton = ({ isMobileNavigation = false }: { isMobileNavigati
         )}
       </StyledTooltip>
       <Popover
-        title="Vault options"
+        title={t('vaultOptions')}
         togglePopover={toggleMenu}
         anchorElement={buttonRef}
         open={isOpen}

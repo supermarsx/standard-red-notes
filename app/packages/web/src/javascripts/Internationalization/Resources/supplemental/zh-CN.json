@@ -3985,7 +3985,7 @@
     "updateAccount": "更新账户",
     "vaultSelectionMenu": "保险库选择菜单",
     "vaultOptionsMenu": "可选菜单",
-    "vaultOptions": "可选选项",
+    "vaultOptions": "保险库选项",
     "noVaultsFound": "未找到保险库",
     "moveToVault": "移动到保险库",
     "moveOutOfVault": "从{{name}}移出",

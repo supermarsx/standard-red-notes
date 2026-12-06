@@ -4059,7 +4059,7 @@
     "updateAccount": "Актуализация счета",
     "vaultSelectionMenu": "Меню выбора хранилища",
     "vaultOptionsMenu": "Вальт опционы меню",
-    "vaultOptions": "Вальт опции",
+    "vaultOptions": "Параметры хранилища",
     "noVaultsFound": "Хранилища не найдены",
     "moveToVault": "Переместить в хранилище",
     "moveOutOfVault": "Переместить из {{name}}",

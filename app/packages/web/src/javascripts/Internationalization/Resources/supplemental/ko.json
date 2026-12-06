@@ -3985,7 +3985,7 @@
     "updateAccount": "업데이트 계정",
     "vaultSelectionMenu": "보관함 선택 메뉴",
     "vaultOptionsMenu": "옵션 메뉴",
-    "vaultOptions": "옵션 옵션",
+    "vaultOptions": "보관함 옵션",
     "noVaultsFound": "보관함을 찾을 수 없습니다",
     "moveToVault": "보관함으로 이동",
     "moveOutOfVault": "{{name}}에서 꺼내기",
