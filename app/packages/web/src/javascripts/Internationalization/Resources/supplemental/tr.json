@@ -28,6 +28,13 @@
     "recoveryListUnavailable": "Liste kullanılamıyor"
   },
   "editor": {
+    "videoEmbedAction": "Yerleştir",
+    "videoEmbedUrl": "Video URL’si",
+    "videoEmbedUrlHint": "YouTube veya Vimeo URL’si yapıştırın…",
+    "videoEmbedFrameTitle": "Yerleştirilmiş video",
+    "videoEmbedUnsupported": "Bu URL, desteklenen bir YouTube veya Vimeo video bağlantısı değil.",
+    "videoEmbedWebsiteHelp": "Diğer siteler için “{{block}}” bloğunu kullanın. Site, onayınızdan sonra yüklenir.",
+    "videoEmbedEnterUrl": "Videoyu yerleştirmek için bir YouTube veya Vimeo URL’si girin.",
     "tableFilterTitle": "Filtreleme",
     "tableFilterColumn": "Sütun {{index, number}}",
     "tableFilterOpen": "{{column}} sütununu filtrele",

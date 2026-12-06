@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   $getNodeByKey,
   DecoratorNode,
@@ -19,6 +20,7 @@ const DEFAULT_EMBED: EmbedData = { url: '' }
 
 function EmbedComponent({ data, nodeKey }: { data: EmbedData; nodeKey: NodeKey }): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
+  const { t } = useTranslation(['editor', 'common'])
   const [draft, setDraft] = useState(data.url)
   const [editing, setEditing] = useState(!data.url)
 
@@ -51,20 +53,22 @@ function EmbedComponent({ data, nodeKey }: { data: EmbedData; nodeKey: NodeKey }
       data-super-widget-layout="media"
     >
       <div className="border-border text-passive-1 flex items-center justify-between border-b px-2 py-1 text-xs">
-        <span className="font-semibold">Embed</span>
+        <span className="font-semibold">{t('blockEmbed')}</span>
         <button
           type="button"
           className="hover:bg-contrast rounded px-2 py-0.5"
           onClick={() => (editing ? commit(draft) : setEditing(true))}
         >
-          {editing ? 'Embed' : 'Edit'}
+          {t(editing ? 'videoEmbedAction' : 'common:edit')}
         </button>
       </div>
       {editing ? (
         <div className="p-2">
           <input
             className="border-border bg-default text-foreground focus:border-info w-full rounded border px-2 py-1 text-sm outline-none"
-            placeholder="Paste a YouTube or Vimeo URL…"
+            aria-label={t('videoEmbedUrl')}
+            placeholder={t('videoEmbedUrlHint')}
+            dir="ltr"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
@@ -86,7 +90,7 @@ function EmbedComponent({ data, nodeKey }: { data: EmbedData; nodeKey: NodeKey }
               We drop allow-popups, and add no-referrer to avoid leaking the note
               URL — matching the hardened WebEmbedNode iframe. */}
           <iframe
-            title="Embedded content"
+            title={t('videoEmbedFrameTitle')}
             src={embedUrl}
             className="h-full w-full"
             sandbox="allow-scripts allow-same-origin allow-presentation"
@@ -103,9 +107,11 @@ function EmbedComponent({ data, nodeKey }: { data: EmbedData; nodeKey: NodeKey }
            embed for arbitrary pages. */
         <div className="p-3 text-sm">
           <p className="text-foreground" data-srn-print-exclude="true">
-            This URL is not a supported video embed (YouTube or Vimeo).
+            {t('videoEmbedUnsupported')}
           </p>
-          <p className="text-passive-1 mt-1 text-xs break-all">{rawUrl}</p>
+          <p className="text-passive-1 mt-1 text-xs break-all" dir="ltr">
+            {rawUrl}
+          </p>
           {safeRawHref ? (
             <div className="mt-2 flex flex-wrap items-center gap-2" data-srn-print-exclude="true">
               <a
@@ -114,17 +120,17 @@ function EmbedComponent({ data, nodeKey }: { data: EmbedData; nodeKey: NodeKey }
                 rel="noopener noreferrer"
                 className="border-border hover:bg-contrast rounded border px-3 py-1 text-sm"
               >
-                Open in a new tab
+                {t('webEmbedOpenInTab')}
               </a>
             </div>
           ) : null}
           <p className="text-passive-1 mt-2 text-xs" data-srn-print-exclude="true">
-            To embed an arbitrary web page, use the “Embed website” block, which loads only after you confirm.
+            {t('videoEmbedWebsiteHelp', { block: t('blockEmbedWebsite') })}
           </p>
         </div>
       ) : (
         <div className="text-danger p-2 text-sm" data-srn-print-exclude="true">
-          Enter a YouTube or Vimeo URL to embed.
+          {t('videoEmbedEnterUrl')}
         </div>
       )}
     </div>

@@ -28,6 +28,13 @@
     "recoveryListUnavailable": "Lista no disponible"
   },
   "editor": {
+    "videoEmbedAction": "Insertar",
+    "videoEmbedUrl": "URL del vídeo",
+    "videoEmbedUrlHint": "Pega una URL de YouTube o Vimeo…",
+    "videoEmbedFrameTitle": "Vídeo insertado",
+    "videoEmbedUnsupported": "Esta URL no es un enlace de vídeo compatible de YouTube o Vimeo.",
+    "videoEmbedWebsiteHelp": "Utiliza el bloque «{{block}}» para otros sitios. El sitio se carga tras tu confirmación.",
+    "videoEmbedEnterUrl": "Introduce una URL de YouTube o Vimeo para insertar el vídeo.",
     "tableFilterTitle": "Filtrado",
     "tableFilterColumn": "Columna {{index, number}}",
     "tableFilterOpen": "Filtrar {{column}}",

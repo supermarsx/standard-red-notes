@@ -28,6 +28,13 @@
     "recoveryListUnavailable": "목록을 사용할 수 없습니다"
   },
   "editor": {
+    "videoEmbedAction": "삽입",
+    "videoEmbedUrl": "동영상 URL",
+    "videoEmbedUrlHint": "YouTube 또는 Vimeo URL 붙여넣기…",
+    "videoEmbedFrameTitle": "삽입된 동영상",
+    "videoEmbedUnsupported": "이 URL은 지원되는 YouTube 또는 Vimeo 동영상 링크가 아닙니다.",
+    "videoEmbedWebsiteHelp": "다른 웹사이트는 ‘{{block}}’ 블록을 사용하세요. 확인한 후에 사이트를 불러옵니다.",
+    "videoEmbedEnterUrl": "삽입할 YouTube 또는 Vimeo 동영상 URL을 입력하세요.",
     "tableFilterTitle": "필터링",
     "tableFilterColumn": "열 {{index, number}}",
     "tableFilterOpen": "{{column}} 필터링",

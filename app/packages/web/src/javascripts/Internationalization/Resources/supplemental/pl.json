@@ -28,6 +28,13 @@
     "recoveryListUnavailable": "Lista jest niedostępna"
   },
   "editor": {
+    "videoEmbedAction": "Osadź",
+    "videoEmbedUrl": "Adres URL filmu",
+    "videoEmbedUrlHint": "Wklej adres URL z YouTube lub Vimeo…",
+    "videoEmbedFrameTitle": "Osadzony film",
+    "videoEmbedUnsupported": "Ten adres URL nie jest obsługiwanym linkiem do filmu w YouTube lub Vimeo.",
+    "videoEmbedWebsiteHelp": "W przypadku innych stron użyj bloku „{{block}}”. Strona zostanie wczytana po potwierdzeniu.",
+    "videoEmbedEnterUrl": "Wpisz adres URL z YouTube lub Vimeo, aby osadzić film.",
     "tableFilterTitle": "Filtrowanie",
     "tableFilterColumn": "Kolumna {{index, number}}",
     "tableFilterOpen": "Filtruj: {{column}}",

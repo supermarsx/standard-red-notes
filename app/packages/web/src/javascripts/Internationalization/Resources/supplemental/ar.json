@@ -28,6 +28,13 @@
     "recoveryListUnavailable": "القائمة غير متاحة"
   },
   "editor": {
+    "videoEmbedAction": "تضمين",
+    "videoEmbedUrl": "عنوان URL للفيديو",
+    "videoEmbedUrlHint": "ألصق عنوان URL من YouTube أو Vimeo…",
+    "videoEmbedFrameTitle": "فيديو مضمّن",
+    "videoEmbedUnsupported": "عنوان URL هذا ليس رابط فيديو مدعومًا من YouTube أو Vimeo.",
+    "videoEmbedWebsiteHelp": "استخدم كتلة «{{block}}» للمواقع الأخرى. يُحمّل الموقع بعد تأكيدك.",
+    "videoEmbedEnterUrl": "أدخل عنوان URL من YouTube أو Vimeo لتضمين الفيديو.",
     "tableFilterTitle": "التصفية",
     "tableFilterColumn": "العمود {{index, number}}",
     "tableFilterOpen": "تصفية العمود «{{column}}»",

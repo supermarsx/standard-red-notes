@@ -28,6 +28,13 @@
     "recoveryListUnavailable": "一覧を利用できません"
   },
   "editor": {
+    "videoEmbedAction": "埋め込む",
+    "videoEmbedUrl": "動画の URL",
+    "videoEmbedUrlHint": "YouTube または Vimeo の URL を貼り付け…",
+    "videoEmbedFrameTitle": "埋め込み動画",
+    "videoEmbedUnsupported": "この URL は対応している YouTube または Vimeo の動画リンクではありません。",
+    "videoEmbedWebsiteHelp": "それ以外のサイトには「{{block}}」ブロックを使ってください。確認後にサイトが読み込まれます。",
+    "videoEmbedEnterUrl": "埋め込む動画の YouTube または Vimeo の URL を入力してください。",
     "tableFilterTitle": "フィルター",
     "tableFilterColumn": "列 {{index, number}}",
     "tableFilterOpen": "{{column}} を絞り込む",

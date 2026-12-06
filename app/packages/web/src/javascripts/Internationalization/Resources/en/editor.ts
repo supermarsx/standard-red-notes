@@ -27,6 +27,7 @@ import diagramBlocks from './diagramBlocks'
 import mapEditor from './mapEditor'
 import timelineEditor from './timelineEditor'
 import editorWidgets from './editorWidgets'
+import videoEmbedUi from './videoEmbedUi'
 import canvasEditor from './canvasEditor'
 import ganttChart from './ganttChart'
 import tableFilter from './tableFilter'
@@ -51,6 +52,7 @@ const editor = {
   ...mapEditor,
   ...timelineEditor,
   ...editorWidgets,
+  ...videoEmbedUi,
   ...canvasEditor,
   ...ganttChart,
   ...tableFilter,

@@ -28,6 +28,13 @@
     "recoveryListUnavailable": "Список недоступний"
   },
   "editor": {
+    "videoEmbedAction": "Вбудувати",
+    "videoEmbedUrl": "URL-адреса відео",
+    "videoEmbedUrlHint": "Вставте URL-адресу YouTube або Vimeo…",
+    "videoEmbedFrameTitle": "Вбудоване відео",
+    "videoEmbedUnsupported": "Ця URL-адреса не є підтримуваним посиланням на відео YouTube або Vimeo.",
+    "videoEmbedWebsiteHelp": "Для інших сайтів скористайтеся блоком «{{block}}». Сайт завантажиться після підтвердження.",
+    "videoEmbedEnterUrl": "Введіть URL-адресу YouTube або Vimeo, щоб вбудувати відео.",
     "tableFilterTitle": "Фільтрування",
     "tableFilterColumn": "Стовпець {{index, number}}",
     "tableFilterOpen": "Фільтрувати стовпець «{{column}}»",

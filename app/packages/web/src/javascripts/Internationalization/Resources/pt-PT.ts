@@ -102,6 +102,7 @@ import diagramBlocks from './pt-PT/diagramBlocks'
 import mapEditor from './pt-PT/mapEditor'
 import timelineEditor from './pt-PT/timelineEditor'
 import editorWidgets from './pt-PT/editorWidgets'
+import videoEmbedUi from './pt-PT/videoEmbedUi'
 import canvasEditor from './pt-PT/canvasEditor'
 import ganttChart from './pt-PT/ganttChart'
 import tableFilter from './pt-PT/tableFilter'
@@ -690,6 +691,7 @@ const ptPT: LocaleResource = {
     ...mapEditor,
     ...timelineEditor,
     ...editorWidgets,
+    ...videoEmbedUi,
     ...canvasEditor,
     ...ganttChart,
     ...tableFilter,

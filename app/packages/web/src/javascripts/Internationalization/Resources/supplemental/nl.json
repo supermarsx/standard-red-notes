@@ -28,6 +28,13 @@
     "recoveryListUnavailable": "Lijst niet beschikbaar"
   },
   "editor": {
+    "videoEmbedAction": "Insluiten",
+    "videoEmbedUrl": "Video-URL",
+    "videoEmbedUrlHint": "Plak een URL van YouTube of Vimeo…",
+    "videoEmbedFrameTitle": "Ingesloten video",
+    "videoEmbedUnsupported": "Deze URL is geen ondersteunde videolink van YouTube of Vimeo.",
+    "videoEmbedWebsiteHelp": "Gebruik het blok ‘{{block}}’ voor andere websites. De site wordt geladen nadat je dit bevestigt.",
+    "videoEmbedEnterUrl": "Voer een URL van YouTube of Vimeo in om de video in te sluiten.",
     "tableFilterTitle": "Filteren",
     "tableFilterColumn": "Kolom {{index, number}}",
     "tableFilterOpen": "{{column}} filteren",

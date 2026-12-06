@@ -28,6 +28,13 @@
     "recoveryListUnavailable": "列表不可用"
   },
   "editor": {
+    "videoEmbedAction": "嵌入",
+    "videoEmbedUrl": "视频 URL",
+    "videoEmbedUrlHint": "粘贴 YouTube 或 Vimeo 网址…",
+    "videoEmbedFrameTitle": "嵌入的视频",
+    "videoEmbedUnsupported": "此网址不是受支持的 YouTube 或 Vimeo 视频链接。",
+    "videoEmbedWebsiteHelp": "其他网站请使用“{{block}}”块。确认后才会加载该网站。",
+    "videoEmbedEnterUrl": "请输入 YouTube 或 Vimeo 网址以嵌入视频。",
     "tableFilterTitle": "筛选",
     "tableFilterColumn": "第 {{index, number}} 列",
     "tableFilterOpen": "筛选 {{column}}",

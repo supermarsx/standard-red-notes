@@ -28,6 +28,13 @@
     "recoveryListUnavailable": "Список недоступен"
   },
   "editor": {
+    "videoEmbedAction": "Встроить",
+    "videoEmbedUrl": "URL видео",
+    "videoEmbedUrlHint": "Вставьте URL YouTube или Vimeo…",
+    "videoEmbedFrameTitle": "Встроенное видео",
+    "videoEmbedUnsupported": "Этот URL не является поддерживаемой ссылкой на видео YouTube или Vimeo.",
+    "videoEmbedWebsiteHelp": "Для других сайтов используйте блок «{{block}}». Сайт загрузится после подтверждения.",
+    "videoEmbedEnterUrl": "Введите URL YouTube или Vimeo, чтобы встроить видео.",
     "tableFilterTitle": "Фильтрация",
     "tableFilterColumn": "Столбец {{index, number}}",
     "tableFilterOpen": "Фильтр для столбца {{column}}",
