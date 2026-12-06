@@ -3852,7 +3852,7 @@
     "sessionPrivacyUserAgents": "User-agents van sessies vastleggen",
     "sessionPrivacyUserAgentsHelp": "User-agents helpen je te herkennen welke apparaten of browsers bij je account zijn aangemeld. Als je de registratie uitschakelt, verwijdert de server opgeslagen user-agents en worden er geen nieuwe meer vastgelegd.",
     "noteProtectionsTitle": "Beveiliging",
-    "noteProtectionsExpiry": "Onbeveiligde toegang verloopt om {{time}}.",
+    "noteProtectionsExpiry": "Onbeveiligde toegang verloopt: {{time}}",
     "noteProtectionsEnabled": "De beveiliging is ingeschakeld.",
     "noteProtectionsHelp": "Beveiligde notities bekijken of doorzoeken, ontsleutelde back-ups exporteren of een actieve sessie intrekken vereist extra verificatie, zoals je accountwachtwoord of app-toegangscode.",
     "noteProtectionsEnd": "Onbeveiligde toegang beëindigen",

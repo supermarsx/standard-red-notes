@@ -3852,7 +3852,7 @@
     "sessionPrivacyUserAgents": "User-Agents von Sitzungen protokollieren",
     "sessionPrivacyUserAgentsHelp": "User-Agents helfen dir, die Geräte oder Browser zu erkennen, die bei deinem Konto angemeldet sind. Wenn du die Protokollierung ausschaltest, werden gespeicherte User-Agents vom Server entfernt und keine neuen mehr erfasst.",
     "noteProtectionsTitle": "Schutzfunktionen",
-    "noteProtectionsExpiry": "Der ungeschützte Zugriff endet um {{time}}.",
+    "noteProtectionsExpiry": "Ende des ungeschützten Zugriffs: {{time}}",
     "noteProtectionsEnabled": "Die Schutzfunktionen sind aktiviert.",
     "noteProtectionsHelp": "Zum Anzeigen oder Durchsuchen geschützter Notizen, zum Exportieren entschlüsselter Sicherungen oder zum Widerrufen einer aktiven Sitzung ist eine weitere Authentifizierung nötig, etwa mit deinem Kontopasswort oder dem App-Passcode.",
     "noteProtectionsEnd": "Ungeschützten Zugriff beenden",

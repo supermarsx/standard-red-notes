@@ -103,7 +103,7 @@ it('formats the same temporary protection expiry in the selected language withou
     hour: 'numeric',
     minute: 'numeric',
   })
-  expect(container.textContent).toContain(`O acesso sem proteção termina às ${date}.`)
+  expect(container.textContent).toContain(`Fim do acesso sem proteção: ${date}`)
   expect(container.querySelector('button')).toBe(button)
   expect(document.activeElement).toBe(button)
   expect(getProtectionSessionExpiryDate).toHaveBeenCalledTimes(1)

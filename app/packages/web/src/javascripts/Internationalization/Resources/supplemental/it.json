@@ -3891,7 +3891,7 @@
     "sessionPrivacyUserAgents": "Registra gli user agent delle sessioni",
     "sessionPrivacyUserAgentsHelp": "Gli user agent aiutano a identificare i dispositivi o i browser collegati all’account. Se disattivi la registrazione, gli user agent salvati vengono rimossi dal server e non ne vengono registrati altri.",
     "noteProtectionsTitle": "Protezioni",
-    "noteProtectionsExpiry": "L’accesso senza protezione scade alle {{time}}.",
+    "noteProtectionsExpiry": "Scadenza dell’accesso senza protezione: {{time}}",
     "noteProtectionsEnabled": "Le protezioni sono attive.",
     "noteProtectionsHelp": "Visualizzare o cercare note protette, esportare backup decifrati o revocare una sessione attiva richiede un’autenticazione aggiuntiva, come la password dell’account o il codice di accesso dell’app.",
     "noteProtectionsEnd": "Termina l’accesso senza protezione",

@@ -11,7 +11,7 @@ export default {
   sessionPrivacyUserAgentsHelp:
     'Os agentes de utilizador ajudam a identificar os dispositivos ou navegadores com sessão iniciada na sua conta. Desativar o registo elimina os agentes de utilizador guardados no servidor e impede novos registos.',
   noteProtectionsTitle: 'Proteções',
-  noteProtectionsExpiry: 'O acesso sem proteção termina às {{time}}.',
+  noteProtectionsExpiry: 'Fim do acesso sem proteção: {{time}}',
   noteProtectionsEnabled: 'As proteções estão ativadas.',
   noteProtectionsHelp:
     'Ver ou pesquisar notas protegidas, exportar cópias desencriptadas ou revogar uma sessão ativa exige autenticação adicional, como a palavra-passe da conta ou o código de acesso da aplicação.',

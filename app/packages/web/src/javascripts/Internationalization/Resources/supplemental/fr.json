@@ -3891,7 +3891,7 @@
     "sessionPrivacyUserAgents": "Journaliser les agents utilisateurs des sessions",
     "sessionPrivacyUserAgentsHelp": "Les agents utilisateurs permettent d’identifier les appareils ou navigateurs connectés à votre compte. Désactiver la journalisation supprime les agents utilisateurs enregistrés sur le serveur et arrête leur collecte.",
     "noteProtectionsTitle": "Protections",
-    "noteProtectionsExpiry": "L’accès sans protection expire à {{time}}.",
+    "noteProtectionsExpiry": "Fin de l’accès sans protection : {{time}}",
     "noteProtectionsEnabled": "Les protections sont activées.",
     "noteProtectionsHelp": "Consulter ou rechercher des notes protégées, exporter des sauvegardes déchiffrées ou révoquer une session active exige une authentification supplémentaire, par exemple le mot de passe du compte ou le code d’accès de l’application.",
     "noteProtectionsEnd": "Mettre fin à l’accès sans protection",

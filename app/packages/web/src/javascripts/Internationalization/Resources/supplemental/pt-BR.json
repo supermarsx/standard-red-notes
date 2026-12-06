@@ -3759,7 +3759,7 @@
     "sessionPrivacyUserAgents": "Registrar agentes de usuário das sessões",
     "sessionPrivacyUserAgentsHelp": "Os agentes de usuário ajudam a identificar os dispositivos ou navegadores conectados à sua conta. Desativar o registro remove os agentes de usuário salvos no servidor e impede registros futuros.",
     "noteProtectionsTitle": "Proteções",
-    "noteProtectionsExpiry": "O acesso sem proteção expira às {{time}}.",
+    "noteProtectionsExpiry": "Fim do acesso sem proteção: {{time}}",
     "noteProtectionsEnabled": "As proteções estão ativadas.",
     "noteProtectionsHelp": "Ver ou pesquisar notas protegidas, exportar backups descriptografados ou revogar uma sessão ativa exige autenticação adicional, como a senha da conta ou o código de acesso do aplicativo.",
     "noteProtectionsEnd": "Encerrar acesso sem proteção",

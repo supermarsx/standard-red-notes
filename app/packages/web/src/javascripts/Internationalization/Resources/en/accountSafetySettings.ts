@@ -11,7 +11,7 @@ export default {
   sessionPrivacyUserAgentsHelp:
     'User agents help identify the devices or browsers signed in to your account. Turning off logging removes saved user agents from the server and stops future logging.',
   noteProtectionsTitle: 'Protections',
-  noteProtectionsExpiry: 'Unprotected access expires at {{time}}.',
+  noteProtectionsExpiry: 'Unprotected access expires: {{time}}',
   noteProtectionsEnabled: 'Protections are enabled.',
   noteProtectionsHelp:
     'Viewing or searching protected notes, exporting decrypted backups, or revoking an active session requires extra authentication, such as your account password or app passcode.',

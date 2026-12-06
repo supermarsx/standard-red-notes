@@ -3930,7 +3930,7 @@
     "sessionPrivacyUserAgents": "Rejestruj identyfikatory user agent sesji",
     "sessionPrivacyUserAgentsHelp": "Identyfikatory user agent ułatwiają rozpoznanie urządzeń lub przeglądarek zalogowanych do konta. Wyłączenie rejestrowania usuwa zapisane identyfikatory z serwera i blokuje zapisywanie nowych.",
     "noteProtectionsTitle": "Zabezpieczenia",
-    "noteProtectionsExpiry": "Dostęp bez zabezpieczeń wygasa o {{time}}.",
+    "noteProtectionsExpiry": "Koniec dostępu bez zabezpieczeń: {{time}}",
     "noteProtectionsEnabled": "Zabezpieczenia są włączone.",
     "noteProtectionsHelp": "Wyświetlanie lub wyszukiwanie chronionych notatek, eksport odszyfrowanych kopii lub unieważnienie aktywnej sesji wymaga dodatkowego uwierzytelnienia, np. hasłem do konta lub kodem aplikacji.",
     "noteProtectionsEnd": "Zakończ dostęp bez zabezpieczeń",
