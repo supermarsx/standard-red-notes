@@ -8,6 +8,7 @@ import {
 } from '@standardnotes/ui-services'
 import { KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { shortcutKeyLabel } from '@/Components/KeyboardShortcutIndicator/shortcutKeyLabel'
 
 type Props = {
   platform: Platform
@@ -119,14 +120,16 @@ const ShortcutCaptureInput = ({ platform, onCapture, onCancel }: Props) => {
           {t('shortcutSettingsModifierRequired')}
         </span>
       ) : preview.length > 0 ? (
-        preview.map((part, index) => (
-          <kbd
-            key={index}
-            className="border-passive-3 bg-default text-text rounded border-[0.5px] p-1 text-center font-sans leading-none capitalize"
-          >
-            {part}
-          </kbd>
-        ))
+        <span dir="ltr" className="flex items-center gap-1">
+          {preview.map((part, index) => (
+            <kbd
+              key={index}
+              className="border-passive-3 bg-default text-text rounded border-[0.5px] p-1 text-center font-sans leading-none capitalize"
+            >
+              {shortcutKeyLabel(t, part)}
+            </kbd>
+          ))}
+        </span>
       ) : (
         <span className="text-passive-1">{t('shortcutSettingsCapturePlaceholder')}</span>
       )}

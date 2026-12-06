@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client'
 import {
   CREATE_NEW_NOTE_KEYBOARD_COMMAND,
   KeyboardService,
+  NEXT_LIST_ITEM_KEYBOARD_COMMAND,
+  PREVIOUS_LIST_ITEM_KEYBOARD_COMMAND,
   SUPER_TOGGLE_SEARCH,
   TOGGLE_KEYBOARD_SHORTCUTS_MODAL,
 } from '@standardnotes/ui-services'
@@ -42,6 +44,20 @@ it('keeps the registered shortcut working while a language change updates its op
     description: 'Search in current note',
     onKeyDown: () => undefined,
   })
+  const navigate = keyboard.addCommandHandlers([
+    {
+      command: NEXT_LIST_ITEM_KEYBOARD_COMMAND,
+      category: 'Notes list',
+      description: 'Go to next item',
+      onKeyDown: () => undefined,
+    },
+    {
+      command: PREVIOUS_LIST_ITEM_KEYBOARD_COMMAND,
+      category: 'Notes list',
+      description: 'Go to previous item',
+      onKeyDown: () => undefined,
+    },
+  ])
   const checklist = keyboard.registerExternalKeyboardShortcutHelpItem({
     category: 'Super notes',
     description: 'Toggle checklist item',
@@ -71,28 +87,38 @@ it('keeps the registered shortcut working while a language change updates its op
     expect(registeredHelp?.category).toBe('General')
     await shortcut()
     expect(container.querySelector('[role=dialog]')?.getAttribute('aria-label')).toBe('Keyboard shortcuts')
+    expect(container.textContent).toContain('Go to next item')
+    expect(Array.from(container.querySelectorAll('kbd'), (key) => key.textContent)).toContain('Enter')
     await act(() => changeLanguage('ja'))
     const dialog = container.querySelector('[role=dialog]')
     expect(dialog?.getAttribute('aria-label')).toBe(i18n.t('auth:keyboardShortcuts'))
     expect(Array.from(container.querySelectorAll('h3'), (heading) => heading.textContent)).toEqual([
       'レッドノートの編集',
+      'ノート一覧',
       '一般',
     ])
     expect(dialog?.textContent).toContain('キーボードショートカットのヘルプを表示または非表示にする')
     expect(dialog?.textContent).toContain('Custom command')
     expect(dialog?.textContent).toContain('チェックリスト項目のチェックを切り替える')
+    expect(dialog?.textContent).toContain('次の項目に移動')
+    expect(dialog?.textContent).toContain('前の項目に移動')
+    expect(Array.from(dialog!.querySelectorAll('kbd'), (key) => key.textContent)).toEqual(
+      expect.arrayContaining(['確定', '↓', '↑']),
+    )
     expect(dialog?.textContent).toContain(i18n.t('files:uploadOneFile'))
     expect(dialog?.textContent).not.toContain('Toggle checklist item')
     expect(dialog?.textContent).toContain(i18n.t('settings:shortcutSettingsToggleSearch'))
     expect(container.querySelector('button')?.textContent).toBe('キャンセル')
     expect(keyboard.getRegisteredKeyboardShorcutHelpItems()).toContain(registeredHelp)
     expect(keyboard.keyboardShortcutForCommand(TOGGLE_KEYBOARD_SHORTCUTS_MODAL)?.key).toBe('/')
+    expect(keyboard.keyboardShortcutForCommand(NEXT_LIST_ITEM_KEYBOARD_COMMAND)?.key).toBe('ArrowDown')
     await shortcut()
     expect(container.querySelector('[role=dialog]')).toBeNull()
   } finally {
     await act(async () => root.unmount())
     other()
     search()
+    navigate()
     checklist()
     upload()
     keyboard.deinit()

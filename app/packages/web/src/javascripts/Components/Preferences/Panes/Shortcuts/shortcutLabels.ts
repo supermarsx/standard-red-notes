@@ -37,6 +37,8 @@ const commandLabelKeys = {
   TOGGLE_KEYBOARD_SHORTCUTS_MODAL: 'shortcutHelpToggle',
   TOGGLE_COMMAND_PALETTE: 'shortcutSettingsTogglePalette',
   CREATE_NEW_NOTE_KEYBOARD_COMMAND: 'commandTitle_global-create-note',
+  NEXT_LIST_ITEM_KEYBOARD_COMMAND: 'shortcutHelpNextListItem',
+  PREVIOUS_LIST_ITEM_KEYBOARD_COMMAND: 'shortcutHelpPreviousListItem',
   SEARCH_KEYBOARD_COMMAND: 'commandTitle_global-focus-search',
   SELECT_ALL_ITEMS_KEYBOARD_COMMAND: 'shortcutSettingsSelectNotes',
   CREATE_NEW_TAG_COMMAND: 'commandTitle_global-create-tag',

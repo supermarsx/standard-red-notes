@@ -7,6 +7,8 @@ import {
   KeyboardModifier,
 } from '@standardnotes/ui-services'
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import { shortcutKeyLabel } from './shortcutKeyLabel'
 
 type Props = {
   shortcut: Omit<PlatformedKeyboardShortcut, 'command'>
@@ -16,6 +18,7 @@ type Props = {
 }
 
 export const KeyboardShortcutIndicator = ({ shortcut, small = true, dimmed = true, className }: Props) => {
+  const { t } = useTranslation('settings')
   const keys = useMemo(() => {
     const modifiers = shortcut.modifiers || []
     const primaryKey = shortcut.key
@@ -41,7 +44,7 @@ export const KeyboardShortcutIndicator = ({ shortcut, small = true, dimmed = tru
   }
 
   return (
-    <div className={classNames('flex items-center gap-1', dimmed && 'opacity-70', className)}>
+    <div dir="ltr" className={classNames('flex items-center gap-1', dimmed && 'opacity-70', className)}>
       {keys.map((key, index) => {
         return (
           <kbd
@@ -51,7 +54,7 @@ export const KeyboardShortcutIndicator = ({ shortcut, small = true, dimmed = tru
             )}
             key={index}
           >
-            {key}
+            {shortcutKeyLabel(t, key)}
           </kbd>
         )
       })}
