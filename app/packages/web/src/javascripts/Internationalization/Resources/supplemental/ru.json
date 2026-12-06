@@ -2473,6 +2473,7 @@
     "exportChooseSuperFormat": "Выберите формат экспорта заметок Super",
     "exportFormatLabel": "Формат экспорта",
     "exportPlainTextFormat": "Обычный текст (.txt)",
+    "exportNativeNoteFormat": "Заметка Red (.json)",
     "exportMarkdownHint": "При преобразовании в Markdown сворачиваемые блоки и форматирование, например верхние и нижние индексы, могут быть упрощены.",
     "exportWordHint": "Экспортирует документ Word (.docx) со структурированным форматированием. Файл можно открыть в Word, LibreOffice, Google Документах и Pages. Диаграммы Mermaid добавляются как изображения. Другие интерактивные блоки могут отображаться как текст.",
     "exportOpenDocumentHint": "Экспортирует текстовый файл OpenDocument (.odt). Файл можно открыть в LibreOffice, OpenOffice, Word и Google Документах. Диаграммы Mermaid добавляются как изображения. Некоторые интерактивные блоки отображаются как текст.",

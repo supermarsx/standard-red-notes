@@ -2295,6 +2295,7 @@
     "exportChooseSuperFormat": "اختر تنسيق تصدير ملاحظات Super",
     "exportFormatLabel": "تنسيق التصدير",
     "exportPlainTextFormat": "نص عادي (.txt)",
+    "exportNativeNoteFormat": "ملاحظة Red ‏(.json)",
     "exportMarkdownHint": "قد يؤدي التحويل إلى Markdown إلى تبسيط الكتل القابلة للطي وبعض التنسيقات مثل الأحرف المرتفعة والمنخفضة.",
     "exportWordHint": "يُصدّر مستند Word (.docx) بتنسيق منظم، ويمكن فتحه في Word وLibreOffice ومستندات Google وPages. تُدرج مخططات Mermaid كصور. وقد تظهر الكتل التفاعلية الأخرى كنص.",
     "exportOpenDocumentHint": "يُصدّر ملفًا نصيًا بتنسيق OpenDocument (.odt)، ويمكن فتحه في LibreOffice وOpenOffice وWord ومستندات Google. تُدرج مخططات Mermaid كصور. وتظهر بعض الكتل التفاعلية كنص.",

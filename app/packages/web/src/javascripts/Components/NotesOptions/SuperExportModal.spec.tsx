@@ -144,4 +144,15 @@ describe('SuperExportModal odt export option', () => {
       await act(() => changeLanguage('en-US'))
     }
   })
+
+  it('updates the selected native format label when the language changes', async () => {
+    await render('json')
+    expect(document.body.textContent).toContain('Red Note (.json)')
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(document.body.textContent).toContain('Nota Red (.json)')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
 })

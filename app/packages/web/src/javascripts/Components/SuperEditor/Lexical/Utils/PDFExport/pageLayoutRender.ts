@@ -6,19 +6,15 @@
  * consumes them inside its `<Text fixed render={...}>` callbacks.
  */
 import type { PageNumberFormat } from '../../../Layout/layoutSettings'
+import { pageNumberPattern } from '../DocExport/PageLayoutOptions'
 
 /** Format a (already offset) page number per the chosen format. */
-export const formatPdfPageNumber = (format: PageNumberFormat, pageNumber: number, totalPages: number): string => {
-  switch (format) {
-    case 'n':
-      return String(pageNumber)
-    case 'n-of-total':
-      return `${pageNumber} / ${totalPages}`
-    case 'page-n':
-    default:
-      return `Page ${pageNumber}`
-  }
-}
+export const formatPdfPageNumber = (
+  format: PageNumberFormat,
+  pageNumber: number,
+  totalPages: number,
+  label?: string,
+): string => substitutePageTokens(pageNumberPattern(format, label), pageNumber, totalPages, 0)
 
 /**
  * Substitute `{page}` / `{total}` in a header/footer text. `offset` shifts the

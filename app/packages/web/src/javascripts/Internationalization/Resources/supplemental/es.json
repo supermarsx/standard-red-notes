@@ -2245,6 +2245,7 @@
     "exportChooseSuperFormat": "Elegir el formato de exportación de las notas Super",
     "exportFormatLabel": "Formato de exportación",
     "exportPlainTextFormat": "Texto sin formato (.txt)",
+    "exportNativeNoteFormat": "Nota Red (.json)",
     "exportMarkdownHint": "La conversión a Markdown puede simplificar los bloques plegables y formatos como los superíndices y subíndices.",
     "exportWordHint": "Exporta un documento de Word (.docx) con formato estructurado, compatible con Word, LibreOffice, Google Docs y Pages. Los diagramas Mermaid se incluyen como imágenes. Otros bloques interactivos pueden aparecer como texto.",
     "exportOpenDocumentHint": "Exporta un archivo de texto OpenDocument (.odt), compatible con LibreOffice, OpenOffice, Word y Google Docs. Los diagramas Mermaid se incluyen como imágenes. Algunos bloques interactivos aparecen como texto.",

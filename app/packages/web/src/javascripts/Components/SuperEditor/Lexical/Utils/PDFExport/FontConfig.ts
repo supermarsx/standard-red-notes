@@ -267,8 +267,8 @@ const getFontRegisterOptions = (fontFamily: FontFamily) => {
   }
 }
 
-export const getFontFamiliesFromLexicalNode = (node: LexicalNode) => {
-  const scripts: UnicodeScript[] = Array.from(unicodeScripts(node.getTextContent()))
+export const getFontFamiliesFromText = (text: string) => {
+  const scripts: UnicodeScript[] = Array.from(unicodeScripts(text))
   const fontFamilies = [FontFamily.NotoSans]
   scripts.forEach((script) => {
     const fontFamilyForScript = getFontFamilyForUnicodeScript(script)
@@ -279,6 +279,8 @@ export const getFontFamiliesFromLexicalNode = (node: LexicalNode) => {
   const fontFamiliesSet = new Set(fontFamilies)
   return Array.from(fontFamiliesSet)
 }
+
+export const getFontFamiliesFromLexicalNode = (node: LexicalNode) => getFontFamiliesFromText(node.getTextContent())
 
 export const registerPDFFonts = (fontFamilies: FontFamily[]) => {
   const fontFamiliesToRegister = new Set(fontFamilies)

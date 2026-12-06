@@ -1,6 +1,7 @@
 import { ContentType, NoteType, SNNote } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { normalizeNoteLayout, resetNoteLayout, saveNoteLayout } from '@/Components/SuperEditor/Layout/layoutSettings'
 
 // The export path must re-hydrate each note's body before reading it: under
 // lazy-decrypt an un-opened note is a body-less "lite" projection (text === ''),
@@ -194,6 +195,37 @@ describe('noteHasEmbeddedFiles', () => {
 })
 
 describe('PDF output validation', () => {
+  it('passes the current localized page label to the quick PDF worker', async () => {
+    initializeI18n()
+    await changeLanguage('pt-PT')
+    const application = { ...makeApplication(), getPreference: () => 'A4' } as unknown as WebApplication
+    const note = makeLiteNote({ uuid: 'local-page-label' })
+    saveNoteLayout(
+      note.uuid,
+      normalizeNoteLayout({
+        pageNumbering: { enabled: true, format: 'page-n', align: 'center', location: 'footer', startAt: 3 },
+      }),
+    )
+    getFullNoteTextMock.mockResolvedValue('Text')
+    renderPdfMock.mockResolvedValue(new Blob(['%PDF-1.7'], { type: 'application/pdf' }))
+    try {
+      await createQuickPdfExport(application, note)
+      expect(renderPdfMock).toHaveBeenLastCalledWith(
+        [{ type: 'Text', children: 'Text' }],
+        'A4',
+        [],
+        false,
+        expect.objectContaining({
+          pageNumberLabel: 'Página {page}',
+          pageNumber: expect.objectContaining({ startAt: 3 }),
+        }),
+      )
+    } finally {
+      resetNoteLayout(note.uuid)
+      await changeLanguage('en-US')
+    }
+  })
+
   it('downloads a real PDF directly for a plain note using its restored text and saved page size', async () => {
     const application = { ...makeApplication(), getPreference: () => 'A5' } as unknown as WebApplication
     const note = makeLiteNote()

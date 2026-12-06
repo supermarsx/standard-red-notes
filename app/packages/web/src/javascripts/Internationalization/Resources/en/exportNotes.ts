@@ -29,6 +29,7 @@ export default {
   exportChooseSuperFormat: 'Choose export format for Super notes',
   exportFormatLabel: 'Export format',
   exportPlainTextFormat: 'Plain text (.txt)',
+  exportNativeNoteFormat: 'Red Note (.json)',
   exportMarkdownHint:
     'Conversion to Markdown may simplify collapsible blocks and formatting such as superscript and subscript.',
   exportWordHint:

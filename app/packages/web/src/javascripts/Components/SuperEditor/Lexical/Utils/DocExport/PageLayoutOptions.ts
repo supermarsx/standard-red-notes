@@ -28,6 +28,18 @@ import {
 export const PAGE_TOKEN = '{page}'
 export const TOTAL_TOKEN = '{total}'
 
+/** Reuse the same live-field pattern in all three paginated formats. */
+export const pageNumberPattern = (format: PageNumberFormat, label = `Page ${PAGE_TOKEN}`): string => {
+  switch (format) {
+    case 'n':
+      return PAGE_TOKEN
+    case 'n-of-total':
+      return `${PAGE_TOKEN} / ${TOTAL_TOKEN}`
+    case 'page-n':
+      return label
+  }
+}
+
 /**
  * Optional per-band text style carried into the generators. Every field is
  * optional; an absent field ⇒ the generator omits its output for it ⇒ format
@@ -45,6 +57,8 @@ export type HeaderFooterStyle = {
 }
 
 export type PageLayoutOptions = {
+  /** Localized page label containing PAGE_TOKEN, captured before export. */
+  pageNumberLabel?: string
   /** Concrete, orientation-resolved physical page geometry. */
   geometry?: {
     widthMm: number
@@ -119,8 +133,9 @@ const pickStyle = (band: HeaderFooterStyle): HeaderFooterStyle => {
 export const noteLayoutToPageLayoutOptions = (
   layout: NoteLayout,
   includeGeometry = false,
+  pageNumberLabel?: string,
 ): PageLayoutOptions | undefined => {
-  const options: PageLayoutOptions = {}
+  const options: PageLayoutOptions = pageNumberLabel ? { pageNumberLabel } : {}
   if (includeGeometry) {
     options.geometry = pageGeometryForLayout(layout)
   }

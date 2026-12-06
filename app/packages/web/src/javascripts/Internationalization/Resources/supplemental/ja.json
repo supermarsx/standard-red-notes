@@ -2227,6 +2227,7 @@
     "exportChooseSuperFormat": "Super ノートのエクスポート形式を選択",
     "exportFormatLabel": "エクスポート形式",
     "exportPlainTextFormat": "プレーンテキスト (.txt)",
+    "exportNativeNoteFormat": "レッドノート (.json)",
     "exportMarkdownHint": "Markdown に変換すると、折りたたみブロックや上付き・下付き文字などの書式が簡略化される場合があります。",
     "exportWordHint": "書式構造を保持した Word 文書 (.docx) をエクスポートします。Word、LibreOffice、Google ドキュメント、Pages で開けます。Mermaid の図は画像になります。その他のインタラクティブなブロックはテキストになる場合があります。",
     "exportOpenDocumentHint": "LibreOffice、OpenOffice、Word、Google ドキュメントで開ける OpenDocument テキストファイル (.odt) をエクスポートします。Mermaid の図は画像になり、一部のインタラクティブなブロックはテキストになります。",

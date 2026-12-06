@@ -2437,6 +2437,7 @@
     "exportChooseSuperFormat": "Super 노트의 내보내기 형식 선택",
     "exportFormatLabel": "내보내기 형식",
     "exportPlainTextFormat": "일반 텍스트 (.txt)",
+    "exportNativeNoteFormat": "레드 노트 (.json)",
     "exportMarkdownHint": "Markdown으로 변환하면 접을 수 있는 블록이나 위 첨자·아래 첨자 같은 서식이 단순화될 수 있습니다.",
     "exportWordHint": "구조화된 서식을 유지하는 Word 문서 (.docx)를 내보냅니다. Word, LibreOffice, Google 문서, Pages에서 열 수 있습니다. Mermaid 다이어그램은 이미지로 포함되며, 다른 대화형 블록은 텍스트로 표시될 수 있습니다.",
     "exportOpenDocumentHint": "LibreOffice, OpenOffice, Word, Google 문서에서 열 수 있는 OpenDocument 텍스트 파일 (.odt)을 내보냅니다. Mermaid 다이어그램은 이미지로 포함되고, 일부 대화형 블록은 텍스트로 표시됩니다.",

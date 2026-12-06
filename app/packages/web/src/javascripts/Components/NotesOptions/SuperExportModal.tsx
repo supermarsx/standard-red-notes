@@ -129,7 +129,7 @@ const ModalContent = observer(() => {
           <Dropdown
             label={t('exportFormatLabel')}
             items={[
-              { label: 'Super (.json)', value: 'json' },
+              { label: t('exportNativeNoteFormat'), value: 'json' },
               { label: 'Markdown (.md)', value: 'md' },
               { label: 'HTML', value: 'html' },
               { label: 'Word (.docx)', value: 'docx' },

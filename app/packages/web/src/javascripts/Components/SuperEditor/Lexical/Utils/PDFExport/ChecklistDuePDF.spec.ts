@@ -298,7 +298,16 @@ describe('checklist due date PDF projection', () => {
       const editor = createNestedChecklistEditor()
       const artifactRenderer = await loadArtifactRenderer()
 
-      const blob = await $generatePDFFromNodes(editor, 'A4', undefined, EXPORT_NOW, artifactRenderer)
+      const blob = await $generatePDFFromNodes(
+        editor,
+        'A4',
+        {
+          pageNumber: { format: 'page-n', align: 'center', location: 'footer', startAt: 3 },
+          pageNumberLabel: 'Página {page}',
+        },
+        EXPORT_NOW,
+        artifactRenderer,
+      )
       const bytes = await blobBytes(blob)
 
       expect(blob.type).toBe('application/pdf')
@@ -311,6 +320,7 @@ describe('checklist due date PDF projection', () => {
       expect(extracted.pages).toBe(1)
       const { items } = extracted
       const allText = items.map(({ str }) => str).join(' ')
+      expect(allText).toContain('Página 3')
       expect(allText).toContain('Parent task')
       expect(allText).toContain('Due ')
       expect(allText).toContain(`[${DUE_AT}]`)

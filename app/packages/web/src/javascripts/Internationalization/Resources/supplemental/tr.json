@@ -2227,6 +2227,7 @@
     "exportChooseSuperFormat": "Super notları için dışa aktarma biçimini seçin",
     "exportFormatLabel": "Dışa aktarma biçimi",
     "exportPlainTextFormat": "Düz metin (.txt)",
+    "exportNativeNoteFormat": "Red Notu (.json)",
     "exportMarkdownHint": "Markdown’a dönüştürme, daraltılabilir blokları ve üst simge ile alt simge gibi biçimlendirmeleri sadeleştirebilir.",
     "exportWordHint": "Word, LibreOffice, Google Dokümanlar ve Pages ile açılabilen, yapılandırılmış biçimlendirmeye sahip bir Word belgesini (.docx) dışa aktarır. Mermaid diyagramları görsel olarak eklenir. Diğer etkileşimli bloklar metin olarak görünebilir.",
     "exportOpenDocumentHint": "LibreOffice, OpenOffice, Word ve Google Dokümanlar ile açılabilen bir OpenDocument metin dosyasını (.odt) dışa aktarır. Mermaid diyagramları görsel olarak eklenir. Bazı etkileşimli bloklar metin olarak görünür.",

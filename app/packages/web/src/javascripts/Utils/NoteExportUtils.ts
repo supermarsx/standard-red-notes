@@ -13,11 +13,15 @@ import {
 } from '@/Components/SuperEditor/Lexical/Utils/DocExport/DocModel'
 import { buildDocxBlob } from '@/Components/SuperEditor/Lexical/Utils/DocExport/DocxGenerator'
 import { buildOdtBlob } from '@/Components/SuperEditor/Lexical/Utils/DocExport/OdtGenerator'
-import { noteLayoutToPageLayoutOptions } from '@/Components/SuperEditor/Lexical/Utils/DocExport/PageLayoutOptions'
+import {
+  PAGE_TOKEN,
+  noteLayoutToPageLayoutOptions,
+} from '@/Components/SuperEditor/Lexical/Utils/DocExport/PageLayoutOptions'
 import { DEFAULT_NOTE_LAYOUT, loadNoteLayout } from '@/Components/SuperEditor/Layout/layoutSettings'
 import { parseFileName, parseAndCreateZippableFileName } from '@standardnotes/utils'
 import { getFullNoteText } from './Items/rehydrateLazyDecryptedNote'
 import { exportNoteBaseName, localizedArchiveFileName } from './localizedExportFileNames'
+import i18n from '@/Internationalization/i18n'
 
 export const getNoteFormat = (application: WebApplicationInterface, note: SNNote) => {
   if (note.noteType === NoteType.Super) {
@@ -155,6 +159,7 @@ export const getNoteBlob = async (
   const pageLayoutOptions = noteLayoutToPageLayoutOptions(
     layout,
     ['docx', 'odt', 'pdf'].includes(format) && (!pdf || customGeometry),
+    i18n.t('editor:viewPageNumber', { number: PAGE_TOKEN, defaultValue: `Page ${PAGE_TOKEN}` }),
   )
 
   if (pdf && note.noteType === NoteType.Plain) {

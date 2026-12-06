@@ -11,7 +11,7 @@
  * requirement is met via the low-level `ZipWriter` with `{ level: 0 }`).
  */
 import { DocBlock, DocTableLayout, Inline, ListModel } from './DocModel'
-import { DEFAULT_COLUMN_GAP_MM, type HeaderFooterAlign, type PageNumberFormat } from '../../../Layout/layoutSettings'
+import { DEFAULT_COLUMN_GAP_MM, type HeaderFooterAlign } from '../../../Layout/layoutSettings'
 import {
   PAGE_TOKEN,
   TOTAL_TOKEN,
@@ -20,6 +20,7 @@ import {
   type HeaderFooterStyle,
   geometryColumnWidths,
   geometryMargins,
+  pageNumberPattern,
   type PageLayoutOptions,
 } from './PageLayoutOptions'
 import { documentImageBounds, portableImageBox } from './imageGeometry'
@@ -527,28 +528,14 @@ const odfPageNumberField = (startAt = 1): string => {
 
 const ODF_PAGE_COUNT_FIELD = '<text:page-count/>'
 
-/** Formatted page-number field content per format. */
-const odfPageNumberContent = (format: PageNumberFormat, startAt: number): string => {
-  const current = odfPageNumberField(startAt)
-  switch (format) {
-    case 'n':
-      return current
-    case 'n-of-total':
-      return `${current} / ${ODF_PAGE_COUNT_FIELD}`
-    case 'page-n':
-    default:
-      return `Page ${current}`
-  }
-}
-
 /** Header/footer free text with `{page}`/`{total}` substituted for ODF fields. */
-const odfHeaderFooterText = (text: string): string =>
+const odfHeaderFooterText = (text: string, startAt = 1): string =>
   text
     .split(/(\{page\}|\{total\})/g)
     .filter((part) => part !== '')
     .map((part) => {
       return part === PAGE_TOKEN
-        ? '<text:page-number text:select-page="current"/>'
+        ? odfPageNumberField(startAt)
         : part === TOTAL_TOKEN
           ? ODF_PAGE_COUNT_FIELD
           : xmlEscape(part)
@@ -569,8 +556,9 @@ const odfHeaderFooter = (location: 'header' | 'footer', options: PageLayoutOptio
     )
   }
   if (pageNumber) {
+    const pattern = pageNumberPattern(pageNumber.format, options.pageNumberLabel)
     paragraphs.push(
-      `<text:p text:style-name="SRN_hf_${pageNumber.align}">${odfPageNumberContent(pageNumber.format, pageNumber.startAt)}</text:p>`,
+      `<text:p text:style-name="SRN_hf_${pageNumber.align}">${odfHeaderFooterText(pattern, pageNumber.startAt)}</text:p>`,
     )
   }
   return `<style:${location}>${paragraphs.join('')}</style:${location}>`

@@ -29,6 +29,7 @@ export default {
   exportChooseSuperFormat: 'Escolher o formato de exportação das notas Super',
   exportFormatLabel: 'Formato de exportação',
   exportPlainTextFormat: 'Texto simples (.txt)',
+  exportNativeNoteFormat: 'Nota Red (.json)',
   exportMarkdownHint:
     'A conversão para Markdown pode simplificar blocos recolhíveis e formatação como texto sobrescrito ou subscrito.',
   exportWordHint:

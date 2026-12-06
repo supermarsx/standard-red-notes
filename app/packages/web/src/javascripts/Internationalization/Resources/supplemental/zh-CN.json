@@ -2437,6 +2437,7 @@
     "exportChooseSuperFormat": "选择 Super 笔记的导出格式",
     "exportFormatLabel": "导出格式",
     "exportPlainTextFormat": "纯文本 (.txt)",
+    "exportNativeNoteFormat": "红笔记 (.json)",
     "exportMarkdownHint": "转换为 Markdown 时，可折叠块以及上标、下标等格式可能会被简化。",
     "exportWordHint": "导出带有结构化格式的 Word 文档 (.docx)，可在 Word、LibreOffice、Google 文档和 Pages 中打开。Mermaid 图表会以图片形式嵌入。其他交互块可能显示为文本。",
     "exportOpenDocumentHint": "导出可在 LibreOffice、OpenOffice、Word 和 Google 文档中打开的 OpenDocument 文本文件 (.odt)。Mermaid 图表会以图片形式嵌入。部分交互块会显示为文本。",

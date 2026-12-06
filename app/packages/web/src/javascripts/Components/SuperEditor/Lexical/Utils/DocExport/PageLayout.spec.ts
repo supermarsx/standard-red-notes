@@ -58,6 +58,21 @@ const assertWellFormedXml = (xml: string): void => {
   expect(doc.querySelector('parsererror')).toBeNull()
 }
 
+it('uses localized labels in DOCX and ODT while preserving live fields and their start value', async () => {
+  const options: PageLayoutOptions = {
+    pageNumber: { format: 'page-n', align: 'center', location: 'footer', startAt: 3 },
+    pageNumberLabel: '{page}ページ',
+  }
+  const docx = await unzip(await buildDocxBlob(model(), options))
+  const footer = await docx['word/footer1.xml']()
+  expect(footer).toMatch(/PAGE.*ページ/s)
+  expect(await docx['word/document.xml']()).toContain('w:start="3"')
+  const odt = await unzip(await buildOdtBlob(model(), options))
+  const styles = await odt['styles.xml']()
+  assertWellFormedXml(styles)
+  expect(styles).toContain('<text:page-number text:select-page="current" text:page-adjust="2"/>ページ')
+})
+
 describe('buildDocxBlob with page-layout options', () => {
   it('adds header1.xml / footer1.xml with page-number fields and a section start', async () => {
     const files = await unzip(await buildDocxBlob(model(), OPTIONS))

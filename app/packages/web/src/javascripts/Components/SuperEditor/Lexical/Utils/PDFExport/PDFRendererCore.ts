@@ -202,6 +202,7 @@ const renderHeaderFooterBand = (
   runtime: PDFRendererRuntime,
   location: 'header' | 'footer',
   options: PageLayoutOptions,
+  pageNumberFont?: FontFamily,
 ): ReactNode => {
   if (!hasBandAt(options, location)) {
     return null
@@ -224,12 +225,19 @@ const renderHeaderFooterBand = (
     )
   }
   if (pageNumber) {
+    const rtlLabel =
+      pageNumber.format === 'page-n' && /[\p{Script=Arabic}\p{Script=Hebrew}]/u.test(options.pageNumberLabel ?? '')
     children.push(
       createElement(runtime.Text, {
         fixed: true,
-        style: { textAlign: pageNumber.align, width: '100%' },
+        style: {
+          textAlign: pageNumber.align,
+          width: '100%',
+          ...(pageNumberFont ? { fontFamily: pageNumberFont } : {}),
+          ...(rtlLabel ? { direction: 'rtl' as const } : {}),
+        },
         render: ({ pageNumber: current, totalPages }) =>
-          formatPdfPageNumber(pageNumber.format, current + offset, totalPages),
+          formatPdfPageNumber(pageNumber.format, current + offset, totalPages, options.pageNumberLabel),
       }),
     )
   }
@@ -257,6 +265,7 @@ const createPDFDocument = (
   nodes: PDFDataNode[],
   pageSize: PageProps['size'],
   options?: PageLayoutOptions,
+  pageNumberFont?: FontFamily,
 ) => {
   const geometry = options?.geometry ? validatedPageGeometry(options.geometry) : undefined
   if (geometry && geometry.columns > 1) {
@@ -279,8 +288,8 @@ const createPDFDocument = (
   const pageChildren: ReactNode[] = []
 
   if (options) {
-    pageChildren.push(renderHeaderFooterBand(runtime, 'header', options))
-    pageChildren.push(renderHeaderFooterBand(runtime, 'footer', options))
+    pageChildren.push(renderHeaderFooterBand(runtime, 'header', options, pageNumberFont))
+    pageChildren.push(renderHeaderFooterBand(runtime, 'footer', options, pageNumberFont))
   }
   const formNames = new Set<string>()
   pageChildren.push(...nodes.map((node, index) => renderDataNode(runtime, node, index, formNames)))
@@ -316,4 +325,5 @@ export const renderPDFWithRuntime = (
   _fontFamilies: FontFamily[],
   _useCustomFonts: boolean = false,
   options?: PageLayoutOptions,
-): Promise<Blob> => runtime.pdf(createPDFDocument(runtime, nodes, pageSize, options)).toBlob()
+  pageNumberFont?: FontFamily,
+): Promise<Blob> => runtime.pdf(createPDFDocument(runtime, nodes, pageSize, options, pageNumberFont)).toBlob()

@@ -2227,6 +2227,7 @@
     "exportChooseSuperFormat": "Exportindeling voor Super-notities kiezen",
     "exportFormatLabel": "Exportindeling",
     "exportPlainTextFormat": "Platte tekst (.txt)",
+    "exportNativeNoteFormat": "Red-notitie (.json)",
     "exportMarkdownHint": "Bij omzetting naar Markdown kunnen inklapbare blokken en opmaak zoals superscript en subscript worden vereenvoudigd.",
     "exportWordHint": "Exporteert een gestructureerd opgemaakt Word-document (.docx) dat opent in Word, LibreOffice, Google Docs en Pages. Mermaid-diagrammen worden als afbeeldingen opgenomen. Andere interactieve blokken kunnen als tekst verschijnen.",
     "exportOpenDocumentHint": "Exporteert een OpenDocument-tekstbestand (.odt) dat opent in LibreOffice, OpenOffice, Word en Google Docs. Mermaid-diagrammen worden als afbeeldingen opgenomen. Sommige interactieve blokken verschijnen als tekst.",

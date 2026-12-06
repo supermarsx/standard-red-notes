@@ -11,7 +11,7 @@
 import { DocBlock, DocTableColumnWidth, Inline, ListModel } from './DocModel'
 import { documentImageBounds, portableImageBox } from './imageGeometry'
 import { blockHasEquation, makeDocxEquation } from './docxEquations'
-import { DEFAULT_COLUMN_GAP_MM, type HeaderFooterAlign, type PageNumberFormat } from '../../../Layout/layoutSettings'
+import { DEFAULT_COLUMN_GAP_MM, type HeaderFooterAlign } from '../../../Layout/layoutSettings'
 import {
   PAGE_TOKEN,
   TOTAL_TOKEN,
@@ -21,6 +21,7 @@ import {
   geometryColumnWidths,
   geometryMargins,
   noteLayoutToPageLayoutOptions,
+  pageNumberPattern,
   type PageLayoutOptions,
 } from './PageLayoutOptions'
 import { sectionLayoutForFields, type SectionLayout } from '../../../Layout/sectionLayout'
@@ -523,21 +524,6 @@ const headerFooterTextRuns = (
   return runs
 }
 
-/** Runs rendering a formatted page-number field per the configured format. */
-const pageNumberRuns = (docx: Docx, format: PageNumberFormat): InstanceType<Docx['TextRun']>[] => {
-  const { TextRun, PageNumber } = docx
-  const current = new TextRun({ children: [PageNumber.CURRENT] })
-  switch (format) {
-    case 'n':
-      return [current]
-    case 'n-of-total':
-      return [current, new TextRun(' / '), new TextRun({ children: [PageNumber.TOTAL_PAGES] })]
-    case 'page-n':
-    default:
-      return [new TextRun('Page '), current]
-  }
-}
-
 /** The paragraphs for a header or footer band (section text line + number line). */
 const headerFooterParagraphs = (
   docx: Docx,
@@ -560,7 +546,7 @@ const headerFooterParagraphs = (
     paragraphs.push(
       new Paragraph({
         alignment: docxAlignment(docx, pageNumber.align),
-        children: pageNumberRuns(docx, pageNumber.format),
+        children: headerFooterTextRuns(docx, pageNumberPattern(pageNumber.format, options.pageNumberLabel)),
       }),
     )
   }
@@ -680,7 +666,9 @@ export const buildDocxBlob = async (blocks: DocBlock[], options?: PageLayoutOpti
   }
   const independentSections = groups.some(({ layout }) => layout !== undefined)
   const sections = groups.map(({ blocks: group, type, layout }, index) => {
-    const sectionOptions = layout ? noteLayoutToPageLayoutOptions(sectionLayoutForFields(layout), true) : options
+    const sectionOptions = layout
+      ? noteLayoutToPageLayoutOptions(sectionLayoutForFields(layout), true, options?.pageNumberLabel)
+      : options
     const section = docxSectionSettings(docx, sectionOptions, index === 0 || Boolean(layout), independentSections)
     ctx.imageBounds = documentImageBounds(sectionOptions)
     const children = group.flatMap((block) => blockToDocx(ctx, block))

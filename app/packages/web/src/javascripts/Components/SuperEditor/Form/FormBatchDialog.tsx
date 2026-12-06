@@ -14,7 +14,7 @@ import { getFullNoteText } from '@/Utils/Items/rehydrateLazyDecryptedNote'
 import { parseSpreadsheetGrids, type SpreadsheetGrid } from '@/Utils/Spreadsheet/spreadsheetGrid'
 import { getBase64FromBlob } from '@/Utils/Utils'
 import { loadNoteLayout } from '../Layout/layoutSettings'
-import { noteLayoutToPageLayoutOptions } from '../Lexical/Utils/DocExport/PageLayoutOptions'
+import { PAGE_TOKEN, noteLayoutToPageLayoutOptions } from '../Lexical/Utils/DocExport/PageLayoutOptions'
 import {
   buildFormBatchRecords,
   fillPdfFormFields,
@@ -198,7 +198,14 @@ export function FormBatchDialog({ note, editor, close }: { note: SNNote; editor:
             const content = await application.filesController.getFileBlob(file)
             return content && canExport() ? await getBase64FromBlob(content) : undefined
           },
-          pdf: { pageSize, pageLayout: noteLayoutToPageLayoutOptions(loadNoteLayout(note.uuid), true) },
+          pdf: {
+            pageSize,
+            pageLayout: noteLayoutToPageLayoutOptions(
+              loadNoteLayout(note.uuid),
+              true,
+              i18n.t('editor:viewPageNumber', { number: PAGE_TOKEN, defaultValue: `Page ${PAGE_TOKEN}` }),
+            ),
+          },
         },
         async (signal, nodes, size, fonts, useCustomFonts, options) => {
           // Validate every record before rendering the first document.
