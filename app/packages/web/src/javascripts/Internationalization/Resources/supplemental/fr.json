@@ -1,5 +1,13 @@
 {
   "errors": {
+    "legacyEditorOfflineTitle": "Cette extension est configurée pour s’exécuter localement",
+    "legacyEditorOfflineDescription": "L’application web ne peut pas ouvrir les extensions installées localement.",
+    "legacyEditorOfflineContinue": "Ouvrez cette extension dans l’application de bureau ou passez la note en {{editor}}.",
+    "legacyEditorMissingUrl": "L’URL de cette extension est manquante.",
+    "legacyEditorMissingUrlContinue": "Passez de {{componentName}} à {{editor}} pour ouvrir la note maintenant.",
+    "legacyEditorAskAdministrator": "Demandez à votre administrateur de vérifier la configuration de l’extension.",
+    "legacyEditorDeprecated": "Cette extension est obsolète.",
+    "legacyEditorDismiss": "Ignorer",
     "recoveryRegionDefault": "cette partie de l’application",
     "recoveryRegionEditor": "l’éditeur",
     "recoveryRegionPdf": "la visionneuse PDF",

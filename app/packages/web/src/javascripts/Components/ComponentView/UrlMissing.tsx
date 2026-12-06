@@ -1,19 +1,21 @@
 import { FunctionComponent } from 'react'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   componentName: string
 }
 
 const UrlMissing: FunctionComponent<Props> = ({ componentName }) => {
+  const { t } = useTranslation(['errors', 'notes'])
   return (
     <div className={'sn-component'}>
       <div className={'sk-panel static'}>
         <div className={'sk-panel-content'}>
           <div className={'sk-panel-section stretch'}>
-            <div className={'sk-panel-section-title'}>This extension is missing its URL property.</div>
-            <p>In order to access your note immediately, please switch from {componentName} to the Plain Editor.</p>
+            <div className={'sk-panel-section-title'}>{t('legacyEditorMissingUrl')}</div>
+            <p>{t('legacyEditorMissingUrlContinue', { componentName, editor: t('notes:noteTypePickerPlain') })}</p>
             <br />
-            <p>Please contact your administrator to remedy this issue.</p>
+            <p>{t('legacyEditorAskAdministrator')}</p>
           </div>
         </div>
       </div>

@@ -1,5 +1,13 @@
 {
   "errors": {
+    "legacyEditorOfflineTitle": "この拡張機能はローカルで動作するように設定されています",
+    "legacyEditorOfflineDescription": "ウェブアプリではローカルにインストールされた拡張機能を開けません。",
+    "legacyEditorOfflineContinue": "デスクトップアプリでこの拡張機能を開くか、ノートを {{editor}} に切り替えてください。",
+    "legacyEditorMissingUrl": "この拡張機能の URL が設定されていません。",
+    "legacyEditorMissingUrlContinue": "ノートをすぐ開くには、{{componentName}} から {{editor}} に切り替えてください。",
+    "legacyEditorAskAdministrator": "管理者に拡張機能の設定を確認するよう依頼してください。",
+    "legacyEditorDeprecated": "この拡張機能は非推奨です。",
+    "legacyEditorDismiss": "閉じる",
     "recoveryRegionDefault": "アプリのこの部分",
     "recoveryRegionEditor": "エディター",
     "recoveryRegionPdf": "PDF ビューアー",

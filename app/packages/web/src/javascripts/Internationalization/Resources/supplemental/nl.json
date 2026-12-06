@@ -1,5 +1,13 @@
 {
   "errors": {
+    "legacyEditorOfflineTitle": "Deze extensie is ingesteld voor lokaal gebruik",
+    "legacyEditorOfflineDescription": "De web-app kan lokaal geïnstalleerde extensies niet openen.",
+    "legacyEditorOfflineContinue": "Open deze extensie in de desktop-app of wijzig de notitie in {{editor}}.",
+    "legacyEditorMissingUrl": "De URL van deze extensie ontbreekt.",
+    "legacyEditorMissingUrlContinue": "Schakel van {{componentName}} over naar {{editor}} om de notitie direct te openen.",
+    "legacyEditorAskAdministrator": "Vraag je beheerder de configuratie van de extensie te controleren.",
+    "legacyEditorDeprecated": "Deze extensie is verouderd.",
+    "legacyEditorDismiss": "Negeren",
     "recoveryRegionDefault": "dit deel van de app",
     "recoveryRegionEditor": "de editor",
     "recoveryRegionPdf": "de PDF-lezer",

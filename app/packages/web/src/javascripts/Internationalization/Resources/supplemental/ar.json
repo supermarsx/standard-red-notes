@@ -1,5 +1,13 @@
 {
   "errors": {
+    "legacyEditorOfflineTitle": "هذا الامتداد مضبوط للعمل محليًا",
+    "legacyEditorOfflineDescription": "لا يمكن لتطبيق الويب فتح الامتدادات المثبّتة محليًا.",
+    "legacyEditorOfflineContinue": "استخدم تطبيق سطح المكتب لفتح هذا الامتداد أو بدّل نوع الملاحظة إلى {{editor}}.",
+    "legacyEditorMissingUrl": "عنوان URL لهذا الامتداد مفقود.",
+    "legacyEditorMissingUrlContinue": "لفتح الملاحظة الآن، بدّل من {{componentName}} إلى {{editor}}.",
+    "legacyEditorAskAdministrator": "اطلب من المسؤول مراجعة إعدادات الامتداد.",
+    "legacyEditorDeprecated": "هذا الامتداد متقادم.",
+    "legacyEditorDismiss": "تجاهل",
     "recoveryRegionDefault": "هذا الجزء من التطبيق",
     "recoveryRegionEditor": "المحرّر",
     "recoveryRegionPdf": "عارض PDF",

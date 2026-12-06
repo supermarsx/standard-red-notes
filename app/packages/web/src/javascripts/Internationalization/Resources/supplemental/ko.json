@@ -1,5 +1,13 @@
 {
   "errors": {
+    "legacyEditorOfflineTitle": "이 확장 기능은 로컬에서 실행하도록 설정되어 있습니다",
+    "legacyEditorOfflineDescription": "웹 앱은 로컬에 설치된 확장 기능을 열 수 없습니다.",
+    "legacyEditorOfflineContinue": "데스크톱 앱에서 이 확장 기능을 열거나 노트를 {{editor}} 형식으로 바꾸세요.",
+    "legacyEditorMissingUrl": "이 확장 기능의 URL이 없습니다.",
+    "legacyEditorMissingUrlContinue": "노트를 지금 열려면 {{componentName}}에서 {{editor}}로 바꾸세요.",
+    "legacyEditorAskAdministrator": "관리자에게 확장 기능의 구성을 확인해 달라고 요청하세요.",
+    "legacyEditorDeprecated": "이 확장 기능은 더 이상 권장되지 않습니다.",
+    "legacyEditorDismiss": "닫기",
     "recoveryRegionDefault": "앱의 이 영역",
     "recoveryRegionEditor": "편집기",
     "recoveryRegionPdf": "PDF 뷰어",

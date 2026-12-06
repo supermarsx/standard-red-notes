@@ -1,5 +1,13 @@
 {
   "errors": {
+    "legacyEditorOfflineTitle": "Розширення налаштовано для локального запуску",
+    "legacyEditorOfflineDescription": "Вебзастосунок не може відкривати локально встановлені розширення.",
+    "legacyEditorOfflineContinue": "Відкрийте розширення в настільному застосунку або змініть тип нотатки на {{editor}}.",
+    "legacyEditorMissingUrl": "У цього розширення немає URL-адреси.",
+    "legacyEditorMissingUrlContinue": "Щоб відкрити нотатку зараз, перейдіть із {{componentName}} на {{editor}}.",
+    "legacyEditorAskAdministrator": "Попросіть адміністратора перевірити налаштування розширення.",
+    "legacyEditorDeprecated": "Це розширення застаріло.",
+    "legacyEditorDismiss": "Закрити",
     "recoveryRegionDefault": "ця частина застосунку",
     "recoveryRegionEditor": "редактор",
     "recoveryRegionPdf": "перегляд PDF",

@@ -1,5 +1,13 @@
 {
   "errors": {
+    "legacyEditorOfflineTitle": "Questa estensione è configurata per l’esecuzione locale",
+    "legacyEditorOfflineDescription": "L’app web non può aprire le estensioni installate in locale.",
+    "legacyEditorOfflineContinue": "Usa l’app desktop per aprire l’estensione o passa la nota a {{editor}}.",
+    "legacyEditorMissingUrl": "Manca l’URL di questa estensione.",
+    "legacyEditorMissingUrlContinue": "Passa da {{componentName}} a {{editor}} per aprire subito la nota.",
+    "legacyEditorAskAdministrator": "Chiedi all’amministratore di verificare la configurazione dell’estensione.",
+    "legacyEditorDeprecated": "Questa estensione è obsoleta.",
+    "legacyEditorDismiss": "Ignora",
     "recoveryRegionDefault": "questa parte dell’app",
     "recoveryRegionEditor": "l’editor",
     "recoveryRegionPdf": "il visualizzatore PDF",

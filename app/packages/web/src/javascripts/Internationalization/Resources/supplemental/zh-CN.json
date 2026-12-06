@@ -1,5 +1,13 @@
 {
   "errors": {
+    "legacyEditorOfflineTitle": "此扩展配置为在本地运行",
+    "legacyEditorOfflineDescription": "网页版无法打开本地安装的扩展。",
+    "legacyEditorOfflineContinue": "请使用桌面版打开此扩展，或将笔记切换为 {{editor}}。",
+    "legacyEditorMissingUrl": "此扩展缺少 URL。",
+    "legacyEditorMissingUrlContinue": "要立即打开笔记，请从 {{componentName}} 切换到 {{editor}}。",
+    "legacyEditorAskAdministrator": "请让管理员检查扩展配置。",
+    "legacyEditorDeprecated": "此扩展已弃用。",
+    "legacyEditorDismiss": "关闭",
     "recoveryRegionDefault": "应用的此部分",
     "recoveryRegionEditor": "编辑器",
     "recoveryRegionPdf": "PDF 查看器",

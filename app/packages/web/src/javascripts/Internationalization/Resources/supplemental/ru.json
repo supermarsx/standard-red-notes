@@ -1,5 +1,13 @@
 {
   "errors": {
+    "legacyEditorOfflineTitle": "Расширение настроено на локальный запуск",
+    "legacyEditorOfflineDescription": "Веб-приложение не может открывать локально установленные расширения.",
+    "legacyEditorOfflineContinue": "Откройте расширение в настольном приложении или переключите заметку на {{editor}}.",
+    "legacyEditorMissingUrl": "У расширения отсутствует URL.",
+    "legacyEditorMissingUrlContinue": "Чтобы открыть заметку сейчас, переключитесь с {{componentName}} на {{editor}}.",
+    "legacyEditorAskAdministrator": "Попросите администратора проверить настройки расширения.",
+    "legacyEditorDeprecated": "Это расширение устарело.",
+    "legacyEditorDismiss": "Закрыть",
     "recoveryRegionDefault": "эта часть приложения",
     "recoveryRegionEditor": "редактор",
     "recoveryRegionPdf": "просмотр PDF",

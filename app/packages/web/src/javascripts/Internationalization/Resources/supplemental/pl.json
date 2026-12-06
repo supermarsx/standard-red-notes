@@ -1,5 +1,13 @@
 {
   "errors": {
+    "legacyEditorOfflineTitle": "To rozszerzenie jest ustawione do pracy lokalnej",
+    "legacyEditorOfflineDescription": "Aplikacja internetowa nie może otwierać lokalnie zainstalowanych rozszerzeń.",
+    "legacyEditorOfflineContinue": "Otwórz to rozszerzenie w aplikacji komputerowej lub zmień typ notatki na {{editor}}.",
+    "legacyEditorMissingUrl": "Brakuje adresu URL tego rozszerzenia.",
+    "legacyEditorMissingUrlContinue": "Zmień edytor z {{componentName}} na {{editor}}, aby od razu otworzyć notatkę.",
+    "legacyEditorAskAdministrator": "Poproś administratora o sprawdzenie konfiguracji rozszerzenia.",
+    "legacyEditorDeprecated": "To rozszerzenie jest przestarzałe.",
+    "legacyEditorDismiss": "Odrzuć",
     "recoveryRegionDefault": "ta część aplikacji",
     "recoveryRegionEditor": "edytor",
     "recoveryRegionPdf": "przeglądarka PDF",

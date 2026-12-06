@@ -1,4 +1,7 @@
+import legacyEditorNotices from './legacyEditorNotices'
+
 export const componentRecovery = {
+  ...legacyEditorNotices,
   recoveryRegionDefault: 'this part of the app',
   recoveryRegionEditor: 'the editor',
   recoveryRegionPdf: 'the PDF viewer',

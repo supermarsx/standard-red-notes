@@ -1,5 +1,13 @@
 {
   "errors": {
+    "legacyEditorOfflineTitle": "Diese Erweiterung ist für den lokalen Betrieb eingerichtet",
+    "legacyEditorOfflineDescription": "Die Web-App kann lokal installierte Erweiterungen nicht öffnen.",
+    "legacyEditorOfflineContinue": "Öffnen Sie diese Erweiterung in der Desktop-App oder stellen Sie die Notiz auf {{editor}} um.",
+    "legacyEditorMissingUrl": "Für diese Erweiterung fehlt die URL.",
+    "legacyEditorMissingUrlContinue": "Wechseln Sie von {{componentName}} zu {{editor}}, um die Notiz jetzt zu öffnen.",
+    "legacyEditorAskAdministrator": "Bitten Sie den Administrator, die Konfiguration der Erweiterung zu prüfen.",
+    "legacyEditorDeprecated": "Diese Erweiterung ist veraltet.",
+    "legacyEditorDismiss": "Ausblenden",
     "recoveryRegionDefault": "dieser Teil der App",
     "recoveryRegionEditor": "Editor",
     "recoveryRegionPdf": "PDF-Viewer",

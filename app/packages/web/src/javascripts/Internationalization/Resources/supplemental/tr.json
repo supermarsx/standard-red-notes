@@ -1,5 +1,13 @@
 {
   "errors": {
+    "legacyEditorOfflineTitle": "Bu uzantı yerel olarak çalışacak şekilde ayarlanmış",
+    "legacyEditorOfflineDescription": "Web uygulaması yerel olarak yüklenmiş uzantıları açamaz.",
+    "legacyEditorOfflineContinue": "Bu uzantıyı açmak için masaüstü uygulamasını kullanın veya notu {{editor}} türüne geçirin.",
+    "legacyEditorMissingUrl": "Bu uzantının URL’si eksik.",
+    "legacyEditorMissingUrlContinue": "Notu hemen açmak için {{componentName}} yerine {{editor}} kullanın.",
+    "legacyEditorAskAdministrator": "Yöneticinizden uzantı yapılandırmasını denetlemesini isteyin.",
+    "legacyEditorDeprecated": "Bu uzantı artık desteklenmiyor.",
+    "legacyEditorDismiss": "Kapat",
     "recoveryRegionDefault": "uygulamanın bu bölümü",
     "recoveryRegionEditor": "düzenleyici",
     "recoveryRegionPdf": "PDF görüntüleyici",

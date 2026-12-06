@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act, type ReactElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { FeatureStatus, type ComponentViewerInterface } from '@standardnotes/snjs'
+import { ComponentViewerError, FeatureStatus, type ComponentViewerInterface } from '@standardnotes/snjs'
 import IframeFeatureView from './IframeFeatureView'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
@@ -118,4 +118,32 @@ it('cancels the pending load callback when switching away', () => {
     jest.advanceTimersByTime(5000)
   })
   expect(onLoad).not.toHaveBeenCalled()
+})
+
+it.each([
+  [
+    ComponentViewerError.OfflineRestricted,
+    'This extension is set to run locally',
+    'Esta extensão está configurada para funcionar localmente',
+  ],
+  [ComponentViewerError.MissingUrl, 'This extension is missing its URL.', 'O URL desta extensão está em falta.'],
+])('relabels the %s notice without loading a frame or changing the component', async (error, en, pt) => {
+  await act(() => changeLanguage('en-US'))
+  const componentViewer = { ...viewer(), getError: () => error, shouldRender: () => false }
+  const requestReload = jest.fn()
+  const container = mount(<IframeFeatureView componentViewer={componentViewer} requestReload={requestReload} />)
+
+  try {
+    expect(container.textContent).toContain(en)
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.textContent).toContain(pt)
+    expect(container.querySelector('iframe')).toBeNull()
+    expect(componentViewer.setWindow).not.toHaveBeenCalled()
+    expect(requestReload).not.toHaveBeenCalled()
+    if (error === ComponentViewerError.MissingUrl) {
+      expect(container.textContent).toContain('Spreadsheet')
+    }
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
 })
