@@ -3269,6 +3269,10 @@
     "linkExpired": "Abgelaufen"
   },
   "settings": {
+    "mermaidHighlightSettingsTitle": "Mermaid-Diagramme",
+    "mermaidHighlightSettingsToggle": "Mermaid-Quelltext hervorheben",
+    "mermaidHighlightSettingsHelp": "Verwenden Sie das App-Design, um Schlüsselwörter, Pfeile, Beschriftungen, Kommentare und <syntax>{{directive}}</syntax>-Anweisungen in Mermaid hervorzuheben. Die Option gilt für die Ansichten {{codeView}} und {{splitView}}. Deaktivieren Sie sie für Quelltext ohne Hervorhebung.",
+    "mermaidHighlightSettingsDiagramTheme": "Verwenden Sie {{theme}} im Mermaid-Block, um das dargestellte Diagramm zu gestalten.",
     "serverAccessKeyTitle": "Serverschlüssel",
     "serverAccessKeyHelp": "Einige selbst gehostete Server antworten erst nach Vorlage eines gemeinsamen <strong>Serverschlüssels</strong>. Wenn Sie vom Serverbetreiber einen Schlüssel erhalten haben, geben Sie ihn hier ein, um dieses Gerät zu verbinden.",
     "serverAccessKeyPrivacy": "Dieser Schlüssel steuert den Zugriff auf die Serverinstanz. Er ist weder Ihr Kontopasswort noch bietet er Ende-zu-Ende-Sicherheit. Notizen bleiben Ende-zu-Ende-verschlüsselt. Der Schlüssel bleibt auf diesem Gerät und wird im Header von Anfragen mitgesendet.",

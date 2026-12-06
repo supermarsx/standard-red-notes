@@ -1,4 +1,5 @@
 import { FunctionComponent, useCallback } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import Switch from '@/Components/Switch/Switch'
@@ -41,6 +42,7 @@ type Props = {
  * other Super-editor display preferences already live.
  */
 const MermaidSourceHighlighting: FunctionComponent<Props> = ({ application }) => {
+  const { t } = useTranslation(['settings', 'editor'])
   const stored = usePreference(MERMAID_SOURCE_HIGHLIGHT_PREF_KEY)
   const enabled = normalizeMermaidSourceHighlighting(stored)
 
@@ -54,29 +56,33 @@ const MermaidSourceHighlighting: FunctionComponent<Props> = ({ application }) =>
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Mermaid diagrams</Title>
+        <Title>{t('mermaidHighlightSettingsTitle')}</Title>
         <div className="mt-2" data-test="mermaid-source-highlighting-settings">
           <div className="flex justify-between gap-2 md:items-center">
             <div className="flex flex-col">
-              <Subtitle>Highlight mermaid source</Subtitle>
+              <Subtitle>{t('mermaidHighlightSettingsToggle')}</Subtitle>
               <Text>
-                Colours the diagram code in a Super note's mermaid block — keywords, arrows, labels, comments and{' '}
-                <code>
-                  %%{'{'}init{'}'}%%
-                </code>{' '}
-                directives — using your app theme's own colours. Affects the Code and Split views only; the rendered
-                diagram is unchanged. Turn it off for a plain, single-colour editor.
+                <Trans
+                  t={t}
+                  i18nKey="mermaidHighlightSettingsHelp"
+                  values={{
+                    codeView: t('editor:mermaidUiView_code'),
+                    splitView: t('editor:mermaidUiView_split'),
+                    directive: '%%{init}%%',
+                  }}
+                  components={{ syntax: <code dir="ltr" /> }}
+                />
               </Text>
             </div>
-            {/* `Switch` takes only `checked`/`onChange`/`className`; the
-                accessible name comes from the <label> it renders around the
-                visually-hidden checkbox, as every other switch in Preferences
-                does. */}
-            <Switch onChange={toggle} checked={enabled} className="mermaid-source-highlighting-switch" />
+            <Switch
+              aria-label={t('mermaidHighlightSettingsToggle')}
+              onChange={toggle}
+              checked={enabled}
+              className="mermaid-source-highlighting-switch"
+            />
           </div>
           <Text className="text-passive-0 mt-4">
-            This is not the same as a diagram's <strong className="font-semibold">theme</strong>, which is set per
-            diagram in the editor's Mermaid panel and colours the chart itself.
+            {t('mermaidHighlightSettingsDiagramTheme', { theme: t('editor:mermaidUiThemeField') })}
           </Text>
         </div>
       </PreferencesSegment>

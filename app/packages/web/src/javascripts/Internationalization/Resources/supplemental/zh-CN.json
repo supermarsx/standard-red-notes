@@ -3804,6 +3804,10 @@
     "linkExpired": "已过期"
   },
   "settings": {
+    "mermaidHighlightSettingsTitle": "Mermaid 图表",
+    "mermaidHighlightSettingsToggle": "高亮 Mermaid 源代码",
+    "mermaidHighlightSettingsHelp": "使用应用主题高亮 Mermaid 的关键字、箭头、标签、注释和 <syntax>{{directive}}</syntax> 指令。此设置影响“{{codeView}}”和“{{splitView}}”视图。关闭后源代码将不再高亮。",
+    "mermaidHighlightSettingsDiagramTheme": "使用 Mermaid 块中的“{{theme}}”更改渲染后的图表样式。",
     "serverAccessKeyTitle": "服务器访问密钥",
     "serverAccessKeyHelp": "部分自托管服务器需要共享的<strong>服务器访问密钥</strong>才会响应。如果服务器运营方提供了密钥，请在此输入，以便从本设备连接。",
     "serverAccessKeyPrivacy": "此密钥用于控制对服务器实例的访问。它不是账户密码，也不提供端到端保护。笔记仍受端到端加密保护。密钥保留在本设备上，并通过请求标头发送。",

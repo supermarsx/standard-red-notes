@@ -3303,6 +3303,10 @@
     "linkExpired": "Scaduto"
   },
   "settings": {
+    "mermaidHighlightSettingsTitle": "Diagrammi Mermaid",
+    "mermaidHighlightSettingsToggle": "Evidenzia il codice sorgente Mermaid",
+    "mermaidHighlightSettingsHelp": "Usa il tema dell’app per evidenziare parole chiave, frecce, etichette, commenti e direttive <syntax>{{directive}}</syntax> di Mermaid. Si applica alle viste {{codeView}} e {{splitView}}. Disattiva l’opzione per vedere il codice senza evidenziazione.",
+    "mermaidHighlightSettingsDiagramTheme": "Usa {{theme}} nel blocco Mermaid per cambiare lo stile del diagramma visualizzato.",
     "serverAccessKeyTitle": "Chiave di accesso al server",
     "serverAccessKeyHelp": "Alcuni server autogestiti richiedono una <strong>chiave di accesso al server</strong> condivisa per rispondere. Se l’operatore te ne ha fornita una, inseriscila qui per connetterti da questo dispositivo.",
     "serverAccessKeyPrivacy": "Questa chiave controlla l’accesso all’istanza del server. È distinta dalla password dell’account e non fornisce protezione end-to-end. Le note rimangono crittografate end-to-end. La chiave resta su questo dispositivo e viene inviata in un’intestazione delle richieste.",

@@ -128,6 +128,7 @@ jest.mock('./SmartViews/SmartViews', () => ({
 
 import Defaults from './Defaults'
 import General from './General'
+import { MERMAID_SOURCE_HIGHLIGHT_PREF_KEY } from '@/Components/SuperEditor/Lexical/Nodes/MermaidSourceHighlightPreference'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 let container: HTMLElement
@@ -185,6 +186,34 @@ const click = async (element: HTMLElement | null) => {
   })
   await act(async () => {})
 }
+
+it('relabels the Mermaid source preference without writing the preference or altering the directive example', async () => {
+  const MermaidSourceHighlighting =
+    jest.requireActual<typeof import('./MermaidSourceHighlighting')>('./MermaidSourceHighlighting').default
+  buildHarness([[MERMAID_SOURCE_HIGHLIGHT_PREF_KEY, true]])
+  await act(async () => root.render(createElement(MermaidSourceHighlighting, { application: harness.application })))
+  const control = container.querySelector<HTMLInputElement>('input[type="checkbox"]')!
+  const example = container.querySelector('code')
+
+  await act(async () => {
+    await initializeI18n().changeLanguage('pt-PT')
+  })
+  try {
+    expect(container.querySelector('input')).toBe(control)
+    expect(control.checked).toBe(true)
+    expect(control.getAttribute('aria-label')).toBe('Realçar código-fonte Mermaid')
+    expect(container.querySelector('code')).toBe(example)
+    expect(example?.textContent).toBe('%%{init}%%')
+    expect(example?.getAttribute('dir')).toBe('ltr')
+    expect(harness.setPreference).not.toHaveBeenCalled()
+    await click(control)
+    expect(harness.setPreference).toHaveBeenLastCalledWith(MERMAID_SOURCE_HIGHLIGHT_PREF_KEY, false)
+  } finally {
+    await act(async () => {
+      await initializeI18n().changeLanguage('en-US')
+    })
+  }
+})
 
 describe('the auto-hide switch', () => {
   it('is a real switch, in the row with its own heading', async () => {

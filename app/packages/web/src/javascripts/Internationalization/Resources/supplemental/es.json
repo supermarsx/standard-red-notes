@@ -3303,6 +3303,10 @@
     "linkExpired": "Caducado"
   },
   "settings": {
+    "mermaidHighlightSettingsTitle": "Diagramas Mermaid",
+    "mermaidHighlightSettingsToggle": "Resaltar el código Mermaid",
+    "mermaidHighlightSettingsHelp": "Usa el tema de la aplicación para resaltar palabras clave, flechas, etiquetas, comentarios y directivas <syntax>{{directive}}</syntax> de Mermaid. Esto afecta a las vistas {{codeView}} y {{splitView}}. Desactiva esta opción para ver el código sin resaltado.",
+    "mermaidHighlightSettingsDiagramTheme": "Usa {{theme}} en el bloque Mermaid para elegir el estilo del diagrama mostrado.",
     "serverAccessKeyTitle": "Clave de acceso al servidor",
     "serverAccessKeyHelp": "Algunos servidores autoalojados requieren una <strong>clave de acceso al servidor</strong> compartida para responder. Si el operador te ha dado una, introdúcela aquí para conectar desde este dispositivo.",
     "serverAccessKeyPrivacy": "Esta clave controla el acceso a la instancia del servidor. No es la contraseña de tu cuenta ni ofrece protección de extremo a extremo. Las notas siguen cifradas de extremo a extremo. La clave permanece en este dispositivo y se envía en una cabecera de las solicitudes.",

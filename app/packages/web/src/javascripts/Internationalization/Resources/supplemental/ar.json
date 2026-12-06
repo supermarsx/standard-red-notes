@@ -3400,6 +3400,10 @@
     "linkExpired": "منتهي الصلاحية"
   },
   "settings": {
+    "mermaidHighlightSettingsTitle": "مخططات Mermaid",
+    "mermaidHighlightSettingsToggle": "تمييز شفرة Mermaid المصدرية",
+    "mermaidHighlightSettingsHelp": "استخدم سمة التطبيق لتمييز الكلمات المفتاحية والأسهم والتسميات والتعليقات وتوجيهات <syntax>{{directive}}</syntax> في Mermaid. يؤثر الإعداد في العرضين «{{codeView}}» و«{{splitView}}». عطّله لعرض الشفرة بلا تمييز.",
+    "mermaidHighlightSettingsDiagramTheme": "استخدم خيار «{{theme}}» في كتلة Mermaid لتغيير مظهر المخطط المعروض.",
     "serverAccessKeyTitle": "مفتاح الوصول إلى الخادم",
     "serverAccessKeyHelp": "تتطلب بعض الخوادم ذاتية الاستضافة <strong>مفتاح وصول إلى الخادم</strong> مشتركًا قبل أن تستجيب. إذا أعطاك مشغّل الخادم مفتاحًا، فأدخله هنا للاتصال من هذا الجهاز.",
     "serverAccessKeyPrivacy": "يتحكم هذا المفتاح في الوصول إلى نسخة الخادم. وهو ليس كلمة مرور حسابك ولا يوفر أمانًا بين الطرفين. تظل الملاحظات مشفرة من طرف إلى طرف. يبقى المفتاح على هذا الجهاز ويُرسل في ترويسة الطلب.",

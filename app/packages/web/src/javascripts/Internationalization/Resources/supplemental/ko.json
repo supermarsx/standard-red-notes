@@ -3804,6 +3804,10 @@
     "linkExpired": "만료됨"
   },
   "settings": {
+    "mermaidHighlightSettingsTitle": "Mermaid 다이어그램",
+    "mermaidHighlightSettingsToggle": "Mermaid 소스 구문 강조",
+    "mermaidHighlightSettingsHelp": "앱 테마를 사용해 Mermaid의 키워드, 화살표, 레이블, 주석 및 <syntax>{{directive}}</syntax> 지시문을 강조합니다. 이 설정은 ‘{{codeView}}’ 및 ‘{{splitView}}’ 보기에 적용됩니다. 끄면 소스 코드에 강조 표시가 적용되지 않습니다.",
+    "mermaidHighlightSettingsDiagramTheme": "표시된 다이어그램의 모양을 바꾸려면 Mermaid 블록의 ‘{{theme}}’을 사용하세요.",
     "serverAccessKeyTitle": "서버 접근 키",
     "serverAccessKeyHelp": "일부 자체 호스팅 서버는 공유 <strong>서버 접근 키</strong>가 있어야 응답합니다. 서버 운영자가 키를 제공했다면 이 기기에서 연결할 수 있도록 여기에 입력하세요.",
     "serverAccessKeyPrivacy": "이 키는 서버 인스턴스에 대한 접근을 제어합니다. 계정 비밀번호와 별개이며 종단 간 보안을 제공하지 않습니다. 노트는 계속 종단 간 암호화로 보호됩니다. 키는 이 기기에 저장되며 요청 헤더에 포함됩니다.",

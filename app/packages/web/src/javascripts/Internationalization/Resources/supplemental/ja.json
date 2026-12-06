@@ -3272,6 +3272,10 @@
     "linkExpired": "期限切れ"
   },
   "settings": {
+    "mermaidHighlightSettingsTitle": "Mermaid 図",
+    "mermaidHighlightSettingsToggle": "Mermaid のソースを強調表示",
+    "mermaidHighlightSettingsHelp": "アプリのテーマを使い、Mermaid のキーワード、矢印、ラベル、コメント、<syntax>{{directive}}</syntax> ディレクティブを強調表示します。「{{codeView}}」と「{{splitView}}」の表示に適用されます。オフにすると、ソースを強調せずに表示します。",
+    "mermaidHighlightSettingsDiagramTheme": "描画された図のスタイルは、Mermaid ブロックの「{{theme}}」で設定します。",
     "serverAccessKeyTitle": "サーバーアクセスキー",
     "serverAccessKeyHelp": "一部のセルフホストのサーバーは、共有の<strong>サーバーアクセスキー</strong>がある場合にのみ応答します。サーバー管理者からキーを受け取った場合は、このデバイスから接続できるようにここで入力してください。",
     "serverAccessKeyPrivacy": "このキーはサーバーインスタンスへのアクセスを制御します。アカウントのパスワードとは異なり、エンドツーエンドの保護は提供しません。ノートは引き続きエンドツーエンドで暗号化されます。キーはこのデバイスに保存され、リクエストヘッダーに含まれます。",

@@ -3269,6 +3269,10 @@
     "linkExpired": "Süresi doldu"
   },
   "settings": {
+    "mermaidHighlightSettingsTitle": "Mermaid diyagramları",
+    "mermaidHighlightSettingsToggle": "Mermaid kaynak kodunu vurgula",
+    "mermaidHighlightSettingsHelp": "Mermaid anahtar sözcüklerini, oklarını, etiketlerini, yorumlarını ve <syntax>{{directive}}</syntax> yönergelerini uygulama temasıyla vurgula. Bu ayar {{codeView}} ve {{splitView}} görünümlerini etkiler. Kaynak kodu vurgusuz görmek için kapatın.",
+    "mermaidHighlightSettingsDiagramTheme": "Görüntülenen diyagramı biçimlendirmek için Mermaid bloğundaki {{theme}} seçeneğini kullanın.",
     "serverAccessKeyTitle": "Sunucu erişim anahtarı",
     "serverAccessKeyHelp": "Kendi barındırdığınız bazı sunucular yanıt vermeden önce paylaşılan bir <strong>sunucu erişim anahtarı</strong> ister. Sunucu yöneticiniz size bir anahtar verdiyse bu cihazdan bağlanmak için buraya girin.",
     "serverAccessKeyPrivacy": "Bu anahtar sunucu örneğine erişimi denetler. Hesap parolanız değildir ve uçtan uca güvenlik sağlamaz. Notlar uçtan uca şifreli kalır. Anahtar bu cihazda saklanır ve istek başlığında gönderilir.",

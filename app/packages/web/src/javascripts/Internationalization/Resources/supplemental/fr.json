@@ -3303,6 +3303,10 @@
     "linkExpired": "Expiré"
   },
   "settings": {
+    "mermaidHighlightSettingsTitle": "Diagrammes Mermaid",
+    "mermaidHighlightSettingsToggle": "Colorer le code source Mermaid",
+    "mermaidHighlightSettingsHelp": "Utilisez le thème de l’application pour distinguer les mots-clés, flèches, libellés, commentaires et directives <syntax>{{directive}}</syntax> de Mermaid. Cela concerne les vues {{codeView}} et {{splitView}}. Désactivez cette option pour afficher le code sans coloration.",
+    "mermaidHighlightSettingsDiagramTheme": "Utilisez {{theme}} dans le bloc Mermaid pour modifier le style du diagramme affiché.",
     "serverAccessKeyTitle": "Clé d’accès au serveur",
     "serverAccessKeyHelp": "Certains serveurs auto-hébergés exigent une <strong>clé d’accès au serveur</strong> partagée pour répondre. Si votre opérateur vous en a fourni une, saisissez-la ici pour vous connecter depuis cet appareil.",
     "serverAccessKeyPrivacy": "Cette clé contrôle l’accès à l’instance du serveur. Elle est distincte du mot de passe de votre compte et ne fournit pas de protection de bout en bout. Vos notes restent chiffrées de bout en bout. La clé reste sur cet appareil et est envoyée dans un en-tête des requêtes.",

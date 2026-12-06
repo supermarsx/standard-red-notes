@@ -3269,6 +3269,10 @@
     "linkExpired": "Verlopen"
   },
   "settings": {
+    "mermaidHighlightSettingsTitle": "Mermaid-diagrammen",
+    "mermaidHighlightSettingsToggle": "Mermaid-broncode markeren",
+    "mermaidHighlightSettingsHelp": "Gebruik het app-thema om trefwoorden, pijlen, labels, opmerkingen en <syntax>{{directive}}</syntax>-instructies in Mermaid te markeren. Dit geldt voor de weergaven {{codeView}} en {{splitView}}. Schakel dit uit voor broncode zonder markering.",
+    "mermaidHighlightSettingsDiagramTheme": "Gebruik {{theme}} in het Mermaid-blok om de stijl van het weergegeven diagram te wijzigen.",
     "serverAccessKeyTitle": "Servertoegangssleutel",
     "serverAccessKeyHelp": "Sommige zelfgehoste servers reageren pas na ontvangst van een gedeelde <strong>servertoegangssleutel</strong>. Als je serverbeheerder je er een heeft gegeven, voer die hier in om vanaf dit apparaat verbinding te maken.",
     "serverAccessKeyPrivacy": "Deze sleutel regelt de toegang tot de serverinstantie. Hij is niet het wachtwoord van je account en biedt geen end-to-endbeveiliging. Notities blijven end-to-end versleuteld. De sleutel blijft op dit apparaat staan en wordt meegestuurd in een verzoekheader.",

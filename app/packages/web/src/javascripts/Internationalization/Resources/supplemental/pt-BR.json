@@ -3169,6 +3169,10 @@
     "linkExpired": "Expirado"
   },
   "settings": {
+    "mermaidHighlightSettingsTitle": "Diagramas Mermaid",
+    "mermaidHighlightSettingsToggle": "Destacar código-fonte Mermaid",
+    "mermaidHighlightSettingsHelp": "Use o tema do aplicativo para destacar palavras-chave, setas, rótulos, comentários e diretivas <syntax>{{directive}}</syntax> do Mermaid. Isso afeta as visualizações {{codeView}} e {{splitView}}. Desative para ver o código como texto simples.",
+    "mermaidHighlightSettingsDiagramTheme": "Use {{theme}} no bloco Mermaid para mudar o estilo do diagrama exibido.",
     "serverAccessKeyTitle": "Chave de acesso ao servidor",
     "serverAccessKeyHelp": "Alguns servidores auto-hospedados exigem uma <strong>chave de acesso ao servidor</strong> compartilhada para responder. Se o operador do servidor forneceu uma chave, digite-a aqui para se conectar a partir deste dispositivo.",
     "serverAccessKeyPrivacy": "Essa chave controla o acesso à instância do servidor. Ela não é a senha da sua conta e não fornece proteção de ponta a ponta. As notas continuam criptografadas de ponta a ponta. A chave fica neste dispositivo e é enviada em um cabeçalho da solicitação.",
