@@ -18,6 +18,7 @@ import styleProfileTransfer from './pt-PT/styleProfileTransfer'
 import appUpdateNotice from './pt-PT/appUpdateNotice'
 import templatesView from './pt-PT/templatesView'
 import notesAndFolders from './pt-PT/notesAndFolders'
+import topicContextMenu from './pt-PT/topicContextMenu'
 import trashActions from './pt-PT/trashActions'
 import autoVaultRules from './pt-PT/autoVaultRules'
 import autoOrganizeUi from './pt-PT/autoOrganizeUi'
@@ -1658,6 +1659,7 @@ const ptPT: LocaleResource = {
     ...clipper,
     ...templatesView,
     ...notesAndFolders,
+    ...topicContextMenu,
     ...trashActions,
     ...autoVaultRules,
     ...autoOrganizeUi,

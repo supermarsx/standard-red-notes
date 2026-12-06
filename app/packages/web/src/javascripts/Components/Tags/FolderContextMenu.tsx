@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import AutoVaultRuleControl from './AutoVaultRuleControl'
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef } from 'react'
 import Icon from '@/Components/Icon/Icon'
 import Menu from '@/Components/Menu/Menu'
 import MenuItem from '@/Components/Menu/MenuItem'
@@ -28,6 +28,7 @@ type ContextMenuProps = {
 const FolderContextMenu = ({ navigationController, isEntitledToFolders, selectedFolder }: ContextMenuProps) => {
   const { t, i18n } = useTranslation('notes')
   const application = useApplication()
+  const titleInputId = useId()
 
   const premiumModal = usePremiumModal()
 
@@ -133,10 +134,14 @@ const FolderContextMenu = ({ navigationController, isEntitledToFolders, selected
       className="py-2"
     >
       <div className="text-mobile-menu-item md:text-tablet-menu-item lg:text-menu-item flex flex-col gap-1 px-4 py-0.5 md:px-3">
-        <div className="font-semibold">{t('nameLabel')}</div>
+        <label className="font-semibold" htmlFor={titleInputId}>
+          {t('nameLabel')}
+        </label>
         <div className="flex gap-2.5">
           <DecoratedInput
             ref={titleInputRef}
+            id={titleInputId}
+            dir="auto"
             className={{
               container: 'flex-grow',
               input: 'text-mobile-menu-item md:text-tablet-menu-item lg:text-menu-item',
@@ -231,13 +236,13 @@ const FolderContextMenu = ({ navigationController, isEntitledToFolders, selected
       <HorizontalSeparator classes="my-2" />
       <div className="text-neutral px-4 pt-1 pb-1.5 text-sm font-medium md:px-3 lg:text-xs">
         <div className="mb-1">
-          <span className="font-semibold">{t('files:lastModified')}</span> {folderLastModified}
+          <span className="font-semibold">{t('files:lastModified')}</span> <bdi>{folderLastModified}</bdi>
         </div>
         <div className="mb-1">
-          <span className="font-semibold">{t('files:created')}</span> {folderCreatedAt}
+          <span className="font-semibold">{t('files:created')}</span> <bdi>{folderCreatedAt}</bdi>
         </div>
         <div>
-          <span className="font-semibold">{t('folderIdLabel')}</span> {selectedFolder.uuid}
+          <span className="font-semibold">{t('folderIdLabel')}</span> <bdi dir="ltr">{selectedFolder.uuid}</bdi>
         </div>
       </div>
     </Popover>

@@ -358,6 +358,7 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
             {isEditing && (
               <input
                 dir="auto"
+                aria-label={t('folderNamePlaceholder')}
                 className="title editing text-mobile-navigation-list-item lg:text-navigation-list-item min-w-0 overflow-hidden focus:shadow-none focus:outline-none"
                 id={`react-folder-${folder.uuid}`}
                 onBlur={onBlur}
@@ -393,6 +394,7 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
               {isSelected && (
                 <a
                   role="button"
+                  aria-label={t('folderOptions')}
                   className={
                     'hover:bg-contrast me-2 flex cursor-pointer items-center justify-center rounded border-0 bg-transparent focus:shadow-inner pointer-coarse:min-h-[2rem] pointer-coarse:min-w-[2rem]'
                   }
@@ -451,6 +453,7 @@ export const FoldersListItem: FunctionComponent<Props> = observer(
               </div>
               <input
                 dir="auto"
+                aria-label={t('folderNamePlaceholder')}
                 className="title text-mobile-navigation-list-item lg:text-navigation-list-item w-full focus:shadow-none focus:outline-none"
                 type="text"
                 ref={subfolderInputRef}

@@ -5,8 +5,8 @@ import {
   VaultDisplayService,
   VaultDisplayServiceEvent,
 } from '@standardnotes/ui-services'
-import { STRING_DELETE_TAG, StringUtils } from '@/Constants/Strings'
 import { SMART_TAGS_FEATURE_NAME } from '@/Constants/Constants'
+import i18n from '@/Internationalization/i18n'
 import {
   ContentType,
   SmartView,
@@ -44,6 +44,7 @@ import {
   PrefDefaults,
   ProtectionsClientInterface,
   VaultListingInterface,
+  escapeHtmlString,
   // Taken from snjs, not '@standardnotes/utils': the prebuilt snjs bundle inlines its own copy of
   // utils, and UuidGenerator's installed generator lives on static state that is per-copy. The copy
   // EncryptionService initialises is the snjs one, so reading through any other copy is unreliable.
@@ -1384,8 +1385,8 @@ export class NavigationController
     let shouldDelete = !userTriggered
     if (userTriggered) {
       shouldDelete = await confirmDialog({
-        title: StringUtils.deleteTag(folder.title),
-        text: STRING_DELETE_TAG,
+        title: i18n.t('notes:topicContextDeleteConfirmTitle', { title: escapeHtmlString(folder.title) }),
+        text: i18n.t('notes:topicContextDeleteFolderHelp'),
         confirmButtonStyle: 'danger',
       })
     }
@@ -1961,8 +1962,8 @@ export class NavigationController
     let shouldDelete = !userTriggered
     if (userTriggered) {
       shouldDelete = await confirmDialog({
-        title: StringUtils.deleteTag(tag.title),
-        text: STRING_DELETE_TAG,
+        title: i18n.t('notes:topicContextDeleteConfirmTitle', { title: escapeHtmlString(tag.title) }),
+        text: i18n.t('notes:topicContextDeleteTopicHelp'),
         confirmButtonStyle: 'danger',
       })
     }
@@ -2001,7 +2002,7 @@ export class NavigationController
       if (isTemplateChange) {
         this.undoCreateNewTag()
       }
-      this.alerts.alert('A tag with this name already exists.').catch(console.error)
+      this.alerts.alert(i18n.t('notes:topicContextDuplicateName')).catch(console.error)
       return
     }
 

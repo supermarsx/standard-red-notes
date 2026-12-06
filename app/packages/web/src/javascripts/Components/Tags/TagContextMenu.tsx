@@ -1,5 +1,6 @@
 import { observer } from 'mobx-react-lite'
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import Menu from '@/Components/Menu/Menu'
 import MenuItem from '@/Components/Menu/MenuItem'
@@ -24,6 +25,8 @@ type ContextMenuProps = {
 
 const TagContextMenu = ({ navigationController, selectedTag }: ContextMenuProps) => {
   const application = useApplication()
+  const { t, i18n } = useTranslation(['notes', 'common', 'files'])
+  const titleInputId = useId()
 
   const { contextMenuOpen, contextMenuClickLocation } = navigationController
 
@@ -37,8 +40,8 @@ const TagContextMenu = ({ navigationController, selectedTag }: ContextMenuProps)
   }, [navigationController, selectedTag])
 
   const tagLastModified = useMemo(
-    () => formatDateForContextMenu(selectedTag.userModifiedDate),
-    [selectedTag.userModifiedDate],
+    () => formatDateForContextMenu(selectedTag.userModifiedDate, i18n.resolvedLanguage),
+    [selectedTag.userModifiedDate, i18n.resolvedLanguage],
   )
 
   const handleIconChange = (value?: VectorIconNameOrEmoji) => {
@@ -73,7 +76,10 @@ const TagContextMenu = ({ navigationController, selectedTag }: ContextMenuProps)
     navigationController.setContextMenuOpen(false)
   }, [navigationController, selectedTag, tagHasLocalOnlyNotes])
 
-  const tagCreatedAt = useMemo(() => formatDateForContextMenu(selectedTag.created_at), [selectedTag.created_at])
+  const tagCreatedAt = useMemo(
+    () => formatDateForContextMenu(selectedTag.created_at, i18n.resolvedLanguage),
+    [selectedTag.created_at, i18n.resolvedLanguage],
+  )
 
   const titleInputRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
@@ -104,17 +110,21 @@ const TagContextMenu = ({ navigationController, selectedTag }: ContextMenuProps)
 
   return (
     <Popover
-      title="Topic options"
+      title={t('topicContextTitle')}
       open={contextMenuOpen}
       anchorPoint={contextMenuClickLocation}
       togglePopover={() => navigationController.setContextMenuOpen(!contextMenuOpen)}
       className="py-2"
     >
       <div className="text-mobile-menu-item md:text-tablet-menu-item lg:text-menu-item flex flex-col gap-1 px-4 py-0.5 md:px-3">
-        <div className="font-semibold">Name</div>
+        <label className="font-semibold" htmlFor={titleInputId}>
+          {t('nameLabel')}
+        </label>
         <div className="flex gap-2.5">
           <DecoratedInput
             ref={titleInputRef}
+            id={titleInputId}
+            dir="auto"
             className={{
               container: 'flex-grow',
               input: 'text-mobile-menu-item md:text-tablet-menu-item lg:text-menu-item',
@@ -129,7 +139,7 @@ const TagContextMenu = ({ navigationController, selectedTag }: ContextMenuProps)
             }}
           />
           <button
-            aria-label="Save topic name"
+            aria-label={t('topicContextSaveName')}
             className="border-border active:bg-default translucent-ui:border-(--popover-border-color) rounded border bg-transparent px-1.5 md:hidden"
             onClick={() => saveTitle(true)}
           >
@@ -138,7 +148,7 @@ const TagContextMenu = ({ navigationController, selectedTag }: ContextMenuProps)
         </div>
       </div>
       <HorizontalSeparator classes="my-2" />
-      <Menu a11yLabel="Topic context menu">
+      <Menu a11yLabel={t('topicContextMenu')}>
         <IconPicker
           key={selectedTag.uuid}
           onIconChange={handleIconChange}
@@ -154,28 +164,26 @@ const TagContextMenu = ({ navigationController, selectedTag }: ContextMenuProps)
         </div>
         <MenuSection>
           {application.featuresController.isVaultsEnabled() && (
-            <AddToVaultMenuOption iconClassName="mr-2 text-neutral" items={[selectedTag]} />
+            <AddToVaultMenuOption iconClassName="me-2 text-neutral" items={[selectedTag]} />
           )}
           <MenuItem className={'justify-between py-1.5'} onClick={onClickStar}>
             <div className="flex items-center">
-              <Icon type="star" className="text-neutral mr-2" />
-              {selectedTag.starred ? 'Unfavorite' : 'Favorite'}
+              <Icon type="star" className="text-neutral me-2" />
+              {t(selectedTag.starred ? 'common:unstar' : 'common:star')}
             </div>
           </MenuItem>
           <MenuItem className={'justify-between py-1.5'} onClick={onClickAddSubtag}>
             <div className="flex items-center">
-              <Icon type="add" className="text-neutral mr-2" />
-              Add subtopic
+              <Icon type="add" className="text-neutral me-2" />
+              {t('topicContextAddSubtopic')}
             </div>
           </MenuItem>
           <MenuItem className={'py-1.5'} onClick={onClickToggleHidden}>
-            <Icon type={isTagHidden ? 'eye' : 'eye-off'} className="text-neutral mr-2" />
+            <Icon type={isTagHidden ? 'eye' : 'eye-off'} className="text-neutral me-2" />
             <div className="flex flex-col">
-              <div>{isTagHidden ? 'Show in sidebar' : 'Hide from sidebar'}</div>
+              <div>{t(isTagHidden ? 'showInSidebar' : 'hideFromSidebar')}</div>
               <div className="text-passive-0 mt-0.5 text-xs">
-                {isTagHidden
-                  ? 'Puts this topic and its subtopics back in the sidebar list.'
-                  : 'Keeps this topic and its subtopics out of the sidebar list. Its notes stay in All Notes and in search, and everything still syncs — hiding tidies the sidebar, it does not protect anything.'}
+                {t(isTagHidden ? 'topicContextShowHelp' : 'topicContextHideHelp')}
               </div>
             </div>
           </MenuItem>
@@ -184,23 +192,23 @@ const TagContextMenu = ({ navigationController, selectedTag }: ContextMenuProps)
             onClick={onClickToggleLocalOnly}
             disabled={!tagHasLocalOnlyNotes && !canEnableLocalOnly}
           >
-            <Icon type="cloud-off" className="text-neutral mr-2" />
+            <Icon type="cloud-off" className="text-neutral me-2" />
             <div className="flex flex-col">
-              <div>
-                {tagHasLocalOnlyNotes ? "Re-enable sync for this topic's notes" : "Keep this topic's notes local only"}
-              </div>
+              <div>{t(tagHasLocalOnlyNotes ? 'topicContextEnableSync' : 'topicContextKeepLocal')}</div>
               <div className="text-passive-0 mt-0.5 text-xs">
-                {tagHasLocalOnlyNotes
-                  ? 'Notes will sync to the server again.'
-                  : canEnableLocalOnly
-                    ? "Available before first sync. Notes won't be backed up or appear on other devices."
-                    : 'Unavailable: at least one note has already synced and has a server copy.'}
+                {t(
+                  tagHasLocalOnlyNotes
+                    ? 'folderSyncAgain'
+                    : canEnableLocalOnly
+                      ? 'folderLocalAvailable'
+                      : 'folderLocalUnavailable',
+                )}
               </div>
             </div>
           </MenuItem>
           <MenuItem className={'py-1.5'} onClick={onClickDelete}>
-            <Icon type="trash" className="text-danger mr-2" />
-            <span className="text-danger">Delete</span>
+            <Icon type="trash" className="text-danger me-2" />
+            <span className="text-danger">{t('common:delete')}</span>
           </MenuItem>
         </MenuSection>
       </Menu>
@@ -208,13 +216,18 @@ const TagContextMenu = ({ navigationController, selectedTag }: ContextMenuProps)
       <HorizontalSeparator classes="my-2" />
       <div className="text-neutral px-4 pt-1 pb-1.5 text-sm font-medium md:px-3 lg:text-xs">
         <div className="mb-1">
-          <span className="font-semibold">Last modified:</span> {tagLastModified}
+          <span className="font-semibold">{t('files:lastModified')}</span> <bdi>{tagLastModified}</bdi>
         </div>
         <div className="mb-1">
-          <span className="font-semibold">Created:</span> {tagCreatedAt}
+          <span className="font-semibold">{t('files:created')}</span> <bdi>{tagCreatedAt}</bdi>
         </div>
         <div>
-          <span className="font-semibold">Topic ID:</span> {selectedTag.uuid}
+          <Trans
+            t={t}
+            i18nKey="topicContextId"
+            values={{ id: selectedTag.uuid }}
+            components={{ label: <span className="font-semibold" />, identifier: <bdi dir="ltr" /> }}
+          />
         </div>
       </div>
     </Popover>

@@ -5,6 +5,7 @@
  */
 import templatesView from './templatesView'
 import notesAndFolders from './notesAndFolders'
+import topicContextMenu from './topicContextMenu'
 import trashActions from './trashActions'
 import autoVaultRules from './autoVaultRules'
 import bulkOrganizer from './bulkOrganizer'
@@ -28,6 +29,7 @@ import autoOrganizeUi from './autoOrganizeUi'
 const notes = {
   ...templatesView,
   ...notesAndFolders,
+  ...topicContextMenu,
   ...trashActions,
   ...autoVaultRules,
   ...bulkOrganizer,

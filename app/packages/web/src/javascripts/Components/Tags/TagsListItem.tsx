@@ -51,17 +51,6 @@ const PADDING_PER_LEVEL_PX = 21
 const MAX_INDENT_LEVELS = 8
 const indentPx = (lvl: number): number => Math.min(lvl, MAX_INDENT_LEVELS) * PADDING_PER_LEVEL_PX + PADDING_BASE_PX
 
-/**
- * Standard Red Notes: a revealed hidden tag must be distinguishable from an
- * ordinary one, mirroring the folder row's marker.
- *
- * The wording is deliberate and must not be shortened: hiding keeps a row out of
- * this list and nothing more. It is tidiness, not protection, and the copy must
- * never imply that the notes are private, protected, secured or locked.
- */
-const HIDDEN_TAG_NAME = 'Hidden from the sidebar list'
-const HIDDEN_TAG_EXPLANATION = 'Hidden from the sidebar list. Its notes are still in All Notes and in search.'
-
 export const TagsListItem: FunctionComponent<Props> = observer(
   ({ tag, type, features, navigationController, level, onContextMenu, linkingController }) => {
     const application = useApplication()
@@ -262,6 +251,7 @@ export const TagsListItem: FunctionComponent<Props> = observer(
 
     const isMini = useNavigationMini()
     const isTagHidden = navigationController.isTagHidden(tag)
+    const hiddenLabel = t('topicContextHiddenLabel')
     const row = navigationTagRowProjection({
       mini: isMini,
       level,
@@ -270,7 +260,7 @@ export const TagsListItem: FunctionComponent<Props> = observer(
       // The rail has no room for a second glyph beside the tag's own, so the
       // hidden state reaches the reader through the accessible name and the
       // row's dimming instead of being dropped.
-      accessibleLabel: isTagHidden ? [title.trim(), HIDDEN_TAG_NAME].filter(Boolean).join(', ') : undefined,
+      accessibleLabel: isTagHidden ? [title.trim(), hiddenLabel].filter(Boolean).join(', ') : undefined,
     })
 
     log(LoggingDomain.NavigationList, 'Rendering TagsListItem')
@@ -449,6 +439,7 @@ export const TagsListItem: FunctionComponent<Props> = observer(
             {row.showTitle && isEditing && (
               <input
                 dir="auto"
+                aria-label={t('topicContextName')}
                 className="title editing text-mobile-navigation-list-item lg:text-navigation-list-item min-w-0 overflow-hidden focus:shadow-none focus:outline-none"
                 id={`react-tag-${tag.uuid}-${type}`}
                 onBlur={onBlur}
@@ -477,8 +468,8 @@ export const TagsListItem: FunctionComponent<Props> = observer(
               {row.showHiddenMarker && isTagHidden && (
                 <span
                   className="text-neutral me-2 flex items-center"
-                  title={HIDDEN_TAG_EXPLANATION}
-                  aria-label={HIDDEN_TAG_NAME}
+                  title={t('topicContextHiddenTooltip')}
+                  aria-label={hiddenLabel}
                 >
                   <Icon type="eye-off" />
                 </span>
@@ -487,6 +478,7 @@ export const TagsListItem: FunctionComponent<Props> = observer(
               {row.showMenu && isSelected && (
                 <a
                   role="button"
+                  aria-label={t('topicContextTitle')}
                   className={
                     'hover:bg-contrast me-2 flex cursor-pointer items-center justify-center rounded border-0 bg-transparent focus:shadow-inner pointer-coarse:min-h-[2rem] pointer-coarse:min-w-[2rem]'
                   }
@@ -549,6 +541,7 @@ export const TagsListItem: FunctionComponent<Props> = observer(
               </div>
               <input
                 dir="auto"
+                aria-label={t('topicContextSubtopicName')}
                 className="title text-mobile-navigation-list-item lg:text-navigation-list-item w-full focus:shadow-none focus:outline-none"
                 type="text"
                 ref={subtagInputRef}
