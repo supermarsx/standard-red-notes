@@ -19,8 +19,9 @@ import {
   setMermaidFlowDirection,
   type MermaidFlowDirection,
 } from './MermaidFlowEdits'
-import { detectMermaidDiagramType, MERMAID_DIAGRAM_TYPE_LABELS } from './MermaidGraphBuilder'
+import { detectMermaidDiagramType } from './MermaidGraphBuilder'
 import { mermaidDiagramKind } from './mermaidUiCopy'
+import { MermaidFlowDiagnosticMessage } from './MermaidFlowDiagnosticMessage'
 import type { MermaidFlowEdit } from './MermaidOracle'
 import { useMermaidFlowBuilder } from './useMermaidFlowBuilder'
 import {
@@ -352,21 +353,16 @@ export const MermaidBuildActions: React.FunctionComponent<{
   viewMode: MermaidViewMode
   onViewModeChange: (next: MermaidViewMode) => void
 }> = ({ code, onCodeChange, viewMode, onViewModeChange, compact }) => {
-  const { t, i18n } = useTranslation('editor')
+  const { t } = useTranslation('editor')
   const { inspection, editing, error, edit } = useMermaidFlowBuilder(code, onCodeChange)
   const reading = inspection?.reading
   const disabled = editing || !inspection?.ok
   const diagramType = detectMermaidDiagramType(code)
-  const isEnglish = i18n.language?.startsWith('en')
   const blockedReason =
     inspection?.ok === false
       ? diagramType === 'flowchart'
-        ? isEnglish
-          ? inspection.reason
-          : t('mermaidFlowBlocked')
-        : isEnglish
-          ? `Open this ${MERMAID_DIAGRAM_TYPE_LABELS[diagramType] ?? 'diagram'} in the source editor.`
-          : `${mermaidDiagramKind(diagramType, t)}. ${t('mermaidFlowUseSource')}`
+        ? t(inspection.copyKey ?? 'mermaidFlowBlocked')
+        : `${mermaidDiagramKind(diagramType, t)}. ${t('mermaidFlowUseSource')}`
       : undefined
   const apply = async (operation: MermaidFlowEdit) => {
     if ((await edit(operation)) && viewMode !== 'graphical') {
@@ -435,9 +431,9 @@ export const MermaidBuildActions: React.FunctionComponent<{
         ))}
       </select>
       {error && (
-        <span role="alert" className="text-danger text-xs">
-          {isEnglish ? error : t('mermaidUiBuildFailed')}
-        </span>
+        <div className="text-danger text-xs">
+          <MermaidFlowDiagnosticMessage diagnostic={error} alert />
+        </div>
       )}
     </div>
   )
