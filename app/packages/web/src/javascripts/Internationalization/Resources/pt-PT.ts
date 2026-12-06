@@ -33,6 +33,7 @@ import toolbarCommands from './pt-PT/toolbarCommands'
 import ribbonAndChecklist from './pt-PT/ribbonAndChecklist'
 import vaultModal from './pt-PT/vaultModal'
 import vaultInviteUi from './pt-PT/vaultInviteUi'
+import vaultCardUi from './pt-PT/vaultCardUi'
 import collaboration from './pt-PT/collaboration'
 import sharingOverview from './pt-PT/sharingOverview'
 import noteComments from './pt-PT/noteComments'
@@ -2024,6 +2025,7 @@ const ptPT: LocaleResource = {
   sharing: {
     ...vaultModal,
     ...vaultInviteUi,
+    ...vaultCardUi,
     ...collaboration,
     ...sharingOverview,
     ...noteComments,

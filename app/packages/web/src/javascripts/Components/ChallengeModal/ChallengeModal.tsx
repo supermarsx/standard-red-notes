@@ -25,7 +25,7 @@ import Modal from '../Modal/Modal'
 import { MutuallyExclusiveMediaQueryBreakpoints, useMediaQuery } from '@/Hooks/useMediaQuery'
 import { useAutoElementRect } from '@/Hooks/useElementRect'
 import StyledTooltip from '@/Components/StyledTooltip/StyledTooltip'
-import { challengeMessageKey } from './challengeMessageKey'
+import { challengeMessageKey, namedVaultChallengeHeading } from './challengeMessageKey'
 
 type Props = {
   application: WebApplication
@@ -51,7 +51,7 @@ const validateValues = (values: ChallengeModalValues, prompts: ChallengePrompt[]
 }
 
 const ChallengeModal: FunctionComponent<Props> = ({ application, mainApplicationGroup, challenge, onDismiss }) => {
-  const { t } = useTranslation(['auth', 'common', 'account'])
+  const { t } = useTranslation(['auth', 'common', 'account', 'sharing'])
   const promptsContainerRef = useRef<HTMLFormElement>(null)
 
   const [values, setValues] = useState<ChallengeModalValues>(() => {
@@ -238,9 +238,11 @@ const ChallengeModal: FunctionComponent<Props> = ({ application, mainApplication
   const isMobileScreen = useMediaQuery(MutuallyExclusiveMediaQueryBreakpoints.sm)
   const isFullScreenBlocker = challenge.reason === ChallengeReason.ApplicationUnlock
   const headingKey = challengeMessageKey(challenge.heading)
+  const vaultHeading = namedVaultChallengeHeading(challenge)
   const approvedMfaHeading = `${SessionStrings.MfaPushApprovedButCodeStillRequired} ${SessionStrings.EnterMfa}`
-  const heading =
-    challenge.heading === approvedMfaHeading
+  const heading = vaultHeading
+    ? t(vaultHeading.key, { name: `\u2068${vaultHeading.name}\u2069` })
+    : challenge.heading === approvedMfaHeading
       ? `${t('challengeMfaApproved')} ${t('challengeEnterMfa')}`
       : headingKey
         ? t(headingKey)

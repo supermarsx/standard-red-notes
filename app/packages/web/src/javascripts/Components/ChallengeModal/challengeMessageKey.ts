@@ -1,4 +1,4 @@
-import { ChallengeStrings, SessionStrings } from '@standardnotes/snjs'
+import { ChallengeReason, ChallengeStrings, SessionStrings, type Challenge } from '@standardnotes/snjs'
 
 // Shared clients provide these default English descriptions. Localize recognized messages
 // at the web boundary so challenge identity, credential handling, and custom labels stay intact.
@@ -47,4 +47,19 @@ const messageKeys = new Map<string, string>([
 
 export function challengeMessageKey(message: string | undefined): string | undefined {
   return message === undefined ? undefined : messageKeys.get(message)
+}
+
+const vaultHeadings = [
+  { prefix: ChallengeStrings.UnlockVault(''), key: 'sharing:vaultCardUnlockNamed' },
+  { prefix: ChallengeStrings.DeleteVault(''), key: 'sharing:vaultCardDeleteNamed' },
+] as const
+
+export function namedVaultChallengeHeading(challenge: Pick<Challenge, 'reason' | 'heading' | 'subheading'>) {
+  const { reason, heading, subheading } = challenge
+  if (reason !== ChallengeReason.Custom || !heading || subheading !== ChallengeStrings.EnterVaultPassword) {
+    return undefined
+  }
+
+  const match = vaultHeadings.find(({ prefix }) => heading.startsWith(prefix))
+  return match && { key: match.key, name: heading.slice(match.prefix.length) }
 }

@@ -1,6 +1,6 @@
-import { formatSizeToReadableString } from '@standardnotes/filepicker'
 import { ButtonType, VaultListingInterface, isClientDisplayableError } from '@standardnotes/snjs'
 import { useCallback, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 
 import { useApplication } from '@/Components/ApplicationProvider'
 import Button from '@/Components/Button/Button'
@@ -9,6 +9,8 @@ import ModalOverlay from '@/Components/Modal/ModalOverlay'
 import ContactInviteModal from '../Invites/ContactInviteModal'
 import EditVaultModal from './VaultModal/EditVaultModal'
 import { useVault } from '@/Hooks/useVault'
+import i18n from '@/Internationalization/i18n'
+import { formatBytes } from '@/Utils/StorageQuota'
 
 type Props = {
   vault: VaultListingInterface
@@ -16,6 +18,7 @@ type Props = {
 
 const VaultItem = ({ vault }: Props) => {
   const application = useApplication()
+  const { t } = useTranslation('sharing')
 
   const canEnableCollaboration = application.hasAccount() && application.featuresController.isEntitledToSharedVaults()
 
@@ -30,8 +33,8 @@ const VaultItem = ({ vault }: Props) => {
 
   const deleteVault = useCallback(async () => {
     const confirm = await application.alerts.confirm(
-      'Deleting a vault will permanently delete all its items and files.',
-      'Are you sure you want to delete this vault?',
+      i18n.t('sharing:vaultCardDeleteWarning'),
+      i18n.t('sharing:vaultCardDeleteConfirm'),
       undefined,
       ButtonType.Danger,
     )
@@ -49,12 +52,20 @@ const VaultItem = ({ vault }: Props) => {
     if (vault.isSharedVaultListing()) {
       const result = await application.sharedVaults.deleteSharedVault(vault)
       if (isClientDisplayableError(result)) {
-        void application.alerts.showErrorAlert(result)
+        const servicePrefix = 'Failed to delete vault '
+        if (result.text.startsWith(servicePrefix)) {
+          void application.alerts.alert(
+            i18n.t('sharing:vaultCardDeleteFailedDetail', { detail: result.text.slice(servicePrefix.length) }),
+            result.title,
+          )
+        } else {
+          void application.alerts.showErrorAlert(result)
+        }
       }
     } else {
       const success = await application.vaults.deleteVault(vault)
       if (!success) {
-        void application.alerts.alert('Unable to delete vault. Please try again.')
+        void application.alerts.alert(i18n.t('sharing:vaultCardDeleteFailed'))
       }
     }
   }, [application.alerts, application.sharedVaults, application.vaults, vault])
@@ -65,8 +76,8 @@ const VaultItem = ({ vault }: Props) => {
     }
 
     const confirm = await application.alerts.confirm(
-      'All items and files in this vault will be removed from your account.',
-      'Are you sure you want to leave this vault?',
+      i18n.t('sharing:vaultCardLeaveWarning'),
+      i18n.t('sharing:vaultCardLeaveConfirm'),
       undefined,
       ButtonType.Danger,
     )
@@ -76,7 +87,7 @@ const VaultItem = ({ vault }: Props) => {
 
     const response = await application.vaultUsers.leaveSharedVault(vault)
     if (isClientDisplayableError(response)) {
-      void application.alerts.alert('Unable to leave vault. Please try again.')
+      void application.alerts.alert(i18n.t('sharing:vaultCardLeaveFailed'))
       console.error(response)
     }
   }, [application, vault])
@@ -114,24 +125,35 @@ const VaultItem = ({ vault }: Props) => {
       <div className="border-border flex flex-row gap-3.5 rounded-lg border px-3.5 py-2.5 shadow-sm">
         <Icon type={vault.iconString} size="custom" className="mt-2.5 h-5.5 w-5.5 flex-shrink-0" />
         <div className="flex flex-col gap-1.5 py-1.5">
-          <span className="overflow-hidden text-base font-bold text-ellipsis">{vault.name}</span>
-          {vault.description && <span className="overflow-hidden text-sm text-ellipsis">{vault.description}</span>}
-          <span className="overflow-hidden text-sm text-ellipsis">Vault ID: {vault.systemIdentifier}</span>
+          <bdi className="overflow-hidden text-base font-bold text-ellipsis">{vault.name}</bdi>
+          {vault.description && <bdi className="overflow-hidden text-sm text-ellipsis">{vault.description}</bdi>}
+          <span className="overflow-hidden text-sm text-ellipsis">
+            <Trans
+              t={t}
+              i18nKey="vaultCardId"
+              values={{ id: vault.systemIdentifier }}
+              components={{ identifier: <bdi dir="ltr" /> }}
+            />
+          </span>
           {!!vault.sharing?.fileBytesUsed && (
             <span className="overflow-hidden text-sm text-ellipsis">
-              File storage used: {formatSizeToReadableString(vault.sharing?.fileBytesUsed ?? 0)}
+              {t('vaultCardStorage', { size: formatBytes(vault.sharing.fileBytesUsed, i18n.resolvedLanguage) })}
             </span>
           )}
           <div className="mt-2 flex w-full flex-wrap gap-3">
-            <Button label="Edit" onClick={openEditModal} />
-            {canShowLockOption && <Button label={isLocked ? 'Unlock' : 'Lock'} onClick={toggleLock} />}
-            {isCurrentUserOwner && <Button colorStyle="danger" label="Delete" onClick={deleteVault} />}
-            {!isCurrentUserOwner && vault.isSharedVaultListing() && <Button label="Leave Vault" onClick={leaveVault} />}
+            <Button label={t('common:edit')} onClick={openEditModal} />
+            {canShowLockOption && (
+              <Button label={t(isLocked ? 'vaultCardUnlock' : 'vaultCardLock')} onClick={toggleLock} />
+            )}
+            {isCurrentUserOwner && <Button colorStyle="danger" label={t('common:delete')} onClick={deleteVault} />}
+            {!isCurrentUserOwner && vault.isSharedVaultListing() && (
+              <Button label={t('vaultCardLeave')} onClick={leaveVault} />
+            )}
             {isCurrentUserAdmin ? (
               vault.isSharedVaultListing() ? (
-                <Button colorStyle="info" label="Invite Contacts" onClick={openInviteModal} />
+                <Button colorStyle="info" label={t('vaultCardInvite')} onClick={openInviteModal} />
               ) : canEnableCollaboration ? (
-                <Button colorStyle="info" label="Enable Collaboration" onClick={convertToSharedVault} />
+                <Button colorStyle="info" label={t('vaultCardEnableCollaboration')} onClick={convertToSharedVault} />
               ) : null
             ) : null}
           </div>

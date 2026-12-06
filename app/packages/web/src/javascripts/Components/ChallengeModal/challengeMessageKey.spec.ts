@@ -1,9 +1,9 @@
-import { Challenge, ChallengeReason, SessionStrings } from '@standardnotes/snjs'
+import { Challenge, ChallengeReason, ChallengeStrings, SessionStrings } from '@standardnotes/snjs'
 import i18next from 'i18next'
 import { SUPPORTED_LOCALE_CODES } from '@/Internationalization/Locales'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import challengeHeadings from '@/Internationalization/Resources/en/challengeHeadings'
-import { challengeMessageKey } from './challengeMessageKey'
+import { challengeMessageKey, namedVaultChallengeHeading } from './challengeMessageKey'
 
 it('recognizes the shared challenge defaults without translating arbitrary custom labels', () => {
   for (const reason of Object.values(ChallengeReason)) {
@@ -18,6 +18,19 @@ it('recognizes the shared challenge defaults without translating arbitrary custo
   expect(challengeMessageKey('Custom verification provider')).toBeUndefined()
   expect(challengeMessageKey(SessionStrings.RecoverSession())).toBe('challengeSessionResume')
   expect(challengeMessageKey(SessionStrings.EmailInputPlaceholder)).toBe('account:email')
+})
+
+it('recognizes vault password challenge headings without reinterpreting arbitrary custom challenges', () => {
+  const name = 'Vault draft “<private>”'
+  const makeChallenge = (heading: string, subheading?: string) =>
+    new Challenge([], ChallengeReason.Custom, true, heading, subheading)
+  expect(
+    namedVaultChallengeHeading(makeChallenge(ChallengeStrings.UnlockVault(name), ChallengeStrings.EnterVaultPassword)),
+  ).toEqual({ key: 'sharing:vaultCardUnlockNamed', name })
+  expect(
+    namedVaultChallengeHeading(makeChallenge(ChallengeStrings.DeleteVault(name), ChallengeStrings.EnterVaultPassword)),
+  ).toEqual({ key: 'sharing:vaultCardDeleteNamed', name })
+  expect(namedVaultChallengeHeading(makeChallenge(ChallengeStrings.DeleteVault(name)))).toBeUndefined()
 })
 
 it('loads every challenge heading in each selectable locale and preserves the email interpolation', async () => {
