@@ -168,7 +168,13 @@ import {
 import { selectNoteContents } from '../NoteSelectionPlugin'
 import { READONLY_TOOLBAR_BUTTONS, readonlyToolbarGroups } from './readonlyTools'
 import { useLexicalEditable } from '@lexical/react/useLexicalEditable'
-import { findFontByCss, filterFonts, groupFontsByCategory } from '../../fonts/fontCatalog'
+import {
+  findFontByCss,
+  filterFonts,
+  groupFontsByCategory,
+  type FontCategory,
+  type FontDefinition,
+} from '../../fonts/fontCatalog'
 import CustomizeToolbarDialog from './CustomizeToolbarDialog'
 import { NavigationLayoutSubsection, applyNavigationPatch } from './NavigationLayoutSubsection'
 import { ScreenNavigationControls } from '../../Layout/ScreenNavigationControls'
@@ -346,6 +352,14 @@ const COLOR_PRESETS = [
   '#7c3aed',
   '#db2777',
 ]
+
+const fontCategoryKeys = {
+  System: 'fontPickerSystem',
+  'Sans-serif': 'fontPickerSans',
+  Serif: 'fontPickerSerif',
+  Monospace: 'fontPickerMonospace',
+  Handwriting: 'fontPickerHandwriting',
+} as const satisfies Record<FontCategory, string>
 
 /**
  * Named text-color presets rendered as a labeled dropdown list (swatch chip +
@@ -584,7 +598,25 @@ const ToolbarPlugin = ({
   trackedChanges?: TrackedChangesControls
   formBuilderEnabled?: boolean
 }) => {
-  const { t } = useTranslation('editor')
+  const { t, i18n } = useTranslation('editor')
+  const fontPickerLocale = i18n?.resolvedLanguage ?? i18n?.language
+  const fontDisplayName = useCallback(
+    (font: FontDefinition) => {
+      switch (font.css) {
+        case null:
+          return t('fontPickerDefault')
+        case 'sans-serif':
+          return t('fontPickerSans')
+        case 'serif':
+          return t('fontPickerSerif')
+        case 'monospace':
+          return t('fontPickerMonospace')
+        default:
+          return font.name
+      }
+    },
+    [t],
+  )
   const application = useApplication()
   const isMobile = useMediaQuery(MutuallyExclusiveMediaQueryBreakpoints.sm)
 
@@ -721,6 +753,10 @@ const ToolbarPlugin = ({
   const fontFamilyAnchorRef = useRef<HTMLButtonElement>(null)
   // Free-text search box at the top of the (categorized) font-family picker.
   const [fontQuery, setFontQuery] = useState('')
+  const fontGroups = useMemo(
+    () => groupFontsByCategory(filterFonts(fontQuery, fontDisplayName, fontPickerLocale)),
+    [fontDisplayName, fontPickerLocale, fontQuery],
+  )
 
   // Per-font weight dropdown — the available weights depend on the selected font.
   const [isFontWeightMenuOpen, setIsFontWeightMenuOpen] = useState(false)
@@ -979,6 +1015,8 @@ const ToolbarPlugin = ({
 
   const [currentFontFamily, setCurrentFontFamily] = useState<string>('')
   const [currentFontWeight, setCurrentFontWeight] = useState<string>('')
+  const activeFont = findFontByCss(currentFontFamily)
+  const activeWeight = activeFont.weights.find((weight) => String(weight.value) === currentFontWeight)?.value ?? 400
   const [currentFontSize, setCurrentFontSize] = useState<number>(16)
 
   // Mirror the detected size into the editable field (unless the user is mid-edit
@@ -2689,21 +2727,20 @@ const ToolbarPlugin = ({
           className="max-w-[6.5rem] overflow-hidden text-sm leading-none text-ellipsis whitespace-nowrap"
           style={{ fontFamily: currentFontFamily || undefined }}
         >
-          {findFontByCss(currentFontFamily).name}
+          {fontDisplayName(activeFont)}
         </span>
         <Icon type="chevron-down" size="custom" className="ms-1 h-4 w-4 md:h-3.5 md:w-3.5" />
       </ToolbarButton>
     ),
     [ToolbarButtonId.FontWeight]: (
       <ToolbarButton
-        name={t('fontFamily')}
+        name={t('styleEditorWeight')}
         onSelect={() => setIsFontWeightMenuOpen(!isFontWeightMenuOpen)}
         ref={fontWeightAnchorRef}
         className={isFontWeightMenuOpen ? 'md:bg-default' : ''}
       >
         <span className="max-w-[6.5rem] overflow-hidden text-sm leading-none text-ellipsis whitespace-nowrap">
-          {findFontByCss(currentFontFamily).weights.find((wt) => String(wt.value) === currentFontWeight)?.label ??
-            'Regular'}
+          {t(`fontPickerWeight_${activeWeight}`)}
         </span>
         <Icon type="chevron-down" size="custom" className="ms-1 h-4 w-4 md:h-3.5 md:w-3.5" />
       </ToolbarButton>
@@ -4036,7 +4073,7 @@ const ToolbarPlugin = ({
               <Toolbar
                 className="super-toolbar flex min-w-0 flex-1 flex-nowrap items-center justify-end gap-0.5 overflow-x-auto @max-4xl/utility-bar:flex-none"
                 store={utilityToolbarStore}
-                aria-label="AI change tools"
+                aria-label={t('toolbarAssistantChangeTools', { defaultValue: 'AI change tools' })}
                 inert={!isEditable}
                 aria-disabled={!isEditable}
                 style={!showToolbarControls ? { visibility: 'hidden' } : undefined}
@@ -4828,8 +4865,8 @@ const ToolbarPlugin = ({
               onChange={(event) => setFontQuery(event.target.value)}
               onMouseDown={(event) => event.stopPropagation()}
               onKeyDown={(event) => event.stopPropagation()}
-              placeholder="Search fonts…"
-              aria-label={t('fontFamily')}
+              placeholder={t('fontPickerSearch')}
+              aria-label={t('fontPickerSearch')}
               className="text-text placeholder:text-passive-1 w-full bg-transparent text-sm focus:outline-none"
             />
             {fontQuery && (
@@ -4846,13 +4883,13 @@ const ToolbarPlugin = ({
           </div>
         </div>
         <div className="max-h-72 overflow-y-auto">
-          {groupFontsByCategory(filterFonts(fontQuery)).map((group) => (
+          {fontGroups.map((group) => (
             <Fragment key={group.category}>
               <div
                 aria-hidden
                 className="text-passive-1 px-3 pt-1.5 pb-0.5 text-[11px] font-semibold tracking-wide uppercase select-none"
               >
-                {group.category}
+                {t(fontCategoryKeys[group.category])}
               </div>
               {group.fonts.map((font) => {
                 const isActive = font.css === null ? currentFontFamily === '' : currentFontFamily === font.css
@@ -4875,7 +4912,7 @@ const ToolbarPlugin = ({
                       className="overflow-hidden text-ellipsis whitespace-nowrap"
                       style={{ fontFamily: font.css ?? undefined }}
                     >
-                      {font.name}
+                      {fontDisplayName(font)}
                     </span>
                     {isActive && <Icon type="check" className="ms-auto" />}
                   </button>
@@ -4886,7 +4923,7 @@ const ToolbarPlugin = ({
         </div>
       </Popover>
       <Popover
-        title={t('fontFamily')}
+        title={t('styleEditorWeight')}
         anchorElement={fontWeightAnchorRef}
         open={isEditable && isFontWeightMenuOpen}
         togglePopover={() => setIsFontWeightMenuOpen(!isFontWeightMenuOpen)}
@@ -4899,8 +4936,8 @@ const ToolbarPlugin = ({
         portal={false}
         documentElement={popoverDocumentElement}
       >
-        <Menu a11yLabel={t('fontFamily')} className="!px-0" onClick={() => setIsFontWeightMenuOpen(false)}>
-          {findFontByCss(currentFontFamily).weights.map((wt) => {
+        <Menu a11yLabel={t('styleEditorWeight')} className="!px-0" onClick={() => setIsFontWeightMenuOpen(false)}>
+          {activeFont.weights.map((wt) => {
             const isActive = String(wt.value) === currentFontWeight
             return (
               <MenuItem
@@ -4913,7 +4950,7 @@ const ToolbarPlugin = ({
                 onMouseDown={(e) => e.preventDefault()}
               >
                 <span className="overflow-hidden text-ellipsis whitespace-nowrap" style={{ fontWeight: wt.value }}>
-                  {wt.label}
+                  {t(`fontPickerWeight_${wt.value}`)}
                 </span>
                 {isActive && <Icon type="check" className="ms-auto" />}
               </MenuItem>

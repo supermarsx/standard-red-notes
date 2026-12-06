@@ -166,6 +166,43 @@ const tabStrip = () => bar().querySelector('[role="tablist"][aria-label="Formatt
 const spacer = () => bar().querySelector('[data-super-toolbar-tabs-spacer]') as HTMLElement
 
 describe('ribbon tab strip is centred on the utility bar', () => {
+  it('keeps an open font search focused and matches canonical and translated family names', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+    try {
+      await mount()
+      const family = Array.from(container.querySelectorAll<HTMLButtonElement>('button')).find(
+        (button) => button.textContent?.trim() === 'Default',
+      )!
+      await act(async () => family.click())
+      const search = document.querySelector<HTMLInputElement>('[placeholder="Search fonts…"]')!
+      const setSearch = (value: string) => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(search, value)
+        search.dispatchEvent(new Event('input', { bubbles: true }))
+      }
+      const hasOption = (label: string) =>
+        [...document.querySelectorAll('button')].some((button) => button.textContent?.trim() === label)
+      act(() => {
+        search.focus()
+        setSearch('Serif')
+      })
+      expect(hasOption('IBM Plex Serif')).toBe(true)
+      expect(hasOption('Inter')).toBe(false)
+
+      await act(() => changeLanguage('pt-PT'))
+      expect(document.querySelector('[placeholder="Pesquisar tipos de letra…"]')).toBe(search)
+      expect(document.activeElement).toBe(search)
+      expect(search.value).toBe('Serif')
+      expect(hasOption('IBM Plex Serif')).toBe(true)
+      expect(hasOption('Com serifa')).toBe(true)
+      act(() => setSearch('monoespaçado'))
+      expect(hasOption('IBM Plex Serif')).toBe(false)
+      expect(hasOption('Monoespaçado')).toBe(true)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('updates the active ribbon and its command names in place when the language changes', async () => {
     initializeI18n()
     await changeLanguage('en-US')

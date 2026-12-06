@@ -18,6 +18,7 @@ import checklistPanel from './checklistPanel'
 import tradingView from './tradingView'
 import stockChart from './stockChart'
 import editorControls from './editorControls'
+import toolbarFonts from './toolbarFonts'
 import markdownPreview from './markdownPreview'
 import baseEditor from './baseEditor'
 import todoAggregate from './todoAggregate'
@@ -49,6 +50,7 @@ const editor = {
   ...tradingView,
   ...stockChart,
   ...editorControls,
+  ...toolbarFonts,
   ...markdownPreview,
   ...tableOfContents,
   ...dataTable,

@@ -260,13 +260,23 @@ export function findFontByCss(css: string): FontDefinition {
   return FONT_CATALOG.find((font) => font.css === css) ?? DEFAULT_FONT
 }
 
-/** Filter the catalog by a free-text query against the font name (case-insensitive). */
-export function filterFonts(query: string): FontDefinition[] {
-  const q = query.trim().toLowerCase()
-  if (!q) {
+/** Match both the canonical font name and the current interface label. */
+export function filterFonts(
+  query: string,
+  localizedName?: (font: FontDefinition) => string,
+  locale?: string,
+): FontDefinition[] {
+  const trimmed = query.trim().normalize()
+  if (!trimmed) {
     return FONT_CATALOG
   }
-  return FONT_CATALOG.filter((font) => font.name.toLowerCase().includes(q))
+  const q = trimmed.toLowerCase()
+  const localizedQuery = trimmed.toLocaleLowerCase(locale)
+  return FONT_CATALOG.filter(
+    (font) =>
+      font.name.toLowerCase().includes(q) ||
+      localizedName?.(font).normalize().toLocaleLowerCase(locale).includes(localizedQuery),
+  )
 }
 
 /** Group a (possibly filtered) font list into category order, dropping empty categories. */
