@@ -60,6 +60,44 @@ const adminDiagnosticsUi = {
   adminDiagUiGenericAdvice: 'Generic advice',
   adminDiagUiFullSteps: 'Why, and the full steps',
   adminDiagUiStatusLegend: 'What the statuses mean',
+  adminDiagBrowserFindingInsecureContextTitle: 'This page is not a secure context',
+  adminDiagBrowserFindingInsecureContextDetail:
+    'The browser is withholding its powerful APIs from this origin. Expect Web Crypto, service workers, passkeys, the clipboard and persistent storage to be missing together, and fix this before chasing any of them individually.',
+  adminDiagBrowserFindingWebCryptoUnavailableTitle: 'Web Crypto is not available in this browser',
+  adminDiagBrowserFindingWebCryptoUnavailableDetail:
+    'The app encrypts and decrypts every item with Web Crypto. Without it this browser cannot open an existing vault or write to one, so this is a hard stop rather than a degraded feature.',
+  adminDiagBrowserFindingWebCryptoFailedTitle: 'Web Crypto is present but a real operation failed',
+  adminDiagBrowserFindingWebCryptoFailedDetail:
+    'The API exists and an attempted operation against it did not return the expected result. This is the state every feature detect in every library will read as working, which is what makes it worth a finding of its own.',
+  adminDiagBrowserFindingRealtimeUnavailableTitle: 'This browser cannot carry the realtime sync lane',
+  adminDiagBrowserFindingRealtimeUnavailableDetail:
+    'The transport requires Worker, WebSocket and IndexedDB together and at least one is missing, so the lane is never built. Note syncing continues over HTTP, which is why this presents as missing live updates rather than as an error.',
+  adminDiagBrowserFindingStorageUnwritableTitle: 'This origin cannot write to localStorage',
+  adminDiagBrowserFindingStorageUnwritableDetail:
+    'An attempted write did not survive a read back. Preferences and local settings cannot persist, so the app will appear to forget every choice between loads.',
+  adminDiagBrowserFindingStorageQuotaTitle: 'This origin is close to its storage quota',
+  adminDiagBrowserFindingStorageQuotaDetail:
+    'Writes will start failing at the ceiling, and because persistent storage is not granted the browser may instead evict this origin entirely. On a large vault that is data loss, not a slowdown.',
+  adminDiagBrowserFindingStorageQuotaPersistentDetail:
+    'Writes will start failing at the ceiling. Persistent storage is granted, so the browser will refuse writes rather than evict the local database — the safer of the two failures, and still worth clearing before a large sync.',
+  adminDiagBrowserFindingCookiesDisabledTitle: 'Cookies are disabled in this browser',
+  adminDiagBrowserFindingCookiesDisabledDetail:
+    'Sign-in on this fork is cookie-based, so a session cannot be held at all. Expect sign-in to appear to succeed and then immediately drop back, with nothing wrong on the server.',
+  adminDiagBrowserFindingClipboardUnavailableTitle: 'The Copy report button cannot work here',
+  adminDiagBrowserFindingClipboardUnavailableDetail:
+    'navigator.clipboard.writeText is absent, and the copy handler reports nothing when it fails. The report text itself is unaffected and can be selected directly.',
+  adminDiagBrowserFindingOfflineTitle: 'The browser reports no network connection',
+  adminDiagBrowserFindingOfflineDetail:
+    'Read the rest of this pane with that in mind: every server-sourced section was filled over the connection this row says is missing, so their verdicts describe a failed read rather than a broken server.',
+  adminDiagBrowserFindingCspBlockedTitle: 'This page’s Content-Security-Policy has blocked something',
+  adminDiagBrowserFindingCspBlockedDetail:
+    'The browser refused at least one script, style or request on this page and the page carried on without it. Nothing else on this screen can see that: the server did not serve an error and the app did not throw one. The directive rows say which part of the policy refused.',
+  adminDiagBrowserFindingClockSkewTitle: "This device's clock disagrees with the server's",
+  adminDiagBrowserFindingClockSkewDetail:
+    'Tokens and socket tickets are validated against expiry instants, so a clock this far out rejects credentials that are actually valid — or accepts ones that are not. It is invisible from every other screen in this pane.',
+  adminDiagBrowserFindingAssistantSaveFailedTitle: 'An Assistant chat could not be saved',
+  adminDiagBrowserFindingAssistantSaveFailedDetail:
+    'A chat checkpoint failed and this tab has not observed a successful retry for that conversation.',
   adminDiagValueNotReported: 'not reported',
   adminDiagValueNotPublished: 'no endpoint publishes this',
   adminDiagValueUnrecognised: 'other (unrecognised)',

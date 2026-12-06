@@ -7,12 +7,14 @@ import { getAssistantAccountScope } from '@/Assistant/personaSettings'
 import { FunctionComponent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useDiagnosticCheckCopy } from './diagnosticCheckCopy'
 import {
+  diagnosticFindingTitle,
   diagnosticReadingValue,
   diagnosticVerdictCensus,
   diagnosticVerdictKeys,
   diagnosticSectionTitle,
   englishDiagnosticText,
   useDiagnosticUiCopy,
+  type DiagnosticUiCopy,
   type DiagnosticUiKey,
   type DiagnosticUiMessage,
 } from './diagnosticsUiCopy'
@@ -225,10 +227,10 @@ const SECTION_NO_FINDING: Record<Verdict, string> = {
  * whose worst is `healthy` has dozens of rows at that verdict and no reader wants
  * the first of them.
  */
-export function sectionReason(model: SectionModel): string {
+export function sectionReason(model: SectionModel, copy: DiagnosticUiCopy = englishDiagnosticText): string {
   const worst = model.worstVerdict
   if (model.headline !== undefined && model.headline.verdict === worst) {
-    return model.headline.title
+    return diagnosticFindingTitle(model.headline, copy)
   }
   if (!BLOCKS_OK[worst]) {
     return SECTION_NO_FINDING[worst]
@@ -2320,7 +2322,7 @@ const AdminDiagnosticsTab: FunctionComponent<Props> = ({ application, noteIfForb
                   <div className="text-xs" data-diagnostics-router-cell="counts">
                     {diagnosticVerdictCensus(model.counts, ui, locale)}
                   </div>
-                  <div data-diagnostics-router-cell="reason">{sectionReason(model)}</div>
+                  <div data-diagnostics-router-cell="reason">{sectionReason(model, ui)}</div>
                 </div>
                 <div className="flex-shrink-0" data-diagnostics-router-cell="open">
                   <Button small onClick={() => setActiveTab(sectionTabId(id))}>

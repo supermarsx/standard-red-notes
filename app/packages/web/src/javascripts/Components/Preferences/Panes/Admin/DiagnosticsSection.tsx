@@ -6,6 +6,7 @@ import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import { useDiagnosticCheckCopy } from './diagnosticCheckCopy'
 import { FindingCard, StatusChip } from './diagnosticsPresentation'
 import {
+  diagnosticFindingTitle,
   diagnosticReadingKeys,
   diagnosticReadingValue,
   diagnosticSectionTitle,
@@ -302,7 +303,9 @@ const DiagnosticsSection: FunctionComponent<{ model: SectionModel }> = ({ model 
           </span>
         </div>
         {model.headline !== undefined && (
-          <Text className="mt-1">{`${copy(diagnosticVerdictKeys[model.headline.verdict])}: ${model.headline.title}`}</Text>
+          <Text className="mt-1">
+            {`${copy(diagnosticVerdictKeys[model.headline.verdict])}: ${diagnosticFindingTitle(model.headline, copy)}`}
+          </Text>
         )}
         {model.blocks.length === 0 && <Text className="mt-2">{copy('adminDiagUiEmptySection')}</Text>}
         {model.blocks.length > 0 && <StatusLegend />}

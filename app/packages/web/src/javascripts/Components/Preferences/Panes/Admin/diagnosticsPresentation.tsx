@@ -6,7 +6,7 @@ import { type Remedy, type RemedyEffort } from './diagnosticRemedies'
 import { useDiagnosticCheckCopy } from './diagnosticCheckCopy'
 import { VERDICT_CHIP_LABEL, type DiagnosticFinding, type Verdict } from './diagnosticsSections'
 import type { Tone } from './syncDiagnostics'
-import { diagnosticVerdictKeys, useDiagnosticUiCopy } from './diagnosticsUiCopy'
+import { diagnosticFindingTitle, diagnosticVerdictKeys, useDiagnosticUiCopy } from './diagnosticsUiCopy'
 
 /**
  * Standard Red Notes: the presentation primitives every diagnostics surface
@@ -224,7 +224,7 @@ export const FindingCard: FunctionComponent<{ finding: DiagnosticFinding; source
       <div className="flex flex-wrap items-center gap-2">
         <StatusChip verdict={finding.verdict} label={copy(diagnosticVerdictKeys[finding.verdict])} />
         <span className="text-sm font-semibold" data-diagnostics-finding-title="true">
-          {finding.title}
+          {diagnosticFindingTitle(finding, copy)}
         </span>
         {source !== undefined && <span className="text-passive-1 text-xs">{source}</span>}
       </div>
@@ -237,7 +237,7 @@ export const FindingCard: FunctionComponent<{ finding: DiagnosticFinding; source
       </div>
       <details className="mt-2" data-diagnostics-finding-reasoning="true">
         <summary className="text-passive-0 cursor-pointer text-xs">{copy('adminDiagUiFullSteps')}</summary>
-        <div className="text-passive-0 mt-1 text-sm">{finding.detail}</div>
+        <div className="text-passive-0 mt-1 text-sm">{finding.ui ? copy(finding.ui.detail) : finding.detail}</div>
         {finding.caveat !== undefined && <div className="text-passive-0 mt-1 text-sm italic">{finding.caveat}</div>}
         {finding.remedy !== undefined && <RemedyReasoning remedy={finding.remedy} />}
       </details>

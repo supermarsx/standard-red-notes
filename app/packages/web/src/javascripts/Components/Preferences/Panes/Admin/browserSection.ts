@@ -7,6 +7,7 @@ import {
 } from '@/Assistant/assistantSyncedChats'
 import { buildChecksBlock, witnessFrom, type CheckReading, type WitnessBoard, type WitnessId } from './diagnosticChecks'
 import type { Remedy, RemedyEffort } from './diagnosticRemedies'
+import type { DiagnosticUiKey } from './diagnosticsUiCopy'
 import englishDiagnosticsUi from '@/Internationalization/Resources/en/adminDiagnosticsUi'
 import {
   buildSectionModel,
@@ -1285,6 +1286,28 @@ function browserRequirementCopy(name: BrowserRequirement): Pick<DiagnosticRowInp
   return { label: safeConstant(englishDiagnosticsUi[label]), note: englishDiagnosticsUi[note], ui: { label, note } }
 }
 
+type BrowserFinding =
+  | 'InsecureContext'
+  | 'WebCryptoUnavailable'
+  | 'WebCryptoFailed'
+  | 'RealtimeUnavailable'
+  | 'StorageUnwritable'
+  | 'StorageQuota'
+  | 'CookiesDisabled'
+  | 'ClipboardUnavailable'
+  | 'Offline'
+  | 'CspBlocked'
+  | 'ClockSkew'
+  | 'AssistantSaveFailed'
+
+function browserFindingCopy(
+  name: BrowserFinding,
+  detail: DiagnosticUiKey = `adminDiagBrowserFinding${name}Detail`,
+): Pick<DiagnosticFinding, 'title' | 'detail' | 'ui'> {
+  const title = `adminDiagBrowserFinding${name}Title` as const
+  return { title: englishDiagnosticsUi[title], detail: englishDiagnosticsUi[detail], ui: { title, detail } }
+}
+
 function buildRequirementsBlock(observed: BrowserObservations, witness: WitnessOf): DiagnosticBlock {
   const rows: DiagnosticRow[] = [
     diagnosticRow({
@@ -1359,9 +1382,7 @@ function buildRequirementsBlock(observed: BrowserObservations, witness: WitnessO
     findings.push(
       diagnosticFinding({
         code: safeConstant('INSECURE_CONTEXT'),
-        title: 'This page is not a secure context',
-        detail:
-          'The browser is withholding its powerful APIs from this origin. Expect Web Crypto, service workers, passkeys, the clipboard and persistent storage to be missing together, and fix this before chasing any of them individually.',
+        ...browserFindingCopy('InsecureContext'),
         verdict: 'broken',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForInsecureContext(observed.loopbackOrigin),
@@ -1373,9 +1394,7 @@ function buildRequirementsBlock(observed: BrowserObservations, witness: WitnessO
     findings.push(
       diagnosticFinding({
         code: safeConstant('WEB_CRYPTO_UNAVAILABLE'),
-        title: 'Web Crypto is not available in this browser',
-        detail:
-          'The app encrypts and decrypts every item with Web Crypto. Without it this browser cannot open an existing vault or write to one, so this is a hard stop rather than a degraded feature.',
+        ...browserFindingCopy('WebCryptoUnavailable'),
         verdict: 'broken',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForMissingWebCrypto(observed.secureContext),
@@ -1390,9 +1409,7 @@ function buildRequirementsBlock(observed: BrowserObservations, witness: WitnessO
     findings.push(
       diagnosticFinding({
         code: safeConstant('WEB_CRYPTO_OPERATION_FAILED'),
-        title: 'Web Crypto is present but a real operation failed',
-        detail:
-          'The API exists and an attempted operation against it did not return the expected result. This is the state every feature detect in every library will read as working, which is what makes it worth a finding of its own.',
+        ...browserFindingCopy('WebCryptoFailed'),
         verdict: 'broken',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForFailingWebCrypto(),
@@ -1410,9 +1427,7 @@ function buildRequirementsBlock(observed: BrowserObservations, witness: WitnessO
     findings.push(
       diagnosticFinding({
         code: safeConstant('TRANSPORT_UNSUPPORTED_BROWSER'),
-        title: 'This browser cannot carry the realtime sync lane',
-        detail:
-          'The transport requires Worker, WebSocket and IndexedDB together and at least one is missing, so the lane is never built. Note syncing continues over HTTP, which is why this presents as missing live updates rather than as an error.',
+        ...browserFindingCopy('RealtimeUnavailable'),
         verdict: 'broken',
         evidence: evidenceProxy({
           observed: 'that at least one of the Worker, WebSocket and IndexedDB constructors is absent',
@@ -1510,9 +1525,7 @@ function buildStorageBlock(observed: BrowserObservations): DiagnosticBlock {
     findings.push(
       diagnosticFinding({
         code: safeConstant('LOCAL_STORAGE_UNWRITABLE'),
-        title: 'This origin cannot write to localStorage',
-        detail:
-          'An attempted write did not survive a read back. Preferences and local settings cannot persist, so the app will appear to forget every choice between loads.',
+        ...browserFindingCopy('StorageUnwritable'),
         verdict: 'broken',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForBlockedLocalStorage(),
@@ -1524,11 +1537,10 @@ function buildStorageBlock(observed: BrowserObservations): DiagnosticBlock {
     findings.push(
       diagnosticFinding({
         code: safeConstant('ORIGIN_STORAGE_NEARLY_FULL'),
-        title: 'This origin is close to its storage quota',
-        detail:
-          observed.storagePersisted === true
-            ? 'Writes will start failing at the ceiling. Persistent storage is granted, so the browser will refuse writes rather than evict the local database — the safer of the two failures, and still worth clearing before a large sync.'
-            : 'Writes will start failing at the ceiling, and because persistent storage is not granted the browser may instead evict this origin entirely. On a large vault that is data loss, not a slowdown.',
+        ...browserFindingCopy(
+          'StorageQuota',
+          observed.storagePersisted === true ? 'adminDiagBrowserFindingStorageQuotaPersistentDetail' : undefined,
+        ),
         verdict: 'degraded',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForNearlyFullStorage(observed.storagePersisted),
@@ -1676,9 +1688,7 @@ function buildSupportingBlock(observed: BrowserObservations, witness: WitnessOf,
     findings.push(
       diagnosticFinding({
         code: safeConstant('COOKIES_DISABLED'),
-        title: 'Cookies are disabled in this browser',
-        detail:
-          'Sign-in on this fork is cookie-based, so a session cannot be held at all. Expect sign-in to appear to succeed and then immediately drop back, with nothing wrong on the server.',
+        ...browserFindingCopy('CookiesDisabled'),
         verdict: 'broken',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForBlockedCookies(),
@@ -1690,9 +1700,7 @@ function buildSupportingBlock(observed: BrowserObservations, witness: WitnessOf,
     findings.push(
       diagnosticFinding({
         code: safeConstant('CLIPBOARD_WRITE_UNAVAILABLE'),
-        title: 'The Copy report button cannot work here',
-        detail:
-          'navigator.clipboard.writeText is absent, and the copy handler reports nothing when it fails. The report text itself is unaffected and can be selected directly.',
+        ...browserFindingCopy('ClipboardUnavailable'),
         verdict: 'broken',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForMissingClipboard(),
@@ -1704,9 +1712,7 @@ function buildSupportingBlock(observed: BrowserObservations, witness: WitnessOf,
     findings.push(
       diagnosticFinding({
         code: safeConstant('BROWSER_OFFLINE'),
-        title: 'The browser reports no network connection',
-        detail:
-          'Read the rest of this pane with that in mind: every server-sourced section was filled over the connection this row says is missing, so their verdicts describe a failed read rather than a broken server.',
+        ...browserFindingCopy('Offline'),
         verdict: 'broken',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForOffline(),
@@ -1889,9 +1895,7 @@ function buildPolicyBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('CSP_REFUSALS_OBSERVED'),
-        title: 'This page’s Content-Security-Policy has blocked something',
-        detail:
-          'The browser refused at least one script, style or request on this page and the page carried on without it. Nothing else on this screen can see that: the server did not serve an error and the app did not throw one. The directive rows say which part of the policy refused.',
+        ...browserFindingCopy('CspBlocked'),
         verdict: 'degraded',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForCspRefusals(),
@@ -1993,9 +1997,7 @@ function buildClockBlock(clock: BrowserClockReading | undefined): DiagnosticBloc
       ? [
           diagnosticFinding({
             code: safeConstant('CLIENT_CLOCK_SKEW'),
-            title: "This device's clock disagrees with the server's",
-            detail:
-              'Tokens and socket tickets are validated against expiry instants, so a clock this far out rejects credentials that are actually valid — or accepts ones that are not. It is invisible from every other screen in this pane.',
+            ...browserFindingCopy('ClockSkew'),
             verdict: offsetSeconds >= CLOCK_SKEW_BROKEN_SECONDS ? 'broken' : 'degraded',
             evidence: EVIDENCE_DIRECT,
             remedy: remedyForClockSkew(),
@@ -2219,8 +2221,7 @@ function buildAssistantHistoryBlock(
       ? [
           diagnosticFinding({
             code: safeConstant('ASSISTANT_CHAT_SAVE_FAILED'),
-            title: 'An Assistant chat could not be saved',
-            detail: 'A chat checkpoint failed and this tab has not observed a successful retry for that conversation.',
+            ...browserFindingCopy('AssistantSaveFailed'),
             verdict: 'degraded',
             evidence: EVIDENCE_DIRECT,
             remedy: {

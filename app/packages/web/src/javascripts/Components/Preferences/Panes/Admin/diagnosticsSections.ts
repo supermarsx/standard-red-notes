@@ -1072,6 +1072,7 @@ export type DiagnosticFinding = {
   readonly code: SafeValue
   readonly title: string
   readonly detail: string
+  readonly ui?: { readonly title: DiagnosticUiKey; readonly detail: DiagnosticUiKey }
   readonly claimed: Verdict
   readonly verdict: Verdict
   readonly tone: Tone
@@ -1086,6 +1087,7 @@ export type DiagnosticFindingInput = {
   code: SafeValue
   title: string
   detail: string
+  ui?: DiagnosticFinding['ui']
   verdict: Verdict
   evidence: Evidence
   remedy?: Remedy
@@ -1099,6 +1101,7 @@ export function diagnosticFinding(input: DiagnosticFindingInput): DiagnosticFind
     code: input.code,
     title: input.title,
     detail: input.detail,
+    ...(input.ui === undefined ? {} : { ui: input.ui }),
     claimed: input.verdict,
     verdict,
     tone: TONE_FOR_VERDICT[verdict],

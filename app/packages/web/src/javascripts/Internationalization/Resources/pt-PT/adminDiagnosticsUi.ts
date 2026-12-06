@@ -61,6 +61,44 @@ const adminDiagnosticsUi = {
   adminDiagUiGenericAdvice: 'Recomendação genérica',
   adminDiagUiFullSteps: 'Motivo e passos completos',
   adminDiagUiStatusLegend: 'O que significam os estados',
+  adminDiagBrowserFindingInsecureContextTitle: 'Esta página não é um contexto seguro',
+  adminDiagBrowserFindingInsecureContextDetail:
+    'O navegador restringiu as API desta origem. A Web Crypto, os service workers, as chaves de acesso, a área de transferência e o armazenamento persistente podem deixar de estar disponíveis em simultâneo. Corrija primeiro o contexto seguro.',
+  adminDiagBrowserFindingWebCryptoUnavailableTitle: 'A Web Crypto está indisponível neste navegador',
+  adminDiagBrowserFindingWebCryptoUnavailableDetail:
+    'A aplicação requer a Web Crypto para aceder a cofres encriptados. Este navegador não pode abrir um cofre existente nem escrever nele.',
+  adminDiagBrowserFindingWebCryptoFailedTitle: 'Uma operação da Web Crypto falhou',
+  adminDiagBrowserFindingWebCryptoFailedDetail:
+    'A API está presente e a operação testada não devolveu o resultado esperado. Uma verificação que procure apenas a API pode indicar que está disponível.',
+  adminDiagBrowserFindingRealtimeUnavailableTitle: 'Este navegador não suporta a sincronização em tempo real',
+  adminDiagBrowserFindingRealtimeUnavailableDetail:
+    'A ligação em tempo real requer Worker, WebSocket e IndexedDB. Falta pelo menos um destes componentes. As notas continuam a sincronizar por HTTP.',
+  adminDiagBrowserFindingStorageUnwritableTitle: 'Esta origem não consegue escrever no localStorage',
+  adminDiagBrowserFindingStorageUnwritableDetail:
+    'O valor de teste escrito não pôde ser recuperado. As preferências e definições locais podem perder-se ao recarregar a aplicação.',
+  adminDiagBrowserFindingStorageQuotaTitle: 'Esta origem está perto do limite de armazenamento',
+  adminDiagBrowserFindingStorageQuotaDetail:
+    'Ao atingir o limite, as escritas podem falhar. Sem armazenamento persistente, o navegador pode eliminar os dados locais desta origem, incluindo os de um cofre grande.',
+  adminDiagBrowserFindingStorageQuotaPersistentDetail:
+    'Ao atingir o limite, o navegador começará a recusar escritas. O armazenamento persistente protege a base de dados local contra a remoção. Liberte espaço antes de uma sincronização grande.',
+  adminDiagBrowserFindingCookiesDisabledTitle: 'Os cookies estão desativados neste navegador',
+  adminDiagBrowserFindingCookiesDisabledDetail:
+    'O início de sessão utiliza cookies. Sem eles, a sessão não se mantém e a aplicação pode voltar de imediato ao ecrã de início de sessão.',
+  adminDiagBrowserFindingClipboardUnavailableTitle: 'O botão «Copiar relatório» está indisponível',
+  adminDiagBrowserFindingClipboardUnavailableDetail:
+    'O navegador não disponibiliza navigator.clipboard.writeText e o botão não mostra um erro quando a cópia falha. Pode selecionar diretamente o texto do relatório.',
+  adminDiagBrowserFindingOfflineTitle: 'O navegador não tem ligação à rede',
+  adminDiagBrowserFindingOfflineDetail:
+    'As secções que dependem do servidor precisam desta ligação para obter dados. Uma leitura falhada aqui não confirma uma avaria no servidor.',
+  adminDiagBrowserFindingCspBlockedTitle: 'A política de segurança de conteúdos bloqueou um recurso',
+  adminDiagBrowserFindingCspBlockedDetail:
+    'O navegador bloqueou pelo menos um script, estilo ou pedido sem interromper a página. As linhas de diretivas identificam a regra aplicada.',
+  adminDiagBrowserFindingClockSkewTitle: 'O relógio deste dispositivo diverge do relógio do servidor',
+  adminDiagBrowserFindingClockSkewDetail:
+    'Os tokens e bilhetes de socket têm um prazo de validade. Uma diferença grande no relógio pode rejeitar credenciais válidas ou aceitar credenciais expiradas.',
+  adminDiagBrowserFindingAssistantSaveFailedTitle: 'Não foi possível guardar uma conversa do Assistente',
+  adminDiagBrowserFindingAssistantSaveFailedDetail:
+    'Falhou uma gravação da conversa e este separador ainda não detetou uma nova tentativa bem-sucedida.',
   adminDiagValueNotReported: 'não comunicado',
   adminDiagValueNotPublished: 'nenhum ponto de acesso publica este valor',
   adminDiagValueUnrecognised: 'outro (não reconhecido)',

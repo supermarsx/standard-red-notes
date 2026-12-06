@@ -649,6 +649,32 @@ describe('DiagnosticsSection — the silences', () => {
       await act(() => changeLanguage('en-US'))
     }
   })
+
+  it('updates browser finding headlines and preserves the storage-specific explanation on a language change', async () => {
+    const section = buildBrowserSection({
+      observations: { secureContext: false, storageUsedFraction: 0.99, storagePersisted: true },
+    })
+    try {
+      await render(section)
+      const insecure = container.querySelector('[data-diagnostics-finding="INSECURE_CONTEXT"]')
+      const quota = container.querySelector('[data-diagnostics-finding="ORIGIN_STORAGE_NEARLY_FULL"]')
+      expect(insecure?.textContent).toContain('This page is not a secure context')
+
+      await act(() => changeLanguage('pt-PT'))
+      expect(insecure?.textContent).toContain('Esta página não é um contexto seguro')
+      expect(quota?.textContent).toContain('O armazenamento persistente protege a base de dados local')
+
+      const nonPersistent = buildBrowserSection({
+        observations: { storageUsedFraction: 0.99, storagePersisted: false },
+      })
+      await render(nonPersistent)
+      expect(quota?.textContent).toContain('o navegador pode eliminar os dados locais')
+      expect(quota?.textContent).not.toContain('O armazenamento persistente protege')
+      expect(section.reportLines.join('\n')).toContain('INSECURE_CONTEXT')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
 })
 
 /**

@@ -9,6 +9,7 @@ import {
   UNRECOGNISED,
   VERDICT_SEVERITY,
   VERDICTS,
+  type DiagnosticFinding,
   type RowReading,
   type SafeValue,
   type SectionId,
@@ -20,6 +21,10 @@ export type DiagnosticUiKey = keyof typeof englishDiagnosticsUi
 type DiagnosticUiValues = Record<string, string>
 export type DiagnosticUiCopy = (key: DiagnosticUiKey, values?: DiagnosticUiValues) => string
 export type DiagnosticUiMessage = { key: DiagnosticUiKey; values?: DiagnosticUiValues }
+
+export function diagnosticFindingTitle(finding: DiagnosticFinding, copy: DiagnosticUiCopy): string {
+  return finding.ui ? copy(finding.ui.title) : finding.title
+}
 
 export const englishDiagnosticText: DiagnosticUiCopy = (key, values) =>
   englishDiagnosticsUi[key].replace(/\{\{(\w+)\}\}/g, (original, name: string) => values?.[name] ?? original)
