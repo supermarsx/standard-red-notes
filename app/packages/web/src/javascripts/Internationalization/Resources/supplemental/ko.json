@@ -4007,6 +4007,13 @@
     "linkExpired": "만료됨"
   },
   "settings": {
+    "emailRemindersTitle": "이메일 알림",
+    "emailRemindersDisclosure": "알림 시간이 되면 서버가 계정 이메일 주소로 메시지를 보낼 수 있습니다. 앱 내 알림은 노트 안에서 계속 종단 간 암호화됩니다. 이메일로 받기로 명시적으로 선택한 알림만 시간과 텍스트가 평문으로 서버에 전달됩니다. 발송하려면 서버 운영자가 이메일 알림을 활성화하고 설정해야 합니다.",
+    "emailRemindersAllow": "이메일 알림 허용",
+    "emailRemindersAllowHelp": "이 옵션을 끄면 서버가 이메일로 알림을 보내지 않습니다.",
+    "emailRemindersRegistered": "내 이메일 알림",
+    "emailRemindersEmpty": "이메일로 보내도록 등록한 알림이 없습니다.",
+    "emailRemindersSent": "보냄",
     "panelSettingsTags": "태그 패널",
     "panelSettingsMiniTags": "작은 태그 패널",
     "panelSettingsMiniWidth": "태그 패널을 너비 {{width, number}}px의 아이콘 막대로 줄입니다. 각 아이콘의 이름은 도구 설명과 화면 읽기 프로그램에서 확인할 수 있습니다.",

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -19,12 +20,10 @@ type Props = {
   application: WebApplication
 }
 
-const formatDateTime = (ms: number): string => {
-  const date = new Date(ms)
-  return Number.isNaN(date.getTime()) ? 'Unknown' : date.toLocaleString()
-}
-
 const EmailReminders = ({ application }: Props) => {
+  const { t, i18n } = useTranslation(['settings', 'common'])
+  const locale = i18n.resolvedLanguage
+  const dateTime = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }), [locale])
   const hasAccount = application.hasAccount()
   const [isLoading, setIsLoading] = useState(false)
   const [optIn, setOptIn] = useState(false)
@@ -77,43 +76,47 @@ const EmailReminders = ({ application }: Props) => {
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Email reminders</Title>
-        <Text className="mb-3">
-          When a reminder you have opted in is due, the server can email it to your account email. Unlike in-app
-          reminders &mdash; which stay end-to-end encrypted in your note &mdash; a reminder you opt into emailing has
-          its time and text sent to the server in plaintext (it leaves end-to-end encryption) so it can be delivered.
-          Only reminders you explicitly opt in are shared. Emails are sent only if your server operator has enabled and
-          configured email reminders.
-        </Text>
+        <Title>{t('emailRemindersTitle')}</Title>
+        <Text className="mb-3">{t('emailRemindersDisclosure')}</Text>
 
         <div className="flex items-center justify-between">
           <div className="flex flex-col">
-            <Subtitle>Allow email reminders</Subtitle>
-            <Text>Turn this off to stop the server from emailing any of your reminders.</Text>
+            <Subtitle>{t('emailRemindersAllow')}</Subtitle>
+            <Text>{t('emailRemindersAllowHelp')}</Text>
           </div>
-          <Switch onChange={() => void handleToggleOptIn()} checked={optIn} />
+          <Switch aria-label={t('emailRemindersAllow')} onChange={() => void handleToggleOptIn()} checked={optIn} />
         </div>
 
         <div className="mt-4">
-          <Subtitle>Your email reminders</Subtitle>
+          <Subtitle>{t('emailRemindersRegistered')}</Subtitle>
           {isLoading ? (
-            <Spinner className="mt-2 h-4 w-4" />
+            <div role="status" aria-label={t('common:loading')}>
+              <Spinner className="mt-2 h-4 w-4" />
+            </div>
           ) : reminders.length === 0 ? (
-            <Text className="mt-2">You have no reminders registered for email.</Text>
+            <Text className="mt-2">{t('emailRemindersEmpty')}</Text>
           ) : (
-            reminders.map((reminder) => (
-              <div
-                key={reminder.uuid}
-                className="border-border mt-2 flex flex-row items-center justify-between rounded border border-solid p-3"
-              >
-                <div className="flex flex-col">
-                  <span className="text-base font-medium lg:text-sm">{reminder.message}</span>
-                  <span className="text-passive-0 text-sm lg:text-xs">Due: {formatDateTime(reminder.dueAt)}</span>
-                  <span className="text-passive-0 text-sm lg:text-xs">{reminder.sent ? 'Sent' : 'Pending'}</span>
+            reminders.map((reminder) => {
+              const date = new Date(reminder.dueAt)
+              const due = Number.isFinite(date.getTime()) ? dateTime.format(date) : t('reminderDeliveryUnknownDate')
+              return (
+                <div
+                  key={reminder.uuid}
+                  className="border-border mt-2 flex flex-row items-center justify-between rounded border border-solid p-3"
+                >
+                  <div className="flex flex-col">
+                    <span className="text-base font-medium lg:text-sm" dir="auto">
+                      {reminder.message}
+                    </span>
+                    <span className="text-passive-0 text-sm lg:text-xs">{t('reminderDeliveryDue', { date: due })}</span>
+                    <span className="text-passive-0 text-sm lg:text-xs">
+                      {t(reminder.sent ? 'emailRemindersSent' : 'reminderDeliveryPending')}
+                    </span>
+                  </div>
+                  <Button label={t('common:cancel')} onClick={() => void handleDelete(reminder.uuid)} />
                 </div>
-                <Button label="Cancel" onClick={() => void handleDelete(reminder.uuid)} />
-              </div>
-            ))
+              )
+            })
           )}
         </div>
       </PreferencesSegment>

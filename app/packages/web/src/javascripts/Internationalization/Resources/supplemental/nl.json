@@ -3472,6 +3472,13 @@
     "linkExpired": "Verlopen"
   },
   "settings": {
+    "emailRemindersTitle": "Herinneringen per e-mail",
+    "emailRemindersDisclosure": "De server kan op het geplande tijdstip een herinnering naar het e-mailadres van je account sturen. Herinneringen in de app blijven end-to-end versleuteld in je notitie. Als je een herinnering expliciet per e-mail laat sturen, ontvangt de server het tijdstip en de tekst onversleuteld. De serverbeheerder moet verzending inschakelen en instellen.",
+    "emailRemindersAllow": "Herinneringen per e-mail toestaan",
+    "emailRemindersAllowHelp": "Schakel dit uit om te voorkomen dat de server je herinneringen per e-mail stuurt.",
+    "emailRemindersRegistered": "Je herinneringen per e-mail",
+    "emailRemindersEmpty": "Je hebt geen herinneringen aangemeld voor verzending per e-mail.",
+    "emailRemindersSent": "Verzonden",
     "panelSettingsTags": "Tagpaneel",
     "panelSettingsMiniTags": "Compact tagpaneel",
     "panelSettingsMiniWidth": "Verklein het tagpaneel tot een pictogrammenbalk van {{width, number}} px. De naam blijft voor elk pictogram beschikbaar in de knopinfo en voor schermlezers.",

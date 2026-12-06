@@ -3472,6 +3472,13 @@
     "linkExpired": "Süresi doldu"
   },
   "settings": {
+    "emailRemindersTitle": "E-posta hatırlatıcıları",
+    "emailRemindersDisclosure": "Hatırlatıcı zamanı geldiğinde sunucu, hesabınızın adresine e-posta gönderebilir. Uygulama içi hatırlatıcılar notta uçtan uca şifreli kalır. E-postayla gönderilmesini seçtiğiniz hatırlatıcıların zamanı ve metni sunucuya düz metin olarak iletilir. Sunucu yöneticisinin e-posta gönderimini etkinleştirip yapılandırması gerekir.",
+    "emailRemindersAllow": "E-posta hatırlatıcılarına izin ver",
+    "emailRemindersAllowHelp": "Sunucunun hatırlatıcılarınızı e-postayla göndermesini durdurmak için kapatın.",
+    "emailRemindersRegistered": "E-posta hatırlatıcılarınız",
+    "emailRemindersEmpty": "E-postayla gönderilmek üzere kaydedilmiş hatırlatıcınız yok.",
+    "emailRemindersSent": "Gönderildi",
     "panelSettingsTags": "Etiket paneli",
     "panelSettingsMiniTags": "Küçük etiket paneli",
     "panelSettingsMiniWidth": "Etiket panelini {{width, number}} piksel genişliğinde bir simge çubuğuna küçültün. Simgelerin adları araç ipuçlarında ve ekran okuyucularda kullanılabilir.",

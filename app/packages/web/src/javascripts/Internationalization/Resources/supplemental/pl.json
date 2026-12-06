@@ -3540,6 +3540,13 @@
     "linkExpired": "Wygasły"
   },
   "settings": {
+    "emailRemindersTitle": "Przypomnienia e-mail",
+    "emailRemindersDisclosure": "Serwer może wysłać przypomnienie na adres e-mail konta w wyznaczonym terminie. Przypomnienia w aplikacji pozostają zaszyfrowane end-to-end w notatce. W przypadku każdego przypomnienia wybranego do wysłania pocztą serwer otrzymuje termin i treść w postaci jawnej. Administrator musi włączyć i skonfigurować wysyłkę.",
+    "emailRemindersAllow": "Zezwól na przypomnienia e-mail",
+    "emailRemindersAllowHelp": "Wyłącz tę opcję, aby serwer przestał wysyłać przypomnienia pocztą.",
+    "emailRemindersRegistered": "Twoje przypomnienia e-mail",
+    "emailRemindersEmpty": "Nie masz przypomnień zarejestrowanych do wysłania pocztą.",
+    "emailRemindersSent": "Wysłano",
     "panelSettingsTags": "Panel etykiet",
     "panelSettingsMiniTags": "Kompaktowy panel etykiet",
     "panelSettingsMiniWidth": "Zwiń panel etykiet do paska ikon o szerokości {{width, number}} px. Nazwy ikon pozostają dostępne w podpowiedziach i dla czytników ekranu.",

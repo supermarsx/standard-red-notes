@@ -4007,6 +4007,13 @@
     "linkExpired": "已过期"
   },
   "settings": {
+    "emailRemindersTitle": "电子邮件提醒",
+    "emailRemindersDisclosure": "提醒到期时，服务器可以发送邮件到你的账户地址。应用内提醒在笔记中仍受端到端加密保护。只有你明确选择通过邮件发送的提醒，其时间和文字才会以明文发送给服务器。发送邮件需要服务器管理员启用并完成配置。",
+    "emailRemindersAllow": "允许电子邮件提醒",
+    "emailRemindersAllowHelp": "关闭后，服务器将停止通过邮件发送你的提醒。",
+    "emailRemindersRegistered": "你的电子邮件提醒",
+    "emailRemindersEmpty": "你没有注册通过电子邮件发送的提醒。",
+    "emailRemindersSent": "已发送",
     "panelSettingsTags": "标签面板",
     "panelSettingsMiniTags": "紧凑标签面板",
     "panelSettingsMiniWidth": "将标签面板缩为 {{width, number}} 像素宽的图标栏。图标名称仍会出现在提示中，也可由屏幕阅读器读取。",

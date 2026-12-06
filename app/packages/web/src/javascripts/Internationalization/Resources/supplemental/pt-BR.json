@@ -3372,6 +3372,13 @@
     "linkExpired": "Expirado"
   },
   "settings": {
+    "emailRemindersTitle": "Lembretes por e-mail",
+    "emailRemindersDisclosure": "O servidor pode enviar um e-mail para o endereço da sua conta quando o lembrete vencer. Os lembretes no aplicativo continuam criptografados de ponta a ponta na nota. Para cada lembrete que você escolher enviar por e-mail, o servidor recebe o horário e o texto em texto simples. O operador do servidor precisa ativar e configurar o envio.",
+    "emailRemindersAllow": "Permitir lembretes por e-mail",
+    "emailRemindersAllowHelp": "Desative para impedir o servidor de enviar seus lembretes por e-mail.",
+    "emailRemindersRegistered": "Seus lembretes por e-mail",
+    "emailRemindersEmpty": "Você não tem lembretes cadastrados para envio por e-mail.",
+    "emailRemindersSent": "Enviado",
     "panelSettingsTags": "Painel de etiquetas",
     "panelSettingsMiniTags": "Painel de etiquetas compacto",
     "panelSettingsMiniWidth": "Reduza o painel de etiquetas a uma barra de ícones de {{width, number}} px. O nome de cada ícone aparece na dica e é anunciado pelos leitores de tela.",

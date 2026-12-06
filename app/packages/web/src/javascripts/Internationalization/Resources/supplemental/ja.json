@@ -3475,6 +3475,13 @@
     "linkExpired": "期限切れ"
   },
   "settings": {
+    "emailRemindersTitle": "メールリマインダー",
+    "emailRemindersDisclosure": "リマインダーの予定時刻になると、サーバーはアカウントのメールアドレスに通知できます。アプリ内のリマインダーは、引き続きノート内でエンドツーエンド暗号化されます。自分でメール送信を選んだリマインダーについては、時刻と本文が平文でサーバーに送信されます。配信するには、サーバー管理者による有効化と設定が必要です。",
+    "emailRemindersAllow": "メールリマインダーを許可",
+    "emailRemindersAllowHelp": "オフにすると、サーバーからのリマインダーメールがすべて停止します。",
+    "emailRemindersRegistered": "自分のメールリマインダー",
+    "emailRemindersEmpty": "メール配信用に登録したリマインダーはありません。",
+    "emailRemindersSent": "送信済み",
     "panelSettingsTags": "タグパネル",
     "panelSettingsMiniTags": "コンパクトなタグパネル",
     "panelSettingsMiniWidth": "タグパネルを幅 {{width, number}} px のアイコンバーに縮めます。アイコン名はツールチップとスクリーンリーダーで確認できます。",

@@ -3506,6 +3506,13 @@
     "linkExpired": "Caducado"
   },
   "settings": {
+    "emailRemindersTitle": "Recordatorios por correo",
+    "emailRemindersDisclosure": "El servidor puede enviar un mensaje a la dirección de tu cuenta cuando venza un recordatorio. Los recordatorios de la aplicación siguen cifrados de extremo a extremo en la nota. El servidor recibe en texto sin cifrar la hora y el contenido de cada recordatorio que elijas enviar por correo. El operador del servidor debe activar y configurar el envío.",
+    "emailRemindersAllow": "Permitir recordatorios por correo",
+    "emailRemindersAllowHelp": "Desactiva esta opción para impedir que el servidor envíe tus recordatorios por correo.",
+    "emailRemindersRegistered": "Tus recordatorios por correo",
+    "emailRemindersEmpty": "No tienes recordatorios registrados para envío por correo.",
+    "emailRemindersSent": "Enviado",
     "panelSettingsTags": "Panel de etiquetas",
     "panelSettingsMiniTags": "Panel de etiquetas compacto",
     "panelSettingsMiniWidth": "Reduce el panel de etiquetas a una barra de iconos de {{width, number}} px. Cada icono conserva su nombre en la ayuda emergente y para los lectores de pantalla.",

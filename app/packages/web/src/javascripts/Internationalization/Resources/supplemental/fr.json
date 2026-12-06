@@ -3506,6 +3506,13 @@
     "linkExpired": "Expiré"
   },
   "settings": {
+    "emailRemindersTitle": "Rappels par e-mail",
+    "emailRemindersDisclosure": "Le serveur peut envoyer un message à l’adresse de votre compte à l’échéance d’un rappel. Les rappels dans l’application restent chiffrés de bout en bout dans la note. Pour chaque rappel que vous choisissez d’envoyer par e-mail, le serveur reçoit son heure et son texte en clair. L’opérateur du serveur doit activer et configurer cet envoi.",
+    "emailRemindersAllow": "Autoriser les rappels par e-mail",
+    "emailRemindersAllowHelp": "Désactivez cette option pour empêcher le serveur d’envoyer vos rappels par e-mail.",
+    "emailRemindersRegistered": "Vos rappels par e-mail",
+    "emailRemindersEmpty": "Vous n’avez aucun rappel enregistré pour un envoi par e-mail.",
+    "emailRemindersSent": "Envoyé",
     "panelSettingsTags": "Panneau des étiquettes",
     "panelSettingsMiniTags": "Panneau des étiquettes compact",
     "panelSettingsMiniWidth": "Réduisez le panneau des étiquettes à une barre d’icônes de {{width, number}} px. Le nom de chaque icône reste disponible dans son infobulle et pour les lecteurs d’écran.",

@@ -3472,6 +3472,13 @@
     "linkExpired": "Abgelaufen"
   },
   "settings": {
+    "emailRemindersTitle": "E-Mail-Erinnerungen",
+    "emailRemindersDisclosure": "Der Server kann fällige Erinnerungen an die E-Mail-Adresse Ihres Kontos senden. Erinnerungen in der App bleiben in der Notiz Ende-zu-Ende-verschlüsselt. Für jede Erinnerung, die Sie ausdrücklich per E-Mail erhalten möchten, erhält der Server Zeitpunkt und Text im Klartext. Der Serverbetreiber muss den Versand aktivieren und einrichten.",
+    "emailRemindersAllow": "E-Mail-Erinnerungen erlauben",
+    "emailRemindersAllowHelp": "Deaktivieren Sie diese Option, damit der Server keine Erinnerungen mehr per E-Mail sendet.",
+    "emailRemindersRegistered": "Ihre E-Mail-Erinnerungen",
+    "emailRemindersEmpty": "Es sind keine Erinnerungen für den E-Mail-Versand registriert.",
+    "emailRemindersSent": "Gesendet",
     "panelSettingsTags": "Tag-Leiste",
     "panelSettingsMiniTags": "Kompakte Tag-Leiste",
     "panelSettingsMiniWidth": "Verkleinern Sie die Tag-Leiste auf eine {{width, number}} px breite Symbolleiste. Die Symbolnamen bleiben in den Tooltips und für Screenreader verfügbar.",

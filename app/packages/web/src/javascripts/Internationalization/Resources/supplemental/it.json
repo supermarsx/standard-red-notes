@@ -3506,6 +3506,13 @@
     "linkExpired": "Scaduto"
   },
   "settings": {
+    "emailRemindersTitle": "Promemoria via e-mail",
+    "emailRemindersDisclosure": "Alla scadenza di un promemoria, il server può inviare un messaggio all’indirizzo del tuo account. I promemoria nell’app restano crittografati end-to-end nella nota. Per ogni promemoria che scegli di ricevere via e-mail, il server riceve orario e testo in chiaro. L’operatore del server deve attivare e configurare l’invio.",
+    "emailRemindersAllow": "Consenti promemoria via e-mail",
+    "emailRemindersAllowHelp": "Disattiva questa opzione per impedire al server di inviare i tuoi promemoria via e-mail.",
+    "emailRemindersRegistered": "I tuoi promemoria via e-mail",
+    "emailRemindersEmpty": "Non hai promemoria registrati per l’invio via e-mail.",
+    "emailRemindersSent": "Inviato",
     "panelSettingsTags": "Pannello delle etichette",
     "panelSettingsMiniTags": "Pannello delle etichette compatto",
     "panelSettingsMiniWidth": "Riduci il pannello a una barra di icone di {{width, number}} px. Il nome di ogni icona resta disponibile nei suggerimenti e per le tecnologie assistive.",
