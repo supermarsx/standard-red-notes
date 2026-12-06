@@ -60,6 +60,45 @@ const adminDiagnosticsUi = {
   adminDiagUiGenericAdvice: 'Generic advice',
   adminDiagUiFullSteps: 'Why, and the full steps',
   adminDiagUiStatusLegend: 'What the statuses mean',
+  adminDiagBrowserSecureContext: 'Secure context',
+  adminDiagBrowserSecureContextDetail:
+    'The single highest-value row here. Outside a secure context the browser withholds Web Crypto, service workers, passkeys, the Clipboard API and persistent storage all at once, so one cause produces a screen full of unrelated-looking failures. Plain HTTP on a LAN address is the common way to land here; loopback addresses count as secure even over HTTP.',
+  adminDiagBrowserPageScheme: 'Page scheme',
+  adminDiagBrowserPageSchemeDetail:
+    'How this page was loaded. Context, not a verdict: http: is perfectly fine on a loopback address and fatal on anything else, which is why the secure-context row above is the one to read first.',
+  adminDiagBrowserLoopbackOrigin: 'Loopback origin',
+  adminDiagBrowserLoopbackOriginDetail:
+    'Whether this page was loaded from localhost, 127.0.0.1 or [::1]. Those origins are treated as secure contexts over plain HTTP, so http there needs no fixing. The host name itself is never read into this panel or the report.',
+  adminDiagBrowserWebCrypto: 'Web Crypto present',
+  adminDiagBrowserWebCryptoDetail:
+    'Presence only. This row is capped on purpose: the rows below it ran real operations, and they are the ones that establish Web Crypto works. A shimmed or cut-down implementation passes this row and fails those.',
+  adminDiagBrowserSha256: 'SHA-256 digest of a fixed input',
+  adminDiagBrowserSha256Detail:
+    'A real SHA-256 was computed over 16 constant bytes and compared against a constant digest. "mismatch" means the call resolved with the wrong answer, which is a replaced or broken implementation rather than a missing one — the dangerous case, because everything that feature-detects Web Crypto will believe it works.',
+  adminDiagBrowserAesGcm: 'AES-GCM import, encrypt and decrypt',
+  adminDiagBrowserAesGcmDetail:
+    'The exact primitive the app encrypts items with: a raw 256-bit key imported as AES-GCM, used to seal 16 bytes and open them again. A failure here means this browser cannot read or write your notes at all, whatever the server reports.',
+  adminDiagBrowserSecureRandom: 'Secure random generation',
+  adminDiagBrowserSecureRandomDetail:
+    'crypto.getRandomValues was called over a 16-byte buffer and the result checked for any non-zero byte. Key generation, nonces and item identifiers all rest on it.',
+  adminDiagBrowserWebSocket: 'WebSocket constructor',
+  adminDiagBrowserWebSocketDetail:
+    'The browser-capability half only. Whether the socket is connected, and why it is not, belongs to the WebSocket section and is not restated here — one defect reported twice in different words is how an operator stops believing a panel.',
+  adminDiagBrowserWorker: 'Worker constructor',
+  adminDiagBrowserWorkerDetail:
+    'The sync transport runs in a worker and the decryption pool is sized from this too. Without it the realtime lane is never built and decryption falls back to the main thread, which a large vault feels immediately.',
+  adminDiagBrowserIndexedDb: 'IndexedDB present',
+  adminDiagBrowserIndexedDbDetail:
+    'Presence is explicitly NOT the test here: Firefox private windows and locked-down profiles expose indexedDB and then reject open(), which the transport reports as outbox-unavailable and which closes the lane. What establishes that a database opens is one that DID: this app’s own local database, which it opens and reads before it shows a single note. No throwaway database is created to prove it — a render path must not create databases, and the real one is better evidence.',
+  adminDiagBrowserHeadingRequirements: 'Hard requirements',
+  adminDiagBrowserHeadingStorage: 'Storage',
+  adminDiagBrowserHeadingSupporting: 'Supporting capabilities',
+  adminDiagBrowserHeadingPolicy: 'Page policy and app shell',
+  adminDiagBrowserHeadingIdentity: 'Browser identity',
+  adminDiagBrowserHeadingClock: 'Clock',
+  adminDiagBrowserHeadingAssistant: 'Assistant chat persistence',
+  adminDiagBrowserRequirementsDescription:
+    'What this browser must provide for the app to work at all. Rows that ran a real operation carry a verdict; rows that could only be feature-detected say so and are reported as undetermined rather than claiming more than was tested.',
   adminDiagUiMeaningOk: 'working',
   adminDiagUiMeaningDegraded: 'working, with something lost',
   adminDiagUiMeaningBroken: 'not working',
@@ -127,6 +166,6 @@ const adminDiagnosticsUi = {
   adminDiagUiTransportUnavailableHelp:
     'No realtime transport is installed in this client at all, so there is nothing to fall back FROM — every request is an HTTP request.',
   adminDiagUiTransportUnknownHelp: 'Unrecognised transport state.',
-}
+} as const
 
 export default adminDiagnosticsUi

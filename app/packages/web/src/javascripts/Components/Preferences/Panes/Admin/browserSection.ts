@@ -7,6 +7,7 @@ import {
 } from '@/Assistant/assistantSyncedChats'
 import { buildChecksBlock, witnessFrom, type CheckReading, type WitnessBoard, type WitnessId } from './diagnosticChecks'
 import type { Remedy, RemedyEffort } from './diagnosticRemedies'
+import englishDiagnosticsUi from '@/Internationalization/Resources/en/adminDiagnosticsUi'
 import {
   buildSectionModel,
   diagnosticFinding,
@@ -29,6 +30,7 @@ import {
   type DiagnosticBlock,
   type DiagnosticFinding,
   type DiagnosticRow,
+  type DiagnosticRowInput,
   type Evidence,
   type SafeValue,
   type SectionModel,
@@ -1083,6 +1085,7 @@ function presenceRow(input: {
   observed: string
   cannotConfirm: string
   note: string
+  ui?: DiagnosticRow['ui']
   absentVerdict?: Verdict
   /**
    * The direct observation of the capability actually working, when this client
@@ -1123,6 +1126,7 @@ function presenceRow(input: {
       input.present === true ? 'healthy' : input.present === false ? (input.absentVerdict ?? 'broken') : 'undetermined',
     evidence: input.present === undefined ? EVIDENCE_ABSENT : evidence,
     note: input.note,
+    ui: input.ui,
   })
 }
 
@@ -1140,6 +1144,7 @@ function probeRow(input: {
   failureVerdict: Verdict
   successVerdict?: Verdict
   note: string
+  ui?: DiagnosticRow['ui']
 }): DiagnosticRow {
   const attempted = input.outcome !== undefined && input.outcome !== 'unavailable'
 
@@ -1153,6 +1158,7 @@ function probeRow(input: {
         : input.failureVerdict,
     evidence: attempted ? EVIDENCE_DIRECT : EVIDENCE_ABSENT,
     note: input.note,
+    ui: input.ui,
   })
 }
 
@@ -1184,12 +1190,14 @@ function observedRow(input: {
   value: SafeValue
   verdict: Verdict
   note: string
+  ui?: DiagnosticRow['ui']
 }): DiagnosticRow {
   return diagnosticRow({
     label: input.label,
     value: input.value,
     ...absentOr(input.observed, input.verdict),
     note: input.note,
+    ui: input.ui,
   })
 }
 
@@ -1259,81 +1267,89 @@ function failed(outcome: ProbeOutcome | undefined): boolean {
   return outcome !== undefined && PROBE_FAILURES.includes(outcome)
 }
 
+type BrowserRequirement =
+  | 'SecureContext'
+  | 'PageScheme'
+  | 'LoopbackOrigin'
+  | 'WebCrypto'
+  | 'Sha256'
+  | 'AesGcm'
+  | 'SecureRandom'
+  | 'WebSocket'
+  | 'Worker'
+  | 'IndexedDb'
+
+function browserRequirementCopy(name: BrowserRequirement): Pick<DiagnosticRowInput, 'label' | 'note' | 'ui'> {
+  const label = `adminDiagBrowser${name}` as const
+  const note = `adminDiagBrowser${name}Detail` as const
+  return { label: safeConstant(englishDiagnosticsUi[label]), note: englishDiagnosticsUi[note], ui: { label, note } }
+}
+
 function buildRequirementsBlock(observed: BrowserObservations, witness: WitnessOf): DiagnosticBlock {
   const rows: DiagnosticRow[] = [
     diagnosticRow({
-      label: safeConstant('Secure context'),
+      ...browserRequirementCopy('SecureContext'),
       value: safeState(observed.secureContext, 'secure', 'not secure'),
       verdict:
         observed.secureContext === true ? 'healthy' : observed.secureContext === false ? 'broken' : 'undetermined',
       evidence: observed.secureContext === undefined ? EVIDENCE_ABSENT : EVIDENCE_DIRECT,
-      note: 'The single highest-value row here. Outside a secure context the browser withholds Web Crypto, service workers, passkeys, the Clipboard API and persistent storage all at once, so one cause produces a screen full of unrelated-looking failures. Plain HTTP on a LAN address is the common way to land here; loopback addresses count as secure even over HTTP.',
     }),
     observedRow({
-      label: safeConstant('Page scheme'),
+      ...browserRequirementCopy('PageScheme'),
       observed: observed.pageScheme,
       value: safeEnum(observed.pageScheme, PAGE_SCHEMES),
       verdict: 'informational',
-      note: 'How this page was loaded. Context, not a verdict: http: is perfectly fine on a loopback address and fatal on anything else, which is why the secure-context row above is the one to read first.',
     }),
     observedRow({
-      label: safeConstant('Loopback origin'),
+      ...browserRequirementCopy('LoopbackOrigin'),
       observed: observed.loopbackOrigin,
       value: safeYesNo(observed.loopbackOrigin),
       verdict: 'informational',
-      note: 'Whether this page was loaded from localhost, 127.0.0.1 or [::1]. Those origins are treated as secure contexts over plain HTTP, so http there needs no fixing. The host name itself is never read into this panel or the report.',
     }),
     presenceRow({
-      label: safeConstant('Web Crypto present'),
+      ...browserRequirementCopy('WebCrypto'),
       present: observed.subtlePresent,
       observed: 'whether crypto.subtle exists as an object on this page',
       cannotConfirm: 'a cryptographic operation actually succeeding here',
       confirmedBy: witness('crypto'),
-      note: 'Presence only. This row is capped on purpose: the rows below it ran real operations, and they are the ones that establish Web Crypto works. A shimmed or cut-down implementation passes this row and fails those.',
     }),
     probeRow({
-      label: safeConstant('SHA-256 digest of a fixed input'),
+      ...browserRequirementCopy('Sha256'),
       outcome: observed.digest,
       failureVerdict: 'broken',
-      note: 'A real SHA-256 was computed over 16 constant bytes and compared against a constant digest. "mismatch" means the call resolved with the wrong answer, which is a replaced or broken implementation rather than a missing one — the dangerous case, because everything that feature-detects Web Crypto will believe it works.',
     }),
     probeRow({
-      label: safeConstant('AES-GCM import, encrypt and decrypt'),
+      ...browserRequirementCopy('AesGcm'),
       outcome: observed.aesRoundTrip,
       failureVerdict: 'broken',
-      note: 'The exact primitive the app encrypts items with: a raw 256-bit key imported as AES-GCM, used to seal 16 bytes and open them again. A failure here means this browser cannot read or write your notes at all, whatever the server reports.',
     }),
     probeRow({
-      label: safeConstant('Secure random generation'),
+      ...browserRequirementCopy('SecureRandom'),
       outcome: observed.randomValues,
       failureVerdict: 'broken',
-      note: 'crypto.getRandomValues was called over a 16-byte buffer and the result checked for any non-zero byte. Key generation, nonces and item identifiers all rest on it.',
     }),
     presenceRow({
-      label: safeConstant('WebSocket constructor'),
+      ...browserRequirementCopy('WebSocket'),
       present: observed.webSocketPresent,
       observed: 'whether the WebSocket constructor exists on this page',
       cannotConfirm: "this client's socket actually connecting",
       confirmedBy: witness('negotiation'),
-      note: 'The browser-capability half only. Whether the socket is connected, and why it is not, belongs to the WebSocket section and is not restated here — one defect reported twice in different words is how an operator stops believing a panel.',
     }),
     presenceRow({
-      label: safeConstant('Worker constructor'),
+      ...browserRequirementCopy('Worker'),
       present: observed.workerPresent,
       observed: 'whether the Worker constructor exists on this page',
       cannotConfirm: 'a worker actually starting',
       // The sync transport's socket lives in a worker, so a live socket in this
       // tab is a worker that started.
       confirmedBy: witness('negotiation'),
-      note: 'The sync transport runs in a worker and the decryption pool is sized from this too. Without it the realtime lane is never built and decryption falls back to the main thread, which a large vault feels immediately.',
     }),
     presenceRow({
-      label: safeConstant('IndexedDB present'),
+      ...browserRequirementCopy('IndexedDb'),
       present: observed.indexedDbPresent,
       observed: 'whether the indexedDB accessor exists on this page',
       cannotConfirm: 'a database actually opening',
       confirmedBy: witness('local-database'),
-      note: 'Presence is explicitly NOT the test here: Firefox private windows and locked-down profiles expose indexedDB and then reject open(), which the transport reports as outbox-unavailable and which closes the lane. What establishes that a database opens is one that DID: this app’s own local database, which it opens and reads before it shows a single note. No throwaway database is created to prove it — a render path must not create databases, and the real one is better evidence.',
     }),
   ]
 
@@ -1410,8 +1426,11 @@ function buildRequirementsBlock(observed: BrowserObservations, witness: WitnessO
 
   return {
     heading: safeConstant('Hard requirements'),
-    description:
-      'What this browser must provide for the app to work at all. Rows that ran a real operation carry a verdict; rows that could only be feature-detected say so and are reported as undetermined rather than claiming more than was tested.',
+    description: englishDiagnosticsUi.adminDiagBrowserRequirementsDescription,
+    ui: {
+      heading: 'adminDiagBrowserHeadingRequirements',
+      description: 'adminDiagBrowserRequirementsDescription',
+    },
     rows,
     findings,
   }
@@ -1519,6 +1538,7 @@ function buildStorageBlock(observed: BrowserObservations): DiagnosticBlock {
 
   return {
     heading: safeConstant('Storage'),
+    ui: { heading: 'adminDiagBrowserHeadingStorage' },
     description:
       'Whether this browser will actually hold data for this origin. Every row here attempted a real operation rather than detecting a feature, because the stores that fail do so on use, not on inspection. Opening the local database itself is deliberately not done from a render path: that check is operator-triggered on the Checks sub-tab.',
     rows,
@@ -1696,6 +1716,7 @@ function buildSupportingBlock(observed: BrowserObservations, witness: WitnessOf,
 
   return {
     heading: safeConstant('Supporting capabilities'),
+    ui: { heading: 'adminDiagBrowserHeadingSupporting' },
     description:
       'Capabilities that shape how well the app works rather than whether it works. Each row says what breaks without it, including the ones that break nothing — a row that cannot name a consequence is a row an operator will waste an evening on.',
     rows,
@@ -1880,6 +1901,7 @@ function buildPolicyBlock(
 
   return {
     heading: safeConstant('Page policy and app shell'),
+    ui: { heading: 'adminDiagBrowserHeadingPolicy' },
     description:
       'What this browser has refused to run or load on this page, and which copy of the app it is holding. Facts about this page that the server cannot know.',
     rows,
@@ -1890,6 +1912,7 @@ function buildPolicyBlock(
 function buildIdentityBlock(observed: BrowserObservations): DiagnosticBlock {
   return {
     heading: safeConstant('Browser identity'),
+    ui: { heading: 'adminDiagBrowserHeadingIdentity' },
     description:
       'Enough to tell which engine this is. The user-agent string is read to derive these buckets and then discarded: it is fingerprinting material, the copyable report is written to be pasted in public, and the bucket answers every question the report needs to answer.',
     rows: [
@@ -1982,6 +2005,7 @@ function buildClockBlock(clock: BrowserClockReading | undefined): DiagnosticBloc
 
   return {
     heading: safeConstant('Clock'),
+    ui: { heading: 'adminDiagBrowserHeadingClock' },
     description:
       'A client clock is the one browser fact that breaks authentication while every other row reads healthy. This block is filled from a timestamp the pane already has; nothing extra is requested to populate it.',
     rows,
@@ -2187,6 +2211,7 @@ function buildAssistantHistoryBlock(
   )
   return {
     heading: safeConstant('Assistant chat persistence'),
+    ui: { heading: 'adminDiagBrowserHeadingAssistant' },
     description:
       'Observed saves for the current account in this tab only. No chat contents, identifiers, or exception text are reported. No recorded failure does not establish that a save was attempted.',
     rows,

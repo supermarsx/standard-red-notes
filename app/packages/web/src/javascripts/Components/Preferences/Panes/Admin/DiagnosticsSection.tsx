@@ -168,7 +168,7 @@ const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => 
     >
       <summary className="list-item cursor-pointer">
         <span className="inline-flex flex-wrap items-center gap-3">
-          <span className="text-sm font-semibold">{block.heading}</span>
+          <span className="text-sm font-semibold">{block.ui?.heading ? copy(block.ui.heading) : block.heading}</span>
           <StatusChip verdict={worst} label={copy(diagnosticVerdictKeys[worst])} />
           {block.rows.length > 0 && (
             <span className="text-passive-0 text-xs" data-diagnostics-block-counts="true">
@@ -183,7 +183,9 @@ const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => 
         </span>
       </summary>
 
-      <div className="text-passive-0 mt-1 text-sm">{block.description}</div>
+      <div className="text-passive-0 mt-1 text-sm">
+        {block.ui?.description ? copy(block.ui.description) : block.description}
+      </div>
 
       {isBlockEmpty(block) && <div className="mt-2 text-sm">{block.emptyNote ?? copy('adminDiagUiEmptyBlock')}</div>}
 
@@ -219,7 +221,11 @@ const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => 
                 data-diagnostics-row-status={row.verdict}
               >
                 <td role="cell" className="font-semibold break-words">
-                  {row.check === undefined ? row.label : checkCopy.title(row.check.id)}
+                  {row.check === undefined
+                    ? row.ui?.label
+                      ? copy(row.ui.label)
+                      : row.label
+                    : checkCopy.title(row.check.id)}
                 </td>
                 <td role="cell" className="font-mono break-words">
                   {row.value}
@@ -231,7 +237,9 @@ const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => 
                   <ReadingTag reading={readingOf(row.value)} copy={copy} />
                   {row.caveat !== undefined && <div className="text-text mb-1">{row.caveat}</div>}
                   {row.check === undefined
-                    ? row.note
+                    ? row.ui?.note
+                      ? copy(row.ui.note)
+                      : row.note
                     : row.check.detail === undefined
                       ? checkCopy.description(row.check.id)
                       : checkCopy.completedNote(row.check.detail, checkCopy.description(row.check.id))}

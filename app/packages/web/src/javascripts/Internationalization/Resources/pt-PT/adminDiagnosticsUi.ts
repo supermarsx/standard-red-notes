@@ -61,6 +61,45 @@ const adminDiagnosticsUi = {
   adminDiagUiGenericAdvice: 'Recomendação genérica',
   adminDiagUiFullSteps: 'Motivo e passos completos',
   adminDiagUiStatusLegend: 'O que significam os estados',
+  adminDiagBrowserSecureContext: 'Contexto seguro',
+  adminDiagBrowserSecureContextDetail:
+    'Fora de um contexto seguro, o navegador bloqueia em simultâneo a Web Crypto, os service workers, as chaves de acesso, a área de transferência e o armazenamento persistente. O HTTP numa rede local é uma causa comum. Os endereços de loopback são seguros mesmo por HTTP.',
+  adminDiagBrowserPageScheme: 'Esquema da página',
+  adminDiagBrowserPageSchemeDetail:
+    'Indica como a página foi carregada. O HTTP funciona num endereço de loopback. Consulte a linha do contexto seguro para saber se esta página é considerada segura.',
+  adminDiagBrowserLoopbackOrigin: 'Origem de loopback',
+  adminDiagBrowserLoopbackOriginDetail:
+    'Indica se a página veio de localhost, 127.0.0.1 ou [::1]. Nestes endereços, o HTTP é tratado como seguro. O nome do anfitrião é omitido do painel e do relatório.',
+  adminDiagBrowserWebCrypto: 'Presença da Web Crypto',
+  adminDiagBrowserWebCryptoDetail:
+    'Esta linha verifica se a API existe. Os testes abaixo determinam se as operações criptográficas funcionam.',
+  adminDiagBrowserSha256: 'SHA-256 de uma entrada fixa',
+  adminDiagBrowserSha256Detail:
+    'O navegador calculou o SHA-256 de 16 bytes fixos. «mismatch» indica que obteve um resultado diferente do esperado, embora a chamada tenha terminado.',
+  adminDiagBrowserAesGcm: 'Importação, encriptação e desencriptação AES-GCM',
+  adminDiagBrowserAesGcmDetail:
+    'O teste importa uma chave AES-GCM de 256 bits, encripta 16 bytes e volta a desencriptá-los. Uma falha impede este navegador de ler ou guardar as notas encriptadas.',
+  adminDiagBrowserSecureRandom: 'Geração de números aleatórios seguros',
+  adminDiagBrowserSecureRandomDetail:
+    'A chamada a crypto.getRandomValues verifica se um buffer de 16 bytes contém algum byte diferente de zero. As chaves, os nonces e os identificadores dependem desta função.',
+  adminDiagBrowserWebSocket: 'Construtor WebSocket',
+  adminDiagBrowserWebSocketDetail:
+    'Esta linha verifica a capacidade do navegador. Consulte a secção WebSocket para ver o estado e as causas da ligação.',
+  adminDiagBrowserWorker: 'Construtor Worker',
+  adminDiagBrowserWorkerDetail:
+    'A sincronização usa um worker. Sem esta função, a sincronização em tempo real não arranca e a desencriptação passa para a thread principal.',
+  adminDiagBrowserIndexedDb: 'Presença do IndexedDB',
+  adminDiagBrowserIndexedDbDetail:
+    'Alguns perfis, incluindo janelas privadas do Firefox, podem expor a API e recusar open(). A abertura da base de dados real da aplicação confirma o acesso sem criar uma base de dados de teste.',
+  adminDiagBrowserHeadingRequirements: 'Requisitos essenciais',
+  adminDiagBrowserHeadingStorage: 'Armazenamento',
+  adminDiagBrowserHeadingSupporting: 'Capacidades complementares',
+  adminDiagBrowserHeadingPolicy: 'Política da página e estrutura da aplicação',
+  adminDiagBrowserHeadingIdentity: 'Identidade do navegador',
+  adminDiagBrowserHeadingClock: 'Relógio',
+  adminDiagBrowserHeadingAssistant: 'Persistência das conversas do assistente',
+  adminDiagBrowserRequirementsDescription:
+    'Requisitos para executar a aplicação no navegador. Os testes de operações reais indicam um resultado. A mera presença de uma API não confirma que esta funcione.',
   adminDiagUiMeaningOk: 'a funcionar',
   adminDiagUiMeaningDegraded: 'a funcionar com limitações',
   adminDiagUiMeaningBroken: 'não funciona',

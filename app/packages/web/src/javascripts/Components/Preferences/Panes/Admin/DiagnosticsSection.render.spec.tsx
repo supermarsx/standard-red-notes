@@ -22,6 +22,7 @@ import { createRoot, Root } from 'react-dom/client'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 import DiagnosticsSection from './DiagnosticsSection'
+import { buildBrowserSection } from './browserSection'
 import {
   buildSectionModel,
   diagnosticFinding,
@@ -618,6 +619,27 @@ describe('DiagnosticsSection — the silences', () => {
       expect(block?.getAttribute('data-diagnostics-census')).toBe(
         'answered=1,unanswered=1,untested=1,not-applicable=1,unavailable=2',
       )
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
+  it('localizes a browser report on screen while preserving its portable diagnostic rows', async () => {
+    const section = buildBrowserSection()
+    try {
+      await render(section)
+      const requirements = container.querySelector('[data-diagnostics-block="Hard requirements"]')
+      expect(requirements?.querySelector('summary')?.textContent).toContain('Hard requirements')
+
+      await act(() => changeLanguage('pt-PT'))
+      expect(requirements?.querySelector('summary')?.textContent).toContain('Requisitos essenciais')
+      expect(requirements?.textContent).toContain('Importação, encriptação e desencriptação AES-GCM')
+      expect(requirements?.textContent).toContain('Uma falha impede este navegador de ler ou guardar')
+
+      await act(() => changeLanguage('ru'))
+      expect(requirements?.querySelector('summary')?.textContent).toContain('Обязательные требования')
+      expect(requirements?.textContent).toContain('Конструктор WebSocket')
+      expect(section.reportLines.join('\n')).toContain('WebSocket constructor')
     } finally {
       await act(() => changeLanguage('en-US'))
     }

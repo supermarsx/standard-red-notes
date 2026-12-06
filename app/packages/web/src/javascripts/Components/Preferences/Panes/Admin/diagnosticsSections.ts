@@ -1,5 +1,6 @@
 import type { SyncFallbackReason, SyncTransportState } from '@/Services/SyncTransport/syncTransportProtocol'
 import type { Remedy } from './diagnosticRemedies'
+import type { DiagnosticUiKey } from './diagnosticsUiCopy'
 import { admitToken, NOT_REPORTED, WITHHELD, type DeclaredPattern } from './reportAllowlist'
 import type { Tone } from './syncDiagnostics'
 
@@ -1022,6 +1023,7 @@ export type DiagnosticRow = {
   readonly caveat?: string
   /** What this row means when it reads badly — and, as often, when it does not. */
   readonly note: string
+  readonly ui?: { readonly label?: DiagnosticUiKey; readonly note?: DiagnosticUiKey }
   readonly check?: { readonly id: import('./diagnosticChecks').CheckId; readonly detail?: string }
   readonly __diagnosticRow: 'built-by-diagnosticRow'
 }
@@ -1032,6 +1034,7 @@ export type DiagnosticRowInput = {
   verdict: Verdict
   evidence: Evidence
   note: string
+  ui?: DiagnosticRow['ui']
   check?: DiagnosticRow['check']
 }
 
@@ -1048,6 +1051,7 @@ export function diagnosticRow(input: DiagnosticRowInput): DiagnosticRow {
     evidence: input.evidence,
     ...(caveat === undefined ? {} : { caveat }),
     note: input.note,
+    ...(input.ui === undefined ? {} : { ui: input.ui }),
     ...(input.check === undefined ? {} : { check: input.check }),
   } as unknown as DiagnosticRow
 }
@@ -1108,6 +1112,7 @@ export function diagnosticFinding(input: DiagnosticFindingInput): DiagnosticFind
 export type DiagnosticBlock = {
   readonly heading: SafeValue
   readonly description: string
+  readonly ui?: { readonly heading?: DiagnosticUiKey; readonly description?: DiagnosticUiKey }
   readonly rows: readonly DiagnosticRow[]
   readonly findings: readonly DiagnosticFinding[]
   /**
