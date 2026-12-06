@@ -72,7 +72,7 @@ export type ImportFilePreview = {
   links?: { item: string; target: string; targetType: string }[]
   skipped: ConversionResult['errored']
   backup?: BackupImportPreview
-  error?: string
+  error?: Error
 }
 
 type ImportReceipt = {
@@ -323,7 +323,12 @@ export class ImportModalController extends AbstractViewController {
             results.push({ ...base, entries, links, skipped: result.errored })
           }
         } catch (error) {
-          results.push({ ...base, entries: [], skipped: [], error: error instanceof Error ? error.message : '' })
+          results.push({
+            ...base,
+            entries: [],
+            skipped: [],
+            error: error instanceof Error ? error : new Error('Could not import file'),
+          })
         }
       }
       if (this.canWrite(owner)) {
@@ -475,8 +480,7 @@ export class ImportModalController extends AbstractViewController {
     if (!succeeded) {
       addLocalizedToast({ type: ToastType.Error }, () => ({
         message: i18n.t('settings:importUiCsvFailed', {
-          reason:
-            error instanceof Error ? describeImportFailure(error.message, importCopy) : importCopy('importUiErrorFile'),
+          reason: error instanceof Error ? describeImportFailure(error, importCopy) : importCopy('importUiErrorFile'),
         }),
       }))
       return
@@ -512,8 +516,7 @@ export class ImportModalController extends AbstractViewController {
     if (!succeeded) {
       addLocalizedToast({ type: ToastType.Error }, () => ({
         message: i18n.t('settings:importUiKeepFailed', {
-          reason:
-            error instanceof Error ? describeImportFailure(error.message, importCopy) : importCopy('importUiErrorFile'),
+          reason: error instanceof Error ? describeImportFailure(error, importCopy) : importCopy('importUiErrorFile'),
         }),
       }))
       return
@@ -610,7 +613,7 @@ export class ImportModalController extends AbstractViewController {
         return
       }
       if (plan.error !== undefined) {
-        this.updateFile({ ...file, status: 'error', error: new Error(plan.error || 'Could not import file') })
+        this.updateFile({ ...file, status: 'error', error: plan.error })
         continue
       }
       if (!plan.backup && plan.entries.length === 0) {

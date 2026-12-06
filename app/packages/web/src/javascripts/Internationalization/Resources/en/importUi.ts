@@ -59,6 +59,14 @@ const importUi = {
   importUiBackupUnavailable: 'Backup import is unavailable.',
   importUiRequiresEditor: 'This import format requires the rich text editor.',
   importUiReadFailed: 'Could not read the file in the selected import format.',
+  importUiDocxUnreadable:
+    'Could not read the Word (.docx) document. Open it in Word or another editor and save a new copy before trying again.',
+  importUiOdtUnreadable:
+    'Could not read the OpenDocument (.odt) file. Open it in an editor and save a new copy before trying again.',
+  importUiOdtTooManyEntries: 'The OpenDocument (.odt) file contains too many entries to import safely.',
+  importUiOdtEntryTooLarge: 'One entry in the OpenDocument (.odt) file exceeds the import size limit.',
+  importUiOdtExpandedTooLarge: 'The OpenDocument (.odt) file exceeds the import size limit after extraction.',
+  importUiOdtMissingBody: 'The OpenDocument (.odt) file is missing its main document content.',
 }
 
 export default importUi

@@ -13,6 +13,7 @@
  */
 import { parseFileName } from '@standardnotes/utils'
 import { Converter } from '@standardnotes/ui-services'
+import { DocumentImportError } from './DocumentImportError'
 
 export const ODT_IMPORT_MIME_TYPE = 'application/vnd.oasis.opendocument.text'
 
@@ -371,7 +372,10 @@ export class OdtConverter implements Converter {
 
   convert: Converter['convert'] = async (file, { insertNote, convertHTMLToSuper, canUseSuper }) => {
     if (!canUseSuper) {
-      throw new Error('Importing an OpenDocument (.odt) requires the Super editor')
+      throw new DocumentImportError(
+        'importUiRequiresEditor',
+        'Importing an OpenDocument (.odt) requires the Super editor',
+      )
     }
 
     const arrayBuffer = await file.arrayBuffer()
@@ -387,7 +391,10 @@ export class OdtConverter implements Converter {
     try {
       const entries = await reader.getEntries()
       if (entries.length > MAX_ZIP_ENTRY_COUNT) {
-        throw new Error('The .odt file has too many entries to import safely — it may be malformed or too large')
+        throw new DocumentImportError(
+          'importUiOdtTooManyEntries',
+          'The .odt file has too many entries to import safely',
+        )
       }
       let totalDecompressedBytes = 0
       for (const entry of entries) {
@@ -404,11 +411,14 @@ export class OdtConverter implements Converter {
         // total, so a decompression bomb is rejected rather than buffered into memory.
         const uncompressedSize = entry.uncompressedSize ?? 0
         if (uncompressedSize > MAX_ENTRY_DECOMPRESSED_BYTES) {
-          throw new Error('The .odt file is too large to import — an entry exceeds the maximum size')
+          throw new DocumentImportError(
+            'importUiOdtEntryTooLarge',
+            'The .odt file is too large to import because of an oversized entry',
+          )
         }
         totalDecompressedBytes += uncompressedSize
         if (totalDecompressedBytes > MAX_TOTAL_DECOMPRESSED_BYTES) {
-          throw new Error('The .odt file is too large to import — its total content exceeds the maximum size')
+          throw new DocumentImportError('importUiOdtExpandedTooLarge', 'The expanded .odt file is too large to import')
         }
         if (isContent) {
           contentXml = await entry.getData(new TextWriter())
@@ -420,16 +430,24 @@ export class OdtConverter implements Converter {
           pictures.set(entry.filename, await entry.getData(new Data64URIWriter(mime)))
         }
       }
+    } catch (cause) {
+      if (cause instanceof DocumentImportError) {
+        throw cause
+      }
+      throw new DocumentImportError('importUiOdtUnreadable', 'Could not unpack the OpenDocument (.odt) file', { cause })
     } finally {
       await reader.close()
     }
 
     if (!contentXml) {
-      throw new Error('The .odt file has no content.xml — it may be corrupt')
+      throw new DocumentImportError('importUiOdtMissingBody', 'The .odt file has no content.xml')
     }
 
     const parser = new DOMParser()
     const contentDoc = parser.parseFromString(contentXml, 'application/xml')
+    if (contentDoc.getElementsByTagName('parsererror').length) {
+      throw new DocumentImportError('importUiOdtUnreadable', 'Could not read the OpenDocument (.odt) content')
+    }
     const stylesDoc = stylesXml ? parser.parseFromString(stylesXml, 'application/xml') : null
 
     const html = odfContentToHtml(contentDoc, stylesDoc, pictures)

@@ -8,6 +8,7 @@ import ApplicationProvider from '@/Components/ApplicationProvider'
 import type { ModalAction } from '../Modal/Modal'
 import ImportModal from './ImportModal'
 import { ImportModalController } from './ImportModalController'
+import { DocumentImportError } from '../SuperEditor/Lexical/Utils/DocImport/DocumentImportError'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -84,6 +85,10 @@ it('keeps the selected file and format through translation and runs each pending
   } as unknown as ConversionResult['successful'][number]
   const skipped = { name: 'Author-supplied entry name', error: new Error('Could not parse notes') }
   const externalFailure = { name: 'External entry', error: new Error('Upstream detail 123') }
+  const documentFailure = {
+    name: 'Unreadable document',
+    error: new DocumentImportError('importUiOdtMissingBody', 'The .odt file has no content.xml'),
+  }
   try {
     controller.setIsVisible(true)
     await act(async () =>
@@ -135,15 +140,19 @@ it('keeps the selected file and format through translation and runs each pending
     expect(controller.operation).toBe('import')
     expect(container.querySelector('[role="status"]')?.textContent).toBe('Importing files…')
     expect(importFromFile).toHaveBeenCalledTimes(1)
-    await act(async () => importing.resolve({ successful: [importedNote], errored: [skipped, externalFailure] }))
+    await act(async () =>
+      importing.resolve({ successful: [importedNote], errored: [skipped, externalFailure, documentFailure] }),
+    )
     expect(controller.files[0]).toMatchObject({ file: source, id: fileId, status: 'finished' })
     expect(container.textContent).toContain('Imported items: 1')
-    const details = button('Items that failed to import: 2')
+    const details = button('Items that failed to import: 3')
     await act(async () => details.click())
+    expect(container.textContent).toContain('The OpenDocument (.odt) file is missing its main document content.')
     await act(async () => changeLanguage('pt-PT'))
-    expect(button('Itens que não foi possível importar: 2')).toBe(details)
+    expect(button('Itens que não foi possível importar: 3')).toBe(details)
     expect(details.getAttribute('aria-expanded')).toBe('true')
     expect(container.textContent).toContain('Upstream detail 123')
+    expect(container.textContent).toContain('Falta o conteúdo principal do documento no ficheiro OpenDocument (.odt).')
   } finally {
     await act(async () => root.unmount())
     container.remove()

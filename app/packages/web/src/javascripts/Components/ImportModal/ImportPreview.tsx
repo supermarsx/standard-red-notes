@@ -84,7 +84,7 @@ export function ImportPreview({ files, topic }: { files: ImportFilePreview[]; to
                   <ul className="text-danger space-y-1 text-xs">
                     {file.skipped.slice(0, 10).map(({ name, error }, index) => (
                       <li key={index} className="break-all">
-                        {t('importPlanSkipped', { name, reason: describeImportFailure(error.message, t) })}
+                        {t('importPlanSkipped', { name, reason: describeImportFailure(error, t) })}
                       </li>
                     ))}
                     {file.skipped.length > 10 && <li>{t('importPlanMore', { count: file.skipped.length - 10 })}</li>}

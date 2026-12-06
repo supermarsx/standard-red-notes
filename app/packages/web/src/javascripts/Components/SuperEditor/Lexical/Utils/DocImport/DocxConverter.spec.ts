@@ -92,6 +92,17 @@ describe('DocxConverter', () => {
     await expect(converter.convert(file, { ...deps, canUseSuper: false })).rejects.toThrow(/Super/)
   })
 
+  it('identifies an unreadable Word document without creating a note', async () => {
+    const file = await fileFromBlob(new Blob(['PK invalid document']), 'invalid.docx', DOCX_IMPORT_MIME_TYPE)
+    const convert = jest.fn(() => 'converted')
+    const { deps } = makeConvertDeps(convert)
+    await expect(converter.convert(file, deps)).rejects.toMatchObject({
+      translationKey: 'importUiDocxUnreadable',
+      cause: expect.anything(),
+    })
+    expect(convert).not.toHaveBeenCalled()
+  })
+
   it('exports editable inline and display Office Math and imports both as Super equations', async () => {
     const blob = await buildDocxBlob([
       {

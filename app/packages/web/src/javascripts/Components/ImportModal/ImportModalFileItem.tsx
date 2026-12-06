@@ -77,7 +77,7 @@ const ImportErroredAccordion = ({ errored }: { errored: ConversionResult['errore
             <span>{indexFormat.format(index + 1)}.</span>
             <bdi className="overflow-hidden font-semibold text-ellipsis whitespace-nowrap">{item.name}</bdi>
             <bdi className="overflow-hidden text-ellipsis whitespace-nowrap">
-              {describeImportFailure(item.error.message, t)}
+              {describeImportFailure(item.error, t)}
             </bdi>
           </div>
         ))}
@@ -192,7 +192,7 @@ const ImportModalFileItem = ({
               {file.status === 'parsing' && t('importUiParsing')}
               {file.status === 'importing' && t('importPlanApplying')}
               {file.status === 'uploading-files' && t('importUiUploading')}
-              {file.status === 'error' && <bdi>{describeImportFailure(file.error.message, t)}</bdi>}
+              {file.status === 'error' && <bdi>{describeImportFailure(file.error, t)}</bdi>}
               <ImportFinishedStatus file={file} />
             </div>
           )}

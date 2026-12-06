@@ -1,3 +1,5 @@
+import { DocumentImportError } from '../SuperEditor/Lexical/Utils/DocImport/DocumentImportError'
+
 const failureKeys = new Map([
   ['Could not import file', 'importUiErrorFile'],
   ['Note is too large to import', 'importUiTooLarge'],
@@ -31,7 +33,15 @@ const failureKeys = new Map([
 ])
 
 /** Present first-party importer messages in the active language, preserving external details. */
-export function describeImportFailure(message: string, translate: (key: string) => string, fallback = message): string {
+export function describeImportFailure(
+  error: Error | string,
+  translate: (key: string) => string,
+  fallback?: string,
+): string {
+  if (error instanceof DocumentImportError) {
+    return translate(error.translationKey)
+  }
+  const message = typeof error === 'string' ? error : error.message
   const key = failureKeys.get(message)
-  return key ? translate(key) : fallback
+  return key ? translate(key) : (fallback ?? message)
 }

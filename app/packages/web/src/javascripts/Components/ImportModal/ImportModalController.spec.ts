@@ -11,6 +11,7 @@ import {
 import { ContentType } from '@standardnotes/snjs'
 import type { ItemMutator, TransactionalMutation } from '@standardnotes/models'
 import { ImportModalController } from './ImportModalController'
+import { DocumentImportError } from '../SuperEditor/Lexical/Utils/DocImport/DocumentImportError'
 
 jest.mock('@/Assistant/assistantNoteChanges', () => ({
   flushAssistantNoteEditors: jest.fn(async () => {}),
@@ -90,6 +91,7 @@ function setup() {
   return {
     controller,
     tracked,
+    previewFromFile,
     importFromFile,
     runTransactionalMutations,
     deleteItems,
@@ -99,6 +101,17 @@ function setup() {
     },
   }
 }
+
+it('preserves the typed document failure from preview to the import result without writing the file', async () => {
+  const { controller, previewFromFile, importFromFile } = setup()
+  const error = new DocumentImportError('importUiOdtMissingBody', 'The .odt file has no content.xml')
+  previewFromFile.mockRejectedValueOnce(error)
+  await controller.preparePreview()
+  expect(controller.preview?.[0].error).toBe(error)
+  await controller.parseAndImport()
+  expect(importFromFile).not.toHaveBeenCalled()
+  expect(controller.files[0]).toMatchObject({ status: 'error', error })
+})
 
 it('previews duplicate names and skipped entries before applying, and only trashes its new item on undo', async () => {
   const { controller, tracked, importFromFile, deleteItems } = setup()

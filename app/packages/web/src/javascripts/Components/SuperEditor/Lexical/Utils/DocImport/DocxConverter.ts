@@ -15,6 +15,7 @@
 import { parseFileName } from '@standardnotes/utils'
 import { Converter } from '@standardnotes/ui-services'
 import { prepareDocxEquations } from './docxEquationImport'
+import { DocumentImportError } from './DocumentImportError'
 
 export const DOCX_IMPORT_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
@@ -41,18 +42,22 @@ export class DocxConverter implements Converter {
 
   convert: Converter['convert'] = async (file, { insertNote, convertHTMLToSuper, canUseSuper }) => {
     if (!canUseSuper) {
-      throw new Error('Importing a Word (.docx) document requires the Super editor')
+      throw new DocumentImportError(
+        'importUiRequiresEditor',
+        'Importing a Word (.docx) document requires the Super editor',
+      )
     }
 
-    const { arrayBuffer, restore } = await prepareDocxEquations(await file.arrayBuffer())
-
     const mammoth = (await import('mammoth')).default
-    // `images.dataUri` inlines embedded images as `<img src="data:…base64">`,
-    // which the HTML→Super path maps to image nodes.
-    const result = await mammoth.convertToHtml({ arrayBuffer }, { convertImage: mammoth.images.dataUri })
-    const html = restore(result.value)
-
-    const text = convertHTMLToSuper(html)
+    let text: string
+    try {
+      const { arrayBuffer, restore } = await prepareDocxEquations(await file.arrayBuffer())
+      // Embedded images are mapped by the HTML importer from inline data URLs.
+      const result = await mammoth.convertToHtml({ arrayBuffer }, { convertImage: mammoth.images.dataUri })
+      text = convertHTMLToSuper(restore(result.value))
+    } catch (cause) {
+      throw new DocumentImportError('importUiDocxUnreadable', 'Could not read the Word (.docx) document', { cause })
+    }
 
     const { name } = parseFileName(file.name)
     const createdAtDate = file.lastModified ? new Date(file.lastModified) : new Date()

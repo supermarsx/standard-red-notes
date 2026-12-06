@@ -152,6 +152,17 @@ const buildRawOdt = async (files: Record<string, string | Uint8Array>): Promise<
 describe('OdtConverter resource-exhaustion guards', () => {
   const converter = new OdtConverter()
 
+  it.each([
+    [{ 'meta.xml': '<metadata/>' }, 'importUiOdtMissingBody'],
+    [{ 'content.xml': '<office:document-content' }, 'importUiOdtUnreadable'],
+  ] as const)('reports an unreadable document body before creating a note', async (entries, translationKey) => {
+    const file = await fileFromBlob(await buildRawOdt(entries), 'invalid.odt', ODT_IMPORT_MIME_TYPE)
+    const convert = jest.fn(() => 'converted')
+    const { deps } = makeConvertDeps(convert)
+    await expect(converter.convert(file, deps)).rejects.toMatchObject({ translationKey })
+    expect(convert).not.toHaveBeenCalled()
+  })
+
   // F1 — decompression-bomb OOM. A `content.xml` that compresses to almost nothing
   // but reports a decompressed `uncompressedSize` far past the per-entry cap. The
   // guard must REJECT (from the reported size) before `getData` materializes it.

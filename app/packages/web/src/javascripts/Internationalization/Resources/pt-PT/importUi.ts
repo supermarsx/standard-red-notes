@@ -60,6 +60,15 @@ const importUi = {
   importUiBackupUnavailable: 'A importação de cópias de segurança não está disponível.',
   importUiRequiresEditor: 'Este formato de importação requer o editor de texto formatado.',
   importUiReadFailed: 'Não foi possível ler o ficheiro no formato de importação selecionado.',
+  importUiDocxUnreadable:
+    'Não foi possível ler o documento Word (.docx). Abra-o no Word ou noutro editor e guarde uma nova cópia antes de tentar novamente.',
+  importUiOdtUnreadable:
+    'Não foi possível ler o ficheiro OpenDocument (.odt). Abra-o num editor e guarde uma nova cópia antes de tentar novamente.',
+  importUiOdtTooManyEntries: 'O ficheiro OpenDocument (.odt) contém demasiadas entradas para uma importação segura.',
+  importUiOdtEntryTooLarge: 'Uma entrada no ficheiro OpenDocument (.odt) excede o limite de tamanho da importação.',
+  importUiOdtExpandedTooLarge:
+    'O ficheiro OpenDocument (.odt) excede o limite de tamanho da importação depois de extraído.',
+  importUiOdtMissingBody: 'Falta o conteúdo principal do documento no ficheiro OpenDocument (.odt).',
 }
 
 export default importUi
