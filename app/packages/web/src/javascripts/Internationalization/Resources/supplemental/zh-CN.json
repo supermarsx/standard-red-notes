@@ -4318,6 +4318,13 @@
     "linkExpired": "已过期"
   },
   "settings": {
+    "autoEmptyTrashTitle": "自动清空回收站",
+    "autoEmptyTrashSubtitle": "在所选保留时间结束后永久删除回收站中的笔记",
+    "autoEmptyTrashSchedule": "此功能默认关闭。开启后，此设备会永久删除在回收站中存放时间超过所选期限的笔记。笔记采用端到端加密，因此服务器无法代为清理。清理会在打开应用时执行，并在应用保持打开时大约每小时执行一次。只会影响已在回收站中的笔记。",
+    "autoEmptyTrashWarning": "永久删除无法撤销。",
+    "autoEmptyTrashRetention": "自动删除的笔记只能从单独的备份中恢复。选择“{{off}}”可关闭此功能。保留期限从笔记移入回收站时开始计算。没有移入日期记录的笔记会保留在回收站中，直至手动删除。",
+    "autoEmptyTrashDuration": "永久删除前在回收站中保留笔记的时间",
+    "autoEmptyTrashOff": "从不（关闭）",
     "componentPermissionTitle": "插件权限",
     "componentPermissionAllow": "允许访问",
     "componentPermissionRequest": "此插件正在请求下列访问权限。",

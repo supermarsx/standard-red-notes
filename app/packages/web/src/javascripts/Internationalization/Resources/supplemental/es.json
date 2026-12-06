@@ -3822,6 +3822,13 @@
     "linkExpired": "Caducado"
   },
   "settings": {
+    "autoEmptyTrashTitle": "Vaciar la papelera automáticamente",
+    "autoEmptyTrashSubtitle": "Eliminar definitivamente las notas que superen el tiempo elegido en la papelera",
+    "autoEmptyTrashSchedule": "Esta opción está desactivada de forma predeterminada. Al activarla, este dispositivo elimina definitivamente las notas que llevan en la papelera más tiempo del indicado. El servidor no puede hacerlo porque tus notas están cifradas de extremo a extremo. La limpieza se ejecuta al abrir la aplicación y aproximadamente una vez por hora mientras esté abierta. Solo afecta a las notas que ya están en la papelera.",
+    "autoEmptyTrashWarning": "La eliminación definitiva es irreversible.",
+    "autoEmptyTrashRetention": "Una nota eliminada automáticamente solo se puede recuperar de una copia de seguridad independiente. Elige «{{off}}» para desactivar la opción. El plazo comienza cuando la nota se mueve a la papelera. Las notas sin fecha registrada de envío a la papelera permanecen allí hasta que las elimines manualmente.",
+    "autoEmptyTrashDuration": "Tiempo que se guardan las notas en la papelera antes de eliminarlas definitivamente",
+    "autoEmptyTrashOff": "Nunca (desactivado)",
     "componentPermissionTitle": "Permisos del complemento",
     "componentPermissionAllow": "Permitir el acceso",
     "componentPermissionRequest": "Este complemento solicita el acceso que se describe a continuación.",

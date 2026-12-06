@@ -49,6 +49,7 @@ import layoutExtras from './pt-PT/layoutExtras'
 import caldavDueDates from './pt-PT/caldavDueDates'
 import syncExtras from './pt-PT/syncExtras'
 import generalExtras from './pt-PT/generalExtras'
+import autoEmptyTrash from './pt-PT/autoEmptyTrash'
 import notePaneLayouts from './pt-PT/notePaneLayouts'
 import emailRemindersSettings from './pt-PT/emailRemindersSettings'
 import panelSettings from './pt-PT/panelSettings'
@@ -362,6 +363,7 @@ const ptPT: LocaleResource = {
     ...syncExtras,
     ...caldavDueDates,
     ...generalExtras,
+    ...autoEmptyTrash,
     ...notePaneLayouts,
     ...emailRemindersSettings,
     ...panelSettings,

@@ -3822,6 +3822,13 @@
     "linkExpired": "Scaduto"
   },
   "settings": {
+    "autoEmptyTrashTitle": "Svuota automaticamente il cestino",
+    "autoEmptyTrashSubtitle": "Elimina definitivamente le note dopo il periodo scelto nel cestino",
+    "autoEmptyTrashSchedule": "L’opzione è disattivata per impostazione predefinita. Quando la attivi, il dispositivo elimina definitivamente le note rimaste nel cestino oltre il periodo scelto. Il server non può farlo perché le note sono cifrate da un capo all’altro. La pulizia avviene all’apertura dell’app e circa una volta all’ora mentre rimane aperta. Riguarda solo le note già nel cestino.",
+    "autoEmptyTrashWarning": "L’eliminazione definitiva è irreversibile.",
+    "autoEmptyTrashRetention": "Una nota eliminata automaticamente si può recuperare solo da una copia di sicurezza separata. Seleziona «{{off}}» per disattivare l’opzione. Il periodo inizia quando la nota viene spostata nel cestino. Le note senza una data registrata di spostamento rimangono nel cestino finché non le elimini manualmente.",
+    "autoEmptyTrashDuration": "Tempo di conservazione delle note nel cestino prima dell’eliminazione definitiva",
+    "autoEmptyTrashOff": "Mai (disattivato)",
     "componentPermissionTitle": "Autorizzazioni del plugin",
     "componentPermissionAllow": "Consenti accesso",
     "componentPermissionRequest": "Questo plugin richiede i seguenti accessi.",

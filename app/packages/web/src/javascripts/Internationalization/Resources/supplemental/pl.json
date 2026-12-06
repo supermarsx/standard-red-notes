@@ -3861,6 +3861,13 @@
     "linkExpired": "Wygasły"
   },
   "settings": {
+    "autoEmptyTrashTitle": "Automatyczne opróżnianie kosza",
+    "autoEmptyTrashSubtitle": "Trwale usuwaj notatki po wybranym czasie przechowywania w koszu",
+    "autoEmptyTrashSchedule": "Ta opcja jest domyślnie wyłączona. Po włączeniu urządzenie trwale usuwa notatki, które znajdują się w koszu dłużej niż wybrany czas. Serwer nie może tego zrobić, ponieważ notatki są szyfrowane metodą end-to-end. Porządkowanie odbywa się przy uruchomieniu aplikacji i mniej więcej raz na godzinę, gdy jest otwarta. Dotyczy tylko notatek znajdujących się już w koszu.",
+    "autoEmptyTrashWarning": "Trwałego usunięcia nie można cofnąć.",
+    "autoEmptyTrashRetention": "Automatycznie usuniętą notatkę można odzyskać tylko z osobnej kopii zapasowej. Aby wyłączyć tę opcję, wybierz „{{off}}”. Czas jest liczony od przeniesienia notatki do kosza. Notatki bez zapisanej daty przeniesienia pozostają w koszu do ręcznego usunięcia.",
+    "autoEmptyTrashDuration": "Czas przechowywania notatek w koszu przed trwałym usunięciem",
+    "autoEmptyTrashOff": "Nigdy (wyłączone)",
     "componentPermissionTitle": "Uprawnienia wtyczki",
     "componentPermissionAllow": "Zezwól na dostęp",
     "componentPermissionRequest": "Ta wtyczka prosi o poniższy dostęp.",

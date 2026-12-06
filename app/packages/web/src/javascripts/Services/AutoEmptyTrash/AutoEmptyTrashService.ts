@@ -55,18 +55,18 @@ export type AutoEmptyTrashIntervalValue = (typeof AutoEmptyTrashInterval)[keyof 
 /** Safe default: never delete anything automatically. */
 export const DEFAULT_AUTO_EMPTY_TRASH_INTERVAL_MS: number = AutoEmptyTrashInterval.Never
 
-export const AUTO_EMPTY_TRASH_OPTIONS: { value: number; label: string }[] = [
-  { value: AutoEmptyTrashInterval.Never, label: 'Never (off)' },
-  { value: AutoEmptyTrashInterval.OneDay, label: '1 day' },
-  { value: AutoEmptyTrashInterval.ThreeDays, label: '3 days' },
-  { value: AutoEmptyTrashInterval.OneWeek, label: '1 week' },
-  { value: AutoEmptyTrashInterval.OneMonth, label: '1 month' },
-  { value: AutoEmptyTrashInterval.SixMonths, label: '6 months' },
-  { value: AutoEmptyTrashInterval.OneYear, label: '1 year' },
-  { value: AutoEmptyTrashInterval.FiveYears, label: '5 years' },
-  { value: AutoEmptyTrashInterval.TenYears, label: '10 years' },
-  { value: AutoEmptyTrashInterval.TwentyYears, label: '20 years' },
-]
+export const AUTO_EMPTY_TRASH_OPTIONS = [
+  { value: AutoEmptyTrashInterval.Never, duration: null },
+  { value: AutoEmptyTrashInterval.OneDay, duration: { count: 1, unit: 'day' } },
+  { value: AutoEmptyTrashInterval.ThreeDays, duration: { count: 3, unit: 'day' } },
+  { value: AutoEmptyTrashInterval.OneWeek, duration: { count: 1, unit: 'week' } },
+  { value: AutoEmptyTrashInterval.OneMonth, duration: { count: 1, unit: 'month' } },
+  { value: AutoEmptyTrashInterval.SixMonths, duration: { count: 6, unit: 'month' } },
+  { value: AutoEmptyTrashInterval.OneYear, duration: { count: 1, unit: 'year' } },
+  { value: AutoEmptyTrashInterval.FiveYears, duration: { count: 5, unit: 'year' } },
+  { value: AutoEmptyTrashInterval.TenYears, duration: { count: 10, unit: 'year' } },
+  { value: AutoEmptyTrashInterval.TwentyYears, duration: { count: 20, unit: 'year' } },
+] as const
 
 const VALID_INTERVALS = new Set<number>(AUTO_EMPTY_TRASH_OPTIONS.map((o) => o.value))
 

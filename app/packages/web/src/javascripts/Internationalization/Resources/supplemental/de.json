@@ -3783,6 +3783,13 @@
     "linkExpired": "Abgelaufen"
   },
   "settings": {
+    "autoEmptyTrashTitle": "Papierkorb automatisch leeren",
+    "autoEmptyTrashSubtitle": "Notizen nach der gewählten Verweildauer im Papierkorb endgültig löschen",
+    "autoEmptyTrashSchedule": "Diese Option ist standardmäßig ausgeschaltet. Ist sie eingeschaltet, löscht dieses Gerät Notizen endgültig, die länger als ausgewählt im Papierkorb liegen. Der Server kann das wegen der Ende-zu-Ende-Verschlüsselung deiner Notizen nicht tun. Die Bereinigung läuft beim Start der App und etwa einmal pro Stunde, solange sie geöffnet ist. Sie betrifft nur Notizen, die bereits im Papierkorb liegen.",
+    "autoEmptyTrashWarning": "Endgültiges Löschen lässt sich nicht rückgängig machen.",
+    "autoEmptyTrashRetention": "Automatisch gelöschte Notizen lassen sich nur aus einer separaten Sicherung wiederherstellen. Wähle „{{off}}“, um die Option auszuschalten. Die Frist beginnt, wenn die Notiz in den Papierkorb verschoben wird. Notizen ohne erfasstes Papierkorbdatum bleiben dort, bis du sie manuell löschst.",
+    "autoEmptyTrashDuration": "Aufbewahrungsdauer im Papierkorb vor dem endgültigen Löschen",
+    "autoEmptyTrashOff": "Nie (aus)",
     "componentPermissionTitle": "Erweiterungsberechtigungen",
     "componentPermissionAllow": "Zugriff erlauben",
     "componentPermissionRequest": "Diese Erweiterung fordert den folgenden Zugriff an.",

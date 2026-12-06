@@ -3822,6 +3822,13 @@
     "linkExpired": "Expiré"
   },
   "settings": {
+    "autoEmptyTrashTitle": "Vider la corbeille automatiquement",
+    "autoEmptyTrashSubtitle": "Supprimer définitivement les notes après la durée choisie dans la corbeille",
+    "autoEmptyTrashSchedule": "Cette option est désactivée par défaut. Une fois activée, cet appareil supprime définitivement les notes restées dans la corbeille au-delà de la durée choisie. Le serveur ne peut pas le faire, car vos notes sont chiffrées de bout en bout. Le nettoyage s’effectue à l’ouverture de l’application, puis environ une fois par heure tant qu’elle reste ouverte. Seules les notes déjà dans la corbeille sont concernées.",
+    "autoEmptyTrashWarning": "La suppression définitive est irréversible.",
+    "autoEmptyTrashRetention": "Une note supprimée automatiquement est récupérable uniquement à partir d’une sauvegarde distincte. Sélectionnez « {{off}} » pour désactiver l’option. Le délai démarre quand la note est placée dans la corbeille. Les notes dont la date de mise à la corbeille est inconnue y restent jusqu’à leur suppression manuelle.",
+    "autoEmptyTrashDuration": "Durée de conservation des notes dans la corbeille avant leur suppression définitive",
+    "autoEmptyTrashOff": "Jamais (désactivé)",
     "componentPermissionTitle": "Autorisations de l’extension",
     "componentPermissionAllow": "Autoriser l’accès",
     "componentPermissionRequest": "Cette extension demande les accès suivants.",

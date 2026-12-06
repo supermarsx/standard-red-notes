@@ -3783,6 +3783,13 @@
     "linkExpired": "Verlopen"
   },
   "settings": {
+    "autoEmptyTrashTitle": "Prullenbak automatisch legen",
+    "autoEmptyTrashSubtitle": "Notities definitief verwijderen na de gekozen verblijfsduur in de prullenbak",
+    "autoEmptyTrashSchedule": "Deze optie staat standaard uit. Als je de optie inschakelt, verwijdert dit apparaat notities definitief als ze langer dan de gekozen tijd in de prullenbak staan. De server kan dit niet doen omdat je notities end-to-end versleuteld zijn. De opruiming gebeurt bij het openen van de app en ongeveer elk uur zolang de app open is. Alleen notities die al in de prullenbak staan, worden verwijderd.",
+    "autoEmptyTrashWarning": "Definitief verwijderen kan niet ongedaan worden gemaakt.",
+    "autoEmptyTrashRetention": "Een automatisch verwijderde notitie kan alleen uit een aparte back-up worden teruggezet. Kies ‘{{off}}’ om de optie uit te schakelen. De termijn begint wanneer de notitie naar de prullenbak wordt verplaatst. Notities zonder vastgelegde verplaatsingsdatum blijven staan totdat je ze handmatig verwijdert.",
+    "autoEmptyTrashDuration": "Hoe lang notities in de prullenbak blijven voordat ze definitief worden verwijderd",
+    "autoEmptyTrashOff": "Nooit (uit)",
     "componentPermissionTitle": "Machtigingen voor plug-in",
     "componentPermissionAllow": "Toegang toestaan",
     "componentPermissionRequest": "Deze plug-in vraagt om de volgende toegang.",

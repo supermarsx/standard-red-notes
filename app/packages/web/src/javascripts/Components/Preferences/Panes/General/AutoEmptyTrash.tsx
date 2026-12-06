@@ -1,4 +1,5 @@
-import { FunctionComponent, useCallback, useEffect, useState } from 'react'
+import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import Dropdown from '@/Components/Dropdown/Dropdown'
@@ -25,6 +26,8 @@ type Props = {
 }
 
 const AutoEmptyTrash: FunctionComponent<Props> = ({ application }) => {
+  const { t, i18n } = useTranslation('settings')
+  const locale = i18n.resolvedLanguage ?? i18n.language
   const storageScope = autoEmptyTrashStorageScope(application)
   const [intervalMs, setIntervalMs] = useState<number>(() => readAutoEmptyTrashInterval(storageScope))
 
@@ -32,10 +35,18 @@ const AutoEmptyTrash: FunctionComponent<Props> = ({ application }) => {
     setIntervalMs(readAutoEmptyTrashInterval(storageScope))
   }, [storageScope])
 
-  const items: DropdownItem[] = AUTO_EMPTY_TRASH_OPTIONS.map((option) => ({
-    value: String(option.value),
-    label: option.label,
-  }))
+  const items = useMemo<DropdownItem[]>(
+    () =>
+      AUTO_EMPTY_TRASH_OPTIONS.map(({ value, duration }) => ({
+        value: String(value),
+        label: duration
+          ? new Intl.NumberFormat(locale, { style: 'unit', unit: duration.unit, unitDisplay: 'long' }).format(
+              duration.count,
+            )
+          : t('autoEmptyTrashOff'),
+      })),
+    [locale, t],
+  )
 
   const handleChange = useCallback(
     (value: string) => {
@@ -53,26 +64,18 @@ const AutoEmptyTrash: FunctionComponent<Props> = ({ application }) => {
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Auto-empty trash</Title>
-        <Subtitle>Permanently delete trashed notes after they reach a chosen age</Subtitle>
+        <Title>{t('autoEmptyTrashTitle')}</Title>
+        <Subtitle>{t('autoEmptyTrashSubtitle')}</Subtitle>
 
-        <Text className="mt-2 mb-3">
-          This is off by default. When explicitly enabled, this device permanently deletes notes that have been in the
-          Trash longer than the selected age. Because your notes are end-to-end encrypted, the server cannot do this for
-          you — the cleanup runs on this device on app start and roughly once an hour while open. Only items already in
-          the Trash are affected.
-        </Text>
+        <Text className="mt-2 mb-3">{t('autoEmptyTrashSchedule')}</Text>
 
         <Text className="mb-3">
-          <strong>Permanent deletion is irreversible.</strong> Once a trashed note is auto-deleted it cannot be
-          recovered (unless it exists in a separate backup). Use &ldquo;Never&rdquo; to turn this off. Notes are aged
-          from the date they entered Trash. Older trashed notes without a recorded trash date are kept until you delete
-          them yourself.
+          <strong>{t('autoEmptyTrashWarning')}</strong> {t('autoEmptyTrashRetention', { off: t('autoEmptyTrashOff') })}
         </Text>
 
         <div className="mt-2 max-w-xs">
           <Dropdown
-            label="Select how long to keep trashed notes before permanent deletion"
+            label={t('autoEmptyTrashDuration')}
             items={items}
             value={String(intervalMs)}
             onChange={handleChange}
