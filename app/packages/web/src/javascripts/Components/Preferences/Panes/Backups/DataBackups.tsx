@@ -1,14 +1,5 @@
 import { alertDialog } from '@standardnotes/ui-services'
-import {
-  STRING_IMPORT_SUCCESS,
-  STRING_INVALID_IMPORT_FILE,
-  STRING_IMPORTING_ZIP_FILE,
-  STRING_UNSUPPORTED_BACKUP_FILE_VERSION,
-  StringImportError,
-  STRING_E2E_ENABLED,
-  STRING_LOCAL_ENC_ENABLED,
-  STRING_ENC_NOT_ENABLED,
-} from '@/Constants/Strings'
+import { STRING_E2E_ENABLED, STRING_LOCAL_ENC_ENABLED, STRING_ENC_NOT_ENABLED } from '@/Constants/Strings'
 import { BackupFile } from '@standardnotes/snjs'
 import { ChangeEventHandler, MouseEventHandler, useCallback, useEffect, useRef, useState } from 'react'
 import { WebApplication } from '@/Application/WebApplication'
@@ -22,13 +13,17 @@ import Spinner from '@/Components/Spinner/Spinner'
 import { downloadOrShareBlobBasedOnPlatform } from '@/Utils/DownloadOrShareBasedOnPlatform'
 import { localizedArchiveFileName } from '@/Utils/localizedExportFileNames'
 import { achievements, METRICS } from '@/Achievements'
-import { c } from 'ttag'
+import i18n from '@/Internationalization/i18n'
+import { useTranslation } from 'react-i18next'
+import { describeImportFailure } from '@/Components/ImportModal/importFailureCopy'
+import { describeBackupCreationFailure } from '@/Utils/describeBackupCreationFailure'
 
 type Props = {
   application: WebApplication
 }
 
 const DataBackups = ({ application }: Props) => {
+  const { t } = useTranslation('settings')
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [isImportDataLoading, setIsImportDataLoading] = useState(false)
   const {
@@ -110,79 +105,67 @@ const DataBackups = ({ application }: Props) => {
       }
     } catch (error) {
       console.error(error)
-      void alertDialog({
-        text:
-          error instanceof Error && error.message
-            ? error.message
-            : c('Error').t`Backup creation failed. Please try again.`,
-      })
+      void alertDialog({ text: describeBackupCreationFailure(error) })
     }
-  }
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const readFile = async (file: File): Promise<any> => {
-    if (file.type === 'application/zip') {
-      application.alerts.alert(STRING_IMPORTING_ZIP_FILE()).catch(console.error)
-      return
-    }
-
-    return new Promise((resolve) => {
-      const reader = new FileReader()
-      reader.onload = (e) => {
-        try {
-          const data = JSON.parse(e.target?.result as string)
-          resolve(data)
-        } catch {
-          application.alerts.alert(STRING_INVALID_IMPORT_FILE()).catch(console.error)
-        }
-      }
-      reader.readAsText(file)
-    })
-  }
-
-  const performImport = async (data: BackupFile) => {
-    setIsImportDataLoading(true)
-
-    const result = await application.importData(data)
-
-    setIsImportDataLoading(false)
-
-    let statusText = STRING_IMPORT_SUCCESS()
-    if (result.isFailed()) {
-      statusText = result.getError()
-    } else if (result.getValue().errorCount) {
-      statusText = StringImportError(result.getValue().errorCount)
-    } else {
-      achievements.markEvent(METRICS.backupImported)
-    }
-    void alertDialog({
-      text: statusText,
-    })
   }
 
   const importFileSelected: ChangeEventHandler<HTMLInputElement> = async (event) => {
-    const { files } = event.target
-
-    if (!files) {
+    const file = event.currentTarget.files?.[0]
+    event.currentTarget.value = ''
+    if (!file) {
       return
     }
-    const file = files[0]
-    const data = await readFile(file)
-    if (!data) {
+    if (file.type === 'application/zip' || /\.zip$/i.test(file.name)) {
+      void alertDialog({ text: i18n.t('settings:importBackupExtractZip') })
       return
     }
+    setIsImportDataLoading(true)
+    try {
+      let data: BackupFile
+      try {
+        data = JSON.parse(await file.text()) as BackupFile
+      } catch {
+        void alertDialog({ text: i18n.t('settings:importUiInvalidBackup') })
+        return
+      }
+      if (!Array.isArray(data?.items)) {
+        void alertDialog({ text: i18n.t('settings:importUiInvalidBackup') })
+        return
+      }
+      const version = data.version || data.keyParams?.version || data.auth_params?.version
+      if (version && !application.encryption.supportedVersions().includes(version)) {
+        void alertDialog({ text: i18n.t('settings:importBackupUnsupportedVersion') })
+        return
+      }
 
-    const version = data.version || data.keyParams?.version || data.auth_params?.version
-    if (!version) {
-      await performImport(data)
-      return
-    }
-
-    if (application.encryption.supportedVersions().includes(version)) {
-      await performImport(data)
-    } else {
+      const result = await application.importData(data)
+      if (result.isFailed()) {
+        const detail = result.getError()
+        const fallback = i18n.t('settings:importUiErrorFile')
+        const text = describeImportFailure(detail, (key) => i18n.t(`settings:${key}`), fallback)
+        if (text === fallback) {
+          console.error(detail)
+        }
+        void alertDialog({ text })
+        return
+      }
+      const { errorCount, encryptedItemUuids } = result.getValue()
+      if (errorCount) {
+        void alertDialog({ text: i18n.t('settings:importBackupPartial', { count: errorCount }) })
+      } else {
+        achievements.markEvent(METRICS.backupImported)
+        const encryptedCount = encryptedItemUuids?.length ?? 0
+        void alertDialog({
+          text: encryptedCount
+            ? i18n.t('settings:importBackupStillEncrypted', { count: encryptedCount })
+            : i18n.t('settings:importBackupSuccess'),
+        })
+      }
+    } catch (error) {
+      console.error(error)
+      void alertDialog({ text: i18n.t('settings:importUiErrorFile') })
+    } finally {
       setIsImportDataLoading(false)
-      void alertDialog({ text: STRING_UNSUPPORTED_BACKUP_FILE_VERSION() })
     }
   }
 
@@ -207,32 +190,32 @@ const DataBackups = ({ application }: Props) => {
     <>
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>{c('Title').t`Data backups`}</Title>
-          <Subtitle>{c('Subtitle').t`Download a backup of all your text-based data`}</Subtitle>
+          <Title>{t('preferences:backups')}</Title>
+          <Subtitle>{t('backupSettingsHelp')}</Subtitle>
 
           {isEncryptionEnabled && (
             <form className="sk-panel-form sk-panel-row">
               <div className="flex items-center gap-2">
                 <label className="flex items-center gap-2">
                   <input type="radio" onChange={() => setIsBackupEncrypted(true)} checked={isBackupEncrypted} />
-                  <span className="text-base font-medium md:text-sm">{c('Label').t`Encrypted`}</span>
+                  <span className="text-base font-medium md:text-sm">{t('editor:exportEncryptedBackup')}</span>
                 </label>
                 <label className="flex items-center gap-2">
                   <input type="radio" onChange={() => setIsBackupEncrypted(false)} checked={!isBackupEncrypted} />
-                  <span className="text-base font-medium md:text-sm">{c('Label').t`Decrypted`}</span>
+                  <span className="text-base font-medium md:text-sm">{t('editor:exportDecryptedBackup')}</span>
                 </label>
               </div>
             </form>
           )}
 
-          <Button onClick={downloadDataArchive} label={c('Action').t`Download backup`} className="mt-2" />
+          <Button onClick={downloadDataArchive} label={t('backupSettingsDownload')} className="mt-2" />
         </PreferencesSegment>
         <HorizontalSeparator classes="my-4" />
         <PreferencesSegment>
-          <Subtitle>{c('Subtitle').t`Import a previously saved backup file`}</Subtitle>
+          <Subtitle>{t('backupSettingsImportHelp')}</Subtitle>
 
           <div className="mt-3 flex flex-row items-center">
-            <Button label={c('Action').t`Import backup`} onClick={handleImportFile} />
+            <Button label={t('backupSettingsImport')} onClick={handleImportFile} disabled={isImportDataLoading} />
             <input type="file" ref={fileInputRef} onChange={importFileSelected} className="hidden" />
             {isImportDataLoading && <Spinner className="ml-4" />}
           </div>

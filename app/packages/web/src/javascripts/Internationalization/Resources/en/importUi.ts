@@ -1,4 +1,22 @@
 const importUi = {
+  backupSettingsHelp: 'Download a backup of all your text-based data.',
+  backupSettingsDownload: 'Download backup',
+  backupSettingsImportHelp: 'Import a previously saved backup.',
+  backupSettingsImport: 'Import backup',
+  importBackupExtractZip: 'Extract the ZIP archive, then select the backup file with the .txt extension.',
+  importBackupUnsupportedVersion: 'This backup uses an unsupported version. Update the app and try again.',
+  importBackupUpgradeEncryption:
+    'This backup uses a newer encryption version than your account. Upgrade your account’s encryption and try again.',
+  importBackupCancelled: 'Backup import canceled.',
+  importBackupPartial:
+    'Import finished. Items that could not be decrypted and were skipped: {{count, number}}. Check the backup password and try again.',
+  importBackupStillEncrypted:
+    'Import finished. Items kept encrypted until their keys are available: {{count, number}}.',
+  importBackupSuccess: 'Backup imported successfully.',
+  backupCreateUnlockPin: 'Unlock PIN-protected items before creating a decrypted backup.',
+  backupCreatePasscodeExpired: 'The app passcode session expired during backup. Unlock the app and try again.',
+  backupCreateItemsUnavailable:
+    'Items that could not be read: {{count, number}}. The backup stopped before creating an incomplete file. Sync your data, resolve any unreadable items, and try again.',
   importUiDrag: 'Drop files to detect their format and import them',
   importUiPick: 'Or click to choose files',
   importUiSources: 'Or import from one of these sources',

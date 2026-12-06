@@ -3,6 +3,18 @@ const failureKeys = new Map([
   ['Note is too large to import', 'importUiTooLarge'],
   ['Import file is too large', 'importUiTooLarge'],
   ['Content is not a Standard Red Notes backup', 'importUiInvalidBackup'],
+  ['Invalid backup file.', 'importUiInvalidBackup'],
+  ['Unsupported backup file version', 'importBackupUnsupportedVersion'],
+  [
+    'This backup file was created using a newer version of the application and cannot be imported here. Please update your application and try again.',
+    'importBackupUnsupportedVersion',
+  ],
+  [
+    "This backup file was created using a newer encryption version than your account's. Please run the available encryption upgrade and try again.",
+    'importBackupUpgradeEncryption',
+  ],
+  ['Import aborted', 'importBackupCancelled'],
+  ['Import aborted due to canceled password prompt', 'importBackupCancelled'],
   ['Import session changed', 'importUiSessionChanged'],
   ['Standard Notes backup import is not available', 'importUiBackupUnavailable'],
   ['Importing Super notes requires a subscription', 'importUiRequiresEditor'],
@@ -19,7 +31,7 @@ const failureKeys = new Map([
 ])
 
 /** Present first-party importer messages in the active language, preserving external details. */
-export function describeImportFailure(message: string, translate: (key: string) => string): string {
+export function describeImportFailure(message: string, translate: (key: string) => string, fallback = message): string {
   const key = failureKeys.get(message)
-  return key ? translate(key) : message
+  return key ? translate(key) : fallback
 }

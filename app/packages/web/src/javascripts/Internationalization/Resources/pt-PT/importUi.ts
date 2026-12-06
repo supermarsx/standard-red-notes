@@ -1,4 +1,23 @@
 const importUi = {
+  backupSettingsHelp: 'Transfira uma cópia de segurança de todos os seus dados de texto.',
+  backupSettingsDownload: 'Transferir cópia de segurança',
+  backupSettingsImportHelp: 'Importe uma cópia de segurança guardada anteriormente.',
+  backupSettingsImport: 'Importar cópia de segurança',
+  importBackupExtractZip: 'Extraia o arquivo ZIP e selecione o ficheiro de cópia de segurança com a extensão .txt.',
+  importBackupUnsupportedVersion: 'Esta cópia usa uma versão incompatível. Atualize a aplicação e tente novamente.',
+  importBackupUpgradeEncryption:
+    'Esta cópia usa uma versão de encriptação mais recente do que a sua conta. Atualize a encriptação da conta e tente novamente.',
+  importBackupCancelled: 'Importação da cópia de segurança cancelada.',
+  importBackupPartial:
+    'Importação concluída. Itens ignorados por não poderem ser desencriptados: {{count, number}}. Verifique a palavra-passe da cópia e tente novamente.',
+  importBackupStillEncrypted:
+    'Importação concluída. Itens mantidos encriptados até que as chaves estejam disponíveis: {{count, number}}.',
+  importBackupSuccess: 'Cópia de segurança importada com êxito.',
+  backupCreateUnlockPin: 'Desbloqueie os itens protegidos por PIN antes de criar uma cópia desencriptada.',
+  backupCreatePasscodeExpired:
+    'A sessão com código de acesso expirou durante a cópia. Desbloqueie a aplicação e tente novamente.',
+  backupCreateItemsUnavailable:
+    'Itens que não foi possível ler: {{count, number}}. A cópia foi interrompida antes de ser criado um ficheiro incompleto. Sincronize os dados, resolva os problemas dos itens ilegíveis e tente novamente.',
   importUiDrag: 'Largue os ficheiros para detetar o formato e importá-los',
   importUiPick: 'Ou clique para escolher ficheiros',
   importUiSources: 'Ou importe de uma destas origens',

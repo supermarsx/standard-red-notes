@@ -12,6 +12,7 @@ import i18n from '@/Internationalization/i18n'
 import { useTranslation } from 'react-i18next'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { localizedArchiveFileName } from '@/Utils/localizedExportFileNames'
+import { describeBackupCreationFailure } from '@/Utils/describeBackupCreationFailure'
 
 type ExportKind = 'encrypted' | 'decrypted' | 'markdown'
 
@@ -45,7 +46,7 @@ const ExportModal = ({ exportModalController }: { exportModalController: ExportM
         console.error(error)
         addLocalizedToast({ type: ToastType.Error }, () => ({
           message:
-            error instanceof MarkdownExportError ? error.localizedMessage() : i18n.t('editor:exportAccountFailed'),
+            error instanceof MarkdownExportError ? error.localizedMessage() : describeBackupCreationFailure(error),
         }))
       } finally {
         setBusy(null)
