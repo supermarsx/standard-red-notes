@@ -251,6 +251,26 @@ const typeInto = async (element: Element | null, value: string) => {
   })
 }
 
+it('relocalizes a blocked link edit with its source line and the selected node ID', async () => {
+  const source = src('flowchart TB', '  subgraph plan', '    A --> B', '  end', '  Outside')
+  await mountWith(source)
+  await choose(byLabel('Link 1: To'), 'Outside')
+  const alert = builder()?.querySelector('[role="alert"]')
+  expect(alert?.textContent).toBe(
+    'Line 3: This link is written inside a group "Outside" is not in; remove it and add a new one.',
+  )
+  expect(committedSource()).toBe(source)
+  try {
+    await act(() => changeLanguage('pt-PT'))
+    expect(alert?.textContent).toBe(
+      'Linha 3: Esta ligação está definida num grupo ao qual «Outside» não pertence. Remova a ligação e adicione uma nova.',
+    )
+    expect(committedSource()).toBe(source)
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
+
 it('relocalizes a style validation error while retaining its draft for correction', async () => {
   const source = src('flowchart TB', '  A --> B')
   await mountWith(source)

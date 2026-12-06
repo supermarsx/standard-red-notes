@@ -575,7 +575,7 @@ export type MermaidFlowDiagnosticCopy = {
     | 'mermaidFlowIdUsedByGroup'
     | 'mermaidFlowIdUsedByLink'
     | 'mermaidFlowIdUsedByStyle'
-    | 'mermaidFlowStyleNodeMissing'
+    | 'mermaidFlowNodeMissing'
     | 'mermaidFlowStyleClassMissing'
     | 'mermaidFlowStyleDeclarationMissing'
     | 'mermaidFlowStyleClassFormat'
@@ -583,7 +583,14 @@ export type MermaidFlowDiagnosticCopy = {
     | 'mermaidFlowStyleInvalidCss'
     | 'mermaidFlowStyleShared'
     | 'mermaidFlowStyleRequiresSource'
-  values?: { id: string }
+    | 'mermaidFlowLinkIndexMissing'
+    | 'mermaidFlowLinkOutsideGroup'
+    | 'mermaidFlowLinkUnsupported'
+    | 'mermaidFlowLinkRequiresSource'
+    | 'mermaidFlowLinkNewNodeEnds'
+    | 'mermaidFlowLinkNewNodeGroup'
+    | 'mermaidFlowMarkdownBacktick'
+  values?: { id?: string; index?: number }
 }
 
 export type MermaidFlowDiagnostic = (MermaidFlowDiagnosticCopy | { copyKey?: undefined; reason: string }) & {
@@ -611,7 +618,8 @@ export type MermaidFlowInspection =
       reason: string
       /** Mermaid's reading, when mermaid has one: the outline can still show the diagram read-only. */
       reading?: MermaidFlowReading
-    } & MermaidFlowDiagnostic)
+    } & MermaidFlowDiagnosticCopy &
+      Pick<MermaidFlowDiagnostic, 'line' | 'details'>)
 
 const firstLine = (message: string): string => message.split('\n')[0].trim()
 
@@ -689,6 +697,7 @@ export async function applyMermaidFlowEdit(
       stage: inspection.stage,
       reason: inspection.reason,
       copyKey: inspection.copyKey,
+      values: inspection.values,
       line: inspection.line,
       details: inspection.details,
     }

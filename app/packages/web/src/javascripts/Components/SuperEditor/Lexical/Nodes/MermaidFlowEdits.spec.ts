@@ -832,8 +832,13 @@ describe('taking a link out', () => {
   })
 
   it('refuses a link number that does not exist', async () => {
-    expect((await refusal(STARTER, removeMermaidFlowLink(3))).reason).toBe('There is no link number 3.')
-    expect((await refusal(STARTER, removeMermaidFlowLink(-1))).reason).toBe('There is no link number -1.')
+    for (const index of [3, -1]) {
+      expect(await refusal(STARTER, removeMermaidFlowLink(index))).toMatchObject({
+        copyKey: 'mermaidFlowLinkIndexMissing',
+        values: { index },
+        reason: `There is no link number ${index}.`,
+      })
+    }
   })
 })
 
@@ -862,8 +867,12 @@ describe('pointing a link at another box', () => {
   it('refuses to pull a box into the group the link is written in', async () => {
     const source = src('flowchart TB', '  subgraph one', '    a1 --> a2', '  end', '  z')
     const outcome = await refusal(source, retargetMermaidFlowLink(0, { to: 'z' }))
-    expect(outcome.reason).toBe('This link is written inside a group "z" is not in; remove it and add a new one.')
-    expect(outcome.line).toBe(2)
+    expect(outcome).toMatchObject({
+      copyKey: 'mermaidFlowLinkOutsideGroup',
+      values: { id: 'z' },
+      line: 2,
+      reason: 'This link is written inside a group "z" is not in; remove it and add a new one.',
+    })
   })
 })
 

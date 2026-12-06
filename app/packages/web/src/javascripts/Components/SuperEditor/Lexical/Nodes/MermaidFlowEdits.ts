@@ -207,6 +207,23 @@ const refuse = (reason: string, line?: number): never => {
   throw new MermaidEditRefusal(reason, line)
 }
 
+class LocalizedMermaidEditRefusal extends MermaidEditRefusal {
+  readonly diagnostic: ReturnType<typeof localizedEditRefusal>
+
+  constructor(diagnostic: ReturnType<typeof localizedEditRefusal>) {
+    super(diagnostic.reason, diagnostic.line)
+    this.diagnostic = diagnostic
+  }
+}
+
+function refuseLocalized(
+  copyKey: MermaidFlowDiagnosticCopy['copyKey'],
+  values?: MermaidFlowDiagnosticCopy['values'],
+  line?: number,
+): never {
+  throw new LocalizedMermaidEditRefusal(localizedEditRefusal(copyKey, values, line))
+}
+
 // ---------------------------------------------------------------------------
 // Ids and labels as they are written
 // ---------------------------------------------------------------------------
@@ -243,9 +260,15 @@ const RESERVED_IDS: ReadonlySet<string> = new Set([
 
 const SAFE_ID = /^[A-Za-z_][A-Za-z0-9_]*$/
 
-function localizedEditRefusal(copyKey: MermaidFlowDiagnosticCopy['copyKey'], id?: string, line?: number) {
-  const reason = englishMermaidFlow[copyKey].replace('{{id}}', () => id ?? '')
-  return { ok: false as const, reason, copyKey, line, ...(id === undefined ? {} : { values: { id } }) }
+function localizedEditRefusal(
+  copyKey: MermaidFlowDiagnosticCopy['copyKey'],
+  values?: MermaidFlowDiagnosticCopy['values'],
+  line?: number,
+) {
+  const reason = englishMermaidFlow[copyKey].replace(/\{\{(id|index)(?:, number)?\}\}/g, (_, key: 'id' | 'index') =>
+    String(values?.[key] ?? ''),
+  )
+  return { ok: false as const, reason, copyKey, line, values }
 }
 
 /** Why `id` cannot be given to a new box or group, or null when it can. */
@@ -260,22 +283,22 @@ export function mermaidFlowIdProblem(
     return localizedEditRefusal('mermaidFlowIdFormat')
   }
   if (RESERVED_IDS.has(id)) {
-    return localizedEditRefusal('mermaidFlowIdReserved', id)
+    return localizedEditRefusal('mermaidFlowIdReserved', { id })
   }
   if (/^L_.*_\d+$/.test(id) || /^subGraph\d+$/.test(id)) {
-    return localizedEditRefusal('mermaidFlowIdGenerated', id)
+    return localizedEditRefusal('mermaidFlowIdGenerated', { id })
   }
   if (reading.nodes.some((node) => node.id === id)) {
-    return localizedEditRefusal('mermaidFlowIdUsedByNode', id)
+    return localizedEditRefusal('mermaidFlowIdUsedByNode', { id })
   }
   if (reading.groups.some((group) => group.id === id)) {
-    return localizedEditRefusal('mermaidFlowIdUsedByGroup', id)
+    return localizedEditRefusal('mermaidFlowIdUsedByGroup', { id })
   }
   if (reading.edges.some((edge) => edge.id === id)) {
-    return localizedEditRefusal('mermaidFlowIdUsedByLink', id)
+    return localizedEditRefusal('mermaidFlowIdUsedByLink', { id })
   }
   if (reading.classes.some((entry) => entry.id === id)) {
-    return localizedEditRefusal('mermaidFlowIdUsedByStyle', id)
+    return localizedEditRefusal('mermaidFlowIdUsedByStyle', { id })
   }
   return null
 }
@@ -322,7 +345,7 @@ function writeLabel(typed: string, form: MermaidFlowLabelType, plain: RegExp = P
   const quotedText = text.replace(/"/g, '#quot;')
   if (form === 'markdown') {
     if (text.includes('`')) {
-      return refuse('A label written in markdown cannot contain a backtick.')
+      return refuseLocalized('mermaidFlowMarkdownBacktick')
     }
     return { source: '"`' + quotedText + '`"', type: 'markdown', text }
   }
@@ -867,6 +890,9 @@ const operation =
       }
       return { ok: true, text: draft.text, expectation: draft.expect(copyReading(reading)) }
     } catch (error) {
+      if (error instanceof LocalizedMermaidEditRefusal) {
+        return error.diagnostic
+      }
       if (error instanceof MermaidEditRefusal) {
         return { ok: false, reason: error.message, line: error.line }
       }
@@ -907,7 +933,7 @@ const amongCountedGroups = (bench: Workbench, splices: Splice[], expect: Expect)
 
 const requireNode = (reading: MermaidFlowReading, id: string): void => {
   if (!reading.nodes.some((node) => node.id === id)) {
-    refuse(`There is no box called "${id}".`)
+    refuseLocalized('mermaidFlowNodeMissing', { id })
   }
 }
 
@@ -916,13 +942,13 @@ export const setMermaidFlowNodeClasses = (id: string, classes: string[]): Mermai
   operation((bench, reading) => {
     const node = reading.nodes.find((candidate) => candidate.id === id)
     if (!node) {
-      return localizedEditRefusal('mermaidFlowStyleNodeMissing', id)
+      return localizedEditRefusal('mermaidFlowNodeMissing', { id })
     }
     const available = new Set(reading.classes.map((entry) => entry.id))
     const wanted = new Set(classes)
     for (const name of wanted) {
       if (!available.has(name) && !node.classes.includes(name)) {
-        return localizedEditRefusal('mermaidFlowStyleClassMissing', name)
+        return localizedEditRefusal('mermaidFlowStyleClassMissing', { id: name })
       }
     }
     const removed = new Set(node.classes.filter((name) => available.has(name) && !wanted.has(name)))
@@ -980,7 +1006,7 @@ export const setMermaidFlowNodeClasses = (id: string, classes: string[]): Mermai
       // Apply after all declarations and click directives so retained class precedence is untouched.
       const last = bench.document.statements.filter((statement) => statement.parent === null).at(-1)
       if (!last) {
-        return localizedEditRefusal('mermaidFlowStyleDeclarationMissing', id)
+        return localizedEditRefusal('mermaidFlowStyleDeclarationMissing', { id })
       }
       splices.push(
         bench.linesAfter(
@@ -1319,7 +1345,7 @@ export const addMermaidFlowNode = (options: MermaidFlowNewNode): MermaidFlowEdit
     }
     const anchor = options.linkFrom ?? options.linkTo
     if (options.linkFrom !== undefined && options.linkTo !== undefined) {
-      return refuse('A new box can be linked from one box or to one, not both at once.')
+      return localizedEditRefusal('mermaidFlowLinkNewNodeEnds')
     }
 
     if (anchor === undefined) {
@@ -1340,7 +1366,7 @@ export const addMermaidFlowNode = (options: MermaidFlowNewNode): MermaidFlowEdit
 
     requireNode(reading, anchor)
     if (options.group !== undefined) {
-      return refuse('A box added with a link goes in the group of the box it is linked to.')
+      return localizedEditRefusal('mermaidFlowLinkNewNodeGroup')
     }
     // In the anchor's own block, straight after the last statement there that
     // mentions the anchor: the new box joins its group, and nothing else moves.
@@ -1479,7 +1505,7 @@ function together(perStatement: Map<MermaidFlowVertexStatement, IrStatement[][]>
 
 const siteOf = (bench: Workbench, reading: MermaidFlowReading, index: number) => {
   if (!Number.isInteger(index) || index < 0 || index >= reading.edges.length) {
-    return refuse(`There is no link number ${index}.`)
+    return refuseLocalized('mermaidFlowLinkIndexMissing', { index })
   }
   const site = bench.document.edges[index]
   const statement = bench.document.statements[site.statement] as MermaidFlowVertexStatement
@@ -1555,10 +1581,7 @@ export const retargetMermaidFlowLink = (index: number, ends: { from?: string; to
     for (const id of [from, to]) {
       const home = bench.blockOfNode(id, reading)
       if (statement.parent !== null && !bench.ancestors(home).includes(statement.parent)) {
-        return refuse(
-          `This link is written inside a group "${id}" is not in; remove it and add a new one.`,
-          statement.line,
-        )
+        return localizedEditRefusal('mermaidFlowLinkOutsideGroup', { id }, statement.line)
       }
     }
     const ir = bench.ir(statement)
@@ -1596,7 +1619,7 @@ export const restyleMermaidFlowLink = (index: number, change: MermaidFlowLinkCha
     const edge = reading.edges[index]
     const current = mermaidFlowLinkLookOf(edge)
     if (!current) {
-      return refuse('This link is drawn in a way the builder does not know; edit it in the code.', statement.line)
+      return localizedEditRefusal('mermaidFlowLinkUnsupported', undefined, statement.line)
     }
     const look: MermaidFlowLinkLook = {
       stroke: change.stroke ?? current.stroke,
@@ -1607,7 +1630,9 @@ export const restyleMermaidFlowLink = (index: number, change: MermaidFlowLinkCha
       look.ends = 'none'
     }
     const sameLook = look.stroke === current.stroke && look.ends === current.ends && look.length === current.length
-    bench.requireClean(link.span, 'This link')
+    if (!bench.isClean(link.span)) {
+      return localizedEditRefusal('mermaidFlowLinkRequiresSource', undefined, bench.lineOf(link.span.start))
+    }
 
     const relabel = change.label !== undefined
     const wantsText = relabel ? (change.label as string).trim() !== '' : link.label !== null

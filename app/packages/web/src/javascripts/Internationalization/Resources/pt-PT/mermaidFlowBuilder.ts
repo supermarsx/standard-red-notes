@@ -35,7 +35,7 @@ export default {
   mermaidFlowIdUsedByGroup: 'Já existe um grupo chamado «{{id}}».',
   mermaidFlowIdUsedByLink: 'Já existe uma ligação chamada «{{id}}».',
   mermaidFlowIdUsedByStyle: '«{{id}}» já é o nome de um estilo.',
-  mermaidFlowStyleNodeMissing: 'Não existe nenhuma caixa chamada «{{id}}».',
+  mermaidFlowNodeMissing: 'Não existe nenhuma caixa chamada «{{id}}».',
   mermaidFlowStyleClassMissing: 'Não existe nenhuma instrução classDef chamada «{{id}}».',
   mermaidFlowStyleDeclarationMissing: 'Não existe nenhuma declaração para «{{id}}».',
   mermaidFlowStyleClassFormat:
@@ -46,6 +46,16 @@ export default {
     'Este estilo é partilhado ou está definido em vários locais. Edite as declarações no código-fonte.',
   mermaidFlowStyleRequiresSource:
     'Edite este estilo no código-fonte. O editor visual não o pode reescrever em segurança.',
+  mermaidFlowLinkIndexMissing: 'Não existe nenhuma ligação com o número {{index, number}}.',
+  mermaidFlowLinkOutsideGroup:
+    'Esta ligação está definida num grupo ao qual «{{id}}» não pertence. Remova a ligação e adicione uma nova.',
+  mermaidFlowLinkUnsupported: 'O editor visual não reconhece a forma desta ligação. Edite-a no código-fonte.',
+  mermaidFlowLinkRequiresSource:
+    'Edite esta ligação no código-fonte. O editor visual não a pode reescrever em segurança.',
+  mermaidFlowLinkNewNodeEnds:
+    'Uma nova caixa pode receber uma ligação ou ter uma ligação de saída. Escolha apenas uma destas opções.',
+  mermaidFlowLinkNewNodeGroup: 'Uma caixa adicionada com uma ligação fica no grupo da caixa a que é ligada.',
+  mermaidFlowMarkdownBacktick: 'Um rótulo em Markdown não pode conter um acento grave.',
   mermaidFlowId: 'ID',
   mermaidFlowShape: 'Forma',
   mermaidFlowLabel: 'Rótulo',
