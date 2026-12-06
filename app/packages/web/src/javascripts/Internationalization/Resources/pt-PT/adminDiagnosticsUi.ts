@@ -81,6 +81,49 @@ const adminDiagnosticsUi = {
     'O servidor respondeu ao pedido de capacidades. O gateway escolhe as capacidades a oferecer quando arranca.',
   adminDiagSocketDescriptorRefusedRetryEvidence:
     'O cliente deixou de insistir quando o servidor não ofereceu sincronização. Novas tentativas só acrescentariam carga até a configuração mudar.',
+  adminDiagLedgerHeading: 'Histórico da ligação WebSocket',
+  adminDiagLedgerDescription:
+    'Histórico das mudanças de estado do WebSocket e dos pedidos administrativos recusados neste separador. Recarregar a página inicia um novo registo.',
+  adminDiagLedgerEmpty:
+    'Esta versão não fornece um histórico da ligação. As recusas de pedidos administrativos do WebSocket não são observáveis neste painel.',
+  adminDiagLedgerRecordingAge: 'Tempo de registo do histórico',
+  adminDiagLedgerRecordingAgeNote:
+    'Tempo desde o início do registo em memória. Recarregar a página apaga o histórico e reinicia os contadores.',
+  adminDiagLedgerRefusals: 'Pedidos administrativos recusados pelo WebSocket',
+  adminDiagLedgerRefusalsNote:
+    'Pedidos recusados pelo WebSocket e depois atendidos por HTTP. Zero também é possível quando o cliente ainda não fez pedidos.',
+  adminDiagLedgerRefusals401: 'Pedidos administrativos recusados com 401',
+  adminDiagLedgerRefusals401Note:
+    'A credencial continuou inválida após a tentativa de renovação ou esta não pôde ser feita com segurança. O pedido passou por HTTP. Recarregar a página obtém um novo bilhete.',
+  adminDiagLedgerRefusals498: 'Pedidos administrativos recusados com 498',
+  adminDiagLedgerRefusals498Note:
+    'A credencial expirou e pode ser renovada na ligação atual. Os pedidos podem ser repetidos quando for seguro. O contador regista ocorrências passadas.',
+  adminDiagLedgerRefusalsUnknown: 'Recusas com estado desconhecido',
+  adminDiagLedgerRefusalsUnknownNote:
+    'Diferença entre o total de recusas e os estados conhecidos. Se a diferença for negativa, os contadores são inconsistentes e a leitura fica por comunicar.',
+  adminDiagLedgerTransitions: 'Mudanças de transporte registadas',
+  adminDiagLedgerTransitionsNote:
+    'Mudanças de estado, motivo ou retenção da ligação. Repetições idênticas contam uma só vez.',
+  adminDiagLedgerTransitionsDropped: 'Mudanças removidas do histórico',
+  adminDiagLedgerTransitionsDroppedNote:
+    'O espaço é limitado. A ordem das mudanças antigas perde-se, mas os contadores por motivo mantêm-se.',
+  adminDiagLedgerTransitionsUnknown: 'Mudanças com estado desconhecido',
+  adminDiagLedgerTransitionsUnknownNote:
+    'Estados que esta versão não consegue classificar. Quando existem, o resultado global da ligação fica indeterminado.',
+  adminDiagLedgerConnections: 'Ligações estabelecidas',
+  adminDiagLedgerConnectionsNote: 'Número de vezes que o WebSocket ficou ativo, incluindo a primeira ligação.',
+  adminDiagLedgerDegradations: 'Passagens para HTTP registadas',
+  adminDiagLedgerDegradationsNote:
+    'Passagens para HTTP ainda presentes no histórico. Depois de o WebSocket voltar, estas ocorrências ficam como registo histórico.',
+  adminDiagLedgerRecoveries: 'Recuperações registadas',
+  adminDiagLedgerRecoveriesNote:
+    'Regressos ao WebSocket após uma passagem para HTTP. A ligação inicial e as tentativas em curso não contam.',
+  adminDiagLedgerOutcome: 'Estado final da ligação',
+  adminDiagLedgerOutcomeNote:
+    'never-degraded indica ausência de passagens para HTTP. recovered indica recuperação. still-degraded indica que o cliente continua em HTTP. standing-by indica que outro separador detém a ligação. reconnecting indica uma tentativa em curso.',
+  adminDiagLedgerCauses: 'Motivos distintos de passagem para HTTP',
+  adminDiagLedgerCausesNote:
+    'Número de motivos distintos registados, incluindo os de mudanças já removidas do histórico.',
   adminDiagGatewayOriginDeniedTitle: 'A origem deste navegador seria recusada pelo WebSocket',
   adminDiagGatewayOriginDeniedDetail:
     'O gateway recusou a origem deste pedido administrativo. Uma ligação desta página seria fechada antes da autenticação. Os clientes de origens permitidas continuam a poder ligar-se.',

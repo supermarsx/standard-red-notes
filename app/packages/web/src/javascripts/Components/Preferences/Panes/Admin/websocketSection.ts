@@ -2419,15 +2419,9 @@ function buildAdmissionBlock(
 /* Block 10: the lane-degradation ledger                                      */
 /* -------------------------------------------------------------------------- */
 
-const REJECTION_STATUS_ROW: Record<LaneRejectionStatus, { label: SafeValue; note: string }> = {
-  401: {
-    label: safeConstant('Control-plane reads refused with 401'),
-    note: 'The lane answering that the credential it holds does not authenticate at all. This is the STRANDED case: it survives the refresh window, and a read counted here was served over HTTP after an in-place credential refresh either failed or could not be attempted safely. A reconnect — a reload is enough — re-mints the ticket and clears it.',
-  },
-  498: {
-    label: safeConstant('Control-plane reads refused with 498'),
-    note: 'The lane answering that its credential is stale and refreshable. The recoverable half: the worker presents a fresh credential on the socket it already holds through a REAUTH frame and replays the parked read where replaying it is safe, so a count here is history rather than a fault to act on.',
-  },
+const REJECTION_STATUS_ROW: Record<LaneRejectionStatus, ReturnType<typeof socketRowCopy>> = {
+  401: socketRowCopy('adminDiagLedgerRefusals401', 'adminDiagLedgerRefusals401Note'),
+  498: socketRowCopy('adminDiagLedgerRefusals498', 'adminDiagLedgerRefusals498Note'),
 }
 
 /**
@@ -2623,9 +2617,9 @@ export function describeLaneNotConnecting(
 }
 
 function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): DiagnosticBlock {
-  const heading = safeConstant('Lane degradation ledger')
-  const description =
-    'What this client has watched the socket lane do, recorded as it happened. The only place a refused control-plane read appears at all: the lane degrades those to HTTP silently, note syncing stays healthy throughout, and without these counters a stranded socket and a working one are the same screen. Kept in memory for the life of this page — a reload starts it over, which is why it reports its own age.'
+  const heading = safeConstant(englishDiagnosticsUi.adminDiagLedgerHeading)
+  const description = englishDiagnosticText('adminDiagLedgerDescription')
+  const ui = { heading: 'adminDiagLedgerHeading', description: 'adminDiagLedgerDescription' } as const
 
   if (ledger === undefined) {
     return {
@@ -2633,8 +2627,8 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
       description,
       rows: [],
       findings: [],
-      emptyNote:
-        'This client build records no lane-degradation ledger, so a control-plane read the socket refused leaves no trace anywhere. That is an absence of evidence, not evidence of none: the refusals this would count are invisible by construction, which is the whole reason the ledger exists.',
+      emptyNote: englishDiagnosticText('adminDiagLedgerEmpty'),
+      ui: { ...ui, emptyNote: 'adminDiagLedgerEmpty' },
     }
   }
 
@@ -2731,16 +2725,14 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
 
   const rows: DiagnosticRow[] = [
     diagnosticRow({
-      label: safeConstant('This ledger has been recording for'),
+      ...socketRowCopy('adminDiagLedgerRecordingAge', 'adminDiagLedgerRecordingAgeNote'),
       value: safeDuration(ledger.recordingForMs === undefined ? undefined : ledger.recordingForMs / 1000),
       ...absentOr(ledger.recordingForMs, 'informational'),
-      note: 'How long this page has been watching. Read every count below against it: the ledger lives in memory and starts over on a reload, so zero transitions on a ledger seconds old establishes nothing at all, while zero on one that has been recording for an hour is a genuinely stable lane. It is deliberately not persisted — the ages here are offsets from this ledger’s own start, a reload is itself the remedy for the stranded lane these counters exist to catch, and neither survives being written to disk and read back.',
     }),
     diagnosticRow({
-      label: safeConstant('Control-plane reads the lane refused'),
+      ...socketRowCopy('adminDiagLedgerRefusals', 'adminDiagLedgerRefusalsNote'),
       value: safeCount(rejections),
       ...absentOr(rejections, rejections > 0 ? 'degraded' : 'informational'),
-      note: 'Reads this client made over the socket’s control-plane lane that came back refused and were then served over HTTP with no error reaching the screen. A count of zero is informational rather than healthy — a client that has made no control-plane read produces the same zero — and any non-zero count is the one signal that separates a stranded socket from a healthy one.',
     }),
   ]
 
@@ -2748,33 +2740,30 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
     const value = ledger.controlPlaneRejectionsByStatus[status]
     rows.push(
       diagnosticRow({
-        label: REJECTION_STATUS_ROW[status].label,
+        ...REJECTION_STATUS_ROW[status],
         value: safeCount(value),
         ...absentOr(value, value !== undefined && value > 0 ? 'degraded' : 'informational'),
-        note: REJECTION_STATUS_ROW[status].note,
       }),
     )
   }
 
   rows.push(
     diagnosticRow({
-      label: safeConstant('Refusals on a status this build cannot name'),
+      ...socketRowCopy('adminDiagLedgerRefusalsUnknown', 'adminDiagLedgerRefusalsUnknownNote'),
       value: safeCount(unnameableRefusals < 0 ? undefined : unnameableRefusals),
       ...absentOr(
         unnameableRefusals < 0 ? undefined : unnameableRefusals,
         unnameableRefusals > 0 ? 'degraded' : 'informational',
       ),
-      note: 'The total above, less the two statuses this build has rows for. It exists so the two named buckets cannot become a flattering denominator: a producer counting a third refusal status would otherwise leave those refusals in the total with nothing on screen accounting for them. A negative remainder is impossible from a correct producer — the named buckets are subsets of the total — so it is reported as "not reported" rather than as a number, because at that point the counters disagree and neither is worth printing.',
     }),
     diagnosticRow({
-      label: safeConstant('Transport transitions recorded'),
+      ...socketRowCopy('adminDiagLedgerTransitions', 'adminDiagLedgerTransitionsNote'),
       value: safeCount(transitions.length),
       verdict: 'informational',
       evidence: EVIDENCE_DIRECT,
-      note: 'How many lane transitions this client has watched, deduplicated by state, cause and whether the socket survived — a fallback re-asserts the same state on every sync round and counting those repeats would report a stable lane as one that flaps. The answer to "it was working a minute ago": a handful over a session is ordinary reconnection, and a ring that keeps filling is a lane that flaps.',
     }),
     diagnosticRow({
-      label: safeConstant('Transitions dropped from the ring'),
+      ...socketRowCopy('adminDiagLedgerTransitionsDropped', 'adminDiagLedgerTransitionsDroppedNote'),
       value: safeCount(ledger.transitionsDropped),
       // HISTORY once the lane is back, like the degradations it is a count of.
       // Measured: the web container was replaced under an open tab, the tab
@@ -2787,22 +2776,19 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
         ledger.transitionsDropped,
         ledger.transitionsDropped > 0 && !degradationsAreHistory ? 'degraded' : 'informational',
       ),
-      note: 'Transitions that fell off the end of the bounded ring. The ring is the only thing here that elides — the counters above and below are keyed by closed sets and are bounded by construction, so what overflowing costs is the ORDER of the oldest transitions and never the fact that they happened. The ring is sized for ordinary reconnection, so filling it means the lane changed state many times: once it is back on the socket that is history — one long outage does it — and while it is still off the socket it is part of what is wrong.',
     }),
     diagnosticRow({
-      label: safeConstant('Transitions this build cannot name'),
+      ...socketRowCopy('adminDiagLedgerTransitionsUnknown', 'adminDiagLedgerTransitionsUnknownNote'),
       value: safeCount(unnameableStates),
       ...absentOr(unnameableStates, unnameableStates > 0 ? 'undetermined' : 'informational'),
-      note: 'Recorded transitions whose transport state is not one this build knows. Expected to be zero and worth a row anyway: the derived counts beneath cannot classify such a transition as a degradation or a recovery, so a non-zero count here is why "Where the lane ended up" refuses to answer rather than guessing from a partial reading.',
     }),
     diagnosticRow({
-      label: safeConstant('Connections established'),
+      ...socketRowCopy('adminDiagLedgerConnections', 'adminDiagLedgerConnectionsNote'),
       value: safeCount(connections),
       ...absentOr(connections, 'informational'),
-      note: 'How many times this lane arrived on the socket, the first connect of this page included. Read with the two rows below: connections less recoveries is how many times it connected without having been on HTTP first.',
     }),
     diagnosticRow({
-      label: safeConstant('Degradations recorded'),
+      ...socketRowCopy('adminDiagLedgerDegradations', 'adminDiagLedgerDegradationsNote'),
       value: safeCount(degradations),
       // HISTORY, unless it is still true. A fall onto HTTP that the lane came back
       // from is something that happened, and painting the whole section degraded
@@ -2811,19 +2797,16 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
       // lane that is still down keeps the verdict, and a lane that keeps doing it
       // is the flapping finding below.
       ...absentOr(degradations, degradations > 0 && !degradationsAreHistory ? 'degraded' : 'informational'),
-      note: 'Transitions onto HTTP — HTTP_ONLY, DEGRADED or HTTP_FALLBACK. Counted from the recorded transitions, so a degradation that fell off the ring is NOT counted here; the per-reason counters below are the ones that survive elision. A count here is history once the lane has come back: it carries a verdict only while the lane is still on HTTP.',
     }),
     diagnosticRow({
-      label: safeConstant('Recoveries recorded'),
+      ...socketRowCopy('adminDiagLedgerRecoveries', 'adminDiagLedgerRecoveriesNote'),
       value: safeCount(recoveries),
       ...absentOr(recoveries, 'informational'),
-      note: 'Returns to the socket AFTER a degradation. The first connect of a page is not one — it recovered from nothing — so this can never exceed the degradations above it. A ledger that counted only failures could not tell a lane that degraded once and came straight back from one that went down and stayed down, which is the question an operator actually has. Dials in progress — CONNECTING, AUTHENTICATING, HALF_OPEN — are counted as neither.',
     }),
     diagnosticRow({
-      label: safeConstant('Where the lane ended up'),
+      ...socketRowCopy('adminDiagLedgerOutcome', 'adminDiagLedgerOutcomeNote'),
       value: safeEnum(outcome, LANE_LEDGER_OUTCOMES),
       ...absentOr(outcome, outcome === 'still-degraded' ? 'degraded' : 'informational'),
-      note: 'The whole ledger in one word, read from the last transition recorded. "never-degraded" means nothing moved the lane off the socket while this page has been open — which is only as strong as the recording time at the top of this block. "recovered" means it fell back and came back. "still-degraded" means it fell back and has not. "standing-by" means this tab is on HTTP because another tab of the account holds the socket, which is by design and not a fault — the tabs block below says whether that tab answered. "reconnecting" means a dial is in progress and the answer is not settled yet. With no transitions at all, or with a transition this build cannot name, no answer is given rather than a guess.',
     }),
   )
 
@@ -2831,10 +2814,9 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
 
   rows.push(
     diagnosticRow({
-      label: safeConstant('Distinct degradation causes recorded'),
+      ...socketRowCopy('adminDiagLedgerCauses', 'adminDiagLedgerCausesNote'),
       value: safeCount(folded.size),
       ...absentOr(folded.size, 'informational'),
-      note: 'How many different causes sent this lane to HTTP. One cause recurring is a condition; several is usually a lane that cannot hold a connection at all. These counters are keyed by a closed set of reasons and so are bounded without eliding anything — unlike the transition ring, a cause that happened is still counted here after its transition has been dropped.',
     }),
   )
 
@@ -3148,7 +3130,7 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
     )
   }
 
-  return { heading, description, rows, findings }
+  return { heading, description, ui, rows, findings }
 }
 
 /* -------------------------------------------------------------------------- */
