@@ -3999,6 +3999,8 @@
     "clearWorkspace": "Wyczyść obszar roboczy",
     "clearWorkspaceQuestion": "Wyczyścić ten obszar roboczy?",
     "signOutWorkspaceQuestion": "Wylogować się z tego obszaru roboczego?",
+    "workspaceRemovalUnsynced": "Liczba niezsynchronizowanych elementów: {{count, number}}. Jeśli się wylogujesz, te zmiany zostaną bezpowrotnie utracone. Czy chcesz się wylogować?",
+    "sessionRevokedNotice": "Twoja sesja została unieważniona, a wszystkie dane lokalne zostały usunięte z tego urządzenia.",
     "workspaceRemovalConfirmation": "Obszar roboczy i jego dane zostaną usunięte z tego urządzenia. Dane już zsynchronizowane pozostaną na koncie.",
     "workspaceRemovalOtherSessions": "Sesje w innych obszarach roboczych są aktywne, dlatego na urządzeniu mogą pozostać dzienniki i inne metadane sesji. Aby wyczyścić dane aplikacji dla wszystkich obszarów roboczych, wybierz „{{signOutAll}}” w menu „{{switchWorkspace}}”.",
     "workspaceRemovalBackups": "Lokalne kopie zapasowe są włączone dla tego obszaru roboczego. Przejrzyj pliki kopii i zdecyduj, które chcesz zachować.",

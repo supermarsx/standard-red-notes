@@ -3921,6 +3921,8 @@
     "clearWorkspace": "Çalışma alanını temizle",
     "clearWorkspaceQuestion": "Bu çalışma alanı temizlensin mi?",
     "signOutWorkspaceQuestion": "Bu çalışma alanındaki oturum kapatılsın mı?",
+    "workspaceRemovalUnsynced": "Eşitlenmemiş öge sayısı: {{count, number}}. Oturumu kapatırsanız bu değişiklikler kalıcı olarak kaybolacak. Oturumu kapatmak istiyor musunuz?",
+    "sessionRevokedNotice": "Oturumunuz iptal edildi ve bu cihazdaki tüm yerel veriler kaldırıldı.",
     "workspaceRemovalConfirmation": "Çalışma alanı ve verileri bu cihazdan kaldırılır. Daha önce eşitlenen veriler hesabınızda kalır.",
     "workspaceRemovalOtherSessions": "Başka çalışma alanlarında oturum açık olduğu için günlükler ve diğer oturum meta verileri bu cihazda kalabilir. Tüm çalışma alanlarının uygulama verilerini temizlemek için “{{switchWorkspace}}” altında “{{signOutAll}}” seçeneğini kullanın.",
     "workspaceRemovalBackups": "Bu çalışma alanı için yerel yedeklemeler etkin. Hangilerini saklamak istediğinize karar vermek için yedek dosyalarını inceleyin.",

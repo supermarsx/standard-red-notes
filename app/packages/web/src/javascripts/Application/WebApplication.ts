@@ -46,7 +46,6 @@ import {
   RouteServiceInterface,
   ThemeManager,
   VaultDisplayServiceInterface,
-  WebAlertService,
   WebApplicationInterface,
 } from '@standardnotes/ui-services'
 import {
@@ -64,6 +63,7 @@ import { setCustomViewportHeight } from '@/setViewportHeightWithFallback'
 import { FeatureName } from '@/Controllers/FeatureName'
 import { getManualSyncModeEnabled, subscribeManualSyncMode } from '@/Utils/ManualSyncSetting'
 import { VisibilityObserver } from './VisibilityObserver'
+import { LocalizedWebAlertService } from './LocalizedWebAlertService'
 import { DevMode } from './DevMode'
 import { ToastType, addToast, dismissToast } from '@standardnotes/toast'
 import { WebDependencies } from './Dependencies/WebDependencies'
@@ -210,7 +210,7 @@ export class WebApplication extends SNApplication implements WebApplicationInter
       platform: resolvedPlatform,
       deviceInterface: deviceInterface,
       crypto: WebCrypto,
-      alertService: new WebAlertService(),
+      alertService: new LocalizedWebAlertService(),
       identifier,
       defaultHost: isStaticDemo ? staticDemoHost : defaultSyncServerHost,
       appVersion: deviceInterface.appVersion,

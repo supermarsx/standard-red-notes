@@ -3960,6 +3960,8 @@
     "clearWorkspace": "Effacer l’espace de travail",
     "clearWorkspaceQuestion": "Effacer cet espace de travail ?",
     "signOutWorkspaceQuestion": "Se déconnecter de cet espace de travail ?",
+    "workspaceRemovalUnsynced": "Éléments non synchronisés : {{count, number}}. Si vous vous déconnectez, ces modifications seront définitivement perdues. Voulez-vous vous déconnecter ?",
+    "sessionRevokedNotice": "Votre session a été révoquée et toutes les données locales ont été supprimées de cet appareil.",
     "workspaceRemovalConfirmation": "L’espace de travail et ses données seront retirés de cet appareil. Les données déjà synchronisées restent dans votre compte.",
     "workspaceRemovalOtherSessions": "D’autres espaces de travail sont connectés. Des journaux et d’autres métadonnées de session peuvent donc rester sur cet appareil. Pour effacer les données de l’application de tous les espaces, choisissez « {{signOutAll}} » dans « {{switchWorkspace}} ».",
     "workspaceRemovalBackups": "Les sauvegardes locales sont activées pour cet espace. Consultez vos fichiers de sauvegarde pour décider lesquels conserver.",

@@ -4456,6 +4456,8 @@
     "clearWorkspace": "작업 공간 지우기",
     "clearWorkspaceQuestion": "이 작업 공간을 지울까요?",
     "signOutWorkspaceQuestion": "이 작업 공간에서 로그아웃할까요?",
+    "workspaceRemovalUnsynced": "동기화되지 않은 항목: {{count, number}}개. 로그아웃하면 이 변경 사항이 영구적으로 사라집니다. 로그아웃하시겠습니까?",
+    "sessionRevokedNotice": "세션이 취소되었으며 이 기기에서 모든 로컬 데이터가 삭제되었습니다.",
     "workspaceRemovalConfirmation": "이 기기에서 작업 공간과 관련 데이터가 제거됩니다. 이미 동기화된 데이터는 계정에 남습니다.",
     "workspaceRemovalOtherSessions": "다른 작업 공간에 로그인되어 있어 이 기기에 로그와 기타 세션 메타데이터가 남을 수 있습니다. 모든 작업 공간의 앱 데이터를 지우려면 ‘{{switchWorkspace}}’에서 ‘{{signOutAll}}’을 선택하세요.",
     "workspaceRemovalBackups": "이 작업 공간의 로컬 백업이 켜져 있습니다. 백업 파일을 확인하고 보관할 파일을 결정하세요.",

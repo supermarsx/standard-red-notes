@@ -3921,6 +3921,8 @@
     "clearWorkspace": "Arbeitsbereich löschen",
     "clearWorkspaceQuestion": "Diesen Arbeitsbereich löschen?",
     "signOutWorkspaceQuestion": "Von diesem Arbeitsbereich abmelden?",
+    "workspaceRemovalUnsynced": "Nicht synchronisierte Elemente: {{count, number}}. Wenn du dich abmeldest, gehen diese Änderungen endgültig verloren. Möchtest du dich abmelden?",
+    "sessionRevokedNotice": "Deine Sitzung wurde widerrufen und alle lokalen Daten wurden von diesem Gerät entfernt.",
     "workspaceRemovalConfirmation": "Der Arbeitsbereich und seine Daten werden von diesem Gerät entfernt. Bereits synchronisierte Daten bleiben in deinem Konto.",
     "workspaceRemovalOtherSessions": "Andere Arbeitsbereiche sind angemeldet. Daher können Protokolle und weitere Sitzungsmetadaten auf diesem Gerät verbleiben. Um App-Daten für alle Arbeitsbereiche zu löschen, wähle „{{signOutAll}}“ unter „{{switchWorkspace}}“.",
     "workspaceRemovalBackups": "Lokale Sicherungen sind für diesen Arbeitsbereich aktiv. Prüfe die Sicherungsdateien und entscheide, welche du behalten möchtest.",

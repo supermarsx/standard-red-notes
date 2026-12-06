@@ -519,12 +519,7 @@ export class UserService
 
     const dirtyItems = this.items.getDirtyItems()
     if (dirtyItems.length > 0) {
-      const singular = dirtyItems.length === 1
-      const didConfirm = await this.alerts.confirm(
-        `There ${singular ? 'is' : 'are'} ${dirtyItems.length} ${
-          singular ? 'item' : 'items'
-        } with unsynced changes. If you sign out, these changes will be lost forever. Are you sure you want to sign out?`,
-      )
+      const didConfirm = await this.alerts.confirmUnsyncedSignOut(dirtyItems.length)
       if (didConfirm) {
         await performSignOut()
       } else {

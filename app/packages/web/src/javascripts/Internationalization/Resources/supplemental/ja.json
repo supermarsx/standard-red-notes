@@ -3924,6 +3924,8 @@
     "clearWorkspace": "ワークスペースのデータを消去",
     "clearWorkspaceQuestion": "このワークスペースのデータを消去しますか？",
     "signOutWorkspaceQuestion": "このワークスペースからログアウトしますか？",
+    "workspaceRemovalUnsynced": "未同期の項目：{{count, number}} 件。ログアウトすると、これらの変更は完全に失われます。ログアウトしますか？",
+    "sessionRevokedNotice": "セッションが無効になり、このデバイスからすべてのローカルデータが削除されました。",
     "workspaceRemovalConfirmation": "このワークスペースとそのデータをデバイスから削除します。すでに同期したデータはアカウントに残ります。",
     "workspaceRemovalOtherSessions": "他のワークスペースでログインしているため、セッションのログやメタデータがこのデバイスに残る場合があります。すべてのワークスペースのアプリデータを消去するには、「{{switchWorkspace}}」で「{{signOutAll}}」を選択してください。",
     "workspaceRemovalBackups": "このワークスペースではローカルバックアップが有効です。バックアップファイルを確認し、残すものを選んでください。",

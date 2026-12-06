@@ -3960,6 +3960,8 @@
     "clearWorkspace": "Borrar espacio de trabajo",
     "clearWorkspaceQuestion": "¿Borrar este espacio de trabajo?",
     "signOutWorkspaceQuestion": "¿Cerrar sesión en este espacio de trabajo?",
+    "workspaceRemovalUnsynced": "Elementos sin sincronizar: {{count, number}}. Si cierras sesión, estos cambios se perderán para siempre. ¿Quieres cerrar sesión?",
+    "sessionRevokedNotice": "Se ha revocado tu sesión y se han eliminado todos los datos locales de este dispositivo.",
     "workspaceRemovalConfirmation": "Se eliminarán de este dispositivo el espacio de trabajo y sus datos. Los datos ya sincronizados permanecerán en tu cuenta.",
     "workspaceRemovalOtherSessions": "Hay otros espacios de trabajo con la sesión iniciada, así que los registros y otros metadatos de la sesión pueden permanecer en este dispositivo. Para borrar los datos de la aplicación de todos los espacios de trabajo, elige «{{signOutAll}}» en «{{switchWorkspace}}».",
     "workspaceRemovalBackups": "Las copias de seguridad locales están activadas en este espacio de trabajo. Revisa los archivos para decidir cuáles quieres conservar.",

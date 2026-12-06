@@ -177,6 +177,9 @@ const settings = {
   clearWorkspace: 'Clear workspace',
   clearWorkspaceQuestion: 'Clear this workspace?',
   signOutWorkspaceQuestion: 'Sign out of this workspace?',
+  workspaceRemovalUnsynced:
+    'Unsynced items: {{count, number}}. If you sign out, these changes will be lost forever. Are you sure you want to sign out?',
+  sessionRevokedNotice: 'Your session has been revoked and all local data has been removed from this device.',
   workspaceRemovalConfirmation:
     'This removes the workspace and its data from this device. Data already synced to your account stays there.',
   workspaceRemovalOtherSessions:

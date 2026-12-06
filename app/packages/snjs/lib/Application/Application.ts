@@ -61,7 +61,6 @@ import {
   UserService,
   ProtocolUpgradeStrings,
   CredentialsChangeFunctionResponse,
-  SessionStrings,
   AccountEvent,
   PayloadManagerInterface,
   HistoryServiceInterface,
@@ -870,7 +869,7 @@ export class SNApplication implements ApplicationInterface, AppGroupManagedAppli
     /** Keep a reference to the soon-to-be-cleared alertService */
     const alertService = this.alerts
     await this.user.signOut(true)
-    void alertService.alert(SessionStrings.CurrentSessionRevoked)
+    void alertService.notifySessionRevoked()
   }
 
   public async validateAccountPassword(password: string): Promise<boolean> {

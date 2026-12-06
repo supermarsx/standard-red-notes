@@ -4456,6 +4456,8 @@
     "clearWorkspace": "清除工作区",
     "clearWorkspaceQuestion": "要清除此工作区吗？",
     "signOutWorkspaceQuestion": "要退出此工作区吗？",
+    "workspaceRemovalUnsynced": "未同步的项目数：{{count, number}}。退出登录后，这些更改将永久丢失。确定要退出登录吗？",
+    "sessionRevokedNotice": "您的会话已被撤销，此设备上的所有本地数据均已删除。",
     "workspaceRemovalConfirmation": "此设备上的工作区及其数据将被移除。已同步的数据仍保留在账户中。",
     "workspaceRemovalOtherSessions": "其他工作区仍处于登录状态，因此日志及其他会话元数据可能会留在此设备上。要清除所有工作区的应用数据，请在“{{switchWorkspace}}”中选择“{{signOutAll}}”。",
     "workspaceRemovalBackups": "此工作区已启用本地备份。请检查备份文件，决定保留哪些文件。",

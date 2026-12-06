@@ -380,6 +380,9 @@ const ptPT: LocaleResource = {
     clearWorkspace: 'Limpar espaço de trabalho',
     clearWorkspaceQuestion: 'Limpar este espaço de trabalho?',
     signOutWorkspaceQuestion: 'Terminar sessão neste espaço de trabalho?',
+    workspaceRemovalUnsynced:
+      'Itens por sincronizar: {{count, number}}. Se terminar a sessão, estas alterações serão perdidas para sempre. Quer terminar a sessão?',
+    sessionRevokedNotice: 'A sua sessão foi revogada e todos os dados locais foram removidos deste dispositivo.',
     workspaceRemovalConfirmation:
       'Esta ação remove o espaço de trabalho e os respetivos dados deste dispositivo. Os dados já sincronizados permanecem na sua conta.',
     workspaceRemovalOtherSessions:

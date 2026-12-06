@@ -973,10 +973,11 @@ describe('UserService', () => {
 
     it('reopens appearance writes when the user cancels an unsynced sign-out', async () => {
       itemManager.getDirtyItems = jest.fn().mockReturnValue([{ uuid: 'dirty-item' }])
-      alertService.confirm = jest.fn().mockResolvedValue(false)
+      alertService.confirmUnsyncedSignOut = jest.fn().mockResolvedValue(false)
 
       await createService().signOut(false)
 
+      expect(alertService.confirmUnsyncedSignOut).toHaveBeenCalledWith(1)
       expect(storageService.clearAllData).not.toHaveBeenCalled()
       expect(internalEventBus.publishSync).toHaveBeenLastCalledWith(
         { type: ApplicationEvent.PreparingForSignOut, payload: { phase: 'cancel' } },

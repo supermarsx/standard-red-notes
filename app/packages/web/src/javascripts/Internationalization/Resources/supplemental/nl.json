@@ -3921,6 +3921,8 @@
     "clearWorkspace": "Werkruimte wissen",
     "clearWorkspaceQuestion": "Deze werkruimte wissen?",
     "signOutWorkspaceQuestion": "Afmelden bij deze werkruimte?",
+    "workspaceRemovalUnsynced": "Niet-gesynchroniseerde items: {{count, number}}. Als je uitlogt, gaan deze wijzigingen definitief verloren. Wil je uitloggen?",
+    "sessionRevokedNotice": "Je sessie is ingetrokken en alle lokale gegevens zijn van dit apparaat verwijderd.",
     "workspaceRemovalConfirmation": "De werkruimte en de bijbehorende gegevens worden van dit apparaat verwijderd. Gegevens die al zijn gesynchroniseerd, blijven in je account staan.",
     "workspaceRemovalOtherSessions": "Er zijn andere werkruimten aangemeld. Logboeken en andere sessiemetadata kunnen daarom op dit apparaat blijven staan. Kies ‘{{signOutAll}}’ onder ‘{{switchWorkspace}}’ om appgegevens voor alle werkruimten te wissen.",
     "workspaceRemovalBackups": "Lokale back-ups zijn ingeschakeld voor deze werkruimte. Bekijk de back-upbestanden en bepaal welke je wilt behouden.",

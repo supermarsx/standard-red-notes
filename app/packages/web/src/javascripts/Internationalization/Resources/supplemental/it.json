@@ -3960,6 +3960,8 @@
     "clearWorkspace": "Cancella spazio di lavoro",
     "clearWorkspaceQuestion": "Cancellare questo spazio di lavoro?",
     "signOutWorkspaceQuestion": "Disconnettersi da questo spazio di lavoro?",
+    "workspaceRemovalUnsynced": "Elementi non sincronizzati: {{count, number}}. Se esci, queste modifiche andranno perse definitivamente. Vuoi uscire?",
+    "sessionRevokedNotice": "La tua sessione è stata revocata e tutti i dati locali sono stati rimossi da questo dispositivo.",
     "workspaceRemovalConfirmation": "Lo spazio di lavoro e i suoi dati verranno rimossi da questo dispositivo. I dati già sincronizzati restano nel tuo account.",
     "workspaceRemovalOtherSessions": "Altri spazi di lavoro sono connessi, quindi su questo dispositivo potrebbero rimanere registri e altri metadati della sessione. Per cancellare i dati dell’app per tutti gli spazi, scegli «{{signOutAll}}» in «{{switchWorkspace}}».",
     "workspaceRemovalBackups": "I backup locali sono attivi per questo spazio di lavoro. Controlla i file di backup per decidere quali conservare.",
