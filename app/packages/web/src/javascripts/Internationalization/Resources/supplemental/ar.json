@@ -3603,6 +3603,14 @@
     "linkExpired": "منتهي الصلاحية"
   },
   "settings": {
+    "panelSettingsTags": "لوحة الوسوم",
+    "panelSettingsMiniTags": "لوحة وسوم مصغّرة",
+    "panelSettingsMiniWidth": "صغّر لوحة الوسوم إلى شريط أيقونات بعرض {{width, number}} بكسل. يبقى اسم كل أيقونة متاحًا في التلميح ولقارئات الشاشة.",
+    "panelSettingsMiniScope": "ينطبق هذا الخيار عندما تكون لوحة الوسوم ظاهرة في نافذة عريضة. يمكنك أيضًا استخدام «{{label}}» في قائمة الإعدادات السريعة. يُحفظ الإعداد على هذا الجهاز.",
+    "panelSettingsShowTags": "إظهار لوحة الوسوم",
+    "panelSettingsShowNotes": "إظهار لوحة الملاحظات",
+    "panelSettingsMiniHint": "صغّر لوحة الوسوم إلى شريط أيقونات تظهر أسماؤها في التلميحات.",
+    "panelSettingsMiniHidden": "أظهر لوحة الوسوم أولًا لاستخدام هذا الخيار.",
     "importUiDrag": "أفلِت الملفات للتعرّف على تنسيقها واستيرادها",
     "importUiPick": "أو انقر لاختيار الملفات",
     "importUiSources": "أو استورد من أحد هذه المصادر",

@@ -15,6 +15,7 @@ import documentationChrome from './documentationChrome'
 import caldavDueDates from './caldavDueDates'
 import syncExtras from './syncExtras'
 import generalExtras from './generalExtras'
+import panelSettings from './panelSettings'
 import storageUsage from './storageUsage'
 import undecryptedItems from './undecryptedItems'
 import mermaidHighlightSettings from './mermaidHighlightSettings'
@@ -125,6 +126,7 @@ const settings = {
   ...syncExtras,
   ...caldavDueDates,
   ...generalExtras,
+  ...panelSettings,
   ...storageUsage,
   ...undecryptedItems,
   ...mermaidHighlightSettings,

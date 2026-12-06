@@ -1,4 +1,5 @@
 import { FunctionComponent, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import Switch from '@/Components/Switch/Switch'
 import { useLocalPreference } from '@/Hooks/usePreference'
@@ -27,7 +28,9 @@ import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
  * (which it is — the shipped default), not "missing".
  */
 const SidebarMini: FunctionComponent = () => {
+  const { t } = useTranslation('settings')
   const [isNavigationPaneMini, setNavigationPaneMini] = useLocalPreference(NAVIGATION_PANE_MINI_PREF_KEY)
+  const miniPanelLabel = t('panelSettingsMiniTags')
 
   const toggleMini = useCallback(
     (checked: boolean) => {
@@ -39,23 +42,16 @@ const SidebarMini: FunctionComponent = () => {
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Tags panel</Title>
+        <Title>{t('panelSettingsTags')}</Title>
         <div className="mt-2" data-test="sidebar-mini-setting">
           <div className="flex justify-between gap-2 md:items-center">
             <div className="flex flex-col">
-              <Subtitle>Mini tags panel</Subtitle>
-              <Text>
-                Shrink the tags panel to a {NAVIGATION_MINI_RAIL_WIDTH}px rail of icons. Each icon keeps its name as a
-                tooltip and in the accessibility tree, so nothing becomes unreadable — only narrower.
-              </Text>
+              <Subtitle>{miniPanelLabel}</Subtitle>
+              <Text>{t('panelSettingsMiniWidth', { width: NAVIGATION_MINI_RAIL_WIDTH })}</Text>
             </div>
-            <Switch onChange={toggleMini} checked={isNavigationPaneMini === true} />
+            <Switch aria-label={miniPanelLabel} onChange={toggleMini} checked={isNavigationPaneMini === true} />
           </div>
-          <Text className="text-passive-0 mt-2">
-            Applies while the tags panel is showing, on desktop-width windows. It is the same switch as "Mini Tags
-            Panel" in the quick settings menu, and this device remembers it on its own — it is not synced to your other
-            devices.
-          </Text>
+          <Text className="text-passive-0 mt-2">{t('panelSettingsMiniScope', { label: miniPanelLabel })}</Text>
         </div>
       </PreferencesSegment>
     </PreferencesGroup>

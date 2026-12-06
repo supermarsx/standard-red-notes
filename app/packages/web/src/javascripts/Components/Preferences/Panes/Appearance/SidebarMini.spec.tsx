@@ -14,6 +14,8 @@ import { ApplicationEvent } from '@standardnotes/snjs'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { NAVIGATION_PANE_MINI_PREF_KEY } from '@/Components/Tags/navigationMini'
+import PanelSettingsSection from '@/Components/QuickSettingsMenu/PanelSettingsSection'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 type Harness = {
   application: import('@/Application/WebApplication').WebApplication
@@ -56,12 +58,23 @@ const buildHarness = (initial: [string, unknown][] = []) => {
 jest.mock('@/Components/ApplicationProvider', () => ({
   useApplication: () => harness.application,
 }))
+jest.mock('@/Components/Panes/ResponsivePaneProvider', () => ({
+  useResponsiveAppPane: () => ({ isListPaneCollapsed: false, isNavigationPaneCollapsed: false }),
+}))
+jest.mock('@/Components/KeyboardServiceProvider', () => ({
+  useKeyboardService: () => ({ keyboardShortcutForCommand: () => undefined }),
+}))
 
 import SidebarMini from './SidebarMini'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 let container: HTMLElement
 let root: Root
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 beforeEach(() => {
   container = document.createElement('div')
@@ -126,9 +139,39 @@ describe('the mini tags panel switch', () => {
     await render()
 
     const text = container.textContent ?? ''
-    expect(text).toContain('not synced to your other')
+    expect(text).toContain('This setting stays on this device')
     expect(text).toContain('quick settings menu')
     // The rail width comes from the shared constant, not a second literal.
-    expect(text).toContain('48px rail of icons')
+    expect(text).toContain('48 px rail of icons')
+  })
+
+  it('uses the same translated name in quick settings and preferences without changing the saved value', async () => {
+    buildHarness([['navigationPaneMini', true]])
+    await act(async () => {
+      root.render(createElement('div', undefined, createElement(SidebarMini), createElement(PanelSettingsSection)))
+    })
+    const preference = switchInput()
+    const quickSetting = Array.from(container.querySelectorAll<HTMLButtonElement>('[role="menuitemcheckbox"]')).find(
+      (item) => item.textContent?.includes('Mini tags panel'),
+    )
+    expect(quickSetting?.getAttribute('aria-checked')).toBe('true')
+
+    try {
+      await act(async () => {
+        quickSetting?.focus()
+        await changeLanguage('pt-PT')
+      })
+      expect(document.activeElement).toBe(quickSetting)
+      expect(preference?.getAttribute('aria-label')).toBe('Painel de etiquetas compacto')
+      expect(quickSetting?.textContent).toBe('Painel de etiquetas compacto')
+      expect(quickSetting?.title).toContain('barra de ícones')
+      expect(harness.setLocalValue).not.toHaveBeenCalled()
+
+      await act(async () => quickSetting?.click())
+      expect(harness.setLocalValue).toHaveBeenCalledWith(NAVIGATION_PANE_MINI_PREF_KEY, false)
+      expect(preference?.checked).toBe(false)
+    } finally {
+      await act(async () => changeLanguage('en-US'))
+    }
   })
 })

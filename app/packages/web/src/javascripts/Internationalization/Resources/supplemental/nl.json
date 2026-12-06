@@ -3472,6 +3472,14 @@
     "linkExpired": "Verlopen"
   },
   "settings": {
+    "panelSettingsTags": "Tagpaneel",
+    "panelSettingsMiniTags": "Compact tagpaneel",
+    "panelSettingsMiniWidth": "Verklein het tagpaneel tot een pictogrammenbalk van {{width, number}} px. De naam blijft voor elk pictogram beschikbaar in de knopinfo en voor schermlezers.",
+    "panelSettingsMiniScope": "Geldt als het tagpaneel zichtbaar is in een breed venster. Je kunt ‘{{label}}’ ook in het menu Snelle instellingen gebruiken. Deze instelling blijft op dit apparaat.",
+    "panelSettingsShowTags": "Tagpaneel tonen",
+    "panelSettingsShowNotes": "Notitiepaneel tonen",
+    "panelSettingsMiniHint": "Verklein het tagpaneel tot een pictogrammenbalk met namen in de knopinfo.",
+    "panelSettingsMiniHidden": "Toon eerst het tagpaneel om deze optie te gebruiken.",
     "importUiDrag": "Sleep bestanden hierheen om hun formaat te herkennen en ze te importeren",
     "importUiPick": "Of klik om bestanden te kiezen",
     "importUiSources": "Of importeer vanuit een van deze bronnen",

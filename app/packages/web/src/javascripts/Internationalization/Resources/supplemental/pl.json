@@ -3540,6 +3540,14 @@
     "linkExpired": "Wygasły"
   },
   "settings": {
+    "panelSettingsTags": "Panel etykiet",
+    "panelSettingsMiniTags": "Kompaktowy panel etykiet",
+    "panelSettingsMiniWidth": "Zwiń panel etykiet do paska ikon o szerokości {{width, number}} px. Nazwy ikon pozostają dostępne w podpowiedziach i dla czytników ekranu.",
+    "panelSettingsMiniScope": "Działa, gdy panel etykiet jest widoczny w szerokim oknie. Opcja „{{label}}” jest też dostępna w menu szybkich ustawień. Ustawienie pozostaje na tym urządzeniu.",
+    "panelSettingsShowTags": "Pokaż panel etykiet",
+    "panelSettingsShowNotes": "Pokaż panel notatek",
+    "panelSettingsMiniHint": "Zwiń panel etykiet do paska ikon z nazwami w podpowiedziach.",
+    "panelSettingsMiniHidden": "Aby użyć tej opcji, najpierw pokaż panel etykiet.",
     "importUiDrag": "Upuść pliki, aby wykryć ich format i je zaimportować",
     "importUiPick": "Lub kliknij, aby wybrać pliki",
     "importUiSources": "Lub zaimportuj z jednego z tych źródeł",

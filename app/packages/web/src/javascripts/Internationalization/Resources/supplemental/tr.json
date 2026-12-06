@@ -3472,6 +3472,14 @@
     "linkExpired": "Süresi doldu"
   },
   "settings": {
+    "panelSettingsTags": "Etiket paneli",
+    "panelSettingsMiniTags": "Küçük etiket paneli",
+    "panelSettingsMiniWidth": "Etiket panelini {{width, number}} piksel genişliğinde bir simge çubuğuna küçültün. Simgelerin adları araç ipuçlarında ve ekran okuyucularda kullanılabilir.",
+    "panelSettingsMiniScope": "Masaüstü genişliğindeki pencerelerde etiket paneli görünürken geçerlidir. Hızlı ayarlar menüsündeki “{{label}}” seçeneğini de kullanabilirsiniz. Bu ayar bu cihazda saklanır.",
+    "panelSettingsShowTags": "Etiket panelini göster",
+    "panelSettingsShowNotes": "Not panelini göster",
+    "panelSettingsMiniHint": "Etiket panelini araç ipuçlarında adları gösterilen simgelere küçültün.",
+    "panelSettingsMiniHidden": "Bu seçeneği kullanmak için önce etiket panelini gösterin.",
     "importUiDrag": "Biçimlerini algılayıp içe aktarmak için dosyaları bırakın",
     "importUiPick": "Ya da dosya seçmek için tıklayın",
     "importUiSources": "Ya da şu kaynaklardan birinden içe aktarın",

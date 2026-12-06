@@ -3372,6 +3372,14 @@
     "linkExpired": "Expirado"
   },
   "settings": {
+    "panelSettingsTags": "Painel de etiquetas",
+    "panelSettingsMiniTags": "Painel de etiquetas compacto",
+    "panelSettingsMiniWidth": "Reduza o painel de etiquetas a uma barra de ícones de {{width, number}} px. O nome de cada ícone aparece na dica e é anunciado pelos leitores de tela.",
+    "panelSettingsMiniScope": "Aplica-se quando o painel está visível em janelas de largura de desktop. Você também pode usar “{{label}}” no menu de configurações rápidas. Essa configuração fica neste dispositivo.",
+    "panelSettingsShowTags": "Mostrar painel de etiquetas",
+    "panelSettingsShowNotes": "Mostrar painel de notas",
+    "panelSettingsMiniHint": "Reduza o painel a uma barra de ícones com nomes nas dicas.",
+    "panelSettingsMiniHidden": "Mostre o painel de etiquetas antes de usar esta opção.",
     "importUiDrag": "Solte os arquivos para detectar o formato e importá-los",
     "importUiPick": "Ou clique para escolher os arquivos",
     "importUiSources": "Ou importe de uma destas fontes",

@@ -3506,6 +3506,14 @@
     "linkExpired": "Caducado"
   },
   "settings": {
+    "panelSettingsTags": "Panel de etiquetas",
+    "panelSettingsMiniTags": "Panel de etiquetas compacto",
+    "panelSettingsMiniWidth": "Reduce el panel de etiquetas a una barra de iconos de {{width, number}} px. Cada icono conserva su nombre en la ayuda emergente y para los lectores de pantalla.",
+    "panelSettingsMiniScope": "Se aplica cuando el panel de etiquetas está visible en una ventana ancha de escritorio. También puedes usar «{{label}}» en el menú de ajustes rápidos. Este ajuste se guarda en el dispositivo.",
+    "panelSettingsShowTags": "Mostrar el panel de etiquetas",
+    "panelSettingsShowNotes": "Mostrar el panel de notas",
+    "panelSettingsMiniHint": "Reduce el panel de etiquetas a una barra de iconos con nombres en la ayuda emergente.",
+    "panelSettingsMiniHidden": "Muestra primero el panel de etiquetas para usar esta opción.",
     "importUiDrag": "Suelta los archivos para detectar su formato e importarlos",
     "importUiPick": "O haz clic para elegir archivos",
     "importUiSources": "O importa desde uno de estos orígenes",

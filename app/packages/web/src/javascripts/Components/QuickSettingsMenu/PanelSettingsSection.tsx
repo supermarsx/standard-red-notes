@@ -1,5 +1,6 @@
 import { TOGGLE_LIST_PANE_KEYBOARD_COMMAND, TOGGLE_NAVIGATION_PANE_KEYBOARD_COMMAND } from '@standardnotes/ui-services'
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { useResponsiveAppPane } from '../Panes/ResponsivePaneProvider'
 import { useKeyboardService } from '../KeyboardServiceProvider'
@@ -8,6 +9,7 @@ import { useLocalPreference } from '@/Hooks/usePreference'
 import { NAVIGATION_PANE_MINI_PREF_KEY } from '../Tags/navigationMini'
 
 const PanelSettingsSection = () => {
+  const { t } = useTranslation('settings')
   const { isListPaneCollapsed, isNavigationPaneCollapsed, toggleListPane, toggleNavigationPane } =
     useResponsiveAppPane()
 
@@ -41,20 +43,16 @@ const PanelSettingsSection = () => {
         onChange={toggleNavigationPane}
         shortcut={navigationShortcut}
       >
-        Show Tags Panel
+        {t('panelSettingsShowTags')}
       </MenuSwitchButtonItem>
       <MenuSwitchButtonItem
         className="items-center"
         checked={isNavigationPaneMini === true}
         disabled={isNavigationPaneCollapsed}
-        title={
-          isNavigationPaneCollapsed
-            ? 'Show the tags panel first — there is nothing to shrink while it is hidden.'
-            : 'Shrink the tags panel to a rail of icons. Each icon keeps its name as a tooltip.'
-        }
+        title={t(isNavigationPaneCollapsed ? 'panelSettingsMiniHidden' : 'panelSettingsMiniHint')}
         onChange={(checked) => setNavigationPaneMini(checked)}
       >
-        Mini Tags Panel
+        {t('panelSettingsMiniTags')}
       </MenuSwitchButtonItem>
       <MenuSwitchButtonItem
         className="items-center"
@@ -62,7 +60,7 @@ const PanelSettingsSection = () => {
         onChange={toggleListPane}
         shortcut={listShortcut}
       >
-        Show Notes Panel
+        {t('panelSettingsShowNotes')}
       </MenuSwitchButtonItem>
     </div>
   )

@@ -4007,6 +4007,14 @@
     "linkExpired": "已过期"
   },
   "settings": {
+    "panelSettingsTags": "标签面板",
+    "panelSettingsMiniTags": "紧凑标签面板",
+    "panelSettingsMiniWidth": "将标签面板缩为 {{width, number}} 像素宽的图标栏。图标名称仍会出现在提示中，也可由屏幕阅读器读取。",
+    "panelSettingsMiniScope": "标签面板在桌面宽度的窗口中可见时生效。也可在快捷设置菜单中使用“{{label}}”。此设置仅保存在本设备上。",
+    "panelSettingsShowTags": "显示标签面板",
+    "panelSettingsShowNotes": "显示笔记面板",
+    "panelSettingsMiniHint": "将标签面板缩为图标栏，图标名称可在提示中查看。",
+    "panelSettingsMiniHidden": "请先显示标签面板，再使用此选项。",
     "importUiDrag": "拖放文件以自动识别格式并导入",
     "importUiPick": "也可点击选择文件",
     "importUiSources": "或从以下来源导入",

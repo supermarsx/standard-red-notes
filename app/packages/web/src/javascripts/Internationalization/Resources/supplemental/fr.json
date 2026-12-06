@@ -3506,6 +3506,14 @@
     "linkExpired": "Expiré"
   },
   "settings": {
+    "panelSettingsTags": "Panneau des étiquettes",
+    "panelSettingsMiniTags": "Panneau des étiquettes compact",
+    "panelSettingsMiniWidth": "Réduisez le panneau des étiquettes à une barre d’icônes de {{width, number}} px. Le nom de chaque icône reste disponible dans son infobulle et pour les lecteurs d’écran.",
+    "panelSettingsMiniScope": "S’applique lorsque le panneau des étiquettes est visible dans une fenêtre large. L’option « {{label}} » est aussi disponible dans le menu des réglages rapides. Ce réglage reste sur cet appareil.",
+    "panelSettingsShowTags": "Afficher le panneau des étiquettes",
+    "panelSettingsShowNotes": "Afficher le panneau des notes",
+    "panelSettingsMiniHint": "Réduire le panneau des étiquettes à une barre d’icônes avec infobulles.",
+    "panelSettingsMiniHidden": "Affichez d’abord le panneau des étiquettes pour utiliser cette option.",
     "importUiDrag": "Déposez des fichiers pour détecter leur format et les importer",
     "importUiPick": "Ou cliquez pour choisir des fichiers",
     "importUiSources": "Ou importez depuis l’une de ces sources",

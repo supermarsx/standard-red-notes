@@ -3472,6 +3472,14 @@
     "linkExpired": "Abgelaufen"
   },
   "settings": {
+    "panelSettingsTags": "Tag-Leiste",
+    "panelSettingsMiniTags": "Kompakte Tag-Leiste",
+    "panelSettingsMiniWidth": "Verkleinern Sie die Tag-Leiste auf eine {{width, number}} px breite Symbolleiste. Die Symbolnamen bleiben in den Tooltips und für Screenreader verfügbar.",
+    "panelSettingsMiniScope": "Gilt bei sichtbarer Tag-Leiste in breiten Fenstern. „{{label}}“ steht auch im Menü für Schnelleinstellungen zur Verfügung. Die Einstellung bleibt auf diesem Gerät.",
+    "panelSettingsShowTags": "Tag-Leiste anzeigen",
+    "panelSettingsShowNotes": "Notizenliste anzeigen",
+    "panelSettingsMiniHint": "Die Tag-Leiste auf Symbole mit beschrifteten Tooltips verkleinern.",
+    "panelSettingsMiniHidden": "Blenden Sie zuerst die Tag-Leiste ein, um diese Option zu verwenden.",
     "importUiDrag": "Dateien hier ablegen, um ihr Format zu erkennen und sie zu importieren",
     "importUiPick": "Oder klicke hier, um Dateien auszuwählen",
     "importUiSources": "Oder importiere aus einer dieser Quellen",

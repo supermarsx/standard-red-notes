@@ -3475,6 +3475,14 @@
     "linkExpired": "期限切れ"
   },
   "settings": {
+    "panelSettingsTags": "タグパネル",
+    "panelSettingsMiniTags": "コンパクトなタグパネル",
+    "panelSettingsMiniWidth": "タグパネルを幅 {{width, number}} px のアイコンバーに縮めます。アイコン名はツールチップとスクリーンリーダーで確認できます。",
+    "panelSettingsMiniScope": "広いウィンドウでタグパネルが表示されているときに適用されます。クイック設定メニューの「{{label}}」でも切り替えられます。設定はこのデバイスに保存されます。",
+    "panelSettingsShowTags": "タグパネルを表示",
+    "panelSettingsShowNotes": "ノートパネルを表示",
+    "panelSettingsMiniHint": "タグパネルをツールチップ付きのアイコンバーに縮めます。",
+    "panelSettingsMiniHidden": "このオプションを使用するには、先にタグパネルを表示してください。",
     "importUiDrag": "ファイルをドロップして形式を検出し、インポート",
     "importUiPick": "またはクリックしてファイルを選択",
     "importUiSources": "または次のソースからインポート",

@@ -4007,6 +4007,14 @@
     "linkExpired": "만료됨"
   },
   "settings": {
+    "panelSettingsTags": "태그 패널",
+    "panelSettingsMiniTags": "작은 태그 패널",
+    "panelSettingsMiniWidth": "태그 패널을 너비 {{width, number}}px의 아이콘 막대로 줄입니다. 각 아이콘의 이름은 도구 설명과 화면 읽기 프로그램에서 확인할 수 있습니다.",
+    "panelSettingsMiniScope": "폭이 넓은 창에서 태그 패널이 보일 때 적용됩니다. 빠른 설정 메뉴의 ‘{{label}}’에서도 같은 설정을 바꿀 수 있습니다. 이 설정은 이 기기에 저장됩니다.",
+    "panelSettingsShowTags": "태그 패널 표시",
+    "panelSettingsShowNotes": "노트 패널 표시",
+    "panelSettingsMiniHint": "태그 패널을 아이콘 막대로 줄이며 이름은 도구 설명에 표시합니다.",
+    "panelSettingsMiniHidden": "이 옵션을 사용하려면 태그 패널을 먼저 표시하세요.",
     "importUiDrag": "파일을 끌어다 놓아 형식을 감지하고 가져오기",
     "importUiPick": "또는 클릭하여 파일 선택",
     "importUiSources": "또는 다음 소스에서 가져오기",

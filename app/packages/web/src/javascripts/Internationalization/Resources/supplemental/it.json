@@ -3506,6 +3506,14 @@
     "linkExpired": "Scaduto"
   },
   "settings": {
+    "panelSettingsTags": "Pannello delle etichette",
+    "panelSettingsMiniTags": "Pannello delle etichette compatto",
+    "panelSettingsMiniWidth": "Riduci il pannello a una barra di icone di {{width, number}} px. Il nome di ogni icona resta disponibile nei suggerimenti e per le tecnologie assistive.",
+    "panelSettingsMiniScope": "Si applica quando il pannello è visibile in una finestra ampia. Puoi usare «{{label}}» anche nel menu delle impostazioni rapide. L’impostazione resta su questo dispositivo.",
+    "panelSettingsShowTags": "Mostra il pannello delle etichette",
+    "panelSettingsShowNotes": "Mostra il pannello delle note",
+    "panelSettingsMiniHint": "Riduci il pannello a una barra di icone con il nome nei suggerimenti.",
+    "panelSettingsMiniHidden": "Mostra prima il pannello delle etichette per usare questa opzione.",
     "importUiDrag": "Trascina i file per rilevarne il formato e importarli",
     "importUiPick": "Oppure fai clic per scegliere i file",
     "importUiSources": "Oppure importa da una di queste fonti",
