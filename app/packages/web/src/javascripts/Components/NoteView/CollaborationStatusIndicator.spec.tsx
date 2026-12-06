@@ -20,6 +20,7 @@
  */
 import { act, createElement, ReactNode, useEffect, useState } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 /**
  * Like the real Popover, this keeps its content mounted for an exit animation
@@ -203,6 +204,11 @@ const shareTheNote = (): void => {
     return member.user_uuid === 'peer-1' ? { name: 'Ada Lovelace' } : undefined
   })
 }
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 beforeEach(() => {
   jest.useFakeTimers()
@@ -802,6 +808,33 @@ describe('the popup', () => {
     CollaborationStatusRegistry.setStatus(ROOM, { kind: 'active' })
   })
 
+  it('updates the same open roster and focused control when the language changes', async () => {
+    await render()
+    await setPeers([{ clientId: 1, userUuid: 'peer-2', name: 'grace@example.com', color: '#16a34a' }])
+    await click(chip())
+    const dialog = popup()
+    const toggle = dialog?.querySelector<HTMLButtonElement>('[data-collaborators-collapse]')
+    act(() => toggle?.focus())
+    const requestCount = mockApplication.vaultUsers.getSharedVaultUsersFromServer.mock.calls.length
+    try {
+      await act(async () => {
+        await changeLanguage('pt-PT')
+      })
+      expect(popup()).toBe(dialog)
+      expect(chip()?.getAttribute('aria-expanded')).toBe('true')
+      expect(dialog?.getAttribute('aria-label')).toBe('Colaboradores')
+      expect(document.activeElement).toBe(toggle)
+      expect(nameOf('peer-2')).toBe('grace@example.com')
+      expect(statusOf('peer-2')).toBe('Nesta nota')
+      expect(roleOf('peer-2')).toBe('Pode editar')
+      expect(mockApplication.vaultUsers.getSharedVaultUsersFromServer).toHaveBeenCalledTimes(requestCount)
+    } finally {
+      await act(async () => {
+        await changeLanguage('en-US')
+      })
+    }
+  })
+
   it('opens from the trigger as a labelled dialog the trigger points at', async () => {
     await render()
 
@@ -1352,12 +1385,21 @@ describe('AI activity separate from human collaboration', () => {
       expect(badge?.getAttribute('aria-label')).toBe('AI Assistant reading · Ada')
       expect(chip()).toBeNull()
       await click(badge)
-      expect(container.querySelector('[aria-label="AI Assistant activity"]')?.textContent).toContain('Ada')
+      const dialog = container.querySelector('[aria-label="AI Assistant activity"]')
+      expect(dialog?.textContent).toContain('Ada')
       expect(container.querySelector('[data-collaborator]')).toBeNull()
+      await act(async () => {
+        await changeLanguage('pt-PT')
+      })
+      expect(badge?.getAttribute('aria-label')).toBe('Assistente de IA a ler · Ada')
+      expect(container.querySelector('[aria-label="Atividade do assistente de IA"]')).toBe(dialog)
       await act(async () => AssistantPresence.clearRemote(ROOM, source))
       expect(container.querySelector('[data-assistant-presence]')).toBeNull()
     } finally {
-      AssistantPresence.clearRemote(ROOM, source)
+      await act(async () => {
+        AssistantPresence.clearRemote(ROOM, source)
+        await changeLanguage('en-US')
+      })
     }
   })
   it('does not leak local activity across notes or signed-in accounts', async () => {
@@ -1401,7 +1443,7 @@ it('deduplicates a co-mounted editor echo by account and run, preferring local s
   try {
     await render()
     const badge = container.querySelector('[data-assistant-presence] button')
-    expect(badge?.getAttribute('aria-label')).toBe('AI Assistant editing · You; AI Assistant reading · Ada')
+    expect(badge?.getAttribute('aria-label')).toBe('AI Assistant editing · You and AI Assistant reading · Ada')
     await click(badge)
     expect(container.querySelectorAll('[data-assistant-presence] li')).toHaveLength(2)
   } finally {

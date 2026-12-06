@@ -18,6 +18,7 @@
  * it is the same answer for a read-only member, who never joins the room at all.
  */
 import type { LocalPrefKey } from '@standardnotes/snjs'
+import type { TFunction } from 'i18next'
 import { CollaborationRoomState } from '../SuperEditor/Collaboration/CollaborationStatusRegistry'
 import { PresentPeer } from '../SuperEditor/Collaboration/PresenceRegistry'
 import { collaboratorColor, collaboratorInitials } from '../SuperEditor/Collaboration/collaboratorColor'
@@ -131,29 +132,12 @@ const PRESENCE_ORDER: CollaboratorPresence[] = [
   'unknown',
 ]
 
-const PRESENCE_LABEL: Record<CollaboratorPresence, string> = {
-  typing: 'Typing',
-  editing: 'Editing',
-  viewing: 'Viewing',
-  idle: 'Idle',
-  here: 'In this note',
-  reconnecting: 'Reconnecting',
-  away: 'Not in this note',
-  unknown: 'Unknown',
+export function presenceLabel(presence: CollaboratorPresence, t: TFunction<'sharing'>): string {
+  return t(`collabRosterPresence_${presence}`)
 }
 
-export function presenceLabel(presence: CollaboratorPresence): string {
-  return PRESENCE_LABEL[presence]
-}
-
-const ROLE_LABEL: Record<CollaboratorRole, string> = {
-  admin: 'Admin',
-  write: 'Can edit',
-  read: 'Read-only',
-}
-
-export function roleLabel(role: CollaboratorRole): string {
-  return ROLE_LABEL[role]
+export function roleLabel(role: CollaboratorRole, t: TFunction<'sharing'>): string {
+  return role === 'write' ? t('collabRosterCanEdit') : t(`permission_${role}`)
 }
 
 /** The vault's permission string, or nothing when it is not one this app knows. */
@@ -432,32 +416,30 @@ function countConnections(
   }
 }
 
-export function connectedDeviceLabel(collaborator: Collaborator): string | undefined {
+export function connectedDeviceLabel(collaborator: Collaborator, t: TFunction<'sharing'>): string | undefined {
   const sessions = collaborator.connectedSessions
   if (!sessions) {
     return undefined
   }
   if (collaborator.connectedDevices === undefined) {
-    return `${sessions} connection${sessions === 1 ? '' : 's'}`
+    return t('collabRosterConnections', { count: sessions })
   }
   const devices = collaborator.connectedDevices
-  const label = `${devices} device${devices === 1 ? '' : 's'}`
-  return sessions > devices ? `${label} · ${sessions} tabs` : label
+  const label = t('collabRosterDevices', { count: devices })
+  return sessions > devices ? t('collabRosterDevicesAndTabs', { devices: label, count: sessions }) : label
 }
 
 /**
  * What there is to say about a member this device cannot name, in the words the
  * vault members screen uses for the same person ("Not in your contacts").
  */
-export function unknownMemberExplanation(accountId: string): string {
-  return `Not in your contacts, so this device has no name for them. Account ${accountId}.`
+export function unknownMemberExplanation(accountId: string, t: TFunction<'sharing'>): string {
+  return t('collabRosterUnknownMemberHelp', { accountId })
 }
 
 /** Why a status reads "Unknown", for the one row where that needs saying. */
-export function unknownPresenceReason(collaborator: Collaborator): string {
-  return collaborator.role === 'read'
-    ? 'Read-only members do not join live editing, so it cannot be told whether they have this note open.'
-    : 'Live collaboration is not running, so it cannot be told who has this note open.'
+export function unknownPresenceReason(collaborator: Collaborator, t: TFunction<'sharing'>): string {
+  return t(collaborator.role === 'read' ? 'collabRosterReaderPresenceHelp' : 'collabRosterPresenceUnavailableHelp')
 }
 
 export type SessionTone =

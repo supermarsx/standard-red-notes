@@ -1,5 +1,6 @@
 import Spinner from '@/Components/Spinner/Spinner'
 import { forwardRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { classNames } from '@standardnotes/utils'
 import Button from '../Button/Button'
 import Icon from '../Icon/Icon'
@@ -75,11 +76,12 @@ const FocusGuard = ({ onFocus }: { onFocus: () => void }) => (
  */
 const CollaboratorsPopover = forwardRef<HTMLDivElement, Props>(
   ({ id, session, attendance, collaborators, collapsed, onToggleCollapsed, onLeave }, ref) => {
+    const { t } = useTranslation('sharing')
     return (
       <>
         <FocusGuard onFocus={onLeave} />
         <div
-          aria-label="Collaborators"
+          aria-label={t('collabRosterTitle')}
           className="w-72 max-w-full outline-none"
           id={id}
           ref={ref}
@@ -108,16 +110,22 @@ const CollaboratorsPopover = forwardRef<HTMLDivElement, Props>(
           </div>
           {collaborators.length > 0 && (
             <ul
-              aria-label="People with access to this note"
+              aria-label={t('collabRosterPeople')}
               className="border-border mt-2 max-h-72 space-y-1 overflow-y-auto border-t pt-2"
               data-collaborator-list
             >
               {collaborators.map((collaborator) => {
+                const name = collaborator.isSelf
+                  ? t('account:you')
+                  : collaborator.accountId
+                    ? t('collabRosterUnknownMember')
+                    : collaborator.name
+                const devices = connectedDeviceLabel(collaborator, t)
                 const status = collaborator.isSelf
                   ? collaborator.openElsewhere
-                    ? 'Also open in another tab or device'
+                    ? t('collabRosterOpenElsewhere')
                     : undefined
-                  : presenceLabel(collaborator.presence)
+                  : presenceLabel(collaborator.presence, t)
                 return (
                   <li
                     className="flex items-center gap-2"
@@ -134,31 +142,27 @@ const CollaboratorsPopover = forwardRef<HTMLDivElement, Props>(
                       <div
                         className="text-text truncate text-sm leading-4 font-medium"
                         data-collaborator-name
-                        title={
-                          collaborator.accountId ? unknownMemberExplanation(collaborator.accountId) : collaborator.name
-                        }
+                        title={collaborator.accountId ? unknownMemberExplanation(collaborator.accountId, t) : name}
                       >
-                        {collaborator.name}
+                        {name}
                         {collaborator.accountId && (
                           // Enough of the id to tell two such people apart, and to find them among the
                           // vault's members, where there is no hover to show the whole of it.
-                          <span className="text-passive-1 font-normal" data-collaborator-account>
+                          <bdi dir="ltr" className="text-passive-1 font-normal" data-collaborator-account>
                             {' '}
                             {collaborator.accountId.slice(0, 8)}
-                          </span>
+                          </bdi>
                         )}
                       </div>
                       <div className="text-passive-1 flex flex-wrap gap-x-1 text-xs leading-4">
-                        {connectedDeviceLabel(collaborator) && (
-                          <span data-collaborator-devices>{connectedDeviceLabel(collaborator)}</span>
-                        )}
+                        {devices && <span data-collaborator-devices>{devices}</span>}
                         {status && (
                           <span
                             className={collaborator.isSelf ? undefined : PRESENCE_CLASS[collaborator.presence]}
                             data-collaborator-status
                             title={
                               !collaborator.isSelf && collaborator.presence === 'unknown'
-                                ? unknownPresenceReason(collaborator)
+                                ? unknownPresenceReason(collaborator, t)
                                 : undefined
                             }
                           >
@@ -166,7 +170,7 @@ const CollaboratorsPopover = forwardRef<HTMLDivElement, Props>(
                           </span>
                         )}
                         {status && collaborator.role && <span aria-hidden>·</span>}
-                        {collaborator.role && <span data-collaborator-role>{roleLabel(collaborator.role)}</span>}
+                        {collaborator.role && <span data-collaborator-role>{roleLabel(collaborator.role, t)}</span>}
                       </div>
                     </div>
                   </li>
@@ -176,7 +180,7 @@ const CollaboratorsPopover = forwardRef<HTMLDivElement, Props>(
           )}
           {onToggleCollapsed && (
             <Button className="mt-2" data-collaborators-collapse onClick={onToggleCollapsed} small>
-              {collapsed ? 'Show avatars in the title bar' : 'Collapse to a count'}
+              {t(collapsed ? 'collabRosterShowAvatars' : 'collabRosterCollapse')}
             </Button>
           )}
         </div>

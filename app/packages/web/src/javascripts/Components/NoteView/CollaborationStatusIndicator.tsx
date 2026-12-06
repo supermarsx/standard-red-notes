@@ -1,6 +1,7 @@
 import Spinner from '@/Components/Spinner/Spinner'
 import { AssistantPresence } from '@/Assistant/assistantPresence'
 import { FunctionComponent, KeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { classNames } from '@standardnotes/utils'
 import { SNNote } from '@standardnotes/snjs'
 import { MediaQueryBreakpoints, useMediaQuery } from '@/Hooks/useMediaQuery'
@@ -80,16 +81,18 @@ const AssistantPresenceIndicator: FunctionComponent<{ noteUuid: string; selfUuid
   noteUuid,
   selfUuid,
 }) => {
+  const { t, i18n } = useTranslation('sharing')
   const read = useCallback(() => {
     const local = AssistantPresence.getLocal(noteUuid)
       .filter((activity) => !!selfUuid && activity.userUuid === selfUuid)
-      .map((activity) => ({ ...activity, ownerName: 'You', key: `local:${activity.runId}` }))
+      .map((activity) => ({ ...activity, local: true, ownerName: undefined, key: `local:${activity.runId}` }))
     const localRuns = new Set(local.map((activity) => JSON.stringify([activity.userUuid, activity.runId])))
     const remote = AssistantPresence.getRemote(noteUuid)
       .filter((activity) => !localRuns.has(JSON.stringify([activity.userUuid, activity.runId])))
       .map((activity) => ({
         ...activity,
-        ownerName: activity.ownerName?.trim().slice(0, 120) || 'Collaborator',
+        local: false,
+        ownerName: activity.ownerName?.trim().slice(0, 120),
         key: `remote:${activity.clientId}:${activity.runId}`,
       }))
     return [...local, ...remote]
@@ -116,7 +119,15 @@ const AssistantPresenceIndicator: FunctionComponent<{ noteUuid: string; selfUuid
     : activities.some((activity) => activity.status === 'reading')
       ? 'reading'
       : 'working'
-  const description = activities.map((activity) => `AI Assistant ${activity.status} · ${activity.ownerName}`).join('; ')
+  const title = t('collabRosterAssistantActivity')
+  const activityRows = activities.map((activity) => ({
+    key: activity.key,
+    status: t(`collabRosterAssistantStatus_${activity.status}`),
+    name: activity.local ? t('account:you') : activity.ownerName || t('collabRosterAssistantCollaborator'),
+  }))
+  const description = new Intl.ListFormat(i18n.resolvedLanguage ?? i18n.language).format(
+    activityRows.map(({ name, status }) => t('collabRosterAssistantActivityBy', { name, status })),
+  )
   return (
     <div className="mr-2 flex-shrink-0" data-assistant-presence>
       <button
@@ -127,13 +138,15 @@ const AssistantPresenceIndicator: FunctionComponent<{ noteUuid: string; selfUuid
         title={description}
         aria-expanded={open}
         aria-controls={open ? id : undefined}
-        className="bg-contrast text-default flex h-5 w-24 items-center justify-center gap-1 rounded-full px-1 text-xs"
+        className="bg-contrast text-default flex h-5 max-w-36 min-w-0 items-center justify-center gap-1 rounded-full px-1 text-xs"
       >
         <Icon type="assistant" size="small" />
-        <span>AI {status}</span>
+        <span className="truncate">
+          {t('collabRosterAssistantCompact', { status: t(`collabRosterAssistantStatus_${status}`) })}
+        </span>
       </button>
       <Popover
-        title="AI Assistant activity"
+        title={title}
         open={open}
         togglePopover={() => setOpen((previous) => !previous)}
         anchorElement={anchor}
@@ -145,12 +158,12 @@ const AssistantPresenceIndicator: FunctionComponent<{ noteUuid: string; selfUuid
         disableMobileFullscreenTakeover
         disableApplyingMobileWidth
       >
-        <div id={id} role="dialog" aria-label="AI Assistant activity" className="text-default text-xs">
-          <div className="mb-1 font-semibold">AI Assistant</div>
+        <div id={id} role="dialog" aria-label={title} className="text-default text-xs">
+          <div className="mb-1 font-semibold">{t('collabRosterAssistant')}</div>
           <ul>
-            {activities.map((activity) => (
+            {activityRows.map((activity) => (
               <li key={activity.key} className="flex max-w-64 items-center gap-2 py-0.5">
-                <span className="truncate">{activity.ownerName}</span>
+                <span className="truncate">{activity.name}</span>
                 <span className="text-passive-0">{activity.status}</span>
               </li>
             ))}
@@ -163,7 +176,7 @@ const AssistantPresenceIndicator: FunctionComponent<{ noteUuid: string; selfUuid
               anchor.current?.focus()
             }}
           >
-            Close
+            {t('common:close')}
           </button>
         </div>
       </Popover>
@@ -194,6 +207,7 @@ const AssistantPresenceIndicator: FunctionComponent<{ noteUuid: string; selfUuid
  * vault. A note nobody else can open, with no live room, contributes no markup.
  */
 const CollaborationStatusIndicator: FunctionComponent<Props> = ({ note }) => {
+  const { t, i18n } = useTranslation('sharing')
   const noteUuid = note.uuid
   const state = useCollaborationStatus(noteUuid)
   const { peers } = usePresence(noteUuid)
@@ -491,14 +505,14 @@ const CollaborationStatusIndicator: FunctionComponent<Props> = ({ note }) => {
             {session.animateIcon ? <Spinner className="h-3 w-3" /> : <Icon type={session.icon} size="small" />}
             {showCount && (
               <span className="text-[0.65rem] leading-none font-bold" data-collaborator-count>
-                {present.length}
+                {present.length.toLocaleString(i18n.resolvedLanguage ?? i18n.language)}
               </span>
             )}
           </span>
           {showAvatars && <CollaboratorAvatarStack present={present} />}
         </button>
         <Popover
-          title="Collaborators"
+          title={t('collabRosterTitle')}
           open={isOpen}
           togglePopover={toggle}
           // A solid surface, at every width. From `md` up Popover is translucent and

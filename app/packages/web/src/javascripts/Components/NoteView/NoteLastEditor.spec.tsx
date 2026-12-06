@@ -5,6 +5,7 @@ import { CollectionSort, type SNNote } from '@standardnotes/snjs'
 import NoteLastEditor from './NoteLastEditor'
 import ListItemMetadata from '../ContentListView/ListItemMetadata'
 import { noteChangeAuthorRecord, readNoteChangeAuthor } from './noteChangeAuthor'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 jest.mock('../ApplicationProvider', () => ({
   useApplication: () => ({ sessions: { getUser: () => ({ uuid: 'me' }) }, contacts: { findContact: () => undefined } }),
@@ -12,10 +13,11 @@ jest.mock('../ApplicationProvider', () => ({
 jest.mock('@/Hooks/useItemVaultInfo', () => ({
   useItemVaultInfo: () => ({ lastEditedByContact: { name: 'Sync saver' } }),
 }))
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-it('shows the editor beside the modification time, including self-edits, unknown authors and revision guards', () => {
+it('shows the editor beside the modification time, including self-edits, unknown authors and revision guards', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   const container = document.createElement('div'),
     root = createRoot(container)
   const createNote = (author: { userUuid: string; name?: string } | null): SNNote => {
@@ -43,7 +45,7 @@ it('shows the editor beside the modification time, including self-edits, unknown
     )
   const peer = createNote({ userUuid: 'bob', name: 'Bob' })
   render(peer)
-  expect(container.textContent).toContain('modified a moment ago · by Bob')
+  expect(container.textContent).toContain('Modified a moment ago · by Bob')
   render(createNote({ userUuid: 'me' }))
   expect(container.textContent).toContain('by You')
   render(createNote(null))

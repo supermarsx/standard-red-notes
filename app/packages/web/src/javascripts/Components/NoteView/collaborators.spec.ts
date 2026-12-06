@@ -1,5 +1,6 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
+import i18n, { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 import { IconNameToSvgMapping } from '../Icon/IconNameToSvgMapping'
 import { CollaborationRoomState } from '../SuperEditor/Collaboration/CollaborationStatusRegistry'
@@ -29,6 +30,12 @@ import {
 } from './collaborators'
 
 const NOW = 1_800_000_000_000
+const t = i18n.getFixedT('en-US', 'sharing')
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 const peer = (clientId: number, fields: Record<string, unknown> = {}): PresentPeer =>
   ({ clientId, name: `peer-${clientId}@example.com`, color: '#2563eb', ...fields }) as PresentPeer
@@ -206,7 +213,7 @@ describe('connected device counts', () => {
       peer(3, { userUuid: 'ada', deviceId: 'laptop' }),
     ])
     expect(ada).toMatchObject({ connectedDevices: 2, connectedSessions: 3 })
-    expect(connectedDeviceLabel(ada)).toBe('2 devices · 3 tabs')
+    expect(connectedDeviceLabel(ada, t)).toBe('2 devices · 3 tabs')
   })
 
   it('includes this tab once and deduplicates this account other tabs on the same device', () => {
@@ -221,14 +228,14 @@ describe('connected device counts', () => {
     const first = peer(1, { userUuid: 'ada', deviceId: 'phone' })
     const second = peer(2, { userUuid: 'ada', deviceId: 'laptop' })
     expect(list([first, first, second])[0]).toMatchObject({ connectedDevices: 2, connectedSessions: 2 })
-    expect(connectedDeviceLabel(list([first])[0])).toBe('1 device')
+    expect(connectedDeviceLabel(list([first])[0], t)).toBe('1 device')
   })
 
   it('does not invent devices for older peers or assert stale peers are connected', () => {
     const ada = peer(1, { userUuid: 'ada' })
-    expect(connectedDeviceLabel(list([ada])[0])).toBe('1 connection')
+    expect(connectedDeviceLabel(list([ada])[0], t)).toBe('1 connection')
     const stale = list([ada], { status: { kind: 'unavailable', reason: 'offline' }, hasBeenActive: true })[0]
-    expect(connectedDeviceLabel(stale)).toBeUndefined()
+    expect(connectedDeviceLabel(stale, t)).toBeUndefined()
   })
 })
 
@@ -295,7 +302,7 @@ describe('who is listed', () => {
     expect(rex).toMatchObject({ name: UNKNOWN_MEMBER_NAME, accountId: 'rex', initials: '?' })
     expect(UNKNOWN_MEMBER_NAME).toBe('Unknown member')
     // The id stays within reach, in the words the vault members screen uses for the same person.
-    expect(unknownMemberExplanation('rex')).toBe(
+    expect(unknownMemberExplanation('rex', t)).toBe(
       'Not in your contacts, so this device has no name for them. Account rex.',
     )
   })
@@ -485,6 +492,7 @@ describe('how strong each status is', () => {
         buildCollaborators({ peers: [], members, selfUuid: 'self', state: ACTIVE, now: NOW }).find(
           (collaborator) => collaborator.key === 'rex',
         )!,
+        t,
       ),
     ).toContain('Read-only members do not join live editing')
   })
@@ -508,9 +516,15 @@ describe('how strong each status is', () => {
 describe('wording', () => {
   it('has a plain-word label for every presence and role', () => {
     expect(
-      (['typing', 'editing', 'viewing', 'idle', 'here', 'reconnecting', 'away', 'unknown'] as const).map(presenceLabel),
+      (['typing', 'editing', 'viewing', 'idle', 'here', 'reconnecting', 'away', 'unknown'] as const).map((presence) =>
+        presenceLabel(presence, t),
+      ),
     ).toEqual(['Typing', 'Editing', 'Viewing', 'Idle', 'In this note', 'Reconnecting', 'Not in this note', 'Unknown'])
-    expect((['admin', 'write', 'read'] as const).map(roleLabel)).toEqual(['Admin', 'Can edit', 'Read-only'])
+    expect((['admin', 'write', 'read'] as const).map((role) => roleLabel(role, t))).toEqual([
+      'Admin',
+      'Can edit',
+      'Read-only',
+    ])
   })
 
   it('reads only the three permissions the vault can grant', () => {

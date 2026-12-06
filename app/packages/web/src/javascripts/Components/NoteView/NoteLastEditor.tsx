@@ -3,9 +3,11 @@ import { useItemVaultInfo } from '@/Hooks/useItemVaultInfo'
 import type { SNNote } from '@standardnotes/snjs'
 import { readNoteChangeAuthor } from './noteChangeAuthor'
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 
 /** Shown with the modification time, including self-edits and unavailable contacts. */
 export default function NoteLastEditor({ note, badge = false }: { note: SNNote; badge?: boolean }) {
+  const { t } = useTranslation('sharing')
   const application = useApplication()
   const { lastEditedByContact } = useItemVaultInfo(note)
   const recorded = useMemo(() => readNoteChangeAuthor(note), [note])
@@ -22,20 +24,19 @@ export default function NoteLastEditor({ note, badge = false }: { note: SNNote; 
         : uuid
           ? lastEditedByContact
           : undefined
-  const name = uuid && uuid === self ? 'You' : contact?.name || recorded?.name || 'Unknown collaborator'
+  const name =
+    uuid && uuid === self ? t('account:you') : contact?.name || recorded?.name || t('collabRosterUnknownEditor')
   return (
     <span
       data-note-last-editor=""
-      title="Author of the latest change"
-      data-localize-tooltip=""
+      title={t('collabRosterLastEditorTitle')}
       className={
         badge
           ? 'bg-info text-info-contrast inline-flex h-5 max-w-48 items-center truncate rounded px-1 text-[11px]'
           : undefined
       }
     >
-      {badge ? 'Edited by ' : ' · by '}
-      {name}
+      {badge ? t('collabRosterEditedBy', { name }) : ` · ${t('collabRosterBy', { name })}`}
     </span>
   )
 }
