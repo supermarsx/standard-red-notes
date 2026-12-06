@@ -683,6 +683,9 @@ const ptPT: LocaleResource = {
     editorPreferenceSaveFailed: 'Não foi possível guardar a preferência do editor.',
   },
   editor: {
+    linkEditorText: 'Texto da ligação',
+    linkEditorAddress: 'Endereço da ligação',
+    linkEditorSave: 'Guardar ligação',
     noteEditorFeatureLoading: 'A carregar {{name}}…',
     noteEditorNoWriteAccess: 'Não tem permissão para editar esta nota',
     noteEditorEmpty: 'Nota vazia.',

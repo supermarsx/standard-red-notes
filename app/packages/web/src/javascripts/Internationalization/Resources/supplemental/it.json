@@ -28,6 +28,9 @@
     "recoveryListUnavailable": "Elenco non disponibile"
   },
   "editor": {
+    "linkEditorText": "Testo del collegamento",
+    "linkEditorAddress": "Indirizzo del collegamento",
+    "linkEditorSave": "Salva collegamento",
     "noteEditorFeatureLoading": "Caricamento di {{name}}…",
     "noteEditorNoWriteAccess": "Non hai l’autorizzazione per modificare questa nota",
     "noteEditorEmpty": "Nota vuota.",

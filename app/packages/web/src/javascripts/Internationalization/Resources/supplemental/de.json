@@ -28,6 +28,9 @@
     "recoveryListUnavailable": "Liste nicht verfügbar"
   },
   "editor": {
+    "linkEditorText": "Linktext",
+    "linkEditorAddress": "Linkadresse",
+    "linkEditorSave": "Link speichern",
     "noteEditorFeatureLoading": "{{name}} wird geladen…",
     "noteEditorNoWriteAccess": "Du hast keine Berechtigung, diese Notiz zu bearbeiten",
     "noteEditorEmpty": "Leere Notiz.",

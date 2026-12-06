@@ -9,6 +9,7 @@ import { classNames } from '@standardnotes/snjs'
 import { addToast, ToastType } from '@standardnotes/toast'
 import { COMMAND_PRIORITY_LOW, LexicalEditor, SELECTION_CHANGE_COMMAND } from 'lexical'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { getDOMRangeRect } from '../../Lexical/Utils/getDOMRangeRect'
 import { superEditorPortalTarget } from '../../ownSuperEditorElements'
 import { createPortal } from 'react-dom'
@@ -21,6 +22,10 @@ type Props = {
 }
 
 const LinkViewer = ({ isMobile, editor, linkNode, setIsEditingLink }: Props) => {
+  const { t, i18n } = useTranslation(['editor', 'sharing'])
+  const copyLabel = t('sharing:shareLinkCopy')
+  const editLabel = t('editLink')
+  const removeLabel = t('removeLink')
   const linkViewerRef = useRef<HTMLDivElement>(null)
 
   const [linkUrl, isAutoLink] = useMemo(() => {
@@ -136,17 +141,19 @@ const LinkViewer = ({ isMobile, editor, linkNode, setIsEditingLink }: Props) => 
           <Icon type="open-in" className="ml-1 flex-shrink-0" />
           <div className="max-w-[35ch] overflow-hidden text-ellipsis">{linkUrl}</div>
         </a>
-        <StyledTooltip showOnMobile showOnHover label="Copy link">
+        <StyledTooltip showOnMobile showOnHover label={copyLabel} localizeLabel={false}>
           <button
+            type="button"
+            aria-label={copyLabel}
             className="enabled:hover:bg-default enabled:hover:md:translucent-ui:border-(--popover-border-color) flex items-center justify-center rounded p-2 select-none disabled:opacity-50 md:border md:border-transparent"
             onClick={() => {
               navigator.clipboard.writeText(linkUrl).then(
                 () => {
-                  addToast({ type: ToastType.Success, message: 'Link copied to clipboard' })
+                  addToast({ type: ToastType.Success, message: i18n.t('sharing:copiedToClipboard') })
                 },
                 (error) => {
                   console.error(error)
-                  addToast({ type: ToastType.Error, message: "Couldn't copy to clipboard" })
+                  addToast({ type: ToastType.Error, message: i18n.t('sharing:failedToCopyToClipboard') })
                 },
               )
             }}
@@ -157,8 +164,10 @@ const LinkViewer = ({ isMobile, editor, linkNode, setIsEditingLink }: Props) => 
         </StyledTooltip>
         {!isAutoLink && (
           <>
-            <StyledTooltip showOnMobile showOnHover label="Edit link">
+            <StyledTooltip showOnMobile showOnHover label={editLabel} localizeLabel={false}>
               <button
+                type="button"
+                aria-label={editLabel}
                 className="enabled:hover:bg-default enabled:hover:md:translucent-ui:border-(--popover-border-color) flex items-center justify-center rounded p-2 select-none disabled:opacity-50 md:border md:border-transparent"
                 onClick={() => {
                   setIsEditingLink(true)
@@ -168,8 +177,10 @@ const LinkViewer = ({ isMobile, editor, linkNode, setIsEditingLink }: Props) => 
                 <Icon type="pencil-filled" size="medium" />
               </button>
             </StyledTooltip>
-            <StyledTooltip showOnMobile showOnHover label="Remove link">
+            <StyledTooltip showOnMobile showOnHover label={removeLabel} localizeLabel={false}>
               <button
+                type="button"
+                aria-label={removeLabel}
                 className="enabled:hover:bg-default enabled:hover:md:translucent-ui:border-(--popover-border-color) flex items-center justify-center rounded p-2 select-none disabled:opacity-50 md:border md:border-transparent"
                 onClick={() => {
                   editor.dispatchCommand(TOGGLE_LINK_COMMAND, null)

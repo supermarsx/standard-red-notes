@@ -28,6 +28,9 @@
     "recoveryListUnavailable": "Liste indisponible"
   },
   "editor": {
+    "linkEditorText": "Texte du lien",
+    "linkEditorAddress": "Adresse du lien",
+    "linkEditorSave": "Enregistrer le lien",
     "noteEditorFeatureLoading": "Chargement de {{name}}…",
     "noteEditorNoWriteAccess": "Vous n’avez pas l’autorisation de modifier cette note",
     "noteEditorEmpty": "Note vide.",

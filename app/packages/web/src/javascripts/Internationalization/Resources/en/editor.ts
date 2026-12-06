@@ -43,6 +43,9 @@ import tableFilter from './tableFilter'
 import tableCellMenu from './tableCellMenu'
 
 const editor = {
+  linkEditorText: 'Link text',
+  linkEditorAddress: 'Link address',
+  linkEditorSave: 'Save link',
   noteEditorFeatureLoading: 'Loading {{name}}…',
   noteEditorNoWriteAccess: "You don't have permission to edit this note",
   noteEditorEmpty: 'Empty note.',

@@ -28,6 +28,9 @@
     "recoveryListUnavailable": "一覧を利用できません"
   },
   "editor": {
+    "linkEditorText": "リンクのテキスト",
+    "linkEditorAddress": "リンク先アドレス",
+    "linkEditorSave": "リンクを保存",
     "noteEditorFeatureLoading": "{{name}} を読み込み中…",
     "noteEditorNoWriteAccess": "このノートを編集する権限がありません",
     "noteEditorEmpty": "空のノートです。",

@@ -28,6 +28,9 @@
     "recoveryListUnavailable": "Список недоступен"
   },
   "editor": {
+    "linkEditorText": "Текст ссылки",
+    "linkEditorAddress": "Адрес ссылки",
+    "linkEditorSave": "Сохранить ссылку",
     "noteEditorFeatureLoading": "Загрузка: {{name}}…",
     "noteEditorNoWriteAccess": "У вас нет разрешения на редактирование этой заметки",
     "noteEditorEmpty": "Пустая заметка.",

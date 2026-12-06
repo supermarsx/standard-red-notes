@@ -28,6 +28,9 @@
     "recoveryListUnavailable": "Список недоступний"
   },
   "editor": {
+    "linkEditorText": "Текст посилання",
+    "linkEditorAddress": "Адреса посилання",
+    "linkEditorSave": "Зберегти посилання",
     "noteEditorFeatureLoading": "Завантаження: {{name}}…",
     "noteEditorNoWriteAccess": "Ви не маєте дозволу редагувати цю нотатку",
     "noteEditorEmpty": "Порожня нотатка.",

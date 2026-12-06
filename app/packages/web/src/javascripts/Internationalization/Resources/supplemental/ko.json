@@ -28,6 +28,9 @@
     "recoveryListUnavailable": "목록을 사용할 수 없습니다"
   },
   "editor": {
+    "linkEditorText": "링크 텍스트",
+    "linkEditorAddress": "링크 주소",
+    "linkEditorSave": "링크 저장",
     "noteEditorFeatureLoading": "{{name}} 불러오는 중…",
     "noteEditorNoWriteAccess": "이 노트를 편집할 권한이 없습니다",
     "noteEditorEmpty": "빈 노트입니다.",

@@ -28,6 +28,9 @@
     "recoveryListUnavailable": "Lista jest niedostępna"
   },
   "editor": {
+    "linkEditorText": "Tekst odnośnika",
+    "linkEditorAddress": "Adres odnośnika",
+    "linkEditorSave": "Zapisz odnośnik",
     "noteEditorFeatureLoading": "Wczytywanie: {{name}}…",
     "noteEditorNoWriteAccess": "Nie masz uprawnień do edycji tej notatki",
     "noteEditorEmpty": "Pusta notatka.",

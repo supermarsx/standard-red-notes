@@ -28,6 +28,9 @@
     "recoveryListUnavailable": "Lijst niet beschikbaar"
   },
   "editor": {
+    "linkEditorText": "Linktekst",
+    "linkEditorAddress": "Linkadres",
+    "linkEditorSave": "Link opslaan",
     "noteEditorFeatureLoading": "{{name}} laden…",
     "noteEditorNoWriteAccess": "Je hebt geen toestemming om deze notitie te bewerken",
     "noteEditorEmpty": "Lege notitie.",

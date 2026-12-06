@@ -28,6 +28,9 @@
     "recoveryListUnavailable": "Liste kullanılamıyor"
   },
   "editor": {
+    "linkEditorText": "Bağlantı metni",
+    "linkEditorAddress": "Bağlantı adresi",
+    "linkEditorSave": "Bağlantıyı kaydet",
     "noteEditorFeatureLoading": "{{name}} yükleniyor…",
     "noteEditorNoWriteAccess": "Bu notu düzenleme izniniz yok",
     "noteEditorEmpty": "Boş not.",

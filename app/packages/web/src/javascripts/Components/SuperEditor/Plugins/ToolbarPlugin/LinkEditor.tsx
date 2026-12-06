@@ -8,6 +8,7 @@ import {
   TextNode,
 } from 'lexical'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { getDOMRangeRect } from '../../Lexical/Utils/getDOMRangeRect'
 import { classNames } from '@standardnotes/snjs'
 import Icon from '@/Components/Icon/Icon'
@@ -50,6 +51,7 @@ const LinkEditor = ({
   linkNode: LinkNode | null
   linkTextNode: TextNode | null
 }) => {
+  const { t } = useTranslation(['editor', 'common'])
   const [url, setURL] = useState('')
   const [text, setText] = useState('')
   useEffect(() => {
@@ -197,6 +199,7 @@ const LinkEditor = ({
           <div className="flex items-center gap-1.5">
             <Icon type="plain-text" className="flex-shrink-0" />
             <input
+              aria-label={t('linkEditorText')}
               value={text}
               onChange={(event) => {
                 setText(event.target.value)
@@ -218,6 +221,8 @@ const LinkEditor = ({
           <Icon type="link" className="flex-shrink-0" />
           <input
             ref={linkInputRef}
+            aria-label={t('linkEditorAddress')}
+            dir="ltr"
             value={url}
             onChange={(event) => {
               setURL(event.target.value)
@@ -235,7 +240,7 @@ const LinkEditor = ({
           />
         </div>
         <div className="flex items-center justify-end gap-1.5">
-          <StyledTooltip showOnMobile showOnHover label="Cancel editing">
+          <StyledTooltip showOnMobile showOnHover label={t('common:cancel')} localizeLabel={false}>
             <Button
               onClick={() => {
                 setIsEditingLink(false)
@@ -243,12 +248,12 @@ const LinkEditor = ({
               }}
               onMouseDown={(event) => event.preventDefault()}
             >
-              Cancel
+              {t('common:cancel')}
             </Button>
           </StyledTooltip>
-          <StyledTooltip showOnMobile showOnHover label="Save link">
+          <StyledTooltip showOnMobile showOnHover label={t('linkEditorSave')} localizeLabel={false}>
             <Button primary onClick={handleSubmission} onMouseDown={(event) => event.preventDefault()}>
-              Apply
+              {t('common:save')}
             </Button>
           </StyledTooltip>
         </div>

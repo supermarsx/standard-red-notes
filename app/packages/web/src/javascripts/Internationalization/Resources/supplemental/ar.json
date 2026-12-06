@@ -28,6 +28,9 @@
     "recoveryListUnavailable": "القائمة غير متاحة"
   },
   "editor": {
+    "linkEditorText": "نص الرابط",
+    "linkEditorAddress": "عنوان الرابط",
+    "linkEditorSave": "حفظ الرابط",
     "noteEditorFeatureLoading": "جارٍ تحميل {{name}}…",
     "noteEditorNoWriteAccess": "ليس لديك إذن لتعديل هذه الملاحظة",
     "noteEditorEmpty": "ملاحظة فارغة.",
