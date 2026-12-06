@@ -98,6 +98,15 @@ const readingLabels = new Map<string, DiagnosticUiKey>([
   ['not secure', 'adminDiagValueInsecure'],
   ['enabled', 'adminDiagValueEnabled'],
   ['disabled', 'adminDiagValueDisabled'],
+  ['ok', 'adminDiagValueProbeOk'],
+  ['mismatch', 'adminDiagValueProbeMismatch'],
+  ['threw', 'adminDiagValueProbeThrew'],
+  ['timed-out', 'adminDiagValueProbeTimedOut'],
+  ['unavailable', 'adminDiagValueProbeUnavailable'],
+  ['reachable', 'adminDiagValueProbeReachable'],
+  ['absent', 'adminDiagValueProbeAbsent'],
+  ['granted', 'adminDiagValueStorageGranted'],
+  ['not granted', 'adminDiagValueStorageNotGranted'],
 ])
 
 const readingReasons = new Map<string, DiagnosticUiKey>([

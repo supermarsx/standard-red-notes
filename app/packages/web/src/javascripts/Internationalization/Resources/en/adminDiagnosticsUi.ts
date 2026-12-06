@@ -60,6 +60,44 @@ const adminDiagnosticsUi = {
   adminDiagUiGenericAdvice: 'Generic advice',
   adminDiagUiFullSteps: 'Why, and the full steps',
   adminDiagUiStatusLegend: 'What the statuses mean',
+  adminDiagBrowserLocalStorageAccess: 'localStorage accessor',
+  adminDiagBrowserLocalStorageAccessDetail:
+    'Whether reading the property itself worked. "threw" is a real state and the reason every access in this module is wrapped: under "block all site data", and in a Firefox private window, the accessor raises rather than returning an empty store.',
+  adminDiagBrowserLocalStorageWrite: 'localStorage write round trip',
+  adminDiagBrowserLocalStorageWriteDetail:
+    'A throwaway key was written, read back, compared and deleted. Preferences and local settings live here, so a failure means settings silently stop persisting between loads.',
+  adminDiagBrowserSessionStorageAccess: 'sessionStorage accessor',
+  adminDiagBrowserSessionStorageAccessDetail:
+    'The same probe against per-tab storage. Less load-bearing than localStorage, and useful mainly as a second data point: both throwing points at a site-data block rather than at one quirky store.',
+  adminDiagBrowserSessionStorageWrite: 'sessionStorage write round trip',
+  adminDiagBrowserSessionStorageWriteDetail:
+    'A throwaway key written and removed again. A failure costs per-tab state only, which is why it is degraded rather than broken.',
+  adminDiagBrowserStorageManager: 'Storage manager present',
+  adminDiagBrowserStorageManagerDetail:
+    'navigator.storage, which is where the quota figures and the eviction grant below come from. Without it those rows cannot be filled and the app cannot ask to be protected from eviction.',
+  adminDiagBrowserStorageEstimate: 'Storage estimate call',
+  adminDiagBrowserStorageEstimateDetail:
+    'navigator.storage.estimate() was actually called. It is here so that a blank quota row below reads as "the call did not answer" rather than as "this origin has no quota" — and so a call that hangs, which happens in private windows, is reported as a timeout instead of waiting.',
+  adminDiagBrowserOriginStorageUsed: 'Origin storage used',
+  adminDiagBrowserOriginStorageUsedDetail:
+    'The share of this origin\'s quota in use, as a bucket. A bucket rather than a byte count on purpose: this is the first genuinely user-specific figure in the pane and the report is written to be pasted in public, so the question "is this origin about to be evicted?" is answered without disclosing the size of anyone\'s vault.',
+  adminDiagBrowserOriginStorageQuota: 'Origin quota, whole GB',
+  adminDiagBrowserOriginStorageQuotaDetail:
+    'What the browser currently offers this origin, rounded down, so 0 means under one gigabyte. It is a share of free disk rather than a fixed allowance, which is why it moves when the device fills up.',
+  adminDiagBrowserPersistentStorage: 'Persistent storage',
+  adminDiagBrowserPersistentStorageDetail:
+    'Whether this origin is exempt from eviction under storage pressure. Not granted is normal and not a fault on its own — browsers grant it on engagement — but combined with a nearly-full origin it is the difference between a refused write and a silently emptied local database.',
+  adminDiagBrowserStorageDescription:
+    'Whether this browser will actually hold data for this origin. Every row here attempted a real operation rather than detecting a feature, because the stores that fail do so on use, not on inspection. Opening the local database itself is deliberately not done from a render path: that check is operator-triggered on the Checks sub-tab.',
+  adminDiagValueProbeOk: 'ok',
+  adminDiagValueProbeMismatch: 'mismatch',
+  adminDiagValueProbeThrew: 'threw',
+  adminDiagValueProbeTimedOut: 'timed-out',
+  adminDiagValueProbeUnavailable: 'unavailable',
+  adminDiagValueProbeReachable: 'reachable',
+  adminDiagValueProbeAbsent: 'absent',
+  adminDiagValueStorageGranted: 'granted',
+  adminDiagValueStorageNotGranted: 'not granted',
   adminDiagBrowserRemedyTransportStep1:
     'Expect the WebSocket section to report the lane as unavailable with the reason unsupported-browser. That is this row restated, not a second fault, and the fix for both is here.',
   adminDiagBrowserRemedyTransportStep2:

@@ -61,6 +61,44 @@ const adminDiagnosticsUi = {
   adminDiagUiGenericAdvice: 'Recomendação genérica',
   adminDiagUiFullSteps: 'Motivo e passos completos',
   adminDiagUiStatusLegend: 'O que significam os estados',
+  adminDiagBrowserLocalStorageAccess: 'Acesso a localStorage',
+  adminDiagBrowserLocalStorageAccessDetail:
+    'Verifica se foi possível ler a propriedade. O acesso pode lançar um erro se os dados do site estiverem bloqueados ou se estiver a usar uma janela privada do Firefox.',
+  adminDiagBrowserLocalStorageWrite: 'Teste de escrita em localStorage',
+  adminDiagBrowserLocalStorageWriteDetail:
+    'O teste escreve uma chave temporária, lê-a, compara o valor e elimina-a. Se falhar, as preferências e definições locais podem perder-se ao recarregar a aplicação.',
+  adminDiagBrowserSessionStorageAccess: 'Acesso a sessionStorage',
+  adminDiagBrowserSessionStorageAccessDetail:
+    'Verifica o acesso ao armazenamento do separador. Um erro aqui e em localStorage pode indicar um bloqueio geral dos dados do site.',
+  adminDiagBrowserSessionStorageWrite: 'Teste de escrita em sessionStorage',
+  adminDiagBrowserSessionStorageWriteDetail:
+    'O teste escreve e elimina uma chave temporária. Uma falha afeta apenas o estado deste separador.',
+  adminDiagBrowserStorageManager: 'Gestor de armazenamento disponível',
+  adminDiagBrowserStorageManagerDetail:
+    'navigator.storage fornece a quota e informa se o navegador autorizou armazenamento persistente. Sem esta API, a aplicação não pode consultar estes dados nem pedir proteção contra remoção.',
+  adminDiagBrowserStorageEstimate: 'Pedido de estimativa do armazenamento',
+  adminDiagBrowserStorageEstimateDetail:
+    'O teste chama navigator.storage.estimate(). A falta de resposta não indica uma quota de zero. Uma chamada bloqueada, por exemplo numa janela privada, é apresentada como um tempo limite excedido.',
+  adminDiagBrowserOriginStorageUsed: 'Armazenamento utilizado pela origem',
+  adminDiagBrowserOriginStorageUsedDetail:
+    'A utilização é apresentada por intervalos para indicar se a origem está perto do limite sem divulgar o tamanho exato do cofre no relatório.',
+  adminDiagBrowserOriginStorageQuota: 'Quota da origem em GB inteiros',
+  adminDiagBrowserOriginStorageQuotaDetail:
+    'Espaço disponibilizado pelo navegador, arredondado para baixo. Zero significa menos de 1 GB. O valor pode variar com o espaço livre em disco.',
+  adminDiagBrowserPersistentStorage: 'Armazenamento persistente',
+  adminDiagBrowserPersistentStorageDetail:
+    'Indica se o navegador protege os dados desta origem contra remoção quando falta espaço. A falta de autorização é habitual, mas aumenta o risco de remoção quando a origem está perto do limite.',
+  adminDiagBrowserStorageDescription:
+    'Verifica se o navegador consegue guardar dados para esta origem através de operações de armazenamento. O teste de abertura da base de dados local pode ser executado no separador «Verificações».',
+  adminDiagValueProbeOk: 'concluído',
+  adminDiagValueProbeMismatch: 'resultado diferente do esperado',
+  adminDiagValueProbeThrew: 'erro na chamada',
+  adminDiagValueProbeTimedOut: 'tempo limite excedido',
+  adminDiagValueProbeUnavailable: 'indisponível',
+  adminDiagValueProbeReachable: 'acessível',
+  adminDiagValueProbeAbsent: 'ausente',
+  adminDiagValueStorageGranted: 'autorizado',
+  adminDiagValueStorageNotGranted: 'não autorizado',
   adminDiagBrowserRemedyTransportStep1: 'A secção WebSocket mostra a mesma limitação com o código unsupported-browser.',
   adminDiagBrowserRemedyTransportStep2:
     'Saia da navegação privada ou permita os dados deste site. Uma janela privada pode impedir o acesso ao IndexedDB.',

@@ -650,6 +650,31 @@ describe('DiagnosticsSection — the silences', () => {
     }
   })
 
+  it('updates browser storage labels, notes and outcomes without changing report values', async () => {
+    const section = buildBrowserSection({
+      observations: { localStorageWrite: 'threw', storageEstimate: 'timed-out', storagePersisted: true },
+    })
+    try {
+      await render(section)
+      const storage = container.querySelector('[data-diagnostics-block="Storage"]')
+      const cells = (label: string) =>
+        [...(storage?.querySelectorAll('tr') ?? [])]
+          .find((row) => row.querySelector('td')?.textContent === label)
+          ?.querySelectorAll('td')
+
+      expect(cells('Storage estimate call')?.[1].textContent).toBe('timed-out')
+      await act(() => changeLanguage('pt-PT'))
+      expect(cells('Pedido de estimativa do armazenamento')?.[1].textContent).toBe('tempo limite excedido')
+      expect(cells('Armazenamento persistente')?.[1].textContent).toBe('autorizado')
+      expect(cells('Teste de escrita em localStorage')?.[3].textContent).toContain(
+        'O teste escreve uma chave temporária',
+      )
+      expect(section.reportLines.join('\n')).toContain('Storage estimate call: timed-out')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('updates browser finding headlines and preserves the storage-specific explanation on a language change', async () => {
     const section = buildBrowserSection({
       observations: { secureContext: false, storageUsedFraction: 0.99, storagePersisted: true },

@@ -1259,7 +1259,7 @@ function failed(outcome: ProbeOutcome | undefined): boolean {
   return outcome !== undefined && PROBE_FAILURES.includes(outcome)
 }
 
-type BrowserRequirement =
+type BrowserReading =
   | 'SecureContext'
   | 'PageScheme'
   | 'LoopbackOrigin'
@@ -1270,8 +1270,17 @@ type BrowserRequirement =
   | 'WebSocket'
   | 'Worker'
   | 'IndexedDb'
+  | 'LocalStorageAccess'
+  | 'LocalStorageWrite'
+  | 'SessionStorageAccess'
+  | 'SessionStorageWrite'
+  | 'StorageManager'
+  | 'StorageEstimate'
+  | 'OriginStorageUsed'
+  | 'OriginStorageQuota'
+  | 'PersistentStorage'
 
-function browserRequirementCopy(name: BrowserRequirement): Pick<DiagnosticRowInput, 'label' | 'note' | 'ui'> {
+function browserReadingCopy(name: BrowserReading): Pick<DiagnosticRowInput, 'label' | 'note' | 'ui'> {
   const label = `adminDiagBrowser${name}` as const
   const note = `adminDiagBrowser${name}Detail` as const
   return { label: safeConstant(englishDiagnosticsUi[label]), note: englishDiagnosticsUi[note], ui: { label, note } }
@@ -1302,55 +1311,55 @@ function browserFindingCopy(
 function buildRequirementsBlock(observed: BrowserObservations, witness: WitnessOf): DiagnosticBlock {
   const rows: DiagnosticRow[] = [
     diagnosticRow({
-      ...browserRequirementCopy('SecureContext'),
+      ...browserReadingCopy('SecureContext'),
       value: safeState(observed.secureContext, 'secure', 'not secure'),
       verdict:
         observed.secureContext === true ? 'healthy' : observed.secureContext === false ? 'broken' : 'undetermined',
       evidence: observed.secureContext === undefined ? EVIDENCE_ABSENT : EVIDENCE_DIRECT,
     }),
     observedRow({
-      ...browserRequirementCopy('PageScheme'),
+      ...browserReadingCopy('PageScheme'),
       observed: observed.pageScheme,
       value: safeEnum(observed.pageScheme, PAGE_SCHEMES),
       verdict: 'informational',
     }),
     observedRow({
-      ...browserRequirementCopy('LoopbackOrigin'),
+      ...browserReadingCopy('LoopbackOrigin'),
       observed: observed.loopbackOrigin,
       value: safeYesNo(observed.loopbackOrigin),
       verdict: 'informational',
     }),
     presenceRow({
-      ...browserRequirementCopy('WebCrypto'),
+      ...browserReadingCopy('WebCrypto'),
       present: observed.subtlePresent,
       observed: 'whether crypto.subtle exists as an object on this page',
       cannotConfirm: 'a cryptographic operation actually succeeding here',
       confirmedBy: witness('crypto'),
     }),
     probeRow({
-      ...browserRequirementCopy('Sha256'),
+      ...browserReadingCopy('Sha256'),
       outcome: observed.digest,
       failureVerdict: 'broken',
     }),
     probeRow({
-      ...browserRequirementCopy('AesGcm'),
+      ...browserReadingCopy('AesGcm'),
       outcome: observed.aesRoundTrip,
       failureVerdict: 'broken',
     }),
     probeRow({
-      ...browserRequirementCopy('SecureRandom'),
+      ...browserReadingCopy('SecureRandom'),
       outcome: observed.randomValues,
       failureVerdict: 'broken',
     }),
     presenceRow({
-      ...browserRequirementCopy('WebSocket'),
+      ...browserReadingCopy('WebSocket'),
       present: observed.webSocketPresent,
       observed: 'whether the WebSocket constructor exists on this page',
       cannotConfirm: "this client's socket actually connecting",
       confirmedBy: witness('negotiation'),
     }),
     presenceRow({
-      ...browserRequirementCopy('Worker'),
+      ...browserReadingCopy('Worker'),
       present: observed.workerPresent,
       observed: 'whether the Worker constructor exists on this page',
       cannotConfirm: 'a worker actually starting',
@@ -1359,7 +1368,7 @@ function buildRequirementsBlock(observed: BrowserObservations, witness: WitnessO
       confirmedBy: witness('negotiation'),
     }),
     presenceRow({
-      ...browserRequirementCopy('IndexedDb'),
+      ...browserReadingCopy('IndexedDb'),
       present: observed.indexedDbPresent,
       observed: 'whether the indexedDB accessor exists on this page',
       cannotConfirm: 'a database actually opening',
@@ -1448,65 +1457,56 @@ function buildStorageBlock(observed: BrowserObservations): DiagnosticBlock {
 
   const rows: DiagnosticRow[] = [
     observedRow({
-      label: safeConstant('localStorage accessor'),
+      ...browserReadingCopy('LocalStorageAccess'),
       observed: observed.localStorageAccess,
       value: safeEnum(observed.localStorageAccess, ACCESS_OUTCOMES),
       verdict: observed.localStorageAccess === 'threw' ? 'broken' : 'informational',
-      note: 'Whether reading the property itself worked. "threw" is a real state and the reason every access in this module is wrapped: under "block all site data", and in a Firefox private window, the accessor raises rather than returning an empty store.',
     }),
     probeRow({
-      label: safeConstant('localStorage write round trip'),
+      ...browserReadingCopy('LocalStorageWrite'),
       outcome: observed.localStorageWrite,
       failureVerdict: 'broken',
-      note: 'A throwaway key was written, read back, compared and deleted. Preferences and local settings live here, so a failure means settings silently stop persisting between loads.',
     }),
     observedRow({
-      label: safeConstant('sessionStorage accessor'),
+      ...browserReadingCopy('SessionStorageAccess'),
       observed: observed.sessionStorageAccess,
       value: safeEnum(observed.sessionStorageAccess, ACCESS_OUTCOMES),
       verdict: observed.sessionStorageAccess === 'threw' ? 'degraded' : 'informational',
-      note: 'The same probe against per-tab storage. Less load-bearing than localStorage, and useful mainly as a second data point: both throwing points at a site-data block rather than at one quirky store.',
     }),
     probeRow({
-      label: safeConstant('sessionStorage write round trip'),
+      ...browserReadingCopy('SessionStorageWrite'),
       outcome: observed.sessionStorageWrite,
       failureVerdict: 'degraded',
-      note: 'A throwaway key written and removed again. A failure costs per-tab state only, which is why it is degraded rather than broken.',
     }),
     observedRow({
-      label: safeConstant('Storage manager present'),
+      ...browserReadingCopy('StorageManager'),
       observed: observed.storageManagerPresent,
       value: safePresence(observed.storageManagerPresent),
       verdict: 'informational',
-      note: 'navigator.storage, which is where the quota figures and the eviction grant below come from. Without it those rows cannot be filled and the app cannot ask to be protected from eviction.',
     }),
     probeRow({
-      label: safeConstant('Storage estimate call'),
+      ...browserReadingCopy('StorageEstimate'),
       outcome: observed.storageEstimate,
       failureVerdict: 'degraded',
       successVerdict: 'informational',
-      note: 'navigator.storage.estimate() was actually called. It is here so that a blank quota row below reads as "the call did not answer" rather than as "this origin has no quota" — and so a call that hangs, which happens in private windows, is reported as a timeout instead of waiting.',
     }),
   ]
 
   rows.push(
     diagnosticRow({
-      label: safeConstant('Origin storage used'),
+      ...browserReadingCopy('OriginStorageUsed'),
       value: safePercentBucket(usage),
       ...absentOr(usage, nearlyFull ? 'degraded' : 'healthy'),
-      note: 'The share of this origin\'s quota in use, as a bucket. A bucket rather than a byte count on purpose: this is the first genuinely user-specific figure in the pane and the report is written to be pasted in public, so the question "is this origin about to be evicted?" is answered without disclosing the size of anyone\'s vault.',
     }),
     diagnosticRow({
-      label: safeConstant('Origin quota, whole GB'),
+      ...browserReadingCopy('OriginStorageQuota'),
       value: safeCount(observed.storageQuotaWholeGb),
       ...absentOr(observed.storageQuotaWholeGb, 'informational'),
-      note: 'What the browser currently offers this origin, rounded down, so 0 means under one gigabyte. It is a share of free disk rather than a fixed allowance, which is why it moves when the device fills up.',
     }),
     diagnosticRow({
-      label: safeConstant('Persistent storage'),
+      ...browserReadingCopy('PersistentStorage'),
       value: safeState(observed.storagePersisted, 'granted', 'not granted'),
       ...absentOr(observed.storagePersisted, observed.storagePersisted === true ? 'healthy' : 'informational'),
-      note: 'Whether this origin is exempt from eviction under storage pressure. Not granted is normal and not a fault on its own — browsers grant it on engagement — but combined with a nearly-full origin it is the difference between a refused write and a silently emptied local database.',
     }),
   )
 
@@ -1541,9 +1541,8 @@ function buildStorageBlock(observed: BrowserObservations): DiagnosticBlock {
 
   return {
     heading: safeConstant('Storage'),
-    ui: { heading: 'adminDiagBrowserHeadingStorage' },
-    description:
-      'Whether this browser will actually hold data for this origin. Every row here attempted a real operation rather than detecting a feature, because the stores that fail do so on use, not on inspection. Opening the local database itself is deliberately not done from a render path: that check is operator-triggered on the Checks sub-tab.',
+    ui: { heading: 'adminDiagBrowserHeadingStorage', description: 'adminDiagBrowserStorageDescription' },
+    description: englishDiagnosticsUi.adminDiagBrowserStorageDescription,
     rows,
     findings,
   }
