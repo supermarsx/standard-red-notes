@@ -61,6 +61,74 @@ const adminDiagnosticsUi = {
   adminDiagUiGenericAdvice: 'Recomendação genérica',
   adminDiagUiFullSteps: 'Motivo e passos completos',
   adminDiagUiStatusLegend: 'O que significam os estados',
+  adminDiagBrowserRemedyTransportStep1: 'A secção WebSocket mostra a mesma limitação com o código unsupported-browser.',
+  adminDiagBrowserRemedyTransportStep2:
+    'Saia da navegação privada ou permita os dados deste site. Uma janela privada pode impedir o acesso ao IndexedDB.',
+  adminDiagBrowserRemedyTransportStep3: 'Atualize o navegador se faltar o construtor Worker ou WebSocket.',
+  adminDiagBrowserRemedyTransportReason1:
+    'A ligação em tempo real só é criada quando Worker, WebSocket e IndexedDB estão presentes. Falta pelo menos um destes componentes.',
+  adminDiagBrowserRemedyTransportReason2:
+    'As notas continuam a sincronizar por HTTP. Há maior latência e faltam as atualizações em tempo real.',
+  adminDiagBrowserRemedyStorageWriteStep1:
+    'Permita os dados do site, incluindo cookies e armazenamento. Bloquear todos os cookies pode fazer com que o próprio acesso ao localStorage lance um erro.',
+  adminDiagBrowserRemedyStorageWriteStep2:
+    'Saia da janela privada. O Firefox e alguns perfis com restrições podem recusar todas as escritas nesta modalidade.',
+  adminDiagBrowserRemedyStorageWriteStep3:
+    'Num dispositivo gerido, consulte a política da organização. Um bloqueio definido por política não pode ser alterado nas definições do navegador.',
+  adminDiagBrowserRemedyStorageWriteReason1:
+    'O teste tentou escrever, ler e eliminar uma chave temporária nesta origem. A operação não foi concluída.',
+  adminDiagBrowserRemedyStorageQuotaStep1:
+    'Liberte espaço no dispositivo. A quota do navegador pode aumentar quando há mais espaço livre em disco.',
+  adminDiagBrowserRemedyStorageQuotaStep2:
+    'Elimine anexos grandes do cofre ou mova-os para um servidor com uma quota maior. Os anexos podem ocupar a maior parte do espaço da origem.',
+  adminDiagBrowserRemedyStorageQuotaStep3Persistent:
+    'O armazenamento persistente está autorizado. A base de dados local fica protegida da remoção, mas o navegador recusa escritas ao atingir o limite.',
+  adminDiagBrowserRemedyStorageQuotaStep3:
+    'O armazenamento persistente não está autorizado. Sob pressão, o navegador pode eliminar a base de dados local e causar perda de dados.',
+  adminDiagBrowserRemedyStorageQuotaReason1:
+    'navigator.storage.estimate() indicou uma utilização igual ou superior ao limiar de aviso para a quota desta origem.',
+  adminDiagBrowserRemedyClockStep1:
+    'Ative a data e hora automáticas neste dispositivo e aguarde a sincronização com a rede.',
+  adminDiagBrowserRemedyClockStep2:
+    'Num contentor ou máquina virtual, verifique também o relógio do anfitrião. Pode ficar atrasado após uma suspensão.',
+  adminDiagBrowserRemedyClockStep3:
+    'Volte a consultar o painel. As sessões e os bilhetes de socket emitidos com a hora incorreta podem precisar de ser renovados.',
+  adminDiagBrowserRemedyClockReason1:
+    'A diferença entre o relógio do navegador e o instante em que o servidor recolheu os diagnósticos ultrapassa o limiar de aviso.',
+  adminDiagBrowserRemedyClockReason2:
+    'Um relógio desfasado pode fazer caducar sessões e bilhetes de socket antes do tempo e provocar novos pedidos de autenticação.',
+  adminDiagBrowserRemedyCookiesStep1: 'Permita os cookies desta origem, pelo menos como exceção para este site.',
+  adminDiagBrowserRemedyCookiesStep2: 'Saia da janela privada ou permita que o site guarde dados nessa janela.',
+  adminDiagBrowserRemedyCookiesStep3:
+    'Num dispositivo gerido, consulte a política da organização. Um bloqueio por política volta a ser aplicado.',
+  adminDiagBrowserRemedyCookiesReason1:
+    'navigator.cookieEnabled indica false. O navegador informa que não irá guardar cookies para esta página.',
+  adminDiagBrowserRemedyClipboardStep1:
+    'Abra o separador do relatório copiável e selecione o texto diretamente. O campo contém o mesmo texto que seria copiado pelo botão.',
+  adminDiagBrowserRemedyClipboardStep2:
+    'Se a página estiver fora de um contexto seguro, corrija primeiro essa condição. O navegador pode voltar a disponibilizar a API da área de transferência.',
+  adminDiagBrowserRemedyClipboardReason1:
+    'navigator.clipboard.writeText está indisponível e o botão não apresenta uma mensagem quando a cópia falha.',
+  adminDiagBrowserRemedyOfflineReason1:
+    'navigator.onLine indica false. O navegador não tem uma interface de rede que possa utilizar.',
+  adminDiagBrowserRemedyCspStep1:
+    'Recarregue a página com a consola aberta e repita a operação. A consola identifica a diretiva e o recurso bloqueado.',
+  adminDiagBrowserRemedyCspStep2:
+    'Se a política bloqueou um recurso da aplicação, volte a publicar a política e a aplicação a partir da mesma revisão. Compare as duas versões em «Ambiente e configuração».',
+  adminDiagBrowserRemedyCspStep3:
+    'Se o recurso bloqueado veio de uma extensão do navegador, não é necessário alterar a política do servidor.',
+  adminDiagBrowserRemedyCspReason1:
+    'O navegador emitiu um evento securitypolicyviolation, que esta página contabilizou.',
+  adminDiagBrowserRemedyCspReason2:
+    'O painel regista a diretiva e se foi aplicada. O recurso bloqueado e a sua origem ficam fora da recolha.',
+  adminDiagBrowserRemedyAssistantStep1:
+    'Consulte o código e a fase da falha. QUOTA_EXCEEDED assinala falta de espaço e SYNC_FAILED indica que falhou um ponto de gravação da sincronização.',
+  adminDiagBrowserRemedyAssistantStep2:
+    'Compare a utilização com os limites acima. CHAT_LIMIT refere-se ao número de conversas, WRITER_LIMIT aos escritores por conversa, STORAGE_RECORD_LIMIT aos registos dos escritores, STORAGE_SIZE_LIMIT ao catálogo serializado e RECORD_SIZE_LIMIT a um registo individual. O Lixo e os grupos eliminados não contam para os limites ativos. O espaço físico retido é apresentado em separado. A limpeza definitiva remove os dados dos escritores e mantém marcadores de eliminação pequenos.',
+  adminDiagBrowserRemedyAssistantStep3:
+    'Mantenha o separador afetado aberto. As mensagens por guardar podem existir apenas em memória. Depois de resolver a causa, volte a tentar guardar.',
+  adminDiagBrowserRemedyAssistantReason1:
+    'Falhou uma gravação desta conversa. Uma gravação bem-sucedida noutra conversa não elimina esta falha.',
   adminDiagBrowserRemedyInsecure:
     'Sirva a aplicação por HTTPS ou abra-a em localhost. Restabelecer um contexto seguro torna a disponibilizar as API que o navegador restringiu.',
   adminDiagBrowserRemedyCryptoInsecure:

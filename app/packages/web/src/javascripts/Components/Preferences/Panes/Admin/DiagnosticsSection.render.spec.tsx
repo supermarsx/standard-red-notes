@@ -663,6 +663,7 @@ describe('DiagnosticsSection — the silences', () => {
       await act(() => changeLanguage('pt-PT'))
       expect(insecure?.textContent).toContain('Esta página não é um contexto seguro')
       expect(quota?.textContent).toContain('O armazenamento persistente protege a base de dados local')
+      expect(quota?.querySelector('ol')?.textContent).toContain('A base de dados local fica protegida da remoção')
 
       const nonPersistent = buildBrowserSection({
         observations: { storageUsedFraction: 0.99, storagePersisted: false },
@@ -670,6 +671,7 @@ describe('DiagnosticsSection — the silences', () => {
       await render(nonPersistent)
       expect(quota?.textContent).toContain('o navegador pode eliminar os dados locais')
       expect(quota?.textContent).not.toContain('O armazenamento persistente protege')
+      expect(quota?.querySelector('ol')?.textContent).toContain('o navegador pode eliminar a base de dados local')
       expect(section.reportLines.join('\n')).toContain('INSECURE_CONTEXT')
     } finally {
       await act(() => changeLanguage('en-US'))
@@ -696,6 +698,9 @@ describe('DiagnosticsSection — the silences', () => {
       expect(insecure?.querySelector('ul')?.textContent).toContain('A origem usa loopback.')
       expect(transport?.querySelector('[data-diagnostics-finding-action]')?.textContent).toContain(
         'Falta Worker neste navegador.',
+      )
+      expect(transport?.querySelector('ol')?.textContent).toContain(
+        'A secção WebSocket mostra a mesma limitação com o código unsupported-browser.',
       )
       expect(section.headline?.remedy?.summary).toContain('Serve this app over HTTPS')
     } finally {

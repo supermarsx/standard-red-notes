@@ -870,24 +870,18 @@ export async function observeBrowserCapabilities(
  */
 const BROWSER_SIDE: RemedyEffort = 'device'
 
-function browserRemedySummary(key: DiagnosticUiKey, missing?: string): Pick<Remedy, 'summary' | 'ui'> {
-  const summary = englishDiagnosticsUi[key]
-  return {
-    summary: missing === undefined ? summary : summary.replace('{{missing}}', missing),
-    ui: { summary: { key, values: missing === undefined ? undefined : { missing } } },
-  }
-}
-
 function browserRemedyGuidance(
   key: DiagnosticUiKey,
   steps: readonly DiagnosticUiKey[],
   because: readonly DiagnosticUiKey[],
+  missing?: string,
 ): Pick<Remedy, 'summary' | 'steps' | 'because' | 'ui'> {
+  const summary = englishDiagnosticsUi[key]
   return {
-    summary: englishDiagnosticsUi[key],
+    summary: missing === undefined ? summary : summary.replace('{{missing}}', missing),
     steps: steps.map((step) => englishDiagnosticsUi[step]),
     because: because.map((fact) => englishDiagnosticsUi[fact]),
-    ui: { summary: { key }, steps, because },
+    ui: { summary: { key, values: missing === undefined ? undefined : { missing } }, steps, because },
   }
 }
 
@@ -961,118 +955,106 @@ function remedyForFailingWebCrypto(): Remedy {
 function remedyForUnsupportedTransport(missing: readonly string[]): Remedy {
   return {
     code: 'TRANSPORT_UNSUPPORTED_BROWSER',
-    ...browserRemedySummary('adminDiagBrowserRemedyTransport', missing.join(', ')),
-    steps: [
-      'Expect the WebSocket section to report the lane as unavailable with the reason unsupported-browser. That is this row restated, not a second fault, and the fix for both is here.',
-      'Leave private browsing, or allow site data for this origin: a private window is the usual reason IndexedDB disappears from an otherwise capable browser.',
-      'Update the browser if the Worker or WebSocket constructor is the missing one; both have been universal for a decade and their absence means something is stripping them.',
-    ],
+    ...browserRemedyGuidance(
+      'adminDiagBrowserRemedyTransport',
+      [
+        'adminDiagBrowserRemedyTransportStep1',
+        'adminDiagBrowserRemedyTransportStep2',
+        'adminDiagBrowserRemedyTransportStep3',
+      ],
+      ['adminDiagBrowserRemedyTransportReason1', 'adminDiagBrowserRemedyTransportReason2'],
+      missing.join(', '),
+    ),
     effort: BROWSER_SIDE,
     basis: 'verified',
-    because: [
-      'The transport builds its lane only when all three of Worker, WebSocket and IndexedDB are present, and at least one of them is not.',
-      'Note syncing itself keeps working over HTTP, which is why this is easy to miss: the symptom is latency and missing live updates, not an error.',
-    ],
   }
 }
 
 function remedyForBlockedLocalStorage(): Remedy {
   return {
     code: 'LOCAL_STORAGE_UNWRITABLE',
-    ...browserRemedySummary('adminDiagBrowserRemedyStorageWrite'),
-    steps: [
-      'Allow site data (cookies and storage) for this origin in the browser settings. A "block all cookies" setting makes the localStorage accessor itself throw, which is what this row observed.',
-      'Leave the private window. Firefox private windows and some locked-down profiles present storage that refuses every write.',
-      'On a managed device, check the enterprise policy: a site-data block applied by policy cannot be overridden from the settings UI.',
-    ],
+    ...browserRemedyGuidance(
+      'adminDiagBrowserRemedyStorageWrite',
+      [
+        'adminDiagBrowserRemedyStorageWriteStep1',
+        'adminDiagBrowserRemedyStorageWriteStep2',
+        'adminDiagBrowserRemedyStorageWriteStep3',
+      ],
+      ['adminDiagBrowserRemedyStorageWriteReason1'],
+    ),
     effort: BROWSER_SIDE,
     basis: 'verified',
-    because: [
-      'A write-read-delete round trip under a throwaway key was attempted against this origin and did not complete, so this is an observed refusal rather than a feature detect.',
-    ],
   }
 }
 
 function remedyForNearlyFullStorage(persisted: boolean | undefined): Remedy {
   return {
     code: 'ORIGIN_STORAGE_NEARLY_FULL',
-    ...browserRemedySummary('adminDiagBrowserRemedyStorageQuota'),
-    steps: [
-      'Free space on the device. A browser quota is a share of free disk, so the quota itself grows again once the disk does.',
-      'Delete large attachments from the vault, or move them to a server with a larger file quota. Attachments dominate origin storage on any vault that has them.',
-      persisted === true
-        ? 'Persistent storage IS granted for this origin, so the browser will not evict the local database to reclaim space — it will refuse writes instead. That is the safer of the two failures.'
-        : 'Persistent storage is NOT granted for this origin, so the browser may evict the local database under pressure rather than refuse a write. On a large vault that is data loss, and it is the reason this row is worth acting on rather than watching.',
-    ],
+    ...browserRemedyGuidance(
+      'adminDiagBrowserRemedyStorageQuota',
+      [
+        'adminDiagBrowserRemedyStorageQuotaStep1',
+        'adminDiagBrowserRemedyStorageQuotaStep2',
+        persisted === true
+          ? 'adminDiagBrowserRemedyStorageQuotaStep3Persistent'
+          : 'adminDiagBrowserRemedyStorageQuotaStep3',
+      ],
+      ['adminDiagBrowserRemedyStorageQuotaReason1'],
+    ),
     effort: BROWSER_SIDE,
     basis: 'verified',
-    because: [
-      'navigator.storage.estimate() was called and reported usage at or above the near-full share of quota this build warns at.',
-    ],
   }
 }
 
 function remedyForClockSkew(): Remedy {
   return {
     code: 'CLIENT_CLOCK_SKEW',
-    ...browserRemedySummary('adminDiagBrowserRemedyClock'),
-    steps: [
-      'Turn on automatic date and time (network time) on this device and let it resync.',
-      'In a container or VM, check the host clock as well: a suspended host resumes with a clock that is behind by exactly the time it slept.',
-      'Re-read this pane afterwards. Sessions and socket tickets issued while the clock was wrong may still be rejected until they are reissued.',
-    ],
+    ...browserRemedyGuidance(
+      'adminDiagBrowserRemedyClock',
+      ['adminDiagBrowserRemedyClockStep1', 'adminDiagBrowserRemedyClockStep2', 'adminDiagBrowserRemedyClockStep3'],
+      ['adminDiagBrowserRemedyClockReason1', 'adminDiagBrowserRemedyClockReason2'],
+    ),
     effort: BROWSER_SIDE,
     basis: 'verified',
-    because: [
-      "The offset between this browser's clock and the instant the server captured its diagnostics exceeds the threshold this build warns at.",
-      'A skewed client clock expires sessions and socket tickets early and otherwise presents as random, unexplained re-authentication.',
-    ],
   }
 }
 
 function remedyForBlockedCookies(): Remedy {
   return {
     code: 'COOKIES_DISABLED',
-    ...browserRemedySummary('adminDiagBrowserRemedyCookies'),
-    steps: [
-      'Allow cookies for this origin, at minimum as a per-site exception.',
-      'Leave the private window, or allow site data within it.',
-      'On a managed device, check the enterprise policy before changing anything locally: a policy block reapplies itself.',
-    ],
+    ...browserRemedyGuidance(
+      'adminDiagBrowserRemedyCookies',
+      [
+        'adminDiagBrowserRemedyCookiesStep1',
+        'adminDiagBrowserRemedyCookiesStep2',
+        'adminDiagBrowserRemedyCookiesStep3',
+      ],
+      ['adminDiagBrowserRemedyCookiesReason1'],
+    ),
     effort: BROWSER_SIDE,
     basis: 'verified',
-    because: [
-      "navigator.cookieEnabled reads false, which is the browser's own report that it will not store a cookie for this page.",
-    ],
   }
 }
 
 function remedyForMissingClipboard(): Remedy {
   return {
     code: 'CLIPBOARD_WRITE_UNAVAILABLE',
-    ...browserRemedySummary('adminDiagBrowserRemedyClipboard'),
-    steps: [
-      'Use the Copyable report sub-tab and select the text directly. Nothing is lost: the textarea holds exactly what the button would have copied.',
-      'If the page is not a secure context, fix that first — the Clipboard API is one of the things withheld outside one, so this row may clear on its own.',
-    ],
+    ...browserRemedyGuidance(
+      'adminDiagBrowserRemedyClipboard',
+      ['adminDiagBrowserRemedyClipboardStep1', 'adminDiagBrowserRemedyClipboardStep2'],
+      ['adminDiagBrowserRemedyClipboardReason1'],
+    ),
     effort: BROWSER_SIDE,
     basis: 'verified',
-    because: [
-      'navigator.clipboard.writeText is absent, and the pane swallows a failed copy rather than reporting it, so without this row the button would appear to do nothing for no reason.',
-    ],
   }
 }
 
 function remedyForOffline(): Remedy {
   return {
     code: 'BROWSER_OFFLINE',
-    ...browserRemedySummary('adminDiagBrowserRemedyOffline'),
-    steps: [],
+    ...browserRemedyGuidance('adminDiagBrowserRemedyOffline', [], ['adminDiagBrowserRemedyOfflineReason1']),
     effort: 'wait',
     basis: 'verified',
-    because: [
-      'navigator.onLine reads false. The flag is only a hint when it reads true, but a false reading means the browser has no network interface it is willing to use.',
-    ],
   }
 }
 
@@ -1742,18 +1724,13 @@ function buildSupportingBlock(observed: BrowserObservations, witness: WitnessOf,
 function remedyForCspRefusals(): Remedy {
   return {
     code: 'CSP_REFUSALS_OBSERVED',
-    ...browserRemedySummary('adminDiagBrowserRemedyCsp'),
-    steps: [
-      'Reload the page with the console open, then repeat whatever was not working. A refusal names the directive and the thing it blocked, which this pane deliberately does not record.',
-      'If what was blocked is part of this app — its own script, style or request — the policy the web server sends is out of step with the build it serves. Redeploy both from one revision; the two build checks in Environment & setup say whether they already are.',
-      'If what was blocked came from a browser extension, the policy is doing its job and nothing on the server needs to change.',
-    ],
+    ...browserRemedyGuidance(
+      'adminDiagBrowserRemedyCsp',
+      ['adminDiagBrowserRemedyCspStep1', 'adminDiagBrowserRemedyCspStep2', 'adminDiagBrowserRemedyCspStep3'],
+      ['adminDiagBrowserRemedyCspReason1', 'adminDiagBrowserRemedyCspReason2'],
+    ),
     effort: 'restart',
     basis: 'verified',
-    because: [
-      'The browser raised a securitypolicyviolation event on this page, and this page counted it.',
-      'Only the directive and whether it was enforced are kept. What was blocked, and from where, is never read.',
-    ],
   }
 }
 
@@ -2234,15 +2211,17 @@ function buildAssistantHistoryBlock(
             evidence: EVIDENCE_DIRECT,
             remedy: {
               code: 'ASSISTANT_CHAT_SAVE_FAILED',
-              ...browserRemedySummary('adminDiagBrowserRemedyAssistant'),
-              steps: [
-                'Read the failure code and stage above. QUOTA_EXCEEDED means browser/device space; SYNC_FAILED means the sync checkpoint failed.',
-                'CHAT_LIMIT is the chat count cap; WRITER_LIMIT is per-chat writers; STORAGE_RECORD_LIMIT is total writer records; STORAGE_SIZE_LIMIT is serialized catalog size; RECORD_SIZE_LIMIT is one oversized record. Compare the usage and limits above. Trash and deleted groups are exempt from active budgets. Retained physical storage is reported separately; permanent cleanup removes writer bodies while retaining small deletion markers.',
-                'Keep the affected tab open while recovering. Its unsaved messages may exist only in memory. Retry saving after addressing the reported cause.',
-              ],
+              ...browserRemedyGuidance(
+                'adminDiagBrowserRemedyAssistant',
+                [
+                  'adminDiagBrowserRemedyAssistantStep1',
+                  'adminDiagBrowserRemedyAssistantStep2',
+                  'adminDiagBrowserRemedyAssistantStep3',
+                ],
+                ['adminDiagBrowserRemedyAssistantReason1'],
+              ),
               effort: BROWSER_SIDE,
               basis: 'verified',
-              because: ['The chat checkpoint rejected. A successful save in another chat does not clear this failure.'],
             },
           }),
         ]

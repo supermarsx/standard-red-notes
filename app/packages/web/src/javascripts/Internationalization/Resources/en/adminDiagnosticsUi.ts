@@ -60,6 +60,75 @@ const adminDiagnosticsUi = {
   adminDiagUiGenericAdvice: 'Generic advice',
   adminDiagUiFullSteps: 'Why, and the full steps',
   adminDiagUiStatusLegend: 'What the statuses mean',
+  adminDiagBrowserRemedyTransportStep1:
+    'Expect the WebSocket section to report the lane as unavailable with the reason unsupported-browser. That is this row restated, not a second fault, and the fix for both is here.',
+  adminDiagBrowserRemedyTransportStep2:
+    'Leave private browsing, or allow site data for this origin: a private window is the usual reason IndexedDB disappears from an otherwise capable browser.',
+  adminDiagBrowserRemedyTransportStep3:
+    'Update the browser if the Worker or WebSocket constructor is the missing one; both have been universal for a decade and their absence means something is stripping them.',
+  adminDiagBrowserRemedyTransportReason1:
+    'The transport builds its lane only when all three of Worker, WebSocket and IndexedDB are present, and at least one of them is not.',
+  adminDiagBrowserRemedyTransportReason2:
+    'Note syncing itself keeps working over HTTP, which is why this is easy to miss: the symptom is latency and missing live updates, not an error.',
+  adminDiagBrowserRemedyStorageWriteStep1:
+    'Allow site data (cookies and storage) for this origin in the browser settings. A "block all cookies" setting makes the localStorage accessor itself throw, which is what this row observed.',
+  adminDiagBrowserRemedyStorageWriteStep2:
+    'Leave the private window. Firefox private windows and some locked-down profiles present storage that refuses every write.',
+  adminDiagBrowserRemedyStorageWriteStep3:
+    'On a managed device, check the enterprise policy: a site-data block applied by policy cannot be overridden from the settings UI.',
+  adminDiagBrowserRemedyStorageWriteReason1:
+    'A write-read-delete round trip under a throwaway key was attempted against this origin and did not complete, so this is an observed refusal rather than a feature detect.',
+  adminDiagBrowserRemedyStorageQuotaStep1:
+    'Free space on the device. A browser quota is a share of free disk, so the quota itself grows again once the disk does.',
+  adminDiagBrowserRemedyStorageQuotaStep2:
+    'Delete large attachments from the vault, or move them to a server with a larger file quota. Attachments dominate origin storage on any vault that has them.',
+  adminDiagBrowserRemedyStorageQuotaStep3Persistent:
+    'Persistent storage IS granted for this origin, so the browser will not evict the local database to reclaim space — it will refuse writes instead. That is the safer of the two failures.',
+  adminDiagBrowserRemedyStorageQuotaStep3:
+    'Persistent storage is NOT granted for this origin, so the browser may evict the local database under pressure rather than refuse a write. On a large vault that is data loss, and it is the reason this row is worth acting on rather than watching.',
+  adminDiagBrowserRemedyStorageQuotaReason1:
+    'navigator.storage.estimate() was called and reported usage at or above the near-full share of quota this build warns at.',
+  adminDiagBrowserRemedyClockStep1: 'Turn on automatic date and time (network time) on this device and let it resync.',
+  adminDiagBrowserRemedyClockStep2:
+    'In a container or VM, check the host clock as well: a suspended host resumes with a clock that is behind by exactly the time it slept.',
+  adminDiagBrowserRemedyClockStep3:
+    'Re-read this pane afterwards. Sessions and socket tickets issued while the clock was wrong may still be rejected until they are reissued.',
+  adminDiagBrowserRemedyClockReason1:
+    "The offset between this browser's clock and the instant the server captured its diagnostics exceeds the threshold this build warns at.",
+  adminDiagBrowserRemedyClockReason2:
+    'A skewed client clock expires sessions and socket tickets early and otherwise presents as random, unexplained re-authentication.',
+  adminDiagBrowserRemedyCookiesStep1: 'Allow cookies for this origin, at minimum as a per-site exception.',
+  adminDiagBrowserRemedyCookiesStep2: 'Leave the private window, or allow site data within it.',
+  adminDiagBrowserRemedyCookiesStep3:
+    'On a managed device, check the enterprise policy before changing anything locally: a policy block reapplies itself.',
+  adminDiagBrowserRemedyCookiesReason1:
+    "navigator.cookieEnabled reads false, which is the browser's own report that it will not store a cookie for this page.",
+  adminDiagBrowserRemedyClipboardStep1:
+    'Use the Copyable report sub-tab and select the text directly. Nothing is lost: the textarea holds exactly what the button would have copied.',
+  adminDiagBrowserRemedyClipboardStep2:
+    'If the page is not a secure context, fix that first — the Clipboard API is one of the things withheld outside one, so this row may clear on its own.',
+  adminDiagBrowserRemedyClipboardReason1:
+    'navigator.clipboard.writeText is absent, and the pane swallows a failed copy rather than reporting it, so without this row the button would appear to do nothing for no reason.',
+  adminDiagBrowserRemedyOfflineReason1:
+    'navigator.onLine reads false. The flag is only a hint when it reads true, but a false reading means the browser has no network interface it is willing to use.',
+  adminDiagBrowserRemedyCspStep1:
+    'Reload the page with the console open, then repeat whatever was not working. A refusal names the directive and the thing it blocked, which this pane deliberately does not record.',
+  adminDiagBrowserRemedyCspStep2:
+    'If what was blocked is part of this app — its own script, style or request — the policy the web server sends is out of step with the build it serves. Redeploy both from one revision; the two build checks in Environment & setup say whether they already are.',
+  adminDiagBrowserRemedyCspStep3:
+    'If what was blocked came from a browser extension, the policy is doing its job and nothing on the server needs to change.',
+  adminDiagBrowserRemedyCspReason1:
+    'The browser raised a securitypolicyviolation event on this page, and this page counted it.',
+  adminDiagBrowserRemedyCspReason2:
+    'Only the directive and whether it was enforced are kept. What was blocked, and from where, is never read.',
+  adminDiagBrowserRemedyAssistantStep1:
+    'Read the failure code and stage above. QUOTA_EXCEEDED means browser/device space; SYNC_FAILED means the sync checkpoint failed.',
+  adminDiagBrowserRemedyAssistantStep2:
+    'CHAT_LIMIT is the chat count cap; WRITER_LIMIT is per-chat writers; STORAGE_RECORD_LIMIT is total writer records; STORAGE_SIZE_LIMIT is serialized catalog size; RECORD_SIZE_LIMIT is one oversized record. Compare the usage and limits above. Trash and deleted groups are exempt from active budgets. Retained physical storage is reported separately; permanent cleanup removes writer bodies while retaining small deletion markers.',
+  adminDiagBrowserRemedyAssistantStep3:
+    'Keep the affected tab open while recovering. Its unsaved messages may exist only in memory. Retry saving after addressing the reported cause.',
+  adminDiagBrowserRemedyAssistantReason1:
+    'The chat checkpoint rejected. A successful save in another chat does not clear this failure.',
   adminDiagBrowserRemedyInsecure:
     'Serve this app over HTTPS, or open it on localhost. Almost everything this section reports as missing is missing for this one reason, and no browser setting overrides it.',
   adminDiagBrowserRemedyCryptoInsecure:
