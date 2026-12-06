@@ -63,7 +63,8 @@ describe('runDeepResearch (bounded orchestration with mocked provider)', () => {
       const complete = jest.fn()
       const result = await runDeepResearch('topic', [], complete, { webEvidence: { status, sources: [] } })
       expect(complete).not.toHaveBeenCalled()
-      expect(result.report).toContain(`Live web research: ${status}`)
+      const label = status === 'no-results' ? 'no results' : status
+      expect(result.report).toContain(`Live web research: ${label}`)
       expect(result.webEvidence?.sources).toEqual([])
     },
   )

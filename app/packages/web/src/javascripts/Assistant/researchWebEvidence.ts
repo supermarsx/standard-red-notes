@@ -163,12 +163,19 @@ export function renderResearchWebEvidence(evidence: ResearchWebEvidence): string
 
 export function researchWebSourcesMarkdown(evidence: ResearchWebEvidence): string {
   if (!evidence.sources.length) {
-    return `> Live web research: ${evidence.status}. No web pages were retrieved; this report is not based on live web evidence.`
+    const status = {
+      retrieved: 'assistantResearchReportStatusRetrieved',
+      unavailable: 'assistantResearchReportStatusUnavailable',
+      declined: 'assistantResearchReportStatusDeclined',
+      'no-results': 'assistantResearchReportStatusNoResults',
+    } as const
+    return `> ${getAssistantCopy('assistantResearchReportWebStatus', { status: getAssistantCopy(status[evidence.status]) })}`
   }
   const sources = evidence.sources.map((source, index) => {
-    const title = source.title.replace(/[[\]\\<>\r\n]/g, ' ').trim() || 'Web page'
+    const title =
+      source.title.replace(/[[\]\\<>\r\n]/g, ' ').trim() || getAssistantCopy('assistantResearchReportWebPage')
     const url = source.url.replace(/</g, '%3C').replace(/>/g, '%3E')
     return `- [W${index + 1}] [${title}](<${url}>)`
   })
-  return `## Retrieved web sources\n\n${sources.join('\n')}\n\n> These pages were retrieved during this run. Their contents and the AI report may be incomplete or inaccurate; verify important claims against the linked sources.`
+  return `## ${getAssistantCopy('assistantRetrievedWebSources')}\n\n${sources.join('\n')}\n\n> ${getAssistantCopy('assistantResearchReportWebNotice')}`
 }

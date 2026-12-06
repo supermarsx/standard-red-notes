@@ -16,6 +16,7 @@ import ja from './ja'
 import ko from './ko'
 import zhCN from './zh-CN'
 import ar from './ar'
+import { researchReportHeadings } from './researchReportHeadings'
 
 export type { LocaleResource }
 
@@ -80,7 +81,12 @@ export const buildI18nResources = (): Resource => {
     for (const namespace of NAMESPACES) {
       // The English fallback is available while supplemental messages load.
       const value = (resource as Record<string, unknown>)[namespace]
-      if (value !== undefined) {
+      if (namespace === 'editor' && researchReportHeadings[code]) {
+        resources[code][namespace] = {
+          ...((value ?? {}) as Record<string, string>),
+          ...researchReportHeadings[code],
+        }
+      } else if (value !== undefined) {
         resources[code][namespace] = value as Resource[string][string]
       }
     }

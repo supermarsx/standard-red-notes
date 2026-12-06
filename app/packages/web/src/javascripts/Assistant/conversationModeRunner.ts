@@ -9,10 +9,21 @@ import type { ChatMessage, ToolSession } from './types'
 import { runResearchMode } from './researchMode'
 import { DEEP_RESEARCH_REFINE_SYSTEM_PROMPT, runDeepResearch, type DeepResearchProgress } from './deepResearch'
 import { gatherResearchWebEvidence, ResearchWebEvidence, researchWebSourcesMarkdown } from './researchWebEvidence'
-import { runDeepWebResearch, DeepWebResult } from './deepResearchWeb'
+import { runDeepWebResearch, DeepWebResult, type DeepWebStopReason } from './deepResearchWeb'
 import { loadDeepResearchSettings, normalizeDeepResearchWebLimits } from './deepResearchSettings'
 import { DEFAULT_SAMPLING_SETTINGS, getMaxRunTimeMs } from './samplingSettings'
 import { wrapUntrustedNoteContext } from './prompts'
+import i18n from '@/Internationalization/i18n'
+
+const webStopReason = {
+  'rate-limited': 'assistantResearchReportRateLimited',
+  'sufficient-evidence': 'assistantResearchReportEnoughEvidence',
+  'source-limit': 'assistantResearchReportSourceLimit',
+  'time-limit': 'assistantResearchReportTimeLimit',
+  exhausted: 'assistantResearchReportExhausted',
+  unavailable: 'assistantResearchReportStatusUnavailable',
+  aborted: 'assistantResearchStopped',
+} as const satisfies Record<DeepWebStopReason, Parameters<typeof getAssistantCopy>[0]>
 
 export interface ConversationModeExtras {
   application: WebApplication
@@ -266,7 +277,12 @@ export async function runConversationMode(
         // Preserve useful evidence if the wall-clock deadline ended the run.
         // Planner JSON is never treated as a partial user-facing report.
         if (deepWeb.stopReason === 'time-limit' || deepWeb.stopReason === 'aborted') {
-          const finalText = `## Partial research\n\n${deepWeb.summary || 'No evidence digest was completed.'}\n\n> Research stopped before final synthesis.\n\n${researchWebSourcesMarkdown(webEvidence)}`
+          const finalText = [
+            `## ${getAssistantCopy('assistantResearchReportPartial')}`,
+            deepWeb.summary || getAssistantCopy('assistantResearchReportNoDigest'),
+            `> ${getAssistantCopy('assistantResearchReportNoSynthesis')}`,
+            researchWebSourcesMarkdown(webEvidence),
+          ].join('\n\n')
           if (extras.isCurrent()) {
             options.onTextDelta?.(finalText)
           }
@@ -294,13 +310,13 @@ export async function runConversationMode(
         { signal: controller.signal, webEvidence },
       )
       check()
-      finalText = result?.body ?? 'No research topic was provided.'
+      finalText = result?.body ?? getAssistantCopy('assistantResearchReportMissingTopic')
     } else {
       const corpus = []
       for (let offset = 0; offset < context.length; offset += 4_000) {
         corpus.push({
           uuid: `scoped-context-${offset / 4_000 + 1}`,
-          title: `Selected context excerpt ${offset / 4_000 + 1}`,
+          title: getAssistantCopy('assistantResearchReportContextExcerpt', { index: offset / 4_000 + 1 }),
           text: context.slice(offset, offset + 4_000),
         })
       }
@@ -320,15 +336,27 @@ export async function runConversationMode(
       })
       check()
       finalText =
-        result.stopReason === 'no-candidates'
-          ? 'No readable content was included in the selected context, and no approved web pages were available. Choose context or approve web research to continue.'
-          : result.report
+        result.stopReason === 'no-candidates' ? getAssistantCopy('assistantResearchReportNoContent') : result.report
       if (result.sources.length) {
-        finalText += `\n\n## Selected context sources\n\n${result.sources.map((source, index) => `- [${index + 1}] ${source.title}`).join('\n')}`
+        finalText += `\n\n## ${getAssistantCopy('assistantResearchReportSelectedSources')}\n\n${result.sources.map((source, index) => `- [${index + 1}] ${source.title}`).join('\n')}`
       }
     }
     if (deepWeb) {
-      finalText += `\n\n### Research breakdown\n\n- Web pages read: ${deepWeb.evidence.sources.length} / ${deepLimits.maxSources}\n- Search rounds: ${deepWeb.rounds}\n- Elapsed: ${Math.ceil(deepWeb.elapsedMs / 60_000)} minutes\n- Stopped: ${deepWeb.stopReason.replace(/-/g, ' ')}\n`
+      const formatNumber = new Intl.NumberFormat(i18n.resolvedLanguage ?? 'en-US')
+      finalText += [
+        `\n\n### ${getAssistantCopy('assistantResearchReportBreakdown')}\n`,
+        `- ${getAssistantCopy('assistantResearchReportWebPages', {
+          covered: formatNumber.format(deepWeb.evidence.sources.length),
+          limit: formatNumber.format(deepLimits.maxSources),
+        })}`,
+        `- ${getAssistantCopy('assistantResearchReportRounds', { rounds: formatNumber.format(deepWeb.rounds) })}`,
+        `- ${getAssistantCopy('assistantResearchReportElapsed', {
+          minutes: formatNumber.format(Math.ceil(deepWeb.elapsedMs / 60_000)),
+        })}`,
+        `- ${getAssistantCopy('assistantResearchReportStopReason', {
+          reason: getAssistantCopy(webStopReason[deepWeb.stopReason]),
+        })}\n`,
+      ].join('\n')
     }
     options.onTextDelta?.(finalText)
     options.onAssistantMessage?.(finalText)
@@ -348,7 +376,12 @@ export async function runConversationMode(
       const finalText = partialFinal
         ? `${partialFinal}\n\n> ${failure.message} ${getAssistantCopy('assistantResearchErrorPartial')}`
         : deepWeb?.summary
-          ? `## Partial research\n\n${deepWeb.summary}\n\n> ${failure.message} Final synthesis was not completed.\n\n${researchWebSourcesMarkdown(deepWeb.evidence)}`
+          ? [
+              `## ${getAssistantCopy('assistantResearchReportPartial')}`,
+              deepWeb.summary,
+              `> ${failure.message} ${getAssistantCopy('assistantResearchReportNoSynthesis')}`,
+              researchWebSourcesMarkdown(deepWeb.evidence),
+            ].join('\n\n')
           : failure.message
       if (extras.isCurrent()) {
         options.onTextDelta?.(finalText)

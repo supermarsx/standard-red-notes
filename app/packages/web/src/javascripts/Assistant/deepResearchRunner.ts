@@ -21,6 +21,7 @@ import { gatherResearchWebEvidence, ResearchWebOptions, researchWebSourcesMarkdo
 import { runDeepWebResearch } from './deepResearchWeb'
 import { loadDeepResearchSettings, DeepResearchSettings } from './deepResearchSettings'
 import { AssistantResearchError } from './AssistantResearchError'
+import { getAssistantCopy } from './assistantCopy'
 
 export interface DeepResearchAvailability {
   /** Whether a deep-research run can start right now. */
@@ -159,7 +160,12 @@ export async function runDeepResearchForApplication(
   if (webRun?.stopReason === 'time-limit') {
     return {
       question,
-      report: `## Partial research\n\nThe research time budget expired. This is the accumulated evidence digest, not a completed final synthesis.\n\n${webRun.summary || 'No evidence digest was completed.'}\n\n${researchWebSourcesMarkdown(webRun.evidence)}`,
+      report: [
+        `## ${getAssistantCopy('assistantResearchReportPartial')}`,
+        getAssistantCopy('assistantResearchReportTimedOut'),
+        webRun.summary || getAssistantCopy('assistantResearchReportNoDigest'),
+        researchWebSourcesMarkdown(webRun.evidence),
+      ].join('\n\n'),
       sources: [],
       rounds: 0,
       stopReason: 'max-rounds',

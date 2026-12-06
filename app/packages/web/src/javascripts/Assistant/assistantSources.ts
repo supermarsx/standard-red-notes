@@ -1,3 +1,26 @@
+import { researchReportHeadings } from '@/Internationalization/Resources/researchReportHeadings'
+
+const reportHeadings = Object.values(researchReportHeadings)
+const sourcesHeadings = new Set(
+  reportHeadings
+    .flatMap((headings) => [headings.assistantRetrievedWebSources, headings.assistantResearchReportSelectedSources])
+    .concat('Sources', 'References')
+    .map((heading) => heading.toLowerCase()),
+)
+const breakdownHeadings = new Set(
+  reportHeadings.map((headings) => headings.assistantResearchReportBreakdown.toLowerCase()),
+)
+
+function headingText(line: string, level: string): string | undefined {
+  const text = line.slice(level.length)
+  return line.startsWith(level) && /^\s/.test(text)
+    ? text
+        .replace(/\s*#*\s*$/, '')
+        .trim()
+        .toLowerCase()
+    : undefined
+}
+
 /** Split only a trailing source section, outside fenced code. Raw transcript stays unchanged. */
 export function splitAssistantSources(text: string): { body: string; sources: string; count: number } {
   const lines = text.split('\n')
@@ -17,7 +40,7 @@ export function splitAssistantSources(text: string): { body: string; sources: st
     if (fence) {
       continue
     }
-    if (/^##\s+(?:Retrieved web sources|Selected context sources|Sources|References)\s*#*\s*$/i.test(line)) {
+    if (sourcesHeadings.has(headingText(line, '##') ?? '')) {
       if (start === -1) {
         start = index
       }
@@ -31,7 +54,7 @@ export function splitAssistantSources(text: string): { body: string; sources: st
   const sources = lines.slice(start).join('\n')
   let inBreakdown = false
   const count = lines.slice(start).reduce((total, line) => {
-    if (/^### Research breakdown/.test(line)) {
+    if (breakdownHeadings.has(headingText(line, '###') ?? '')) {
       inBreakdown = true
     }
     if (/^##\s/.test(line)) {

@@ -1,4 +1,6 @@
 import { extractTitle, RESEARCH_MODE_SYSTEM_PROMPT, RESEARCH_NO_WEB_DISCLAIMER, runResearchMode } from './researchMode'
+import { splitAssistantSources } from './assistantSources'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 describe('extractTitle', () => {
   it('uses the first Markdown H1 as the title', () => {
@@ -29,6 +31,30 @@ describe('RESEARCH_MODE_SYSTEM_PROMPT', () => {
 })
 
 describe('runResearchMode', () => {
+  it('writes localized evidence headings and verification notices into the saved report', async () => {
+    initializeI18n()
+    await changeLanguage('ru')
+    const complete = jest.fn().mockResolvedValue('# Заголовок\n\nТекст')
+    try {
+      const web = await runResearchMode('Тема', complete, {
+        webEvidence: {
+          status: 'retrieved',
+          sources: [{ title: 'Документ', url: 'https://example.com/source', text: 'цитата' }],
+        },
+      })
+      const offline = await runResearchMode('Тема', complete)
+      expect(offline!.body).toContain('**Не проверено — без доступа к актуальным веб-источникам.**')
+      await changeLanguage('pt-PT')
+      const sections = splitAssistantSources(web!.body)
+      expect(sections.body).toBe('# Заголовок\n\nТекст')
+      expect(sections.sources).toContain('## Просмотренные веб-источники')
+      expect(sections.sources).toContain('[W1] [Документ](<https://example.com/source>)')
+      expect(sections.count).toBe(1)
+    } finally {
+      await changeLanguage('en-US')
+    }
+  })
+
   it('uses retrieved pages as untrusted evidence and appends only actual retrieved source URLs', async () => {
     const complete = jest.fn().mockResolvedValue('# Web report\n\nFinding [W1]')
     const result = await runResearchMode('topic', complete, {

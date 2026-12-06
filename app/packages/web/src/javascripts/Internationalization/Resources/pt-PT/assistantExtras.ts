@@ -233,6 +233,35 @@ export default {
   assistantResearchBudgetDefaults:
     'Valores predefinidos de 600 fontes e 90 minutos. A investigação pode terminar mais cedo quando houver evidência suficiente. Mantenha o separador aberto. O botão Parar termina a investigação. Estes limites aplicam-se a novas investigações neste navegador. Os limites de utilização do fornecedor continuam a aplicar-se.',
   assistantDeepResearchUnavailable: 'A investigação aprofundada está indisponível.',
+  assistantResearchReportNoWebDisclaimer:
+    '⚠️ **Por verificar — sem acesso à Web em tempo real.** Um modelo de linguagem gerou esta pesquisa a partir dos seus dados de treino. As informações podem estar desatualizadas, incompletas ou incorretas. É necessário **verificar as fontes de forma independente** antes de confiar nelas. Confirme cada afirmação.',
+  assistantResearchReportWebStatus:
+    'Pesquisa na Web em tempo real: {{status}}. Não foram obtidas páginas Web. O relatório não se baseia em fontes consultadas em tempo real.',
+  assistantResearchReportStatusRetrieved: 'concluída',
+  assistantResearchReportStatusUnavailable: 'indisponível',
+  assistantResearchReportStatusDeclined: 'recusada',
+  assistantResearchReportStatusNoResults: 'sem resultados',
+  assistantResearchReportWebPage: 'Página Web',
+  assistantResearchReportWebNotice:
+    'Estas páginas foram consultadas durante a pesquisa. O seu conteúdo e o relatório de IA podem conter erros ou omissões. Confirme as afirmações importantes nas fontes indicadas.',
+  assistantResearchReportPartial: 'Pesquisa parcial',
+  assistantResearchReportTimedOut:
+    'O tempo disponível para a pesquisa terminou. Este resumo reúne apenas as provas já recolhidas.',
+  assistantResearchReportNoDigest: 'Não foi concluído nenhum resumo das provas.',
+  assistantResearchReportNoSynthesis: 'A pesquisa foi interrompida antes da síntese final.',
+  assistantResearchReportMissingTopic: 'Não foi indicado nenhum tema para pesquisar.',
+  assistantResearchReportContextExcerpt: 'Excerto {{index}} do contexto selecionado',
+  assistantResearchReportNoContent:
+    'O contexto selecionado não contém texto legível e não há páginas Web autorizadas disponíveis. Selecione contexto ou autorize a pesquisa na Web para continuar.',
+  assistantResearchReportWebPages: 'Páginas Web lidas: {{covered}} / {{limit}}',
+  assistantResearchReportRounds: 'Rondas de pesquisa: {{rounds}}',
+  assistantResearchReportElapsed: 'Tempo decorrido: {{minutes}} min',
+  assistantResearchReportStopReason: 'Motivo da paragem: {{reason}}',
+  assistantResearchReportRateLimited: 'limite de frequência atingido',
+  assistantResearchReportEnoughEvidence: 'provas suficientes',
+  assistantResearchReportSourceLimit: 'limite de fontes atingido',
+  assistantResearchReportTimeLimit: 'limite de tempo atingido',
+  assistantResearchReportExhausted: 'sem mais fontes',
   assistantResearchErrorAccount: 'A pesquisa foi interrompida porque a conta ativa mudou.',
   assistantResearchErrorCleanup:
     'Após a mudança da conta ativa, não foi possível eliminar em segurança a nota criada pela pesquisa.',
@@ -259,7 +288,6 @@ export default {
   assistantResearchErrorPartial: 'O relatório está incompleto.',
   assistantResearchErrorFailed: 'A pesquisa falhou.',
   assistantRunDeepResearch: 'Iniciar investigação aprofundada',
-  assistantRetrievedWebSources: 'Fontes da Web consultadas',
   assistantResearchUnavailable: 'O modo de investigação está indisponível.',
   assistantResearchCreate: 'Investigar e criar nota',
   assistantCreatedNote: 'Nota criada:',
