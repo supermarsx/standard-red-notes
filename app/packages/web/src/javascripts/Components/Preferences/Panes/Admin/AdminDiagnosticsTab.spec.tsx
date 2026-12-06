@@ -1083,6 +1083,19 @@ describe('AdminDiagnosticsTab — WebSocket', () => {
     expect(text).toContain('would have led nowhere')
     // And it must NOT print the server's misleading sentence.
     expect(text).not.toContain('so realtime commands have a durable backend')
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      const finding = activePanel().querySelector('[data-diagnostics-finding="SYNCING_SERVER_GRPC_UNBOUND"]')
+      expect(finding?.querySelector('ol')?.textContent).toContain(
+        'Na instalação Compose incluída, defina SERVICE_PROXY_TYPE=grpc no ficheiro .env.',
+      )
+      expect(finding?.querySelector('ol')?.textContent).toContain(
+        'Defina SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET com o mesmo valor, de pelo menos 32 bytes',
+      )
+      expect(finding?.querySelector('ul')?.textContent).toContain('O proxy de serviço associado é “http”.')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('says nothing can be done, rather than naming a variable, in home-server mode', async () => {

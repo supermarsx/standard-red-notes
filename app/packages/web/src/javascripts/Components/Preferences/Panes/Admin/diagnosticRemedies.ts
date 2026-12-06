@@ -432,56 +432,41 @@ function grpcRemedy(topology: DeploymentTopology): Remedy {
   }
 
   if (topology.serviceProxySetting !== 'grpc') {
-    // `self-hosted` is the bundled MULTI-container `server` image: its entrypoint
-    // exports MODE=self-hosted, so this is what the shipped compose stack
-    // reports. It is emphatically NOT the single container — that reports
-    // `home-server` and is handled above, where gRPC is not applicable at all.
-    // The panel used to call this branch "the bundled single-container image",
-    // which sent compose operators looking for a container they do not run.
+    // The bundled multi-container Compose stack reports self-hosted mode.
     const composeStack = topology.mode === 'self-hosted'
+    const proxy = knownToken(topology.boundServiceProxy, BOUND_SERVICE_PROXIES)
+    const proxyEvidence: DiagnosticUiMessage =
+      topology.boundServiceProxy === undefined
+        ? { key: 'adminDiagGrpcSetupProxyUnknown' }
+        : proxy === 'unrecognised'
+          ? { key: 'adminDiagGrpcSetupProxyUnrecognised' }
+          : { key: 'adminDiagGrpcSetupBoundProxy', values: { proxy } }
 
     return {
       code,
-      summary:
-        'SERVICE_PROXY_TYPE is not "grpc", so the gateway never constructs a gRPC proxy and never reads SYNCING_SERVER_GRPC_URL. Set the proxy type, not the URL. Restart only — no rebuild.',
-      steps: [
-        'Set SERVICE_PROXY_TYPE=grpc. This is the switch that decides whether the gRPC branch runs at all; without it every other gRPC variable is dead configuration.',
-        urlSet
-          ? 'Leave SYNCING_SERVER_GRPC_URL as it is — it is already set, and is currently being ignored rather than missing.'
-          : 'Set SYNCING_SERVER_GRPC_URL to the address the gateway can reach the syncing server gRPC listener on.',
-        authUrlSet
-          ? 'AUTH_SERVER_GRPC_URL is already set. Keep it — the gRPC branch reads it with no default, so removing it would stop the gateway from starting.'
-          : 'Set AUTH_SERVER_GRPC_URL as well. The gRPC branch reads it WITHOUT a default, so turning on SERVICE_PROXY_TYPE=grpc while it is unset makes the gateway fail to start.',
-        internalSecretSet
-          ? 'Confirm SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET is at least 32 bytes and identical on the syncing server. Shorter than 32 bytes counts as unconfigured, and the durable adapter then never reports ready — the lane stays closed even with the proxy bound.'
-          : 'Set SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET, at least 32 bytes, to the same value on the gateway and the syncing server. Below 32 bytes it counts as unconfigured and the durable adapter never reports ready, which closes the lane even once the proxy is bound.',
-        ...(composeStack
-          ? [
-              'On the bundled compose stack, set SERVICE_PROXY_TYPE=grpc in your .env. Compose forwards it to the server as API_GATEWAY_SERVICE_PROXY_TYPE, and the entrypoint already exports API_GATEWAY_SYNCING_SERVER_GRPC_URL and API_GATEWAY_AUTH_SERVER_GRPC_URL and regenerates the gateway dotenv on every start — so docker compose up -d picks this up and the image does not have to be rebuilt.',
-            ]
-          : []),
-        'Restart the container, then re-run the checks on this page.',
-      ],
+      ...localizedRemedyCopy(
+        'adminDiagGrpcSetupSummary',
+        [
+          'adminDiagGrpcSetupSetMode',
+          urlSet ? 'adminDiagGrpcSetupKeepSyncUrl' : 'adminDiagGrpcSetupSetSyncUrl',
+          authUrlSet ? 'adminDiagGrpcSetupKeepAuthUrl' : 'adminDiagGrpcSetupSetAuthUrl',
+          internalSecretSet ? 'adminDiagGrpcSetupCheckSecret' : 'adminDiagGrpcSetupSetSecret',
+          ...(composeStack ? ['adminDiagGrpcSetupCompose' as const] : []),
+          'adminDiagTicketRemedyOriginsStep3',
+        ],
+        [
+          topology.serviceProxySetting === 'http'
+            ? 'adminDiagGrpcSetupModeHttp'
+            : topology.serviceProxySetting === 'auto'
+              ? 'adminDiagGrpcSetupModeAuto'
+              : 'adminDiagGrpcSetupModeOther',
+          proxyEvidence,
+          urlSet ? 'adminDiagGrpcSetupSyncUrlPresent' : 'adminDiagGrpcSetupSyncUrlMissing',
+          'adminDiagGrpcRemedyConsequence',
+        ],
+      ),
       effort: 'restart',
       basis: 'verified',
-      because: [
-        // Which non-grpc setting it is changes what the operator is looking at:
-        // `auto` means the container's own resolver decided against gRPC and
-        // recorded a reason, `http` means someone pinned it deliberately, and
-        // `unset` means nobody chose. The server reports all three distinctly
-        // (it used to collapse `http` and `auto` onto "other (unrecognised)",
-        // which reads as a typo), so the panel may as well say which.
-        topology.serviceProxySetting === 'http'
-          ? 'SERVICE_PROXY_TYPE is set to "http" on this deployment — a deliberate pin to the HTTP proxies, not a typo. SYNC_ITEMS stays closed for exactly as long as it says that.'
-          : topology.serviceProxySetting === 'auto'
-            ? 'SERVICE_PROXY_TYPE is "auto" on this deployment, so the server container decided for itself and chose the HTTP proxies — it only chooses gRPC when both halves are co-located, the durable-command secret is usable and both gRPC listeners answer. Check the resolver decision on this screen before overriding it: forcing "grpc" removes the HTTP fallback that decision was protecting.'
-            : 'SERVICE_PROXY_TYPE is not set to "grpc" on this deployment.',
-        `The bound service proxy is "${topology.boundServiceProxy === undefined ? 'unknown' : knownToken(topology.boundServiceProxy, BOUND_SERVICE_PROXIES)}".`,
-        urlSet
-          ? 'SYNCING_SERVER_GRPC_URL IS set — which is why the stock advice to "configure SYNCING_SERVER_GRPC_URL" would have led nowhere.'
-          : 'SYNCING_SERVER_GRPC_URL is not set.',
-        englishDiagnosticText('adminDiagGrpcRemedyConsequence'),
-      ],
     }
   }
 

@@ -22,6 +22,35 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Seen in: {{sources}}',
   adminDiagUiContext: 'Context: {{count}} finding(s) that are not faults',
   adminDiagUiDiagnosis: 'Realtime lane diagnosis',
+  adminDiagGrpcSetupSummary:
+    'SERVICE_PROXY_TYPE is not "grpc", so the gateway never constructs a gRPC proxy and never reads SYNCING_SERVER_GRPC_URL. Set the proxy type, not the URL. Restart only — no rebuild.',
+  adminDiagGrpcSetupSetMode:
+    'Set SERVICE_PROXY_TYPE=grpc. This is the switch that decides whether the gRPC branch runs at all; without it every other gRPC variable is dead configuration.',
+  adminDiagGrpcSetupKeepSyncUrl:
+    'Leave SYNCING_SERVER_GRPC_URL as it is — it is already set, and is currently being ignored rather than missing.',
+  adminDiagGrpcSetupSetSyncUrl:
+    'Set SYNCING_SERVER_GRPC_URL to the address the gateway can reach the syncing server gRPC listener on.',
+  adminDiagGrpcSetupKeepAuthUrl:
+    'AUTH_SERVER_GRPC_URL is already set. Keep it — the gRPC branch reads it with no default, so removing it would stop the gateway from starting.',
+  adminDiagGrpcSetupSetAuthUrl:
+    'Set AUTH_SERVER_GRPC_URL as well. The gRPC branch reads it WITHOUT a default, so turning on SERVICE_PROXY_TYPE=grpc while it is unset makes the gateway fail to start.',
+  adminDiagGrpcSetupCheckSecret:
+    'Confirm SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET is at least 32 bytes and identical on the syncing server. Shorter than 32 bytes counts as unconfigured, and the durable adapter then never reports ready — the lane stays closed even with the proxy bound.',
+  adminDiagGrpcSetupSetSecret:
+    'Set SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET, at least 32 bytes, to the same value on the gateway and the syncing server. Below 32 bytes it counts as unconfigured and the durable adapter never reports ready, which closes the lane even once the proxy is bound.',
+  adminDiagGrpcSetupCompose:
+    'On the bundled compose stack, set SERVICE_PROXY_TYPE=grpc in your .env. Compose forwards it to the server as API_GATEWAY_SERVICE_PROXY_TYPE, and the entrypoint already exports API_GATEWAY_SYNCING_SERVER_GRPC_URL and API_GATEWAY_AUTH_SERVER_GRPC_URL and regenerates the gateway dotenv on every start — so docker compose up -d picks this up and the image does not have to be rebuilt.',
+  adminDiagGrpcSetupModeHttp:
+    'SERVICE_PROXY_TYPE is set to "http" on this deployment — a deliberate pin to the HTTP proxies, not a typo. SYNC_ITEMS stays closed for exactly as long as it says that.',
+  adminDiagGrpcSetupModeAuto:
+    'SERVICE_PROXY_TYPE is "auto" on this deployment, so the server container decided for itself and chose the HTTP proxies — it only chooses gRPC when both halves are co-located, the durable-command secret is usable and both gRPC listeners answer. Check the resolver decision on this screen before overriding it: forcing "grpc" removes the HTTP fallback that decision was protecting.',
+  adminDiagGrpcSetupModeOther: 'SERVICE_PROXY_TYPE is not set to "grpc" on this deployment.',
+  adminDiagGrpcSetupBoundProxy: 'The bound service proxy is "{{proxy}}".',
+  adminDiagGrpcSetupProxyUnknown: 'The bound service proxy is "unknown".',
+  adminDiagGrpcSetupProxyUnrecognised: 'The bound service proxy is "unrecognised".',
+  adminDiagGrpcSetupSyncUrlPresent:
+    'SYNCING_SERVER_GRPC_URL IS set — which is why the stock advice to "configure SYNCING_SERVER_GRPC_URL" would have led nowhere.',
+  adminDiagGrpcSetupSyncUrlMissing: 'SYNCING_SERVER_GRPC_URL is not set.',
   adminDiagGrpcRemedyHomeSummary:
     'Not applicable on a single-container (home-server) deployment: the durable backend is called in-process, so there is no gRPC proxy to bind. Do not set SYNCING_SERVER_GRPC_URL — it will never be read.',
   adminDiagGrpcRemedyHomeProxy:

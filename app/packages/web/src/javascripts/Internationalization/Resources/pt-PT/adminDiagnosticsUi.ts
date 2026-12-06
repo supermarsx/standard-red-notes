@@ -22,6 +22,35 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Detetado em: {{sources}}',
   adminDiagUiContext: 'Contexto: {{count}} observações que não são falhas',
   adminDiagUiDiagnosis: 'Diagnóstico da ligação em tempo real',
+  adminDiagGrpcSetupSummary:
+    'Como SERVICE_PROXY_TYPE não está definido como “grpc”, o gateway não cria um proxy gRPC nem lê SYNCING_SERVER_GRPC_URL. Altere o tipo de proxy e reinicie. Não é preciso reconstruir.',
+  adminDiagGrpcSetupSetMode:
+    'Defina SERVICE_PROXY_TYPE=grpc para ativar o modo gRPC. As restantes variáveis de gRPC só são lidas nesse modo.',
+  adminDiagGrpcSetupKeepSyncUrl:
+    'Mantenha SYNCING_SERVER_GRPC_URL como está. A variável já está definida, mas está a ser ignorada.',
+  adminDiagGrpcSetupSetSyncUrl:
+    'Defina SYNCING_SERVER_GRPC_URL com o endereço do serviço gRPC de sincronização que o gateway consegue alcançar.',
+  adminDiagGrpcSetupKeepAuthUrl:
+    'Mantenha AUTH_SERVER_GRPC_URL, que já está definido. O modo gRPC lê a variável sem valor predefinido. Sem ela, o gateway não arranca.',
+  adminDiagGrpcSetupSetAuthUrl:
+    'Defina também AUTH_SERVER_GRPC_URL. O modo gRPC lê a variável sem valor predefinido. Ativar SERVICE_PROXY_TYPE=grpc sem esta variável impede o arranque do gateway.',
+  adminDiagGrpcSetupCheckSecret:
+    'Confirme que SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET tem pelo menos 32 bytes e o mesmo valor no servidor de sincronização. Um valor mais curto é tratado como ausente. O adaptador durável não fica pronto e o canal permanece fechado, mesmo com o proxy ligado.',
+  adminDiagGrpcSetupSetSecret:
+    'Defina SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET com o mesmo valor, de pelo menos 32 bytes, no gateway e no servidor de sincronização. Um valor mais curto é tratado como ausente. O adaptador durável não fica pronto e o canal permanece fechado, mesmo com o proxy ligado.',
+  adminDiagGrpcSetupCompose:
+    'Na instalação Compose incluída, defina SERVICE_PROXY_TYPE=grpc no ficheiro .env. O Compose passa-o como API_GATEWAY_SERVICE_PROXY_TYPE. O script de arranque já exporta API_GATEWAY_SYNCING_SERVER_GRPC_URL e API_GATEWAY_AUTH_SERVER_GRPC_URL e recria o dotenv do gateway em cada arranque. Execute docker compose up -d para aplicar a alteração sem reconstruir a imagem.',
+  adminDiagGrpcSetupModeHttp:
+    'Esta instalação define SERVICE_PROXY_TYPE como “http”, o que fixa a utilização dos proxies HTTP. SYNC_ITEMS permanece indisponível enquanto mantiver esse valor.',
+  adminDiagGrpcSetupModeAuto:
+    'SERVICE_PROXY_TYPE está definido como “auto” e o contentor escolheu os proxies HTTP. Só escolhe gRPC se ambos os serviços estiverem juntos, o segredo dos comandos duráveis for válido e ambos os serviços gRPC responderem. Confira a decisão nesta página antes de a substituir. Forçar “grpc” elimina o recurso a HTTP.',
+  adminDiagGrpcSetupModeOther: 'SERVICE_PROXY_TYPE não está definido como “grpc” nesta instalação.',
+  adminDiagGrpcSetupBoundProxy: 'O proxy de serviço associado é “{{proxy}}”.',
+  adminDiagGrpcSetupProxyUnknown: 'O tipo de proxy de serviço associado é desconhecido.',
+  adminDiagGrpcSetupProxyUnrecognised: 'O tipo de proxy de serviço associado não é reconhecido.',
+  adminDiagGrpcSetupSyncUrlPresent:
+    'SYNCING_SERVER_GRPC_URL já está definido. A recomendação genérica de configurar SYNCING_SERVER_GRPC_URL não resolveria o problema.',
+  adminDiagGrpcSetupSyncUrlMissing: 'SYNCING_SERVER_GRPC_URL não está definido.',
   adminDiagGrpcRemedyHomeSummary:
     'Este requisito não se aplica a uma instalação com um único contentor (home-server). O serviço durável é chamado no próprio processo e não precisa de um proxy gRPC. Não defina SYNCING_SERVER_GRPC_URL, pois a variável não é lida neste modo.',
   adminDiagGrpcRemedyHomeProxy:
