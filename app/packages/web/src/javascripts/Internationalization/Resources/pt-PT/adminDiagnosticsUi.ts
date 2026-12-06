@@ -61,6 +61,56 @@ const adminDiagnosticsUi = {
   adminDiagUiGenericAdvice: 'Recomendação genérica',
   adminDiagUiFullSteps: 'Motivo e passos completos',
   adminDiagUiStatusLegend: 'O que significam os estados',
+  adminDiagBrowserWasmPresent: 'WebAssembly disponível',
+  adminDiagBrowserWasmPresentDetail:
+    'Indica se a API está disponível. O teste abaixo valida um módulo. Sem WebAssembly, a derivação de chaves recorre a JavaScript e demora mais tempo.',
+  adminDiagBrowserWasmValidate: 'Validação de um módulo WebAssembly',
+  adminDiagBrowserWasmValidateDetail:
+    'O teste passa um módulo mínimo válido a WebAssembly.validate. Uma falha obriga a usar a derivação de chaves em JavaScript, o que torna mais lentos o início de sessão e o desbloqueio de cofres.',
+  adminDiagBrowserServiceWorkerApi: 'API do service worker',
+  adminDiagBrowserServiceWorkerApiDetail:
+    'O service worker fornece a estrutura da aplicação sem ligação e pode ser registado num contexto seguro. A sincronização funciona independentemente do seu registo.',
+  adminDiagBrowserServiceWorkerController: 'Service worker a controlar esta página',
+  adminDiagBrowserServiceWorkerControllerDetail:
+    'Indica se um service worker está a servir esta página. A falta de controlo é habitual no primeiro carregamento. Um worker desatualizado pode continuar a servir a versão anterior da aplicação.',
+  adminDiagBrowserServiceWorkerRegistrations: 'Registos de service workers',
+  adminDiagBrowserServiceWorkerRegistrationsDetail:
+    'Número de registos desta origem. Vários registos podem indicar que uma instalação antiga deixou um worker registado noutro âmbito.',
+  adminDiagBrowserNotificationPermission: 'Permissão para notificações',
+  adminDiagBrowserNotificationPermissionDetail:
+    'Mostra a permissão para notificações. A sincronização é independente desta permissão. Pode rever uma recusa nas definições do site no navegador.',
+  adminDiagBrowserNetworkFlag: 'Estado da rede',
+  adminDiagBrowserNetworkFlagDetail:
+    'O indicador navigator.onLine informa se o navegador pode utilizar a rede. Uma indicação de ligação não confirma o acesso ao servidor da aplicação. Sem ligação, não há uma interface utilizável.',
+  adminDiagBrowserPageVisibility: 'Visibilidade da página',
+  adminDiagBrowserPageVisibilityDetail:
+    'Indica se o separador estava em primeiro plano. O navegador pode reduzir a frequência dos temporizadores em segundo plano, atrasando a sincronização até voltar a selecionar o separador.',
+  adminDiagBrowserCookiesEnabled: 'Cookies ativados',
+  adminDiagBrowserCookiesEnabledDetail:
+    'O início de sessão usa cookies. O indicador do navegador pode estar ativo mesmo que as definições do site bloqueiem um cookie de sessão.',
+  adminDiagBrowserClipboardWrite: 'Escrita na área de transferência',
+  adminDiagBrowserClipboardWriteDetail:
+    'O botão para copiar o relatório usa a API da área de transferência. Quando a operação falha, o botão pode não apresentar uma mensagem.',
+  adminDiagBrowserCpuCores: 'Núcleos lógicos do processador',
+  adminDiagBrowserCpuCoresDetail:
+    'O número de núcleos lógicos ajuda a dimensionar o conjunto de workers de desencriptação. Pode explicar a demora a abrir um cofre grande.',
+  adminDiagBrowserDeviceMemory: 'Memória do dispositivo em GB',
+  adminDiagBrowserDeviceMemoryDetail:
+    'Alguns navegadores comunicam um valor aproximado num conjunto de seis valores. Outros valores são omitidos.',
+  adminDiagBrowserSupportingDescription:
+    'Estas capacidades influenciam o modo de funcionamento da aplicação. As linhas indicam o efeito da disponibilidade ou da ausência de cada capacidade.',
+  adminDiagBrowserPresenceOnly:
+    'O diagnóstico verifica apenas a presença da API. Uma escrita de teste alteraria a área de transferência do dispositivo.',
+  adminDiagValueControlling: 'a controlar',
+  adminDiagValueNotControlling: 'sem controlo',
+  adminDiagValuePermissionDefault: 'predefinida',
+  adminDiagValuePermissionDenied: 'recusada',
+  adminDiagValueOnline: 'ligado à rede',
+  adminDiagValueOffline: 'sem ligação',
+  adminDiagValueVisible: 'visível',
+  adminDiagValueHidden: 'oculta',
+  adminDiagValuePrerender: 'pré-renderizada',
+  adminDiagValueUnloaded: 'descarregada',
   adminDiagBrowserLocalStorageAccess: 'Acesso a localStorage',
   adminDiagBrowserLocalStorageAccessDetail:
     'Verifica se foi possível ler a propriedade. O acesso pode lançar um erro se os dados do site estiverem bloqueados ou se estiver a usar uma janela privada do Firefox.',

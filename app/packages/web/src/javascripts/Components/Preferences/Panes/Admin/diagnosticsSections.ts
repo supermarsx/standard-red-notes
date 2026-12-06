@@ -1023,7 +1023,11 @@ export type DiagnosticRow = {
   readonly caveat?: string
   /** What this row means when it reads badly — and, as often, when it does not. */
   readonly note: string
-  readonly ui?: { readonly label?: DiagnosticUiKey; readonly note?: DiagnosticUiKey }
+  readonly ui?: {
+    readonly label?: DiagnosticUiKey
+    readonly note?: DiagnosticUiKey
+    readonly noteSuffix?: DiagnosticUiKey
+  }
   readonly check?: { readonly id: import('./diagnosticChecks').CheckId; readonly detail?: string }
   readonly __diagnosticRow: 'built-by-diagnosticRow'
 }

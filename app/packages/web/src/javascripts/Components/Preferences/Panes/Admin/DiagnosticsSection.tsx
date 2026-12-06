@@ -245,6 +245,7 @@ const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => 
                     : row.check.detail === undefined
                       ? checkCopy.description(row.check.id)
                       : checkCopy.completedNote(row.check.detail, checkCopy.description(row.check.id))}
+                  {row.ui?.noteSuffix && ` ${copy(row.ui.noteSuffix)}`}
                 </td>
               </tr>
             ))}

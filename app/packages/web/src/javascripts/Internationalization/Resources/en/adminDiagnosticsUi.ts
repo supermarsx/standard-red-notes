@@ -60,6 +60,56 @@ const adminDiagnosticsUi = {
   adminDiagUiGenericAdvice: 'Generic advice',
   adminDiagUiFullSteps: 'Why, and the full steps',
   adminDiagUiStatusLegend: 'What the statuses mean',
+  adminDiagBrowserWasmPresent: 'WebAssembly present',
+  adminDiagBrowserWasmPresentDetail:
+    'Context only, and claimed as nothing more: the row below it actually validated a module. Key derivation prefers a WebAssembly build and falls back to a slower pure-JavaScript one, so an absence here costs time rather than correctness.',
+  adminDiagBrowserWasmValidate: 'WebAssembly module validation',
+  adminDiagBrowserWasmValidateDetail:
+    'A minimal, valid module was handed to WebAssembly.validate. A failure means key derivation takes the pure-JavaScript path: sign-in and vault unlock get noticeably slower, and nothing breaks.',
+  adminDiagBrowserServiceWorkerApi: 'Service worker API',
+  adminDiagBrowserServiceWorkerApiDetail:
+    'Offline app shell only. Deliberately NOT a requirement for sync, and stated that way so that an operator with a broken socket does not spend an evening on this row. Registration additionally requires a secure context.',
+  adminDiagBrowserServiceWorkerController: 'Service worker controlling this page',
+  adminDiagBrowserServiceWorkerControllerDetail:
+    'Whether this page load is being served through a worker. "not controlling" on a first load is normal. It matters when a stale worker is serving an old bundle, which presents as a client that keeps behaving like a version you no longer have deployed.',
+  adminDiagBrowserServiceWorkerRegistrations: 'Service worker registrations',
+  adminDiagBrowserServiceWorkerRegistrationsDetail:
+    'How many registrations this origin holds. More than one is the signature of an older deployment path left behind at a different scope, which is worth knowing when a stale bundle is the complaint.',
+  adminDiagBrowserNotificationPermission: 'Notification permission',
+  adminDiagBrowserNotificationPermissionDetail:
+    'The permission state only. Nothing in sync depends on it; it explains why a notification-based feature is silent, and "denied" cannot be undone from the page — only from the browser\'s own site settings.',
+  adminDiagBrowserNetworkFlag: 'Network flag',
+  adminDiagBrowserNetworkFlagDetail:
+    'Asymmetric on purpose, and the clearest small example of why this pane derives verdicts from evidence. A true reading proves nothing — a captive portal and a dead server both read online — so it is reported as undetermined. A false reading means the browser has no usable interface at all, which is conclusive.',
+  adminDiagBrowserPageVisibility: 'Page visibility',
+  adminDiagBrowserPageVisibilityDetail:
+    'Whether this tab was in the foreground when the panel read it. A hidden tab has its timers throttled, which is the ordinary explanation for sync that looks stalled in a background tab and recovers the moment it is focused.',
+  adminDiagBrowserCookiesEnabled: 'Cookies enabled',
+  adminDiagBrowserCookiesEnabledDetail:
+    'Every web sign-in on this fork is cookie-based, so a false reading is a sign-in failure rather than a missing feature. The honest limitation, stated rather than hidden: the flag does not reflect per-site or third-party blocking, and a page cannot test that about itself — so a true reading is reported as undetermined.',
+  adminDiagBrowserClipboardWrite: 'Clipboard write',
+  adminDiagBrowserClipboardWriteDetail:
+    "This pane's own Copy report button depends on it, and that button swallows its failure — it silently reports nothing copied. A diagnostics panel that cannot report its own broken button is the exact failure class this pane exists to end, which is why a convenience gets a verdict here.",
+  adminDiagBrowserCpuCores: 'Logical CPU cores',
+  adminDiagBrowserCpuCoresDetail:
+    'Sizes the decryption worker pool. Context for "why is this machine slow to open a large vault", never a fault.',
+  adminDiagBrowserDeviceMemory: 'Device memory, GB',
+  adminDiagBrowserDeviceMemoryDetail:
+    'The browser reports this only as one of six coarse values, and only some browsers report it at all. Admitted against exactly those six so an unexpected figure is refused rather than printed.',
+  adminDiagBrowserSupportingDescription:
+    'Capabilities that shape how well the app works rather than whether it works. Each row says what breaks without it, including the ones that break nothing — a row that cannot name a consequence is a row an operator will waste an evening on.',
+  adminDiagBrowserPresenceOnly:
+    'Presence only: this pane does not exercise it, because doing so would act on your device, so no verdict is claimed from it being there.',
+  adminDiagValueControlling: 'controlling',
+  adminDiagValueNotControlling: 'not controlling',
+  adminDiagValuePermissionDefault: 'default',
+  adminDiagValuePermissionDenied: 'denied',
+  adminDiagValueOnline: 'online',
+  adminDiagValueOffline: 'offline',
+  adminDiagValueVisible: 'visible',
+  adminDiagValueHidden: 'hidden',
+  adminDiagValuePrerender: 'prerender',
+  adminDiagValueUnloaded: 'unloaded',
   adminDiagBrowserLocalStorageAccess: 'localStorage accessor',
   adminDiagBrowserLocalStorageAccessDetail:
     'Whether reading the property itself worked. "threw" is a real state and the reason every access in this module is wrapped: under "block all site data", and in a Firefox private window, the accessor raises rather than returning an empty store.',

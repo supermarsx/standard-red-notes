@@ -675,6 +675,28 @@ describe('DiagnosticsSection — the silences', () => {
     }
   })
 
+  it('updates supporting capability readings and explains the clipboard presence check', async () => {
+    const section = buildBrowserSection({
+      observations: { clipboardWritePresent: true, serviceWorkerControlling: false, visibilityState: 'hidden' },
+    })
+    try {
+      await render(section)
+      const supporting = container.querySelector('[data-diagnostics-block="Supporting capabilities"]')
+      expect(supporting?.textContent).toContain('Presence only')
+
+      await act(() => changeLanguage('pt-PT'))
+      expect(supporting?.textContent).toContain('Service worker a controlar esta página')
+      expect(supporting?.textContent).toContain('sem controlo')
+      expect(supporting?.textContent).toContain('Visibilidade da página')
+      expect(supporting?.textContent).toContain('oculta')
+      expect(supporting?.textContent).toContain('O diagnóstico verifica apenas a presença da API.')
+      expect(supporting?.textContent).not.toContain('Presence only')
+      expect(section.reportLines.join('\n')).toContain('Page visibility: hidden')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('updates browser finding headlines and preserves the storage-specific explanation on a language change', async () => {
     const section = buildBrowserSection({
       observations: { secureContext: false, storageUsedFraction: 0.99, storagePersisted: true },

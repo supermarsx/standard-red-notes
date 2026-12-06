@@ -1100,7 +1100,8 @@ function presenceRow(input: {
       value: safePresence(true),
       verdict: 'informational',
       evidence: EVIDENCE_DIRECT,
-      note: `${input.note} Presence only: this pane does not exercise it, because doing so would act on your device, so no verdict is claimed from it being there.`,
+      note: `${input.note} ${englishDiagnosticsUi.adminDiagBrowserPresenceOnly}`,
+      ui: input.ui?.note ? { ...input.ui, noteSuffix: 'adminDiagBrowserPresenceOnly' } : input.ui,
     })
   }
 
@@ -1279,6 +1280,18 @@ type BrowserReading =
   | 'OriginStorageUsed'
   | 'OriginStorageQuota'
   | 'PersistentStorage'
+  | 'WasmPresent'
+  | 'WasmValidate'
+  | 'ServiceWorkerApi'
+  | 'ServiceWorkerController'
+  | 'ServiceWorkerRegistrations'
+  | 'NotificationPermission'
+  | 'NetworkFlag'
+  | 'PageVisibility'
+  | 'CookiesEnabled'
+  | 'ClipboardWrite'
+  | 'CpuCores'
+  | 'DeviceMemory'
 
 function browserReadingCopy(name: BrowserReading): Pick<DiagnosticRowInput, 'label' | 'note' | 'ui'> {
   const label = `adminDiagBrowser${name}` as const
@@ -1551,47 +1564,41 @@ function buildStorageBlock(observed: BrowserObservations): DiagnosticBlock {
 function buildSupportingBlock(observed: BrowserObservations, witness: WitnessOf, collected: boolean): DiagnosticBlock {
   const rows: DiagnosticRow[] = [
     observedRow({
-      label: safeConstant('WebAssembly present'),
+      ...browserReadingCopy('WasmPresent'),
       observed: observed.wasmPresent,
       value: safePresence(observed.wasmPresent),
       verdict: 'informational',
-      note: 'Context only, and claimed as nothing more: the row below it actually validated a module. Key derivation prefers a WebAssembly build and falls back to a slower pure-JavaScript one, so an absence here costs time rather than correctness.',
     }),
     probeRow({
-      label: safeConstant('WebAssembly module validation'),
+      ...browserReadingCopy('WasmValidate'),
       outcome: observed.wasmValidate,
       failureVerdict: 'degraded',
-      note: 'A minimal, valid module was handed to WebAssembly.validate. A failure means key derivation takes the pure-JavaScript path: sign-in and vault unlock get noticeably slower, and nothing breaks.',
     }),
     observedRow({
-      label: safeConstant('Service worker API'),
+      ...browserReadingCopy('ServiceWorkerApi'),
       observed: observed.serviceWorkerPresent,
       value: safePresence(observed.serviceWorkerPresent),
       verdict: 'informational',
-      note: 'Offline app shell only. Deliberately NOT a requirement for sync, and stated that way so that an operator with a broken socket does not spend an evening on this row. Registration additionally requires a secure context.',
     }),
     observedRow({
-      label: safeConstant('Service worker controlling this page'),
+      ...browserReadingCopy('ServiceWorkerController'),
       observed: observed.serviceWorkerControlling,
       value: safeState(observed.serviceWorkerControlling, 'controlling', 'not controlling'),
       verdict: 'informational',
-      note: 'Whether this page load is being served through a worker. "not controlling" on a first load is normal. It matters when a stale worker is serving an old bundle, which presents as a client that keeps behaving like a version you no longer have deployed.',
     }),
     diagnosticRow({
-      label: safeConstant('Service worker registrations'),
+      ...browserReadingCopy('ServiceWorkerRegistrations'),
       value: safeCount(observed.serviceWorkerRegistrations),
       ...absentOr(observed.serviceWorkerRegistrations, 'informational'),
-      note: 'How many registrations this origin holds. More than one is the signature of an older deployment path left behind at a different scope, which is worth knowing when a stale bundle is the complaint.',
     }),
     observedRow({
-      label: safeConstant('Notification permission'),
+      ...browserReadingCopy('NotificationPermission'),
       observed: observed.notificationPermission,
       value: safeEnum(observed.notificationPermission, NOTIFICATION_PERMISSIONS),
       verdict: 'informational',
-      note: 'The permission state only. Nothing in sync depends on it; it explains why a notification-based feature is silent, and "denied" cannot be undone from the page — only from the browser\'s own site settings.',
     }),
     diagnosticRow({
-      label: safeConstant('Network flag'),
+      ...browserReadingCopy('NetworkFlag'),
       value: safeState(observed.online, 'online', 'offline'),
       verdict: observed.online === true ? 'healthy' : observed.online === false ? 'broken' : 'undetermined',
       evidence:
@@ -1603,17 +1610,15 @@ function buildSupportingBlock(observed: BrowserObservations, witness: WitnessOf,
               necessaryCondition: true,
               confirmedBy: witness('admin-read'),
             }),
-      note: 'Asymmetric on purpose, and the clearest small example of why this pane derives verdicts from evidence. A true reading proves nothing — a captive portal and a dead server both read online — so it is reported as undetermined. A false reading means the browser has no usable interface at all, which is conclusive.',
     }),
     observedRow({
-      label: safeConstant('Page visibility'),
+      ...browserReadingCopy('PageVisibility'),
       observed: observed.visibilityState,
       value: safeEnum(observed.visibilityState, VISIBILITY_STATES),
       verdict: 'informational',
-      note: 'Whether this tab was in the foreground when the panel read it. A hidden tab has its timers throttled, which is the ordinary explanation for sync that looks stalled in a background tab and recovers the moment it is focused.',
     }),
     diagnosticRow({
-      label: safeConstant('Cookies enabled'),
+      ...browserReadingCopy('CookiesEnabled'),
       value: safeState(observed.cookiesEnabled, 'enabled', 'disabled'),
       verdict:
         observed.cookiesEnabled === true ? 'healthy' : observed.cookiesEnabled === false ? 'broken' : 'undetermined',
@@ -1628,25 +1633,22 @@ function buildSupportingBlock(observed: BrowserObservations, witness: WitnessOf,
               // read, which is the thing a blocked cookie would have prevented.
               confirmedBy: witness('admin-read'),
             }),
-      note: 'Every web sign-in on this fork is cookie-based, so a false reading is a sign-in failure rather than a missing feature. The honest limitation, stated rather than hidden: the flag does not reflect per-site or third-party blocking, and a page cannot test that about itself — so a true reading is reported as undetermined.',
     }),
     presenceRow({
-      label: safeConstant('Clipboard write'),
+      ...browserReadingCopy('ClipboardWrite'),
       present: observed.clipboardWritePresent,
       observed: 'whether navigator.clipboard.writeText exists on this page',
       cannotConfirm: 'a clipboard write actually succeeding, which also needs a user gesture and permission',
       absentVerdict: 'broken',
       presenceIsContext: true,
-      note: "This pane's own Copy report button depends on it, and that button swallows its failure — it silently reports nothing copied. A diagnostics panel that cannot report its own broken button is the exact failure class this pane exists to end, which is why a convenience gets a verdict here.",
     }),
     diagnosticRow({
-      label: safeConstant('Logical CPU cores'),
+      ...browserReadingCopy('CpuCores'),
       value: safeCount(observed.logicalCores),
       ...absentOr(observed.logicalCores, 'informational'),
-      note: 'Sizes the decryption worker pool. Context for "why is this machine slow to open a large vault", never a fault.',
     }),
     diagnosticRow({
-      label: safeConstant('Device memory, GB'),
+      ...browserReadingCopy('DeviceMemory'),
       // *** NOT EXPOSED IS NOT UNANSWERED. *** `navigator.deviceMemory` exists in
       // Chromium only. On Gecko and WebKit there is no such property, so once the
       // collection run has completed an absent reading means the browser has no
@@ -1668,7 +1670,6 @@ function buildSupportingBlock(observed: BrowserObservations, witness: WitnessOf,
             ),
             ...absentOr(observed.deviceMemoryGb, 'informational'),
           }),
-      note: 'The browser reports this only as one of six coarse values, and only some browsers report it at all. Admitted against exactly those six so an unexpected figure is refused rather than printed.',
     }),
   ]
 
@@ -1712,9 +1713,8 @@ function buildSupportingBlock(observed: BrowserObservations, witness: WitnessOf,
 
   return {
     heading: safeConstant('Supporting capabilities'),
-    ui: { heading: 'adminDiagBrowserHeadingSupporting' },
-    description:
-      'Capabilities that shape how well the app works rather than whether it works. Each row says what breaks without it, including the ones that break nothing — a row that cannot name a consequence is a row an operator will waste an evening on.',
+    ui: { heading: 'adminDiagBrowserHeadingSupporting', description: 'adminDiagBrowserSupportingDescription' },
+    description: englishDiagnosticsUi.adminDiagBrowserSupportingDescription,
     rows,
     findings,
   }

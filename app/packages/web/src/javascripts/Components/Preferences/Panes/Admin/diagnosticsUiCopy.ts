@@ -107,6 +107,16 @@ const readingLabels = new Map<string, DiagnosticUiKey>([
   ['absent', 'adminDiagValueProbeAbsent'],
   ['granted', 'adminDiagValueStorageGranted'],
   ['not granted', 'adminDiagValueStorageNotGranted'],
+  ['controlling', 'adminDiagValueControlling'],
+  ['not controlling', 'adminDiagValueNotControlling'],
+  ['default', 'adminDiagValuePermissionDefault'],
+  ['denied', 'adminDiagValuePermissionDenied'],
+  ['online', 'adminDiagValueOnline'],
+  ['offline', 'adminDiagValueOffline'],
+  ['visible', 'adminDiagValueVisible'],
+  ['hidden', 'adminDiagValueHidden'],
+  ['prerender', 'adminDiagValuePrerender'],
+  ['unloaded', 'adminDiagValueUnloaded'],
 ])
 
 const readingReasons = new Map<string, DiagnosticUiKey>([
