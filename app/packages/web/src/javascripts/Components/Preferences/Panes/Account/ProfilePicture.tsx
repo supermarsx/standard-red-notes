@@ -3,26 +3,34 @@ import { observer } from 'mobx-react-lite'
 import { WebApplication } from '@/Application/WebApplication'
 import Button from '@/Components/Button/Button'
 import Avatar from '@/Avatar/Avatar'
-import { processAndStoreAvatar, removeStoredAvatar } from '@/Avatar/avatarService'
+import {
+  AvatarImageError,
+  type AvatarImageErrorKey,
+  processAndStoreAvatar,
+  removeStoredAvatar,
+} from '@/Avatar/avatarService'
 import { useStoredAvatar } from '@/Avatar/useStoredAvatar'
-import { ACCEPTED_IMAGE_TYPES } from '@/Avatar/avatarCore'
+import { ACCEPTED_IMAGE_TYPES, MAX_SOURCE_BYTES } from '@/Avatar/avatarCore'
+import { formatBytes } from '@/Utils/StorageQuota'
 import { Subtitle, Text, Title, SmallText } from '../../PreferencesComponents/Content'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
-import { c } from 'ttag'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   application: WebApplication
 }
 
 const ProfilePicture: FunctionComponent<Props> = ({ application }) => {
+  const { t, i18n } = useTranslation('settings')
   const inputRef = useRef<HTMLInputElement>(null)
   const avatar = useStoredAvatar(application)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<AvatarImageErrorKey | 'avatarSaveFailed' | null>(null)
   const [isProcessing, setIsProcessing] = useState(false)
 
   const user = application.sessions.getUser()
   const email = user?.email
+  const size = formatBytes(MAX_SOURCE_BYTES, i18n.resolvedLanguage)
 
   const onPickClick = useCallback(() => {
     setError(null)
@@ -42,7 +50,7 @@ const ProfilePicture: FunctionComponent<Props> = ({ application }) => {
       try {
         await processAndStoreAvatar(application, file)
       } catch (caught) {
-        setError(caught instanceof Error ? caught.message : 'Could not set the profile picture.')
+        setError(caught instanceof AvatarImageError ? caught.key : 'avatarSaveFailed')
       } finally {
         setIsProcessing(false)
       }
@@ -52,39 +60,37 @@ const ProfilePicture: FunctionComponent<Props> = ({ application }) => {
 
   const onRemove = useCallback(() => {
     setError(null)
-    removeStoredAvatar(application)
+    try {
+      removeStoredAvatar(application)
+    } catch {
+      setError('avatarSaveFailed')
+    }
   }, [application])
 
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>{c('Title').t`Profile picture`}</Title>
-        <Text>{c('Info')
-          .t`Set a profile picture shown on your account menu and here. It defaults to your initials when none is set.`}</Text>
+        <Title>{t('avatarTitle')}</Title>
+        <Text>{t('avatarDescription')}</Text>
 
         <div className="mt-3 flex items-center gap-4">
           <Avatar email={email} size={64} className="border-border border" />
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap gap-2">
               <Button
-                label={avatar ? c('Action').t`Change photo` : c('Action').t`Upload photo`}
+                label={t(avatar ? 'avatarChange' : 'avatarUpload')}
                 onClick={onPickClick}
                 disabled={isProcessing}
               />
-              {avatar && <Button label={c('Action').t`Remove photo`} onClick={onRemove} disabled={isProcessing} />}
+              {avatar && <Button label={t('avatarRemove')} onClick={onRemove} disabled={isProcessing} />}
             </div>
-            <Subtitle className="m-0">
-              {isProcessing ? c('Status').t`Processing image…` : c('Info').t`PNG, JPEG, WebP or GIF, up to 10 MB.`}
-            </Subtitle>
+            <Subtitle className="m-0">{isProcessing ? t('avatarProcessing') : t('avatarFormats', { size })}</Subtitle>
           </div>
         </div>
 
-        {error && <Text className="text-danger mt-2">{error}</Text>}
+        {error && <Text className="text-danger mt-2">{t(error, { size })}</Text>}
 
-        <SmallText className="text-passive-0 mt-3">
-          {c('Info')
-            .t`Your profile picture is stored on this device. To share, update, or remove a shared copy, use Contact discovery.`}
-        </SmallText>
+        <SmallText className="text-passive-0 mt-3">{t('avatarDeviceOnly')}</SmallText>
 
         <input
           ref={inputRef}

@@ -6,8 +6,6 @@ import { c } from 'ttag'
 export const STRING_SESSION_EXPIRED = () =>
   c('Error').t`Your session has expired. New changes will not be pulled in. Please sign in to refresh your session.`
 export const STRING_DEFAULT_FILE_ERROR = () => c('Error').t`Please use the Bold Editor to attach images and files.`
-export const STRING_GENERIC_SYNC_ERROR = () =>
-  c('Error').t`There was an error syncing. Please try again. If all else fails, try signing out and signing back in.`
 export function StringSyncException(data: unknown) {
   return `There was an error while trying to save your items. Please contact support and share this message: ${JSON.stringify(
     data,
@@ -37,9 +35,6 @@ export const STRING_RESTORE_LOCKED_ATTEMPT =
 /** @account */
 export const STRING_ACCOUNT_MENU_UNCHECK_MERGE =
   'Unchecking this option means any of the notes you have written while you were signed out will be deleted. Are you sure you want to discard these notes?'
-export const STRING_SIGN_OUT_CONFIRMATION = () =>
-  c('Info')
-    .t`This action will remove this workspace and its related data from this device. Your synced data will not be affected.`
 export const STRING_ERROR_DECRYPTING_IMPORT =
   'There was an error decrypting your items. Make sure the password you entered is correct and try again.'
 export const STRING_REMOVE_PASSCODE_CONFIRMATION = 'Are you sure you want to remove your application passcode?'

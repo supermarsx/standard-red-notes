@@ -111,6 +111,33 @@ const settings = {
   ...localBackup,
   ...importUi,
   ...accountProfile,
+  avatarTitle: 'Profile picture',
+  avatarInitials: 'Profile initials',
+  avatarDescription:
+    'Your profile picture appears here and in the account menu. If you haven’t added a photo, the app shows your initials.',
+  avatarChange: 'Change photo',
+  avatarUpload: 'Upload photo',
+  avatarRemove: 'Remove photo',
+  avatarProcessing: 'Processing image…',
+  avatarFormats: 'PNG, JPEG, WebP or GIF, up to {{size}}.',
+  avatarDeviceOnly:
+    'The photo is stored on this device. Use Contact discovery to share, change or remove a shared copy.',
+  avatarNoFile: 'No file selected.',
+  avatarInvalidType: 'Choose a PNG, JPEG, WebP or GIF image.',
+  avatarSourceTooLarge: 'The image is too large. Choose a file no larger than {{size}}.',
+  avatarDecodeFailed: 'Could not read the selected image.',
+  avatarProcessFailed: 'Could not process the image. Try a different photo.',
+  avatarSaveFailed: 'Could not update your profile picture. Try again.',
+  clearWorkspace: 'Clear workspace',
+  clearWorkspaceQuestion: 'Clear this workspace?',
+  signOutWorkspaceQuestion: 'Sign out of this workspace?',
+  workspaceRemovalConfirmation:
+    'This removes the workspace and its data from this device. Data already synced to your account stays there.',
+  workspaceRemovalOtherSessions:
+    'Other workspaces are signed in, so logs and other session metadata may remain on this device. To clear app data for all workspaces, choose “{{signOutAll}}” under “{{switchWorkspace}}”.',
+  workspaceRemovalBackups:
+    'Local backups are enabled for this workspace. Review those files to decide what you want to keep.',
+  workspaceRemovalViewBackups: 'View backup files',
   ...accountRecovery,
   ...homeWorkspace,
   ...footerStatus,

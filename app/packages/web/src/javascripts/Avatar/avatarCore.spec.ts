@@ -34,16 +34,16 @@ describe('validateSourceFile', () => {
   })
 
   it('rejects when no file is selected', () => {
-    expect(validateSourceFile(null)).toMatch(/no file/i)
-    expect(validateSourceFile(undefined)).toMatch(/no file/i)
+    expect(validateSourceFile(null)).toBe('avatarNoFile')
+    expect(validateSourceFile(undefined)).toBe('avatarNoFile')
   })
 
   it('rejects non-image types', () => {
-    expect(validateSourceFile({ type: 'application/pdf', size: 1024 })).toMatch(/png|jpeg|image/i)
+    expect(validateSourceFile({ type: 'application/pdf', size: 1024 })).toBe('avatarInvalidType')
   })
 
   it('rejects files over the source size bound', () => {
-    expect(validateSourceFile({ type: 'image/png', size: MAX_SOURCE_BYTES + 1 })).toMatch(/too large/i)
+    expect(validateSourceFile({ type: 'image/png', size: MAX_SOURCE_BYTES + 1 })).toBe('avatarSourceTooLarge')
   })
 
   it('accepts files exactly at the size bound', () => {

@@ -2,7 +2,7 @@ import { WebApplication } from '@/Application/WebApplication'
 import {
   AVATAR_SIZE,
   AvatarStorageKey,
-  MAX_STORED_DATA_URL_LENGTH,
+  type AvatarSourceError,
   normalizeStoredAvatar,
   validateSourceFile,
 } from './avatarCore'
@@ -27,6 +27,14 @@ import {
 
 /** Window event dispatched whenever the stored avatar changes (set or removed). */
 export const AvatarChangedEvent = 'standard-red-notes:avatar-changed'
+
+export type AvatarImageErrorKey = AvatarSourceError | 'avatarDecodeFailed' | 'avatarProcessFailed'
+
+export class AvatarImageError extends Error {
+  constructor(readonly key: AvatarImageErrorKey) {
+    super(key)
+  }
+}
 
 /** Read the persisted avatar data URL (validated), or null. Never throws. */
 export function getStoredAvatar(application: WebApplication): string | null {
@@ -73,7 +81,7 @@ function loadImageFromFile(file: File): Promise<HTMLImageElement> {
     }
     image.onerror = () => {
       URL.revokeObjectURL(url)
-      reject(new Error('Could not read the selected image.'))
+      reject(new AvatarImageError('avatarDecodeFailed'))
     }
     image.src = url
   })
@@ -90,7 +98,7 @@ function drawToSquareDataUrl(image: HTMLImageElement, size: number): string {
   canvas.height = size
   const context = canvas.getContext('2d')
   if (!context) {
-    throw new Error('Could not process the image on this device.')
+    throw new AvatarImageError('avatarProcessFailed')
   }
 
   const sourceSize = Math.min(image.naturalWidth || image.width, image.naturalHeight || image.height)
@@ -106,13 +114,12 @@ function drawToSquareDataUrl(image: HTMLImageElement, size: number): string {
  * to a square, scale to {@link AVATAR_SIZE}, compress to JPEG, validate the
  * resulting size, persist locally, and notify listeners.
  *
- * Resolves with the stored data URL. Rejects with a user-facing Error on invalid
- * input or a processing failure (the caller surfaces the message).
+ * Resolves with the stored data URL. Known image failures carry a reason for the UI.
  */
 export async function processAndStoreAvatar(application: WebApplication, file: File): Promise<string> {
   const validationError = validateSourceFile(file)
   if (validationError) {
-    throw new Error(validationError)
+    throw new AvatarImageError(validationError)
   }
 
   const image = await loadImageFromFile(file)
@@ -120,10 +127,7 @@ export async function processAndStoreAvatar(application: WebApplication, file: F
 
   const normalized = normalizeStoredAvatar(dataUrl)
   if (!normalized) {
-    throw new Error('The processed image was invalid. Please try a different photo.')
-  }
-  if (normalized.length > MAX_STORED_DATA_URL_LENGTH) {
-    throw new Error('The processed image was too large. Please try a different photo.')
+    throw new AvatarImageError('avatarProcessFailed')
   }
 
   setStoredAvatar(application, normalized)

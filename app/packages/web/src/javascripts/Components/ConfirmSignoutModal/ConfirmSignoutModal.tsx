@@ -1,5 +1,4 @@
 import { FunctionComponent, useCallback, useRef } from 'react'
-import { STRING_SIGN_OUT_CONFIRMATION } from '@/Constants/Strings'
 import { WebApplication } from '@/Application/WebApplication'
 import { observer } from 'mobx-react-lite'
 import { WebApplicationGroup } from '@/Application/WebApplicationGroup'
@@ -9,7 +8,7 @@ import Button from '@/Components/Button/Button'
 import Icon from '../Icon/Icon'
 import AlertDialog from '../AlertDialog/AlertDialog'
 import HorizontalSeparator from '../Shared/HorizontalSeparator'
-import { c } from 'ttag'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   application: WebApplication
@@ -17,6 +16,8 @@ type Props = {
 }
 
 const ConfirmSignoutModal: FunctionComponent<Props> = ({ application, applicationGroup }) => {
+  const { t } = useTranslation('settings')
+  const hasAccount = application.hasAccount()
   const hasAnyBackupsEnabled =
     application.fileBackups?.isFilesBackupsEnabled() ||
     application.fileBackups?.isPlaintextBackupsEnabled() ||
@@ -63,21 +64,26 @@ const ConfirmSignoutModal: FunctionComponent<Props> = ({ application, applicatio
   return (
     <AlertDialog closeDialog={closeDialog}>
       <div className="flex items-center justify-between text-lg font-bold">
-        {c('Title').t`Sign out workspace?`}
-        <button className="hover:bg-contrast rounded p-1 font-bold" onClick={closeDialog}>
+        {t(hasAccount ? 'signOutWorkspaceQuestion' : 'clearWorkspaceQuestion')}
+        <button
+          className="hover:bg-contrast rounded p-1 font-bold"
+          onClick={closeDialog}
+          aria-label={t('common:close')}
+        >
           <Icon type="close" />
         </button>
       </div>
       <div className="sk-panel-row">
         <div>
-          <p className="text-foreground text-base lg:text-sm">{STRING_SIGN_OUT_CONFIRMATION()}</p>
+          <p className="text-foreground text-base lg:text-sm">{t('workspaceRemovalConfirmation')}</p>
           {showWorkspaceWarning && (
             <>
               <br />
               <p className="text-foreground text-base lg:text-sm">
-                <strong>{c('Label').t`Note:`} </strong>
-                {c('Info')
-                  .t`Because you have other workspaces signed in, this sign out may leave logs and other metadata of your session on this device. For a more robust sign out that performs a hard clear of all app-related data, use the "Sign out all workspaces" option under "Switch workspace".`}
+                {t('workspaceRemovalOtherSessions', {
+                  signOutAll: t('auth:signOutAllWorkspaces'),
+                  switchWorkspace: t('account:switchWorkspace'),
+                })}
               </p>
             </>
           )}
@@ -90,17 +96,14 @@ const ConfirmSignoutModal: FunctionComponent<Props> = ({ application, applicatio
           <div className="flex">
             <div className="sk-panel-row"></div>
             <div>
-              <p className="text-foreground text-base lg:text-sm">
-                {c('Info')
-                  .t`Local backups are enabled for this workspace. Review your backup files manually to decide what to keep.`}
-              </p>
+              <p className="text-foreground text-base lg:text-sm">{t('workspaceRemovalBackups')}</p>
               <button
                 className="sk-a mt-2 cursor-pointer rounded p-0 capitalize lg:text-sm"
                 onClick={() => {
                   void application.fileBackups?.openAllDirectoriesContainingBackupFiles()
                 }}
               >
-                {c('Action').t`View backup files`}
+                {t('workspaceRemovalViewBackups')}
               </button>
             </div>
           </div>
@@ -109,10 +112,10 @@ const ConfirmSignoutModal: FunctionComponent<Props> = ({ application, applicatio
 
       <div className="mt-4 flex justify-end gap-2">
         <Button ref={cancelRef} onClick={closeDialog}>
-          {c('Action').t`Cancel`}
+          {t('common:cancel')}
         </Button>
         <Button primary colorStyle="danger" onClick={confirm}>
-          {application.hasAccount() ? c('Action').t`Sign Out` : c('Action').t`Delete Workspace`}
+          {t(hasAccount ? 'account:signOut' : 'clearWorkspace')}
         </Button>
       </div>
     </AlertDialog>

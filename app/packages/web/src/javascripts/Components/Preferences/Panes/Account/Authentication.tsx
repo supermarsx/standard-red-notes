@@ -9,13 +9,14 @@ import usePreference from '@/Hooks/usePreference'
 import { AccountMenuPane } from '@/Components/AccountMenu/AccountMenuPane'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
-import { c } from 'ttag'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   application: WebApplication
 }
 
 const Authentication: FunctionComponent<Props> = ({ application }) => {
+  const { t } = useTranslation('auth')
   const showBranding = usePreference(PrefKey.ShowInAppBranding) === true
 
   const clickSignIn = () => {
@@ -32,7 +33,7 @@ const Authentication: FunctionComponent<Props> = ({ application }) => {
 
   const loginLink = (
     <button className="bg-default text-info cursor-pointer border-0 p-0 underline" onClick={clickSignIn}>
-      {c('Action').t`Sign in`}
+      {t('account:signIn')}
     </button>
   )
 
@@ -41,13 +42,12 @@ const Authentication: FunctionComponent<Props> = ({ application }) => {
       <PreferencesSegment>
         <div className="flex flex-col items-center px-4 md:px-12">
           {showBranding && <BrandMark size={56} className="mb-3" />}
-          <Title>{c('Title').t`You're not signed in`}</Title>
-          <div className="mb-3 text-center text-base lg:text-sm">
-            {c('Info')
-              .t`Sign in to sync your notes and preferences across all your devices and enable end-to-end encryption.`}
+          <Title>{t('settings:syncSignedOut')}</Title>
+          <div className="mb-3 text-center text-base lg:text-sm">{t('signInOrRegisterToSync')}</div>
+          <Button primary label={t('createFreeAccount')} onClick={clickRegister} className="mb-3" />
+          <div className="text-base lg:text-sm">
+            {t('alreadyHaveAccount')} {loginLink}
           </div>
-          <Button primary label={c('Action').t`Create free account`} onClick={clickRegister} className="mb-3" />
-          <div className="text-base lg:text-sm">{c('Info').jt`Already have an account? ${loginLink}`}</div>
         </div>
       </PreferencesSegment>
     </PreferencesGroup>

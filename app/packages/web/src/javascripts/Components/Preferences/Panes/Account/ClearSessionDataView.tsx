@@ -5,20 +5,20 @@ import { Title, Text } from '../../PreferencesComponents/Content'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 import { useApplication } from '@/Components/ApplicationProvider'
-import { c } from 'ttag'
+import { useTranslation } from 'react-i18next'
 
 const ClearSessionDataView: FunctionComponent = () => {
+  const { t } = useTranslation('settings')
   const application = useApplication()
 
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>{c('Title').t`Clear workspace`}</Title>
-        <Text className="mb-3">{c('Info')
-          .t`Remove all data related to the current workspace from the application.`}</Text>
+        <Title>{t('clearWorkspace')}</Title>
+        <Text className="mb-3">{t('otherSessionsWorkspaceHelp')}</Text>
         <Button
           colorStyle="danger"
-          label={c('Action').t`Clear workspace`}
+          label={t('clearWorkspace')}
           onClick={() => {
             application.accountMenuController.setSigningOut(true)
           }}

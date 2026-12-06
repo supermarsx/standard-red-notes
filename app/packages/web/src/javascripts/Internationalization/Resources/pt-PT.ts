@@ -310,6 +310,33 @@ const ptPT: LocaleResource = {
     ...pluginSettings,
     ...localBackup,
     ...accountProfile,
+    avatarTitle: 'Fotografia de perfil',
+    avatarInitials: 'Iniciais do perfil',
+    avatarDescription:
+      'A fotografia de perfil aparece aqui e no menu da conta. Se ainda não adicionou uma fotografia, a aplicação mostra as suas iniciais.',
+    avatarChange: 'Alterar fotografia',
+    avatarUpload: 'Carregar fotografia',
+    avatarRemove: 'Remover fotografia',
+    avatarProcessing: 'A processar a imagem…',
+    avatarFormats: 'PNG, JPEG, WebP ou GIF, até {{size}}.',
+    avatarDeviceOnly:
+      'A fotografia é guardada neste dispositivo. Use a descoberta de contactos para partilhar, alterar ou remover uma cópia partilhada.',
+    avatarNoFile: 'Nenhum ficheiro selecionado.',
+    avatarInvalidType: 'Escolha uma imagem PNG, JPEG, WebP ou GIF.',
+    avatarSourceTooLarge: 'A imagem é demasiado grande. Escolha um ficheiro com um máximo de {{size}}.',
+    avatarDecodeFailed: 'Não foi possível ler a imagem selecionada.',
+    avatarProcessFailed: 'Não foi possível processar a imagem. Experimente outra fotografia.',
+    avatarSaveFailed: 'Não foi possível atualizar a fotografia de perfil. Tente novamente.',
+    clearWorkspace: 'Limpar espaço de trabalho',
+    clearWorkspaceQuestion: 'Limpar este espaço de trabalho?',
+    signOutWorkspaceQuestion: 'Terminar sessão neste espaço de trabalho?',
+    workspaceRemovalConfirmation:
+      'Esta ação remove o espaço de trabalho e os respetivos dados deste dispositivo. Os dados já sincronizados permanecem na sua conta.',
+    workspaceRemovalOtherSessions:
+      'Existem outros espaços de trabalho com sessão iniciada, pelo que os registos e outros metadados da sessão podem permanecer neste dispositivo. Para limpar os dados da aplicação de todos os espaços de trabalho, escolha «{{signOutAll}}» em «{{switchWorkspace}}».',
+    workspaceRemovalBackups:
+      'As cópias de segurança locais estão ativas neste espaço de trabalho. Reveja os ficheiros para decidir quais quer manter.',
+    workspaceRemovalViewBackups: 'Ver ficheiros de cópia de segurança',
     ...accountRecovery,
     ...homeWorkspace,
     ...footerStatus,

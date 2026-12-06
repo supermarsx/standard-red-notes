@@ -36,14 +36,14 @@ export const AVATAR_SIZE = 128
  * touches the DOM. Generous enough for any reasonable photo, small enough to
  * reject pathological inputs gracefully.
  */
-export const MAX_SOURCE_BYTES = 10 * 1024 * 1024 // 10 MB
+export const MAX_SOURCE_BYTES = 10 * 1024 * 1024
 
 /**
  * Upper bound (chars) on the RESULT data URL we persist. After resize+compress a
  * 128px JPEG is typically a few KB; this is a safety net so a stored value can
  * never bloat local storage.
  */
-export const MAX_STORED_DATA_URL_LENGTH = 200 * 1024 // ~200 KB of base64
+export const MAX_STORED_DATA_URL_LENGTH = 200 * 1024
 
 /** Image MIME types the picker accepts as a source. */
 export const ACCEPTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] as const
@@ -53,19 +53,23 @@ export function isAcceptedImageType(type: string | undefined | null): boolean {
   return typeof type === 'string' && (ACCEPTED_IMAGE_TYPES as readonly string[]).includes(type)
 }
 
+export type AvatarSourceError = 'avatarNoFile' | 'avatarInvalidType' | 'avatarSourceTooLarge'
+
 /**
  * Validate a picked source file's type/size BEFORE doing any DOM work. Returns
- * an error string to surface to the user, or null when the file is acceptable.
+ * a validation reason, or null when the file is acceptable.
  */
-export function validateSourceFile(file: { type?: string; size?: number } | null | undefined): string | null {
+export function validateSourceFile(
+  file: { type?: string; size?: number } | null | undefined,
+): AvatarSourceError | null {
   if (!file) {
-    return 'No file selected.'
+    return 'avatarNoFile'
   }
   if (!isAcceptedImageType(file.type)) {
-    return 'Please choose a PNG, JPEG, WebP, or GIF image.'
+    return 'avatarInvalidType'
   }
   if (typeof file.size === 'number' && file.size > MAX_SOURCE_BYTES) {
-    return 'Image is too large. Please choose a file under 10 MB.'
+    return 'avatarSourceTooLarge'
   }
   return null
 }

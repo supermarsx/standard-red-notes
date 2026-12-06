@@ -93,14 +93,14 @@ describe('processAndStoreAvatar validation', () => {
   it('rejects an invalid file type before any processing or storage', async () => {
     const { application, setValue } = makeApplication()
     const file = { type: 'application/pdf', size: 1024 } as unknown as File
-    await expect(processAndStoreAvatar(application, file)).rejects.toThrow(/png|jpeg|image/i)
+    await expect(processAndStoreAvatar(application, file)).rejects.toMatchObject({ key: 'avatarInvalidType' })
     expect(setValue).not.toHaveBeenCalled()
   })
 
   it('rejects an oversized file before any processing or storage', async () => {
     const { application, setValue } = makeApplication()
     const file = { type: 'image/png', size: 50 * 1024 * 1024 } as unknown as File
-    await expect(processAndStoreAvatar(application, file)).rejects.toThrow(/too large/i)
+    await expect(processAndStoreAvatar(application, file)).rejects.toMatchObject({ key: 'avatarSourceTooLarge' })
     expect(setValue).not.toHaveBeenCalled()
   })
 })

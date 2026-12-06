@@ -1,15 +1,14 @@
 import { observer } from 'mobx-react-lite'
 import Icon from '@/Components/Icon/Icon'
 import Avatar from '@/Avatar/Avatar'
-import { SyncQueueStrategy } from '@standardnotes/snjs'
-import { STRING_GENERIC_SYNC_ERROR } from '@/Constants/Strings'
-import { useCallback, useMemo, useState, FunctionComponent } from 'react'
+import { useCallback, useMemo, FunctionComponent } from 'react'
 import { AccountMenuPane } from './AccountMenuPane'
 import Menu from '@/Components/Menu/Menu'
 import MenuItem from '@/Components/Menu/MenuItem'
 import WorkspaceSwitcherOption from './WorkspaceSwitcher/WorkspaceSwitcherOption'
 import { WebApplicationGroup } from '@/Application/WebApplicationGroup'
-import { formatLastSyncDate } from '@/Utils/DateUtils'
+import { formatDateForContextMenu } from '@/Utils/DateUtils'
+import { useAccountSync } from '@/Hooks/useAccountSync'
 import Spinner from '@/Components/Spinner/Spinner'
 import { MenuItemIconSize } from '@/Constants/TailwindClassNames'
 import { useApplication } from '../ApplicationProvider'
@@ -28,33 +27,9 @@ const iconClassName = `text-neutral mr-2 ${MenuItemIconSize}`
 
 const GeneralAccountMenu: FunctionComponent<Props> = ({ setMenuPane, closeMenu, mainApplicationGroup }) => {
   const application = useApplication()
-  const { t } = useTranslation('auth')
-
-  const [isSyncingInProgress, setIsSyncingInProgress] = useState(false)
-  const [lastSyncDate, setLastSyncDate] = useState(formatLastSyncDate(application.sync.getLastSyncDate() as Date))
-
-  const doSynchronization = useCallback(async () => {
-    setIsSyncingInProgress(true)
-
-    application.sync
-      .sync({
-        queueStrategy: SyncQueueStrategy.ForceSpawnNew,
-        checkIntegrity: true,
-      })
-      .then((res) => {
-        if (res && (res as { error?: unknown }).error) {
-          throw new Error()
-        } else {
-          setLastSyncDate(formatLastSyncDate(application.sync.getLastSyncDate() as Date))
-        }
-      })
-      .catch(() => {
-        application.alerts.alert(STRING_GENERIC_SYNC_ERROR()).catch(console.error)
-      })
-      .finally(() => {
-        setIsSyncingInProgress(false)
-      })
-  }, [application])
+  const { t, i18n } = useTranslation('auth')
+  const { syncing, lastSyncDate, syncNow } = useAccountSync(application)
+  const lastSyncLabel = formatDateForContextMenu(lastSyncDate, i18n.resolvedLanguage)
 
   const user = useMemo(() => application.sessions.getUser(), [application])
 
@@ -111,23 +86,29 @@ const GeneralAccountMenu: FunctionComponent<Props> = ({ setMenuPane, closeMenu, 
             </div>
           </div>
           <div className="text-mobile-menu-item md:text-tablet-menu-item lg:text-menu-item mb-2 flex items-start justify-between px-4 md:px-3">
-            {isSyncingInProgress ? (
+            {syncing ? (
               <div className="text-info flex items-center font-semibold">
                 <Spinner className="mr-2 h-5 w-5" />
-                {t('syncing')}
+                {t('settings:syncWorking')}
               </div>
             ) : (
               <div className="flex items-start">
                 <Icon type="check-circle" className={`text-success mr-2 ${MenuItemIconSize}`} />
                 <div>
-                  <div className="text-success font-semibold">{t('lastSynced')}</div>
-                  <div className="text-text">{lastSyncDate}</div>
+                  <div className="text-success font-semibold">{t('settings:syncLastSuccessful')}</div>
+                  <div className="text-text">{lastSyncLabel ?? t('settings:syncNoPreviousSync')}</div>
                 </div>
               </div>
             )}
-            <div className="text-passive-1 flex cursor-pointer" onClick={doSynchronization}>
+            <button
+              type="button"
+              className="text-passive-1 flex cursor-pointer"
+              onClick={syncNow}
+              disabled={syncing}
+              aria-label={t('account:syncNow')}
+            >
               <Icon type="sync" className={`${MenuItemIconSize}`} />
-            </div>
+            </button>
           </div>
         </>
       ) : (

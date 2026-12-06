@@ -1,4 +1,5 @@
 import { FunctionComponent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { classNames } from '@standardnotes/utils'
 import Icon from '@/Components/Icon/Icon'
 import { useApplication } from '@/Components/ApplicationProvider'
@@ -31,6 +32,7 @@ export const AvatarBadge: FunctionComponent<Props & { image?: string | null }> =
   size = 24,
   className,
 }) => {
+  const { t } = useTranslation('settings')
   const dimension = { width: size, height: size }
 
   const wrapperClasses = classNames(
@@ -41,7 +43,7 @@ export const AvatarBadge: FunctionComponent<Props & { image?: string | null }> =
   if (image) {
     return (
       <span className={wrapperClasses} style={dimension}>
-        <img src={image} alt="Profile picture" className="h-full w-full object-cover" style={dimension} />
+        <img src={image} alt={t('avatarTitle')} className="h-full w-full object-cover" style={dimension} />
       </span>
     )
   }
@@ -53,7 +55,7 @@ export const AvatarBadge: FunctionComponent<Props & { image?: string | null }> =
       <span
         className={classNames(wrapperClasses, 'bg-passive-2 text-foreground font-semibold uppercase')}
         style={{ ...dimension, fontSize: Math.max(10, Math.round(size * 0.42)) }}
-        aria-label="Profile initials"
+        aria-label={t('avatarInitials')}
       >
         {initials}
       </span>
