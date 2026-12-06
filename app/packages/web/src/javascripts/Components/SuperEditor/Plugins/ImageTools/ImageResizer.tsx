@@ -1,4 +1,5 @@
 import { useCallback, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { clampImageWidth, getEditorContentWidth, MinImageWidth } from './ImageToolsTypes'
 
 type Corner = 'nw' | 'ne' | 'sw' | 'se'
@@ -31,6 +32,7 @@ const Corners: { corner: Corner; className: string; cursor: string }[] = [
  * mobile-responsive editor.
  */
 export default function ImageResizer({ active, targetRef, onResize, onResizeEnd }: Props) {
+  const { t } = useTranslation('editor')
   const dragState = useRef<{
     startX: number
     startWidth: number
@@ -102,7 +104,7 @@ export default function ImageResizer({ active, targetRef, onResize, onResizeEnd 
         <span
           key={corner}
           role="presentation"
-          aria-label={`Resize image (${corner})`}
+          aria-label={t(`editorControlsImageResize_${corner}`)}
           className={`border-info bg-default absolute z-20 h-3.5 w-3.5 rounded-full border-2 ${className}`}
           style={{ cursor, touchAction: 'none' }}
           onPointerDown={beginDrag(corner)}

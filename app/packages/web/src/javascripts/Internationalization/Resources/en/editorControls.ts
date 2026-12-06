@@ -1,6 +1,10 @@
 const editorControls = {
   editorControlsImageCaption: 'Image caption',
   editorControlsImageCaptionPlaceholder: 'Add a caption…',
+  editorControlsImageResize_nw: 'Resize image from the top left',
+  editorControlsImageResize_ne: 'Resize image from the top right',
+  editorControlsImageResize_sw: 'Resize image from the bottom left',
+  editorControlsImageResize_se: 'Resize image from the bottom right',
   editorControlsImageResize: 'Resize',
   editorControlsImageFloat_none: 'Wrap text: off',
   editorControlsImageFloat_left: 'Wrap text: float left',

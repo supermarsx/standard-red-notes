@@ -396,7 +396,7 @@ const FilesView: FunctionComponent<Props> = observer(({ application, className, 
               file.description ? 'text-text' : 'text-passive-2 italic',
             )}
             title={file.description || t('files:fileDescriptionEmpty')}
-            data-localize-tooltip=""
+            data-localize-tooltip={file.description ? undefined : ''}
           >
             {file.description || t('files:fileDescriptionEmpty')}
           </span>

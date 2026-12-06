@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import i18n, { initializeI18n } from '@/Internationalization/i18n'
+import i18n, { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { useNativeTooltips } from './useNativeTooltips'
 
 function Fixture() {
@@ -17,6 +17,9 @@ function Fixture() {
       </button>
       <button title="Close" data-localize-tooltip="">
         Another built-in action
+      </button>
+      <button title="Only the device saving changes for this room can change the title" data-localize-tooltip="">
+        Read-only note title
       </button>
     </>
   )
@@ -43,7 +46,8 @@ it('themes native titles, translates only built-in text, and skips existing cust
 
   try {
     act(() => root.render(<Fixture />))
-    const [builtIn, userSupplied, custom, existingTranslation] = container.querySelectorAll('button')
+    const [builtIn, userSupplied, custom, existingTranslation, collaborationTitle] =
+      container.querySelectorAll('button')
     hover(builtIn.querySelector('span')!)
     expect(tooltip()?.classList.contains('srn-tooltip-surface')).toBe(true)
     expect(tooltip()?.textContent).toBe('Eliminar cartão')
@@ -65,6 +69,10 @@ it('themes native titles, translates only built-in text, and skips existing cust
     await i18n.changeLanguage('fr')
     hover(existingTranslation)
     expect(tooltip()?.textContent).toBe('Fermer')
+
+    hover(collaborationTitle)
+    await changeLanguage('ja')
+    expect(tooltip()?.textContent).toBe('このルームの変更を保存している端末だけがタイトルを変更できます')
   } finally {
     act(() => root.unmount())
     container.remove()

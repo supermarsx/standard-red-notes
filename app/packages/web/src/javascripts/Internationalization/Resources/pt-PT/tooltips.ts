@@ -243,8 +243,8 @@ export const portugueseTooltips: Record<string, string> = {
     'Inicie sessão para abrir uma conversa sincronizada junto aos separadores de notas',
   'text written under a heading is shown as that section’s description.':
     'O texto abaixo de um título é apresentado como descrição da secção.',
-  'the room’s saving device can change the title':
-    'O dispositivo que guarda as alterações da sala pode alterar o título',
+  'only the device saving changes for this room can change the title':
+    'Só o dispositivo que guarda as alterações nesta sala pode mudar o título',
   'this note is no longer available': 'Esta nota já não está disponível',
   'turn heading sublevels on first — a description belongs to a heading section.':
     'Ative primeiro os subníveis de títulos. Uma descrição pertence a uma secção com título.',

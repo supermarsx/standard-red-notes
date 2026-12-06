@@ -142,6 +142,20 @@ afterEach(() => {
 })
 
 describe('collaboration title saves', () => {
+  it('only marks the collaboration explanation for translation', () => {
+    const view = createViewFor('note-1', 'Close')
+    Object.assign(view.state, { editorTitle: 'Close', headerCompact: true })
+    const title = mountTitleInput(view)
+    expect(title.title).toBe('Close')
+    expect(title.hasAttribute('data-localize-tooltip')).toBe(false)
+
+    Object.assign(view.state, { collaborationTitleReadonly: true })
+    const peerTitle = mountTitleInput(view)
+    expect(peerTitle.title).toBe('Only the device saving changes for this room can change the title')
+    expect(peerTitle.hasAttribute('data-localize-tooltip')).toBe(true)
+    expect(peerTitle.disabled).toBe(true)
+  })
+
   it('leaves an unchanged retrieved title and focused input untouched during body acknowledgements', () => {
     const view = createViewFor('note-1', 'Existing title')
     Object.assign(view.state, { editorTitle: 'Existing title' })

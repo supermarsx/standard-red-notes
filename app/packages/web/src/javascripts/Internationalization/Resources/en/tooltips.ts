@@ -241,7 +241,8 @@ export default {
     'sign in to open a synced conversation alongside note tabs',
   'text written under a heading is shown as that section’s description.':
     'text written under a heading is shown as that section’s description.',
-  'the room’s saving device can change the title': 'the room’s saving device can change the title',
+  'only the device saving changes for this room can change the title':
+    'only the device saving changes for this room can change the title',
   'this note is no longer available': 'this note is no longer available',
   'turn heading sublevels on first — a description belongs to a heading section.':
     'turn heading sublevels on first — a description belongs to a heading section.',

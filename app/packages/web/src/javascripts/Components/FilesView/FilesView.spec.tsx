@@ -176,6 +176,7 @@ describe('FilesView description column', () => {
     expect(preview.textContent).toBe(description)
     expect(preview.className).toContain('line-clamp-2')
     expect(preview.title).toBe(description)
+    expect(preview.hasAttribute('data-localize-tooltip')).toBe(false)
     expect(descriptionCell.querySelector('img')).toBeNull()
   })
 
@@ -185,6 +186,7 @@ describe('FilesView description column', () => {
     const descriptionCell = container.querySelector('[data-cell="Description"]') as HTMLElement
     expect(descriptionCell.textContent).toBe('No description')
     expect(descriptionCell.querySelector('span')?.className).toContain('italic')
+    expect(descriptionCell.querySelector('span')?.hasAttribute('data-localize-tooltip')).toBe(true)
   })
 })
 

@@ -1,6 +1,10 @@
 const editorControls = {
   editorControlsImageCaption: 'Legenda da imagem',
   editorControlsImageCaptionPlaceholder: 'Adicionar uma legenda…',
+  editorControlsImageResize_nw: 'Redimensionar a imagem pelo canto superior esquerdo',
+  editorControlsImageResize_ne: 'Redimensionar a imagem pelo canto superior direito',
+  editorControlsImageResize_sw: 'Redimensionar a imagem pelo canto inferior esquerdo',
+  editorControlsImageResize_se: 'Redimensionar a imagem pelo canto inferior direito',
   editorControlsImageResize: 'Redimensionar',
   editorControlsImageFloat_none: 'Moldagem do texto desativada',
   editorControlsImageFloat_left: 'Moldagem do texto com imagem à esquerda',

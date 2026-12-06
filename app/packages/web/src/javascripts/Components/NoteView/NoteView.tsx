@@ -1531,12 +1531,12 @@ class NoteView extends AbstractComponent<NoteViewProps, State> {
                     disabled={this.state.noteLocked || this.state.readonly || this.state.collaborationTitleReadonly}
                     title={
                       this.state.collaborationTitleReadonly
-                        ? 'The room’s saving device can change the title'
+                        ? 'Only the device saving changes for this room can change the title'
                         : this.state.headerCompact
                           ? this.state.editorTitle
                           : undefined
                     }
-                    data-localize-tooltip=""
+                    data-localize-tooltip={this.state.collaborationTitleReadonly ? '' : undefined}
                     id={ElementIds.NoteTitleEditor}
                     onChange={this.onTitleChange}
                     onFocus={this.onTitleFocus}
