@@ -22,6 +22,58 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Seen in: {{sources}}',
   adminDiagUiContext: 'Context: {{count}} finding(s) that are not faults',
   adminDiagUiDiagnosis: 'Realtime lane diagnosis',
+  adminDiagCapabilitySync: 'SYNC_ITEMS — note syncing',
+  adminDiagCapabilityLiveEditing: 'AUTHORIZE_COLLABORATION — live editing',
+  adminDiagCapabilityControlPlane: 'API_RPC — control-plane reads',
+  adminDiagCapabilityAssistant: 'STREAM_ASSISTANT — assistant streaming',
+  adminDiagCapabilityInvitations: 'INVITE_EVENTS — pushed invitations',
+  adminDiagCapabilityFiles: 'FILES_V1 — file transfers',
+  adminDiagCapabilityStateActive: 'Active',
+  adminDiagCapabilityStateNotNegotiated: 'Not negotiated',
+  adminDiagCapabilityStateClientGap: 'Unavailable in this client',
+  adminDiagCapabilityStateRecognizedOnly: 'Recognized only',
+  adminDiagCapabilityStateUnknown: 'Unknown',
+  adminDiagCapabilityNoteRecognizedNegotiated:
+    'Negotiated, but this client only tolerates it at the handshake — it has no handler, so the lane carries nothing and its traffic stays on HTTP. Recognising it is what stops the advertisement dropping the whole socket.',
+  adminDiagCapabilityNoteRecognizedIdle:
+    'This client tolerates this operation at the handshake but has no handler for it, so it carries nothing. Not a misconfiguration — it needs a client change.',
+  adminDiagCapabilityNoteActive: 'Negotiated on the live socket and carrying traffic.',
+  adminDiagCapabilityNoteClientGap:
+    'The server build supports this operation but this client build does not implement it, so it will never be used no matter how the server is configured. This is a client gap, not a misconfiguration.',
+  adminDiagCapabilityNoteNotOffered:
+    'This client implements the operation but the server build does not advertise it. The server is likely older than the client.',
+  adminDiagCapabilityNoteNoSocket:
+    'Both sides support this operation, but no socket is negotiated right now so it cannot be confirmed. It falls back to HTTP.',
+  adminDiagCapabilityNoteNotNegotiated:
+    'Both sides support this operation and a socket IS live, but it was not offered at authentication — the adapter behind it did not compose at boot.',
+  adminDiagCapabilityServerCannotOffer:
+    'The gateway reports that it could not advertise this operation at all, which is the server-side half of the same fact: the adapter behind it did not compose at boot, and the boot gate block says which condition declined it.',
+  adminDiagCapabilityServerCanOffer:
+    'The gateway reports that it CAN advertise this operation, so the gap is in this socket’s own handshake rather than in the server’s composition — a client that connected before the adapter was ready keeps the handshake it was given until it reconnects.',
+  adminDiagCapabilityStandby:
+    'This tab is standing by for another tab of the account, so it has no socket of its own and negotiated no operation. The tab that holds the socket is the one this row can be read in.',
+  adminDiagCapabilityStandbyNote:
+    'Whether this operation was negotiated is a fact about a handshake, and this tab made none.',
+  adminDiagCapabilityNotReadNote:
+    'Neither this client’s handshake nor the server’s operation list was read, so nothing is known about this operation. Not negotiated, and not reported, are different answers.',
+  adminDiagCapabilityProtocolVersion: 'Protocol version the server reports',
+  adminDiagCapabilityProtocolVersionNote:
+    'The handshake protocol version this server build speaks. Context for a client and server that disagree about an operation; it is not a verdict on its own.',
+  adminDiagCapabilityServerCount: 'Operations this server advertises',
+  adminDiagCapabilityServerCountNote:
+    'How many operations the server build knows how to negotiate, which is a property of the BUILD and not of its configuration. An operation missing from this list is never fixed by a setting.',
+  adminDiagCapabilityUnknownCount: 'Operations this build does not recognise',
+  adminDiagCapabilityUnknownCountNote:
+    'Operations either side named that this client build has no handler for. COUNTED here AND counted in the finding below — the names are never printed anywhere on this screen. This row used to say they were named below, on the grounds that a remedy is screen-only and already redacted, and a live probe falsified both halves: the redaction is a denylist, so it withheld an address-shaped operation name and printed an opaque one verbatim, and the remedy is not screen-only either — it reaches the copyable report, which exists to be pasted into an issue. An operation name is a string the SERVER chose; the only ones this pane prints are the ones this build itself declares, and the finding lists those beside the count so you can tell which side the gap is on. Recognising an operation at the handshake is what stops its advertisement dropping the WHOLE socket, so this count is worth watching even while each individual lane is merely absent.',
+  adminDiagCapabilityGapTitle: 'The server can negotiate operations this client build cannot consume',
+  adminDiagCapabilityGapDetail:
+    'The server advertises them and this client has no handler, so they will never be used however the server is configured. Nothing on the server fixes this — it needs a client release. The remedy below COUNTS them rather than naming them, and lists the operations this build does declare instead: an operation name is a string the server chose, and this screen — remedy included — is written to be pasted into an issue. Read the two together and the count tells you which side the gap is on, which the bare name of a lane you have never heard of does not.',
+  adminDiagCapabilityUnconsumedTitle: 'An operation is negotiated and carries nothing',
+  adminDiagCapabilityUnconsumedDetail:
+    'This client tolerates the operation at the handshake, which is what stops its advertisement costing the entire socket, but it has no handler for it — so the lane appears in a healthy handshake and its traffic stays on HTTP. It is the single row an operator is most likely to misread as working, and it needs a client change rather than configuration.',
+  adminDiagCapabilityHeading: 'Negotiated capabilities',
+  adminDiagCapabilityDescription:
+    'Every operation either side knows about, and what happened to it on THIS client’s socket. The one direct measurement of the gate’s decisions: a server that intended to offer an operation and a socket that actually carries it are different facts, and this block holds the second.',
   adminDiagSyncItemsUnknownCauseNote:
     'The server named a cause outside the closed set this build knows, so it is refused rather than paraphrased as one this build does know. The state above is the server’s own verdict and still stands.',
   adminDiagSyncItemsObserved: 'that the gate read the handshake’s own readiness predicate and it answered ready',

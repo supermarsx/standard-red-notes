@@ -790,6 +790,7 @@ export type CapabilityRow = {
   status: CapabilityStatus
   tone: Tone
   explanation: string
+  explanationKey: DiagnosticUiKey
 }
 
 /**
@@ -822,7 +823,7 @@ export function buildCapabilityRows(
 
     let status: CapabilityStatus
     let tone: Tone
-    let explanation: string
+    let explanationKey: DiagnosticUiKey
 
     // Recognized-only is checked BEFORE negotiated on purpose: such an operation
     // appears in a healthy handshake and still carries nothing, so calling it
@@ -833,33 +834,29 @@ export function buildCapabilityRows(
     if (recognizedOnly.has(operation)) {
       status = 'recognized-only'
       tone = 'warn'
-      explanation = isNegotiated
-        ? 'Negotiated, but this client only tolerates it at the handshake — it has no handler, so the lane carries nothing and its traffic stays on HTTP. Recognising it is what stops the advertisement dropping the whole socket.'
-        : 'This client tolerates this operation at the handshake but has no handler for it, so it carries nothing. Not a misconfiguration — it needs a client change.'
+      explanationKey = isNegotiated
+        ? 'adminDiagCapabilityNoteRecognizedNegotiated'
+        : 'adminDiagCapabilityNoteRecognizedIdle'
     } else if (isNegotiated) {
       status = 'active'
       tone = 'good'
-      explanation = 'Negotiated on the live socket and carrying traffic.'
+      explanationKey = 'adminDiagCapabilityNoteActive'
     } else if (onServer && !onClient) {
       status = 'client-gap'
       tone = 'warn'
-      explanation =
-        'The server build supports this operation but this client build does not implement it, so it will never be used no matter how the server is configured. This is a client gap, not a misconfiguration.'
+      explanationKey = 'adminDiagCapabilityNoteClientGap'
     } else if (onClient && !onServer) {
       status = 'unknown'
       tone = 'warn'
-      explanation =
-        'This client implements the operation but the server build does not advertise it. The server is likely older than the client.'
+      explanationKey = 'adminDiagCapabilityNoteNotOffered'
     } else if (!socketIsLive) {
       status = 'unknown'
       tone = 'neutral'
-      explanation =
-        'Both sides support this operation, but no socket is negotiated right now so it cannot be confirmed. It falls back to HTTP.'
+      explanationKey = 'adminDiagCapabilityNoteNoSocket'
     } else {
       status = 'not-negotiated'
       tone = 'bad'
-      explanation =
-        'Both sides support this operation and a socket IS live, but it was not offered at authentication — the adapter behind it did not compose at boot.'
+      explanationKey = 'adminDiagCapabilityNoteNotNegotiated'
     }
 
     return {
@@ -873,7 +870,8 @@ export function buildCapabilityRows(
       negotiated: isNegotiated,
       status,
       tone,
-      explanation,
+      explanation: englishDiagnosticText(explanationKey),
+      explanationKey,
     }
   })
 }

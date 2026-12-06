@@ -727,6 +727,39 @@ describe('AdminDiagnosticsTab — the shell', () => {
     expect(container.querySelectorAll('button').length).toBeGreaterThanOrEqual(2)
   })
 
+  it('updates negotiated capability labels and explanations without changing row verdicts', async () => {
+    await renderTab(
+      makeApplication({
+        ...answering({
+          status: 200,
+          ok: true,
+          data: {
+            ...unavailablePayload,
+            protocol: { version: 1, serverOperations: ['SYNC_ITEMS', 'FILES_V1'] },
+          },
+        }),
+        syncTransportStatus: { state: 'READY', operations: ['SYNC_ITEMS'] },
+      }),
+    )
+    await openSubtab('WebSocket')
+    const block = activePanel().querySelector('[data-diagnostics-block="Negotiated capabilities"]')
+    const row = (operation: string) =>
+      [...(block?.querySelectorAll('tr') ?? [])].find((item) => item.textContent?.startsWith(operation))
+    expect(row('SYNC_ITEMS')?.textContent).toContain('Negotiated on the live socket')
+    expect(row('FILES_V1')?.getAttribute('data-diagnostics-row-status')).toBe('degraded')
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(block?.querySelector('summary')?.textContent).toContain('Capacidades negociadas')
+      expect(row('SYNC_ITEMS')?.textContent).toContain('Negociada no socket ativo')
+      expect(row('FILES_V1')?.textContent).toContain('FILES_V1 — transferências de ficheiros')
+      expect(row('FILES_V1')?.textContent).toContain('Não negociada')
+      expect(row('FILES_V1')?.getAttribute('data-diagnostics-row-status')).toBe('degraded')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   /**
    * The five section tabs are LABELLED from the contract's own `SECTION_TITLE`,
    * so a tab cannot come to disagree with the section it opens — and a sixth

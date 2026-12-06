@@ -22,6 +22,57 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Detetado em: {{sources}}',
   adminDiagUiContext: 'Contexto: {{count}} observações que não são falhas',
   adminDiagUiDiagnosis: 'Diagnóstico da ligação em tempo real',
+  adminDiagCapabilitySync: 'SYNC_ITEMS — sincronização de notas',
+  adminDiagCapabilityLiveEditing: 'AUTHORIZE_COLLABORATION — edição em tempo real',
+  adminDiagCapabilityControlPlane: 'API_RPC — leituras administrativas',
+  adminDiagCapabilityAssistant: 'STREAM_ASSISTANT — respostas do Assistente em fluxo',
+  adminDiagCapabilityInvitations: 'INVITE_EVENTS — notificações de convites',
+  adminDiagCapabilityFiles: 'FILES_V1 — transferências de ficheiros',
+  adminDiagCapabilityStateActive: 'Ativa',
+  adminDiagCapabilityStateNotNegotiated: 'Não negociada',
+  adminDiagCapabilityStateClientGap: 'Indisponível neste cliente',
+  adminDiagCapabilityStateRecognizedOnly: 'Apenas reconhecida',
+  adminDiagCapabilityStateUnknown: 'Desconhecida',
+  adminDiagCapabilityNoteRecognizedNegotiated:
+    'A operação foi negociada, mas o cliente não a consegue processar. O tráfego continua a usar HTTP. Reconhecê-la permite manter o socket aberto.',
+  adminDiagCapabilityNoteRecognizedIdle:
+    'O cliente reconhece a operação durante a negociação, mas não consegue processá-la. Atualize o cliente.',
+  adminDiagCapabilityNoteActive: 'Negociada no socket ativo e a transportar tráfego.',
+  adminDiagCapabilityNoteClientGap:
+    'O servidor suporta a operação, mas o cliente atual não a implementa. Atualize o cliente.',
+  adminDiagCapabilityNoteNotOffered:
+    'O cliente implementa a operação, mas o servidor não a anuncia. O servidor pode ser mais antigo.',
+  adminDiagCapabilityNoteNoSocket:
+    'Ambos os lados suportam a operação. Sem um socket ativo, a negociação não pode ser confirmada. O tráfego usa HTTP.',
+  adminDiagCapabilityNoteNotNegotiated:
+    'Ambos os lados suportam a operação, mas esta ligação não a negociou durante a autenticação.',
+  adminDiagCapabilityServerCannotOffer:
+    'O gateway não conseguiu anunciar a operação. Consulte os requisitos de arranque para identificar o adaptador afetado.',
+  adminDiagCapabilityServerCanOffer:
+    'O gateway pode anunciar a operação. Este socket pode ter sido autenticado antes de o adaptador estar pronto. Volte a ligar para negociar de novo.',
+  adminDiagCapabilityStandby:
+    'Este separador está em espera e não tem um socket próprio. Consulte o separador que detém o socket da conta.',
+  adminDiagCapabilityStandbyNote: 'Este separador não negociou operações porque não abriu um socket.',
+  adminDiagCapabilityNotReadNote:
+    'Não foram lidas a negociação do cliente nem a lista de operações do servidor. O estado é desconhecido.',
+  adminDiagCapabilityProtocolVersion: 'Versão do protocolo comunicada pelo servidor',
+  adminDiagCapabilityProtocolVersionNote:
+    'Versão do protocolo de negociação usada pelo servidor. Ajuda a explicar diferenças entre cliente e servidor.',
+  adminDiagCapabilityServerCount: 'Operações anunciadas pelo servidor',
+  adminDiagCapabilityServerCountNote:
+    'Número de operações que esta versão do servidor sabe negociar. Uma operação ausente exige uma alteração do servidor.',
+  adminDiagCapabilityUnknownCount: 'Operações desconhecidas nesta versão',
+  adminDiagCapabilityUnknownCountNote:
+    'Número de operações sem suporte neste cliente. Só são apresentados identificadores conhecidos.',
+  adminDiagCapabilityGapTitle: 'O servidor anuncia operações que este cliente não consegue processar',
+  adminDiagCapabilityGapDetail:
+    'Atualize o cliente para as usar. O diagnóstico conta as operações desconhecidas e apresenta apenas os identificadores que esta versão conhece.',
+  adminDiagCapabilityUnconsumedTitle: 'Uma operação foi negociada sem transportar tráfego',
+  adminDiagCapabilityUnconsumedDetail:
+    'O cliente reconhece a operação durante a negociação, mas ainda não consegue processá-la. O tráfego continua em HTTP. É necessária uma atualização do cliente.',
+  adminDiagCapabilityHeading: 'Capacidades negociadas',
+  adminDiagCapabilityDescription:
+    'Operações conhecidas pelo cliente ou servidor e estado de cada uma no socket deste separador.',
   adminDiagSyncItemsLaneUnmetTitle: 'SYNC_ITEMS foi retido porque o canal do socket não arrancou',
   adminDiagSyncItemsLaneUnmetDetail:
     'Um socket que não abre não negocia operações. Corrija os requisitos de arranque indicados neste ecrã. Até lá, a sincronização de notas e o restante tráfego usam HTTP.',
