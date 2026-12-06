@@ -4,7 +4,10 @@ import useIsTabletOrMobileScreen from '@/Hooks/useIsTabletOrMobileScreen'
 import { ErrorBoundary } from '@/Utils/ErrorBoundary'
 import ComponentErrorBoundary from '@/Components/ComponentErrorBoundary/ComponentErrorBoundary'
 import { useRecoveryCopy } from '@/Components/ComponentErrorBoundary/recoveryCopy'
-import { addToast, ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { Translation } from 'react-i18next'
+import i18n from '@/Internationalization/i18n'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { ApplicationEvent, classNames, LocalPrefKey, PrefKey } from '@standardnotes/snjs'
 import { observer } from 'mobx-react-lite'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -158,10 +161,9 @@ const PanesSystemComponent = () => {
     (width: number) => {
       void application.setPreference(PrefKey.AssistantPanelWidth, width).catch((error) => {
         console.error(error)
-        addToast({
-          type: ToastType.Error,
-          message: 'Could not save the assistant panel size.',
-        })
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: i18n.t('settings:panelControlsAssistantSaveFailed'),
+        }))
       })
     },
     [application],
@@ -656,18 +658,26 @@ const PanesSystemComponent = () => {
             <ErrorBoundary key="assistant-pane" region="assistant">
               <PersistentAssistantPane visible={assistantPaneVisible} className={className} application={application}>
                 {showPanelResizers && (
-                  <div
-                    role="separator"
-                    aria-orientation="vertical"
-                    aria-label="Resize assistant panel"
-                    aria-valuemin={ASSISTANT_PANEL_MIN_WIDTH}
-                    aria-valuemax={maximumAssistantPanelWidth(window.innerWidth, occupiedAssistantSidePaneWidth)}
-                    aria-valuenow={assistantPanelWidth}
-                    tabIndex={0}
-                    onPointerDown={startAssistantResize}
-                    onKeyDown={onAssistantResizeKeyDown}
-                    className="z-panel-resizer absolute start-0 top-0 hidden h-full w-[7px] cursor-col-resize touch-none bg-[color:var(--panel-resizer-background-color)] opacity-60 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none md:block"
-                  />
+                  <Translation ns="settings">
+                    {(t) => {
+                      const label = t('panelControlsAssistantResize')
+                      return (
+                        <div
+                          role="separator"
+                          aria-orientation="vertical"
+                          aria-label={label}
+                          title={label}
+                          aria-valuemin={ASSISTANT_PANEL_MIN_WIDTH}
+                          aria-valuemax={maximumAssistantPanelWidth(window.innerWidth, occupiedAssistantSidePaneWidth)}
+                          aria-valuenow={assistantPanelWidth}
+                          tabIndex={0}
+                          onPointerDown={startAssistantResize}
+                          onKeyDown={onAssistantResizeKeyDown}
+                          className="z-panel-resizer absolute start-0 top-0 hidden h-full w-[7px] cursor-col-resize touch-none bg-[color:var(--panel-resizer-background-color)] opacity-60 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none md:block"
+                        />
+                      )
+                    }}
+                  </Translation>
                 )}
               </PersistentAssistantPane>
             </ErrorBoundary>

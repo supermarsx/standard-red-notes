@@ -50,6 +50,7 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 import PanelResizer, { clampPanelWidth, PanelResizeType, PanelSide } from './PanelResizer'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -192,6 +193,11 @@ const mouseEvent = (type: string, clientX: number) =>
 describe('PanelResizer — "List unavailable" at the narrowest width', () => {
   let harness: Harness | undefined
 
+  beforeAll(async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+  })
+
   afterEach(() => {
     document.documentElement.removeAttribute('dir')
     harness?.teardown()
@@ -298,6 +304,30 @@ describe('PanelResizer — "List unavailable" at the narrowest width', () => {
     expect(harness.widths[harness.widths.length - 1]).toBe(400)
     render(400)
     expect(expandButton()).toBeNull()
+  })
+
+  it('updates the collapsed control title and accessible name without losing focus or expanding the pane', async () => {
+    harness = mountHarness({ width: 400 })
+    const { box, resizer, expandButton, panel, finishes } = harness
+    act(() => resizer().dispatchEvent(new MouseEvent('dblclick', { bubbles: true })))
+    const button = expandButton()!
+    const count = finishes.length
+    button.focus()
+    expect(button.title).toBe('Expand panel')
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(panel.querySelector('[aria-label="Expandir painel"]')).toBe(button)
+      expect(button.title).toBe('Expandir painel')
+      expect(document.activeElement).toBe(button)
+      expect(box.width).toBe(8)
+      expect(finishes).toHaveLength(count)
+
+      act(() => button.click())
+      expect(box.width).toBe(400)
+      expect(finishes.at(-1)).toEqual({ width: 400, collapsed: false })
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('survives #app being absent instead of dereferencing a typed-away undefined', () => {

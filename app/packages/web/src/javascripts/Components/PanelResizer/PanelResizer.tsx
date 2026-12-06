@@ -3,6 +3,7 @@ import { debounce } from '@/Utils'
 import { classNames } from '@standardnotes/utils'
 import Icon from '@/Components/Icon/Icon'
 import { isInterfaceRTL } from '@/Hooks/useInterfaceRTL'
+import { Translation } from 'react-i18next'
 
 const DEFAULT_EXPAND_WIDTH = 250
 
@@ -545,36 +546,42 @@ class PanelResizer extends Component<Props, State> {
           ref={this.resizerElementRef}
         />
         {showExpandButton && (
-          <button
-            type="button"
-            aria-label="Expand panel"
-            title="Expand panel"
-            data-localize-tooltip=""
-            className={classNames(
-              'z-panel-resizer absolute top-1/2 -translate-y-1/2',
-              'hidden h-12 w-4 cursor-pointer items-center justify-center md:flex',
-              'border-border bg-default text-text rounded-md border shadow-sm',
-              'hover:bg-contrast focus:outline-none',
-              // Straddle the panel edge (half outside) so the handle stays
-              // visible and clickable even when the panel is collapsed to a
-              // ~5px sliver. The chevron points the direction the panel opens:
-              // a right-edge resizer (PanelSide.Right) grows the panel
-              // rightward; a left-edge one (PanelSide.Left) grows it leftward.
-              isInlineEnd
-                ? 'end-0 translate-x-1/2 rtl:-translate-x-1/2'
-                : isLeftSide
-                  ? 'left-0 -translate-x-1/2'
-                  : 'right-0 translate-x-1/2',
-            )}
-            onClick={this.onExpandButtonClick}
-            onMouseDown={this.onExpandButtonMouseDown}
-          >
-            <Icon
-              type={isLeftSide ? 'chevron-left' : 'chevron-right'}
-              size="small"
-              className={isInlineEnd ? 'rtl:-scale-x-100' : undefined}
-            />
-          </button>
+          <Translation ns="settings">
+            {(t) => {
+              const label = t('panelControlsExpand')
+              return (
+                <button
+                  type="button"
+                  aria-label={label}
+                  title={label}
+                  className={classNames(
+                    'z-panel-resizer absolute top-1/2 -translate-y-1/2',
+                    'hidden h-12 w-4 cursor-pointer items-center justify-center md:flex',
+                    'border-border bg-default text-text rounded-md border shadow-sm',
+                    'hover:bg-contrast focus:outline-none',
+                    // Straddle the panel edge (half outside) so the handle stays
+                    // visible and clickable even when the panel is collapsed to a
+                    // ~5px sliver. The chevron points the direction the panel opens:
+                    // a right-edge resizer (PanelSide.Right) grows the panel
+                    // rightward; a left-edge one (PanelSide.Left) grows it leftward.
+                    isInlineEnd
+                      ? 'end-0 translate-x-1/2 rtl:-translate-x-1/2'
+                      : isLeftSide
+                        ? 'left-0 -translate-x-1/2'
+                        : 'right-0 translate-x-1/2',
+                  )}
+                  onClick={this.onExpandButtonClick}
+                  onMouseDown={this.onExpandButtonMouseDown}
+                >
+                  <Icon
+                    type={isLeftSide ? 'chevron-left' : 'chevron-right'}
+                    size="small"
+                    className={isInlineEnd ? 'rtl:-scale-x-100' : undefined}
+                  />
+                </button>
+              )
+            }}
+          </Translation>
         )}
       </>
     )

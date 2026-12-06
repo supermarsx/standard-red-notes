@@ -9,6 +9,9 @@ const panelSettings = {
   panelSettingsShowNotes: 'Show notes panel',
   panelSettingsMiniHint: 'Shrink the tags panel to a rail of icons with named tooltips.',
   panelSettingsMiniHidden: 'Show the tags panel first to use this option.',
+  panelControlsExpand: 'Expand panel',
+  panelControlsAssistantResize: 'Resize assistant panel',
+  panelControlsAssistantSaveFailed: 'Could not save the assistant panel size.',
 }
 
 export default panelSettings

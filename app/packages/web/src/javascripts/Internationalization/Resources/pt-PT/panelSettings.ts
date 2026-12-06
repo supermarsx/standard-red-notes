@@ -9,6 +9,9 @@ const panelSettings = {
   panelSettingsShowNotes: 'Mostrar o painel de notas',
   panelSettingsMiniHint: 'Reduza o painel de etiquetas a uma barra de ícones com nomes nas dicas.',
   panelSettingsMiniHidden: 'Mostre primeiro o painel de etiquetas para usar esta opção.',
+  panelControlsExpand: 'Expandir painel',
+  panelControlsAssistantResize: 'Redimensionar o painel do assistente',
+  panelControlsAssistantSaveFailed: 'Não foi possível guardar o tamanho do painel do assistente.',
 }
 
 export default panelSettings
