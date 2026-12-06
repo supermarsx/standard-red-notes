@@ -233,6 +233,8 @@ export default {
   assistantResearchBudgetDefaults:
     'Valores predefinidos de 600 fontes e 90 minutos. A investigação pode terminar mais cedo quando houver evidência suficiente. Mantenha o separador aberto. O botão Parar termina a investigação. Estes limites aplicam-se a novas investigações neste navegador. Os limites de utilização do fornecedor continuam a aplicar-se.',
   assistantDeepResearchUnavailable: 'A investigação aprofundada está indisponível.',
+  assistantResearchTabTitle: 'Pesquisa {{number}}',
+  assistantDeepResearchTabTitle: 'Pesquisa aprofundada {{number}}',
   assistantHistoryConfirmMove:
     'Mover as conversas selecionadas para o lixo? Conversas selecionadas: {{count}}. As respostas em curso serão interrompidas. As mensagens continuam encriptadas e podem ser restauradas durante {{days}} dias antes da eliminação definitiva. Pode esvaziar o lixo mais cedo para libertar espaço.',
   assistantHistoryConfirmDelete:

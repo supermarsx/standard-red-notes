@@ -1487,6 +1487,8 @@
     "assistantMinutes": "Minutes",
     "assistantResearchBudgetDefaults": "Défauts: 600 sources et 90 minutes. La recherche peut se terminer plus tôt lorsque les preuves sont suffisantes. Gardez la barre ouverte; Stop finit le fonctionnement. Ces budgets s'appliquent aux nouveaux fonctionnalités sur ce navigateur.",
     "assistantDeepResearchUnavailable": "Une recherche approfondie n’est pas disponible.",
+    "assistantResearchTabTitle": "Recherche {{number}}",
+    "assistantDeepResearchTabTitle": "Recherche approfondie {{number}}",
     "assistantHistoryConfirmMove": "Déplacer les conversations sélectionnées dans la corbeille ? Conversations sélectionnées : {{count}}. Les réponses en cours seront interrompues. Les messages restent chiffrés et peuvent être restaurés pendant {{days}} jours avant leur suppression définitive. Vous pouvez vider la corbeille plus tôt pour libérer de l’espace.",
     "assistantHistoryConfirmDelete": "Supprimer définitivement les conversations sélectionnées et leurs messages enregistrés ? Conversations sélectionnées : {{count}}. Les réponses en cours seront interrompues. Cette action est irréversible.",
     "assistantHistoryConfirmEmpty": "Supprimer définitivement toutes les conversations de la corbeille et effacer les transcriptions encore conservées des conversations déjà supprimées ? Cette action est irréversible. De petits marqueurs de suppression sont conservés pour empêcher les appareils non synchronisés de restaurer les conversations supprimées.",

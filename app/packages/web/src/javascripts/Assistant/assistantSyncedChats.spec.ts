@@ -442,6 +442,22 @@ it('syncs explicit mode changes independently of titles and preserves them throu
     clock.mockRestore()
   }
 })
+it('preserves title provenance across writers, transcript writes and message removal', async () => {
+  const h = harness()
+  const first = new AssistantSyncedChats(h.application, 'a')
+  const second = new AssistantSyncedChats(h.application, 'b')
+  const blank = { id: 'chat', title: 'New chat', userRenamed: false, isDefaultTitle: true }
+  await first.updateMetadata(blank)
+  expect((await second.read())[0].tab).toMatchObject({ title: 'New chat', isDefaultTitle: true })
+  await second.updateMetadata({ ...blank, isDefaultTitle: false })
+  await first.save(blank, [message('one'), message('two')])
+  await second.removeMessage('chat', 'one')
+  expect((await first.read())[0]).toMatchObject({
+    tab: { title: 'New chat', isDefaultTitle: false },
+    messages: [message('two')],
+  })
+})
+
 it('deletes transcript items after tombstone, denies stale writes and ignores shared vault injection', async () => {
   const h = harness(),
     store = new AssistantSyncedChats(h.application, 'a')

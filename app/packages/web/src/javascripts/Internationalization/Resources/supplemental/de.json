@@ -1476,6 +1476,8 @@
     "assistantMinutes": "Minuten",
     "assistantResearchBudgetDefaults": "Defekte: 600 Quellen und 90 Minuten. Forschung kann früher abgeschlossen werden, wenn die Beweise ausreichend sind. Halten Sie die Tab öffnet; Stop endet die Laufzeit. Diese Budgets gelten für neue Laufzeiten auf diesem Browser. Provider Benutzungsgrenzwerte gelten immer noch.",
     "assistantDeepResearchUnavailable": "Die tiefgreifende Forschung ist nicht verfügbar.",
+    "assistantResearchTabTitle": "Recherche {{number}}",
+    "assistantDeepResearchTabTitle": "Vertiefte Recherche {{number}}",
     "assistantHistoryConfirmMove": "Ausgewählte Unterhaltungen in den Papierkorb verschieben? Ausgewählte Unterhaltungen: {{count}}. Laufende Antworten werden abgebrochen. Nachrichten bleiben verschlüsselt und können {{days}} Tage lang wiederhergestellt werden, bevor sie endgültig gelöscht werden. Du kannst den Papierkorb früher leeren, um Speicherplatz freizugeben.",
     "assistantHistoryConfirmDelete": "Ausgewählte Unterhaltungen und gespeicherte Nachrichten endgültig löschen? Ausgewählte Unterhaltungen: {{count}}. Laufende Antworten werden abgebrochen. Das lässt sich nicht rückgängig machen.",
     "assistantHistoryConfirmEmpty": "Alle Unterhaltungen im Papierkorb endgültig löschen und verbliebene Gesprächsprotokolle bereits gelöschter Chats entfernen? Das lässt sich nicht rückgängig machen. Kleine Löschmarkierungen verhindern, dass Geräte mit veraltetem Datenstand gelöschte Chats wiederherstellen.",

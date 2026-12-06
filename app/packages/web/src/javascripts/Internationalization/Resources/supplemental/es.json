@@ -1487,6 +1487,8 @@
     "assistantMinutes": "Minutos",
     "assistantResearchBudgetDefaults": "Defectos: 600 fuentes y 90 minutos. La investigación puede terminar antes cuando la evidencia es suficiente. Mantenga la tabla abierta; Stop termina el curso. Estos presupuestos se aplican a nuevos runs en este navegador.",
     "assistantDeepResearchUnavailable": "La investigación profunda no está disponible.",
+    "assistantResearchTabTitle": "Investigación {{number}}",
+    "assistantDeepResearchTabTitle": "Investigación profunda {{number}}",
     "assistantHistoryConfirmMove": "¿Mover las conversaciones seleccionadas a la papelera? Conversaciones seleccionadas: {{count}}. Las respuestas en curso se detendrán. Los mensajes seguirán cifrados y podrás restaurarlos durante {{days}} días antes de que se eliminen permanentemente. Puedes vaciar la papelera antes para liberar espacio.",
     "assistantHistoryConfirmDelete": "¿Eliminar permanentemente las conversaciones seleccionadas y sus mensajes guardados? Conversaciones seleccionadas: {{count}}. Las respuestas en curso se detendrán. Esta acción no se puede deshacer.",
     "assistantHistoryConfirmEmpty": "¿Eliminar permanentemente todas las conversaciones de la papelera y borrar las transcripciones que aún se conservan de las conversaciones ya eliminadas? Esta acción no se puede deshacer. Se conservan pequeños registros de eliminación para impedir que los dispositivos desactualizados restauren conversaciones eliminadas.",

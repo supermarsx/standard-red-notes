@@ -1,6 +1,6 @@
 import { useAssistantCopy } from './useAssistantCopy'
 import { ASSISTANT_CHAT_TRASH_RETENTION_DAYS, type AssistantSyncedChats } from '@/Assistant/assistantSyncedChats'
-import { assistantTabsByActivity, ChatTab, DEFAULT_TAB_TITLE } from '@/Assistant/chatTabs'
+import { assistantChatTabTitle, assistantTabsByActivity, ChatTab, DEFAULT_TAB_TITLE } from '@/Assistant/chatTabs'
 import Icon from '@/Components/Icon/Icon'
 import { useMemo, useRef, useState } from 'react'
 
@@ -39,7 +39,7 @@ export function AssistantHistoryPanel({
   const [showTrash, setShowTrash] = useState(false)
   const visibleTabs = useMemo(() => (showTrash ? (trashedTabs ?? []) : tabs), [showTrash, trashedTabs, tabs])
   const [selected, setSelected] = useState<string[]>([])
-  const [editing, setEditing] = useState<{ id: string; title: string }>()
+  const [editing, setEditing] = useState<{ id: string; title: string; originalTitle: string }>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const busyRef = useRef(false)
@@ -195,102 +195,107 @@ export function AssistantHistoryPanel({
         </p>
       )}
       <ul className="mt-3 space-y-2">
-        {ordered.map((tab) => (
-          <li key={tab.id} className="border-border flex items-center gap-2 rounded border px-2 py-1">
-            <input
-              type="checkbox"
-              aria-label={copy('assistantSelectChat', { title: tab.title })}
-              checked={selectedSet.has(tab.id)}
-              disabled={busy}
-              onChange={(event) =>
-                setSelected((previous) => {
-                  return event.target.checked ? [...previous, tab.id] : previous.filter((id) => id !== tab.id)
-                })
-              }
-            />
-            {editing?.id === tab.id ? (
-              <form
-                className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  onRename(tab.id, editing.title)
-                  setEditing(undefined)
-                }}
-              >
-                <input
-                  autoFocus
-                  aria-label={copy('assistantChatTitle')}
-                  className="bg-default text-text border-border min-w-0 flex-1 rounded border px-2 py-1 text-sm"
-                  value={editing.title}
-                  maxLength={40}
-                  disabled={busy}
-                  onChange={(event) => setEditing({ id: tab.id, title: event.target.value })}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Escape') {
-                      setEditing(undefined)
+        {ordered.map((tab) => {
+          const title = assistantChatTabTitle(tab, copy)
+          return (
+            <li key={tab.id} className="border-border flex items-center gap-2 rounded border px-2 py-1">
+              <input
+                type="checkbox"
+                aria-label={copy('assistantSelectChat', { title })}
+                checked={selectedSet.has(tab.id)}
+                disabled={busy}
+                onChange={(event) =>
+                  setSelected((previous) => {
+                    return event.target.checked ? [...previous, tab.id] : previous.filter((id) => id !== tab.id)
+                  })
+                }
+              />
+              {editing?.id === tab.id ? (
+                <form
+                  className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    if (editing.title !== editing.originalTitle) {
+                      onRename(tab.id, editing.title)
                     }
+                    setEditing(undefined)
                   }}
-                />
-                <button type="submit" className={control} disabled={busy}>
-                  {copy('assistantSave')}
-                </button>
-                <button type="button" className={control} disabled={busy} onClick={() => setEditing(undefined)}>
-                  {copy('assistantCancel')}
-                </button>
-              </form>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  aria-label={`${showTrash ? copy('assistantRestore') : copy('assistantResume')} ${tab.title}`}
-                  onClick={() => (showTrash && onRestore ? void perform([tab.id], onRestore) : onResume(tab.id))}
-                  disabled={busy}
-                  className="hover:bg-contrast focus-visible:ring-info flex min-w-0 flex-1 items-center gap-2 rounded px-1 py-2 text-left focus-visible:ring-2"
                 >
-                  <Icon type={assistantWorkTabIcon(tab)} size="small" className="text-info shrink-0" />
-                  <span className="min-w-0 flex-1 truncate text-sm">{tab.title}</span>
-                  <span className="text-passive-1 shrink-0 text-xs">
-                    {showTrash
-                      ? copy('assistantRestore')
-                      : closedTabIds.includes(tab.id)
-                        ? copy('assistantHidden')
-                        : copy('assistantOpen')}
-                  </span>
-                </button>
-                {!showTrash && (
+                  <input
+                    autoFocus
+                    aria-label={copy('assistantChatTitle')}
+                    className="bg-default text-text border-border min-w-0 flex-1 rounded border px-2 py-1 text-sm"
+                    value={editing.title}
+                    maxLength={40}
+                    disabled={busy}
+                    onChange={(event) => setEditing({ ...editing, title: event.target.value })}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape') {
+                        setEditing(undefined)
+                      }
+                    }}
+                  />
+                  <button type="submit" className={control} disabled={busy}>
+                    {copy('assistantSave')}
+                  </button>
+                  <button type="button" className={control} disabled={busy} onClick={() => setEditing(undefined)}>
+                    {copy('assistantCancel')}
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    aria-label={`${showTrash ? copy('assistantRestore') : copy('assistantResume')} ${title}`}
+                    onClick={() => (showTrash && onRestore ? void perform([tab.id], onRestore) : onResume(tab.id))}
+                    disabled={busy}
+                    className="hover:bg-contrast focus-visible:ring-info flex min-w-0 flex-1 items-center gap-2 rounded px-1 py-2 text-left focus-visible:ring-2"
+                  >
+                    <Icon type={assistantWorkTabIcon(tab)} size="small" className="text-info shrink-0" />
+                    <span className="min-w-0 flex-1 truncate text-sm">{title}</span>
+                    <span className="text-passive-1 shrink-0 text-xs">
+                      {showTrash
+                        ? copy('assistantRestore')
+                        : closedTabIds.includes(tab.id)
+                          ? copy('assistantHidden')
+                          : copy('assistantOpen')}
+                    </span>
+                  </button>
+                  {!showTrash && (
+                    <button
+                      type="button"
+                      className={control}
+                      disabled={busy}
+                      aria-label={copy('assistantRenameChatTitle', { title })}
+                      title={copy('assistantRenameChat')}
+                      data-localize-tooltip=""
+                      onClick={() => setEditing({ id: tab.id, title, originalTitle: title })}
+                    >
+                      <Icon type="pencil-filled" size="small" />
+                    </button>
+                  )}
                   <button
                     type="button"
                     className={control}
                     disabled={busy}
-                    aria-label={copy('assistantRenameChatTitle', { title: tab.title })}
-                    title={copy('assistantRenameChat')}
+                    aria-label={`${showTrash ? copy('assistantDeleteForever') : trashedTabs ? copy('assistantMoveToTrash') : copy('assistantDelete')} ${title}`}
+                    title={
+                      showTrash
+                        ? copy('assistantPermanentlyDeleteChat')
+                        : trashedTabs
+                          ? copy('assistantTrashChat')
+                          : copy('assistantDeleteChat')
+                    }
                     data-localize-tooltip=""
-                    onClick={() => setEditing({ id: tab.id, title: tab.title })}
+                    onClick={() => void remove([tab.id])}
                   >
-                    <Icon type="pencil-filled" size="small" />
+                    <Icon type="trash" size="small" />
                   </button>
-                )}
-                <button
-                  type="button"
-                  className={control}
-                  disabled={busy}
-                  aria-label={`${showTrash ? copy('assistantDeleteForever') : trashedTabs ? copy('assistantMoveToTrash') : copy('assistantDelete')} ${tab.title}`}
-                  title={
-                    showTrash
-                      ? copy('assistantPermanentlyDeleteChat')
-                      : trashedTabs
-                        ? copy('assistantTrashChat')
-                        : copy('assistantDeleteChat')
-                  }
-                  data-localize-tooltip=""
-                  onClick={() => void remove([tab.id])}
-                >
-                  <Icon type="trash" size="small" />
-                </button>
-              </>
-            )}
-          </li>
-        ))}
+                </>
+              )}
+            </li>
+          )
+        })}
       </ul>
       {visibleTabs.length === 0 && (
         <p className="text-passive-0 mt-3 text-sm">
@@ -312,7 +317,10 @@ export function AssistantRecentChats({
 }) {
   const copy = useAssistantCopy()
   const recent = assistantTabsByActivity(tabs)
-    .filter((tab) => tab.id !== currentTabId && (tab.title !== DEFAULT_TAB_TITLE || tab.userRenamed))
+    .filter(
+      (tab) =>
+        tab.id !== currentTabId && (tab.title !== DEFAULT_TAB_TITLE || tab.userRenamed || tab.isDefaultTitle === false),
+    )
     .slice(0, 5)
   if (!recent.length) {
     return null
@@ -321,45 +329,48 @@ export function AssistantRecentChats({
     <section aria-label={copy('assistantRecentChats')} className="border-border mb-4 border-b pb-3">
       <h3 className="text-passive-0 mb-2 text-xs font-semibold">{copy('assistantRecentChats')}</h3>
       <ul className="space-y-1">
-        {recent.map((tab) => (
-          <li
-            key={tab.id}
-            className="flex items-center"
-            onContextMenu={(event) => {
-              event.preventDefault()
-              onMenu(event, tab.id)
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+        {recent.map((tab) => {
+          const title = assistantChatTabTitle(tab, copy)
+          return (
+            <li
+              key={tab.id}
+              className="flex items-center"
+              onContextMenu={(event) => {
                 event.preventDefault()
-                const bounds = event.currentTarget.getBoundingClientRect()
-                onMenu({ clientX: bounds.left, clientY: bounds.bottom }, tab.id)
-              }
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => onResume(tab.id)}
-              className="hover:bg-contrast focus-visible:ring-info flex min-w-0 flex-1 items-center gap-2 rounded px-2 py-1.5 text-left focus-visible:ring-2"
-            >
-              <Icon type="comment" size="small" className="text-passive-1 shrink-0" />
-              <span className="truncate text-sm">{tab.title}</span>
-            </button>
-            <button
-              type="button"
-              aria-label={copy('assistantChatTitleActions', { title: tab.title })}
-              aria-haspopup="menu"
-              className="hover:bg-contrast focus-visible:ring-info shrink-0 rounded p-1.5 focus-visible:ring-2"
-              onClick={(event) => {
-                event.stopPropagation()
-                const bounds = event.currentTarget.getBoundingClientRect()
-                onMenu({ clientX: bounds.left, clientY: bounds.bottom }, tab.id)
+                onMenu(event, tab.id)
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+                  event.preventDefault()
+                  const bounds = event.currentTarget.getBoundingClientRect()
+                  onMenu({ clientX: bounds.left, clientY: bounds.bottom }, tab.id)
+                }
               }}
             >
-              <Icon type="more" size="small" />
-            </button>
-          </li>
-        ))}
+              <button
+                type="button"
+                onClick={() => onResume(tab.id)}
+                className="hover:bg-contrast focus-visible:ring-info flex min-w-0 flex-1 items-center gap-2 rounded px-2 py-1.5 text-left focus-visible:ring-2"
+              >
+                <Icon type="comment" size="small" className="text-passive-1 shrink-0" />
+                <span className="truncate text-sm">{title}</span>
+              </button>
+              <button
+                type="button"
+                aria-label={copy('assistantChatTitleActions', { title })}
+                aria-haspopup="menu"
+                className="hover:bg-contrast focus-visible:ring-info shrink-0 rounded p-1.5 focus-visible:ring-2"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  const bounds = event.currentTarget.getBoundingClientRect()
+                  onMenu({ clientX: bounds.left, clientY: bounds.bottom }, tab.id)
+                }}
+              >
+                <Icon type="more" size="small" />
+              </button>
+            </li>
+          )
+        })}
       </ul>
     </section>
   )

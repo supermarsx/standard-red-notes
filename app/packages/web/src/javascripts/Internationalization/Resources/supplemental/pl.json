@@ -1498,6 +1498,8 @@
     "assistantMinutes": "Minuty",
     "assistantResearchBudgetDefaults": "Wady: 600 źródeł i 90 minut. Badania mogą zakończyć się wcześniej, gdy dowody są wystarczające. Utrzymaj zakładkę otwarta; Stop kończy bieganie. Te budżety mają zastosowanie do nowych biegania w tym przeglądarce.",
     "assistantDeepResearchUnavailable": "Długie badania nie są dostępne.",
+    "assistantResearchTabTitle": "Badanie {{number}}",
+    "assistantDeepResearchTabTitle": "Dogłębne badanie {{number}}",
     "assistantHistoryConfirmMove": "Przenieść wybrane rozmowy do kosza? Wybrane rozmowy: {{count}}. Trwające odpowiedzi zostaną przerwane. Wiadomości pozostaną zaszyfrowane i będzie można je przywrócić przez {{days}} dni, po czym zostaną trwale usunięte. Możesz wcześniej opróżnić kosz, aby zwolnić miejsce.",
     "assistantHistoryConfirmDelete": "Trwale usunąć wybrane rozmowy i zapisane wiadomości? Wybrane rozmowy: {{count}}. Trwające odpowiedzi zostaną przerwane. Tej czynności nie można cofnąć.",
     "assistantHistoryConfirmEmpty": "Trwale usunąć wszystkie rozmowy z kosza i wyczyścić pozostałe zapisy rozmów usuniętych wcześniej? Tej czynności nie można cofnąć. Znaczniki usunięcia pozostaną, aby urządzenia z nieaktualnymi danymi nie przywróciły usuniętych rozmów.",

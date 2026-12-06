@@ -393,6 +393,35 @@ describe('AssistantView shared conversation modes', () => {
     expect(container.querySelector('textarea')?.value).toBe('')
   })
 
+  it('relabels default chats, research and history while preserving conversation titles', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+    const { application, values } = createApplication()
+    const stored = [
+      { tab: { id: 'legacy', title: 'Research 2', kind: 'research', userRenamed: false } },
+      {
+        tab: { id: 'deep', title: 'Deep research 1', kind: 'deep-research', userRenamed: false, isDefaultTitle: true },
+      },
+      { tab: { id: 'typed', title: 'New chat', kind: 'chat', userRenamed: true } },
+      { tab: { id: 'derived', title: 'Research 7', kind: 'research', userRenamed: false, isDefaultTitle: false } },
+      { tab: { id: 'new', title: 'New chat', kind: 'chat', userRenamed: false, isDefaultTitle: true } },
+    ]
+    values.set('test-synced-chats:account-a', stored)
+    await renderAssistant(root, application)
+    click(container.querySelector('[aria-label="Chat history"]')!)
+    expect(container.querySelector('[role="tab"][aria-label="History"]')).not.toBeNull()
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.querySelector('[role="tab"][aria-label="Histórico"]')).not.toBeNull()
+      for (const title of ['Pesquisa 2', 'Pesquisa aprofundada 1', 'New chat', 'Research 7', 'Nova conversa']) {
+        expect(container.querySelector(`[aria-label="Retomar ${title}"]`)).not.toBeNull()
+      }
+      expect(values.get('test-synced-chats:account-a')).toEqual(stored)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('confirms bulk deletion in history, keeps cancelled chats and then deletes the selected history', async () => {
     initializeI18n()
     await changeLanguage('en-US')

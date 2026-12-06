@@ -1487,6 +1487,8 @@
     "assistantMinutes": "Minuti",
     "assistantResearchBudgetDefaults": "Defatti: 600 fonti e 90 minuti. La ricerca può finire prima quando la prova è sufficiente. Mantenere aperta la scheda; Stop finisce il funzionamento. Questi bilanci si applicano a nuovi funzionamenti in questo browser.",
     "assistantDeepResearchUnavailable": "La ricerca profonda non è disponibile.",
+    "assistantResearchTabTitle": "Ricerca {{number}}",
+    "assistantDeepResearchTabTitle": "Ricerca approfondita {{number}}",
     "assistantHistoryConfirmMove": "Spostare le conversazioni selezionate nel cestino? Conversazioni selezionate: {{count}}. Le risposte in corso verranno interrotte. I messaggi restano cifrati e possono essere ripristinati per {{days}} giorni prima dell’eliminazione definitiva. Puoi svuotare prima il cestino per liberare spazio.",
     "assistantHistoryConfirmDelete": "Eliminare definitivamente le conversazioni selezionate e i messaggi salvati? Conversazioni selezionate: {{count}}. Le risposte in corso verranno interrotte. L’operazione è irreversibile.",
     "assistantHistoryConfirmEmpty": "Eliminare definitivamente tutte le conversazioni nel cestino e rimuovere le trascrizioni ancora conservate delle conversazioni già eliminate? L’operazione è irreversibile. Restano piccoli indicatori di eliminazione per impedire ai dispositivi non sincronizzati di ripristinare conversazioni eliminate.",

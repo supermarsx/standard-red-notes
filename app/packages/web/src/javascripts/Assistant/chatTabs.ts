@@ -7,6 +7,7 @@
 
 import { assistantWorkspaceRetention } from './assistantWorkspaceRetention'
 import { AssistantConversationMode, isAssistantConversationMode } from './conversationModes'
+import type { AssistantCopy } from './assistantCopy'
 
 export type AssistantWorkTabKind = 'chat' | 'research' | 'deep-research'
 
@@ -18,6 +19,8 @@ export type ChatTab = {
    * user message) must never overwrite a user-chosen title.
    */
   userRenamed: boolean
+  /** Absent in older records, which used fixed English defaults. */
+  isDefaultTitle?: boolean
   /** Missing on older encrypted manifests means an ordinary chat. */
   kind?: AssistantWorkTabKind
   /** Missing on older encrypted metadata preserves the Agent default. */
@@ -36,6 +39,23 @@ export interface AssistantChatTabsStorage {
 }
 
 export const DEFAULT_TAB_TITLE = 'New chat'
+
+export function assistantChatTabTitle(tab: ChatTab, copy: AssistantCopy): string {
+  if (tab.userRenamed || tab.isDefaultTitle === false) {
+    return tab.title
+  }
+  if (tab.title === DEFAULT_TAB_TITLE) {
+    return copy('assistantNewChat')
+  }
+  const researchTitle = /^(Research|Deep research) ([1-9]\d*)$/.exec(tab.title)
+  if (researchTitle?.[1] === 'Research' && tab.kind === 'research') {
+    return copy('assistantResearchTabTitle', { number: researchTitle[2] })
+  }
+  if (researchTitle?.[1] === 'Deep research' && tab.kind === 'deep-research') {
+    return copy('assistantDeepResearchTabTitle', { number: researchTitle[2] })
+  }
+  return tab.title
+}
 export const ASSISTANT_CHAT_TABS_STORAGE_KEY_PREFIX = 'AssistantChatTabs:v1'
 export const ASSISTANT_CHAT_TABS_LEGACY_KEY_PREFIX = 'assistant-chat-tabs:v1'
 export const ASSISTANT_CHAT_TABS_LEGACY_UNSCOPED_KEY = 'assistant-chat-tabs'
@@ -156,6 +176,7 @@ const isChatTab = (value: unknown): value is ChatTab => {
     typeof tab.title === 'string' &&
     tab.title.length <= MAX_TITLE_LENGTH &&
     typeof tab.userRenamed === 'boolean' &&
+    (tab.isDefaultTitle === undefined || typeof tab.isDefaultTitle === 'boolean') &&
     (tab.kind === undefined || tab.kind === 'chat' || tab.kind === 'research' || tab.kind === 'deep-research') &&
     (tab.conversationMode === undefined || isAssistantConversationMode(tab.conversationMode)) &&
     (tab.conversationModeUpdatedAt === undefined ||

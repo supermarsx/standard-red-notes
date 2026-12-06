@@ -17,6 +17,7 @@ import {
   AssistantWorkTabKind,
   DEFAULT_TAB_TITLE,
   MAX_CHAT_TABS,
+  assistantChatTabTitle,
   assistantChatWorkspaceScope,
   deletePersistedTabsStrict,
   deriveTitleFromMessage,
@@ -73,6 +74,7 @@ const createTab = (kind: AssistantWorkTabKind = 'chat', number = 1): ChatTab => 
   id: newId(),
   title: kind === 'chat' ? DEFAULT_TAB_TITLE : `${kind === 'research' ? 'Research' : 'Deep research'} ${number}`,
   userRenamed: false,
+  isDefaultTitle: true,
   kind,
   lastActiveAt: Date.now(),
 })
@@ -143,6 +145,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
   const [keyEpoch, setKeyEpoch] = useState(0)
   const [, refreshSessionScope] = useState(0)
   const editInputRef = useRef<HTMLInputElement | null>(null)
+  const editedTabTitle = useRef(false)
   const sessionTransitionRef = useRef(0)
   const workspaceActivationRef = useRef(0)
   const workspaceActivationChainRef = useRef(Promise.resolve())
@@ -809,7 +812,16 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
     loadedChatAccountScope === chatAccountScope && !workspaceLocked
       ? [
           ...visibleTabs,
-          ...(historyOpen ? [{ id: historyTabId, title: 'History', userRenamed: true, kind: 'history' as const }] : []),
+          ...(historyOpen
+            ? [
+                {
+                  id: historyTabId,
+                  title: copy('assistantHistoryHeading'),
+                  userRenamed: true,
+                  kind: 'history' as const,
+                },
+              ]
+            : []),
         ]
       : []
   const resumeTab = useCallback((tabId: string) => {
@@ -1198,7 +1210,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
       if (!current || current.userRenamed) {
         return
       }
-      const next = { ...current, title: deriveTitleFromMessage(text) }
+      const next = { ...current, title: deriveTitleFromMessage(text), isDefaultTitle: false }
       checkpointMetadata(next)
       tabsRef.current = tabsRef.current.map((tab) => (tab.id === tabId ? next : tab))
       setTabs(tabsRef.current)
@@ -1212,13 +1224,17 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
 
   // Commit a manual rename: mark the tab userRenamed so auto-naming won't override.
   const renameTab = useCallback((tabId: string, rawTitle: string) => {
-    const title = normalizeChatTabTitle(rawTitle)
-    setTabs((prev) => prev.map((tab) => (tab.id === tabId ? { ...tab, title, userRenamed: true } : tab)))
     const current = tabsRef.current.find((tab) => tab.id === tabId)
+    if (!current) {
+      return
+    }
+    const title = normalizeChatTabTitle(rawTitle)
+    const change = { title, userRenamed: true, isDefaultTitle: false }
+    setTabs((prev) => prev.map((tab) => (tab.id === tabId ? { ...tab, ...change } : tab)))
     const store = sharedStoreRef.current
-    if (current && store) {
+    if (store) {
       seededChatIdsRef.current.add(tabId)
-      void store.updateMetadata({ ...current, title, userRenamed: true }).catch(() => {
+      void store.updateMetadata({ ...current, ...change }).catch(() => {
         if (sharedStoreRef.current === store && !workspaceLockedRef.current) {
           setWorkspacePersistenceNotice('assistantWorkspaceRenameFailed')
         }
@@ -1230,6 +1246,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
     (tabId: string) => {
       setMenu(null)
       resumeTab(tabId)
+      editedTabTitle.current = false
       setEditingTabId(tabId)
     },
     [resumeTab],
@@ -1363,13 +1380,14 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
           const isActive = tab.id === activeTabId
           const isEditing = tab.id === editingTabId
           const isHistory = tab.kind === 'history'
+          const title = tab.kind === 'history' ? tab.title : assistantChatTabTitle(tab, copy)
           return (
             <div
               key={tab.id}
               role="tab"
               aria-selected={isActive}
               tabIndex={isActive ? 0 : -1}
-              aria-label={tab.title}
+              aria-label={title}
               onClick={() => (isHistory ? setActiveTabId(tab.id) : resumeTab(tab.id))}
               onMouseDown={(event) => {
                 if (event.button === 1) {
@@ -1429,7 +1447,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
                   ? 'border-info bg-default text-text font-semibold'
                   : 'border-border bg-contrast text-passive-0 hover:text-text',
               )}
-              title={tab.title}
+              title={title}
             >
               <Icon
                 type={isHistory ? 'history' : assistantWorkTabIcon(tab as ChatTab)}
@@ -1440,25 +1458,35 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
                 <input
                   ref={editInputRef}
                   className="border-info bg-default text-text w-[10rem] rounded border px-1 text-xs focus:outline-none"
-                  defaultValue={tab.title}
+                  defaultValue={title}
                   aria-label={copy('assistantRenameChat')}
+                  onChange={() => {
+                    editedTabTitle.current = true
+                  }}
                   onClick={(event) => event.stopPropagation()}
                   onKeyDown={(event) => {
                     event.stopPropagation()
                     if (event.key === 'Enter') {
-                      renameTab(tab.id, (event.target as HTMLInputElement).value)
+                      if (editedTabTitle.current) {
+                        renameTab(tab.id, event.currentTarget.value)
+                      }
+                      editedTabTitle.current = false
                       setEditingTabId(null)
                     } else if (event.key === 'Escape') {
+                      editedTabTitle.current = false
                       setEditingTabId(null)
                     }
                   }}
                   onBlur={(event) => {
-                    renameTab(tab.id, event.target.value)
+                    if (editedTabTitle.current) {
+                      renameTab(tab.id, event.target.value)
+                    }
+                    editedTabTitle.current = false
                     setEditingTabId(null)
                   }}
                 />
               ) : (
-                <span className="max-w-[10rem] truncate">{tab.title}</span>
+                <span className="max-w-[10rem] truncate">{title}</span>
               )}
               {/* Caret affordance: keyboard- and touch-reachable way to open the
                     same menu as right-click (right-click is unavailable on touch). */}
@@ -1603,7 +1631,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
                 <div
                   key={`${loadedChatAccountScope}:${keyEpoch}:${tab.id}`}
                   role="tabpanel"
-                  aria-label={tab.title}
+                  aria-label={assistantChatTabTitle(tab, copy)}
                   data-assistant-tab={tab.id}
                   className={isActive ? 'contents' : 'hidden'}
                 >

@@ -174,6 +174,7 @@ export type SyncedChatRecord = {
   metadataUpdatedAt?: number
   title?: string
   userRenamed?: boolean
+  isDefaultTitle?: boolean
   tabKind?: AssistantWorkTabKind
   conversationMode?: AssistantConversationMode
   /** Mode intent is independent of manually chosen title precedence. */
@@ -324,6 +325,7 @@ function normalizeSerializedChatContent(value: unknown, ownerUuid: string): Sync
     metadataUpdatedAt: counter(raw.metadataUpdatedAt) ? raw.metadataUpdatedAt : raw.updatedAt,
     title: raw.title.trim() || 'New chat',
     userRenamed: raw.userRenamed === true,
+    ...(typeof raw.isDefaultTitle === 'boolean' ? { isDefaultTitle: raw.isDefaultTitle } : {}),
     tabKind: raw.tabKind ?? 'chat',
     ...(raw.conversationMode !== undefined
       ? {
@@ -502,6 +504,7 @@ export function mergeSyncedChats(records: Parsed[], includeTrashed = false): Syn
         id: chatId,
         title: metadata.title ?? 'New chat',
         userRenamed: metadata.userRenamed === true,
+        ...(metadata.isDefaultTitle !== undefined ? { isDefaultTitle: metadata.isDefaultTitle } : {}),
         kind: metadata.tabKind ?? 'chat',
         ...(mode !== undefined
           ? {
@@ -868,6 +871,7 @@ export class AssistantSyncedChats {
           ? {
               title: inheritedMetadata.title ?? tab.title,
               userRenamed: inheritedMetadata.userRenamed === true,
+              isDefaultTitle: inheritedMetadata.isDefaultTitle,
               kind: inheritedMetadata.tabKind,
             }
           : tab
@@ -900,6 +904,7 @@ export class AssistantSyncedChats {
           : (inheritedMetadata?.metadataUpdatedAt ?? inheritedMetadata?.updatedAt ?? updatedAt),
         title: metadata.title.slice(0, 40),
         userRenamed: metadata.userRenamed,
+        ...(metadata.isDefaultTitle !== undefined ? { isDefaultTitle: metadata.isDefaultTitle } : {}),
         tabKind: metadata.kind ?? 'chat',
         ...(conversationMode !== undefined
           ? {
@@ -961,6 +966,7 @@ export class AssistantSyncedChats {
           metadataUpdatedAt: selectMetadata(group)?.record.metadataUpdatedAt ?? selectMetadata(group)?.record.updatedAt,
           title: merged.tab.title,
           userRenamed: merged.tab.userRenamed,
+          ...(merged.tab.isDefaultTitle !== undefined ? { isDefaultTitle: merged.tab.isDefaultTitle } : {}),
           tabKind: merged.tab.kind,
           ...(merged.tab.conversationMode !== undefined
             ? {

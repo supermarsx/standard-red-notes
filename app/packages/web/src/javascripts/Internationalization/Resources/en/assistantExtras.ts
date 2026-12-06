@@ -231,6 +231,8 @@ export default {
   assistantResearchBudgetDefaults:
     'Defaults: 600 sources and 90 minutes. Research may finish earlier when evidence is sufficient. Keep the tab open; Stop ends the run. These budgets apply to new runs on this browser. Provider usage limits still apply.',
   assistantDeepResearchUnavailable: 'Deep research is unavailable.',
+  assistantResearchTabTitle: 'Research {{number}}',
+  assistantDeepResearchTabTitle: 'Deep research {{number}}',
   assistantHistoryConfirmMove:
     'Move the selected conversations to trash? Selected conversations: {{count}}. Any running replies will stop. Messages remain encrypted and can be restored for {{days}} days before permanent deletion. You can empty trash earlier to reclaim space.',
   assistantHistoryConfirmDelete:

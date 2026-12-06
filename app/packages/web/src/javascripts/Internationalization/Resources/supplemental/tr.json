@@ -1476,6 +1476,8 @@
     "assistantMinutes": "Dakika",
     "assistantResearchBudgetDefaults": "Değerleri: 600 kaynak ve 90 dakika. araştırma yeterli kanıt olduğunda erken bitebilir. sekmesini açık tutun; durdurma çalışmasını sona erdirir. Bu bütçeler bu tarayıcının yeni çalışmaları için geçerlidir. sağlayıcı kullanım sınırları hala geçerlidir.",
     "assistantDeepResearchUnavailable": "Derin araştırma mevcut değildir.",
+    "assistantResearchTabTitle": "Araştırma {{number}}",
+    "assistantDeepResearchTabTitle": "Derin araştırma {{number}}",
     "assistantHistoryConfirmMove": "Seçili konuşmalar çöpe taşınsın mı? Seçili konuşma sayısı: {{count}}. Devam eden yanıtlar durdurulur. Mesajlar şifreli kalır ve kalıcı olarak silinmeden önce {{days}} gün boyunca geri yüklenebilir. Yer açmak için çöpü daha erken boşaltabilirsiniz.",
     "assistantHistoryConfirmDelete": "Seçili konuşmalar ve kayıtlı mesajları kalıcı olarak silinsin mi? Seçili konuşma sayısı: {{count}}. Devam eden yanıtlar durdurulur. Bu işlem geri alınamaz.",
     "assistantHistoryConfirmEmpty": "Çöpteki tüm konuşmalar kalıcı olarak silinsin ve önceden silinen konuşmalardan kalan kayıtlar temizlensin mi? Bu işlem geri alınamaz. Güncel olmayan cihazların silinen konuşmaları geri yüklemesini önlemek için silme işaretleri korunur.",
