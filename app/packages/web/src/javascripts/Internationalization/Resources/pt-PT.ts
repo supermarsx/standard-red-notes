@@ -531,6 +531,22 @@ const ptPT: LocaleResource = {
     'syncDiagEvent_retry-failed': 'A tentativa manual falhou',
     'syncDiagEvent_browser-online': 'O navegador ficou online',
     'syncDiagEvent_browser-offline': 'O navegador ficou offline',
+    demoPreparing: 'A preparar a demonstração…',
+    demoPreparationFailed: 'Não foi possível preparar a demonstração. A ligação pode ser inválida ou ter expirado.',
+    localDatabaseWriteFailed:
+      'Não foi possível escrever na base de dados local. Reinicie a aplicação e tente novamente.',
+    syncRateLimited: 'Demasiados pedidos. Tente novamente mais tarde.',
+    applicationEventFailed:
+      'Ocorreu um problema ao processar um evento da aplicação. Se o problema persistir, reinicie a aplicação.',
+    storageHealthQuotaExceeded:
+      'Não foi possível guardar os dados localmente porque a quota do navegador foi excedida ou há pouco espaço em disco. Liberte espaço neste computador e tente guardar novamente. Não limpe os dados do site, pois podem conter notas por sincronizar.',
+    storageHealthDatabaseUnavailable:
+      'A base de dados local de sincronização está indisponível neste dispositivo. Verifique o espaço livre em disco e as permissões de armazenamento do navegador e tente novamente. Não limpe os dados do site, pois podem conter notas por sincronizar.',
+    storageHealthNearQuota:
+      'Este site está a aproximar-se da quota de armazenamento do navegador. Liberte espaço em disco antes de ocorrerem falhas ao guardar localmente. Esta estimativa refere-se à quota do site, não ao espaço livre do computador. Não limpe dados do site que contenham notas por sincronizar.',
+    storageHealthSettings: 'Definições de armazenamento',
+    storageHealthCapExceeded:
+      'A utilização do armazenamento local ({{usage}}) excede o limite definido de {{limit}}. Pode continuar a guardar e a sincronizar. Liberte espaço ou aumente o limite em Definições → Armazenamento.',
     localDatabaseLoadFailed:
       'O navegador não conseguiu carregar as notas guardadas neste dispositivo. Feche os outros separadores da aplicação e recarregue esta página. Mantenha os dados do site para preservar as notas ainda por sincronizar.',
     importPlanTitle: 'Rever importação',

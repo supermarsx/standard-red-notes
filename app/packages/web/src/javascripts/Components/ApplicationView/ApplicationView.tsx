@@ -188,8 +188,15 @@ const ensureRobustStorage = async (application: WebApplication): Promise<void> =
         PrefKey.StorageMaxUsageBytes,
         PrefDefaults[PrefKey.StorageMaxUsageBytes],
       )
-      maybeNotifyStorageCapExceeded(estimate, userCapBytes, (message) => {
-        addToast({ type: ToastType.Error, message })
+      maybeNotifyStorageCapExceeded(estimate, userCapBytes, (usage, limit) => {
+        const locale = i18n.resolvedLanguage
+        addToast({
+          type: ToastType.Error,
+          message: i18n.t('settings:storageHealthCapExceeded', {
+            usage: formatBytes(usage, locale),
+            limit: formatBytes(limit, locale),
+          }),
+        })
       })
     }
   } catch (error) {
@@ -369,22 +376,27 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
       return
     }
 
-    const status = application.status.addMessage('Preparing demo...')
+    let status = application.status.addMessage(i18n.t('settings:demoPreparing'))
+    const refreshStatus = () => {
+      application.status.removeMessage(status)
+      status = application.status.addMessage(i18n.t('settings:demoPreparing'))
+    }
+    i18n.on('languageChanged', refreshStatus)
     void application.user
       .populateSessionFromDemoShareToken(token)
       .then(() => {
-        application.status.removeMessage(status)
         application.hideAccountMenu()
       })
       .catch((error) => {
-        // A bad/expired demo token rejects here; without this the "Preparing
-        // demo..." status would hang forever. Clear it and tell the user.
-        application.status.removeMessage(status)
         console.error('[ApplicationView] Failed to prepare demo session', error)
         addToast({
           type: ToastType.Error,
-          message: 'Could not prepare the demo. The demo link may be invalid or expired.',
+          message: i18n.t('settings:demoPreparationFailed'),
         })
+      })
+      .finally(() => {
+        i18n.off('languageChanged', refreshStatus)
+        application.status.removeMessage(status)
       })
   }, [application])
 
@@ -450,7 +462,7 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
         } else if (eventName === ApplicationEvent.LocalDatabaseWriteError) {
           if (!currentWriteErrorDialog.current) {
             currentWriteErrorDialog.current = alertDialog({
-              text: 'Unable to write to local database. Please restart the app and try again.',
+              text: i18n.t('settings:localDatabaseWriteFailed'),
             })
               .then(() => {
                 currentWriteErrorDialog.current = null
@@ -460,7 +472,7 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
         } else if (eventName === ApplicationEvent.SyncTooManyRequests) {
           addToast({
             type: ToastType.Error,
-            message: 'Too many requests. Please try again later.',
+            message: i18n.t('settings:syncRateLimited'),
           })
         } else if (eventName === ApplicationEvent.SignedIn || eventName === ApplicationEvent.CompletedFullSync) {
           // The session is valid again (the user signed in, or a full sync
@@ -485,7 +497,7 @@ const ApplicationView: FunctionComponent<Props> = ({ application, mainApplicatio
         console.error('[ApplicationView] Error handling application event', eventName, error)
         addToast({
           type: ToastType.Error,
-          message: 'Something went wrong handling an app event. Please restart the app if problems persist.',
+          message: i18n.t('settings:applicationEventFailed'),
         })
       }
     })

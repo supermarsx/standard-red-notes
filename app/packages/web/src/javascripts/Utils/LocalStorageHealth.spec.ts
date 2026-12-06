@@ -1,11 +1,19 @@
 /** @jest-environment jsdom */
-jest.mock('@standardnotes/toast', () => ({ addToast: jest.fn(), dismissToast: jest.fn(), ToastType: { Error: 1 } }))
+jest.mock('@standardnotes/toast', () => ({
+  addToast: jest.fn(),
+  dismissToast: jest.fn(),
+  updateToast: jest.fn(),
+  ToastType: { Error: 1 },
+}))
 let health: typeof import('./LocalStorageHealth')
 let toast: typeof import('@standardnotes/toast')
 beforeEach(async () => {
   jest.resetModules()
   toast = await import('@standardnotes/toast')
   jest.mocked(toast.addToast).mockReturnValue('storage-warning')
+  const { changeLanguage, initializeI18n } = await import('@/Internationalization/i18n')
+  initializeI18n()
+  await changeLanguage('en-US')
   health = await import('./LocalStorageHealth')
 })
 afterEach(() => jest.useRealTimers())
@@ -45,6 +53,31 @@ it('requires healthy writes from the failing store, then rearms a later failure'
   expect(toast.dismissToast).toHaveBeenCalledTimes(1)
   health.reportLocalStorageHealth('quota-exceeded', 'outbox')
   expect(toast.addToast).toHaveBeenCalledTimes(2)
+})
+
+it('updates an active warning and its action when the interface language changes', async () => {
+  const { changeLanguage } = await import('@/Internationalization/i18n')
+  health.reportLocalStorageHealth('quota-exceeded', 'items')
+
+  await changeLanguage('pt-PT')
+  expect(toast.updateToast).toHaveBeenLastCalledWith(
+    'storage-warning',
+    expect.objectContaining({
+      message: expect.stringContaining('Não foi possível guardar os dados localmente'),
+      actions: [expect.objectContaining({ label: 'Definições de armazenamento' })],
+    }),
+  )
+
+  await changeLanguage('ru')
+  expect(toast.updateToast).toHaveBeenLastCalledWith(
+    'storage-warning',
+    expect.objectContaining({
+      message: expect.stringContaining('Не удалось сохранить данные локально'),
+      actions: [expect.objectContaining({ label: 'Настройки хранилища' })],
+    }),
+  )
+  expect(toast.addToast).toHaveBeenCalledTimes(1)
+  expect(toast.dismissToast).not.toHaveBeenCalled()
 })
 
 it('keeps failures in both stores independent and prioritizes authoritative quota failures', () => {

@@ -148,7 +148,7 @@ let userCapToastShownThisSession = false
 export function maybeNotifyStorageCapExceeded(
   estimate: StorageEstimateResult | undefined,
   capBytes: number,
-  notify: (message: string) => void,
+  notify: (usage: number, limit: number) => void,
 ): boolean {
   if (!estimate || !Number.isFinite(capBytes) || capBytes <= 0 || estimate.usage <= capBytes) {
     return false
@@ -165,10 +165,6 @@ export function maybeNotifyStorageCapExceeded(
   }
   userCapToastShownThisSession = true
 
-  notify(
-    `Local storage usage (${formatBytes(estimate.usage)}) exceeds your configured limit of ` +
-      `${formatBytes(capBytes)}. This limit is advisory — saving and syncing are not blocked. ` +
-      'Free up space or raise the limit in Preferences → Storage.',
-  )
+  notify(estimate.usage, capBytes)
   return true
 }

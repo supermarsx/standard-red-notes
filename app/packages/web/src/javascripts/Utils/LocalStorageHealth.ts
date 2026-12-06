@@ -1,22 +1,35 @@
 import type { WebApplication } from '@/Application/WebApplication'
 import { LOCAL_STORAGE_HEALTH_EVENT, type LocalStorageHealthEventDetail } from './LocalStorageHealthEvents'
-import { addToast, dismissToast, ToastType } from '@standardnotes/toast'
+import { addToast, dismissToast, ToastType, updateToast } from '@standardnotes/toast'
+import i18n from '@/Internationalization/i18n'
 import { HIGH_USAGE_THRESHOLD, type StorageEstimateResult } from './StorageQuotaTypes'
 
 export type LocalStorageHealthCode = 'quota-exceeded' | 'database-unavailable' | 'write-ok'
 type StorageSource = 'items' | 'outbox'
 const failures = new Map<StorageSource, Exclude<LocalStorageHealthCode, 'write-ok'>>()
 let nearQuota = false
-let shown: string | undefined
+let shown: keyof typeof messageKeys | undefined
 let toastId: string | undefined
 
-const messages = {
-  'quota-exceeded':
-    'Local storage could not save data because the browser quota was exceeded or disk space is low. Free space on this computer, then retry saving. Do not clear this site’s data: it may contain unsynced notes.',
-  'database-unavailable':
-    'The local sync database is unavailable on this device. Check free disk space and browser storage permissions, then retry. Do not clear this site’s data: it may contain unsynced notes.',
-  'near-quota':
-    'This site is nearing its browser storage quota. Free disk space before local saves fail. This estimate measures the site’s quota, not the computer’s remaining disk space. Do not clear site data containing unsynced notes.',
+const messageKeys = {
+  'quota-exceeded': 'settings:storageHealthQuotaExceeded',
+  'database-unavailable': 'settings:storageHealthDatabaseUnavailable',
+  'near-quota': 'settings:storageHealthNearQuota',
+} as const
+
+function warningContent(code: keyof typeof messageKeys) {
+  return {
+    message: i18n.t(messageKeys[code]),
+    actions: [
+      {
+        label: i18n.t('settings:storageHealthSettings'),
+        handler: () => {
+          const application = window.mainApplicationGroup?.primaryApplication as WebApplication | undefined
+          application?.openPreferences('storage')
+        },
+      },
+    ],
+  }
 }
 
 function renderWarning(): void {
@@ -39,17 +52,8 @@ function renderWarning(): void {
   }
   toastId = addToast({
     type: ToastType.Error,
-    message: messages[code],
+    ...warningContent(code),
     autoClose: false,
-    actions: [
-      {
-        label: 'Storage settings',
-        handler: () => {
-          const application = window.mainApplicationGroup?.primaryApplication as WebApplication | undefined
-          application?.openPreferences('storage')
-        },
-      },
-    ],
   })
   shown = code
 }
@@ -133,6 +137,16 @@ export function watchStoragePressure(
 // Database is also bundled into Electron's renderer. Keep its storage
 // reporting independent of this web-only toast and application dependency graph.
 if (typeof window !== 'undefined') {
+  i18n.on('languageChanged', () => {
+    if (toastId && shown) {
+      try {
+        updateToast(toastId, warningContent(shown))
+      } catch {
+        /* Advisory UI must not interrupt a language switch. */
+      }
+    }
+  })
+
   window.addEventListener(LOCAL_STORAGE_HEALTH_EVENT, (event) => {
     const detail = (event as CustomEvent<LocalStorageHealthEventDetail>).detail
     if (detail?.source === 'items') {

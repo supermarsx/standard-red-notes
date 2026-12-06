@@ -273,6 +273,20 @@ const settings = {
   ...editorAppearanceDetails,
   ...sessionControls,
   ...otherSessionsSignOut,
+  demoPreparing: 'Preparing demo…',
+  demoPreparationFailed: 'Could not prepare the demo. The demo link may be invalid or expired.',
+  localDatabaseWriteFailed: 'Unable to write to the local database. Restart the app and try again.',
+  syncRateLimited: 'Too many requests. Try again later.',
+  applicationEventFailed: 'Something went wrong handling an app event. Restart the app if problems persist.',
+  storageHealthQuotaExceeded:
+    'Local storage could not save data because the browser quota was exceeded or disk space is low. Free space on this computer, then retry saving. Do not clear this site’s data: it may contain unsynced notes.',
+  storageHealthDatabaseUnavailable:
+    'The local sync database is unavailable on this device. Check free disk space and browser storage permissions, then retry. Do not clear this site’s data: it may contain unsynced notes.',
+  storageHealthNearQuota:
+    'This site is nearing its browser storage quota. Free disk space before local saves fail. This estimate measures the site’s quota, not the computer’s remaining disk space. Do not clear site data containing unsynced notes.',
+  storageHealthSettings: 'Storage settings',
+  storageHealthCapExceeded:
+    'Local storage usage ({{usage}}) exceeds your configured limit of {{limit}}. Saving and syncing can continue. Free up space or raise the limit in Settings → Storage.',
   localDatabaseLoadFailed:
     'This browser could not load your locally stored notes. Close any other tabs for this app and reload this page. Keep site data to preserve any unsynced notes.',
   importPlanTitle: 'Review import',
