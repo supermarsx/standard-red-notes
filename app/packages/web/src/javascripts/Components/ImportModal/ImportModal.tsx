@@ -13,7 +13,6 @@ import ItemSelectionDropdown from '../ItemSelectionDropdown/ItemSelectionDropdow
 import { ContentType, SNTag } from '@standardnotes/snjs'
 import Button from '../Button/Button'
 import { ClassicFileReader } from '@standardnotes/filepicker'
-import { c } from 'ttag'
 import { useTranslation } from 'react-i18next'
 import { ImportPreview } from './ImportPreview'
 
@@ -60,7 +59,7 @@ const ImportModal = ({ importModalController }: { importModalController: ImportM
   const modalActions: ModalAction[] = useMemo(
     () => [
       {
-        label: preview ? c('Action').t`Import` : t('importPlanPreviewButton'),
+        label: preview ? t('common:import') : t('importPlanPreviewButton'),
         type: 'primary',
         onClick: preview ? parseAndImport : preparePreview,
         hidden: !isReadyToImport,
@@ -72,11 +71,7 @@ const ImportModal = ({ importModalController }: { importModalController: ImportM
           (addImportsToTag && !shouldCreateTag && !existingTagForImports),
       },
       {
-        label: preview
-          ? t('importPlanBackButton')
-          : importSuccessOrError
-            ? c('Action').t`Close`
-            : c('Action').t`Cancel`,
+        label: preview ? t('importPlanBackButton') : importSuccessOrError ? t('common:close') : t('common:cancel'),
         type: 'cancel',
         onClick: preview ? resetPreview : close,
         disabled: busy,
@@ -110,8 +105,8 @@ const ImportModal = ({ importModalController }: { importModalController: ImportM
   )
 
   return (
-    <ModalOverlay isOpen={isVisible} close={close} aria-label={c('Title').t`Import`}>
-      <Modal title={c('Title').t`Import`} close={close} actions={modalActions} className="flex flex-col">
+    <ModalOverlay isOpen={isVisible} close={close} aria-label={t('common:import')}>
+      <Modal title={t('common:import')} close={close} actions={modalActions} className="flex flex-col">
         <div className="min-h-0 flex-grow overflow-y-auto px-4 py-4">
           {busy && (
             <p className="mb-3 text-sm" role="status">
@@ -181,7 +176,7 @@ const ImportModal = ({ importModalController }: { importModalController: ImportM
                   }}
                   small
                 >
-                  {c('Action').t`Add files`}
+                  {t('importUiAddFiles')}
                 </Button>
               )}
             </>
@@ -190,7 +185,7 @@ const ImportModal = ({ importModalController }: { importModalController: ImportM
         {!busy && !preview && !importSuccessOrError && files.length > 0 && (
           <div className="border-border flex flex-col gap-3 border-t px-4 py-4 md:gap-2 md:py-3">
             <Switch className="flex items-center gap-2" checked={addImportsToTag} onChange={setAddImportsToTag}>
-              <span className="text-sm">{c('Label').t`Add all imported notes to topic`}</span>
+              <span className="text-sm">{t('importUiAddToTopic')}</span>
             </Switch>
             {addImportsToTag && (
               <>
@@ -204,7 +199,7 @@ const ImportModal = ({ importModalController }: { importModalController: ImportM
                       setShouldCreateTag(true)
                     }}
                   />
-                  {c('Label').t`Create new topic`}
+                  {t('importUiCreateTopic')}
                 </label>
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center gap-2">
@@ -218,7 +213,7 @@ const ImportModal = ({ importModalController }: { importModalController: ImportM
                           setShouldCreateTag(false)
                         }}
                       />
-                      {c('Label').t`Add to existing topic`}
+                      {t('importUiExistingTopic')}
                     </label>
                     {existingTagForImports && (
                       <LinkedItemBubble
@@ -236,7 +231,7 @@ const ImportModal = ({ importModalController }: { importModalController: ImportM
                     <div className="ml-8 md:ml-6">
                       <ItemSelectionDropdown
                         onSelection={(tag) => setExistingTagForImports(tag as SNTag)}
-                        placeholder={c('Placeholder').t`Select topic to add imported notes to...`}
+                        placeholder={t('importUiPickTopic')}
                         contentTypes={[ContentType.TYPES.Tag]}
                       />
                     </div>

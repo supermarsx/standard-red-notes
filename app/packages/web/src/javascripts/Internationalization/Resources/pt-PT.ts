@@ -127,6 +127,7 @@ import signInFlows from './pt-PT/signInFlows'
 import challengeModal from './pt-PT/challengeModal'
 import challengeHeadings from './pt-PT/challengeHeadings'
 import footerStatus from './pt-PT/footerStatus'
+import importUi from './pt-PT/importUi'
 import homeServerSettings from './pt-PT/homeServerSettings'
 import passcodeLock from './pt-PT/passcodeLock'
 import passkeySecurity from './pt-PT/passkeySecurity'
@@ -284,6 +285,7 @@ const ptPT: LocaleResource = {
     ...accountRecovery,
     ...homeWorkspace,
     ...footerStatus,
+    ...importUi,
     ...homeServerSettings,
     ...passcodeLock,
     ...passkeySecurity,

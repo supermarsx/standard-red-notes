@@ -5,7 +5,8 @@ import { observer } from 'mobx-react-lite'
 import { useCallback, useEffect, useState } from 'react'
 import Icon from '../Icon/Icon'
 import { Disclosure, DisclosureContent, DisclosureProvider } from '@ariakit/react'
-import { c, msgid, ngettext } from 'ttag'
+import { useTranslation } from 'react-i18next'
+import { describeImportFailure } from './importFailureCopy'
 
 const NoteImportTypeColors: Record<string, string> = {
   evernote: 'bg-[#14cc45] text-[#000]',
@@ -60,25 +61,24 @@ const countSuccessfulItemsByGroup = (successful: ConversionResult['successful'])
 }
 
 const ImportErroredAccordion = ({ errored }: { errored: ConversionResult['errored'] }) => {
-  const count = errored.length
+  const { t, i18n } = useTranslation('settings')
+  const indexFormat = new Intl.NumberFormat(i18n.resolvedLanguage)
   return (
     <DisclosureProvider>
       <Disclosure>
         <div className="flex items-center gap-1">
           <Icon type="warning" className="text-danger flex-shrink-0" size="small" />
-          {ngettext(
-            msgid`Could not import ${count} item (click for details)`,
-            `Could not import ${count} items (click for details)`,
-            count,
-          )}
+          {t('importUiErrorItems', { count: errored.length })}
         </div>
       </Disclosure>
-      <DisclosureContent className="w-full overflow-hidden pl-5">
+      <DisclosureContent className="w-full overflow-hidden ps-5">
         {errored.map((item, index) => (
           <div className="flex w-full items-center gap-1 overflow-hidden" key={index}>
-            <span>{index + 1}.</span>
-            <span className="overflow-hidden font-semibold text-ellipsis whitespace-nowrap">{item.name}:</span>
-            <span className="overflow-hidden text-ellipsis whitespace-nowrap">{item.error.message}</span>
+            <span>{indexFormat.format(index + 1)}.</span>
+            <bdi className="overflow-hidden font-semibold text-ellipsis whitespace-nowrap">{item.name}</bdi>
+            <bdi className="overflow-hidden text-ellipsis whitespace-nowrap">
+              {describeImportFailure(item.error.message, t)}
+            </bdi>
           </div>
         ))}
       </DisclosureContent>
@@ -87,23 +87,31 @@ const ImportErroredAccordion = ({ errored }: { errored: ConversionResult['errore
 }
 
 const ImportFinishedStatus = ({ file }: { file: ImportModalFile }) => {
+  const { t, i18n } = useTranslation('settings')
   if (file.status !== 'finished') {
     return null
   }
 
   const { notes, tags, files } = countSuccessfulItemsByGroup(file.successful)
 
-  const notesStatus = notes > 0 ? ngettext(msgid`${notes} note`, `${notes} notes`, notes) : ''
-  const tagsStatus = tags > 0 ? ngettext(msgid`${tags} topic`, `${tags} topics`, tags) : ''
-  const filesStatus = files > 0 ? ngettext(msgid`${files} file`, `${files} files`, files) : ''
-  const status = [notesStatus, tagsStatus, filesStatus].filter(Boolean).join(', ')
+  const groupedCounts = [
+    { count: notes, type: t('importPlanNote') },
+    { count: tags, type: t('importPlanTopic') },
+    { count: files, type: t('importPlanFile') },
+  ]
+    .filter(({ count }) => count > 0)
+    .map(({ count, type }) => t('importUiCountDetails', { count, type }))
+  const status = new Intl.ListFormat(i18n.resolvedLanguage, { type: 'unit', style: 'short' }).format(groupedCounts)
 
   return (
     <>
       {file.successful.length > 0 && (
         <div className="flex items-center gap-1">
           <Icon type="check-circle-filled" className="text-success flex-shrink-0" size="small" />
-          <span>{c('Info').t`${status} imported`}</span>
+          <span>
+            {t('importUiImported', { count: file.successful.length })}
+            {status && ` · ${status}`}
+          </span>
         </div>
       )}
       {file.errored.length > 0 && <ImportErroredAccordion errored={file.errored} />}
@@ -122,6 +130,7 @@ const ImportModalFileItem = ({
   removeFile: ImportModalController['removeFile']
   importer: Importer
 }) => {
+  const { t } = useTranslation('settings')
   const [isDetectingService, setIsDetectingService] = useState(false)
   const [changingService, setChangingService] = useState(false)
 
@@ -163,26 +172,27 @@ const ImportModalFileItem = ({
         file.service == null ? 'flex-col items-start md:flex-row md:items-center' : 'items-center',
       )}
     >
-      <div className="mr-auto flex w-full items-center">
+      <div className="me-auto flex w-full items-center">
         {file.service && (
-          <div className={classNames('mr-4 rounded p-2', NoteImportTypeColors[file.service])}>
+          <div className={classNames('me-4 rounded p-2', NoteImportTypeColors[file.service])}>
             <Icon type={NoteImportTypeIcons[file.service]} size="medium" />
           </div>
         )}
         <div className="flex w-full flex-col overflow-hidden">
-          <div>{file.file.name}</div>
+          <div>
+            <bdi>{file.file.name}</bdi>
+          </div>
           {isDetectingService ? (
-            <div className="text-xs opacity-75">{c('Status').t`Detecting service...`}</div>
+            <div className="text-xs opacity-75" role="status">
+              {t('importUiDetect')}
+            </div>
           ) : (
             <div className={classNames(file.status !== 'finished' && 'line-clamp-3', 'w-full text-xs opacity-75')}>
-              {file.status === 'pending' && file.service && c('Status').t`Ready to import`}
-              {file.status === 'pending' &&
-                !file.service &&
-                c('Status').t`Could not auto-detect service. Please select manually.`}
-              {file.status === 'parsing' && c('Status').t`Parsing...`}
-              {file.status === 'importing' && c('Status').t`Importing...`}
-              {file.status === 'uploading-files' && c('Status').t`Uploading and embedding files...`}
-              {file.status === 'error' && file.error.message}
+              {file.status === 'pending' && t(file.service ? 'importUiReady' : 'importUiDetectFailed')}
+              {file.status === 'parsing' && t('importUiParsing')}
+              {file.status === 'importing' && t('importPlanApplying')}
+              {file.status === 'uploading-files' && t('importUiUploading')}
+              {file.status === 'error' && <bdi>{describeImportFailure(file.error.message, t)}</bdi>}
               <ImportFinishedStatus file={file} />
             </div>
           )}
@@ -203,24 +213,25 @@ const ImportModalFileItem = ({
                 }}
               >
                 <select
-                  className="border-border bg-default mr-2 rounded border px-2 py-1 text-sm"
+                  aria-label={t('importUiChoose')}
+                  className="border-border bg-default me-2 rounded border px-2 py-1 text-sm"
                   defaultValue={file.service ? file.service : undefined}
                 >
                   <option value="evernote">Evernote</option>
                   <option value="simplenote">Simplenote</option>
                   <option value="google-keep">Google Keep</option>
-                  <option value="onenote">OneNote (exported HTML/Markdown page)</option>
-                  <option value="zoho-notebook">Zoho Notebook (exported HTML/.zhtml card)</option>
+                  <option value="onenote">{t('importUiOneNote')}</option>
+                  <option value="zoho-notebook">{t('importUiZoho')}</option>
                   <option value="aegis">Aegis</option>
-                  <option value="plaintext">Plaintext</option>
+                  <option value="plaintext">{t('importUiPlain')}</option>
                   <option value="html">HTML</option>
                   <option value="super">Super</option>
-                  <option value="csv-markdown">CSV (Markdown table)</option>
-                  <option value="csv-spreadsheet">CSV (Spreadsheet)</option>
-                  <option value="standard-notes-backup">Standard Red Notes Backup</option>
+                  <option value="csv-markdown">{t('importUiMarkdownCsv')}</option>
+                  <option value="csv-spreadsheet">{t('importUiSpreadsheetCsv')}</option>
+                  <option value="standard-notes-backup">{t('importUiSourceBackup')}</option>
                 </select>
                 <button
-                  aria-label={c('AriaLabel').t`Choose service`}
+                  aria-label={t('importUiChoose')}
                   type="submit"
                   className="border-border bg-default hover:bg-contrast rounded border p-1.5"
                 >
@@ -228,8 +239,8 @@ const ImportModalFileItem = ({
                 </button>
               </form>
               <button
-                aria-label={c('AriaLabel').t`Cancel`}
-                className="border-border bg-default hover:bg-contrast ml-2 rounded border p-1.5"
+                aria-label={t('common:cancel')}
+                className="border-border bg-default hover:bg-contrast ms-2 rounded border p-1.5"
                 onClick={() => {
                   setChangingService(false)
                 }}
@@ -239,7 +250,7 @@ const ImportModalFileItem = ({
             </>
           ) : (
             <button
-              aria-label={c('AriaLabel').t`Change service`}
+              aria-label={t('importUiChange')}
               className="border-border bg-default hover:bg-contrast rounded border p-1.5"
               onClick={() => {
                 setChangingService(true)
@@ -249,8 +260,8 @@ const ImportModalFileItem = ({
             </button>
           )}
           <button
-            aria-label={c('AriaLabel').t`Remove`}
-            className="border-border bg-default hover:bg-contrast ml-2 rounded border p-1.5"
+            aria-label={t('common:remove')}
+            className="border-border bg-default hover:bg-contrast ms-2 rounded border p-1.5"
             onClick={() => {
               removeFile(file.id)
             }}

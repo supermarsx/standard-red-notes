@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { ContentType } from '@standardnotes/snjs'
 import type { ImportFilePreview } from './ImportModalController'
+import { describeImportFailure } from './importFailureCopy'
 
 export function ImportPreview({ files, topic }: { files: ImportFilePreview[]; topic?: string }) {
   const { t } = useTranslation('settings')
@@ -25,9 +26,13 @@ export function ImportPreview({ files, topic }: { files: ImportFilePreview[]; to
         const sameName = file.entries.filter((entry) => entry.sameName).length
         return (
           <div className="border-border space-y-2 rounded border p-3" key={file.id}>
-            <h3 className="text-sm font-medium break-all">{file.name}</h3>
+            <h3 className="text-sm font-medium break-all">
+              <bdi>{file.name}</bdi>
+            </h3>
             {file.error !== undefined ? (
-              <p className="text-danger text-sm break-words">{t('importPlanUnreadable', { reason: file.error })}</p>
+              <p className="text-danger text-sm break-words">
+                {t('importPlanUnreadable', { reason: describeImportFailure(file.error, t) })}
+              </p>
             ) : file.backup ? (
               <>
                 <p className="text-sm">
@@ -79,7 +84,7 @@ export function ImportPreview({ files, topic }: { files: ImportFilePreview[]; to
                   <ul className="text-danger space-y-1 text-xs">
                     {file.skipped.slice(0, 10).map(({ name, error }, index) => (
                       <li key={index} className="break-all">
-                        {t('importPlanSkipped', { name, reason: error.message })}
+                        {t('importPlanSkipped', { name, reason: describeImportFailure(error.message, t) })}
                       </li>
                     ))}
                     {file.skipped.length > 10 && <li>{t('importPlanMore', { count: file.skipped.length - 10 })}</li>}

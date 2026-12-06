@@ -27,7 +27,9 @@ import {
   parseCsv,
   readFileAsText,
 } from '@standardnotes/ui-services'
-import { addToast, ToastType } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import i18n from '@/Internationalization/i18n'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { action, makeObservable, observable, runInAction } from 'mobx'
 import { NavigationController } from '../../Controllers/Navigation/NavigationController'
 import { LinkingController } from '@/Controllers/LinkingController'
@@ -42,6 +44,9 @@ import {
   isReversibleImportItem,
   previewItemName,
 } from './importBatch'
+import { describeImportFailure } from './importFailureCopy'
+
+const importCopy = (key: string) => i18n.t(`settings:${key}`)
 
 type ImportModalFileCommon = {
   id: string
@@ -468,9 +473,12 @@ export class ImportModalController extends AbstractViewController {
     }
 
     if (!succeeded) {
-      const message =
-        error instanceof Error ? error.message : 'Could not import CSV file. Check the error console for details.'
-      addToast({ type: ToastType.Error, message: `CSV import failed: ${message}` })
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: i18n.t('settings:importUiCsvFailed', {
+          reason:
+            error instanceof Error ? describeImportFailure(error.message, importCopy) : importCopy('importUiErrorFile'),
+        }),
+      }))
       return
     }
 
@@ -479,13 +487,15 @@ export class ImportModalController extends AbstractViewController {
       const rows = parseCsv(content)
       const rowCount = rows.length
       const columnCount = rows.reduce((max, row) => Math.max(max, row.length), 0)
-      const target = file.service === 'csv-spreadsheet' ? 'spreadsheet' : 'Markdown table'
-      addToast({
-        type: ToastType.Success,
-        message: `Imported CSV as ${target}: ${rowCount} row(s) × ${columnCount} column(s).`,
-      })
+      addLocalizedToast({ type: ToastType.Success }, () => ({
+        message: i18n.t('settings:importUiCsvCounts', {
+          target: importCopy(file.service === 'csv-spreadsheet' ? 'importUiSpreadsheetCsv' : 'importUiMarkdownCsv'),
+          rows: rowCount,
+          columns: columnCount,
+        }),
+      }))
     } catch {
-      addToast({ type: ToastType.Success, message: 'CSV imported successfully.' })
+      addLocalizedToast({ type: ToastType.Success }, () => ({ message: importCopy('importUiCsvSuccess') }))
     }
   }
 
@@ -500,11 +510,12 @@ export class ImportModalController extends AbstractViewController {
     }
 
     if (!succeeded) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : 'Could not import Google Keep file. Check the error console for details.'
-      addToast({ type: ToastType.Error, message: `Google Keep import failed: ${message}` })
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: i18n.t('settings:importUiKeepFailed', {
+          reason:
+            error instanceof Error ? describeImportFailure(error.message, importCopy) : importCopy('importUiErrorFile'),
+        }),
+      }))
       return
     }
 
@@ -514,11 +525,9 @@ export class ImportModalController extends AbstractViewController {
 
     const importedNotes = file.successful.filter((item) => item.content_type === ContentType.TYPES.Note).length
     const skipped = file.errored.length
-    const skippedSuffix = skipped > 0 ? `, ${skipped} skipped` : ''
-    addToast({
-      type: skipped > 0 ? ToastType.Regular : ToastType.Success,
-      message: `Imported ${importedNotes} Google Keep note(s)${skippedSuffix}.`,
-    })
+    addLocalizedToast({ type: skipped > 0 ? ToastType.Regular : ToastType.Success }, () => ({
+      message: i18n.t('settings:importUiKeepCounts', { imported: importedNotes, skipped }),
+    }))
   }
 
   parseAndImport = async () => {
@@ -647,7 +656,7 @@ export class ImportModalController extends AbstractViewController {
       let importTag: SNTag | undefined
       if (destination.kind === 'new') {
         const importTagItem = this.items.createTemplateItem<TagContent, SNTag>(ContentType.TYPES.Tag, {
-          title: `Imported on ${currentDate.toLocaleString()}`,
+          title: i18n.t('settings:importUiTopicTitle', { date: currentDate.toLocaleString(i18n.resolvedLanguage) }),
           expanded: false,
           iconString: '',
           references: importedItems

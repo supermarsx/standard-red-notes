@@ -5,7 +5,7 @@ import Icon from '../Icon/Icon'
 import { useApplication } from '../ApplicationProvider'
 import { FeatureName } from '@/Controllers/FeatureName'
 import { NativeFeatureIdentifier, FeatureStatus } from '@standardnotes/snjs'
-import { c } from 'ttag'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   setFiles: ImportModalController['setFiles']
@@ -14,6 +14,7 @@ type Props = {
 
 const ImportModalInitialPage = ({ setFiles, selectFiles }: Props) => {
   const application = useApplication()
+  const { t } = useTranslation('settings')
 
   return (
     <>
@@ -28,14 +29,14 @@ const ImportModalInitialPage = ({ setFiles, selectFiles }: Props) => {
           setFiles(files)
         }}
       >
-        <div className="text-lg font-semibold">{c('Info').t`Drag and drop files to auto-detect and import`}</div>
-        <div className="text-sm">{c('Info').t`Or click to open file picker`}</div>
+        <div className="text-lg font-semibold">{t('importUiDrag')}</div>
+        <div className="text-sm">{t('importUiPick')}</div>
       </button>
-      <div className="my-4 w-full text-center">{c('Info').t`or import from:`}</div>
+      <div className="my-4 w-full text-center">{t('importUiSources')}</div>
       <div className="flex flex-wrap items-center justify-center gap-4">
         <Button className="flex items-center !py-2" onClick={() => selectFiles('standard-notes-backup')}>
           <Icon type="archive" className="text-info mr-2" />
-          {c('ImportSource').t`Standard Red Notes Backup`}
+          {t('importUiSourceBackup')}
         </Button>
         <Button className="flex items-center !py-2" onClick={() => selectFiles('evernote')}>
           <Icon type="evernote" className="mr-2 text-[#14cc45]" />
@@ -47,21 +48,19 @@ const ImportModalInitialPage = ({ setFiles, selectFiles }: Props) => {
         </Button>
         <Button
           className="flex items-center !py-2"
-          title={c('ImportSource')
-            .t`OneNote has no open export format. Export a page as a Web Page (.html) or Markdown (.md) and import that. The proprietary .one file is not supported.`}
+          title={t('importUiOneNoteHelp')}
           onClick={() => selectFiles('onenote')}
         >
           <Icon type="rich-text" className="mr-2 text-[#7719aa]" />
-          OneNote (HTML / Markdown)
+          {t('importUiOneNote')}
         </Button>
         <Button
           className="flex items-center !py-2"
-          title={c('ImportSource')
-            .t`Zoho Notebook exports a notebook as a .zip of HTML/.zhtml notecards. Unzip it and import the card files.`}
+          title={t('importUiZohoHelp')}
           onClick={() => selectFiles('zoho-notebook')}
         >
           <Icon type="rich-text" className="mr-2 text-[#f9b21d]" />
-          Zoho Notebook (HTML / .zhtml)
+          {t('importUiZoho')}
         </Button>
         <Button className="flex items-center !py-2" onClick={() => selectFiles('simplenote')}>
           <Icon type="simplenote" className="mr-2 text-[#3360cc]" />
@@ -73,7 +72,7 @@ const ImportModalInitialPage = ({ setFiles, selectFiles }: Props) => {
         </Button>
         <Button className="flex items-center !py-2" onClick={() => selectFiles('plaintext')}>
           <Icon type="plain-text" className="text-info mr-2" />
-          {c('ImportSource').t`Plaintext / Markdown`}
+          {t('importUiPlain')}
         </Button>
         <Button className="flex items-center !py-2" onClick={() => selectFiles('html')}>
           <Icon type="rich-text" className="text-accessory-tint-2 mr-2" />
@@ -132,7 +131,7 @@ const ImportModalInitialPage = ({ setFiles, selectFiles }: Props) => {
         </Button>
         <Button className="flex items-center !py-2" onClick={() => selectFiles('csv-markdown')}>
           <Icon type="toc" className="text-info mr-2" />
-          {c('ImportSource').t`CSV (Markdown table)`}
+          {t('importUiMarkdownCsv')}
         </Button>
         <Button
           className="flex items-center !py-2"
@@ -149,7 +148,7 @@ const ImportModalInitialPage = ({ setFiles, selectFiles }: Props) => {
           }}
         >
           <Icon type="spreadsheets" className="text-accessory-tint-3 mr-2" />
-          {c('ImportSource').t`CSV (Spreadsheet)`}
+          {t('importUiSpreadsheetCsv')}
         </Button>
       </div>
     </>
