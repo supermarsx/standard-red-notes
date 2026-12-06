@@ -61,6 +61,7 @@ import adminProfileAssignments from './adminProfileAssignments'
 import adminLogDetails from './adminLogDetails'
 import { editorAppearanceDetails } from './editorAppearanceDetails'
 import sessionControls from './sessionControls'
+import otherSessionsSignOut from './otherSessionsSignOut'
 import assistantConnectionModel from './assistantConnectionModel'
 import adminCodexPairing from './adminCodexPairing'
 import customThemeSettings from './customThemeSettings'
@@ -172,6 +173,7 @@ const settings = {
   ...adminLogDetails,
   ...editorAppearanceDetails,
   ...sessionControls,
+  ...otherSessionsSignOut,
   localDatabaseLoadFailed:
     'This browser could not load your locally stored notes. Close any other tabs for this app and reload this page. Keep site data to preserve any unsynced notes.',
   importPlanTitle: 'Review import',

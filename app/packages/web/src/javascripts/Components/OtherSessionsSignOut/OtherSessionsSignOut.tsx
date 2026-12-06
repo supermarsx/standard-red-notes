@@ -1,5 +1,9 @@
 import { useCallback, useRef, useState } from 'react'
+import { DialogDescription, DialogHeading } from '@ariakit/react'
+import { useTranslation } from 'react-i18next'
+import { API_MESSAGE_GENERIC_SYNC_FAIL } from '@standardnotes/services'
 import { WebApplication } from '@/Application/WebApplication'
+import i18n from '@/Internationalization/i18n'
 import { observer } from 'mobx-react-lite'
 import Button from '@/Components/Button/Button'
 import Icon from '../Icon/Icon'
@@ -9,10 +13,17 @@ type Props = {
   application: WebApplication
 }
 
+type SignOutError =
+  | { kind: 'incomplete'; revoked: number; requested: number; failed: number }
+  | { kind: 'rejected'; detail: string }
+  | { kind: 'unreachable' }
+  | { kind: 'failed' }
+
 const ConfirmOtherSessionsSignOut = observer(({ application }: Props) => {
+  const { t } = useTranslation(['settings', 'common'])
   const cancelRef = useRef<HTMLButtonElement>(null)
   const [isRevoking, setIsRevoking] = useState(false)
-  const [errorMessage, setErrorMessage] = useState<string>()
+  const [signOutError, setSignOutError] = useState<SignOutError>()
 
   const closeDialog = useCallback(() => {
     application.accountMenuController.setOtherSessionsSignOut(false)
@@ -25,50 +36,62 @@ const ConfirmOtherSessionsSignOut = observer(({ application }: Props) => {
   }, [closeDialog, isRevoking])
 
   const confirm = useCallback(async () => {
-    setErrorMessage(undefined)
+    setSignOutError(undefined)
     setIsRevoking(true)
 
     try {
       const result = await application.revokeAllOtherSessions()
 
       if (result.failures.length > 0) {
-        const requestedCount = result.requestedSessionIds.length
-        const revokedCount = result.revokedSessionIds.length
-        const failedCount = result.failures.length
-        const sessionLabel = failedCount === 1 ? 'session' : 'sessions'
-
-        setErrorMessage(
-          revokedCount === 0
-            ? `No other sessions were ended. ${failedCount} of ${requestedCount} ${sessionLabel} could not be ended. Please try again.`
-            : `${revokedCount} of ${requestedCount} other sessions were ended. ${failedCount} ${sessionLabel} could not be ended. Please try again.`,
-        )
+        setSignOutError({
+          kind: 'incomplete',
+          requested: result.requestedSessionIds.length,
+          revoked: result.revokedSessionIds.length,
+          failed: result.failures.length,
+        })
         setIsRevoking(false)
         return
       }
 
       setIsRevoking(false)
       closeDialog()
-      const successMessage =
-        result.requestedSessionIds.length === 0
-          ? 'There were no other active sessions to end.'
-          : 'You have successfully ended your sessions on other devices.'
-      application.alerts.alert(successMessage, undefined, 'Finish').catch(console.error)
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error && error.message
-          ? `Other sessions could not be ended: ${error.message}`
-          : 'Other sessions could not be ended. Please try again.',
+      const message = i18n.t(
+        result.requestedSessionIds.length === 0 ? 'settings:otherSessionsEmpty' : 'settings:otherSessionsSuccess',
       )
+      application.alerts.alert(message, undefined, i18n.t('settings:accountRecoveryFinish')).catch(console.error)
+    } catch (error) {
+      if (error instanceof Error && error.message) {
+        setSignOutError(
+          error.message === API_MESSAGE_GENERIC_SYNC_FAIL
+            ? { kind: 'unreachable' }
+            : { kind: 'rejected', detail: error.message },
+        )
+      } else {
+        setSignOutError({ kind: 'failed' })
+      }
       setIsRevoking(false)
     }
   }, [application, closeDialog])
 
+  let errorMessage: string | undefined
+  if (signOutError?.kind === 'incomplete') {
+    errorMessage = t(signOutError.revoked === 0 ? 'otherSessionsNoneEnded' : 'otherSessionsPartial', {
+      requested: signOutError.requested,
+      revoked: signOutError.revoked,
+      failed: signOutError.failed,
+    })
+  } else if (signOutError?.kind === 'rejected') {
+    errorMessage = t('otherSessionsFailedDetail', { detail: signOutError.detail })
+  } else if (signOutError) {
+    errorMessage = t(signOutError.kind === 'unreachable' ? 'otherSessionsUnreachable' : 'otherSessionsFailed')
+  }
+
   return (
     <AlertDialog closeDialog={dismissDialog}>
-      <div className="flex items-center justify-between text-lg font-bold capitalize">
-        End all other sessions?
+      <div className="flex items-center justify-between gap-3 text-lg font-bold">
+        <DialogHeading>{t('otherSessionsTitle')}</DialogHeading>
         <button
-          aria-label="Close"
+          aria-label={t('common:close')}
           className="hover:bg-contrast rounded p-1 font-bold"
           disabled={isRevoking}
           onClick={dismissDialog}
@@ -77,10 +100,7 @@ const ConfirmOtherSessionsSignOut = observer(({ application }: Props) => {
         </button>
       </div>
       <div className="sk-panel-row">
-        <p className="text-foreground text-base lg:text-sm">
-          This action will sign out all other devices signed into your account, and remove your data from those devices
-          when they next regain connection to the internet. You may sign back in on those devices at any time.
-        </p>
+        <DialogDescription className="text-foreground text-base lg:text-sm">{t('otherSessionsHelp')}</DialogDescription>
       </div>
       {errorMessage && (
         <p className="text-danger mt-3 text-sm" role="alert">
@@ -89,10 +109,10 @@ const ConfirmOtherSessionsSignOut = observer(({ application }: Props) => {
       )}
       <div className="mt-4 flex justify-end gap-2">
         <Button ref={cancelRef} disabled={isRevoking} onClick={dismissDialog}>
-          Cancel
+          {t('common:cancel')}
         </Button>
         <Button primary colorStyle="danger" disabled={isRevoking} onClick={confirm}>
-          {isRevoking ? 'Ending Sessions…' : 'End Sessions'}
+          <span aria-live="polite">{t(isRevoking ? 'otherSessionsEnding' : 'otherSessionsEnd')}</span>
         </Button>
       </div>
     </AlertDialog>

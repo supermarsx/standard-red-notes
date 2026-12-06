@@ -111,6 +111,7 @@ import adminProfileAssignments from './pt-PT/adminProfileAssignments'
 import adminLogDetails from './pt-PT/adminLogDetails'
 import editorAppearanceDetails from './pt-PT/editorAppearanceDetails'
 import sessionControls from './pt-PT/sessionControls'
+import otherSessionsSignOut from './pt-PT/otherSessionsSignOut'
 import styleGallery from './pt-PT/styleGallery'
 import mermaidFlowBuilder from './pt-PT/mermaidFlowBuilder'
 import mermaidFlowStyleGroups from './pt-PT/mermaidFlowStyleGroups'
@@ -350,6 +351,7 @@ const ptPT: LocaleResource = {
     ...adminLogDetails,
     ...editorAppearanceDetails,
     ...sessionControls,
+    ...otherSessionsSignOut,
     ...syncExtras,
     ...caldavDueDates,
     ...generalExtras,

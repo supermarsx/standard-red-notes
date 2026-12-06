@@ -8,38 +8,39 @@ import { Subtitle, Title, Text } from '../../PreferencesComponents/Content'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 import ClearSessionDataView from './ClearSessionDataView'
-import { c } from 'ttag'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   application: WebApplication
 }
 
 const SignOutView: FunctionComponent<Props> = observer(({ application }) => {
+  const { t } = useTranslation(['settings', 'account', 'auth'])
   return (
     <>
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>{c('Title').t`Sign out`}</Title>
-          <Subtitle>{c('Subtitle').t`Other devices`}</Subtitle>
-          <Text>{c('Info').t`Want to sign out on all devices except this one?`}</Text>
+          <Title>{t('account:signOut')}</Title>
+          <Subtitle>{t('otherSessionsDevices')}</Subtitle>
+          <Text>{t('otherSessionsLaunchHelp')}</Text>
           <div className="mt-3 flex flex-row flex-wrap gap-3">
             <Button
-              label={c('Action').t`Sign out other sessions`}
+              label={t('otherSessionsLaunch')}
               onClick={() => {
                 application.accountMenuController.setOtherSessionsSignOut(true)
               }}
             />
-            <Button label={c('Action').t`Manage sessions`} onClick={() => application.openSessionsModal()} />
+            <Button label={t('sessionManage')} onClick={() => application.openSessionsModal()} />
           </div>
         </PreferencesSegment>
         <HorizontalSeparator classes="my-4" />
         <PreferencesSegment>
-          <Subtitle>{c('Subtitle').t`This workspace`}</Subtitle>
-          <Text>{c('Info').t`Remove all data related to the current workspace from the application.`}</Text>
+          <Subtitle>{t('otherSessionsWorkspace')}</Subtitle>
+          <Text>{t('otherSessionsWorkspaceHelp')}</Text>
           <Button
             className="mt-3"
             colorStyle="danger"
-            label={c('Action').t`Sign out workspace`}
+            label={t('auth:signOutWorkspace')}
             onClick={() => {
               application.accountMenuController.setSigningOut(true)
             }}
