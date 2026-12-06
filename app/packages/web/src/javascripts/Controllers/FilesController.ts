@@ -42,7 +42,12 @@ import { stripImageMetadata } from '@/Utils/StripImageMetadata'
 import { getStripImageMetadataEnabled } from '@/Utils/StripImageMetadataSetting'
 import { achievements, METRICS } from '@/Achievements'
 import { FileArchiveDownloadError, formatFileDownloadError, sanitizeFileErrorDetail } from '@/Utils/FileErrorMessage'
-import { BulkFileProgress, BulkFileResult, runBulkFileOperation } from '@/Components/FilesView/bulkFileOperation'
+import {
+  BulkFileProgress,
+  BulkFileResult,
+  BulkFileUnavailableError,
+  runBulkFileOperation,
+} from '@/Components/FilesView/bulkFileOperation'
 import i18n from '@/Internationalization/i18n'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 
@@ -1242,7 +1247,7 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
         // returns false instead of throwing; counting it as downloaded would be a
         // lie, so it is attributed as a failure like any other.
         if (!didHandleAction) {
-          throw new Error('Not downloaded — the file is unavailable or access was not authorized')
+          throw new BulkFileUnavailableError()
         }
       },
       { onProgress: options.onProgress, concurrency: isMac ? 1 : undefined },

@@ -1,9 +1,12 @@
 import { FunctionComponent, ReactNode, useCallback, useMemo, useState } from 'react'
 import { FileItem } from '@standardnotes/snjs'
 import { classNames } from '@standardnotes/utils'
+import i18n, { type TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import type { WebApplication } from '@/Application/WebApplication'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { BulkFileFailure, BulkFileProgress, describeBulkFileError } from './bulkFileOperation'
 
 type Props = {
@@ -21,26 +24,37 @@ type Props = {
   moreActions?: ReactNode
 }
 
+const actionCopy = {
+  download: { progress: 'bulkFilesDownloading', outcome: 'bulkFilesDownloaded' },
+  delete: { progress: 'bulkFilesDeleting', outcome: 'bulkFilesDeleted' },
+  protect: { progress: 'bulkFilesUpdatingProtection', outcome: 'bulkFilesProtected' },
+  unprotect: { progress: 'bulkFilesUpdatingProtection', outcome: 'bulkFilesUnprotected' },
+} as const
+
+type BulkAction = keyof typeof actionCopy
+
 type ActionSummary = {
-  verb: string
+  action: BulkAction
   succeededCount: number
   failures: BulkFileFailure[]
 }
 
 const buttonClass = 'border-border hover:bg-contrast rounded border px-2 py-1 text-sm disabled:opacity-50'
 
-const pluralFiles = (count: number) => `${count} ${count === 1 ? 'file' : 'files'}`
+const outcomeText = ({ action, succeededCount, failures }: ActionSummary, t: TFunction<'files'>) =>
+  t(actionCopy[action].outcome, { completed: succeededCount, total: succeededCount + failures.length })
 
-const reportOutcome = (verb: string, succeededCount: number, failures: BulkFileFailure[]) => {
-  if (failures.length === 0) {
-    addToast({ type: ToastType.Success, message: `${verb} ${pluralFiles(succeededCount)}.` })
-    return
-  }
-  addToast({
-    type: ToastType.Error,
-    message: `${verb} ${succeededCount} of ${pluralFiles(succeededCount + failures.length)}. ${
-      failures.length
-    } failed: ${failures.map((failure) => failure.name).join(', ')}`,
+const reportOutcome = (summary: ActionSummary) => {
+  addLocalizedToast({ type: summary.failures.length === 0 ? ToastType.Success : ToastType.Error }, () => {
+    const t = i18n.getFixedT(null, 'files')
+    const outcome = outcomeText(summary, t)
+    if (summary.failures.length === 0) {
+      return { message: outcome }
+    }
+    const names = new Intl.ListFormat(i18n.resolvedLanguage, { type: 'unit' }).format(
+      summary.failures.map((failure) => failure.name),
+    )
+    return { message: `${outcome} ${t('bulkFilesFailedList', { names })}` }
   })
 }
 
@@ -60,7 +74,8 @@ const BulkFileActionBar: FunctionComponent<Props> = ({
   onFilesProcessed,
   moreActions,
 }) => {
-  const [runningAction, setRunningAction] = useState<string>()
+  const { t } = useTranslation('files')
+  const [runningAction, setRunningAction] = useState<BulkAction>()
   const [progress, setProgress] = useState<BulkFileProgress>()
   const [summary, setSummary] = useState<ActionSummary>()
 
@@ -73,15 +88,16 @@ const BulkFileActionBar: FunctionComponent<Props> = ({
 
   const runAction = useCallback(
     async (
-      verb: string,
+      action: BulkAction,
+      targets: FileItem[],
       run: (onProgress: (progress: BulkFileProgress) => void) => Promise<{
         succeeded: FileItem[]
         failed: BulkFileFailure[]
       } | void>,
     ) => {
-      setRunningAction(verb)
+      setRunningAction(action)
       setSummary(undefined)
-      setProgress({ completed: 0, total: selectedCount })
+      setProgress({ completed: 0, total: targets.length })
 
       try {
         const result = await run(setProgress)
@@ -89,37 +105,39 @@ const BulkFileActionBar: FunctionComponent<Props> = ({
           // The action was declined or cancelled; leave the selection untouched.
           return
         }
-        setSummary({ verb, succeededCount: result.succeeded.length, failures: result.failed })
-        reportOutcome(verb, result.succeeded.length, result.failed)
+        const summary = { action, succeededCount: result.succeeded.length, failures: result.failed }
+        setSummary(summary)
+        reportOutcome(summary)
         if (result.succeeded.length > 0) {
           // The bar unmounts once the selection empties, so the outcome is also
           // announced outside it — a completed batch must never pass silently.
           onFilesProcessed(result.succeeded)
         }
       } catch (error) {
-        const failures = selectedFiles.map((file) => ({
+        const failures = targets.map((file) => ({
           uuid: file.uuid,
           name: file.name,
-          message: describeBulkFileError(error),
+          ...describeBulkFileError(error),
         }))
-        setSummary({ verb, succeededCount: 0, failures })
-        reportOutcome(verb, 0, failures)
+        const summary = { action, succeededCount: 0, failures }
+        setSummary(summary)
+        reportOutcome(summary)
       } finally {
         setRunningAction(undefined)
         setProgress(undefined)
       }
     },
-    [onFilesProcessed, selectedCount, selectedFiles],
+    [onFilesProcessed],
   )
 
   const onDownload = useCallback(() => {
-    void runAction('Downloaded', (onProgress) =>
+    void runAction('download', selectedFiles, (onProgress) =>
       application.filesController.downloadFiles(selectedFiles, { onProgress }),
     )
   }, [application, runAction, selectedFiles])
 
   const onDelete = useCallback(() => {
-    void runAction('Deleted', (onProgress) =>
+    void runAction('delete', selectedFiles, (onProgress) =>
       application.filesController.deleteFilesPermanently(selectedFiles, { onProgress }),
     )
   }, [application, runAction, selectedFiles])
@@ -127,7 +145,7 @@ const BulkFileActionBar: FunctionComponent<Props> = ({
   const onSetProtection = useCallback(
     (protect: boolean) => {
       const targets = selectedFiles.filter((file) => file.protected !== protect)
-      void runAction(protect ? 'Protected' : 'Unprotected', async () => {
+      void runAction(protect ? 'protect' : 'unprotect', targets, async () => {
         await application.filesController.setProtectionForFiles(protect, targets)
         // Protection is applied as one atomic local mutation, so reaching here
         // means every targeted file changed.
@@ -137,37 +155,35 @@ const BulkFileActionBar: FunctionComponent<Props> = ({
     [application, runAction, selectedFiles],
   )
 
-  const selectionLabel = `${pluralFiles(selectedCount)} selected`
-
   return (
     <section
-      aria-label={`Bulk file actions — ${selectionLabel}`}
+      aria-label={t('bulkFilesRegion', { count: selectedCount })}
       className="border-border border-b px-4 py-2"
       data-testid="bulk-file-action-bar"
     >
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-sm font-semibold" data-testid="bulk-selection-count">
-          {selectionLabel}
+          {t('bulkFilesSelected', { count: selectedCount })}
         </span>
         <button className={buttonClass} onClick={onSelectAll} disabled={isRunning || allSelected}>
-          Select all {totalFileCount}
+          {t('bulkFilesSelectAll', { count: totalFileCount })}
         </button>
         <button className={buttonClass} onClick={onClearSelection} disabled={isRunning}>
-          Clear
+          {t('common:clear')}
         </button>
 
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <button className={buttonClass} onClick={onDownload} disabled={isRunning}>
             <span className="flex items-center gap-1">
               <Icon type="download" size="medium" />
-              Download
+              {t('common:download')}
             </span>
           </button>
           {anyUnprotected && (
             <button className={buttonClass} onClick={() => onSetProtection(true)} disabled={isRunning}>
               <span className="flex items-center gap-1">
                 <Icon type="lock" size="medium" />
-                Protect
+                {t('common:protect')}
               </span>
             </button>
           )}
@@ -175,7 +191,7 @@ const BulkFileActionBar: FunctionComponent<Props> = ({
             <button className={buttonClass} onClick={() => onSetProtection(false)} disabled={isRunning}>
               <span className="flex items-center gap-1">
                 <Icon type="lock" size="medium" />
-                Unprotect
+                {t('common:unprotect')}
               </span>
             </button>
           )}
@@ -186,36 +202,37 @@ const BulkFileActionBar: FunctionComponent<Props> = ({
           >
             <span className="flex items-center gap-1">
               <Icon type="trash" size="medium" />
-              Delete
+              {t('common:delete')}
             </span>
           </button>
           {moreActions}
         </div>
       </div>
 
-      {progress && (
+      {progress && runningAction && (
         <div role="status" aria-live="polite" className="text-passive-1 mt-2 text-xs" data-testid="bulk-progress">
-          {runningAction === 'Deleted' ? 'Deleting' : runningAction === 'Downloaded' ? 'Downloading' : 'Updating'}{' '}
-          {progress.completed} of {progress.total}…
+          {t(actionCopy[runningAction].progress, progress)}
         </div>
       )}
 
       {summary && (
         <div role="alert" className="mt-2 text-xs" data-testid="bulk-summary">
           {summary.failures.length === 0 ? (
-            <span className="text-passive-1">
-              {summary.verb} {pluralFiles(summary.succeededCount)}.
-            </span>
+            <span className="text-passive-1">{outcomeText(summary, t)}</span>
           ) : (
             <div className="text-danger">
               <div className="font-semibold" data-testid="bulk-failure-headline">
-                {summary.verb} {summary.succeededCount} of {summary.succeededCount + summary.failures.length} files.{' '}
-                {summary.failures.length} failed and {summary.failures.length === 1 ? 'remains' : 'remain'} selected:
+                {outcomeText(summary, t)} {t('bulkFilesFailedSelection', { count: summary.failures.length })}
               </div>
               <ul className="mt-1 list-disc pl-5">
                 {summary.failures.map((failure) => (
                   <li key={failure.uuid} data-testid="bulk-failure-item">
-                    <span className="font-medium">{failure.name}</span> — {failure.message}
+                    <bdi className="font-medium">{failure.name}</bdi> —{' '}
+                    <bdi>
+                      {failure.reason === 'unavailable'
+                        ? t('bulkFilesUnavailable')
+                        : (failure.message ?? t('bulkFilesUnknownError'))}
+                    </bdi>
                   </li>
                 ))}
               </ul>

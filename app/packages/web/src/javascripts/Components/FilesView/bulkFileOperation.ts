@@ -3,8 +3,11 @@ import { FileItem } from '@standardnotes/snjs'
 export type BulkFileFailure = {
   uuid: string
   name: string
-  message: string
+  message?: string
+  reason?: 'unavailable'
 }
+
+export class BulkFileUnavailableError extends Error {}
 
 export type BulkFileResult = {
   succeeded: FileItem[]
@@ -27,25 +30,28 @@ export type RunBulkFileOperationOptions = {
  */
 const DefaultConcurrency = 4
 
-export const describeBulkFileError = (error: unknown): string => {
+export const describeBulkFileError = (error: unknown): Pick<BulkFileFailure, 'message' | 'reason'> => {
+  if (error instanceof BulkFileUnavailableError) {
+    return { reason: 'unavailable' }
+  }
   if (error instanceof Error) {
-    return error.message || error.name || 'Unknown error'
+    return { message: error.message.trim() ? error.message : undefined }
   }
   if (typeof error === 'string' && error.trim().length > 0) {
-    return error
+    return { message: error }
   }
   // ClientDisplayableError carries its message on `text` and is not an Error
-  // subclass, so it would otherwise be reported as "Unknown error".
+  // subclass.
   if (error && typeof error === 'object') {
     const { text, message } = error as { text?: unknown; message?: unknown }
     if (typeof text === 'string' && text.trim().length > 0) {
-      return text
+      return { message: text }
     }
     if (typeof message === 'string' && message.trim().length > 0) {
-      return message
+      return { message }
     }
   }
-  return 'Unknown error'
+  return {}
 }
 
 /**
@@ -93,7 +99,7 @@ export async function runBulkFileOperation(
         failedByIndex.set(index, {
           uuid: file.uuid,
           name: file.name,
-          message: describeBulkFileError(error),
+          ...describeBulkFileError(error),
         })
       }
 

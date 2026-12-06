@@ -2,6 +2,8 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { UuidGenerator } from '@standardnotes/snjs'
+import { toastStore } from '@standardnotes/toast'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import FilesView from './FilesView'
 import { Table as TableContract } from '@/Components/Table/CommonTypes'
 
@@ -29,14 +31,35 @@ jest.mock('@/Components/FileDragNDropProvider', () => ({
   useFileDragNDrop: () => ({ addDragTarget: jest.fn(), removeDragTarget: jest.fn() }),
 }))
 jest.mock('@/Utils/DateUtils', () => ({ formatDateForContextMenu: () => 'Jan 1, 2026' }))
-const mockToasts: { type: string; message: string }[] = []
-jest.mock('@standardnotes/toast', () => ({
-  ToastType: { Success: 'success', Error: 'error' },
-  addToast: (toast: { type: string; message: string }) => {
-    mockToasts.push(toast)
-    return 'toast-id'
-  },
-}))
+jest.mock('@standardnotes/toast', () => {
+  type Toast = { id: string; type: string; message: string }
+  let toasts: Toast[] = []
+  let nextId = 0
+  const listeners = new Set<(value: Toast[]) => void>()
+  const toastStore = {
+    get: () => toasts,
+    set: (value: Toast[]) => {
+      toasts = value
+      listeners.forEach((listen) => listen(value))
+    },
+    listen: (listener: (value: Toast[]) => void) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+  }
+  return {
+    ToastType: { Success: 'success', Error: 'error' },
+    toastStore,
+    addToast: (toast: Omit<Toast, 'id'>) => {
+      const id = String(++nextId)
+      toastStore.set([...toasts, { ...toast, id }])
+      return id
+    },
+    updateToast: (id: string, patch: Partial<Toast>) => {
+      toastStore.set(toasts.map((toast) => (toast.id === id ? { ...toast, ...patch } : toast)))
+    },
+  }
+})
 jest.mock('@/Hooks/useMediaQuery', () => ({
   MutuallyExclusiveMediaQueryBreakpoints: { sm: 'sm', md: 'md', lg: 'lg' },
   useMediaQuery: () => false,
@@ -181,10 +204,14 @@ const flush = async () => {
   })
 }
 
-beforeEach(() => {
+beforeAll(() => {
+  initializeI18n()
+})
+
+beforeEach(async () => {
+  await changeLanguage('en-US')
   UuidGenerator.SetGenerator(() => 'files-view-bulk-test')
   mockRenderedTable = undefined
-  mockToasts.length = 0
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -192,6 +219,7 @@ beforeEach(() => {
 
 afterEach(() => {
   act(() => root.unmount())
+  toastStore.set([])
   container.remove()
 })
 
@@ -211,8 +239,8 @@ describe('FilesView bulk selection', () => {
 
     const actionBar = bar()
     expect(actionBar).not.toBeNull()
-    expect(actionBar!.getAttribute('aria-label')).toBe('Bulk file actions — 2 files selected')
-    expect(container.querySelector('[data-testid="bulk-selection-count"]')?.textContent).toBe('2 files selected')
+    expect(actionBar!.getAttribute('aria-label')).toBe('Bulk file actions (2 selected)')
+    expect(container.querySelector('[data-testid="bulk-selection-count"]')?.textContent).toBe('Files selected: 2')
   })
 
   it('selects a contiguous range with shift-click semantics', () => {
@@ -224,7 +252,7 @@ describe('FilesView bulk selection', () => {
     act(() => mockRenderedTable!.rangeSelectUpToRow('file-3'))
     rerender()
 
-    expect(container.querySelector('[data-testid="bulk-selection-count"]')?.textContent).toBe('3 files selected')
+    expect(container.querySelector('[data-testid="bulk-selection-count"]')?.textContent).toBe('Files selected: 3')
   })
 
   it('toggles a single file off with ctrl/cmd-click semantics', () => {
@@ -235,7 +263,7 @@ describe('FilesView bulk selection', () => {
     act(() => mockRenderedTable!.multiSelectRow('file-2'))
     rerender()
 
-    expect(container.querySelector('[data-testid="bulk-selection-count"]')?.textContent).toBe('1 file selected')
+    expect(container.querySelector('[data-testid="bulk-selection-count"]')?.textContent).toBe('Files selected: 1')
   })
 
   it('selects every file from the bar', () => {
@@ -246,7 +274,7 @@ describe('FilesView bulk selection', () => {
     act(() => buttonNamed('Select all')!.click())
     rerender()
 
-    expect(container.querySelector('[data-testid="bulk-selection-count"]')?.textContent).toBe('3 files selected')
+    expect(container.querySelector('[data-testid="bulk-selection-count"]')?.textContent).toBe('Files selected: 3')
   })
 })
 
@@ -266,7 +294,13 @@ describe('FilesView bulk actions', () => {
     // Everything succeeded, so nothing is left selected and the bar retires —
     // the confirmation has to survive that, so it is also announced as a toast.
     expect(bar()).toBeNull()
-    expect(mockToasts).toEqual([{ type: 'success', message: 'Downloaded 3 files.' }])
+    expect(toastStore.get()).toMatchObject([{ type: 'success', message: 'Files downloaded: 3 of 3.' }])
+    const toastId = toastStore.get()[0].id
+    await act(() => changeLanguage('pt-PT'))
+    expect(toastStore.get()).toMatchObject([
+      { id: toastId, type: 'success', message: 'Ficheiros transferidos: 3 de 3.' },
+    ])
+    expect(bar()).toBeNull()
   })
 
   it('surfaces which files failed and why, and keeps only those selected', async () => {
@@ -275,7 +309,7 @@ describe('FilesView bulk actions', () => {
       succeeded: [files[0]],
       failed: [
         { uuid: 'file-2', name: 'beta.txt', message: 'Network unreachable' },
-        { uuid: 'file-3', name: 'gamma.txt', message: 'File server rejected the request' },
+        { uuid: 'file-3', name: 'gamma.txt', reason: 'unavailable' as const },
       ],
     }))
     application = createApplication(files, { downloadFiles })
@@ -287,18 +321,36 @@ describe('FilesView bulk actions', () => {
     rerender()
 
     const headline = container.querySelector('[data-testid="bulk-failure-headline"]')?.textContent
-    expect(headline).toContain('Downloaded 1 of 3 files.')
-    expect(headline).toContain('2 failed and remain selected')
+    expect(headline).toBe('Files downloaded: 1 of 3. Failed files still selected: 2.')
 
     const failures = Array.from(container.querySelectorAll('[data-testid="bulk-failure-item"]')).map(
       (item) => item.textContent,
     )
-    expect(failures).toEqual(['beta.txt — Network unreachable', 'gamma.txt — File server rejected the request'])
+    expect(failures).toEqual([
+      'beta.txt — Network unreachable',
+      'gamma.txt — The file is unavailable or access was declined.',
+    ])
 
     // The two failures stay selected so a retry does not redo the one that worked.
-    expect(container.querySelector('[data-testid="bulk-selection-count"]')?.textContent).toBe('2 files selected')
+    expect(container.querySelector('[data-testid="bulk-selection-count"]')?.textContent).toBe('Files selected: 2')
     expect(container.querySelector('[data-row="file-1"]')?.getAttribute('data-selected')).toBe('false')
     expect(container.querySelector('[data-row="file-2"]')?.getAttribute('data-selected')).toBe('true')
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.querySelector('[data-testid="bulk-failure-headline"]')?.textContent).toBe(
+      'Ficheiros transferidos: 1 de 3. Ficheiros com falhas que continuam selecionados: 2.',
+    )
+    expect(container.querySelector('[data-testid="bulk-selection-count"]')?.textContent).toBe(
+      'Ficheiros selecionados: 2',
+    )
+    const localizedFailures = Array.from(container.querySelectorAll('[data-testid="bulk-failure-item"]')).map(
+      (item) => item.textContent,
+    )
+    expect(localizedFailures).toEqual([
+      'beta.txt — Network unreachable',
+      'gamma.txt — O ficheiro está indisponível ou o acesso foi recusado.',
+    ])
+    expect(toastStore.get()[0].message).toContain('Ficheiros com falhas: beta.txt e gamma.txt.')
+    expect(downloadFiles).toHaveBeenCalledTimes(1)
   })
 
   it('reports every file as failed when the whole operation throws', async () => {
@@ -317,7 +369,7 @@ describe('FilesView bulk actions', () => {
       (item) => item.textContent,
     )
     expect(failures).toEqual(['alpha.txt — Storage quota exceeded', 'beta.txt — Storage quota exceeded'])
-    expect(container.querySelector('[data-testid="bulk-selection-count"]')?.textContent).toBe('2 files selected')
+    expect(container.querySelector('[data-testid="bulk-selection-count"]')?.textContent).toBe('Files selected: 2')
   })
 
   it('leaves the selection untouched when a bulk delete is declined at the confirmation', async () => {
@@ -333,7 +385,7 @@ describe('FilesView bulk actions', () => {
 
     expect(deleteFilesPermanently).toHaveBeenCalledTimes(1)
     expect(container.querySelector('[data-testid="bulk-summary"]')).toBeNull()
-    expect(container.querySelector('[data-testid="bulk-selection-count"]')?.textContent).toBe('2 files selected')
+    expect(container.querySelector('[data-testid="bulk-selection-count"]')?.textContent).toBe('Files selected: 2')
   })
 
   it('shows progress while a long batch runs and disables the actions', async () => {

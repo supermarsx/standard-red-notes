@@ -1,5 +1,10 @@
 import { FileItem } from '@standardnotes/snjs'
-import { BulkFileProgress, describeBulkFileError, runBulkFileOperation } from './bulkFileOperation'
+import {
+  BulkFileProgress,
+  BulkFileUnavailableError,
+  describeBulkFileError,
+  runBulkFileOperation,
+} from './bulkFileOperation'
 
 const file = (uuid: string, name = `${uuid}.txt`) => ({ uuid, name }) as FileItem
 
@@ -96,16 +101,21 @@ describe('runBulkFileOperation', () => {
 })
 
 describe('describeBulkFileError', () => {
+  it('keeps unavailable file failures independent of the current language', () => {
+    expect(describeBulkFileError(new BulkFileUnavailableError())).toEqual({ reason: 'unavailable' })
+  })
   it('reads the message off a ClientDisplayableError, which is not an Error subclass', () => {
-    expect(describeBulkFileError({ text: 'File server rejected the request' })).toBe('File server rejected the request')
+    expect(describeBulkFileError({ text: 'File server rejected the request' })).toEqual({
+      message: 'File server rejected the request',
+    })
   })
 
   it('falls back to a stable label for unrecognisable throws', () => {
-    expect(describeBulkFileError(undefined)).toBe('Unknown error')
-    expect(describeBulkFileError({})).toBe('Unknown error')
+    expect(describeBulkFileError(undefined)).toEqual({})
+    expect(describeBulkFileError({})).toEqual({})
   })
 
   it('prefers a real Error message', () => {
-    expect(describeBulkFileError(new Error('Boom'))).toBe('Boom')
+    expect(describeBulkFileError(new Error('Boom'))).toEqual({ message: 'Boom' })
   })
 })
