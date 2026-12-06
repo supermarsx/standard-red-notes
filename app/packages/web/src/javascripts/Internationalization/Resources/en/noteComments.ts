@@ -1,6 +1,10 @@
 const noteComments = {
   commentUnverified: 'Author not verified',
   commentLegacyAuthor: 'Legacy comment',
+  commentBlockAuthor: 'Author',
+  commentBlockAuthorLabel: 'Comment author',
+  commentBlockPlaceholder: 'Comment…',
+  commentBlockTextLabel: 'Comment text',
   commentVerifiedAuthor: 'Verified collaborator',
   commentInline: 'Inline comment',
   commentGoTo: 'Go to commented text',

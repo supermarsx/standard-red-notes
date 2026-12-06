@@ -4,19 +4,22 @@
  * Render contract / vanish-guard for the Comment block's presentational view.
  * Per this repo's repeat "serializes green but never renders" failure, a node
  * that round-trips is NOT done until its UI is proven to reach the DOM. Because
- * `CommentView` is pure/provider-free (no LexicalComposer harness needed), we
+ * `CommentView` doesn't need a LexicalComposer harness, so we
  * render it directly with sample props and assert its container, the comment
  * text, the author field, and the formatted timestamp all appear.
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { CommentView, formatCommentTimestamp } from './CommentNode'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 let container: HTMLElement
 let root: Root
 
-beforeEach(() => {
+beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -68,7 +71,7 @@ describe('CommentView', () => {
     render()
     const stamp = container.querySelector('[data-comment-timestamp="true"]') as HTMLElement
     expect(stamp).not.toBeNull()
-    expect(stamp.textContent).toBe(formatCommentTimestamp(CREATED_AT))
+    expect(stamp.textContent).toBe(formatCommentTimestamp(CREATED_AT, 'en-US'))
     expect(stamp.textContent?.length).toBeGreaterThan(0)
   })
 
@@ -90,5 +93,34 @@ describe('CommentView', () => {
       authorInput.dispatchEvent(new Event('focusout', { bubbles: true }))
     })
     expect(onChangeAuthor).toHaveBeenCalledWith('Sam')
+  })
+
+  it('updates labels and the timestamp while preserving draft text, focus and selection', async () => {
+    const onChangeText = jest.fn()
+    const onChangeAuthor = jest.fn()
+    render({ onChangeText, onChangeAuthor })
+
+    const author = container.querySelector('input')!
+    const comment = container.querySelector('textarea')!
+    author.value = 'Sam'
+    comment.value = 'Draft text'
+    comment.focus()
+    comment.setSelectionRange(2, 5)
+
+    await act(() => changeLanguage('ru'))
+
+    expect(author.getAttribute('aria-label')).toBe('Автор комментария')
+    expect(author.placeholder).toBe('Автор')
+    expect(comment.getAttribute('aria-label')).toBe('Текст комментария')
+    expect(comment.placeholder).toBe('Комментарий…')
+    expect(container.querySelector('[data-comment-timestamp]')?.textContent).toBe(
+      formatCommentTimestamp(CREATED_AT, 'ru'),
+    )
+    expect(author.value).toBe('Sam')
+    expect(comment.value).toBe('Draft text')
+    expect(document.activeElement).toBe(comment)
+    expect([comment.selectionStart, comment.selectionEnd]).toEqual([2, 5])
+    expect(onChangeAuthor).not.toHaveBeenCalled()
+    expect(onChangeText).not.toHaveBeenCalled()
   })
 })

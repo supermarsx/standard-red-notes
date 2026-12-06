@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   $getNodeByKey,
   DecoratorNode,
@@ -66,19 +67,16 @@ export function normalize(data: Partial<CommentData> | undefined | null): Commen
 }
 
 /** Human-readable timestamp for the comment header. Empty for an invalid date. */
-export function formatCommentTimestamp(createdAt: number): string {
+export function formatCommentTimestamp(createdAt: number, locale?: string): string {
   const date = new Date(createdAt)
   if (Number.isNaN(date.getTime())) {
     return ''
   }
-  return date.toLocaleString()
+  return date.toLocaleString(locale)
 }
 
 /**
- * Pure, presentational comment view — no Lexical/hook dependencies, so it can be
- * rendered in a provider-free test (the mandatory "does it actually render"
- * guard). Mirrors Callout's Tailwind styling: an accented aside with an author
- * input + timestamp header and a comment textarea.
+ * Presentational comment view independent of the Lexical editor state.
  */
 export function CommentView({
   text,
@@ -93,6 +91,7 @@ export function CommentView({
   onChangeText: (value: string) => void
   onChangeAuthor: (value: string) => void
 }): React.JSX.Element {
+  const { t, i18n } = useTranslation('sharing')
   return (
     <div
       className="border-info bg-contrast my-3 flex flex-col gap-1 rounded border-l-4 p-2"
@@ -103,20 +102,20 @@ export function CommentView({
         <input
           className="text-foreground min-w-0 flex-1 bg-transparent font-semibold outline-none"
           defaultValue={author}
-          placeholder="Author"
-          aria-label="Comment author"
+          placeholder={t('commentBlockAuthor')}
+          aria-label={t('commentBlockAuthorLabel')}
           onBlur={(event) => onChangeAuthor(event.target.value)}
         />
         <time className="whitespace-nowrap" data-comment-timestamp="true">
-          {formatCommentTimestamp(createdAt)}
+          {formatCommentTimestamp(createdAt, i18n.language)}
         </time>
       </div>
       <textarea
         className="text-foreground min-h-[2rem] w-full resize-none bg-transparent text-sm outline-none"
         rows={Math.max(2, text.split('\n').length)}
         defaultValue={text}
-        placeholder="Comment…"
-        aria-label="Comment text"
+        placeholder={t('commentBlockPlaceholder')}
+        aria-label={t('commentBlockTextLabel')}
         onBlur={(event) => onChangeText(event.target.value)}
       />
     </div>
