@@ -48,6 +48,8 @@ export default {
   adminProfilesBaseUrlOptional: 'Base URL (optional)',
   adminProfilesModelIdRequired: 'Model id (required unless the assistant overrides it)',
   adminProfilesTransportAdvanced: 'Advanced transport controls',
+  adminProfilesWireChatCompletions: 'Chat completions',
+  adminProfilesWireResponses: 'Responses',
   adminProfilesWireProtocol: 'OpenAI wire protocol',
   adminProfilesTimeout: 'Request timeout (ms)',
   adminProfilesRetries: 'Maximum retries',
@@ -105,7 +107,7 @@ export default {
   adminProfilesTransportHelp:
     'Backend-level connection behavior shared by every assistant profile that references this backend. Generation controls remain on each assistant profile.',
   adminProfilesWireProtocolHelp:
-    'Subscription backends normally use Responses; most local OpenAI-compatible servers use Chat Completions.',
+    'Subscription backends normally use {{responses}}; most local OpenAI-compatible servers use {{chatCompletions}}.',
   adminProfilesTimeoutHelp: '1–600 seconds for one upstream attempt.',
   adminProfilesRetriesHelp: '0 disables retries; maximum 10.',
   adminProfilesProfilesDescription:

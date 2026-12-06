@@ -17,6 +17,10 @@ import { createRoot, Root } from 'react-dom/client'
 import { addToast } from '@standardnotes/toast'
 import { confirmDialog } from '@standardnotes/ui-services'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import { storageBytes } from '@/Components/StorageUsage/storageUsage'
+
+jest.mock('@/Utils/addLocalizedToast', () => ({ addLocalizedToast: jest.fn() }))
 
 jest.mock('@standardnotes/toast', () => ({
   addToast: jest.fn(),
@@ -801,6 +805,27 @@ describe('AdminUsersTab — per-user storage reporting states', () => {
     consoleError.mockRestore()
   })
 
+  it('localizes a feature settings load refusal without displaying the server message', async () => {
+    const application = makeApplication()
+    application.legacyApi.adminGetUserFeatureFlags.mockResolvedValueOnce({
+      status: 503,
+      error: { message: 'Internal server detail' },
+    })
+
+    await renderTab(application)
+    const notification = jest.mocked(addLocalizedToast).mock.lastCall?.[1]
+    expect(notification?.().message).toBe('Could not load this user’s feature settings.')
+    expect(storageEvidence()).toContain('HTTP 503')
+    try {
+      await act(() => changeLanguage('ru'))
+      expect(notification?.().message).toBe('Не удалось загрузить настройки функций этого пользователя.')
+      expect(container.textContent).not.toContain('Internal server detail')
+      expect(application.legacyApi.adminGetUserFeatureFlags).toHaveBeenCalledTimes(1)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('reports a server that sent no storage object as reporting nothing, not as unlimited', async () => {
     const application = makeApplication()
     // This is the default stub shape: a 200 whose payload carries storage: null.
@@ -926,7 +951,9 @@ describe('AdminUsersTab — per-user storage reporting states', () => {
     expect(table.textContent).not.toContain('Total:')
     expect(table.textContent).not.toContain('Uploaded files')
     const spaceReadout = container.querySelector('[data-test-id="admin-space-readout"]')
-    expect(spaceReadout?.querySelector('[data-test-id="storage-total"] strong')?.textContent).toBe('0 B')
+    expect(spaceReadout?.querySelector('[data-test-id="storage-total"] strong')?.textContent).toBe(
+      storageBytes(0, 'en-US'),
+    )
     expect(spaceReadout?.textContent).toContain('Total measured storage')
     expect(spaceReadout?.parentElement?.querySelector('h2')?.textContent).toBe('Storage')
     expect(spaceReadout?.querySelector('details summary')?.textContent).toBe('What counts toward storage')

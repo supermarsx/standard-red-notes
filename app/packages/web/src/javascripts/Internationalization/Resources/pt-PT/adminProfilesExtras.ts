@@ -8,7 +8,7 @@ export default {
   adminProfilesTransportHelp:
     'Estas opções de ligação aplicam-se a todos os perfis do assistente que utilizam esta ligação. As opções de geração são definidas em cada perfil do assistente.',
   adminProfilesWireProtocolHelp:
-    'As ligações por subscrição utilizam normalmente Responses. A maioria dos servidores locais compatíveis com OpenAI utiliza Chat Completions.',
+    'As ligações por subscrição utilizam normalmente {{responses}}. A maioria dos servidores locais compatíveis com OpenAI utiliza {{chatCompletions}}.',
   adminProfilesTimeoutHelp: 'De 1 a 600 segundos por tentativa de ligação ao fornecedor.',
   adminProfilesRetriesHelp: '0 desativa as novas tentativas. O máximo é 10.',
   adminProfilesProfilesDescription:
@@ -76,6 +76,8 @@ export default {
   adminProfilesBaseUrlOptional: 'URL de base (opcional)',
   adminProfilesModelIdRequired: 'ID do modelo (obrigatório se o assistente não definir outro)',
   adminProfilesTransportAdvanced: 'Opções avançadas de transporte',
+  adminProfilesWireChatCompletions: 'Geração de mensagens de conversa',
+  adminProfilesWireResponses: 'Respostas',
   adminProfilesWireProtocol: 'Protocolo OpenAI',
   adminProfilesTimeout: 'Tempo limite do pedido (ms)',
   adminProfilesRetries: 'Máximo de novas tentativas',

@@ -1,6 +1,7 @@
 export default {
   adminUserFeatureNotRead: 'ainda não lido',
   adminUserFeatureReading: 'a ler…',
+  adminUserFeatureLoadError: 'Não foi possível carregar as definições de funcionalidades deste utilizador.',
   adminUserFeatureReadFailed: 'não foi possível ler',
   adminUserFeatureUnsupported: 'não comunicado por este servidor',
   adminUserFeatureNotReported: 'Não comunicado',

@@ -1,3 +1,4 @@
+import { defaultAdminProfileCopy } from '@/Internationalization/adminProfileCopy'
 import {
   BackendProfileRow,
   backendRowToPayload,
@@ -103,7 +104,7 @@ describe('backend transport controls', () => {
     const result = validateBackendRow(apiKeyRow(overrides))
     expect(result.ok).toBe(false)
     if (!result.ok) {
-      expect(result.error).toContain(message)
+      expect(defaultAdminProfileCopy(result.key, result.values)).toContain(message)
     }
   })
 

@@ -1,4 +1,7 @@
 import { useAdminProfileCopy } from '@/Internationalization/useAdminProfileCopy'
+import { defaultAdminProfileCopy } from '@/Internationalization/adminProfileCopy'
+import i18n from '@/Internationalization/i18n'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react'
 
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
@@ -6,7 +9,7 @@ import PreferencesSegment from '@/Components/Preferences/PreferencesComponents/P
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import Button from '@/Components/Button/Button'
 import DecoratedInput from '@/Components/Input/DecoratedInput'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
 import { AdminBackendProfileView } from './adminHelpers'
 import { providerLabel } from './aiProfiles'
 import {
@@ -64,13 +67,16 @@ const BackendProfilesSection: FunctionComponent<Props> = ({ backendProfiles, bus
   }, [])
 
   const handleSave = useCallback(async () => {
-    const validation = validateBackendRows(rows, copy)
+    const validation = validateBackendRows(rows)
     if (!validation.ok) {
-      addToast({ type: ToastType.Error, message: validation.error })
+      const { key, values } = validation
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message: i18n.t(key, { ...values, ns: 'settings', defaultValue: defaultAdminProfileCopy(key, values) }),
+      }))
       return
     }
     await onSave(buildBackendProfilesUpdate(rows))
-  }, [rows, onSave, copy])
+  }, [rows, onSave])
 
   return (
     <PreferencesSegment>
@@ -244,16 +250,22 @@ const BackendProfilesSection: FunctionComponent<Props> = ({ backendProfiles, bus
                   <label className="text-sm font-semibold">{copy('adminProfilesWireProtocol')}</label>
                   <select
                     className="border-border bg-default text-foreground mt-1 w-full rounded border px-2 py-1.5 text-sm"
+                    aria-label={copy('adminProfilesWireProtocol')}
                     value={row.wireProtocol}
                     onChange={(event) =>
                       mutateRow(row.id, { wireProtocol: event.target.value as BackendProfileRow['wireProtocol'] })
                     }
                     disabled={busy}
                   >
-                    <option value="chat-completions">Chat Completions</option>
-                    <option value="responses">Responses</option>
+                    <option value="chat-completions">{copy('adminProfilesWireChatCompletions')}</option>
+                    <option value="responses">{copy('adminProfilesWireResponses')}</option>
                   </select>
-                  <Text className="text-passive-1 mt-1 text-xs">{copy('adminProfilesWireProtocolHelp')}</Text>
+                  <Text className="text-passive-1 mt-1 text-xs">
+                    {copy('adminProfilesWireProtocolHelp', {
+                      responses: copy('adminProfilesWireResponses'),
+                      chatCompletions: copy('adminProfilesWireChatCompletions'),
+                    })}
+                  </Text>
                 </div>
               )}
               <div>

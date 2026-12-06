@@ -39,6 +39,7 @@ jest.mock('@standardnotes/filepicker', () => ({
 import { addToast } from '@standardnotes/toast'
 import { confirmDialog } from '@standardnotes/ui-services'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { storageBytes } from '@/Components/StorageUsage/storageUsage'
 import AdminUsersTab, { ADMIN_QUOTA_RECOUNT_REREAD_DELAYS_MS } from './AdminUsersTab'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -291,7 +292,9 @@ describe('AdminUsersTab — after "Recalculate storage quota"', () => {
     await requestRecount()
     await wait(1000)
     expect(storageReadout()).toContain('Upload quota counter: 0 B')
-    expect(container.querySelector('[data-test-id="storage-total"]')?.textContent).toBe('Total measured storage0 B')
+    expect(container.querySelector('[data-test-id="storage-total"]')?.textContent).toBe(
+      `Total measured storage${storageBytes(0, 'en-US')}`,
+    )
   })
 
   it('stops looking after the window and says so, without claiming the recount ran', async () => {

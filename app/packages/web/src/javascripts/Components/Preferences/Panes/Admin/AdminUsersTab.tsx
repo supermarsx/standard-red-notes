@@ -1,5 +1,6 @@
 import { FunctionComponent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import applicationI18n from '@/Internationalization/i18n'
 import type adminUserFeatures from '@/Internationalization/Resources/en/adminUserFeatures'
 import { NextcloudBackupFrequency } from '@/Components/Preferences/Panes/Backups/NextcloudBackupSettings'
 import {
@@ -62,6 +63,7 @@ import Dropdown from '@/Components/Dropdown/Dropdown'
 import Icon from '@/Components/Icon/Icon'
 import Spinner from '@/Components/Spinner/Spinner'
 import { ToastType, addToast } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { confirmDialog } from '@standardnotes/ui-services'
 
 export type LookedUpUser = {
@@ -579,7 +581,9 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
           return undefined
         }
         if (isErrorResponse(response)) {
-          addToast({ type: ToastType.Error, message: 'Failed to load user feature flags.' })
+          addLocalizedToast({ type: ToastType.Error }, () => ({
+            message: applicationI18n.t('settings:adminUserFeatureLoadError'),
+          }))
           // A refused or failed response leaves the storage figures UNKNOWN. It
           // must not leave the previous reading (or a previous user's figures)
           // standing as though they described this user. The status, not the
@@ -633,10 +637,7 @@ const AdminUsersTab: FunctionComponent<Props> = ({ application, noteIfForbidden,
       } catch (error) {
         if (generation === flagsLoadGeneration.current) {
           console.error(error)
-          setStorageReading({
-            state: 'failed',
-            message: error instanceof Error && error.message ? error.message : null,
-          })
+          setStorageReading({ state: 'failed', message: null })
         }
         return undefined
       } finally {

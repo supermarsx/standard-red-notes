@@ -9,7 +9,7 @@
  */
 
 import { AdminBackendProfileView } from './adminHelpers'
-import { defaultAdminProfileCopy, type AdminProfileCopy } from '@/Internationalization/adminProfileCopy'
+import type { AdminProfileCopy } from '@/Internationalization/adminProfileCopy'
 import { providerLabel } from './aiProfiles'
 
 export type BackendProfileType = 'api-key' | 'subscription'
@@ -120,7 +120,8 @@ export const emptyBackendRow = (type: BackendProfileType = 'api-key'): BackendPr
   clearKey: false,
 })
 
-export type BackendValidation = { ok: true } | { ok: false; error: string }
+export type BackendValidation =
+  { ok: true } | { ok: false; key: Parameters<AdminProfileCopy>[0]; values?: { name: string } }
 
 const isHttpUrl = (value: string): boolean => /^https?:\/\/.+/i.test(value.trim())
 const unsafeRecordKeys = new Set([...Object.getOwnPropertyNames(Object.prototype), 'prototype'])
@@ -130,43 +131,34 @@ const isValidSubscriptionId = (value: string): boolean =>
   !unsafeRecordKeys.has(value) &&
   /^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$/.test(value)
 
-export const validateBackendRow = (
-  row: BackendProfileRow,
-  copy: AdminProfileCopy = defaultAdminProfileCopy,
-): BackendValidation => {
+export const validateBackendRow = (row: BackendProfileRow): BackendValidation => {
   if (row.name.trim() === '') {
-    return { ok: false, error: copy('adminProfilesBackendNameRequired') }
+    return { ok: false, key: 'adminProfilesBackendNameRequired' }
   }
   const { name } = row
   if (row.baseUrl.trim() !== '' && !isHttpUrl(row.baseUrl)) {
-    return { ok: false, error: copy('adminProfilesInvalidUrl', { name }) }
+    return { ok: false, key: 'adminProfilesInvalidUrl', values: { name } }
   }
   if (row.type === 'subscription' && !isValidSubscriptionId(row.subscriptionId)) {
-    return {
-      ok: false,
-      error: copy('adminProfilesInvalidSubscription', { name }),
-    }
+    return { ok: false, key: 'adminProfilesInvalidSubscription', values: { name } }
   }
   if (row.wireProtocol !== 'chat-completions' && row.wireProtocol !== 'responses') {
-    return { ok: false, error: copy('adminProfilesInvalidWireProtocol', { name }) }
+    return { ok: false, key: 'adminProfilesInvalidWireProtocol', values: { name } }
   }
   const timeoutMs = parsedOptionalInteger(row.timeoutMs)
   if (timeoutMs !== undefined && (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1_000 || timeoutMs > 600_000)) {
-    return { ok: false, error: copy('adminProfilesInvalidTimeout', { name }) }
+    return { ok: false, key: 'adminProfilesInvalidTimeout', values: { name } }
   }
   const maxRetries = parsedOptionalInteger(row.maxRetries)
   if (maxRetries !== undefined && (!Number.isSafeInteger(maxRetries) || maxRetries < 0 || maxRetries > 10)) {
-    return { ok: false, error: copy('adminProfilesInvalidRetries', { name }) }
+    return { ok: false, key: 'adminProfilesInvalidRetries', values: { name } }
   }
   return { ok: true }
 }
 
-export const validateBackendRows = (
-  rows: BackendProfileRow[],
-  copy: AdminProfileCopy = defaultAdminProfileCopy,
-): BackendValidation => {
+export const validateBackendRows = (rows: BackendProfileRow[]): BackendValidation => {
   for (const row of rows) {
-    const result = validateBackendRow(row, copy)
+    const result = validateBackendRow(row)
     if (!result.ok) {
       return result
     }

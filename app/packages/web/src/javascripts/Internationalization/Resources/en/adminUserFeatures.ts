@@ -1,6 +1,7 @@
 export default {
   adminUserFeatureNotRead: 'not read yet',
   adminUserFeatureReading: 'reading…',
+  adminUserFeatureLoadError: 'Could not load this user’s feature settings.',
   adminUserFeatureReadFailed: 'could not be read',
   adminUserFeatureUnsupported: 'not reported by this server',
   adminUserFeatureNotReported: 'Not reported',
