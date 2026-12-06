@@ -81,6 +81,36 @@ const adminDiagnosticsUi = {
     'O servidor respondeu ao pedido de capacidades. O gateway escolhe as capacidades a oferecer quando arranca.',
   adminDiagSocketDescriptorRefusedRetryEvidence:
     'O cliente deixou de insistir quando o servidor não ofereceu sincronização. Novas tentativas só acrescentariam carga até a configuração mudar.',
+  adminDiagLedgerSocketUp: 'WebSocket ativo',
+  adminDiagLedgerSocketDialling: 'ainda sem WebSocket',
+  adminDiagLedgerSocketKept: 'WebSocket mantido',
+  adminDiagLedgerSocketClosed: 'WebSocket fechado',
+  adminDiagLedgerSocketUnreported: 'estado do WebSocket não comunicado',
+  adminDiagLedgerUnderSecond: 'menos de 1 s',
+  adminDiagLedgerSeconds: '{{seconds}} s',
+  adminDiagLedgerMinutes: '{{minutes}} min {{seconds}} s',
+  adminDiagLedgerHours: '{{hours}} h {{minutes}} min',
+  adminDiagLedgerDays: '{{days}} d {{hours}} h',
+  adminDiagLedgerUnderSecondAgo: 'há menos de 1 s',
+  adminDiagLedgerSecondsAgo: 'há {{seconds}} s',
+  adminDiagLedgerMinutesAgo: 'há {{minutes}} min {{seconds}} s',
+  adminDiagLedgerHoursAgo: 'há {{hours}} h {{minutes}} min',
+  adminDiagLedgerDaysAgo: 'há {{days}} d {{hours}} h',
+  adminDiagLedgerUptime: 'Duração da ligação WebSocket atual',
+  adminDiagLedgerUptimeNote:
+    'Tempo desde o estabelecimento da ligação WebSocket atual. Uma duração curta com várias recuperações pode indicar que um proxy fecha ligações inativas.',
+  adminDiagLedgerUptimeUnavailable:
+    'A mudança mais recente não estabeleceu uma ligação WebSocket, por isso não há uma duração a comunicar.',
+  adminDiagLedgerLatest: 'Mudança mais recente',
+  adminDiagLedgerLatestNote: 'Último estado de transporte registado e o respetivo motivo, se comunicado.',
+  adminDiagLedgerSocketAfter: 'WebSocket após essa mudança',
+  adminDiagLedgerSocketAfterNote:
+    'Indica se o WebSocket estava ativo, em ligação, se foi mantido ao passar para HTTP ou se foi fechado. Uma ligação mantida conserva as salas de colaboração e as transferências em curso.',
+  adminDiagLedgerLatestAge: 'Tempo desde a mudança mais recente',
+  adminDiagLedgerLatestAgeNote: 'Tempo decorrido desde a última mudança de transporte registada.',
+  adminDiagLedgerHistoryEntry: 'Mudança {{number}}',
+  adminDiagLedgerHistoryEntryNote:
+    'Mudança registada por ordem de ocorrência, com o novo estado, motivo, estado do WebSocket e tempo decorrido quando disponíveis.',
   adminDiagLedgerHeading: 'Histórico da ligação WebSocket',
   adminDiagLedgerDescription:
     'Histórico das mudanças de estado do WebSocket e dos pedidos administrativos recusados neste separador. Recarregar a página inicia um novo registo.',

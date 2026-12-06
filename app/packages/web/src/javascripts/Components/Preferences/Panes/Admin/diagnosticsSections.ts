@@ -1041,6 +1041,7 @@ export type DiagnosticRow = {
     readonly label?: DiagnosticUiKey
     readonly labelValues?: DiagnosticUiMessage['values']
     readonly value?: DiagnosticUiMessage
+    readonly valueParts?: readonly (SafeValue | DiagnosticUiMessage)[]
     readonly note?: DiagnosticUiKey
     readonly noteSuffix?: DiagnosticUiKey
   }

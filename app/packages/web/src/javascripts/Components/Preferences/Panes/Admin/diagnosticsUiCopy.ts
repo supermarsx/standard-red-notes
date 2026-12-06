@@ -24,6 +24,13 @@ export type DiagnosticUiCopy = (key: DiagnosticUiKey, values?: DiagnosticUiValue
 export type DiagnosticUiMessage = { key: DiagnosticUiKey; values?: DiagnosticUiValues }
 
 export function diagnosticRowValue(row: DiagnosticRow, copy: DiagnosticUiCopy): string {
+  const parts = row.ui?.valueParts
+  if (parts) {
+    return parts
+      .map((part) => (typeof part === 'string' ? diagnosticReadingValue(part, copy) : copy(part.key, part.values)))
+      .join(' ')
+  }
+
   const message = row.ui?.value
   return message ? copy(message.key, message.values) : diagnosticReadingValue(row.value, copy)
 }

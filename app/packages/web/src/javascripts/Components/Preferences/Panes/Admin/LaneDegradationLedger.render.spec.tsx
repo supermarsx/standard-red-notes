@@ -230,6 +230,8 @@ describe('the lane-degradation ledger on screen', () => {
       expect(rowValue('Ligações estabelecidas')).toBe('1')
       expect(rowValue('Mudanças de transporte registadas')).toBe('2')
       expect(rowValue('Estado final da ligação')).toBe('never-degraded')
+      expect(rowValue('WebSocket após essa mudança')).toBe('WebSocket ativo')
+      expect(rowValue('Mudança 2')).toContain('READY · WebSocket ativo · há ')
     } finally {
       await act(() => changeLanguage('en-US'))
     }

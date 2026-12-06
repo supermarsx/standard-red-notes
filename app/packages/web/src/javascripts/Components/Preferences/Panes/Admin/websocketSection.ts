@@ -2536,18 +2536,18 @@ const LEDGER_HISTORY_NOTE =
  * else: a dial has no socket yet, and READY has one by definition. So the word
  * comes from the carrier, and the boolean is read only where it means something.
  */
-const SOCKET_AFTER: Record<'socket' | 'dialling' | 'http-kept' | 'http-closed' | 'http-unreported', SafeValue> = {
-  socket: safeConstant('socket up'),
-  dialling: safeConstant('no socket yet'),
-  'http-kept': safeConstant('socket kept'),
-  'http-closed': safeConstant('socket closed'),
-  'http-unreported': safeConstant('socket not reported'),
-}
+const SOCKET_AFTER = {
+  socket: 'adminDiagLedgerSocketUp',
+  dialling: 'adminDiagLedgerSocketDialling',
+  'http-kept': 'adminDiagLedgerSocketKept',
+  'http-closed': 'adminDiagLedgerSocketClosed',
+  'http-unreported': 'adminDiagLedgerSocketUnreported',
+} as const satisfies Record<'socket' | 'dialling' | 'http-kept' | 'http-closed' | 'http-unreported', DiagnosticUiKey>
 
 function socketAfter(transition: {
   readonly state: string
   readonly socketPreserved?: boolean
-}): SafeValue | undefined {
+}): DiagnosticUiKey | undefined {
   const carrier = carrierOf(transition.state)
   if (carrier === undefined) {
     return undefined
@@ -2563,6 +2563,37 @@ function socketAfter(transition: {
 
 const SEPARATOR = safeConstant('·')
 const AGO = safeConstant('ago')
+
+function ledgerDuration(seconds: number | undefined, ago = false): DiagnosticUiMessage | undefined {
+  if (seconds === undefined || !Number.isFinite(seconds) || seconds < 0) {
+    return undefined
+  }
+  const whole = Math.floor(seconds)
+  if (whole < 1) {
+    return { key: ago ? 'adminDiagLedgerUnderSecondAgo' : 'adminDiagLedgerUnderSecond' }
+  }
+  if (whole < 60) {
+    return { key: ago ? 'adminDiagLedgerSecondsAgo' : 'adminDiagLedgerSeconds', values: { seconds: String(whole) } }
+  }
+  const minutes = Math.floor(whole / 60)
+  if (minutes < 60) {
+    return {
+      key: ago ? 'adminDiagLedgerMinutesAgo' : 'adminDiagLedgerMinutes',
+      values: { minutes: String(minutes), seconds: String(whole % 60) },
+    }
+  }
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) {
+    return {
+      key: ago ? 'adminDiagLedgerHoursAgo' : 'adminDiagLedgerHours',
+      values: { hours: String(hours), minutes: String(minutes % 60) },
+    }
+  }
+  return {
+    key: ago ? 'adminDiagLedgerDaysAgo' : 'adminDiagLedgerDays',
+    values: { days: String(Math.floor(hours / 24)), hours: String(hours % 24) },
+  }
+}
 
 /** What can carry a sync round, as the transport's ledger names it. Closed. */
 const SYNC_ROUND_CARRIERS = ['socket', 'http', 'failed'] as const
@@ -2635,6 +2666,7 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
   const transitions = ledger.transitions
   const latest = transitions.length > 0 ? transitions[transitions.length - 1] : undefined
   const rejections = ledger.controlPlaneRejections
+  const recordingSeconds = ledger.recordingForMs === undefined ? undefined : ledger.recordingForMs / 1000
 
   /**
    * *** A RECOVERY IS A RETURN, NOT AN ARRIVAL. ***
@@ -2725,8 +2757,14 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
 
   const rows: DiagnosticRow[] = [
     diagnosticRow({
-      ...socketRowCopy('adminDiagLedgerRecordingAge', 'adminDiagLedgerRecordingAgeNote'),
-      value: safeDuration(ledger.recordingForMs === undefined ? undefined : ledger.recordingForMs / 1000),
+      label: safeConstant(englishDiagnosticsUi.adminDiagLedgerRecordingAge),
+      note: englishDiagnosticText('adminDiagLedgerRecordingAgeNote'),
+      ui: {
+        label: 'adminDiagLedgerRecordingAge',
+        note: 'adminDiagLedgerRecordingAgeNote',
+        value: ledgerDuration(recordingSeconds),
+      },
+      value: safeDuration(recordingSeconds),
       ...absentOr(ledger.recordingForMs, 'informational'),
     }),
     diagnosticRow({
@@ -2900,6 +2938,7 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
   const rounds = ledger.syncRoundCounts
   const lastRound = ledger.lastSyncRound
   const lastRoundAgo = lastRound === undefined ? undefined : agoSeconds(lastRound)
+  const lastRoundTime = ledgerDuration(lastRoundAgo, true)
 
   rows.push(
     diagnosticRow({
@@ -2918,7 +2957,16 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
       ...absentOr(rounds?.failed, lastRound?.carrier === 'failed' ? 'degraded' : 'informational'),
     }),
     diagnosticRow({
-      ...socketRowCopy('adminDiagSocketRoundLast', 'adminDiagSocketRoundLastNote'),
+      label: safeConstant(englishDiagnosticsUi.adminDiagSocketRoundLast),
+      note: englishDiagnosticText('adminDiagSocketRoundLastNote'),
+      ui: {
+        label: 'adminDiagSocketRoundLast',
+        note: 'adminDiagSocketRoundLastNote',
+        valueParts:
+          lastRound && lastRoundTime
+            ? [safeEnum(lastRound.carrier, SYNC_ROUND_CARRIERS), SEPARATOR, lastRoundTime]
+            : undefined,
+      },
       ...(lastRound === undefined && rounds !== undefined
         ? {
             value: safeNothingToReport('no sync round has settled yet'),
@@ -2964,12 +3012,18 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
   rows.push(
     diagnosticRow({
       label: safeConstant('This socket has been up for'),
+      ui: {
+        label: 'adminDiagLedgerUptime',
+        note: 'adminDiagLedgerUptimeNote',
+        value: onSocketNow ? ledgerDuration(socketUpFor) : undefined,
+      },
       ...(latest !== undefined && !onSocketNow
         ? {
             value: safeNothingToReport('this tab is not on a socket'),
             verdict: 'not-applicable' as const,
             evidence: evidenceNothingToReport(
               'The most recent transition this tab recorded did not land on the socket, so there is no connection to give an age for.',
+              'adminDiagLedgerUptimeUnavailable',
             ),
           }
         : { value: safeDuration(socketUpFor), ...absentOr(socketUpFor, 'informational') }),
@@ -2983,6 +3037,7 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
   rows.push(
     diagnosticRow({
       label: safeConstant('Most recent transition'),
+      ui: { label: 'adminDiagLedgerLatest', note: 'adminDiagLedgerLatestNote' },
       value:
         latest === undefined
           ? safeEnum(undefined, SOCKET_TRANSPORT_STATES)
@@ -2997,12 +3052,21 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
     }),
     diagnosticRow({
       label: safeConstant('The socket after that transition'),
-      value: latestSocket ?? safeEnum(undefined, SOCKET_TRANSPORT_STATES),
+      ui: {
+        label: 'adminDiagLedgerSocketAfter',
+        note: 'adminDiagLedgerSocketAfterNote',
+        value: latestSocket === undefined ? undefined : { key: latestSocket },
+      },
+      value:
+        latestSocket === undefined
+          ? safeEnum(undefined, SOCKET_TRANSPORT_STATES)
+          : safeConstant(englishDiagnosticsUi[latestSocket]),
       ...absentOr(latestSocket, 'informational'),
       note: 'What became of the socket in that transition. "socket up" is a lane that arrived on the socket and "no socket yet" is a dial in progress — neither can have preserved or lost anything. Only a fall onto HTTP has the other two answers: a kept socket keeps its collaboration rooms, invite subscription, command lease and in-flight transfers; a closed one discards all of them and rebuilds, which is why an in-place credential refresh is worth the complexity it costs.',
     }),
     diagnosticRow({
       label: safeConstant('Most recent transition, how long ago'),
+      ui: { label: 'adminDiagLedgerLatestAge', note: 'adminDiagLedgerLatestAgeNote', value: ledgerDuration(latestAgo) },
       value: safeDuration(latestAgo),
       ...absentOr(latestAgo, 'informational'),
       note: 'How long ago, not when. It used to be printed as an offset from the start of this ledger, which on a page that connected at once and has been open for an hour read "1s" for every transition — true, and no use to anyone asking how recently the lane last moved. A duration, never a clock reading: an absolute instant would let a reader line this deployment up against other logs.',
@@ -3014,13 +3078,19 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
     if (transition.reason !== undefined) {
       parts.push(safeEnum(transition.reason, SOCKET_FALLBACK_REASONS))
     }
+    const valueParts: (SafeValue | DiagnosticUiMessage)[] = [...parts]
     const socket = socketAfter(transition)
     if (socket !== undefined) {
-      parts.push(SEPARATOR, socket)
+      parts.push(SEPARATOR, safeConstant(englishDiagnosticsUi[socket]))
+      valueParts.push(SEPARATOR, { key: socket })
     }
     const ago = agoSeconds(transition)
     if (ago !== undefined) {
       parts.push(SEPARATOR, safeDuration(ago), AGO)
+    }
+    const time = ledgerDuration(ago, true)
+    if (time) {
+      valueParts.push(SEPARATOR, time)
     }
 
     rows.push(
@@ -3030,6 +3100,12 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
         verdict: 'informational',
         evidence: EVIDENCE_DIRECT,
         note: LEDGER_HISTORY_NOTE,
+        ui: {
+          label: 'adminDiagLedgerHistoryEntry',
+          labelValues: { number: String(index + 1) },
+          note: 'adminDiagLedgerHistoryEntryNote',
+          valueParts,
+        },
       }),
     )
   })

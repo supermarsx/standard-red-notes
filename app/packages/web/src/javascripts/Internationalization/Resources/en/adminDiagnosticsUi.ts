@@ -80,6 +80,36 @@ const adminDiagnosticsUi = {
     'The server answered the capability request. The gateway decides which capabilities to offer when it starts.',
   adminDiagSocketDescriptorRefusedRetryEvidence:
     'The client stopped retrying when the server offered no sync capability. Further attempts would add load until the configuration changes.',
+  adminDiagLedgerSocketUp: 'socket up',
+  adminDiagLedgerSocketDialling: 'no socket yet',
+  adminDiagLedgerSocketKept: 'socket kept',
+  adminDiagLedgerSocketClosed: 'socket closed',
+  adminDiagLedgerSocketUnreported: 'socket not reported',
+  adminDiagLedgerUnderSecond: 'under 1s',
+  adminDiagLedgerSeconds: '{{seconds}}s',
+  adminDiagLedgerMinutes: '{{minutes}}m {{seconds}}s',
+  adminDiagLedgerHours: '{{hours}}h {{minutes}}m',
+  adminDiagLedgerDays: '{{days}}d {{hours}}h',
+  adminDiagLedgerUnderSecondAgo: 'under 1s ago',
+  adminDiagLedgerSecondsAgo: '{{seconds}}s ago',
+  adminDiagLedgerMinutesAgo: '{{minutes}}m {{seconds}}s ago',
+  adminDiagLedgerHoursAgo: '{{hours}}h {{minutes}}m ago',
+  adminDiagLedgerDaysAgo: '{{days}}d {{hours}}h ago',
+  adminDiagLedgerUptime: 'This socket has been up for',
+  adminDiagLedgerUptimeNote:
+    'Time since this tab established the current WebSocket connection. A short uptime and repeated recoveries can indicate that a proxy is closing idle connections.',
+  adminDiagLedgerUptimeUnavailable:
+    'The most recent transition did not establish a WebSocket connection, so there is no connection age to report.',
+  adminDiagLedgerLatest: 'Most recent transition',
+  adminDiagLedgerLatestNote: 'The latest recorded transport state and its reason, if one was reported.',
+  adminDiagLedgerSocketAfter: 'The socket after that transition',
+  adminDiagLedgerSocketAfterNote:
+    'Whether the WebSocket was open, still connecting, kept during HTTP fallback, or closed. A kept socket retains active collaboration rooms and transfers.',
+  adminDiagLedgerLatestAge: 'Most recent transition, how long ago',
+  adminDiagLedgerLatestAgeNote: 'Time elapsed since the last recorded transport change.',
+  adminDiagLedgerHistoryEntry: 'Transition {{number}}',
+  adminDiagLedgerHistoryEntryNote:
+    'A recorded change in order of occurrence, with the new state, reason, socket status, and time elapsed where available.',
   adminDiagLedgerHeading: 'Lane degradation ledger',
   adminDiagLedgerDescription:
     'What this client has watched the socket lane do, recorded as it happened. The only place a refused control-plane read appears at all: the lane degrades those to HTTP silently, note syncing stays healthy throughout, and without these counters a stranded socket and a working one are the same screen. Kept in memory for the life of this page — a reload starts it over, which is why it reports its own age.',
