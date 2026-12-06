@@ -187,11 +187,15 @@ describe('GanttChartNode preview — routes through MermaidSvgViewport, not a ra
       throw new Error('boom')
     })
     await renderGantt(TASK_DATA)
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Could not render the diagram. boom')
+    const alert = container.querySelector('[role="alert"]')
+    const details = alert?.parentElement?.querySelector('details')
+    expect(alert?.textContent).toBe('Could not render the diagram.')
+    expect(details?.open).toBe(false)
+    expect(details?.querySelector('summary')?.textContent).toBe('Technical details')
     await act(() => changeLanguage('pt-PT'))
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
-      'Não foi possível apresentar o diagrama. boom',
-    )
+    expect(alert?.textContent).toBe('Não foi possível apresentar o diagrama.')
+    expect(details?.querySelector('summary')?.textContent).toBe('Detalhes técnicos')
+    expect(details?.querySelector('pre')?.textContent).toBe('boom')
     expect(mermaidRender).toHaveBeenCalledTimes(1)
   })
 

@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import englishGanttCopy from '@/Internationalization/Resources/en/ganttChart'
 import MermaidSvgViewport from './MermaidSvgViewport'
+import { MermaidFlowDiagnosticMessage } from './MermaidFlowDiagnosticMessage'
 import {
   readMermaidMeasurementContainer,
   useFontFacesLoadedToken,
@@ -390,8 +391,11 @@ export function GanttChartComponent({ data, nodeKey }: { data: GanttChartData; n
           )
         )}
         {error ? (
-          <div className="text-danger mt-1 text-xs" data-srn-print-exclude="true" role="alert">
-            {t('mermaidBlockRenderFailed')} <bdi>{error}</bdi>
+          <div className="text-danger mt-1 text-xs" data-srn-print-exclude="true">
+            <MermaidFlowDiagnosticMessage
+              diagnostic={{ reason: t('mermaidBlockRenderFailed'), details: [error] }}
+              alert
+            />
           </div>
         ) : null}
       </div>

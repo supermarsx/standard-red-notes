@@ -21,6 +21,7 @@ import Icon from '@/Components/Icon/Icon'
 import { MERMAID_TEMPLATES, templateReplacesUserWork } from './MermaidGraphBuilder'
 const GraphicalBuilder = React.lazy(() => import('./MermaidGraphicalBuilder'))
 import MermaidSvgViewport from './MermaidSvgViewport'
+import { MermaidFlowDiagnosticMessage } from './MermaidFlowDiagnosticMessage'
 import { MermaidResizeHandle } from './MermaidBlockControls'
 import { MermaidWidthUnit, normalizeMermaidHeight, normalizeMermaidWidth, parseMermaidWidth } from './MermaidWidth'
 import {
@@ -627,9 +628,11 @@ function MermaidComponent({
               )
             )}
             {error ? (
-              <div className="text-danger mt-1 text-xs whitespace-pre-wrap" data-srn-print-exclude="true" role="alert">
-                <div>{t('mermaidBlockRenderFailed')}</div>
-                <div dir="auto">{error}</div>
+              <div className="text-danger mt-1 text-xs" data-srn-print-exclude="true">
+                <MermaidFlowDiagnosticMessage
+                  diagnostic={{ reason: t('mermaidBlockRenderFailed'), details: [error] }}
+                  alert
+                />
               </div>
             ) : null}
           </div>
