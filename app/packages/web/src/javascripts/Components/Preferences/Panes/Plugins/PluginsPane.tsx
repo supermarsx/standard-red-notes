@@ -1,5 +1,6 @@
 import { FunctionComponent } from 'react'
 import { observer } from 'mobx-react-lite'
+import { useTranslation } from 'react-i18next'
 import InstallCustomPlugin from '@/Components/Preferences/Panes/Plugins/InstallCustom/InstallCustomPlugin'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
@@ -14,6 +15,7 @@ type Props = {
 }
 
 const PluginsPane: FunctionComponent<Props> = ({ pluginsLatestVersions }) => {
+  const { t } = useTranslation('settings')
   return (
     <PreferencesPane>
       <PreferencesGroup>
@@ -24,14 +26,14 @@ const PluginsPane: FunctionComponent<Props> = ({ pluginsLatestVersions }) => {
 
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>Manage Plugins</Title>
+          <Title>{t('pluginsManage')}</Title>
           <ManagePlugins className={'mt-3'} pluginsLatestVersions={pluginsLatestVersions} />
         </PreferencesSegment>
       </PreferencesGroup>
 
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>Install Custom Plugin</Title>
+          <Title>{t('pluginsInstallCustom')}</Title>
           <InstallCustomPlugin className={'mt-3'} />
         </PreferencesSegment>
       </PreferencesGroup>

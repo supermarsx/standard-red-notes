@@ -1,6 +1,7 @@
 import { useApplication } from '@/Components/ApplicationProvider'
 import Button from '@/Components/Button/Button'
 import { FunctionComponent, useState, useRef, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AnyPackageType } from '../AnyPackageType'
 import { ButtonType, ComponentInterface, ComponentMutator } from '@standardnotes/snjs'
 import { builtInReplacement } from '../builtInReplacement'
@@ -10,6 +11,7 @@ type Props = {
 }
 
 const PluginEntrySubInfo: FunctionComponent<Props> = ({ plugin }) => {
+  const { t, i18n } = useTranslation(['settings', 'common', 'notes'])
   const application = useApplication()
   const replacement = builtInReplacement({
     identifier: 'identifier' in plugin ? plugin.identifier : undefined,
@@ -67,11 +69,11 @@ const PluginEntrySubInfo: FunctionComponent<Props> = ({ plugin }) => {
   const uninstall = async () => {
     application.alerts
       .confirm(
-        'Are you sure you want to uninstall this plugin?',
-        'Uninstall Plugin?',
-        'Uninstall',
+        t('pluginsUninstallQuestion'),
+        t('pluginsUninstallTitle'),
+        t('pluginsUninstall'),
         ButtonType.Danger,
-        'Cancel',
+        t('common:cancel'),
       )
       .then(async (shouldRemove: boolean) => {
         if (shouldRemove) {
@@ -79,8 +81,9 @@ const PluginEntrySubInfo: FunctionComponent<Props> = ({ plugin }) => {
           void application.sync.sync()
         }
       })
-      .catch((err: string) => {
-        application.alerts.alert(err).catch(console.error)
+      .catch((error: unknown) => {
+        console.error(error)
+        application.alerts.alert(i18n.t('settings:pluginsUninstallFailed')).catch(console.error)
       })
   }
 
@@ -88,19 +91,22 @@ const PluginEntrySubInfo: FunctionComponent<Props> = ({ plugin }) => {
     <div className="my-2.5 min-w-0">
       {replacement && (
         <div className="border-border bg-contrast mb-2 rounded border p-2 text-xs">
-          <strong>Built-in alternative · Redundant</strong>
-          <p className="my-1">{replacement.description} Your installed plugin and its data remain available.</p>
+          <strong>{t('pluginsReplacementTitle')}</strong>
+          <p className="my-1">
+            {t(replacement.description)} {t('pluginsReplacementKeepsData')}
+          </p>
           <Button small onClick={() => application.openPreferences(replacement.pane)}>
-            {replacement.action}
+            {t(replacement.action)}
           </Button>
         </div>
       )}
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <input
           ref={inputRef}
+          aria-label={t('notes:nameLabel')}
           disabled={!isRenaming || !renameable}
           autoComplete="off"
-          className="no-border bg-default text-text mr-2 min-w-0 flex-grow rounded-sm px-0 py-1 text-sm font-bold"
+          className="no-border bg-default text-text me-2 min-w-0 flex-grow rounded-sm px-0 py-1 text-sm font-bold"
           type="text"
           value={newPluginName}
           onChange={({ target: input }) => setNewPluginName((input as HTMLInputElement)?.value)}
@@ -109,10 +115,10 @@ const PluginEntrySubInfo: FunctionComponent<Props> = ({ plugin }) => {
         {isRenaming && (
           <div className="flex gap-1">
             <Button small className="cursor-pointer" onClick={confirmRename}>
-              Confirm
+              {t('common:confirm')}
             </Button>
             <Button small className="cursor-pointer" onClick={cancelRename}>
-              Cancel
+              {t('common:cancel')}
             </Button>
           </div>
         )}
@@ -121,10 +127,10 @@ const PluginEntrySubInfo: FunctionComponent<Props> = ({ plugin }) => {
           <div className="flex flex-row flex-wrap justify-end gap-2">
             {renameable && !isRenaming && (
               <Button small className="cursor-pointer" onClick={startRenaming}>
-                Rename
+                {t('common:rename')}
               </Button>
             )}
-            <Button small className="min-w-20" label={'Uninstall'} onClick={uninstall} />
+            <Button small className="min-w-20" label={t('pluginsUninstall')} onClick={uninstall} />
           </div>
         )}
       </div>

@@ -1,6 +1,7 @@
 import { ContentType, ThirdPartyFeatureDescription } from '@standardnotes/snjs'
 import Button from '@/Components/Button/Button'
 import { Fragment, FunctionComponent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Title, Text, Subtitle } from '@/Components/Preferences/PreferencesComponents/Content'
 import PreferencesSegment from '../../../PreferencesComponents/PreferencesSegment'
 
@@ -8,49 +9,57 @@ const ConfirmCustomPlugin: FunctionComponent<{
   plugin: ThirdPartyFeatureDescription
   callback: (confirmed: boolean) => void
 }> = ({ plugin, callback }) => {
-  let contentTypeDisplayName = null
-  const contentTypeOrError = ContentType.create(plugin.content_type)
-  if (!contentTypeOrError.isFailed()) {
-    contentTypeDisplayName = contentTypeOrError.getValue().getDisplayName()
+  const { t } = useTranslation(['settings', 'common', 'notes', 'files', 'search', 'editor'])
+  const types = {
+    [ContentType.TYPES.Component]: t('search:noteTypeLabel'),
+    [ContentType.TYPES.Theme]: t('editor:mermaidUiTheme'),
+    [ContentType.TYPES.ActionsExtension]: t('pluginsTypeActions'),
+    [ContentType.TYPES.ExtensionRepo]: t('pluginsTypeRepository'),
   }
 
   const fields = [
     {
-      label: 'Name',
+      id: 'name',
+      label: t('notes:nameLabel'),
       value: plugin.name,
     },
     {
-      label: 'Description',
+      id: 'description',
+      label: t('files:fileDescription'),
       value: plugin.description,
     },
     {
-      label: 'Version',
+      id: 'version',
+      label: t('notes:researchLibraryField_version'),
       value: plugin.version,
     },
     {
-      label: 'Hosted URL',
+      id: 'hosted-url',
+      label: t('pluginsHostedUrl'),
       value: plugin.url,
     },
     {
-      label: 'Download URL',
+      id: 'download-url',
+      label: t('pluginsDownloadUrl'),
       value: plugin.download_url,
     },
     {
-      label: 'Extension Type',
-      value: contentTypeDisplayName,
+      id: 'type',
+      label: t('pluginsType'),
+      value: Object.hasOwn(types, plugin.content_type) ? types[plugin.content_type as keyof typeof types] : undefined,
     },
   ]
 
   return (
     <PreferencesSegment>
-      <Title>Confirm Extension</Title>
+      <Title>{t('pluginsConfirm')}</Title>
 
       {fields.map((field) => {
         if (!field.value) {
           return undefined
         }
         return (
-          <Fragment key={field.value}>
+          <Fragment key={field.id}>
             <Subtitle>{field.label}</Subtitle>
             <Text className="wrap mb-2">{field.value}</Text>
           </Fragment>
@@ -58,11 +67,11 @@ const ConfirmCustomPlugin: FunctionComponent<{
       })}
 
       <div className="mt-3 flex flex-row">
-        <Button className="min-w-20" label="Cancel" onClick={() => callback(false)} />
+        <Button className="min-w-20" label={t('common:cancel')} onClick={() => callback(false)} />
 
         <div className="min-w-3" />
 
-        <Button className="min-w-20" label="Install" onClick={() => callback(true)} />
+        <Button className="min-w-20" label={t('pluginsInstall')} onClick={() => callback(true)} />
       </div>
     </PreferencesSegment>
   )

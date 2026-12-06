@@ -1,6 +1,7 @@
 import Button from '@/Components/Button/Button'
 import DecoratedInput from '@/Components/Input/DecoratedInput'
 import { FunctionComponent, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import ConfirmCustomPlugin from './ConfirmCustomPlugin'
 import PreferencesSegment from '../../../PreferencesComponents/PreferencesSegment'
@@ -13,6 +14,7 @@ type Props = {
 }
 
 const InstallCustomPlugin: FunctionComponent<Props> = ({ className = '' }) => {
+  const { t, i18n } = useTranslation('settings')
   const application = useApplication()
 
   const [customUrl, setCustomUrl] = useState('')
@@ -27,7 +29,11 @@ const InstallCustomPlugin: FunctionComponent<Props> = ({ className = '' }) => {
   }, [confirmablePlugin, confirmableEnd])
 
   const submitPluginUrl = async (url: string) => {
-    const plugin = await application.pluginsService.getPluginDetailsFromUrl(url)
+    const plugin = await application.pluginsService.getPluginDetailsFromUrl(url).catch((error: unknown) => {
+      console.error(error)
+      void application.alerts.alert(i18n.t('settings:pluginsDownloadFailed'))
+      return undefined
+    })
     if (plugin) {
       setConfirmablePlugin(plugin)
     }
@@ -35,8 +41,16 @@ const InstallCustomPlugin: FunctionComponent<Props> = ({ className = '' }) => {
 
   const confirmPlugin = async (confirm: boolean) => {
     if (confirm && confirmablePlugin) {
-      await application.pluginsService.installExternalPlugin(confirmablePlugin)
-      achievements.markEvent(METRICS.pluginInstalled)
+      try {
+        const installed = await application.pluginsService.installExternalPlugin(confirmablePlugin)
+        if (installed) {
+          achievements.markEvent(METRICS.pluginInstalled)
+        }
+      } catch (error) {
+        console.error(error)
+        void application.alerts.alert(i18n.t('settings:pluginsInstallFailed'))
+        return
+      }
     }
     setConfirmablePlugin(undefined)
     setCustomUrl('')
@@ -49,7 +63,8 @@ const InstallCustomPlugin: FunctionComponent<Props> = ({ className = '' }) => {
           <PreferencesSegment>
             <div>
               <DecoratedInput
-                placeholder={'Enter Plugin URL'}
+                placeholder={t('pluginsEnterUrl')}
+                aria-label={t('pluginsEnterUrl')}
                 value={customUrl}
                 onChange={(value) => {
                   setCustomUrl(value)
@@ -61,7 +76,7 @@ const InstallCustomPlugin: FunctionComponent<Props> = ({ className = '' }) => {
               disabled={customUrl.length === 0}
               className="mt-4 min-w-20"
               primary
-              label="Install"
+              label={t('pluginsInstall')}
               onClick={() => submitPluginUrl(customUrl)}
             />
           </PreferencesSegment>

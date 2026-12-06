@@ -1,4 +1,5 @@
 import { visibleDefaultEditor } from '@/Utils/noteTypeVisibility'
+import i18n from '@/Internationalization/i18n'
 import {
   ArchiveManager,
   AutolockService,
@@ -189,6 +190,7 @@ export class WebDependencies extends DependencyContainer {
         application.legacyApi,
         application.alerts,
         application.options.crypto,
+        (reason) => i18n.t(reason, { ns: 'settings' }),
       )
     })
 

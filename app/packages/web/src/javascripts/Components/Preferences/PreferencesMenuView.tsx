@@ -10,7 +10,10 @@ import type settings from '@/Internationalization/Resources/en/settings'
 
 const localizedSearchKeys: Partial<Record<PreferencePaneId, readonly (keyof typeof settings)[]>> = {
   appearance: ['noteCoversTitle', 'noteCoversAllow'],
+  backups: ['emailBackupsTitle', 'emailBackupsFrequency'],
   general: ['autoEmptyTrashTitle'],
+  plugins: ['pluginsBrowse', 'pluginsManage', 'pluginsInstallCustom'],
+  security: ['sessionPrivacyTitle', 'sessionPrivacyUserAgents', 'noteProtectionsTitle'],
   'whats-new': ['whatsNewFeatures', 'whatsNewFixes'],
 }
 

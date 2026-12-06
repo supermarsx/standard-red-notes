@@ -1,5 +1,6 @@
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import PreferencesSegment from '../../../PreferencesComponents/PreferencesSegment'
 import { useApplication } from '@/Components/ApplicationProvider'
@@ -10,12 +11,21 @@ import { ContentType } from '@standardnotes/snjs'
 import { Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 
 const BrowsePlugins: FunctionComponent = () => {
+  const { t } = useTranslation('settings')
   const application = useApplication()
 
   const [plugins, setPlugins] = useState<PluginsList | null>(null)
 
+  const [loadError, setLoadError] = useState(false)
   const reloadPlugins = useCallback(() => {
-    application.pluginsService.getInstallablePlugins().then(setPlugins).catch(console.error)
+    setLoadError(false)
+    application.pluginsService
+      .getInstallablePlugins()
+      .then(setPlugins)
+      .catch((error: unknown) => {
+        console.error(error)
+        setLoadError(true)
+      })
   }, [application])
 
   useEffect(() => {
@@ -29,14 +39,15 @@ const BrowsePlugins: FunctionComponent = () => {
   return (
     <div className="relative">
       <PreferencesSegment>
-        <Title>Browse Plugins</Title>
-        <Text className="text-neutral">
-          Plugins run in a secure sandbox and can only access data you allow it. Note types allow specialized editing
-          experiences, but in most cases, the <strong>built-in Super note type</strong> can encapsulate any
-          functionality found in plugins.
-        </Text>
+        <Title>{t('pluginsBrowse')}</Title>
+        <Text className="text-neutral">{t('pluginsBrowseHelp')}</Text>
 
-        {!plugins && <SkeletonList className="my-4" rowClassName="h-12" />}
+        {loadError && (
+          <p className="text-danger" role="alert">
+            {t('pluginsListFailed')}
+          </p>
+        )}
+        {!loadError && !plugins && <SkeletonList className="my-4" rowClassName="h-12" />}
 
         <div className="mt-2">
           {plugins?.map((plugin, index) => {
@@ -50,10 +61,7 @@ const BrowsePlugins: FunctionComponent = () => {
         </div>
       </PreferencesSegment>
       <HorizontalSeparator />
-      <Text className="text-danger mt-4">
-        Plugins may not be actively maintained. Standard Red Notes cannot attest to the quality or user experience of
-        these plugins, and is not responsible for any data loss that may arise from their use.
-      </Text>
+      <Text className="text-danger mt-4">{t('pluginsBrowseWarning')}</Text>
     </div>
   )
 }

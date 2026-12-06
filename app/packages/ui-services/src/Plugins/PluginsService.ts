@@ -23,6 +23,12 @@ type DownloadedPackages = {
   [key: string]: PluginListing
 }
 
+const pluginErrors = {
+  pluginsCatalogConflict: 'Unable to install plugin due to a conflict with a native feature.',
+  pluginsExternalConflict: 'Unable to install external plugin due to a conflict with a native feature.',
+  pluginsDownloadFailed: API_MESSAGE_FAILED_DOWNLOADING_EXTENSION,
+}
+
 export class PluginsService implements PluginsServiceInterface {
   private originalPlugins?: PluginsList
 
@@ -33,6 +39,7 @@ export class PluginsService implements PluginsServiceInterface {
     private api: LegacyApiServiceInterface,
     private alerts: AlertService,
     private crypto: PureCryptoInterface,
+    private translateError: (reason: keyof typeof pluginErrors) => string = (reason) => pluginErrors[reason],
   ) {}
 
   /**
@@ -112,14 +119,14 @@ export class PluginsService implements PluginsServiceInterface {
 
     const nativeFeature = FindNativeFeature(plugin.identifier)
     if (nativeFeature && !nativeFeature.deprecated) {
-      void this.alerts.alert('Unable to install plugin due to a conflict with a native feature.')
+      void this.alerts.alert(this.translateError('pluginsCatalogConflict'))
       return
     }
 
     if (plugin.url) {
       for (const nativeFeature of GetFeatures()) {
         if (plugin.url.includes(nativeFeature.identifier) && !nativeFeature.deprecated) {
-          void this.alerts.alert('Unable to install plugin due to a conflict with a native feature.')
+          void this.alerts.alert(this.translateError('pluginsCatalogConflict'))
           return
         }
       }
@@ -151,7 +158,7 @@ export class PluginsService implements PluginsServiceInterface {
 
     const response = await this.api.downloadFeatureUrl(url)
     if (response.data?.error) {
-      await this.alerts.alert(API_MESSAGE_FAILED_DOWNLOADING_EXTENSION)
+      await this.alerts.alert(this.translateError('pluginsDownloadFailed'))
       return undefined
     }
 
@@ -164,7 +171,8 @@ export class PluginsService implements PluginsServiceInterface {
       } catch {}
     }
 
-    if (!rawFeature.content_type) {
+    if (!rawFeature?.content_type) {
+      await this.alerts.alert(this.translateError('pluginsDownloadFailed'))
       return undefined
     }
 
@@ -176,14 +184,14 @@ export class PluginsService implements PluginsServiceInterface {
   ): Promise<ComponentInterface | undefined> {
     const nativeFeature = FindNativeFeature(plugin.identifier)
     if (nativeFeature) {
-      await this.alerts.alert('Unable to install external plugin due to a conflict with a native feature.')
+      await this.alerts.alert(this.translateError('pluginsExternalConflict'))
       return
     }
 
     if (plugin.url) {
       for (const nativeFeature of GetFeatures()) {
         if (plugin.url.includes(nativeFeature.identifier)) {
-          await this.alerts.alert('Unable to install external plugin due to a conflict with a native feature.')
+          await this.alerts.alert(this.translateError('pluginsExternalConflict'))
           return
         }
       }

@@ -4,6 +4,8 @@ import { SmallText, Subtitle } from '@/Components/Preferences/PreferencesCompone
 import { ContentType } from '@standardnotes/snjs'
 import { PluginListing } from '@standardnotes/ui-services'
 import { FunctionComponent, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
+import { escapeHtmlString } from '@standardnotes/utils'
 import { achievements, METRICS } from '@/Achievements'
 import { builtInReplacement } from '../builtInReplacement'
 
@@ -12,19 +14,25 @@ type Props = {
 }
 
 const PluginRowView: FunctionComponent<Props> = ({ plugin }) => {
+  const { t, i18n } = useTranslation('settings')
   const application = useApplication()
 
   const install = useCallback(async () => {
-    const result = await application.pluginsService.installPlugin(plugin)
+    const result = await application.pluginsService.installPlugin(plugin).catch((error: unknown) => {
+      console.error(error)
+      return undefined
+    })
     if (!result) {
-      void application.alerts.alertV2({ text: 'Failed to install plugin' })
+      void application.alerts.alertV2({ text: i18n.t('settings:pluginsInstallFailed') })
     } else {
       achievements.markEvent(METRICS.pluginInstalled)
-      void application.alerts.alertV2({ text: `${result.name} has been successfully installed.` })
+      void application.alerts.alertV2({
+        text: i18n.t('settings:pluginsInstalled', { name: escapeHtmlString(result.name) }),
+      })
     }
-  }, [application, plugin])
+  }, [application, plugin, i18n])
 
-  const pluginType = plugin.content_type === ContentType.TYPES.Theme ? 'theme' : 'note type'
+  const attribution = plugin.content_type === ContentType.TYPES.Theme ? 'pluginsThemeBy' : 'pluginsNoteTypeBy'
 
   const replacement = builtInReplacement(plugin)
 
@@ -32,15 +40,13 @@ const PluginRowView: FunctionComponent<Props> = ({ plugin }) => {
     <div className="my-2.5 flex min-w-0 flex-wrap items-center justify-between gap-2">
       <div className="min-w-0 flex-1">
         <Subtitle className="text-info mb-0">{plugin.name}</Subtitle>
-        <SmallText className="mb-1">
-          A <strong>{pluginType}</strong> by {plugin.publisher}
-        </SmallText>
+        <SmallText className="mb-1">{t(attribution, { publisher: plugin.publisher })}</SmallText>
         {plugin.description && <SmallText className="text-neutral">{plugin.description}</SmallText>}
         {replacement && (
           <SmallText className="text-passive-1 mt-1">
-            <strong>Built-in alternative · Redundant</strong>
+            <strong>{t('pluginsReplacementTitle')}</strong>
             <br />
-            {replacement.description}
+            {t(replacement.description)}
           </SmallText>
         )}
       </div>
@@ -50,7 +56,7 @@ const PluginRowView: FunctionComponent<Props> = ({ plugin }) => {
         className="cursor-pointer"
         onClick={replacement ? () => application.openPreferences(replacement.pane) : install}
       >
-        {replacement?.action ?? 'Install'}
+        {t(replacement?.action ?? 'pluginsInstall')}
       </Button>
     </div>
   )

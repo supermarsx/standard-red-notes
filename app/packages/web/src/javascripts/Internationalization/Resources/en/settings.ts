@@ -76,6 +76,7 @@ import { shortcutSettingsDetails } from './shortcutSettingsDetails'
 import appPasswordSettings from './appPasswordSettings'
 import backupDelivery from './backupDelivery'
 import accountSafetySettings from './accountSafetySettings'
+import pluginSettings from './pluginSettings'
 import localBackup from './localBackup'
 import importUi from './importUi'
 import footerStatus from './footerStatus'
@@ -106,6 +107,7 @@ const settings = {
   ...appPasswordSettings,
   ...backupDelivery,
   ...accountSafetySettings,
+  ...pluginSettings,
   ...localBackup,
   ...importUi,
   ...accountProfile,

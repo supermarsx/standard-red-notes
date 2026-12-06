@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 const mockApplication = {
   openPreferences: jest.fn(),
@@ -8,6 +9,7 @@ const mockApplication = {
   pluginsService: { installPlugin: jest.fn() },
   features: { isThirdPartyFeature: () => false },
   mutator: { deleteItem: jest.fn() },
+  alerts: { alertV2: jest.fn().mockResolvedValue(undefined) },
 }
 jest.mock('@/Components/ApplicationProvider', () => ({ useApplication: () => mockApplication }))
 jest.mock('@/Components/Button/Button', () => ({
@@ -21,7 +23,14 @@ jest.mock('@/Components/Button/Button', () => ({
 }))
 import PluginRowView from './BrowsePlugins/PluginRowView'
 import PackageEntrySubInfo from './ManagePlugins/PackageEntrySubInfo'
+import ConfirmCustomPlugin from './InstallCustom/ConfirmCustomPlugin'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  jest.clearAllMocks()
+})
 
 it('guides legacy catalog entries to built-in controls without installing or requiring a subscription', () => {
   const container = document.createElement('div'),
@@ -83,7 +92,6 @@ it('allows installing catalog plugins without a subscription', async () => {
     publisher: 'Example',
   }
   mockApplication.pluginsService.installPlugin.mockResolvedValue(plugin)
-  Object.assign(mockApplication, { alerts: { alertV2: jest.fn().mockResolvedValue(undefined) } })
   try {
     await act(() => root.render(createElement(PluginRowView, { plugin: plugin as never })))
     const install = container.querySelector('button')!
@@ -92,5 +100,69 @@ it('allows installing catalog plugins without a subscription', async () => {
     expect(mockApplication.pluginsService.installPlugin).toHaveBeenCalledWith(plugin)
   } finally {
     await act(() => root.unmount())
+  }
+})
+
+it('updates plugin commands in place and translates the result of a pending install', async () => {
+  const container = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(container)
+  const name = '<Test theme>'
+  const plugin = { identifier: 'com.example.test-theme', content_type: 'SN|Theme', name, publisher: 'Example' }
+  let finish!: (value: typeof plugin) => void
+  mockApplication.pluginsService.installPlugin.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+  try {
+    act(() => root.render(createElement(PluginRowView, { plugin: plugin as never })))
+    const install = container.querySelector('button')!
+    install.focus()
+    act(() => install.click())
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.querySelector('button')).toBe(install)
+    expect(document.activeElement).toBe(install)
+    expect(install.textContent).toBe('Instalar')
+    expect(container.textContent).toContain('Tema de Example')
+    expect(mockApplication.pluginsService.installPlugin).toHaveBeenCalledTimes(1)
+    expect(mockApplication.pluginsService.installPlugin).toHaveBeenCalledWith(plugin)
+
+    await act(async () => finish(plugin))
+    expect(mockApplication.alerts.alertV2).toHaveBeenCalledWith({ text: 'Foi instalado «&lt;Test theme&gt;».' })
+  } finally {
+    act(() => root.unmount())
+    container.remove()
+    await changeLanguage('en-US')
+  }
+})
+
+it('relabels an open custom plugin confirmation without changing manifest details or confirming it', async () => {
+  const container = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(container)
+  const url = 'https://example.com/plugin'
+  const plugin = {
+    name: 'Third-party theme',
+    description: 'Publisher description',
+    content_type: 'SN|Theme',
+    version: '1.2.3',
+    url,
+    download_url: url,
+  }
+  const confirm = jest.fn()
+  try {
+    act(() => root.render(createElement(ConfirmCustomPlugin, { plugin: plugin as never, callback: confirm })))
+    const install = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Install')!
+    install.focus()
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.textContent).toContain('Confirmar plugin')
+    expect(container.textContent).toContain('URL de alojamento')
+    expect(container.textContent).toContain('URL de transferência')
+    expect(container.textContent).toContain('Publisher description')
+    expect(container.textContent).toContain(url)
+    expect(install.textContent).toBe('Instalar')
+    expect(document.activeElement).toBe(install)
+    expect(confirm).not.toHaveBeenCalled()
+    act(() => install.click())
+    expect(confirm).toHaveBeenCalledWith(true)
+  } finally {
+    act(() => root.unmount())
+    container.remove()
+    await changeLanguage('en-US')
   }
 })

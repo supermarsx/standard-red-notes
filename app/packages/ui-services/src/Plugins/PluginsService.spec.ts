@@ -80,6 +80,25 @@ describe('Plugins Service', () => {
   })
 
   describe('downloadRemoteThirdPartyFeature', () => {
+    it('uses the caller-provided translation for a failed metadata download', async () => {
+      apiService.downloadFeatureUrl = jest.fn().mockResolvedValue({ data: { error: 'failed' } })
+      const alert = jest.fn().mockResolvedValue(undefined)
+      const translate = jest.fn().mockReturnValue('Localized download error')
+      pluginsService = new PluginsService(
+        itemManager,
+        mutator,
+        syncService,
+        apiService,
+        { alert } as unknown as AlertService,
+        crypto,
+        translate,
+      )
+
+      await expect(pluginsService.getPluginDetailsFromUrl('https://example.com/plugin')).resolves.toBeUndefined()
+      expect(translate).toHaveBeenCalledWith('pluginsDownloadFailed')
+      expect(alert).toHaveBeenCalledWith('Localized download error')
+    })
+
     it('should not allow if identifier matches native identifier', async () => {
       apiService.downloadFeatureUrl = jest.fn().mockReturnValue({
         data: {

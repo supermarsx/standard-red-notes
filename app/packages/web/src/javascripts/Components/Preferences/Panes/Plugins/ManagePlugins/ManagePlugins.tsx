@@ -2,6 +2,7 @@ import { ContentType } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
 import { observer } from 'mobx-react-lite'
+import { useTranslation } from 'react-i18next'
 import { PackageProvider } from '../PackageProvider'
 import PackageEntry from './PackageEntry'
 import { AnyPackageType } from '../AnyPackageType'
@@ -20,6 +21,7 @@ type Props = {
 }
 
 const ManagePlugins: FunctionComponent<Props> = ({ pluginsLatestVersions, className = '' }) => {
+  const { t, i18n } = useTranslation('settings')
   const application = useApplication()
 
   const [plugins, setPlugins] = useState(loadPlugins(application))
@@ -52,11 +54,15 @@ const ManagePlugins: FunctionComponent<Props> = ({ pluginsLatestVersions, classN
 
   return (
     <div className={className}>
-      {visiblePlugins.length === 0 && <div className="text-neutral">No plugins installed.</div>}
+      {visiblePlugins.length === 0 && <div className="text-neutral">{t('pluginsNoneInstalled')}</div>}
       {visiblePlugins.length > 0 && (
         <div className="divide-border divide-y">
           {visiblePlugins
-            .sort((e1, e2) => e1.displayName?.toLowerCase().localeCompare(e2.displayName?.toLowerCase()))
+            .sort((e1, e2) =>
+              (e1.displayName ?? '').localeCompare(e2.displayName ?? '', i18n.resolvedLanguage, {
+                sensitivity: 'base',
+              }),
+            )
             .map((extension) => {
               return (
                 <PackageEntry

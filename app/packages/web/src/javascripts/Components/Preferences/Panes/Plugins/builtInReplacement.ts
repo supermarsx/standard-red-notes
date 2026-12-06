@@ -1,4 +1,9 @@
-type Replacement = { pane: 'appearance' | 'general'; action: string; description: string }
+type Replacement = {
+  pane: 'appearance' | 'general'
+  action: 'commandTitle_global-open-appearance' | 'commandTitle_global-open-pref-general' | 'pluginsUseEditors'
+  description:
+    'pluginsReplacementTheme' | 'pluginsReplacementEditor' | 'pluginsReplacementFolders' | 'pluginsReplacementFiles'
+}
 
 const editors = new Set([
   'org.standardnotes.simple-markdown-editor',
@@ -18,32 +23,29 @@ export function builtInReplacement(plugin: { identifier?: string; content_type: 
   if (plugin.content_type === 'SN|Theme' && /^(org|com)\.standardnotes\.theme-/.test(id)) {
     return {
       pane: 'appearance',
-      action: 'Open Appearance',
-      description: 'Redundant with built-in appearance controls. Choose a theme and customize colors in Appearance.',
+      action: 'commandTitle_global-open-appearance',
+      description: 'pluginsReplacementTheme',
     }
   }
   if (editors.has(id)) {
     return {
       pane: 'general',
-      action: 'Use built-in editors',
-      description:
-        'Redundant with built-in editors: Markdown, rich text, code and checklists are available from the note editor selector. Set your default editor in General.',
+      action: 'pluginsUseEditors',
+      description: 'pluginsReplacementEditor',
     }
   }
   if (id === 'org.standardnotes.folders') {
     return {
       pane: 'general',
-      action: 'Open General',
-      description:
-        'Redundant with built-in navigation. Organize notes with folders, nested topics and vaults in the sidebar.',
+      action: 'commandTitle_global-open-pref-general',
+      description: 'pluginsReplacementFolders',
     }
   }
   if (id === 'org.standardnotes.file-safe' || id === 'org.standardnotes.legacy.file-safe') {
     return {
       pane: 'general',
-      action: 'Open General',
-      description:
-        'Redundant with built-in file attachments. Attach files directly to notes; existing FileSafe data is kept.',
+      action: 'commandTitle_global-open-pref-general',
+      description: 'pluginsReplacementFiles',
     }
   }
   return undefined
