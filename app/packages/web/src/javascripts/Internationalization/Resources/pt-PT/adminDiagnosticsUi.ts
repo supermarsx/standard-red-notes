@@ -22,6 +22,41 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Detetado em: {{sources}}',
   adminDiagUiContext: 'Contexto: {{count}} observações que não são falhas',
   adminDiagUiDiagnosis: 'Diagnóstico da ligação em tempo real',
+  adminDiagFilesRemedyInitSummary:
+    'A configuração estava presente, mas o transporte de ficheiros não pôde ser criado. O motivo está no registo do servidor deste arranque.',
+  adminDiagFilesRemedyInitLog:
+    'Consulte o registo do gateway do arranque que produziu este resultado. A falha de criação só é registada aí.',
+  adminDiagFilesRemedyInitVariables:
+    'Não volte a definir as três variáveis de ficheiros. A verificação avalia-as separadamente e indicou uma falha na criação do transporte.',
+  adminDiagFilesRemedyInitRestart: 'Corrija a causa indicada no registo, reinicie e volte a consultar este painel.',
+  adminDiagFilesRemedyInitEvidence:
+    'A verificação indicou uma falha na criação do transporte. As três condições de presença da configuração foram cumpridas.',
+  adminDiagFilesRemedyUnknownSummary:
+    'A verificação indicou uma condição que esta versão não reconhece. Atualize o cliente para ver a explicação. A condição continua por resolver. O código e o conselho do servidor não aparecem aqui.',
+  adminDiagFilesRemedyUnknownUpdate:
+    'Atualize o cliente para consultar a explicação. A atualização não corrige a condição na instalação.',
+  adminDiagFilesRemedyUnknownLog:
+    'Entretanto, consulte o registo do gateway deste arranque. A condição e a orientação do servidor estão aí.',
+  adminDiagFilesRemedyUnknownFallback:
+    'Os anexos continuam a funcionar por HTTP. O transporte de ficheiros em tempo real fica indisponível.',
+  adminDiagFilesRemedyUnknownEvidence:
+    'A condição enviada pelo servidor é contada sem mostrar o seu código. Este ecrã e o relatório podem ser partilhados publicamente.',
+  adminDiagSocketFlappingRemedySummary:
+    'O canal recorreu ao transporte alternativo pelo menos três vezes e recuperou pelo menos duas nos últimos cinco minutos. Consulte as causas antes de alterar o proxy ou o servidor.',
+  adminDiagSocketFlappingRemedyCounters:
+    'Consulte os contadores por causa acima. Indicam se a outra extremidade fechou o socket, se o tempo limite foi excedido ou se o canal cedeu a ligação. Ceder a ligação a outro separador da mesma conta é esperado.',
+  adminDiagSocketFlappingRemedyFlowControl:
+    'Se o tráfego foi limitado ou a fila ficou sobrecarregada, verifique os limites do gateway na área de gestão de abusos. Estas recusas são de controlo de tráfego e não confirmam um bloqueio de IP ou uma falha do proxy.',
+  adminDiagSocketFlappingRemedyProxy:
+    'Se o socket fechar repetidamente ou exceder o tempo limite, compare os limites de inatividade e leitura do proxy TLS com as mensagens de manutenção da ligação.',
+  adminDiagSocketFlappingRemedyGateway:
+    'Verifique se o gateway está a reiniciar. Em Ambiente e configuração, o tempo de atividade volta ao início a cada reinício. Nessa altura, todos os sockets são desligados.',
+  adminDiagSocketFlappingRemedyFallback:
+    'Os utilizadores não devem ver erros. Cada gravação passa a usar um pedido HTTP enquanto o canal estiver indisponível. As salas de colaboração são recriadas e os convites retomam a partir do último ponto registado.',
+  adminDiagSocketFlappingRemedyWindow:
+    'Só contam as transições dos últimos cinco minutos. Os incidentes mais antigos continuam no histórico e nos contadores, mas não mantêm degradada uma sessão que já recuperou.',
+  adminDiagSocketFlappingRemedyEvidence:
+    'Uma leitura instantânea pode falhar este padrão, pois o canal funciona na maioria dos instantes. O histórico de transições mostra as interrupções.',
   adminDiagFilesRemedyUrlSummary:
     'Falta o URL interno do serviço de ficheiros. O gateway desativou o transporte em tempo real no arranque. Configure o URL e reinicie. Não é preciso reconstruir.',
   adminDiagFilesRemedyUrlSet:

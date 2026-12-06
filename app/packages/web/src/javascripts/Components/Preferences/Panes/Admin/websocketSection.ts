@@ -902,57 +902,45 @@ const FILES_CONDITION_REMEDY: Record<KnownFilesUnmetCondition, Remedy> = {
   },
   TRANSPORT_CONSTRUCTION: {
     code: 'FILES_V1_WITHHELD',
-    summary:
-      'The files transport itself could not be constructed, which is not a missing variable — the configuration was present and the construction failed. The server log for this boot is the only place that says why.',
-    steps: [
-      'Read the gateway log from the boot that produced this gate. The construction failure is logged there and nowhere else; no row on this screen narrows it.',
-      'Do not set the three files variables again. The sub-gate reports them separately, and it named construction rather than any of them.',
-      'Restart after fixing whatever the log names, then re-read this pane.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagFilesRemedyInitSummary',
+      ['adminDiagFilesRemedyInitLog', 'adminDiagFilesRemedyInitVariables', 'adminDiagFilesRemedyInitRestart'],
+      ['adminDiagFilesRemedyInitEvidence'],
+    ),
     effort: 'restart',
     basis: 'verified',
-    because: [
-      'The sub-gate named transport construction rather than one of the three presence conditions, so the configuration it needs was there.',
-    ],
   },
 }
 
 function remedyForUnnameableFilesCondition(): Remedy {
   return {
     code: 'FILES_V1_WITHHELD',
-    summary:
-      'The gate named a condition outside the closed set this build knows, so neither it nor the server’s advice for it is reproduced. A client update restores the explanation; the condition itself is unaffected by one.',
-    steps: [
-      'Update the client. That is what restores the sentence — it does not clear the condition, and reading it as a fix for the deployment would be the wrong conclusion.',
-      'Read the gateway log for this boot in the meantime. The condition and the server’s own advice for it are both there.',
-      'Expect attachments to keep working over HTTP. The realtime file transport is what was waived.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagFilesRemedyUnknownSummary',
+      ['adminDiagFilesRemedyUnknownUpdate', 'adminDiagFilesRemedyUnknownLog', 'adminDiagFilesRemedyUnknownFallback'],
+      ['adminDiagFilesRemedyUnknownEvidence'],
+    ),
     effort: 'client-update',
     basis: 'verified',
-    because: [
-      'The condition is a string the server chose and is outside this build’s closed set, so it is counted and never reproduced: this screen and the report it generates are written to be pasted in public.',
-    ],
   }
 }
 
 function remedyForFlappingLane(): Remedy {
   return {
     code: 'SOCKET_LANE_FLAPPING',
-    summary:
-      'The lane fell back at least three times and recovered at least twice in the last five minutes. Read the causes before changing any proxy or server setting.',
-    steps: [
-      'Read the per-cause counters above this finding. They say whether the socket was closed from the far end, timed out, or stood down for a cause the lane classifies as deferred — and a deferred cause, such as another tab of this account holding the lane, is expected and is not this.',
-      'For rate-limited or backpressure causes, inspect the gateway traffic and queue limits in Admin Abuse. These are flow-control refusals, not evidence of an IP ban or a broken proxy.',
-      'For repeated socket closures or timeouts, check the TLS proxy’s idle/read timeout against the socket keepalive.',
-      'Check whether the gateway process itself is restarting. The uptime row in Environment & setup is the one that answers it: a process whose uptime keeps resetting takes every socket with it on each restart.',
-      'Expect no user-visible error. Saves become one HTTP request each while the lane is off, collaboration rooms are rebuilt and the invite stream re-subscribes from its checkpoint.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagSocketFlappingRemedySummary',
+      [
+        'adminDiagSocketFlappingRemedyCounters',
+        'adminDiagSocketFlappingRemedyFlowControl',
+        'adminDiagSocketFlappingRemedyProxy',
+        'adminDiagSocketFlappingRemedyGateway',
+        'adminDiagSocketFlappingRemedyFallback',
+      ],
+      ['adminDiagSocketFlappingRemedyWindow', 'adminDiagSocketFlappingRemedyEvidence'],
+    ),
     effort: 'peer-service',
     basis: 'verified',
-    because: [
-      'Only transitions in the last five minutes contribute to this finding. Older incidents stay visible in the history and counters, but do not keep a recovered session degraded indefinitely.',
-      'Nothing else in this pane can report it. Each reading is taken at an instant and the lane is healthy at almost every instant.',
-    ],
   }
 }
 

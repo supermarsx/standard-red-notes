@@ -2011,6 +2011,9 @@ describe('the lane-degradation ledger', () => {
     expect(String(rowOf(flapping, 'Where the lane ended up').value)).toBe('recovered')
     expect(codesOf(flapping)).toContain('SOCKET_LANE_FLAPPING')
     expect(findingOf(flapping, 'SOCKET_LANE_FLAPPING')?.verdict).toBe('degraded')
+    expect(findingOf(flapping, 'SOCKET_LANE_FLAPPING')?.remedy?.ui?.steps).toContain(
+      'adminDiagSocketFlappingRemedyProxy',
+    )
   })
 
   /**

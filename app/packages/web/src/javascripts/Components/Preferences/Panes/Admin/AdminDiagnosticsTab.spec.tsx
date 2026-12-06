@@ -664,7 +664,14 @@ describe('AdminDiagnosticsTab — the shell', () => {
         answering({
           status: 200,
           ok: true,
-          data: { ...unavailablePayload, deployment: undefined },
+          data: {
+            ...unavailablePayload,
+            deployment: undefined,
+            gate: {
+              ...unavailablePayload.gate,
+              files: { advertised: false, unmetCondition: 'TRANSPORT_CONSTRUCTION' },
+            },
+          },
         }),
       ),
     )
@@ -678,6 +685,9 @@ describe('AdminDiagnosticsTab — the shell', () => {
       expect(remedy()?.querySelector('ul')?.textContent).toContain(
         'Esta versão do servidor não comunicou a topologia da instalação.',
       )
+      const fileFinding = activePanel().querySelector('[data-diagnostics-finding="FILES_V1_WITHHELD"]')
+      expect(fileFinding?.textContent).toContain('A configuração estava presente, mas o transporte de ficheiros')
+      expect(fileFinding?.querySelector('ol')?.textContent).toContain('Consulte o registo do gateway do arranque')
     } finally {
       await act(() => changeLanguage('en-US'))
     }
