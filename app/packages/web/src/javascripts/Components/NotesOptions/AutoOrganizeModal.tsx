@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { FolderContent, FolderContentType, FolderMutator, SNFolder, SNNote, SNTag } from '@standardnotes/snjs'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/Internationalization/i18n'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { WebApplication } from '@/Application/WebApplication'
 import Modal from '../Modal/Modal'
 import ModalOverlay from '../Modal/ModalOverlay'
@@ -15,6 +18,7 @@ import {
   requestCurrentNotePlan,
   requestOrganizePlan,
 } from '@/Assistant/autoOrganize'
+import { describeAutoOrganizeFailure } from './autoOrganizeFailureCopy'
 
 type Mode = 'current-note' | 'all-notes'
 
@@ -48,10 +52,13 @@ type Preview = {
   skippedCount: number
 }
 
+type GenerationError = { kind: 'missing-note' } | { kind: 'request'; detail: string }
+
 const lower = (value: string): string => value.trim().toLowerCase()
 
 const AutoOrganizeModalContent = observer(({ application, note, mode, close }: Omit<Props, 'isOpen'>) => {
-  const aiAvailability = useMemo(() => getSelectionAIAvailability(application), [application])
+  const { t } = useTranslation(['notes', 'common', 'settings'])
+  const aiAvailability = getSelectionAIAvailability(application, (key) => t(`settings:${key}`))
 
   const existingTags = useMemo(() => application.items.getDisplayableTags(), [application])
   const existingFolders = useMemo(() => application.navigationController.folders, [application])
@@ -59,7 +66,7 @@ const AutoOrganizeModalContent = observer(({ application, note, mode, close }: O
   const [preview, setPreview] = useState<Preview | null>(null)
   const [generating, setGenerating] = useState(false)
   const [applying, setApplying] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<GenerationError | null>(null)
   const [ranOnce, setRanOnce] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
 
@@ -101,11 +108,12 @@ const AutoOrganizeModalContent = observer(({ application, note, mode, close }: O
 
       if (mode === 'current-note') {
         if (!note) {
-          throw new Error('No active note to organize.')
+          setError({ kind: 'missing-note' })
+          return
         }
         const plaintext = notePlaintextForTags(note.text ?? '', note.noteType)
         if (!plaintext.trim() && !(note.title ?? '').trim()) {
-          addToast({ type: ToastType.Regular, message: 'This note is empty — nothing to organize.' })
+          addLocalizedToast({ type: ToastType.Regular }, () => ({ message: i18n.t('notes:autoOrganizeEmptyNote') }))
           setGenerating(false)
           return
         }
@@ -135,7 +143,7 @@ const AutoOrganizeModalContent = observer(({ application, note, mode, close }: O
           { maxNotes: DEFAULT_MAX_NOTES },
         )
         if (digest.includedCount === 0) {
-          addToast({ type: ToastType.Regular, message: 'No notes to organize.' })
+          addLocalizedToast({ type: ToastType.Regular }, () => ({ message: i18n.t('notes:autoOrganizeEmptyLibrary') }))
           setGenerating(false)
           return
         }
@@ -161,7 +169,7 @@ const AutoOrganizeModalContent = observer(({ application, note, mode, close }: O
         )
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError({ kind: 'request', detail: err instanceof Error ? err.message : String(err) })
     } finally {
       setGenerating(false)
       abortRef.current = null
@@ -229,20 +237,17 @@ const AutoOrganizeModalContent = observer(({ application, note, mode, close }: O
 
       await application.sync.sync()
 
-      addToast({
-        type: ToastType.Success,
-        message: `Organized ${preview.assignments.length} ${
-          preview.assignments.length === 1 ? 'note' : 'notes'
-        }: ${foldersAssigned} folder assignment${foldersAssigned === 1 ? '' : 's'}, ${tagsAdded} topic${
-          tagsAdded === 1 ? '' : 's'
-        } added.`,
-      })
+      addLocalizedToast({ type: ToastType.Success }, () => ({
+        message: i18n.t('notes:autoOrganizeApplied', { notes: preview.assignments.length, foldersAssigned, tagsAdded }),
+      }))
       close()
     } catch (err) {
-      addToast({
-        type: ToastType.Error,
-        message: err instanceof Error ? `Could not organize: ${err.message}` : 'Could not organize notes.',
-      })
+      addLocalizedToast({ type: ToastType.Error }, () => ({
+        message:
+          err instanceof Error
+            ? i18n.t('notes:autoOrganizeApplyErrorDetail', { detail: describeAutoOrganizeFailure(err.message) })
+            : i18n.t('notes:autoOrganizeApplyError'),
+      }))
     } finally {
       setApplying(false)
     }
@@ -251,7 +256,7 @@ const AutoOrganizeModalContent = observer(({ application, note, mode, close }: O
   const noPlan = ranOnce && !generating && !error && (!preview || preview.assignments.length === 0)
   const canApply = !!preview && preview.assignments.length > 0 && !applying && !generating
 
-  const titleLabel = mode === 'current-note' ? 'Auto-organize note' : 'Auto-organize all notes'
+  const titleLabel = t(mode === 'current-note' ? 'autoOrganizeTitle' : 'autoOrganizeAllTitle')
 
   return (
     <Modal
@@ -260,13 +265,13 @@ const AutoOrganizeModalContent = observer(({ application, note, mode, close }: O
       close={close}
       actions={[
         {
-          label: 'Cancel',
+          label: t('common:cancel'),
           type: 'cancel',
           onClick: close,
           mobileSlot: 'left',
         },
         {
-          label: applying ? 'Applying…' : 'Apply',
+          label: t(applying ? 'autoOrganizeApplying' : 'autoOrganizeApplyPlan'),
           type: 'primary',
           onClick: () => void apply(),
           disabled: !canApply,
@@ -277,13 +282,12 @@ const AutoOrganizeModalContent = observer(({ application, note, mode, close }: O
       <div className="flex flex-col gap-4">
         {/* Data-exposure notice — same pattern as Suggest tags / Narrate. */}
         <div className="border-warning bg-warning-faded rounded border border-solid p-3 text-sm">
-          <div className="text-warning font-semibold">Auto-organize sends note content to an AI</div>
+          <div className="text-warning font-semibold">{t('autoOrganizeConsentTitle')}</div>
           <p className="mt-1">
             {mode === 'current-note'
-              ? 'Generating a plan sends this note’s title and text to the AI provider you configured.'
-              : `Generating a plan sends a digest of your note titles and short snippets (up to ${DEFAULT_MAX_NOTES} notes) to the AI provider you configured.`}{' '}
-            Nothing is changed until you review the plan and confirm below. Creating folders and topics is additive — no
-            notes are moved to trash or deleted.
+              ? t('autoOrganizeConsentNote')
+              : t('autoOrganizeConsentAll', { limit: DEFAULT_MAX_NOTES })}{' '}
+            {t('autoOrganizeConsentApply')}
           </p>
         </div>
 
@@ -294,42 +298,49 @@ const AutoOrganizeModalContent = observer(({ application, note, mode, close }: O
             disabled={!aiAvailability.available || generating || applying}
           >
             <Icon type="dashboard" size="small" />
-            {generating ? 'Planning…' : ranOnce ? 'Plan again' : 'Generate plan'}
+            {t(generating ? 'autoOrganizePlanning' : ranOnce ? 'autoOrganizePlanAgain' : 'autoOrganizeGenerate')}
           </button>
         </div>
 
         {!aiAvailability.available && <p className="text-passive-0 text-xs">{aiAvailability.reason}</p>}
-        {error && <p className="text-danger text-sm">Could not generate a plan: {error}</p>}
-        {noPlan && (
-          <p className="text-passive-0 text-sm">
-            The AI didn’t return a usable organization plan. Try generating again.
+        {error && (
+          <p className="text-danger text-sm" role="alert">
+            {t('autoOrganizeGenerateError', {
+              detail:
+                error.kind === 'missing-note'
+                  ? t('autoOrganizeMissingNote')
+                  : describeAutoOrganizeFailure(error.detail),
+            })}
           </p>
         )}
+        {noPlan && <p className="text-passive-0 text-sm">{t('autoOrganizeNoPlan')}</p>}
 
         {preview && preview.assignments.length > 0 && (
           <div className="flex flex-col gap-3">
             {mode === 'all-notes' && preview.skippedCount > 0 && (
               <p className="text-passive-0 text-xs">
-                Considered {preview.consideredCount} note{preview.consideredCount === 1 ? '' : 's'};{' '}
-                {preview.skippedCount} not included (library exceeds the {DEFAULT_MAX_NOTES}-note limit or the size
-                budget). Run again after organizing to handle the rest.
+                {t('autoOrganizePartial', {
+                  considered: preview.consideredCount,
+                  skipped: preview.skippedCount,
+                  limit: DEFAULT_MAX_NOTES,
+                })}
               </p>
             )}
 
             {(preview.newFolders.length > 0 || preview.newTags.length > 0) && (
               <div className="flex flex-col gap-1.5">
-                <span className="text-sm font-semibold">Will create</span>
+                <span className="text-sm font-semibold">{t('autoOrganizeWillCreate')}</span>
                 <div className="flex flex-wrap items-center gap-1.5 text-sm">
                   {preview.newFolders.map((name) => (
                     <span key={`f-${name}`} className="bg-contrast flex items-center gap-1 rounded px-2 py-0.5">
                       <Icon type="folder" size="small" className="text-info" />
-                      {name}
+                      <bdi>{name}</bdi>
                     </span>
                   ))}
                   {preview.newTags.map((name) => (
                     <span key={`t-${name}`} className="bg-contrast flex items-center gap-1 rounded px-2 py-0.5">
                       <Icon type="hashtag" size="small" className="text-info" />
-                      {name}
+                      <bdi>{name}</bdi>
                     </span>
                   ))}
                 </div>
@@ -338,23 +349,25 @@ const AutoOrganizeModalContent = observer(({ application, note, mode, close }: O
 
             <div className="flex flex-col gap-1.5">
               <span className="text-sm font-semibold">
-                Assignments ({preview.assignments.length} note{preview.assignments.length === 1 ? '' : 's'})
+                {t('autoOrganizeAssignments', { assigned: preview.assignments.length })}
               </span>
               <div className="flex max-h-72 flex-col gap-2 overflow-y-auto">
                 {preview.assignments.map((assignment) => (
                   <div key={assignment.note.uuid} className="border-border rounded border p-2 text-sm">
-                    <div className="font-medium">{assignment.note.title || 'Untitled note'}</div>
+                    <div className="font-medium">
+                      {assignment.note.title ? <bdi>{assignment.note.title}</bdi> : t('autoOrganizeUntitled')}
+                    </div>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
                       {assignment.folder && (
                         <span className="text-neutral flex items-center gap-1">
                           <Icon type="folder" size="small" />
-                          {assignment.folder}
+                          <bdi>{assignment.folder}</bdi>
                         </span>
                       )}
                       {assignment.tags.map((tag) => (
                         <span key={tag} className="text-neutral flex items-center gap-0.5">
                           <Icon type="hashtag" size="small" />
-                          {tag}
+                          <bdi>{tag}</bdi>
                         </span>
                       ))}
                     </div>

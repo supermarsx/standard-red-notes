@@ -21,6 +21,7 @@ import githubPublish from './githubPublish'
 import quickActions from './quickActions'
 import sandboxEditor from './sandboxEditor'
 import clipper from './clipper'
+import autoOrganizeUi from './autoOrganizeUi'
 
 const notes = {
   ...templatesView,
@@ -41,6 +42,7 @@ const notes = {
   ...quickActions,
   ...sandboxEditor,
   ...clipper,
+  ...autoOrganizeUi,
   // ContentListView
   notesAndFiles: 'Notes & Files',
   selectAllItems: 'Select all items',
