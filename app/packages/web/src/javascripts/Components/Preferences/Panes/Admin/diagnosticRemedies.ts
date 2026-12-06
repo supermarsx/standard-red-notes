@@ -225,7 +225,7 @@ export type Remedy = {
   }
 }
 
-function localizedRemedyCopy(
+export function localizedRemedyCopy(
   summary: DiagnosticUiKey | DiagnosticUiMessage,
   steps: readonly DiagnosticUiKey[],
   because: readonly (DiagnosticUiKey | DiagnosticUiMessage)[],

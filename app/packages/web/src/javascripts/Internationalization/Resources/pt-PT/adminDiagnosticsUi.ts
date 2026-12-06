@@ -22,6 +22,36 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Detetado em: {{sources}}',
   adminDiagUiContext: 'Contexto: {{count}} observações que não são falhas',
   adminDiagUiDiagnosis: 'Diagnóstico da ligação em tempo real',
+  adminDiagFilesRemedyUrlSummary:
+    'Falta o URL interno do serviço de ficheiros. O gateway desativou o transporte em tempo real no arranque. Configure o URL e reinicie. Não é preciso reconstruir.',
+  adminDiagFilesRemedyUrlSet:
+    'Defina o URL interno que o gateway utiliza para contactar o serviço de ficheiros. Na instalação Compose incluída, o script de arranque define-o. Numa instalação separada, indique o endereço acessível a partir deste contentor.',
+  adminDiagFilesRemedyUrlRestart:
+    'Reinicie o contentor. O requisito é verificado uma vez, ao criar o canal. Os valores fornecidos depois do arranque não são lidos.',
+  adminDiagFilesRemedyUrlFallback:
+    'Os anexos continuam a funcionar. As transferências passam para pedidos HTTP normais enquanto o transporte em tempo real está indisponível.',
+  adminDiagFilesRemedyUrlEvidence:
+    'A verificação de arranque indicou que faltava o URL interno do serviço de ficheiros.',
+  adminDiagFilesRemedyAuthSummary:
+    'AUTH_JWT_SECRET não está utilizável e o transporte de ficheiros não consegue voltar a validar a sessão. Defina o mesmo valor no gateway e no servidor de autenticação e reinicie. Não é preciso reconstruir.',
+  adminDiagFilesRemedyAuthSet:
+    'Defina AUTH_JWT_SECRET com o valor utilizado pelo servidor de autenticação. Um segredo diferente falha da mesma forma que um segredo em falta. A verificação não distingue os dois casos.',
+  adminDiagFilesRemedyAuthShare:
+    'Use o mesmo valor em toda a instalação. Nas imagens incluídas, o script de arranque exporta a variável sem prefixo antes de iniciar o supervisord. Numa instalação separada, mantenha os valores iguais em todos os serviços.',
+  adminDiagFilesRemedyAuthRestart:
+    'Reinicie e volte a consultar este painel. Entretanto, os anexos continuam a funcionar por HTTP.',
+  adminDiagFilesRemedyAuthEvidence:
+    'A verificação indicou que a chave de assinatura de sessões não estava utilizável. O serviço de ficheiros volta a validar a sessão antes de cada transferência.',
+  adminDiagFilesRemedyValetSummary:
+    'VALET_TOKEN_SECRET não está utilizável e o transporte em tempo real não pode emitir tokens de carregamento ou descarregamento. Defina o mesmo valor no serviço de autenticação e no de ficheiros e reinicie.',
+  adminDiagFilesRemedyValetSet:
+    'Use o mesmo VALET_TOKEN_SECRET no serviço de autenticação que emite o token e no serviço de ficheiros que o aceita. Dois valores diferentes podem passar a verificação de presença e fazer falhar todas as transferências.',
+  adminDiagFilesRemedyValetVerify:
+    'Reinicie, envie um ficheiro e volte a abri-lo para confirmar que a transferência funciona. Esta linha só indica a verificação de arranque.',
+  adminDiagFilesRemedyValetFallback:
+    'Enquanto a condição persistir, os anexos continuam a funcionar por HTTP. O transporte em tempo real fica indisponível.',
+  adminDiagFilesRemedyValetEvidence:
+    'A verificação apontou o segredo dos tokens de transferência, que autoriza cada transferência.',
   adminDiagRealtimeHeading: 'Estado em tempo real',
   adminDiagRealtimeDescription:
     'O estado comunicado pelo gateway ajuda a identificar problemas de ligação e entrega. É informativo. Uma falha breve no Redis não deve provocar o reinício do contentor nem uma interrupção do serviço.',

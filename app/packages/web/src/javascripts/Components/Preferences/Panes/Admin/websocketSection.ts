@@ -10,6 +10,7 @@ import englishDiagnosticsUi, { englishDiagnosticText } from '@/Internationalizat
 import type { DiagnosticUiKey, DiagnosticUiMessage } from './diagnosticsUiCopy'
 import { LANE_STATE_CARRIER } from '@/Services/SyncTransport/LaneDegradationLedger'
 import {
+  localizedRemedyCopy,
   remedyForAbsentPushBridge,
   remedyForClientGap,
   remedyForUnconsumedOperation,
@@ -871,48 +872,33 @@ const SYNC_ITEMS_CAUSE_REMEDY: Record<SyncItemsCause, Remedy> = {
 const FILES_CONDITION_REMEDY: Record<KnownFilesUnmetCondition, Remedy> = {
   FILES_INTERNAL_URL: {
     code: 'FILES_V1_WITHHELD',
-    summary:
-      'No INTERNAL files service URL is configured, so the socket waived the realtime file transport at boot. Configure it and restart — no rebuild.',
-    steps: [
-      'Set the internal files service URL this gateway dials. On the bundled compose stack the entrypoint projects it; on a split stack it is yours to set, and it must be the address reachable from THIS container rather than the public one.',
-      'Restart the container. The sub-gate is evaluated once when the lane is composed, so a value that arrives afterwards is not read.',
-      'Expect attachments to keep working throughout. File transfers fall back to ordinary HTTP requests; what is lost is the realtime transport, not the feature.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagFilesRemedyUrlSummary',
+      ['adminDiagFilesRemedyUrlSet', 'adminDiagFilesRemedyUrlRestart', 'adminDiagFilesRemedyUrlFallback'],
+      ['adminDiagFilesRemedyUrlEvidence'],
+    ),
     effort: 'restart',
     basis: 'verified',
-    because: [
-      'The sub-gate named the internal files URL as the condition it could not satisfy, which is a presence check taken at composition time.',
-    ],
   },
   AUTH_JWT_SECRET: {
     code: 'FILES_V1_WITHHELD',
-    summary:
-      'AUTH_JWT_SECRET is not usable here, so the files lane cannot revalidate the session behind a transfer and was waived. Set it to the same value the auth server holds, and restart — no rebuild.',
-    steps: [
-      'Set AUTH_JWT_SECRET to the value the auth server uses. A secret that DISAGREES fails exactly like an absent one, and this sub-gate cannot tell you which of the two it hit.',
-      'Use one value across the whole stack. On the images this repo ships the entrypoint exports it once, unprefixed, before supervisord starts, so every co-resident service reads the same key; a split stack has to be kept in step by hand.',
-      'Restart, then re-read this pane. Attachments keep working over HTTP in the meantime.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagFilesRemedyAuthSummary',
+      ['adminDiagFilesRemedyAuthSet', 'adminDiagFilesRemedyAuthShare', 'adminDiagFilesRemedyAuthRestart'],
+      ['adminDiagFilesRemedyAuthEvidence'],
+    ),
     effort: 'restart',
     basis: 'verified',
-    because: [
-      'The sub-gate named the session signing key as its unmet condition, and the files lane revalidates the session behind every transfer before it runs.',
-    ],
   },
   VALET_TOKEN_SECRET: {
     code: 'FILES_V1_WITHHELD',
-    summary:
-      'VALET_TOKEN_SECRET is not usable here, so no upload or download token can be minted for the realtime lane and it was waived. Set it — the same value on auth and on the files service — and restart.',
-    steps: [
-      'Set VALET_TOKEN_SECRET to one value shared by the auth service that mints the token and the files service that accepts it. Two non-empty values that disagree satisfy every presence check on this screen and refuse every transfer.',
-      'Restart, then confirm with a real upload and read-back rather than by re-reading this row. The row reports the sub-gate; the transfer is what you are checking.',
-      'Expect attachments to keep working over HTTP while this holds. The realtime transport is what was waived.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagFilesRemedyValetSummary',
+      ['adminDiagFilesRemedyValetSet', 'adminDiagFilesRemedyValetVerify', 'adminDiagFilesRemedyValetFallback'],
+      ['adminDiagFilesRemedyValetEvidence'],
+    ),
     effort: 'restart',
     basis: 'verified',
-    because: [
-      'The sub-gate named the valet token secret as its unmet condition, and that key is what authorizes a transfer at all.',
-    ],
   },
   TRANSPORT_CONSTRUCTION: {
     code: 'FILES_V1_WITHHELD',

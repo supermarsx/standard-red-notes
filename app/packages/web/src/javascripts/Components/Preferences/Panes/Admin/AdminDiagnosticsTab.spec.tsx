@@ -802,6 +802,8 @@ describe('AdminDiagnosticsTab — the shell', () => {
       expect(files?.textContent).toContain('Retido')
       expect(fileFinding?.textContent).toContain('O transporte de ficheiros em tempo real foi desativado no arranque')
       expect(fileFinding?.textContent).toContain('VALET_TOKEN_SECRET não estava definido')
+      expect(fileFinding?.querySelector('ol')?.textContent).toContain('Use o mesmo VALET_TOKEN_SECRET')
+      expect(fileFinding?.querySelector('ol')?.textContent).toContain('os anexos continuam a funcionar por HTTP')
       const syncFinding = activePanel().querySelector('[data-diagnostics-finding="SYNC_ITEMS_WITHHELD"]')
       expect(activePanel().textContent).toContain('SYNC_ITEMS — sincronização de notas no socket')
       expect(syncFinding?.textContent).toContain('SYNC_ITEMS foi retido porque a porta de comandos duráveis falhou')

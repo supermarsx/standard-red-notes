@@ -22,6 +22,36 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Seen in: {{sources}}',
   adminDiagUiContext: 'Context: {{count}} finding(s) that are not faults',
   adminDiagUiDiagnosis: 'Realtime lane diagnosis',
+  adminDiagFilesRemedyUrlSummary:
+    'No INTERNAL files service URL is configured, so the socket waived the realtime file transport at boot. Configure it and restart — no rebuild.',
+  adminDiagFilesRemedyUrlSet:
+    'Set the internal files service URL this gateway dials. On the bundled compose stack the entrypoint projects it; on a split stack it is yours to set, and it must be the address reachable from THIS container rather than the public one.',
+  adminDiagFilesRemedyUrlRestart:
+    'Restart the container. The sub-gate is evaluated once when the lane is composed, so a value that arrives afterwards is not read.',
+  adminDiagFilesRemedyUrlFallback:
+    'Expect attachments to keep working throughout. File transfers fall back to ordinary HTTP requests; what is lost is the realtime transport, not the feature.',
+  adminDiagFilesRemedyUrlEvidence:
+    'The sub-gate named the internal files URL as the condition it could not satisfy, which is a presence check taken at composition time.',
+  adminDiagFilesRemedyAuthSummary:
+    'AUTH_JWT_SECRET is not usable here, so the files lane cannot revalidate the session behind a transfer and was waived. Set it to the same value the auth server holds, and restart — no rebuild.',
+  adminDiagFilesRemedyAuthSet:
+    'Set AUTH_JWT_SECRET to the value the auth server uses. A secret that DISAGREES fails exactly like an absent one, and this sub-gate cannot tell you which of the two it hit.',
+  adminDiagFilesRemedyAuthShare:
+    'Use one value across the whole stack. On the images this repo ships the entrypoint exports it once, unprefixed, before supervisord starts, so every co-resident service reads the same key; a split stack has to be kept in step by hand.',
+  adminDiagFilesRemedyAuthRestart:
+    'Restart, then re-read this pane. Attachments keep working over HTTP in the meantime.',
+  adminDiagFilesRemedyAuthEvidence:
+    'The sub-gate named the session signing key as its unmet condition, and the files lane revalidates the session behind every transfer before it runs.',
+  adminDiagFilesRemedyValetSummary:
+    'VALET_TOKEN_SECRET is not usable here, so no upload or download token can be minted for the realtime lane and it was waived. Set it — the same value on auth and on the files service — and restart.',
+  adminDiagFilesRemedyValetSet:
+    'Set VALET_TOKEN_SECRET to one value shared by the auth service that mints the token and the files service that accepts it. Two non-empty values that disagree satisfy every presence check on this screen and refuse every transfer.',
+  adminDiagFilesRemedyValetVerify:
+    'Restart, then confirm with a real upload and read-back rather than by re-reading this row. The row reports the sub-gate; the transfer is what you are checking.',
+  adminDiagFilesRemedyValetFallback:
+    'Expect attachments to keep working over HTTP while this holds. The realtime transport is what was waived.',
+  adminDiagFilesRemedyValetEvidence:
+    'The sub-gate named the valet token secret as its unmet condition, and that key is what authorizes a transfer at all.',
   adminDiagRealtimeHeading: 'Realtime health',
   adminDiagRealtimeDescription:
     'What the attached gateway says about itself. Informational by design: readiness is deliberately not gated on any of it, because a container that restarts itself on a Redis blip turns ten seconds of degradation into an outage. This block makes the degradation visible; it does not act on it.',
