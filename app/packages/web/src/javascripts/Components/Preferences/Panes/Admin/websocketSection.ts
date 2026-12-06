@@ -703,27 +703,22 @@ function remedyForRejectedHandshakes(): Remedy {
 function remedyForRefusedControlPlaneReads(stranded: boolean): Remedy {
   return {
     code: 'SOCKET_LANE_CREDENTIAL_REFUSALS',
-    summary: stranded
-      ? 'The socket’s control-plane lane answered 401 for reads this client made, and they were served over HTTP instead. Reconnect the socket — a reload is enough — and the credential is re-minted.'
-      : 'The socket’s control-plane lane answered 498 for reads this client made. That is the recoverable half: the credential was stale rather than refused, and it clears on its own.',
-    steps: stranded
-      ? [
-          'Reload the page, or sign out and back in. Either re-mints the socket ticket, and the lane picks up the current session credential with it.',
-          'Expect nothing to look broken in the meantime. Note syncing, collaboration and invites are unaffected; what degrades is the admin and control-plane reads that rode the socket, and they are served over HTTP with no error reaching the screen.',
-          'If the count climbs again after a reconnect, the session itself is being refused rather than merely aged — the Account section reports whether this session is signed in and carries the admin role.',
-        ]
-      : [
-          'Nothing to do. A 498 is a stale credential inside the refresh window, the worker presents a fresh one on the socket it already holds, and the read is replayed where replaying it is safe.',
-          'Watch the 401 count beside this one. That is the stranded case, and it is the one worth acting on.',
-        ],
+    ...localizedRemedyCopy(
+      stranded ? 'adminDiagLedgerCredentials401Advice' : 'adminDiagLedgerCredentials498Advice',
+      stranded
+        ? [
+            'adminDiagLedgerCredentialsReload',
+            'adminDiagLedgerCredentialsHttp',
+            'adminDiagLedgerCredentialsCheckAccount',
+          ]
+        : ['adminDiagLedgerCredentialsWait', 'adminDiagLedgerCredentialsWatch401'],
+      [
+        'adminDiagLedgerCredentialsObserved',
+        stranded ? 'adminDiagLedgerCredentials401Evidence' : 'adminDiagLedgerCredentials498Evidence',
+      ],
+    ),
     effort: stranded ? 'device' : 'wait',
     basis: 'verified',
-    because: [
-      'This client recorded control-plane reads that the socket lane refused and that were then served over HTTP. The counter is kept precisely because that degradation leaves no other trace.',
-      stranded
-        ? 'At least one refusal was a 401, which is the lane answering that the credential it holds does not authenticate at all — after the refresh window, or after an in-place refresh could not repair it.'
-        : 'The refusals were 498 only, which is the lane answering that its credential is stale and refreshable.',
-    ],
   }
 }
 
@@ -2880,7 +2875,13 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
         note: named
           ? SYNC_FALLBACK_REASON_EXPLANATIONS[reason]
           : 'A cause this build has no name for, so it is counted and not printed. Every unrecognised cause is folded into this one row on purpose: a newer build’s reason must never be able to put free-form text into an older renderer, and two rows both reading "other" would say the same thing twice.',
-        ui: named ? { note: diagnosticFallbackReasonKey(reason) } : undefined,
+        ui: named
+          ? {
+              label: 'adminDiagLedgerDegradationByReason',
+              labelValues: { reason },
+              note: diagnosticFallbackReasonKey(reason),
+            }
+          : { label: 'adminDiagLedgerDegradationOther', note: 'adminDiagLedgerOtherReasonNote' },
       }),
     )
   }
@@ -2899,10 +2900,9 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
 
   rows.push(
     diagnosticRow({
-      label: safeConstant('Single requests sent to HTTP on a live socket'),
+      ...socketRowCopy('adminDiagLedgerRequestsSentToHttp', 'adminDiagLedgerRequestsSentToHttpNote'),
       value: safeCount(standDownTotal),
       ...absentOr(standDownTotal, 'informational'),
-      note: 'One lane’s request answered "use HTTP for this one" while the socket stayed up and the transport stayed READY — a collaboration authorization that arrived while the worker was busy with a sync command is the ordinary case. Nothing fell back and nothing recovered, so these are counted here and are NOT transitions: recording one as a transition is how this block once showed two recoveries beside zero degradations.',
     }),
   )
   for (const reason of [...SOCKET_FALLBACK_REASONS, UNRECOGNISED_REASON_KEY]) {
@@ -2923,7 +2923,13 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
         note: named
           ? SYNC_FALLBACK_REASON_EXPLANATIONS[reason]
           : 'A cause this build has no name for, so it is counted and not printed.',
-        ui: named ? { note: diagnosticFallbackReasonKey(reason) } : undefined,
+        ui: named
+          ? {
+              label: 'adminDiagLedgerRequestByReason',
+              labelValues: { reason },
+              note: diagnosticFallbackReasonKey(reason),
+            }
+          : { label: 'adminDiagLedgerRequestOther', note: 'adminDiagLedgerOtherReasonNote' },
       }),
     )
   }
@@ -3116,15 +3122,14 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
   const stale = (ledger.controlPlaneRejectionsByStatus[498] ?? 0) > 0
 
   if (stranded || stale) {
+    const title = stranded ? 'adminDiagLedgerCredentials401Title' : 'adminDiagLedgerCredentials498Title'
+    const detail = stranded ? 'adminDiagLedgerCredentials401Detail' : 'adminDiagLedgerCredentials498Detail'
     findings.push(
       diagnosticFinding({
         code: safeConstant('SOCKET_LANE_CREDENTIAL_REFUSALS'),
-        title: stranded
-          ? 'The socket’s control-plane lane refused reads outright'
-          : 'The socket’s control-plane lane refused reads while its credential was stale',
-        detail: stranded
-          ? 'The credential a socket holds is captured once, when its ticket is minted. The worker can now adopt a current one in place and replay a parked read where that is provably safe, so a 401 counted here is a refusal that outlived the refresh — and every one of them was quietly served over HTTP instead. Note syncing is unaffected throughout, which is exactly what makes this invisible from every other screen.'
-          : 'These were stale-credential refusals inside the refresh window. The worker presents a fresh credential on the socket it already holds and replays the read where replaying it is safe, so the reads succeeded; the counter is here so that the recoverable case cannot be mistaken for the stranded one beside it.',
+        title: englishDiagnosticText(title),
+        detail: englishDiagnosticText(detail),
+        ui: { title, detail },
         verdict: 'degraded',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForRefusedControlPlaneReads(stranded),

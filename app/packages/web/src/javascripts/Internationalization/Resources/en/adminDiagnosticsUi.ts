@@ -110,6 +110,39 @@ const adminDiagnosticsUi = {
   adminDiagLedgerHistoryEntry: 'Transition {{number}}',
   adminDiagLedgerHistoryEntryNote:
     'A recorded change in order of occurrence, with the new state, reason, socket status, and time elapsed where available.',
+  adminDiagLedgerCredentials401Title: 'The socket’s control-plane lane refused reads outright',
+  adminDiagLedgerCredentials498Title: 'The socket’s control-plane lane refused reads while its credential was stale',
+  adminDiagLedgerCredentials401Detail:
+    'At least one 401 refusal outlived the refresh window or an attempt to refresh the credential. Those reads were served over HTTP. Note sync stayed available.',
+  adminDiagLedgerCredentials498Detail:
+    'The socket returned 498 for credentials that were stale inside the refresh window. The worker can update the credential on the existing socket and retry a read when safe.',
+  adminDiagLedgerCredentials401Advice:
+    'The socket returned 401 and the affected reads used HTTP. Reload the page to obtain a new ticket with the current credential.',
+  adminDiagLedgerCredentials498Advice:
+    'The socket returned 498 for an expired credential that can be refreshed on the existing connection. Recovery is automatic.',
+  adminDiagLedgerCredentialsReload:
+    'Reload the page or sign out and back in to obtain a new ticket with the current session credential.',
+  adminDiagLedgerCredentialsHttp:
+    'The affected administrative reads use HTTP. Note syncing, collaboration, and invites are unaffected.',
+  adminDiagLedgerCredentialsCheckAccount:
+    'If the 401 count rises again after reconnecting, check the sign-in status and administrator role in Account, space & requirements.',
+  adminDiagLedgerCredentialsWait: 'Give the worker time to refresh the credential. It retries the read when safe.',
+  adminDiagLedgerCredentialsWatch401: 'Watch the 401 count for refusals that persist after refresh.',
+  adminDiagLedgerCredentialsObserved:
+    'The client recorded refused control-plane reads. The count reveals events that may have left no visible error in the app.',
+  adminDiagLedgerCredentials401Evidence:
+    'A 401 shows that the credential could not authenticate after the refresh window closed or an attempted refresh failed.',
+  adminDiagLedgerCredentials498Evidence:
+    'Only 498 was recorded. This code identifies a stale credential eligible for refresh.',
+  adminDiagLedgerDegradationByReason: 'Degradations with cause {{reason}}',
+  adminDiagLedgerDegradationOther: 'Degradations with cause other (unrecognised)',
+  adminDiagLedgerOtherReasonNote:
+    'A reason outside this version’s known set. These events are grouped under a single count.',
+  adminDiagLedgerRequestsSentToHttp: 'Single requests sent to HTTP on a live socket',
+  adminDiagLedgerRequestsSentToHttpNote:
+    'These requests used HTTP while the WebSocket remained open and the transport stayed READY. For example, a collaboration request may use HTTP while the worker is busy syncing.',
+  adminDiagLedgerRequestByReason: 'Single requests sent to HTTP, cause {{reason}}',
+  adminDiagLedgerRequestOther: 'Single requests sent to HTTP, cause other (unrecognised)',
   adminDiagLedgerHeading: 'Lane degradation ledger',
   adminDiagLedgerDescription:
     'What this client has watched the socket lane do, recorded as it happened. The only place a refused control-plane read appears at all: the lane degrades those to HTTP silently, note syncing stays healthy throughout, and without these counters a stranded socket and a working one are the same screen. Kept in memory for the life of this page — a reload starts it over, which is why it reports its own age.',

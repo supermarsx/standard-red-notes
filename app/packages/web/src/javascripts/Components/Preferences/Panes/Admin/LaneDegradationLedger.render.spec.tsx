@@ -225,7 +225,7 @@ describe('the lane-degradation ledger on screen', () => {
       expect(rowValue('Rondas de sincronização por WebSocket')).toBe('0')
       expect(rowValue('Ronda de sincronização mais recente')).toContain('nenhuma ronda de sincronização')
       expect(container.textContent).toContain('A ligação de sincronização foi interrompida e tem de ser restabelecida.')
-      expect(rowValue('Single requests sent to HTTP, cause reconnect-gap')).toBe('1')
+      expect(rowValue('Pedidos individuais enviados por HTTP com o motivo reconnect-gap')).toBe('1')
       expect(container.textContent).toContain('Histórico da ligação WebSocket')
       expect(rowValue('Ligações estabelecidas')).toBe('1')
       expect(rowValue('Mudanças de transporte registadas')).toBe('2')
@@ -287,15 +287,25 @@ describe('the lane-degradation ledger on screen', () => {
 
   it('counts a refused control-plane read on screen, under the status it was refused with', async () => {
     const transport = await liveTransport()
-    transport.recordControlPlaneRejection(401)
     transport.recordControlPlaneRejection(498)
 
-    const text = await renderLedgerOf(transport)
+    initializeI18n()
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      const stale = await renderLedgerOf(transport)
+      expect(rowValue('Pedidos administrativos recusados com 498')).toBe('1')
+      expect(stale).toContain('A recuperação é automática.')
 
-    expect(rowValue('Control-plane reads the lane refused')).toBe('2')
-    expect(rowValue('Control-plane reads refused with 401')).toBe('1')
-    expect(rowValue('Refusals on a status this build cannot name')).toBe('0')
-    expect(text).toContain('The socket’s control-plane lane refused reads outright')
+      transport.recordControlPlaneRejection(401)
+      const refused = await renderLedgerOf(transport)
+      expect(rowValue('Pedidos administrativos recusados pelo WebSocket')).toBe('2')
+      expect(rowValue('Pedidos administrativos recusados com 401')).toBe('1')
+      expect(rowValue('Recusas com estado desconhecido')).toBe('0')
+      expect(refused).toContain('O WebSocket recusou pedidos administrativos com 401')
+      expect(refused).toContain('Recarregue a página ou termine e inicie sessão para obter um novo bilhete')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   /**

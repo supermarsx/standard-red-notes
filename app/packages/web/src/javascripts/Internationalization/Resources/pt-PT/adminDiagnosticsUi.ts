@@ -111,6 +111,40 @@ const adminDiagnosticsUi = {
   adminDiagLedgerHistoryEntry: 'Mudança {{number}}',
   adminDiagLedgerHistoryEntryNote:
     'Mudança registada por ordem de ocorrência, com o novo estado, motivo, estado do WebSocket e tempo decorrido quando disponíveis.',
+  adminDiagLedgerCredentials401Title: 'O WebSocket recusou pedidos administrativos com 401',
+  adminDiagLedgerCredentials498Title: 'O WebSocket recusou pedidos administrativos com credenciais expiradas',
+  adminDiagLedgerCredentials401Detail:
+    'Pelo menos uma recusa 401 persistiu além da janela de renovação ou após uma tentativa de renovar a credencial. Esses pedidos foram atendidos por HTTP. A sincronização de notas continuou disponível.',
+  adminDiagLedgerCredentials498Detail:
+    'O WebSocket devolveu 498 para credenciais expiradas dentro da janela de renovação. O worker pode atualizar a credencial na ligação atual e repetir o pedido quando for seguro.',
+  adminDiagLedgerCredentials401Advice:
+    'O WebSocket devolveu 401 e os pedidos afetados usaram HTTP. Recarregue a página para obter um novo bilhete com a credencial atual.',
+  adminDiagLedgerCredentials498Advice:
+    'O WebSocket devolveu 498 para uma credencial expirada que pode ser renovada na ligação atual. A recuperação é automática.',
+  adminDiagLedgerCredentialsReload:
+    'Recarregue a página ou termine e inicie sessão para obter um novo bilhete com a credencial da sessão atual.',
+  adminDiagLedgerCredentialsHttp:
+    'Os pedidos administrativos afetados usam HTTP. A sincronização de notas, a colaboração e os convites continuam disponíveis.',
+  adminDiagLedgerCredentialsCheckAccount:
+    'Se o contador 401 voltar a subir após restabelecer a ligação, verifique a sessão e a função de administrador na secção da conta.',
+  adminDiagLedgerCredentialsWait:
+    'Aguarde a renovação da credencial pelo worker. O pedido é repetido quando for seguro.',
+  adminDiagLedgerCredentialsWatch401: 'Acompanhe o contador 401 para detetar recusas que persistam após a renovação.',
+  adminDiagLedgerCredentialsObserved:
+    'O cliente registou pedidos administrativos recusados. O contador indica ocorrências que podem não ter produzido um erro visível na aplicação.',
+  adminDiagLedgerCredentials401Evidence:
+    'Um 401 indica que a credencial não permitiu a autenticação após o fim da janela de renovação ou após uma tentativa de renovação falhada.',
+  adminDiagLedgerCredentials498Evidence:
+    'Só foram registados códigos 498. Este código identifica uma credencial expirada que pode ser renovada.',
+  adminDiagLedgerDegradationByReason: 'Passagens para HTTP com o motivo {{reason}}',
+  adminDiagLedgerDegradationOther: 'Passagens para HTTP com motivo desconhecido',
+  adminDiagLedgerOtherReasonNote:
+    'Motivo fora do conjunto reconhecido por esta versão. Estas ocorrências são agrupadas num único contador.',
+  adminDiagLedgerRequestsSentToHttp: 'Pedidos individuais enviados por HTTP com o WebSocket ativo',
+  adminDiagLedgerRequestsSentToHttpNote:
+    'Estes pedidos usaram HTTP enquanto o WebSocket permaneceu aberto e o transporte ficou em READY. Por exemplo, um pedido de colaboração pode usar HTTP enquanto o worker está ocupado a sincronizar.',
+  adminDiagLedgerRequestByReason: 'Pedidos individuais enviados por HTTP com o motivo {{reason}}',
+  adminDiagLedgerRequestOther: 'Pedidos individuais enviados por HTTP com motivo desconhecido',
   adminDiagLedgerHeading: 'Histórico da ligação WebSocket',
   adminDiagLedgerDescription:
     'Histórico das mudanças de estado do WebSocket e dos pedidos administrativos recusados neste separador. Recarregar a página inicia um novo registo.',
