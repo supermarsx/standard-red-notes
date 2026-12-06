@@ -233,6 +233,33 @@ export default {
   assistantResearchBudgetDefaults:
     'Valores predefinidos de 600 fontes e 90 minutos. A investigação pode terminar mais cedo quando houver evidência suficiente. Mantenha o separador aberto. O botão Parar termina a investigação. Estes limites aplicam-se a novas investigações neste navegador. Os limites de utilização do fornecedor continuam a aplicar-se.',
   assistantDeepResearchUnavailable: 'A investigação aprofundada está indisponível.',
+  assistantSendAccountUnverified: 'O assistente não conseguiu confirmar a conta ativa para este pedido.',
+  assistantSendAccountSettingsUnavailable: 'O assistente não conseguiu isolar as definições da conta ativa.',
+  assistantSendEditorRequestExpired: 'O pedido do editor expirou quando a conta ativa mudou.',
+  assistantSendSourceNoteUnavailable:
+    'O pedido do assistente não foi enviado porque a nota de origem mudou ou deixou de estar disponível.',
+  assistantSendDraftSyncFailed:
+    'Não foi possível sincronizar o rascunho. Permanece neste separador. Tente novamente quando o armazenamento e a ligação estiverem disponíveis.',
+  assistantSendNoteFlushFailed:
+    'Não foi possível guardar em segurança o contexto da nota selecionada. Guarde a nota e tente novamente.',
+  assistantSendHistoryLoading:
+    'O histórico encriptado da conversa ainda está a carregar. Tente novamente daqui a pouco.',
+  assistantSendChatDeleted: 'Esta conversa foi eliminada noutro dispositivo.',
+  assistantSendContextChanged:
+    'O contexto da nota selecionada mudou durante a ligação. Reveja o contexto e volte a enviar.',
+  assistantSendReserveFailed: 'Não foi possível reservar esta conversa.',
+  assistantSendPrepareFailed: 'Não foi possível preparar este pedido.',
+  assistantSendRunFailed: 'O assistente encontrou um erro.',
+  assistantSendHistoryWriteFailed:
+    'A mensagem não foi enviada porque não foi possível guardar o histórico encriptado da conversa. {{detail}}',
+  assistantChatWriteFailed:
+    'Não foi possível guardar o histórico da conversa. {{detail}} As mensagens atuais permanecem neste separador.',
+  assistantChatStorageDiagnostic: 'Diagnóstico: {{code}} ({{stage}}).',
+  assistantToolPermissionsSaveFailed: 'Não foi possível guardar as permissões das ferramentas. Tente novamente.',
+  assistantSendChatBusy:
+    'Esta conversa já está a gerar uma resposta noutro dispositivo. Aguarde pela resposta antes de enviar.',
+  assistantSendLeaseFailed:
+    'O servidor não conseguiu reservar esta conversa em segurança. Tente novamente quando a ligação estiver disponível.',
   assistantTransportDirectHttp: 'O ponto de acesso do assistente devolveu HTTP {{status}}.',
   assistantTransportProxyHttp: 'O proxy do assistente no servidor devolveu HTTP {{status}}.',
   assistantTransportDirectRoute:

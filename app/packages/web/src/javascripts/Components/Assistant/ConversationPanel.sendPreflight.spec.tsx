@@ -330,6 +330,8 @@ describe('Assistant immediate send feedback and preflight fences', () => {
   })
 
   it('reports an unapplied permission write and restores the persisted policy', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
     application.setPreference.mockResolvedValue(undefined)
     await act(async () => {
       render(false)
@@ -345,8 +347,15 @@ describe('Assistant immediate send feedback and preflight fences', () => {
     })
     expect(select.textContent).toBe('Read')
     expect(select.disabled).toBe(false)
-    expect(container.textContent).toContain('Tool permissions could not be saved. Please try again.')
-    application.setPreference.mockReset()
+    try {
+      expect(container.textContent).toContain('Tool permissions could not be saved. Please try again.')
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.textContent).toContain('Não foi possível guardar as permissões das ferramentas.')
+      expect(application.setPreference).toHaveBeenCalledTimes(2)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+      application.setPreference.mockReset()
+    }
   })
 
   it('keeps a selected permission visible through delayed preference writes and unrelated refreshes', async () => {
@@ -612,13 +621,14 @@ describe('Assistant immediate send feedback and preflight fences', () => {
     },
   )
 
-  it('restores a submission refused by encrypted history storage', async () => {
+  it('restores a refused submission and reports the failure in the language selected while it was pending', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+    const checkpoint = deferred<void>()
     const shared = {
       ready: true,
       refresh: jest.fn(async () => undefined),
-      checkpoint: jest.fn(async () => {
-        throw new Error('Storage unavailable')
-      }),
+      checkpoint: jest.fn(() => checkpoint.promise),
     }
     await act(async () => {
       render(false, shared)
@@ -626,9 +636,19 @@ describe('Assistant immediate send feedback and preflight fences', () => {
     })
     typeDraft('Keep this message')
     await sendDraft()
-    expect(container.querySelector('textarea')!.value).toBe('Keep this message')
-    expect(runConversationMode).not.toHaveBeenCalled()
-    expect(container.textContent).toContain('message was not sent')
+    try {
+      await act(() => changeLanguage('ru'))
+      await act(async () => {
+        checkpoint.reject(new AssistantChatStorageError('SYNC_FAILED', 'checkpoint', 'TypeError'))
+        await flush()
+      })
+      expect(container.querySelector('textarea')!.value).toBe('Keep this message')
+      expect(runConversationMode).not.toHaveBeenCalled()
+      expect(container.textContent).toContain('Сообщение не отправлено, поскольку не удалось сохранить')
+      expect(container.textContent).toContain('Диагностика: SYNC_FAILED (checkpoint / TypeError).')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('does not overwrite a newer draft when the provider fails', async () => {

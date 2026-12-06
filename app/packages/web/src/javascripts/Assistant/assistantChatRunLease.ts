@@ -1,4 +1,5 @@
 import type { WebApplication } from '@/Application/WebApplication'
+import { getAssistantCopy } from './assistantCopy'
 export type AssistantChatRunProof = { chatId: string; requestId: string; leaseId: string; fence: number }
 export type AssistantChatRunGuard = {
   proof: AssistantChatRunProof
@@ -34,11 +35,7 @@ export async function acquireAssistantChatRun(
     !Number.isFinite(data.expiresAt) ||
     data.expiresAt <= Date.now()
   ) {
-    throw new Error(
-      data.acquired === false
-        ? 'This chat is already generating on another device. Wait for that response before sending.'
-        : 'The server could not reserve this chat safely. Try again when the connection is available.',
-    )
+    throw new Error(getAssistantCopy(data.acquired === false ? 'assistantSendChatBusy' : 'assistantSendLeaseFailed'))
   }
   const proof: AssistantChatRunProof = { chatId, requestId, leaseId: data.leaseId, fence: data.fence! }
   let expiresAt = data.expiresAt,
@@ -54,7 +51,7 @@ export async function acquireAssistantChatRun(
     clearTimeout(timer)
     clearTimeout(expiryTimer)
     controller.abort(
-      Object.assign(new Error('Chat run ownership expired. The response stopped safely; it will not be replayed.'), {
+      Object.assign(new Error(getAssistantCopy('assistantTransportRunOwnership')), {
         code: 'CHAT_RUN_LEASE_LOST',
       }),
     )

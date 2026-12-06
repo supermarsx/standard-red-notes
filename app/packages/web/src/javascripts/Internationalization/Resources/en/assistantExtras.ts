@@ -231,6 +231,30 @@ export default {
   assistantResearchBudgetDefaults:
     'Defaults: 600 sources and 90 minutes. Research may finish earlier when evidence is sufficient. Keep the tab open; Stop ends the run. These budgets apply to new runs on this browser. Provider usage limits still apply.',
   assistantDeepResearchUnavailable: 'Deep research is unavailable.',
+  assistantSendAccountUnverified: 'The assistant could not verify the active account for this request.',
+  assistantSendAccountSettingsUnavailable: 'The assistant could not isolate settings for the active account.',
+  assistantSendEditorRequestExpired: 'That editor request expired when the signed-in account changed.',
+  assistantSendSourceNoteUnavailable:
+    'The source note changed or is no longer available, so the Assistant directive was not sent.',
+  assistantSendDraftSyncFailed:
+    'Your chat draft could not be synced. It remains in this tab; retry when storage and your connection are available.',
+  assistantSendNoteFlushFailed:
+    'The assistant could not safely flush the selected note context. Save the note and try again.',
+  assistantSendHistoryLoading: 'Your encrypted chat history is still loading. Try again shortly.',
+  assistantSendChatDeleted: 'This chat was deleted on another device.',
+  assistantSendContextChanged:
+    'The selected note context changed while this chat was connecting. Review the context and send again.',
+  assistantSendReserveFailed: 'Could not reserve this chat.',
+  assistantSendPrepareFailed: 'Could not prepare this request.',
+  assistantSendRunFailed: 'The assistant encountered an error.',
+  assistantSendHistoryWriteFailed:
+    'Your message was not sent because encrypted chat history could not be saved. {{detail}}',
+  assistantChatWriteFailed: 'Chat history could not be saved. {{detail}} Your current messages remain in this tab.',
+  assistantChatStorageDiagnostic: 'Diagnostic: {{code}} ({{stage}}).',
+  assistantToolPermissionsSaveFailed: 'Tool permissions could not be saved. Please try again.',
+  assistantSendChatBusy: 'This chat is already generating on another device. Wait for that response before sending.',
+  assistantSendLeaseFailed:
+    'The server could not reserve this chat safely. Try again when the connection is available.',
   assistantTransportDirectHttp: 'Assistant endpoint returned HTTP {{status}}.',
   assistantTransportProxyHttp: 'Assistant server proxy returned HTTP {{status}}.',
   assistantTransportDirectRoute:

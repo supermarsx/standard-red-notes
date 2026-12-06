@@ -3,6 +3,7 @@ import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ApplicationEvent, PrefKey } from '@standardnotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import ConversationPanel from './ConversationPanel'
 
 jest.mock('@/Assistant/assistantContextSource', () => ({
@@ -27,6 +28,8 @@ jest.mock('@/Components/Icon/Icon', () => ({ __esModule: true, default: () => nu
 HTMLElement.prototype.scrollTo = jest.fn()
 
 it('keeps the token strip below the composer and ignores the previous account’s delayed usage response', async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   let userUuid = 'account-a'
   let observer: ((event: ApplicationEvent) => Promise<void>) | undefined
   let resolveUsage!: (value: unknown) => void

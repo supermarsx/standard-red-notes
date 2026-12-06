@@ -5,6 +5,7 @@ import { AssistantPresence } from '@/Assistant/assistantPresence'
 import {
   AssistantChatStorageError,
   getAssistantChatStorageFailure,
+  type AssistantChatStorageFailure,
   type AssistantSharedChatBinding,
 } from '@/Assistant/assistantSyncedChats'
 import { reportAssistantHistoryFailure, reportAssistantHistoryRecovery } from '@/Assistant/assistantHistoryDiagnostics'
@@ -136,6 +137,11 @@ import {
   reconcileAssistantSharedMessages,
 } from '@/Assistant/assistantSharedHistory'
 import { serializeAssistantProvider } from '@/Assistant/serializedProvider'
+
+function formatChatStorageDiagnostic(failure: AssistantChatStorageFailure, copy: AssistantCopy): string {
+  const stage = failure.cause ? `${failure.stage} / ${failure.cause}` : failure.stage
+  return copy('assistantChatStorageDiagnostic', { code: failure.code, stage })
+}
 
 export type ToolEntry = {
   id: string
@@ -514,7 +520,7 @@ function ConversationPanelImpl({
   const toolPermissionModeRef = useRef<AssistantToolPermissionMode>(
     application.getPreference(PrefKey.AssistantToolPermissionMode, 'allow-read'),
   )
-  const [permissionError, setPermissionError] = useState('')
+  const [permissionError, setPermissionError] = useState(false)
   const [pendingToolPermissionMode, setPendingToolPermissionMode] = useState<AssistantToolPermissionMode | null>(null)
   const permissionWriteRevision = useRef(0)
   const pendingPermissionWrite = useRef(false)
@@ -1247,7 +1253,7 @@ function ConversationPanelImpl({
             permissionWriteRevision.current += 1
             pendingPermissionWrite.current = false
             setPendingToolPermissionMode(null)
-            setPermissionError('')
+            setPermissionError(false)
             toolPermissionModeRef.current = application.getPreference(PrefKey.AssistantToolPermissionMode, 'allow-read')
             setChatTokenUsage(EMPTY_CHAT_TOKEN_USAGE)
             setTokenWindows(null)
@@ -1492,7 +1498,7 @@ function ConversationPanelImpl({
       if (!runPrincipal.valid || !isSessionCurrent()) {
         setMessagesSynced((prev) => [
           ...prev,
-          { kind: 'error', id: newId(), text: 'The assistant could not verify the active account for this request.' },
+          { kind: 'error', id: newId(), text: getAssistantCopy('assistantSendAccountUnverified') },
         ])
         restoreSubmission()
         return
@@ -1501,7 +1507,7 @@ function ConversationPanelImpl({
       if (!assistantSettingsScope) {
         setMessagesSynced((prev) => [
           ...prev,
-          { kind: 'error', id: newId(), text: 'The assistant could not isolate settings for the active account.' },
+          { kind: 'error', id: newId(), text: getAssistantCopy('assistantSendAccountSettingsUnavailable') },
         ])
         restoreSubmission()
         return
@@ -1522,7 +1528,7 @@ function ConversationPanelImpl({
       if (request.directive && request.directive.accountScope !== currentAccountScope) {
         setMessagesSynced((prev) => [
           ...prev,
-          { kind: 'error', id: newId(), text: 'That editor request expired when the signed-in account changed.' },
+          { kind: 'error', id: newId(), text: getAssistantCopy('assistantSendEditorRequestExpired') },
         ])
         return
       }
@@ -1541,7 +1547,7 @@ function ConversationPanelImpl({
           {
             kind: 'error',
             id: newId(),
-            text: 'The source note changed or is no longer available, so the Assistant directive was not sent.',
+            text: getAssistantCopy('assistantSendSourceNoteUnavailable'),
           },
         ])
         return
@@ -1565,9 +1571,7 @@ function ConversationPanelImpl({
       let prepared = false
       try {
         if (!(await flushComposer())) {
-          throw new Error(
-            'Your chat draft could not be synced. It remains in this tab; retry when storage and your connection are available.',
-          )
+          throw new Error(getAssistantCopy('assistantSendDraftSyncFailed'))
         }
         try {
           if (!shared) {
@@ -1584,7 +1588,7 @@ function ConversationPanelImpl({
             {
               kind: 'error',
               id: newId(),
-              text: 'The assistant could not safely flush the selected note context. Save the note and try again.',
+              text: getAssistantCopy('assistantSendNoteFlushFailed'),
             },
           ])
           return
@@ -1615,7 +1619,7 @@ function ConversationPanelImpl({
         if (shared) {
           try {
             if (!shared.ready) {
-              throw new Error('Your encrypted chat history is still loading. Try again shortly.')
+              throw new Error(getAssistantCopy('assistantSendHistoryLoading'))
             }
             const guard = await acquireAssistantChatRun(application, tabId, controller)
             runLeaseRef.current = {
@@ -1631,7 +1635,7 @@ function ConversationPanelImpl({
               return
             }
             if (shared.history && !canonical) {
-              throw new Error('This chat was deleted on another device.')
+              throw new Error(getAssistantCopy('assistantSendChatDeleted'))
             }
             for (const noteUuid of resolvedNoteUuids) {
               await flushAssistantNoteEditors(application, noteUuid)
@@ -1642,9 +1646,7 @@ function ConversationPanelImpl({
               freshScope.size !== resolvedNoteUuids.size ||
               [...freshScope].some((uuid) => !resolvedNoteUuids.has(uuid))
             ) {
-              throw new Error(
-                'The selected note context changed while this chat was connecting. Review the context and send again.',
-              )
+              throw new Error(getAssistantCopy('assistantSendContextChanged'))
             }
             expectedNoteSnapshots.clear()
             for (const noteUuid of freshScope) {
@@ -1675,7 +1677,7 @@ function ConversationPanelImpl({
                 {
                   kind: 'error',
                   id: newId(),
-                  text: error instanceof Error ? error.message : 'Could not reserve this chat.',
+                  text: error instanceof Error ? error.message : getAssistantCopy('assistantSendReserveFailed'),
                 },
               ])
             }
@@ -1690,7 +1692,7 @@ function ConversationPanelImpl({
             {
               kind: 'error',
               id: newId(),
-              text: error instanceof Error ? error.message : 'Could not prepare this request.',
+              text: error instanceof Error ? error.message : getAssistantCopy('assistantSendPrepareFailed'),
             },
           ])
         }
@@ -1763,6 +1765,10 @@ function ConversationPanelImpl({
       ) {
         if (!initiallyPersisted && isSessionCurrent() && !controller.signal.aborted) {
           restoreSubmission([pendingUserMessage.id, assistantId])
+          const failure = historyFailureDetailRef.current
+          const detail = failure?.message ?? getAssistantCopy('assistantRetryStorage')
+          const summary = getAssistantCopy('assistantSendHistoryWriteFailed', { detail })
+          const text = failure ? `${summary} ${formatChatStorageDiagnostic(failure, getAssistantCopy)}` : summary
           setMessagesSynced((current) => [
             ...current.map((message) => {
               return message.id === assistantId && message.kind === 'assistant'
@@ -1772,7 +1778,7 @@ function ConversationPanelImpl({
             {
               kind: 'error',
               id: newId(),
-              text: `Your message was not sent because encrypted chat history could not be saved. ${historyFailureDetailRef.current?.message ?? 'Retry when storage is available.'}${historyFailureDetailRef.current ? ` Diagnostic: ${historyFailureDetailRef.current.code} (${historyFailureDetailRef.current.stage}${historyFailureDetailRef.current.cause ? ` / ${historyFailureDetailRef.current.cause}` : ''}).` : ''}`,
+              text,
             },
           ])
         }
@@ -2228,7 +2234,7 @@ function ConversationPanelImpl({
           }
           setMessagesSynced((prev) => [
             ...prev,
-            { kind: 'error', id: newId(), text: result.finalText || 'The assistant encountered an error.' },
+            { kind: 'error', id: newId(), text: result.finalText || getAssistantCopy('assistantSendRunFailed') },
           ])
         }
       } catch (error) {
@@ -2480,14 +2486,10 @@ function ConversationPanelImpl({
         <div role="alert" className="border-warning bg-warning-faded text-text border-b px-3 py-2 text-xs">
           {historyFailure === 'read'
             ? copy('assistantChatReadFailed')
-            : `Chat history could not be saved. ${historyFailureDetail?.message ?? copy('assistantRetryStorage')} Your current messages remain in this tab.`}
-          {historyFailureDetail && (
-            <span>
-              {' '}
-              Diagnostic: {historyFailureDetail.code} ({historyFailureDetail.stage}
-              {historyFailureDetail.cause ? ` / ${historyFailureDetail.cause}` : ''}).
-            </span>
-          )}
+            : copy('assistantChatWriteFailed', {
+                detail: historyFailureDetail?.message ?? copy('assistantRetryStorage'),
+              })}
+          {historyFailureDetail && <span> {formatChatStorageDiagnostic(historyFailureDetail, copy)}</span>}
         </div>
       )}
       {todos.length > 0 && (
@@ -2528,7 +2530,7 @@ function ConversationPanelImpl({
         {messages.length === 0 && !preparingPrompt && recentChats}
         {permissionError && (
           <div role="alert" className="text-danger mb-2 text-xs">
-            {permissionError}
+            {copy('assistantToolPermissionsSaveFailed')}
           </div>
         )}
         {!noticeDismissed && (
@@ -2647,7 +2649,7 @@ function ConversationPanelImpl({
             onChange={(next) => {
               sessionToolDecisionsRef.current.clear()
               historyCheckpointRef.current?.schedule()
-              setPermissionError('')
+              setPermissionError(false)
               setPendingToolPermissionMode(next)
               pendingPermissionWrite.current = true
               const revision = ++permissionWriteRevision.current
@@ -2673,7 +2675,7 @@ function ConversationPanelImpl({
                 })
                 .catch(() => {
                   if (mountedRef.current && permissionWriteRevision.current === revision) {
-                    setPermissionError('Tool permissions could not be saved. Please try again.')
+                    setPermissionError(true)
                   }
                 })
                 .finally(() => {
