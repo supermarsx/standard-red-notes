@@ -260,6 +260,20 @@ describe('panel toggles in the footer bar', () => {
    * buttons REPORT and the state they refuse to write, not a measured width.
    */
   describe('while focus mode is hiding both sidebars', () => {
+    it('updates both accessible names in place when the language changes', async () => {
+      const footerBar = renderFooter()
+      setFocusMode(true)
+      try {
+        await act(() => changeLanguage('pt-PT'))
+        expect(toggleButtonsIn(footerBar).map((button) => button.label)).toEqual([
+          'O painel de tópicos está oculto no modo de concentração',
+          'O painel de notas está oculto no modo de concentração',
+        ])
+      } finally {
+        await act(() => changeLanguage('en-US'))
+      }
+    })
+
     it('reports them as hidden, and says that focus mode is why', () => {
       const footerBar = renderFooter()
 

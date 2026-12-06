@@ -604,12 +604,11 @@ class Footer extends AbstractComponent<Props, State> {
               <ConnectionStatusIndicator application={this.application} />
             </div>
             {syncError && (
-              <div
-                title={syncErrorMessage}
-                className="z-footer-bar-item text-neutral relative flex max-w-[40vw] items-center overflow-hidden text-xs font-bold text-ellipsis whitespace-nowrap select-none"
-              >
-                {syncErrorMessage}
-              </div>
+              <StyledTooltip label={syncErrorMessage} side="top" localizeLabel={false}>
+                <div className="z-footer-bar-item text-neutral relative flex max-w-[40vw] items-center overflow-hidden text-xs font-bold text-ellipsis whitespace-nowrap select-none">
+                  {syncErrorMessage}
+                </div>
+              </StyledTooltip>
             )}
             {this.state.dataUpgradeAvailable && (
               <button
@@ -649,13 +648,12 @@ class Footer extends AbstractComponent<Props, State> {
               </div>
             )}
             {this.state.hasPasscode && (
-              <StyledTooltip label={t('account:lockApplication')} localizeLabel={false}>
+              <StyledTooltip label={t('footerLockDescription')} type="description" side="top" localizeLabel={false}>
                 <button
                   type="button"
                   id="lock-item"
                   onClick={this.lockClickHandler}
                   aria-label={t('account:lockApplication')}
-                  title={t('footerLockDescription')}
                   className="z-footer-bar-item border-border hover:text-info relative ms-3 flex cursor-pointer items-center border-s border-solid ps-2 select-none"
                 >
                   <Icon type="lock-filled" size="custom" className="h-4.5 w-4.5" />

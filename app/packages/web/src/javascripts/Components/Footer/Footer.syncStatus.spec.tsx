@@ -270,11 +270,19 @@ it('relabels the rendered footer and Arabic upload percentage without restarting
     stats.uploadCompletionCount = 20
     await act(async () => ref.current?.updateSyncStatus())
     const manualButton = container.querySelector('button[aria-label="Sync now (manual sync is on)"]')
-    const lockButton = container.querySelector('#lock-item')
+    const lockButton = container.querySelector<HTMLButtonElement>('#lock-item')
     expect(container.textContent).toContain('Syncing 40 items (50% complete)')
     expect(container.textContent).toContain('New update available')
     expect(manualButton?.textContent).toBe('Sync now')
-    expect(lockButton?.getAttribute('title')).toBe('Lock the application and clear unencrypted data from memory.')
+    await act(async () => {
+      lockButton?.focus()
+      await jest.advanceTimersByTimeAsync(550)
+    })
+    const lockTooltip = [...document.querySelectorAll('[role="tooltip"]')].find((tooltip) =>
+      tooltip.textContent?.startsWith('Lock the application'),
+    )
+    expect(lockTooltip?.classList.contains('srn-tooltip-surface')).toBe(true)
+    expect(lockTooltip?.textContent).toBe('Lock the application and clear unencrypted data from memory.')
 
     await act(() => changeLanguage('ar'))
     const percentage = new Intl.NumberFormat('ar', { style: 'percent' }).format(0.5)
@@ -282,7 +290,7 @@ it('relabels the rendered footer and Arabic upload percentage without restarting
     expect(container.textContent).toContain(percentage)
     expect(container.textContent).toContain('يتوفر تحديث جديد')
     expect(manualButton?.getAttribute('aria-label')).toBe('المزامنة الآن (المزامنة اليدوية مفعّلة)')
-    expect(lockButton?.getAttribute('title')).toBe('يقفل التطبيق ويمحو البيانات غير المشفّرة من الذاكرة.')
+    expect(lockTooltip?.textContent).toBe('يقفل التطبيق ويمحو البيانات غير المشفّرة من الذاكرة.')
     expect(application.sync.sync).not.toHaveBeenCalled()
   } finally {
     await act(async () => root.unmount())

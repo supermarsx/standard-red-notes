@@ -4,6 +4,7 @@ import { WebApplication } from '@/Application/WebApplication'
 import { classNames } from '@standardnotes/snjs'
 import { FunctionComponent, memo } from 'react'
 import { useConnectionStatus, ConnectionStatusKind } from '@/Hooks/useConnectionStatus'
+import StyledTooltip from '../StyledTooltip/StyledTooltip'
 
 type Props = {
   application: WebApplication
@@ -77,29 +78,31 @@ const ConnectionStatusIndicator: FunctionComponent<Props> = ({ application }) =>
   // force-reopening the re-login prompt). Other kinds stay non-interactive.
   if (status.kind === 'login-needed') {
     return (
-      <button
-        type="button"
-        title={tooltip}
-        onClick={() => application.accountMenuController.openSignIn()}
-        className="text-warning flex cursor-pointer items-center text-xs font-bold select-none hover:underline"
-        aria-label={`${label} — ${tooltip}`}
-      >
-        {dot}
-        <span className="hidden lg:inline">{label}</span>
-      </button>
+      <StyledTooltip label={tooltip} side="top" type="description" localizeLabel={false}>
+        <button
+          type="button"
+          onClick={() => application.accountMenuController.openSignIn()}
+          className="text-warning flex cursor-pointer items-center text-xs font-bold select-none hover:underline"
+          aria-label={label}
+        >
+          {dot}
+          <span className="hidden lg:inline">{label}</span>
+        </button>
+      </StyledTooltip>
     )
   }
 
   return (
-    <div
-      title={tooltip}
-      className="text-neutral flex items-center text-xs font-bold select-none"
-      role="status"
-      aria-label={`${label} — ${tooltip}`}
-    >
-      {dot}
-      <span className="hidden lg:inline">{label}</span>
-    </div>
+    <StyledTooltip label={tooltip} side="top" type="description" localizeLabel={false}>
+      <div
+        className="text-neutral flex items-center text-xs font-bold select-none"
+        role="status"
+        aria-label={`${label} — ${tooltip}`}
+      >
+        {dot}
+        <span className="hidden lg:inline">{label}</span>
+      </div>
+    </StyledTooltip>
   )
 }
 

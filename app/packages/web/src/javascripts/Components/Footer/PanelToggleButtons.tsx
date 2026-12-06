@@ -5,17 +5,6 @@ import PaneCollapseButton from '../Panes/PaneCollapseButton'
 import { sidebarPaneStatus, SidebarPaneStatus } from '@/Controllers/PaneController/sidebarPaneState'
 
 /**
- * Why these two strings are not i18n keys like the four around them: the
- * `navigation` and `notes` namespaces are typed from the English base, so every
- * locale must carry the same keys, and `LOCALE_RESOURCES` would stop compiling
- * until all sixteen were edited. Focus mode's own command label is hardcoded for
- * the same reason (`PaneController`, 'Toggle focus mode'). Stated here rather
- * than left to be rediscovered.
- */
-const TAGS_PANEL_HIDDEN_BY_FOCUS_MODE = 'Topics panel is hidden in focus mode'
-const NOTES_PANEL_HIDDEN_BY_FOCUS_MODE = 'Notes panel is hidden in focus mode'
-
-/**
  * The topics-panel and notes-panel collapse/expand toggles, rendered as a pair
  * of small icon buttons inside the footer bar.
  *
@@ -53,6 +42,7 @@ const NOTES_PANEL_HIDDEN_BY_FOCUS_MODE = 'Notes panel is hidden in focus mode'
 const PanelToggleButtons = () => {
   const { t: tNavigation } = useTranslation('navigation')
   const { t: tNotes } = useTranslation('notes')
+  const { t: tSettings } = useTranslation('settings')
 
   const { isNavigationPaneCollapsed, isListPaneCollapsed, toggleNavigationPane, toggleListPane, focusModeEnabled } =
     useResponsiveAppPane()
@@ -85,7 +75,7 @@ const PanelToggleButtons = () => {
           navigationStatus,
           tNavigation('expandTagsPanel'),
           tNavigation('collapseTagsPanel'),
-          TAGS_PANEL_HIDDEN_BY_FOCUS_MODE,
+          tSettings('footerTopicsHiddenByFocusMode'),
         )}
         icon={navigationHidden ? 'topics-pane-expand' : 'topics-pane-collapse'}
         expanded={!navigationHidden}
@@ -97,7 +87,7 @@ const PanelToggleButtons = () => {
           listStatus,
           tNotes('expandNotesPanel'),
           tNotes('collapseNotesPanel'),
-          NOTES_PANEL_HIDDEN_BY_FOCUS_MODE,
+          tSettings('footerNotesHiddenByFocusMode'),
         )}
         icon={listHidden ? 'notes-pane-expand' : 'notes-pane-collapse'}
         expanded={!listHidden}

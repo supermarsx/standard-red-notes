@@ -61,8 +61,8 @@ export function isAtLimit(cap: ServerCap | null | undefined): boolean {
 }
 
 export interface ChipModel {
-  /** Short label rendered in the footer, e.g. "AI: 12.3k" or "AI: 8 / 100". */
-  label: string
+  /** When set, the request cap is the primary figure. */
+  requestCap: ServerCap | undefined
   /** Whether the chip should be rendered at all. */
   visible: boolean
   /** Near-limit warning styling should be applied. */
@@ -75,21 +75,10 @@ export interface ChipModel {
  * the AI this session AND no cap is configured.
  */
 export function buildChipModel(totalTokens: number, requests: number, cap: ServerCap | null | undefined): ChipModel {
-  const hasCap = !!cap && cap.limit > 0
-  const used = hasCap || requests > 0 || totalTokens > 0
-
-  if (!used) {
-    return { label: '', visible: false, warn: false }
+  const requestCap = cap && cap.limit > 0 ? cap : undefined
+  return {
+    requestCap,
+    visible: requestCap !== undefined || requests > 0 || totalTokens > 0,
+    warn: isNearLimit(requestCap),
   }
-
-  // When a server request cap exists, lead with used/limit requests since that is
-  // what is actually enforced; otherwise show session token consumption.
-  let label: string
-  if (hasCap) {
-    label = `AI: ${cap!.used} / ${cap!.limit}`
-  } else {
-    label = `AI: ${formatTokens(totalTokens)} tokens`
-  }
-
-  return { label, visible: true, warn: isNearLimit(cap) }
 }

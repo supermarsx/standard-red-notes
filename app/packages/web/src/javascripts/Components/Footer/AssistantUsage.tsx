@@ -1,7 +1,9 @@
-import { WebApplication } from '@/Application/WebApplication'
+import type { WebApplication } from '@/Application/WebApplication'
 import { classNames } from '@standardnotes/snjs'
 import { FunctionComponent, memo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useAssistantUsage } from '@/Hooks/useAssistantUsage'
+import StyledTooltip from '../StyledTooltip/StyledTooltip'
 import { buildChipModel, capFraction, formatTokens, isAtLimit } from './assistantUsageFormat'
 
 type Props = {
@@ -10,59 +12,68 @@ type Props = {
 
 const AssistantUsage: FunctionComponent<Props> = ({ application }) => {
   const { session, cap } = useAssistantUsage(application)
+  const { t, i18n } = useTranslation('settings')
   const chip = buildChipModel(session.totalTokens, session.requests, cap)
 
   if (!chip.visible) {
     return null
   }
 
-  // Tooltip: honest about provenance + a per-figure breakdown.
+  const locale = i18n.resolvedLanguage
+  const tokenCount = t('footerAssistantTokenCount', { tokens: formatTokens(session.totalTokens, locale) })
+  const requestCap = chip.requestCap
+  const primaryValue = requestCap
+    ? t('footerAssistantRequestCount', { used: requestCap.used, limit: requestCap.limit })
+    : tokenCount
+  const label = t('footerAssistantUsageLabel', { value: primaryValue })
+  const atLimit = isAtLimit(requestCap)
+
   const lines: string[] = []
-  if (cap && cap.limit > 0) {
-    const fraction = capFraction(cap)
-    const pct = fraction !== undefined ? ` (${Math.round(fraction * 100)}%)` : ''
-    lines.push(`Server daily request cap: ${cap.used} / ${cap.limit} requests used today${pct}.`)
-    if (isAtLimit(cap)) {
-      lines.push('Daily request limit reached — assistant requests will be refused until it resets.')
+  if (requestCap) {
+    const percent = new Intl.NumberFormat(locale, { style: 'percent' }).format(capFraction(requestCap) ?? 0)
+    lines.push(t('footerAssistantDailyRequests', { value: primaryValue, percent }))
+    if (atLimit) {
+      lines.push(t('footerAssistantDailyLimitReached'))
     }
   }
-  lines.push(`This page/account requests: ${session.requests.toLocaleString()}`)
+  lines.push(t('footerAssistantSessionRequests', { count: session.requests }))
   if (session.totalTokens > 0) {
     lines.push(
-      `This page/account tokens: ${session.totalTokens.toLocaleString()} ` +
-        `(${session.promptTokens.toLocaleString()} prompt + ${session.completionTokens.toLocaleString()} completion)`,
+      t('footerAssistantSessionTokens', {
+        total: session.totalTokens,
+        prompt: session.promptTokens,
+        completion: session.completionTokens,
+      }),
     )
   }
   if (session.requests > 0 && session.requestsWithTokens < session.requests) {
-    lines.push(
-      `${session.requests - session.requestsWithTokens} of this page/account's requests reported no token usage.`,
-    )
+    lines.push(t('footerAssistantMissingTokens', { count: session.requests - session.requestsWithTokens }))
   }
-  lines.push('Token counts come from the AI provider and are approximate.')
-  const tooltip = lines.join('\n')
+  lines.push(t('footerAssistantApproximate'))
 
-  const colorClass = chip.warn ? (isAtLimit(cap) ? 'text-danger' : 'text-warning') : 'text-neutral'
+  const colorClass = chip.warn ? (atLimit ? 'text-danger' : 'text-warning') : 'text-neutral'
 
   return (
-    <div
-      title={tooltip}
-      className={classNames('flex items-center text-xs font-bold whitespace-nowrap select-none', colorClass)}
-      role="status"
-      aria-label={`AI usage — ${chip.label.replace(/^AI:\s*/, '')}`}
+    <StyledTooltip
+      label={lines.join('\n')}
+      className="whitespace-pre-line"
+      type="description"
+      side="top"
+      localizeLabel={false}
     >
-      {/* Narrow widths: just the short label. Wider widths: append a token hint
-          when a cap is the primary figure so both are visible. */}
-      <span>{chip.label}</span>
-      {cap && cap.limit > 0 && session.totalTokens > 0 && (
-        <span className="ml-1 hidden font-normal opacity-70 lg:inline">· {formatTokens(session.totalTokens)} tok</span>
-      )}
-    </div>
+      <div
+        className={classNames('flex items-center text-xs font-bold whitespace-nowrap select-none', colorClass)}
+        role="status"
+        aria-label={label}
+        tabIndex={0}
+      >
+        <span>{label}</span>
+        {requestCap && session.totalTokens > 0 && (
+          <span className="ms-1 hidden font-normal opacity-70 lg:inline">· {tokenCount}</span>
+        )}
+      </div>
+    </StyledTooltip>
   )
 }
 
-/**
- * Memoized so the chip only re-renders when its inputs change — the usage hook
- * already de-dupes session totals and the server cap, so unrelated footer state
- * (sync messages, etc.) does not re-render it. Mirrors ConnectionStatus.
- */
 export default memo(AssistantUsage)

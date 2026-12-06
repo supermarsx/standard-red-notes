@@ -1,6 +1,8 @@
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent } from 'react'
 import { WebApplication } from '@/Application/WebApplication'
+import { useTranslation } from 'react-i18next'
+import StyledTooltip from '../StyledTooltip/StyledTooltip'
 
 type Props = {
   application: WebApplication
@@ -14,20 +16,25 @@ type Props = {
  * "Notes" smart view), independent of the current tag/folder selection.
  */
 const NotesFolderCounter: FunctionComponent<Props> = ({ application }) => {
+  const { t } = useTranslation(['settings', 'navigation'])
   const nav = application.navigationController
   const notes = nav.allNotesCount
   const folders = nav.folders.length
   const tags = nav.tags.length
 
-  const notesLabel = `${notes.toLocaleString()} ${notes === 1 ? 'note' : 'notes'}`
-  const foldersLabel = folders > 0 ? ` · ${folders.toLocaleString()} ${folders === 1 ? 'folder' : 'folders'}` : ''
-  const tagsLabel = tags > 0 ? ` · ${tags.toLocaleString()} ${tags === 1 ? 'tag' : 'tags'}` : ''
-  const label = `${notesLabel}${foldersLabel}${tagsLabel}`
+  const counts = [t('footerNamedCount', { label: t('navigation:notes'), count: notes })]
+  if (folders > 0) {
+    counts.push(t('footerNamedCount', { label: t('navigation:folders'), count: folders }))
+  }
+  if (tags > 0) {
+    counts.push(t('footerNamedCount', { label: t('navigation:tags'), count: tags }))
+  }
+  const label = counts.join(' · ')
 
   return (
-    <div className="text-neutral text-xs font-bold whitespace-nowrap select-none" title={label}>
-      {label}
-    </div>
+    <StyledTooltip label={label} side="top" localizeLabel={false}>
+      <div className="text-neutral text-xs font-bold whitespace-nowrap select-none">{label}</div>
+    </StyledTooltip>
   )
 }
 

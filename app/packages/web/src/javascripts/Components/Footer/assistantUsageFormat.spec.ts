@@ -87,19 +87,19 @@ describe('isAtLimit', () => {
 
 describe('buildChipModel', () => {
   it('hides the chip when AI is unused and there is no cap', () => {
-    expect(buildChipModel(0, 0, null)).toEqual({ label: '', visible: false, warn: false })
+    expect(buildChipModel(0, 0, null)).toEqual({ requestCap: undefined, visible: false, warn: false })
   })
 
   it('shows session tokens when there is no server cap', () => {
     const model = buildChipModel(12345, 3, null)
     expect(model.visible).toBe(true)
-    expect(model.label).toBe('AI: 12.3k tokens')
+    expect(model.requestCap).toBeUndefined()
     expect(model.warn).toBe(false)
   })
 
   it('leads with used/limit requests when a cap is configured', () => {
     const model = buildChipModel(5000, 8, { used: 8, limit: 100 })
-    expect(model.label).toBe('AI: 8 / 100')
+    expect(model.requestCap).toEqual({ used: 8, limit: 100 })
     expect(model.visible).toBe(true)
   })
 
@@ -111,12 +111,13 @@ describe('buildChipModel', () => {
   it('is visible when a cap exists even before any session usage', () => {
     const model = buildChipModel(0, 0, { used: 0, limit: 100 })
     expect(model.visible).toBe(true)
-    expect(model.label).toBe('AI: 0 / 100')
+    expect(model.requestCap).toEqual({ used: 0, limit: 100 })
   })
 
   it('shows tokens when only requests (no tokens) were recorded', () => {
     const model = buildChipModel(0, 2, null)
     expect(model.visible).toBe(true)
-    expect(model.label).toBe('AI: 0 tokens')
+    expect(model.visible).toBe(true)
+    expect(model.requestCap).toBeUndefined()
   })
 })
