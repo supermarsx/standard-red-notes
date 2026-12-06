@@ -1084,9 +1084,9 @@ export const duplicateMermaidFlowNode = (id: string): MermaidFlowEdit =>
   operation((bench, reading) => {
     const node = reading.nodes.find((entry) => entry.id === id)
     if (!node || reading.groups.some((group) => group.id === id)) {
-      return refuse(`"${id}" is not a standalone box to duplicate.`)
+      return localizedEditRefusal('mermaidFlowNodeDuplicateStandalone', { id })
     }
-    refuseShapeData(bench, id, 'duplicate it')
+    refuseShapeData(bench, id)
     const newId = nextMermaidFlowId(reading)
     const shape = bench
       .mentionsOf(id)
@@ -1117,14 +1117,11 @@ export const duplicateMermaidFlowNode = (id: string): MermaidFlowEdit =>
     })
   })
 
-/** A box whose text or shape may come from `@{ … }` cannot have either set by the builder. */
-const refuseShapeData = (bench: Workbench, id: string, what: string): void => {
+/** Read the source before changing a box whose text or shape may come from `@{ … }`. */
+const refuseShapeData = (bench: Workbench, id: string): void => {
   const described = bench.mentionsOf(id).find((mention) => mention.shapeData !== null)
   if (described) {
-    refuse(
-      `"${id}" is described with @{ … }, which the builder does not edit; ${what} in the code.`,
-      bench.lineOf(described.idSpan.start),
-    )
+    refuseLocalized('mermaidFlowNodeShapeDataSource', { id }, bench.lineOf(described.idSpan.start))
   }
 }
 
@@ -1136,18 +1133,17 @@ const refuseShapeData = (bench: Workbench, id: string, what: string): void => {
 export const relabelMermaidFlowNode = (id: string, label: string): MermaidFlowEdit =>
   operation((bench, reading) => {
     requireNode(reading, id)
-    refuseShapeData(bench, id, 'change its text')
+    refuseShapeData(bench, id)
     const mentions = bench.mentionsOf(id)
     // Mermaid keeps the LAST label it is given, so that is the one to replace.
     const labelled = [...mentions].reverse().find((mention) => mention.shape !== null)
     if (labelled?.shape) {
       if (labelled.shape.withProps) {
-        return refuse(
-          `"${id}" is written with a property; change its text in the code.`,
-          bench.lineOf(labelled.idSpan.start),
-        )
+        return localizedEditRefusal('mermaidFlowNodePropertySource', { id }, bench.lineOf(labelled.idSpan.start))
       }
-      bench.requireClean(labelled.shape.label.inner, 'This label')
+      if (!bench.isClean(labelled.shape.label.inner)) {
+        return refuseLocalized('mermaidFlowNodeUnsafeSource', { id }, bench.lineOf(labelled.shape.label.inner.start))
+      }
       const written = writeLabel(label, labelled.shape.label.type)
       return spliced(bench, [{ ...labelled.shape.label.inner, text: written.source }], (before) => {
         const node = before.nodes.find((candidate) => candidate.id === id)
@@ -1182,18 +1178,18 @@ export const relabelMermaidFlowNode = (id: string, label: string): MermaidFlowEd
 export const reshapeMermaidFlowNode = (id: string, shape: MermaidFlowBracketShape): MermaidFlowEdit =>
   operation((bench, reading) => {
     requireNode(reading, id)
-    refuseShapeData(bench, id, 'change its shape')
+    refuseShapeData(bench, id)
     const [open, close] = bracketsOf(shape)
     const mentions = bench.mentionsOf(id)
     const shaped = [...mentions].reverse().find((mention) => mention.shape !== null)
     if (shaped?.shape) {
       if (shaped.shape.withProps) {
-        return refuse(
-          `"${id}" is written with a property; change its shape in the code.`,
-          bench.lineOf(shaped.idSpan.start),
-        )
+        return localizedEditRefusal('mermaidFlowNodePropertySource', { id }, bench.lineOf(shaped.idSpan.start))
       }
-      bench.requireClean({ start: shaped.shape.open.start, end: shaped.shape.close.end }, 'This box')
+      const span = { start: shaped.shape.open.start, end: shaped.shape.close.end }
+      if (!bench.isClean(span)) {
+        return refuseLocalized('mermaidFlowNodeUnsafeSource', { id }, bench.lineOf(span.start))
+      }
       const splices: Splice[] = [
         { ...shaped.shape.open, text: open },
         { ...shaped.shape.close, text: close },
@@ -1250,21 +1246,20 @@ export const renameMermaidFlowNode = (id: string, nextId: string): MermaidFlowEd
       return problem
     }
     if (reading.groups.some((group) => group.id === id)) {
-      return refuse(`"${id}" is also a group; rename it in the code.`)
+      return localizedEditRefusal('mermaidFlowNodeGroupSource', { id })
     }
     const mentions = bench.mentionsOf(id)
     const labelled = mentions.some((mention) => mention.shape !== null)
     const described = mentions.find((mention) => mention.shapeData !== null)
     if (described && !labelled) {
       // Its text may be its id or may be set inside `@{ … }`: only YAML can say.
-      return refuse(
-        `"${id}" is described with @{ … }, which the builder does not read; rename it in the code.`,
-        bench.lineOf(described.idSpan.start),
-      )
+      return localizedEditRefusal('mermaidFlowNodeShapeDataSource', { id }, bench.lineOf(described.idSpan.start))
     }
     const splices: Splice[] = []
     const replace = (span: MermaidSourceSpan, afterLink: boolean) => {
-      bench.requireClean(span, `"${id}"`)
+      if (!bench.isClean(span)) {
+        return refuseLocalized('mermaidFlowNodeUnsafeSource', { id }, bench.lineOf(span.start))
+      }
       // `---oB` is a link with a circle on it and a box called B. An id that
       // starts with o or x cannot follow a link without a space between.
       const glued = afterLink && /[-=.]$/.test(bench.source.slice(0, span.start)) && /^[ox]/.test(wanted)
@@ -1702,7 +1697,7 @@ export const deleteMermaidFlowNode = (id: string): MermaidFlowEdit =>
   operation((bench, reading) => {
     requireNode(reading, id)
     if (reading.groups.some((group) => group.id === id)) {
-      return refuse(`"${id}" is also a group; remove it in the code.`)
+      return localizedEditRefusal('mermaidFlowNodeGroupSource', { id })
     }
     const gone = new Set<number>()
     reading.edges.forEach((edge, index) => {
@@ -1978,7 +1973,7 @@ export const moveMermaidFlowNode = (id: string, toGroup: string | null): Mermaid
     if (stray) {
       return localizedEditRefusal('mermaidFlowGroupNodeOtherGroup', { id }, stray.line)
     }
-    refuseShapeData(bench, id, 'move it')
+    refuseShapeData(bench, id)
 
     // Its links written there go, and are written again further down.
     const moved: number[] = []

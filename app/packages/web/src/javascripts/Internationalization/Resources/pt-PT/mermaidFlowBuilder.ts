@@ -56,6 +56,12 @@ export default {
     'Uma nova caixa pode receber uma ligação ou ter uma ligação de saída. Escolha apenas uma destas opções.',
   mermaidFlowLinkNewNodeGroup: 'Uma caixa adicionada com uma ligação fica no grupo da caixa a que é ligada.',
   mermaidFlowMarkdownBacktick: 'Um rótulo em Markdown não pode conter um acento grave.',
+  mermaidFlowNodeDuplicateStandalone: 'Não é possível duplicar «{{id}}» como uma caixa independente.',
+  mermaidFlowNodeShapeDataSource: '«{{id}}» usa uma declaração @{ … }. Edite esta caixa no código-fonte.',
+  mermaidFlowNodePropertySource: '«{{id}}» tem uma propriedade na mesma linha. Edite esta caixa no código-fonte.',
+  mermaidFlowNodeUnsafeSource:
+    'O editor visual não consegue alterar «{{id}}» em segurança. Edite esta caixa no código-fonte.',
+  mermaidFlowNodeGroupSource: '«{{id}}» também identifica um grupo. Edite esta caixa no código-fonte.',
   mermaidFlowGroupMissing: 'Não existe um grupo chamado «{{id}}».',
   mermaidFlowGroupDuplicate: 'Há dois grupos chamados «{{id}}». Edite-os no código-fonte.',
   mermaidFlowGroupInline: 'Este grupo está definido numa só linha. Edite-o no código-fonte.',

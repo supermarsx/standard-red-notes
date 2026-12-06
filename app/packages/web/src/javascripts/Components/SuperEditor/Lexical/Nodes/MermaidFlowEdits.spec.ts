@@ -343,10 +343,12 @@ describe('giving a box other text', () => {
       src('flowchart TD', '  A@{ shape: cyl, label: "DB" } --> B'),
       relabelMermaidFlowNode('A', 'x'),
     )
-    expect(outcome.reason).toBe(
-      '"A" is described with @{ … }, which the builder does not edit; change its text in the code.',
-    )
-    expect(outcome.line).toBe(1)
+    expect(outcome).toMatchObject({
+      reason: '"A" uses an @{ … } declaration. Edit this box in the source.',
+      copyKey: 'mermaidFlowNodeShapeDataSource',
+      values: { id: 'A' },
+      line: 1,
+    })
   })
 
   it('refuses a box that is not there', async () => {
@@ -434,9 +436,7 @@ describe('drawing a box as another shape', () => {
 
   it('refuses a box whose shape is set with @{ … }', async () => {
     const outcome = await refusal(src('flowchart TD', '  A@{ shape: cyl } --> B'), reshapeMermaidFlowNode('A', 'round'))
-    expect(outcome.reason).toBe(
-      '"A" is described with @{ … }, which the builder does not edit; change its shape in the code.',
-    )
+    expect(outcome.copyKey).toBe('mermaidFlowNodeShapeDataSource')
   })
 })
 

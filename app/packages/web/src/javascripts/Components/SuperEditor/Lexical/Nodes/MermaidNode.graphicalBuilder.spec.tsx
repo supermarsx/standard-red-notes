@@ -645,6 +645,20 @@ describe('removing a link keeps numbered link styles on the links they styled', 
   })
 })
 
+it('relocalizes a box editing warning for a source declaration', async () => {
+  const diagram = src('flowchart TD', '  A@{ shape: cyl } --> B')
+  await mountWith(diagram)
+  await choose(byLabel('Node 1: Shape'), 'diamond')
+  expect(idRefusal()?.textContent).toBe('Line 2: "A" uses an @{ … } declaration. Edit this box in the source.')
+  try {
+    await act(() => changeLanguage('pt-PT'))
+    expect(idRefusal()?.textContent).toBe('Linha 2: «A» usa uma declaração @{ … }. Edite esta caixa no código-fonte.')
+    expect(committedSource()).toBe(diagram)
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
+
 it('relocalizes a group removal diagnostic and preserves its source line and diagram', async () => {
   const diagram = src('flowchart TB', '  subgraph one', '    a', '  end', '  one --> z')
   await mountWith(diagram)
