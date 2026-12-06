@@ -233,6 +233,19 @@ export default {
   assistantResearchBudgetDefaults:
     'Valores predefinidos de 600 fontes e 90 minutos. A investigação pode terminar mais cedo quando houver evidência suficiente. Mantenha o separador aberto. O botão Parar termina a investigação. Estes limites aplicam-se a novas investigações neste navegador. Os limites de utilização do fornecedor continuam a aplicar-se.',
   assistantDeepResearchUnavailable: 'A investigação aprofundada está indisponível.',
+  assistantHistoryConfirmMove:
+    'Mover as conversas selecionadas para o lixo? Conversas selecionadas: {{count}}. As respostas em curso serão interrompidas. As mensagens continuam encriptadas e podem ser restauradas durante {{days}} dias antes da eliminação definitiva. Pode esvaziar o lixo mais cedo para libertar espaço.',
+  assistantHistoryConfirmDelete:
+    'Eliminar definitivamente as conversas selecionadas e as mensagens guardadas? Conversas selecionadas: {{count}}. As respostas em curso serão interrompidas. Esta ação não pode ser desfeita.',
+  assistantHistoryConfirmEmpty:
+    'Eliminar definitivamente todas as conversas no lixo e remover as transcrições ainda guardadas das conversas já eliminadas? Esta ação não pode ser desfeita. São mantidos pequenos registos de eliminação para impedir que dispositivos desatualizados restaurem conversas eliminadas.',
+  assistantHistoryConfirmPurge:
+    'Eliminar definitivamente as conversas selecionadas no lixo e as respetivas mensagens? Conversas selecionadas: {{count}}. Esta ação não pode ser desfeita.',
+  assistantHistoryMoveTitle: 'Mover conversas para o lixo?',
+  assistantHistoryDeleteTitle: 'Eliminar histórico de conversas?',
+  assistantHistoryMoveAction: 'Mover para o lixo',
+  assistantHistoryPurgeTitle: 'Eliminar definitivamente o histórico de conversas?',
+  assistantHistoryPurgeAction: 'Eliminar definitivamente',
   assistantFieldAchievement: 'Conquista',
   assistantFieldAction: 'Ação',
   assistantFieldBase: 'Revisão de base',

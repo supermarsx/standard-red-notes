@@ -4,6 +4,7 @@ import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { ApplicationEvent, ButtonType } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import AssistantView from './AssistantView'
 const mockChatObservers = new Set<() => void>()
 const mockPruneExpiredTrash = jest.fn<Promise<void>, []>()
@@ -393,6 +394,8 @@ describe('AssistantView shared conversation modes', () => {
   })
 
   it('confirms bulk deletion in history, keeps cancelled chats and then deletes the selected history', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
     const { application, values } = createApplication()
     values.set('test-synced-chats:account-a', [
       { tab: { id: 'first', title: 'First', kind: 'chat', userRenamed: false } },
@@ -409,11 +412,25 @@ describe('AssistantView shared conversation modes', () => {
     await act(async () => remove.click())
     expect(history.querySelectorAll('li')).toHaveLength(2)
     expect(application.alerts.confirm).toHaveBeenCalledWith(
-      expect.stringContaining('2 conversations'),
+      expect.stringContaining('Selected conversations: 2'),
       expect.any(String),
       'Move to trash',
       ButtonType.Danger,
     )
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      jest.mocked(application.alerts.confirm).mockResolvedValueOnce(false)
+      await act(async () => remove.click())
+      expect(application.alerts.confirm).toHaveBeenLastCalledWith(
+        expect.stringContaining('Conversas selecionadas: 2'),
+        'Mover conversas para o lixo?',
+        'Mover para o lixo',
+        ButtonType.Danger,
+      )
+      expect(history.querySelectorAll('li')).toHaveLength(2)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
     await act(async () => remove.click())
     expect(values.get('test-synced-chats:account-a')).toEqual([
       expect.objectContaining({ trashed: true }),

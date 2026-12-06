@@ -231,6 +231,19 @@ export default {
   assistantResearchBudgetDefaults:
     'Defaults: 600 sources and 90 minutes. Research may finish earlier when evidence is sufficient. Keep the tab open; Stop ends the run. These budgets apply to new runs on this browser. Provider usage limits still apply.',
   assistantDeepResearchUnavailable: 'Deep research is unavailable.',
+  assistantHistoryConfirmMove:
+    'Move the selected conversations to trash? Selected conversations: {{count}}. Any running replies will stop. Messages remain encrypted and can be restored for {{days}} days before permanent deletion. You can empty trash earlier to reclaim space.',
+  assistantHistoryConfirmDelete:
+    'Permanently delete the selected conversations and their saved messages? Selected conversations: {{count}}. Any running replies will stop. This cannot be undone.',
+  assistantHistoryConfirmEmpty:
+    'Permanently delete every trashed conversation and remove any retained transcripts from already deleted chats? This cannot be undone. Small deletion markers remain to prevent stale devices from restoring deleted chats.',
+  assistantHistoryConfirmPurge:
+    'Permanently delete the selected trashed conversations and their messages? Selected conversations: {{count}}. This cannot be undone.',
+  assistantHistoryMoveTitle: 'Move chats to trash?',
+  assistantHistoryDeleteTitle: 'Delete chat history?',
+  assistantHistoryMoveAction: 'Move to trash',
+  assistantHistoryPurgeTitle: 'Permanently delete chat history?',
+  assistantHistoryPurgeAction: 'Delete permanently',
   assistantFieldAchievement: 'Achievement',
   assistantFieldAction: 'Action',
   assistantFieldBase: 'Base revision',

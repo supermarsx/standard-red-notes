@@ -1102,12 +1102,16 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
       }
       historyActionBusy.current = true
       try {
+        const movingToTrash = Boolean(sharedStoreRef.current)
         const confirmed = await application.alerts.confirm(
-          sharedStoreRef.current
-            ? `Move ${targets.length} conversation${targets.length === 1 ? '' : 's'} to trash? Any running replies in these chats will stop. Messages remain encrypted and can be restored for ${ASSISTANT_CHAT_TRASH_RETENTION_DAYS} days, then are permanently deleted. You can empty trash earlier to reclaim space.`
-            : `Permanently delete ${targets.length} conversation${targets.length === 1 ? '' : 's'} and their saved messages? Any running replies will stop. This cannot be undone.`,
-          sharedStoreRef.current ? 'Move chats to trash?' : 'Delete chat history?',
-          sharedStoreRef.current ? 'Move to trash' : 'Delete',
+          movingToTrash
+            ? getAssistantCopy('assistantHistoryConfirmMove', {
+                count: targets.length,
+                days: ASSISTANT_CHAT_TRASH_RETENTION_DAYS,
+              })
+            : getAssistantCopy('assistantHistoryConfirmDelete', { count: targets.length }),
+          getAssistantCopy(movingToTrash ? 'assistantHistoryMoveTitle' : 'assistantHistoryDeleteTitle'),
+          getAssistantCopy(movingToTrash ? 'assistantHistoryMoveAction' : 'assistantDelete'),
           ButtonType.Danger,
         )
         if (!confirmed || !current()) {
@@ -1150,10 +1154,10 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
         if (operation !== 'restore') {
           const confirmed = await application.alerts.confirm(
             operation === 'empty'
-              ? 'Permanently delete every trashed conversation and clean retained transcript records from already deleted chats? This cannot be undone. Small deletion markers remain to prevent stale devices restoring deleted chats.'
-              : `Permanently delete ${targets.length} trashed conversation${targets.length === 1 ? '' : 's'} and their messages? This cannot be undone.`,
-            'Permanently delete chat history?',
-            'Delete permanently',
+              ? getAssistantCopy('assistantHistoryConfirmEmpty')
+              : getAssistantCopy('assistantHistoryConfirmPurge', { count: targets.length }),
+            getAssistantCopy('assistantHistoryPurgeTitle'),
+            getAssistantCopy('assistantHistoryPurgeAction'),
             ButtonType.Danger,
           )
           if (!confirmed || !current()) {
