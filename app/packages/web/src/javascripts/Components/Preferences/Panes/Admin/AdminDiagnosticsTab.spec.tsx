@@ -3480,6 +3480,16 @@ describe('AdminDiagnosticsTab — failure and secrecy', () => {
       await act(() => changeLanguage('ru'))
       expect(activePanel().textContent).toContain('не удалось прочитать сохранённый объект · удалено')
       expect(activePanel().textContent).toContain('Чтение диапазонов не удалось.')
+      const finding = activePanel().querySelector('[data-diagnostics-finding="FILE_TRANSFER_DID_NOT_PASS"]')
+      expect(finding?.querySelector('[data-diagnostics-finding-title]')?.textContent).toContain(
+        'Не удалось сохранить и прочитать файл',
+      )
+      expect(finding?.querySelector('[data-diagnostics-finding-action]')?.textContent).toContain(
+        'Проверьте, на каком этапе возник сбой.',
+      )
+      expect(finding?.querySelector('[data-diagnostics-finding-reasoning]')?.textContent).toContain(
+        'Тестовый объект удалён.',
+      )
     } finally {
       await act(() => changeLanguage('en-US'))
     }

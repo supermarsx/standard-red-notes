@@ -195,6 +195,34 @@ const adminDiagnosticsUi = {
   adminDiagFileCheckUsagePendingDetail:
     'A utilização da conta pode diferir até {{kib}} KiB até o servidor voltar a calculá-la.',
   adminDiagFileCheckUsageRestored: 'A utilização de ficheiros da conta voltou ao valor original.',
+  adminDiagCheckCardShellTitle:
+    'Este separador está a executar uma compilação anterior à disponibilizada pelo servidor',
+  adminDiagCheckCardShellAction:
+    'Recarregue todos os separadores da aplicação. Se a compilação continuar desatualizada, use a opção para recarregar a aplicação e limpar os ficheiros em cache nas preferências gerais.',
+  adminDiagCheckCardWorkerTitle: 'A página e o processo de sincronização pertencem a compilações diferentes',
+  adminDiagCheckCardWorkerAction:
+    'Recarregue este separador. Se a diferença persistir, recompile a imagem web sem a cache de compilação, volte a implementá-la e recarregue todos os separadores da aplicação.',
+  adminDiagCheckCardServerBuildTitle: 'A aplicação web e o servidor da API pertencem a compilações diferentes',
+  adminDiagCheckCardServerBuildAction:
+    'Implemente a aplicação web e o servidor da API a partir do mesmo commit para que os pontos de acesso e as funcionalidades coincidam.',
+  adminDiagCheckCardSyncFailedTitle: 'Uma sincronização deste separador não foi concluída',
+  adminDiagCheckCardSyncFailedAction:
+    'Recarregue e repita o teste. Se voltar a falhar, consulte as linhas do servidor de sincronização e da base de dados. Se o registo WebSocket indicar fechos repetidos com o motivo server-kill durante a sincronização, confirme que ambos os serviços usam o mesmo SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET de pelo menos 32 bytes.',
+  adminDiagCheckCardSyncFallbackTitle: 'A sincronização funciona, mas não pelo WebSocket que a negociou',
+  adminDiagCheckCardSyncFallbackAction:
+    'Repita o teste. Uma primeira sincronização de grande volume pode usar HTTP. Se continuar a acontecer, consulte o motivo no registo WebSocket.',
+  adminDiagCheckCardRevisionsTitle: 'O serviço de revisões não respondeu',
+  adminDiagCheckCardRevisionsAction:
+    'Verifique se o serviço de revisões está em execução e se o gateway lhe consegue aceder. A linha da sonda indica se responde.',
+  adminDiagCheckCardFilesFailedTitle: 'Não foi possível guardar e voltar a ler um ficheiro',
+  adminDiagCheckCardFilesFailedAction:
+    'Consulte a etapa que falhou. A autorização depende do serviço de autenticação, o carregamento do serviço de ficheiros e a leitura do percurso de transferência e do respetivo proxy.',
+  adminDiagCheckCardFilesDegradedTitle: 'As transferências por HTTP funcionam com limitações',
+  adminDiagCheckCardFilesDegradedAction:
+    'Consulte o resultado para verificar se falhou uma leitura por WebSocket, se ficou um objeto de teste ou se é preciso recalcular a utilização.',
+  adminDiagCheckCardObserved: 'O teste foi executado neste painel e devolveu o resultado acima.',
+  adminDiagCheckCardSectionHelp:
+    'Cada linha apresenta o resultado de um teste. Abra o separador de testes para consultar o que faz ou executá-lo individualmente.',
   adminDiagSyncObservationNeverProbed:
     'Consulte as condições de arranque do WebSocket para saber se o gateway não foi associado. Atualize o diagnóstico após o gateway arrancar para ver o resultado de prontidão registado.',
   adminDiagSyncObservationProbeFailed:

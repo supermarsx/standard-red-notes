@@ -1100,8 +1100,9 @@ export type DiagnosticFinding = {
   readonly ui?: {
     readonly title: DiagnosticUiKey
     readonly titleValues?: DiagnosticUiMessage['values']
-    readonly detail: DiagnosticUiKey
+    readonly detail?: DiagnosticUiKey
     readonly detailValues?: DiagnosticUiMessage['values']
+    readonly detailParts?: readonly DiagnosticUiMessage[]
     readonly detailSuffix?: DiagnosticUiMessage
   }
   readonly claimed: Verdict

@@ -420,6 +420,7 @@ type CheckFailureCopy = {
   readonly title: Record<'fail' | 'degraded', string>
   readonly summary: Record<'fail' | 'degraded', string>
   readonly effort: Record<'fail' | 'degraded', RemedyEffort>
+  readonly localized: Record<'fail' | 'degraded', readonly [title: DiagnosticUiKey, summary: DiagnosticUiKey]>
 }
 
 const CHECK_FAILURE: Partial<Record<CheckId, CheckFailureCopy>> = {
@@ -435,6 +436,10 @@ const CHECK_FAILURE: Partial<Record<CheckId, CheckFailureCopy>> = {
         'Reload this tab, and every other open tab of the app. If it still reads stale after a reload, the browser is serving an old app shell from its cache: use “Reload app and clear cached files” in General preferences, which clears program files only and none of your data.',
     },
     effort: { fail: 'device', degraded: 'device' },
+    localized: {
+      fail: ['adminDiagCheckCardShellTitle', 'adminDiagCheckCardShellAction'],
+      degraded: ['adminDiagCheckCardShellTitle', 'adminDiagCheckCardShellAction'],
+    },
   },
   'sync-worker': {
     code: safeConstant('SYNC_WORKER_IS_ANOTHER_BUILD'),
@@ -448,6 +453,10 @@ const CHECK_FAILURE: Partial<Record<CheckId, CheckFailureCopy>> = {
         'Reload this tab. If it reads the same after a reload, the deployed image itself carries a sync worker from another build: rebuild the web image without its build cache (docker builder prune --filter type=exec.cachemount --force, then deploy again) and reload every open tab. Until then fixes to sync and to file transfers that live in the worker are not running, whatever build the page says it is.',
     },
     effort: { fail: 'rebuild', degraded: 'rebuild' },
+    localized: {
+      fail: ['adminDiagCheckCardWorkerTitle', 'adminDiagCheckCardWorkerAction'],
+      degraded: ['adminDiagCheckCardWorkerTitle', 'adminDiagCheckCardWorkerAction'],
+    },
   },
   'server-build': {
     code: safeConstant('WEB_AND_SERVER_BUILDS_DIFFER'),
@@ -461,6 +470,10 @@ const CHECK_FAILURE: Partial<Record<CheckId, CheckFailureCopy>> = {
         'Deploy the web app and the server from the same commit. A newer web app against an older server calls endpoints that are not there yet, and the reverse hides fixes that were shipped; both present as features that half work.',
     },
     effort: { fail: 'rebuild', degraded: 'rebuild' },
+    localized: {
+      fail: ['adminDiagCheckCardServerBuildTitle', 'adminDiagCheckCardServerBuildAction'],
+      degraded: ['adminDiagCheckCardServerBuildTitle', 'adminDiagCheckCardServerBuildAction'],
+    },
   },
   sync: {
     code: safeConstant('SYNC_ROUND_TRIP_DID_NOT_PASS'),
@@ -474,6 +487,10 @@ const CHECK_FAILURE: Partial<Record<CheckId, CheckFailureCopy>> = {
         'Nothing is lost but the lane: the sync went over HTTP. Run the check again — one oversized first sync legitimately does this — and if it repeats, the lane degradation ledger in the WebSocket section names the cause.',
     },
     effort: { fail: 'peer-service', degraded: 'wait' },
+    localized: {
+      fail: ['adminDiagCheckCardSyncFailedTitle', 'adminDiagCheckCardSyncFailedAction'],
+      degraded: ['adminDiagCheckCardSyncFallbackTitle', 'adminDiagCheckCardSyncFallbackAction'],
+    },
   },
   revisions: {
     code: safeConstant('REVISIONS_READ_DID_NOT_PASS'),
@@ -487,6 +504,10 @@ const CHECK_FAILURE: Partial<Record<CheckId, CheckFailureCopy>> = {
         'Note history will not load. Check that the revisions service is running and that the gateway can reach it; its probe row in this section says whether the process answers at all.',
     },
     effort: { fail: 'peer-service', degraded: 'peer-service' },
+    localized: {
+      fail: ['adminDiagCheckCardRevisionsTitle', 'adminDiagCheckCardRevisionsAction'],
+      degraded: ['adminDiagCheckCardRevisionsTitle', 'adminDiagCheckCardRevisionsAction'],
+    },
   },
   'file-transfer': {
     code: safeConstant('FILE_TRANSFER_DID_NOT_PASS'),
@@ -500,6 +521,10 @@ const CHECK_FAILURE: Partial<Record<CheckId, CheckFailureCopy>> = {
         'Attachments work. The check’s own row says what was lost — the socket’s file lane not returning the object, or the throwaway object or its usage count being left behind — and that is the thing to look at.',
     },
     effort: { fail: 'peer-service', degraded: 'peer-service' },
+    localized: {
+      fail: ['adminDiagCheckCardFilesFailedTitle', 'adminDiagCheckCardFilesFailedAction'],
+      degraded: ['adminDiagCheckCardFilesDegradedTitle', 'adminDiagCheckCardFilesDegradedAction'],
+    },
   },
 }
 
@@ -582,6 +607,7 @@ function checkFinding(reading: CheckReading): DiagnosticFinding | undefined {
     return undefined
   }
 
+  const [titleKey, actionKey] = copy.localized[outcome.state]
   const remedy: Remedy = {
     code: String(copy.code),
     summary: copy.summary[outcome.state],
@@ -589,12 +615,14 @@ function checkFinding(reading: CheckReading): DiagnosticFinding | undefined {
     effort: copy.effort[outcome.state],
     basis: 'verified',
     because: [`“${definition.title}” was run from this pane and did not pass. What it does: ${definition.does}`],
+    ui: { summary: { key: actionKey }, because: ['adminDiagCheckCardObserved'] },
   }
 
   return diagnosticFinding({
     code: copy.code,
     title: copy.title[outcome.state],
     detail: outcome.detail,
+    ui: { title: titleKey, detailParts: outcome.detailUi },
     verdict: CHECK_STATE_VERDICT[outcome.state],
     evidence: EVIDENCE_DIRECT,
     remedy,
@@ -624,6 +652,7 @@ export function buildChecksBlock(
     heading: CHECKS_HEADING,
     description:
       'What this pane tested, rather than what it was told. A check that has not been run reads “not tested” and keeps this section — and the headline — off OK until it has. The Checks tab says what each one does before it runs, and is where one can be run on its own.',
+    ui: { heading: 'adminDiagUiChecks', description: 'adminDiagCheckCardSectionHelp' },
     rows: mine.map(checkRow),
     findings: mine.flatMap((reading) => {
       const finding = checkFinding(reading)

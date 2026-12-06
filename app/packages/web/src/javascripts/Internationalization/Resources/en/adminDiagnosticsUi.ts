@@ -188,6 +188,33 @@ const adminDiagnosticsUi = {
   adminDiagFileCheckUsagePendingDetail:
     'The account’s usage may be off by up to {{kib}} KiB until the server recalculates it.',
   adminDiagFileCheckUsageRestored: 'The account’s file usage returned to its original value.',
+  adminDiagCheckCardShellTitle: 'This tab is running an older build than the server serves',
+  adminDiagCheckCardShellAction:
+    'Reload this tab and every other open app tab. If the build is still stale, use “Reload app and clear cached files” in General preferences to refresh the app files.',
+  adminDiagCheckCardWorkerTitle: 'This page and its sync worker are different builds',
+  adminDiagCheckCardWorkerAction:
+    'Reload this tab. If the mismatch persists, rebuild the web image without the build cache, redeploy it, and reload all open app tabs.',
+  adminDiagCheckCardServerBuildTitle: 'The web app and the API server are different builds',
+  adminDiagCheckCardServerBuildAction:
+    'Deploy the web app and API server from the same commit so their endpoints and features match.',
+  adminDiagCheckCardSyncFailedTitle: 'A sync from this tab did not complete',
+  adminDiagCheckCardSyncFailedAction:
+    'Reload and rerun the check. If it fails again, inspect the syncing server and database rows. If the WebSocket ledger shows repeated server-kill closures during sync, confirm both services use the same SYNCING_SERVER_INTERNAL_GRPC_AUTH_SECRET of at least 32 bytes.',
+  adminDiagCheckCardSyncFallbackTitle: 'Sync works, but not over the socket that agreed to carry it',
+  adminDiagCheckCardSyncFallbackAction:
+    'Rerun the check. A large first sync can use HTTP. If it keeps happening, check the WebSocket ledger for the cause.',
+  adminDiagCheckCardRevisionsTitle: 'The revisions service did not answer',
+  adminDiagCheckCardRevisionsAction:
+    'Check that the revisions service is running and that the gateway can reach it. Its probe row shows whether it responds.',
+  adminDiagCheckCardFilesFailedTitle: 'A file could not be stored and read back',
+  adminDiagCheckCardFilesFailedAction:
+    'Check the failed step. Authorization involves the authentication service, upload involves the file service, and read-back involves the download path and its proxy.',
+  adminDiagCheckCardFilesDegradedTitle: 'Files work over HTTP, with something lost',
+  adminDiagCheckCardFilesDegradedAction:
+    'Check the result for a WebSocket read failure, a leftover test object, or a usage counter that needs recalculation.',
+  adminDiagCheckCardObserved: 'The check ran from this pane and reported the result shown above.',
+  adminDiagCheckCardSectionHelp:
+    'Each row shows the result of a check. Open the Checks tab to see what it does or run it on its own.',
   adminDiagSyncObservationNeverProbed:
     'Check the WebSocket startup conditions for a gateway that did not attach. Refresh diagnostics after the gateway starts to read the recorded readiness result.',
   adminDiagSyncObservationProbeFailed:

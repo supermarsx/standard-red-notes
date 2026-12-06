@@ -12,6 +12,7 @@ import {
 } from './diagnosticsSections'
 import type { Tone } from './syncDiagnostics'
 import {
+  diagnosticCheckDetail,
   diagnosticFindingTitle,
   diagnosticVerdictKeys,
   useDiagnosticUiCopy,
@@ -253,7 +254,9 @@ export const FindingCard: FunctionComponent<{ finding: DiagnosticFinding; source
       <details className="mt-2" data-diagnostics-finding-reasoning="true">
         <summary className="text-passive-0 cursor-pointer text-xs">{copy('adminDiagUiFullSteps')}</summary>
         <div className="text-passive-0 mt-1 text-sm">
-          {finding.ui ? copy(finding.ui.detail, finding.ui.detailValues) : finding.detail}
+          {finding.ui?.detail
+            ? copy(finding.ui.detail, finding.ui.detailValues)
+            : diagnosticCheckDetail(finding.detail, finding.ui?.detailParts, copy)}
           {finding.ui?.detailSuffix && ` ${copy(finding.ui.detailSuffix.key, finding.ui.detailSuffix.values)}`}
         </div>
         {finding.caveat !== undefined && (
