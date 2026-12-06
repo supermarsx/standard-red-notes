@@ -1632,8 +1632,9 @@ const BOUND_PUSH_BRIDGES = ['redis', 'in-process'] as const
  * these fields has a reading that looks like a fault, and printing that reading
  * on no evidence is worse than leaving the row blank.
  */
-const NOT_REPORTED_NOTE =
-  'This server did not report the field, so this row is not a reading — it is the absence of one, and nothing here should be acted on. An older server build omits fields a newer one sends; the Boot gate section and the Capabilities section are measurements that do not depend on this snapshot.'
+function realtimeNote(uiNote: DiagnosticUiKey): Pick<RealtimeHealthRow, 'note' | 'uiNote'> {
+  return { note: englishDiagnosticText(uiNote), uiNote }
+}
 
 /**
  * The attached gateway's own view of itself (C9), as rows an operator can read.
@@ -1726,11 +1727,13 @@ export function describeRealtimeHealth(
       label: 'Gateway',
       value: !attachedReported ? REALTIME_FIELD_NOT_REPORTED : realtime.attached === true ? 'attached' : 'not attached',
       tone: !attachedReported ? 'neutral' : realtime.attached === true ? 'good' : 'bad',
-      note: !attachedReported
-        ? `${NOT_REPORTED_NOTE} In particular this is NOT the "no gateway is attached" reading — that one is reported, and it is the worst row on this screen to guess at.`
-        : realtime.attached === true
-          ? 'A websocket gateway is attached to this process, so sockets can be accepted and tokens minted.'
-          : 'No gateway is attached to the process that answered. Nothing reaches a client over a socket, regardless of what the boot gate decided.',
+      ...realtimeNote(
+        !attachedReported
+          ? 'adminDiagRealtimeGatewayMissingNote'
+          : realtime.attached === true
+            ? 'adminDiagRealtimeGatewayUpNote'
+            : 'adminDiagRealtimeGatewayDownNote',
+      ),
     },
     {
       label: 'Push bridge',
@@ -1744,18 +1747,19 @@ export function describeRealtimeHealth(
             : realtime.pushBridgeReady
               ? 'good'
               : 'warn',
-      note: englishDiagnosticText(bridgeNote),
-      uiNote: bridgeNote,
+      ...realtimeNote(bridgeNote),
     },
     {
       label: 'Queue consumer',
       value: !consumerReported ? REALTIME_FIELD_NOT_REPORTED : realtime.sqsConsumerRunning ? 'running' : 'not running',
       tone: !consumerReported ? 'neutral' : realtime.sqsConsumerRunning ? 'good' : 'neutral',
-      note: !consumerReported
-        ? NOT_REPORTED_NOTE
-        : realtime.sqsConsumerRunning
-          ? 'The realtime queue consumer loop is running and draining websocket events.'
-          : 'No queue consumer is running. Expected where pushes are delivered through the bridge alone; on a stack that provisions the websocket queue this means those events are not being drained.',
+      ...realtimeNote(
+        !consumerReported
+          ? 'adminDiagRealtimeMissingNote'
+          : realtime.sqsConsumerRunning
+            ? 'adminDiagRealtimeQueueRunningNote'
+            : 'adminDiagRealtimeQueueIdleNote',
+      ),
     },
     {
       label: 'Collaboration relay',
@@ -1765,11 +1769,13 @@ export function describeRealtimeHealth(
           ? 'healthy'
           : 'unhealthy',
       tone: !relayReported ? 'neutral' : realtime.collaborationRelayHealthy ? 'good' : 'warn',
-      note: !relayReported
-        ? NOT_REPORTED_NOTE
-        : realtime.collaborationRelayHealthy
-          ? 'Room traffic is relayed fleet-wide, so collaborators served by different replicas see each other.'
-          : 'The relay subscription is not established. Collaboration still works between clients on the SAME replica, which is why this fails quietly on a multi-replica deployment.',
+      ...realtimeNote(
+        !relayReported
+          ? 'adminDiagRealtimeMissingNote'
+          : realtime.collaborationRelayHealthy
+            ? 'adminDiagRealtimeRelayUpNote'
+            : 'adminDiagRealtimeRelayDownNote',
+      ),
     },
     {
       label: 'Sync lane',
@@ -1778,11 +1784,13 @@ export function describeRealtimeHealth(
       // would admit a client. Only an ABSENT field claims nothing.
       value: !laneReported ? REALTIME_FIELD_NOT_REPORTED : realtime.syncLane === 'up' ? 'up' : 'down',
       tone: !laneReported ? 'neutral' : realtime.syncLane === 'up' ? 'good' : 'bad',
-      note: !laneReported
-        ? NOT_REPORTED_NOTE
-        : realtime.syncLane === 'up'
-          ? 'The gateway would admit a client on /sockets/sync right now.'
-          : 'The gateway would refuse a client on /sockets/sync right now. The live refusal reasons above say why.',
+      ...realtimeNote(
+        !laneReported
+          ? 'adminDiagRealtimeMissingNote'
+          : realtime.syncLane === 'up'
+            ? 'adminDiagRealtimeAdmissionUpNote'
+            : 'adminDiagRealtimeAdmissionDownNote',
+      ),
     },
     {
       label: 'Pushes dispatched',
@@ -1791,9 +1799,9 @@ export function describeRealtimeHealth(
       // idle gateway and a healthy one produce the same counter, so a number
       // here is never good news on its own.
       tone: 'neutral',
-      note: pushesReported
-        ? 'Push messages handed to local sockets since this gateway attached. It resets on every restart; a count that stays at zero on a busy deployment is the signature of a delivery path that never fires.'
-        : `${NOT_REPORTED_NOTE} This row used to print 0 in that case, which reads as the one value that means a delivery path never fires — the opposite of making no claim.`,
+      ...realtimeNote(
+        pushesReported ? 'adminDiagRealtimeDeliveryObservedNote' : 'adminDiagRealtimeDeliveryMissingNote',
+      ),
     },
   ]
 }

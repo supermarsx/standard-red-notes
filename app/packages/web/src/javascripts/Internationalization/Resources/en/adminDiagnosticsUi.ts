@@ -22,6 +22,49 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Seen in: {{sources}}',
   adminDiagUiContext: 'Context: {{count}} finding(s) that are not faults',
   adminDiagUiDiagnosis: 'Realtime lane diagnosis',
+  adminDiagRealtimeHeading: 'Realtime health',
+  adminDiagRealtimeDescription:
+    'What the attached gateway says about itself. Informational by design: readiness is deliberately not gated on any of it, because a container that restarts itself on a Redis blip turns ten seconds of degradation into an outage. This block makes the degradation visible; it does not act on it.',
+  adminDiagRealtimeEmpty:
+    'This server reported no realtime health snapshot. Either no websocket gateway is attached to the process that answered — in which case nothing is delivered over the socket, whatever the boot gate says — or this build predates the snapshot. The boot gate block above distinguishes the two, and no verdict is claimed from the silence.',
+  adminDiagRealtimeGateway: 'Attached gateway',
+  adminDiagRealtimeQueue: 'Realtime queue consumer',
+  adminDiagRealtimeRelay: 'Collaboration relay',
+  adminDiagRealtimeAdmission: 'Gateway would admit a client now',
+  adminDiagRealtimeDelivery: 'Pushes dispatched since attach',
+  adminDiagRealtimeMissingNote:
+    'This server did not report the field, so this row is not a reading — it is the absence of one, and nothing here should be acted on. An older server build omits fields a newer one sends; the Boot gate section and the Capabilities section are measurements that do not depend on this snapshot.',
+  adminDiagRealtimeGatewayUpNote:
+    'A websocket gateway is attached to this process, so sockets can be accepted and tokens minted.',
+  adminDiagRealtimeGatewayDownNote:
+    'No gateway is attached to the process that answered. Nothing reaches a client over a socket, regardless of what the boot gate decided.',
+  adminDiagRealtimeQueueRunningNote: 'The realtime queue consumer loop is running and draining websocket events.',
+  adminDiagRealtimeQueueIdleNote:
+    'No queue consumer is running. Expected where pushes are delivered through the bridge alone; on a stack that provisions the websocket queue this means those events are not being drained.',
+  adminDiagRealtimeQueueTopologyNote:
+    'Whether an idle loop is a fault depends on whether there is a queue at all, which is why this row reads the queue\'s presence boolean as well as the loop. With events fanned out in process there is nothing to drain and "not running" is the only correct reading, so it is reported as not applicable here rather than as an absence — true either way, and one of them reads as a defect. Where a queue IS configured the same idle loop means its events are not being drained, and that IS reported as a degradation. With no presence block to read, no claim is made in either direction.',
+  adminDiagRealtimeRelayUpNote:
+    'Room traffic is relayed fleet-wide, so collaborators served by different replicas see each other.',
+  adminDiagRealtimeRelayDownNote:
+    'The relay subscription is not established. Collaboration still works between clients on the SAME replica, which is why this fails quietly on a multi-replica deployment.',
+  adminDiagRealtimeAdmissionUpNote: 'The gateway would admit a client on /sockets/sync right now.',
+  adminDiagRealtimeAdmissionDownNote:
+    'The gateway would refuse a client on /sockets/sync right now. The live refusal reasons above say why.',
+  adminDiagRealtimeDeliveryObservedNote:
+    'Push messages handed to local sockets since this gateway attached. It resets on every restart; a count that stays at zero on a busy deployment is the signature of a delivery path that never fires.',
+  adminDiagRealtimeGatewayMissingNote:
+    'This server did not report the field, so this row is not a reading — it is the absence of one, and nothing here should be acted on. An older server build omits fields a newer one sends; the Boot gate section and the Capabilities section are measurements that do not depend on this snapshot. In particular this is NOT the "no gateway is attached" reading — that one is reported, and it is the worst row on this screen to guess at.',
+  adminDiagRealtimeDeliveryMissingNote:
+    'This server did not report the field, so this row is not a reading — it is the absence of one, and nothing here should be acted on. An older server build omits fields a newer one sends; the Boot gate section and the Capabilities section are measurements that do not depend on this snapshot. This row used to print 0 in that case, which reads as the one value that means a delivery path never fires — the opposite of making no claim.',
+  adminDiagRealtimeDeliveryCounterNote:
+    'Reported as "not reported" when the server sent no counter at all, rather than as a zero: a count that stays at zero on a busy deployment is the signature of a delivery path that never fires, and that reading is only worth anything if a silent server cannot produce it. A zero is NOT that signature on its own and carries no verdict here: a quiet account, a gateway restarted a moment ago, and an account whose only live socket is in another tab of this browser all dispatch nothing and are all correct. It is the counter staying at zero WHILE two devices are visibly saving that means something.',
+  adminDiagRealtimeRunning: 'running',
+  adminDiagRealtimeIdle: 'not running',
+  adminDiagRealtimeNoQueue: 'not applicable (no queue configured)',
+  adminDiagRealtimeHealthy: 'healthy',
+  adminDiagRealtimeUnhealthy: 'unhealthy',
+  adminDiagRealtimeUp: 'up',
+  adminDiagRealtimeDown: 'down',
   adminDiagPushBridgeSummary:
     'This process was asked for a Redis-backed push plane and has no reachable Redis, so nothing carries change notifications to connected clients. Point it at a reachable Redis, or let it use its in-process plane. Restart only — no rebuild.',
   adminDiagPushBridgeSetRedis:

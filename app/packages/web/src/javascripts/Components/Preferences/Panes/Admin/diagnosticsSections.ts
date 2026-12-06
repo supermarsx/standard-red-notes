@@ -1141,7 +1141,11 @@ export function diagnosticFinding(input: DiagnosticFindingInput): DiagnosticFind
 export type DiagnosticBlock = {
   readonly heading: SafeValue
   readonly description: string
-  readonly ui?: { readonly heading?: DiagnosticUiKey; readonly description?: DiagnosticUiKey }
+  readonly ui?: {
+    readonly heading?: DiagnosticUiKey
+    readonly description?: DiagnosticUiKey
+    readonly emptyNote?: DiagnosticUiKey
+  }
   readonly rows: readonly DiagnosticRow[]
   readonly findings: readonly DiagnosticFinding[]
   /**

@@ -22,6 +22,49 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Detetado em: {{sources}}',
   adminDiagUiContext: 'Contexto: {{count}} observações que não são falhas',
   adminDiagUiDiagnosis: 'Diagnóstico da ligação em tempo real',
+  adminDiagRealtimeHeading: 'Estado em tempo real',
+  adminDiagRealtimeDescription:
+    'O estado comunicado pelo gateway ajuda a identificar problemas de ligação e entrega. É informativo. Uma falha breve no Redis não deve provocar o reinício do contentor nem uma interrupção do serviço.',
+  adminDiagRealtimeEmpty:
+    'O servidor não comunicou o estado em tempo real. O processo pode não ter um gateway WebSocket associado ou a versão pode ser anterior a este diagnóstico. Consulte a verificação de arranque acima. A ausência do estado não permite concluir que há uma falha.',
+  adminDiagRealtimeGateway: 'Gateway associado',
+  adminDiagRealtimeQueue: 'Processamento da fila em tempo real',
+  adminDiagRealtimeRelay: 'Retransmissão de colaboração',
+  adminDiagRealtimeAdmission: 'O gateway aceitaria um cliente agora',
+  adminDiagRealtimeDelivery: 'Notificações enviadas desde a associação',
+  adminDiagRealtimeMissingNote:
+    'O servidor não comunicou este campo. A leitura fica por determinar. Consulte a verificação de arranque e as operações negociadas, que não dependem deste estado.',
+  adminDiagRealtimeGatewayUpNote:
+    'Um gateway WebSocket está associado ao processo. Pode aceitar ligações por socket e emitir bilhetes.',
+  adminDiagRealtimeGatewayDownNote:
+    'O processo que respondeu não tem um gateway associado. Nenhum evento pode chegar por socket, independentemente da decisão de arranque.',
+  adminDiagRealtimeQueueRunningNote: 'O consumidor da fila em tempo real está a processar eventos WebSocket.',
+  adminDiagRealtimeQueueIdleNote:
+    'O consumidor da fila está parado. É normal quando o envio usa apenas a ponte. Quando existe uma fila para WebSocket, os eventos dessa fila não estão a ser processados.',
+  adminDiagRealtimeQueueTopologyNote:
+    'Se não houver fila, um consumidor parado é normal. Se a fila estiver configurada, um consumidor parado deixa eventos por processar e o serviço fica degradado. Sem informação sobre a configuração da fila, não é possível determinar qual dos casos se aplica.',
+  adminDiagRealtimeRelayUpNote:
+    'O tráfego das salas é retransmitido entre réplicas, permitindo a colaboração entre clientes ligados a réplicas diferentes.',
+  adminDiagRealtimeRelayDownNote:
+    'A subscrição da retransmissão não foi estabelecida. Os clientes ligados à mesma réplica ainda conseguem colaborar, pelo que a falha pode passar despercebida com várias réplicas.',
+  adminDiagRealtimeAdmissionUpNote: 'O gateway aceitaria agora um cliente em /sockets/sync.',
+  adminDiagRealtimeAdmissionDownNote:
+    'O gateway recusaria agora um cliente em /sockets/sync. Veja acima os motivos da recusa.',
+  adminDiagRealtimeDeliveryObservedNote:
+    'Conta notificações enviadas aos sockets locais desde a associação do gateway. O contador volta a zero a cada reinício. Se uma instalação ativa ficar sempre em zero, a entrega pode não estar a funcionar.',
+  adminDiagRealtimeGatewayMissingNote:
+    'O servidor não comunicou se há um gateway associado. A leitura fica por determinar. A ausência do campo não indica que o gateway esteja desligado.',
+  adminDiagRealtimeDeliveryMissingNote:
+    'O servidor não comunicou o contador, pelo que não é possível interpretar o resultado. O valor não corresponde a zero.',
+  adminDiagRealtimeDeliveryCounterNote:
+    'Um valor de zero é normal quando a conta está inativa, o gateway acabou de reiniciar ou o único socket ativo está noutro separador. Se o contador continuar em zero enquanto dois dispositivos guardam alterações, investigue a entrega.',
+  adminDiagRealtimeRunning: 'Em execução',
+  adminDiagRealtimeIdle: 'Parado',
+  adminDiagRealtimeNoQueue: 'Não aplicável (sem fila configurada)',
+  adminDiagRealtimeHealthy: 'Operacional',
+  adminDiagRealtimeUnhealthy: 'Com falha',
+  adminDiagRealtimeUp: 'Disponível',
+  adminDiagRealtimeDown: 'Indisponível',
   adminDiagPushBridgeSummary:
     'O processo precisa de Redis para enviar notificações, mas não consegue estabelecer ligação. Indique uma instância Redis acessível ou use o envio no próprio processo. Basta reiniciar, sem reconstruir.',
   adminDiagPushBridgeSetRedis:

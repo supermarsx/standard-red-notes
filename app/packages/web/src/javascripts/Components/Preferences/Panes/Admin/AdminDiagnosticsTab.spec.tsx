@@ -751,6 +751,7 @@ describe('AdminDiagnosticsTab — the shell', () => {
       expect(boot?.textContent).not.toContain(unknownCode)
       expect(boot?.textContent).toContain('O canal foi criado, mas a associação do gateway não foi registada')
       const realtime = activePanel().querySelector('[data-diagnostics-block="Realtime health"]')
+      expect(realtime?.querySelector('summary')?.textContent).toContain('Estado em tempo real')
       expect(realtime?.textContent).toContain('Envio de notificações')
       expect(realtime?.textContent).toContain('As alterações guardadas num dispositivo só chegam ao outro')
       const push = realtime?.querySelector('[data-diagnostics-finding="PUSH_BRIDGE_ABSENT"]')
@@ -1348,6 +1349,17 @@ describe('AdminDiagnosticsTab — WebSocket', () => {
 
     expect(text).toContain('Realtime health')
     expect(text).toContain('redis')
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      const realtime = activePanel().querySelector('[data-diagnostics-block="Realtime health"]')
+      expect(realtime?.textContent).toContain('O consumidor da fila em tempo real está a processar eventos WebSocket.')
+      expect(realtime?.textContent).toContain('O tráfego das salas é retransmitido entre réplicas')
+      expect(realtime?.textContent).toContain(
+        'Se o contador continuar em zero enquanto dois dispositivos guardam alterações',
+      )
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 })
 

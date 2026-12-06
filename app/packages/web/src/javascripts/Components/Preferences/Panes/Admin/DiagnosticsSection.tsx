@@ -190,7 +190,11 @@ const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => 
         {block.ui?.description ? copy(block.ui.description) : block.description}
       </div>
 
-      {isBlockEmpty(block) && <div className="mt-2 text-sm">{block.emptyNote ?? copy('adminDiagUiEmptyBlock')}</div>}
+      {isBlockEmpty(block) && (
+        <div className="mt-2 text-sm">
+          {block.ui?.emptyNote ? copy(block.ui.emptyNote) : (block.emptyNote ?? copy('adminDiagUiEmptyBlock'))}
+        </div>
+      )}
 
       {block.findings.length > 0 && (
         <ul className="mt-3 flex list-none flex-col gap-2">

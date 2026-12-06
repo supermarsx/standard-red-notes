@@ -1959,9 +1959,6 @@ function buildRefusalBlock(
  */
 const CONSUMER_NOT_APPLICABLE = safeConstant('not applicable (no queue configured)')
 
-const CONSUMER_TOPOLOGY_NOTE =
-  'Whether an idle loop is a fault depends on whether there is a queue at all, which is why this row reads the queue\'s presence boolean as well as the loop. With events fanned out in process there is nothing to drain and "not running" is the only correct reading, so it is reported as not applicable here rather than as an absence — true either way, and one of them reads as a defect. Where a queue IS configured the same idle loop means its events are not being drained, and that IS reported as a degradation. With no presence block to read, no claim is made in either direction.'
-
 /**
  * The queue-consumer loop, judged against whether a queue exists.
  *
@@ -1986,22 +1983,46 @@ function consumerValue(running: boolean | undefined, queueConfigured: boolean | 
   return safeState(running, 'running', 'not running')
 }
 
+function observedHealthValue(
+  observed: boolean | undefined,
+  positive: DiagnosticUiKey,
+  negative: DiagnosticUiKey,
+): DiagnosticUiMessage | undefined {
+  return observed === undefined ? undefined : { key: observed ? positive : negative }
+}
+
 function buildRealtimeBlock(
   realtime: NonNullable<SyncDiagnosticsPayload['live']>['realtime'],
   topology: DeploymentTopology | undefined,
 ): DiagnosticBlock {
-  const healthRows = new Map(describeRealtimeHealth(realtime).map((row) => [row.label, row]))
-  const noteFor = (label: string, fallback: string): string => healthRows.get(label)?.note ?? fallback
+  const heading = safeConstant(englishDiagnosticsUi.adminDiagRealtimeHeading)
+  const ui = { heading: 'adminDiagRealtimeHeading', description: 'adminDiagRealtimeDescription' } as const
 
   if (realtime === undefined) {
     return {
-      heading: safeConstant('Realtime health'),
+      heading,
+      ui: { ...ui, emptyNote: 'adminDiagRealtimeEmpty' },
       description:
         'What the attached gateway says about itself. Informational by design: readiness is deliberately not gated on any of it, because a container that restarts itself on a Redis blip turns ten seconds of degradation into an outage.',
       rows: [],
       findings: [],
-      emptyNote:
-        'This server reported no realtime health snapshot. Either no websocket gateway is attached to the process that answered — in which case nothing is delivered over the socket, whatever the boot gate says — or this build predates the snapshot. The boot gate block above distinguishes the two, and no verdict is claimed from the silence.',
+      emptyNote: englishDiagnosticText('adminDiagRealtimeEmpty'),
+    }
+  }
+
+  const healthRows = new Map(describeRealtimeHealth(realtime).map((row) => [row.label, row]))
+  function healthRowCopy(
+    label: DiagnosticUiKey,
+    sourceLabel: string,
+    value?: DiagnosticUiMessage,
+    noteSuffix?: DiagnosticUiKey,
+  ) {
+    const row = healthRows.get(sourceLabel)
+    const note = row?.note ?? englishDiagnosticText('adminDiagRealtimeMissingNote')
+    return {
+      label: safeConstant(englishDiagnosticsUi[label]),
+      note: noteSuffix ? `${note} ${englishDiagnosticText(noteSuffix)}` : note,
+      ui: { label, note: row?.uiNote ?? 'adminDiagRealtimeMissingNote', value, noteSuffix },
     }
   }
 
@@ -2021,20 +2042,27 @@ function buildRealtimeBlock(
       ? { key: 'adminDiagPushBridgeNoneValue' }
       : undefined
   const queueConfigured = presenceOf(topology, 'SQS_QUEUE_URL')
+  const queueValue =
+    realtime.sqsConsumerRunning === false && queueConfigured === false
+      ? { key: 'adminDiagRealtimeNoQueue' as const }
+      : observedHealthValue(realtime.sqsConsumerRunning, 'adminDiagRealtimeRunning', 'adminDiagRealtimeIdle')
 
   const rows: DiagnosticRow[] = [
     diagnosticRow({
-      label: safeConstant('Attached gateway'),
+      ...healthRowCopy(
+        'adminDiagRealtimeGateway',
+        'Gateway',
+        observedHealthValue(
+          realtime.attached,
+          'adminDiagSocketBootStateAttached',
+          'adminDiagSocketBootStateNotAttached',
+        ),
+      ),
       value: safeState(realtime.attached, 'attached', 'not attached'),
       ...absentOr(realtime.attached, realtime.attached === true ? 'healthy' : 'broken'),
-      note: noteFor(
-        'Gateway',
-        'Whether a websocket gateway is attached to the process that answered. Nothing reaches a client over a socket without one, regardless of what the boot gate decided.',
-      ),
     }),
     diagnosticRow({
-      label: safeConstant(englishDiagnosticsUi.adminDiagPushBridgeLabel),
-      ui: { label: 'adminDiagPushBridgeLabel', note: healthRows.get('Push bridge')?.uiNote, value: bridgeValue },
+      ...healthRowCopy('adminDiagPushBridgeLabel', 'Push bridge', bridgeValue),
       value: safeTokens(safeEnum(bridge, PUSH_BRIDGES), safeState(realtime.pushBridgeReady, '(ready)', '(not ready)')),
       verdict:
         bridge === undefined
@@ -2045,47 +2073,51 @@ function buildRealtimeBlock(
               ? 'healthy'
               : 'degraded',
       evidence: bridge === undefined ? EVIDENCE_ABSENT : EVIDENCE_DIRECT,
-      note: noteFor(
-        'Push bridge',
-        'What carries server-side change notifications to live sockets. Only "none" is a fault: a single process holding every socket reports an in-process bridge and is healthy, and a multi-container deployment reports redis.',
-      ),
     }),
     diagnosticRow({
-      label: safeConstant('Realtime queue consumer'),
+      ...healthRowCopy('adminDiagRealtimeQueue', 'Queue consumer', queueValue, 'adminDiagRealtimeQueueTopologyNote'),
       value: consumerValue(realtime.sqsConsumerRunning, queueConfigured),
       ...absentOr(realtime.sqsConsumerRunning, consumerVerdict(realtime.sqsConsumerRunning, queueConfigured)),
-      note: `${noteFor(
-        'Queue consumer',
-        'The loop that drains websocket events from the queue.',
-      )} ${CONSUMER_TOPOLOGY_NOTE}`,
     }),
     diagnosticRow({
-      label: safeConstant('Collaboration relay'),
+      ...healthRowCopy(
+        'adminDiagRealtimeRelay',
+        'Collaboration relay',
+        observedHealthValue(
+          realtime.collaborationRelayHealthy,
+          'adminDiagRealtimeHealthy',
+          'adminDiagRealtimeUnhealthy',
+        ),
+      ),
       value: safeState(realtime.collaborationRelayHealthy, 'healthy', 'unhealthy'),
       ...absentOr(
         realtime.collaborationRelayHealthy,
         realtime.collaborationRelayHealthy === true ? 'healthy' : 'degraded',
       ),
-      note: noteFor(
-        'Collaboration relay',
-        'The fleet-wide relay subscription. Collaboration still works between clients on the SAME replica without it, which is why it fails quietly on a multi-replica deployment.',
-      ),
     }),
     diagnosticRow({
-      label: safeConstant('Gateway would admit a client now'),
+      ...healthRowCopy(
+        'adminDiagRealtimeAdmission',
+        'Sync lane',
+        observedHealthValue(
+          realtime.syncLane === 'up' ? true : realtime.syncLane === 'down' ? false : undefined,
+          'adminDiagRealtimeUp',
+          'adminDiagRealtimeDown',
+        ),
+      ),
       value: safeEnum(realtime.syncLane, SYNC_LANE_STATES),
       verdict: realtime.syncLane === undefined ? 'undetermined' : realtime.syncLane === 'up' ? 'healthy' : 'broken',
       evidence: realtime.syncLane === undefined ? EVIDENCE_ABSENT : EVIDENCE_DIRECT,
-      note: noteFor(
-        'Sync lane',
-        'Whether the gateway would accept a client on the sync path at this instant. The live refusal reasons above say why it would not.',
-      ),
     }),
     diagnosticRow({
-      label: safeConstant('Pushes dispatched since attach'),
+      ...healthRowCopy(
+        'adminDiagRealtimeDelivery',
+        'Pushes dispatched',
+        undefined,
+        'adminDiagRealtimeDeliveryCounterNote',
+      ),
       value: safeCount(realtime.pushesDispatched),
       ...absentOr(realtime.pushesDispatched, 'informational'),
-      note: `${noteFor('Pushes dispatched', 'Push messages handed to local sockets since this gateway attached. It resets on every restart.')} Reported as "not reported" when the server sent no counter at all, rather than as a zero: a count that stays at zero on a busy deployment is the signature of a delivery path that never fires, and that reading is only worth anything if a silent server cannot produce it. A zero is NOT that signature on its own and carries no verdict here: a quiet account, a gateway restarted a moment ago, and an account whose only live socket is in another tab of this browser all dispatch nothing and are all correct. It is the counter staying at zero WHILE two devices are visibly saving that means something.`,
     }),
   ]
 
@@ -2106,9 +2138,9 @@ function buildRealtimeBlock(
   }
 
   return {
-    heading: safeConstant('Realtime health'),
-    description:
-      'What the attached gateway says about itself. Informational by design: readiness is deliberately not gated on any of it, because a container that restarts itself on a Redis blip turns ten seconds of degradation into an outage. This block makes the degradation visible; it does not act on it.',
+    heading,
+    description: englishDiagnosticText('adminDiagRealtimeDescription'),
+    ui,
     rows,
     findings,
   }
