@@ -28,6 +28,7 @@
     "recoveryListUnavailable": "Lijst niet beschikbaar"
   },
   "editor": {
+    "itemSelectionTitle": "Een item selecteren",
     "editorControlsImageCaption": "Bijschrift bij afbeelding",
     "editorControlsImageCaptionPlaceholder": "Voeg een bijschrift toe…",
     "editorControlsImageResize": "Grootte wijzigen",

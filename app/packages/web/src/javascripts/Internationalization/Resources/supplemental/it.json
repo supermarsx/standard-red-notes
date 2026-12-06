@@ -28,6 +28,7 @@
     "recoveryListUnavailable": "Elenco non disponibile"
   },
   "editor": {
+    "itemSelectionTitle": "Seleziona un elemento",
     "editorControlsImageCaption": "Didascalia dell’immagine",
     "editorControlsImageCaptionPlaceholder": "Aggiungi una didascalia…",
     "editorControlsImageResize": "Ridimensiona",

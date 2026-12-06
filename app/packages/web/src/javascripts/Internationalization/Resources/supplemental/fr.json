@@ -28,6 +28,7 @@
     "recoveryListUnavailable": "Liste indisponible"
   },
   "editor": {
+    "itemSelectionTitle": "Sélectionner un élément",
     "editorControlsImageCaption": "Légende de l’image",
     "editorControlsImageCaptionPlaceholder": "Ajouter une légende…",
     "editorControlsImageResize": "Redimensionner",

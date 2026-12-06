@@ -28,6 +28,7 @@
     "recoveryListUnavailable": "列表不可用"
   },
   "editor": {
+    "itemSelectionTitle": "选择项目",
     "editorControlsImageCaption": "图片说明",
     "editorControlsImageCaptionPlaceholder": "添加图片说明…",
     "editorControlsImageResize": "调整大小",

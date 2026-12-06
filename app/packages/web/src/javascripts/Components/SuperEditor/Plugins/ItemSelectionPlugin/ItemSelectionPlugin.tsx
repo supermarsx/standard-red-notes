@@ -1,7 +1,8 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { LexicalTypeaheadMenuPlugin } from '@lexical/react/LexicalTypeaheadMenuPlugin'
 import { TextNode } from 'lexical'
-import { FunctionComponent, useCallback, useMemo, useState } from 'react'
+import { FunctionComponent, type ReactNode, useCallback, useId, useLayoutEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ItemSelectionItemComponent } from './ItemSelectionItemComponent'
 import { ItemOption } from './ItemOption'
 import { useApplication } from '@/Components/ApplicationProvider'
@@ -15,6 +16,43 @@ import { useTypeaheadAllowingSpacesAndPunctuation } from './useTypeaheadAllowing
 
 type Props = {
   currentNote: SNNote
+}
+
+function ItemSelectionMenu({ anchor, children }: { anchor: HTMLElement; children: ReactNode }) {
+  const { t } = useTranslation('editor')
+  const title = t('itemSelectionTitle')
+  const titleId = useId()
+  const optionsId = useId()
+
+  useLayoutEffect(() => {
+    // Lexical owns the active listbox beside the editor. Its options render
+    // separately in the app popover portal.
+    anchor.setAttribute('aria-labelledby', titleId)
+    anchor.setAttribute('aria-owns', optionsId)
+    return () => {
+      anchor.removeAttribute('aria-labelledby')
+      anchor.removeAttribute('aria-owns')
+    }
+  }, [anchor, optionsId, titleId])
+
+  return (
+    <Popover
+      title={title}
+      align="start"
+      anchorElement={anchor}
+      open={true}
+      disableMobileFullscreenTakeover={true}
+      side={isMobileScreen() ? 'top' : 'bottom'}
+      maxHeight={(mh) => mh / 2}
+    >
+      <span id={titleId} hidden>
+        {title}
+      </span>
+      <ul id={optionsId} role="group">
+        {children}
+      </ul>
+    </Popover>
+  )
 }
 
 export const ItemSelectionPlugin: FunctionComponent<Props> = ({ currentNote }) => {
@@ -93,34 +131,24 @@ export const ItemSelectionPlugin: FunctionComponent<Props> = ({ currentNote }) =
         }
 
         return (
-          <Popover
-            title="Select item"
-            align="start"
-            anchorElement={anchorElementRef}
-            open={true}
-            disableMobileFullscreenTakeover={true}
-            side={isMobileScreen() ? 'top' : 'bottom'}
-            maxHeight={(mh) => mh / 2}
-          >
-            <ul>
-              {options.map((option, i: number) => (
-                <ItemSelectionItemComponent
-                  searchQuery={queryString || ''}
-                  index={i}
-                  isSelected={selectedIndex === i}
-                  onClick={() => {
-                    setHighlightedIndex(i)
-                    selectOptionAndCleanUp(option)
-                  }}
-                  onMouseEnter={() => {
-                    setHighlightedIndex(i)
-                  }}
-                  key={option.key}
-                  option={option}
-                />
-              ))}
-            </ul>
-          </Popover>
+          <ItemSelectionMenu anchor={anchorElementRef.current}>
+            {options.map((option, i: number) => (
+              <ItemSelectionItemComponent
+                searchQuery={queryString || ''}
+                index={i}
+                isSelected={selectedIndex === i}
+                onClick={() => {
+                  setHighlightedIndex(i)
+                  selectOptionAndCleanUp(option)
+                }}
+                onMouseEnter={() => {
+                  setHighlightedIndex(i)
+                }}
+                key={option.key}
+                option={option}
+              />
+            ))}
+          </ItemSelectionMenu>
         )
       }}
     />

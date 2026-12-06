@@ -28,6 +28,7 @@
     "recoveryListUnavailable": "목록을 사용할 수 없습니다"
   },
   "editor": {
+    "itemSelectionTitle": "항목 선택",
     "editorControlsImageCaption": "이미지 캡션",
     "editorControlsImageCaptionPlaceholder": "캡션 추가…",
     "editorControlsImageResize": "크기 조정",

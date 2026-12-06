@@ -28,6 +28,7 @@
     "recoveryListUnavailable": "Список недоступен"
   },
   "editor": {
+    "itemSelectionTitle": "Выбрать элемент",
     "editorControlsImageCaption": "Подпись к изображению",
     "editorControlsImageCaptionPlaceholder": "Добавить подпись…",
     "editorControlsImageResize": "Изменить размер",

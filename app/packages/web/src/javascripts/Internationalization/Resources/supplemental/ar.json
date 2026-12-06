@@ -28,6 +28,7 @@
     "recoveryListUnavailable": "القائمة غير متاحة"
   },
   "editor": {
+    "itemSelectionTitle": "اختيار عنصر",
     "editorControlsImageCaption": "تسمية توضيحية للصورة",
     "editorControlsImageCaptionPlaceholder": "إضافة تسمية توضيحية…",
     "editorControlsImageResize": "تغيير الحجم",

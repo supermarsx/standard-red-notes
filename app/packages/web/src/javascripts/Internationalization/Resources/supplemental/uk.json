@@ -28,6 +28,7 @@
     "recoveryListUnavailable": "Список недоступний"
   },
   "editor": {
+    "itemSelectionTitle": "Вибрати елемент",
     "editorControlsImageCaption": "Підпис до зображення",
     "editorControlsImageCaptionPlaceholder": "Додати підпис…",
     "editorControlsImageResize": "Змінити розмір",

@@ -28,6 +28,7 @@
     "recoveryListUnavailable": "Lista no disponible"
   },
   "editor": {
+    "itemSelectionTitle": "Seleccionar un elemento",
     "editorControlsImageCaption": "Pie de imagen",
     "editorControlsImageCaptionPlaceholder": "Añadir un pie de imagen…",
     "editorControlsImageResize": "Cambiar tamaño",

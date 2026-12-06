@@ -713,6 +713,7 @@ const editor = {
 
   // Block picker
   blockPicker: 'Block picker',
+  itemSelectionTitle: 'Select an item',
 
   // Block catalog display names (Insert menu + slash picker). The English value
   // here must match the catalog's source name exactly; search still matches on

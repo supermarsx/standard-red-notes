@@ -28,6 +28,7 @@
     "recoveryListUnavailable": "Liste nicht verfügbar"
   },
   "editor": {
+    "itemSelectionTitle": "Ein Element auswählen",
     "editorControlsImageCaption": "Bildunterschrift",
     "editorControlsImageCaptionPlaceholder": "Bildunterschrift hinzufügen…",
     "editorControlsImageResize": "Größe ändern",

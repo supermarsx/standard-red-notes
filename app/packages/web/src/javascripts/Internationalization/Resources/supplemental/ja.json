@@ -28,6 +28,7 @@
     "recoveryListUnavailable": "一覧を利用できません"
   },
   "editor": {
+    "itemSelectionTitle": "項目を選択",
     "editorControlsImageCaption": "画像のキャプション",
     "editorControlsImageCaptionPlaceholder": "キャプションを追加…",
     "editorControlsImageResize": "サイズ変更",

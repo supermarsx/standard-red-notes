@@ -28,6 +28,7 @@
     "recoveryListUnavailable": "Liste kullanılamıyor"
   },
   "editor": {
+    "itemSelectionTitle": "Bir öğe seç",
     "editorControlsImageCaption": "Görsel açıklaması",
     "editorControlsImageCaptionPlaceholder": "Açıklama ekle…",
     "editorControlsImageResize": "Yeniden boyutlandır",

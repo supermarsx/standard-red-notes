@@ -1366,6 +1366,7 @@ const ptPT: LocaleResource = {
 
     // Block picker
     blockPicker: 'Seletor de blocos',
+    itemSelectionTitle: 'Selecionar um item',
 
     // Block catalog display names
     blockParagraph: 'Parágrafo',
