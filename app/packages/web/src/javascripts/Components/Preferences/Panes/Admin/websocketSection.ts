@@ -70,6 +70,7 @@ import {
   describeRealtimeHealth,
   describeSyncItems,
   describeTransport,
+  diagnosticFallbackReasonKey,
   FILES_CONDITION_KEYS,
   isKnownFilesUnmetCondition,
   isKnownPreconditionCode,
@@ -1038,6 +1039,7 @@ function buildTransportBlock(transport: TransportStatusInput | undefined): Diagn
   const reason = transport?.fallbackReason
   const disposition = reason === undefined ? undefined : syncFallbackDisposition(reason)
   const operations = transport === undefined ? undefined : transport.operations.length
+  const reading = describeTransport(transport)
   /**
    * *** A SOCKET THAT IS UP HAS NOT FALLEN BACK, SO THERE IS NO REASON TO REPORT. ***
    *
@@ -1058,19 +1060,25 @@ function buildTransportBlock(transport: TransportStatusInput | undefined): Diagn
   const rows: DiagnosticRow[] = [
     diagnosticRow({
       label: safeConstant(englishDiagnosticsUi.adminDiagSocketTransportCurrent),
-      ui: { label: 'adminDiagSocketTransportCurrent' },
+      ui: {
+        label: 'adminDiagSocketTransportCurrent',
+        note: state === undefined ? undefined : reading.detailKey,
+      },
       value: safeEnum(state, SOCKET_TRANSPORT_STATES),
       ...absentOr(state, transportStateVerdict(state, reason)),
       note:
         state === undefined
           ? TRANSPORT_NO_STATUS_NOTE
           : disposition === 'deferred'
-            ? `${TRANSPORT_DEFERRED_NOTE} ${describeTransport(transport).detail}`
-            : describeTransport(transport).detail,
+            ? `${TRANSPORT_DEFERRED_NOTE} ${reading.detail}`
+            : reading.detail,
     }),
     diagnosticRow({
       label: safeConstant(englishDiagnosticsUi.adminDiagSocketTransportReason),
-      ui: { label: 'adminDiagSocketTransportReason' },
+      ui: {
+        label: 'adminDiagSocketTransportReason',
+        note: reason === undefined ? undefined : diagnosticFallbackReasonKey(reason),
+      },
       ...(notFallenBack
         ? NO_FALLBACK
         : { value: safeEnum(reason, SOCKET_FALLBACK_REASONS), ...absentOr(reason, 'informational') }),
@@ -2866,6 +2874,7 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
         note: named
           ? SYNC_FALLBACK_REASON_EXPLANATIONS[reason]
           : 'A cause this build has no name for, so it is counted and not printed. Every unrecognised cause is folded into this one row on purpose: a newer build’s reason must never be able to put free-form text into an older renderer, and two rows both reading "other" would say the same thing twice.',
+        ui: named ? { note: diagnosticFallbackReasonKey(reason) } : undefined,
       }),
     )
   }
@@ -2895,6 +2904,7 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
     if (count === undefined) {
       continue
     }
+    const named = isKnownFallbackReason(reason)
     rows.push(
       diagnosticRow({
         label: safeTokens(
@@ -2904,9 +2914,10 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
         value: safeCount(count),
         verdict: 'informational',
         evidence: EVIDENCE_DIRECT,
-        note: isKnownFallbackReason(reason)
+        note: named
           ? SYNC_FALLBACK_REASON_EXPLANATIONS[reason]
           : 'A cause this build has no name for, so it is counted and not printed.',
+        ui: named ? { note: diagnosticFallbackReasonKey(reason) } : undefined,
       }),
     )
   }

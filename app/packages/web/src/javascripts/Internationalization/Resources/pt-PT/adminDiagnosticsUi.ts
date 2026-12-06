@@ -1,4 +1,47 @@
 const adminDiagnosticsUi = {
+  'adminDiagSyncFallback-http-only': 'Este cliente está configurado para usar apenas HTTP.',
+  'adminDiagSyncFallback-unsupported-browser':
+    'O navegador não disponibiliza um worker ou um WebSocket que o transporte possa usar.',
+  'adminDiagSyncFallback-capability-unavailable': 'O servidor respondeu que não anuncia a sincronização por WebSocket.',
+  'adminDiagSyncFallback-ticket-unavailable':
+    'Não foi possível obter um bilhete. Volte a tentar após a falha de rede ou o reinício do gateway.',
+  'adminDiagSyncFallback-ticket-expired': 'O bilhete expirou antes de ser usado.',
+  'adminDiagSyncFallback-auth-failed': 'O gateway rejeitou o bilhete ao estabelecer a ligação.',
+  'adminDiagSyncFallback-proxy-failed':
+    'A ligação foi recusada ou interrompida antes da autenticação. Um proxy pode estar a impedir a atualização para WebSocket.',
+  'adminDiagSyncFallback-frame-too-large': 'O pedido excedeu o limite de trama do WebSocket e foi repetido por HTTP.',
+  'adminDiagSyncFallback-result-too-large': 'O resultado já guardado excedeu o limite de trama e foi obtido por HTTP.',
+  'adminDiagSyncFallback-ack-timeout': 'O gateway não confirmou a receção a tempo.',
+  'adminDiagSyncFallback-server-kill': 'O gateway fechou deliberadamente a ligação.',
+  'adminDiagSyncFallback-reconnect-gap': 'A ligação de sincronização foi interrompida e tem de ser restabelecida.',
+  'adminDiagSyncFallback-backpressure': 'O buffer de envio ou a fila do gateway atingiu o limite.',
+  'adminDiagSyncFallback-outbox-unavailable':
+    'O navegador não conseguiu usar o diário local de sincronização. As gravações pendentes ficam guardadas para recuperação.',
+  'adminDiagSyncFallback-multi-tab-not-owner':
+    'Outro separador desta conta detém a ligação. É o funcionamento esperado.',
+  'adminDiagSyncFallback-worker-error': 'O worker de sincronização falhou.',
+  'adminDiagSyncFallback-operation-unavailable':
+    'A ligação está ativa, mas a operação necessária ao pedido não foi negociada.',
+  'adminDiagSyncFallback-live-sync-disabled':
+    'Um administrador desativou a sincronização em tempo real (LIVE_SYNC_ENABLED) para esta conta. As notas continuam a sincronizar por HTTP. Convites, API RPC, colaboração e ficheiros mantêm-se disponíveis.',
+  'adminDiagSyncFallback-rate-limited':
+    'O gateway fechou a ligação porque o cliente excedeu o limite de tramas recebidas. Pode tentar novamente após uma pausa.',
+  'adminDiagSyncFallback-server-policy':
+    'O gateway recusou a ligação devido a uma política, sem indicar um motivo mais específico. Consulte o diagnóstico antes de alterar as origens permitidas.',
+  'adminDiagSyncFallback-frame-out-of-order':
+    'O gateway rejeitou uma trama fora de ordem. A ligação será restabelecida antes de repetir as gravações pendentes.',
+  'adminDiagSyncFallback-invalid-envelope':
+    'O gateway rejeitou uma trama de protocolo inválida. Verifique se as versões do cliente e do servidor correspondem.',
+  'adminDiagSyncFallback-sequence-exhausted':
+    'A sequência do protocolo atingiu o limite. É necessária uma nova ligação.',
+  'adminDiagSyncFallback-invite-ack-invalid':
+    'O gateway rejeitou uma confirmação de convite que não correspondia ao lote pendente.',
+  'adminDiagSyncFallback-server-unavailable':
+    'O gateway está a reiniciar ou a terminar ligações, ou um serviço de armazenamento necessário ainda não está pronto. Tente novamente em breve.',
+  'adminDiagSyncFallback-socket-limit':
+    'A conta atingiu o limite de ligações de sincronização, incluindo noutros dispositivos, ou esta ligação perdeu a reserva.',
+  'adminDiagSyncFallback-save-refused':
+    'O gateway recusou a gravação antes de a executar. Pode dever-se a permissões, ao modo só de leitura, ao limite de conteúdo ou à indisponibilidade. A ligação manteve-se ativa e as gravações recorrem temporariamente a HTTP.',
   adminDiagSocketTransportHeading: 'Transporte deste cliente',
   adminDiagSocketTransportDescription:
     'Transporte usado por este navegador, observado diretamente. Está disponível mesmo quando o servidor não fornece diagnósticos.',

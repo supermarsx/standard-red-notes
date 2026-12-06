@@ -1,4 +1,48 @@
 const adminDiagnosticsUi = {
+  'adminDiagSyncFallback-http-only': 'This client is configured never to use the socket.',
+  'adminDiagSyncFallback-unsupported-browser': 'This browser has no worker or WebSocket support the transport can use.',
+  'adminDiagSyncFallback-capability-unavailable':
+    'The server ANSWERED that it does not advertise the socket sync capability.',
+  'adminDiagSyncFallback-ticket-unavailable':
+    'A ticket could not be obtained. Retryable — a network error or a restarting gateway.',
+  'adminDiagSyncFallback-ticket-expired': 'The ticket aged out before it was redeemed.',
+  'adminDiagSyncFallback-auth-failed': 'The gateway rejected the ticket at the handshake.',
+  'adminDiagSyncFallback-proxy-failed':
+    'The socket was refused or cut before it authenticated — commonly a proxy that does not upgrade.',
+  'adminDiagSyncFallback-frame-too-large': 'A request exceeded the socket frame limit and was replayed over HTTP.',
+  'adminDiagSyncFallback-result-too-large':
+    'The committed result exceeded the frame limit, so it was collected over HTTP instead.',
+  'adminDiagSyncFallback-ack-timeout': 'The gateway did not acknowledge in time.',
+  'adminDiagSyncFallback-server-kill': 'The gateway closed the socket deliberately.',
+  'adminDiagSyncFallback-reconnect-gap': 'The sync connection was interrupted and needs to reconnect.',
+  'adminDiagSyncFallback-backpressure': 'A socket send buffer or gateway queue reached its limit.',
+  'adminDiagSyncFallback-outbox-unavailable':
+    'The browser could not open or use the local sync journal. Pending saves are kept for recovery.',
+  'adminDiagSyncFallback-multi-tab-not-owner':
+    'Another tab of this account holds the socket. Expected, and not a fault.',
+  'adminDiagSyncFallback-worker-error': 'The sync worker itself failed.',
+  'adminDiagSyncFallback-operation-unavailable':
+    'The socket is up but did not negotiate the operation this request needed.',
+  'adminDiagSyncFallback-live-sync-disabled':
+    'An administrator turned Live sync (LIVE_SYNC_ENABLED) off for this account, so note syncing stays on HTTP. Invites, API RPC, collaboration and files are unaffected.',
+  'adminDiagSyncFallback-rate-limited':
+    'The gateway closed the socket because this client sent frames faster than its ingress rate limit allows. Retryable after a backoff.',
+  'adminDiagSyncFallback-server-policy':
+    'The gateway refused the socket on policy grounds without a more specific recognised cause. Check gateway diagnostics before changing origin settings.',
+  'adminDiagSyncFallback-frame-out-of-order':
+    'The gateway rejected an out-of-order socket frame. The connection will recover before retrying pending saves.',
+  'adminDiagSyncFallback-invalid-envelope':
+    'The gateway rejected an invalid socket protocol frame. Check that the client and server builds match.',
+  'adminDiagSyncFallback-sequence-exhausted':
+    'The socket reached its protocol sequence limit and needs a fresh connection.',
+  'adminDiagSyncFallback-invite-ack-invalid':
+    'The gateway rejected an invitation acknowledgement that did not match its pending batch.',
+  'adminDiagSyncFallback-server-unavailable':
+    'The gateway is restarting, draining, or a store it needs to admit a socket was not ready. Retryable, and usually short-lived.',
+  'adminDiagSyncFallback-socket-limit':
+    'This account already holds as many sync sockets as the deployment allows, counting its other devices, or this socket lost its reservation.',
+  'adminDiagSyncFallback-save-refused':
+    'The gateway refused a save before executing it (not authorized, read-only, content limit or not ready). That save went over HTTP and the socket stayed up; saves use HTTP for a backoff window before the socket is tried again.',
   adminDiagSocketTransportHeading: 'This client’s transport',
   adminDiagSocketTransportDescription:
     'What this browser is actually on, read from its own transport rather than reported by the server. The only direct observation in this section, and the one row that still stands when the diagnostics endpoint cannot be read at all.',

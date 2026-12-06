@@ -224,6 +224,8 @@ describe('the lane-degradation ledger on screen', () => {
       expect(rowValue('Transporte atualmente em uso')).toBe('READY')
       expect(rowValue('Rondas de sincronização por WebSocket')).toBe('0')
       expect(rowValue('Ronda de sincronização mais recente')).toContain('nenhuma ronda de sincronização')
+      expect(container.textContent).toContain('A ligação de sincronização foi interrompida e tem de ser restabelecida.')
+      expect(rowValue('Single requests sent to HTTP, cause reconnect-gap')).toBe('1')
     } finally {
       await act(() => changeLanguage('en-US'))
     }

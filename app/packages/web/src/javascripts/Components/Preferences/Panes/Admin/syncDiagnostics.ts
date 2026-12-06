@@ -649,6 +649,7 @@ export type TransportVerdict = {
   label: string
   tone: Tone
   detail: string
+  detailKey: DiagnosticUiKey
 }
 
 const TRANSPORT_COPY: Record<
@@ -698,16 +699,12 @@ const TRANSPORT_COPY: Record<
 }
 
 /**
- * What each fallback code MEANS, in an operator's terms.
- *
- * Exhaustive `Record` on purpose: a new reason added to the protocol fails this
- * file to compile rather than rendering as a bare token nobody can act on. The
- * distinction the panel has to carry is whether the operator should change
- * something, wait, or do nothing at all — several of these describe a working
- * system making a correct decision, and reading them as faults sends an
- * operator after a problem that does not exist.
+ * Bind explanations to the protocol's closed set of reasons. Returning
+ * DiagnosticUiKey makes a missing English catalog entry a type error.
  */
-const FALLBACK_REASON_COPY: Record<SyncFallbackReason, string> = SYNC_FALLBACK_REASON_EXPLANATIONS
+export function diagnosticFallbackReasonKey(reason: SyncFallbackReason): DiagnosticUiKey {
+  return `adminDiagSyncFallback-${reason}`
+}
 
 /**
  * What lane this client is on RIGHT NOW, and why. When the transport reports a
@@ -724,6 +721,7 @@ export function describeTransport(
       label: 'HTTP',
       tone: 'warn',
       detail: ui('adminDiagUiTransportUnavailableHelp'),
+      detailKey: 'adminDiagUiTransportUnavailableHelp',
     }
   }
 
@@ -733,11 +731,13 @@ export function describeTransport(
         label: descriptor.labelKey ? ui(descriptor.labelKey) : descriptor.label,
         tone: descriptor.tone,
         detail: ui(descriptor.detailKey),
+        detailKey: descriptor.detailKey,
       }
     : {
         label: status.state,
         tone: 'neutral',
         detail: ui('adminDiagUiTransportUnknownHelp'),
+        detailKey: 'adminDiagUiTransportUnknownHelp',
       }
 
   if (!status.fallbackReason) {
@@ -758,10 +758,13 @@ export function describeTransport(
       label: ui('adminDiagUiTransportStandby'),
       tone: 'neutral',
       detail: ui('adminDiagUiTransportStandbyHelp'),
+      detailKey: 'adminDiagUiTransportStandbyHelp',
     }
   }
 
-  const meaning = FALLBACK_REASON_COPY[status.fallbackReason]
+  const meaning = translate
+    ? translate(diagnosticFallbackReasonKey(status.fallbackReason))
+    : SYNC_FALLBACK_REASON_EXPLANATIONS[status.fallbackReason]
   const reason = translate
     ? translate('adminDiagUiTransportReason', { reason: status.fallbackReason })
     : `Reported reason: ${status.fallbackReason}.`
