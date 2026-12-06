@@ -47,6 +47,15 @@ describe('searchPreferences', () => {
     expect(ids('font')).toContain('appearance')
   })
 
+  it('finds a translated setting and displays the translated section name', () => {
+    const panes: SearchablePane[] = [{ id: 'appearance', label: 'Aspeto', localizedKeywords: ['Capas das notas'] }]
+    expect(searchPreferences('capas', panes)[0]).toMatchObject({
+      id: 'appearance',
+      matchedKeyword: 'Capas das notas',
+    })
+    expect(searchPreferences('cover image', panes)[0]?.id).toBe('appearance')
+  })
+
   it('routes "passcode" and "encryption" to the security pane', () => {
     expect(ids('passcode')).toContain('security')
     expect(ids('encryption')).toContain('security')

@@ -9,6 +9,7 @@ import { PREFERENCES_SEARCH_KEYWORDS } from './PreferencesSearchIndex'
 export interface SearchablePane {
   id: PreferencePaneId
   label: string
+  localizedKeywords?: readonly string[]
 }
 
 /**
@@ -119,7 +120,7 @@ export const searchPreferences = (rawQuery: string, panes: SearchablePane[]): Pr
 
     let bestKeyword: string | undefined
     let bestKeywordScore = 0
-    const keywords = PREFERENCES_SEARCH_KEYWORDS[pane.id] ?? []
+    const keywords = [...(pane.localizedKeywords ?? []), ...(PREFERENCES_SEARCH_KEYWORDS[pane.id] ?? [])]
     for (const keyword of keywords) {
       const keywordScore = scoreCandidate(query, keyword)
       if (keywordScore > bestKeywordScore) {

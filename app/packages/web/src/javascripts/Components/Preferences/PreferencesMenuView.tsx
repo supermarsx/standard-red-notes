@@ -5,6 +5,14 @@ import PreferencesMenuItem from './PreferencesComponents/MenuItem'
 import { PreferencesSessionController } from './Controller/PreferencesSessionController'
 import PreferencesSearchBar from './Search/PreferencesSearchBar'
 import { searchPreferences, SearchablePane } from './Search/searchPreferences'
+import type { PreferencePaneId } from '@standardnotes/services'
+import type settings from '@/Internationalization/Resources/en/settings'
+
+const localizedSearchKeys: Partial<Record<PreferencePaneId, readonly (keyof typeof settings)[]>> = {
+  appearance: ['noteCoversTitle', 'noteCoversAllow'],
+  general: ['autoEmptyTrashTitle'],
+  'whats-new': ['whatsNewFeatures', 'whatsNewFixes'],
+}
 
 type Props = {
   menu: PreferencesSessionController
@@ -28,9 +36,13 @@ const PreferencesMenuView: FunctionComponent<Props> = ({ menu, onSelectPane }) =
     if (query.trim().length === 0) {
       return []
     }
-    const panes: SearchablePane[] = menuItems.map((item) => ({ id: item.id, label: item.label }))
+    const panes: SearchablePane[] = menuItems.map((item) => ({
+      id: item.id,
+      label: item.label,
+      localizedKeywords: localizedSearchKeys[item.id]?.map((key) => t(key)),
+    }))
     return searchPreferences(query, panes)
-  }, [query, menuItems])
+  }, [query, menuItems, t])
 
   const isSearching = query.trim().length > 0
 
