@@ -117,6 +117,11 @@ const readingLabels = new Map<string, DiagnosticUiKey>([
   ['hidden', 'adminDiagValueHidden'],
   ['prerender', 'adminDiagValuePrerender'],
   ['unloaded', 'adminDiagValueUnloaded'],
+  ['this-build', 'adminDiagValueShellThisBuild'],
+  ['another-build', 'adminDiagValueShellAnotherBuild'],
+  ['this-build-and-older', 'adminDiagValueShellThisAndOlder'],
+  ['none', 'adminDiagValueNone'],
+  ['unknown', 'adminDiagValueUnknown'],
 ])
 
 const readingReasons = new Map<string, DiagnosticUiKey>([

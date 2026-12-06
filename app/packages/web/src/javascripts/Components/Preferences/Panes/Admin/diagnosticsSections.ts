@@ -1,6 +1,6 @@
 import type { SyncFallbackReason, SyncTransportState } from '@/Services/SyncTransport/syncTransportProtocol'
 import type { Remedy } from './diagnosticRemedies'
-import type { DiagnosticUiKey } from './diagnosticsUiCopy'
+import type { DiagnosticUiKey, DiagnosticUiMessage } from './diagnosticsUiCopy'
 import { admitToken, NOT_REPORTED, WITHHELD, type DeclaredPattern } from './reportAllowlist'
 import type { Tone } from './syncDiagnostics'
 
@@ -1025,6 +1025,8 @@ export type DiagnosticRow = {
   readonly note: string
   readonly ui?: {
     readonly label?: DiagnosticUiKey
+    readonly labelValues?: DiagnosticUiMessage['values']
+    readonly value?: DiagnosticUiMessage
     readonly note?: DiagnosticUiKey
     readonly noteSuffix?: DiagnosticUiKey
   }

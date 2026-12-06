@@ -60,6 +60,60 @@ const adminDiagnosticsUi = {
   adminDiagUiGenericAdvice: 'Generic advice',
   adminDiagUiFullSteps: 'Why, and the full steps',
   adminDiagUiStatusLegend: 'What the statuses mean',
+  adminDiagBrowserCspRefusalCount: 'Content-Security-Policy refusals since this page loaded',
+  adminDiagBrowserCspRefusalCountDetail:
+    'How many times this page’s Content-Security-Policy refused something, counted by the page itself from the moment it started. A refusal is silent everywhere but the console: the page carries on without a script that never ran, a style that never applied or a request that never left. Zero is "none observed while listening", which the row below puts a duration on — a refusal that stopped the page starting at all could not have been counted by it.',
+  adminDiagBrowserCspEnforcedCount: 'Of those, enforced',
+  adminDiagBrowserCspEnforcedCountDetail:
+    'Refusals that actually blocked something. The rest were raised by a report-only policy, which blocks nothing and exists to preview a stricter one.',
+  adminDiagBrowserCspDirective: 'Refusals under {{directive}}',
+  adminDiagBrowserCspUnknownDirective: 'Refusals under other (unrecognised)',
+  adminDiagBrowserCspDirectiveDetail:
+    'The directive that refused, from this build’s own closed list — the part of the policy to read. What was blocked, and where it came from, is deliberately not recorded: it is an address or a fragment of code. A directive this build has no name for is counted as unrecognised and never printed.',
+  adminDiagBrowserCspObservationDuration: 'This page has been counting refusals for',
+  adminDiagBrowserCspObservationDurationDetail:
+    'How long the count above covers. It starts when the page’s code starts and is lost on a reload, so a zero on a page loaded seconds ago establishes little, and a zero over an hour of use is a policy that fits the app.',
+  adminDiagBrowserReducedMotion: 'Reduced motion requested',
+  adminDiagBrowserReducedMotionDetail:
+    'Whether this browser reports prefers-reduced-motion. A fact, not a fault — and worth having on the screen because it changes how the app behaves: with it on, every animation and transition is cut to nothing, so a panel that "does not slide" or a spinner that "does not spin" is the app honouring the setting. It comes from the operating system’s animation setting, and some browsers report it on for privacy reasons regardless.',
+  adminDiagBrowserShellWaiting: 'An updated app shell is waiting to take over',
+  adminDiagBrowserShellWaitingDetail:
+    'Whether a newer service worker is installed and has not taken control. The worker is built to take over at once, so "yes" means that did not happen: this tab is still being served the previous app shell. Reloading every open tab of the app lets the new one in.',
+  adminDiagBrowserShellCaches: 'App shell caches held by this browser',
+  adminDiagBrowserShellCachesDetail:
+    'How many of this app’s shell caches this browser holds. One per build, and the previous build’s is deleted when a new worker takes over — so one is the ordinary reading, none is a page that has not been cached yet, and more than one is an older shell that was not cleared. A count only: a cache’s name is read to recognise it and is never shown.',
+  adminDiagBrowserShellCacheBuild: 'The service worker’s shell cache is this page’s build',
+  adminDiagBrowserShellCacheBuildDetail:
+    'Whose build the app shell cached by the service worker belongs to. "this-build" is the ordinary reading. "another-build" means the service worker in control of this page was installed by a different build and this build’s has not taken over: reload every open tab of the app, and if it reads the same afterwards use “Reload app and clear cached files” in General preferences, which clears program files only. "this-build-and-older" is an older cache that has not been cleared yet, and "none" is a page that has not been cached.',
+  adminDiagBrowserPolicyDescription:
+    'What this browser has refused to run or load on this page, and which copy of the app it is holding. Facts about this page that the server cannot know.',
+  adminDiagBrowserBrowserEngine: 'Engine',
+  adminDiagBrowserBrowserEngineDetail:
+    'Derived from client hints where the browser offers them and from the user-agent string otherwise, with the iOS wrappers resolved to webkit — Chrome and Firefox on iOS are WebKit underneath, and calling either chromium would send a reader after a bug it cannot have.',
+  adminDiagBrowserBrowserPlatform: 'Platform',
+  adminDiagBrowserBrowserPlatformDetail:
+    'A closed bucket, not the platform string. It is here because several of the rows above behave differently per platform — notably iOS, where storage eviction is far more aggressive than anywhere else.',
+  adminDiagBrowserMobileFormFactor: 'Mobile form factor',
+  adminDiagBrowserMobileFormFactorDetail:
+    "The browser's own answer, reported only where client hints exist. Not inferred from a screen size, which would be a guess dressed up as an observation.",
+  adminDiagBrowserClientHints: 'Client hints available',
+  adminDiagBrowserClientHintsDetail:
+    'Whether navigator.userAgentData answered. When it does not, the two buckets above come from the user-agent string instead, which is weaker — worth knowing before trusting them.',
+  adminDiagBrowserIdentityDescription:
+    'Enough to tell which engine this is. The user-agent string is read to derive these buckets and then discarded: it is fingerprinting material, the copyable report is written to be pasted in public, and the bucket answers every question the report needs to answer.',
+  adminDiagBrowserClockOffset: 'Offset from the server clock',
+  adminDiagBrowserClockOffsetDetail:
+    'Measured against the instant the server stamped its own diagnostics, compared with the local clock at the moment that payload arrived rather than at render time — so this is an offset between two clocks, not the age of a cached payload. It includes one response\'s travel time, which is immaterial at this threshold. A skewed clock expires sessions and socket tickets early and otherwise presents as unexplained re-authentication. No request is made to fill this row: when the payload has not been read, it reads "not reported".',
+  adminDiagBrowserClockDescription:
+    'A client clock is the one browser fact that breaks authentication while every other row reads healthy. This block is filled from a timestamp the pane already has; nothing extra is requested to populate it.',
+  adminDiagValueShellThisBuild: 'this-build',
+  adminDiagValueShellAnotherBuild: 'another-build',
+  adminDiagValueShellThisAndOlder: 'this-build-and-older',
+  adminDiagValueNone: 'none',
+  adminDiagValueUnknown: 'unknown',
+  adminDiagBrowserClockAhead: '{{duration}} ahead of the server',
+  adminDiagBrowserClockBehind: '{{duration}} behind the server',
+  adminDiagBrowserClockAligned: '{{duration}} aligned',
   adminDiagBrowserWasmPresent: 'WebAssembly present',
   adminDiagBrowserWasmPresentDetail:
     'Context only, and claimed as nothing more: the row below it actually validated a module. Key derivation prefers a WebAssembly build and falls back to a slower pure-JavaScript one, so an absence here costs time rather than correctness.',

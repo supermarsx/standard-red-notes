@@ -697,6 +697,32 @@ describe('DiagnosticsSection — the silences', () => {
     }
   })
 
+  it('updates security-policy labels and clock directions while preserving portable readings', async () => {
+    const section = buildBrowserSection({
+      observations: { engine: 'webkit', platform: 'ios', shellCacheBuild: 'another-build' },
+      csp: { total: 4, enforced: 4, armedForMs: 2000, byDirective: { 'script-src': 3, other: 1 } },
+      clock: { serverCapturedAtMs: 0, localReceivedAtMs: 90_000 },
+    })
+    try {
+      await render(section)
+      const policy = container.querySelector('[data-diagnostics-block="Page policy and app shell"]')
+      const clock = container.querySelector('[data-diagnostics-block="Clock"]')
+
+      expect(policy?.textContent).toContain('Refusals under script-src')
+      await act(() => changeLanguage('pt-PT'))
+      expect(policy?.textContent).toContain('Violações na diretiva script-src')
+      expect(policy?.textContent).toContain('Violações numa diretiva não reconhecida')
+      expect(policy?.textContent).toContain('outra versão')
+      expect(clock?.textContent).toContain('1m 30s adiantado em relação ao servidor')
+      expect(container.querySelector('[data-diagnostics-block="Browser identity"]')?.textContent).toContain(
+        'Motor do navegador',
+      )
+      expect(section.reportLines.join('\n')).toContain('Offset from the server clock: 1m 30s ahead of the server')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('updates browser finding headlines and preserves the storage-specific explanation on a language change', async () => {
     const section = buildBrowserSection({
       observations: { secureContext: false, storageUsedFraction: 0.99, storagePersisted: true },

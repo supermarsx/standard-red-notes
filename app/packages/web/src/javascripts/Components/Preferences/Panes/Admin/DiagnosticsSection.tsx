@@ -225,12 +225,14 @@ const BlockView: FunctionComponent<{ block: DiagnosticBlock }> = ({ block }) => 
                 <td role="cell" className="font-semibold break-words">
                   {row.check === undefined
                     ? row.ui?.label
-                      ? copy(row.ui.label)
+                      ? copy(row.ui.label, row.ui.labelValues)
                       : row.label
                     : checkCopy.title(row.check.id)}
                 </td>
                 <td role="cell" className="font-mono break-words">
-                  {diagnosticReadingValue(row.value, copy)}
+                  {row.ui?.value
+                    ? copy(row.ui.value.key, row.ui.value.values)
+                    : diagnosticReadingValue(row.value, copy)}
                 </td>
                 <td role="cell" className="whitespace-nowrap">
                   <StatusChip verdict={row.verdict} label={copy(diagnosticVerdictKeys[row.verdict])} />

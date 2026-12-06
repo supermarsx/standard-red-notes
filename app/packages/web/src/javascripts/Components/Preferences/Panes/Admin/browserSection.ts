@@ -1292,6 +1292,18 @@ type BrowserReading =
   | 'ClipboardWrite'
   | 'CpuCores'
   | 'DeviceMemory'
+  | 'CspRefusalCount'
+  | 'CspEnforcedCount'
+  | 'CspObservationDuration'
+  | 'ReducedMotion'
+  | 'ShellWaiting'
+  | 'ShellCaches'
+  | 'ShellCacheBuild'
+  | 'BrowserEngine'
+  | 'BrowserPlatform'
+  | 'MobileFormFactor'
+  | 'ClientHints'
+  | 'ClockOffset'
 
 function browserReadingCopy(name: BrowserReading): Pick<DiagnosticRowInput, 'label' | 'note' | 'ui'> {
   const label = `adminDiagBrowser${name}` as const
@@ -1750,16 +1762,14 @@ function buildPolicyBlock(
 
   const rows: DiagnosticRow[] = [
     diagnosticRow({
-      label: safeConstant('Content-Security-Policy refusals since this page loaded'),
+      ...browserReadingCopy('CspRefusalCount'),
       value: safeCount(csp?.total),
       ...absentOr(csp?.total, blocking ? 'degraded' : 'informational'),
-      note: 'How many times this page’s Content-Security-Policy refused something, counted by the page itself from the moment it started. A refusal is silent everywhere but the console: the page carries on without a script that never ran, a style that never applied or a request that never left. Zero is "none observed while listening", which the row below puts a duration on — a refusal that stopped the page starting at all could not have been counted by it.',
     }),
     diagnosticRow({
-      label: safeConstant('Of those, enforced'),
+      ...browserReadingCopy('CspEnforcedCount'),
       value: safeCount(enforced),
       ...absentOr(enforced, blocking ? 'degraded' : 'informational'),
-      note: 'Refusals that actually blocked something. The rest were raised by a report-only policy, which blocks nothing and exists to preview a stricter one.',
     }),
   ]
 
@@ -1768,26 +1778,31 @@ function buildPolicyBlock(
     if (typeof count !== 'number' || count <= 0) {
       continue
     }
+    const directiveValue = safeEnum(directive, CSP_DIRECTIVE_NAMES)
     rows.push(
       diagnosticRow({
-        label: safeTokens(safeConstant('Refusals under'), safeEnum(directive, CSP_DIRECTIVE_NAMES)),
+        label: safeTokens(safeConstant('Refusals under'), directiveValue),
+        ui: {
+          label: directive === 'other' ? 'adminDiagBrowserCspUnknownDirective' : 'adminDiagBrowserCspDirective',
+          labelValues: directive === 'other' ? undefined : { directive: String(directiveValue) },
+          note: 'adminDiagBrowserCspDirectiveDetail',
+        },
         value: safeCount(count),
         verdict: blocking ? 'degraded' : 'informational',
         evidence: EVIDENCE_DIRECT,
-        note: 'The directive that refused, from this build’s own closed list — the part of the policy to read. What was blocked, and where it came from, is deliberately not recorded: it is an address or a fragment of code. A directive this build has no name for is counted as unrecognised and never printed.',
+        note: englishDiagnosticsUi.adminDiagBrowserCspDirectiveDetail,
       }),
     )
   }
 
   rows.push(
     diagnosticRow({
-      label: safeConstant('This page has been counting refusals for'),
+      ...browserReadingCopy('CspObservationDuration'),
       value: safeDuration(csp === undefined ? undefined : csp.armedForMs / 1000),
       ...absentOr(csp?.armedForMs, 'informational'),
-      note: 'How long the count above covers. It starts when the page’s code starts and is lost on a reload, so a zero on a page loaded seconds ago establishes little, and a zero over an hour of use is a policy that fits the app.',
     }),
     diagnosticRow({
-      label: safeConstant('Reduced motion requested'),
+      ...browserReadingCopy('ReducedMotion'),
       ...(observed.reducedMotion === undefined && collected
         ? {
             value: safeNotAvailableHere('this browser cannot be asked'),
@@ -1800,10 +1815,9 @@ function buildPolicyBlock(
             value: safeYesNo(observed.reducedMotion),
             ...absentOr(observed.reducedMotion, 'informational'),
           }),
-      note: 'Whether this browser reports prefers-reduced-motion. A fact, not a fault — and worth having on the screen because it changes how the app behaves: with it on, every animation and transition is cut to nothing, so a panel that "does not slide" or a spinner that "does not spin" is the app honouring the setting. It comes from the operating system’s animation setting, and some browsers report it on for privacy reasons regardless.',
     }),
     diagnosticRow({
-      label: safeConstant('An updated app shell is waiting to take over'),
+      ...browserReadingCopy('ShellWaiting'),
       ...(observed.shellUpdateWaiting === undefined && collected
         ? {
             value: safeNotAvailableHere('no service worker is registered for this page'),
@@ -1819,10 +1833,9 @@ function buildPolicyBlock(
               observed.shellUpdateWaiting === true ? 'degraded' : 'informational',
             ),
           }),
-      note: 'Whether a newer service worker is installed and has not taken control. The worker is built to take over at once, so "yes" means that did not happen: this tab is still being served the previous app shell. Reloading every open tab of the app lets the new one in.',
     }),
     diagnosticRow({
-      label: safeConstant('App shell caches held by this browser'),
+      ...browserReadingCopy('ShellCaches'),
       ...(observed.shellCacheCount === undefined && collected
         ? {
             value: safeNotAvailableHere('this page has no Cache Storage'),
@@ -1835,7 +1848,6 @@ function buildPolicyBlock(
             value: safeCount(observed.shellCacheCount),
             ...absentOr(observed.shellCacheCount, 'informational'),
           }),
-      note: 'How many of this app’s shell caches this browser holds. One per build, and the previous build’s is deleted when a new worker takes over — so one is the ordinary reading, none is a page that has not been cached yet, and more than one is an older shell that was not cleared. A count only: a cache’s name is read to recognise it and is never shown.',
     }),
     /**
      * *** THE SERVICE WORKER IS A BUILD OF ITS OWN TOO. *** It is a separate file,
@@ -1845,7 +1857,7 @@ function buildPolicyBlock(
      * ordinary case — one cache either way.
      */
     diagnosticRow({
-      label: safeConstant('The service worker’s shell cache is this page’s build'),
+      ...browserReadingCopy('ShellCacheBuild'),
       ...(observed.shellCacheBuild === undefined && collected
         ? {
             value: safeNotAvailableHere(
@@ -1869,7 +1881,6 @@ function buildPolicyBlock(
                   : 'informational',
             ),
           }),
-      note: 'Whose build the app shell cached by the service worker belongs to. "this-build" is the ordinary reading. "another-build" means the service worker in control of this page was installed by a different build and this build’s has not taken over: reload every open tab of the app, and if it reads the same afterwards use “Reload app and clear cached files” in General preferences, which clears program files only. "this-build-and-older" is an older cache that has not been cleared yet, and "none" is a page that has not been cached.',
     }),
   )
 
@@ -1889,9 +1900,8 @@ function buildPolicyBlock(
 
   return {
     heading: safeConstant('Page policy and app shell'),
-    ui: { heading: 'adminDiagBrowserHeadingPolicy' },
-    description:
-      'What this browser has refused to run or load on this page, and which copy of the app it is holding. Facts about this page that the server cannot know.',
+    ui: { heading: 'adminDiagBrowserHeadingPolicy', description: 'adminDiagBrowserPolicyDescription' },
+    description: englishDiagnosticsUi.adminDiagBrowserPolicyDescription,
     rows,
     findings,
   }
@@ -1900,24 +1910,21 @@ function buildPolicyBlock(
 function buildIdentityBlock(observed: BrowserObservations): DiagnosticBlock {
   return {
     heading: safeConstant('Browser identity'),
-    ui: { heading: 'adminDiagBrowserHeadingIdentity' },
-    description:
-      'Enough to tell which engine this is. The user-agent string is read to derive these buckets and then discarded: it is fingerprinting material, the copyable report is written to be pasted in public, and the bucket answers every question the report needs to answer.',
+    ui: { heading: 'adminDiagBrowserHeadingIdentity', description: 'adminDiagBrowserIdentityDescription' },
+    description: englishDiagnosticsUi.adminDiagBrowserIdentityDescription,
     rows: [
       diagnosticRow({
-        label: safeConstant('Engine'),
+        ...browserReadingCopy('BrowserEngine'),
         value: safeEnum(observed.engine, ENGINE_BUCKETS),
         ...absentOr(observed.engine, 'informational'),
-        note: 'Derived from client hints where the browser offers them and from the user-agent string otherwise, with the iOS wrappers resolved to webkit — Chrome and Firefox on iOS are WebKit underneath, and calling either chromium would send a reader after a bug it cannot have.',
       }),
       diagnosticRow({
-        label: safeConstant('Platform'),
+        ...browserReadingCopy('BrowserPlatform'),
         value: safeEnum(observed.platform, PLATFORM_BUCKETS),
         ...absentOr(observed.platform, 'informational'),
-        note: 'A closed bucket, not the platform string. It is here because several of the rows above behave differently per platform — notably iOS, where storage eviction is far more aggressive than anywhere else.',
       }),
       diagnosticRow({
-        label: safeConstant('Mobile form factor'),
+        ...browserReadingCopy('MobileFormFactor'),
         // Reported only where client hints exist, and the row beneath says whether
         // they do. A browser WITHOUT them — Gecko, WebKit — has no answer to give,
         // which is a settled absence and not a reading that failed to arrive.
@@ -1930,18 +1937,22 @@ function buildIdentityBlock(observed: BrowserObservations): DiagnosticBlock {
               ),
             }
           : { value: safeYesNo(observed.mobileFormFactor), ...absentOr(observed.mobileFormFactor, 'informational') }),
-        note: "The browser's own answer, reported only where client hints exist. Not inferred from a screen size, which would be a guess dressed up as an observation.",
       }),
       diagnosticRow({
-        label: safeConstant('Client hints available'),
+        ...browserReadingCopy('ClientHints'),
         value: safePresence(observed.userAgentDataPresent),
         ...absentOr(observed.userAgentDataPresent, 'informational'),
-        note: 'Whether navigator.userAgentData answered. When it does not, the two buckets above come from the user-agent string instead, which is weaker — worth knowing before trusting them.',
       }),
     ],
     findings: [],
   }
 }
+
+const clockDirectionCopy = {
+  'ahead of the server': 'adminDiagBrowserClockAhead',
+  'behind the server': 'adminDiagBrowserClockBehind',
+  aligned: 'adminDiagBrowserClockAligned',
+} as const satisfies Record<ClockDirection, DiagnosticUiKey>
 
 function buildClockBlock(clock: BrowserClockReading | undefined): DiagnosticBlock {
   const offsetMs = clock === undefined ? undefined : clock.localReceivedAtMs - clock.serverCapturedAtMs
@@ -1966,13 +1977,23 @@ function buildClockBlock(clock: BrowserClockReading | undefined): DiagnosticBloc
 
   const rows: DiagnosticRow[] = [
     diagnosticRow({
-      label: safeConstant('Offset from the server clock'),
+      ...browserReadingCopy('ClockOffset'),
+      ui: {
+        label: 'adminDiagBrowserClockOffset',
+        note: 'adminDiagBrowserClockOffsetDetail',
+        value:
+          direction !== undefined && offsetSeconds !== undefined && Number.isFinite(offsetSeconds)
+            ? {
+                key: clockDirectionCopy[direction],
+                values: { duration: String(safeDuration(offsetSeconds)) },
+              }
+            : undefined,
+      },
       value:
         offsetSeconds === undefined
           ? safeDuration(undefined)
           : safeTokens(safeDuration(offsetSeconds), safeEnum(direction, CLOCK_DIRECTIONS)),
       ...absentOr(offsetSeconds, verdict),
-      note: 'Measured against the instant the server stamped its own diagnostics, compared with the local clock at the moment that payload arrived rather than at render time — so this is an offset between two clocks, not the age of a cached payload. It includes one response\'s travel time, which is immaterial at this threshold. A skewed clock expires sessions and socket tickets early and otherwise presents as unexplained re-authentication. No request is made to fill this row: when the payload has not been read, it reads "not reported".',
     }),
   ]
 
@@ -1991,9 +2012,8 @@ function buildClockBlock(clock: BrowserClockReading | undefined): DiagnosticBloc
 
   return {
     heading: safeConstant('Clock'),
-    ui: { heading: 'adminDiagBrowserHeadingClock' },
-    description:
-      'A client clock is the one browser fact that breaks authentication while every other row reads healthy. This block is filled from a timestamp the pane already has; nothing extra is requested to populate it.',
+    ui: { heading: 'adminDiagBrowserHeadingClock', description: 'adminDiagBrowserClockDescription' },
+    description: englishDiagnosticsUi.adminDiagBrowserClockDescription,
     rows,
     findings,
   }

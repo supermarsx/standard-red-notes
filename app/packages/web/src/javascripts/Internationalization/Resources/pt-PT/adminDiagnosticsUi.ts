@@ -61,6 +61,60 @@ const adminDiagnosticsUi = {
   adminDiagUiGenericAdvice: 'Recomendação genérica',
   adminDiagUiFullSteps: 'Motivo e passos completos',
   adminDiagUiStatusLegend: 'O que significam os estados',
+  adminDiagBrowserCspRefusalCount: 'Violações da política de segurança de conteúdos desde o carregamento',
+  adminDiagBrowserCspRefusalCountDetail:
+    'Número de violações registadas por esta página desde que começou a funcionar. Um zero significa que nenhuma foi observada nesse período. Uma violação que impediu o carregamento inicial não pode ser contada.',
+  adminDiagBrowserCspEnforcedCount: 'Violações que bloquearam recursos',
+  adminDiagBrowserCspEnforcedCountDetail:
+    'Conta as ocorrências em que um recurso foi bloqueado. Uma política só de relatório regista ocorrências para avaliar regras mais restritivas.',
+  adminDiagBrowserCspDirective: 'Violações na diretiva {{directive}}',
+  adminDiagBrowserCspUnknownDirective: 'Violações numa diretiva não reconhecida',
+  adminDiagBrowserCspDirectiveDetail:
+    'Identifica a diretiva do conjunto conhecido por esta versão. O recurso bloqueado e a sua origem não são recolhidos. As diretivas desconhecidas são contadas sem apresentar o nome.',
+  adminDiagBrowserCspObservationDuration: 'Tempo de observação das violações',
+  adminDiagBrowserCspObservationDurationDetail:
+    'Intervalo a que se refere a contagem. Começa quando o código da página arranca e é reiniciado ao recarregar.',
+  adminDiagBrowserReducedMotion: 'Movimento reduzido solicitado',
+  adminDiagBrowserReducedMotionDetail:
+    'Indica se o navegador comunica prefers-reduced-motion. A aplicação reduz as animações e transições quando a preferência está ativa. Pode vir das definições do sistema operativo ou do navegador.',
+  adminDiagBrowserShellWaiting: 'Atualização da estrutura da aplicação em espera',
+  adminDiagBrowserShellWaitingDetail:
+    'Um service worker mais recente está instalado, mas ainda não controla esta página. Recarregue todos os separadores abertos da aplicação para o deixar assumir o controlo.',
+  adminDiagBrowserShellCaches: 'Caches da estrutura da aplicação',
+  adminDiagBrowserShellCachesDetail:
+    'Número de caches da aplicação neste navegador. Uma é habitual, zero indica que ainda não há cache e várias podem indicar que uma versão antiga ficou guardada. Os nomes são omitidos.',
+  adminDiagBrowserShellCacheBuild: 'Versão da cache do service worker',
+  adminDiagBrowserShellCacheBuildDetail:
+    'Se a cache for de outra versão, recarregue todos os separadores da aplicação. Se continuar a ver a versão anterior, use a opção nas preferências gerais para recarregar e limpar os ficheiros da aplicação em cache. Mais de uma versão pode indicar uma cache antiga ainda guardada.',
+  adminDiagBrowserPolicyDescription:
+    'Recursos que o navegador recusou carregar ou executar nesta página e a versão da aplicação guardada no navegador.',
+  adminDiagBrowserBrowserEngine: 'Motor do navegador',
+  adminDiagBrowserBrowserEngineDetail:
+    'Obtido através dos client hints, se disponíveis, ou da identificação do navegador. Os navegadores iOS que usam WebKit são agrupados nessa categoria.',
+  adminDiagBrowserBrowserPlatform: 'Plataforma',
+  adminDiagBrowserBrowserPlatformDetail:
+    'Categoria geral da plataforma. O comportamento do armazenamento pode variar consoante a plataforma.',
+  adminDiagBrowserMobileFormFactor: 'Formato móvel',
+  adminDiagBrowserMobileFormFactorDetail:
+    'Informação comunicada pelo navegador através dos client hints. O tamanho do ecrã não é usado para determinar o formato.',
+  adminDiagBrowserClientHints: 'Client hints disponíveis',
+  adminDiagBrowserClientHintsDetail:
+    'Indica se navigator.userAgentData respondeu. Caso contrário, o motor e a plataforma são inferidos a partir da identificação do navegador.',
+  adminDiagBrowserIdentityDescription:
+    'O relatório mostra categorias de navegador e plataforma. A identificação completa é descartada depois de determinar estas categorias.',
+  adminDiagBrowserClockOffset: 'Desvio em relação ao relógio do servidor',
+  adminDiagBrowserClockOffsetDetail:
+    'Compara a hora de recolha dos diagnósticos no servidor com a hora em que chegaram a este dispositivo. Um desvio pode fazer caducar sessões e bilhetes de socket prematuramente. A leitura só está disponível após a resposta do servidor.',
+  adminDiagBrowserClockDescription:
+    'A comparação usa a hora já incluída nos diagnósticos. Um relógio desfasado pode afetar a autenticação.',
+  adminDiagValueShellThisBuild: 'esta versão',
+  adminDiagValueShellAnotherBuild: 'outra versão',
+  adminDiagValueShellThisAndOlder: 'esta versão e uma anterior',
+  adminDiagValueNone: 'nenhuma',
+  adminDiagValueUnknown: 'desconhecido',
+  adminDiagBrowserClockAhead: '{{duration}} adiantado em relação ao servidor',
+  adminDiagBrowserClockBehind: '{{duration}} atrasado em relação ao servidor',
+  adminDiagBrowserClockAligned: '{{duration}} de diferença, relógios alinhados',
   adminDiagBrowserWasmPresent: 'WebAssembly disponível',
   adminDiagBrowserWasmPresentDetail:
     'Indica se a API está disponível. O teste abaixo valida um módulo. Sem WebAssembly, a derivação de chaves recorre a JavaScript e demora mais tempo.',
