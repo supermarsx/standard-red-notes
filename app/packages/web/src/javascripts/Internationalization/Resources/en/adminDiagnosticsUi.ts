@@ -235,6 +235,45 @@ const adminDiagnosticsUi = {
     'Rerun the check after the pending operation settles. A sync already sent can still complete after a diagnostic is cancelled or times out.',
   adminDiagTimeoutSyncEvidence:
     'The app’s sync check exceeded its deadline. Network dispatch and server acceptance are unconfirmed.',
+  adminDiagIdentityMarkerUnavailable: 'the marker could not be read',
+  adminDiagIdentityMarkerUnavailableDetail:
+    'The request for /.well-known/srn-deployment.json did not return a deployment marker.',
+  adminDiagIdentityMarkerUnknown: 'no usable build identity in the marker',
+  adminDiagIdentityMarkerUnstamped: 'The build was created without SRN_DEPLOY_REVISION.',
+  adminDiagIdentityMarkerInvalid: 'The deployment marker is missing a valid revision.',
+  adminDiagIdentityRevision: 'revision {{revision}}',
+  adminDiagIdentityMarkerLive: 'The marker identifies the build currently served by the web server.',
+  adminDiagIdentityShellNoMarker: 'The server publishes no usable build identity. Check the deployment marker result.',
+  adminDiagIdentityShellUnstamped: 'this tab’s code carries no build revision',
+  adminDiagIdentityShellUnstampedDetail:
+    'Set SRN_DEPLOY_REVISION when building the web image to make comparisons possible.',
+  adminDiagIdentityShellMatches: 'this tab runs the build the server serves',
+  adminDiagIdentitySameRevision: 'Both report revision {{revision}}.',
+  adminDiagIdentityShellStale: 'stale: this tab runs {{tab}} and the server serves {{served}}',
+  adminDiagIdentityShellStaleDetail:
+    'The tab may predate the deployment or have loaded an older build from the browser cache.',
+  adminDiagIdentityNoWorker: 'This tab has yet to start a sync worker.',
+  adminDiagIdentityNoWorkerComparison: 'The page needs a recorded revision before it can be compared with its worker.',
+  adminDiagIdentityWorkerStarting: 'the sync worker has only just started',
+  adminDiagIdentityWorkerStartingDetail: 'The worker reports its build when it starts.',
+  adminDiagIdentityWorkerSilent: 'the page is build {{page}} and its sync worker did not say which build it is',
+  adminDiagIdentityWorkerSilentDetail: 'The worker has been silent for {{seconds}} s. It may be from an older build.',
+  adminDiagIdentityWorkerMatches: 'the sync worker is the same build as this page',
+  adminDiagIdentityWorkerUnstamped: 'the page is build {{page}} and its sync worker carries no build revision',
+  adminDiagIdentityWorkerUnstampedDetail:
+    'The worker reported no usable build revision. The check cannot match it to the page.',
+  adminDiagIdentityWorkerMismatch: 'the page is build {{page}} but its sync worker is build {{worker}}',
+  adminDiagIdentityWorkerMismatchDetail:
+    'The worker handles live sync and file transfers. This tab is running the worker code from the revision shown above.',
+  adminDiagIdentityServerUnstamped: 'the server names no build',
+  adminDiagIdentityServerHttp: 'readiness answered HTTP {{status}} and named no build',
+  adminDiagIdentityServerUnstampedDetail:
+    'The readiness response had no usable revision. Build the server image with SRN_DEPLOY_REVISION to publish one.',
+  adminDiagIdentityServerNoWeb:
+    'The API server reports its revision. Check the deployment marker result for the missing web build identity.',
+  adminDiagIdentityServerMatches: 'same build',
+  adminDiagIdentityServerMismatch: 'different builds: web app {{web}} · server {{server}}',
+  adminDiagIdentityServerMismatchDetail: 'The web app and API server report different revisions.',
   adminDiagSyncObservationNeverProbed:
     'Check the WebSocket startup conditions for a gateway that did not attach. Refresh diagnostics after the gateway starts to read the recorded readiness result.',
   adminDiagSyncObservationProbeFailed:

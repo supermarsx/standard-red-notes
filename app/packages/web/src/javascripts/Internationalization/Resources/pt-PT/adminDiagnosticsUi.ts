@@ -246,6 +246,48 @@ const adminDiagnosticsUi = {
     'Repita o teste quando a operação pendente terminar. Uma sincronização já enviada pode concluir-se após o cancelamento ou o fim do tempo limite do diagnóstico.',
   adminDiagTimeoutSyncEvidence:
     'O teste de sincronização da aplicação excedeu o prazo. O envio pela rede e a aceitação pelo servidor continuam por confirmar.',
+  adminDiagIdentityMarkerUnavailable: 'não foi possível ler o marcador',
+  adminDiagIdentityMarkerUnavailableDetail:
+    'O pedido a /.well-known/srn-deployment.json não devolveu um marcador de implementação.',
+  adminDiagIdentityMarkerUnknown: 'o marcador não contém uma identidade de compilação válida',
+  adminDiagIdentityMarkerUnstamped: 'A compilação foi criada sem SRN_DEPLOY_REVISION.',
+  adminDiagIdentityMarkerInvalid: 'O marcador de implementação não contém uma revisão válida.',
+  adminDiagIdentityRevision: 'revisão {{revision}}',
+  adminDiagIdentityMarkerLive: 'O marcador identifica a compilação que o servidor web disponibiliza neste momento.',
+  adminDiagIdentityShellNoMarker:
+    'O servidor não publica uma identidade de compilação válida. Consulte o resultado do marcador de implementação.',
+  adminDiagIdentityShellUnstamped: 'o código deste separador não contém uma revisão de compilação',
+  adminDiagIdentityShellUnstampedDetail:
+    'Defina SRN_DEPLOY_REVISION ao compilar a imagem web para permitir a comparação.',
+  adminDiagIdentityShellMatches: 'este separador executa a compilação disponibilizada pelo servidor',
+  adminDiagIdentitySameRevision: 'Ambos indicam a revisão {{revision}}.',
+  adminDiagIdentityShellStale: 'desatualizado: separador {{tab}} · servidor {{served}}',
+  adminDiagIdentityShellStaleDetail:
+    'O separador pode ter sido aberto antes da implementação ou ter carregado uma compilação antiga da cache do navegador.',
+  adminDiagIdentityNoWorker: 'Este separador ainda não iniciou um processo de sincronização.',
+  adminDiagIdentityNoWorkerComparison:
+    'A página precisa de uma revisão registada para ser comparada com o processo de sincronização.',
+  adminDiagIdentityWorkerStarting: 'o processo de sincronização acabou de arrancar',
+  adminDiagIdentityWorkerStartingDetail: 'O processo indica a compilação quando arranca.',
+  adminDiagIdentityWorkerSilent: 'página {{page}} · o processo de sincronização não indicou a compilação',
+  adminDiagIdentityWorkerSilentDetail:
+    'O processo não respondeu durante {{seconds}} s. Pode pertencer a uma compilação anterior.',
+  adminDiagIdentityWorkerMatches: 'o processo de sincronização e a página têm a mesma compilação',
+  adminDiagIdentityWorkerUnstamped: 'página {{page}} · processo de sincronização sem revisão',
+  adminDiagIdentityWorkerUnstampedDetail:
+    'O processo não indicou uma revisão válida. O teste não consegue compará-lo com a página.',
+  adminDiagIdentityWorkerMismatch: 'compilações distintas: página {{page}} · processo de sincronização {{worker}}',
+  adminDiagIdentityWorkerMismatchDetail:
+    'O processo gere a sincronização em tempo real e a transferência de ficheiros. Este separador usa o código do processo da revisão acima.',
+  adminDiagIdentityServerUnstamped: 'o servidor não indicou uma compilação',
+  adminDiagIdentityServerHttp: 'o ponto de acesso de prontidão devolveu HTTP {{status}} sem indicar uma compilação',
+  adminDiagIdentityServerUnstampedDetail:
+    'A resposta da verificação de prontidão não continha uma revisão válida. Compile a imagem do servidor com SRN_DEPLOY_REVISION para a publicar.',
+  adminDiagIdentityServerNoWeb:
+    'O servidor da API indica a revisão. Consulte o resultado do marcador para saber por que motivo falta a identidade da aplicação web.',
+  adminDiagIdentityServerMatches: 'mesma compilação',
+  adminDiagIdentityServerMismatch: 'compilações distintas: aplicação web {{web}} · servidor {{server}}',
+  adminDiagIdentityServerMismatchDetail: 'A aplicação web e o servidor da API indicam revisões diferentes.',
   adminDiagSyncObservationNeverProbed:
     'Consulte as condições de arranque do WebSocket para saber se o gateway não foi associado. Atualize o diagnóstico após o gateway arrancar para ver o resultado de prontidão registado.',
   adminDiagSyncObservationProbeFailed:

@@ -2921,6 +2921,13 @@ describe('AdminDiagnosticsTab — Checks', () => {
       expect(activePanel().textContent).toContain('Reload this tab')
       // The web app and the server ARE one build here; only this tab is behind.
       expect(sectionRowStatus('Web app and server are one build')).toBe('healthy')
+      try {
+        await act(() => changeLanguage('pt-PT'))
+        expect(activePanel().textContent).toContain(`desatualizado: separador ${THIS_TAB} · servidor ${NEWER}`)
+        expect(activePanel().textContent).toContain(`Ambos indicam a revisão ${NEWER}.`)
+      } finally {
+        await act(() => changeLanguage('en-US'))
+      }
     })
 
     it('reports a web app and an API server that were deployed from different commits', async () => {

@@ -1001,6 +1001,8 @@ export function describeMarkerCheck(raw: unknown, read: 'answered' | 'failed'): 
       result: safeConstant('the marker could not be read'),
       detail:
         'The server that serves this page did not answer /.well-known/srn-deployment.json, so which build is live cannot be read from here.',
+      resultUi: { key: 'adminDiagIdentityMarkerUnavailable' },
+      detailUi: [{ key: 'adminDiagIdentityMarkerUnavailableDetail' }],
     }
   }
 
@@ -1010,6 +1012,12 @@ export function describeMarkerCheck(raw: unknown, read: 'answered' | 'failed'): 
       state: 'unknown',
       result: safeConstant('no usable build identity in the marker'),
       detail: view.note ?? 'The marker arrived and carries no revision this build recognises.',
+      resultUi: { key: 'adminDiagIdentityMarkerUnknown' },
+      detailUi: [
+        {
+          key: view.revision === 'unstamped' ? 'adminDiagIdentityMarkerUnstamped' : 'adminDiagIdentityMarkerInvalid',
+        },
+      ],
     }
   }
 
@@ -1017,6 +1025,8 @@ export function describeMarkerCheck(raw: unknown, read: 'answered' | 'failed'): 
     state: 'pass',
     result: safeTokens(safeConstant('revision'), safeToken(view.revision, DEPLOY_REVISION)),
     detail: `The server that serves this page is running revision ${view.revision}.`,
+    resultUi: { key: 'adminDiagIdentityRevision', values: { revision: view.revision } },
+    detailUi: [{ key: 'adminDiagIdentityMarkerLive' }],
   }
 }
 
@@ -1063,6 +1073,7 @@ export function describeAppShellCheck(input: {
       result: safeNotAvailableHere('the server names no build to compare with'),
       detail:
         'The server that serves this page publishes no usable build identity — the Deployment marker check says why — so there is nothing to compare this tab’s code against.',
+      detailUi: [{ key: 'adminDiagIdentityShellNoMarker' }],
     }
   }
   if (!DEPLOY_REVISION.test(input.bundleRevision)) {
@@ -1071,6 +1082,8 @@ export function describeAppShellCheck(input: {
       result: safeConstant('this tab’s code carries no build revision'),
       detail:
         'The code this tab is running was built without a revision, so it cannot be compared with the build the server serves. An image built with SRN_DEPLOY_REVISION compiles it in.',
+      resultUi: { key: 'adminDiagIdentityShellUnstamped' },
+      detailUi: [{ key: 'adminDiagIdentityShellUnstampedDetail' }],
     }
   }
   if (input.bundleRevision === served) {
@@ -1078,6 +1091,8 @@ export function describeAppShellCheck(input: {
       state: 'pass',
       result: safeConstant('this tab runs the build the server serves'),
       detail: `This tab’s code and the server’s deployment marker both name revision ${served}.`,
+      resultUi: { key: 'adminDiagIdentityShellMatches' },
+      detailUi: [{ key: 'adminDiagIdentitySameRevision', values: { revision: served } }],
     }
   }
 
@@ -1090,6 +1105,8 @@ export function describeAppShellCheck(input: {
       revisionToken(served),
     ),
     detail: `This tab is running code built from ${input.bundleRevision}, and the server that serves this page is now serving ${served}. The tab was opened before the deployment changed, or the browser is handing it an older app shell from its cache. Fixes in the newer build are not running here.`,
+    resultUi: { key: 'adminDiagIdentityShellStale', values: { tab: input.bundleRevision, served } },
+    detailUi: [{ key: 'adminDiagIdentityShellStaleDetail' }],
   }
 }
 
@@ -1134,6 +1151,7 @@ export function describeSyncWorkerBuildCheck(input: {
       result: safeNotAvailableHere('this tab has started no sync worker'),
       detail:
         'This tab is not running a sync worker — no realtime transport is installed, or it has not been needed yet — so there is no second build to compare with the page’s.',
+      detailUi: [{ key: 'adminDiagIdentityNoWorker' }],
     }
   }
   if (!DEPLOY_REVISION.test(input.bundleRevision)) {
@@ -1142,6 +1160,7 @@ export function describeSyncWorkerBuildCheck(input: {
       result: safeNotAvailableHere('this page carries no build revision'),
       detail:
         'The code of this page was built without a revision, so there is nothing to compare its sync worker’s with. The stale-tab check above says the same of the page itself.',
+      detailUi: [{ key: 'adminDiagIdentityNoWorkerComparison' }],
     }
   }
   if (worker.state === 'silent') {
@@ -1150,6 +1169,8 @@ export function describeSyncWorkerBuildCheck(input: {
         state: 'unknown',
         result: safeConstant('the sync worker has only just started'),
         detail: 'The sync worker says which build it is as soon as it starts, and it has not had time to yet.',
+        resultUi: { key: 'adminDiagIdentityWorkerStarting' },
+        detailUi: [{ key: 'adminDiagIdentityWorkerStartingDetail' }],
       }
     }
 
@@ -1161,6 +1182,13 @@ export function describeSyncWorkerBuildCheck(input: {
         safeConstant('and its sync worker did not say which build it is'),
       ),
       detail: `This page was built from ${input.bundleRevision}. Its sync worker has been running for ${Math.round(worker.silentForMs / 1000)} seconds and has not said which build it is, which a worker of this build does before anything else. It is a worker file from an older build.`,
+      resultUi: { key: 'adminDiagIdentityWorkerSilent', values: { page: input.bundleRevision } },
+      detailUi: [
+        {
+          key: 'adminDiagIdentityWorkerSilentDetail',
+          values: { seconds: String(Math.round(worker.silentForMs / 1000)) },
+        },
+      ],
     }
   }
   if (worker.revision === input.bundleRevision) {
@@ -1168,6 +1196,8 @@ export function describeSyncWorkerBuildCheck(input: {
       state: 'pass',
       result: safeConstant('the sync worker is the same build as this page'),
       detail: `This page and its sync worker both name revision ${worker.revision}.`,
+      resultUi: { key: 'adminDiagIdentityWorkerMatches' },
+      detailUi: [{ key: 'adminDiagIdentitySameRevision', values: { revision: worker.revision } }],
     }
   }
   if (!DEPLOY_REVISION.test(worker.revision)) {
@@ -1179,6 +1209,8 @@ export function describeSyncWorkerBuildCheck(input: {
         safeConstant('and its sync worker carries no build revision'),
       ),
       detail: `This page was built from ${input.bundleRevision} and its sync worker was built without a revision, so the two did not come out of one build.`,
+      resultUi: { key: 'adminDiagIdentityWorkerUnstamped', values: { page: input.bundleRevision } },
+      detailUi: [{ key: 'adminDiagIdentityWorkerUnstampedDetail' }],
     }
   }
 
@@ -1191,6 +1223,11 @@ export function describeSyncWorkerBuildCheck(input: {
       revisionToken(worker.revision),
     ),
     detail: `This page was built from ${input.bundleRevision} and its sync worker from ${worker.revision}. The worker does the realtime sync and the file transfers, so fixes to either that are in the page’s build are not running in this tab.`,
+    resultUi: {
+      key: 'adminDiagIdentityWorkerMismatch',
+      values: { page: input.bundleRevision, worker: worker.revision },
+    },
+    detailUi: [{ key: 'adminDiagIdentityWorkerMismatchDetail' }],
   }
 }
 
@@ -1231,6 +1268,10 @@ export function describeServerBuildCheck(input: {
       detail: answered
         ? 'The server answered as ready and named no usable build revision, so it cannot be compared with the web app. A server image built with SRN_DEPLOY_REVISION publishes one.'
         : `The server’s readiness route answered ${status} with no usable build revision in it, so which build the server is cannot be read from here. Whether the server is working is the other sections’ question.`,
+      resultUi: answered
+        ? { key: 'adminDiagIdentityServerUnstamped' }
+        : { key: 'adminDiagIdentityServerHttp', values: { status: String(status) } },
+      detailUi: [{ key: 'adminDiagIdentityServerUnstampedDetail' }],
     }
   }
 
@@ -1241,6 +1282,7 @@ export function describeServerBuildCheck(input: {
       result: safeNotAvailableHere('the web app names no build to compare with'),
       detail:
         'The server names its build, and the web app’s deployment marker names none — the Deployment marker check says why — so the two cannot be compared.',
+      detailUi: [{ key: 'adminDiagIdentityServerNoWeb' }],
     }
   }
   if (web === server) {
@@ -1248,6 +1290,8 @@ export function describeServerBuildCheck(input: {
       state: 'pass',
       result: safeConstant('same build'),
       detail: `The web app and the API server both name revision ${server}.`,
+      resultUi: { key: 'adminDiagIdentityServerMatches' },
+      detailUi: [{ key: 'adminDiagIdentitySameRevision', values: { revision: server } }],
     }
   }
 
@@ -1260,6 +1304,8 @@ export function describeServerBuildCheck(input: {
       revisionToken(server),
     ),
     detail: `The web app was built from ${web} and the API server from ${server}. They were deployed separately, and one of them is behind.`,
+    resultUi: { key: 'adminDiagIdentityServerMismatch', values: { web, server } },
+    detailUi: [{ key: 'adminDiagIdentityServerMismatchDetail' }],
   }
 }
 
