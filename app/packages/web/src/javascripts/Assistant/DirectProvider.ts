@@ -2,6 +2,7 @@ import { assertImageRequestBudget, normalizeAssistantAttachments } from './attac
 import { assistantUsageService, type AssistantUsageService } from './AssistantUsageService'
 import { assistantHttpError, assistantNetworkError } from './AssistantHttpError'
 import { directEndpointConfigurationError, openAICompatibleEndpointURL } from './OpenAICompatibleEndpoint'
+import { localizeAssistantProviderIssue } from './assistantProviderIssueCopy'
 import { cleanOpenAIStreamErrorMessage, openAIToolNamesForRequest } from './OpenAIToolNameMap'
 import { samplingRequestFields, SamplingSettings } from './samplingSettings'
 import { ChatMessage, Provider, ProviderEvent, ProviderRequest, ProviderStopReason, ToolDescriptor } from './types'
@@ -80,7 +81,7 @@ export class DirectProvider implements Provider {
 
   async *send(req: ProviderRequest): AsyncIterable<ProviderEvent> {
     const usageService = this.options.usageService ?? assistantUsageService
-    const configurationError = directEndpointConfigurationError(this.options.baseURL)
+    const configurationError = directEndpointConfigurationError(this.options.baseURL, localizeAssistantProviderIssue)
     if (configurationError) {
       yield { kind: 'error', message: configurationError }
       yield { kind: 'finish', stopReason: 'error' }
@@ -89,7 +90,7 @@ export class DirectProvider implements Provider {
 
     let url: string
     try {
-      url = openAICompatibleEndpointURL(this.options.baseURL, 'chat/completions')
+      url = openAICompatibleEndpointURL(this.options.baseURL, 'chat/completions', localizeAssistantProviderIssue)
     } catch (error) {
       yield { kind: 'error', message: error instanceof Error ? error.message : String(error) }
       yield { kind: 'finish', stopReason: 'error' }

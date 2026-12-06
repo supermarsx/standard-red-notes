@@ -9009,6 +9009,7 @@
     "assistantActionNew": "新しい操作",
     "assistantActionCustomHelp": "カスタム操作にもアシスタントの通常の権限とレビューが適用されます。毎回翻訳先を指定するには {{token}} を含めてください。",
     "assistantActionRefine": "文章を推敲",
+    "assistantActionExpandText": "テキストを詳しくする",
     "assistantActionTranslate": "翻訳…",
     "assistantActionOrganizeChecklist": "チェックリストを整理",
     "assistantActionCategorizeTasks": "項目を分類",

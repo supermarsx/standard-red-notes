@@ -625,6 +625,7 @@ const pl: LocaleResource = {
     trashed: 'W koszu',
     aiUnavailable: 'Ponowne rankingowanie AI jest niedostępne lub nie zwróciło wyniku.',
     aiUnavailableTooltip: 'Kontekstowe wyszukiwanie AI jest niedostępne.',
+    aiEnableInPreferences: 'Włącz wyszukiwanie kontekstowe AI w sekcji Ustawienia → Asystent.',
     aiTypeQueryFirst: 'Najpierw wpisz zapytanie.',
     aiTooltip:
       'Zmień kolejność najlepszych wyników według trafności semantycznej, korzystając ze skonfigurowanego dostawcy AI. ' +

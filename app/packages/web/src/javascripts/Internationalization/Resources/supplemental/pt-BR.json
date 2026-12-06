@@ -8905,6 +8905,7 @@
     "assistantActionNew": "Nova ação",
     "assistantActionCustomHelp": "As ações personalizadas seguem as permissões e os controles de revisão do assistente. Inclua {{token}} para escolher o idioma de destino a cada uso.",
     "assistantActionRefine": "Revisar texto",
+    "assistantActionExpandText": "Ampliar texto",
     "assistantActionTranslate": "Traduzir…",
     "assistantActionOrganizeChecklist": "Organizar lista de tarefas",
     "assistantActionCategorizeTasks": "Categorizar itens",

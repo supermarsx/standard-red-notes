@@ -11,6 +11,8 @@
 // caller leaves the algorithmic ordering untouched.
 
 import { WebApplication } from '@/Application/WebApplication'
+import i18n from '@/Internationalization/i18n'
+import searchCopy from '@/Internationalization/Resources/en/search'
 import { getSelectionAIAvailability, runOneShotCompletion } from './selectionActions'
 import { isContextualSearchEnabled } from './contextualSearchSettings'
 import { RerankCandidate, rerankCandidates, SelectCandidatesOptions } from './contextualSearchRanking'
@@ -29,7 +31,10 @@ export interface ContextualSearchAvailability {
  */
 export function getContextualSearchAvailability(application: WebApplication): ContextualSearchAvailability {
   if (!isContextualSearchEnabled()) {
-    return { available: false, reason: 'Enable AI contextual search in Preferences → Assistant.' }
+    return {
+      available: false,
+      reason: i18n.isInitialized ? i18n.t('search:aiEnableInPreferences') : searchCopy.aiEnableInPreferences,
+    }
   }
   const ai = getSelectionAIAvailability(application)
   if (!ai.available) {

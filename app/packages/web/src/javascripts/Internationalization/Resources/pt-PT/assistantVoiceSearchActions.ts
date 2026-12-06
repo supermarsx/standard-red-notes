@@ -59,6 +59,7 @@ export default {
   assistantActionCustomHelp:
     'As ações personalizadas seguem as permissões e os controlos de revisão do assistente. Inclua {{token}} para escolher a língua de destino a cada utilização.',
   assistantActionRefine: 'Melhorar texto',
+  assistantActionExpandText: 'Desenvolver texto',
   assistantActionTranslate: 'Traduzir…',
   assistantActionOrganizeChecklist: 'Organizar lista de tarefas',
   assistantActionCategorizeTasks: 'Categorizar itens',

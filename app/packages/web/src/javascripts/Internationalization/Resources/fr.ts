@@ -769,6 +769,7 @@ const fr: LocaleResource = {
     // AiContextualSearch
     aiUnavailable: "Le reclassement par IA est indisponible ou n'a renvoyé aucun résultat.",
     aiUnavailableTooltip: 'La recherche contextuelle par IA est indisponible.',
+    aiEnableInPreferences: 'Activez la recherche contextuelle par IA dans Paramètres → Assistant.',
     aiTypeQueryFirst: "Saisissez d'abord une requête de recherche.",
     aiTooltip:
       "Reclassez les meilleurs résultats par pertinence sémantique à l'aide de votre fournisseur d'IA configuré. " +

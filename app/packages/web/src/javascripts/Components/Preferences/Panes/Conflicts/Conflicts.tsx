@@ -392,7 +392,7 @@ const Conflicts: FunctionComponent<Props> = ({ application, focusCopyUuid }: Pro
   }, [controller.pairs, focusCopyUuid])
   const [consolidatingGroup, setConsolidatingGroup] = useState<string>()
 
-  const aiAvailability = useMemo(() => getSelectionAIAvailability(application), [application])
+  const aiAvailability = getSelectionAIAvailability(application, (key) => t(key))
   const [aiSettings, setAiSettings] = useState<ConflictAiSettings>(() => loadConflictAiSettings())
 
   // Keep the persisted copy in sync if some other surface changed it while this

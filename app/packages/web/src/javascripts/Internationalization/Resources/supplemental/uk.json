@@ -9098,6 +9098,7 @@
     "assistantActionNew": "Нова дія",
     "assistantActionCustomHelp": "Власні дії дотримуються звичайних дозволів і правил перевірки асистента. Додайте {{token}}, щоб щоразу вибирати мову перекладу.",
     "assistantActionRefine": "Удосконалити текст",
+    "assistantActionExpandText": "Розширити текст",
     "assistantActionTranslate": "Перекласти…",
     "assistantActionOrganizeChecklist": "Упорядкувати список завдань",
     "assistantActionCategorizeTasks": "Розподілити за категоріями",

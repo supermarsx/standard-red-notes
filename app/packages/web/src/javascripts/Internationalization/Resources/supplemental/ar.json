@@ -9164,6 +9164,7 @@
     "assistantActionNew": "إجراء جديد",
     "assistantActionCustomHelp": "تخضع الإجراءات المخصّصة لأذونات المساعد وضوابط المراجعة المعتادة. أدرج {{token}} ليُطلب اختيار اللغة المستهدفة في كل مرة.",
     "assistantActionRefine": "تنقيح النص",
+    "assistantActionExpandText": "توسيع النص",
     "assistantActionTranslate": "ترجمة…",
     "assistantActionOrganizeChecklist": "تنظيم قائمة المهام",
     "assistantActionCategorizeTasks": "تصنيف العناصر",

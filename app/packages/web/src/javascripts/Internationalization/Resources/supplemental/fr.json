@@ -9052,6 +9052,7 @@
     "assistantActionNew": "Nouvelle action",
     "assistantActionCustomHelp": "Les actions personnalisées respectent les autorisations et les contrôles de révision de l’assistant. Incluez {{token}} pour choisir la langue cible à chaque utilisation.",
     "assistantActionRefine": "Améliorer le texte",
+    "assistantActionExpandText": "Développer le texte",
     "assistantActionTranslate": "Traduire…",
     "assistantActionOrganizeChecklist": "Organiser la liste de tâches",
     "assistantActionCategorizeTasks": "Classer les éléments",

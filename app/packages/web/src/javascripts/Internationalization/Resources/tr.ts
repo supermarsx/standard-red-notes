@@ -623,6 +623,7 @@ const tr: LocaleResource = {
     trashed: 'Çöpe Atılmış',
     aiUnavailable: 'AI yeniden sıralaması kullanılamıyor veya sonuç döndürmedi.',
     aiUnavailableTooltip: 'AI bağlamsal araması kullanılamıyor.',
+    aiEnableInPreferences: 'Ayarlar → Asistan bölümünden yapay zekâ destekli bağlamsal aramayı etkinleştirin.',
     aiTypeQueryFirst: 'Önce bir arama sorgusu yazın.',
     aiTooltip:
       'Yapılandırılmış AI sağlayıcınızı kullanarak en iyi sonuçları anlamsal ilgililiğe göre yeniden sıralar. ' +

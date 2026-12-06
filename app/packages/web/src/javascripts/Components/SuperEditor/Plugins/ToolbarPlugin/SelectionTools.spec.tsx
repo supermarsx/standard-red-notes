@@ -100,7 +100,7 @@ describe('SelectionTools AI action subtabs', () => {
       'list-check',
     ])
     expect(tabs[0].getAttribute('aria-selected')).toBe('true')
-    expect(actionLabels()).toEqual(['Refine text', 'Expand', 'Summarize with AI'])
+    expect(actionLabels()).toEqual(['Refine text', 'Expand text', 'Summarize with AI'])
   })
 
   it('switches to transforms and assistant directives without mixing groups', () => {

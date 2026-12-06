@@ -1,4 +1,4 @@
-import { useAssistantCopy, type AssistantCopy } from './useAssistantCopy'
+import { getAssistantCopy, useAssistantCopy, type AssistantCopy } from './useAssistantCopy'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { classNames } from '@standardnotes/utils'
@@ -134,7 +134,9 @@ function DeepResearchPanelImpl({ application, onClose, onTopicChange }: Props) {
         return
       }
       if (result === null) {
-        setError(getDeepResearchAvailability(application).reason || 'Deep research is unavailable.')
+        setError(
+          getDeepResearchAvailability(application).reason || getAssistantCopy('assistantDeepResearchUnavailable'),
+        )
       } else {
         setReport(result)
       }

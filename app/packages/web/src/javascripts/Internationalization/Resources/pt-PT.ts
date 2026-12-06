@@ -2225,6 +2225,7 @@ const ptPT: LocaleResource = {
     // AiContextualSearch
     aiUnavailable: 'A reordenação por IA está indisponível ou não devolveu resultados.',
     aiUnavailableTooltip: 'A pesquisa contextual por IA está indisponível.',
+    aiEnableInPreferences: 'Ative a pesquisa contextual por IA em Definições → Assistente.',
     aiTypeQueryFirst: 'Escreva primeiro uma consulta de pesquisa.',
     aiTooltip:
       'Reordene os melhores resultados por relevância semântica utilizando o seu fornecedor de IA configurado. ' +

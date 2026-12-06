@@ -65,6 +65,15 @@ it('sends the selected excerpt only and rechecks access before opening Google', 
         contextKind: 'selection',
       }),
     )
+    await act(() => changeLanguage('pt-PT'))
+    expect(explain.textContent).toBe('Explicar com IA')
+    await act(async () => explain.click())
+    expect(publish).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        instruction: expect.stringMatching(/^Explica esta seleção em profundidade/),
+        selectedText: text,
+      }),
+    )
     await act(async () => google.click())
     expect(search).toHaveBeenCalledWith(
       'https://www.google.com/search?q=A+%26+B+%23+42',

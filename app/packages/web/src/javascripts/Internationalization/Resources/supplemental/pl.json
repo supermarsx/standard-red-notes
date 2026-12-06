@@ -9098,6 +9098,7 @@
     "assistantActionNew": "Nowe działanie",
     "assistantActionCustomHelp": "Własne działania podlegają uprawnieniom i zasadom zatwierdzania asystenta. Dodaj {{token}}, aby za każdym razem wybrać język docelowy.",
     "assistantActionRefine": "Dopracuj tekst",
+    "assistantActionExpandText": "Rozwiń tekst",
     "assistantActionTranslate": "Przetłumacz…",
     "assistantActionOrganizeChecklist": "Uporządkuj listę zadań",
     "assistantActionCategorizeTasks": "Skategoryzuj elementy",

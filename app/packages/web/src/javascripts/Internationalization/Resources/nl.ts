@@ -624,6 +624,7 @@ const nl: LocaleResource = {
     trashed: 'In prullenbak',
     aiUnavailable: 'AI-herrangschikking is niet beschikbaar of gaf geen resultaat.',
     aiUnavailableTooltip: 'Contextueel AI-zoeken is niet beschikbaar.',
+    aiEnableInPreferences: 'Schakel contextueel zoeken met AI in via Instellingen → Assistent.',
     aiTypeQueryFirst: 'Typ eerst een zoekopdracht.',
     aiTooltip:
       'Herrangschik de beste resultaten op semantische relevantie met je geconfigureerde AI-provider. ' +

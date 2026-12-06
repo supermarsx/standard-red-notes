@@ -625,6 +625,7 @@ const es: LocaleResource = {
     trashed: 'En la papelera',
     aiUnavailable: 'La reordenación con IA no está disponible o no devolvió ningún resultado.',
     aiUnavailableTooltip: 'La búsqueda contextual con IA no está disponible.',
+    aiEnableInPreferences: 'Activa la búsqueda contextual con IA en Ajustes → Asistente.',
     aiTypeQueryFirst: 'Escribe primero una consulta de búsqueda.',
     aiTooltip:
       'Reordena los mejores resultados por relevancia semántica usando tu proveedor de IA configurado. ' +

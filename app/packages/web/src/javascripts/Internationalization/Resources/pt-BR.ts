@@ -656,6 +656,7 @@ const ptBR: LocaleResource = {
     trashed: 'Na lixeira',
     aiUnavailable: 'A reclassificação por IA está indisponível ou não retornou resultados.',
     aiUnavailableTooltip: 'A pesquisa contextual por IA está indisponível.',
+    aiEnableInPreferences: 'Ative a pesquisa contextual por IA em Configurações → Assistente.',
     aiTypeQueryFirst: 'Digite uma consulta de pesquisa primeiro.',
     aiTooltip:
       'Reclassifique os principais resultados por relevância semântica usando o provedor de IA configurado. ' +

@@ -6,6 +6,7 @@ import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { buildTranslateInstruction, getSelectionAIAvailability, type SelectionAction } from './selectionActions'
 import { publishAssistantDirective } from './assistantDirectives'
+import { presentSelectionAction } from './selectionActionPresentation'
 
 export type SelectionActionInput = { customInstruction?: string; language?: string }
 
@@ -28,20 +29,21 @@ export function useSelectionActionRunner(application: WebApplication, noteUuid?:
         addToast({ type: ToastType.Error, message: avail.reason ?? t('assistantSelectionUnavailable') })
         return false
       }
+      const { prompt } = presentSelectionAction(action, (key, values) => i18n.t(key, { ...values, ns: 'settings' }))
       let instruction: string
       if (action.needsLanguage) {
         const language = (extra?.language ?? '').trim()
         if (!language) {
           return false
         }
-        instruction = buildTranslateInstruction(action.prompt, language)
+        instruction = buildTranslateInstruction(prompt, language)
       } else if (action.freeform) {
         instruction = (extra?.customInstruction ?? '').trim()
         if (!instruction) {
           return false
         }
       } else {
-        instruction = action.prompt
+        instruction = prompt
       }
 
       const metadataInstruction =

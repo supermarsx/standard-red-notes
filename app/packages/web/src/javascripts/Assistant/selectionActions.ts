@@ -4,10 +4,8 @@ import { PrefKey } from '@standardnotes/snjs'
 import { WebApplication } from '@/Application/WebApplication'
 import { DirectProvider } from './DirectProvider'
 import { directEndpointConfigurationError } from './OpenAICompatibleEndpoint'
-import {
-  englishAssistantProviderIssue,
-  type AssistantProviderIssueCopy,
-} from '@/Internationalization/Resources/en/assistantProviderIssues'
+import type { AssistantProviderIssueCopy } from '@/Internationalization/Resources/en/assistantProviderIssues'
+import { localizeAssistantProviderIssue } from './assistantProviderIssueCopy'
 import { ProxyProvider } from './ProxyProvider'
 import type { AssistantChatRunProof } from './assistantChatRunLease'
 import { Provider } from './types'
@@ -440,7 +438,7 @@ export function createCustomSelectionAction(existing: SelectionAction[], label =
 /** Whether the AI is usable right now, with a reason when it is not. */
 export function getSelectionAIAvailability(
   application: WebApplication,
-  copy: AssistantProviderIssueCopy = englishAssistantProviderIssue,
+  copy: AssistantProviderIssueCopy = localizeAssistantProviderIssue,
 ): { available: boolean; reason?: string } {
   const mode = application.getPreference(PrefKey.AssistantConnectionMode, 'direct')
   if (mode === 'proxy') {

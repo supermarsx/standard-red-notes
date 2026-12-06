@@ -693,6 +693,7 @@ const it: LocaleResource = {
 
     aiUnavailable: 'La riclassificazione AI non è disponibile o non ha restituito risultati.',
     aiUnavailableTooltip: 'La ricerca contestuale AI non è disponibile.',
+    aiEnableInPreferences: 'Attiva la ricerca contestuale con IA in Impostazioni → Assistente.',
     aiTypeQueryFirst: 'Digita prima una query di ricerca.',
     aiTooltip:
       'Riclassifica i migliori risultati per pertinenza semantica utilizzando il provider AI configurato. ' +

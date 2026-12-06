@@ -7,7 +7,7 @@ import {
 
 const presentation: Record<BuiltInSelectionActionId, [string, string?]> = {
   refine: ['assistantActionRefine', 'assistantPromptRefine'],
-  expand: ['editor:viewExpandCommentsAction', 'assistantPromptExpand'],
+  expand: ['assistantActionExpandText', 'assistantPromptExpand'],
   summarize: ['editor:contextSummarizeAI', 'assistantPromptSummarize'],
   translate: ['assistantActionTranslate', 'assistantPromptTranslate'],
   organize: ['notes:organize', 'assistantPromptOrganize'],

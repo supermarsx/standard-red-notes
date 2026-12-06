@@ -15,6 +15,7 @@ const search = {
   // AiContextualSearch
   aiUnavailable: 'AI re-ranking is unavailable or returned no result.',
   aiUnavailableTooltip: 'AI contextual search is unavailable.',
+  aiEnableInPreferences: 'Enable AI contextual search in Preferences → Assistant.',
   aiTypeQueryFirst: 'Type a search query first.',
   aiTooltip:
     'Re-rank the top results by semantic relevance using your configured AI provider. ' +

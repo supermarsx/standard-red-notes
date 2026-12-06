@@ -1509,7 +1509,7 @@ function ConversationPanelImpl({
       if (!availability.available) {
         setMessagesSynced((prev) => [
           ...prev,
-          { kind: 'error', id: newId(), text: availability.reason || 'The assistant is not configured.' },
+          { kind: 'error', id: newId(), text: availability.reason || getAssistantCopy('assistantNotConfigured') },
         ])
         restoreSubmission()
         return

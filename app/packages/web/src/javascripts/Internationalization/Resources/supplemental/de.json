@@ -9006,6 +9006,7 @@
     "assistantActionNew": "Neue Aktion",
     "assistantActionCustomHelp": "Eigene Aktionen verwenden die Berechtigungen und Prüfmechanismen des Assistenten. Füge {{token}} ein, um jedes Mal nach der Zielsprache zu fragen.",
     "assistantActionRefine": "Text überarbeiten",
+    "assistantActionExpandText": "Text erweitern",
     "assistantActionTranslate": "Übersetzen…",
     "assistantActionOrganizeChecklist": "Checkliste ordnen",
     "assistantActionCategorizeTasks": "Einträge kategorisieren",

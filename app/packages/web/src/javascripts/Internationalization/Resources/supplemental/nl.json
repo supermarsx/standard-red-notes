@@ -9006,6 +9006,7 @@
     "assistantActionNew": "Nieuwe actie",
     "assistantActionCustomHelp": "Eigen acties volgen de gebruikelijke machtigingen en controles van de assistent. Neem {{token}} op om elke keer naar de doeltaal te vragen.",
     "assistantActionRefine": "Tekst verbeteren",
+    "assistantActionExpandText": "Tekst uitbreiden",
     "assistantActionTranslate": "Vertalen…",
     "assistantActionOrganizeChecklist": "Checklist ordenen",
     "assistantActionCategorizeTasks": "Items indelen",

@@ -684,6 +684,7 @@ const ja: LocaleResource = {
 
     aiUnavailable: 'AIによる再ランク付けは利用できないか、結果が返されませんでした。',
     aiUnavailableTooltip: 'AIコンテキスト検索は利用できません。',
+    aiEnableInPreferences: '設定 → アシスタントで、AIによるコンテキスト検索を有効にしてください。',
     aiTypeQueryFirst: '先に検索クエリを入力してください。',
     aiTooltip:
       '設定したAIプロバイダーを使用して、上位の結果を意味的な関連度で再ランク付けします。' +

@@ -1,4 +1,4 @@
-import { useAssistantCopy } from './useAssistantCopy'
+import { getAssistantCopy, useAssistantCopy } from './useAssistantCopy'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { observer } from 'mobx-react-lite'
 import { ApplicationEvent } from '@standardnotes/snjs'
@@ -100,7 +100,7 @@ function ResearchModePanelImpl({ application, onClose, onTopicChange }: Props) {
         return
       }
       if (run === null) {
-        setError(getResearchModeAvailability(application).reason || 'Research mode is unavailable.')
+        setError(getResearchModeAvailability(application).reason || getAssistantCopy('assistantResearchUnavailable'))
       } else {
         setResult(run.result)
         setCreatedNoteUuid(run.noteUuid)

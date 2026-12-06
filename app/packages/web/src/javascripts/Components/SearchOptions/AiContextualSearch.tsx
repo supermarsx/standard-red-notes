@@ -1,6 +1,6 @@
 import Spinner from '@/Components/Spinner/Spinner'
 import { observer } from 'mobx-react-lite'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { WebApplication } from '@/Application/WebApplication'
 import { ItemListController } from '@/Controllers/ItemList/ItemListController'
@@ -23,19 +23,14 @@ type Props = {
  */
 const AiContextualSearch = ({ application, itemListController }: Props) => {
   const { t } = useTranslation('search')
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ message: string } | 'unavailable' | null>(null)
   const inFlight = useRef<AbortController | null>(null)
 
   // Off by default — when disabled the whole action is absent and search is the
   // unchanged algorithmic behavior.
   const enabled = isContextualSearchEnabled()
 
-  const availability = useMemo(
-    () => getContextualSearchAvailability(application),
-    // Re-evaluate when the query changes so a freshly-configured provider unlocks.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [application, itemListController.noteFilterText],
-  )
+  const availability = getContextualSearchAvailability(application)
 
   const query = itemListController.aiRerankQuery
   const hasQuery = query.trim().length > 0
@@ -65,11 +60,11 @@ const AiContextualSearch = ({ application, itemListController }: Props) => {
       if (orderedUuids) {
         itemListController.setAiContextualOrder(currentQuery, orderedUuids)
       } else {
-        setError(t('aiUnavailable'))
+        setError('unavailable')
       }
     } catch (caught) {
       if (!controller.signal.aborted) {
-        setError(caught instanceof Error ? caught.message : String(caught))
+        setError({ message: caught instanceof Error ? caught.message : String(caught) })
       }
     } finally {
       if (inFlight.current === controller) {
@@ -117,7 +112,9 @@ const AiContextualSearch = ({ application, itemListController }: Props) => {
         {isActive && <span className="text-passive-1 text-xs">{t('aiRankedByRelevance')}</span>}
       </div>
       {availability.available && hasQuery && <span className="text-passive-1 text-xs">{t('aiPrivacyNotice')}</span>}
-      {error && <span className="text-danger text-xs">{error}</span>}
+      {error && (
+        <span className="text-danger text-xs">{error === 'unavailable' ? t('aiUnavailable') : error.message}</span>
+      )}
     </div>
   )
 }

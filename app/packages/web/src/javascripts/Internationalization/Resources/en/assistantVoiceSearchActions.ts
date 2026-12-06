@@ -57,6 +57,7 @@ export default {
   assistantActionCustomHelp:
     'Custom actions use the assistant’s usual permissions and review controls. Include {{token}} to ask for a target language each time.',
   assistantActionRefine: 'Refine text',
+  assistantActionExpandText: 'Expand text',
   assistantActionTranslate: 'Translate…',
   assistantActionOrganizeChecklist: 'Organize checklist',
   assistantActionCategorizeTasks: 'Categorize items',

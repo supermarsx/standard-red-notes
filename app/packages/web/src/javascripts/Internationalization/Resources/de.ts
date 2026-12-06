@@ -769,6 +769,7 @@ const de: LocaleResource = {
     // AiContextualSearch
     aiUnavailable: 'KI-Neuordnung ist nicht verfügbar oder hat kein Ergebnis geliefert.',
     aiUnavailableTooltip: 'KI-Kontextsuche ist nicht verfügbar.',
+    aiEnableInPreferences: 'Aktiviere die KI-Kontextsuche unter Einstellungen → Assistent.',
     aiTypeQueryFirst: 'Geben Sie zuerst eine Suchanfrage ein.',
     aiTooltip:
       'Ordnen Sie die besten Ergebnisse mit Ihrem konfigurierten KI-Anbieter nach semantischer Relevanz neu. ' +

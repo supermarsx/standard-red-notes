@@ -9006,6 +9006,7 @@
     "assistantActionNew": "Yeni eylem",
     "assistantActionCustomHelp": "Özel eylemler asistanın normal izinlerine ve inceleme kurallarına tabidir. Her seferinde hedef dili sormak için {{token}} ekleyin.",
     "assistantActionRefine": "Metni iyileştir",
+    "assistantActionExpandText": "Metni genişlet",
     "assistantActionTranslate": "Çevir…",
     "assistantActionOrganizeChecklist": "Kontrol listesini düzenle",
     "assistantActionCategorizeTasks": "Öğeleri kategorilere ayır",
