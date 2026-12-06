@@ -310,13 +310,29 @@ const ptPT: LocaleResource = {
     ...pluginSettings,
     ...localBackup,
     ...accountProfile,
+    passwordChangeChecking: 'A verificar a sincronização, as mensagens e os convites para cofres…',
+    passwordChangeCheckFailed:
+      'Não foi possível concluir as verificações antes de alterar a palavra-passe. Verifique a ligação e tente novamente.',
+    passwordChangePendingInvites:
+      'Tem convites para cofres pendentes. A alteração da palavra-passe irá eliminá-los. Se quiser responder aos convites, aceite-os ou recuse-os antes de continuar.',
+    passwordChangeWorking: 'A atualizar a palavra-passe…',
+    passwordChangePendingClose: 'Aguarde pela conclusão da alteração da palavra-passe antes de fechar esta janela.',
+    passwordChangeSuccess: 'A sua palavra-passe foi alterada.',
+    passwordChangeNewRequired: 'Introduza uma nova palavra-passe.',
+    passwordChangeEmailMissing:
+      'O endereço de e-mail da conta não está disponível neste dispositivo. Volte a ligar a conta antes de alterar a palavra-passe.',
+    passwordChangeSyncFailed:
+      'A sincronização falhou durante a alteração da palavra-passe. Sincronize a conta e tente novamente.',
+    passwordChangeFailed: 'Não foi possível alterar a palavra-passe. Tente novamente.',
+    passwordChangeUnconfirmed:
+      'Não foi possível confirmar a alteração da palavra-passe. Tenha as duas palavras-passe à mão e mantenha a sessão iniciada até verificar a sincronização e o início de sessão.',
     credentialsTitle: 'Credenciais',
     credentialsSignedInAs: 'Tem sessão iniciada como <address />.',
     credentialsPasswordChangedAt: 'Palavra-passe atual definida em {{date}}.',
     credentialsChangePassword: 'Alterar palavra-passe',
     changeEmailTitle: 'Alterar endereço de e-mail',
     changeEmailNewAddress: 'Novo endereço de e-mail',
-    changeEmailContinue: 'Continuar',
+    credentialsContinue: 'Continuar',
     changeEmailWorking: 'A atualizar o endereço de e-mail…',
     changeEmailPendingClose: 'Aguarde pela conclusão da alteração antes de fechar esta janela.',
     changeEmailTaken: 'Este endereço de e-mail já está em uso. Experimente outro.',
@@ -326,7 +342,7 @@ const ptPT: LocaleResource = {
     changeEmailUnconfirmed:
       'Não foi possível confirmar a alteração. Verifique o endereço de e-mail da conta antes de voltar a tentar.',
     changeEmailSuccess: 'O seu endereço de e-mail foi alterado.',
-    changeEmailUpdateApps: 'Mantenha o Standard Red Notes atualizado em todos os dispositivos.',
+    credentialsUpdateApps: 'Mantenha o Standard Red Notes atualizado em todos os dispositivos.',
     emailMuteSignIn: 'Silenciar e-mails de início de sessão',
     emailMuteSignInHelp: 'Desative os avisos por e-mail quando alguém iniciar sessão na sua conta.',
     emailMuteMarketing: 'Silenciar e-mails de marketing',

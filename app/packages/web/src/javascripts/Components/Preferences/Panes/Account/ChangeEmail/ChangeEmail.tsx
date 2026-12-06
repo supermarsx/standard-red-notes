@@ -96,7 +96,7 @@ const ChangeEmail: FunctionComponent<Props> = ({ onCloseDialog, application }) =
   const modalActions: ModalAction[] = [
     { label: t('common:cancel'), onClick: dismiss, type: 'cancel', mobileSlot: 'left' },
     {
-      label: t(finished ? 'common:done' : changing ? 'changeEmailWorking' : 'changeEmailContinue'),
+      label: t(finished ? 'common:done' : changing ? 'changeEmailWorking' : 'credentialsContinue'),
       onClick: submit,
       type: 'primary',
       mobileSlot: 'right',

@@ -6,6 +6,7 @@ import {
   CredentialsChangeStrings,
   EXPIRED_PROTOCOL_VERSION,
   INVALID_PASSWORD_COST,
+  INVALID_PASSWORD,
   SignInStrings,
   UNSUPPORTED_KEY_DERIVATION,
   UNSUPPORTED_PROTOCOL_VERSION,
@@ -55,6 +56,8 @@ const knownMessages: Readonly<Record<string, string>> = {
   [CredentialsChangeStrings.LocalRollbackFailed]: 'signInRecoveryLocalRollbackFailed',
   'Your current account password is required.': 'settings:accountRecoveryPasswordRequired',
   'The account password is incorrect.': 'settings:accountRecoveryIncorrectPassword',
+  [INVALID_PASSWORD]: 'settings:accountRecoveryIncorrectPassword',
+  'The current password you entered is incorrect. Please try again.': 'settings:accountRecoveryIncorrectPassword',
   'The active account keys cannot be safely escrowed.': 'settings:accountRecoveryUnsafeKeys',
   'Account recovery could not be enabled.': 'settings:accountRecoveryEnableFailed',
 }
@@ -72,7 +75,9 @@ export function signInErrorCopy(error: unknown, fallback: string): SignInCopy {
   if (Object.hasOwn(knownMessages, message)) {
     return { key: knownMessages[message] }
   }
-  const minimum = /^The new password must contain at least (\d+) characters\.$/.exec(message)?.[1]
+  const minimum =
+    /^The new password must contain at least (\d+) characters\.$/.exec(message)?.[1] ??
+    /^Your password must be at least (\d+) characters in length\./.exec(message)?.[1]
   if (minimum) {
     return { key: 'signInRecoveryMinimum', minimum: Number(minimum) }
   }

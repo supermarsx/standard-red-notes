@@ -6,7 +6,7 @@ const ChangeEmailSuccess: FunctionComponent = () => {
   return (
     <div>
       <div className="text-info mb-2 font-bold">{t('changeEmailSuccess')}</div>
-      <p>{t('changeEmailUpdateApps')}</p>
+      <p>{t('credentialsUpdateApps')}</p>
     </div>
   )
 }

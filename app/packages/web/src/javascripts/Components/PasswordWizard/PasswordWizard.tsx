@@ -1,339 +1,163 @@
-import { WebApplication } from '@/Application/WebApplication'
-import { AbstractComponent } from '@/Components/Abstract/PureComponent'
-import Modal from '../Modal/Modal'
-import { isMobileScreen } from '@/Utils'
+import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { CredentialsChangeStrings } from '@standardnotes/services'
+import type { WebApplication } from '@/Application/WebApplication'
+import { renderSignInCopy, signInErrorCopy, type SignInCopy } from '@/Components/AccountMenu/signInCopy'
+import { useBeforeUnload } from '@/Hooks/useBeforeUnload'
+import i18n from '@/Internationalization/i18n'
+import Modal, { type ModalAction } from '../Modal/Modal'
 import Spinner from '../Spinner/Spinner'
 import { PasswordStep } from './PasswordStep'
 import { FinishStep } from './FinishStep'
 import { PreprocessingStep } from './PreprocessingStep'
-import { c } from 'ttag'
 
-interface Props {
+type Props = {
   application: WebApplication
   dismissModal: () => void
 }
 
-enum ContinueTitle {
-  Default,
-  Generating,
-  Finish,
+function describePasswordChangeError(error: { message?: string }): SignInCopy {
+  if (error.message === CredentialsChangeStrings.Failed) {
+    return { key: 'settings:passwordChangeSyncFailed' }
+  }
+  const { detail: _detail, ...copy } = signInErrorCopy(error, 'settings:passwordChangeFailed')
+  return copy
 }
 
-type State = {
-  continueTitle: ContinueTitle
-  formData: FormData
-  isContinuing?: boolean
-  lockContinue?: boolean
-  processing?: boolean
-  showSpinner?: boolean
-  step: Steps
-}
+const PasswordWizard = ({ application, dismissModal }: Props) => {
+  const { t } = useTranslation('settings')
+  const { t: authT } = useTranslation('auth')
+  const [step, setStep] = useState<'preflight' | 'password' | 'finished'>(() => {
+    return application.featuresController.isVaultsEnabled() ? 'preflight' : 'password'
+  })
+  const [preflightReady, setPreflightReady] = useState(false)
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmation, setConfirmation] = useState('')
+  const [changing, setChanging] = useState(false)
+  const [errorCopy, setErrorCopy] = useState<SignInCopy>()
 
-enum Steps {
-  PreprocessingStep = 'preprocessing-step',
-  PasswordStep = 'password-step',
-  FinishStep = 'finish-step',
-}
+  useBeforeUnload()
 
-type FormData = {
-  currentPassword?: string
-  newPassword?: string
-  newPasswordConfirmation?: string
-  status?: string
-}
-
-class PasswordWizard extends AbstractComponent<Props, State> {
-  constructor(props: Props) {
-    super(props, props.application)
-    this.registerWindowUnloadStopper()
-
-    const baseState = {
-      formData: {},
-      continueTitle: ContinueTitle.Default,
+  const onPreflightReady = useCallback((needsConfirmation: boolean) => {
+    if (needsConfirmation) {
+      setPreflightReady(true)
+    } else {
+      setStep('password')
     }
+  }, [])
 
-    if (props.application.featuresController.isVaultsEnabled()) {
-      this.state = {
-        ...baseState,
-        lockContinue: true,
-        step: Steps.PreprocessingStep,
+  const dismiss = () => {
+    if (changing) {
+      void application.alerts.alert(i18n.t('settings:passwordChangePendingClose')).catch(console.error)
+    } else {
+      dismissModal()
+    }
+  }
+
+  const submit = async () => {
+    if (changing) {
+      return
+    }
+    if (step === 'finished') {
+      dismiss()
+      return
+    }
+    if (step === 'preflight') {
+      if (preflightReady) {
+        setStep('password')
       }
-    } else {
-      this.state = {
-        ...baseState,
-        lockContinue: false,
-        step: Steps.PasswordStep,
+      return
+    }
+    if (!currentPassword) {
+      setErrorCopy({ key: 'settings:accountRecoveryPasswordRequired' })
+      return
+    }
+    if (!newPassword) {
+      setErrorCopy({ key: 'settings:passwordChangeNewRequired' })
+      return
+    }
+    if (newPassword !== confirmation) {
+      setErrorCopy({ key: 'signInRecoveryMismatch' })
+      return
+    }
+    if (!application.sessions.getUser()?.email) {
+      setErrorCopy({ key: 'settings:passwordChangeEmailMissing' })
+      return
+    }
+
+    setErrorCopy(undefined)
+    setChanging(true)
+    let submitted = false
+    try {
+      if (!(await application.validateAccountPassword(currentPassword))) {
+        setErrorCopy({ key: 'settings:accountRecoveryIncorrectPassword' })
+        return
       }
-    }
-  }
-
-  override componentDidMount(): void {
-    super.componentDidMount()
-  }
-
-  override componentWillUnmount(): void {
-    super.componentWillUnmount()
-    window.onbeforeunload = null
-  }
-
-  registerWindowUnloadStopper() {
-    window.onbeforeunload = () => {
-      return true
-    }
-  }
-
-  resetContinueState() {
-    this.setState({
-      showSpinner: false,
-      continueTitle: ContinueTitle.Default,
-      isContinuing: false,
-    })
-  }
-
-  nextStep = async () => {
-    if (this.state.lockContinue || this.state.isContinuing) {
-      return
-    }
-
-    if (this.state.step === Steps.FinishStep) {
-      this.dismiss()
-
-      return
-    }
-
-    if (this.state.step === Steps.PreprocessingStep) {
-      this.setState({
-        step: Steps.PasswordStep,
+      await application.performDesktopTextBackup()
+      submitted = true
+      const { error } = await application.changePassword(currentPassword, newPassword, undefined, undefined, true, {
+        showError: false,
       })
-
-      return
-    }
-
-    this.setState({
-      isContinuing: true,
-      showSpinner: true,
-      continueTitle: ContinueTitle.Generating,
-    })
-
-    const valid = await this.validateCurrentPassword()
-    if (!valid) {
-      this.resetContinueState()
-      return
-    }
-
-    const success = await this.processPasswordChange()
-    if (!success) {
-      this.resetContinueState()
-      return
-    }
-
-    this.setState({
-      isContinuing: false,
-      showSpinner: false,
-      continueTitle: ContinueTitle.Finish,
-      step: Steps.FinishStep,
-    })
-  }
-
-  async validateCurrentPassword() {
-    const currentPassword = this.state.formData.currentPassword
-    const newPass = this.state.formData.newPassword
-    if (!currentPassword || currentPassword.length === 0) {
-      this.application.alerts.alert(c('Error').t`Please enter your current password.`).catch(console.error)
-      return false
-    }
-
-    if (!newPass || newPass.length === 0) {
-      this.application.alerts.alert(c('Error').t`Please enter a new password.`).catch(console.error)
-      return false
-    }
-    if (newPass !== this.state.formData.newPasswordConfirmation) {
-      this.application.alerts
-        .alert(c('Error').t`Your new password does not match its confirmation.`)
-        .catch(console.error)
-      this.setFormDataState({
-        status: undefined,
-      }).catch(console.error)
-      return false
-    }
-
-    if (!this.application.sessions.getUser()?.email) {
-      this.application.alerts
-        .alert(c('Error').t`We don't have your email stored. Please sign out then log back in to fix this issue.`)
-        .catch(console.error)
-      this.setFormDataState({
-        status: undefined,
-      }).catch(console.error)
-      return false
-    }
-
-    const success = await this.application.validateAccountPassword(this.state.formData.currentPassword as string)
-    if (!success) {
-      this.application.alerts
-        .alert(c('Error').t`The current password you entered is not correct. Please try again.`)
-        .catch(console.error)
-    }
-    return success
-  }
-
-  async processPasswordChange() {
-    await this.application.performDesktopTextBackup()
-
-    this.setState({
-      lockContinue: true,
-      processing: true,
-    })
-
-    await this.setFormDataState({
-      status: c('Status').t`Processing encryption keys…`,
-    })
-
-    const newPassword = this.state.formData.newPassword
-    const response = await this.application.changePassword(
-      this.state.formData.currentPassword as string,
-      newPassword as string,
-    )
-
-    const success = !response.error
-    this.setState({
-      processing: false,
-      lockContinue: false,
-    })
-
-    if (!success) {
-      this.setFormDataState({
-        status: c('Status').t`Unable to process your password. Please try again.`,
-      }).catch(console.error)
-    } else {
-      this.setState({
-        formData: {
-          ...this.state.formData,
-          status: c('Status').t`Successfully changed password.`,
-        },
-      })
-    }
-    return success
-  }
-
-  dismiss = () => {
-    if (this.state.processing) {
-      this.application.alerts
-        .alert(c('Error').t`Cannot close window until pending tasks are complete.`)
-        .catch(console.error)
-    } else {
-      this.props.dismissModal()
+      if (error) {
+        setErrorCopy(describePasswordChangeError(error))
+        return
+      }
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmation('')
+      setStep('finished')
+    } catch (error) {
+      console.error(error)
+      setErrorCopy({ key: submitted ? 'settings:passwordChangeUnconfirmed' : 'settings:passwordChangeFailed' })
+    } finally {
+      setChanging(false)
     }
   }
 
-  async setFormDataState(formData: Partial<FormData>) {
-    return this.setState({
-      formData: {
-        ...this.state.formData,
-        ...formData,
-      },
-    })
-  }
+  const modalActions: ModalAction[] = [
+    { label: t('common:cancel'), onClick: dismiss, type: 'cancel', mobileSlot: 'left' },
+    {
+      label: changing ? (
+        <>
+          <span className="md:hidden">
+            <Spinner className="h-4 w-4" label={t('passwordChangeWorking')} />
+          </span>
+          <span className="hidden md:inline">{t('passwordChangeWorking')}</span>
+        </>
+      ) : (
+        t(step === 'finished' ? 'common:done' : 'credentialsContinue')
+      ),
+      onClick: submit,
+      type: 'primary',
+      mobileSlot: 'right',
+      disabled: changing || (step === 'preflight' && !preflightReady),
+    },
+  ]
 
-  handleCurrentPasswordInputChange = (currentPassword: string) => {
-    this.setFormDataState({
-      currentPassword,
-    }).catch(console.error)
-  }
-
-  handleNewPasswordInputChange = (newPassword: string) => {
-    this.setFormDataState({
-      newPassword,
-    }).catch(console.error)
-  }
-
-  handleNewPasswordConfirmationInputChange = (newPasswordConfirmation: string) => {
-    this.setFormDataState({
-      newPasswordConfirmation,
-    }).catch(console.error)
-  }
-
-  setContinueEnabled = (enabled: boolean) => {
-    this.setState({
-      lockContinue: !enabled,
-    })
-  }
-
-  nextStepFromPreprocessing = () => {
-    if (this.state.lockContinue) {
-      this.setState(
-        {
-          lockContinue: false,
-        },
-        () => {
-          void this.nextStep()
-        },
-      )
-    } else {
-      void this.nextStep()
-    }
-  }
-
-  continueLabel(): string {
-    switch (this.state.continueTitle) {
-      case ContinueTitle.Generating:
-        return c('Action').t`Generating Keys...`
-      case ContinueTitle.Finish:
-        return c('Action').t`Finish`
-      case ContinueTitle.Default:
-      default:
-        return c('Action').t`Continue`
-    }
-  }
-
-  override render() {
-    return (
-      <div className="sn-component h-full w-full md:h-auto md:w-auto" id="password-wizard">
-        <Modal
-          title={c('Title').t`Change Password`}
-          close={this.dismiss}
-          actions={[
-            {
-              label: c('Action').t`Cancel`,
-              onClick: this.dismiss,
-              type: 'cancel',
-              mobileSlot: 'left',
-            },
-            {
-              label:
-                this.state.continueTitle === ContinueTitle.Generating && isMobileScreen() ? (
-                  <Spinner className="h-4 w-4" />
-                ) : (
-                  this.continueLabel()
-                ),
-              onClick: this.nextStep,
-              type: 'primary',
-              mobileSlot: 'right',
-              disabled: this.state.lockContinue,
-            },
-          ]}
-        >
-          <div className="px-4.5 py-4">
-            {this.state.step === Steps.PreprocessingStep && (
-              <PreprocessingStep
-                onContinue={this.nextStepFromPreprocessing}
-                setContinueEnabled={this.setContinueEnabled}
-              />
-            )}
-
-            {this.state.step === Steps.PasswordStep && (
-              <PasswordStep
-                onCurrentPasswordChange={this.handleCurrentPasswordInputChange}
-                onNewPasswordChange={this.handleNewPasswordInputChange}
-                onNewPasswordConfirmationChange={this.handleNewPasswordConfirmationInputChange}
-              />
-            )}
-
-            {this.state.step === Steps.FinishStep && <FinishStep />}
-          </div>
-        </Modal>
-      </div>
-    )
-  }
+  return (
+    <div className="sn-component h-full w-full md:h-auto md:w-auto" id="password-wizard">
+      <Modal title={t('credentialsChangePassword')} close={dismiss} actions={modalActions}>
+        <div className="px-4.5 py-4">
+          {step === 'preflight' && <PreprocessingStep application={application} onReady={onPreflightReady} />}
+          {step === 'password' && (
+            <PasswordStep
+              onCurrentPasswordChange={setCurrentPassword}
+              onNewPasswordChange={setNewPassword}
+              onNewPasswordConfirmationChange={setConfirmation}
+              disabled={changing}
+            />
+          )}
+          {errorCopy && (
+            <p className="text-danger mt-2" role="alert">
+              {renderSignInCopy(authT, errorCopy)}
+            </p>
+          )}
+          {step === 'finished' && <FinishStep />}
+        </div>
+      </Modal>
+    </div>
+  )
 }
 
 export default PasswordWizard
