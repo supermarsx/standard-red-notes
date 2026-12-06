@@ -103,4 +103,26 @@ describe('assistant note change activity', () => {
       await act(() => changeLanguage('en-US'))
     }
   })
+
+  it('updates activity descriptions in place while preserving the original note title', async () => {
+    initializeI18n()
+    await act(() => changeLanguage('en-US'))
+    act(() =>
+      root.render(
+        <ToolActivity
+          tool={{ id: 'edit', name: 'notes.update', args: { title: 'R&D <2027>' }, outcome: 'succeeded' }}
+          onApplyNoteChange={jest.fn()}
+        />,
+      ),
+    )
+    expect(container.textContent).toContain('Updating “R&D <2027>”')
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.textContent).toContain('A atualizar “R&D <2027>”')
+      await act(() => changeLanguage('ru'))
+      expect(container.textContent).toContain('Обновление “R&D <2027>”')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
 })

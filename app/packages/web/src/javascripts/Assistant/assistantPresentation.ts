@@ -47,6 +47,25 @@ const NOTE_ACTION_LABELS = {
   trash: 'assistantToolTrashNote',
   untrash: 'assistantToolRestoreNote',
 } as const
+const COMMENT_ACTION_LABELS = {
+  add: 'assistantToolDetailCommentAdd',
+  reply: 'assistantToolDetailCommentReply',
+  edit: 'assistantToolDetailCommentEdit',
+  resolve: 'assistantToolDetailCommentResolve',
+  reopen: 'assistantToolDetailCommentReopen',
+  delete: 'assistantToolDetailCommentDelete',
+  'purge-mine': 'assistantToolDetailCommentPurgeMine',
+  'purge-all': 'assistantToolDetailCommentPurgeAll',
+} as const
+
+const NAVIGATION_DETAILS = {
+  navigation: 'assistantToolDetailOpenTags',
+  tags: 'assistantToolDetailOpenTags',
+  items: 'assistantToolDetailOpenNotes',
+  notes: 'assistantToolDetailOpenNotes',
+  editor: 'assistantToolDetailOpenEditor',
+  note: 'assistantToolDetailOpenEditor',
+} as const
 
 const humanize = (value: string) =>
   value
@@ -135,15 +154,18 @@ export function describeAssistantTool(
 
   switch (name) {
     case 'assistant.askUser':
-      return { label: copy('assistantToolClarify'), detail: 'Choose a suggested answer or provide your own.' }
+      return { label: copy('assistantToolClarify'), detail: copy('assistantToolDetailClarify') }
     case 'notes.create':
     case 'notes.createSuper':
-      return { label: copy('assistantToolCreateNote'), detail: title ? `New note ${title}` : 'Preparing a new note' }
+      return {
+        label: copy('assistantToolCreateNote'),
+        detail: title ? copy('assistantToolDetailNewNote', { title }) : copy('assistantToolDetailPrepareNote'),
+      }
     case 'notes.update':
     case 'notes.updateSuper':
       return {
         label: copy('assistantToolUpdateNote'),
-        detail: title ? `Updating ${title}` : 'Applying the requested note changes',
+        detail: title ? copy('assistantToolDetailUpdateTitle', { title }) : copy('assistantToolDetailUpdateNote'),
       }
     case 'notes.patchBlocks':
       if (
@@ -153,27 +175,33 @@ export function describeAssistantTool(
       ) {
         return {
           label: copy('assistantToolUpdateMermaid'),
-          detail: 'Editing diagram source or display settings in place.',
+          detail: copy('assistantToolDetailMermaid'),
         }
       }
       return {
         label: copy('assistantToolPatchBlocks'),
-        detail: 'Applying a bounded structural edit to the selected note.',
+        detail: copy('assistantToolDetailPatchBlocks'),
       }
     case 'notes.delete':
-      return { label: copy('assistantToolDeleteNote'), detail: 'This permanently removes the selected note.' }
+      return { label: copy('assistantToolDeleteNote'), detail: copy('assistantToolDetailDeleteNote') }
     case 'tags.create':
-      return { label: copy('assistantToolCreateTag'), detail: title ? `New tag ${title}` : undefined }
+      return {
+        label: copy('assistantToolCreateTag'),
+        detail: title ? copy('assistantToolDetailNewTag', { title }) : undefined,
+      }
     case 'tags.assign':
-      return { label: copy('assistantToolAddTag'), detail: 'Organizing the selected note.' }
+      return { label: copy('assistantToolAddTag'), detail: copy('assistantToolDetailAddTag') }
     case 'tags.unassign':
-      return { label: copy('assistantToolRemoveTag'), detail: 'Updating the selected note’s organization.' }
+      return { label: copy('assistantToolRemoveTag'), detail: copy('assistantToolDetailRemoveTag') }
     case 'app.setPreference':
       return { label: copy('assistantToolPreference'), detail: fieldsDetail(args) }
     case 'app.setTheme':
       return {
         label: copy('assistantToolTheme'),
-        detail: typeof args.theme === 'string' ? `Theme: ${presentValue('theme', args.theme)}` : undefined,
+        detail:
+          typeof args.theme === 'string'
+            ? copy('assistantToolDetailTheme', { theme: presentValue('theme', args.theme) })
+            : undefined,
       }
     case 'app.noteAction': {
       const action = args.action
@@ -181,54 +209,77 @@ export function describeAssistantTool(
         typeof action === 'string' && Object.hasOwn(NOTE_ACTION_LABELS, action)
           ? NOTE_ACTION_LABELS[action as keyof typeof NOTE_ACTION_LABELS]
           : 'assistantToolNoteStatus'
-      return { label: copy(key), detail: 'Updating the note’s status.' }
+      return { label: copy(key), detail: copy('assistantToolDetailNoteStatus') }
     }
     case 'reminders.set':
       return { label: copy('assistantToolSetReminder'), detail: fieldsDetail(args) }
     case 'reminders.clear':
-      return { label: copy('assistantToolClearReminders'), detail: 'Removing every reminder from the selected note.' }
+      return { label: copy('assistantToolClearReminders'), detail: copy('assistantToolDetailClearReminders') }
     case 'configure_achievements':
       return { label: copy('assistantToolAchievementSettings'), detail: fieldsDetail(args) }
     case 'notes.search':
     case 'notes.retrieve':
       return {
         label: copy('assistantToolSearchNotes'),
-        detail: typeof args.query === 'string' ? `Looking for: ${presentValue('query', args.query)}` : undefined,
+        detail:
+          typeof args.query === 'string'
+            ? copy('assistantToolDetailSearch', { query: presentValue('query', args.query) })
+            : undefined,
       }
     case 'notes.read':
     case 'notes.readSuper':
     case 'notes.readBlocks':
-      return { label: copy('assistantToolReadNote'), detail: 'Reviewing the selected note.' }
+      return { label: copy('assistantToolReadNote'), detail: copy('assistantToolDetailReadNote') }
     case 'comments.list':
       return {
         label: copy('assistantToolReadComments'),
-        detail:
+        detail: copy(
           args.visibility === 'private'
-            ? 'Reading your private comments.'
-            : 'Reading shared comments on the selected note.',
+            ? 'assistantToolDetailReadPrivateComments'
+            : 'assistantToolDetailReadSharedComments',
+        ),
       }
-    case 'comments.manage':
+    case 'comments.manage': {
+      const action = args.action
+      const key =
+        typeof action === 'string' && Object.hasOwn(COMMENT_ACTION_LABELS, action)
+          ? COMMENT_ACTION_LABELS[action as keyof typeof COMMENT_ACTION_LABELS]
+          : 'assistantToolUpdateComments'
       return {
         label: copy('assistantToolUpdateComments'),
-        detail: `${humanize(String(args.action ?? 'comment'))} · ${args.visibility === 'private' ? 'private to you' : 'shared with collaborators'}.`,
+        detail: copy(
+          args.visibility === 'private'
+            ? 'assistantToolDetailPrivateCommentAction'
+            : 'assistantToolDetailSharedCommentAction',
+          { action: copy(key) },
+        ),
       }
+    }
     case 'notes.list':
       return { label: copy('assistantToolListNotes') }
     case 'tags.list':
       return { label: copy('assistantToolListTags') }
     case 'app.openNote':
       return { label: copy('assistantToolOpenNote') }
-    case 'app.navigate':
+    case 'app.navigate': {
+      const target = args.target
       return {
         label: copy('assistantToolNavigate'),
-        detail: typeof args.target === 'string' ? `Opening ${humanize(args.target)}` : undefined,
+        detail:
+          typeof target === 'string' && Object.hasOwn(NAVIGATION_DETAILS, target)
+            ? copy(NAVIGATION_DETAILS[target as keyof typeof NAVIGATION_DETAILS])
+            : undefined,
       }
+    }
     case 'todo.write':
       return { label: copy('assistantToolPlan') }
     case 'web.search':
       return {
         label: copy('assistantToolWebSearch'),
-        detail: typeof args.query === 'string' ? `Looking for: ${presentValue('query', args.query)}` : undefined,
+        detail:
+          typeof args.query === 'string'
+            ? copy('assistantToolDetailSearch', { query: presentValue('query', args.query) })
+            : undefined,
       }
     case 'telegram.inbox':
       return { label: copy('assistantToolTelegramInbox') }
