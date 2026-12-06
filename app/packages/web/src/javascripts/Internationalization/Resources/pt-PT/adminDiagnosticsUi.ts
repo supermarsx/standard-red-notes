@@ -22,6 +22,32 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Detetado em: {{sources}}',
   adminDiagUiContext: 'Contexto: {{count}} observações que não são falhas',
   adminDiagUiDiagnosis: 'Diagnóstico da ligação em tempo real',
+  adminDiagStartupRemedyUnknownOne:
+    'A verificação de arranque indica {{count}} condição por cumprir que esta versão não conhece. Atualizar o cliente permite consultar a explicação. A condição continua por resolver e esta versão não sabe que definição a corrige.',
+  adminDiagStartupRemedyUnknownMany:
+    'A verificação de arranque indica {{count}} condições por cumprir que esta versão não conhece. Atualizar o cliente permite consultar as explicações. As condições continuam por resolver e esta versão não sabe que definições as corrigem.',
+  adminDiagStartupRemedyUpdate:
+    'Atualize o cliente. Uma versão mais recente reconhece a condição e apresenta instruções adequadas à instalação.',
+  adminDiagStartupRemedyReadLog:
+    'Até lá, consulte o registo de arranque do servidor para identificar a condição. O nome não aparece neste ecrã.',
+  adminDiagStartupRemedyKnownCodes:
+    'Esta versão reconhece {{codes}}. Só uma atualização do cliente pode acrescentar as condições introduzidas por um servidor mais recente.',
+  adminDiagStartupRemedyPublicReport:
+    'O diagnóstico conta a condição e omite o código e o conselho enviados pelo servidor, pois o relatório pode ser partilhado publicamente. O filtro anterior deixava passar valores sem o formato de endereço.',
+  adminDiagStartupRemedyUnstamped:
+    'A imagem em execução foi criada sem uma revisão. É preciso reconstruí-la. Definir a variável no contentor em execução não resolve o problema.',
+  adminDiagStartupRemedyRebuild:
+    'Reconstrua e reinicie com a revisão disponível para todo o comando: SRN_DEPLOY_REVISION=$(git rev-parse HEAD) docker compose up -d --build. Indique exatamente 40 caracteres hexadecimais em minúsculas. A compilação apresenta um erro explícito se o valor for inválido.',
+  adminDiagStartupRemedyComposeEnvironment:
+    'Defina a variável para o comando completo ou no ficheiro .env. O Compose passa-a à compilação e ao serviço. Usar só --build-arg grava a revisão na imagem, mas deixa o contentor sem valor para comparação e impede a publicação da identidade.',
+  adminDiagStartupRemedyBuildContext:
+    'O contexto de compilação exclui .git. Tem de indicar a revisão porque a compilação não consegue determiná-la.',
+  adminDiagStartupRemedyRunningContainer:
+    'Definir SRN_DEPLOY_REVISION no contentor em execução não grava a revisão na imagem. A identidade só é publicada quando o valor em execução coincide com o marcador da imagem.',
+  adminDiagStartupRemedyUnstampedMarker:
+    'O marcador apresenta “unstamped”, o valor registado quando se compila sem fornecer a revisão.',
+  adminDiagStartupRemedyMatchingRevision:
+    'A identidade só é publicada quando o marcador incorporado e a variável em execução têm o mesmo valor.',
   adminDiagBootEvidenceUnknownOne:
     'A verificação de arranque indica {{count}} condição por cumprir que este cliente não reconhece',
   adminDiagBootEvidenceUnknownMany:

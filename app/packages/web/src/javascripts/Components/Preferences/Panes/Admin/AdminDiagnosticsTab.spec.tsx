@@ -744,6 +744,8 @@ describe('AdminDiagnosticsTab — the shell', () => {
       expect(boot?.textContent).toContain('A recusar')
       expect(boot?.textContent).toContain('que a verificação de arranque decidiu criar o canal do socket')
       expect(boot?.textContent).toContain('A verificação de arranque indica 2 condições por cumprir')
+      expect(boot?.textContent).toContain('Atualizar o cliente permite consultar as explicações.')
+      expect(boot?.textContent).toContain('consulte o registo de arranque do servidor para identificar a condição')
       expect(boot?.textContent).toContain('Um requisito da sincronização de notas não foi cumprido')
       expect(boot?.textContent).not.toContain(unknownCode)
       expect(boot?.textContent).toContain('O canal foi criado, mas a associação do gateway não foi registada')
@@ -1399,6 +1401,15 @@ describe('AdminDiagnosticsTab — Environment & setup', () => {
     expect(text).not.toContain('--build-arg SRN_DEPLOY_REVISION')
     // The specific trap: stamping the running container does nothing.
     expect(text).toContain('does NOT stamp it')
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(activePanel().textContent).toContain('A imagem em execução foi criada sem uma revisão.')
+      expect(activePanel().textContent).toContain(
+        'SRN_DEPLOY_REVISION=$(git rev-parse HEAD) docker compose up -d --build',
+      )
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   /**

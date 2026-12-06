@@ -51,7 +51,6 @@ import type { DiagnosticUiKey, DiagnosticUiMessage } from './diagnosticsUiCopy'
 import { englishDiagnosticText } from '@/Internationalization/Resources/en/adminDiagnosticsUi'
 import {
   CLIENT_KNOWN_OPERATIONS,
-  countOf,
   isClientKnownOperation,
   isKnownLiveRefusalReason,
   isKnownPreconditionCode,
@@ -227,17 +226,18 @@ export type Remedy = {
 }
 
 function localizedRemedyCopy(
-  summary: DiagnosticUiKey,
+  summary: DiagnosticUiKey | DiagnosticUiMessage,
   steps: readonly DiagnosticUiKey[],
   because: readonly (DiagnosticUiKey | DiagnosticUiMessage)[],
 ): Pick<Remedy, 'summary' | 'steps' | 'because' | 'ui'> {
+  const summaryMessage = typeof summary === 'string' ? { key: summary } : summary
   return {
-    summary: englishDiagnosticText(summary),
+    summary: englishDiagnosticText(summaryMessage.key, summaryMessage.values),
     steps: steps.map((step) => englishDiagnosticText(step)),
     because: because.map((fact) => {
       return typeof fact === 'string' ? englishDiagnosticText(fact) : englishDiagnosticText(fact.key, fact.values)
     }),
-    ui: { summary: { key: summary }, steps, because },
+    ui: { summary: summaryMessage, steps, because },
   }
 }
 
@@ -376,22 +376,19 @@ export function remedyForUnrecognisedPreconditions(count: number): Remedy {
 
   return {
     code: 'UNRECOGNISED_PRECONDITION',
-    summary: `The gate reports ${countOf(
-      conditions,
-      'unmet condition',
-    )} outside the closed set this build knows. Updating the client is what restores the explanation — it does not itself clear the condition, and this build cannot say which setting does.`,
-    steps: [
-      'Update the client. A newer build carries the condition in its own closed set, and with it the deployment-conditional advice for it.',
-      'Until then, read the condition off the server’s own boot log, which names it. Nothing on this screen will.',
-    ],
+    ...localizedRemedyCopy(
+      {
+        key: conditions === 1 ? 'adminDiagStartupRemedyUnknownOne' : 'adminDiagStartupRemedyUnknownMany',
+        values: { count: String(conditions) },
+      },
+      ['adminDiagStartupRemedyUpdate', 'adminDiagStartupRemedyReadLog'],
+      [
+        { key: 'adminDiagStartupRemedyKnownCodes', values: { codes: KNOWN_PRECONDITION_CODES.join(', ') } },
+        'adminDiagStartupRemedyPublicReport',
+      ],
+    ),
     effort: 'client-update',
     basis: 'verified',
-    because: [
-      `This build knows ${KNOWN_PRECONDITION_CODES.join(
-        ', ',
-      )}. A condition outside that list is one a newer server added, so the two lists disagree in the direction only a client release closes.`,
-      'The code and the server’s advice for it are counted and never echoed: both are strings the server chose, and this screen is written to be pasted into an issue. A denylist was the previous defence on this exact path and a value with no address shape went straight through it.',
-    ],
   }
 }
 
@@ -837,20 +834,18 @@ export function remedyForLiveReason(
 export function remedyForUnstampedDeployment(): Remedy {
   return {
     code: 'DEPLOYMENT_UNSTAMPED',
-    summary:
-      'The running image was built without a revision. This one genuinely cannot be fixed without rebuilding — setting the variable on the running container will not help.',
-    steps: [
-      'Rebuild AND restart with the revision in the environment for the whole command: SRN_DEPLOY_REVISION=$(git rev-parse HEAD) docker compose up -d --build. It must be exactly 40 lowercase hexadecimal characters, and the build will fail loudly if it is not.',
-      'Set it for the command, not as a --build-arg. Compose feeds the same variable to the build arguments AND to the service environment, and the revision is needed in both: a --build-arg alone bakes a correct marker and then starts a container with nothing to compare it against, which publishes no identity at all. Putting it in your .env works too, for the same reason.',
-      'The build context excludes .git on purpose, so the build cannot work the revision out for itself — it has to be supplied.',
-      'Setting SRN_DEPLOY_REVISION on the running container does NOT stamp it: the identity is only published when the runtime value matches the marker baked into the image, so on an unstamped image it stays unpublished.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagStartupRemedyUnstamped',
+      [
+        'adminDiagStartupRemedyRebuild',
+        'adminDiagStartupRemedyComposeEnvironment',
+        'adminDiagStartupRemedyBuildContext',
+        'adminDiagStartupRemedyRunningContainer',
+      ],
+      ['adminDiagStartupRemedyUnstampedMarker', 'adminDiagStartupRemedyMatchingRevision'],
+    ),
     effort: 'rebuild',
     basis: 'verified',
-    because: [
-      'The marker reports the explicit "unstamped" sentinel, which is what a build with no revision argument records.',
-      'The published identity is the AGREEMENT of the baked marker and the runtime variable, so supplying either one alone leaves it unpublished.',
-    ],
   }
 }
 
