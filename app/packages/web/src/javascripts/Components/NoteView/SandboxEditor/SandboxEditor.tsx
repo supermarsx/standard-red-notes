@@ -269,14 +269,6 @@ export const SandboxEditor: FunctionComponent<Props> = ({
     [updateDocument],
   )
 
-  const selectPane = useCallback(
-    (pane: SandboxPane) => {
-      setActivePane(pane)
-      updateDocument((doc) => ({ ...doc, activePane: pane }))
-    },
-    [updateDocument],
-  )
-
   // JS Sandbox leads with the JS pane; Web App Sandbox shows HTML/CSS/JS evenly.
   const panes: SandboxPane[] = mode === 'js' ? ['js', 'html', 'css'] : ['html', 'css', 'js']
 
@@ -350,7 +342,7 @@ export const SandboxEditor: FunctionComponent<Props> = ({
                   'rounded px-3 py-1 text-xs font-semibold',
                   activePane === pane ? 'bg-info text-info-contrast' : 'text-passive-1 hover:bg-default',
                 )}
-                onClick={() => selectPane(pane)}
+                onClick={() => setActivePane(pane)}
               >
                 {paneLabel[pane]}
               </button>

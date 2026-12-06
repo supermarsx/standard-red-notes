@@ -14,6 +14,7 @@ import {
   SandboxDocument,
   SandboxMode,
   createWebSandboxStarter,
+  parseSandboxDocument,
   serializeSandboxDocument,
 } from './SandboxDocument'
 
@@ -43,6 +44,8 @@ describe('SandboxEditor execution consent', () => {
   })
 
   const renderEditor = (document: SandboxDocument = createWebSandboxStarter(), mode: SandboxMode = 'web') => {
+    let flush = () => {}
+    const saveAndAwaitLocalPropagation = jest.fn<Promise<void>, [{ text: string }]>().mockResolvedValue(undefined)
     const controller = {
       item: {
         uuid: 'sandbox-note',
@@ -50,8 +53,11 @@ describe('SandboxEditor execution consent', () => {
         locked: false,
       },
       addNoteInnerValueChangeObserver: jest.fn(() => jest.fn()),
-      registerEditorFlush: jest.fn(() => jest.fn()),
-      saveAndAwaitLocalPropagation: jest.fn(() => Promise.resolve()),
+      registerEditorFlush(callback: () => void) {
+        flush = callback
+        return () => undefined
+      },
+      saveAndAwaitLocalPropagation,
     } as unknown as NoteViewController
 
     act(() => {
@@ -64,7 +70,26 @@ describe('SandboxEditor execution consent', () => {
         </>,
       )
     })
+    return { flush: () => flush(), saveAndAwaitLocalPropagation }
   }
+
+  it('switches code panes without saving the note and still saves code edits', () => {
+    const { flush, saveAndAwaitLocalPropagation } = renderEditor()
+    const cssPane = [...container.querySelectorAll('button')].find((button) => button.textContent === 'CSS')!
+    act(() => cssPane.click())
+    act(flush)
+    expect(saveAndAwaitLocalPropagation).not.toHaveBeenCalled()
+
+    const css = container.querySelector<HTMLTextAreaElement>('[aria-label="CSS code"]')!
+    const value = 'body { color: red; }'
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(css, value)
+      css.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    act(flush)
+    expect(saveAndAwaitLocalPropagation).toHaveBeenCalledTimes(1)
+    expect(parseSandboxDocument(saveAndAwaitLocalPropagation.mock.calls[0][0].text).document.css).toBe(value)
+  })
 
   it('does not create an executable iframe merely by opening a web sandbox', () => {
     renderEditor()

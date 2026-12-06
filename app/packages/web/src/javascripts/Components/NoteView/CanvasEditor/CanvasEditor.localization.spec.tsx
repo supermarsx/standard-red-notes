@@ -5,7 +5,7 @@ import PlainNotePreview from '@/Components/ContentListView/PlainNotePreview'
 import { CanvasEditorIdentifier } from '@/Constants/StructuredNoteEditors'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import type { NoteViewController } from '../Controller/NoteViewController'
-import { CANVAS_DOCUMENT_VERSION, parseCanvasDocument, serializeCanvasDocument } from './CanvasDocument'
+import { parseCanvasDocument } from './CanvasDocument'
 import { CanvasEditor } from './CanvasEditor'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -22,7 +22,7 @@ it('relocalizes the canvas, open card and saved preview without modifying author
   const controller = {
     item: {
       uuid: 'local-canvas',
-      text: serializeCanvasDocument({ version: CANVAS_DOCUMENT_VERSION, nodes: [card], edges: [] }),
+      text: JSON.stringify({ nodes: [card], edges: [] }),
       locked: false,
     },
     addNoteInnerValueChangeObserver: () => () => undefined,
@@ -49,6 +49,22 @@ it('relocalizes the canvas, open card and saved preview without modifying author
     expect(container.textContent).toContain('100%')
     expect(button('Fit to content')).not.toBeNull()
 
+    const existingCard = container.querySelector('.canvas-card')!
+    const pointer = (type: string, x: number) => {
+      act(() => existingCard.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: x, button: 0 })))
+    }
+    pointer('pointerdown', 10)
+    pointer('pointerup', 10)
+    act(flush)
+    expect(saveAndAwaitLocalPropagation).not.toHaveBeenCalled()
+
+    pointer('pointerdown', 10)
+    pointer('pointermove', 30)
+    pointer('pointermove', 10)
+    pointer('pointerup', 10)
+    act(flush)
+    expect(saveAndAwaitLocalPropagation).not.toHaveBeenCalled()
+
     await act(() => changeLanguage('fr'))
     expect(container.querySelector('[data-canvas-preview]')?.textContent).toContain('Canevas · 1 carte')
     expect(container.textContent).toContain(new Intl.NumberFormat('fr', { style: 'percent' }).format(1))
@@ -73,6 +89,13 @@ it('relocalizes the canvas, open card and saved preview without modifying author
     expect(textBox?.getAttribute('aria-label')).toBe('نص البطاقة')
     expect(container.textContent).toContain('Project Delta')
     expect(saveAndAwaitLocalPropagation).toHaveBeenCalledTimes(1)
+
+    pointer('pointerdown', 10)
+    pointer('pointermove', 30)
+    pointer('pointerup', 30)
+    act(flush)
+    const moved = parseCanvasDocument(saveAndAwaitLocalPropagation.mock.calls[1][0].text).document
+    expect(moved.nodes[0]).toEqual({ ...card, x: 30 })
   } finally {
     act(() => root.unmount())
     container.remove()

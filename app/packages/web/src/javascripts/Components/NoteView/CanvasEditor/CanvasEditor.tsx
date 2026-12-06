@@ -460,8 +460,16 @@ export const CanvasEditor: FunctionComponent<Props> = ({
       }
 
       if (state.type === 'move-node' || state.type === 'resize-node') {
-        // Commit the in-progress geometry change to persistence.
-        persist(latestDocument.current)
+        const document = latestDocument.current
+        const node = document.nodes.find((candidate) => candidate.id === state.nodeId)
+        const geometryChanged =
+          node &&
+          (state.type === 'move-node'
+            ? node.x !== state.startX || node.y !== state.startY
+            : node.width !== state.startWidth || node.height !== state.startHeight)
+        if (geometryChanged) {
+          persist(document)
+        }
       } else if (state.type === 'connect') {
         setConnectPreview(null)
         const point = clientToCanvas(event.clientX, event.clientY)
