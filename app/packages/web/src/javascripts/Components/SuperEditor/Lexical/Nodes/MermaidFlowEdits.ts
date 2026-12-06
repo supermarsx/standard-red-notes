@@ -30,8 +30,10 @@
  * contains an entity code split across tokens; a group written on one line.
  * Each refusal says which line.
  */
+import englishMermaidFlow from '@/Internationalization/Resources/en/mermaidFlowBuilder'
 import {
   judgeMermaidFlowReading,
+  type MermaidFlowDiagnosticCopy,
   type MermaidFlowEdit,
   type MermaidFlowEditPlan,
   type MermaidFlowElementRef,
@@ -241,31 +243,36 @@ const RESERVED_IDS: ReadonlySet<string> = new Set([
 
 const SAFE_ID = /^[A-Za-z_][A-Za-z0-9_]*$/
 
+function idProblem(copyKey: Extract<MermaidFlowDiagnosticCopy['copyKey'], `mermaidFlowId${string}`>, id?: string) {
+  const reason = englishMermaidFlow[copyKey].replace('{{id}}', () => id ?? '')
+  return { ok: false as const, reason, copyKey, ...(id === undefined ? {} : { values: { id } }) }
+}
+
 /** Why `id` cannot be given to a new box or group, or null when it can. */
-export function mermaidFlowIdProblem(id: string, reading: MermaidFlowReading): string | null {
+export function mermaidFlowIdProblem(id: string, reading: MermaidFlowReading): ReturnType<typeof idProblem> | null {
   if (id === '') {
-    return 'A box needs a name.'
+    return idProblem('mermaidFlowIdRequired')
   }
   if (!SAFE_ID.test(id)) {
-    return 'Use letters, digits and _ for a name, starting with a letter.'
+    return idProblem('mermaidFlowIdFormat')
   }
   if (RESERVED_IDS.has(id)) {
-    return `"${id}" is a word mermaid keeps for itself.`
+    return idProblem('mermaidFlowIdReserved', id)
   }
   if (/^L_.*_\d+$/.test(id) || /^subGraph\d+$/.test(id)) {
-    return `"${id}" is a name mermaid makes up for its own use.`
+    return idProblem('mermaidFlowIdGenerated', id)
   }
   if (reading.nodes.some((node) => node.id === id)) {
-    return `There is already a box called "${id}".`
+    return idProblem('mermaidFlowIdUsedByNode', id)
   }
   if (reading.groups.some((group) => group.id === id)) {
-    return `There is already a group called "${id}".`
+    return idProblem('mermaidFlowIdUsedByGroup', id)
   }
   if (reading.edges.some((edge) => edge.id === id)) {
-    return `There is already a link called "${id}".`
+    return idProblem('mermaidFlowIdUsedByLink', id)
   }
   if (reading.classes.some((entry) => entry.id === id)) {
-    return `"${id}" is already the name of a style.`
+    return idProblem('mermaidFlowIdUsedByStyle', id)
   }
   return null
 }
@@ -831,11 +838,16 @@ type Draft = { text: string; expect: Expect }
  * reading, so no operation can hand back a text its own parser disagrees with.
  */
 const operation =
-  (body: (bench: Workbench, reading: MermaidFlowReading) => Draft): MermaidFlowEdit =>
+  (
+    body: (bench: Workbench, reading: MermaidFlowReading) => Draft | Extract<MermaidFlowEditPlan, { ok: false }>,
+  ): MermaidFlowEdit =>
   (document, reading): MermaidFlowEditPlan => {
     try {
       const bench = new Workbench(document)
       const draft = body(bench, reading)
+      if ('ok' in draft) {
+        return draft
+      }
       const own = parseMermaidFlowSource(draft.text)
       if (!own.reading) {
         return {
@@ -1197,7 +1209,7 @@ export const renameMermaidFlowNode = (id: string, nextId: string): MermaidFlowEd
     }
     const problem = mermaidFlowIdProblem(wanted, reading)
     if (problem) {
-      return refuse(problem)
+      return problem
     }
     if (reading.groups.some((group) => group.id === id)) {
       return refuse(`"${id}" is also a group; rename it in the code.`)
@@ -1279,7 +1291,7 @@ export const addMermaidFlowNode = (options: MermaidFlowNewNode): MermaidFlowEdit
     const id = options.id?.trim() ?? nextMermaidFlowId(reading)
     const problem = mermaidFlowIdProblem(id, reading)
     if (problem) {
-      return refuse(problem)
+      return problem
     }
     const shape = options.shape ?? 'square'
     const [open, close] = bracketsOf(shape)
@@ -1709,7 +1721,7 @@ export const addMermaidFlowGroup = (options: MermaidFlowNewGroup): MermaidFlowEd
     const id = options.id?.trim() ?? nextMermaidFlowId(reading, 'group')
     const problem = mermaidFlowIdProblem(id, reading)
     if (problem) {
-      return refuse(problem)
+      return problem
     }
     const members = [...new Set(options.members)]
     for (const member of members) {

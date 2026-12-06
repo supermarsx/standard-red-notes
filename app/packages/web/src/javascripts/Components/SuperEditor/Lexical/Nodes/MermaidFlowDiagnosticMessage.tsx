@@ -9,7 +9,7 @@ export function MermaidFlowDiagnosticMessage({
   alert?: boolean
 }) {
   const { t } = useTranslation('editor')
-  const reason = diagnostic.copyKey === undefined ? diagnostic.reason : t(diagnostic.copyKey)
+  const reason = diagnostic.copyKey === undefined ? diagnostic.reason : t(diagnostic.copyKey, { ...diagnostic.values })
 
   return (
     <>

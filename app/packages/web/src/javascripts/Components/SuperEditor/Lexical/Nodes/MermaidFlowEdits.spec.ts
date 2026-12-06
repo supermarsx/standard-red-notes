@@ -472,10 +472,10 @@ describe('calling a box something else', () => {
   })
 
   it.each([
-    ['', 'A box needs a name.'],
-    ['my box', 'Use letters, digits and _ for a name, starting with a letter.'],
-    ['2nd', 'Use letters, digits and _ for a name, starting with a letter.'],
-    ['a-b', 'Use letters, digits and _ for a name, starting with a letter.'],
+    ['', 'An ID is required.'],
+    ['my box', 'Start the ID with a letter (A–Z) or an underscore. After that, use letters, digits or underscores.'],
+    ['2nd', 'Start the ID with a letter (A–Z) or an underscore. After that, use letters, digits or underscores.'],
+    ['a-b', 'Start the ID with a letter (A–Z) or an underscore. After that, use letters, digits or underscores.'],
     ['end', '"end" is a word mermaid keeps for itself.'],
     ['subgraph', '"subgraph" is a word mermaid keeps for itself.'],
     ['x', '"x" is a word mermaid keeps for itself.'],
@@ -586,7 +586,12 @@ describe('adding a box', () => {
     const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').join(' & ')
     expect(nextMermaidFlowId(readingOf(src('flowchart LR', `  ${alphabet}`)))).toBe('A1')
     expect(nextMermaidFlowId(readingOf(src('flowchart LR', '  subgraph G1', '    A', '  end')), 'group')).toBe('G2')
-    expect(mermaidFlowIdProblem('A', readingOf(src('flowchart LR', '  A')))).toBe('There is already a box called "A".')
+    expect(mermaidFlowIdProblem('A', readingOf(src('flowchart LR', '  A')))).toEqual({
+      ok: false,
+      copyKey: 'mermaidFlowIdUsedByNode',
+      values: { id: 'A' },
+      reason: 'There is already a box called "A".',
+    })
     expect(mermaidFlowIdProblem('Fine_1', readingOf(src('flowchart LR', '  A')))).toBeNull()
   })
 
@@ -1433,6 +1438,8 @@ describe('corruption 4 — renaming a box never passes through another box’s n
       ok: false,
       stage: 'refused',
       reason: 'There is already a box called "A".',
+      copyKey: 'mermaidFlowIdUsedByNode',
+      values: { id: 'A' },
       line: undefined,
       details: [],
     })

@@ -502,8 +502,15 @@ describe('a node id is committed once, when the user has finished typing it', ()
     await pressKey(byLabel('Node 2: ID'), 'Enter')
     expect(committedSource()).toBe(THREE_NODES)
     expect(idField('Node 2: ID').value).toBe('B')
-    expect(idRefusal()?.textContent).toContain('A')
+    expect(idRefusal()?.textContent).toBe('There is already a box called "A".')
     expect(idRefusal()?.getAttribute('role')).toBe('alert')
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(idRefusal()?.textContent).toBe('Já existe uma caixa chamada «A».')
+      expect(committedSource()).toBe(THREE_NODES)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('refuses an id that only DIFFERS from another before it is sanitised', async () => {
@@ -520,7 +527,7 @@ describe('a node id is committed once, when the user has finished typing it', ()
     await pressKey(byLabel('Node 3: ID'), 'Enter')
     expect(committedSource()).toBe(THREE_NODES)
     expect(idField('Node 3: ID').value).toBe('C')
-    expect(idRefusal()?.textContent).toContain('needs a name')
+    expect(idRefusal()?.textContent).toBe('An ID is required.')
   })
 
   it('shows the id as it was written, not as it was typed', async () => {

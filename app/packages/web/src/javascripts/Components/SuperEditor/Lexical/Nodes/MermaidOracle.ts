@@ -542,7 +542,8 @@ export function judgeMermaidFlowReading(expectation: MermaidFlowExpectation, act
 
 /** What an edit proposes: a new text and what it must mean, or why it will not. */
 export type MermaidFlowEditPlan =
-  { ok: true; text: string; expectation: MermaidFlowExpectation } | { ok: false; reason: string; line?: number }
+  | { ok: true; text: string; expectation: MermaidFlowExpectation }
+  | ({ ok: false; reason: string; line?: number } & (MermaidFlowDiagnosticCopy | { copyKey?: undefined }))
 
 /** An edit: given the text as read and what mermaid says it means, a plan. */
 export type MermaidFlowEdit = (document: MermaidFlowDocument, reading: MermaidFlowReading) => MermaidFlowEditPlan
@@ -556,7 +557,7 @@ export type MermaidFlowEdit = (document: MermaidFlowDocument, reading: MermaidFl
  *   `changed-meaning` mermaid reads the result as something other than what was asked.
  * In every one of them the diagram's text is untouched.
  */
-type MermaidFlowDiagnosticCopy = {
+export type MermaidFlowDiagnosticCopy = {
   copyKey:
     | 'mermaidFlowUseSource'
     | 'mermaidFlowReadRejected'
@@ -566,6 +567,15 @@ type MermaidFlowDiagnosticCopy = {
     | 'mermaidFlowEditRejected'
     | 'mermaidFlowEditChangedMeaning'
     | 'mermaidFlowEditFailed'
+    | 'mermaidFlowIdRequired'
+    | 'mermaidFlowIdFormat'
+    | 'mermaidFlowIdReserved'
+    | 'mermaidFlowIdGenerated'
+    | 'mermaidFlowIdUsedByNode'
+    | 'mermaidFlowIdUsedByGroup'
+    | 'mermaidFlowIdUsedByLink'
+    | 'mermaidFlowIdUsedByStyle'
+  values?: { id: string }
 }
 
 export type MermaidFlowDiagnostic = (MermaidFlowDiagnosticCopy | { copyKey?: undefined; reason: string }) & {
@@ -677,7 +687,8 @@ export async function applyMermaidFlowEdit(
   }
   const plan = edit(inspection.document, inspection.reading)
   if (!plan.ok) {
-    return { ok: false, stage: 'refused', reason: plan.reason, line: plan.line, details: [] }
+    const refusal = { ok: false as const, stage: 'refused' as const, reason: plan.reason, line: plan.line, details: [] }
+    return plan.copyKey === undefined ? refusal : { ...refusal, copyKey: plan.copyKey, values: plan.values }
   }
   if (plan.text === text) {
     return { ok: true, text, reading: inspection.reading }
