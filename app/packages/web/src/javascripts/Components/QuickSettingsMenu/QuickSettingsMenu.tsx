@@ -9,6 +9,7 @@ import {
 import { NativeFeatureIdentifier } from '@standardnotes/features'
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent, useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
 import FocusModeSwitch from './FocusModeSwitch'
 import ThemesMenuButton from './ThemesMenuButton'
@@ -50,6 +51,7 @@ export function isStandardRedSelectionActive(
 
 const QuickSettingsMenu: FunctionComponent<MenuProps> = ({ closeMenu }) => {
   const application = useApplication()
+  const { t } = useTranslation('settings')
 
   const { focusModeEnabled, setFocusModeEnabled } = application.paneController
   const [themes, setThemes] = useState<UIFeature<ThemeFeatureDescription>[]>([])
@@ -133,9 +135,9 @@ const QuickSettingsMenu: FunctionComponent<MenuProps> = ({ closeMenu }) => {
   }, [application])
 
   return (
-    <Menu a11yLabel="Quick settings menu">
+    <Menu a11yLabel={t('quickSettings')}>
       {editorStackComponents.length > 0 && (
-        <MenuSection title="Tools">
+        <MenuSection title={t('editor:ribbonTab_tools')}>
           {editorStackComponents.map((component) => (
             <MenuSwitchButtonItem
               onChange={() => {
@@ -150,7 +152,7 @@ const QuickSettingsMenu: FunctionComponent<MenuProps> = ({ closeMenu }) => {
           ))}
         </MenuSection>
       )}
-      <MenuSection title="Appearance">
+      <MenuSection title={t('appearanceThemes')}>
         <MenuRadioButtonItem checked={defaultThemeOn} onClick={toggleDefaultTheme} ref={defaultThemeButtonRef}>
           <span className="mr-auto">Standard Red</span>
           <span

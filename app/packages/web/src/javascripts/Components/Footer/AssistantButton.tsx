@@ -1,4 +1,5 @@
 import { FunctionComponent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { classNames } from '@standardnotes/utils'
 import { WebApplication } from '@/Application/WebApplication'
@@ -12,7 +13,9 @@ type Props = {
 }
 
 const AssistantButton: FunctionComponent<Props> = ({ application }) => {
+  const { t } = useTranslation('settings')
   const isOpen = application.paneController.panes.includes(AppPaneId.Assistant)
+  const label = t('openAssistant')
 
   const handleClick = () => {
     // If the assistant is popped out into another window, bring that to the
@@ -24,11 +27,11 @@ const AssistantButton: FunctionComponent<Props> = ({ application }) => {
   }
 
   return (
-    <StyledTooltip label="Open AI assistant">
+    <StyledTooltip label={label} localizeLabel={false}>
       <button
         onClick={handleClick}
         className="flex h-full w-8 cursor-pointer items-center justify-center"
-        aria-label="Open AI assistant"
+        aria-label={label}
         aria-pressed={isOpen}
       >
         <div className="h-5">

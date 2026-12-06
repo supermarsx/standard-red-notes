@@ -2103,6 +2103,8 @@
     "baseColumns": "Colunas"
   },
   "notes": {
+    "noteOptionsMenu": "Menu de opções da nota",
+    "noteOptions": "Opções da nota",
     "topicContextTitle": "Opções do tópico",
     "topicContextSaveName": "Salvar o nome do tópico",
     "topicContextMenu": "Menu de contexto do tópico",
@@ -5654,7 +5656,7 @@
     "calendarAggregateOpenSource": "Abrir a nota de calendário de origem",
     "todos": "Tarefas",
     "lockAndClear": "Feche o aplicativo e limpe os dados não criptografados da memória",
-    "openAssistant": "Auxiliar aberto",
+    "openAssistant": "Abrir o assistente de IA",
     "assistant": "Assistente",
     "accessibility": "Acessibilidade",
     "shortcuts": "Curtas",
@@ -5831,7 +5833,7 @@
     "statusLocal": "Trabalhando offline – suas notas são salvas neste dispositivo apenas, sem sincronização de conta ou servidor.",
     "statusConnected": "conectado ao servidor.",
     "statusLastSynced": "Conectado — último sincronizado {{time}}.",
-    "quickSettings": "Instalações rápidas",
+    "quickSettings": "Configurações rápidas",
     "openQuickSettings": "Abre o menu de configurações rápidas",
     "toggleDarkMode": "Mudança em modo escuro",
     "organizeFoldersTopics": "Organizar pastas e tópicos",
