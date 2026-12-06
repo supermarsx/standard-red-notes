@@ -7,11 +7,13 @@ import { filesLabels } from './fileAndPolicyLabels'
 import cameraCapture from './cameraCapture'
 import fileTopics from './fileTopics'
 import inlineAttachmentPreview from './inlineAttachmentPreview'
+import attachmentList from './attachmentList'
 
 const files = {
   ...filesLabels,
   ...fileTopics,
   ...inlineAttachmentPreview,
+  ...attachmentList,
   ...cameraCapture,
   searchAttachmentContents: 'Search file contents',
   attachmentSearchQuery: 'Text to find',

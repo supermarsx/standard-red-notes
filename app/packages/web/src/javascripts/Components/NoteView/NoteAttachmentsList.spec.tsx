@@ -4,6 +4,8 @@ import { FileItem, SNNote } from '@standardnotes/snjs'
 import { act, ButtonHTMLAttributes, createElement, ForwardedRef, forwardRef, Fragment, ReactNode } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { FileItemActionType } from '../AttachedFilesPopover/PopoverFileItemAction'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { formatBytes } from '@/Utils/StorageQuota'
 import NoteAttachmentsList from './NoteAttachmentsList'
 
 let mockLinks: {
@@ -29,9 +31,6 @@ jest.mock('../FilePreview/getFileIconComponent', () => ({
 jest.mock('../Icon/Icon', () => ({
   __esModule: true,
   default: ({ type }: { type: string }) => createElement('span', { 'data-icon': type }),
-}))
-jest.mock('@standardnotes/filepicker', () => ({
-  formatSizeToReadableString: (size: number) => `${size} bytes`,
 }))
 jest.mock('../Button/RoundIconButton', () => ({
   __esModule: true,
@@ -127,7 +126,7 @@ const makeFile = (uuid: string, name: string): FileItem => {
     name: { value: name },
     description: { value: 'Reference notes' },
     mimeType: { value: 'text/plain' },
-    decryptedSize: { value: 128 },
+    decryptedSize: { value: 128, configurable: true },
   })
   return file
 }
@@ -137,7 +136,9 @@ describe('NoteAttachmentsList', () => {
   let root: Root
   let handleFileAction: jest.Mock
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
@@ -154,10 +155,11 @@ describe('NoteAttachmentsList', () => {
     }
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     act(() => root.unmount())
     container.remove()
     jest.clearAllMocks()
+    await changeLanguage('en-US')
   })
 
   const render = (readonly = false) => {
@@ -329,5 +331,37 @@ describe('NoteAttachmentsList', () => {
     mockLinks = { filesLinkedToItem: [], filesLinkingToItem: [] }
     render()
     expect(container.querySelector('[aria-label="Attachments"]')).toBeNull()
+  })
+
+  it('updates the visible table and active menu labels without repeating a download or changing the selected file', async () => {
+    const file = mockLinks.filesLinkedToItem[0].item
+    Object.defineProperty(file, 'decryptedSize', { value: 1024 ** 2 * 1.25 })
+    let finish!: () => void
+    const pending = new Promise<void>((resolve) => (finish = resolve))
+    handleFileAction.mockReturnValueOnce(pending)
+    render()
+    const toggle = container.querySelector<HTMLButtonElement>('button[aria-pressed="false"]')!
+    act(() => toggle.click())
+    const row = container.querySelector<HTMLTableRowElement>('tbody tr')!
+    const download = container.querySelector<HTMLButtonElement>('button[aria-label="Download notes.txt"]')!
+    act(() => download.click())
+    act(() => row.focus())
+    act(() => row.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true })))
+    const menu = container.querySelector('[data-row-context-menu]')
+
+    await act(async () => changeLanguage('pt-PT'))
+    expect(container.querySelector('tbody tr')).toBe(row)
+    expect(container.querySelector('[data-row-context-menu]')).toBe(menu)
+    expect(document.activeElement).toBe(row)
+    expect(container.querySelector('button[aria-label="Transferir notes.txt"]')).toBe(download)
+    expect(container.querySelector('button[title="Pré-visualizar notes.txt"]')).not.toBeNull()
+    expect(toggle.getAttribute('aria-label')).toBe('Fechar anexos (1)')
+    expect(container.querySelector('section')?.getAttribute('aria-label')).toBe('Anexos')
+    expect(row.textContent).toContain(formatBytes(file.decryptedSize, 'pt-PT'))
+    expect(row.textContent).toContain('Reference notes')
+    expect(mockRowMenuItems).toEqual([file])
+    expect(handleFileAction).toHaveBeenCalledTimes(1)
+    expect(handleFileAction).toHaveBeenCalledWith({ type: FileItemActionType.DownloadFile, payload: { file } })
+    await act(async () => finish())
   })
 })

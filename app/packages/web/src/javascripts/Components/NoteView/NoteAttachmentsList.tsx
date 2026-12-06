@@ -1,6 +1,6 @@
 import { useCallback, useId, useMemo, useRef, useState } from 'react'
 import { FileItem, SNNote } from '@standardnotes/snjs'
-import { formatSizeToReadableString } from '@standardnotes/filepicker'
+import { useTranslation } from 'react-i18next'
 import type { FilesController } from '@/Controllers/FilesController'
 import { useItemLinks } from '@/Hooks/useItemLinks'
 import { getIconForFileType } from '@/Utils/Items/Icons/getIconForFileType'
@@ -12,6 +12,7 @@ import Popover from '../Popover/Popover'
 import { ContextMenuCell } from '../ContentTableView/ContentTableView'
 import ItemOptionsMenu, { type ReadonlyFileActions } from '../ContentTableView/ItemOptionsMenu'
 import { useContextMenuEvent } from '@/Hooks/useContextMenuEvent'
+import { formatBytes } from '@/Utils/StorageQuota'
 
 type Props = {
   note: SNNote
@@ -34,6 +35,7 @@ const AttachmentRow = ({
   openContextMenu,
   readonlyFileActions,
 }: AttachmentRowProps) => {
+  const { t, i18n } = useTranslation('files')
   const rowRef = useRef<HTMLTableRowElement>(null)
   const openRowContextMenu = useCallback(
     (x: number, y: number, trigger: HTMLElement | undefined = rowRef.current ?? undefined) => {
@@ -66,35 +68,35 @@ const AttachmentRow = ({
       <td className="min-w-0 p-0">
         <button
           type="button"
-          className="flex w-full min-w-0 items-center gap-2 px-3 py-2 text-left"
+          className="flex w-full min-w-0 items-center gap-2 px-3 py-2 text-start"
           onClick={() => previewFile(file)}
-          title={`Preview ${file.title}`}
+          title={t('previewNamedFile', { fileName: file.title })}
         >
           {getFileIconComponent(getIconForFileType(file.mimeType), 'w-4 h-4 flex-shrink-0 text-info')}
           <span className="min-w-0 flex-grow">
-            <span className="text-text block truncate font-medium">{file.title}</span>
+            <bdi className="text-text block truncate font-medium">{file.title}</bdi>
             {file.description && (
-              <span className="text-passive-1 block truncate" title={file.description}>
+              <bdi className="text-passive-1 block truncate" title={file.description}>
                 {file.description}
-              </span>
+              </bdi>
             )}
           </span>
         </button>
       </td>
       <td className="text-passive-1 hidden truncate px-2 py-2 sm:table-cell" title={file.mimeType}>
-        {file.mimeType || 'Unknown'}
+        {file.mimeType ? <bdi dir="ltr">{file.mimeType}</bdi> : t('fileTypeUnknown')}
       </td>
-      <td className="text-passive-1 px-2 py-2 text-right whitespace-nowrap">
-        {formatSizeToReadableString(file.decryptedSize)}
+      <td className="text-passive-1 px-2 py-2 text-end whitespace-nowrap">
+        {formatBytes(file.decryptedSize, i18n.resolvedLanguage)}
       </td>
-      <td className="px-1 py-1 text-right">
+      <td className="px-1 py-1 text-end">
         <div className="flex items-center justify-end gap-1">
           <button
             type="button"
             className="text-passive-1 hover:bg-default hover:text-info rounded p-1.5"
             onClick={() => downloadFile(file)}
-            title={`Download ${file.title}`}
-            aria-label={`Download ${file.title}`}
+            title={t('attachmentListDownloadNamed', { name: file.title })}
+            aria-label={t('attachmentListDownloadNamed', { name: file.title })}
           >
             <Icon type="arrow-down" size="medium" />
           </button>
@@ -116,6 +118,7 @@ const AttachmentRow = ({
  * previews or downloads a row.
  */
 const NoteAttachmentsList = ({ note, filesController, readonly = false }: Props) => {
+  const { t, i18n } = useTranslation(['files', 'notes'])
   const { filesLinkedToItem, filesLinkingToItem } = useItemLinks(note)
   const [isOpen, setIsOpen] = useState(false)
   const [rowMenu, setRowMenu] = useState<{
@@ -188,11 +191,15 @@ const NoteAttachmentsList = ({ note, filesController, readonly = false }: Props)
     return null
   }
 
+  const count = files.length
+  const countLabel = new Intl.NumberFormat(i18n.resolvedLanguage).format(count)
+  const attachmentLabel = t('attachmentListCount', { count })
+
   return (
     <div className="relative flex">
       <RoundIconButton
         ref={buttonRef}
-        label={isOpen ? `Close attachments (${files.length})` : `Attachments (${files.length})`}
+        label={isOpen ? t('attachmentListCloseCount', { count }) : attachmentLabel}
         onClick={toggleAttachments}
         icon="attachment-file"
         iconClassName={isOpen ? 'text-info' : undefined}
@@ -201,13 +208,13 @@ const NoteAttachmentsList = ({ note, filesController, readonly = false }: Props)
       />
       <span
         aria-hidden="true"
-        className="bg-info text-info-contrast pointer-events-none absolute -top-1 -right-1 flex min-h-4 min-w-4 items-center justify-center rounded-full px-1 text-[0.625rem] leading-none font-bold"
+        className="bg-info text-info-contrast pointer-events-none absolute -end-1 -top-1 flex min-h-4 min-w-4 items-center justify-center rounded-full px-1 text-[0.625rem] leading-none font-bold"
       >
-        {files.length > 99 ? '99+' : files.length}
+        {count > 99 ? t('attachmentListBadgeOverflow', { count: 99 }) : countLabel}
       </span>
 
       <Popover
-        title={`Attachments (${files.length})`}
+        title={attachmentLabel}
         open={isOpen}
         togglePopover={toggleAttachments}
         anchorElement={buttonRef}
@@ -216,37 +223,35 @@ const NoteAttachmentsList = ({ note, filesController, readonly = false }: Props)
         className="min-w-80 overflow-hidden"
         containerClassName="md:!max-w-2xl"
       >
-        <section id={attachmentViewId} aria-label="Attachments" className="min-w-0">
+        <section id={attachmentViewId} aria-label={t('attachmentListTitle')} className="min-w-0">
           <div className="border-border hidden items-center gap-2 border-b px-3 py-2 md:flex">
             <Icon type="attachment-file" className="text-neutral" size="medium" />
-            <h2 className="text-text text-sm font-semibold">Attachments</h2>
-            <span className="bg-passive-3 text-foreground rounded-full px-1.5 text-xs font-semibold">
-              {files.length}
-            </span>
+            <h2 className="text-text text-sm font-semibold">{t('attachmentListTitle')}</h2>
+            <span className="bg-passive-3 text-foreground rounded-full px-1.5 text-xs font-semibold">{countLabel}</span>
             <button
               type="button"
-              className="text-passive-1 hover:bg-contrast hover:text-text ml-auto rounded p-1.5"
+              className="text-passive-1 hover:bg-contrast hover:text-text ms-auto rounded p-1.5"
               onClick={closeAttachments}
-              aria-label="Close attachments"
+              aria-label={t('attachmentListClose')}
             >
               <Icon type="close" size="medium" />
             </button>
           </div>
           <div className="max-h-80 overflow-auto md:max-h-[28rem]">
-            <table className="w-full table-fixed border-collapse text-left text-xs">
+            <table className="w-full table-fixed border-collapse text-start text-xs">
               <thead className="bg-contrast text-passive-1 sticky top-0 z-[1]">
                 <tr>
                   <th scope="col" className="w-full px-3 py-1.5 font-medium">
-                    File
+                    {t('fileAriaLabel')}
                   </th>
                   <th scope="col" className="hidden w-28 px-2 py-1.5 font-medium sm:table-cell">
-                    Type
+                    {t('filesTableType')}
                   </th>
-                  <th scope="col" className="w-20 px-2 py-1.5 text-right font-medium">
-                    Size
+                  <th scope="col" className="w-20 px-2 py-1.5 text-end font-medium">
+                    {t('filesTableSize')}
                   </th>
                   <th scope="col" className="w-10 px-1 py-1.5">
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">{t('notes:actionsMenu')}</span>
                   </th>
                 </tr>
               </thead>

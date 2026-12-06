@@ -63,6 +63,7 @@ import adminDiagnosticsChecks from './pt-PT/adminDiagnosticsChecks'
 import { filesLabels, settingsLabels } from './pt-PT/fileAndPolicyLabels'
 import fileTopics from './pt-PT/fileTopics'
 import inlineAttachmentPreview from './pt-PT/inlineAttachmentPreview'
+import attachmentList from './pt-PT/attachmentList'
 import cameraCapture from './pt-PT/cameraCapture'
 import checklistTotals from './pt-PT/checklistTotals'
 import accordion from './pt-PT/accordion'
@@ -1436,6 +1437,7 @@ const ptPT: LocaleResource = {
     ...filesLabels,
     ...fileTopics,
     ...inlineAttachmentPreview,
+    ...attachmentList,
     ...cameraCapture,
     searchAttachmentContents: 'Pesquisar conteúdo de ficheiros',
     attachmentSearchQuery: 'Texto a procurar',

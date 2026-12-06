@@ -1,5 +1,6 @@
 import { FileItem, DecryptedItemInterface, SNNote } from '@standardnotes/snjs'
 import { RefObject, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import FileMenuOptions from '../FileContextMenu/FileMenuOptions'
 import Menu from '../Menu/Menu'
 import NotesOptions from '../NotesOptions/NotesOptions'
@@ -37,6 +38,7 @@ const ItemOptionsMenu = ({
   isFileAttachedToNote,
   readonlyFileActions,
 }: ItemOptionsMenuProps) => {
+  const { t } = useTranslation(['files', 'notes', 'common'])
   const allItemsAreNotes = useMemo(() => items.length > 0 && items.every((item) => item instanceof SNNote), [items])
   const allItemsAreFiles = useMemo(() => items.length > 0 && items.every((item) => item instanceof FileItem), [items])
 
@@ -45,7 +47,7 @@ const ItemOptionsMenu = ({
   }
 
   const menu = (
-    <Menu a11yLabel={allItemsAreFiles ? 'File context menu' : 'Note context menu'} closeMenu={closeMenu}>
+    <Menu a11yLabel={t(allItemsAreFiles ? 'fileContextMenu' : 'notes:noteOptionsMenu')} closeMenu={closeMenu}>
       {allItemsAreFiles &&
         (readonlyFileActions ? (
           <MenuSection>
@@ -56,7 +58,7 @@ const ItemOptionsMenu = ({
                   closeMenu()
                 }}
               >
-                Preview
+                {t('attachmentListPreview')}
               </MenuItem>
             )}
             <MenuItem
@@ -67,7 +69,7 @@ const ItemOptionsMenu = ({
                 closeMenu()
               }}
             >
-              Download
+              {t('common:download')}
             </MenuItem>
           </MenuSection>
         ) : (
@@ -84,7 +86,7 @@ const ItemOptionsMenu = ({
   )
 
   const commonProps = {
-    title: allItemsAreFiles ? 'File options' : 'Note options',
+    title: t(allItemsAreFiles ? 'fileOptions' : 'notes:noteOptions'),
     open,
     togglePopover: closeMenu,
     side: 'bottom' as const,

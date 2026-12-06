@@ -1,3 +1,5 @@
+import i18n from '@/Internationalization/i18n'
+
 const MAX_FILE_ERROR_DETAIL_LENGTH = 300
 
 function errorText(error: unknown): string | undefined {
@@ -34,5 +36,7 @@ export function sanitizeFileErrorDetail(error: unknown): string | undefined {
 
 export function formatFileDownloadError(error: unknown): string {
   const detail = sanitizeFileErrorDetail(error)
-  return detail ? `Unable to download the file: ${detail}` : 'There was an error while downloading the file.'
+  return detail
+    ? i18n.t('files:attachmentListDownloadFailureDetail', { detail })
+    : i18n.t('files:attachmentListDownloadFailure')
 }

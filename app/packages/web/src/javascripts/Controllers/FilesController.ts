@@ -1,9 +1,4 @@
-import {
-  FileDownloadProgress,
-  fileProgressToHumanReadableString,
-  FilesClientInterface,
-  OnChunkCallbackNoProgress,
-} from '@standardnotes/files'
+import { FileDownloadProgress, FilesClientInterface, OnChunkCallbackNoProgress } from '@standardnotes/files'
 import { FilePreviewModalController } from './FilePreviewModalController'
 import { FileItemAction, FileItemActionType } from '@/Components/AttachedFilesPopover/PopoverFileItemAction'
 import { parsePdfDeepLink } from '@/Components/FilePreview/PdfDeepLink'
@@ -14,7 +9,7 @@ import {
   IsNativeMobileWeb,
   VaultDisplayServiceInterface,
 } from '@standardnotes/ui-services'
-import { Strings, StringUtils } from '@/Constants/Strings'
+import { StringUtils } from '@/Constants/Strings'
 import { concatenateUint8Arrays } from '@/Utils/ConcatenateUint8Arrays'
 import { ClassicFileReader, StreamingFileReader, StreamingFileSaver, ClassicFileSaver } from '@standardnotes/filepicker'
 import { parseAndCreateZippableFileName, parseFileName } from '@standardnotes/utils'
@@ -23,6 +18,7 @@ import {
   ChallengeReason,
   ClientDisplayableError,
   ContentType,
+  escapeHtmlString,
   FileItem,
   InternalEventBusInterface,
   isFile,
@@ -48,6 +44,8 @@ import { getStripImageMetadataEnabled } from '@/Utils/StripImageMetadataSetting'
 import { achievements, METRICS } from '@/Achievements'
 import { formatFileDownloadError } from '@/Utils/FileErrorMessage'
 import { BulkFileProgress, BulkFileResult, runBulkFileOperation } from '@/Components/FilesView/bulkFileOperation'
+import i18n from '@/Internationalization/i18n'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 
 const UnprotectedFileActions = [FileItemActionType.ToggleFileProtection]
 const NonMutatingFileActions = [FileItemActionType.DownloadFile, FileItemActionType.PreviewFile]
@@ -201,34 +199,30 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
 
   deleteFile = async (file: FileItem) => {
     const shouldDelete = await confirmDialog({
-      text: StringUtils.deleteFile(file.name),
+      text: i18n.t('files:attachmentListDeleteConfirmNamed', { name: escapeHtmlString(file.name) }),
       confirmButtonStyle: 'danger',
     })
     if (shouldDelete) {
-      const deletingToastId = addToast({
-        type: ToastType.Loading,
-        message: `Deleting file "${file.name}"...`,
-      })
+      const deletingToastId = addLocalizedToast({ type: ToastType.Loading }, () => ({
+        message: i18n.t('files:attachmentListDeleting', { name: file.name }),
+      }))
       const error = await this.files.deleteFile(file)
       dismissToast(deletingToastId)
       // The service already explained the failure in a dialog, and it may have
       // left the item in place on purpose. Claiming success here (which this
       // did unconditionally) contradicted both.
-      addToast(
-        error
-          ? { type: ToastType.Error, message: `Could not delete file "${file.name}"` }
-          : { type: ToastType.Success, message: `Deleted file "${file.name}"` },
-      )
+      addLocalizedToast({ type: error ? ToastType.Error : ToastType.Success }, () => ({
+        message: i18n.t(error ? 'files:attachmentListDeleteFailed' : 'files:attachmentListDeleted', {
+          name: file.name,
+        }),
+      }))
     }
   }
 
   attachFileToSelectedNote = async (file: FileItem) => {
     const note = this.notesController.firstSelectedNote
     if (!note) {
-      addToast({
-        type: ToastType.Error,
-        message: 'Could not attach file because selected note was deleted',
-      })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('files:attachmentListNoNoteAttach') }))
       return
     }
 
@@ -238,10 +232,7 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
   detachFileFromNote = async (file: FileItem) => {
     const note = this.notesController.firstSelectedNote
     if (!note) {
-      addToast({
-        type: ToastType.Error,
-        message: 'Could not attach file because selected note was deleted',
-      })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('files:attachmentListNoNoteDetach') }))
       return
     }
     await this.mutator.disassociateFileWithNote(file, note)
@@ -429,6 +420,23 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
   private async downloadFile(file: FileItem, directoryHandle?: FileSystemDirectoryHandle): Promise<void> {
     let downloadingToastId = ''
     let canShowProgressNotification = false
+    let lastProgress: FileDownloadProgress | undefined
+
+    const downloadTitle = () => i18n.t('files:attachmentListDownloading', { name: file.name })
+    const progressCopy = () => {
+      const source = lastProgress?.source
+      const status =
+        source === 'local'
+          ? i18n.t('files:attachmentListDownloadingBackup', { name: file.name })
+          : source === 'memcache'
+            ? i18n.t('files:attachmentListDownloadingCache', { name: file.name })
+            : downloadTitle()
+      const percent = new Intl.NumberFormat(i18n.resolvedLanguage, {
+        style: 'percent',
+        maximumFractionDigits: 0,
+      }).format(Math.floor(lastProgress?.percentComplete ?? 0) / 100)
+      return { message: i18n.t('files:attachmentListProgress', { status, percent }) }
+    }
 
     if (this.mobileDevice && this.platform === Platform.Android) {
       canShowProgressNotification = await this.mobileDevice.canDisplayNotifications()
@@ -472,23 +480,17 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
 
       if (this.mobileDevice && canShowProgressNotification) {
         downloadingToastId = await this.mobileDevice.displayNotification({
-          title: `Downloading file "${file.name}"`,
+          title: downloadTitle(),
           android: {
             progress: { max: 100, current: 0, indeterminate: true },
             onlyAlertOnce: true,
           },
         })
       } else {
-        downloadingToastId = addToast({
-          type: ToastType.Progress,
-          message: `Downloading file "${file.name}" (0%)`,
-          progress: 0,
-        })
+        downloadingToastId = addLocalizedToast({ type: ToastType.Progress, progress: 0 }, progressCopy)
       }
 
       const decryptedBytesArray: Uint8Array[] = []
-
-      let lastProgress: FileDownloadProgress | undefined
 
       armIdleTimeout()
       const result = await this.files.downloadFile(
@@ -503,12 +505,13 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
           }
 
           const progressPercent = Math.floor(progress.percentComplete)
+          lastProgress = progress
 
           if (this.mobileDevice && canShowProgressNotification) {
             this.mobileDevice
               .displayNotification({
                 id: downloadingToastId,
-                title: `Downloading file "${file.name}"`,
+                title: downloadTitle(),
                 android: {
                   progress: { max: 100, current: progressPercent, indeterminate: false },
                   onlyAlertOnce: true,
@@ -517,12 +520,10 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
               .catch(console.error)
           } else {
             updateToast(downloadingToastId, {
-              message: fileProgressToHumanReadableString(progress, file.name, { showPercent: true }),
+              ...progressCopy(),
               progress: progressPercent,
             })
           }
-
-          lastProgress = progress
         },
         { signal: abortController.signal },
       )
@@ -560,15 +561,16 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
 
       if (this.mobileDevice && canShowProgressNotification) {
         await this.mobileDevice.displayNotification({
-          title: `Successfully downloaded file "${file.name}"`,
+          title: i18n.t('files:attachmentListDownloadedNamed', { name: file.name }),
         })
       } else {
-        addToast({
-          type: ToastType.Success,
-          message: `Successfully downloaded file${
-            lastProgress && lastProgress.source === 'local' ? ' from local backup' : ''
-          }`,
-        })
+        addLocalizedToast({ type: ToastType.Success }, () => ({
+          message: i18n.t(
+            lastProgress?.source === 'local'
+              ? 'files:attachmentListDownloadedBackup'
+              : 'files:attachmentListDownloaded',
+          ),
+        }))
       }
     } catch (error) {
       // Our OWN idle abort surfaces as a DOMException AbortError on some paths
@@ -580,19 +582,24 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
       if (!(failure instanceof DOMException && failure.name === 'AbortError')) {
         console.error(failure)
 
-        addToast({
-          type: ToastType.Error,
-          message: formatFileDownloadError(failure),
+        addLocalizedToast({ type: ToastType.Error }, () => ({
+          message: formatFileDownloadError(
+            stalledWithoutBytes
+              ? i18n.t('files:attachmentListDownloadStall', {
+                  seconds: Math.round(FILE_DOWNLOAD_IDLE_TIMEOUT_MS / 1000),
+                })
+              : failure,
+          ),
           actions: [
             {
-              label: 'Retry',
+              label: i18n.t('files:attachmentListRetry'),
               handler: (retryToastId: string) => {
                 dismissToast(retryToastId)
                 void this.downloadFile(file, directoryHandle)
               },
             },
           ],
-        })
+        }))
       }
     } finally {
       clearIdleTimeout()
@@ -1138,13 +1145,19 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
       return { succeeded: [], failed: [] }
     }
 
-    const title = Strings.deleteItemsPermanentlyTitle
-    const text = files.length === 1 ? StringUtils.deleteFile(files[0].name) : StringUtils.deleteFiles(files.length)
+    const title = i18n.t('common:deletePermanently')
+    const text =
+      files.length === 1
+        ? i18n.t('files:attachmentListDeleteConfirmNamed', { name: escapeHtmlString(files[0].name) })
+        : i18n.t('files:attachmentListDeleteConfirmBatch', { count: files.length })
 
     const confirmed = await confirmDialog({
       title,
       text,
-      confirmButtonText: files.length === 1 ? 'Delete' : `Delete ${files.length} files`,
+      confirmButtonText:
+        files.length === 1
+          ? i18n.t('common:delete')
+          : i18n.t('files:attachmentListDeleteBatch', { count: files.length }),
       confirmButtonStyle: 'danger',
     })
 

@@ -3,6 +3,7 @@
 import { FileItem } from '@standardnotes/snjs'
 import { act, createElement, ReactNode } from 'react'
 import { createRoot, Root } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import ItemOptionsMenu from './ItemOptionsMenu'
 
 const mockFullFileActionModel = jest.fn()
@@ -56,19 +57,22 @@ describe('ItemOptionsMenu readonly file action model', () => {
   let container: HTMLElement
   let root: Root
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
     jest.clearAllMocks()
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     act(() => root.unmount())
     container.remove()
+    await changeLanguage('en-US')
   })
 
-  it('renders and invokes only preview/download without constructing mutation actions', () => {
+  it('relabels and invokes only preview/download without constructing mutation actions', async () => {
     const file = makeFile()
     const previewFile = jest.fn()
     const downloadFile = jest.fn()
@@ -94,8 +98,16 @@ describe('ItemOptionsMenu readonly file action model', () => {
     expect(container.textContent).not.toContain('Delete')
 
     const menuItems = Array.from(container.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'))
-    act(() => menuItems.find((item) => item.textContent === 'Preview')!.click())
-    act(() => menuItems.find((item) => item.textContent === 'Download')!.click())
+    const preview = menuItems.find((item) => item.textContent === 'Preview')!
+    const download = menuItems.find((item) => item.textContent === 'Download')!
+    await act(async () => changeLanguage('pt-PT'))
+    expect(container.querySelectorAll('[role="menuitem"]')[0]).toBe(preview)
+    expect(preview.textContent).toBe('Pré-visualizar')
+    expect(download.textContent).toBe('Transferir')
+    expect(previewFile).not.toHaveBeenCalled()
+    expect(downloadFile).not.toHaveBeenCalled()
+    act(() => preview.click())
+    act(() => download.click())
 
     expect(previewFile).toHaveBeenCalledWith(file)
     expect(downloadFile).toHaveBeenCalledWith(file)

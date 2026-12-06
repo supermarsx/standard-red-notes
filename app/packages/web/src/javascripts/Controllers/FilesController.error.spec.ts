@@ -1,21 +1,56 @@
-jest.mock('@standardnotes/toast', () => ({
-  addToast: jest.fn(),
-  dismissToast: jest.fn(),
-  ToastType: {
-    Error: 'error',
-    Progress: 'progress',
-    Success: 'success',
-  },
-  updateToast: jest.fn(),
-}))
+jest.mock('@standardnotes/toast', () => {
+  let toasts: unknown[] = []
+  const listeners = new Set<(value: unknown[]) => void>()
+  return {
+    addToast: jest.fn(),
+    dismissToast: jest.fn(),
+    ToastType: {
+      Error: 'error',
+      Progress: 'progress',
+      Success: 'success',
+    },
+    updateToast: jest.fn(),
+    toastStore: {
+      get: () => toasts,
+      set: (value: unknown[]) => {
+        toasts = value
+        listeners.forEach((listen) => listen(value))
+      },
+      listen: (listener: (value: unknown[]) => void) => {
+        listeners.add(listener)
+        return () => listeners.delete(listener)
+      },
+    },
+  }
+})
 
 import { formatFileDownloadError } from '@/Utils/FileErrorMessage'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import type { FileDownloadProgress } from '@standardnotes/files'
 import { ClientDisplayableError, ContentType, FileItem, Platform } from '@standardnotes/snjs'
-import { addToast, dismissToast, ToastType } from '@standardnotes/toast'
+import { addToast, dismissToast, toastStore, ToastType, updateToast } from '@standardnotes/toast'
 import { FILE_DOWNLOAD_IDLE_TIMEOUT_MS, FILE_DOWNLOAD_STALLED_MESSAGE, FilesController } from './FilesController'
 
 const mockedAddToast = jest.mocked(addToast)
 const mockedDismissToast = jest.mocked(dismissToast)
+
+beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+  mockedAddToast.mockImplementation((options) => {
+    const id = options.type === ToastType.Progress ? 'download-progress' : `message-${toastStore.get().length}`
+    toastStore.set([...toastStore.get(), { ...options, id, dismissed: false }])
+    return id
+  })
+  mockedDismissToast.mockImplementation((id) => {
+    toastStore.set(toastStore.get().filter((toast) => toast.id !== id))
+  })
+})
+
+afterEach(async () => {
+  toastStore.set([])
+  await changeLanguage('en-US')
+})
 
 function fileFixture(): FileItem {
   return {
@@ -80,7 +115,6 @@ describe('FilesController explicit download errors', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
-    mockedAddToast.mockReturnValue('download-progress')
     consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined)
   })
 
@@ -150,6 +184,40 @@ describe('FilesController explicit download errors', () => {
     expect(mockedDismissToast).toHaveBeenCalledTimes(1)
     expect(mockedDismissToast).toHaveBeenCalledWith('download-progress')
   })
+
+  it('updates the live download status and source text on language change without restarting the transfer', async () => {
+    const file = fileFixture()
+    let reportProgress!: (bytes: Uint8Array, progress: FileDownloadProgress) => Promise<void>
+    let finish!: (failure: DOMException) => void
+    const downloadFile = jest.fn((_file, onBytes: typeof reportProgress) => {
+      reportProgress = onBytes
+      return new Promise<never>((_, reject) => (finish = reject))
+    })
+    const controller = controllerFixture(file, downloadFile)
+    const pending = invokeExplicitDownload(controller, file)
+    try {
+      await reportProgress(new Uint8Array(), {
+        encryptedFileSize: 100,
+        encryptedBytesDownloaded: 26,
+        encryptedBytesRemaining: 74,
+        percentComplete: 26.8,
+        source: 'local',
+      })
+      expect(updateToast).toHaveBeenLastCalledWith('download-progress', {
+        message: 'Downloading file from backup "archive.bin" (26%)',
+        progress: 26,
+      })
+      await changeLanguage('pt-PT')
+      const percent = new Intl.NumberFormat('pt-PT', { style: 'percent', maximumFractionDigits: 0 }).format(0.26)
+      expect(updateToast).toHaveBeenLastCalledWith('download-progress', {
+        message: `A transferir o ficheiro «archive.bin» da cópia de segurança (${percent})`,
+      })
+      expect(downloadFile).toHaveBeenCalledTimes(1)
+    } finally {
+      finish(new DOMException('Cancelled by the user.', 'AbortError'))
+      await pending
+    }
+  })
 })
 
 /**
@@ -190,7 +258,6 @@ describe('FilesController explicit download stalls', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     jest.useFakeTimers()
-    mockedAddToast.mockReturnValue('download-progress')
     consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined)
   })
 

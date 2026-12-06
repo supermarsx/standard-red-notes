@@ -2,7 +2,7 @@ import { FunctionComponent, useCallback, useMemo, useState } from 'react'
 import { FileItemActionType } from '../AttachedFilesPopover/PopoverFileItemAction'
 import Icon from '@/Components/Icon/Icon'
 import { observer } from 'mobx-react-lite'
-import { formatSizeToReadableString } from '@standardnotes/filepicker'
+import { formatBytes } from '@/Utils/StorageQuota'
 import { useResponsiveAppPane } from '../Panes/ResponsivePaneProvider'
 import { AppPaneId } from '../Panes/AppPaneMetadata'
 import MenuItem from '../Menu/MenuItem'
@@ -45,7 +45,7 @@ const FileMenuOptions: FunctionComponent<Props> = ({
   selectedFiles,
   omitBulkManagedActions = false,
 }) => {
-  const { t } = useTranslation('files')
+  const { t, i18n } = useTranslation('files')
   const application = useApplication()
 
   const { shouldUseStreamingAPI, handleFileAction } = application.filesController
@@ -126,9 +126,11 @@ const FileMenuOptions: FunctionComponent<Props> = ({
       <div className="flex items-center gap-2 px-3 py-2">
         <Icon type="pencil" className={`text-neutral ${MenuItemIconSize}`} />
         <input
+          aria-label={t('renameFile')}
           className="border-border bg-default min-w-0 flex-grow rounded border px-2 py-1 text-sm"
           defaultValue={fileToRename.name}
           autoFocus
+          dir="auto"
           onFocus={(event) => event.currentTarget.select()}
           onKeyDown={(event) => {
             if (event.key === KeyboardKey.Enter) {
@@ -257,12 +259,12 @@ const FileMenuOptions: FunctionComponent<Props> = ({
       <div className="text-neutral px-3 pt-1 pb-0.5 text-xs font-medium">
         {!hasSelectedMultipleFiles && (
           <div className="mb-1">
-            <span className="font-semibold">{t('fileId')}</span> {selectedFiles[0].uuid}
+            <span className="font-semibold">{t('fileId')}</span> <bdi dir="ltr">{selectedFiles[0].uuid}</bdi>
           </div>
         )}
         <div>
           <span className="font-semibold">{hasSelectedMultipleFiles ? t('totalSize') : t('size')}</span>{' '}
-          {formatSizeToReadableString(totalFileSize)}
+          {formatBytes(totalFileSize, i18n.resolvedLanguage)}
         </div>
       </div>
     </>

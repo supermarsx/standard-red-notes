@@ -15,6 +15,7 @@ import {
   isNote,
 } from '@standardnotes/snjs'
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { FileItemActionType } from '../AttachedFilesPopover/PopoverFileItemAction'
 import { getFileIconComponent } from '../FilePreview/getFileIconComponent'
 import Popover from '../Popover/Popover'
@@ -41,6 +42,7 @@ export const ContextMenuCell = ({
   isFileAttachedToNote?: boolean
   readonlyFileActions?: ReadonlyFileActions
 }) => {
+  const { t } = useTranslation(['files', 'notes'])
   const [contextMenuVisible, setContextMenuVisible] = useState(false)
   const anchorElementRef = useRef<HTMLButtonElement>(null)
 
@@ -66,7 +68,7 @@ export const ContextMenuCell = ({
       <button
         className="border-border bg-default rounded-full border p-1"
         ref={anchorElementRef}
-        aria-label={allItemsAreFiles ? 'File options' : 'Note options'}
+        aria-label={t(allItemsAreFiles ? 'fileOptions' : 'notes:noteOptions')}
         onClick={(event) => {
           event.preventDefault()
           event.stopPropagation()
