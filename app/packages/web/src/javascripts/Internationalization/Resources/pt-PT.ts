@@ -18,6 +18,7 @@ import styleProfileTransfer from './pt-PT/styleProfileTransfer'
 import appUpdateNotice from './pt-PT/appUpdateNotice'
 import templatesView from './pt-PT/templatesView'
 import notesAndFolders from './pt-PT/notesAndFolders'
+import trashActions from './pt-PT/trashActions'
 import autoOrganizeUi from './pt-PT/autoOrganizeUi'
 import bulkOrganizer from './pt-PT/bulkOrganizer'
 import audioRecorder from './pt-PT/audioRecorder'
@@ -1630,6 +1631,7 @@ const ptPT: LocaleResource = {
     ...clipper,
     ...templatesView,
     ...notesAndFolders,
+    ...trashActions,
     ...autoOrganizeUi,
     ...bulkOrganizer,
     ...noteTypeGroups,

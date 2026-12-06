@@ -14,7 +14,8 @@ const enGB: typeof en = {
   },
   editor: {
     ...en.editor,
-    tableFilterUnknownOperator: 'A column filter was skipped because this version does not recognise the filter operator “{{operator}}”.',
+    tableFilterUnknownOperator:
+      'A column filter was skipped because this version does not recognise the filter operator “{{operator}}”.',
     tableWidthUnrecognized:
       'This table has a saved width setting this version does not recognise. It is showing as “{{method}}” until you choose one.',
     tableColumnWidthUnrecognized:
@@ -120,6 +121,16 @@ const enGB: typeof en = {
     autoOrganizeApplyError: 'Could not organise notes.',
     autoOrganizeCanceled: 'The assistant request was cancelled.',
     emptyTrash: 'Empty Bin',
+    trashActionBar: 'Bin actions',
+    trashActionFailed: 'The Bin action could not finish. The remaining items are still in the Bin.',
+    trashActionPendingSave:
+      'This note has unsaved changes. Reconnect or wait for collaboration to save them, then try moving the note to the Bin again.',
+    trashActionMoveNamed: 'Move “{{name}}” to the Bin?',
+    trashActionMoveOne: 'Move this note to the Bin?',
+    trashActionMoveMany: 'Move the selected notes to the Bin?',
+    trashActionEmptyConfirm: 'Permanently delete all notes and files in the Bin? Notes in the Bin: {{count, number}}.',
+    trashActionMoveOutcome:
+      'Notes moved to the Bin: {{succeeded, number}} of {{total, number}}. Failed: {{failed, number}}.',
     trashNoteCount_one: '{{count}} note in Bin',
     trashNoteCount_other: '{{count}} notes in Bin',
     backgroundColor: 'Background colour',

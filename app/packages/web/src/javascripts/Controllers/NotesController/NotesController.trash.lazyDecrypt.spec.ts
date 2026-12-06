@@ -26,6 +26,7 @@ import {
 } from '@standardnotes/snjs'
 import { addToast, ToastType } from '@standardnotes/toast'
 import { confirmDialog } from '@standardnotes/ui-services'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { NotesController } from './NotesController'
 
 jest.mock('@standardnotes/toast', () => ({
@@ -139,6 +140,7 @@ const createHarness = () => {
       deleteItem: jest.fn(async (note: SNNote) => {
         items.delete(note.uuid)
       }),
+      emptyTrash: jest.fn(async () => undefined),
     },
     itemListController: {
       selectNextItem,
@@ -237,7 +239,12 @@ describe('NotesController trash/delete under lazy-decrypt', () => {
     expect(harness.changeItems).not.toHaveBeenCalled()
     expect(harness.selectNextItem).not.toHaveBeenCalled()
   })
-  beforeEach(() => {
+  beforeAll(() => {
+    initializeI18n()
+  })
+
+  beforeEach(async () => {
+    await changeLanguage('en-US')
     mockedConfirmDialog.mockResolvedValue(true)
     jest.spyOn(console, 'error').mockImplementation(() => undefined)
   })
@@ -289,8 +296,7 @@ describe('NotesController trash/delete under lazy-decrypt', () => {
     const toast = mockedAddToast.mock.calls[0][0]
     expect(toast.type).toEqual(ToastType.Error)
     expect(toast.message).toEqual(
-      '1 of 3 notes moved to trash; 2 failed. Their content could not be loaded from this device. ' +
-        'Open them once, then try again.',
+      'Notes moved to Trash: 1 of 3. Failed: 2. Could not load content from this device. Open the affected notes, then try again.',
     )
 
     /** Toasting does not replace diagnosis: the failure is still logged. */
@@ -307,8 +313,7 @@ describe('NotesController trash/delete under lazy-decrypt', () => {
     expect(didDelete).toBe(false)
     expect((harness.items.get('note-1') as SNNote).trashed).toBeFalsy()
     expect(mockedAddToast.mock.calls[0][0].message).toEqual(
-      'This note could not be moved to trash. Its content could not be loaded from this device. ' +
-        'Open the note once, then try again.',
+      'Notes moved to Trash: 0 of 1. Failed: 1. Could not load content from this device. Open the affected notes, then try again.',
     )
   })
 
@@ -342,7 +347,44 @@ describe('NotesController trash/delete under lazy-decrypt', () => {
     expect(harness.items.has('note-1')).toBe(false)
     expect(harness.items.has('note-2')).toBe(true)
     expect(mockedAddToast.mock.calls[0][0].message).toEqual(
-      '1 of 2 notes deleted; 1 failed. See the developer console for details, then try again.',
+      'Notes permanently deleted: 1 of 2. Failed: 1. See the developer console for details, then try again.',
     )
+  })
+
+  it('escapes the authored title in a localized permanent-delete prompt and retains the confirmed target', async () => {
+    await changeLanguage('pt-PT')
+    const harness = createHarness()
+    harness.seedFullNote('note-1', '<Important> & review')
+    harness.seedFullNote('next-note')
+    harness.select('note-1')
+    mockedConfirmDialog.mockImplementationOnce(async () => {
+      harness.select('next-note')
+      return true
+    })
+
+    expect(await harness.controller.deleteNotes(true)).toBe(true)
+
+    expect(mockedConfirmDialog).toHaveBeenCalledWith({
+      confirmButtonStyle: 'danger',
+      title: 'Eliminar definitivamente',
+      text: 'Eliminar definitivamente «&lt;Important&gt; &amp; review»?',
+    })
+    expect(harness.items.has('note-1')).toBe(false)
+    expect(harness.items.has('next-note')).toBe(true)
+  })
+
+  it('describes the full Empty Bin scope and leaves it untouched when cancelled', async () => {
+    await changeLanguage('en-GB')
+    const harness = createHarness()
+    Object.assign(harness.controller, { trashedNotesCount_: 3 })
+    mockedConfirmDialog.mockResolvedValueOnce(false)
+
+    await harness.controller.emptyTrash()
+
+    expect(mockedConfirmDialog).toHaveBeenCalledWith({
+      confirmButtonStyle: 'danger',
+      text: 'Permanently delete all notes and files in the Bin? Notes in the Bin: 3.',
+    })
+    expect(harness.application.mutator.emptyTrash).not.toHaveBeenCalled()
   })
 })

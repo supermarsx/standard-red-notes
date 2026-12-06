@@ -44,10 +44,6 @@ export function StringDeleteNote(title: string, permanently: boolean) {
     ? `Are you sure you want to permanently delete ${escapedTitle}?`
     : `Are you sure you want to move ${escapedTitle} to the trash?`
 }
-export function StringEmptyTrash(count: number) {
-  return `Are you sure you want to permanently delete ${count} note(s)?`
-}
-
 /** @account */
 export const STRING_ACCOUNT_MENU_UNCHECK_MERGE =
   'Unchecking this option means any of the notes you have written while you were signed out will be deleted. Are you sure you want to discard these notes?'
@@ -115,7 +111,6 @@ export const STRING_FAILED_TO_UPDATE_USER_SETTING = () =>
 export const Strings = {
   protectingNoteWithoutProtectionSources:
     'Access to this note will not be restricted until you set up a passcode or account.',
-  trashItemsTitle: 'Move to Trash',
   deleteItemsPermanentlyTitle: 'Delete Permanently',
   trashNotesText: 'Are you sure you want to move these notes to the trash?',
   trashFilesText: 'Are you sure you want to move these files to the trash?',
@@ -140,18 +135,6 @@ export const StringUtils = {
           : 'password manager'
     return `Your keys are currently stored in your operating system's ${keychainName}. Adding a passcode prevents even your operating system from reading them.`
   },
-  deleteNotes(permanently: boolean, notesCount = 1, title?: string): string {
-    if (notesCount === 1) {
-      const escapedTitle = escapeHtmlString(title || '')
-      return permanently
-        ? `Are you sure you want to permanently delete ${escapedTitle}?`
-        : `Are you sure you want to move ${escapedTitle} to the trash?`
-    } else {
-      return permanently
-        ? 'Are you sure you want to permanently delete these notes?'
-        : 'Are you sure you want to move these notes to the trash?'
-    }
-  },
   deleteFile(title: string): string {
     const escapedTitle = escapeHtmlString(title)
     return `Are you sure you want to permanently delete ${escapedTitle}? This cannot be undone.`
@@ -164,11 +147,6 @@ export const StringUtils = {
     return notesCount === 1
       ? `This note has editing disabled. If you'd like to ${archiveString} it, enable editing, and try again.`
       : `One or more of these notes have editing disabled. If you'd like to ${archiveString} them, make sure editing is enabled on all of them, and try again.`
-  },
-  deleteLockedNotesAttempt(notesCount = 1): string {
-    return notesCount === 1
-      ? "This note has editing disabled. If you'd like to delete it, enable editing, and try again."
-      : "One or more of these notes have editing disabled. If you'd like to delete them, make sure editing is enabled on all of them, and try again."
   },
   deleteTag(title: string): string {
     const escapedTitle = escapeHtmlString(title)

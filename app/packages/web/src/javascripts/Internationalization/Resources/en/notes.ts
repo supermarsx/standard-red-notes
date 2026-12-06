@@ -5,6 +5,7 @@
  */
 import templatesView from './templatesView'
 import notesAndFolders from './notesAndFolders'
+import trashActions from './trashActions'
 import bulkOrganizer from './bulkOrganizer'
 import audioRecorder from './audioRecorder'
 import noteTopics from './noteTopics'
@@ -26,6 +27,7 @@ import autoOrganizeUi from './autoOrganizeUi'
 const notes = {
   ...templatesView,
   ...notesAndFolders,
+  ...trashActions,
   ...bulkOrganizer,
   ...audioRecorder,
   ...noteTopics,

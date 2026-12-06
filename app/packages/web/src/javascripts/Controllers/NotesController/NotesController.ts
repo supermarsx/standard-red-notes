@@ -8,7 +8,7 @@ import {
   PIN_NOTE_COMMAND,
   STAR_NOTE_COMMAND,
 } from '@standardnotes/ui-services'
-import { StringEmptyTrash, Strings, StringUtils } from '@/Constants/Strings'
+import { StringUtils } from '@/Constants/Strings'
 import {
   SNNote,
   NoteMutator,
@@ -32,6 +32,7 @@ import {
   DefaultAppDomain,
   SyncMode,
   SyncQueueStrategy,
+  escapeHtmlString,
 } from '@standardnotes/snjs'
 import { NotePart, SplitNoteOptions, splitNoteContent } from '../../Utils/NoteSplitting/splitNoteContent'
 import { makeObservable, observable, action, computed, runInAction, reaction } from 'mobx'
@@ -467,7 +468,12 @@ export class NotesController
    *
    * @param actionPastTense e.g. 'moved to trash', 'deleted', 'archived'
    */
-  private reportBulkNoteFailure(result: BulkNoteMutationResult, actionPastTense: string, remedy?: string): void {
+  private reportBulkNoteFailure(
+    result: BulkNoteMutationResult,
+    actionPastTense: string,
+    trashOutcomeKey?:
+      'notes:trashActionRestoreOutcome' | 'notes:trashActionDeleteOutcome' | 'notes:trashActionMoveOutcome',
+  ): void {
     if (result.failed.length === 0) {
       return
     }
@@ -481,14 +487,25 @@ export class NotesController
       result.failed.map((note) => note.uuid),
     )
 
+    const message = trashOutcomeKey
+      ? [
+          i18n.t(trashOutcomeKey, { succeeded: result.changed.length, total, failed: failedCount }),
+          i18n.t(
+            trashOutcomeKey === 'notes:trashActionDeleteOutcome'
+              ? 'notes:trashActionDeleteRemedy'
+              : 'notes:trashActionContentRemedy',
+          ),
+        ].join(' ')
+      : StringUtils.bulkNoteActionFailure(
+          actionPastTense,
+          total,
+          failedCount,
+          StringUtils.noteContentUnavailableRemedy(failedCount),
+        )
+
     addToast({
       type: ToastType.Error,
-      message: StringUtils.bulkNoteActionFailure(
-        actionPastTense,
-        total,
-        failedCount,
-        remedy ?? StringUtils.noteContentUnavailableRemedy(failedCount),
-      ),
+      message,
       autoClose: true,
     })
   }
@@ -559,7 +576,7 @@ export class NotesController
       const result = await this.changeNotes(restoredNotes, (mutator) => {
         mutator.trashed = trashed
       })
-      this.reportBulkNoteFailure(result, 'restored')
+      this.reportBulkNoteFailure(result, 'restored', 'notes:trashActionRestoreOutcome')
       /** Only count notes that were actually written back. */
       for (const note of result.changed) {
         achievements.increment(METRICS.itemsRestoredTotal)
@@ -597,8 +614,7 @@ export class NotesController
     } catch {
       addToast({
         type: ToastType.Error,
-        message:
-          'This note has pending changes that could not be saved. Reconnect or wait for its collaboration saver, then try moving it to Trash again.',
+        message: i18n.t('notes:trashActionPendingSave'),
       })
       return false
     }
@@ -616,18 +632,23 @@ export class NotesController
     const notesToDelete = this.getSelectedNotesList()
 
     if (notesToDelete.some((note) => note.locked)) {
-      const text = StringUtils.deleteLockedNotesAttempt(notesToDelete.length)
+      const text = i18n.t(notesToDelete.length === 1 ? 'notes:trashActionLockedOne' : 'notes:trashActionLockedMany')
       this.application.alerts.alert(text).catch(console.error)
       return false
     }
 
-    const title = permanently ? Strings.deleteItemsPermanentlyTitle : Strings.trashItemsTitle
-    let noteTitle = undefined
+    const title = i18n.t(permanently ? 'common:deletePermanently' : 'common:moveToTrash')
+    let text: string
     if (notesToDelete.length === 1) {
-      const selectedNote = notesToDelete[0]
-      noteTitle = selectedNote.title.length ? `'${selectedNote.title}'` : 'this note'
+      const name = notesToDelete[0].title
+      text = name
+        ? i18n.t(permanently ? 'notes:trashActionDeleteNamed' : 'notes:trashActionMoveNamed', {
+            name: escapeHtmlString(name),
+          })
+        : i18n.t(permanently ? 'notes:trashActionDeleteOne' : 'notes:trashActionMoveOne')
+    } else {
+      text = i18n.t(permanently ? 'notes:trashActionDeleteMany' : 'notes:trashActionMoveMany')
     }
-    const text = StringUtils.deleteNotes(permanently, notesToDelete.length, noteTitle)
 
     if (
       await confirmDialog({
@@ -652,7 +673,7 @@ export class NotesController
       this.application.itemListController.selectNextItem()
       if (permanently) {
         const result = await this.deleteNotesPermanentlyFromDisk(currentTargets)
-        this.reportBulkNoteFailure(result, 'deleted', 'See the developer console for details, then try again.')
+        this.reportBulkNoteFailure(result, 'deleted', 'notes:trashActionDeleteOutcome')
         for (let i = 0; i < result.changed.length; i++) {
           achievements.increment(METRICS.itemsDeletedTotal)
         }
@@ -662,7 +683,7 @@ export class NotesController
         const result = await this.changeNotes(currentTargets, (mutator) => {
           mutator.trashed = true
         })
-        this.reportBulkNoteFailure(result, 'moved to trash')
+        this.reportBulkNoteFailure(result, 'moved to trash', 'notes:trashActionMoveOutcome')
         return result.changed.length > 0
       }
     }
@@ -1863,7 +1884,7 @@ export class NotesController
   async emptyTrash(): Promise<void> {
     if (
       await confirmDialog({
-        text: StringEmptyTrash(this.trashedNotesCount),
+        text: i18n.t('notes:trashActionEmptyConfirm', { count: this.trashedNotesCount }),
         confirmButtonStyle: 'danger',
       })
     ) {
