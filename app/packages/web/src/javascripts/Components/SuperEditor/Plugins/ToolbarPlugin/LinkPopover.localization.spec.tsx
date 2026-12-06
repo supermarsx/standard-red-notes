@@ -13,6 +13,7 @@ import {
 import { addToast, ToastType } from '@standardnotes/toast'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { ElementIds } from '@/Constants/ElementIDs'
+import { useElementResize } from '@/Hooks/useElementRect'
 import LinkEditor from './LinkEditor'
 import LinkViewer from './LinkViewer'
 
@@ -20,7 +21,7 @@ jest.mock('@standardnotes/toast', () => ({
   ...jest.requireActual('@standardnotes/toast/src/enums'),
   addToast: jest.fn(),
 }))
-jest.mock('@/Hooks/useElementRect', () => ({ useElementResize: () => undefined }))
+jest.mock('@/Hooks/useElementRect', () => ({ useElementResize: jest.fn() }))
 jest.mock('@/Hooks/useMediaQuery', () => ({
   useMediaQuery: () => false,
   MutuallyExclusiveMediaQueryBreakpoints: { sm: 'sm' },
@@ -85,17 +86,24 @@ it('updates field labels without changing a draft or submitting it', async () =>
     ),
   )
   const address = tile.querySelector<HTMLInputElement>('[aria-label="Link address"]')!
+  const text = tile.querySelector<HTMLInputElement>('[aria-label="Link text"]')!
   const newUrl = 'https://example.com/%E2%9C%93'
   act(() => {
     address.focus()
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(address, newUrl)
     address.dispatchEvent(new Event('input', { bubbles: true }))
+    text.focus()
   })
 
   await act(() => changeLanguage('pt-PT'))
+  await act(async () => {
+    jest.mocked(useElementResize).mock.lastCall?.[1]()
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+  })
   expect(tile.querySelector('[aria-label="Endereço da ligação"]')).toBe(address)
-  expect(tile.querySelector<HTMLInputElement>('[aria-label="Texto da ligação"]')?.value).toBe('Original text')
-  expect(document.activeElement).toBe(address)
+  expect(tile.querySelector('[aria-label="Texto da ligação"]')).toBe(text)
+  expect(text.value).toBe('Original text')
+  expect(document.activeElement).toBe(text)
   expect(address.value).toBe(newUrl)
   expect(toggle).not.toHaveBeenCalled()
   expect(onClose).not.toHaveBeenCalled()

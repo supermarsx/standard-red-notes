@@ -76,8 +76,13 @@ const LinkEditor = ({
     }
 
     positionUpdateRAF.current = requestAnimationFrame(() => {
+      const focusAddressIfNeeded = () => {
+        if (!linkEditorRef.current?.contains(linkInputRef.current?.ownerDocument.activeElement ?? null)) {
+          linkInputRef.current?.focus()
+        }
+      }
       if (isMobile) {
-        linkInputRef.current?.focus()
+        focusAddressIfNeeded()
         return
       }
 
@@ -123,7 +128,7 @@ const LinkEditor = ({
           linkEditorElement.style.setProperty(key, value)
         })
         linkEditorElement.style.display = 'block'
-        linkInputRef.current?.focus()
+        focusAddressIfNeeded()
       }
     })
   }, [editor, isMobile])
