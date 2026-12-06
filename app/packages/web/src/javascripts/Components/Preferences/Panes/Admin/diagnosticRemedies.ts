@@ -511,66 +511,58 @@ function redisRemedy(topology: DeploymentTopology): Remedy {
   if (topology.mode === 'home-server') {
     return {
       code,
-      summary:
-        'A single container needs no Redis for realtime: it keeps that state in the one process holding the sockets. Seeing this condition here means the server predates that, or its gate recorded no plane at all. Upgrade the image, or set REDIS_HOST (and REDIS_PORT if it is not 6379) as a workaround. Restart only — no rebuild.',
-      steps: [
-        'Upgrade to a server build that attaches the in-process realtime plane. The realtime health row then reads "in-process", and this condition disappears.',
-        hostSet
-          ? 'On an older build: REDIS_HOST is set but the gate did not see it at boot — confirm the value reached the process, then restart.'
-          : 'On an older build: set REDIS_HOST to the Redis this deployment should use, and REDIS_PORT if it is not 6379.',
-        'Restart the container, then re-run the checks on this page.',
-      ],
+      ...localizedRemedyCopy(
+        'adminDiagRedisBindingRemedyHomeSummary',
+        [
+          'adminDiagRedisBindingRemedyHomeUpgrade',
+          hostSet ? 'adminDiagRedisBindingRemedyHomeHostSet' : 'adminDiagRedisBindingRemedyHomeSetHost',
+          'adminDiagTicketRemedyOriginsStep3',
+        ],
+        ['adminDiagRedisBindingRemedyHomeState', 'adminDiagRedisBindingRemedyHomeCache'],
+      ),
       effort: 'restart',
       basis: 'verified',
-      because: [
-        'MODE is home-server: one process holds every socket, so the ticket, lease, socket-budget and room state a fleet would share has nowhere else it needs to be. Redis is for running SEVERAL gateway replicas.',
-        'Do not try to fix this with CACHE_TYPE: home-server forces CACHE_TYPE=memory for the gateway container, and that is deliberate — it is a separate cache from the shared state the realtime lane needs.',
-      ],
     }
   }
 
   if (topology.cacheSetting === 'memory') {
     return {
       code,
-      summary:
-        'CACHE_TYPE is "memory", which suppresses the Redis binding entirely. REDIS_URL is not read while it is set that way. Restart only — no rebuild.',
-      steps: [
-        'Unset CACHE_TYPE, or set CACHE_TYPE=redis.',
-        urlSet
-          ? 'Leave REDIS_URL as it is — it is already set, and is currently not being read.'
-          : 'Set REDIS_URL. Once CACHE_TYPE stops selecting the memory cache, this variable is read with no default, so the gateway will not start without it.',
-        'Restart the container, then re-run the checks on this page.',
-      ],
+      ...localizedRemedyCopy(
+        'adminDiagRedisBindingRemedyMemorySummary',
+        [
+          'adminDiagRedisBindingRemedySetCache',
+          urlSet ? 'adminDiagRedisBindingRemedyKeepUrl' : 'adminDiagRedisBindingRemedyRequiredUrl',
+          'adminDiagTicketRemedyOriginsStep3',
+        ],
+        [
+          'adminDiagRedisBindingRemedyMemoryObserved',
+          urlSet ? 'adminDiagRedisBindingRemedyUrlUnread' : 'adminDiagRedisBindingRemedyUrlMissing',
+          'adminDiagRedisBindingRemedyMemoryCannotShare',
+        ],
+      ),
       effort: 'restart',
       basis: 'verified',
-      because: [
-        'CACHE_TYPE=memory was observed, and the Redis client is bound only when it is anything else.',
-        urlSet ? 'REDIS_URL is set and unread.' : 'REDIS_URL is not set.',
-        'Realtime sync needs fleet-shared ticket, lease and socket-budget state, which an in-process cache cannot provide.',
-      ],
     }
   }
 
+  const onlyHostSet = hostSet && !urlSet
   return {
     code,
-    summary: 'Set REDIS_URL. Restart only — no rebuild.',
-    steps: [
-      'Set REDIS_URL to the Redis this gateway should use. A comma-separated list selects cluster mode.',
-      ...(hostSet && !urlSet
-        ? [
-            'REDIS_HOST is set, but in this mode the gateway binds Redis from REDIS_URL only — REDIS_HOST alone will not satisfy this condition.',
-          ]
-        : []),
-      'Restart the container, then re-run the checks on this page.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagRedisBindingRemedySetUrlSummary',
+      [
+        'adminDiagRedisBindingRemedyClusterUrl',
+        ...(onlyHostSet ? ['adminDiagRedisBindingRemedyHostIgnored' as const] : []),
+        'adminDiagTicketRemedyOriginsStep3',
+      ],
+      [
+        onlyHostSet ? 'adminDiagRedisBindingRemedyHostInsteadOfUrl' : 'adminDiagRedisBindingRemedyUrlMissingAtBoot',
+        'adminDiagRedisBindingRemedySharedState',
+      ],
+    ),
     effort: 'restart',
     basis: 'verified',
-    because: [
-      hostSet && !urlSet
-        ? 'REDIS_HOST is set and REDIS_URL is not, which is the most common way to hit this condition without realising it.'
-        : 'REDIS_URL was not present when the container was configured.',
-      'Realtime sync needs fleet-shared ticket, lease and socket-budget state.',
-    ],
   }
 }
 

@@ -22,6 +22,39 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Seen in: {{sources}}',
   adminDiagUiContext: 'Context: {{count}} finding(s) that are not faults',
   adminDiagUiDiagnosis: 'Realtime lane diagnosis',
+  adminDiagRedisBindingRemedyMemorySummary:
+    'CACHE_TYPE is "memory", which suppresses the Redis binding entirely. REDIS_URL is not read while it is set that way. Restart only — no rebuild.',
+  adminDiagRedisBindingRemedySetCache: 'Unset CACHE_TYPE, or set CACHE_TYPE=redis.',
+  adminDiagRedisBindingRemedyKeepUrl: 'Leave REDIS_URL as it is — it is already set, and is currently not being read.',
+  adminDiagRedisBindingRemedyRequiredUrl:
+    'Set REDIS_URL. Once CACHE_TYPE stops selecting the memory cache, this variable is read with no default, so the gateway will not start without it.',
+  adminDiagRedisBindingRemedyMemoryObserved:
+    'CACHE_TYPE=memory was observed, and the Redis client is bound only when it is anything else.',
+  adminDiagRedisBindingRemedyUrlUnread: 'REDIS_URL is set and unread.',
+  adminDiagRedisBindingRemedyUrlMissing: 'REDIS_URL is not set.',
+  adminDiagRedisBindingRemedyMemoryCannotShare:
+    'Realtime sync needs fleet-shared ticket, lease and socket-budget state, which an in-process cache cannot provide.',
+  adminDiagRedisBindingRemedySetUrlSummary: 'Set REDIS_URL. Restart only — no rebuild.',
+  adminDiagRedisBindingRemedyClusterUrl:
+    'Set REDIS_URL to the Redis this gateway should use. A comma-separated list selects cluster mode.',
+  adminDiagRedisBindingRemedyHostIgnored:
+    'REDIS_HOST is set, but in this mode the gateway binds Redis from REDIS_URL only — REDIS_HOST alone will not satisfy this condition.',
+  adminDiagRedisBindingRemedyHostInsteadOfUrl:
+    'REDIS_HOST is set and REDIS_URL is not, which is the most common way to hit this condition without realising it.',
+  adminDiagRedisBindingRemedyUrlMissingAtBoot: 'REDIS_URL was not present when the container was configured.',
+  adminDiagRedisBindingRemedySharedState: 'Realtime sync needs fleet-shared ticket, lease and socket-budget state.',
+  adminDiagRedisBindingRemedyHomeSummary:
+    'A single container needs no Redis for realtime: it keeps that state in the one process holding the sockets. Seeing this condition here means the server predates that, or its gate recorded no plane at all. Upgrade the image, or set REDIS_HOST (and REDIS_PORT if it is not 6379) as a workaround. Restart only — no rebuild.',
+  adminDiagRedisBindingRemedyHomeUpgrade:
+    'Upgrade to a server build that attaches the in-process realtime plane. The realtime health row then reads "in-process", and this condition disappears.',
+  adminDiagRedisBindingRemedyHomeHostSet:
+    'On an older build: REDIS_HOST is set but the gate did not see it at boot — confirm the value reached the process, then restart.',
+  adminDiagRedisBindingRemedyHomeSetHost:
+    'On an older build: set REDIS_HOST to the Redis this deployment should use, and REDIS_PORT if it is not 6379.',
+  adminDiagRedisBindingRemedyHomeState:
+    'MODE is home-server: one process holds every socket, so the ticket, lease, socket-budget and room state a fleet would share has nowhere else it needs to be. Redis is for running SEVERAL gateway replicas.',
+  adminDiagRedisBindingRemedyHomeCache:
+    'Do not try to fix this with CACHE_TYPE: home-server forces CACHE_TYPE=memory for the gateway container, and that is deliberate — it is a separate cache from the shared state the realtime lane needs.',
   adminDiagRemedyWithoutTopologyToken:
     'Set WEB_SOCKET_CONNECTION_TOKEN_SECRET to a strong random value — the same value on every gateway replica that shares ticket state — and restart. The gateway refuses to sign socket tickets with an empty key.',
   adminDiagRemedyWithoutTopologyDisabled:

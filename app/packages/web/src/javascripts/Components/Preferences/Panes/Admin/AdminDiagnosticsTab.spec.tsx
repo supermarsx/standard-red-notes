@@ -692,6 +692,7 @@ describe('AdminDiagnosticsTab — the shell', () => {
           ok: true,
           data: {
             ...unavailablePayload,
+            deployment: { ...unavailablePayload.deployment, cacheSetting: 'memory' },
             gate: {
               recorded: true,
               syncLaneEnabled: true,
@@ -700,6 +701,7 @@ describe('AdminDiagnosticsTab — the shell', () => {
               unmetPreconditions: [
                 { code: 'SYNCING_SERVER_GRPC_UNBOUND' },
                 { code: 'WEB_SOCKET_CONNECTION_TOKEN_SECRET_MISSING' },
+                { code: 'REDIS_UNBOUND' },
                 { code: unknownCode },
                 { code: 'TEST_UNKNOWN_REQUIREMENT' },
               ],
@@ -758,6 +760,9 @@ describe('AdminDiagnosticsTab — the shell', () => {
         'Use o mesmo valor em todas as réplicas do gateway que partilham o estado dos bilhetes.',
       )
       expect(tokenFinding?.querySelector('ul')?.textContent).toContain('O valor chegou após o arranque')
+      const redisFinding = activePanel().querySelector('[data-diagnostics-finding="REDIS_UNBOUND"]')
+      expect(redisFinding?.querySelector('ol')?.textContent).toContain('Remova CACHE_TYPE ou defina CACHE_TYPE=redis.')
+      expect(redisFinding?.querySelector('ul')?.textContent).toContain('REDIS_URL está definido, mas não é lido.')
       const namespaceFinding = activePanel().querySelector(
         '[data-diagnostics-finding="WEBSOCKET_REDIS_NAMESPACE_INVALID"]',
       )

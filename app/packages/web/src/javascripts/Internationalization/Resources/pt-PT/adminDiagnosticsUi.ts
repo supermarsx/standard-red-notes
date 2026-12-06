@@ -22,6 +22,40 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Detetado em: {{sources}}',
   adminDiagUiContext: 'Contexto: {{count}} observações que não são falhas',
   adminDiagUiDiagnosis: 'Diagnóstico da ligação em tempo real',
+  adminDiagRedisBindingRemedyMemorySummary:
+    'CACHE_TYPE está definido como “memory”, o que impede por completo a ligação ao Redis. Nesse modo, REDIS_URL não é lido. Basta reiniciar, sem reconstruir.',
+  adminDiagRedisBindingRemedySetCache: 'Remova CACHE_TYPE ou defina CACHE_TYPE=redis.',
+  adminDiagRedisBindingRemedyKeepUrl: 'Mantenha REDIS_URL como está. Já está definido e, de momento, não é lido.',
+  adminDiagRedisBindingRemedyRequiredUrl:
+    'Defina REDIS_URL. Quando CACHE_TYPE deixar de selecionar a cache em memória, a variável será lida sem valor predefinido. Sem ela, o gateway não arranca.',
+  adminDiagRedisBindingRemedyMemoryObserved:
+    'Foi detetado CACHE_TYPE=memory. O cliente Redis só se liga com outro valor.',
+  adminDiagRedisBindingRemedyUrlUnread: 'REDIS_URL está definido, mas não é lido.',
+  adminDiagRedisBindingRemedyUrlMissing: 'REDIS_URL não está definido.',
+  adminDiagRedisBindingRemedyMemoryCannotShare:
+    'A sincronização em tempo real precisa de partilhar entre réplicas o estado dos bilhetes, das concessões e dos limites de sockets. Uma cache no próprio processo não permite essa partilha.',
+  adminDiagRedisBindingRemedySetUrlSummary: 'Defina REDIS_URL. Basta reiniciar, sem reconstruir.',
+  adminDiagRedisBindingRemedyClusterUrl:
+    'Defina REDIS_URL para indicar o Redis que este gateway deve usar. Uma lista separada por vírgulas seleciona o modo de cluster.',
+  adminDiagRedisBindingRemedyHostIgnored:
+    'REDIS_HOST está definido, mas neste modo o gateway só usa REDIS_URL para se ligar ao Redis. REDIS_HOST por si só não cumpre o requisito.',
+  adminDiagRedisBindingRemedyHostInsteadOfUrl:
+    'REDIS_HOST está definido e REDIS_URL não. Esta configuração é a causa mais comum deste requisito por cumprir.',
+  adminDiagRedisBindingRemedyUrlMissingAtBoot: 'REDIS_URL não estava presente quando o contentor foi configurado.',
+  adminDiagRedisBindingRemedySharedState:
+    'A sincronização em tempo real precisa de partilhar entre réplicas o estado dos bilhetes, das concessões e dos limites de sockets.',
+  adminDiagRedisBindingRemedyHomeSummary:
+    'Um único contentor mantém o estado em tempo real no próprio processo que gere os sockets e dispensa o Redis. Se este requisito aparecer, a versão do servidor pode ser antiga ou o arranque pode não ter registado nenhum modo em tempo real. Atualize a imagem ou, como solução temporária, defina REDIS_HOST e REDIS_PORT se a porta for diferente de 6379. Basta reiniciar, sem reconstruir.',
+  adminDiagRedisBindingRemedyHomeUpgrade:
+    'Atualize para uma versão do servidor que execute o serviço em tempo real no próprio processo. O estado da ligação em tempo real passa a indicar “in-process” e este requisito deixa de aparecer.',
+  adminDiagRedisBindingRemedyHomeHostSet:
+    'Numa versão antiga, REDIS_HOST está definido, mas não foi detetado no arranque. Confirme que o valor chegou ao processo e reinicie.',
+  adminDiagRedisBindingRemedyHomeSetHost:
+    'Numa versão antiga, defina REDIS_HOST para o Redis que esta instalação deve usar. Defina também REDIS_PORT se a porta for diferente de 6379.',
+  adminDiagRedisBindingRemedyHomeState:
+    'Em MODE=home-server, um único processo detém todos os sockets e o estado dos bilhetes, das concessões, dos limites de sockets e das salas. O Redis permite partilhar esse estado entre várias réplicas do gateway.',
+  adminDiagRedisBindingRemedyHomeCache:
+    'Em home-server, o contentor do gateway usa sempre CACHE_TYPE=memory. Esta cache é independente do estado partilhado da ligação em tempo real. Mudar CACHE_TYPE não resolve este requisito.',
   adminDiagRemedyWithoutTopologyToken:
     'Defina WEB_SOCKET_CONNECTION_TOKEN_SECRET com um valor aleatório forte. Use o mesmo valor em todas as réplicas do gateway que partilham o estado dos bilhetes e reinicie. O gateway recusa-se a assinar bilhetes do socket com uma chave vazia.',
   adminDiagRemedyWithoutTopologyDisabled:
