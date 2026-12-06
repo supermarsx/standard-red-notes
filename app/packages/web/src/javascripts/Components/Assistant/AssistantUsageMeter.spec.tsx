@@ -9,13 +9,16 @@ import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import AssistantUsageMeter from '@/Components/Assistant/AssistantUsageMeter'
 import { TokenWindowUsage } from '@/Assistant/usageMeter'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 let container: HTMLElement
 let root: Root
 
-beforeEach(() => {
+beforeEach(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -69,11 +72,11 @@ describe('AssistantUsageMeter', () => {
     expect(el.textContent).toContain('Input context · 80 / 100 (80%)')
     expect(el.querySelector('[aria-label="Last call input context usage"]')?.getAttribute('aria-valuenow')).toBe('80')
     expect(el.querySelector('[aria-label="5-hour AI token usage"]')).not.toBeNull()
-    expect(el.querySelector('[aria-label="AI token limits"]')?.textContent).toContain('5h100 / 1k')
+    expect(el.querySelector('[aria-label="AI token limits"]')?.textContent).toContain('5h100 / 1K')
     expect(el.textContent).not.toContain('WeeklyUnavailable')
     expect(el.textContent).toContain('5h remaining: 900 tokens.')
     expect(el.querySelector('[aria-label="5-hour AI token usage"]')?.getAttribute('aria-valuetext')).toContain(
-      '100 / 1k tokens (10%)',
+      '100 / 1K tokens (10%)',
     )
   })
 
@@ -103,5 +106,33 @@ describe('AssistantUsageMeter', () => {
     const detail = el.querySelector('[aria-label="5-hour AI token usage"]')?.getAttribute('title')
     expect(detail).toContain('resets in')
     expect(detail).not.toContain('resets in now')
+  })
+
+  it('updates usage counts and accessibility copy without closing the details', async () => {
+    const el = render({
+      fiveHour: window({
+        usedTokens: 1250,
+        limitTokens: 2000,
+        resetsAt: new Date(Date.now() + 3_600_000).toISOString(),
+      }),
+      weekly: window({ unavailable: true }),
+      chat: { calls: 2, reportedCalls: 1, input: 1250, output: 25, last: { input: 1250, contextLimit: 2000 } },
+    })
+    expand()
+    const toggle = el.querySelector('button')!
+    act(() => toggle.focus())
+
+    await act(async () => {
+      await changeLanguage('pt-PT')
+    })
+
+    const localized = new Intl.NumberFormat('pt-PT', { notation: 'compact', maximumFractionDigits: 1 }).format(1250)
+    expect(el.querySelector('button')).toBe(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(document.activeElement).toBe(toggle)
+    expect(el.textContent).toContain('Última chamada')
+    expect(el.textContent).toContain(localized)
+    expect(el.textContent).toContain('Indisponível')
+    expect(el.querySelector('[aria-valuenow="63"]')?.getAttribute('title')).toContain('renova em')
   })
 })

@@ -40,6 +40,7 @@ import noteComments from './pt-PT/noteComments'
 import shareLinkModal from './pt-PT/shareLinkModal'
 import sharedViewPlaceholders from './pt-PT/sharedViewPlaceholders'
 import assistantExtras from './pt-PT/assistantExtras'
+import assistantMeter from './pt-PT/assistantMeter'
 import assistantReview from './pt-PT/assistantReview'
 import layoutExtras from './pt-PT/layoutExtras'
 import caldavDueDates from './pt-PT/caldavDueDates'
@@ -717,6 +718,7 @@ const ptPT: LocaleResource = {
     ...tableFilter,
     ...tableCellMenu,
     ...assistantExtras,
+    ...assistantMeter,
     ...assistantReview,
     ...layoutExtras,
     ribbonGroup_pageFlow: 'Fluxo de texto',

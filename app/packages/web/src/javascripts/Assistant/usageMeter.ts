@@ -82,7 +82,7 @@ function stateColorClasses(state: MeterState): { bar: string; text: string } {
  * headroom-based colour (green -> amber near the cap -> red at/over it), compact
  * used/limit labels, and the "unlimited"/"unavailable" states.
  */
-export function buildMeterModel(window: TokenWindowUsage | undefined): MeterModel {
+export function buildMeterModel(window: TokenWindowUsage | undefined, locale?: string): MeterModel {
   if (!window || window.unavailable) {
     const colors = stateColorClasses('unavailable')
     return {
@@ -92,7 +92,7 @@ export function buildMeterModel(window: TokenWindowUsage | undefined): MeterMode
       percent: 0,
       percentLabel: '',
       state: 'unavailable',
-      usedLabel: window ? formatTokens(window.usedTokens) : '0',
+      usedLabel: formatTokens(window?.usedTokens ?? 0, locale),
       limitLabel: '—',
       valueLabel: 'Usage unavailable',
       barColorClass: colors.bar,
@@ -100,7 +100,7 @@ export function buildMeterModel(window: TokenWindowUsage | undefined): MeterMode
     }
   }
 
-  const usedLabel = formatTokens(window.usedTokens)
+  const usedLabel = formatTokens(window.usedTokens, locale)
   const fractionOrUndef = windowFraction(window)
 
   if (fractionOrUndef === undefined) {
@@ -125,17 +125,18 @@ export function buildMeterModel(window: TokenWindowUsage | undefined): MeterMode
   const percent = Math.round(fraction * 100)
   const state: MeterState = fraction >= 1 ? 'over' : fraction >= WARN_FRACTION ? 'warn' : 'ok'
   const colors = stateColorClasses(state)
+  const limitLabel = formatTokens(window.limitTokens, locale)
 
   return {
     unlimited: false,
     unavailable: false,
     fraction,
     percent,
-    percentLabel: `${percent}%`,
+    percentLabel: locale ? new Intl.NumberFormat(locale, { style: 'percent' }).format(fraction) : `${percent}%`,
     state,
     usedLabel,
-    limitLabel: formatTokens(window.limitTokens),
-    valueLabel: `${usedLabel} / ${formatTokens(window.limitTokens)}`,
+    limitLabel,
+    valueLabel: `${usedLabel} / ${limitLabel}`,
     barColorClass: colors.bar,
     textColorClass: colors.text,
   }

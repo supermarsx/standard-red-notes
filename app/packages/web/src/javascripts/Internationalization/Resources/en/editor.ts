@@ -8,6 +8,7 @@ import toolbarCommands from './toolbarCommands'
 import kanbanEditor from './kanbanEditor'
 import ribbonAndChecklist from './ribbonAndChecklist'
 import assistantExtras from './assistantExtras'
+import assistantMeter from './assistantMeter'
 import assistantReview from './assistantReview'
 import layoutExtras from './layoutExtras'
 import checklistTotals from './checklistTotals'
@@ -431,6 +432,7 @@ const editor = {
   ...ribbonAndChecklist,
   ...toolbarCommands,
   ...assistantExtras,
+  ...assistantMeter,
   ...assistantReview,
   ...layoutExtras,
   // Clipboard

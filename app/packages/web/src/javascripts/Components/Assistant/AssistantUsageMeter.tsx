@@ -1,5 +1,5 @@
-import { useAssistantCopy } from './useAssistantCopy'
 import { FunctionComponent, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { classNames } from '@standardnotes/utils'
 import { buildMeterModel, formatResetDuration, TokenWindowUsage } from '@/Assistant/usageMeter'
 import type { ChatTokenUsage } from '@/Assistant/usageMeterProvider'
@@ -7,39 +7,43 @@ import { formatTokens } from '@/Components/Footer/assistantUsageFormat'
 
 type WindowMeterProps = {
   label: string
+  shortLabel: string
   window: TokenWindowUsage | undefined
 }
 
 /** Inline window status; full counts and reset details remain available on hover and to assistive technology. */
-const WindowMeter: FunctionComponent<WindowMeterProps> = ({ label, window }) => {
-  const copy = useAssistantCopy()
-  const model = useMemo(() => buildMeterModel(window), [window])
-  const resetIn = useMemo(() => (window && !window.unavailable ? formatResetDuration(window.resetsAt) : ''), [window])
+const WindowMeter: FunctionComponent<WindowMeterProps> = ({ label, shortLabel, window }) => {
+  const { t, i18n } = useTranslation('editor')
+  const locale = i18n.resolvedLanguage ?? i18n.language
+  const model = useMemo(() => buildMeterModel(window, locale), [window, locale])
+  const resetIn = window && !window.unavailable ? formatResetDuration(window.resetsAt, Date.now(), locale) : ''
+  const reset = resetIn && resetIn !== 'now' ? t('assistantMeterResetIn', { duration: resetIn }) : ''
 
   const value = model.unavailable
-    ? 'Unavailable'
+    ? t('assistantMeterUnavailable')
     : model.unlimited
-      ? `${model.usedLabel} / Unlimited`
+      ? t('assistantMeterUnlimitedValue', { used: model.usedLabel })
       : model.valueLabel
   const detail = model.unavailable
-    ? `${label}: Usage unavailable`
+    ? t('assistantMeterUnavailableDetail', { label })
     : model.unlimited
-      ? `${label}: ${model.usedLabel} tokens used / Unlimited`
-      : `${label}: ${model.valueLabel} tokens (${model.percentLabel})${resetIn && resetIn !== 'now' ? ` · resets in ${resetIn}` : ''}`
+      ? t('assistantMeterUnlimitedDetail', { label, used: model.usedLabel })
+      : t('assistantMeterLimitedDetail', { label, value, percent: model.percentLabel })
+  const accessibleDetail = reset ? `${detail} · ${reset}` : detail
   return (
     <span
       className="inline-flex items-baseline gap-1 whitespace-nowrap"
       role="progressbar"
-      aria-label={`${label} AI token usage`}
+      aria-label={t('assistantMeterWindowLabel', { label })}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={model.unlimited || model.unavailable ? undefined : model.percent}
-      aria-valuetext={detail}
-      title={detail}
+      aria-valuetext={accessibleDetail}
+      title={accessibleDetail}
     >
-      <span className="text-passive-1">{label === copy('assistantFiveHourWindow') ? '5h' : label}</span>
+      <span className="text-passive-1">{shortLabel}</span>
       <span className={classNames('font-medium tabular-nums', model.textColorClass)}>{value}</span>
-      {resetIn && resetIn !== 'now' && <span className="text-passive-1">· {resetIn}</span>}
+      {reset && <span className="text-passive-1">· {resetIn}</span>}
     </span>
   )
 }
@@ -55,63 +59,74 @@ type Props = {
  * In-chat usage details with a single compact line for account limits.
  */
 const AssistantUsageMeter: FunctionComponent<Props> = ({ fiveHour, weekly, chat, className }) => {
-  const copy = useAssistantCopy()
+  const { t, i18n } = useTranslation('editor')
+  const locale = i18n.resolvedLanguage ?? i18n.language
   const [expanded, setExpanded] = useState(false)
   if (!fiveHour && !weekly && !chat) {
     return null
   }
-  const count = (value: number | undefined) => (value === undefined ? 'not reported' : formatTokens(value))
+  const count = (value: number | undefined) => {
+    return value === undefined ? t('assistantMeterNotReported') : formatTokens(value, locale)
+  }
   const input = chat?.last?.input
   const limit = chat?.last?.contextLimit
   const percent = input !== undefined && limit ? Math.round((input / limit) * 100) : undefined
+  const percentLabel =
+    percent === undefined ? '' : new Intl.NumberFormat(locale, { style: 'percent' }).format(percent / 100)
+  const fiveHourLabel = new Intl.NumberFormat(locale, { style: 'unit', unit: 'hour', unitDisplay: 'narrow' }).format(5)
+  const weeklyLabel = t('assistantWeeklyWindow')
 
   return (
     <div className={classNames('flex min-w-0 flex-col gap-2', className)}>
       <div
         className="flex flex-wrap items-center gap-2 text-[11px] leading-4"
         role="group"
-        aria-label={copy('assistantTokenLimits')}
+        aria-label={t('assistantTokenLimits')}
       >
-        {fiveHour && <WindowMeter label={copy('assistantFiveHourWindow')} window={fiveHour} />}
+        {fiveHour && <WindowMeter label={t('assistantFiveHourWindow')} shortLabel={fiveHourLabel} window={fiveHour} />}
         {fiveHour && weekly && (
           <span className="text-passive-2" aria-hidden="true">
             ·
           </span>
         )}
-        {weekly && <WindowMeter label={copy('assistantWeeklyWindow')} window={weekly} />}
+        {weekly && <WindowMeter label={weeklyLabel} shortLabel={weeklyLabel} window={weekly} />}
         <button
           type="button"
           className="text-passive-1 hover:text-passive-0 rounded px-1 py-0.5"
           aria-expanded={expanded}
-          aria-label={copy('assistantUsageDetails')}
+          aria-label={t('assistantUsageDetails')}
           onClick={() => setExpanded(!expanded)}
         >
-          {expanded ? '▴' : '▾'} {copy('assistantUsage')}
+          {expanded ? '▴' : '▾'} {t('assistantUsage')}
         </button>
       </div>
       {expanded && chat && (
         <div
           className="text-passive-1 flex min-w-0 flex-wrap gap-x-3 gap-y-0.5 text-[11px] tabular-nums"
-          aria-label={copy('assistantChatTokenUsage')}
+          aria-label={t('assistantChatTokenUsage')}
         >
-          <span title={copy('assistantLastCallUsageHelp')} data-localize-tooltip="">
-            Last call · In {count(chat.last?.input)} · Out {count(chat.last?.output)}
+          <span title={t('assistantLastCallUsageHelp')}>
+            {t('assistantMeterLastCall', { input: count(chat.last?.input), output: count(chat.last?.output) })}
           </span>
-          <span title={copy('assistantChatUsageHelp')} data-localize-tooltip="">
-            This open chat · In {count(chat.input)} · Out {count(chat.output)}
-            {chat.calls > 0 && ` · ${chat.reportedCalls}/${chat.calls} calls reported`}
+          <span title={t('assistantChatUsageHelp')}>
+            {t('assistantMeterChat', { input: count(chat.input), output: count(chat.output) })}
+            {chat.calls > 0 &&
+              ` · ${t('assistantMeterReportedCalls', { reported: chat.reportedCalls, total: chat.calls })}`}
           </span>
-          <span title={copy('assistantInputContextHelp')} data-localize-tooltip="">
-            Input context · {count(input)}
+          <span title={t('assistantInputContextHelp')}>
             {limit
-              ? ` / ${formatTokens(limit)}${percent !== undefined ? ` (${percent}%)` : ''}`
-              : ' · limit not reported'}
+              ? t('assistantMeterContext', {
+                  input: count(input),
+                  limit: count(limit),
+                  percent: percentLabel ? ` (${percentLabel})` : '',
+                })
+              : t('assistantMeterContextUnknown', { input: count(input) })}
           </span>
           {percent !== undefined && (
             <div
               className="bg-passive-3 h-1 w-full overflow-hidden rounded-full"
               role="progressbar"
-              aria-label={copy('assistantLastCallContextUsage')}
+              aria-label={t('assistantLastCallContextUsage')}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.min(100, percent)}
@@ -130,12 +145,22 @@ const AssistantUsageMeter: FunctionComponent<Props> = ({ fiveHour, weekly, chat,
       {expanded && [fiveHour, weekly].some((window) => window && !window.unavailable && window.limitTokens > 0) && (
         <div className="text-passive-1 text-[11px]">
           {fiveHour && !fiveHour.unavailable && fiveHour.limitTokens > 0 && (
-            <span>5h remaining: {formatTokens(Math.max(0, fiveHour.limitTokens - fiveHour.usedTokens))} tokens. </span>
+            <span>
+              {t('assistantMeterRemaining', {
+                label: fiveHourLabel,
+                remaining: count(Math.max(0, fiveHour.limitTokens - fiveHour.usedTokens)),
+              })}{' '}
+            </span>
           )}
           {weekly && !weekly.unavailable && weekly.limitTokens > 0 && (
-            <span>Weekly remaining: {formatTokens(Math.max(0, weekly.limitTokens - weekly.usedTokens))} tokens.</span>
+            <span>
+              {t('assistantMeterRemaining', {
+                label: weeklyLabel,
+                remaining: count(Math.max(0, weekly.limitTokens - weekly.usedTokens)),
+              })}
+            </span>
           )}{' '}
-          {copy('assistantRollingUsage')}
+          {t('assistantRollingUsage')}
         </div>
       )}
     </div>

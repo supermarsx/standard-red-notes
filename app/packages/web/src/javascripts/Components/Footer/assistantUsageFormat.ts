@@ -13,8 +13,11 @@ export interface ServerCap {
  * Compact human token count: 12345 -> "12.3k", 1500000 -> "1.5M", < 1000 -> exact.
  * Always 1 decimal place above the threshold, trailing ".0" trimmed.
  */
-export function formatTokens(tokens: number): string {
+export function formatTokens(tokens: number, locale?: string): string {
   const n = Math.max(0, Math.round(tokens))
+  if (locale) {
+    return new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(n)
+  }
   if (n < 1000) {
     return `${n}`
   }
