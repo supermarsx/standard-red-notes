@@ -56,6 +56,23 @@ export default {
     'Uma nova caixa pode receber uma ligação ou ter uma ligação de saída. Escolha apenas uma destas opções.',
   mermaidFlowLinkNewNodeGroup: 'Uma caixa adicionada com uma ligação fica no grupo da caixa a que é ligada.',
   mermaidFlowMarkdownBacktick: 'Um rótulo em Markdown não pode conter um acento grave.',
+  mermaidFlowGroupMissing: 'Não existe um grupo chamado «{{id}}».',
+  mermaidFlowGroupDuplicate: 'Há dois grupos chamados «{{id}}». Edite-os no código-fonte.',
+  mermaidFlowGroupInline: 'Este grupo está definido numa só linha. Edite-o no código-fonte.',
+  mermaidFlowGroupMixed:
+    'Estas caixas pertencem a grupos diferentes. O novo grupo só pode incluir caixas que já estejam juntas.',
+  mermaidFlowGroupParent: 'As caixas selecionadas têm de estar diretamente dentro do grupo escolhido como principal.',
+  mermaidFlowGroupLinked: 'Há uma ligação de ou para o grupo «{{id}}». Remova primeiro essa ligação.',
+  mermaidFlowGroupInlineRemove: 'Este grupo partilha uma linha com outras definições. Remova-o no código-fonte.',
+  mermaidFlowGroupDirectionInvalid: 'Escolha uma orientação suportada pelo fluxograma.',
+  mermaidFlowGroupDirectionShared: 'Esta orientação partilha a linha com outro conteúdo. Edite-a no código-fonte.',
+  mermaidFlowGroupNameMissing: 'Este grupo não tem um nome para alterar. Edite-o no código-fonte.',
+  mermaidFlowGroupTitleSource:
+    'Edite o título deste grupo no código-fonte, pois o editor visual não o consegue alterar em segurança.',
+  mermaidFlowGroupNodeAlsoGroup: '«{{id}}» também identifica um grupo. Mova a caixa no código-fonte.',
+  mermaidFlowGroupNodeOtherGroup: '«{{id}}» também está definido dentro de outro grupo. Mova a caixa no código-fonte.',
+  mermaidFlowGroupNodeMultipleForms:
+    '«{{id}}» está definido de várias formas no mesmo grupo. Mova a caixa no código-fonte.',
   mermaidFlowId: 'ID',
   mermaidFlowShape: 'Forma',
   mermaidFlowLabel: 'Rótulo',

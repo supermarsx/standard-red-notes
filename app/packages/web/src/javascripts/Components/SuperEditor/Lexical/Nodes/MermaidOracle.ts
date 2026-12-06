@@ -590,6 +590,20 @@ export type MermaidFlowDiagnosticCopy = {
     | 'mermaidFlowLinkNewNodeEnds'
     | 'mermaidFlowLinkNewNodeGroup'
     | 'mermaidFlowMarkdownBacktick'
+    | 'mermaidFlowGroupMissing'
+    | 'mermaidFlowGroupDuplicate'
+    | 'mermaidFlowGroupInline'
+    | 'mermaidFlowGroupMixed'
+    | 'mermaidFlowGroupParent'
+    | 'mermaidFlowGroupLinked'
+    | 'mermaidFlowGroupInlineRemove'
+    | 'mermaidFlowGroupDirectionInvalid'
+    | 'mermaidFlowGroupDirectionShared'
+    | 'mermaidFlowGroupNameMissing'
+    | 'mermaidFlowGroupTitleSource'
+    | 'mermaidFlowGroupNodeAlsoGroup'
+    | 'mermaidFlowGroupNodeOtherGroup'
+    | 'mermaidFlowGroupNodeMultipleForms'
   values?: { id?: string; index?: number }
 }
 

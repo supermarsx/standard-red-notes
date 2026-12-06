@@ -645,6 +645,22 @@ describe('removing a link keeps numbered link styles on the links they styled', 
   })
 })
 
+it('relocalizes a group removal diagnostic and preserves its source line and diagram', async () => {
+  const diagram = src('flowchart TB', '  subgraph one', '    a', '  end', '  one --> z')
+  await mountWith(diagram)
+  await click(byLabel('Remove group one'))
+  expect(idRefusal()?.textContent).toBe('Line 5: A link goes to or from the group "one"; remove that link first.')
+  try {
+    await act(() => changeLanguage('pt-PT'))
+    expect(idRefusal()?.textContent).toBe(
+      'Linha 5: Há uma ligação de ou para o grupo «one». Remova primeiro essa ligação.',
+    )
+    expect(committedSource()).toBe(diagram)
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
+
 describe('a template does not replace somebody’s diagram without being asked twice', () => {
   const OWN = src('graph TD', '  X["My own diagram"] --> Y["Do not lose me"]')
   const templatePicker = () => byLabel('Insert a template diagram')

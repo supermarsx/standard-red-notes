@@ -1066,6 +1066,7 @@ describe('taking a group away', () => {
     )
     expect(outcome.reason).toBe('A link goes to or from the group "one"; remove that link first.')
     expect(outcome.line).toBe(4)
+    expect(outcome).toMatchObject({ copyKey: 'mermaidFlowGroupLinked', values: { id: 'one' } })
   })
 
   it('refuses when a box would fall into another group that also names it', async () => {

@@ -491,10 +491,10 @@ class Workbench extends MermaidSourceBench {
       (statement): statement is MermaidFlowGroupStatement => statement.kind === 'group' && statement.id === id,
     )
     if (found.length === 0) {
-      return refuse(`There is no group called "${id}".`)
+      return refuseLocalized('mermaidFlowGroupMissing', { id })
     }
     if (found.length > 1) {
-      return refuse(`Two groups are called "${id}"; edit them in the code.`, found[1].line)
+      return refuseLocalized('mermaidFlowGroupDuplicate', { id }, found[1].line)
     }
     return found[0]
   }
@@ -603,14 +603,14 @@ class Workbench extends MermaidSourceBench {
     const openingLine = this.lineOf(group.opening.start)
     if (group.body.length === 0) {
       if (closingLine <= openingLine) {
-        return refuse('This group is written on one line; edit it in the code.', openingLine)
+        return refuseLocalized('mermaidFlowGroupInline', undefined, openingLine)
       }
       const outer = this.indentOfLine(openingLine)
       return { line: openingLine, indent: outer + (outer.includes('\t') ? '\t' : '  ') }
     }
     const last = statements[group.body[group.body.length - 1]]
     if (last.endLine >= closingLine || last.line <= openingLine) {
-      return refuse('This group is written on one line; edit it in the code.', openingLine)
+      return refuseLocalized('mermaidFlowGroupInline', undefined, openingLine)
     }
     return { line: last.endLine, indent: this.indentOfLine(last.line) }
   }
@@ -630,7 +630,7 @@ class Workbench extends MermaidSourceBench {
     if (block !== null) {
       const group = this.document.statements[block] as MermaidFlowGroupStatement
       if (last.endLine >= this.lineOf(group.closing.start)) {
-        return refuse('This group is written on one line; edit it in the code.', group.line)
+        return refuseLocalized('mermaidFlowGroupInline', undefined, group.line)
       }
     }
     return { line: last.endLine, indent: this.indentOfLine(last.line) }
@@ -1766,7 +1766,7 @@ export const addMermaidFlowGroup = (options: MermaidFlowNewGroup): MermaidFlowEd
     }
     const blocks = [...new Set(members.map((member) => bench.blockOfNode(member, reading)))]
     if (blocks.length > 1) {
-      return refuse('These boxes are in different groups; a new group can only hold boxes that are together now.')
+      return localizedEditRefusal('mermaidFlowGroupMixed')
     }
     const inferred = blocks[0] ?? null
     const block =
@@ -1776,7 +1776,7 @@ export const addMermaidFlowGroup = (options: MermaidFlowNewGroup): MermaidFlowEd
           ? null
           : bench.groupStatement(options.parent).index
     if (members.length > 0 && block !== inferred) {
-      return refuse('The selected boxes must be directly inside the parent chosen for the new group.')
+      return localizedEditRefusal('mermaidFlowGroupParent')
     }
     const parentId = block === null ? null : (bench.document.statements[block] as MermaidFlowGroupStatement).id
     const place = bench.endOfBlock(block)
@@ -1813,11 +1813,11 @@ export const removeMermaidFlowGroup = (id: string): MermaidFlowEdit =>
   operation((bench, reading) => {
     const group = bench.groupStatement(id)
     if (!reading.groups.some((candidate) => candidate.id === id)) {
-      return refuse(`There is no group called "${id}".`)
+      return localizedEditRefusal('mermaidFlowGroupMissing', { id })
     }
     const linked = bench.vertexStatements.find((statement) => bench.mentions(statement, new Set([id])))
     if (linked) {
-      return refuse(`A link goes to or from the group "${id}"; remove that link first.`, linked.line)
+      return localizedEditRefusal('mermaidFlowGroupLinked', { id }, linked.line)
     }
     const openingLine = bench.lineOf(group.opening.start)
     const closingLine = bench.lineOf(group.closing.start)
@@ -1826,7 +1826,7 @@ export const removeMermaidFlowGroup = (id: string): MermaidFlowEdit =>
       /^[ \t]*$/.test(bench.source.slice(lines[line].start, span.start)) &&
       /^[ \t]*;?[ \t]*$/.test(bench.source.slice(span.end, lines[line].end))
     if (closingLine <= openingLine || !alone(openingLine, group.opening) || !alone(closingLine, group.closing)) {
-      return refuse('This group is written on one line with other things; remove it in the code.', openingLine)
+      return localizedEditRefusal('mermaidFlowGroupInlineRemove', undefined, openingLine)
     }
     // What belonged to the group alone goes with it: its direction, its style.
     const splices: Splice[] = [
@@ -1859,7 +1859,7 @@ export const setMermaidFlowGroupDirection = (id: string, direction: MermaidFlowD
   operation((bench) => {
     const group = bench.groupStatement(id)
     if (direction !== null && !MERMAID_FLOW_DIRECTIONS.includes(direction)) {
-      return refuse('Choose a supported flowchart direction.', group.line)
+      return localizedEditRefusal('mermaidFlowGroupDirectionInvalid', undefined, group.line)
     }
     const overrides = group.body.map((index) => bench.document.statements[index]).filter((s) => s.kind === 'direction')
     const splices: Splice[] = []
@@ -1868,7 +1868,7 @@ export const setMermaidFlowGroupDirection = (id: string, direction: MermaidFlowD
       // The upstream direction token can swallow arbitrary text on either side, including a node declaration.
       const match = /^(direction[ \t]+)(TB|TD|BT|LR|RL)([ \t]*;?[ \t]*)(%%[^\r\n]*)?$/i.exec(bench.cut(statement.span))
       if (!match) {
-        return refuse('This direction shares its line with other content; edit it in the code.', statement.line)
+        return localizedEditRefusal('mermaidFlowGroupDirectionShared', undefined, statement.line)
       }
       const start = statement.span.start + match[1].length
       const end = start + match[2].length
@@ -1895,7 +1895,7 @@ export const retitleMermaidFlowGroup = (id: string, title: string): MermaidFlowE
   operation((bench, reading) => {
     const group = bench.groupStatement(id)
     if (!reading.groups.some((candidate) => candidate.id === id)) {
-      return refuse(`There is no group called "${id}".`)
+      return localizedEditRefusal('mermaidFlowGroupMissing', { id })
     }
     const expectWith =
       (written: WrittenLabel): Expect =>
@@ -1908,14 +1908,18 @@ export const retitleMermaidFlowGroup = (id: string, title: string): MermaidFlowE
         return expectation(before, { relabelled: [{ kind: 'group', id }] })
       }
     if (group.title) {
-      bench.requireClean(group.title.inner, 'This title')
+      if (!bench.isClean(group.title.inner)) {
+        return localizedEditRefusal('mermaidFlowGroupTitleSource', undefined, bench.lineOf(group.title.inner.start))
+      }
       const written = writeLabel(title, group.title.type)
       return spliced(bench, [{ ...group.title.inner, text: written.source }], expectWith(written))
     }
     if (!group.name) {
-      return refuse('This group has no name to change; edit it in the code.', group.line)
+      return localizedEditRefusal('mermaidFlowGroupNameMissing', undefined, group.line)
     }
-    bench.requireClean(group.name.inner, 'This group’s name')
+    if (!bench.isClean(group.name.inner)) {
+      return localizedEditRefusal('mermaidFlowGroupTitleSource', undefined, bench.lineOf(group.name.inner.start))
+    }
     // The name is the id, or a title mermaid made an id for. Either way the id
     // is written out and the title goes in brackets after it, so that changing
     // the title cannot change which group this is.
@@ -1936,12 +1940,12 @@ export const moveMermaidFlowNode = (id: string, toGroup: string | null): Mermaid
   operation((bench, reading) => {
     requireNode(reading, id)
     if (reading.groups.some((group) => group.id === id)) {
-      return refuse(`"${id}" is also a group; move it in the code.`)
+      return localizedEditRefusal('mermaidFlowGroupNodeAlsoGroup', { id })
     }
     const from = bench.blockOfNode(id, reading)
     const to = toGroup === null ? null : bench.groupStatement(toGroup).index
     if (toGroup !== null && !reading.groups.some((group) => group.id === toGroup)) {
-      return refuse(`There is no group called "${toGroup}".`)
+      return localizedEditRefusal('mermaidFlowGroupMissing', { id: toGroup })
     }
     if (from === to) {
       return { text: bench.source, expect: (before) => expectation(before) }
@@ -1972,7 +1976,7 @@ export const moveMermaidFlowNode = (id: string, toGroup: string | null): Mermaid
     )
     const stray = inside.find((statement) => statement.parent !== from)
     if (stray) {
-      return refuse(`"${id}" is also written inside another group; move it in the code.`, stray.line)
+      return localizedEditRefusal('mermaidFlowGroupNodeOtherGroup', { id }, stray.line)
     }
     refuseShapeData(bench, id, 'move it')
 
@@ -1996,7 +2000,7 @@ export const moveMermaidFlowNode = (id: string, toGroup: string | null): Mermaid
     const mentions = inside.flatMap((statement) => statement.groups.flat().filter((mention) => mention.id === id))
     const decorated = mentions.filter((mention) => bench.cut(mention.full) !== id)
     if (new Set(decorated.map((mention) => bench.cut(mention.full))).size > 1) {
-      return refuse(`"${id}" is written more than one way inside its group; move it in the code.`, inside[0].line)
+      return localizedEditRefusal('mermaidFlowGroupNodeMultipleForms', { id }, inside[0].line)
     }
     const declaration = decorated.length > 0 ? bench.cut(decorated[0].full) : id
 
