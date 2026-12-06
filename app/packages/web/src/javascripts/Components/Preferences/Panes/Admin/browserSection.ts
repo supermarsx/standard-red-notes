@@ -870,24 +870,44 @@ export async function observeBrowserCapabilities(
  */
 const BROWSER_SIDE: RemedyEffort = 'device'
 
+function browserRemedySummary(key: DiagnosticUiKey, missing?: string): Pick<Remedy, 'summary' | 'ui'> {
+  const summary = englishDiagnosticsUi[key]
+  return {
+    summary: missing === undefined ? summary : summary.replace('{{missing}}', missing),
+    ui: { summary: { key, values: missing === undefined ? undefined : { missing } } },
+  }
+}
+
+function browserRemedyGuidance(
+  key: DiagnosticUiKey,
+  steps: readonly DiagnosticUiKey[],
+  because: readonly DiagnosticUiKey[],
+): Pick<Remedy, 'summary' | 'steps' | 'because' | 'ui'> {
+  return {
+    summary: englishDiagnosticsUi[key],
+    steps: steps.map((step) => englishDiagnosticsUi[step]),
+    because: because.map((fact) => englishDiagnosticsUi[fact]),
+    ui: { summary: { key }, steps, because },
+  }
+}
+
 function remedyForInsecureContext(loopback: boolean | undefined): Remedy {
   return {
     code: 'INSECURE_CONTEXT',
-    summary:
-      'Serve this app over HTTPS, or open it on localhost. Almost everything this section reports as missing is missing for this one reason, and no browser setting overrides it.',
-    steps: [
-      'Put TLS in front of the container — a reverse proxy with a real certificate is the usual answer — and reach the app over https://.',
-      'For a local trial, open the app on http://localhost or http://127.0.0.1 instead of a LAN address: loopback origins are treated as secure contexts over plain HTTP, which is why the same build works there and not here.',
-      'A LAN hostname needs a certificate the browser actually trusts. A self-signed certificate that the browser only warns about does NOT restore the secure context, so clicking through the warning will not fix these rows.',
-    ],
+    ...browserRemedyGuidance(
+      'adminDiagBrowserRemedyInsecure',
+      [
+        'adminDiagBrowserRemedyInsecureStep1',
+        'adminDiagBrowserRemedyInsecureStep2',
+        'adminDiagBrowserRemedyInsecureStep3',
+      ],
+      [
+        'adminDiagBrowserRemedyInsecureReason1',
+        loopback === true ? 'adminDiagBrowserRemedyInsecureReason2Loopback' : 'adminDiagBrowserRemedyInsecureReason2',
+      ],
+    ),
     effort: 'restart',
     basis: 'verified',
-    because: [
-      'This page reports window.isSecureContext as false, which is the browser itself refusing the powerful APIs rather than any of them being absent.',
-      loopback === true
-        ? 'The origin is a loopback host, so a false secure context here is unusual and worth checking against a proxy or extension that is rewriting the page.'
-        : 'The origin is not a loopback host, so plain HTTP cannot be a secure context no matter how the browser is configured.',
-    ],
   }
 }
 
@@ -895,58 +915,53 @@ function remedyForMissingWebCrypto(secureContext: boolean | undefined): Remedy {
   if (secureContext === false) {
     return {
       code: 'WEB_CRYPTO_UNAVAILABLE',
-      summary:
-        'Web Crypto is withheld because this page is not a secure context. Fix the context and this returns; nothing in the browser itself needs changing.',
-      steps: [
-        'Serve the app over HTTPS, or open it on localhost. See the insecure-context finding above, which is the same cause.',
-      ],
+      ...browserRemedyGuidance(
+        'adminDiagBrowserRemedyCryptoInsecure',
+        ['adminDiagBrowserRemedyCryptoInsecureStep1'],
+        ['adminDiagBrowserRemedyCryptoInsecureReason1'],
+      ),
       effort: 'restart',
       basis: 'verified',
-      because: [
-        'crypto.subtle is absent AND window.isSecureContext is false. Browsers remove crypto.subtle outside a secure context, so the context is the cause and the missing object is the symptom.',
-      ],
     }
   }
 
   return {
     code: 'WEB_CRYPTO_UNAVAILABLE',
-    summary:
-      'This browser exposes no crypto.subtle in a context that should have it. The app cannot encrypt or decrypt anything without it, so this browser cannot open a vault until it is updated or whatever replaced window.crypto is removed.',
-    steps: [
-      'Update the browser. Web Crypto has shipped everywhere for years, so an absence in a secure context usually means a browser or WebView old enough that other things will break too.',
-      'Try a clean profile with extensions disabled. A content blocker or hardening extension that replaces window.crypto is the other common cause.',
-      'On an embedded WebView, check the host application: some expose a cut-down crypto object.',
-    ],
+    ...browserRemedyGuidance(
+      'adminDiagBrowserRemedyCryptoMissing',
+      [
+        'adminDiagBrowserRemedyCryptoMissingStep1',
+        'adminDiagBrowserRemedyCryptoMissingStep2',
+        'adminDiagBrowserRemedyCryptoMissingStep3',
+      ],
+      ['adminDiagBrowserRemedyCryptoMissingReason1'],
+    ),
     effort: BROWSER_SIDE,
     basis: 'verified',
-    because: [
-      'crypto.subtle is absent while the page reports a secure context, so the usual cause — an insecure origin — is ruled out.',
-    ],
   }
 }
 
 function remedyForFailingWebCrypto(): Remedy {
   return {
     code: 'WEB_CRYPTO_OPERATION_FAILED',
-    summary:
-      'crypto.subtle is present and a real operation against it did not produce the right answer. This is worse than an absent API, because everything that feature-detects it will believe it works.',
-    steps: [
-      'Try a clean profile with every extension disabled. A shim that stands in for window.crypto is the most common cause of a present-but-wrong implementation.',
-      'Update the browser, then re-run this pane: the row says which operation failed and whether it threw, timed out or returned the wrong bytes.',
-      'If this is an embedded WebView, report it to whoever ships the host application — a partial Web Crypto is a defect in the host, not in this app.',
-    ],
+    ...browserRemedyGuidance(
+      'adminDiagBrowserRemedyCryptoFailed',
+      [
+        'adminDiagBrowserRemedyCryptoFailedStep1',
+        'adminDiagBrowserRemedyCryptoFailedStep2',
+        'adminDiagBrowserRemedyCryptoFailedStep3',
+      ],
+      ['adminDiagBrowserRemedyCryptoFailedReason1'],
+    ),
     effort: BROWSER_SIDE,
     basis: 'verified',
-    because: [
-      'A fixed-input SHA-256 digest, an AES-GCM round trip, or secure random generation was attempted against this browser and did not return the expected result. These are the primitives the app encrypts items with.',
-    ],
   }
 }
 
 function remedyForUnsupportedTransport(missing: readonly string[]): Remedy {
   return {
     code: 'TRANSPORT_UNSUPPORTED_BROWSER',
-    summary: `The realtime sync lane needs Worker, WebSocket and IndexedDB, and this browser is missing ${missing.join(', ')}. The transport refuses to build the lane and syncs over HTTP instead.`,
+    ...browserRemedySummary('adminDiagBrowserRemedyTransport', missing.join(', ')),
     steps: [
       'Expect the WebSocket section to report the lane as unavailable with the reason unsupported-browser. That is this row restated, not a second fault, and the fix for both is here.',
       'Leave private browsing, or allow site data for this origin: a private window is the usual reason IndexedDB disappears from an otherwise capable browser.',
@@ -964,8 +979,7 @@ function remedyForUnsupportedTransport(missing: readonly string[]): Remedy {
 function remedyForBlockedLocalStorage(): Remedy {
   return {
     code: 'LOCAL_STORAGE_UNWRITABLE',
-    summary:
-      'This origin cannot write to localStorage, so preferences and local settings cannot persist. The usual cause is blocked site data, not a missing feature.',
+    ...browserRemedySummary('adminDiagBrowserRemedyStorageWrite'),
     steps: [
       'Allow site data (cookies and storage) for this origin in the browser settings. A "block all cookies" setting makes the localStorage accessor itself throw, which is what this row observed.',
       'Leave the private window. Firefox private windows and some locked-down profiles present storage that refuses every write.',
@@ -982,8 +996,7 @@ function remedyForBlockedLocalStorage(): Remedy {
 function remedyForNearlyFullStorage(persisted: boolean | undefined): Remedy {
   return {
     code: 'ORIGIN_STORAGE_NEARLY_FULL',
-    summary:
-      'This origin is close to the storage quota the browser gives it. Writes start failing mid-load at the ceiling, and on a large vault that looks like corruption rather than a full disk.',
+    ...browserRemedySummary('adminDiagBrowserRemedyStorageQuota'),
     steps: [
       'Free space on the device. A browser quota is a share of free disk, so the quota itself grows again once the disk does.',
       'Delete large attachments from the vault, or move them to a server with a larger file quota. Attachments dominate origin storage on any vault that has them.',
@@ -1002,8 +1015,7 @@ function remedyForNearlyFullStorage(persisted: boolean | undefined): Remedy {
 function remedyForClockSkew(): Remedy {
   return {
     code: 'CLIENT_CLOCK_SKEW',
-    summary:
-      "This device's clock disagrees with the server's by enough to break token and ticket expiry. Fix the clock on this device and the symptom goes with it.",
+    ...browserRemedySummary('adminDiagBrowserRemedyClock'),
     steps: [
       'Turn on automatic date and time (network time) on this device and let it resync.',
       'In a container or VM, check the host clock as well: a suspended host resumes with a clock that is behind by exactly the time it slept.',
@@ -1021,8 +1033,7 @@ function remedyForClockSkew(): Remedy {
 function remedyForBlockedCookies(): Remedy {
   return {
     code: 'COOKIES_DISABLED',
-    summary:
-      'Cookies are disabled in this browser. Every web sign-in on this fork is cookie-based, so the session cannot be held at all — this is a sign-in failure, not a missing convenience.',
+    ...browserRemedySummary('adminDiagBrowserRemedyCookies'),
     steps: [
       'Allow cookies for this origin, at minimum as a per-site exception.',
       'Leave the private window, or allow site data within it.',
@@ -1039,8 +1050,7 @@ function remedyForBlockedCookies(): Remedy {
 function remedyForMissingClipboard(): Remedy {
   return {
     code: 'CLIPBOARD_WRITE_UNAVAILABLE',
-    summary:
-      'The Copy report button cannot work in this browser, and it fails silently when it cannot. Select the report text instead — the textarea on the Copyable report sub-tab is always rendered.',
+    ...browserRemedySummary('adminDiagBrowserRemedyClipboard'),
     steps: [
       'Use the Copyable report sub-tab and select the text directly. Nothing is lost: the textarea holds exactly what the button would have copied.',
       'If the page is not a secure context, fix that first — the Clipboard API is one of the things withheld outside one, so this row may clear on its own.',
@@ -1056,8 +1066,7 @@ function remedyForMissingClipboard(): Remedy {
 function remedyForOffline(): Remedy {
   return {
     code: 'BROWSER_OFFLINE',
-    summary:
-      'The browser reports no network connection. Nothing else in this pane can be trusted until that clears, because every server-sourced row was read over the connection that is missing.',
+    ...browserRemedySummary('adminDiagBrowserRemedyOffline'),
     steps: [],
     effort: 'wait',
     basis: 'verified',
@@ -1733,8 +1742,7 @@ function buildSupportingBlock(observed: BrowserObservations, witness: WitnessOf,
 function remedyForCspRefusals(): Remedy {
   return {
     code: 'CSP_REFUSALS_OBSERVED',
-    summary:
-      'Open this browser’s console on this page: each refusal is listed there with what was blocked. The directive rows say which part of the policy refused it; the policy itself is a header set by the web server that serves this page.',
+    ...browserRemedySummary('adminDiagBrowserRemedyCsp'),
     steps: [
       'Reload the page with the console open, then repeat whatever was not working. A refusal names the directive and the thing it blocked, which this pane deliberately does not record.',
       'If what was blocked is part of this app — its own script, style or request — the policy the web server sends is out of step with the build it serves. Redeploy both from one revision; the two build checks in Environment & setup say whether they already are.',
@@ -2226,7 +2234,7 @@ function buildAssistantHistoryBlock(
             evidence: EVIDENCE_DIRECT,
             remedy: {
               code: 'ASSISTANT_CHAT_SAVE_FAILED',
-              summary: 'Open the affected chat and follow its save warning before retrying.',
+              ...browserRemedySummary('adminDiagBrowserRemedyAssistant'),
               steps: [
                 'Read the failure code and stage above. QUOTA_EXCEEDED means browser/device space; SYNC_FAILED means the sync checkpoint failed.',
                 'CHAT_LIMIT is the chat count cap; WRITER_LIMIT is per-chat writers; STORAGE_RECORD_LIMIT is total writer records; STORAGE_SIZE_LIMIT is serialized catalog size; RECORD_SIZE_LIMIT is one oversized record. Compare the usage and limits above. Trash and deleted groups are exempt from active budgets. Retained physical storage is reported separately; permanent cleanup removes writer bodies while retaining small deletion markers.',

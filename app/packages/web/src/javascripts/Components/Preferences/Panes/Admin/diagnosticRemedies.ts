@@ -47,6 +47,7 @@
  * error, and each re-checks membership at runtime because a type is erased.
  */
 
+import type { DiagnosticUiKey, DiagnosticUiMessage } from './diagnosticsUiCopy'
 import {
   CLIENT_KNOWN_OPERATIONS,
   countOf,
@@ -216,6 +217,12 @@ export type Remedy = {
   basis: 'verified' | 'generic'
   /** The observed facts the remedy rests on, so the operator can check the reasoning. */
   because: string[]
+  /** Display copy. The support report uses the original strings above. */
+  ui?: {
+    summary: DiagnosticUiMessage
+    steps?: readonly DiagnosticUiKey[]
+    because?: readonly DiagnosticUiKey[]
+  }
 }
 
 const isRecorded = (topology: DeploymentTopology | undefined): topology is DeploymentTopology =>

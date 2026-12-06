@@ -6,7 +6,12 @@ import { type Remedy, type RemedyEffort } from './diagnosticRemedies'
 import { useDiagnosticCheckCopy } from './diagnosticCheckCopy'
 import { VERDICT_CHIP_LABEL, type DiagnosticFinding, type Verdict } from './diagnosticsSections'
 import type { Tone } from './syncDiagnostics'
-import { diagnosticFindingTitle, diagnosticVerdictKeys, useDiagnosticUiCopy } from './diagnosticsUiCopy'
+import {
+  diagnosticFindingTitle,
+  diagnosticVerdictKeys,
+  useDiagnosticUiCopy,
+  type DiagnosticUiCopy,
+} from './diagnosticsUiCopy'
 
 /**
  * Standard Red Notes: the presentation primitives every diagnostics surface
@@ -170,21 +175,21 @@ export const EFFORT_TONE: Record<RemedyEffort, Tone> = {
  * screen to find. Folded is not dropped — a closed `<details>` keeps every line in
  * the DOM, so the poisoned-sentinel sweep over the rendered pane still reads it.
  */
-const RemedyReasoning: FunctionComponent<{ remedy: Remedy }> = ({ remedy }) => (
+const RemedyReasoning: FunctionComponent<{ remedy: Remedy; copy: DiagnosticUiCopy }> = ({ remedy, copy }) => (
   <>
     {remedy.steps.length > 0 && (
-      <ol className="mt-2 list-decimal pl-5 text-sm">
-        {remedy.steps.map((step) => (
+      <ol className="mt-2 list-decimal ps-5 text-sm">
+        {remedy.steps.map((step, index) => (
           <li key={step} className="mt-1">
-            {step}
+            {remedy.ui?.steps?.[index] ? copy(remedy.ui.steps[index]) : step}
           </li>
         ))}
       </ol>
     )}
     {remedy.because.length > 0 && (
-      <ul className="text-passive-0 mt-2 list-disc pl-5 text-sm">
-        {remedy.because.map((fact) => (
-          <li key={fact}>{fact}</li>
+      <ul className="text-passive-0 mt-2 list-disc ps-5 text-sm">
+        {remedy.because.map((fact, index) => (
+          <li key={fact}>{remedy.ui?.because?.[index] ? copy(remedy.ui.because[index]) : fact}</li>
         ))}
       </ul>
     )}
@@ -215,6 +220,7 @@ export const FindingCard: FunctionComponent<{ finding: DiagnosticFinding; source
 }) => {
   const { copy } = useDiagnosticUiCopy()
   const checkCopy = useDiagnosticCheckCopy()
+  const action = finding.remedy?.ui?.summary
   return (
     <div
       className="border-border rounded border p-3"
@@ -233,13 +239,15 @@ export const FindingCard: FunctionComponent<{ finding: DiagnosticFinding; source
           <Chip tone={EFFORT_TONE[finding.remedy.effort]}>{checkCopy.effort(finding.remedy.effort)}</Chip>
         )}
         {finding.remedy?.basis === 'generic' && <Chip tone="warn">{copy('adminDiagUiGenericAdvice')}</Chip>}
-        <span className="min-w-0 flex-1">{finding.remedy?.summary ?? checkCopy.noRemedy()}</span>
+        <span className="min-w-0 flex-1">
+          {action ? copy(action.key, action.values) : (finding.remedy?.summary ?? checkCopy.noRemedy())}
+        </span>
       </div>
       <details className="mt-2" data-diagnostics-finding-reasoning="true">
         <summary className="text-passive-0 cursor-pointer text-xs">{copy('adminDiagUiFullSteps')}</summary>
         <div className="text-passive-0 mt-1 text-sm">{finding.ui ? copy(finding.ui.detail) : finding.detail}</div>
         {finding.caveat !== undefined && <div className="text-passive-0 mt-1 text-sm italic">{finding.caveat}</div>}
-        {finding.remedy !== undefined && <RemedyReasoning remedy={finding.remedy} />}
+        {finding.remedy !== undefined && <RemedyReasoning remedy={finding.remedy} copy={copy} />}
       </details>
     </div>
   )

@@ -61,6 +61,61 @@ const adminDiagnosticsUi = {
   adminDiagUiGenericAdvice: 'Recomendação genérica',
   adminDiagUiFullSteps: 'Motivo e passos completos',
   adminDiagUiStatusLegend: 'O que significam os estados',
+  adminDiagBrowserRemedyInsecure:
+    'Sirva a aplicação por HTTPS ou abra-a em localhost. Restabelecer um contexto seguro torna a disponibilizar as API que o navegador restringiu.',
+  adminDiagBrowserRemedyCryptoInsecure:
+    'Restabeleça um contexto seguro para que a Web Crypto volte a estar disponível.',
+  adminDiagBrowserRemedyCryptoMissing:
+    'Atualize o navegador ou remova a extensão que substitui window.crypto. Sem crypto.subtle, este navegador não consegue abrir um cofre encriptado.',
+  adminDiagBrowserRemedyCryptoFailed:
+    'Teste num perfil limpo e atualizado. A presença de crypto.subtle pode ocultar uma falha que só se manifesta ao executar a operação.',
+  adminDiagBrowserRemedyTransport:
+    'A sincronização em tempo real requer Worker, WebSocket e IndexedDB. Falta {{missing}} neste navegador. As notas continuam a sincronizar por HTTP.',
+  adminDiagBrowserRemedyStorageWrite:
+    'Permita que este site guarde dados no navegador. Sem acesso de escrita ao localStorage, as preferências e definições locais não persistem.',
+  adminDiagBrowserRemedyStorageQuota:
+    'Liberte espaço antes de sincronizar um cofre grande. Ao atingir a quota desta origem, as escritas podem falhar durante o carregamento.',
+  adminDiagBrowserRemedyClock:
+    'Sincronize o relógio do dispositivo para que a validade dos tokens e bilhetes de socket seja verificada corretamente.',
+  adminDiagBrowserRemedyCookies:
+    'Permita os cookies para este site. A aplicação precisa deles para manter a sessão iniciada.',
+  adminDiagBrowserRemedyClipboard: 'Selecione o texto diretamente no separador «Relatório copiável» para o copiar.',
+  adminDiagBrowserRemedyOffline:
+    'Restabeleça a ligação à rede antes de interpretar as leituras que dependem do servidor.',
+  adminDiagBrowserRemedyCsp:
+    'Abra a consola do navegador para ver o recurso bloqueado. As linhas de diretivas identificam a regra do cabeçalho de segurança enviado pelo servidor Web.',
+  adminDiagBrowserRemedyAssistant: 'Abra a conversa afetada e siga o aviso de gravação antes de tentar novamente.',
+  adminDiagBrowserRemedyInsecureStep1:
+    'Configure TLS à frente do contentor, por exemplo com um proxy inverso e um certificado de confiança, e abra a aplicação por HTTPS.',
+  adminDiagBrowserRemedyInsecureStep2:
+    'Para testar localmente, use http://localhost ou http://127.0.0.1. Os endereços de loopback são tratados como seguros mesmo por HTTP.',
+  adminDiagBrowserRemedyInsecureStep3:
+    'Um nome na rede local precisa de um certificado de confiança. Ignorar um aviso sobre um certificado autoassinado não restabelece o contexto seguro.',
+  adminDiagBrowserRemedyInsecureReason1:
+    'window.isSecureContext indica false. O navegador restringiu as API que exigem um contexto seguro.',
+  adminDiagBrowserRemedyInsecureReason2Loopback:
+    'A origem usa loopback. Este resultado é invulgar, pelo que deve verificar se um proxy ou extensão está a alterar a página.',
+  adminDiagBrowserRemedyInsecureReason2:
+    'A origem fica fora do loopback. O HTTP simples não constitui um contexto seguro neste endereço.',
+  adminDiagBrowserRemedyCryptoInsecureStep1:
+    'Sirva a aplicação por HTTPS ou abra-a em localhost. A indicação sobre o contexto inseguro descreve a mesma causa.',
+  adminDiagBrowserRemedyCryptoInsecureReason1:
+    'crypto.subtle está ausente e window.isSecureContext indica false. O navegador retira crypto.subtle fora de um contexto seguro.',
+  adminDiagBrowserRemedyCryptoMissingStep1:
+    'Atualize o navegador ou o WebView. A ausência da Web Crypto num contexto seguro pode indicar uma versão antiga.',
+  adminDiagBrowserRemedyCryptoMissingStep2:
+    'Experimente um perfil limpo, com as extensões desativadas. Uma extensão pode estar a substituir window.crypto.',
+  adminDiagBrowserRemedyCryptoMissingStep3:
+    'Se usa um WebView incorporado, verifique a aplicação anfitriã. Esta pode expor uma implementação parcial da Web Crypto.',
+  adminDiagBrowserRemedyCryptoMissingReason1: 'A página indica um contexto seguro, mas crypto.subtle está ausente.',
+  adminDiagBrowserRemedyCryptoFailedStep1:
+    'Experimente um perfil limpo, com as extensões desativadas. Uma extensão pode estar a substituir window.crypto por uma implementação incompleta.',
+  adminDiagBrowserRemedyCryptoFailedStep2:
+    'Atualize o navegador e volte a executar os diagnósticos. A linha da operação mostra se houve erro, tempo limite ou um resultado incorreto.',
+  adminDiagBrowserRemedyCryptoFailedStep3:
+    'Se usa um WebView incorporado, comunique a implementação parcial da Web Crypto a quem mantém a aplicação anfitriã.',
+  adminDiagBrowserRemedyCryptoFailedReason1:
+    'O navegador não devolveu o resultado esperado num teste de SHA-256, AES-GCM ou geração de números aleatórios seguros.',
   adminDiagBrowserFindingInsecureContextTitle: 'Esta página não é um contexto seguro',
   adminDiagBrowserFindingInsecureContextDetail:
     'O navegador restringiu as API desta origem. A Web Crypto, os service workers, as chaves de acesso, a área de transferência e o armazenamento persistente podem deixar de estar disponíveis em simultâneo. Corrija primeiro o contexto seguro.',

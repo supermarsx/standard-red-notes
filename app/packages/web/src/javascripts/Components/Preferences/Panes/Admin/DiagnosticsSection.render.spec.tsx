@@ -675,6 +675,33 @@ describe('DiagnosticsSection — the silences', () => {
       await act(() => changeLanguage('en-US'))
     }
   })
+
+  it('updates browser remediation steps and interpolates the missing capability when the language changes', async () => {
+    const section = buildBrowserSection({
+      observations: { secureContext: false, loopbackOrigin: true, workerPresent: false },
+    })
+    try {
+      await render(section)
+      const insecure = container.querySelector('[data-diagnostics-finding="INSECURE_CONTEXT"]')
+      const transport = container.querySelector('[data-diagnostics-finding="TRANSPORT_UNSUPPORTED_BROWSER"]')
+      expect(insecure?.querySelector('[data-diagnostics-finding-action]')?.textContent).toContain(
+        'Serve this app over HTTPS',
+      )
+
+      await act(() => changeLanguage('pt-PT'))
+      expect(insecure?.querySelector('[data-diagnostics-finding-action]')?.textContent).toContain(
+        'Sirva a aplicação por HTTPS ou abra-a em localhost.',
+      )
+      expect(insecure?.querySelector('ol')?.textContent).toContain('Configure TLS à frente do contentor')
+      expect(insecure?.querySelector('ul')?.textContent).toContain('A origem usa loopback.')
+      expect(transport?.querySelector('[data-diagnostics-finding-action]')?.textContent).toContain(
+        'Falta Worker neste navegador.',
+      )
+      expect(section.headline?.remedy?.summary).toContain('Serve this app over HTTPS')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
 })
 
 /**

@@ -60,6 +60,63 @@ const adminDiagnosticsUi = {
   adminDiagUiGenericAdvice: 'Generic advice',
   adminDiagUiFullSteps: 'Why, and the full steps',
   adminDiagUiStatusLegend: 'What the statuses mean',
+  adminDiagBrowserRemedyInsecure:
+    'Serve this app over HTTPS, or open it on localhost. Almost everything this section reports as missing is missing for this one reason, and no browser setting overrides it.',
+  adminDiagBrowserRemedyCryptoInsecure:
+    'Web Crypto is withheld because this page is not a secure context. Fix the context and this returns; nothing in the browser itself needs changing.',
+  adminDiagBrowserRemedyCryptoMissing:
+    'This browser exposes no crypto.subtle in a context that should have it. The app cannot encrypt or decrypt anything without it, so this browser cannot open a vault until it is updated or whatever replaced window.crypto is removed.',
+  adminDiagBrowserRemedyCryptoFailed:
+    'crypto.subtle is present and a real operation against it did not produce the right answer. This is worse than an absent API, because everything that feature-detects it will believe it works.',
+  adminDiagBrowserRemedyTransport:
+    'The realtime sync lane needs Worker, WebSocket and IndexedDB, and this browser is missing {{missing}}. The transport refuses to build the lane and syncs over HTTP instead.',
+  adminDiagBrowserRemedyStorageWrite:
+    'This origin cannot write to localStorage, so preferences and local settings cannot persist. The usual cause is blocked site data, not a missing feature.',
+  adminDiagBrowserRemedyStorageQuota:
+    'This origin is close to the storage quota the browser gives it. Writes start failing mid-load at the ceiling, and on a large vault that looks like corruption rather than a full disk.',
+  adminDiagBrowserRemedyClock:
+    "This device's clock disagrees with the server's by enough to break token and ticket expiry. Fix the clock on this device and the symptom goes with it.",
+  adminDiagBrowserRemedyCookies:
+    'Cookies are disabled in this browser. Every web sign-in on this fork is cookie-based, so the session cannot be held at all — this is a sign-in failure, not a missing convenience.',
+  adminDiagBrowserRemedyClipboard:
+    'The Copy report button cannot work in this browser, and it fails silently when it cannot. Select the report text instead — the textarea on the Copyable report sub-tab is always rendered.',
+  adminDiagBrowserRemedyOffline:
+    'The browser reports no network connection. Nothing else in this pane can be trusted until that clears, because every server-sourced row was read over the connection that is missing.',
+  adminDiagBrowserRemedyCsp:
+    'Open this browser’s console on this page: each refusal is listed there with what was blocked. The directive rows say which part of the policy refused it; the policy itself is a header set by the web server that serves this page.',
+  adminDiagBrowserRemedyAssistant: 'Open the affected chat and follow its save warning before retrying.',
+  adminDiagBrowserRemedyInsecureStep1:
+    'Put TLS in front of the container — a reverse proxy with a real certificate is the usual answer — and reach the app over https://.',
+  adminDiagBrowserRemedyInsecureStep2:
+    'For a local trial, open the app on http://localhost or http://127.0.0.1 instead of a LAN address: loopback origins are treated as secure contexts over plain HTTP, which is why the same build works there and not here.',
+  adminDiagBrowserRemedyInsecureStep3:
+    'A LAN hostname needs a certificate the browser actually trusts. A self-signed certificate that the browser only warns about does NOT restore the secure context, so clicking through the warning will not fix these rows.',
+  adminDiagBrowserRemedyInsecureReason1:
+    'This page reports window.isSecureContext as false, which is the browser itself refusing the powerful APIs rather than any of them being absent.',
+  adminDiagBrowserRemedyInsecureReason2Loopback:
+    'The origin is a loopback host, so a false secure context here is unusual and worth checking against a proxy or extension that is rewriting the page.',
+  adminDiagBrowserRemedyInsecureReason2:
+    'The origin is not a loopback host, so plain HTTP cannot be a secure context no matter how the browser is configured.',
+  adminDiagBrowserRemedyCryptoInsecureStep1:
+    'Serve the app over HTTPS, or open it on localhost. See the insecure-context finding above, which is the same cause.',
+  adminDiagBrowserRemedyCryptoInsecureReason1:
+    'crypto.subtle is absent AND window.isSecureContext is false. Browsers remove crypto.subtle outside a secure context, so the context is the cause and the missing object is the symptom.',
+  adminDiagBrowserRemedyCryptoMissingStep1:
+    'Update the browser. Web Crypto has shipped everywhere for years, so an absence in a secure context usually means a browser or WebView old enough that other things will break too.',
+  adminDiagBrowserRemedyCryptoMissingStep2:
+    'Try a clean profile with extensions disabled. A content blocker or hardening extension that replaces window.crypto is the other common cause.',
+  adminDiagBrowserRemedyCryptoMissingStep3:
+    'On an embedded WebView, check the host application: some expose a cut-down crypto object.',
+  adminDiagBrowserRemedyCryptoMissingReason1:
+    'crypto.subtle is absent while the page reports a secure context, so the usual cause — an insecure origin — is ruled out.',
+  adminDiagBrowserRemedyCryptoFailedStep1:
+    'Try a clean profile with every extension disabled. A shim that stands in for window.crypto is the most common cause of a present-but-wrong implementation.',
+  adminDiagBrowserRemedyCryptoFailedStep2:
+    'Update the browser, then re-run this pane: the row says which operation failed and whether it threw, timed out or returned the wrong bytes.',
+  adminDiagBrowserRemedyCryptoFailedStep3:
+    'If this is an embedded WebView, report it to whoever ships the host application — a partial Web Crypto is a defect in the host, not in this app.',
+  adminDiagBrowserRemedyCryptoFailedReason1:
+    'A fixed-input SHA-256 digest, an AES-GCM round trip, or secure random generation was attempted against this browser and did not return the expected result. These are the primitives the app encrypts items with.',
   adminDiagBrowserFindingInsecureContextTitle: 'This page is not a secure context',
   adminDiagBrowserFindingInsecureContextDetail:
     'The browser is withholding its powerful APIs from this origin. Expect Web Crypto, service workers, passkeys, the clipboard and persistent storage to be missing together, and fix this before chasing any of them individually.',
