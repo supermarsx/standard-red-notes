@@ -110,6 +110,17 @@ const adminDiagnosticsUi = {
   adminDiagLedgerHistoryEntry: 'Transition {{number}}',
   adminDiagLedgerHistoryEntryNote:
     'A recorded change in order of occurrence, with the new state, reason, socket status, and time elapsed where available.',
+  adminDiagSyncObservationNeverProbed:
+    'Check the WebSocket startup conditions for a gateway that did not attach. Refresh diagnostics after the gateway starts to read the recorded readiness result.',
+  adminDiagSyncObservationProbeFailed:
+    'Check Database & internal comms for a failed readiness check, then check the gateway logs for the startup probe error.',
+  adminDiagSyncObservationGateMissing:
+    'Use the live socket check to see which operations this tab negotiated. If this server build lacks startup diagnostics, update it to a build that reports them.',
+  adminDiagSyncProbeNotRun: 'No readiness check recorded (NEVER_PROBED)',
+  adminDiagSyncProbeReady: 'Ready (READY)',
+  adminDiagSyncProbeNotReady: 'Readiness check returned not ready (NOT_READY)',
+  adminDiagSyncProbeNoLane: 'WebSocket lane unavailable (NO_LANE)',
+  adminDiagSyncProbeFailed: 'Readiness check failed to complete (PROBE_FAILED)',
   adminDiagSyncRemedyReadySummary:
     'The durable command port is bound and FAILED the readiness check the handshake makes, so the socket will not offer note syncing. Two variables decide that check. Restart only — no rebuild.',
   adminDiagSyncRemedyReadyStepAuth:

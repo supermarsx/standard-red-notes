@@ -1212,6 +1212,41 @@ describe('AdminDiagnosticsTab — WebSocket', () => {
     }
   })
 
+  it('localizes a failed readiness probe without treating it as withheld sync', async () => {
+    await openWebsocket(
+      makeApplication({
+        ...answering({
+          status: 200,
+          ok: true,
+          data: {
+            ...unavailablePayload,
+            gate: {
+              ...unavailablePayload.gate,
+              syncLaneEnabled: true,
+              unmetPreconditions: [],
+              unmetCodes: [],
+              syncItems: { state: 'NOT_OBSERVED', cause: 'PROBE_FAILED', remedy: null, probe: 'PROBE_FAILED' },
+            },
+          },
+        }),
+      }),
+    )
+
+    expect(sectionRowStatus('SYNC_ITEMS on the socket')).toBe('undetermined')
+    expect(activePanel().querySelector('[data-diagnostics-finding="SYNC_ITEMS_WITHHELD"]')).toBeNull()
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(sectionRow('Verificação durante a negociação')[1]).toBe(
+        'A verificação de prontidão não terminou (PROBE_FAILED)',
+      )
+      expect(sectionRow('SYNC_ITEMS no socket').join(' ')).toContain(
+        'Procure depois o erro do teste de arranque no registo do gateway.',
+      )
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
+  })
+
   it('renders the withheld cause and its meaning when the server does report the verdict', async () => {
     const text = await openWebsocket(
       makeApplication({

@@ -111,6 +111,17 @@ const adminDiagnosticsUi = {
   adminDiagLedgerHistoryEntry: 'Mudança {{number}}',
   adminDiagLedgerHistoryEntryNote:
     'Mudança registada por ordem de ocorrência, com o novo estado, motivo, estado do WebSocket e tempo decorrido quando disponíveis.',
+  adminDiagSyncObservationNeverProbed:
+    'Consulte as condições de arranque do WebSocket para saber se o gateway não foi associado. Atualize o diagnóstico após o gateway arrancar para ver o resultado de prontidão registado.',
+  adminDiagSyncObservationProbeFailed:
+    'Consulte a secção da base de dados e comunicações internas para procurar falhas de prontidão. Procure depois o erro do teste de arranque no registo do gateway.',
+  adminDiagSyncObservationGateMissing:
+    'Use a verificação do WebSocket ativo para ver as operações negociadas neste separador. Se esta versão do servidor não tiver diagnóstico de arranque, atualize para uma versão que o forneça.',
+  adminDiagSyncProbeNotRun: 'Sem verificação de prontidão registada (NEVER_PROBED)',
+  adminDiagSyncProbeReady: 'Pronto (READY)',
+  adminDiagSyncProbeNotReady: 'A verificação indicou falta de prontidão (NOT_READY)',
+  adminDiagSyncProbeNoLane: 'Canal WebSocket indisponível (NO_LANE)',
+  adminDiagSyncProbeFailed: 'A verificação de prontidão não terminou (PROBE_FAILED)',
   adminDiagSyncRemedyReadySummary:
     'A porta de comandos duráveis está associada e falhou a verificação de prontidão. O WebSocket não oferece sincronização de notas. Verifique as duas variáveis e reinicie o serviço.',
   adminDiagSyncRemedyReadyStepAuth:

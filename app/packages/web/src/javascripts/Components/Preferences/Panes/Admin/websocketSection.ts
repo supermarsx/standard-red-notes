@@ -374,6 +374,13 @@ export const FILES_UNMET_CONDITIONS = KNOWN_FILES_UNMET_CONDITIONS
 
 /** The raw handshake-predicate reading the gate recorded. */
 export const SYNC_ITEMS_PROBES = ['NEVER_PROBED', 'READY', 'NOT_READY', 'NO_LANE', 'PROBE_FAILED'] as const
+const SYNC_ITEMS_PROBE_COPY = {
+  NEVER_PROBED: 'adminDiagSyncProbeNotRun',
+  READY: 'adminDiagSyncProbeReady',
+  NOT_READY: 'adminDiagSyncProbeNotReady',
+  NO_LANE: 'adminDiagSyncProbeNoLane',
+  PROBE_FAILED: 'adminDiagSyncProbeFailed',
+} as const satisfies Record<(typeof SYNC_ITEMS_PROBES)[number], DiagnosticUiKey>
 
 /** Which push transport the attached gateway bound. */
 export const PUSH_BRIDGES = ['redis', 'in-process', 'none'] as const
@@ -748,22 +755,8 @@ function remedyForRefusedCapabilityDescriptor(): Remedy {
   }
 }
 
-/**
- * *** EXHAUSTIVE `Record` ON PURPOSE. *** Where the fix lives for each cause the
- * gate can give for withholding SYNC_ITEMS.
- *
- * `DURABLE_BACKEND_NOT_READY` is the one cause that already had a remedy of its
- * own (`remedyForWithheldSyncItems`) and it keeps it — this map is consulted only
- * for the other six, so the one remedy written for the readiness case cannot be
- * shadowed by a generic sentence.
- *
- * The map is over the cause rather than a single sentence because the six are not
- * the same problem: three defer to the gate, two defer to the probe, and one is a
- * server too old to have recorded a gate at all. One sentence covering all of
- * them would have to be vague enough to be useless, which is the failure mode
- * `diagnosticRemedies.ts` opens by describing.
- */
-const SYNC_ITEMS_CAUSE_REMEDY: Record<SyncItemsCause, Remedy> = {
+/** Each reported cause has either a remediation card or guidance for an unobserved verdict. */
+const SYNC_ITEMS_CAUSE_GUIDANCE: Record<SyncItemsCause, Remedy | DiagnosticUiKey> = {
   LANE_PRECONDITION_UNMET: {
     code: 'SYNC_ITEMS_WITHHELD',
     ...localizedRemedyCopy(
@@ -798,53 +791,10 @@ const SYNC_ITEMS_CAUSE_REMEDY: Record<SyncItemsCause, Remedy> = {
     effort: 'restart',
     basis: 'verified',
   },
-  // The one cause with its own remedy. Present so the `Record` is exhaustive and
-  // a cause added server-side cannot fall through to a neighbour's sentence; the
-  // builder consults `remedyForWithheldSyncItems` for this member instead.
   DURABLE_BACKEND_NOT_READY: remedyForWithheldSyncItems(),
-  NEVER_PROBED: {
-    code: 'SYNC_ITEMS_WITHHELD',
-    summary:
-      'The handshake predicate was never asked, so there is no reading to act on. Re-read this pane after the gate has had a connection to record, and act on whatever it then names.',
-    steps: [
-      'Press Refresh on this pane. The predicate is evaluated when a handshake is attempted, so a gate captured before any client connected has nothing to report.',
-      'Run the checks on the Checks sub-tab. The ticket probe attempts a real handshake, which is what gives the gate something to record.',
-    ],
-    effort: 'wait',
-    basis: 'verified',
-    because: [
-      'The gate reported that the readiness predicate was never probed, which is an absence of evidence rather than a negative reading.',
-    ],
-  },
-  PROBE_FAILED: {
-    code: 'SYNC_ITEMS_WITHHELD',
-    summary:
-      'The readiness probe itself did not complete, so whether the durable backend would have answered is unknown. The backend, or the path to it, is where this is repaired.',
-    steps: [
-      'Read the Database & internal comms section. A durable service that is not answering its own readiness route reports there, and that is the same far end this probe could not reach.',
-      'Re-read this pane after repairing it. The probe is taken fresh on each capture; nothing is cached and nothing here needs a restart.',
-      'Do not conclude the operation is withheld by configuration. A probe that did not complete establishes nothing in either direction, which is why no stronger verdict is claimed.',
-    ],
-    effort: 'peer-service',
-    basis: 'verified',
-    because: [
-      'The gate reported the probe as failed rather than as answered-not-ready, and those are different facts with different fixes.',
-    ],
-  },
-  GATE_NOT_RECORDED: {
-    code: 'SYNC_ITEMS_WITHHELD',
-    summary:
-      'This server build records no boot gate, so nothing here can say why SYNC_ITEMS is absent. A newer server reports the gate, after which this row answers for itself.',
-    steps: [
-      'Deploy a server build that reports its boot gate. Nothing on the running one exposes the decision, so no setting changes what this row can read.',
-      'Until then, treat the socket rows in this section as the only evidence. The transport row is a direct measurement on this client and does not depend on the gate at all.',
-    ],
-    effort: 'upgrade-server',
-    basis: 'verified',
-    because: [
-      'No gate was recorded, so the cause is a gap in what the server publishes rather than a deployment fault.',
-    ],
-  },
+  NEVER_PROBED: 'adminDiagSyncObservationNeverProbed',
+  PROBE_FAILED: 'adminDiagSyncObservationProbeFailed',
+  GATE_NOT_RECORDED: 'adminDiagSyncObservationGateMissing',
 }
 
 /**
@@ -1393,6 +1343,8 @@ function buildSyncItemsBlock(payload: SyncDiagnosticsPayload | undefined, witnes
   // had been constructed rather than from the predicate the handshake asks.
   const verdict = describeSyncItems(payload)
   const probe = payload?.gate?.syncItems?.probe
+  const knownProbe = SYNC_ITEMS_PROBES.find((state) => state === probe)
+  const guidance = verdict.cause === null ? undefined : SYNC_ITEMS_CAUSE_GUIDANCE[verdict.cause]
 
   /**
    * `describeSyncItems` nulls a cause it does not recognise and raises
@@ -1431,7 +1383,11 @@ function buildSyncItemsBlock(payload: SyncDiagnosticsPayload | undefined, witnes
               })
             : EVIDENCE_DIRECT,
       note: verdict.detail,
-      ui: { label: 'adminDiagSyncItemsSocketLabel', note: verdict.ui.detail },
+      ui: {
+        label: 'adminDiagSyncItemsSocketLabel',
+        note: verdict.ui.detail,
+        noteSuffix: typeof guidance === 'string' ? guidance : undefined,
+      },
     }),
     diagnosticRow({
       label: safeConstant('Why, as the gate names it'),
@@ -1466,7 +1422,11 @@ function buildSyncItemsBlock(payload: SyncDiagnosticsPayload | undefined, witnes
       value: safeEnum(probe, SYNC_ITEMS_PROBES),
       ...absentOr(probe, 'informational'),
       note: englishDiagnosticText('adminDiagSyncItemsProbeNote'),
-      ui: { label: 'adminDiagSyncItemsProbeLabel', note: 'adminDiagSyncItemsProbeNote' },
+      ui: {
+        label: 'adminDiagSyncItemsProbeLabel',
+        note: 'adminDiagSyncItemsProbeNote',
+        value: knownProbe === undefined ? undefined : { key: SYNC_ITEMS_PROBE_COPY[knownProbe] },
+      },
     }),
     diagnosticRow({
       label: safeConstant('Server reports the structured verdict'),
@@ -1493,7 +1453,7 @@ function buildSyncItemsBlock(payload: SyncDiagnosticsPayload | undefined, witnes
     // be driven by a server-chosen string: an unrecognised cause arrives as `null`
     // and keeps the undefined arm rather than selecting a neighbour's sentence
     // about a variable that has nothing to do with it.
-    const remedy = verdict.cause === null ? undefined : SYNC_ITEMS_CAUSE_REMEDY[verdict.cause]
+    const remedy = typeof guidance === 'string' ? undefined : guidance
 
     findings.push(
       diagnosticFinding({
