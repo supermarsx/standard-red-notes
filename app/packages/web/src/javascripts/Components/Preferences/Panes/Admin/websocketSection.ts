@@ -6,6 +6,7 @@ import {
   type SyncNegotiatedOperation,
   type SyncTransportState,
 } from '@/Services/SyncTransport/syncTransportProtocol'
+import { englishDiagnosticText } from '@/Internationalization/Resources/en/adminDiagnosticsUi'
 import { LANE_STATE_CARRIER } from '@/Services/SyncTransport/LaneDegradationLedger'
 import {
   remedyForClientGap,
@@ -3320,8 +3321,8 @@ export function describeLiveSocketCheck(
     return {
       state: 'not-applicable',
       result: safeNotAvailableHere('another tab holds the socket lane'),
-      detail:
-        'Another tab of this account owns the socket lane, so this tab sends over HTTP by design while that one holds the lease. Expected, and not a fault: there is no socket in THIS tab to test.',
+      detail: englishDiagnosticText('adminDiagBrowserWitnessDeferred'),
+      unavailableReasonKey: 'adminDiagBrowserWitnessDeferred',
     }
   }
 

@@ -725,12 +725,14 @@ export type ProxyRelation = (typeof PROXY_RELATIONS)[number]
  * able to say "this reads that the gRPC proxy is bound, which does not establish
  * that the handshake advertises SYNC_ITEMS".
  */
+type DiagnosticEvidenceText = string | DiagnosticUiMessage
+
 export type ProxyEvidence = {
   readonly kind: 'proxy'
   /** What was actually read, in this build's words. */
-  readonly observed: string
+  readonly observed: DiagnosticEvidenceText
   /** The thing the row is ABOUT, which the observation only implies. */
-  readonly cannotConfirm: string
+  readonly cannotConfirm: DiagnosticEvidenceText
   /**
    * The logical relationship, closed. Stored instead of the boolean it is built
    * from so that nothing downstream can branch on it with an `else`.
@@ -789,11 +791,13 @@ export type Witness = {
   readonly state: WitnessState
   /** The observation, as a clause: "this tab's own socket is READY". */
   readonly what: string
+  readonly whatUi?: DiagnosticUiMessage
   /**
    * For `not-run`, how to make it ("run the file round trip check"). For
    * `unavailable`, why it cannot be made here. Unused otherwise.
    */
   readonly how?: string
+  readonly howUi?: DiagnosticUiMessage
 }
 
 /**
@@ -856,8 +860,8 @@ export function evidenceUntested(how: string): Evidence {
  * changes what a POSITIVE claim resolves to and nothing else — see `capVerdict`.
  */
 export function evidenceProxy(input: {
-  observed: string
-  cannotConfirm: string
+  observed: ProxyEvidence['observed']
+  cannotConfirm: ProxyEvidence['cannotConfirm']
   necessaryCondition: boolean
   confirmedBy?: Witness
 }): Evidence {
@@ -984,18 +988,23 @@ export function diagnosticEvidenceCaveat(
   if (evidence.kind === 'untested') {
     return copy('adminDiagUiEvidenceUntested', { how: evidence.how })
   }
-  const values = { observed: evidence.observed, claim: evidence.cannotConfirm }
+  const localize = (value: DiagnosticEvidenceText) => {
+    return typeof value === 'string' ? value : copy(value.key, value.values)
+  }
+  const values = { observed: localize(evidence.observed), claim: localize(evidence.cannotConfirm) }
   if (claimed === 'healthy') {
     const witness = evidence.confirmedBy
     const state = witness?.state ?? 'unknown'
     const key = WITNESSED_CAVEAT[state]
     if (state === 'not-run' || state === 'unavailable') {
-      const how =
-        witness?.how ??
-        copy(state === 'not-run' ? 'adminDiagUiEvidenceRunChecks' : 'adminDiagUiEvidenceNoDirectReading')
+      const how = localize(
+        witness?.howUi ??
+          witness?.how ??
+          copy(state === 'not-run' ? 'adminDiagUiEvidenceRunChecks' : 'adminDiagUiEvidenceNoDirectReading'),
+      )
       return copy(key, { ...values, how })
     }
-    return copy(key, { ...values, what: witness?.what ?? '' })
+    return copy(key, { ...values, what: localize(witness?.whatUi ?? witness?.what ?? '') })
   }
   if (verdict !== claimed) {
     return copy('adminDiagUiEvidenceUnknown', values)

@@ -7,6 +7,7 @@ import {
   type FileTransferStage,
 } from './diagnosticFileTransfer'
 import type { Remedy, RemedyEffort } from './diagnosticRemedies'
+import type { DiagnosticUiKey } from './diagnosticsUiCopy'
 import {
   diagnosticFinding,
   diagnosticRow,
@@ -284,6 +285,7 @@ export type CheckOutcome = {
    * where the reader already knows their own hosts, and never copied anywhere.
    */
   readonly detail: string
+  readonly unavailableReasonKey?: DiagnosticUiKey
   /**
    * The check ran out of time: its request was accepted and never answered.
    * Carried as a fact of its own because every check that times out is the SAME
@@ -374,7 +376,7 @@ export function checkRow(reading: CheckReading): DiagnosticRow {
       value:
         readingOf(outcome.result) === 'unavailable' ? outcome.result : safeNotAvailableHere('nothing to test here'),
       verdict: 'not-applicable',
-      evidence: evidenceNotAvailableHere(outcome.detail),
+      evidence: evidenceNotAvailableHere(outcome.detail, outcome.unavailableReasonKey),
       note: definition.does,
       check: { id: definition.id },
     })
@@ -741,14 +743,26 @@ export const witnessFrom =
 
 const checkWitness = (reading: CheckReading): Witness => {
   const { definition, outcome } = reading
+  const whatUi = definition.id === 'negotiation' ? ({ key: 'adminDiagBrowserWitnessNegotiation' } as const) : undefined
   if (outcome === undefined) {
-    return { state: 'not-run', what: definition.establishes, how: howToRun(definition) }
+    return {
+      state: 'not-run',
+      what: definition.establishes,
+      how: howToRun(definition),
+      ...(whatUi ? { whatUi, howUi: { key: 'adminDiagBrowserRunNegotiation' } } : {}),
+    }
   }
 
   return {
     state: CHECK_STATE_WITNESS[outcome.state],
     what: definition.establishes,
-    ...(outcome.state === 'not-applicable' ? { how: outcome.detail } : {}),
+    ...(whatUi ? { whatUi } : {}),
+    ...(outcome.state === 'not-applicable'
+      ? {
+          how: outcome.detail,
+          ...(outcome.unavailableReasonKey ? { howUi: { key: outcome.unavailableReasonKey } } : {}),
+        }
+      : {}),
   }
 }
 
@@ -912,16 +926,19 @@ export function buildWitnessBoard(input: WitnessInputs): WitnessBoard {
   board['admin-read'] = {
     state: input.adminRead === undefined ? 'unknown' : input.adminRead ? 'confirmed' : 'refuted',
     what: PASSIVE_WITNESS_WHAT['admin-read'],
+    whatUi: { key: 'adminDiagBrowserWitnessAdminRead' },
   }
   board.crypto = {
     state: input.cryptoWorks === undefined ? 'unknown' : input.cryptoWorks ? 'confirmed' : 'refuted',
     what: PASSIVE_WITNESS_WHAT.crypto,
+    whatUi: { key: 'adminDiagBrowserWitnessCrypto' },
   }
   // NOT `refuted` on `false`: a database that has not finished loading is one
   // still loading, and "it has not loaded yet" is not "it cannot be opened".
   board['local-database'] = {
     state: input.localDatabaseLoaded === true ? 'confirmed' : 'unknown',
     what: PASSIVE_WITNESS_WHAT['local-database'],
+    whatUi: { key: 'adminDiagBrowserWitnessLocalDatabase' },
   }
   board['gateway-cache'] = {
     state: input.gatewayCachePing === undefined ? 'unknown' : input.gatewayCachePing ? 'confirmed' : 'refuted',

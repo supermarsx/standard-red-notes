@@ -23,6 +23,7 @@ import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 import DiagnosticsSection from './DiagnosticsSection'
 import { buildBrowserSection } from './browserSection'
+import { buildWitnessBoard, readingsFrom } from './diagnosticChecks'
 import {
   buildSectionModel,
   diagnosticFinding,
@@ -830,22 +831,32 @@ describe('DiagnosticsSection — the silences', () => {
   })
 
   it('updates the evidence caveats on both rows and findings when the language changes', async () => {
-    const section = buildBrowserSection({ observations: { workerPresent: false } })
+    const section = buildBrowserSection({
+      observations: { workerPresent: false, webSocketPresent: true, subtlePresent: true },
+      witnesses: buildWitnessBoard({ checks: readingsFrom({}), cryptoWorks: true }),
+    })
     try {
       await render(section)
       const finding = container.querySelector('[data-diagnostics-finding="TRANSPORT_UNSUPPORTED_BROWSER"]')
       expect(finding?.querySelector('details')?.textContent).toContain('Its failure is conclusive')
       expect(container.textContent).toContain('This browser has no navigator.deviceMemory')
+      expect(container.textContent).toContain('this browser hashed and round-tripped an encryption with Web Crypto')
 
       await act(() => changeLanguage('pt-PT'))
       expect(finding?.querySelector('details')?.textContent).toContain('A falha da condição é conclusiva.')
+      expect(finding?.querySelector('details')?.textContent).toContain(
+        'a ausência de pelo menos um dos construtores Worker, WebSocket e IndexedDB',
+      )
       expect(container.textContent).toContain('Este navegador não disponibiliza navigator.deviceMemory.')
+      expect(container.textContent).toContain('este navegador acabou de calcular um hash, encriptar e desencriptar')
 
       await act(() => changeLanguage('ru'))
       expect(finding?.querySelector('details')?.textContent).toContain(
         'Если условие не выполняется, результат однозначен.',
       )
       expect(container.textContent).toContain('Браузер не предоставляет navigator.deviceMemory.')
+      expect(container.textContent).toContain('наличие конструктора WebSocket на этой странице')
+      expect(container.textContent).toContain('запустите все проверки')
       expect(finding?.getAttribute('data-diagnostics-finding-status')).toBe('broken')
     } finally {
       await act(() => changeLanguage('en-US'))

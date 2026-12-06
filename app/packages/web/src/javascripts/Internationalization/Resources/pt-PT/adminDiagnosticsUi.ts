@@ -80,6 +80,30 @@ const adminDiagnosticsUi = {
     'Esta leitura indica {{observed}}. A confirmação de {{claim}} é impossível a partir daqui: {{how}}. O resultado fica em aberto. Esta limitação é normal.',
   adminDiagUiEvidenceRunChecks: 'execute os testes neste painel',
   adminDiagUiEvidenceNoDirectReading: 'não há observação direta disponível',
+  adminDiagBrowserObservedCrypto: 'a presença de crypto.subtle como objeto nesta página',
+  adminDiagBrowserObservedConstructor: 'a presença do construtor {{api}} nesta página',
+  adminDiagBrowserObservedIndexedDb: 'a presença do acessor indexedDB nesta página',
+  adminDiagBrowserObservedTransport: 'a ausência de pelo menos um dos construtores Worker, WebSocket e IndexedDB',
+  adminDiagBrowserObservedFlag: 'o indicador {{api}} do navegador',
+  adminDiagBrowserObservedClipboard: 'a presença de navigator.clipboard.writeText nesta página',
+  adminDiagBrowserClaimCrypto: 'a execução bem-sucedida de uma operação criptográfica neste navegador',
+  adminDiagBrowserClaimWebSocket: 'o estabelecimento da ligação WebSocket deste cliente',
+  adminDiagBrowserClaimWorker: 'o arranque de um worker',
+  adminDiagBrowserClaimIndexedDb: 'a abertura de uma base de dados',
+  adminDiagBrowserClaimTransport: 'a criação do canal WebSocket pelo transporte deste cliente',
+  adminDiagBrowserClaimNetwork: 'o acesso a esta instância',
+  adminDiagBrowserClaimCookies: 'o armazenamento e o reenvio do cookie de sessão desta origem',
+  adminDiagBrowserClaimClipboard:
+    'uma escrita bem-sucedida na área de transferência, que também exige uma ação do utilizador e permissão',
+  adminDiagBrowserWitnessNegotiation: 'o WebSocket deste separador está ligado e autenticado',
+  adminDiagBrowserWitnessAdminRead: 'o servidor respondeu à leitura administrativa autenticada deste painel',
+  adminDiagBrowserWitnessCrypto:
+    'este navegador acabou de calcular um hash, encriptar e desencriptar dados com Web Crypto',
+  adminDiagBrowserWitnessLocalDatabase: 'a aplicação abriu e leu a sua base de dados local neste perfil do navegador',
+  adminDiagBrowserRunNegotiation:
+    'execute «Socket ativo deste separador» no separador Testes ou execute todos os testes',
+  adminDiagBrowserWitnessDeferred:
+    'Outro separador desta conta detém o canal WebSocket. Este separador usa HTTP enquanto o outro mantiver o canal. É o comportamento esperado e não há um WebSocket neste separador para verificar.',
   adminDiagBrowserEvidenceMemory:
     'Este navegador não disponibiliza navigator.deviceMemory. Este valor é apenas informativo e nenhuma função depende dele.',
   adminDiagBrowserEvidenceReducedMotion:

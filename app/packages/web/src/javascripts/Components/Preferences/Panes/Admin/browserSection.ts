@@ -7,7 +7,7 @@ import {
 } from '@/Assistant/assistantSyncedChats'
 import { buildChecksBlock, witnessFrom, type CheckReading, type WitnessBoard, type WitnessId } from './diagnosticChecks'
 import type { Remedy, RemedyEffort } from './diagnosticRemedies'
-import type { DiagnosticUiKey } from './diagnosticsUiCopy'
+import type { DiagnosticUiKey, DiagnosticUiMessage } from './diagnosticsUiCopy'
 import englishDiagnosticsUi from '@/Internationalization/Resources/en/adminDiagnosticsUi'
 import {
   buildSectionModel,
@@ -1074,8 +1074,8 @@ function remedyForOffline(): Remedy {
 function presenceRow(input: {
   label: SafeValue
   present: boolean | undefined
-  observed: string
-  cannotConfirm: string
+  observed: DiagnosticUiMessage
+  cannotConfirm: DiagnosticUiMessage
   note: string
   ui?: DiagnosticRow['ui']
   absentVerdict?: Verdict
@@ -1375,8 +1375,8 @@ function buildRequirementsBlock(observed: BrowserObservations, witness: WitnessO
     presenceRow({
       ...browserReadingCopy('WebCrypto'),
       present: observed.subtlePresent,
-      observed: 'whether crypto.subtle exists as an object on this page',
-      cannotConfirm: 'a cryptographic operation actually succeeding here',
+      observed: { key: 'adminDiagBrowserObservedCrypto' },
+      cannotConfirm: { key: 'adminDiagBrowserClaimCrypto' },
       confirmedBy: witness('crypto'),
     }),
     probeRow({
@@ -1397,15 +1397,15 @@ function buildRequirementsBlock(observed: BrowserObservations, witness: WitnessO
     presenceRow({
       ...browserReadingCopy('WebSocket'),
       present: observed.webSocketPresent,
-      observed: 'whether the WebSocket constructor exists on this page',
-      cannotConfirm: "this client's socket actually connecting",
+      observed: { key: 'adminDiagBrowserObservedConstructor', values: { api: 'WebSocket' } },
+      cannotConfirm: { key: 'adminDiagBrowserClaimWebSocket' },
       confirmedBy: witness('negotiation'),
     }),
     presenceRow({
       ...browserReadingCopy('Worker'),
       present: observed.workerPresent,
-      observed: 'whether the Worker constructor exists on this page',
-      cannotConfirm: 'a worker actually starting',
+      observed: { key: 'adminDiagBrowserObservedConstructor', values: { api: 'Worker' } },
+      cannotConfirm: { key: 'adminDiagBrowserClaimWorker' },
       // The sync transport's socket lives in a worker, so a live socket in this
       // tab is a worker that started.
       confirmedBy: witness('negotiation'),
@@ -1413,8 +1413,8 @@ function buildRequirementsBlock(observed: BrowserObservations, witness: WitnessO
     presenceRow({
       ...browserReadingCopy('IndexedDb'),
       present: observed.indexedDbPresent,
-      observed: 'whether the indexedDB accessor exists on this page',
-      cannotConfirm: 'a database actually opening',
+      observed: { key: 'adminDiagBrowserObservedIndexedDb' },
+      cannotConfirm: { key: 'adminDiagBrowserClaimIndexedDb' },
       confirmedBy: witness('local-database'),
     }),
   ]
@@ -1473,8 +1473,8 @@ function buildRequirementsBlock(observed: BrowserObservations, witness: WitnessO
         ...browserFindingCopy('RealtimeUnavailable'),
         verdict: 'broken',
         evidence: evidenceProxy({
-          observed: 'that at least one of the Worker, WebSocket and IndexedDB constructors is absent',
-          cannotConfirm: "the socket lane being built by this client's transport",
+          observed: { key: 'adminDiagBrowserObservedTransport' },
+          cannotConfirm: { key: 'adminDiagBrowserClaimTransport' },
           necessaryCondition: true,
         }),
         remedy: remedyForUnsupportedTransport(missingTransportPieces),
@@ -1635,8 +1635,8 @@ function buildSupportingBlock(observed: BrowserObservations, witness: WitnessOf,
         observed.online === undefined
           ? EVIDENCE_ABSENT
           : evidenceProxy({
-              observed: "the browser's own navigator.onLine flag",
-              cannotConfirm: 'this deployment actually being reachable',
+              observed: { key: 'adminDiagBrowserObservedFlag', values: { api: 'navigator.onLine' } },
+              cannotConfirm: { key: 'adminDiagBrowserClaimNetwork' },
               necessaryCondition: true,
               confirmedBy: witness('admin-read'),
             }),
@@ -1656,8 +1656,8 @@ function buildSupportingBlock(observed: BrowserObservations, witness: WitnessOf,
         observed.cookiesEnabled === undefined
           ? EVIDENCE_ABSENT
           : evidenceProxy({
-              observed: "the browser's own navigator.cookieEnabled flag",
-              cannotConfirm: "this origin's session cookie being stored and sent back",
+              observed: { key: 'adminDiagBrowserObservedFlag', values: { api: 'navigator.cookieEnabled' } },
+              cannotConfirm: { key: 'adminDiagBrowserClaimCookies' },
               necessaryCondition: true,
               // The session this origin holds was accepted on an authenticated
               // read, which is the thing a blocked cookie would have prevented.
@@ -1667,8 +1667,8 @@ function buildSupportingBlock(observed: BrowserObservations, witness: WitnessOf,
     presenceRow({
       ...browserReadingCopy('ClipboardWrite'),
       present: observed.clipboardWritePresent,
-      observed: 'whether navigator.clipboard.writeText exists on this page',
-      cannotConfirm: 'a clipboard write actually succeeding, which also needs a user gesture and permission',
+      observed: { key: 'adminDiagBrowserObservedClipboard' },
+      cannotConfirm: { key: 'adminDiagBrowserClaimClipboard' },
       absentVerdict: 'broken',
       presenceIsContext: true,
     }),
