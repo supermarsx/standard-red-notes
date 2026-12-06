@@ -28,6 +28,18 @@
     "recoveryListUnavailable": "Список недоступний"
   },
   "editor": {
+    "tradingViewInterval": "Інтервал графіка",
+    "tradingViewTheme": "Тема графіка",
+    "tradingViewLight": "Світла",
+    "tradingViewDark": "Темна",
+    "tradingViewLoad": "Завантажити графік",
+    "tradingViewPrivacyNotice": "Цей графік завантажується безпосередньо з tradingview.com. TradingView отримує запит поза наскрізним шифруванням вашої нотатки.",
+    "tradingViewSymbol": "Символ TradingView",
+    "tradingViewSymbolPlaceholder": "Введіть символ, наприклад {{first}} або {{second}}",
+    "tradingViewSymbolHelp": "Використовуйте формат TradingView {{format}}, щоб уникнути неоднозначних символів.",
+    "tradingViewFrameTitle": "Графік TradingView для {{symbol}}",
+    "tradingViewEmpty": "Введіть символ, щоб завантажити графік.",
+    "tradingViewBlocked": "Графік не відображається. Віджет (s3.tradingview.com) може бути заблоковано мережею або політикою безпеки цього застосунку. Символ {{symbol}} збережено у вашій нотатці. Знайдіть його в TradingView, щоб переглянути графік.",
     "assistantMeterUnavailable": "Недоступно",
     "assistantMeterUnlimitedValue": "{{used}} / Без обмежень",
     "assistantMeterUnavailableDetail": "{{label}}: дані про використання недоступні",

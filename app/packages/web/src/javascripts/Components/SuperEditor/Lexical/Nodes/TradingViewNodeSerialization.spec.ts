@@ -10,6 +10,15 @@
  */
 
 import { createHeadlessEditor } from '@lexical/headless'
+import { LexicalComposer } from '@lexical/react/LexicalComposer'
+import { ContentEditable } from '@lexical/react/LexicalContentEditable'
+import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary'
+import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
+import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin'
+import { $getRoot, LexicalEditor } from 'lexical'
+import { act, createElement, useEffect } from 'react'
+import { createRoot } from 'react-dom/client'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 import {
   $createTradingViewNode,
@@ -152,8 +161,127 @@ describe('buildTradingViewSrcDoc', () => {
     expect(doc).toMatch(/#w:empty \+ #fb\{[^}]*display:flex/)
     // The notice must be the container's immediate next sibling or the selector
     // above never matches.
-    expect(doc).toMatch(/id="w"[^>]*><\/div><div id="fb">/)
+    expect(doc).toMatch(/id="w"[^>]*><\/div><div id="fb" lang="en-US" dir="ltr">/)
     // No script may be added to carry the notice: it would be refused too.
     expect(doc.match(/<script/g) ?? []).toHaveLength(1)
+  })
+
+  it('renders the localized notice as text with its language and direction', () => {
+    const noticeText = 'حركة السعر < الحد & الحجم'
+    const html = buildTradingViewSrcDoc(sampleData, noticeText, 'ar')
+    const document = new DOMParser().parseFromString(html, 'text/html')
+    const notice = document.getElementById('fb')
+    expect(notice?.lang).toBe('ar')
+    expect(notice?.dir).toBe('rtl')
+    expect(notice?.textContent).toBe(noticeText)
+    expect(notice?.childElementCount).toBe(0)
+    expect(document.querySelectorAll('script')).toHaveLength(1)
+  })
+})
+
+describe('TradingView interface language', () => {
+  beforeAll(() => {
+    initializeI18n()
+    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  })
+
+  it('keeps the active draft and chart settings through locale changes without reloading the iframe', async () => {
+    await changeLanguage('en-US')
+    const noticeKey = 'sn-super-tradingview-note-dismissed'
+    localStorage.removeItem(noticeKey)
+    const container = document.body.appendChild(document.createElement('div'))
+    const root = createRoot(container)
+    let activeEditor: LexicalEditor | undefined
+    const CaptureEditor = () => {
+      const [editor] = useLexicalComposerContext()
+      useEffect(() => {
+        activeEditor = editor
+      }, [editor])
+      return null
+    }
+
+    try {
+      await act(async () => {
+        root.render(
+          createElement(
+            LexicalComposer,
+            {
+              initialConfig: {
+                namespace: 'TradingViewLocaleTest',
+                nodes: [TradingViewNode],
+                onError: (error: Error) => {
+                  throw error
+                },
+                editorState: () => $getRoot().append($createTradingViewNode()),
+              },
+            },
+            createElement(RichTextPlugin, {
+              contentEditable: createElement(ContentEditable, {}),
+              ErrorBoundary: LexicalErrorBoundary,
+            }),
+            createElement(CaptureEditor),
+          ),
+        )
+      })
+      const button = (label: string) =>
+        [...container.querySelectorAll('button')].find((item) => item.textContent === label)!
+      const input = container.querySelector<HTMLInputElement>('input[aria-label="TradingView symbol"]')!
+      const emptyState = activeEditor!.getEditorState().toJSON()
+      expect(container.textContent).toContain('outside your note’s end-to-end encryption')
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, 'NASDAQ:AAPL')
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+      input.setSelectionRange(3, 3)
+      await act(async () => {
+        await changeLanguage('pt-PT')
+      })
+      expect(container.querySelector('input[aria-label="Símbolo do TradingView"]')).toBe(input)
+      expect(input.value).toBe('NASDAQ:AAPL')
+      expect(document.activeElement).toBe(input)
+      expect(input.selectionStart).toBe(3)
+      expect(input.placeholder).toContain('BITSTAMP:BTCUSD')
+      expect(container.textContent).toContain('encriptação de ponta a ponta')
+      expect(container.querySelector('iframe')).toBeNull()
+      expect(activeEditor!.getEditorState().toJSON()).toEqual(emptyState)
+
+      await act(async () => button('OK').click())
+      expect(localStorage.getItem(noticeKey)).toBe('1')
+      expect(container.querySelector('iframe')).toBeNull()
+      await act(async () => button('Carregar gráfico').click())
+      const frame = container.querySelector('iframe')!
+      const srcDoc = frame.getAttribute('srcdoc')
+      const chartState = activeEditor!.getEditorState().toJSON()
+      expect(frame.title).toBe('Gráfico do TradingView para NASDAQ:AAPL')
+      expect(srcDoc).toContain('lang="pt-PT" dir="ltr">O gráfico não foi apresentado.')
+      expect(frame.getAttribute('sandbox')).toBe('allow-scripts allow-popups allow-popups-to-escape-sandbox')
+      expect(frame.getAttribute('referrerpolicy')).toBe('no-referrer')
+
+      await act(async () => {
+        await changeLanguage('en-US')
+      })
+      expect(container.querySelector('iframe')).toBe(frame)
+      expect(frame.getAttribute('srcdoc')).toBe(srcDoc)
+      expect(frame.title).toBe('TradingView chart for NASDAQ:AAPL')
+      expect(activeEditor!.getEditorState().toJSON()).toEqual(chartState)
+      expect(container.textContent).not.toContain('outside your note’s end-to-end encryption')
+      const interval = container.querySelector<HTMLSelectElement>('select[aria-label="Chart interval"]')!
+      expect(interval.value).toBe('D')
+      expect(container.querySelector<HTMLSelectElement>('select[aria-label="Chart theme"]')?.value).toBe('light')
+
+      await act(async () => {
+        interval.value = '60'
+        interval.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+      const updatedFrame = container.querySelector('iframe')
+      expect(updatedFrame).not.toBe(frame)
+      expect(updatedFrame?.getAttribute('srcdoc')).toContain('lang="en-US" dir="ltr">Chart not shown.')
+      expect(updatedFrame?.getAttribute('srcdoc')).toContain('"interval":"60"')
+    } finally {
+      await act(async () => root.unmount())
+      container.remove()
+      localStorage.removeItem(noticeKey)
+      await changeLanguage('en-US')
+    }
   })
 })

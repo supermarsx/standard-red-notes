@@ -28,6 +28,18 @@
     "recoveryListUnavailable": "Liste kullanılamıyor"
   },
   "editor": {
+    "tradingViewInterval": "Grafik aralığı",
+    "tradingViewTheme": "Grafik teması",
+    "tradingViewLight": "Açık",
+    "tradingViewDark": "Koyu",
+    "tradingViewLoad": "Grafiği yükle",
+    "tradingViewPrivacyNotice": "Bu grafik doğrudan tradingview.com adresinden yüklenir. TradingView isteği notunuzun uçtan uca şifrelemesi dışında alır.",
+    "tradingViewSymbol": "TradingView sembolü",
+    "tradingViewSymbolPlaceholder": "{{first}} veya {{second}} gibi bir sembol girin",
+    "tradingViewSymbolHelp": "Belirsiz sembolleri önlemek için TradingView’un {{format}} biçimini kullanın.",
+    "tradingViewFrameTitle": "{{symbol}} için TradingView grafiği",
+    "tradingViewEmpty": "Grafik yüklemek için bir sembol girin.",
+    "tradingViewBlocked": "Grafik gösterilemiyor. Ağınız veya bu uygulamanın güvenlik ilkesi bileşeni (s3.tradingview.com) engelliyor olabilir. {{symbol}} sembolü notunuzda kayıtlıdır. Grafiği görmek için TradingView’da sembolü arayın.",
     "assistantMeterUnavailable": "Kullanılamıyor",
     "assistantMeterUnlimitedValue": "{{used}} / Sınırsız",
     "assistantMeterUnavailableDetail": "{{label}}: kullanım bilgisi yok",

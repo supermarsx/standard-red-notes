@@ -28,6 +28,18 @@
     "recoveryListUnavailable": "Lijst niet beschikbaar"
   },
   "editor": {
+    "tradingViewInterval": "Grafiekinterval",
+    "tradingViewTheme": "Grafiekthema",
+    "tradingViewLight": "Licht",
+    "tradingViewDark": "Donker",
+    "tradingViewLoad": "Grafiek laden",
+    "tradingViewPrivacyNotice": "Deze grafiek wordt rechtstreeks geladen vanaf tradingview.com. TradingView ontvangt het verzoek buiten de end-to-endversleuteling van je notitie.",
+    "tradingViewSymbol": "TradingView-symbool",
+    "tradingViewSymbolPlaceholder": "Voer een symbool in, zoals {{first}} of {{second}}",
+    "tradingViewSymbolHelp": "Gebruik de TradingView-indeling {{format}} om dubbelzinnige symbolen te voorkomen.",
+    "tradingViewFrameTitle": "TradingView-grafiek voor {{symbol}}",
+    "tradingViewEmpty": "Voer een symbool in om een grafiek te laden.",
+    "tradingViewBlocked": "De grafiek wordt niet getoond. Je netwerk of het beveiligingsbeleid van deze app blokkeert mogelijk de widget (s3.tradingview.com). Het symbool {{symbol}} is opgeslagen in je notitie. Zoek het op TradingView om de grafiek te bekijken.",
     "assistantMeterUnavailable": "Niet beschikbaar",
     "assistantMeterUnlimitedValue": "{{used}} / Onbeperkt",
     "assistantMeterUnavailableDetail": "{{label}}: gebruik niet beschikbaar",

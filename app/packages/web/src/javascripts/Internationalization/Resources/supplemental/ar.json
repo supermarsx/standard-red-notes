@@ -28,6 +28,18 @@
     "recoveryListUnavailable": "القائمة غير متاحة"
   },
   "editor": {
+    "tradingViewInterval": "الفاصل الزمني للمخطط",
+    "tradingViewTheme": "مظهر المخطط",
+    "tradingViewLight": "فاتح",
+    "tradingViewDark": "داكن",
+    "tradingViewLoad": "تحميل المخطط",
+    "tradingViewPrivacyNotice": "يُحمّل هذا المخطط مباشرةً من tradingview.com. يتلقى TradingView الطلب خارج نطاق تشفير ملاحظتك من طرف إلى طرف.",
+    "tradingViewSymbol": "رمز TradingView",
+    "tradingViewSymbolPlaceholder": "أدخل رمزًا مثل {{first}} أو {{second}}",
+    "tradingViewSymbolHelp": "استخدم تنسيق TradingView ‏{{format}} لتجنب الرموز الملتبسة.",
+    "tradingViewFrameTitle": "مخطط TradingView للرمز {{symbol}}",
+    "tradingViewEmpty": "أدخل رمزًا لتحميل مخطط.",
+    "tradingViewBlocked": "لم يظهر المخطط. قد تمنع شبكتك أو سياسة أمان هذا التطبيق تحميل الأداة (s3.tradingview.com). الرمز {{symbol}} محفوظ في ملاحظتك. ابحث عنه في TradingView لعرض المخطط.",
     "assistantMeterUnavailable": "غير متاح",
     "assistantMeterUnlimitedValue": "{{used}} / بلا حد",
     "assistantMeterUnavailableDetail": "{{label}}: بيانات الاستخدام غير متاحة",

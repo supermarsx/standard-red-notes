@@ -28,6 +28,18 @@
     "recoveryListUnavailable": "一覧を利用できません"
   },
   "editor": {
+    "tradingViewInterval": "チャートの時間足",
+    "tradingViewTheme": "チャートのテーマ",
+    "tradingViewLight": "ライト",
+    "tradingViewDark": "ダーク",
+    "tradingViewLoad": "チャートを読み込む",
+    "tradingViewPrivacyNotice": "このチャートは tradingview.com から直接読み込まれます。TradingView に送信されるリクエストはノートのエンドツーエンド暗号化の対象外です。",
+    "tradingViewSymbol": "TradingView のシンボル",
+    "tradingViewSymbolPlaceholder": "{{first}} や {{second}} などのシンボルを入力",
+    "tradingViewSymbolHelp": "シンボルの曖昧さを避けるため、TradingView の {{format}} 形式を使用してください。",
+    "tradingViewFrameTitle": "{{symbol}} の TradingView チャート",
+    "tradingViewEmpty": "チャートを読み込むにはシンボルを入力してください。",
+    "tradingViewBlocked": "チャートが表示されていません。ネットワークまたはこのアプリのセキュリティポリシーがウィジェット（s3.tradingview.com）をブロックしている可能性があります。シンボル {{symbol}} はノートに保存されています。チャートを見るには TradingView で検索してください。",
     "assistantMeterUnavailable": "取得不可",
     "assistantMeterUnlimitedValue": "{{used}} / 無制限",
     "assistantMeterUnavailableDetail": "{{label}}：使用量を取得できません",

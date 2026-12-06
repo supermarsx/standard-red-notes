@@ -28,6 +28,18 @@
     "recoveryListUnavailable": "Liste indisponible"
   },
   "editor": {
+    "tradingViewInterval": "Intervalle du graphique",
+    "tradingViewTheme": "Thème du graphique",
+    "tradingViewLight": "Clair",
+    "tradingViewDark": "Sombre",
+    "tradingViewLoad": "Charger le graphique",
+    "tradingViewPrivacyNotice": "Ce graphique est chargé directement depuis tradingview.com. TradingView reçoit la requête en dehors du chiffrement de bout en bout de votre note.",
+    "tradingViewSymbol": "Symbole TradingView",
+    "tradingViewSymbolPlaceholder": "Saisissez un symbole comme {{first}} ou {{second}}",
+    "tradingViewSymbolHelp": "Utilisez le format {{format}} de TradingView pour éviter les symboles ambigus.",
+    "tradingViewFrameTitle": "Graphique TradingView pour {{symbol}}",
+    "tradingViewEmpty": "Saisissez un symbole pour charger un graphique.",
+    "tradingViewBlocked": "Le graphique ne s’affiche pas. Votre réseau ou la politique de sécurité de cette application bloque peut-être le widget (s3.tradingview.com). Le symbole {{symbol}} est enregistré dans votre note. Recherchez-le sur TradingView pour voir le graphique.",
     "assistantMeterUnavailable": "Indisponible",
     "assistantMeterUnlimitedValue": "{{used}} / Sans limite",
     "assistantMeterUnavailableDetail": "{{label}} : utilisation indisponible",

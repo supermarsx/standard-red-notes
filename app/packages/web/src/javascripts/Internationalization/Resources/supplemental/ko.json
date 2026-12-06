@@ -28,6 +28,18 @@
     "recoveryListUnavailable": "목록을 사용할 수 없습니다"
   },
   "editor": {
+    "tradingViewInterval": "차트 시간 간격",
+    "tradingViewTheme": "차트 테마",
+    "tradingViewLight": "라이트",
+    "tradingViewDark": "다크",
+    "tradingViewLoad": "차트 불러오기",
+    "tradingViewPrivacyNotice": "이 차트는 tradingview.com에서 직접 불러옵니다. TradingView가 받는 요청에는 노트의 종단 간 암호화가 적용되지 않습니다.",
+    "tradingViewSymbol": "TradingView 심볼",
+    "tradingViewSymbolPlaceholder": "{{first}} 또는 {{second}}와 같은 심볼 입력",
+    "tradingViewSymbolHelp": "심볼을 명확히 지정하려면 TradingView의 {{format}} 형식을 사용하세요.",
+    "tradingViewFrameTitle": "{{symbol}}의 TradingView 차트",
+    "tradingViewEmpty": "차트를 불러오려면 심볼을 입력하세요.",
+    "tradingViewBlocked": "차트가 표시되지 않습니다. 네트워크나 이 앱의 보안 정책이 위젯(s3.tradingview.com)을 차단하고 있을 수 있습니다. 심볼 {{symbol}}은 노트에 저장되어 있습니다. 차트를 보려면 TradingView에서 검색하세요.",
     "assistantMeterUnavailable": "확인 불가",
     "assistantMeterUnlimitedValue": "{{used}} / 무제한",
     "assistantMeterUnavailableDetail": "{{label}}: 사용량을 확인할 수 없음",

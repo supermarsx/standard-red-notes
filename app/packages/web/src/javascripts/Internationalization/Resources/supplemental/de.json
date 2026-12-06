@@ -28,6 +28,18 @@
     "recoveryListUnavailable": "Liste nicht verfügbar"
   },
   "editor": {
+    "tradingViewInterval": "Chartintervall",
+    "tradingViewTheme": "Chartdesign",
+    "tradingViewLight": "Hell",
+    "tradingViewDark": "Dunkel",
+    "tradingViewLoad": "Chart laden",
+    "tradingViewPrivacyNotice": "Dieser Chart wird direkt von tradingview.com geladen. TradingView erhält die Anfrage außerhalb der Ende-zu-Ende-Verschlüsselung deiner Notiz.",
+    "tradingViewSymbol": "TradingView-Symbol",
+    "tradingViewSymbolPlaceholder": "Gib ein Symbol wie {{first}} oder {{second}} ein",
+    "tradingViewSymbolHelp": "Verwende das TradingView-Format {{format}}, um mehrdeutige Symbole zu vermeiden.",
+    "tradingViewFrameTitle": "TradingView-Chart für {{symbol}}",
+    "tradingViewEmpty": "Gib ein Symbol ein, um einen Chart zu laden.",
+    "tradingViewBlocked": "Der Chart wird nicht angezeigt. Dein Netzwerk oder die Sicherheitsrichtlinie dieser App blockiert möglicherweise das Widget (s3.tradingview.com). Das Symbol {{symbol}} ist in deiner Notiz gespeichert. Suche danach auf TradingView, um den Chart zu sehen.",
     "assistantMeterUnavailable": "Nicht verfügbar",
     "assistantMeterUnlimitedValue": "{{used}} / Unbegrenzt",
     "assistantMeterUnavailableDetail": "{{label}}: Nutzung nicht verfügbar",

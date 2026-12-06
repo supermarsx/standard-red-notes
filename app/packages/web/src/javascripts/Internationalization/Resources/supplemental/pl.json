@@ -28,6 +28,18 @@
     "recoveryListUnavailable": "Lista jest niedostępna"
   },
   "editor": {
+    "tradingViewInterval": "Interwał wykresu",
+    "tradingViewTheme": "Motyw wykresu",
+    "tradingViewLight": "Jasny",
+    "tradingViewDark": "Ciemny",
+    "tradingViewLoad": "Wczytaj wykres",
+    "tradingViewPrivacyNotice": "Ten wykres jest wczytywany bezpośrednio z tradingview.com. TradingView otrzymuje żądanie poza szyfrowaniem kompleksowym Twojej notatki.",
+    "tradingViewSymbol": "Symbol TradingView",
+    "tradingViewSymbolPlaceholder": "Wpisz symbol, np. {{first}} lub {{second}}",
+    "tradingViewSymbolHelp": "Użyj formatu TradingView {{format}}, aby uniknąć niejednoznacznych symboli.",
+    "tradingViewFrameTitle": "Wykres TradingView dla {{symbol}}",
+    "tradingViewEmpty": "Wpisz symbol, aby wczytać wykres.",
+    "tradingViewBlocked": "Wykres nie jest wyświetlany. Sieć lub zasady bezpieczeństwa tej aplikacji mogą blokować widżet (s3.tradingview.com). Symbol {{symbol}} jest zapisany w notatce. Wyszukaj go w TradingView, aby zobaczyć wykres.",
     "assistantMeterUnavailable": "Niedostępne",
     "assistantMeterUnlimitedValue": "{{used}} / Bez limitu",
     "assistantMeterUnavailableDetail": "{{label}}: dane o użyciu niedostępne",

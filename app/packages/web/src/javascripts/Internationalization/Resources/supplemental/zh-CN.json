@@ -28,6 +28,18 @@
     "recoveryListUnavailable": "列表不可用"
   },
   "editor": {
+    "tradingViewInterval": "图表周期",
+    "tradingViewTheme": "图表主题",
+    "tradingViewLight": "浅色",
+    "tradingViewDark": "深色",
+    "tradingViewLoad": "加载图表",
+    "tradingViewPrivacyNotice": "此图表直接从 tradingview.com 加载。发送给 TradingView 的请求不受笔记的端到端加密保护。",
+    "tradingViewSymbol": "TradingView 代码",
+    "tradingViewSymbolPlaceholder": "请输入代码，例如 {{first}} 或 {{second}}",
+    "tradingViewSymbolHelp": "使用 TradingView 的 {{format}} 格式以明确指定代码。",
+    "tradingViewFrameTitle": "{{symbol}} 的 TradingView 图表",
+    "tradingViewEmpty": "输入代码以加载图表。",
+    "tradingViewBlocked": "未显示图表。你的网络或此应用的安全策略可能阻止了小组件（s3.tradingview.com）。代码 {{symbol}} 已保存在你的笔记中。请在 TradingView 上搜索该代码以查看图表。",
     "assistantMeterUnavailable": "不可用",
     "assistantMeterUnlimitedValue": "{{used}} / 无上限",
     "assistantMeterUnavailableDetail": "{{label}}：用量不可用",

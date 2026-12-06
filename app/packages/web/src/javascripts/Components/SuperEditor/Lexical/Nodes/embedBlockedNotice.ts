@@ -55,6 +55,7 @@ function escapeHtml(value: string): string {
  * The notice element. Must be rendered as the IMMEDIATE next sibling of the
  * widget container (`#w`) for the adjacent-sibling selector above to match.
  */
-export function embedBlockedNotice(message: string): string {
-  return `<div id="${NOTICE_ID}">${escapeHtml(message)}</div>`
+export function embedBlockedNotice(message: string, locale?: { code: string; dir: 'ltr' | 'rtl' }): string {
+  const attributes = locale ? ` lang="${escapeHtml(locale.code)}" dir="${escapeHtml(locale.dir)}"` : ''
+  return `<div id="${NOTICE_ID}"${attributes}>${escapeHtml(message)}</div>`
 }

@@ -11,6 +11,9 @@ import {
   Spread,
 } from 'lexical'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
+import { useTranslation } from 'react-i18next'
+import { getLocaleDescriptor } from '@/Internationalization/Locales'
+import labels from '@/Internationalization/Resources/en/tradingView'
 import { EMBED_BLOCKED_STYLE, EMBED_WIDGET_ID, embedBlockedNotice } from './embedBlockedNotice'
 
 /**
@@ -39,17 +42,17 @@ import { EMBED_BLOCKED_STYLE, EMBED_WIDGET_ID, embedBlockedNotice } from './embe
 export const TRADINGVIEW_INTERVALS = ['1', '5', '15', '30', '60', '240', 'D', 'W', 'M'] as const
 export type TradingViewInterval = (typeof TRADINGVIEW_INTERVALS)[number]
 
-export const TRADINGVIEW_INTERVAL_LABELS: Record<TradingViewInterval, string> = {
-  '1': '1m',
-  '5': '5m',
-  '15': '15m',
-  '30': '30m',
-  '60': '1h',
-  '240': '4h',
-  D: '1D',
-  W: '1W',
-  M: '1M',
-}
+const intervalUnits = {
+  '1': [1, 'minute'],
+  '5': [5, 'minute'],
+  '15': [15, 'minute'],
+  '30': [30, 'minute'],
+  '60': [1, 'hour'],
+  '240': [4, 'hour'],
+  D: [1, 'day'],
+  W: [1, 'week'],
+  M: [1, 'month'],
+} as const satisfies Record<TradingViewInterval, readonly [number, string]>
 
 export type TradingViewTheme = 'light' | 'dark'
 
@@ -125,7 +128,11 @@ function clone(data: TradingViewData): TradingViewData {
  * untrusted markup reaches the document. We pin the script to TradingView's
  * canonical CDN host over https.
  */
-export function buildTradingViewSrcDoc(data: TradingViewData): string {
+export function buildTradingViewSrcDoc(
+  data: TradingViewData,
+  noticeMessage = labels.tradingViewBlocked.replace('{{symbol}}', () => data.symbol),
+  language?: string,
+): string {
   const config = {
     symbol: data.symbol,
     interval: data.interval,
@@ -142,11 +149,7 @@ export function buildTradingViewSrcDoc(data: TradingViewData): string {
   const json = JSON.stringify(config).replace(/<\/script/gi, '<\\/script')
   // The notice is revealed only while the widget container is still empty — see
   // embedBlockedNotice.ts for why a blocked embed would otherwise render blank.
-  const notice = embedBlockedNotice(
-    "Chart not shown. This app's security policy does not permit loading TradingView's widget script " +
-      '(s3.tradingview.com), so the chart cannot be drawn here. Your note is intact and the symbol ' +
-      `${data.symbol} is saved — look it up on TradingView to see the chart.`,
-  )
+  const notice = embedBlockedNotice(noticeMessage, getLocaleDescriptor(language))
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body,#c{margin:0;height:100%;width:100%}${EMBED_BLOCKED_STYLE}</style></head><body><div class="tradingview-widget-container" id="c"><div class="tradingview-widget-container__widget" id="${EMBED_WIDGET_ID}" style="height:100%;width:100%"></div>${notice}<script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>${json}</script></div></body></html>`
 }
 
@@ -160,7 +163,28 @@ function noteDismissed(): boolean {
   }
 }
 
+function TradingViewFrame({ data }: { data: TradingViewData }): React.JSX.Element {
+  const { t, i18n } = useTranslation('editor')
+  // Keep the frame's document stable until its chart configuration changes.
+  // Updating the outer labels must not run the external script again.
+  const [srcDoc] = useState(() =>
+    buildTradingViewSrcDoc(data, t('tradingViewBlocked', { symbol: data.symbol }), i18n.language),
+  )
+
+  return (
+    <iframe
+      title={t('tradingViewFrameTitle', { symbol: data.symbol })}
+      srcDoc={srcDoc}
+      className="h-full w-full border-0"
+      sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+      referrerPolicy="no-referrer"
+      loading="lazy"
+    />
+  )
+}
+
 function TradingViewComponent({ data, nodeKey }: { data: TradingViewData; nodeKey: NodeKey }): React.JSX.Element {
+  const { t, i18n } = useTranslation(['editor', 'common', 'dialogs'])
   const [editor] = useLexicalComposerContext()
   const [symbolDraft, setSymbolDraft] = useState(data.symbol)
   const [editing, setEditing] = useState(!data.symbol)
@@ -207,9 +231,16 @@ function TradingViewComponent({ data, nodeKey }: { data: TradingViewData; nodeKe
     }
   }, [])
 
-  // Re-mount the iframe whenever the config changes so the embed script re-runs
-  // with the new symbol/interval/theme.
-  const srcDoc = useMemo(() => (data.symbol ? buildTradingViewSrcDoc(data) : ''), [data])
+  const intervalOptions = useMemo(
+    () =>
+      TRADINGVIEW_INTERVALS.map((value) => {
+        const [count, unit] = intervalUnits[value]
+        const label = new Intl.NumberFormat(i18n.language, { style: 'unit', unit, unitDisplay: 'short' }).format(count)
+        return { value, label }
+      }),
+    [i18n.language],
+  )
+  // Reload only for a new chart configuration.
   const reloadKey = `${data.symbol}|${data.interval}|${data.theme}`
 
   return (
@@ -219,30 +250,30 @@ function TradingViewComponent({ data, nodeKey }: { data: TradingViewData; nodeKe
       data-super-widget-layout="media"
     >
       <div className="border-border text-passive-1 flex flex-wrap items-center justify-between gap-2 border-b px-2 py-1 text-xs">
-        <span className="font-semibold">TradingView chart</span>
+        <span className="font-semibold">{t('blockTradingViewChart')}</span>
         <div className="flex items-center gap-1">
           {!editing && data.symbol ? (
             <>
               <select
                 className="border-border bg-default text-foreground focus:border-info rounded border px-1 py-0.5 outline-none"
                 value={data.interval}
-                aria-label="Interval"
+                aria-label={t('tradingViewInterval')}
                 onChange={(e) => setInterval(e.target.value as TradingViewInterval)}
               >
-                {TRADINGVIEW_INTERVALS.map((iv) => (
-                  <option key={iv} value={iv}>
-                    {TRADINGVIEW_INTERVAL_LABELS[iv]}
+                {intervalOptions.map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
                   </option>
                 ))}
               </select>
               <select
                 className="border-border bg-default text-foreground focus:border-info rounded border px-1 py-0.5 outline-none"
                 value={data.theme}
-                aria-label="Theme"
+                aria-label={t('tradingViewTheme')}
                 onChange={(e) => setTheme(e.target.value as TradingViewTheme)}
               >
-                <option value="light">Light</option>
-                <option value="dark">Dark</option>
+                <option value="light">{t('tradingViewLight')}</option>
+                <option value="dark">{t('tradingViewDark')}</option>
               </select>
             </>
           ) : null}
@@ -251,7 +282,7 @@ function TradingViewComponent({ data, nodeKey }: { data: TradingViewData; nodeKe
             className="hover:bg-contrast rounded px-2 py-0.5"
             onClick={() => (editing ? commitSymbol(symbolDraft) : setEditing(true))}
           >
-            {editing ? 'Load' : 'Edit'}
+            {editing ? t('tradingViewLoad') : t('common:edit')}
           </button>
         </div>
       </div>
@@ -261,12 +292,9 @@ function TradingViewComponent({ data, nodeKey }: { data: TradingViewData; nodeKe
           className="border-border bg-contrast text-passive-0 flex items-start justify-between gap-2 border-b px-2 py-1 text-xs"
           data-srn-print-exclude="true"
         >
-          <span>
-            This block loads a live chart directly from tradingview.com. The request is sent to TradingView and is not
-            end-to-end encrypted.
-          </span>
+          <span>{t('tradingViewPrivacyNotice')}</span>
           <button type="button" className="hover:bg-default flex-shrink-0 rounded px-2 py-0.5" onClick={dismissNote}>
-            Got it
+            {t('dialogs:acknowledge')}
           </button>
         </div>
       ) : null}
@@ -275,7 +303,8 @@ function TradingViewComponent({ data, nodeKey }: { data: TradingViewData; nodeKe
         <div className="p-2">
           <input
             className="border-border bg-default text-foreground focus:border-info w-full rounded border px-2 py-1 text-sm outline-none"
-            placeholder="Enter a symbol, e.g. NASDAQ:AAPL or BITSTAMP:BTCUSD"
+            aria-label={t('tradingViewSymbol')}
+            placeholder={t('tradingViewSymbolPlaceholder', { first: 'NASDAQ:AAPL', second: 'BITSTAMP:BTCUSD' })}
             value={symbolDraft}
             onChange={(e) => setSymbolDraft(e.target.value)}
             onKeyDown={(e) => {
@@ -286,29 +315,21 @@ function TradingViewComponent({ data, nodeKey }: { data: TradingViewData; nodeKe
             autoFocus
           />
           <p className="text-passive-1 mt-1 text-xs" data-srn-print-exclude="true">
-            Use TradingView&apos;s EXCHANGE:TICKER format for best results (a bare ticker may resolve ambiguously).
+            {t('tradingViewSymbolHelp', { format: 'EXCHANGE:TICKER' })}
           </p>
         </div>
-      ) : srcDoc ? (
+      ) : data.symbol ? (
         <div className="h-96 w-full">
           {/* Sandboxed WITHOUT allow-same-origin: the TradingView document runs in
               an opaque origin and cannot touch this app's storage/cookies/DOM.
               allow-scripts is required for the widget; allow-popups lets the
               widget's "open on TradingView" links work. no-referrer avoids
               leaking the note URL. */}
-          <iframe
-            key={reloadKey}
-            title={`TradingView chart for ${data.symbol}`}
-            srcDoc={srcDoc}
-            className="h-full w-full border-0"
-            sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
-            referrerPolicy="no-referrer"
-            loading="lazy"
-          />
+          <TradingViewFrame key={reloadKey} data={data} />
         </div>
       ) : (
         <div className="text-danger p-2 text-sm" data-srn-print-exclude="true">
-          Enter a symbol to load a chart.
+          {t('tradingViewEmpty')}
         </div>
       )}
     </div>
