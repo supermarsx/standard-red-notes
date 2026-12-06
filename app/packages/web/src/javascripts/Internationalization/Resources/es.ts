@@ -351,6 +351,13 @@ const es: LocaleResource = {
     passwordProtect: 'Proteger con contraseña',
     downloadSeparately: 'Descargar por separado',
     downloadAsArchive: 'Descargar como archivo comprimido',
+    archiveZipFile: 'Archivo ZIP',
+    archiveDownloadTitle: 'Descargando el archivo ZIP · Archivos: {{total, number}}',
+    archiveDownloadPreparing: 'Preparando el archivo comprimido…',
+    archiveDownloadComplete: 'Archivo ZIP descargado · Archivos: {{total, number}}',
+    archiveDownloadUnsupported: 'Este navegador no puede guardar archivos en formato ZIP.',
+    archiveDownloadProtected:
+      'Autoriza el acceso a los archivos protegidos antes de descargarlos como archivo comprimido.',
     failedToDownloadArchive: 'No se pudieron descargar los archivos como archivo comprimido',
     fileId: 'ID del archivo:',
     size: 'Tamaño:',

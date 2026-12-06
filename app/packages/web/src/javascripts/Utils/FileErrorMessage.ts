@@ -40,3 +40,18 @@ export function formatFileDownloadError(error: unknown): string {
     ? i18n.t('files:attachmentListDownloadFailureDetail', { detail })
     : i18n.t('files:attachmentListDownloadFailure')
 }
+
+export class FileArchiveDownloadError extends Error {
+  constructor(public readonly reason: 'unsupported' | 'protected') {
+    super(reason)
+  }
+}
+
+export function formatFileArchiveDownloadError(error: unknown): string {
+  if (error instanceof FileArchiveDownloadError) {
+    return i18n.t(
+      error.reason === 'unsupported' ? 'files:archiveDownloadUnsupported' : 'files:archiveDownloadProtected',
+    )
+  }
+  return i18n.t('files:failedToDownloadArchive')
+}

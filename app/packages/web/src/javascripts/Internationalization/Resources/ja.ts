@@ -378,6 +378,13 @@ const ja: LocaleResource = {
     passwordProtect: 'パスワードで保護',
     downloadSeparately: '個別にダウンロード',
     downloadAsArchive: 'アーカイブとしてダウンロード',
+    archiveZipFile: 'ZIP ファイル',
+    archiveDownloadTitle: 'ZIP アーカイブをダウンロード中 · ファイル数: {{total, number}}',
+    archiveDownloadPreparing: 'アーカイブを準備中…',
+    archiveDownloadComplete: 'ZIP アーカイブのダウンロード完了 · ファイル数: {{total, number}}',
+    archiveDownloadUnsupported: 'このブラウザーではファイルを ZIP アーカイブとして保存できません。',
+    archiveDownloadProtected:
+      'アーカイブとしてダウンロードする前に、保護されたファイルへのアクセスを許可してください。',
     failedToDownloadArchive: 'ファイルをアーカイブとしてダウンロードできませんでした',
     fileId: 'ファイルID:',
     size: 'サイズ:',

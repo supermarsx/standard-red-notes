@@ -17,7 +17,9 @@ import AddToVaultMenuOption from '../Vaults/AddToVaultMenuOption'
 import { iconClass } from '../NotesOptions/ClassNames'
 import { useApplication } from '../ApplicationProvider'
 import MenuSection from '../Menu/MenuSection'
-import { ToastType, addToast } from '@standardnotes/toast'
+import { ToastType } from '@standardnotes/toast'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import { formatFileArchiveDownloadError } from '@/Utils/FileErrorMessage'
 import { useTranslation } from 'react-i18next'
 
 type Props = {
@@ -222,10 +224,9 @@ const FileMenuOptions: FunctionComponent<Props> = ({
                   return
                 }
                 console.error(error)
-                addToast({
-                  type: ToastType.Error,
-                  message: error.message || t('failedToDownloadArchive'),
-                })
+                addLocalizedToast({ type: ToastType.Error }, () => ({
+                  message: formatFileArchiveDownloadError(error),
+                }))
               })
               closeMenu()
             }}

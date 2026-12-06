@@ -41,7 +41,7 @@ import { RecentActionsState } from '../Application/Recents'
 import { stripImageMetadata } from '@/Utils/StripImageMetadata'
 import { getStripImageMetadataEnabled } from '@/Utils/StripImageMetadataSetting'
 import { achievements, METRICS } from '@/Achievements'
-import { formatFileDownloadError, sanitizeFileErrorDetail } from '@/Utils/FileErrorMessage'
+import { FileArchiveDownloadError, formatFileDownloadError, sanitizeFileErrorDetail } from '@/Utils/FileErrorMessage'
 import { BulkFileProgress, BulkFileResult, runBulkFileOperation } from '@/Components/FilesView/bulkFileOperation'
 import i18n from '@/Internationalization/i18n'
 import { addLocalizedToast } from '@/Utils/addLocalizedToast'
@@ -1260,7 +1260,7 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
 
   downloadFilesAsZip = async (files: FileItem[]) => {
     if (!this.shouldUseStreamingAPI) {
-      throw new Error('Device does not support streaming API')
+      throw new FileArchiveDownloadError('unsupported')
     }
 
     const protectedFiles = files.filter((file) => file.protected)
@@ -1271,24 +1271,28 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
         ChallengeReason.AccessProtectedFile,
       )
       if (authorized.length === 0) {
-        throw new Error('Authorization is required to download protected files')
+        throw new FileArchiveDownloadError('protected')
       }
     }
 
     const zipFileHandle = await window.showSaveFilePicker!({
       types: [
         {
-          description: 'ZIP file',
+          description: i18n.t('files:archiveZipFile'),
           accept: { 'application/zip': ['.zip'] },
         },
       ],
     })
 
-    const toast = addToast({
-      type: ToastType.Progress,
-      title: `Downloading ${files.length} files as archive`,
-      message: 'Preparing archive...',
+    const total = files.length
+    let activeFileName: string | undefined
+    const progressCopy = () => ({
+      title: i18n.t('files:archiveDownloadTitle', { total }),
+      message: activeFileName
+        ? i18n.t('files:attachmentListDownloading', { name: activeFileName })
+        : i18n.t('files:archiveDownloadPreparing'),
     })
+    const toast = addLocalizedToast({ type: ToastType.Progress }, progressCopy)
 
     try {
       const zip = await import('@zip.js/zip.js')
@@ -1319,8 +1323,9 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
         await this.files
           .downloadFile(file, async (bytesChunk, progress) => {
             await writer.write(bytesChunk)
+            activeFileName = truncateString(file.name, 25)
             updateToast(toast, {
-              message: `Downloading "${truncateString(file.name, 25)}"`,
+              ...progressCopy(),
               progress: Math.floor(progress.percentComplete),
             })
           })
@@ -1334,10 +1339,9 @@ export class FilesController extends AbstractViewController<FilesControllerEvent
       dismissToast(toast)
     }
 
-    addToast({
-      type: ToastType.Success,
-      message: `Successfully downloaded ${files.length} files as archive`,
-    })
+    addLocalizedToast({ type: ToastType.Success }, () => ({
+      message: i18n.t('files:archiveDownloadComplete', { total }),
+    }))
   }
 }
 

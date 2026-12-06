@@ -24,11 +24,32 @@ jest.mock('@standardnotes/toast', () => {
   }
 })
 
-import { formatFileDownloadError } from '@/Utils/FileErrorMessage'
+jest.mock('@zip.js/zip.js', () => ({
+  ZipWriter: class {
+    async add(_name: string, stream: ReadableStream<Uint8Array>) {
+      const reader = stream.getReader()
+      while (!(await reader.read()).done) {
+        // Consume each entry so the producer can test progress through real stream writes.
+      }
+    }
+
+    close() {
+      return Promise.resolve()
+    }
+  },
+}))
+
+import { TransformStream as NodeTransformStream } from 'node:stream/web'
+import {
+  FileArchiveDownloadError,
+  formatFileArchiveDownloadError,
+  formatFileDownloadError,
+} from '@/Utils/FileErrorMessage'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import type { FileDownloadProgress } from '@standardnotes/files'
 import { ClientDisplayableError, ContentType, FileItem, Platform } from '@standardnotes/snjs'
 import { addToast, dismissToast, toastStore, ToastType, updateToast } from '@standardnotes/toast'
+import { Deferred } from '@standardnotes/utils'
 import { FILE_DOWNLOAD_IDLE_TIMEOUT_MS, FILE_DOWNLOAD_STALLED_MESSAGE, FilesController } from './FilesController'
 
 const mockedAddToast = jest.mocked(addToast)
@@ -44,6 +65,9 @@ beforeEach(async () => {
   })
   mockedDismissToast.mockImplementation((id) => {
     toastStore.set(toastStore.get().filter((toast) => toast.id !== id))
+  })
+  jest.mocked(updateToast).mockImplementation((id, options) => {
+    toastStore.set(toastStore.get().map((toast) => (toast.id === id ? { ...toast, ...options } : toast)))
   })
 })
 
@@ -107,6 +131,106 @@ describe('formatFileDownloadError', () => {
 
   it('uses a stable fallback for unknown thrown values', () => {
     expect(formatFileDownloadError({ reason: 'unknown' })).toBe('There was an error while downloading the file.')
+  })
+})
+
+describe('ZIP download localization', () => {
+  it('switches the language of in-flight progress and completion without interrupting the archive', async () => {
+    const originalPicker = Object.getOwnPropertyDescriptor(window, 'showSaveFilePicker')
+    const originalTransform = Object.getOwnPropertyDescriptor(globalThis, 'TransformStream')
+    const started = Deferred<void>()
+    const chunkWasWritten = Deferred<void>()
+    const readyForChunk = Deferred<void>()
+    const readyToFinish = Deferred<void>()
+    const downloadFile = jest.fn(
+      async (_file: FileItem, push: (chunk: Uint8Array, progress: object) => Promise<void>) => {
+        started.resolve()
+        await readyForChunk.promise
+        await push(new Uint8Array([0x42]), { percentComplete: 42 })
+        chunkWasWritten.resolve()
+        await readyToFinish.promise
+      },
+    )
+    const picker = jest.fn().mockResolvedValue({ createWritable: jest.fn().mockResolvedValue({}) })
+    Object.defineProperty(window, 'showSaveFilePicker', { configurable: true, value: picker })
+    Object.defineProperty(globalThis, 'TransformStream', { configurable: true, value: NodeTransformStream })
+    const controller = new FilesController(
+      { selectedNotes: [] } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { streamItems: () => () => undefined } as never,
+      { downloadFile } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      Platform.LinuxWeb,
+      undefined,
+      {} as never,
+      {} as never,
+      () => true,
+      {} as never,
+    )
+    controller.shouldUseStreamingAPI = true
+    const transfer = controller.downloadFilesAsZip([fileFixture()])
+    const getToast = () => toastStore.get().at(-1)
+    try {
+      await Promise.race([started.promise, transfer])
+      expect(picker).toHaveBeenCalledWith(
+        expect.objectContaining({ types: [expect.objectContaining({ description: 'ZIP file' })] }),
+      )
+      expect(getToast()?.message).toBe('Preparing the archive…')
+      await changeLanguage('pt-PT')
+      expect(getToast()?.title).toBe('A transferir o arquivo ZIP · Ficheiros: 1')
+      expect(getToast()?.message).toBe('A preparar o arquivo…')
+
+      readyForChunk.resolve()
+      await Promise.race([chunkWasWritten.promise, transfer])
+      expect(getToast()?.message).toContain('archive.bin')
+      expect(getToast()?.progress).toBe(42)
+      await changeLanguage('en-US')
+      expect(getToast()?.message).toBe('Downloading file "archive.bin"')
+      expect(getToast()?.progress).toBe(42)
+      readyToFinish.resolve()
+      await transfer
+      expect(getToast()?.message).toBe('ZIP archive downloaded · Files: 1')
+      await changeLanguage('pt-PT')
+      expect(getToast()?.message).toBe('Arquivo ZIP transferido · Ficheiros: 1')
+      expect(downloadFile).toHaveBeenCalledTimes(1)
+    } finally {
+      readyForChunk.resolve()
+      readyToFinish.resolve()
+      await transfer.catch(() => undefined)
+      controller.deinit()
+      if (originalPicker) {
+        Object.defineProperty(window, 'showSaveFilePicker', originalPicker)
+      } else {
+        Reflect.deleteProperty(window, 'showSaveFilePicker')
+      }
+      if (originalTransform) {
+        Object.defineProperty(globalThis, 'TransformStream', originalTransform)
+      } else {
+        Reflect.deleteProperty(globalThis, 'TransformStream')
+      }
+    }
+  })
+
+  it('uses the current language for known causes and a generic message for unknown failures', async () => {
+    const unsupported = new FileArchiveDownloadError('unsupported')
+    const protectedFiles = new FileArchiveDownloadError('protected')
+    expect(formatFileArchiveDownloadError(unsupported)).toBe('This browser cannot save files as a ZIP archive.')
+    await changeLanguage('pt-PT')
+    expect(formatFileArchiveDownloadError(unsupported)).toBe(
+      'Este navegador não permite guardar ficheiros como arquivo ZIP.',
+    )
+    expect(formatFileArchiveDownloadError(protectedFiles)).toBe(
+      'Autorize o acesso aos ficheiros protegidos antes de os transferir como arquivo.',
+    )
+    expect(formatFileArchiveDownloadError(new Error('Untranslated native error'))).toBe(
+      'Falha ao transferir os ficheiros como arquivo',
+    )
   })
 })
 

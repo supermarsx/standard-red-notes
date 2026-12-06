@@ -414,6 +414,13 @@ const de: LocaleResource = {
     passwordProtect: 'Mit Passwort schützen',
     downloadSeparately: 'Einzeln herunterladen',
     downloadAsArchive: 'Als Archiv herunterladen',
+    archiveZipFile: 'ZIP-Datei',
+    archiveDownloadTitle: 'ZIP-Archiv wird heruntergeladen · Dateien: {{total, number}}',
+    archiveDownloadPreparing: 'Archiv wird vorbereitet…',
+    archiveDownloadComplete: 'ZIP-Archiv heruntergeladen · Dateien: {{total, number}}',
+    archiveDownloadUnsupported: 'Dieser Browser kann keine Dateien als ZIP-Archiv speichern.',
+    archiveDownloadProtected:
+      'Erlauben Sie den Zugriff auf die geschützten Dateien, bevor Sie sie als Archiv herunterladen.',
     failedToDownloadArchive: 'Dateien konnten nicht als Archiv heruntergeladen werden',
     fileId: 'Datei-ID:',
     size: 'Größe:',
