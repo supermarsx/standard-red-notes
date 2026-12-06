@@ -3915,6 +3915,13 @@
   },
   "files": {
     "sharedLinkImageFetching": "Загрузка изображения по общей ссылке…",
+    "downloadFileFailedNamed": "Не удалось скачать «{{name}}».",
+    "noteImageArchiveEmpty": "В этой заметке нет изображений.",
+    "noteImageArchivePreparing": "Подготовка архива изображений ({{total, number}})…",
+    "noteImageArchiveProgress": "Проверено изображений: {{processed, number}} из {{total, number}}…",
+    "noteImageArchiveAllFailed": "Не удалось скачать ни одного изображения. Пропущено: {{skipped, number}}.",
+    "noteImageArchiveComplete": "Архив скачан. Включено изображений: {{added, number}}.",
+    "noteImageArchivePartial": "Архив скачан. Включено изображений: {{added, number}}. Пропущено: {{skipped, number}}.",
     "bulkFilesRegion": "Групповые действия с файлами (выбрано: {{count, number}})",
     "bulkFilesSelected": "Выбрано файлов: {{count, number}}",
     "bulkFilesSelectAll": "Выбрать все ({{count, number}})",

@@ -3851,6 +3851,13 @@
   },
   "files": {
     "sharedLinkImageFetching": "正在从分享的链接获取图像……",
+    "downloadFileFailedNamed": "无法下载“{{name}}”。",
+    "noteImageArchiveEmpty": "此笔记中没有图像。",
+    "noteImageArchivePreparing": "正在准备图像压缩包（{{total, number}} 张）……",
+    "noteImageArchiveProgress": "已检查 {{processed, number}} 张图像，共 {{total, number}} 张……",
+    "noteImageArchiveAllFailed": "未能下载任何图像。已跳过 {{skipped, number}} 张。",
+    "noteImageArchiveComplete": "已下载图像压缩包，其中包含 {{added, number}} 张图像。",
+    "noteImageArchivePartial": "已下载图像压缩包。已包含 {{added, number}} 张，已跳过 {{skipped, number}} 张。",
     "bulkFilesRegion": "文件批量操作（已选 {{count, number}} 个）",
     "bulkFilesSelected": "已选文件：{{count, number}} 个",
     "bulkFilesSelectAll": "全选（{{count, number}} 个）",

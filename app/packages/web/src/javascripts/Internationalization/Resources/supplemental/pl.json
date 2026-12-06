@@ -3623,6 +3623,13 @@
   },
   "files": {
     "sharedLinkImageFetching": "Pobieranie obrazu z udostępnionego linku…",
+    "downloadFileFailedNamed": "Nie udało się pobrać „{{name}}”.",
+    "noteImageArchiveEmpty": "Ta notatka nie zawiera obrazów.",
+    "noteImageArchivePreparing": "Przygotowywanie archiwum obrazów ({{total, number}})…",
+    "noteImageArchiveProgress": "Sprawdzone obrazy: {{processed, number}} z {{total, number}}…",
+    "noteImageArchiveAllFailed": "Nie udało się pobrać żadnego obrazu. Pominięte obrazy: {{skipped, number}}.",
+    "noteImageArchiveComplete": "Pobrano archiwum. Liczba zapisanych obrazów: {{added, number}}.",
+    "noteImageArchivePartial": "Pobrano archiwum. Zapisane obrazy: {{added, number}}. Pominięte: {{skipped, number}}.",
     "bulkFilesRegion": "Działania zbiorcze na plikach (zaznaczono: {{count, number}})",
     "bulkFilesSelected": "Zaznaczone pliki: {{count, number}}",
     "bulkFilesSelectAll": "Zaznacz wszystkie ({{count, number}})",

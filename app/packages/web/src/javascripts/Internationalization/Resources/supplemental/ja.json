@@ -3562,6 +3562,13 @@
   },
   "files": {
     "sharedLinkImageFetching": "共有リンクから画像を取得中…",
+    "downloadFileFailedNamed": "「{{name}}」をダウンロードできませんでした。",
+    "noteImageArchiveEmpty": "このノートに画像はありません。",
+    "noteImageArchivePreparing": "画像のアーカイブを準備中（{{total, number}} 件）…",
+    "noteImageArchiveProgress": "画像を確認中（{{processed, number}} / {{total, number}} 件）…",
+    "noteImageArchiveAllFailed": "画像をダウンロードできませんでした。スキップした画像：{{skipped, number}} 件。",
+    "noteImageArchiveComplete": "画像のアーカイブをダウンロードしました。収録画像：{{added, number}} 件。",
+    "noteImageArchivePartial": "画像のアーカイブをダウンロードしました。収録：{{added, number}} 件。スキップ：{{skipped, number}} 件。",
     "bulkFilesRegion": "ファイルの一括操作（{{count, number}} 件選択中）",
     "bulkFilesSelected": "選択したファイル数：{{count, number}}",
     "bulkFilesSelectAll": "すべて選択（{{count, number}} 件）",

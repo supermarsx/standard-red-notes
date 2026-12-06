@@ -3851,6 +3851,13 @@
   },
   "files": {
     "sharedLinkImageFetching": "공유 링크에서 이미지를 가져오는 중…",
+    "downloadFileFailedNamed": "‘{{name}}’을(를) 다운로드할 수 없습니다.",
+    "noteImageArchiveEmpty": "이 노트에는 이미지가 없습니다.",
+    "noteImageArchivePreparing": "이미지 압축 파일 준비 중({{total, number}}개)…",
+    "noteImageArchiveProgress": "확인한 이미지: {{processed, number}} / {{total, number}}개…",
+    "noteImageArchiveAllFailed": "이미지를 하나도 다운로드하지 못했습니다. 건너뛴 이미지: {{skipped, number}}개.",
+    "noteImageArchiveComplete": "이미지 압축 파일을 다운로드했습니다. 포함된 이미지: {{added, number}}개.",
+    "noteImageArchivePartial": "이미지 압축 파일을 다운로드했습니다. 포함: {{added, number}}개. 건너뜀: {{skipped, number}}개.",
     "bulkFilesRegion": "파일 일괄 작업({{count, number}}개 선택됨)",
     "bulkFilesSelected": "선택한 파일: {{count, number}}개",
     "bulkFilesSelectAll": "모두 선택({{count, number}}개)",

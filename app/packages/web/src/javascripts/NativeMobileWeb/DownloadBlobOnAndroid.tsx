@@ -1,7 +1,9 @@
 import { getBase64FromBlob } from '@/Utils'
 import { parseFileName, sanitizeFileName } from '@standardnotes/utils'
 import { MobileDeviceInterface } from '@standardnotes/snjs'
-import { addToast, ToastType, dismissToast } from '@standardnotes/toast'
+import { ToastType, dismissToast } from '@standardnotes/toast'
+import i18n from 'i18next'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 
 export const downloadBlobOnAndroid = async (
   mobileDevice: MobileDeviceInterface,
@@ -9,33 +11,29 @@ export const downloadBlobOnAndroid = async (
   filename: string,
   showToast = true,
 ) => {
-  let loadingToastId: string | undefined
-  if (showToast) {
-    loadingToastId = addToast({
-      type: ToastType.Loading,
-      message: `Downloading ${filename}..`,
-    })
-  }
-  const base64 = await getBase64FromBlob(blob)
+  const loadingToastId = showToast
+    ? addLocalizedToast({ type: ToastType.Loading }, () => ({
+        message: i18n.t('files:attachmentListDownloading', { name: filename }),
+      }))
+    : undefined
   const { name, ext } = parseFileName(filename)
   const sanitizedName = sanitizeFileName(name)
-  filename = `${sanitizedName}.${ext}`
-  const downloaded = await mobileDevice.downloadBase64AsFile(base64, filename)
-  if (loadingToastId) {
-    dismissToast(loadingToastId)
+  const downloadName = `${sanitizedName}.${ext}`
+  let downloaded: string | undefined
+  try {
+    const base64 = await getBase64FromBlob(blob)
+    downloaded = await mobileDevice.downloadBase64AsFile(base64, downloadName)
+  } finally {
+    if (loadingToastId) {
+      dismissToast(loadingToastId)
+    }
   }
   if (!showToast) {
     return
   }
-  if (downloaded) {
-    addToast({
-      type: ToastType.Success,
-      message: `Downloaded ${filename}`,
-    })
-  } else {
-    addToast({
-      type: ToastType.Error,
-      message: `Could not download ${filename}`,
-    })
-  }
+  addLocalizedToast({ type: downloaded ? ToastType.Success : ToastType.Error }, () => ({
+    message: i18n.t(downloaded ? 'files:attachmentListDownloadedNamed' : 'files:downloadFileFailedNamed', {
+      name: downloadName,
+    }),
+  }))
 }

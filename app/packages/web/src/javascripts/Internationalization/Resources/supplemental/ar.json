@@ -3680,6 +3680,13 @@
   },
   "files": {
     "sharedLinkImageFetching": "جارٍ جلب الصورة من الرابط المشترك…",
+    "downloadFileFailedNamed": "تعذّر تنزيل «{{name}}».",
+    "noteImageArchiveEmpty": "لا تحتوي هذه الملاحظة على صور.",
+    "noteImageArchivePreparing": "جارٍ تجهيز أرشيف الصور ({{total, number}})…",
+    "noteImageArchiveProgress": "الصور التي فُحصت: {{processed, number}} من {{total, number}}…",
+    "noteImageArchiveAllFailed": "تعذّر تنزيل أي صورة. عدد الصور التي تم تجاوزها: {{skipped, number}}.",
+    "noteImageArchiveComplete": "تم تنزيل أرشيف الصور. عدد الصور المضمّنة: {{added, number}}.",
+    "noteImageArchivePartial": "تم تنزيل أرشيف الصور. عدد الصور المضمّنة: {{added, number}}. عدد الصور التي تم تجاوزها: {{skipped, number}}.",
     "bulkFilesRegion": "إجراءات مجمّعة للملفات (المحدد: {{count, number}})",
     "bulkFilesSelected": "عدد الملفات المحددة: {{count, number}}",
     "bulkFilesSelectAll": "تحديد الكل ({{count, number}})",

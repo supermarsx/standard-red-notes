@@ -3592,6 +3592,13 @@
   },
   "files": {
     "sharedLinkImageFetching": "Obteniendo la imagen del enlace compartido…",
+    "downloadFileFailedNamed": "No se pudo descargar «{{name}}».",
+    "noteImageArchiveEmpty": "Esta nota no contiene imágenes.",
+    "noteImageArchivePreparing": "Preparando el archivo de imágenes ({{total, number}})…",
+    "noteImageArchiveProgress": "Imágenes comprobadas: {{processed, number}} de {{total, number}}…",
+    "noteImageArchiveAllFailed": "No se pudo descargar ninguna imagen. Imágenes omitidas: {{skipped, number}}.",
+    "noteImageArchiveComplete": "Se ha descargado el archivo. Imágenes incluidas: {{added, number}}.",
+    "noteImageArchivePartial": "Se ha descargado el archivo. Imágenes incluidas: {{added, number}}. Omitidas: {{skipped, number}}.",
     "bulkFilesRegion": "Acciones en lote para archivos ({{count, number}} seleccionados)",
     "bulkFilesSelected": "Archivos seleccionados: {{count, number}}",
     "bulkFilesSelectAll": "Seleccionar todos ({{count, number}})",

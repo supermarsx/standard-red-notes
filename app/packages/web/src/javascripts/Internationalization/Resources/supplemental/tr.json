@@ -3561,6 +3561,13 @@
   },
   "files": {
     "sharedLinkImageFetching": "Paylaşılan bağlantıdan görsel alınıyor…",
+    "downloadFileFailedNamed": "“{{name}}” indirilemedi.",
+    "noteImageArchiveEmpty": "Bu notta görsel yok.",
+    "noteImageArchivePreparing": "Görsel arşivi hazırlanıyor ({{total, number}} görsel)…",
+    "noteImageArchiveProgress": "Kontrol edilen görseller: {{processed, number}} / {{total, number}}…",
+    "noteImageArchiveAllFailed": "Hiçbir görsel indirilemedi. Atlanan görseller: {{skipped, number}}.",
+    "noteImageArchiveComplete": "Görsel arşivi indirildi. Arşivdeki görseller: {{added, number}}.",
+    "noteImageArchivePartial": "Görsel arşivi indirildi. Eklenen: {{added, number}}. Atlanan: {{skipped, number}}.",
     "bulkFilesRegion": "Toplu dosya işlemleri ({{count, number}} seçili)",
     "bulkFilesSelected": "Seçili dosya sayısı: {{count, number}}",
     "bulkFilesSelectAll": "Tümünü seç ({{count, number}})",

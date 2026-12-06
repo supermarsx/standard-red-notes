@@ -1,7 +1,9 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { FileItem, SNNote, isFile } from '@standardnotes/snjs'
 import { parseFileName } from '@standardnotes/utils'
-import { ToastType, addToast, updateToast, dismissToast } from '@standardnotes/toast'
+import { ToastType, updateToast, dismissToast } from '@standardnotes/toast'
+import i18n from 'i18next'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 
 /**
  * Minimal shape of an image we want to put into the ZIP. We keep this decoupled
@@ -198,75 +200,73 @@ export async function downloadNoteImagesAsZip(application: WebApplication, note:
   ]
 
   if (collected.length === 0) {
-    addToast({ type: ToastType.Regular, message: 'This note has no images' })
+    addLocalizedToast({ type: ToastType.Regular }, () => ({ message: i18n.t('files:noteImageArchiveEmpty') }))
     return
   }
 
-  const toastId = addToast({
-    type: ToastType.Progress,
-    message: `Preparing ${collected.length} image${collected.length === 1 ? '' : 's'}...`,
-    progress: 0,
+  let processed = 0
+  const progressCopy = () => ({
+    message: i18n.t(processed === 0 ? 'files:noteImageArchivePreparing' : 'files:noteImageArchiveProgress', {
+      processed,
+      total: collected.length,
+    }),
   })
-
-  const zipLib = await import('@zip.js/zip.js')
-  const zipFS = new zipLib.fs.FS()
-  const { root } = zipFS
-
-  const usedNames = new Set<string>()
+  const toastId = addLocalizedToast({ type: ToastType.Progress, progress: 0 }, progressCopy)
   let added = 0
-  let skipped = 0
+  let zipBlob: Blob | undefined
+  try {
+    const zipLib = await import('@zip.js/zip.js')
+    const zipFS = new zipLib.fs.FS()
+    const usedNames = new Set<string>()
 
-  for (let i = 0; i < collected.length; i++) {
-    const item = collected[i]
-    try {
-      let blob: Blob | undefined
-      let descriptor: ImageEntryDescriptor
+    for (const item of collected) {
+      try {
+        let blob: Blob | undefined
+        let descriptor: ImageEntryDescriptor
 
-      if (item.kind === 'file') {
-        blob = await application.filesController.getFileBlob(item.file)
-        descriptor = { name: item.file.name, mimeType: item.file.mimeType }
-      } else {
-        const response = await fetch(item.url)
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`)
+        if (item.kind === 'file') {
+          blob = await application.filesController.getFileBlob(item.file)
+          descriptor = { name: item.file.name, mimeType: item.file.mimeType }
+        } else {
+          const response = await fetch(item.url)
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`)
+          }
+          blob = await response.blob()
+          descriptor = {
+            name: remoteImageNameFromUrl(item.url, item.index),
+            mimeType: blob.type || undefined,
+          }
         }
-        blob = await response.blob()
-        descriptor = {
-          name: remoteImageNameFromUrl(item.url, item.index),
-          mimeType: blob.type || undefined,
+        if (blob) {
+          const entryName = getImageEntryFileName(descriptor, usedNames)
+          zipFS.root.addBlob(entryName, blob)
+          added += 1
         }
+      } catch (error) {
+        console.error('Failed to add image to zip', error)
       }
-
-      if (!blob) {
-        skipped += 1
-        continue
-      }
-
-      const entryName = getImageEntryFileName(descriptor, usedNames)
-      root.addBlob(entryName, blob)
-      added += 1
-    } catch (error) {
-      console.error('Failed to add image to zip', error)
-      skipped += 1
+      processed += 1
+      updateToast(toastId, {
+        ...progressCopy(),
+        progress: Math.floor((processed / collected.length) * 100),
+      })
     }
-
-    updateToast(toastId, {
-      message: `Collected ${i + 1} of ${collected.length} image${collected.length === 1 ? '' : 's'}...`,
-      progress: Math.floor(((i + 1) / collected.length) * 100),
-    })
+    if (added > 0) {
+      zipBlob = await zipFS.exportBlob()
+    }
+  } finally {
+    dismissToast(toastId)
   }
 
-  dismissToast(toastId)
-
-  if (added === 0) {
-    addToast({
-      type: ToastType.Error,
-      message: `Could not download any images${skipped > 0 ? ` (${skipped} skipped)` : ''}.`,
-    })
+  const skipped = collected.length - added
+  if (!zipBlob) {
+    addLocalizedToast({ type: ToastType.Error }, () => ({
+      message: i18n.t('files:noteImageArchiveAllFailed', { skipped }),
+    }))
     return
   }
 
-  const zipBlob = await zipFS.exportBlob()
   const zipName = `${sanitizeImageName(note.title)}.zip`
 
   const link = document.createElement('a')
@@ -277,11 +277,10 @@ export async function downloadNoteImagesAsZip(application: WebApplication, note:
   link.remove()
   window.URL.revokeObjectURL(link.href)
 
-  addToast({
-    type: ToastType.Success,
-    message:
-      skipped > 0
-        ? `Downloaded ${added} image${added === 1 ? '' : 's'} (${skipped} skipped).`
-        : `Downloaded ${added} image${added === 1 ? '' : 's'}.`,
-  })
+  addLocalizedToast({ type: ToastType.Success }, () => ({
+    message: i18n.t(skipped > 0 ? 'files:noteImageArchivePartial' : 'files:noteImageArchiveComplete', {
+      added,
+      skipped,
+    }),
+  }))
 }

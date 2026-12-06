@@ -3561,6 +3561,13 @@
   },
   "files": {
     "sharedLinkImageFetching": "Afbeelding ophalen via de gedeelde link…",
+    "downloadFileFailedNamed": "Kan ‘{{name}}’ niet downloaden.",
+    "noteImageArchiveEmpty": "Deze notitie bevat geen afbeeldingen.",
+    "noteImageArchivePreparing": "Afbeeldingenarchief voorbereiden ({{total, number}} afbeeldingen)…",
+    "noteImageArchiveProgress": "Gecontroleerde afbeeldingen: {{processed, number}} van {{total, number}}…",
+    "noteImageArchiveAllFailed": "Er konden geen afbeeldingen worden gedownload. Overgeslagen afbeeldingen: {{skipped, number}}.",
+    "noteImageArchiveComplete": "Afbeeldingenarchief gedownload. Opgenomen afbeeldingen: {{added, number}}.",
+    "noteImageArchivePartial": "Afbeeldingenarchief gedownload. Opgenomen: {{added, number}}. Overgeslagen: {{skipped, number}}.",
     "bulkFilesRegion": "Bestandsacties voor meerdere items ({{count, number}} geselecteerd)",
     "bulkFilesSelected": "Geselecteerde bestanden: {{count, number}}",
     "bulkFilesSelectAll": "Alles selecteren ({{count, number}})",

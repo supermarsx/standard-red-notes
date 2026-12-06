@@ -3561,6 +3561,13 @@
   },
   "files": {
     "sharedLinkImageFetching": "Bild wird über den geteilten Link abgerufen …",
+    "downloadFileFailedNamed": "„{{name}}“ konnte nicht heruntergeladen werden.",
+    "noteImageArchiveEmpty": "Diese Notiz enthält keine Bilder.",
+    "noteImageArchivePreparing": "Bildarchiv wird vorbereitet ({{total, number}} Bilder)…",
+    "noteImageArchiveProgress": "Geprüfte Bilder: {{processed, number}} von {{total, number}}…",
+    "noteImageArchiveAllFailed": "Es konnten keine Bilder heruntergeladen werden. Übersprungene Bilder: {{skipped, number}}.",
+    "noteImageArchiveComplete": "Bildarchiv heruntergeladen. Enthaltene Bilder: {{added, number}}.",
+    "noteImageArchivePartial": "Bildarchiv heruntergeladen. Enthalten: {{added, number}}. Übersprungen: {{skipped, number}}.",
     "bulkFilesRegion": "Dateiaktionen für mehrere Elemente ({{count, number}} ausgewählt)",
     "bulkFilesSelected": "Ausgewählte Dateien: {{count, number}}",
     "bulkFilesSelectAll": "Alle auswählen ({{count, number}})",

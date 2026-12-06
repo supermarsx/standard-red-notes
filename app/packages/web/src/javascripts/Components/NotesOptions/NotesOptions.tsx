@@ -38,6 +38,8 @@ import AddToVaultMenuOption from '../Vaults/AddToVaultMenuOption'
 import MenuSection from '../Menu/MenuSection'
 import { shareBlobOnMobile } from '@/NativeMobileWeb/ShareBlobOnMobile'
 import { ToastType, addToast } from '@standardnotes/toast'
+import i18n from 'i18next'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { noteHasReminder } from '@/Reminders/reminders'
 import { BOOKMARK_SPOT_COMMAND } from '@/Bookmarks/bookmarkCommand'
 import { noteIsTemplate } from '@/Templates/templates'
@@ -214,9 +216,9 @@ const NotesOptions = ({ notes, closeMenu, requestDisableClickOutside }: NotesOpt
     }
     downloadNoteImagesAsZip(application, note).catch((error) => {
       console.error(error)
-      addToast({ type: ToastType.Error, message: t('downloadImagesFailed') })
+      addLocalizedToast({ type: ToastType.Error }, () => ({ message: i18n.t('notes:downloadImagesFailed') }))
     })
-  }, [application, notes, t])
+  }, [application, notes])
 
   // Print through the shared isolated-snapshot path used by the Super toolbar.
   // It captures the current unsaved title/body, removes controls from the cloned

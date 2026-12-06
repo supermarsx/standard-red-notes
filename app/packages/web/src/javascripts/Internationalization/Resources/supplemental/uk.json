@@ -3623,6 +3623,13 @@
   },
   "files": {
     "sharedLinkImageFetching": "Отримання зображення за поширеним посиланням…",
+    "downloadFileFailedNamed": "Не вдалося завантажити «{{name}}».",
+    "noteImageArchiveEmpty": "У цій нотатці немає зображень.",
+    "noteImageArchivePreparing": "Підготовка архіву зображень ({{total, number}})…",
+    "noteImageArchiveProgress": "Перевірено зображень: {{processed, number}} з {{total, number}}…",
+    "noteImageArchiveAllFailed": "Не вдалося завантажити жодного зображення. Пропущено: {{skipped, number}}.",
+    "noteImageArchiveComplete": "Архів завантажено. Включено зображень: {{added, number}}.",
+    "noteImageArchivePartial": "Архів завантажено. Включено зображень: {{added, number}}. Пропущено: {{skipped, number}}.",
     "bulkFilesRegion": "Групові дії з файлами (вибрано: {{count, number}})",
     "bulkFilesSelected": "Вибрано файлів: {{count, number}}",
     "bulkFilesSelectAll": "Вибрати всі ({{count, number}})",
