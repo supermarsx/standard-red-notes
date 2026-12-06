@@ -19,7 +19,7 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
-import { GanttChartComponent, GanttChartData } from './GanttChartNode'
+import { buildGanttSource, GanttChartComponent, GanttChartData } from './GanttChartNode'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -59,12 +59,12 @@ let originalGetBoundingClientRect: typeof Element.prototype.getBoundingClientRec
 let originalClientWidth: PropertyDescriptor | undefined
 let originalClientHeight: PropertyDescriptor | undefined
 
-beforeAll(async () => {
+beforeAll(() => {
   initializeI18n()
-  await changeLanguage('en-US')
 })
 
-beforeEach(() => {
+beforeEach(async () => {
+  await changeLanguage('en-US')
   ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = MockResizeObserver
   window.matchMedia = ((query: string) => ({
     matches: false,
@@ -187,7 +187,26 @@ describe('GanttChartNode preview — routes through MermaidSvgViewport, not a ra
       throw new Error('boom')
     })
     await renderGantt(TASK_DATA)
-    expect(container.textContent).toContain('boom')
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Could not render the diagram. boom')
+    await act(() => changeLanguage('pt-PT'))
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      'Não foi possível apresentar o diagrama. boom',
+    )
+    expect(mermaidRender).toHaveBeenCalledTimes(1)
+  })
+
+  it('localizes a generated preview label while keeping exported Mermaid source stable', async () => {
+    const data = { ...TASK_DATA, tasks: [{ ...TASK_DATA.tasks[0], name: '' }] }
+    await renderGantt(data)
+    expect((mermaidRender.mock.lastCall as unknown[])?.[1]).toContain('Task 1 :t0, 2024-01-01, 5d')
+
+    await act(async () => {
+      await changeLanguage('pt-PT')
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    expect((mermaidRender.mock.lastCall as unknown[])?.[1]).toContain('Tarefa 1 :t0, 2024-01-01, 5d')
+    expect(buildGanttSource(data)).toContain('Task 1 :t0, 2024-01-01, 5d')
   })
 })
 
@@ -239,5 +258,34 @@ describe('GanttChartNode task editor — the remove control is a glyph, not a ch
     // Empty text: no character glyph left, and no icon name leaking out.
     expect(button.textContent).toBe('')
     expect(button.textContent ?? '').not.toContain('close')
+  })
+
+  it('relocalizes editable controls without recreating the inputs or redrawing authored text', async () => {
+    await openEditor()
+    const name = container.querySelector<HTMLInputElement>('[aria-label="Task name"]')!
+    const initialSvg = container.querySelector('[data-mermaid-svg-host="true"] svg')
+    act(() => {
+      name.focus()
+      name.setSelectionRange(2, 5)
+    })
+
+    await act(() => changeLanguage('pt-PT'))
+
+    expect(container.textContent).toContain('Gráfico de Gantt')
+    expect(container.textContent).toContain('Adicionar tarefa')
+    expect(container.querySelector('[aria-label="Nome da tarefa"]')).toBe(name)
+    expect(name.placeholder).toBe('Nome da tarefa')
+    expect(name.value).toBe('Research')
+    expect(document.activeElement).toBe(name)
+    expect([name.selectionStart, name.selectionEnd]).toEqual([2, 5])
+    expect(container.querySelector<HTMLInputElement>('[aria-label="Secção"]')?.value).toBe('Phase 1')
+    expect(container.querySelector<HTMLInputElement>('[aria-label="Início (YYYY-MM-DD)"]')?.value).toBe('2024-01-01')
+    expect(container.querySelector<HTMLInputElement>('[aria-label="Duração (3d)"]')?.value).toBe('5d')
+    expect(container.querySelector('button[aria-label="Remover a tarefa 1"]')?.getAttribute('title')).toBe(
+      'Remover tarefa',
+    )
+    expect(container.querySelector('[data-mermaid-svg-host="true"] svg')).toBe(initialSvg)
+    expect(mermaidRender).toHaveBeenCalledTimes(1)
+    expect(mockEditor.update).not.toHaveBeenCalled()
   })
 })

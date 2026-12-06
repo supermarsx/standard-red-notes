@@ -10,9 +10,13 @@
  */
 
 import { createHeadlessEditor } from '@lexical/headless'
+import { $createParagraphNode, $getRoot } from 'lexical'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { GanttChartBlock } from '../../Plugins/Blocks/GanttChart'
 
 import {
   $createGanttChartNode,
+  $isGanttChartNode,
   buildGanttSource,
   GanttChartData,
   GanttChartNode,
@@ -95,6 +99,33 @@ describe('GanttChartNode serialization round-trip', () => {
     const json = inEditor(() => GanttChartNode.importJSON(garbage).exportJSON())
     expect(json.data.tasks.length).toBeGreaterThan(0)
   })
+})
+
+it('inserts a localized sample only when explicitly adding a Gantt block', async () => {
+  initializeI18n()
+  await changeLanguage('pt-PT')
+  try {
+    inEditor(() => {
+      $getRoot().clear().append($createParagraphNode()).selectEnd()
+    })
+    GanttChartBlock.onSelect(editor)
+    const inserted = inEditor(() => $getRoot().getChildren().find($isGanttChartNode)?.exportJSON())
+    expect(inserted?.data).toEqual({
+      version: 1,
+      title: 'Plano do projeto',
+      tasks: [
+        { name: 'Investigação', section: 'Fase 1', start: '2024-01-01', duration: '5d' },
+        { name: 'Conceção', section: 'Fase 1', start: '', duration: '4d' },
+        { name: 'Desenvolvimento', section: 'Fase 2', start: '', duration: '10d' },
+        { name: 'Lançamento', section: 'Fase 2', start: '', duration: '2d' },
+      ],
+    })
+    expect(normalize(undefined).title).toBe('Project plan')
+    await changeLanguage('en-US')
+    expect(inEditor(() => GanttChartNode.importJSON(inserted!).exportJSON())).toEqual(inserted)
+  } finally {
+    await changeLanguage('en-US')
+  }
 })
 
 describe('normalize', () => {

@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   $getNodeByKey,
   DecoratorNode,
@@ -11,7 +11,9 @@ import {
   Spread,
 } from 'lexical'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
+import { useTranslation } from 'react-i18next'
 import Icon from '@/Components/Icon/Icon'
+import englishGanttCopy from '@/Internationalization/Resources/en/ganttChart'
 import MermaidSvgViewport from './MermaidSvgViewport'
 import {
   readMermaidMeasurementContainer,
@@ -57,16 +59,28 @@ export type GanttChartData = {
   tasks: GanttTask[]
 }
 
-const DEFAULT_GANTT: GanttChartData = {
+const starterTasks = [
+  { name: 'ganttStarterResearch', section: 'ganttStarterPhaseOne', start: '2024-01-01', duration: '5d' },
+  { name: 'ganttStarterDesign', section: 'ganttStarterPhaseOne', start: '', duration: '4d' },
+  { name: 'ganttStarterBuild', section: 'ganttStarterPhaseTwo', start: '', duration: '10d' },
+  { name: 'ganttStarterLaunch', section: 'ganttStarterPhaseTwo', start: '', duration: '2d' },
+] as const
+
+type GanttStarterKey = 'ganttStarterTitle' | (typeof starterTasks)[number]['name' | 'section']
+
+export const createGanttChartStarter = (copy: (key: GanttStarterKey) => string): GanttChartData => ({
   version: GANTT_VERSION,
-  title: 'Project plan',
-  tasks: [
-    { name: 'Research', section: 'Phase 1', start: '2024-01-01', duration: '5d' },
-    { name: 'Design', section: 'Phase 1', start: '', duration: '4d' },
-    { name: 'Build', section: 'Phase 2', start: '', duration: '10d' },
-    { name: 'Launch', section: 'Phase 2', start: '', duration: '2d' },
-  ],
-}
+  title: copy('ganttStarterTitle'),
+  tasks: starterTasks.map(({ name, section, start, duration }) => ({
+    name: copy(name),
+    section: copy(section),
+    start,
+    duration,
+  })),
+})
+
+// Legacy imports and programmatic creation use a stable default independent of the UI language.
+const DEFAULT_GANTT = createGanttChartStarter((key) => englishGanttCopy[key])
 
 function coerceString(value: unknown): string {
   return typeof value === 'string' ? value : ''
@@ -118,7 +132,7 @@ function sanitizeLabel(label: string): string {
  * start date are chained `after` the previous task (or start today when first),
  * which is the idiomatic mermaid way to express sequential work.
  */
-export function buildGanttSource(data: GanttChartData): string {
+export function buildGanttSource(data: GanttChartData, untitledTaskName?: (number: number) => string): string {
   const lines: string[] = ['gantt', 'dateFormat YYYY-MM-DD']
   const title = sanitizeLabel(data.title)
   if (title) {
@@ -127,7 +141,7 @@ export function buildGanttSource(data: GanttChartData): string {
 
   let currentSection: string | null = null
   data.tasks.forEach((task, index) => {
-    const name = sanitizeLabel(task.name) || `Task ${index + 1}`
+    const name = sanitizeLabel(task.name) || sanitizeLabel(untitledTaskName?.(index + 1) ?? '') || `Task ${index + 1}`
     const section = sanitizeLabel(task.section)
     if (section && section !== currentSection) {
       lines.push(`section ${section}`)
@@ -162,6 +176,7 @@ let renderSeq = 0
 // composer harness; mirrors CommentView's export in CommentNode.tsx.
 export function GanttChartComponent({ data, nodeKey }: { data: GanttChartData; nodeKey: NodeKey }): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
+  const { t } = useTranslation(['editor', 'common', 'notes'])
   const [editing, setEditing] = useState(data.tasks.length === 0)
   const [svg, setSvg] = useState<string>('')
   const [error, setError] = useState<string | null>(null)
@@ -206,11 +221,13 @@ export function GanttChartComponent({ data, nodeKey }: { data: GanttChartData; n
   const appTheme = useMermaidAppTheme()
   const activeTheme = resolveMermaidRenderTheme('app', appTheme)
   const activeThemeKey = JSON.stringify(activeTheme)
+  const previewSource = useMemo(() => {
+    return data.tasks.length ? buildGanttSource(data, (number) => t('ganttTaskRow', { number })).trim() : ''
+  }, [data, t])
 
   const render = useCallback(
-    async (source: GanttChartData, theme: MermaidRenderTheme, fontFamily: string) => {
-      const code = buildGanttSource(source).trim()
-      if (!source.tasks.length) {
+    async (code: string, theme: MermaidRenderTheme, fontFamily: string) => {
+      if (!code) {
         setSvg('')
         setError(null)
         return
@@ -239,9 +256,9 @@ export function GanttChartComponent({ data, nodeKey }: { data: GanttChartData; n
   // held in state with the previous theme's colours baked into its own <style>,
   // so nothing short of a new render restyles it.
   useEffect(() => {
-    void render(data, activeTheme, labelFontFamily)
+    void render(previewSource, activeTheme, labelFontFamily)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, activeThemeKey, labelFontFamily, fontFacesToken])
+  }, [previewSource, activeThemeKey, labelFontFamily, fontFacesToken])
 
   const setTitle = (title: string) => mutate((d) => (d.title = title))
   const setTaskField = (index: number, field: keyof GanttTask, value: string) =>
@@ -250,8 +267,15 @@ export function GanttChartComponent({ data, nodeKey }: { data: GanttChartData; n
         d.tasks[index] = { ...d.tasks[index], [field]: value }
       }
     })
-  const addTask = () => mutate((d) => d.tasks.push({ name: 'New task', section: '', start: '', duration: '1d' }))
+  const addTask = () => {
+    const name = t('ganttNewTask')
+    mutate((d) => d.tasks.push({ name, section: '', start: '', duration: '1d' }))
+  }
   const removeTask = (index: number) => mutate((d) => d.tasks.splice(index, 1))
+  const taskNameLabel = t('ganttTaskName')
+  const taskSectionLabel = t('ganttTaskSection')
+  const taskStartLabel = t('ganttTaskStart', { format: 'YYYY-MM-DD' })
+  const taskDurationLabel = t('ganttTaskDuration', { example: '3d' })
 
   return (
     <div
@@ -261,19 +285,20 @@ export function GanttChartComponent({ data, nodeKey }: { data: GanttChartData; n
       data-super-widget-layout="canvas"
     >
       <div className="border-border text-passive-1 flex items-center justify-between border-b px-2 py-1 text-xs">
-        <span className="font-semibold">Gantt chart</span>
+        <span className="font-semibold">{t('mermaidUiKind_gantt')}</span>
         <button className="hover:bg-contrast rounded px-2 py-0.5" onClick={() => setEditing((e) => !e)} type="button">
-          {editing ? 'Done' : 'Edit'}
+          {t(editing ? 'common:done' : 'common:edit')}
         </button>
       </div>
 
       {editing ? (
         <div className="flex flex-col gap-2 p-2">
           <label className="text-passive-1 flex flex-col gap-1 text-xs">
-            Title
+            {t('notes:title')}
             <input
               className="border-border bg-default text-foreground focus:border-info rounded border px-2 py-1 text-sm outline-none"
               value={data.title}
+              dir="auto"
               onChange={(e) => setTitle(e.target.value)}
             />
           </label>
@@ -281,29 +306,39 @@ export function GanttChartComponent({ data, nodeKey }: { data: GanttChartData; n
             {data.tasks.map((task, index) => (
               <div
                 key={index}
+                role="group"
+                aria-label={t('ganttTaskRow', { number: index + 1 })}
                 className="border-border grid grid-cols-[1fr_1fr_auto] gap-1 rounded border p-1 sm:grid-cols-[2fr_1fr_1fr_1fr_auto]"
               >
                 <input
                   className="border-border bg-default text-foreground focus:border-info rounded border px-2 py-1 text-sm outline-none"
-                  placeholder="Task name"
+                  placeholder={taskNameLabel}
+                  aria-label={taskNameLabel}
+                  dir="auto"
                   value={task.name}
                   onChange={(e) => setTaskField(index, 'name', e.target.value)}
                 />
                 <input
                   className="border-border bg-default text-foreground focus:border-info rounded border px-2 py-1 text-sm outline-none"
-                  placeholder="Section"
+                  placeholder={taskSectionLabel}
+                  aria-label={taskSectionLabel}
+                  dir="auto"
                   value={task.section}
                   onChange={(e) => setTaskField(index, 'section', e.target.value)}
                 />
                 <input
                   className="border-border bg-default text-foreground focus:border-info rounded border px-2 py-1 text-sm outline-none"
-                  placeholder="Start (YYYY-MM-DD)"
+                  placeholder={taskStartLabel}
+                  aria-label={taskStartLabel}
+                  dir="ltr"
                   value={task.start}
                   onChange={(e) => setTaskField(index, 'start', e.target.value)}
                 />
                 <input
                   className="border-border bg-default text-foreground focus:border-info rounded border px-2 py-1 text-sm outline-none"
-                  placeholder="Duration (3d)"
+                  placeholder={taskDurationLabel}
+                  aria-label={taskDurationLabel}
+                  dir="ltr"
                   value={task.duration}
                   onChange={(e) => setTaskField(index, 'duration', e.target.value)}
                 />
@@ -316,9 +351,8 @@ export function GanttChartComponent({ data, nodeKey }: { data: GanttChartData; n
                 <button
                   type="button"
                   className="text-danger hover:bg-contrast flex rounded px-2 py-1"
-                  title="Remove task"
-                  data-localize-tooltip=""
-                  aria-label={`Remove task ${index + 1}`}
+                  title={t('ganttRemoveTask')}
+                  aria-label={t('ganttRemoveTaskNumber', { number: index + 1 })}
                   onClick={() => removeTask(index)}
                 >
                   <Icon type="close" size="small" />
@@ -331,7 +365,7 @@ export function GanttChartComponent({ data, nodeKey }: { data: GanttChartData; n
             className="border-border hover:bg-contrast self-start rounded border px-2 py-1 text-xs"
             onClick={addTask}
           >
-            Add task
+            {t('ganttAddTask')}
           </button>
         </div>
       ) : null}
@@ -351,13 +385,13 @@ export function GanttChartComponent({ data, nodeKey }: { data: GanttChartData; n
         ) : (
           !error && (
             <div className="text-passive-1 text-sm" data-srn-print-exclude="true">
-              Add a task to render the chart.
+              {t('ganttEmpty')}
             </div>
           )
         )}
         {error ? (
-          <div className="text-danger mt-1 text-xs" data-srn-print-exclude="true">
-            {error}
+          <div className="text-danger mt-1 text-xs" data-srn-print-exclude="true" role="alert">
+            {t('mermaidBlockRenderFailed')} <bdi>{error}</bdi>
           </div>
         ) : null}
       </div>

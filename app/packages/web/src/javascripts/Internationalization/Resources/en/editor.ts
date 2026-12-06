@@ -27,6 +27,7 @@ import mapEditor from './mapEditor'
 import timelineEditor from './timelineEditor'
 import editorWidgets from './editorWidgets'
 import canvasEditor from './canvasEditor'
+import ganttChart from './ganttChart'
 import tableCellMenu from './tableCellMenu'
 
 const editor = {
@@ -49,6 +50,7 @@ const editor = {
   ...timelineEditor,
   ...editorWidgets,
   ...canvasEditor,
+  ...ganttChart,
   ...tableCellMenu,
   trackedChanges: 'Tracked changes',
   trackedChangesOpen: 'Open tracked changes',
