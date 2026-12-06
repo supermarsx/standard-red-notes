@@ -2222,25 +2222,13 @@ function buildFilesBlock(
  * on: three refusals since boot and three in the last minute are the same number
  * and opposite situations.
  */
-const REJECTION_ROW: Record<SocketRejectionCause, { label: SafeValue; note: string }> = {
-  originNotAllowed: {
-    label: safeConstant('Connections refused since attach: origin not allowed'),
-    note: 'Clients that reached the socket and were turned away at the allowlist. MONOTONIC SINCE THIS GATEWAY ATTACHED. It also counts a refusal on a lane that was never COMPOSED, and that is deliberate rather than a mislabel: the client in that case receives the same 1008 close under the same cause, so counting it anywhere else would make this row disagree with what the browser was actually told. Non-zero with a non-empty rule set means some origin is connecting that nobody added — read it with the admission row above, which answers the same question for THIS browser.',
-  },
-  queryStringNotPermitted: {
-    label: safeConstant('Connections refused since attach: query string not permitted'),
-    note: 'The ticket travels in a header, never in the URL, and a connection that carries a query string is refused rather than read. MONOTONIC SINCE THIS GATEWAY ATTACHED. Non-zero means something between the client and the gateway is rewriting the URL — or an older client is still presenting its ticket the old way.',
-  },
-  unavailable: {
-    label: safeConstant('Connections refused since attach: lane unavailable'),
-    note: 'Clients refused because the lane itself was not serving. MONOTONIC SINCE THIS GATEWAY ATTACHED. A consequence of the boot gate and the live refusals above rather than an independent fault, and it is here so that "nobody connects" can be told apart from "everybody is turned away".',
-  },
+const REJECTION_ROW: Record<SocketRejectionCause, ReturnType<typeof socketRowCopy>> = {
+  originNotAllowed: socketRowCopy('adminDiagGatewayRejectedOrigin', 'adminDiagGatewayRejectedOriginNote'),
+  queryStringNotPermitted: socketRowCopy('adminDiagGatewayRejectedQuery', 'adminDiagGatewayRejectedQueryNote'),
+  unavailable: socketRowCopy('adminDiagGatewayRejectedUnavailable', 'adminDiagGatewayRejectedUnavailableNote'),
 }
 
-const ADMISSION_HEADING = safeConstant('Gateway admission and traffic')
-
-const ADMISSION_DESCRIPTION =
-  'Whether clients arrive, and whether they are being turned away. Counters and one boolean about this client’s own origin — never the allowlist, and never an address.'
+const ADMISSION_HEADING = safeConstant(englishDiagnosticsUi.adminDiagGatewayAdmissionHeading)
 
 /**
  * Whether the caller reported ANY admission counter.
@@ -2298,15 +2286,18 @@ function buildAdmissionBlock(
    * object, which is the exact shape the server omits the block to avoid.
    */
   if (!admissionReported(counters)) {
+    const emptyNote = attached === false ? 'adminDiagGatewayAdmissionNoGateway' : 'adminDiagGatewayAdmissionNoCounters'
     return {
       heading: ADMISSION_HEADING,
-      description: ADMISSION_DESCRIPTION,
+      description: englishDiagnosticText('adminDiagGatewayAdmissionDescription'),
+      ui: {
+        heading: 'adminDiagGatewayAdmissionHeading',
+        description: 'adminDiagGatewayAdmissionDescription',
+        emptyNote,
+      },
       rows: [],
       findings: [],
-      emptyNote:
-        attached === false
-          ? 'No gateway is attached, so there are no sockets, tickets or refusals to count and the server omits this block entirely rather than sending ten zeroes. That is the complete answer rather than a gap: a zero here would say "measured none" about a process that is not running. WHY no gateway is attached is the boot-gate block above, which carries the finding and the fix; nothing in this block is broken by it, and every row returns the moment a gateway attaches.'
-          : 'This server reported no admission counters at all — origins admitted and permitted, same-origin admission, sockets held, tickets issued and refused, handshakes rejected, and the three connection-refusal counts. They are published as one block, all or nothing, so a build older than that block sends none of them and this is what that looks like. Every row here appears the moment the block arrives. Until then this block claims nothing rather than rendering ten rows that each say "not reported".',
+      emptyNote: englishDiagnosticText(emptyNote),
     }
   }
 
@@ -2317,7 +2308,7 @@ function buildAdmissionBlock(
 
   const rows: DiagnosticRow[] = [
     diagnosticRow({
-      label: safeConstant('This client’s origin admitted'),
+      ...socketRowCopy('adminDiagGatewayOrigin', 'adminDiagGatewayOriginNote'),
       value: safeYesNo(admitted),
       verdict: admitted === true ? 'healthy' : admitted === false ? 'broken' : 'undetermined',
       evidence:
@@ -2328,46 +2319,39 @@ function buildAdmissionBlock(
               'that a socket from this origin then authenticates',
               witness('negotiation'),
             ),
-      note: 'Whether this browser would be let onto the socket at all — the question whose only other evidence is a 1008 close that no screen reads. PER REQUEST: it is the gateway\'s own upgrade predicate run against the origin THIS admin request arrived from, neither a counter nor a snapshot. Admission is necessary and nowhere near sufficient, so a yes is reported as undetermined; a no is conclusive, and it is a different fault from an empty allowlist. "Not reported" here is a request that named no origin at all — a non-browser caller, or a referrer policy that strips both headers — and is NOT a no. The origin itself is never carried into this panel or the copyable report.',
     }),
     diagnosticRow({
-      label: safeConstant('Origin rules the gateway admits on'),
+      ...socketRowCopy('adminDiagGatewayRules', 'adminDiagGatewayRulesNote'),
       value: safeCount(originCount),
       ...absentOr(originCount, originCount === 0 ? 'broken' : 'informational'),
-      note: 'A cardinality, never the list, and it counts RULES rather than allowlist entries: every explicit entry, PLUS one for the same-origin rule when that is on. The difference is what makes the zero mean something. The same-origin rule is DERIVED rather than listed, so a deployment serving its own page admits clients with an empty explicit list — counting entries would read zero there and call a correct single container broken. Zero RULES is the lane\'s own "no allowed origins" condition and refuses every client; a non-empty set that omits one origin refuses one browser while the rest connect, which is a different fix and the row above is where it shows. CONFIGURATION, not a counter.',
     }),
     diagnosticRow({
-      label: safeConstant('Same-origin requests permitted'),
+      ...socketRowCopy('adminDiagGatewaySameOrigin', 'adminDiagGatewaySameOriginNote'),
       value: safeYesNo(counters.allowsSameOrigin),
       ...absentOr(counters.allowsSameOrigin, 'informational'),
-      note: 'Whether the same-origin rule was derived, which is what PUBLIC_URL does when the explicit allowlist is not maintained by hand. It is the rule counted as one in the row above, and it is why that count can exceed an empty list. CONFIGURATION, not a counter. Informational: a deployment can legitimately permit only named origins.',
     }),
     diagnosticRow({
-      label: safeConstant('Sockets the gateway holds now'),
+      ...socketRowCopy('adminDiagGatewayLive', 'adminDiagGatewayLiveNote'),
       value: safeCount(counters.liveSockets),
       ...absentOr(counters.liveSockets, 'informational'),
-      note: 'WINDOWED — a gauge at the instant of capture, not a total since attach like every counter below it. Reading it as a total is the mistake this row is worded to prevent: a deployment that has served a thousand sockets and holds none right now reads zero here and a thousand there, and both are correct. Zero on a deployment with users is the signature of clients that never arrive, which the rejection counts below separate from clients that arrive and are turned away.',
     }),
     diagnosticRow({
-      label: safeConstant('Tickets issued since attach'),
+      ...socketRowCopy('adminDiagGatewayTickets', 'adminDiagGatewayTicketsNote'),
       value: safeCount(issued),
       ...absentOr(issued, 'informational'),
-      note: 'Tickets minted over the HTTP leg. MONOTONIC SINCE THIS GATEWAY ATTACHED, and it resets on every restart — so a small number on a busy deployment means the gateway restarted recently, not that nobody asked. Read against the two rows below: tickets issued with no sockets held, or with handshakes rejected, are three different faults that look identical from every other panel.',
     }),
     diagnosticRow({
-      label: safeConstant('Tickets refused since attach'),
+      ...socketRowCopy('adminDiagGatewayTicketsRefused', 'adminDiagGatewayTicketsRefusedNote'),
       value: safeCount(counters.ticketsRefused),
       ...absentOr(
         counters.ticketsRefused,
         counters.ticketsRefused !== undefined && counters.ticketsRefused > 0 ? 'degraded' : 'informational',
       ),
-      note: 'Mint requests that reached the gateway\'s issuer and produced no ticket. MONOTONIC SINCE THIS GATEWAY ATTACHED. *** A ZERO HERE IS NOT "NOBODY WAS REFUSED". *** A lane that advertises no capability at all refuses the mint BEFORE it reaches this issuer, so a structurally down lane holds this counter at zero while every client is being turned away with a 503 — the one reading this number cannot see, and the reason it must not be read as reassurance on its own. The live refusal reasons above name that case explicitly; this row is only meaningful once they are empty, and non-zero there means the refusal is live rather than structural.',
     }),
     diagnosticRow({
-      label: safeConstant('Handshakes rejected since attach'),
+      ...socketRowCopy('adminDiagGatewayHandshakes', 'adminDiagGatewayHandshakesNote'),
       value: safeCount(rejected),
       ...absentOr(rejected, 'informational'),
-      note: 'MONOTONIC SINCE THIS GATEWAY ATTACHED. Cumulative gateway-wide rejected handshakes since startup. Historical refusals can include expired or replayed tickets and other clients. This total does not establish an ongoing failure or a ticket-secret mismatch; use the live checks and rejection logs.',
     }),
   ]
 
@@ -2375,10 +2359,9 @@ function buildAdmissionBlock(
     const value = counters.rejections?.[cause]
     rows.push(
       diagnosticRow({
-        label: REJECTION_ROW[cause].label,
+        ...REJECTION_ROW[cause],
         value: safeCount(value),
         ...absentOr(value, value !== undefined && value > 0 ? 'degraded' : 'informational'),
-        note: REJECTION_ROW[cause].note,
       }),
     )
   }
@@ -2415,7 +2398,8 @@ function buildAdmissionBlock(
 
   return {
     heading: ADMISSION_HEADING,
-    description: `${ADMISSION_DESCRIPTION} A row reads "not reported" rather than zero for any counter this server did not send.`,
+    description: englishDiagnosticText('adminDiagGatewayAdmissionDescriptionCounts'),
+    ui: { heading: 'adminDiagGatewayAdmissionHeading', description: 'adminDiagGatewayAdmissionDescriptionCounts' },
     rows,
     findings,
   }

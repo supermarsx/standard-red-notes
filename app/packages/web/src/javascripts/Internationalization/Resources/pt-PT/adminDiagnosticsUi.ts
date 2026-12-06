@@ -81,6 +81,44 @@ const adminDiagnosticsUi = {
     'O servidor respondeu ao pedido de capacidades. O gateway escolhe as capacidades a oferecer quando arranca.',
   adminDiagSocketDescriptorRefusedRetryEvidence:
     'O cliente deixou de insistir quando o servidor não ofereceu sincronização. Novas tentativas só acrescentariam carga até a configuração mudar.',
+  adminDiagGatewayAdmissionHeading: 'Admissão e tráfego no gateway',
+  adminDiagGatewayAdmissionDescription:
+    'Contadores de ligações e indicação de admissibilidade da origem deste cliente.',
+  adminDiagGatewayAdmissionDescriptionCounts:
+    'Contadores de ligações e indicação de admissibilidade da origem deste cliente. Os contadores omitidos pelo servidor surgem como «não comunicado».',
+  adminDiagGatewayAdmissionNoGateway:
+    'Não há gateway associado. Consulte as condições de arranque para saber o motivo. Os contadores aparecem quando houver um gateway ativo.',
+  adminDiagGatewayAdmissionNoCounters:
+    'O servidor não comunicou os contadores de admissão. Versões anteriores do servidor podem omitir este bloco.',
+  adminDiagGatewayOrigin: 'Origem deste cliente admitida',
+  adminDiagGatewayOriginNote:
+    'O gateway verificou a origem deste pedido administrativo. A admissão é um requisito para a autenticação subsequente. Uma leitura em falta pode indicar que o pedido não identificou a origem.',
+  adminDiagGatewayRules: 'Regras de origem do gateway',
+  adminDiagGatewayRulesNote:
+    'Inclui todas as regras explícitas e a regra de mesma origem quando ativa. Com zero regras, todas as origens são recusadas.',
+  adminDiagGatewaySameOrigin: 'Pedidos da mesma origem permitidos',
+  adminDiagGatewaySameOriginNote:
+    'Indica se o gateway derivou uma regra de mesma origem, normalmente a partir de PUBLIC_URL. Também se pode permitir apenas origens explícitas.',
+  adminDiagGatewayLive: 'WebSockets atualmente ligados ao gateway',
+  adminDiagGatewayLiveNote:
+    'Número de ligações abertas no momento da recolha. Consulte os contadores de recusa para saber se os clientes chegaram ao gateway e foram rejeitados.',
+  adminDiagGatewayTickets: 'Bilhetes emitidos desde o arranque',
+  adminDiagGatewayTicketsNote: 'Total de bilhetes emitidos por HTTP. O contador reinicia quando o gateway reinicia.',
+  adminDiagGatewayTicketsRefused: 'Bilhetes recusados desde o arranque',
+  adminDiagGatewayTicketsRefusedNote:
+    'Total de pedidos recusados pelo emissor. Um gateway desativado pode devolver 503 antes de o pedido chegar ao emissor. Consulte também as recusas em tempo real.',
+  adminDiagGatewayHandshakes: 'Negociações rejeitadas desde o arranque',
+  adminDiagGatewayHandshakesNote:
+    'Total acumulado de negociações rejeitadas, incluindo bilhetes expirados ou reutilizados. Use as verificações em tempo real para determinar se a falha continua.',
+  adminDiagGatewayRejectedOrigin: 'Ligações recusadas por origem não permitida',
+  adminDiagGatewayRejectedOriginNote:
+    'Total acumulado de recusas com a causa comunicada como origem não permitida. Um componente por inicializar também pode gerar essa causa. Compare com a leitura da origem deste navegador.',
+  adminDiagGatewayRejectedQuery: 'Ligações recusadas por parâmetros no URL',
+  adminDiagGatewayRejectedQueryNote:
+    'Total acumulado de recusas por parâmetros de consulta no URL. Os bilhetes são enviados num cabeçalho. Um proxy pode reescrever o URL e um cliente antigo pode colocar aí o bilhete.',
+  adminDiagGatewayRejectedUnavailable: 'Ligações recusadas por indisponibilidade',
+  adminDiagGatewayRejectedUnavailableNote:
+    'Total acumulado de recusas por indisponibilidade do WebSocket. Consulte as condições de arranque e as recusas em tempo real.',
   adminDiagSocketTransportHeading: 'Transporte deste cliente',
   adminDiagSocketTransportDescription:
     'Transporte usado por este navegador, observado diretamente. Está disponível mesmo quando o servidor não fornece diagnósticos.',

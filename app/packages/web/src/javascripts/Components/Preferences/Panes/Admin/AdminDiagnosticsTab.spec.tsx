@@ -1307,6 +1307,18 @@ describe('AdminDiagnosticsTab — WebSocket', () => {
     expect(sectionRowStatus('This client’s origin admitted')).toBe('informational')
     expect(sectionRowStatus('This client’s origin admitted')).not.toBe('healthy')
     expect(activePanel().textContent).not.toContain('reported no admission counters at all')
+
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(activePanel().textContent).toContain('Admissão e tráfego no gateway')
+      expect(sectionRow('WebSockets atualmente ligados ao gateway')[1]).toBe('4')
+      expect(sectionRow('Ligações recusadas por origem não permitida')[1]).toBe('1')
+      expect(sectionRow('Bilhetes recusados desde o arranque').join(' ')).toContain(
+        'Um gateway desativado pode devolver 503',
+      )
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   /**

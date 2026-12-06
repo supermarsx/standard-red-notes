@@ -80,6 +80,45 @@ const adminDiagnosticsUi = {
     'The server answered the capability request. The gateway decides which capabilities to offer when it starts.',
   adminDiagSocketDescriptorRefusedRetryEvidence:
     'The client stopped retrying when the server offered no sync capability. Further attempts would add load until the configuration changes.',
+  adminDiagGatewayAdmissionHeading: 'Gateway admission and traffic',
+  adminDiagGatewayAdmissionDescription:
+    'Whether clients arrive, and whether they are being turned away. Counters and one boolean about this client’s own origin — never the allowlist, and never an address.',
+  adminDiagGatewayAdmissionDescriptionCounts:
+    'Whether clients arrive, and whether they are being turned away. Counters and one boolean about this client’s own origin — never the allowlist, and never an address. A row reads "not reported" rather than zero for any counter this server did not send.',
+  adminDiagGatewayAdmissionNoGateway:
+    'No gateway is attached, so there are no sockets, tickets or refusals to count and the server omits this block entirely rather than sending ten zeroes. That is the complete answer rather than a gap: a zero here would say "measured none" about a process that is not running. WHY no gateway is attached is the boot-gate block above, which carries the finding and the fix; nothing in this block is broken by it, and every row returns the moment a gateway attaches.',
+  adminDiagGatewayAdmissionNoCounters:
+    'This server reported no admission counters at all — origins admitted and permitted, same-origin admission, sockets held, tickets issued and refused, handshakes rejected, and the three connection-refusal counts. They are published as one block, all or nothing, so a build older than that block sends none of them and this is what that looks like. Every row here appears the moment the block arrives. Until then this block claims nothing rather than rendering ten rows that each say "not reported".',
+  adminDiagGatewayOrigin: 'This client’s origin admitted',
+  adminDiagGatewayOriginNote:
+    'Whether this browser would be let onto the socket at all — the question whose only other evidence is a 1008 close that no screen reads. PER REQUEST: it is the gateway\'s own upgrade predicate run against the origin THIS admin request arrived from, neither a counter nor a snapshot. Admission is necessary and nowhere near sufficient, so a yes is reported as undetermined; a no is conclusive, and it is a different fault from an empty allowlist. "Not reported" here is a request that named no origin at all — a non-browser caller, or a referrer policy that strips both headers — and is NOT a no. The origin itself is never carried into this panel or the copyable report.',
+  adminDiagGatewayRules: 'Origin rules the gateway admits on',
+  adminDiagGatewayRulesNote:
+    'A cardinality, never the list, and it counts RULES rather than allowlist entries: every explicit entry, PLUS one for the same-origin rule when that is on. The difference is what makes the zero mean something. The same-origin rule is DERIVED rather than listed, so a deployment serving its own page admits clients with an empty explicit list — counting entries would read zero there and call a correct single container broken. Zero RULES is the lane\'s own "no allowed origins" condition and refuses every client; a non-empty set that omits one origin refuses one browser while the rest connect, which is a different fix and the row above is where it shows. CONFIGURATION, not a counter.',
+  adminDiagGatewaySameOrigin: 'Same-origin requests permitted',
+  adminDiagGatewaySameOriginNote:
+    'Whether the same-origin rule was derived, which is what PUBLIC_URL does when the explicit allowlist is not maintained by hand. It is the rule counted as one in the row above, and it is why that count can exceed an empty list. CONFIGURATION, not a counter. Informational: a deployment can legitimately permit only named origins.',
+  adminDiagGatewayLive: 'Sockets the gateway holds now',
+  adminDiagGatewayLiveNote:
+    'WINDOWED — a gauge at the instant of capture, not a total since attach like every counter below it. Reading it as a total is the mistake this row is worded to prevent: a deployment that has served a thousand sockets and holds none right now reads zero here and a thousand there, and both are correct. Zero on a deployment with users is the signature of clients that never arrive, which the rejection counts below separate from clients that arrive and are turned away.',
+  adminDiagGatewayTickets: 'Tickets issued since attach',
+  adminDiagGatewayTicketsNote:
+    'Tickets minted over the HTTP leg. MONOTONIC SINCE THIS GATEWAY ATTACHED, and it resets on every restart — so a small number on a busy deployment means the gateway restarted recently, not that nobody asked. Read against the two rows below: tickets issued with no sockets held, or with handshakes rejected, are three different faults that look identical from every other panel.',
+  adminDiagGatewayTicketsRefused: 'Tickets refused since attach',
+  adminDiagGatewayTicketsRefusedNote:
+    'Mint requests that reached the gateway\'s issuer and produced no ticket. MONOTONIC SINCE THIS GATEWAY ATTACHED. *** A ZERO HERE IS NOT "NOBODY WAS REFUSED". *** A lane that advertises no capability at all refuses the mint BEFORE it reaches this issuer, so a structurally down lane holds this counter at zero while every client is being turned away with a 503 — the one reading this number cannot see, and the reason it must not be read as reassurance on its own. The live refusal reasons above name that case explicitly; this row is only meaningful once they are empty, and non-zero there means the refusal is live rather than structural.',
+  adminDiagGatewayHandshakes: 'Handshakes rejected since attach',
+  adminDiagGatewayHandshakesNote:
+    'MONOTONIC SINCE THIS GATEWAY ATTACHED. Cumulative gateway-wide rejected handshakes since startup. Historical refusals can include expired or replayed tickets and other clients. This total does not establish an ongoing failure or a ticket-secret mismatch; use the live checks and rejection logs.',
+  adminDiagGatewayRejectedOrigin: 'Connections refused since attach: origin not allowed',
+  adminDiagGatewayRejectedOriginNote:
+    'Clients that reached the socket and were turned away at the allowlist. MONOTONIC SINCE THIS GATEWAY ATTACHED. It also counts a refusal on a lane that was never COMPOSED, and that is deliberate rather than a mislabel: the client in that case receives the same 1008 close under the same cause, so counting it anywhere else would make this row disagree with what the browser was actually told. Non-zero with a non-empty rule set means some origin is connecting that nobody added — read it with the admission row above, which answers the same question for THIS browser.',
+  adminDiagGatewayRejectedQuery: 'Connections refused since attach: query string not permitted',
+  adminDiagGatewayRejectedQueryNote:
+    'The ticket travels in a header, never in the URL, and a connection that carries a query string is refused rather than read. MONOTONIC SINCE THIS GATEWAY ATTACHED. Non-zero means something between the client and the gateway is rewriting the URL — or an older client is still presenting its ticket the old way.',
+  adminDiagGatewayRejectedUnavailable: 'Connections refused since attach: lane unavailable',
+  adminDiagGatewayRejectedUnavailableNote:
+    'Clients refused because the lane itself was not serving. MONOTONIC SINCE THIS GATEWAY ATTACHED. A consequence of the boot gate and the live refusals above rather than an independent fault, and it is here so that "nobody connects" can be told apart from "everybody is turned away".',
   adminDiagSocketTransportHeading: 'This client’s transport',
   adminDiagSocketTransportDescription:
     'What this browser is actually on, read from its own transport rather than reported by the server. The only direct observation in this section, and the one row that still stands when the diagnostics endpoint cannot be read at all.',
