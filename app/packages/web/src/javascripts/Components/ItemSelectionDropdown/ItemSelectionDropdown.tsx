@@ -1,15 +1,9 @@
 import { doesItemMatchSearchQuery } from '@/Utils/Items/Search/doesItemMatchSearchQuery'
-import {
-  Combobox,
-  ComboboxItem,
-  ComboboxPopover,
-  ComboboxStoreProps,
-  useComboboxStore,
-  VisuallyHidden,
-} from '@ariakit/react'
+import { Combobox, ComboboxItem, ComboboxPopover, ComboboxStoreProps, useComboboxStore } from '@ariakit/react'
 import { classNames, DecryptedItem, naturalSort } from '@standardnotes/snjs'
 import { observer } from 'mobx-react-lite'
 import { useDeferredValue, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useApplication } from '../ApplicationProvider'
 import LinkedItemMeta from '../LinkedItems/LinkedItemMeta'
 
@@ -26,6 +20,7 @@ type Props = {
 
 const ItemSelectionDropdown = ({ contentTypes, placeholder, onSelection, comboboxProps, className = {} }: Props) => {
   const application = useApplication()
+  const { t } = useTranslation('files')
 
   const combobox = useComboboxStore(comboboxProps)
   const value = combobox.useState('value')
@@ -49,9 +44,9 @@ const ItemSelectionDropdown = ({ contentTypes, placeholder, onSelection, combobo
 
   return (
     <div>
-      <VisuallyHidden>Select an item</VisuallyHidden>
       <Combobox
         store={combobox}
+        aria-label={placeholder}
         placeholder={placeholder}
         className={classNames(
           'text-text focus:border-info h-7 w-70 bg-transparent text-sm focus:border-b-2 focus:shadow-none focus:outline-none lg:text-xs',
@@ -80,7 +75,7 @@ const ItemSelectionDropdown = ({ contentTypes, placeholder, onSelection, combobo
             </ComboboxItem>
           ))
         ) : (
-          <div className="px-2">No results found</div>
+          <div className="px-2">{t('noResults')}</div>
         )}
       </ComboboxPopover>
     </div>

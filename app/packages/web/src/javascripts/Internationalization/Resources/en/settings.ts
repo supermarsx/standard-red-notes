@@ -19,6 +19,7 @@ import notePaneLayouts from './notePaneLayouts'
 import emailRemindersSettings from './emailRemindersSettings'
 import panelSettings from './panelSettings'
 import storageUsage from './storageUsage'
+import moments from './moments'
 import adminRevisionPolicy from './adminRevisionPolicy'
 import undecryptedItems from './undecryptedItems'
 import mermaidHighlightSettings from './mermaidHighlightSettings'
@@ -133,6 +134,7 @@ const settings = {
   ...emailRemindersSettings,
   ...panelSettings,
   ...storageUsage,
+  ...moments,
   ...adminRevisionPolicy,
   ...undecryptedItems,
   ...mermaidHighlightSettings,

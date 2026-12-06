@@ -1,4 +1,4 @@
-import { addToast, dismissToast, ToastType } from '@standardnotes/toast'
+import { dismissToast, ToastType } from '@standardnotes/toast'
 import {
   ApplicationEvent,
   DesktopDeviceInterface,
@@ -17,7 +17,9 @@ import { FileItem, PrefKey, sleep, SNTag } from '@standardnotes/snjs'
 import { FilesController } from '../FilesController'
 import { action, makeObservable, observable } from 'mobx'
 import { AbstractViewController } from '@/Controllers/Abstract/AbstractViewController'
-import { dateToStringStyle1 } from '@/Utils/DateUtils'
+import i18n from '@/Internationalization/i18n'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import { sanitizeFileName } from '@standardnotes/utils'
 import { PhotoRecorder } from './PhotoRecorder'
 import { LinkingController } from '../LinkingController'
 import { IsMobileDevice } from '@standardnotes/ui-services'
@@ -147,11 +149,9 @@ export class MomentsService extends AbstractViewController implements InternalEv
     let toastId: string | undefined
 
     if (isAppInForeground) {
-      toastId = addToast({
-        type: ToastType.Regular,
-        message: 'Capturing Moment...',
-        pauseOnWindowBlur: false,
-      })
+      toastId = addLocalizedToast({ type: ToastType.Regular, pauseOnWindowBlur: false }, () => ({
+        message: i18n.t('settings:momentsCapturing'),
+      }))
     }
 
     if (this.desktopDevice) {
@@ -160,17 +160,19 @@ export class MomentsService extends AbstractViewController implements InternalEv
         if (toastId) {
           dismissToast(toastId)
         }
-        addToast({
-          type: ToastType.Error,
-          message: 'Please enable Camera permissions for Standard Red Notes to enable Moments.',
-          duration: 3000,
-        })
+        addLocalizedToast({ type: ToastType.Error, duration: 3000 }, () => ({
+          message: i18n.t('settings:momentsCameraPermission'),
+        }))
 
         return
       }
     }
 
-    const filename = `Moment ${dateToStringStyle1(new Date())}.png`
+    const date = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(new Date())
+    const filename = `${sanitizeFileName(i18n.t('settings:momentsFileName', { date }))}.png`
     const camera = new PhotoRecorder()
     try {
       await camera.initialize()

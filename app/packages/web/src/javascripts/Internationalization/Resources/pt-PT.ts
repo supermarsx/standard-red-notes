@@ -52,6 +52,7 @@ import notePaneLayouts from './pt-PT/notePaneLayouts'
 import emailRemindersSettings from './pt-PT/emailRemindersSettings'
 import panelSettings from './pt-PT/panelSettings'
 import storageUsage from './pt-PT/storageUsage'
+import moments from './pt-PT/moments'
 import adminRevisionPolicy from './pt-PT/adminRevisionPolicy'
 import undecryptedItems from './pt-PT/undecryptedItems'
 import mermaidHighlightSettings from './pt-PT/mermaidHighlightSettings'
@@ -356,6 +357,7 @@ const ptPT: LocaleResource = {
     ...emailRemindersSettings,
     ...panelSettings,
     ...storageUsage,
+    ...moments,
     ...adminRevisionPolicy,
     ...undecryptedItems,
     ...mermaidHighlightSettings,

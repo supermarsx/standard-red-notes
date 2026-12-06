@@ -9,28 +9,56 @@
  */
 import { MomentsService } from './MomentsService'
 import { PhotoRecorder } from './PhotoRecorder'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
+import { toastStore, ToastType, type Toast, type ToastOptions } from '@standardnotes/toast'
+import { sanitizeFileName } from '@standardnotes/utils'
 
 jest.mock('./PhotoRecorder')
 
-jest.mock('@standardnotes/toast', () => ({
-  addToast: jest.fn(() => 'toast-id'),
-  dismissToast: jest.fn(),
-  ToastType: { Regular: 'regular', Error: 'error', Success: 'success' },
-}))
+jest.mock('@standardnotes/toast', () => {
+  let toasts: Toast[] = []
+  let count = 0
+  const listeners = new Set<(next: Toast[]) => void>()
+  const toastStore = {
+    get: () => toasts,
+    set: (next: Toast[]) => {
+      toasts = next
+      listeners.forEach((listener) => listener(next))
+    },
+    listen: (listener: (next: Toast[]) => void) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+  }
+  const updateToast = (id: string, patch: Partial<Omit<Toast, 'id'>>) => {
+    toastStore.set(toasts.map((toast) => (toast.id === id ? { ...toast, ...patch } : toast)))
+  }
+  return {
+    ...jest.requireActual('@standardnotes/toast/src/enums'),
+    toastStore,
+    updateToast,
+    addToast: (options: ToastOptions) => {
+      const id = `moments-${++count}`
+      toastStore.set([...toasts, { ...options, id, dismissed: false }])
+      return id
+    },
+    dismissToast: (id: string) => updateToast(id, { dismissed: true }),
+  }
+})
 
-const installPhotoRecorder = (overrides: { takePhoto?: jest.Mock } = {}) => {
+const installPhotoRecorder = (overrides: { takePhoto?: jest.Mock; initialize?: jest.Mock } = {}) => {
   const finish = jest.fn()
   const takePhoto =
     overrides.takePhoto ?? jest.fn().mockResolvedValue(new File(['x'], 'moment.png', { type: 'image/png' }))
   ;(PhotoRecorder as unknown as jest.Mock).mockImplementation(() => ({
-    initialize: jest.fn().mockResolvedValue(undefined),
+    initialize: overrides.initialize ?? jest.fn().mockResolvedValue(undefined),
     takePhoto,
     finish,
   }))
   return { finish, takePhoto }
 }
 
-const makeService = () => {
+const makeService = (desktopDevice?: { askForMediaAccess: jest.Mock }) => {
   const filesController = { uploadNewFile: jest.fn().mockResolvedValue(undefined) }
   const linkingController = { linkItemToSelectedItem: jest.fn(), linkItems: jest.fn() }
   const storage = { getValue: jest.fn(), setValue: jest.fn() }
@@ -47,18 +75,27 @@ const makeService = () => {
     preferences as never,
     items as never,
     protections as never,
-    undefined,
+    desktopDevice as never,
     isMobileDevice as never,
     eventBus as never,
   )
   return { service, filesController }
 }
 
-describe('MomentsService.takePhoto camera-stream cleanup', () => {
-  beforeEach(() => {
-    jest.clearAllMocks()
-  })
+beforeEach(async () => {
+  jest.clearAllMocks()
+  initializeI18n()
+  await changeLanguage('en-US')
+  jest.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+})
 
+afterEach(() => {
+  toastStore.set([])
+  jest.restoreAllMocks()
+  jest.useRealTimers()
+})
+
+describe('MomentsService.takePhoto camera-stream cleanup', () => {
   it('releases the camera stream when the upload throws', async () => {
     const { finish } = installPhotoRecorder()
     const { service, filesController } = makeService()
@@ -85,7 +122,6 @@ describe('MomentsService.takePhoto camera-stream cleanup', () => {
     expect(result).toBeUndefined()
     expect(takePhoto).toHaveBeenCalledTimes(2)
     expect(finish).toHaveBeenCalledTimes(1)
-    jest.useRealTimers()
   })
 
   it('still releases the camera on the normal success path', async () => {
@@ -96,4 +132,48 @@ describe('MomentsService.takePhoto camera-stream cleanup', () => {
 
     expect(finish).toHaveBeenCalledTimes(1)
   })
+})
+
+it('relabels the pending capture notice in place and shows a localized camera permission notice', async () => {
+  let finishPermission!: (granted: boolean) => void
+  const askForMediaAccess = jest.fn(() => new Promise<boolean>((resolve) => (finishPermission = resolve)))
+  const { service, filesController } = makeService({ askForMediaAccess })
+  const pendingCapture = service.takePhoto()
+  await Promise.resolve()
+  const progress = toastStore.get().find((toast) => toast.type === ToastType.Regular)
+  expect(progress?.message).toBe('Capturing a moment…')
+  expect(askForMediaAccess).toHaveBeenCalledWith('camera')
+
+  await changeLanguage('pt-PT')
+  expect(toastStore.get().find((toast) => toast.id === progress?.id)?.message).toBe('A captar um momento…')
+  expect(askForMediaAccess).toHaveBeenCalledTimes(1)
+  finishPermission(false)
+  await expect(pendingCapture).resolves.toBeUndefined()
+  expect(toastStore.get().find((toast) => toast.id === progress?.id)?.dismissed).toBe(true)
+  expect(toastStore.get().find((toast) => toast.type === ToastType.Error)?.message).toBe(
+    'Nas definições do sistema, permita que o Standard Red Notes aceda à câmara para tirar fotografias com Momentos.',
+  )
+  expect(filesController.uploadNewFile).not.toHaveBeenCalled()
+})
+
+it('keeps the localized filename selected for one capture while its camera initializes', async () => {
+  const instant = new Date('2026-06-21T23:13:04Z')
+  jest.useFakeTimers({ now: instant })
+  await changeLanguage('pt-PT')
+  let finishInitialization!: () => void
+  const initialize = jest.fn(() => new Promise<void>((resolve) => (finishInitialization = resolve)))
+  const { takePhoto, finish } = installPhotoRecorder({ initialize })
+  const { service, filesController } = makeService()
+
+  const pendingCapture = service.takePhoto()
+  await Promise.resolve()
+  expect(initialize).toHaveBeenCalledTimes(1)
+  await changeLanguage('en-GB')
+  finishInitialization()
+  await pendingCapture
+
+  const date = new Intl.DateTimeFormat('pt-PT', { dateStyle: 'medium', timeStyle: 'short' }).format(instant)
+  expect(takePhoto).toHaveBeenCalledWith(`${sanitizeFileName(`Momento ${date}`)}.png`)
+  expect(filesController.uploadNewFile).toHaveBeenCalledTimes(1)
+  expect(finish).toHaveBeenCalledTimes(1)
 })
