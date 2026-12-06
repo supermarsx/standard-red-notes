@@ -2506,6 +2506,8 @@
     "templatesSaveError": "Impossible d’enregistrer cette note comme modèle.",
     "templatesRemoveError": "Impossible de retirer cette note des modèles.",
     "noteMetadataUnavailable": "La note n’a pas pu être mise à jour car son contenu n’a pas pu être chargé depuis cet appareil. Ouvrez la note, puis réessayez.",
+    "smartViewEditTitle": "Modifier la vue intelligente « {{title}} »",
+    "smartViewDeleteConfirmation": "Voulez-vous supprimer cette vue intelligente ? Vos notes seront conservées.",
     "smartViewValidate": "Valider",
     "smartViewIcon": "Icône",
     "smartViewChooseIcon": "Choisir une icône",

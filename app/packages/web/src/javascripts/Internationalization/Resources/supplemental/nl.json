@@ -2483,6 +2483,8 @@
     "templatesSaveError": "Deze notitie kan niet als sjabloon worden opgeslagen.",
     "templatesRemoveError": "Deze notitie kan niet uit de sjablonen worden verwijderd.",
     "noteMetadataUnavailable": "De notitie kon niet worden bijgewerkt omdat de inhoud niet van dit apparaat kon worden geladen. Open de notitie en probeer het opnieuw.",
+    "smartViewEditTitle": "Slimme weergave ‘{{title}}’ bewerken",
+    "smartViewDeleteConfirmation": "Wil je deze slimme weergave verwijderen? Je notities blijven behouden.",
     "smartViewValidate": "Valideren",
     "smartViewIcon": "Pictogram",
     "smartViewChooseIcon": "Pictogram kiezen",

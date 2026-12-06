@@ -2483,6 +2483,8 @@
     "templatesSaveError": "Bu not şablon olarak kaydedilemedi.",
     "templatesRemoveError": "Bu not şablonlardan kaldırılamadı.",
     "noteMetadataUnavailable": "Notun içeriği bu cihazdan yüklenemediği için not güncellenemedi. Notu bir kez açıp tekrar deneyin.",
+    "smartViewEditTitle": "“{{title}}” akıllı görünümünü düzenle",
+    "smartViewDeleteConfirmation": "Bu akıllı görünüm silinsin mi? Notlarınız korunur.",
     "smartViewValidate": "Doğrula",
     "smartViewIcon": "Simge",
     "smartViewChooseIcon": "Simge seç",

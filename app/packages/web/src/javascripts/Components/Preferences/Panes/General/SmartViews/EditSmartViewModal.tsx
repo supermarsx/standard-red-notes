@@ -5,7 +5,8 @@ import Modal, { ModalAction } from '@/Components/Modal/Modal'
 import Spinner from '@/Components/Spinner/Spinner'
 import { Platform, SmartViewDefaultIconName, VectorIconNameOrEmoji } from '@standardnotes/snjs'
 import { observer } from 'mobx-react-lite'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { EditSmartViewModalController } from './EditSmartViewModalController'
 
 type Props = {
@@ -14,6 +15,7 @@ type Props = {
 }
 
 const EditSmartViewModal = ({ controller, platform }: Props) => {
+  const { t } = useTranslation('notes')
   const {
     view,
     title,
@@ -32,6 +34,9 @@ const EditSmartViewModal = ({ controller, platform }: Props) => {
 
   const titleInputRef = useRef<HTMLInputElement>(null)
   const predicateJsonInputRef = useRef<HTMLTextAreaElement>(null)
+  const titleId = useId()
+  const predicateId = useId()
+  const validationId = useId()
 
   const [shouldShowIconPicker, setShouldShowIconPicker] = useState(false)
   const iconPickerButtonRef = useRef<HTMLButtonElement>(null)
@@ -62,27 +67,27 @@ const EditSmartViewModal = ({ controller, platform }: Props) => {
   const modalActions = useMemo(
     (): ModalAction[] => [
       {
-        label: 'Delete',
+        label: t('common:delete'),
         onClick: deleteView,
         disabled: isSaving,
         type: 'destructive',
       },
       {
-        label: 'Cancel',
+        label: t('common:cancel'),
         onClick: closeDialog,
         disabled: isSaving,
         type: 'cancel',
         mobileSlot: 'left',
       },
       {
-        label: isSaving ? <Spinner className="h-4.5 w-4.5" /> : 'Save',
+        label: isSaving ? <Spinner className="h-4.5 w-4.5" /> : t('common:save'),
         onClick: saveSmartView,
         disabled: isSaving,
         type: 'primary',
         mobileSlot: 'right',
       },
     ],
-    [closeDialog, deleteView, isSaving, saveSmartView],
+    [closeDialog, deleteView, isSaving, saveSmartView, t],
   )
 
   if (!view) {
@@ -90,12 +95,15 @@ const EditSmartViewModal = ({ controller, platform }: Props) => {
   }
 
   return (
-    <Modal title={`Edit Smart View "${view.title}"`} close={closeDialog} actions={modalActions}>
+    <Modal title={t('smartViewEditTitle', { title: view.title })} close={closeDialog} actions={modalActions}>
       <div className="px-4 py-4">
         <div className="flex h-full flex-col gap-4">
           <div className="flex items-center gap-2.5">
-            <div className="text-sm font-semibold">Title:</div>
+            <label htmlFor={titleId} className="text-sm font-semibold">
+              {t('title')}
+            </label>
             <input
+              id={titleId}
               className="border-border bg-default md:translucent-ui:bg-transparent rounded border px-2 py-1"
               value={title}
               onChange={(event) => {
@@ -105,17 +113,18 @@ const EditSmartViewModal = ({ controller, platform }: Props) => {
             />
           </div>
           <div className="flex items-center gap-2.5">
-            <div className="text-sm font-semibold">Icon:</div>
+            <div className="text-sm font-semibold">{t('smartViewIcon')}</div>
             <button
+              type="button"
               className="border-border rounded border p-2"
-              aria-label="Change icon"
+              aria-label={t('smartViewChooseIcon')}
               onClick={toggleIconPicker}
               ref={iconPickerButtonRef}
             >
               <Icon type={icon || SmartViewDefaultIconName} />
             </button>
             <Popover
-              title="Choose icon"
+              title={t('smartViewChooseIcon')}
               open={shouldShowIconPicker}
               anchorElement={iconPickerButtonRef}
               togglePopover={toggleIconPicker}
@@ -136,9 +145,15 @@ const EditSmartViewModal = ({ controller, platform }: Props) => {
             </Popover>
           </div>
           <div className="flex flex-grow flex-col gap-2.5">
-            <div className="text-sm font-semibold">Predicate:</div>
+            <label htmlFor={predicateId} className="text-sm font-semibold">
+              {t('smartViewJsonLabel')}
+            </label>
             <div className="border-border flex flex-grow flex-col overflow-hidden rounded-md border">
               <textarea
+                id={predicateId}
+                aria-invalid={!isPredicateJsonValid}
+                aria-describedby={isPredicateJsonValid ? undefined : validationId}
+                dir="ltr"
                 className="bg-default md:translucent-ui:bg-transparent h-full min-h-[10rem] w-full flex-grow resize-none px-2.5 py-1.5 font-mono text-sm"
                 value={predicateJson}
                 onChange={(event) => {
@@ -149,8 +164,12 @@ const EditSmartViewModal = ({ controller, platform }: Props) => {
                 ref={predicateJsonInputRef}
               />
               {!isPredicateJsonValid && (
-                <div className="border-border text-danger border-t px-2.5 py-1.5 text-sm">
-                  Invalid JSON. Double check your entry and try again.
+                <div
+                  id={validationId}
+                  role="status"
+                  className="border-border text-danger border-t px-2.5 py-1.5 text-sm"
+                >
+                  {t('smartViewErrorParse')}
                 </div>
               )}
             </div>

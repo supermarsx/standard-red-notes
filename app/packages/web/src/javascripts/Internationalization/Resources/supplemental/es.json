@@ -2506,6 +2506,8 @@
     "templatesSaveError": "No se pudo guardar esta nota como plantilla.",
     "templatesRemoveError": "No se pudo quitar esta nota de las plantillas.",
     "noteMetadataUnavailable": "No se pudo actualizar la nota porque no se pudo cargar su contenido desde este dispositivo. Abre la nota y vuelve a intentarlo.",
+    "smartViewEditTitle": "Editar la vista inteligente «{{title}}»",
+    "smartViewDeleteConfirmation": "¿Quieres eliminar esta vista inteligente? Se conservarán tus notas.",
     "smartViewValidate": "Validar",
     "smartViewIcon": "Icono",
     "smartViewChooseIcon": "Elegir icono",

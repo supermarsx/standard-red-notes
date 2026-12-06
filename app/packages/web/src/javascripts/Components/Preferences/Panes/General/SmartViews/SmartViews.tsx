@@ -12,9 +12,9 @@ import EditSmartViewModal from './EditSmartViewModal'
 import SmartViewItem from './SmartViewItem'
 import { FeaturesController } from '@/Controllers/FeaturesController'
 import { EditSmartViewModalController } from './EditSmartViewModalController'
-import { STRING_DELETE_TAG } from '@/Constants/Strings'
 import { confirmDialog } from '@standardnotes/ui-services'
 import ModalOverlay from '@/Components/Modal/ModalOverlay'
+import { useTranslation } from 'react-i18next'
 
 type NewType = {
   application: WebApplication
@@ -24,6 +24,7 @@ type NewType = {
 type Props = NewType
 
 const SmartViews = ({ application, featuresController }: Props) => {
+  const { t } = useTranslation('navigation')
   const addSmartViewModalController = useMemo(() => new AddSmartViewModalController(application), [application])
   const editSmartViewModalController = useMemo(() => new EditSmartViewModalController(application), [application])
 
@@ -42,7 +43,7 @@ const SmartViews = ({ application, featuresController }: Props) => {
   const deleteItem = useCallback(
     async (view: SmartView) => {
       const shouldDelete = await confirmDialog({
-        text: STRING_DELETE_TAG,
+        text: t('notes:smartViewDeleteConfirmation'),
         confirmButtonStyle: 'danger',
       })
       if (shouldDelete) {
@@ -52,14 +53,14 @@ const SmartViews = ({ application, featuresController }: Props) => {
           .catch(console.error)
       }
     },
-    [application.mutator, application.sync],
+    [application.mutator, application.sync, t],
   )
 
   return (
     <>
       <PreferencesGroup>
         <PreferencesSegment>
-          <Title>Smart Views</Title>
+          <Title>{t('smartViews')}</Title>
           {featuresController.hasSmartViews && (
             <>
               <div className="my-2 flex flex-col">
@@ -77,7 +78,7 @@ const SmartViews = ({ application, featuresController }: Props) => {
                   addSmartViewModalController.setIsAddingSmartView(true)
                 }}
               >
-                Create Smart View
+                {t('createNewSmartView')}
               </Button>
             </>
           )}

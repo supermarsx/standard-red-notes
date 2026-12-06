@@ -2571,6 +2571,8 @@
     "templatesSaveError": "تعذّر حفظ هذه الملاحظة كقالب.",
     "templatesRemoveError": "تعذّرت إزالة هذه الملاحظة من القوالب.",
     "noteMetadataUnavailable": "تعذّر تحديث الملاحظة لأن محتواها لم يُحمَّل من هذا الجهاز. افتح الملاحظة مرة ثم حاول مجددًا.",
+    "smartViewEditTitle": "تعديل العرض الذكي «{{title}}»",
+    "smartViewDeleteConfirmation": "هل تريد حذف هذا العرض الذكي؟ ستبقى ملاحظاتك محفوظة.",
     "smartViewValidate": "تحقّق من القاعدة",
     "smartViewIcon": "الأيقونة",
     "smartViewChooseIcon": "اختيار أيقونة",

@@ -2,6 +2,7 @@ import Button from '@/Components/Button/Button'
 import Icon from '@/Components/Icon/Icon'
 import { SmartView } from '@standardnotes/snjs'
 import { useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 
 type Props = {
   view: SmartView
@@ -10,6 +11,7 @@ type Props = {
 }
 
 const SmartViewItem = ({ view, onEdit, onDelete }: Props) => {
+  const { t } = useTranslation('common')
   const onClickDelete = useCallback(() => onDelete(view), [onDelete, view])
 
   return (
@@ -17,10 +19,10 @@ const SmartViewItem = ({ view, onEdit, onDelete }: Props) => {
       <Icon type={view.iconString} size="custom" className="h-5.5 w-5.5 flex-shrink-0" />
       <span className="mr-auto overflow-hidden text-sm text-ellipsis">{view.title}</span>
       <Button small onClick={onEdit}>
-        Edit
+        {t('edit')}
       </Button>
       <Button small onClick={onClickDelete}>
-        Delete
+        {t('delete')}
       </Button>
     </div>
   )

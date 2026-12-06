@@ -2483,6 +2483,8 @@
     "templatesSaveError": "Diese Notiz konnte nicht als Vorlage gespeichert werden.",
     "templatesRemoveError": "Diese Notiz konnte nicht aus den Vorlagen entfernt werden.",
     "noteMetadataUnavailable": "Die Notiz konnte nicht aktualisiert werden, weil ihr Inhalt nicht von diesem Gerät geladen werden konnte. Öffne die Notiz und versuche es erneut.",
+    "smartViewEditTitle": "Intelligente Ansicht „{{title}}“ bearbeiten",
+    "smartViewDeleteConfirmation": "Möchtest du diese intelligente Ansicht löschen? Deine Notizen bleiben erhalten.",
     "smartViewValidate": "Prüfen",
     "smartViewIcon": "Symbol",
     "smartViewChooseIcon": "Symbol auswählen",

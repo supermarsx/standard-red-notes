@@ -2483,6 +2483,8 @@
     "templatesSaveError": "このノートをテンプレートとして保存できませんでした。",
     "templatesRemoveError": "このノートをテンプレートから外せませんでした。",
     "noteMetadataUnavailable": "この端末からノートの内容を読み込めなかったため、更新できませんでした。ノートを一度開いてから、もう一度お試しください。",
+    "smartViewEditTitle": "スマートビュー「{{title}}」を編集",
+    "smartViewDeleteConfirmation": "このスマートビューを削除しますか？ノートは保持されます。",
     "smartViewValidate": "検証",
     "smartViewIcon": "アイコン",
     "smartViewChooseIcon": "アイコンを選択",

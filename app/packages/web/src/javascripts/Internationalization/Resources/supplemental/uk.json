@@ -2529,6 +2529,8 @@
     "templatesSaveError": "Не вдалося зберегти нотатку як шаблон.",
     "templatesRemoveError": "Не вдалося вилучити нотатку з шаблонів.",
     "noteMetadataUnavailable": "Не вдалося оновити нотатку, оскільки не вдалося завантажити її вміст із цього пристрою. Відкрийте нотатку й спробуйте ще раз.",
+    "smartViewEditTitle": "Редагувати розумне подання «{{title}}»",
+    "smartViewDeleteConfirmation": "Видалити це розумне подання? Ваші нотатки буде збережено.",
     "smartViewValidate": "Перевірити",
     "smartViewIcon": "Піктограма",
     "smartViewChooseIcon": "Вибрати піктограму",

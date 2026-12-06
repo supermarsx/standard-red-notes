@@ -2507,6 +2507,8 @@
     "templatesSaveError": "Não foi possível salvar esta nota como modelo.",
     "templatesRemoveError": "Não foi possível remover esta nota dos modelos.",
     "noteMetadataUnavailable": "Não foi possível atualizar a nota porque não foi possível carregar o conteúdo neste dispositivo. Abra a nota e tente novamente.",
+    "smartViewEditTitle": "Editar a visualização inteligente “{{title}}”",
+    "smartViewDeleteConfirmation": "Quer excluir esta visualização inteligente? Suas notas serão mantidas.",
     "smartViewValidate": "Validar",
     "smartViewIcon": "Ícone",
     "smartViewChooseIcon": "Escolher ícone",

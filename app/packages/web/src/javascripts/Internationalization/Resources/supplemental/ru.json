@@ -2738,6 +2738,8 @@
     "templatesSaveError": "Не удалось сохранить заметку как шаблон.",
     "templatesRemoveError": "Не удалось убрать заметку из шаблонов.",
     "noteMetadataUnavailable": "Не удалось обновить заметку: не получилось загрузить её содержимое с этого устройства. Откройте заметку и попробуйте ещё раз.",
+    "smartViewEditTitle": "Изменить умное представление «{{title}}»",
+    "smartViewDeleteConfirmation": "Удалить это умное представление? Ваши заметки сохранятся.",
     "smartViewValidate": "Проверить",
     "smartViewIcon": "Значок",
     "smartViewChooseIcon": "Выбрать значок",

@@ -1,4 +1,6 @@
 const smartViewBuilder = {
+  smartViewEditTitle: 'Editar a vista inteligente «{{title}}»',
+  smartViewDeleteConfirmation: 'Eliminar esta vista inteligente? As suas notas serão mantidas.',
   smartViewValidate: 'Validar',
   smartViewIcon: 'Ícone',
   smartViewChooseIcon: 'Escolher ícone',

@@ -2529,6 +2529,8 @@
     "templatesSaveError": "Nie udało się zapisać tej notatki jako szablonu.",
     "templatesRemoveError": "Nie udało się usunąć tej notatki z szablonów.",
     "noteMetadataUnavailable": "Nie udało się zaktualizować notatki, ponieważ nie można było wczytać jej treści z tego urządzenia. Otwórz notatkę i spróbuj ponownie.",
+    "smartViewEditTitle": "Edytuj widok inteligentny „{{title}}”",
+    "smartViewDeleteConfirmation": "Czy chcesz usunąć ten widok inteligentny? Twoje notatki zostaną zachowane.",
     "smartViewValidate": "Sprawdź poprawność",
     "smartViewIcon": "Ikona",
     "smartViewChooseIcon": "Wybierz ikonę",

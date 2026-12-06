@@ -1,4 +1,6 @@
 const smartViewBuilder = {
+  smartViewEditTitle: 'Edit smart view “{{title}}”',
+  smartViewDeleteConfirmation: 'Delete this smart view? Your notes will be kept.',
   smartViewValidate: 'Validate',
   smartViewIcon: 'Icon',
   smartViewChooseIcon: 'Choose icon',

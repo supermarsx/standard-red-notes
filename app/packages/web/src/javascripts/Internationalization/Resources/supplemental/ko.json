@@ -2692,6 +2692,8 @@
     "templatesSaveError": "이 노트를 템플릿으로 저장하지 못했습니다.",
     "templatesRemoveError": "템플릿에서 이 노트를 제거하지 못했습니다.",
     "noteMetadataUnavailable": "이 기기에서 노트 내용을 불러오지 못해 노트를 업데이트할 수 없습니다. 노트를 한 번 연 다음 다시 시도하세요.",
+    "smartViewEditTitle": "스마트 보기 ‘{{title}}’ 편집",
+    "smartViewDeleteConfirmation": "이 스마트 보기를 삭제할까요? 노트는 그대로 유지됩니다.",
     "smartViewValidate": "검증",
     "smartViewIcon": "아이콘",
     "smartViewChooseIcon": "아이콘 선택",

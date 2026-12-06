@@ -2692,6 +2692,8 @@
     "templatesSaveError": "无法将此笔记保存为模板。",
     "templatesRemoveError": "无法从模板中移除此笔记。",
     "noteMetadataUnavailable": "无法从此设备加载笔记内容，因此无法更新笔记。请先打开该笔记，然后重试。",
+    "smartViewEditTitle": "编辑智能视图“{{title}}”",
+    "smartViewDeleteConfirmation": "要删除此智能视图吗？你的笔记将保留。",
     "smartViewValidate": "验证",
     "smartViewIcon": "图标",
     "smartViewChooseIcon": "选择图标",
