@@ -20,6 +20,7 @@
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { LANE_LEDGER_TRANSITION_CAPACITY, LaneDegradationLedger } from '@/Services/SyncTransport/LaneDegradationLedger'
 import { SyncTransportControlPlane, WebSocketSyncTransport } from '@/Services/SyncTransport/WebSocketSyncTransport'
 import type { MainToSyncWorkerMessage, SyncWorkerToMainMessage } from '@/Services/SyncTransport/syncTransportProtocol'
@@ -215,6 +216,17 @@ describe('the lane-degradation ledger on screen', () => {
     expect(rowValue('Most recent transition')).toBe('READY')
     expect(rowValue('Single requests sent to HTTP on a live socket')).toBe('1')
     expect(rowValue('Single requests sent to HTTP, cause reconnect-gap')).toBe('1')
+
+    initializeI18n()
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      await renderLedgerOf(transport)
+      expect(rowValue('Transporte atualmente em uso')).toBe('READY')
+      expect(rowValue('Rondas de sincronização por WebSocket')).toBe('0')
+      expect(rowValue('Ronda de sincronização mais recente')).toContain('nenhuma ronda de sincronização')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   /**

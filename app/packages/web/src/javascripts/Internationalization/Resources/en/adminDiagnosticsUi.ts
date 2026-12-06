@@ -1,4 +1,25 @@
 const adminDiagnosticsUi = {
+  adminDiagSocketTransportHeading: 'This client’s transport',
+  adminDiagSocketTransportDescription:
+    'What this browser is actually on, read from its own transport rather than reported by the server. The only direct observation in this section, and the one row that still stands when the diagnostics endpoint cannot be read at all.',
+  adminDiagSocketTransportCurrent: 'Transport in use right now',
+  adminDiagSocketTransportReason: 'Reported fallback reason',
+  adminDiagSocketTransportDisposition: 'What that reason is worth',
+  adminDiagSocketTransportOperations: 'Operations negotiated on this socket',
+  adminDiagSocketRoundSocket: 'Sync rounds carried by the socket',
+  adminDiagSocketRoundSocketNote:
+    'Sync rounds this tab completed over the socket’s durable lane since the page loaded: the gateway accepted the command, the syncing server committed it, and the answer came back on the socket. Any count above zero is the lane working end to end, which no negotiated operation and no probe establishes.',
+  adminDiagSocketRoundHttp: 'Sync rounds carried by HTTP',
+  adminDiagSocketRoundHttpNote:
+    'Sync rounds the HTTP sync endpoint served. The first round of a page usually is one — it starts before the socket is up — and so is any round too large for a socket frame. A tab whose socket carries sync and whose rounds ALL land here is one whose lane is not doing its job; the Sync round trip check says so when it sees it.',
+  adminDiagSocketRoundFailed: 'Sync rounds that failed',
+  adminDiagSocketRoundFailedNote:
+    'Sync rounds that completed on no lane: the socket did not commit them and the HTTP endpoint refused or did not answer. History once a later round has succeeded; a fault while the most recent round is one of them.',
+  adminDiagSocketRoundLast: 'Most recent sync round',
+  adminDiagSocketRoundLastNote:
+    'What carried the last sync round this tab settled, and how long ago. A duration, never a clock reading.',
+  adminDiagSocketRoundNoneEvidence:
+    'This tab’s transport counts sync rounds and has counted none since the page loaded.',
   adminDiagUiTitle: 'Capability diagnostics',
   adminDiagUiCancel: 'Cancel diagnostics',
   adminDiagUiRefreshing: 'Refreshing {{section}}: {{done}} of {{total}}',

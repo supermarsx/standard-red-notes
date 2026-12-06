@@ -1057,7 +1057,8 @@ function buildTransportBlock(transport: TransportStatusInput | undefined): Diagn
 
   const rows: DiagnosticRow[] = [
     diagnosticRow({
-      label: safeConstant('Transport in use right now'),
+      label: safeConstant(englishDiagnosticsUi.adminDiagSocketTransportCurrent),
+      ui: { label: 'adminDiagSocketTransportCurrent' },
       value: safeEnum(state, SOCKET_TRANSPORT_STATES),
       ...absentOr(state, transportStateVerdict(state, reason)),
       note:
@@ -1068,7 +1069,8 @@ function buildTransportBlock(transport: TransportStatusInput | undefined): Diagn
             : describeTransport(transport).detail,
     }),
     diagnosticRow({
-      label: safeConstant('Reported fallback reason'),
+      label: safeConstant(englishDiagnosticsUi.adminDiagSocketTransportReason),
+      ui: { label: 'adminDiagSocketTransportReason' },
       ...(notFallenBack
         ? NO_FALLBACK
         : { value: safeEnum(reason, SOCKET_FALLBACK_REASONS), ...absentOr(reason, 'informational') }),
@@ -1078,7 +1080,8 @@ function buildTransportBlock(transport: TransportStatusInput | undefined): Diagn
           : SYNC_FALLBACK_REASON_EXPLANATIONS[reason],
     }),
     diagnosticRow({
-      label: safeConstant('What that reason is worth'),
+      label: safeConstant(englishDiagnosticsUi.adminDiagSocketTransportDisposition),
+      ui: { label: 'adminDiagSocketTransportDisposition' },
       ...(notFallenBack
         ? NO_FALLBACK
         : {
@@ -1088,7 +1091,8 @@ function buildTransportBlock(transport: TransportStatusInput | undefined): Diagn
       note: 'Three answers, not two. "permanent" describes an absence rather than a fault — this deployment does not advertise the socket lane, or this client is built or configured never to use it — and no amount of retrying makes one succeed. "retryable" clears on the next attempt, so a transport sitting on one is mid-recovery rather than broken. "deferred" is neither: the lane is standing down because an external condition holds which is EXPECTED and clears by itself, and the only member today is another tab of this account holding the socket. This row read a boolean before, so "deferred" was answered "retryable" — a correct steady state described as a recovery in progress.',
     }),
     diagnosticRow({
-      label: safeConstant('Operations negotiated on this socket'),
+      label: safeConstant(englishDiagnosticsUi.adminDiagSocketTransportOperations),
+      ui: { label: 'adminDiagSocketTransportOperations' },
       value: safeCount(operations),
       ...absentOr(operations, 'informational'),
       note: 'How many operations THIS client negotiated, measured on its own handshake rather than reported by anyone. The count is context; which operations they are, and what each missing one costs, is the Negotiated capabilities block below.',
@@ -1112,9 +1116,9 @@ function buildTransportBlock(transport: TransportStatusInput | undefined): Diagn
   }
 
   return {
-    heading: safeConstant('This client’s transport'),
-    description:
-      'What this browser is actually on, read from its own transport rather than reported by the server. The only direct observation in this section, and the one row that still stands when the diagnostics endpoint cannot be read at all.',
+    heading: safeConstant(englishDiagnosticsUi.adminDiagSocketTransportHeading),
+    description: englishDiagnosticText('adminDiagSocketTransportDescription'),
+    ui: { heading: 'adminDiagSocketTransportHeading', description: 'adminDiagSocketTransportDescription' },
     rows,
     findings,
   }
@@ -2920,31 +2924,29 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
 
   rows.push(
     diagnosticRow({
-      label: safeConstant('Sync rounds carried by the socket'),
+      ...socketRowCopy('adminDiagSocketRoundSocket', 'adminDiagSocketRoundSocketNote'),
       value: safeCount(rounds?.socket),
       ...absentOr(rounds?.socket, 'informational'),
-      note: 'Sync rounds this tab completed over the socket’s durable lane since the page loaded: the gateway accepted the command, the syncing server committed it, and the answer came back on the socket. Any count above zero is the lane working end to end, which no negotiated operation and no probe establishes.',
     }),
     diagnosticRow({
-      label: safeConstant('Sync rounds carried by HTTP'),
+      ...socketRowCopy('adminDiagSocketRoundHttp', 'adminDiagSocketRoundHttpNote'),
       value: safeCount(rounds?.http),
       ...absentOr(rounds?.http, 'informational'),
-      note: 'Sync rounds the HTTP sync endpoint served. The first round of a page usually is one — it starts before the socket is up — and so is any round too large for a socket frame. A tab whose socket carries sync and whose rounds ALL land here is one whose lane is not doing its job; the Sync round trip check says so when it sees it.',
     }),
     diagnosticRow({
-      label: safeConstant('Sync rounds that failed'),
+      ...socketRowCopy('adminDiagSocketRoundFailed', 'adminDiagSocketRoundFailedNote'),
       value: safeCount(rounds?.failed),
       ...absentOr(rounds?.failed, lastRound?.carrier === 'failed' ? 'degraded' : 'informational'),
-      note: 'Sync rounds that completed on no lane: the socket did not commit them and the HTTP endpoint refused or did not answer. History once a later round has succeeded; a fault while the most recent round is one of them.',
     }),
     diagnosticRow({
-      label: safeConstant('Most recent sync round'),
+      ...socketRowCopy('adminDiagSocketRoundLast', 'adminDiagSocketRoundLastNote'),
       ...(lastRound === undefined && rounds !== undefined
         ? {
             value: safeNothingToReport('no sync round has settled yet'),
             verdict: 'not-applicable' as const,
             evidence: evidenceNothingToReport(
-              'This tab’s transport counts sync rounds and has counted none since the page loaded.',
+              englishDiagnosticText('adminDiagSocketRoundNoneEvidence'),
+              'adminDiagSocketRoundNoneEvidence',
             ),
           }
         : {
@@ -2961,7 +2963,6 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
                     ),
             ...absentOr(lastRound, lastRound?.carrier === 'failed' ? 'degraded' : 'informational'),
           }),
-      note: 'What carried the last sync round this tab settled, and how long ago. A duration, never a clock reading.',
     }),
   )
 

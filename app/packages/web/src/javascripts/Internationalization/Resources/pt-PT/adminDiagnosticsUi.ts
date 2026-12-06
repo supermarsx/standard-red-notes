@@ -1,4 +1,25 @@
 const adminDiagnosticsUi = {
+  adminDiagSocketTransportHeading: 'Transporte deste cliente',
+  adminDiagSocketTransportDescription:
+    'Transporte usado por este navegador, observado diretamente. Está disponível mesmo quando o servidor não fornece diagnósticos.',
+  adminDiagSocketTransportCurrent: 'Transporte atualmente em uso',
+  adminDiagSocketTransportReason: 'Motivo indicado para o recurso a HTTP',
+  adminDiagSocketTransportDisposition: 'Classificação do motivo',
+  adminDiagSocketTransportOperations: 'Operações negociadas neste WebSocket',
+  adminDiagSocketRoundSocket: 'Rondas de sincronização por WebSocket',
+  adminDiagSocketRoundSocketNote:
+    'Desde que a página abriu, o gateway aceitou estes pedidos, o servidor guardou os dados e a resposta regressou pelo WebSocket. Um valor acima de zero confirma o funcionamento de ponta a ponta.',
+  adminDiagSocketRoundHttp: 'Rondas de sincronização por HTTP',
+  adminDiagSocketRoundHttpNote:
+    'Rondas concluídas pelo serviço HTTP. É habitual que a primeira ronda e as que excedem o limite de uma trama WebSocket usem HTTP. Se todas usarem HTTP com a sincronização por WebSocket ativa, o teste de sincronização assinala a falha.',
+  adminDiagSocketRoundFailed: 'Rondas de sincronização falhadas',
+  adminDiagSocketRoundFailedNote:
+    'Rondas que falharam tanto no WebSocket como no HTTP. Se a ronda mais recente falhou, o problema mantém-se. Um sucesso posterior torna estas falhas históricas.',
+  adminDiagSocketRoundLast: 'Ronda de sincronização mais recente',
+  adminDiagSocketRoundLastNote:
+    'Transporte usado na última ronda concluída neste separador e tempo decorrido desde então.',
+  adminDiagSocketRoundNoneEvidence:
+    'O transporte deste separador conta as rondas, mas nenhuma terminou desde que a página abriu.',
   adminDiagUiTitle: 'Diagnóstico de funcionalidades',
   adminDiagUiCancel: 'Cancelar diagnóstico',
   adminDiagUiRefreshing: 'A atualizar {{section}}: {{done}} de {{total}}',
