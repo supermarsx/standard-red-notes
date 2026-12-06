@@ -1,5 +1,7 @@
 import * as React from 'react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import globalI18n from 'i18next'
 import {
   $getNodeByKey,
   DecoratorNode,
@@ -29,6 +31,9 @@ import {
  */
 function FootnotesComponent({ entries, nodeKey }: { entries: FootnoteEntry[]; nodeKey: NodeKey }): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
+  const { t, i18n } = useTranslation('editor')
+  const locale = i18n.resolvedLanguage ?? i18n.language
+  const numberFormat = useMemo(() => new Intl.NumberFormat(locale), [locale])
   const [ordered, setOrdered] = useState<FootnoteEntry[]>(entries)
 
   const recompute = useCallback(() => {
@@ -73,14 +78,19 @@ function FootnotesComponent({ entries, nodeKey }: { entries: FootnoteEntry[]; no
     return <></>
   }
 
+  const title = t('contextWidgetFootnotes')
+  const placeholder = t('footnoteTextPlaceholder')
   return (
-    <section className="border-border mt-6 border-t pt-3 text-sm" data-footnotes-section="true" aria-label="Footnotes">
-      <div className="text-passive-1 mb-2 text-xs font-semibold tracking-wide uppercase">Footnotes</div>
+    <section className="border-border mt-6 border-t pt-3 text-sm" data-footnotes-section="true" aria-label={title}>
+      <div className="text-passive-1 mb-2 text-xs font-semibold tracking-wide uppercase">{title}</div>
       <ol className="m-0 list-none p-0">
         {ordered.map((entry, index) => (
           <FootnoteEntryRow
             key={entry.footnoteId}
-            number={index + 1}
+            number={numberFormat.format(index + 1)}
+            backLinkLabel={t('footnoteBackToReference', { number: index + 1 })}
+            inputLabel={t('footnoteTextLabel', { number: index + 1 })}
+            placeholder={placeholder}
             entry={entry}
             onChange={updateEntry}
             onBackLink={onBackLink}
@@ -93,11 +103,17 @@ function FootnotesComponent({ entries, nodeKey }: { entries: FootnoteEntry[]; no
 
 function FootnoteEntryRow({
   number,
+  backLinkLabel,
+  inputLabel,
+  placeholder,
   entry,
   onChange,
   onBackLink,
 }: {
-  number: number
+  number: string
+  backLinkLabel: string
+  inputLabel: string
+  placeholder: string
   entry: FootnoteEntry
   onChange: (footnoteId: string, content: string) => void
   onBackLink: (footnoteId: string) => void
@@ -124,8 +140,9 @@ function FootnoteEntryRow({
         type="button"
         data-srn-print-static-text="true"
         className="text-info hover:bg-info-backdrop mt-0.5 shrink-0 cursor-pointer rounded px-1 text-xs font-semibold"
-        title="Back to reference"
-        data-localize-tooltip=""
+        aria-label={backLinkLabel}
+        title={backLinkLabel}
+        dir="ltr"
         data-footnote-backlink="true"
         onClick={() => onBackLink(entry.footnoteId)}
       >
@@ -136,7 +153,9 @@ function FootnoteEntryRow({
         className="text-foreground hover:border-border focus:border-info min-h-[1.75rem] w-full resize-y rounded border border-transparent bg-transparent px-1 py-0.5 text-sm outline-none"
         data-footnote-entry-input="true"
         rows={Math.max(1, draft.split('\n').length)}
-        placeholder="Footnote text…"
+        aria-label={inputLabel}
+        placeholder={placeholder}
+        dir="auto"
         value={draft}
         spellCheck={true}
         onChange={(event) => setDraft(event.target.value)}
@@ -203,10 +222,15 @@ export class FootnotesNode extends DecoratorNode<React.JSX.Element> {
   exportDOM(): DOMExportOutput {
     const section = document.createElement('section')
     section.setAttribute('data-footnotes-section', 'true')
+    section.setAttribute(
+      'aria-label',
+      globalI18n.isInitialized ? globalI18n.t('editor:contextWidgetFootnotes') : 'Footnotes',
+    )
+    const numberFormat = new Intl.NumberFormat(globalI18n.resolvedLanguage ?? globalI18n.language)
     this.__entries.forEach((entry, index) => {
       const p = document.createElement('p')
       p.setAttribute('data-footnote-id', entry.footnoteId)
-      p.textContent = `${index + 1}. ${entry.content}`
+      p.textContent = `${numberFormat.format(index + 1)}. ${entry.content}`
       section.appendChild(p)
     })
     return { element: section }

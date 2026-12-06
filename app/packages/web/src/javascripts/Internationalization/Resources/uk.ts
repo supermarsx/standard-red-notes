@@ -315,7 +315,7 @@ const uk: LocaleResource = {
     blockTweet: 'Твіт',
     blockEquation: 'Рівняння',
     blockInlineEquation: 'Вбудоване рівняння',
-    blockFootnote: 'Примітка',
+    blockFootnote: 'Виноска',
     blockBookmark: 'Закладка',
     blockGeneratePassword: 'Згенерувати криптографічно надійний пароль',
     blockClock: 'Годинник',

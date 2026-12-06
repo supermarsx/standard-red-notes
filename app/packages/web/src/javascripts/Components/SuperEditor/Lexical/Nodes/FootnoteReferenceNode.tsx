@@ -1,5 +1,7 @@
 import * as React from 'react'
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import globalI18n from 'i18next'
 import {
   DecoratorNode,
   DOMExportOutput,
@@ -22,6 +24,7 @@ import { $getOrderedFootnoteReferences, footnoteEntryDomId, footnoteReferenceDom
  */
 function FootnoteReferenceComponent({ footnoteId }: { footnoteId: string }): React.JSX.Element {
   const [editor] = useLexicalComposerContext()
+  const { t, i18n } = useTranslation('editor')
   const [number, setNumber] = useState<number | null>(null)
 
   const computeNumber = useCallback(() => {
@@ -50,7 +53,10 @@ function FootnoteReferenceComponent({ footnoteId }: { footnoteId: string }): Rea
     }
   }, [editor, footnoteId])
 
-  const label = number != null ? `[${number}]` : '[?]'
+  const locale = i18n.resolvedLanguage ?? i18n.language
+  const label = `[${number?.toLocaleString(locale) ?? '?'}]`
+  const title = number == null ? t('footnoteGoToEntryFallback') : t('footnoteGoToEntry', { number })
+  const accessibleName = number == null ? t('blockFootnote') : t('footnoteReferenceLabel', { number })
 
   return (
     <sup
@@ -58,11 +64,12 @@ function FootnoteReferenceComponent({ footnoteId }: { footnoteId: string }): Rea
       className="text-info cursor-pointer px-0.5 align-super text-[0.7em] font-semibold select-none"
       role="button"
       tabIndex={0}
+      dir="ltr"
       data-srn-print-static-text="true"
       data-footnote-reference="true"
       data-footnote-id={footnoteId}
-      title="Go to footnote"
-      data-localize-tooltip=""
+      title={title}
+      aria-label={accessibleName}
       onClick={onActivate}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
@@ -123,7 +130,8 @@ export class FootnoteReferenceNode extends DecoratorNode<React.JSX.Element> {
     const element = document.createElement('sup')
     element.setAttribute('data-footnote-reference', 'true')
     element.setAttribute('data-footnote-id', this.__footnoteId)
-    element.textContent = '[fn]'
+    const label = globalI18n.isInitialized ? globalI18n.t('editor:blockFootnote') : 'Footnote'
+    element.textContent = `[${label}]`
     return { element }
   }
 
