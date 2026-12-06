@@ -4032,6 +4032,7 @@
     "protectedContents": "보호된 콘텐츠",
     "archived": "보관됨",
     "trashed": "망가진",
+    "aiRankFailed": "AI가 검색 결과의 순위를 매기지 못했습니다.",
     "aiUnavailable": "AI 재등급은 사용할 수 없거나 결과가 반환되지 않습니다.",
     "aiUnavailableTooltip": "AI 컨텍스트 검색은 사용할 수 없습니다.",
     "aiEnableInPreferences": "설정 → 어시스턴트에서 AI 문맥 검색을 켜세요.",

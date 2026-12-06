@@ -232,6 +232,8 @@ const NarrationModalContent = observer(({ application, filesController, note, cl
     ttsAvailability.modelAvailable ? 'settings:assistantVoiceTtsModel' : 'settings:assistantVoiceTtsDevice',
   )
 
+  const generationErrorDetail = genError?.detail?.describe()
+
   return (
     <Modal
       title={t('narrationTitle')}
@@ -338,7 +340,7 @@ const NarrationModalContent = observer(({ application, filesController, note, cl
         {!aiAvailability.available && <p className="text-passive-0 text-xs">{aiAvailability.reason}</p>}
         {genError && (
           <p className="text-danger text-sm" role="alert">
-            {t('narrationGenerateFailed')} {genError.detail && <bdi>{genError.detail.describe()}</bdi>}
+            {t('narrationGenerateFailed')} {generationErrorDetail && <bdi>{generationErrorDetail}</bdi>}
           </p>
         )}
 

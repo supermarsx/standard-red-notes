@@ -2223,6 +2223,7 @@ const ptPT: LocaleResource = {
     trashed: 'No lixo',
 
     // AiContextualSearch
+    aiRankFailed: 'A IA não conseguiu ordenar os resultados da pesquisa.',
     aiUnavailable: 'A reordenação por IA está indisponível ou não devolveu resultados.',
     aiUnavailableTooltip: 'A pesquisa contextual por IA está indisponível.',
     aiEnableInPreferences: 'Ative a pesquisa contextual por IA em Definições → Assistente.',

@@ -4032,6 +4032,7 @@
     "protectedContents": "保护内容",
     "archived": "已归档",
     "trashed": "破碎",
+    "aiRankFailed": "AI 未能对搜索结果排序。",
     "aiUnavailable": "AI 重新排行不可用或没有返回结果。",
     "aiUnavailableTooltip": "AI 背景搜索不可用。",
     "aiEnableInPreferences": "在设置 → 助手中启用 AI 上下文搜索。",

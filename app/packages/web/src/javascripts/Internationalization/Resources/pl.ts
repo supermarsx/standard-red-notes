@@ -623,6 +623,7 @@ const pl: LocaleResource = {
     protectedContents: 'Chronione treści',
     archived: 'Zarchiwizowane',
     trashed: 'W koszu',
+    aiRankFailed: 'AI nie mogła uporządkować wyników wyszukiwania.',
     aiUnavailable: 'Ponowne rankingowanie AI jest niedostępne lub nie zwróciło wyniku.',
     aiUnavailableTooltip: 'Kontekstowe wyszukiwanie AI jest niedostępne.',
     aiEnableInPreferences: 'Włącz wyszukiwanie kontekstowe AI w sekcji Ustawienia → Asystent.',

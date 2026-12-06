@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { WebApplication } from '@/Application/WebApplication'
 import { ItemListController } from '@/Controllers/ItemList/ItemListController'
+import { AssistantCompletionError } from '@/Assistant/AssistantCompletionError'
 import { getContextualSearchAvailability, runContextualRerank } from '@/Assistant/contextualSearch'
 import { isContextualSearchEnabled } from '@/Assistant/contextualSearchSettings'
 import Icon from '../Icon/Icon'
@@ -23,7 +24,7 @@ type Props = {
  */
 const AiContextualSearch = ({ application, itemListController }: Props) => {
   const { t } = useTranslation('search')
-  const [error, setError] = useState<{ message: string } | 'unavailable' | null>(null)
+  const [error, setError] = useState<AssistantCompletionError | 'failed' | 'unavailable' | null>(null)
   const inFlight = useRef<AbortController | null>(null)
 
   // Off by default — when disabled the whole action is absent and search is the
@@ -64,7 +65,7 @@ const AiContextualSearch = ({ application, itemListController }: Props) => {
       }
     } catch (caught) {
       if (!controller.signal.aborted) {
-        setError({ message: caught instanceof Error ? caught.message : String(caught) })
+        setError(caught instanceof AssistantCompletionError ? caught : 'failed')
       }
     } finally {
       if (inFlight.current === controller) {
@@ -84,6 +85,7 @@ const AiContextualSearch = ({ application, itemListController }: Props) => {
     : !hasQuery
       ? t('aiTypeQueryFirst')
       : t('aiTooltip')
+  const errorDetail = error instanceof AssistantCompletionError ? error.describe() : undefined
 
   return (
     <div className="flex flex-col gap-1">
@@ -113,7 +115,15 @@ const AiContextualSearch = ({ application, itemListController }: Props) => {
       </div>
       {availability.available && hasQuery && <span className="text-passive-1 text-xs">{t('aiPrivacyNotice')}</span>}
       {error && (
-        <span className="text-danger text-xs">{error === 'unavailable' ? t('aiUnavailable') : error.message}</span>
+        <span className="text-danger text-xs" role="alert">
+          {t(error === 'unavailable' ? 'aiUnavailable' : 'aiRankFailed')}
+          {errorDetail && (
+            <>
+              {' '}
+              <bdi>{errorDetail}</bdi>
+            </>
+          )}
+        </span>
       )}
     </div>
   )

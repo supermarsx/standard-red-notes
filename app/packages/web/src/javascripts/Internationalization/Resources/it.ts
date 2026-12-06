@@ -691,6 +691,7 @@ const it: LocaleResource = {
     archived: 'Archiviati',
     trashed: 'Nel cestino',
 
+    aiRankFailed: 'L’IA non è riuscita a ordinare i risultati della ricerca.',
     aiUnavailable: 'La riclassificazione AI non è disponibile o non ha restituito risultati.',
     aiUnavailableTooltip: 'La ricerca contestuale AI non è disponibile.',
     aiEnableInPreferences: 'Attiva la ricerca contestuale con IA in Impostazioni → Assistente.',

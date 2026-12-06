@@ -647,6 +647,7 @@ const ar: LocaleResource = {
     protectedContents: 'المحتويات المحمية',
     archived: 'المؤرشفة',
     trashed: 'المحذوفة',
+    aiRankFailed: 'تعذّر على الذكاء الاصطناعي ترتيب نتائج البحث.',
     aiUnavailable: 'إعادة الترتيب بالذكاء الاصطناعي غير متاحة أو لم تُرجِع أي نتيجة.',
     aiUnavailableTooltip: 'البحث السياقي بالذكاء الاصطناعي غير متاح.',
     aiEnableInPreferences: 'فعّل البحث السياقي بالذكاء الاصطناعي من الإعدادات ← المساعد.',

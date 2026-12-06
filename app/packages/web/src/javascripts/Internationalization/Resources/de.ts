@@ -767,6 +767,7 @@ const de: LocaleResource = {
     trashed: 'Gelöscht',
 
     // AiContextualSearch
+    aiRankFailed: 'Die KI konnte die Suchergebnisse nicht sortieren.',
     aiUnavailable: 'KI-Neuordnung ist nicht verfügbar oder hat kein Ergebnis geliefert.',
     aiUnavailableTooltip: 'KI-Kontextsuche ist nicht verfügbar.',
     aiEnableInPreferences: 'Aktiviere die KI-Kontextsuche unter Einstellungen → Assistent.',

@@ -623,6 +623,7 @@ const es: LocaleResource = {
     protectedContents: 'Contenido protegido',
     archived: 'Archivadas',
     trashed: 'En la papelera',
+    aiRankFailed: 'La IA no pudo ordenar los resultados de búsqueda.',
     aiUnavailable: 'La reordenación con IA no está disponible o no devolvió ningún resultado.',
     aiUnavailableTooltip: 'La búsqueda contextual con IA no está disponible.',
     aiEnableInPreferences: 'Activa la búsqueda contextual con IA en Ajustes → Asistente.',

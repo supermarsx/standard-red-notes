@@ -622,6 +622,7 @@ const nl: LocaleResource = {
     protectedContents: 'Beveiligde inhoud',
     archived: 'Gearchiveerd',
     trashed: 'In prullenbak',
+    aiRankFailed: 'AI kon de zoekresultaten niet rangschikken.',
     aiUnavailable: 'AI-herrangschikking is niet beschikbaar of gaf geen resultaat.',
     aiUnavailableTooltip: 'Contextueel AI-zoeken is niet beschikbaar.',
     aiEnableInPreferences: 'Schakel contextueel zoeken met AI in via Instellingen → Assistent.',

@@ -13,6 +13,7 @@ const search = {
   trashed: 'Trashed',
 
   // AiContextualSearch
+  aiRankFailed: 'AI could not rank the search results.',
   aiUnavailable: 'AI re-ranking is unavailable or returned no result.',
   aiUnavailableTooltip: 'AI contextual search is unavailable.',
   aiEnableInPreferences: 'Enable AI contextual search in Preferences → Assistant.',

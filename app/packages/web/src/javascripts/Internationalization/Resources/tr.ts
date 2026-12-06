@@ -621,6 +621,7 @@ const tr: LocaleResource = {
     protectedContents: 'Korumalı İçerikler',
     archived: 'Arşivlenmiş',
     trashed: 'Çöpe Atılmış',
+    aiRankFailed: 'Yapay zekâ arama sonuçlarını sıralayamadı.',
     aiUnavailable: 'AI yeniden sıralaması kullanılamıyor veya sonuç döndürmedi.',
     aiUnavailableTooltip: 'AI bağlamsal araması kullanılamıyor.',
     aiEnableInPreferences: 'Ayarlar → Asistan bölümünden yapay zekâ destekli bağlamsal aramayı etkinleştirin.',

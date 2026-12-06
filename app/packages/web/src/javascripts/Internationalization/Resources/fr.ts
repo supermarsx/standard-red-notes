@@ -767,6 +767,7 @@ const fr: LocaleResource = {
     trashed: 'Supprimées',
 
     // AiContextualSearch
+    aiRankFailed: 'L’IA n’a pas pu classer les résultats de recherche.',
     aiUnavailable: "Le reclassement par IA est indisponible ou n'a renvoyé aucun résultat.",
     aiUnavailableTooltip: 'La recherche contextuelle par IA est indisponible.',
     aiEnableInPreferences: 'Activez la recherche contextuelle par IA dans Paramètres → Assistant.',

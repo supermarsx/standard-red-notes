@@ -654,6 +654,7 @@ const ptBR: LocaleResource = {
     protectedContents: 'Conteúdos protegidos',
     archived: 'Arquivadas',
     trashed: 'Na lixeira',
+    aiRankFailed: 'A IA não conseguiu classificar os resultados da pesquisa.',
     aiUnavailable: 'A reclassificação por IA está indisponível ou não retornou resultados.',
     aiUnavailableTooltip: 'A pesquisa contextual por IA está indisponível.',
     aiEnableInPreferences: 'Ative a pesquisa contextual por IA em Configurações → Assistente.',

@@ -682,6 +682,7 @@ const ja: LocaleResource = {
     archived: 'アーカイブ済み',
     trashed: 'ゴミ箱',
 
+    aiRankFailed: 'AI で検索結果を並べ替えられませんでした。',
     aiUnavailable: 'AIによる再ランク付けは利用できないか、結果が返されませんでした。',
     aiUnavailableTooltip: 'AIコンテキスト検索は利用できません。',
     aiEnableInPreferences: '設定 → アシスタントで、AIによるコンテキスト検索を有効にしてください。',
