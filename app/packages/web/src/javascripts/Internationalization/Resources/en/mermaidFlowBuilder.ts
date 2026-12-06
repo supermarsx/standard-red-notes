@@ -9,6 +9,13 @@ export default {
   mermaidFlowEditRejected: 'Mermaid rejected the proposed edit. No changes were made.',
   mermaidFlowEditChangedMeaning: 'The proposed edit would change other parts of the diagram.',
   mermaidFlowEditFailed: 'Could not apply the diagram edit.',
+  mermaidFlowEditOverlap: 'The proposed changes overlap in the source. Apply the edit in the source editor.',
+  mermaidFlowHeaderMissing: 'This diagram has no header line.',
+  mermaidFlowStatementRequiresSource: 'The visual builder cannot safely rewrite this statement. Edit it in the source.',
+  mermaidFlowGroupUnnamed:
+    'This edit would rename a group whose ID Mermaid generates automatically. Give the group an explicit ID in the source first.',
+  mermaidFlowShapeUndrawn: 'Mermaid reads the shape "{{id}}" and cannot draw it, so the builder does not set it.',
+  mermaidFlowShapeUnsupported: '"{{id}}" is not a shape the builder sets.',
   mermaidFlowErrorAtLine: 'Line {{line, number}}: {{reason}}',
   mermaidFlowReplaceHelp: 'This discards the current source. Undo restores it.',
   mermaidFlowReplaceConfirm: 'Discard and start a flowchart',

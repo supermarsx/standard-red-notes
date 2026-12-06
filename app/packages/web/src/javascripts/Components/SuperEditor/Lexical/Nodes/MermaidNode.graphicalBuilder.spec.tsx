@@ -645,6 +645,25 @@ describe('removing a link keeps numbered link styles on the links they styled', 
   })
 })
 
+it('relocalizes an unsafe rewrite warning while retaining the technical details', async () => {
+  const diagram = src('flowchart LR', '  A[Start]')
+  await mountWith(diagram)
+  await typeInto(byLabel('Node 1: Label'), '`code`')
+  await leave(byLabel('Node 1: Label'))
+  expect(idRefusal()?.textContent).toBe('The proposed edit would change other parts of the diagram.')
+  const details = idRefusal()?.parentElement?.querySelector('details')
+  expect(details?.querySelector('pre')?.textContent).toContain('label of A:')
+  const diagnostic = details?.querySelector('pre')?.textContent
+  try {
+    await act(() => changeLanguage('pt-PT'))
+    expect(idRefusal()?.textContent).toBe('A alteração proposta afetaria outras partes do diagrama.')
+    expect(details?.querySelector('pre')?.textContent).toBe(diagnostic)
+    expect(committedSource()).toBe(diagram)
+  } finally {
+    await act(() => changeLanguage('en-US'))
+  }
+})
+
 it('relocalizes a box editing warning for a source declaration', async () => {
   const diagram = src('flowchart TD', '  A@{ shape: cyl } --> B')
   await mountWith(diagram)

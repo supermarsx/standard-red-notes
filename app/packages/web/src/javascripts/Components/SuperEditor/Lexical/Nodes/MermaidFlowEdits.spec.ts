@@ -360,7 +360,8 @@ describe('giving a box other text', () => {
     // would drop the backticks and read the label as markdown. The operation
     // reads its own result and refuses; this never reaches the judge.
     const outcome = await refusal(src('flowchart LR', '  A[Start]'), relabelMermaidFlowNode('A', '`code`'))
-    expect(outcome.reason).toMatch(/^The builder cannot do this without changing something else \(label of A: /)
+    expect(outcome.copyKey).toBe('mermaidFlowEditChangedMeaning')
+    expect(outcome.details[0]).toMatch(/^label of A: /)
   })
 })
 
@@ -1019,10 +1020,7 @@ describe('putting boxes in a new group', () => {
       '  end',
     )
     const outcome = await refusal(source, addMermaidFlowGroup({ title: 'New', members: ['a'] }))
-    expect(outcome.reason).toBe(
-      'A group here has no name of its own, so mermaid names it by counting the groups; adding or removing a group would rename it. Give that group a name in the code first.',
-    )
-    expect(outcome.line).toBe(1)
+    expect(outcome).toMatchObject({ copyKey: 'mermaidFlowGroupUnnamed', line: 1 })
   })
 })
 
@@ -1079,9 +1077,9 @@ describe('taking a group away', () => {
       '    b --> c',
       '  end',
     )
-    expect((await refusal(source, removeMermaidFlowGroup('first'))).reason).toBe(
-      'The builder cannot do this without changing something else (boxes in group second: expected ["c"], the result would read ["b","c"]).',
-    )
+    const outcome = await refusal(source, removeMermaidFlowGroup('first'))
+    expect(outcome.copyKey).toBe('mermaidFlowEditChangedMeaning')
+    expect(outcome.details).toContain('boxes in group second: expected ["c"], the result would read ["b","c"]')
   })
 
   it('refuses a group that is not there', async () => {

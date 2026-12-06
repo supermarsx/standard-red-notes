@@ -9,6 +9,16 @@ export default {
   mermaidFlowEditRejected: 'O Mermaid rejeitou a alteração proposta. Não foram efetuadas alterações.',
   mermaidFlowEditChangedMeaning: 'A alteração proposta afetaria outras partes do diagrama.',
   mermaidFlowEditFailed: 'Não foi possível aplicar a alteração ao diagrama.',
+  mermaidFlowEditOverlap:
+    'As alterações propostas sobrepõem-se no código-fonte. Faça a alteração no editor de código-fonte.',
+  mermaidFlowHeaderMissing: 'Este diagrama não tem uma linha de cabeçalho.',
+  mermaidFlowStatementRequiresSource:
+    'O editor visual não consegue reescrever esta instrução em segurança. Edite-a no código-fonte.',
+  mermaidFlowGroupUnnamed:
+    'Esta alteração mudaria o ID de um grupo ao qual o Mermaid atribui um ID automaticamente. Indique primeiro um ID para o grupo no código-fonte.',
+  mermaidFlowShapeUndrawn:
+    'O Mermaid reconhece a forma «{{id}}», mas não a consegue desenhar. O editor visual não a aplica.',
+  mermaidFlowShapeUnsupported: 'O editor visual não permite aplicar a forma «{{id}}».',
   mermaidFlowErrorAtLine: 'Linha {{line, number}}: {{reason}}',
   mermaidFlowReplaceHelp: 'Esta ação descarta o código atual. Pode recuperá-lo com Anular.',
   mermaidFlowReplaceConfirm: 'Descartar e iniciar um fluxograma',

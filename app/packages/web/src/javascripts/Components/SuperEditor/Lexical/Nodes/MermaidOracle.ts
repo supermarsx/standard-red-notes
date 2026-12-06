@@ -543,7 +543,9 @@ export function judgeMermaidFlowReading(expectation: MermaidFlowExpectation, act
 /** What an edit proposes: a new text and what it must mean, or why it will not. */
 export type MermaidFlowEditPlan =
   | { ok: true; text: string; expectation: MermaidFlowExpectation }
-  | ({ ok: false; reason: string; line?: number } & (MermaidFlowDiagnosticCopy | { copyKey?: undefined }))
+  | ({ ok: false; reason: string; line?: number; details?: string[] } & (
+      MermaidFlowDiagnosticCopy | { copyKey?: undefined }
+    ))
 
 /** An edit: given the text as read and what mermaid says it means, a plan. */
 export type MermaidFlowEdit = (document: MermaidFlowDocument, reading: MermaidFlowReading) => MermaidFlowEditPlan
@@ -567,6 +569,12 @@ export type MermaidFlowDiagnosticCopy = {
     | 'mermaidFlowEditRejected'
     | 'mermaidFlowEditChangedMeaning'
     | 'mermaidFlowEditFailed'
+    | 'mermaidFlowEditOverlap'
+    | 'mermaidFlowHeaderMissing'
+    | 'mermaidFlowStatementRequiresSource'
+    | 'mermaidFlowGroupUnnamed'
+    | 'mermaidFlowShapeUndrawn'
+    | 'mermaidFlowShapeUnsupported'
     | 'mermaidFlowIdRequired'
     | 'mermaidFlowIdFormat'
     | 'mermaidFlowIdReserved'
@@ -723,7 +731,13 @@ export async function applyMermaidFlowEdit(
   }
   const plan = edit(inspection.document, inspection.reading)
   if (!plan.ok) {
-    const refusal = { ok: false as const, stage: 'refused' as const, reason: plan.reason, line: plan.line, details: [] }
+    const refusal = {
+      ok: false as const,
+      stage: 'refused' as const,
+      reason: plan.reason,
+      line: plan.line,
+      details: plan.details ?? [],
+    }
     return plan.copyKey === undefined ? refusal : { ...refusal, copyKey: plan.copyKey, values: plan.values }
   }
   if (plan.text === text) {

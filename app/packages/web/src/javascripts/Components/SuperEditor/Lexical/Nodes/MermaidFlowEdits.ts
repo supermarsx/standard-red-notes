@@ -126,11 +126,9 @@ const bracketsOf = (shape: string): readonly [string, string] => {
   if (isMermaidFlowBracketShape(shape)) {
     return MERMAID_FLOW_BRACKET_SHAPES[shape]
   }
-  throw new MermaidEditRefusal(
-    isMermaidFlowUndrawnShape(shape)
-      ? `Mermaid reads the shape "${shape}" and cannot draw it, so the builder does not set it.`
-      : `"${shape}" is not a shape the builder sets.`,
-  )
+  return refuseLocalized(isMermaidFlowUndrawnShape(shape) ? 'mermaidFlowShapeUndrawn' : 'mermaidFlowShapeUnsupported', {
+    id: shape,
+  })
 }
 
 export const MERMAID_FLOW_LINK_STROKES = ['normal', 'thick', 'dotted', 'invisible'] as const
@@ -203,10 +201,6 @@ export type MermaidFlowDirection = (typeof MERMAID_FLOW_DIRECTIONS)[number]
 // Refusing
 // ---------------------------------------------------------------------------
 
-const refuse = (reason: string, line?: number): never => {
-  throw new MermaidEditRefusal(reason, line)
-}
-
 class LocalizedMermaidEditRefusal extends MermaidEditRefusal {
   readonly diagnostic: ReturnType<typeof localizedEditRefusal>
 
@@ -220,8 +214,9 @@ function refuseLocalized(
   copyKey: MermaidFlowDiagnosticCopy['copyKey'],
   values?: MermaidFlowDiagnosticCopy['values'],
   line?: number,
+  details?: string[],
 ): never {
-  throw new LocalizedMermaidEditRefusal(localizedEditRefusal(copyKey, values, line))
+  throw new LocalizedMermaidEditRefusal(localizedEditRefusal(copyKey, values, line, details))
 }
 
 // ---------------------------------------------------------------------------
@@ -264,11 +259,12 @@ function localizedEditRefusal(
   copyKey: MermaidFlowDiagnosticCopy['copyKey'],
   values?: MermaidFlowDiagnosticCopy['values'],
   line?: number,
+  details?: string[],
 ) {
   const reason = englishMermaidFlow[copyKey].replace(/\{\{(id|index)(?:, number)?\}\}/g, (_, key: 'id' | 'index') =>
     String(values?.[key] ?? ''),
   )
-  return { ok: false as const, reason, copyKey, line, values }
+  return { ok: false as const, reason, copyKey, line, values, details }
 }
 
 /** Why `id` cannot be given to a new box or group, or null when it can. */
@@ -452,7 +448,7 @@ class Workbench extends MermaidSourceBench {
     super(document)
     this.document = document
     if (!document.reading) {
-      throw new MermaidEditRefusal('The builder could not read this diagram.')
+      refuseLocalized('mermaidFlowReadUnsupported')
     }
     this.ownReading = document.reading
   }
@@ -636,6 +632,12 @@ class Workbench extends MermaidSourceBench {
     return { line: last.endLine, indent: this.indentOfLine(last.line) }
   }
 
+  requireRewritable(span: MermaidSourceSpan): void {
+    if (!this.isClean(span)) {
+      refuseLocalized('mermaidFlowStatementRequiresSource', undefined, this.lineOf(span.start))
+    }
+  }
+
   // --- what else names a thing that is going --------------------------------
 
   /**
@@ -643,7 +645,7 @@ class Workbench extends MermaidSourceBench {
    * out: a `style` line for one of them goes whole, and a `class` or `click`
    * line loses the name — and goes whole when it names nothing else.
    */
-  forget(ids: ReadonlySet<string>, what: string): Splice[] {
+  forget(ids: ReadonlySet<string>): Splice[] {
     const splices: Splice[] = []
     for (const statement of this.document.statements) {
       if (statement.kind === 'style' && ids.has(statement.target)) {
@@ -653,7 +655,7 @@ class Workbench extends MermaidSourceBench {
         if (kept.length === statement.targets.length) {
           continue
         }
-        this.requireClean(statement.span, what)
+        this.requireRewritable(statement.span)
         if (kept.length === 0) {
           splices.push(this.replaceStatement(statement, []))
         } else {
@@ -681,7 +683,7 @@ class Workbench extends MermaidSourceBench {
     if (ids.size === 0) {
       return []
     }
-    const splices = this.forget(ids, 'A line that names this link')
+    const splices = this.forget(ids)
     for (const statement of this.vertexStatements) {
       const only = statement.links.length === 0 && statement.groups[0].length === 1 ? statement.groups[0][0] : null
       if (only && ids.has(only.id) && only.shapeData !== null) {
@@ -709,7 +711,7 @@ class Workbench extends MermaidSourceBench {
       if (next.every((value, index) => value === Number(linkStyle.positions[index].value))) {
         continue
       }
-      this.requireClean(linkStyle.span, 'A linkStyle line')
+      this.requireRewritable(linkStyle.span)
       const kept = next.filter((value): value is number => value !== null)
       if (kept.length === 0) {
         splices.push(this.replaceStatement(linkStyle, []))
@@ -723,7 +725,7 @@ class Workbench extends MermaidSourceBench {
   // --- a statement as boxes and links --------------------------------------
 
   ir(statement: MermaidFlowVertexStatement): IrStatement {
-    this.requireClean(statement.span, 'This statement')
+    this.requireRewritable(statement.span)
     return {
       groups: statement.groups.map((group) =>
         group.map((mention) => ({ id: mention.id, text: this.cut(mention.full), mention })),
@@ -787,8 +789,7 @@ type Rewrite = Map<MermaidFlowVertexStatement, IrStatement[]>
  * sentences say "mermaid reads", and here it was the builder reading its own
  * result before mermaid was asked anything.
  */
-const ownWords = (fault: string | undefined): string =>
-  (fault ?? 'there is no way to write it').replace('mermaid reads', 'the result would read')
+const ownWords = (fault: string): string => fault.replace('mermaid reads', 'the result would read')
 
 /**
  * Write statements again in the first of several ways that reads right, then
@@ -796,7 +797,7 @@ const ownWords = (fault: string | undefined): string =>
  * rest of the operation's splices; `ways` go from the most natural to the most
  * explicit.
  */
-function settle(bench: Workbench, ways: Rewrite[], others: Splice[], expect: Expect, what: string): string {
+function settle(bench: Workbench, ways: Rewrite[], others: Splice[], expect: Expect): string {
   const splicesFor = (rewrite: Rewrite): Splice[] => [
     ...others,
     ...[...rewrite.entries()].map(([statement, replacements]) =>
@@ -819,7 +820,7 @@ function settle(bench: Workbench, ways: Rewrite[], others: Splice[], expect: Exp
     faults = result.faults
   }
   if (chosen === null) {
-    return refuse(`The builder cannot ${what} without changing something else (${ownWords(faults[0])}).`)
+    return refuseLocalized('mermaidFlowEditChangedMeaning', undefined, undefined, faults.map(ownWords))
   }
   // Prune: a box mentioned on its own, with nothing but its id, is only worth
   // keeping when the diagram reads differently without it.
@@ -876,17 +877,16 @@ const operation =
       }
       const own = parseMermaidFlowSource(draft.text)
       if (!own.reading) {
-        return {
-          ok: false,
-          reason: `The builder’s own result does not parse (${own.problem?.message ?? 'no reason given'}).`,
-        }
+        return localizedEditRefusal(
+          'mermaidFlowEditFailed',
+          undefined,
+          undefined,
+          own.problem ? [own.problem.message] : [],
+        )
       }
       const faults = judgeMermaidFlowReading(draft.expect(copyReading(bench.ownReading)), own.reading)
       if (faults.length > 0) {
-        return {
-          ok: false,
-          reason: `The builder cannot do this without changing something else (${ownWords(faults[0])}).`,
-        }
+        return localizedEditRefusal('mermaidFlowEditChangedMeaning', undefined, undefined, faults.map(ownWords))
       }
       return { ok: true, text: draft.text, expectation: draft.expect(copyReading(reading)) }
     } catch (error) {
@@ -894,7 +894,7 @@ const operation =
         return error.diagnostic
       }
       if (error instanceof MermaidEditRefusal) {
-        return { ok: false, reason: error.message, line: error.line }
+        return localizedEditRefusal('mermaidFlowEditFailed', undefined, error.line, [error.message])
       }
       throw error
     }
@@ -903,7 +903,7 @@ const operation =
 const spliced = (bench: Workbench, splices: Splice[], expect: Expect): Draft => {
   const text = applyMermaidSourceSplices(bench.source, splices)
   if (text === null) {
-    return refuse('The builder tried to change the same characters twice.')
+    return refuseLocalized('mermaidFlowEditOverlap')
   }
   return { text, expect }
 }
@@ -923,12 +923,9 @@ const amongCountedGroups = (bench: Workbench, splices: Splice[], expect: Expect)
   }
   const counted = bench.document.statements.find((statement) => statement.kind === 'group' && statement.idSpan === null)
   if (counted && /^(?:groups|order of the groups|boxes in group subGraph)/.test(result.faults[0] ?? '')) {
-    return refuse(
-      'A group here has no name of its own, so mermaid names it by counting the groups; adding or removing a group would rename it. Give that group a name in the code first.',
-      counted.line,
-    )
+    return refuseLocalized('mermaidFlowGroupUnnamed', undefined, counted.line)
   }
-  return refuse(`The builder cannot do this without changing something else (${ownWords(result.faults[0])}).`)
+  return refuseLocalized('mermaidFlowEditChangedMeaning', undefined, undefined, result.faults.map(ownWords))
 }
 
 const requireNode = (reading: MermaidFlowReading, id: string): void => {
@@ -1556,7 +1553,7 @@ export const removeMermaidFlowLink = (index: number): MermaidFlowEdit =>
     const ways = withoutPair(bench, statement, site.link, site.start, site.end, null).map(
       (way): Rewrite => new Map([[statement, way]]),
     )
-    return { text: settle(bench, ways, others, expect, 'remove this link'), expect }
+    return { text: settle(bench, ways, others, expect), expect }
   })
 
 /** Point a link at another box, at either end. */
@@ -1596,7 +1593,7 @@ export const retargetMermaidFlowLink = (index: number, ends: { from?: string; to
     const ways = withoutPair(bench, statement, site.link, site.start, site.end, instead).map(
       (way): Rewrite => new Map([[statement, way]]),
     )
-    return { text: settle(bench, ways, [], expect, 'move this link'), expect }
+    return { text: settle(bench, ways, [], expect), expect }
   })
 
 export type MermaidFlowLinkChange = {
@@ -1685,7 +1682,7 @@ export const restyleMermaidFlowLink = (index: number, change: MermaidFlowLinkCha
     const ways = withoutPair(bench, statement, site.link, site.start, site.end, instead).map(
       (way): Rewrite => new Map([[statement, way]]),
     )
-    return { text: settle(bench, ways, [], expect, 'change this link'), expect }
+    return { text: settle(bench, ways, [], expect), expect }
   })
 
 // ---------------------------------------------------------------------------
@@ -1715,7 +1712,7 @@ export const deleteMermaidFlowNode = (id: string): MermaidFlowEdit =>
       }
       return old - shift
     })
-    others.push(...bench.forget(new Set([id]), 'A line that names this box'), ...bench.forgetLinks(gone, reading))
+    others.push(...bench.forget(new Set([id])), ...bench.forgetLinks(gone, reading))
     const perStatement = new Map<MermaidFlowVertexStatement, IrStatement[][]>()
     for (const statement of bench.vertexStatements) {
       if (bench.mentions(statement, new Set([id]))) {
@@ -1731,7 +1728,7 @@ export const deleteMermaidFlowNode = (id: string): MermaidFlowEdit =>
       mapTooltips(before, (key) => (key === id ? null : key))
       return expectation(before)
     }
-    return { text: settle(bench, together(perStatement), others, expect, 'remove this box'), expect }
+    return { text: settle(bench, together(perStatement), others, expect), expect }
   })
 
 // ---------------------------------------------------------------------------
@@ -1827,7 +1824,7 @@ export const removeMermaidFlowGroup = (id: string): MermaidFlowEdit =>
     const splices: Splice[] = [
       bench.withoutLine(openingLine),
       bench.withoutLine(closingLine),
-      ...bench.forget(new Set([id]), 'A line that names this group'),
+      ...bench.forget(new Set([id])),
     ]
     for (const statement of bench.document.statements) {
       if (statement.kind === 'direction' && statement.parent === group.index) {
@@ -2051,14 +2048,14 @@ export const moveMermaidFlowNode = (id: string, toGroup: string | null): Mermaid
     // if the diagram reads differently for the lack of it.
     if (to === null && declaration === id) {
       try {
-        return { text: settle(bench, together(perStatement), othersWith(false), expect, 'move this box'), expect }
+        return { text: settle(bench, together(perStatement), othersWith(false), expect), expect }
       } catch (error) {
         if (!(error instanceof MermaidEditRefusal)) {
           throw error
         }
       }
     }
-    return { text: settle(bench, together(perStatement), othersWith(true), expect, 'move this box'), expect }
+    return { text: settle(bench, together(perStatement), othersWith(true), expect), expect }
   })
 
 // ---------------------------------------------------------------------------
@@ -2070,14 +2067,14 @@ export const setMermaidFlowDirection = (direction: MermaidFlowDirection): Mermai
   operation((bench) => {
     const header = bench.document.header
     if (!header) {
-      return refuse('This diagram has no header line.')
+      return localizedEditRefusal('mermaidFlowHeaderMissing')
     }
     const expect: Expect = (before) => {
       before.direction = direction === 'TD' ? 'TB' : direction
       return expectation(before)
     }
     if (header.direction) {
-      bench.requireClean(header.direction.span, 'The direction')
+      bench.requireRewritable(header.direction.span)
       return spliced(bench, [{ ...header.direction.span, text: direction }], expect)
     }
     return spliced(

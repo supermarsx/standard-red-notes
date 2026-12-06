@@ -796,7 +796,18 @@ describe('the Mermaid section can BUILD the diagram, not only configure it', () 
     expect(
       (buildSegment()!.querySelector('select[aria-label="Flowchart direction"]') as HTMLSelectElement).disabled,
     ).toBe(true)
-    expect(addNode!.getAttribute('title')).toContain('sequence diagram')
+    expect(addNode!.getAttribute('title')).toBe(
+      'Sequence diagram. Use the source editor to edit this diagram. The visual builder supports flowcharts.',
+    )
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(addNode!.getAttribute('title')).toBe(
+        'Diagrama de sequência. Utilize o editor de código para editar este diagrama. O editor visual só suporta fluxogramas.',
+      )
+      expect(addNode!.disabled).toBe(true)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
 
     // And a click on the disabled control changes nothing.
     await act(async () => {
