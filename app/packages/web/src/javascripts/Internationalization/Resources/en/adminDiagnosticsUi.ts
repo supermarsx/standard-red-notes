@@ -22,6 +22,44 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Seen in: {{sources}}',
   adminDiagUiContext: 'Context: {{count}} finding(s) that are not faults',
   adminDiagUiDiagnosis: 'Realtime lane diagnosis',
+  adminDiagSocketTabsRemedy:
+    'Nothing to do if this clears within a few seconds. If it stays, another tab of the app is open on an older build, or was closed without letting go: close the other tabs of this app, or reload this one.',
+  adminDiagSocketTabsWait:
+    'Wait a quarter of a minute and press Refresh. A tab that was closed gives the socket up within about fifteen seconds, and this tab then takes it.',
+  adminDiagSocketTabsOlderTab:
+    'If it persists, look for another tab or window of this app in this browser profile. One running a build from before the census existed cannot answer it — and is itself the stale app shell the Environment section warns about. Reload it.',
+  adminDiagSocketTabsOwnerEvidence:
+    'This tab is on HTTP because another tab of the account is recorded as holding the socket.',
+  adminDiagSocketTabsSilentEvidence:
+    'No other tab of this app answered when asked, so that holder is closed, frozen, or running a build that does not answer.',
+  adminDiagSocketTabsNoChannelEvidence:
+    'This browser has no BroadcastChannel, which is how one tab asks the others where they stand. The other tabs cannot be counted from here.',
+  adminDiagSocketTabsStandingNote:
+    'Where this tab stands. One tab per account holds the realtime socket; any other tab of the same account stands by and syncs over HTTP, which costs it live updates arriving a little later and nothing else. The verdict on the transport itself is the first block of this section — this row is which of the two ordinary places this tab is in.',
+  adminDiagSocketTabsRespondersNote:
+    'How many other tabs or windows of this app, in this browser profile, answered when this tab asked. A floor rather than an exact count: a tab running a build older than this question cannot answer it, and a tab the browser has frozen in the background may not answer in time.',
+  adminDiagSocketTabsSocketCountNote:
+    'Of the tabs that answered, how many say they are on a socket. One, beside a tab that is standing by, is the lane held exactly as designed. More than one is not a fault by itself: two different accounts signed in to two tabs each hold their own.',
+  adminDiagSocketTabsNoOwnerEvidence:
+    'This tab is not on HTTP on account of another tab, so there is no holder to look for.',
+  adminDiagSocketTabsHolderNote:
+    'Whether the tab that holds the socket is one that answered. "a tab that answered" is the ordinary second tab. "no tab that answered" is this tab waiting on a holder that is closed, frozen, or on a build too old to answer — the finding below says what to do, and it clears by itself within about fifteen seconds when the holder really is gone.',
+  adminDiagSocketTabsSilentDetail:
+    'Another tab of this account is recorded as holding the realtime socket, and no other open tab of the app said it does. This tab keeps working over HTTP in the meantime. Context rather than a fault: it is what the fifteen seconds after closing the other tab look like, and it is also what a tab left open on an older build looks like.',
+  adminDiagSocketTabsDescription:
+    'Which tab holds the realtime socket and how many tabs of the app are open, as the tabs themselves answered. Counts only — no tab is identified.',
+  adminDiagSocketTabsStanding: 'This tab on the socket lane',
+  adminDiagSocketTabsResponders: 'Other tabs of this app that answered',
+  adminDiagSocketTabsSockets: 'Other tabs holding a socket',
+  adminDiagSocketTabsHolder: 'The tab this one is standing by for',
+  adminDiagSocketTabsSilentTitle: 'This tab is standing by for a tab that did not answer',
+  adminDiagSocketTabsHeading: 'Tabs of this app in this browser',
+  adminDiagSocketTabsHolds: 'holds the socket',
+  adminDiagSocketTabsWaiting: 'standing by for another tab',
+  adminDiagSocketTabsHttp: 'on HTTP',
+  adminDiagSocketTabsConnecting: 'connecting',
+  adminDiagSocketTabsAnswered: 'a tab that answered',
+  adminDiagSocketTabsUnanswered: 'no tab that answered',
   adminDiagSocketConnectAllAttempts:
     'This tab has tried the socket {{attempts}} times since the page loaded and has not once arrived on it.',
   adminDiagSocketConnectRecentAttempts:

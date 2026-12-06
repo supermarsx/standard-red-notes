@@ -22,6 +22,44 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Detetado em: {{sources}}',
   adminDiagUiContext: 'Contexto: {{count}} observações que não são falhas',
   adminDiagUiDiagnosis: 'Diagnóstico da ligação em tempo real',
+  adminDiagSocketTabsRemedy:
+    'Se o estado desaparecer em poucos segundos, não é preciso agir. Se persistir, outro separador pode estar aberto numa versão antiga ou ter fechado sem libertar a ligação. Feche os outros separadores da aplicação ou recarregue este.',
+  adminDiagSocketTabsWait:
+    'Aguarde cerca de 15 segundos e prima Atualizar. Quando um separador fecha, liberta a ligação ao fim desse prazo e este pode assumi-la.',
+  adminDiagSocketTabsOlderTab:
+    'Se o estado persistir, procure outro separador ou janela da aplicação neste perfil do navegador. Uma versão anterior à contagem de separadores não responde. Recarregue-a para atualizar a aplicação.',
+  adminDiagSocketTabsOwnerEvidence:
+    'Este separador usa HTTP porque outro separador da conta está registado como responsável pela ligação.',
+  adminDiagSocketTabsSilentEvidence:
+    'Nenhum outro separador respondeu. O titular pode estar fechado, suspenso ou numa versão que não responde.',
+  adminDiagSocketTabsNoChannelEvidence:
+    'Este navegador não disponibiliza BroadcastChannel, que permite consultar os outros separadores. Não é possível contá-los aqui.',
+  adminDiagSocketTabsStandingNote:
+    'Um separador por conta mantém a ligação em tempo real. Os restantes aguardam e sincronizam por HTTP, pelo que as atualizações chegam um pouco mais tarde. O primeiro bloco mostra o estado do transporte.',
+  adminDiagSocketTabsRespondersNote:
+    'Número de outros separadores ou janelas da aplicação que responderam neste perfil. É um mínimo. Um separador suspenso ou com uma versão antiga pode não responder a tempo.',
+  adminDiagSocketTabsSocketCountNote:
+    'Entre os separadores que responderam, quantos indicam que têm uma ligação. Um titular e um separador em espera é normal. Contas diferentes podem manter ligações próprias.',
+  adminDiagSocketTabsNoOwnerEvidence:
+    'Este separador não está a usar HTTP por causa de outro separador. Não há um titular a procurar.',
+  adminDiagSocketTabsHolderNote:
+    'Indica se o titular da ligação respondeu. Se não respondeu, pode estar fechado, suspenso ou numa versão antiga. Se tiver sido fechado, a espera costuma terminar em cerca de 15 segundos.',
+  adminDiagSocketTabsSilentDetail:
+    'Outro separador da conta consta como titular da ligação e nenhum outro o confirmou. Este separador continua a funcionar por HTTP. É esperado nos 15 segundos após fechar o outro separador e também pode ocorrer se ele estiver numa versão antiga.',
+  adminDiagSocketTabsDescription:
+    'Mostra qual a função deste separador e quantos separadores responderam. São apresentados apenas totais e nenhum separador é identificado.',
+  adminDiagSocketTabsStanding: 'Este separador na ligação por socket',
+  adminDiagSocketTabsResponders: 'Outros separadores da aplicação que responderam',
+  adminDiagSocketTabsSockets: 'Outros separadores com uma ligação por socket',
+  adminDiagSocketTabsHolder: 'Separador pelo qual este está a aguardar',
+  adminDiagSocketTabsSilentTitle: 'Este separador aguarda outro que não respondeu',
+  adminDiagSocketTabsHeading: 'Separadores da aplicação neste navegador',
+  adminDiagSocketTabsHolds: 'Mantém a ligação por socket',
+  adminDiagSocketTabsWaiting: 'A aguardar outro separador',
+  adminDiagSocketTabsHttp: 'Por HTTP',
+  adminDiagSocketTabsConnecting: 'A ligar',
+  adminDiagSocketTabsAnswered: 'Um separador que respondeu',
+  adminDiagSocketTabsUnanswered: 'Nenhum separador respondeu',
   adminDiagSocketConnectAllAttempts:
     'Desde que a página carregou, este separador tentou ligar-se ao socket {{attempts}} vezes sem sucesso.',
   adminDiagSocketConnectRecentAttempts:

@@ -3161,23 +3161,25 @@ const THIS_TAB_STANDINGS = ['holds the socket', 'standing by for another tab', '
 
 type ThisTabStanding = (typeof THIS_TAB_STANDINGS)[number]
 
+const TAB_STANDING_MESSAGE: Record<ThisTabStanding, DiagnosticUiKey> = {
+  'holds the socket': 'adminDiagSocketTabsHolds',
+  'standing by for another tab': 'adminDiagSocketTabsWaiting',
+  'on HTTP': 'adminDiagSocketTabsHttp',
+  connecting: 'adminDiagSocketTabsConnecting',
+}
+
 const LANE_HOLDERS = ['a tab that answered', 'no tab that answered'] as const
 
 function remedyForSilentLaneHolder(): Remedy {
   return {
     code: 'SOCKET_HOLDER_DID_NOT_ANSWER',
-    summary:
-      'Nothing to do if this clears within a few seconds. If it stays, another tab of the app is open on an older build, or was closed without letting go: close the other tabs of this app, or reload this one.',
-    steps: [
-      'Wait a quarter of a minute and press Refresh. A tab that was closed gives the socket up within about fifteen seconds, and this tab then takes it.',
-      'If it persists, look for another tab or window of this app in this browser profile. One running a build from before the census existed cannot answer it — and is itself the stale app shell the Environment section warns about. Reload it.',
-    ],
+    ...localizedRemedyCopy(
+      'adminDiagSocketTabsRemedy',
+      ['adminDiagSocketTabsWait', 'adminDiagSocketTabsOlderTab'],
+      ['adminDiagSocketTabsOwnerEvidence', 'adminDiagSocketTabsSilentEvidence'],
+    ),
     effort: 'device',
     basis: 'verified',
-    because: [
-      'This tab is on HTTP because another tab of the account is recorded as holding the socket.',
-      'No other tab of this app answered when asked, so that holder is closed, frozen, or running a build that does not answer.',
-    ],
   }
 }
 
@@ -3213,40 +3215,52 @@ function buildTabsBlock(transport: TransportStatusInput | undefined, tabs: TabsV
     value: safeNotAvailableHere('this browser cannot ask its other tabs'),
     verdict: 'not-applicable' as const,
     evidence: evidenceNotAvailableHere(
-      'This browser has no BroadcastChannel, which is how one tab asks the others where they stand. The other tabs cannot be counted from here.',
+      englishDiagnosticText('adminDiagSocketTabsNoChannelEvidence'),
+      'adminDiagSocketTabsNoChannelEvidence',
     ),
   }
   const holderAnswered = counted === undefined ? undefined : counted.othersOnSocket > 0
 
   const rows: DiagnosticRow[] = [
     diagnosticRow({
-      label: safeConstant('This tab on the socket lane'),
+      ...socketRowCopy('adminDiagSocketTabsStanding', 'adminDiagSocketTabsStandingNote'),
+      ui: {
+        label: 'adminDiagSocketTabsStanding',
+        note: 'adminDiagSocketTabsStandingNote',
+        value: standing === undefined ? undefined : { key: TAB_STANDING_MESSAGE[standing] },
+      },
       value: safeEnum(standing, THIS_TAB_STANDINGS),
       ...absentOr(standing, 'informational'),
-      note: 'Where this tab stands. One tab per account holds the realtime socket; any other tab of the same account stands by and syncs over HTTP, which costs it live updates arriving a little later and nothing else. The verdict on the transport itself is the first block of this section — this row is which of the two ordinary places this tab is in.',
     }),
     diagnosticRow({
-      label: safeConstant('Other tabs of this app that answered'),
+      ...socketRowCopy('adminDiagSocketTabsResponders', 'adminDiagSocketTabsRespondersNote'),
       ...(census === 'unavailable'
         ? cannotAsk
         : { value: safeCount(counted?.otherTabs), ...absentOr(counted?.otherTabs, 'informational') }),
-      note: 'How many other tabs or windows of this app, in this browser profile, answered when this tab asked. A floor rather than an exact count: a tab running a build older than this question cannot answer it, and a tab the browser has frozen in the background may not answer in time.',
     }),
     diagnosticRow({
-      label: safeConstant('Other tabs holding a socket'),
+      ...socketRowCopy('adminDiagSocketTabsSockets', 'adminDiagSocketTabsSocketCountNote'),
       ...(census === 'unavailable'
         ? cannotAsk
         : { value: safeCount(counted?.othersOnSocket), ...absentOr(counted?.othersOnSocket, 'informational') }),
-      note: 'Of the tabs that answered, how many say they are on a socket. One, beside a tab that is standing by, is the lane held exactly as designed. More than one is not a fault by itself: two different accounts signed in to two tabs each hold their own.',
     }),
     diagnosticRow({
-      label: safeConstant('The tab this one is standing by for'),
+      ...socketRowCopy('adminDiagSocketTabsHolder', 'adminDiagSocketTabsHolderNote'),
+      ui: {
+        label: 'adminDiagSocketTabsHolder',
+        note: 'adminDiagSocketTabsHolderNote',
+        value:
+          (standing === undefined || standing === 'standing by for another tab') && holderAnswered !== undefined
+            ? { key: holderAnswered ? 'adminDiagSocketTabsAnswered' : 'adminDiagSocketTabsUnanswered' }
+            : undefined,
+      },
       ...(standing !== undefined && standing !== 'standing by for another tab'
         ? {
             value: safeNothingToReport('this tab is not standing by'),
             verdict: 'not-applicable' as const,
             evidence: evidenceNothingToReport(
-              'This tab is not on HTTP on account of another tab, so there is no holder to look for.',
+              englishDiagnosticText('adminDiagSocketTabsNoOwnerEvidence'),
+              'adminDiagSocketTabsNoOwnerEvidence',
             ),
           }
         : census === 'unavailable'
@@ -3258,7 +3272,6 @@ function buildTabsBlock(transport: TransportStatusInput | undefined, tabs: TabsV
                   : safeEnum(holderAnswered ? 'a tab that answered' : 'no tab that answered', LANE_HOLDERS),
               ...absentOr(standing === undefined ? undefined : holderAnswered, 'informational'),
             }),
-      note: 'Whether the tab that holds the socket is one that answered. "a tab that answered" is the ordinary second tab. "no tab that answered" is this tab waiting on a holder that is closed, frozen, or on a build too old to answer — the finding below says what to do, and it clears by itself within about fifteen seconds when the holder really is gone.',
     }),
   ]
 
@@ -3268,9 +3281,9 @@ function buildTabsBlock(transport: TransportStatusInput | undefined, tabs: TabsV
     findings.push(
       diagnosticFinding({
         code: safeConstant('SOCKET_HOLDER_DID_NOT_ANSWER'),
-        title: 'This tab is standing by for a tab that did not answer',
-        detail:
-          'Another tab of this account is recorded as holding the realtime socket, and no other open tab of the app said it does. This tab keeps working over HTTP in the meantime. Context rather than a fault: it is what the fifteen seconds after closing the other tab look like, and it is also what a tab left open on an older build looks like.',
+        title: englishDiagnosticText('adminDiagSocketTabsSilentTitle'),
+        detail: englishDiagnosticText('adminDiagSocketTabsSilentDetail'),
+        ui: { title: 'adminDiagSocketTabsSilentTitle', detail: 'adminDiagSocketTabsSilentDetail' },
         verdict: 'informational',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForSilentLaneHolder(),
@@ -3279,9 +3292,9 @@ function buildTabsBlock(transport: TransportStatusInput | undefined, tabs: TabsV
   }
 
   return {
-    heading: safeConstant('Tabs of this app in this browser'),
-    description:
-      'Which tab holds the realtime socket and how many tabs of the app are open, as the tabs themselves answered. Counts only — no tab is identified.',
+    heading: safeConstant(englishDiagnosticsUi.adminDiagSocketTabsHeading),
+    description: englishDiagnosticText('adminDiagSocketTabsDescription'),
+    ui: { heading: 'adminDiagSocketTabsHeading', description: 'adminDiagSocketTabsDescription' },
     rows,
     findings,
   }

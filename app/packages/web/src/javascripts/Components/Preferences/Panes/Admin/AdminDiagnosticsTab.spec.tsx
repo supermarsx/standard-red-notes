@@ -2739,6 +2739,14 @@ describe('AdminDiagnosticsTab — Checks', () => {
 
       expect(sectionRow('The tab this one is standing by for')[1]).toBe('no tab that answered')
       expect(activePanel().textContent).toContain('This tab is standing by for a tab that did not answer')
+      try {
+        await act(() => changeLanguage('pt-PT'))
+        expect(sectionRow('Separador pelo qual este está a aguardar')[1]).toBe('Nenhum separador respondeu')
+        const finding = activePanel().querySelector('[data-diagnostics-finding="SOCKET_HOLDER_DID_NOT_ANSWER"]')
+        expect(finding?.querySelector('ol')?.textContent).toContain('Aguarde cerca de 15 segundos e prima Atualizar.')
+      } finally {
+        await act(() => changeLanguage('en-US'))
+      }
     })
 
     it('says it cannot ask on a browser with no way to ask its other tabs', async () => {
