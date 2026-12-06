@@ -1,4 +1,5 @@
 import * as Y from 'yjs'
+import { persistedJsonValuesEqual } from '@standardnotes/utils'
 import {
   ContentType,
   createLitePayloadFromDecrypted,
@@ -18,7 +19,6 @@ import {
   isExactLocalDatabasePayload,
   ownsRetrievedEditorBody,
   persistAndVerifyRetrievedPayloadPair,
-  persistedJsonValuesEqual,
   reconcileRetrievedNoteContent,
   RetrievedEditorSurfaceState,
   retrievedEditorComposerLifetimeKey,

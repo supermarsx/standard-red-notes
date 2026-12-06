@@ -18,10 +18,6 @@ export const useNoteAttributes = (application: WebApplicationInterface, note: SN
     () => formatDateForContextMenu(note.userModifiedDate, i18n.resolvedLanguage),
     [note.userModifiedDate, i18n.resolvedLanguage],
   )
-  const serverUpdatedAt = useMemo(
-    () => formatDateForContextMenu(note.serverUpdatedAt, i18n.resolvedLanguage),
-    [note.serverUpdatedAt, i18n.resolvedLanguage],
-  )
 
   const dateCreated = useMemo(
     () => formatDateForContextMenu(note.created_at, i18n.resolvedLanguage),
@@ -40,7 +36,6 @@ export const useNoteAttributes = (application: WebApplicationInterface, note: SN
     paragraphs,
     readTime,
     userModifiedDate,
-    serverUpdatedAt,
     dateCreated,
     format,
   }

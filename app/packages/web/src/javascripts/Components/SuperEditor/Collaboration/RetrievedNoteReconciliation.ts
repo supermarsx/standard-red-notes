@@ -1,5 +1,6 @@
 import type { ChangeEditorFunction } from '../Plugins/ChangeContentCallback/ChangeContentCallback'
 import type { NoteEncryptionIdentity } from './CollaborationKeyDerivation'
+import { persistedJsonValuesEqual } from '@standardnotes/utils'
 import {
   isLitePayload,
   PayloadSource,
@@ -33,36 +34,6 @@ type PersistedPayloadEnvelope = Pick<
   | 'shared_vault_uuid'
   | 'last_edited_by_uuid'
 >
-
-function canonicalJsonValue(value: unknown): unknown {
-  if (value instanceof Date) {
-    return value.toISOString()
-  }
-  if (Array.isArray(value)) {
-    return value.map((entry) => (entry === undefined ? null : canonicalJsonValue(entry)))
-  }
-  if (typeof value !== 'object' || value === null) {
-    return value
-  }
-
-  const result: Record<string, unknown> = {}
-  for (const key of Object.keys(value as Record<string, unknown>).sort()) {
-    const entry = (value as Record<string, unknown>)[key]
-    if (entry !== undefined) {
-      result[key] = canonicalJsonValue(entry)
-    }
-  }
-  return result
-}
-
-/** Compare values exactly as their JSON persistence representation does. */
-export function persistedJsonValuesEqual(first: unknown, second: unknown): boolean {
-  try {
-    return JSON.stringify(canonicalJsonValue(first)) === JSON.stringify(canonicalJsonValue(second))
-  } catch {
-    return false
-  }
-}
 
 /**
  * Build the teardown fallback from the latest authorized primary content, not

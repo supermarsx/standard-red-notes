@@ -9,6 +9,7 @@ import {
   SyncServiceInterface,
 } from '@standardnotes/snjs'
 import { IsNativeMobileWeb } from '@standardnotes/ui-services'
+import { NoteType } from '@standardnotes/features'
 import { NoteSyncController } from './NoteSyncController'
 import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
@@ -77,6 +78,28 @@ describe('NoteSyncController save cancellation', () => {
     expect(mutator.changeItem).not.toHaveBeenCalled()
     expect(sync.sync).not.toHaveBeenCalled()
     expect(propagated).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    [NoteType.Super, 0, 0],
+    [NoteType.Plain, 0, 1],
+    [NoteType.Super, 1, 1],
+  ])('handles a reserialized %s body with formatting %i', async (noteType, format, expectedWrites) => {
+    sync.sync.mockImplementation(async (options) => options?.onPresyncSave?.())
+    items.findItem.mockReturnValue({
+      ...item,
+      noteType,
+      text: '{"root":{"type":"root","children":[{"text":"Same text","format":0}]}}',
+    } as SNNote)
+    const completion = controller.saveAndAwaitLocalPropagation({
+      text: `{ "root": { "children": [{ "format": ${format}, "text": "Same text" }], "type": "root" } }`,
+      isUserModified: true,
+    })
+    await jest.runAllTimersAsync()
+    await completion
+
+    expect(mutator.changeItem).toHaveBeenCalledTimes(expectedWrites)
+    expect(sync.sync).toHaveBeenCalledTimes(expectedWrites)
   })
 
   it('still checkpoints an unchanged editor body if the existing item has pending sync', async () => {

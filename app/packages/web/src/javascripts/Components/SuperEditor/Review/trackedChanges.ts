@@ -1,5 +1,5 @@
 import type { SerializedLexicalNode } from 'lexical'
-import { persistedJsonValuesEqual } from '../Collaboration/RetrievedNoteReconciliation'
+import { persistedJsonValuesEqual } from '@standardnotes/utils'
 
 export type ReviewAuthor = { id: string; name: string }
 export type ReviewBlock = { key: string; node: SerializedLexicalNode }

@@ -10,13 +10,15 @@ import {
   SyncQueueStrategy,
   SyncServiceInterface,
 } from '@standardnotes/snjs'
-import { Deferred, escapeHtmlString } from '@standardnotes/utils'
+import { NoteType } from '@standardnotes/features'
+import { Deferred, escapeHtmlString, persistedJsonValuesEqual } from '@standardnotes/utils'
 import { EditorSaveTimeoutDebounce } from '../Components/NoteView/Controller/EditorSaveTimeoutDebounce'
 import { IsNativeMobileWeb } from '@standardnotes/ui-services'
 import { LargeNoteThreshold } from '@/Constants/Constants'
 import { NoteStatus } from '@/Components/NoteView/NoteStatusIndicator'
 import {
   carryCollaborationRevisionStamp,
+  fingerprintText,
   readCollaborationRevisionStamp,
   removeCollaborationRevisionStamp,
   revisionStampCoversRevision,
@@ -708,12 +710,26 @@ export class NoteSyncController {
   }
 
   private editorSaveMatchesContent(params: NoteSaveFunctionParams, current: SNNote): boolean {
-    return (
-      !params.customMutate &&
-      (params.title !== undefined || params.text !== undefined) &&
-      (params.title === undefined || params.title === current.title) &&
-      (params.text === undefined || params.text === current.text)
-    )
+    if (
+      params.customMutate ||
+      (params.title === undefined && params.text === undefined) ||
+      (params.title !== undefined && params.title !== current.title)
+    ) {
+      return false
+    }
+    if (params.text === undefined || params.text === current.text) {
+      return true
+    }
+    if (current.noteType !== NoteType.Super) {
+      return false
+    }
+    try {
+      const saved = JSON.parse(current.text)
+      const incoming = JSON.parse(params.text)
+      return saved?.root?.type === 'root' && persistedJsonValuesEqual(saved, incoming)
+    } catch {
+      return false
+    }
   }
 
   private editorMetadataMatches(params: NoteSaveFunctionParams, current: SNNote): boolean {
@@ -746,7 +762,11 @@ export class NoteSyncController {
       const revision = params.collaborationRevision?.()
       const currentRevision = revision ? readCollaborationRevisionStamp(liveNote.content) : undefined
       if (revision && (!currentRevision || !revisionStampCoversRevision(currentRevision, revision))) {
-        writeCollaborationRevisionStamp(mutator, { ...revision, at: modifiedAt })
+        writeCollaborationRevisionStamp(mutator, {
+          ...revision,
+          text: params.text !== undefined && params.text !== basis.text ? fingerprintText(basis.text) : revision.text,
+          at: modifiedAt,
+        })
       }
     }
     if (params.previews) {

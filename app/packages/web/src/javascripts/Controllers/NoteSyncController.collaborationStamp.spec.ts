@@ -24,6 +24,7 @@ import {
   SyncServiceInterface,
 } from '@standardnotes/snjs'
 import { IsNativeMobileWeb } from '@standardnotes/ui-services'
+import { NoteType } from '@standardnotes/features'
 import {
   COLLABORATION_REVISION_KEY,
   createCollaborationRevisionStamp,
@@ -34,7 +35,7 @@ import { NoteSyncController, type NoteSaveFunctionParams } from './NoteSyncContr
 import { readNoteChangeAuthor } from '@/Components/NoteView/noteChangeAuthor'
 
 const TUESDAY = Date.UTC(2026, 9, 6, 9, 30)
-const BODY = '{"root":{"children":[{"text":"Alpha Beta"}]}}'
+const BODY = '{"root":{"children":[{"text":"Alpha Beta"}],"type":"root"}}'
 
 const stampFor = (at: number): CollaborationRevisionStamp =>
   createCollaborationRevisionStamp(
@@ -61,6 +62,7 @@ const stampedNote = (): SNNote =>
     FillItemContent<NoteContent>({
       title: 'Minutes',
       text: BODY,
+      noteType: NoteType.Super,
       appData: {
         'org.standardnotes.sn': {
           [COLLABORATION_REVISION_KEY]: stampFor(TUESDAY),
@@ -181,6 +183,22 @@ describe('NoteSyncController and the collaboration stamp', () => {
     const revision = readCollaborationRevisionStamp(stored)
     expect(revision?.at).toBeGreaterThan(TUESDAY)
     expect(revision).toEqual(fresh(revision!.at))
+  })
+
+  it('records a new collaboration checkpoint against the retained serialization', async () => {
+    const text = '{"root":{"type":"root","children":[{"text":"Alpha Beta"}]}}'
+    const state = { stateVector: new Map([[11, 52]]), deleted: new Map() }
+    const stored = await saved({
+      text,
+      isUserModified: true,
+      collaborationRevision: () => createCollaborationRevisionStamp('epoch', state, text, Date.now()),
+    })
+
+    expect(stored.text).toBe(BODY)
+    expect(readCollaborationRevisionStamp(stored)).toEqual(
+      createCollaborationRevisionStamp('epoch', state, BODY, TUESDAY),
+    )
+    expect(changeItem.mock.calls[0][2]).toBe(MutationType.NoUpdateUserTimestamps)
   })
 
   it('skips a byte-identical collaboration checkpoint when the saved stamp already covers it', async () => {

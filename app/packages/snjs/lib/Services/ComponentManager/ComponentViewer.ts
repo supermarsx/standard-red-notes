@@ -27,11 +27,13 @@ import {
   isDecryptedItem,
   isNotEncryptedItem,
   isNote,
+  isLitePayload,
   CreateComponentRetrievedContextPayload,
   createComponentCreatedContextPayload,
   DecryptedPayload,
   ItemContent,
   ComponentDataDomain,
+  DefaultAppDomain,
   PayloadEmitSource,
   PayloadTimestampDefaults,
   IncomingComponentItemPayload,
@@ -70,6 +72,7 @@ import {
   Uuids,
   sureSearchArray,
   isNotUndefined,
+  persistedJsonValuesEqual,
   uniqueArray,
   LoggerInterface,
 } from '@standardnotes/utils'
@@ -759,31 +762,50 @@ export class ComponentViewer implements ComponentViewerInterface {
           }
         }
 
-        await this.services.mutator.changeItems(
-          items.filter(isNotUndefined),
-          (mutator) => {
-            const contextualPayload = sureSearchArray(contextualPayloads, {
-              uuid: mutator.getUuid(),
-            })
-
-            mutator.setCustomContent(contextualPayload.content)
-
-            const responseItem = sureSearchArray(responsePayloads, {
-              uuid: mutator.getUuid(),
-            })
-
-            if (responseItem.clientData) {
-              const allComponentData = Copy<Record<string, unknown>>(
-                mutator.getItem().getDomainData(ComponentDataDomain) || {},
-              )
-              allComponentData[this.componentUniqueIdentifier.value] = responseItem.clientData
-              mutator.setDomainData(allComponentData, ComponentDataDomain)
-            }
-          },
-          MutationType.UpdateUserTimestamps,
-          PayloadEmitSource.ComponentRetrieved,
-          this.componentUniqueIdentifier.value,
-        )
+        const contentForSave = (item: DecryptedItemInterface): ItemContent => {
+          let { content } = sureSearchArray(contextualPayloads, { uuid: item.uuid })
+          const { clientData } = sureSearchArray(responsePayloads, { uuid: item.uuid })
+          if (
+            isNote(item) &&
+            item.spellcheck == null &&
+            (content as NoteContent).spellcheck === this.services.preferences.getValue(PrefKey.EditorSpellcheck, true)
+          ) {
+            // The component received an effective preference. An echo should keep it inherited.
+            content = { ...content, spellcheck: item.spellcheck } as NoteContent
+          }
+          const existingClientData = item.getDomainData(ComponentDataDomain)
+          if (
+            !clientData ||
+            (Object.keys(clientData).length === 0 &&
+              existingClientData?.[this.componentUniqueIdentifier.value] === undefined)
+          ) {
+            return content
+          }
+          return {
+            ...content,
+            appData: {
+              ...(content.appData ?? { [DefaultAppDomain]: {} }),
+              [ComponentDataDomain]: {
+                ...existingClientData,
+                [this.componentUniqueIdentifier.value]: clientData,
+              },
+            },
+          }
+        }
+        const changedItems = items
+          .filter(isNotUndefined)
+          .filter(
+            (item) => isLitePayload(item.payload) || !persistedJsonValuesEqual(item.content, contentForSave(item)),
+          )
+        if (changedItems.length > 0) {
+          await this.services.mutator.changeItems(
+            changedItems,
+            (mutator) => mutator.setCustomContent(contentForSave(mutator.getItem())),
+            MutationType.UpdateUserTimestamps,
+            PayloadEmitSource.ComponentRetrieved,
+            this.componentUniqueIdentifier.value,
+          )
+        }
 
         this.services.sync
           .sync({

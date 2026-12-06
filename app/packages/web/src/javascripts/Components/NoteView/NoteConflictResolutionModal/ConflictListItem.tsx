@@ -24,7 +24,7 @@ export const ConflictListItem = ({
 }) => {
   const application = useApplication()
   const { t } = useTranslation(['notes', 'settings'])
-  const { words, characters, paragraphs, serverUpdatedAt, dateCreated, format } = useNoteAttributes(application, note)
+  const { words, characters, paragraphs, userModifiedDate, dateCreated, format } = useNoteAttributes(application, note)
 
   return (
     <button
@@ -51,7 +51,7 @@ export const ConflictListItem = ({
               <Icon type="restore" size="medium" />
             </div>
           </StyledTooltip>
-          <VisuallyHidden>{t('settings:conflictLastModified')}</VisuallyHidden> {serverUpdatedAt}
+          <VisuallyHidden>{t('settings:conflictLastModified')}</VisuallyHidden> {userModifiedDate}
         </div>
         <div className="mb-1.5 flex items-center gap-2">
           <StyledTooltip gutter={8} label={t('settings:conflictCreated')} className="!z-modal">
