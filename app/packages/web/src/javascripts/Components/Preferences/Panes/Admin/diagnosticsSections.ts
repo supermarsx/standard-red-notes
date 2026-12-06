@@ -1092,7 +1092,11 @@ export type DiagnosticFinding = {
   readonly code: SafeValue
   readonly title: string
   readonly detail: string
-  readonly ui?: { readonly title: DiagnosticUiKey; readonly detail: DiagnosticUiKey }
+  readonly ui?: {
+    readonly title: DiagnosticUiKey
+    readonly detail: DiagnosticUiKey
+    readonly detailValues?: DiagnosticUiMessage['values']
+  }
   readonly claimed: Verdict
   readonly verdict: Verdict
   readonly tone: Tone

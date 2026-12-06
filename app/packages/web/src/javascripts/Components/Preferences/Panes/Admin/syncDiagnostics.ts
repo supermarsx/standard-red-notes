@@ -197,18 +197,13 @@ export const isKnownPreconditionCode = (value: unknown): value is KnownPrecondit
  * contract — the names are in the compose files, and it is the VALUE that may
  * never be printed. What is withheld here is the server's prose, not its nouns.
  */
-export const PRECONDITION_MEANING: Record<KnownPreconditionCode, string> = {
-  WEB_SOCKET_CONNECTION_TOKEN_SECRET_MISSING:
-    'WEB_SOCKET_CONNECTION_TOKEN_SECRET was not set when the container was configured, so the gateway signs no socket tickets and the lane is closed outright — every request is an HTTP request. It must be the same value on every replica that shares ticket state.',
-  WEBSOCKET_SYNC_DISABLED_BY_CONFIGURATION:
-    'WEBSOCKET_SYNC_ENABLED reads the exact string "false", which is the only value that disables the lane. This is a kill switch somebody set rather than a misconfiguration.',
-  REDIS_UNBOUND:
-    'No shared Redis state was bound — REDIS_URL is what binds it on a multi-container deployment, and CACHE_TYPE=memory suppresses the binding whatever REDIS_URL says — so the ticket, lease and socket-budget state several gateway replicas would share has nowhere to live and the lane is closed. A single container needs none of it and reports an in-process plane instead.',
-  SYNCING_SERVER_GRPC_UNBOUND:
-    'No durable gRPC syncing backend is bound, which withholds SYNC_ITEMS only: the socket stays up and keeps carrying collaboration, API RPC, invite events and files while notes sync over HTTP. The switch is SERVICE_PROXY_TYPE rather than SYNCING_SERVER_GRPC_URL — the gateway reads that URL only inside the gRPC branch — and on a single container the condition does not apply at all. The WebSocket section carries the fix for this deployment.',
-  WEBSOCKET_REDIS_NAMESPACE_INVALID:
-    'WEBSOCKET_REDIS_NAMESPACE is set to a value the gateway will not use, so the host refused to attach rather than publish this stack’s events onto a sibling stack’s un-namespaced channels. Tickets can mint while nothing is ever delivered.',
-}
+const PRECONDITION_KEYS = {
+  WEB_SOCKET_CONNECTION_TOKEN_SECRET_MISSING: 'adminDiagLaneConditionSecret',
+  WEBSOCKET_SYNC_DISABLED_BY_CONFIGURATION: 'adminDiagLaneConditionDisabled',
+  REDIS_UNBOUND: 'adminDiagLaneConditionRedis',
+  SYNCING_SERVER_GRPC_UNBOUND: 'adminDiagLaneConditionGrpc',
+  WEBSOCKET_REDIS_NAMESPACE_INVALID: 'adminDiagLaneConditionNamespace',
+} as const satisfies Record<KnownPreconditionCode, DiagnosticUiKey>
 
 /** The gateway's live refusal reasons, as the closed set this build can name. */
 export const KNOWN_LIVE_REFUSAL_REASONS = [
@@ -252,18 +247,14 @@ export const UNRECOGNISED_FILES_CONDITION = 'a condition this build does not rec
 /**
  * *** EXHAUSTIVE `Record` ON PURPOSE. *** What each FILES_V1 condition means, in
  * this build's own words and naming the variable — the same rule, for the same
- * reason, as `PRECONDITION_MEANING` above.
+ * reason, as `PRECONDITION_KEYS` above.
  */
-export const FILES_CONDITION_MEANING: Record<KnownFilesUnmetCondition, string> = {
-  FILES_INTERNAL_URL:
-    'No internal files-service URL was configured. FILES_INTERNAL_URL covers that whole group of variables, because any one of them satisfies the requirement. File uploads and downloads use ordinary HTTP requests instead — slower, with no other symptom.',
-  AUTH_JWT_SECRET:
-    'AUTH_JWT_SECRET was absent when the file transport was composed, so the transport was waived and file transfers use ordinary HTTP requests. That same key gates every other socket capability as well, so read the lane conditions with this.',
-  VALET_TOKEN_SECRET:
-    'VALET_TOKEN_SECRET was absent, so the file transport had nothing to sign valet tokens with and was waived. File transfers use ordinary HTTP requests.',
-  TRANSPORT_CONSTRUCTION:
-    'Every value was present and the adapter still threw, so file transfers use ordinary HTTP requests. The thrown message stays in the boot log on purpose — it can embed the resolved files-service address — so the log is where that one is read.',
-}
+export const FILES_CONDITION_KEYS = {
+  FILES_INTERNAL_URL: 'adminDiagLaneConditionInternalUrl',
+  AUTH_JWT_SECRET: 'adminDiagLaneConditionJwt',
+  VALET_TOKEN_SECRET: 'adminDiagLaneConditionValet',
+  TRANSPORT_CONSTRUCTION: 'adminDiagLaneConditionAdapter',
+} as const satisfies Record<KnownFilesUnmetCondition, DiagnosticUiKey>
 
 /**
  * The outcome of admitting a list of server-chosen strings against one of this
@@ -1401,7 +1392,7 @@ export function diagnose(
   // one shaped exactly like a legitimate condition code. The remedy is server
   // prose and belongs to no closed set, so it has no channel into this module at
   // all now; the code is admitted against the set this build declares and the
-  // remainder is counted. `PRECONDITION_MEANING` is what each named condition
+  // remainder is counted. `PRECONDITION_KEYS` is what each named condition
   // costs, in this build's own words.
   const unmet = gate.unmetPreconditions ?? []
 
@@ -1423,12 +1414,15 @@ export function diagnose(
     KNOWN_PRECONDITION_CODES,
   )
   for (const code of conditions.named) {
-    findings.push({ title: code, detail: PRECONDITION_MEANING[code] })
+    findings.push({ title: code, detail: copy(PRECONDITION_KEYS[code]) })
   }
   if (conditions.unnameable > 0) {
     findings.push({
-      title: `The gate reports ${countOf(conditions.unnameable, 'unmet condition')} this build cannot explain`,
-      detail: `The server named a condition outside the closed set this build knows, so it is counted and never echoed — neither the code nor the server's own advice for it, because both are text the server chose and this screen is written to be pasted into an issue. There IS something unmet, and it is this client that cannot explain it rather than the deployment that failed to say: a client update restores the explanation, and the server's boot log names the condition in the meantime. This build knows ${KNOWN_PRECONDITION_CODES.join(', ')}.`,
+      title: copy(
+        conditions.unnameable === 1 ? 'adminDiagLaneConditionBootUnknownOne' : 'adminDiagLaneConditionBootUnknownMany',
+        { total: String(conditions.unnameable) },
+      ),
+      detail: copy('adminDiagLaneConditionBootUnknownDetail', { codes: KNOWN_PRECONDITION_CODES.join(', ') }),
     })
   }
 
@@ -1471,8 +1465,13 @@ export function diagnose(
     }
     if (reasons.unnameable > 0) {
       findings.push({
-        title: `The gateway reports ${countOf(reasons.unnameable, 'refusal reason')} this build cannot explain`,
-        detail: `The gateway is refusing tickets for a reason outside the closed set this build knows, so it is counted and never echoed: the reason is text the server chose, and this screen is written to be pasted into an issue. A client update restores the explanation. This build knows ${KNOWN_LIVE_REFUSAL_REASONS.join(', ')}.`,
+        title: copy(
+          reasons.unnameable === 1
+            ? 'adminDiagLaneConditionRefusalUnknownOne'
+            : 'adminDiagLaneConditionRefusalUnknownMany',
+          { total: String(reasons.unnameable) },
+        ),
+        detail: copy('adminDiagLaneConditionRefusalUnknownDetail', { codes: KNOWN_LIVE_REFUSAL_REASONS.join(', ') }),
       })
     }
   }
@@ -1528,11 +1527,13 @@ export function diagnose(
     const condition = gate.files.unmetCondition
     const named = isKnownFilesUnmetCondition(condition) ? condition : undefined
     findings.push({
-      title: `FILES_V1 not advertised (${named ?? UNRECOGNISED_FILES_CONDITION})`,
+      title: copy('adminDiagLaneConditionFilesTitle', {
+        condition: named ?? copy('adminDiagLaneConditionFilesUnknown'),
+      }),
       detail:
         named === undefined
-          ? `File transfers use ordinary HTTP requests. The condition the gate named is outside the closed set this build knows, so it is not echoed and neither is the server's advice for it: both are text the server chose, and this screen is written to be pasted into an issue. A client update restores the explanation. This build knows ${KNOWN_FILES_UNMET_CONDITIONS.join(', ')}.`
-          : FILES_CONDITION_MEANING[named],
+          ? copy('adminDiagLaneConditionFilesUnknownDetail', { codes: KNOWN_FILES_UNMET_CONDITIONS.join(', ') })
+          : copy(FILES_CONDITION_KEYS[named]),
     })
   }
 

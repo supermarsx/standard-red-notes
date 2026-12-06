@@ -22,6 +22,39 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Detetado em: {{sources}}',
   adminDiagUiContext: 'Contexto: {{count}} observações que não são falhas',
   adminDiagUiDiagnosis: 'Diagnóstico da ligação em tempo real',
+  adminDiagLaneConditionSecret:
+    'WEB_SOCKET_CONNECTION_TOKEN_SECRET não estava definido no arranque. O gateway não pode assinar bilhetes e todo o tráfego usa HTTP. As réplicas que partilham bilhetes precisam do mesmo valor.',
+  adminDiagLaneConditionDisabled:
+    'WEBSOCKET_SYNC_ENABLED tem exatamente o valor «false», o único que desativa o canal. A configuração desativa-o explicitamente.',
+  adminDiagLaneConditionRedis:
+    'O gateway não tem estado partilhado em Redis, necessário para bilhetes, concessões e limites do socket entre réplicas. Em instalações com vários contentores, defina REDIS_URL e confirme que CACHE_TYPE=memory não está ativo. Um único contentor usa estado no próprio processo.',
+  adminDiagLaneConditionGrpc:
+    'O serviço durável de sincronização por gRPC não está associado. SYNC_ITEMS fica indisponível e as notas usam HTTP. O socket mantém colaboração, API RPC, convites e ficheiros. SERVICE_PROXY_TYPE seleciona gRPC, que só depois lê SYNCING_SERVER_GRPC_URL. Num único contentor esta condição não se aplica. Consulte a secção WebSocket.',
+  adminDiagLaneConditionNamespace:
+    'O gateway rejeitou WEBSOCKET_REDIS_NAMESPACE e recusou a ligação para evitar publicar eventos nos canais de outra instalação. Pode emitir bilhetes sem entregar notificações.',
+  adminDiagLaneConditionInternalUrl:
+    'Nenhum URL interno do serviço de ficheiros foi configurado. FILES_INTERNAL_URL representa o grupo de variáveis, do qual basta uma. Os carregamentos e as transferências usam HTTP.',
+  adminDiagLaneConditionJwt:
+    'AUTH_JWT_SECRET não estava definido ao criar o transporte de ficheiros. As transferências usam HTTP. O mesmo segredo também é necessário para as restantes operações do socket.',
+  adminDiagLaneConditionValet:
+    'VALET_TOKEN_SECRET não estava definido para assinar os tokens de transferência. Os ficheiros usam HTTP.',
+  adminDiagLaneConditionAdapter:
+    'A configuração estava presente, mas o adaptador falhou ao arrancar. As transferências usam HTTP. Consulte o registo de arranque, onde pode constar o endereço interno do serviço.',
+  adminDiagLaneConditionFilesTitle: 'FILES_V1 não anunciado ({{condition}})',
+  adminDiagLaneConditionFilesUnknown: 'uma condição desconhecida nesta versão',
+  adminDiagLaneConditionFilesSectionTitle: 'O transporte de ficheiros em tempo real foi desativado no arranque',
+  adminDiagLaneConditionFilesUnknownDetail:
+    'As transferências usam HTTP. Atualize o cliente para identificar a condição. Esta versão só reconhece os seguintes códigos: {{codes}}.',
+  adminDiagLaneConditionBootUnknownOne:
+    'O servidor comunicou {{total}} requisito por cumprir que esta versão não reconhece',
+  adminDiagLaneConditionBootUnknownMany: 'Requisitos por cumprir que esta versão não reconhece: {{total}}',
+  adminDiagLaneConditionBootUnknownDetail:
+    'Consulte o registo de arranque do servidor para identificar a condição ou atualize o cliente. Códigos conhecidos por esta versão: {{codes}}.',
+  adminDiagLaneConditionRefusalUnknownOne:
+    'O gateway comunicou {{total}} motivo de recusa que esta versão não reconhece',
+  adminDiagLaneConditionRefusalUnknownMany: 'Motivos de recusa que esta versão não reconhece: {{total}}',
+  adminDiagLaneConditionRefusalUnknownDetail:
+    'O gateway recusa bilhetes por um motivo desconhecido nesta versão. Atualize o cliente. Códigos conhecidos: {{codes}}.',
   adminDiagLaneFindingUnconfigured:
     'O canal de sincronização não foi criado no arranque. Consulte os requisitos acima.',
   adminDiagLaneFindingStopping: 'O gateway está a encerrar e recusa novos bilhetes. É esperado durante um reinício.',

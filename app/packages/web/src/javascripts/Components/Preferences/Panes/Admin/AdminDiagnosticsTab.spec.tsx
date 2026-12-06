@@ -667,7 +667,17 @@ describe('AdminDiagnosticsTab — the shell', () => {
           ok: true,
           data: {
             ...unavailablePayload,
-            gate: { recorded: true, syncLaneEnabled: true, gatewayAttached: false, unmetPreconditions: [] },
+            gate: {
+              recorded: true,
+              syncLaneEnabled: true,
+              gatewayAttached: false,
+              unmetPreconditions: [
+                { code: 'SYNCING_SERVER_GRPC_UNBOUND' },
+                { code: unknownCode },
+                { code: 'TEST_UNKNOWN_REQUIREMENT' },
+              ],
+              files: { advertised: false, unmetCondition: 'VALET_TOKEN_SECRET' },
+            },
             live: { unavailabilityReasons: ['no-allowed-origins', unknownCode], ticketAvailable: false },
             protocol: { version: 1, serverOperations: ['SYNC_ITEMS', unknownCode] },
           },
@@ -683,7 +693,15 @@ describe('AdminDiagnosticsTab — the shell', () => {
       expect(findings()).toContain('Nenhuma origem de pedido é permitida.')
       expect(findings()).toContain('Este cliente não implementa 1 das 2 operações')
       expect(findings()).toContain('WEBSOCKET_REDIS_NAMESPACE')
+      expect(findings()).toContain('O serviço durável de sincronização por gRPC não está associado.')
+      expect(findings()).toContain('Requisitos por cumprir que esta versão não reconhece: 2')
+      expect(findings()).toContain('FILES_V1 não anunciado (VALET_TOKEN_SECRET)')
       expect(findings()).not.toContain(unknownCode)
+      expect(findings()).not.toContain('TEST_UNKNOWN_REQUIREMENT')
+      await openSubtab('WebSocket')
+      const fileFinding = activePanel().querySelector('[data-diagnostics-finding="FILES_V1_WITHHELD"]')
+      expect(fileFinding?.textContent).toContain('O transporte de ficheiros em tempo real foi desativado no arranque')
+      expect(fileFinding?.textContent).toContain('VALET_TOKEN_SECRET não estava definido')
     } finally {
       await act(() => changeLanguage('en-US'))
     }

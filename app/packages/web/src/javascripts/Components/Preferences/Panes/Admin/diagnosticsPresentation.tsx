@@ -250,7 +250,9 @@ export const FindingCard: FunctionComponent<{ finding: DiagnosticFinding; source
       </div>
       <details className="mt-2" data-diagnostics-finding-reasoning="true">
         <summary className="text-passive-0 cursor-pointer text-xs">{copy('adminDiagUiFullSteps')}</summary>
-        <div className="text-passive-0 mt-1 text-sm">{finding.ui ? copy(finding.ui.detail) : finding.detail}</div>
+        <div className="text-passive-0 mt-1 text-sm">
+          {finding.ui ? copy(finding.ui.detail, finding.ui.detailValues) : finding.detail}
+        </div>
         {finding.caveat !== undefined && (
           <div className="text-passive-0 mt-1 text-sm italic">{diagnosticEvidenceCaveat(finding, copy)}</div>
         )}

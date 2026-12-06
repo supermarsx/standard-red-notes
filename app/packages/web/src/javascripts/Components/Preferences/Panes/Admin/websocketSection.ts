@@ -67,7 +67,7 @@ import {
   describeRealtimeHealth,
   describeSyncItems,
   describeTransport,
-  FILES_CONDITION_MEANING,
+  FILES_CONDITION_KEYS,
   isKnownFilesUnmetCondition,
   isKnownPreconditionCode,
   KNOWN_FILES_UNMET_CONDITIONS,
@@ -2148,17 +2148,16 @@ function buildFilesBlock(
     // the ADMITTED condition, which is more specific than the server's generic
     // copy was, and a counted placeholder for a condition outside the four.
     const named = isKnownFilesUnmetCondition(condition) ? condition : undefined
+    const title = 'adminDiagLaneConditionFilesSectionTitle'
+    const detail = named === undefined ? 'adminDiagLaneConditionFilesUnknownDetail' : FILES_CONDITION_KEYS[named]
+    const detailValues = named === undefined ? { codes: KNOWN_FILES_UNMET_CONDITIONS.join(', ') } : undefined
 
     findings.push(
       diagnosticFinding({
         code: safeConstant('FILES_V1_WITHHELD'),
-        title: 'The realtime file transport was waived at boot',
-        detail:
-          named === undefined
-            ? `File transfers use ordinary HTTP requests. The gate named a condition outside the closed set this build knows, so neither it nor the server’s advice for it is echoed — both are strings the server chose. This build knows ${KNOWN_FILES_UNMET_CONDITIONS.join(
-                ', ',
-              )}; a client update restores the explanation.`
-            : FILES_CONDITION_MEANING[named],
+        title: englishDiagnosticText(title),
+        detail: englishDiagnosticText(detail, detailValues),
+        ui: { title, detail, detailValues },
         verdict: 'degraded',
         evidence: EVIDENCE_DIRECT,
         remedy: named === undefined ? remedyForUnnameableFilesCondition() : FILES_CONDITION_REMEDY[named],

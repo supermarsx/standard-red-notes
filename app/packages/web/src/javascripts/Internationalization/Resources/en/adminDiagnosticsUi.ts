@@ -22,6 +22,37 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Seen in: {{sources}}',
   adminDiagUiContext: 'Context: {{count}} finding(s) that are not faults',
   adminDiagUiDiagnosis: 'Realtime lane diagnosis',
+  adminDiagLaneConditionSecret:
+    'WEB_SOCKET_CONNECTION_TOKEN_SECRET was not set when the container was configured, so the gateway signs no socket tickets and the lane is closed outright — every request is an HTTP request. It must be the same value on every replica that shares ticket state.',
+  adminDiagLaneConditionDisabled:
+    'WEBSOCKET_SYNC_ENABLED reads the exact string "false", which is the only value that disables the lane. This is a kill switch somebody set rather than a misconfiguration.',
+  adminDiagLaneConditionRedis:
+    'No shared Redis state was bound — REDIS_URL is what binds it on a multi-container deployment, and CACHE_TYPE=memory suppresses the binding whatever REDIS_URL says — so the ticket, lease and socket-budget state several gateway replicas would share has nowhere to live and the lane is closed. A single container needs none of it and reports an in-process plane instead.',
+  adminDiagLaneConditionGrpc:
+    'No durable gRPC syncing backend is bound, which withholds SYNC_ITEMS only: the socket stays up and keeps carrying collaboration, API RPC, invite events and files while notes sync over HTTP. The switch is SERVICE_PROXY_TYPE rather than SYNCING_SERVER_GRPC_URL — the gateway reads that URL only inside the gRPC branch — and on a single container the condition does not apply at all. The WebSocket section carries the fix for this deployment.',
+  adminDiagLaneConditionNamespace:
+    'WEBSOCKET_REDIS_NAMESPACE is set to a value the gateway will not use, so the host refused to attach rather than publish this stack’s events onto a sibling stack’s un-namespaced channels. Tickets can mint while nothing is ever delivered.',
+  adminDiagLaneConditionInternalUrl:
+    'No internal files-service URL was configured. FILES_INTERNAL_URL covers that whole group of variables, because any one of them satisfies the requirement. File uploads and downloads use ordinary HTTP requests instead — slower, with no other symptom.',
+  adminDiagLaneConditionJwt:
+    'AUTH_JWT_SECRET was absent when the file transport was composed, so the transport was waived and file transfers use ordinary HTTP requests. That same key gates every other socket capability as well, so read the lane conditions with this.',
+  adminDiagLaneConditionValet:
+    'VALET_TOKEN_SECRET was absent, so the file transport had nothing to sign valet tokens with and was waived. File transfers use ordinary HTTP requests.',
+  adminDiagLaneConditionAdapter:
+    'Every value was present and the adapter still threw, so file transfers use ordinary HTTP requests. The thrown message stays in the boot log on purpose — it can embed the resolved files-service address — so the log is where that one is read.',
+  adminDiagLaneConditionFilesTitle: 'FILES_V1 not advertised ({{condition}})',
+  adminDiagLaneConditionFilesUnknown: 'a condition this build does not recognise',
+  adminDiagLaneConditionFilesSectionTitle: 'The realtime file transport was waived at boot',
+  adminDiagLaneConditionFilesUnknownDetail:
+    "File transfers use ordinary HTTP requests. The condition the gate named is outside the closed set this build knows, so it is not echoed and neither is the server's advice for it: both are text the server chose, and this screen is written to be pasted into an issue. A client update restores the explanation. This build knows {{codes}}.",
+  adminDiagLaneConditionBootUnknownOne: 'The gate reports {{total}} unmet condition this build cannot explain',
+  adminDiagLaneConditionBootUnknownMany: 'The gate reports {{total}} unmet conditions this build cannot explain',
+  adminDiagLaneConditionBootUnknownDetail:
+    "The server named a condition outside the closed set this build knows, so it is counted and never echoed — neither the code nor the server's own advice for it, because both are text the server chose and this screen is written to be pasted into an issue. There IS something unmet, and it is this client that cannot explain it rather than the deployment that failed to say: a client update restores the explanation, and the server's boot log names the condition in the meantime. This build knows {{codes}}.",
+  adminDiagLaneConditionRefusalUnknownOne: 'The gateway reports {{total}} refusal reason this build cannot explain',
+  adminDiagLaneConditionRefusalUnknownMany: 'The gateway reports {{total}} refusal reasons this build cannot explain',
+  adminDiagLaneConditionRefusalUnknownDetail:
+    'The gateway is refusing tickets for a reason outside the closed set this build knows, so it is counted and never echoed: the reason is text the server chose, and this screen is written to be pasted into an issue. A client update restores the explanation. This build knows {{codes}}.',
   adminDiagLaneFindingUnconfigured: 'The sync lane was never composed at boot — see the gate conditions above.',
   adminDiagLaneFindingStopping: 'The gateway is shutting down and is refusing new tickets. Expected during a restart.',
   adminDiagLaneFindingDisabled: 'WEBSOCKET_SYNC_ENABLED is set to the exact string "false".',
