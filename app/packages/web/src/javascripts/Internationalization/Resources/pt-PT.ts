@@ -146,6 +146,7 @@ import assistantSelectionTools from './pt-PT/assistantSelectionTools'
 import shortcutSettingsDetails from './pt-PT/shortcutSettingsDetails'
 import appPasswordSettings from './pt-PT/appPasswordSettings'
 import backupDelivery from './pt-PT/backupDelivery'
+import accountSafetySettings from './pt-PT/accountSafetySettings'
 import localBackup from './pt-PT/localBackup'
 import signInFlows from './pt-PT/signInFlows'
 import challengeModal from './pt-PT/challengeModal'
@@ -304,6 +305,7 @@ const ptPT: LocaleResource = {
     ...shortcutSettingsDetails,
     ...appPasswordSettings,
     ...backupDelivery,
+    ...accountSafetySettings,
     ...localBackup,
     ...accountProfile,
     ...accountRecovery,

@@ -75,6 +75,7 @@ import assistantSelectionTools from './assistantSelectionTools'
 import { shortcutSettingsDetails } from './shortcutSettingsDetails'
 import appPasswordSettings from './appPasswordSettings'
 import backupDelivery from './backupDelivery'
+import accountSafetySettings from './accountSafetySettings'
 import localBackup from './localBackup'
 import importUi from './importUi'
 import footerStatus from './footerStatus'
@@ -104,6 +105,7 @@ const settings = {
   ...shortcutSettingsDetails,
   ...appPasswordSettings,
   ...backupDelivery,
+  ...accountSafetySettings,
   ...localBackup,
   ...importUi,
   ...accountProfile,

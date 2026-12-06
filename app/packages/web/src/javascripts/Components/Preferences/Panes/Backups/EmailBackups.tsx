@@ -1,11 +1,10 @@
 import { isDesktopApplication } from '@/Utils'
-import { STRING_FAILED_TO_UPDATE_USER_SETTING } from '@/Constants/Strings'
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { WebApplication } from '@/Application/WebApplication'
 import { observer } from 'mobx-react-lite'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import Dropdown from '@/Components/Dropdown/Dropdown'
-import { DropdownItem } from '@/Components/Dropdown/DropdownItem'
 import { EmailBackupFrequency, SettingName } from '@standardnotes/snjs'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
@@ -16,9 +15,18 @@ type Props = {
 }
 
 const EmailBackups = ({ application }: Props) => {
+  const { t, i18n } = useTranslation(['settings', 'editor', 'common'])
   const [isLoading, setIsLoading] = useState(false)
   const [emailFrequency, setEmailFrequency] = useState<EmailBackupFrequency>(EmailBackupFrequency.Disabled)
-  const [emailFrequencyOptions, setEmailFrequencyOptions] = useState<DropdownItem[]>([])
+  const frequencyLabels = {
+    [EmailBackupFrequency.Disabled]: t('emailBackupsOff'),
+    [EmailBackupFrequency.Daily]: t('editor:scheduleRepeat_daily'),
+    [EmailBackupFrequency.Weekly]: t('editor:scheduleRepeat_weekly'),
+  }
+  const emailFrequencyOptions = Object.values(EmailBackupFrequency).map((value) => ({
+    value,
+    label: frequencyLabels[value],
+  }))
   const hasAccount = application.hasAccount()
 
   const loadEmailFrequencySetting = useCallback(async () => {
@@ -43,25 +51,15 @@ const EmailBackups = ({ application }: Props) => {
   }, [application])
 
   useEffect(() => {
-    const frequencyOptions = []
-    for (const frequency in EmailBackupFrequency) {
-      const frequencyValue = EmailBackupFrequency[frequency as keyof typeof EmailBackupFrequency]
-      frequencyOptions.push({
-        value: frequencyValue,
-        label: application.settings.getEmailBackupFrequencyOptionLabel(frequencyValue),
-      })
-    }
-    setEmailFrequencyOptions(frequencyOptions)
-
     loadEmailFrequencySetting().catch(console.error)
-  }, [application, loadEmailFrequencySetting])
+  }, [loadEmailFrequencySetting])
 
   const updateSetting = async (settingName: SettingName, payload: string): Promise<boolean> => {
     try {
       await application.settings.updateSetting(settingName, payload, false)
       return true
     } catch {
-      application.alerts.alert(STRING_FAILED_TO_UPDATE_USER_SETTING()).catch(console.error)
+      application.alerts.alert(i18n.t('settings:accountSettingSaveFailed')).catch(console.error)
       return false
     }
   }
@@ -86,30 +84,20 @@ const EmailBackups = ({ application }: Props) => {
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Email backups</Title>
-        {!isDesktopApplication() && (
-          <Text className="mb-3">
-            Receive encrypted email backups of all your notes directly in your email inbox, on the schedule you choose
-            below.
-          </Text>
-        )}
+        <Title>{t('emailBackupsTitle')}</Title>
+        {!isDesktopApplication() && <Text className="mb-3">{t('emailBackupsIntro')}</Text>}
 
-        <Text className="mb-3">
-          Your data is emailed exactly as it is stored on the server: end-to-end encrypted. The server already holds
-          this ciphertext, so emailing it does not weaken your end-to-end encryption or expose your notes — anyone who
-          intercepts the email still cannot read it. You will need your account password to decrypt and restore the
-          backup. Backups are only sent if the server operator has enabled and configured email backups.
-        </Text>
+        <Text className="mb-3">{t('emailBackupsEncryption')}</Text>
 
         <div className={`${!hasAccount ? 'pointer-events-none cursor-default opacity-50' : ''}`}>
-          <Subtitle>Frequency</Subtitle>
-          <Text>How often to receive backups.</Text>
+          <Subtitle>{t('emailBackupsFrequency')}</Subtitle>
           <div className="mt-2">
             {isLoading ? (
-              <Spinner className="h-5 w-5 flex-shrink-0" />
+              <Spinner className="h-5 w-5 flex-shrink-0" label={t('common:loading')} />
             ) : (
               <Dropdown
-                label="Select email frequency"
+                label={t('emailBackupsFrequency')}
+                disabled={!hasAccount}
                 items={emailFrequencyOptions}
                 value={emailFrequency}
                 onChange={handleEmailFrequencyChange}

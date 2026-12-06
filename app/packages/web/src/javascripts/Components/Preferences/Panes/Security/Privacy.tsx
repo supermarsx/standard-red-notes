@@ -4,7 +4,7 @@ import { WebApplication } from '@/Application/WebApplication'
 import { LogSessionUserAgentOption, SettingName } from '@standardnotes/snjs'
 import { observer } from 'mobx-react-lite'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
-import { STRING_FAILED_TO_UPDATE_USER_SETTING } from '@/Constants/Strings'
+import { useTranslation } from 'react-i18next'
 import PreferencesGroup from '../../PreferencesComponents/PreferencesGroup'
 import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 import Spinner from '@/Components/Spinner/Spinner'
@@ -15,17 +15,19 @@ type Props = {
 }
 
 const Privacy: FunctionComponent<Props> = ({ application }: Props) => {
+  const { t, i18n } = useTranslation(['settings', 'common'])
+  const hasUser = !!application.sessions.getUser()
   const [sessionUaLoggingValue, setSessionUaLoggingValue] = useState<LogSessionUserAgentOption>(
     LogSessionUserAgentOption.Enabled,
   )
-  const [isLoading, setIsLoading] = useState(true)
+  const [isLoading, setIsLoading] = useState(hasUser)
 
   const updateSetting = async (settingName: SettingName, payload: string): Promise<boolean> => {
     try {
       await application.settings.updateSetting(settingName, payload, false)
       return true
     } catch {
-      application.alerts.alert(STRING_FAILED_TO_UPDATE_USER_SETTING()).catch(console.error)
+      application.alerts.alert(i18n.t('settings:accountSettingSaveFailed')).catch(console.error)
       return false
     }
   }
@@ -79,23 +81,21 @@ const Privacy: FunctionComponent<Props> = ({ application }: Props) => {
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Privacy</Title>
+        <Title>{t('sessionPrivacyTitle')}</Title>
         <div>
           <div className="flex justify-between gap-2 md:items-center">
             <div className="flex flex-col">
-              <Subtitle>Session user agent logging</Subtitle>
-              <Text>
-                User agent logging allows you to identify the devices or browsers signed into your account. For
-                increased privacy, you can disable this feature, which will remove all saved user agent values from our
-                server, and disable future logging of this value.
-              </Text>
+              <Subtitle>{t('sessionPrivacyUserAgents')}</Subtitle>
+              <Text>{t('sessionPrivacyUserAgentsHelp')}</Text>
             </div>
             {isLoading ? (
-              <Spinner className="h-5 w-5 flex-shrink-0" />
+              <Spinner className="h-5 w-5 flex-shrink-0" label={t('common:loading')} />
             ) : (
               <Switch
                 onChange={toggleSessionLogging}
                 checked={sessionUaLoggingValue === LogSessionUserAgentOption.Enabled}
+                disabled={!hasUser}
+                aria-label={t('sessionPrivacyUserAgents')}
               />
             )}
           </div>
