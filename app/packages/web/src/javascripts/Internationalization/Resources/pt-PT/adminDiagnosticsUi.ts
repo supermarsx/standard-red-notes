@@ -152,6 +152,49 @@ const adminDiagnosticsUi = {
   adminDiagProbeRevisionUnavailable:
     'O pedido de histórico de revisões devolveu HTTP {{status}}. A verificação não conseguiu determinar se o serviço está disponível.',
   adminDiagProbeRevisionError: 'O pedido de histórico de revisões falhou com HTTP {{status}}.',
+  adminDiagFileCheckUploadAuth: 'o servidor recusou autorizar o carregamento',
+  adminDiagFileCheckUploadAuthDetail:
+    'O serviço de autenticação não emitiu um token de carregamento para esta conta. Verifique as permissões de ficheiros e o estado do serviço.',
+  adminDiagFileCheckOpen: 'o serviço de ficheiros recusou o carregamento',
+  adminDiagFileCheckOpenDetail:
+    'Foi emitido um token de carregamento. Verifique se o serviço de ficheiros está acessível e se ambos os serviços partilham o mesmo segredo de token.',
+  adminDiagFileCheckSend: 'o carregamento falhou',
+  adminDiagFileCheckSendDetail:
+    'O serviço de ficheiros iniciou o carregamento e deixou de aceitar dados. Verifique o armazenamento e os limites de pedidos do proxy.',
+  adminDiagFileCheckClose: 'não foi possível concluir o carregamento',
+  adminDiagFileCheckCloseDetail:
+    'Os dados foram enviados. O serviço de ficheiros não conseguiu finalizar o objeto armazenado.',
+  adminDiagFileCheckReadAuth: 'o servidor recusou autorizar a leitura',
+  adminDiagFileCheckReadAuthDetail:
+    'O objeto foi armazenado. O serviço de autenticação recusou emitir um token de leitura para esta conta.',
+  adminDiagFileCheckRead: 'não foi possível ler o objeto armazenado',
+  adminDiagFileCheckReadDetail:
+    'A leitura por intervalos falhou. Verifique o serviço de ficheiros e se o proxy encaminha pedidos Range.',
+  adminDiagFileCheckCompare: 'os dados lidos diferem dos armazenados',
+  adminDiagFileCheckCompareDetail:
+    'Os dados armazenados e recuperados diferem. Verifique se o serviço de ficheiros ou o proxy alterou ou truncou a resposta.',
+  adminDiagFileCheckDeleted: 'eliminado',
+  adminDiagFileCheckDeletedDetail: 'O objeto de teste foi eliminado.',
+  adminDiagFileCheckNothingStored: 'nenhum dado armazenado',
+  adminDiagFileCheckNothingStoredDetail: 'Não há um objeto de teste para eliminar.',
+  adminDiagFileCheckCleanupFailed: 'não foi possível eliminar o objeto de teste',
+  adminDiagFileCheckCleanupDetail:
+    'Podem restar até {{kib}} KiB de dados de teste sem referência. Contam para a quota da conta até um administrador os eliminar.',
+  adminDiagFileCheckStoredHttp: 'armazenado e lido sem alterações por HTTP',
+  adminDiagFileCheckStoredBoth: 'armazenado e lido sem alterações por HTTP e WebSocket',
+  adminDiagFileCheckStoredDetail:
+    'O teste carregou {{kib}} KiB por HTTP e verificou cada byte em duas leituras por intervalos.',
+  adminDiagFileCheckSocketFailed: 'o WebSocket não devolveu o objeto',
+  adminDiagFileCheckSocketReadFailed:
+    'O canal FILES_V1 não concluiu a leitura. A transferência de ficheiros por HTTP continua disponível.',
+  adminDiagFileCheckSocketMismatch:
+    'O canal FILES_V1 devolveu dados diferentes. A transferência de ficheiros por HTTP continua disponível.',
+  adminDiagFileCheckSocketMatched: 'O canal FILES_V1 devolveu os mesmos dados.',
+  adminDiagFileCheckSocketSkipped: 'O separador não tinha um canal FILES_V1 negociado e o teste usou apenas HTTP.',
+  adminDiagFileCheckUsagePending: 'o contador de utilização não voltou ao valor inicial',
+  adminDiagFileCheckUsagePendingDetail:
+    'A utilização da conta pode diferir até {{kib}} KiB até o servidor voltar a calculá-la.',
+  adminDiagFileCheckUsageRestored: 'A utilização de ficheiros da conta voltou ao valor original.',
   adminDiagSyncObservationNeverProbed:
     'Consulte as condições de arranque do WebSocket para saber se o gateway não foi associado. Atualize o diagnóstico após o gateway arrancar para ver o resultado de prontidão registado.',
   adminDiagSyncObservationProbeFailed:

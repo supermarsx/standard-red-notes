@@ -3062,6 +3062,14 @@ describe('AdminDiagnosticsTab — Checks', () => {
       ]).toContainEqual([method, path])
     }
     expect(application.serverJsonRequest).not.toHaveBeenCalled()
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      const localized = activePanel().querySelector('[data-diagnostics-probe="file-transfer"]')
+      expect(localized?.textContent).toContain('armazenado e lido sem alterações por HTTP · eliminado')
+      expect(localized?.textContent).toContain('O teste carregou 16 KiB por HTTP')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   /**
@@ -3468,6 +3476,13 @@ describe('AdminDiagnosticsTab — failure and secrecy', () => {
     // Cleaned up after a half-way failure.
     expect(application.legacyApi.operations.at(-1)?.[0]).toBe('delete')
     expect(application.legacyApi.objects.size).toBe(0)
+    try {
+      await act(() => changeLanguage('ru'))
+      expect(activePanel().textContent).toContain('не удалось прочитать сохранённый объект · удалено')
+      expect(activePanel().textContent).toContain('Чтение диапазонов не удалось.')
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   /**

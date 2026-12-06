@@ -287,6 +287,7 @@ export type CheckOutcome = {
   readonly detail: string
   readonly detailUi?: readonly DiagnosticUiMessage[]
   readonly resultUi?: DiagnosticUiMessage
+  readonly resultUiParts?: readonly (SafeValue | DiagnosticUiMessage)[]
   readonly unavailableReasonKey?: DiagnosticUiKey
   /**
    * The check ran out of time: its request was accepted and never answered.
@@ -390,7 +391,11 @@ export function checkRow(reading: CheckReading): DiagnosticRow {
     verdict: CHECK_STATE_VERDICT[outcome.state],
     evidence: EVIDENCE_DIRECT,
     note: `${outcome.detail} What this check does: ${definition.does}`,
-    ui: outcome.resultUi ? { value: outcome.resultUi } : undefined,
+    ui: outcome.resultUiParts
+      ? { valueParts: outcome.resultUiParts }
+      : outcome.resultUi
+        ? { value: outcome.resultUi }
+        : undefined,
     check: { id: definition.id, detail: outcome.detail, detailUi: outcome.detailUi },
   })
 }
@@ -1485,53 +1490,84 @@ export function describeRevisionsRead(read: { readonly status: number } | 'no-no
 }
 
 /** *** EXHAUSTIVE `Record` ON PURPOSE. *** The step that failed, and the boundary it crosses. */
-const FILE_STAGE_WORDS: Record<FileTransferStage, { readonly result: SafeValue; readonly detail: string }> = {
+type FileCheckCopy = {
+  readonly result: SafeValue
+  readonly detail: string
+  readonly resultUi: DiagnosticUiMessage
+  readonly detailUi: DiagnosticUiMessage
+}
+
+const FILE_STAGE_WORDS: Record<FileTransferStage, FileCheckCopy> = {
   'authorize-upload': {
     result: safeConstant('the server would not authorize an upload'),
+    resultUi: { key: 'adminDiagFileCheckUploadAuth' },
+    detailUi: { key: 'adminDiagFileCheckUploadAuthDetail' },
     detail:
       'The auth service did not mint an upload token for this account. Nothing was stored. That is the account’s file entitlement or the auth service itself — the files service was never reached.',
   },
   open: {
     result: safeConstant('the files service refused the upload'),
+    resultUi: { key: 'adminDiagFileCheckOpen' },
+    detailUi: { key: 'adminDiagFileCheckOpenDetail' },
     detail:
       'Auth minted an upload token and the files service did not accept it. That is the files service being unreachable at its public address, or the two services disagreeing about the token secret.',
   },
   send: {
     result: safeConstant('the upload did not go through'),
+    resultUi: { key: 'adminDiagFileCheckSend' },
+    detailUi: { key: 'adminDiagFileCheckSendDetail' },
     detail:
       'The files service opened an upload and then did not accept the bytes. That is its storage, or a proxy in front of it limiting the request.',
   },
   close: {
     result: safeConstant('the upload could not be completed'),
+    resultUi: { key: 'adminDiagFileCheckClose' },
+    detailUi: { key: 'adminDiagFileCheckCloseDetail' },
     detail:
       'Every byte was sent and the files service did not finalise the object. That is its storage refusing the write.',
   },
   'authorize-read': {
     result: safeConstant('the server would not authorize the read-back'),
+    resultUi: { key: 'adminDiagFileCheckReadAuth' },
+    detailUi: { key: 'adminDiagFileCheckReadAuthDetail' },
     detail:
       'The object was stored, and the auth service then did not mint a token to read it. Reading files back is refused for this account.',
   },
   read: {
     result: safeConstant('the stored object could not be read back'),
+    resultUi: { key: 'adminDiagFileCheckRead' },
+    detailUi: { key: 'adminDiagFileCheckReadDetail' },
     detail:
       'The object was stored and the ranged read-back did not complete. That is the download path: the files service, or a proxy in front of it that does not pass Range requests through.',
   },
   compare: {
     result: safeConstant('the bytes read back were not the bytes stored'),
+    resultUi: { key: 'adminDiagFileCheckCompare' },
+    detailUi: { key: 'adminDiagFileCheckCompareDetail' },
     detail:
       'The object was stored and read back, and the two differ. Something between this browser and the files service’s storage is altering or truncating file bodies.',
   },
 }
 
 /** *** EXHAUSTIVE `Record` ON PURPOSE. *** What became of the throwaway object. */
-const FILE_CLEANUP_WORDS: Record<FileTransferCleanup, { readonly result: SafeValue; readonly detail: string }> = {
-  deleted: { result: safeConstant('deleted'), detail: 'The throwaway object was deleted.' },
+const FILE_CHECK_SIZE = { kib: String(FILE_TRANSFER_BYTES / 1024) }
+const FILE_CLEANUP_WORDS: Record<FileTransferCleanup, FileCheckCopy> = {
+  deleted: {
+    result: safeConstant('deleted'),
+    detail: 'The throwaway object was deleted.',
+    resultUi: { key: 'adminDiagFileCheckDeleted' },
+    detailUi: { key: 'adminDiagFileCheckDeletedDetail' },
+  },
   'nothing-stored': {
     result: safeConstant('nothing was stored'),
     detail: 'Nothing was stored, so there is nothing to clean up.',
+    resultUi: { key: 'adminDiagFileCheckNothingStored' },
+    detailUi: { key: 'adminDiagFileCheckNothingStoredDetail' },
   },
   failed: {
     result: safeConstant('THE THROWAWAY OBJECT COULD NOT BE DELETED'),
+    resultUi: { key: 'adminDiagFileCheckCleanupFailed' },
+    detailUi: { key: 'adminDiagFileCheckCleanupDetail', values: FILE_CHECK_SIZE },
     detail: `The throwaway object could not be deleted: up to ${FILE_TRANSFER_BYTES / 1024} KiB of random bytes remain on the files service, referenced by nothing in this account. It is counted against this account’s file usage until an administrator removes it.`,
   },
 }
@@ -1555,6 +1591,8 @@ export function describeFileTransfer(result: FileTransferResult): Omit<CheckOutc
       state: 'fail',
       result: safeTokens(stage.result, SEPARATOR, cleanup.result),
       detail: `${stage.detail} ${cleanup.detail}`,
+      resultUiParts: [stage.resultUi, SEPARATOR, cleanup.resultUi],
+      detailUi: [stage.detailUi, cleanup.detailUi],
     }
   }
 
@@ -1563,6 +1601,10 @@ export function describeFileTransfer(result: FileTransferResult): Omit<CheckOutc
       ? safeConstant('stored, read back intact over HTTP and over the socket')
       : safeConstant('stored, read back intact over HTTP')
   const base = `A ${FILE_TRANSFER_BYTES / 1024} KiB object was uploaded over HTTP and read back in two ranged requests, byte for byte.`
+  const storedUi: DiagnosticUiMessage = {
+    key: result.socketRead === 'matched' ? 'adminDiagFileCheckStoredBoth' : 'adminDiagFileCheckStoredHttp',
+  }
+  const baseUi: DiagnosticUiMessage = { key: 'adminDiagFileCheckStoredDetail', values: FILE_CHECK_SIZE }
 
   if (result.socketRead === 'mismatched' || result.socketRead === 'failed') {
     return {
@@ -1577,6 +1619,15 @@ export function describeFileTransfer(result: FileTransferResult): Omit<CheckOutc
       detail: `${base} This tab’s socket negotiated FILES_V1, and reading the same object over that lane ${
         result.socketRead === 'failed' ? 'did not complete' : 'returned different bytes'
       }. File transfers still work, over HTTP; the socket file lane does not. ${cleanup.detail}`,
+      resultUiParts: [storedUi, SEPARATOR, { key: 'adminDiagFileCheckSocketFailed' }, SEPARATOR, cleanup.resultUi],
+      detailUi: [
+        baseUi,
+        {
+          key:
+            result.socketRead === 'failed' ? 'adminDiagFileCheckSocketReadFailed' : 'adminDiagFileCheckSocketMismatch',
+        },
+        cleanup.detailUi,
+      ],
     }
   }
   if (result.cleanup === 'failed') {
@@ -1584,6 +1635,8 @@ export function describeFileTransfer(result: FileTransferResult): Omit<CheckOutc
       state: 'degraded',
       result: safeTokens(stored, SEPARATOR, cleanup.result),
       detail: `${base} ${cleanup.detail}`,
+      resultUiParts: [storedUi, SEPARATOR, cleanup.resultUi],
+      detailUi: [baseUi, cleanup.detailUi],
     }
   }
   if (result.usage === 'not-returned') {
@@ -1597,6 +1650,8 @@ export function describeFileTransfer(result: FileTransferResult): Omit<CheckOutc
         safeConstant('the usage counter did not come back'),
       ),
       detail: `${base} ${cleanup.detail} The account’s file-usage figure has not returned to what it read before the check, although the object is gone: the server’s accounting did not undo what it counted. The figure in the Account section is off by up to ${FILE_TRANSFER_BYTES / 1024} KiB until it is recomputed.`,
+      resultUiParts: [storedUi, SEPARATOR, cleanup.resultUi, SEPARATOR, { key: 'adminDiagFileCheckUsagePending' }],
+      detailUi: [baseUi, cleanup.detailUi, { key: 'adminDiagFileCheckUsagePendingDetail', values: FILE_CHECK_SIZE }],
     }
   }
 
@@ -1611,6 +1666,13 @@ export function describeFileTransfer(result: FileTransferResult): Omit<CheckOutc
     detail: `${base}${socket} ${cleanup.detail}${
       result.usage === 'returned' ? ' The account’s file-usage figure is back where it was.' : ''
     }`,
+    resultUiParts: [storedUi, SEPARATOR, cleanup.resultUi],
+    detailUi: [
+      baseUi,
+      { key: result.socketRead === 'matched' ? 'adminDiagFileCheckSocketMatched' : 'adminDiagFileCheckSocketSkipped' },
+      cleanup.detailUi,
+      ...(result.usage === 'returned' ? [{ key: 'adminDiagFileCheckUsageRestored' as const }] : []),
+    ],
   }
 }
 

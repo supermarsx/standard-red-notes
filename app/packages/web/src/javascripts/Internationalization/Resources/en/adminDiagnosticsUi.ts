@@ -148,6 +148,46 @@ const adminDiagnosticsUi = {
   adminDiagProbeRevisionUnavailable:
     'The revision-history request returned HTTP {{status}}. The check could not establish whether the service is available.',
   adminDiagProbeRevisionError: 'The revision-history request failed with HTTP {{status}}.',
+  adminDiagFileCheckUploadAuth: 'the server would not authorize an upload',
+  adminDiagFileCheckUploadAuthDetail:
+    'The authentication service did not issue an upload token for this account. Check file permissions and authentication service health.',
+  adminDiagFileCheckOpen: 'the files service refused the upload',
+  adminDiagFileCheckOpenDetail:
+    'The upload token was issued. Check whether the file service is reachable and whether both services share the same token secret.',
+  adminDiagFileCheckSend: 'the upload did not go through',
+  adminDiagFileCheckSendDetail:
+    'The file service opened the upload and stopped accepting bytes. Check storage and proxy request limits.',
+  adminDiagFileCheckClose: 'the upload could not be completed',
+  adminDiagFileCheckCloseDetail: 'The bytes were sent. The file service could not finalise the stored object.',
+  adminDiagFileCheckReadAuth: 'the server would not authorize the read-back',
+  adminDiagFileCheckReadAuthDetail:
+    'The object was stored. The authentication service refused to issue a read token for this account.',
+  adminDiagFileCheckRead: 'the stored object could not be read back',
+  adminDiagFileCheckReadDetail:
+    'The ranged read failed. Check the file service and whether the proxy forwards Range requests.',
+  adminDiagFileCheckCompare: 'the bytes read back were not the bytes stored',
+  adminDiagFileCheckCompareDetail:
+    'The stored and retrieved bytes differ. Check the file service or proxy for altered or truncated responses.',
+  adminDiagFileCheckDeleted: 'deleted',
+  adminDiagFileCheckDeletedDetail: 'The test object was deleted.',
+  adminDiagFileCheckNothingStored: 'nothing was stored',
+  adminDiagFileCheckNothingStoredDetail: 'There is no test object to remove.',
+  adminDiagFileCheckCleanupFailed: 'THE THROWAWAY OBJECT COULD NOT BE DELETED',
+  adminDiagFileCheckCleanupDetail:
+    'Up to {{kib}} KiB of unreferenced test data may remain. It counts against this account’s quota until an administrator deletes it.',
+  adminDiagFileCheckStoredHttp: 'stored, read back intact over HTTP',
+  adminDiagFileCheckStoredBoth: 'stored, read back intact over HTTP and over the socket',
+  adminDiagFileCheckStoredDetail:
+    'The test uploaded {{kib}} KiB over HTTP and verified every byte in two ranged reads.',
+  adminDiagFileCheckSocketFailed: 'the socket lane did not return it',
+  adminDiagFileCheckSocketReadFailed: 'FILES_V1 did not complete the read. HTTP file transfers still work.',
+  adminDiagFileCheckSocketMismatch: 'FILES_V1 returned different bytes. HTTP file transfers still work.',
+  adminDiagFileCheckSocketMatched: 'The FILES_V1 read returned the same bytes.',
+  adminDiagFileCheckSocketSkipped: 'The tab had no negotiated FILES_V1 channel, so the check used HTTP only.',
+  adminDiagFileCheckUsagePending: 'the usage counter did not come back',
+  adminDiagFileCheckUsagePendingDetail:
+    'The account’s usage may be off by up to {{kib}} KiB until the server recalculates it.',
+  adminDiagFileCheckUsageRestored: 'The account’s file usage returned to its original value.',
   adminDiagSyncObservationNeverProbed:
     'Check the WebSocket startup conditions for a gateway that did not attach. Refresh diagnostics after the gateway starts to read the recorded readiness result.',
   adminDiagSyncObservationProbeFailed:
