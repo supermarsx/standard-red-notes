@@ -3690,6 +3690,12 @@
     "linkExpired": "Expirado"
   },
   "settings": {
+    "whatsNewYourVersion": "Sua versão",
+    "whatsNewLatestVersion": "Versão mais recente",
+    "whatsNewUnread": "Novo",
+    "whatsNewOpenDownloads": "Abrir downloads",
+    "whatsNewFeatures": "Recursos",
+    "whatsNewFixes": "Correções de erros",
     "autoEmptyTrashTitle": "Esvaziar a lixeira automaticamente",
     "autoEmptyTrashSubtitle": "Excluir permanentemente as notas que ultrapassarem o tempo definido na lixeira",
     "autoEmptyTrashSchedule": "Esta opção vem desativada. Quando ativada, este dispositivo exclui permanentemente as notas que estão na lixeira há mais tempo que o selecionado. O servidor não pode fazer isso porque suas notas têm criptografia de ponta a ponta. A limpeza é executada ao abrir o aplicativo e cerca de uma vez por hora enquanto ele estiver aberto. Ela afeta somente notas que já estão na lixeira.",

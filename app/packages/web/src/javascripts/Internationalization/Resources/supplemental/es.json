@@ -3822,6 +3822,12 @@
     "linkExpired": "Caducado"
   },
   "settings": {
+    "whatsNewYourVersion": "Tu versión",
+    "whatsNewLatestVersion": "Última versión",
+    "whatsNewUnread": "Nuevo",
+    "whatsNewOpenDownloads": "Abrir descargas",
+    "whatsNewFeatures": "Funciones",
+    "whatsNewFixes": "Correcciones de errores",
     "autoEmptyTrashTitle": "Vaciar la papelera automáticamente",
     "autoEmptyTrashSubtitle": "Eliminar definitivamente las notas que superen el tiempo elegido en la papelera",
     "autoEmptyTrashSchedule": "Esta opción está desactivada de forma predeterminada. Al activarla, este dispositivo elimina definitivamente las notas que llevan en la papelera más tiempo del indicado. El servidor no puede hacerlo porque tus notas están cifradas de extremo a extremo. La limpieza se ejecuta al abrir la aplicación y aproximadamente una vez por hora mientras esté abierta. Solo afecta a las notas que ya están en la papelera.",

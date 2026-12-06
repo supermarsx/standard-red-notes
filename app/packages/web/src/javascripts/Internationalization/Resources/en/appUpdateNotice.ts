@@ -1,4 +1,10 @@
 export default {
+  whatsNewYourVersion: 'Your version',
+  whatsNewLatestVersion: 'Latest version',
+  whatsNewUnread: 'New',
+  whatsNewOpenDownloads: 'Open downloads',
+  whatsNewFeatures: 'Features',
+  whatsNewFixes: 'Bug fixes',
   staleBuildTitle: 'This tab is running an older version of the app',
   staleBuildMessage:
     'Part of the app could not load because the server has been updated. Reload to get the current version. Nothing reloads by itself, and if anything is not saved yet you will be asked first.',

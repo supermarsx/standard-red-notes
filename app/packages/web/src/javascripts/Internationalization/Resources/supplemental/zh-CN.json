@@ -4318,6 +4318,12 @@
     "linkExpired": "已过期"
   },
   "settings": {
+    "whatsNewYourVersion": "当前版本",
+    "whatsNewLatestVersion": "最新版本",
+    "whatsNewUnread": "新版本",
+    "whatsNewOpenDownloads": "打开下载页面",
+    "whatsNewFeatures": "功能",
+    "whatsNewFixes": "错误修复",
     "autoEmptyTrashTitle": "自动清空回收站",
     "autoEmptyTrashSubtitle": "在所选保留时间结束后永久删除回收站中的笔记",
     "autoEmptyTrashSchedule": "此功能默认关闭。开启后，此设备会永久删除在回收站中存放时间超过所选期限的笔记。笔记采用端到端加密，因此服务器无法代为清理。清理会在打开应用时执行，并在应用保持打开时大约每小时执行一次。只会影响已在回收站中的笔记。",

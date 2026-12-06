@@ -3783,6 +3783,12 @@
     "linkExpired": "Süresi doldu"
   },
   "settings": {
+    "whatsNewYourVersion": "Sürümünüz",
+    "whatsNewLatestVersion": "En son sürüm",
+    "whatsNewUnread": "Yeni",
+    "whatsNewOpenDownloads": "İndirmeleri aç",
+    "whatsNewFeatures": "Özellikler",
+    "whatsNewFixes": "Hata düzeltmeleri",
     "autoEmptyTrashTitle": "Çöp kutusunu otomatik boşalt",
     "autoEmptyTrashSubtitle": "Çöp kutusundaki notları seçilen süre dolunca kalıcı olarak sil",
     "autoEmptyTrashSchedule": "Bu seçenek varsayılan olarak kapalıdır. Açıldığında, bu cihaz çöp kutusunda seçilen süreden daha uzun kalan notları kalıcı olarak siler. Notlarınız uçtan uca şifrelendiği için sunucu bu işlemi yapamaz. Temizlik, uygulama açıldığında ve açık kaldığı sürece yaklaşık saatte bir çalışır. Yalnızca zaten çöp kutusundaki notları etkiler.",

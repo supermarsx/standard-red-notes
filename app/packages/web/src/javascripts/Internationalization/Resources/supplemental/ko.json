@@ -4318,6 +4318,12 @@
     "linkExpired": "만료됨"
   },
   "settings": {
+    "whatsNewYourVersion": "사용 중인 버전",
+    "whatsNewLatestVersion": "최신 버전",
+    "whatsNewUnread": "신규",
+    "whatsNewOpenDownloads": "다운로드 열기",
+    "whatsNewFeatures": "기능",
+    "whatsNewFixes": "버그 수정",
     "autoEmptyTrashTitle": "휴지통 자동 비우기",
     "autoEmptyTrashSubtitle": "선택한 보관 기간이 지나면 휴지통의 노트를 영구 삭제합니다",
     "autoEmptyTrashSchedule": "기본적으로 꺼져 있습니다. 이 기능을 켜면 선택한 기간보다 오래 휴지통에 있던 노트가 이 기기에서 영구 삭제됩니다. 노트는 종단 간 암호화되므로 서버에서 처리할 수 없습니다. 앱을 열 때와 앱이 열린 동안 약 한 시간마다 정리가 실행됩니다. 이미 휴지통에 있는 노트에만 적용됩니다.",

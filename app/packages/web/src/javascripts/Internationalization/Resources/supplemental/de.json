@@ -3783,6 +3783,12 @@
     "linkExpired": "Abgelaufen"
   },
   "settings": {
+    "whatsNewYourVersion": "Deine Version",
+    "whatsNewLatestVersion": "Neueste Version",
+    "whatsNewUnread": "Neu",
+    "whatsNewOpenDownloads": "Downloads öffnen",
+    "whatsNewFeatures": "Funktionen",
+    "whatsNewFixes": "Fehlerbehebungen",
     "autoEmptyTrashTitle": "Papierkorb automatisch leeren",
     "autoEmptyTrashSubtitle": "Notizen nach der gewählten Verweildauer im Papierkorb endgültig löschen",
     "autoEmptyTrashSchedule": "Diese Option ist standardmäßig ausgeschaltet. Ist sie eingeschaltet, löscht dieses Gerät Notizen endgültig, die länger als ausgewählt im Papierkorb liegen. Der Server kann das wegen der Ende-zu-Ende-Verschlüsselung deiner Notizen nicht tun. Die Bereinigung läuft beim Start der App und etwa einmal pro Stunde, solange sie geöffnet ist. Sie betrifft nur Notizen, die bereits im Papierkorb liegen.",

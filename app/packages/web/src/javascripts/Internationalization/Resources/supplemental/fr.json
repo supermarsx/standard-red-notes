@@ -3822,6 +3822,12 @@
     "linkExpired": "Expiré"
   },
   "settings": {
+    "whatsNewYourVersion": "Votre version",
+    "whatsNewLatestVersion": "Dernière version",
+    "whatsNewUnread": "Nouveau",
+    "whatsNewOpenDownloads": "Ouvrir les téléchargements",
+    "whatsNewFeatures": "Fonctionnalités",
+    "whatsNewFixes": "Corrections de bogues",
     "autoEmptyTrashTitle": "Vider la corbeille automatiquement",
     "autoEmptyTrashSubtitle": "Supprimer définitivement les notes après la durée choisie dans la corbeille",
     "autoEmptyTrashSchedule": "Cette option est désactivée par défaut. Une fois activée, cet appareil supprime définitivement les notes restées dans la corbeille au-delà de la durée choisie. Le serveur ne peut pas le faire, car vos notes sont chiffrées de bout en bout. Le nettoyage s’effectue à l’ouverture de l’application, puis environ une fois par heure tant qu’elle reste ouverte. Seules les notes déjà dans la corbeille sont concernées.",

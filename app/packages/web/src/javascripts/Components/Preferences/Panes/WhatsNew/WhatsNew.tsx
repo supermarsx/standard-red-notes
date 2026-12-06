@@ -9,6 +9,7 @@ import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import { getSectionItems } from './getSectionItems'
 import { isDesktopApplication } from '@/Utils'
 import { compareSemVersions } from '@standardnotes/snjs'
+import { useTranslation } from 'react-i18next'
 
 const WhatsNewSection = ({ items, sectionName }: { items: string[] | undefined; sectionName: string }) => {
   if (!items) {
@@ -27,6 +28,7 @@ const WhatsNewSection = ({ items, sectionName }: { items: string[] | undefined; 
 }
 
 const WhatsNew = ({ application }: { application: WebApplication }) => {
+  const { t } = useTranslation('settings')
   const [changelog, setChangelog] = useState<Changelog | null>(null)
 
   const appVersion = application.version
@@ -77,32 +79,32 @@ const WhatsNew = ({ application }: { application: WebApplication }) => {
                 <div className="flex items-start">
                   <Title className="mb-3 flex">{version.version}</Title>
                   {version.version === appVersion && (
-                    <div className="bg-info text-info-contrast ml-2 rounded px-2 py-1 text-[0.625rem] font-bold select-none">
-                      Your Version
+                    <div className="bg-info text-info-contrast ms-2 rounded px-2 py-1 text-[0.625rem] font-bold select-none">
+                      {t('whatsNewYourVersion')}
                     </div>
                   )}
                   {isLatest && (
-                    <div className="bg-success text-success-contrast ml-2 rounded px-2 py-1 text-[0.625rem] font-bold select-none">
-                      Latest Version
+                    <div className="bg-success text-success-contrast ms-2 rounded px-2 py-1 text-[0.625rem] font-bold select-none">
+                      {t('whatsNewLatestVersion')}
                     </div>
                   )}
                   {isUnreadVersion && (
-                    <div className="bg-success text-success-contrast ml-2 rounded px-2 py-1 text-[0.625rem] font-bold select-none">
-                      New
+                    <div className="bg-success text-success-contrast ms-2 rounded px-2 py-1 text-[0.625rem] font-bold select-none">
+                      {t('whatsNewUnread')}
                     </div>
                   )}
                 </div>
                 {showDownloadLink && (
                   <LinkButton
-                    label={'Open Downloads'}
+                    label={t('whatsNewOpenDownloads')}
                     link={application.changelogService.getDesktopDownloadsUrl(version.version)}
                     className="mb-3"
                   />
                 )}
               </div>
-              <WhatsNewSection sectionName="Features" items={features} />
+              <WhatsNewSection sectionName={t('whatsNewFeatures')} items={features} />
               {features && bugFixes && <HorizontalSeparator classes="my-4" />}
-              <WhatsNewSection sectionName="Bug Fixes" items={bugFixes} />
+              <WhatsNewSection sectionName={t('whatsNewFixes')} items={bugFixes} />
             </div>
           </PreferencesGroup>
         )

@@ -3822,6 +3822,12 @@
     "linkExpired": "Scaduto"
   },
   "settings": {
+    "whatsNewYourVersion": "La tua versione",
+    "whatsNewLatestVersion": "Ultima versione",
+    "whatsNewUnread": "Nuovo",
+    "whatsNewOpenDownloads": "Apri i download",
+    "whatsNewFeatures": "Funzionalità",
+    "whatsNewFixes": "Correzioni di errori",
     "autoEmptyTrashTitle": "Svuota automaticamente il cestino",
     "autoEmptyTrashSubtitle": "Elimina definitivamente le note dopo il periodo scelto nel cestino",
     "autoEmptyTrashSchedule": "L’opzione è disattivata per impostazione predefinita. Quando la attivi, il dispositivo elimina definitivamente le note rimaste nel cestino oltre il periodo scelto. Il server non può farlo perché le note sono cifrate da un capo all’altro. La pulizia avviene all’apertura dell’app e circa una volta all’ora mentre rimane aperta. Riguarda solo le note già nel cestino.",

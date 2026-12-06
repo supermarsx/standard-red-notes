@@ -3786,6 +3786,12 @@
     "linkExpired": "期限切れ"
   },
   "settings": {
+    "whatsNewYourVersion": "お使いのバージョン",
+    "whatsNewLatestVersion": "最新バージョン",
+    "whatsNewUnread": "新着",
+    "whatsNewOpenDownloads": "ダウンロードを開く",
+    "whatsNewFeatures": "機能",
+    "whatsNewFixes": "不具合の修正",
     "autoEmptyTrashTitle": "ゴミ箱を自動で空にする",
     "autoEmptyTrashSubtitle": "指定期間を過ぎたノートをゴミ箱から完全に削除します",
     "autoEmptyTrashSchedule": "既定では無効です。有効にすると、ゴミ箱に指定期間より長く入っているノートがこの端末で完全に削除されます。ノートはエンドツーエンドで暗号化されているため、サーバーはこの処理を行えません。アプリを開いたときと、開いている間はおよそ1時間ごとに実行されます。対象はすでにゴミ箱にあるノートだけです。",
