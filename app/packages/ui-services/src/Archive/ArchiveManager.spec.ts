@@ -3,6 +3,23 @@ import { Result } from '@standardnotes/domain-core'
 import { ArchiveManager } from './ArchiveManager'
 
 describe('ArchiveManager.downloadBackup', () => {
+  it('resolves the decrypted filename after the ZIP is ready', async () => {
+    const application = {
+      createDecryptedBackupFile: { execute: jest.fn().mockResolvedValue(Result.ok({ items: [] })) },
+    }
+    const archive = new ArchiveManager(application as never)
+    const zip = new Blob(['backup'])
+    let filename = 'Backup.zip'
+    jest.spyOn(archive, 'getZippedDecryptedItemsBlob').mockImplementation(async () => {
+      filename = 'Cópia de segurança.zip'
+      return zip
+    })
+    const download = jest.spyOn(archive, 'downloadData').mockImplementation(() => undefined)
+
+    await archive.downloadBackup(false, () => filename)
+    expect(download).toHaveBeenCalledWith(zip, 'Cópia de segurança.zip')
+  })
+
   it.each([
     ['encrypted', true],
     ['decrypted', false],

@@ -1,4 +1,24 @@
 export default {
+  exportEncryptedBackup: 'Cópia de segurança encriptada',
+  exportEncryptedBackupInfo:
+    'Uma cópia de segurança completa da conta, com encriptação de ponta a ponta, no formato do Standard Red Notes. Pode restaurá-la com a sua palavra-passe.',
+  exportEncryptedBackupSignIn:
+    'Inicie sessão ou crie uma conta para exportar uma cópia encriptada. Pode exportar cópias desencriptadas e ficheiros Markdown offline.',
+  exportDecryptedBackup: 'Cópia de segurança desencriptada',
+  exportDecryptedBackupInfo:
+    'Um ZIP sem encriptação com os seus itens no formato do Standard Red Notes. Pode restaurá-lo. Guarde-o num local seguro.',
+  exportAllMarkdownInfo:
+    'Um ZIP com todas as suas notas em ficheiros Markdown (.md). Pode lê-las noutras aplicações. Para restaurar a conta, utilize uma cópia de segurança.',
+  exportNoNotes: 'Não há notas para exportar.',
+  exportAccountFailed: 'A exportação falhou. Tente novamente.',
+  exportMarkdownUnreadable:
+    'Notas ilegíveis com as chaves disponíveis: {{count, number}}. A exportação foi interrompida antes de transferir um arquivo parcial.',
+  exportMarkdownUnavailable:
+    'Notas que não foi possível ler na íntegra no armazenamento local: {{count, number}}. A exportação foi interrompida antes de transferir um arquivo parcial.',
+  exportMarkdownArchiveName: 'Exportação Markdown do Standard Red Notes - {{date}}',
+  exportStorageArchiveName: 'Exportação do armazenamento do Standard Red Notes - {{date}}',
+  exportEncryptedBackupName: 'Cópia encriptada e ficheiro de importação do Standard Red Notes - {{date}}',
+  exportDecryptedBackupName: 'Cópia de segurança do Standard Red Notes - {{date}}',
   exportPdfProgress: 'A exportar o PDF…',
   exportNotesProgress: 'A exportar as notas selecionadas ({{total}})…',
   exportNotesFailed: 'Não foi possível exportar as notas. Tente novamente.',

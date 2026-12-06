@@ -2,6 +2,7 @@
  * @jest-environment jsdom
  */
 import { ContentType } from '@standardnotes/snjs'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 import { exportAllNotesAsMarkdown } from './exportAllNotesAsMarkdown'
 
@@ -58,6 +59,11 @@ const application = (options?: {
 }
 
 describe('exportAllNotesAsMarkdown', () => {
+  beforeAll(() => {
+    initializeI18n()
+  })
+  beforeEach(() => changeLanguage('en-US'))
+
   it('exports all decrypted notes rather than only the current display projection', async () => {
     const { app, zipData, downloadData, getDisplayableNotes } = application({
       notes: [note('archived-or-other-vault', 'Complete body')],
@@ -77,9 +83,7 @@ describe('exportAllNotesAsMarkdown', () => {
       invalidItems: [{ uuid: 'unreadable', content_type: ContentType.TYPES.Note }],
     })
 
-    await expect(exportAllNotesAsMarkdown(app as never)).rejects.toThrow(
-      '1 note is unreadable with the keys currently available',
-    )
+    await expect(exportAllNotesAsMarkdown(app as never)).rejects.toThrow('Notes unreadable with the available keys: 1')
     expect(zipData).not.toHaveBeenCalled()
     expect(downloadData).not.toHaveBeenCalled()
   })
@@ -92,7 +96,7 @@ describe('exportAllNotesAsMarkdown', () => {
     })
 
     await expect(exportAllNotesAsMarkdown(app as never)).rejects.toThrow(
-      '1 note could not be read in full from local storage',
+      'Notes that could not be read in full from local storage: 1',
     )
     expect(getFullContentPayload).toHaveBeenCalledWith('lite-note')
     expect(zipData).not.toHaveBeenCalled()
@@ -117,5 +121,21 @@ describe('exportAllNotesAsMarkdown', () => {
     const zippedEntries = zipData.mock.calls[0][0] as { content: Blob }[]
     expect(await readBlob(zippedEntries[0].content)).toBe('Re-hydrated body')
     expect(downloadData).toHaveBeenCalledTimes(1)
+  })
+
+  it('localizes unnamed entries, archive names and errors using the active locale', async () => {
+    await changeLanguage('pt-PT')
+    const unnamed = { ...note('untitled', 'Texto'), title: '' }
+    const { app, zipData, downloadData } = application({ notes: [unnamed] })
+    await expect(exportAllNotesAsMarkdown(app as never)).resolves.toBe(1)
+    expect(zipData).toHaveBeenCalledWith([expect.objectContaining({ name: 'Nota sem título-untitled.md' })])
+    expect(downloadData).toHaveBeenCalledWith(expect.any(Blob), 'Exportação Markdown do Standard Red Notes - date.zip')
+
+    await changeLanguage('ru')
+    const unreadable = application({ invalidItems: [{ uuid: 'unreadable', content_type: ContentType.TYPES.Note }] })
+    await expect(exportAllNotesAsMarkdown(unreadable.app as never)).rejects.toThrow(
+      'Заметки, которые нельзя прочитать с доступными ключами: 1',
+    )
+    expect(unreadable.downloadData).not.toHaveBeenCalled()
   })
 })

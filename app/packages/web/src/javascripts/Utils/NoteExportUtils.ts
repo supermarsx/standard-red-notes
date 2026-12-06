@@ -1,6 +1,5 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { HeadlessSuperConverter } from '@/Components/SuperEditor/Tools/HeadlessSuperConverter'
-import i18n from '@/Internationalization/i18n'
 import { NoteType, PrefKey, SNNote, PrefDefaults, FileItem, PrefValue, isItemExportable } from '@standardnotes/snjs'
 import { WebApplicationInterface } from '@standardnotes/ui-services'
 import { type ZipDirectoryEntry } from '@zip.js/zip.js'
@@ -16,8 +15,9 @@ import { buildDocxBlob } from '@/Components/SuperEditor/Lexical/Utils/DocExport/
 import { buildOdtBlob } from '@/Components/SuperEditor/Lexical/Utils/DocExport/OdtGenerator'
 import { noteLayoutToPageLayoutOptions } from '@/Components/SuperEditor/Lexical/Utils/DocExport/PageLayoutOptions'
 import { DEFAULT_NOTE_LAYOUT, loadNoteLayout } from '@/Components/SuperEditor/Layout/layoutSettings'
-import { parseFileName, parseAndCreateZippableFileName, sanitizeFileName } from '@standardnotes/utils'
+import { parseFileName, parseAndCreateZippableFileName } from '@standardnotes/utils'
 import { getFullNoteText } from './Items/rehydrateLazyDecryptedNote'
+import { exportNoteBaseName, localizedArchiveFileName } from './localizedExportFileNames'
 
 export const getNoteFormat = (application: WebApplicationInterface, note: SNNote) => {
   if (note.noteType === NoteType.Super) {
@@ -37,13 +37,6 @@ export const getNoteFileName = (application: WebApplicationInterface, note: SNNo
   const format = getNoteFormat(application, note)
   const filename = exportNoteBaseName(note)
   return `${filename}.${format}`
-}
-
-function exportNoteBaseName(note: SNNote): string {
-  return (
-    sanitizeFileName(note.title) ||
-    sanitizeFileName(i18n.t('editor:exportUntitledNote', { defaultValue: 'Untitled note' }))
-  )
 }
 
 const headlessSuperConverter = new HeadlessSuperConverter()
@@ -451,11 +444,6 @@ export const createNoteExport = async (
 
   return {
     blob: zippedBlob,
-    fileName: `${sanitizeFileName(
-      i18n.t('editor:exportArchiveName', {
-        date: application.archiveService.formattedDateForExports(),
-        defaultValue: 'Standard Red Notes Export - {{date}}',
-      }),
-    )}.zip`,
+    fileName: localizedArchiveFileName('exportArchiveName', application.archiveService.formattedDateForExports()),
   }
 }

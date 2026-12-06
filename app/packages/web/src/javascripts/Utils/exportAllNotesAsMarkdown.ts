@@ -1,5 +1,6 @@
 import { WebApplication } from '@/Application/WebApplication'
 import { HeadlessSuperConverter } from '@/Components/SuperEditor/Tools/HeadlessSuperConverter'
+import i18n from '@/Internationalization/i18n'
 import {
   ContentType,
   FileItem,
@@ -10,11 +11,24 @@ import {
   PrefDefaults,
   PrefKey,
 } from '@standardnotes/snjs'
-import { sanitizeFileName } from '@standardnotes/utils'
 import { getBase64FromBlob } from './Utils'
 import { isLiteNote } from './Items/rehydrateLazyDecryptedNote'
+import { exportNoteBaseName, localizedArchiveFileName } from './localizedExportFileNames'
 
 const headlessSuperConverter = new HeadlessSuperConverter()
+
+export class MarkdownExportError extends Error {
+  constructor(
+    private readonly reason: 'exportMarkdownUnreadable' | 'exportMarkdownUnavailable',
+    private readonly count: number,
+  ) {
+    super(i18n.t(`editor:${reason}`, { count }))
+  }
+
+  localizedMessage(): string {
+    return i18n.t(`editor:${this.reason}`, { count: this.count })
+  }
+}
 
 async function noteToMarkdown(
   application: WebApplication,
@@ -56,11 +70,7 @@ export async function exportAllNotesAsMarkdown(application: WebApplication): Pro
     (item) => item.content_type === ContentType.TYPES.Note && isItemExportable(item),
   )
   if (unreadableNotes.length > 0) {
-    throw new Error(
-      `Markdown export stopped because ${unreadableNotes.length} ${
-        unreadableNotes.length === 1 ? 'note is' : 'notes are'
-      } unreadable with the keys currently available. No incomplete export was downloaded.`,
-    )
+    throw new MarkdownExportError('exportMarkdownUnreadable', unreadableNotes.length)
   }
 
   // Export every decrypted note, independent of the current vault, trash, archive, or list-display
@@ -88,7 +98,7 @@ export async function exportAllNotesAsMarkdown(application: WebApplication): Pro
     }
 
     const markdown = await noteToMarkdown(application, { noteType: note.noteType, text, uuid: note.uuid })
-    const title = sanitizeFileName(note.title || 'Untitled')
+    const title = exportNoteBaseName(note)
     data.push({
       // Full uuid (not a prefix) guarantees a unique entry per note so two
       // same-titled notes can't collide and silently drop one from the export.
@@ -98,17 +108,13 @@ export async function exportAllNotesAsMarkdown(application: WebApplication): Pro
   }
 
   if (unavailableNoteUuids.length > 0) {
-    throw new Error(
-      `Markdown export stopped because ${unavailableNoteUuids.length} ${
-        unavailableNoteUuids.length === 1 ? 'note could' : 'notes could'
-      } not be read in full from local storage. No incomplete export was downloaded.`,
-    )
+    throw new MarkdownExportError('exportMarkdownUnavailable', unavailableNoteUuids.length)
   }
 
   const blob = await application.archiveService.zipData(data)
   application.archiveService.downloadData(
     blob,
-    `Standard Red Notes Markdown Export - ${application.archiveService.formattedDateForExports()}.zip`,
+    localizedArchiveFileName('exportMarkdownArchiveName', application.archiveService.formattedDateForExports()),
   )
 
   return notes.length

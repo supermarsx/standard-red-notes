@@ -10,7 +10,6 @@ import {
   STRING_ENC_NOT_ENABLED,
 } from '@/Constants/Strings'
 import { BackupFile } from '@standardnotes/snjs'
-import { sanitizeFileName } from '@standardnotes/utils'
 import { ChangeEventHandler, MouseEventHandler, useCallback, useEffect, useRef, useState } from 'react'
 import { WebApplication } from '@/Application/WebApplication'
 import { observer } from 'mobx-react-lite'
@@ -21,6 +20,7 @@ import PreferencesSegment from '../../PreferencesComponents/PreferencesSegment'
 import HorizontalSeparator from '@/Components/Shared/HorizontalSeparator'
 import Spinner from '@/Components/Spinner/Spinner'
 import { downloadOrShareBlobBasedOnPlatform } from '@/Utils/DownloadOrShareBasedOnPlatform'
+import { localizedArchiveFileName } from '@/Utils/localizedExportFileNames'
 import { achievements, METRICS } from '@/Achievements'
 import { c } from 'ttag'
 
@@ -77,28 +77,32 @@ const DataBackups = ({ application }: Props) => {
       })
 
       if (isBackupEncrypted) {
-        const filename = `Standard Red Notes Encrypted Backup and Import File - ${application.archiveService.formattedDateForExports()}`
-        const sanitizedFilename = sanitizeFileName(filename) + '.txt'
+        const filename = localizedArchiveFileName(
+          'exportEncryptedBackupName',
+          application.archiveService.formattedDateForExports(),
+        )
         await downloadOrShareBlobBasedOnPlatform({
           archiveService: application.archiveService,
           platform: application.platform,
           mobileDevice: application.mobileDevice,
           blob: blobData,
-          filename: sanitizedFilename,
+          filename,
           isNativeMobileWeb: application.isNativeMobileWeb(),
           showToastOnAndroid: undefined,
         })
         achievements.markEvent(METRICS.backupEncrypted)
       } else {
         const zippedDecryptedItemsBlob = await application.archiveService.getZippedDecryptedItemsBlob(data)
-        const filename = `Standard Red Notes Backup - ${application.archiveService.formattedDateForExports()}`
-        const sanitizedFilename = sanitizeFileName(filename) + '.zip'
+        const filename = localizedArchiveFileName(
+          'exportDecryptedBackupName',
+          application.archiveService.formattedDateForExports(),
+        )
         await downloadOrShareBlobBasedOnPlatform({
           archiveService: application.archiveService,
           platform: application.platform,
           mobileDevice: application.mobileDevice,
           blob: zippedDecryptedItemsBlob,
-          filename: sanitizedFilename,
+          filename,
           isNativeMobileWeb: application.isNativeMobileWeb(),
           showToastOnAndroid: undefined,
         })

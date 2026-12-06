@@ -6,13 +6,17 @@ import { ExportModalController } from '@/Controllers/ExportModal/ExportModalCont
 import { useApplication } from '../ApplicationProvider'
 import Button from '../Button/Button'
 import Spinner from '../Spinner/Spinner'
-import { addToast, ToastType } from '@standardnotes/toast'
-import { exportAllNotesAsMarkdown } from '@/Utils/exportAllNotesAsMarkdown'
-import { c } from 'ttag'
+import { ToastType } from '@standardnotes/toast'
+import { exportAllNotesAsMarkdown, MarkdownExportError } from '@/Utils/exportAllNotesAsMarkdown'
+import i18n from '@/Internationalization/i18n'
+import { useTranslation } from 'react-i18next'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
+import { localizedArchiveFileName } from '@/Utils/localizedExportFileNames'
 
 type ExportKind = 'encrypted' | 'decrypted' | 'markdown'
 
 const ExportModal = ({ exportModalController }: { exportModalController: ExportModalController }) => {
+  const { t } = useTranslation('editor')
   const application = useApplication()
   const { isVisible, close } = exportModalController
   const [busy, setBusy] = useState<ExportKind | null>(null)
@@ -23,23 +27,26 @@ const ExportModal = ({ exportModalController }: { exportModalController: ExportM
     async (kind: ExportKind) => {
       setBusy(kind)
       try {
-        if (kind === 'encrypted') {
-          await application.archiveService.downloadBackup(true)
-        } else if (kind === 'decrypted') {
-          await application.archiveService.downloadBackup(false)
+        if (kind !== 'markdown') {
+          const encrypted = kind === 'encrypted'
+          await application.archiveService.downloadBackup(encrypted, () =>
+            localizedArchiveFileName(
+              encrypted ? 'exportEncryptedBackupName' : 'exportDecryptedBackupName',
+              application.archiveService.formattedDateForExports(),
+            ),
+          )
         } else {
           const count = await exportAllNotesAsMarkdown(application)
           if (count === 0) {
-            addToast({ type: ToastType.Regular, message: c('Info').t`There are no notes to export.` })
+            addLocalizedToast({ type: ToastType.Regular }, () => ({ message: i18n.t('editor:exportNoNotes') }))
           }
         }
       } catch (error) {
         console.error(error)
-        addToast({
-          type: ToastType.Error,
+        addLocalizedToast({ type: ToastType.Error }, () => ({
           message:
-            error instanceof Error && error.message ? error.message : c('Error').t`Export failed. Please try again.`,
-        })
+            error instanceof MarkdownExportError ? error.localizedMessage() : i18n.t('editor:exportAccountFailed'),
+        }))
       } finally {
         setBusy(null)
       }
@@ -50,43 +57,39 @@ const ExportModal = ({ exportModalController }: { exportModalController: ExportM
   const modalActions: ModalAction[] = useMemo(
     () => [
       {
-        label: c('Action').t`Done`,
+        label: t('common:done'),
         type: 'cancel',
         onClick: close,
         mobileSlot: 'left',
       },
     ],
-    [close],
+    [close, t],
   )
 
   const options: { kind: ExportKind; title: string; description: string; disabled?: boolean; disabledHint?: string }[] =
     [
       {
         kind: 'encrypted',
-        title: c('Title').t`Encrypted backup`,
-        description: c('Info')
-          .t`A complete, end-to-end-encrypted backup of your account in the native Standard Red Notes format. Re-importable with your password.`,
+        title: t('exportEncryptedBackup'),
+        description: t('exportEncryptedBackupInfo'),
         disabled: !hasAccount,
-        disabledHint: c('Info')
-          .t`Sign in or create an account to export an encrypted backup. A decrypted or Markdown export is available offline.`,
+        disabledHint: t('exportEncryptedBackupSignIn'),
       },
       {
         kind: 'decrypted',
-        title: c('Title').t`Decrypted backup`,
-        description: c('Info')
-          .t`A plaintext backup in the native Standard Red Notes format (a .zip of your items). Re-importable; keep it somewhere safe.`,
+        title: t('exportDecryptedBackup'),
+        description: t('exportDecryptedBackupInfo'),
       },
       {
         kind: 'markdown',
-        title: c('Title').t`Markdown`,
-        description: c('Info')
-          .t`A simple .zip of all your notes as plain Markdown (.md) files. Great for reading elsewhere — not re-importable as a full backup.`,
+        title: 'Markdown',
+        description: t('exportAllMarkdownInfo'),
       },
     ]
 
   return (
     <ModalOverlay isOpen={isVisible} close={close}>
-      <Modal title={c('Title').t`Export`} close={close} actions={modalActions} className="flex flex-col">
+      <Modal title={t('common:export')} close={close} actions={modalActions} className="flex flex-col">
         <div className="divide-border min-h-0 flex-grow divide-y overflow-y-auto px-4 py-2">
           {options.map((option) => (
             <div key={option.kind} className="flex items-center justify-between gap-4 py-3.5">
@@ -104,7 +107,7 @@ const ExportModal = ({ exportModalController }: { exportModalController: ExportM
                 onClick={() => runExport(option.kind)}
                 className="flex items-center whitespace-nowrap"
               >
-                {busy === option.kind ? <Spinner className="my-1" /> : c('Action').t`Export`}
+                {busy === option.kind ? <Spinner className="my-1" /> : t('common:export')}
               </Button>
             </div>
           ))}

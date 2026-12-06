@@ -1,4 +1,24 @@
 export default {
+  exportEncryptedBackup: 'Encrypted backup',
+  exportEncryptedBackupInfo:
+    'A complete end-to-end encrypted account backup in the Standard Red Notes format. You can restore it with your password.',
+  exportEncryptedBackupSignIn:
+    'Sign in or create an account to export an encrypted backup. Decrypted and Markdown exports are available offline.',
+  exportDecryptedBackup: 'Decrypted backup',
+  exportDecryptedBackupInfo:
+    'An unencrypted ZIP of your items in the Standard Red Notes format. You can restore it. Keep it somewhere safe.',
+  exportAllMarkdownInfo:
+    'A ZIP of all your notes as Markdown (.md) files. You can read them elsewhere. To restore your account, use a backup.',
+  exportNoNotes: 'There are no notes to export.',
+  exportAccountFailed: 'Export failed. Try again.',
+  exportMarkdownUnreadable:
+    'Notes unreadable with the available keys: {{count, number}}. Export stopped before downloading a partial archive.',
+  exportMarkdownUnavailable:
+    'Notes that could not be read in full from local storage: {{count, number}}. Export stopped before downloading a partial archive.',
+  exportMarkdownArchiveName: 'Standard Red Notes Markdown Export - {{date}}',
+  exportStorageArchiveName: 'Standard Red Notes Storage Export - {{date}}',
+  exportEncryptedBackupName: 'Standard Red Notes Encrypted Backup and Import File - {{date}}',
+  exportDecryptedBackupName: 'Standard Red Notes Backup - {{date}}',
   exportPdfProgress: 'Exporting PDF…',
   exportNotesProgress: 'Exporting selected notes ({{total}})…',
   exportNotesFailed: 'Could not export the notes. Try again.',

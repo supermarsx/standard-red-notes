@@ -28,7 +28,7 @@ export class ArchiveManager {
     return (await import('@zip.js/zip.js')).getMimeType(ext)
   }
 
-  public async downloadBackup(encrypted: boolean): Promise<void> {
+  public async downloadBackup(encrypted: boolean, getFileName?: () => string): Promise<void> {
     const result = encrypted
       ? await this.application.createEncryptedBackupFile.execute()
       : await this.application.createDecryptedBackupFile.execute()
@@ -46,10 +46,14 @@ export class ArchiveManager {
     if (encrypted) {
       this.downloadData(
         blobData,
-        `Standard Notes Encrypted Backup and Import File - ${this.formattedDateForExports()}.txt`,
+        getFileName?.() ?? `Standard Notes Encrypted Backup and Import File - ${this.formattedDateForExports()}.txt`,
       )
     } else {
-      this.downloadZippedDecryptedItems(data).catch(console.error)
+      const zippedDecryptedItemsBlob = await this.getZippedDecryptedItemsBlob(data)
+      this.downloadData(
+        zippedDecryptedItemsBlob,
+        getFileName?.() ?? `Standard Notes Backup - ${this.formattedDateForExports()}.zip`,
+      )
     }
   }
 
@@ -124,11 +128,6 @@ export class ArchiveManager {
     }
 
     return await zipWriter.close()
-  }
-
-  private async downloadZippedDecryptedItems(data: BackupFile) {
-    const zippedDecryptedItemsBlob = await this.getZippedDecryptedItemsBlob(data)
-    this.downloadData(zippedDecryptedItemsBlob, `Standard Notes Backup - ${this.formattedDateForExports()}.zip`)
   }
 
   async zipData(data: ZippableData): Promise<Blob> {

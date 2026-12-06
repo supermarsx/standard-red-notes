@@ -15,6 +15,8 @@
 import { WebApplication } from '@/Application/WebApplication'
 import i18n from '@/Internationalization/i18n'
 import { createNoteExport } from '@/Utils/NoteExportUtils'
+import { localizedArchiveFileName } from '@/Utils/localizedExportFileNames'
+import { addLocalizedToast } from '@/Utils/addLocalizedToast'
 import { formatBytes } from '@/Utils/StorageQuota'
 import { confirmDialog } from '@standardnotes/ui-services'
 import {
@@ -184,7 +186,9 @@ export async function exportLargestItems(application: WebApplication, rows: Stor
     }
   }
 
-  const toastId = addToast({ type: ToastType.Loading, message: i18n.t('settings:deviceStorageActionPreparing') })
+  const toastId = addLocalizedToast({ type: ToastType.Loading }, () => ({
+    message: i18n.t('settings:deviceStorageActionPreparing'),
+  }))
   try {
     const data: { name: string; content: Blob }[] = []
 
@@ -221,7 +225,7 @@ export async function exportLargestItems(application: WebApplication, rows: Stor
     const zipBlob = await application.archiveService.zipData(data)
     application.archiveService.downloadData(
       zipBlob,
-      `Standard Red Notes Storage Export - ${application.archiveService.formattedDateForExports()}.zip`,
+      localizedArchiveFileName('exportStorageArchiveName', application.archiveService.formattedDateForExports()),
     )
     addToast({
       type: ToastType.Success,
