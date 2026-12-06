@@ -1,5 +1,6 @@
 import { PrefKey } from '@standardnotes/snjs'
 import type { WebApplication } from '@/Application/WebApplication'
+import english from '@/Internationalization/Resources/en/assistantExtras'
 import { normalizeOpenAICompatibleBaseURL } from './OpenAICompatibleEndpoint'
 
 export const MAX_ASSISTANT_ATTACHMENTS = 3
@@ -10,6 +11,15 @@ export const MAX_ATTACHMENT_REQUEST_BYTES = 384 * 1024
 export type AssistantImageAttachment = { kind: 'image'; name: string; dataUrl: string; width: number; height: number }
 export type AssistantTextAttachment = { kind: 'text'; name: string; text: string }
 export type AssistantAttachment = AssistantImageAttachment | AssistantTextAttachment
+export type AttachmentFailureKey = Extract<keyof typeof english, `assistantAttachmentError${string}`>
+
+export class AssistantAttachmentError extends Error {
+  constructor(readonly key: AttachmentFailureKey) {
+    super(english[key])
+    this.name = 'AssistantAttachmentError'
+  }
+}
+
 const bytes = (value: string) => new TextEncoder().encode(value).byteLength
 
 function jpegDimensions(binary: string): { width: number; height: number } | undefined {
@@ -126,16 +136,12 @@ export function normalizeAssistantAttachments(value: unknown): AssistantAttachme
 
 export function assertAttachmentBudget(groups: ReadonlyArray<readonly AssistantAttachment[] | undefined>): void {
   if (bytes(JSON.stringify(groups)) > MAX_ATTACHMENT_TRANSCRIPT_BYTES) {
-    throw new Error(
-      'This chat has reached its attachment budget. Start a new chat or remove an earlier attachment message before attaching more.',
-    )
+    throw new AssistantAttachmentError('assistantAttachmentErrorChatBudget')
   }
 }
 export function assertImageRequestBudget(value: unknown): void {
   if (bytes(JSON.stringify(value)) > MAX_ATTACHMENT_REQUEST_BYTES) {
-    throw new Error(
-      'This image request is too large for the socket. Reduce selected note context or start a new chat with fewer attachments.',
-    )
+    throw new AssistantAttachmentError('assistantAttachmentErrorRequestBudget')
   }
 }
 export function attachmentUserText(instruction: string, attachments: readonly AssistantAttachment[] = []): string {
@@ -173,14 +179,10 @@ export async function prepareAssistantAttachment(file: File, imagesAllowed: bool
       .slice(0, 128) || 'attachment'
   if (/^image\//.test(file.type)) {
     if (!imagesAllowed) {
-      throw new Error(
-        'Native image input has not been declared for the selected model. Enable its image capability in AI settings after verifying support.',
-      )
+      throw new AssistantAttachmentError('assistantAttachmentErrorImageDisabled')
     }
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
-      throw new Error(
-        'Choose a JPEG, PNG or WebP image smaller than 8 MiB. SVG, animation and other image formats are not supported.',
-      )
+      throw new AssistantAttachmentError('assistantAttachmentErrorImageFormat')
     }
     const url = URL.createObjectURL(file)
     try {
@@ -188,7 +190,7 @@ export async function prepareAssistantAttachment(file: File, imagesAllowed: bool
       image.src = url
       await image.decode()
       if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth * image.naturalHeight > 40_000_000) {
-        throw new Error('This image is too large to process safely. Resize it before attaching it.')
+        throw new AssistantAttachmentError('assistantAttachmentErrorImageDimensions')
       }
       let scale = Math.min(1, 1280 / image.naturalWidth, 1280 / image.naturalHeight)
       for (let attempt = 0; attempt < 8; attempt++) {
@@ -197,7 +199,7 @@ export async function prepareAssistantAttachment(file: File, imagesAllowed: bool
         canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
         const context = canvas.getContext('2d')
         if (!context) {
-          throw new Error('This browser cannot prepare image attachments.')
+          throw new AssistantAttachmentError('assistantAttachmentErrorImageBrowser')
         }
         context.fillStyle = '#fff'
         context.fillRect(0, 0, canvas.width, canvas.height)
@@ -211,7 +213,7 @@ export async function prepareAssistantAttachment(file: File, imagesAllowed: bool
         }
         scale *= 0.72
       }
-      throw new Error('This image cannot fit the attachment budget. Resize it before attaching it.')
+      throw new AssistantAttachmentError('assistantAttachmentErrorImageBudget')
     } finally {
       URL.revokeObjectURL(url)
     }
@@ -220,19 +222,17 @@ export async function prepareAssistantAttachment(file: File, imagesAllowed: bool
     file.size > MAX_ATTACHMENT_TEXT_BYTES ||
     !/\.(txt|md|markdown|csv|json|log|yaml|yml|toml|xml|html|css|js|ts|py|sh|sql)$/i.test(name)
   ) {
-    throw new Error(
-      'Choose a UTF-8 text or code file up to 32 KiB. PDF, Office and other binary files are not supported.',
-    )
+    throw new AssistantAttachmentError('assistantAttachmentErrorTextFormat')
   }
   let text: string
   try {
     text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
   } catch {
-    throw new Error('This file is not valid UTF-8 text. Convert its encoding before attaching it.')
+    throw new AssistantAttachmentError('assistantAttachmentErrorEncoding')
   }
   const result = normalizeAssistantAttachments([{ kind: 'text', name, text }])
   if (!result) {
-    throw new Error('This file contains binary control bytes and cannot be attached as text.')
+    throw new AssistantAttachmentError('assistantAttachmentErrorBinary')
   }
   return result[0]
 }

@@ -1,4 +1,5 @@
-import { assertImageRequestBudget, normalizeAssistantAttachments } from './attachments'
+import { AssistantAttachmentError, assertImageRequestBudget, normalizeAssistantAttachments } from './attachments'
+import { getAssistantCopy } from './assistantCopy'
 import { assistantUsageService, type AssistantUsageService } from './AssistantUsageService'
 import { assistantHttpError, assistantNetworkError, assistantStreamError } from './AssistantHttpError'
 import { Provider, ProviderEvent, ProviderRequest } from './types'
@@ -64,12 +65,17 @@ export class ProxyProvider implements Provider {
             (message.role !== 'user' ||
               !normalizeAssistantAttachments(message.images)?.every((item) => item.kind === 'image'))
           ) {
-            throw new Error('Invalid assistant image input.')
+            throw new AssistantAttachmentError('assistantAttachmentErrorInvalidImage')
           }
         }
         assertImageRequestBudget(body)
       } catch (error) {
-        yield { kind: 'error', message: error instanceof Error ? error.message : 'Invalid image input.' }
+        yield {
+          kind: 'error',
+          message: getAssistantCopy(
+            error instanceof AssistantAttachmentError ? error.key : 'assistantAttachmentErrorInvalidImage',
+          ),
+        }
         yield { kind: 'finish', stopReason: 'error' }
         return
       }

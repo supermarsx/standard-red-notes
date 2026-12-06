@@ -288,6 +288,23 @@ export default {
   assistantNoteChanges: 'Alterações a {{title}}',
   assistantRemoveAttachment: 'Remover {{name}}',
   assistantAttachmentTextFile: 'ficheiro de texto',
+  assistantAttachmentErrorCount: 'Anexe até três ficheiros por mensagem.',
+  assistantAttachmentErrorChatBudget:
+    'Esta conversa atingiu o limite de anexos. Inicie outra conversa ou remova uma mensagem anterior com anexos.',
+  assistantAttachmentErrorRequestBudget:
+    'O pedido com imagem é demasiado grande para o socket. Reduza o contexto da nota ou use menos anexos.',
+  assistantAttachmentErrorImageDisabled:
+    'A introdução de imagens não está ativa neste modelo. Remova a imagem ou selecione um modelo que aceite imagens.',
+  assistantAttachmentErrorImageFormat: 'Escolha uma imagem JPEG, PNG ou WebP de até 8 MiB.',
+  assistantAttachmentErrorImageDimensions:
+    'A imagem é demasiado grande para ser processada em segurança. Redimensione-a antes de a anexar.',
+  assistantAttachmentErrorImageBrowser: 'Este navegador não consegue preparar imagens para anexar.',
+  assistantAttachmentErrorImageBudget: 'A imagem excede o limite de anexos. Redimensione-a antes de a anexar.',
+  assistantAttachmentErrorTextFormat: 'Escolha um ficheiro de texto ou código em UTF-8 de até 32 KiB.',
+  assistantAttachmentErrorEncoding: 'Este ficheiro não é texto UTF-8 válido. Converta a codificação antes de o anexar.',
+  assistantAttachmentErrorBinary: 'O ficheiro contém bytes de controlo binários e não pode ser anexado como texto.',
+  assistantAttachmentErrorUnreadable: 'Não foi possível ler o anexo.',
+  assistantAttachmentErrorInvalidImage: 'A imagem anexada é inválida.',
   assistantAttachmentImage: 'imagem',
   assistantCompletedActions: '{{count}} concluídas',
   assistantChangedActions: '{{count}} com alterações',

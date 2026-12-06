@@ -9,7 +9,8 @@ import { type AgentResult } from '@/Assistant/agent'
 import ConversationPanel from './ConversationPanel'
 import { flushAssistantNoteEditors } from '@/Assistant/assistantNoteChanges'
 import { acquireAssistantChatRun } from '@/Assistant/assistantChatRunLease'
-import { prepareAssistantAttachment } from '@/Assistant/attachments'
+import { AssistantAttachmentError, prepareAssistantAttachment } from '@/Assistant/attachments'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { TextEncoder } from 'util'
 import { AssistantTools } from '@/Assistant/tools'
 import { resolveContextNoteUuids } from '@/Assistant/assistantContextSource'
@@ -646,6 +647,34 @@ describe('Assistant immediate send feedback and preflight fences', () => {
     })
     expect(container.querySelector('textarea')!.value).toBe('New draft')
     expect(container.textContent).toContain('Original message')
+  })
+
+  it('retranslates an attachment failure in the open composer without preparing the file again', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+    jest
+      .mocked(prepareAssistantAttachment)
+      .mockRejectedValueOnce(new AssistantAttachmentError('assistantAttachmentErrorEncoding'))
+    try {
+      await act(async () => {
+        render(false)
+        await flush()
+      })
+      const picker = container.querySelector<HTMLInputElement>('input[type="file"]')!
+      Object.defineProperty(picker, 'files', { value: [new File(['test'], 'invalid.txt', { type: 'text/plain' })] })
+      await act(async () => {
+        picker.dispatchEvent(new Event('change', { bubbles: true }))
+        await flush()
+      })
+      expect(container.textContent).toContain('This file is not valid UTF-8 text.')
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.textContent).toContain('Este ficheiro não é texto UTF-8 válido.')
+      await act(() => changeLanguage('ru'))
+      expect(container.textContent).toContain('Файл не содержит корректный текст UTF-8.')
+      expect(prepareAssistantAttachment).toHaveBeenCalledTimes(1)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('restores attachments together with a failed submission', async () => {

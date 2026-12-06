@@ -1,4 +1,5 @@
-import { assertImageRequestBudget, normalizeAssistantAttachments } from './attachments'
+import { AssistantAttachmentError, assertImageRequestBudget, normalizeAssistantAttachments } from './attachments'
+import { getAssistantCopy } from './assistantCopy'
 import { assistantUsageService, type AssistantUsageService } from './AssistantUsageService'
 import { assistantHttpError, assistantNetworkError } from './AssistantHttpError'
 import { directEndpointConfigurationError, openAICompatibleEndpointURL } from './OpenAICompatibleEndpoint'
@@ -109,7 +110,7 @@ export class DirectProvider implements Provider {
     if (hasImages) {
       try {
         if (!this.options.supportsImageInputs) {
-          throw new Error('Image input is not enabled for this model and endpoint.')
+          throw new AssistantAttachmentError('assistantAttachmentErrorImageDisabled')
         }
         for (const message of req.messages) {
           if (
@@ -117,12 +118,17 @@ export class DirectProvider implements Provider {
             (message.role !== 'user' ||
               !normalizeAssistantAttachments(message.images)?.every((item) => item.kind === 'image'))
           ) {
-            throw new Error('Invalid assistant image input.')
+            throw new AssistantAttachmentError('assistantAttachmentErrorInvalidImage')
           }
         }
         assertImageRequestBudget(req)
       } catch (error) {
-        yield { kind: 'error', message: error instanceof Error ? error.message : 'Invalid image input.' }
+        yield {
+          kind: 'error',
+          message: getAssistantCopy(
+            error instanceof AssistantAttachmentError ? error.key : 'assistantAttachmentErrorInvalidImage',
+          ),
+        }
         yield { kind: 'finish', stopReason: 'error' }
         return
       }

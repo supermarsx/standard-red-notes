@@ -284,6 +284,22 @@ export default {
   assistantNoteChanges: 'Changes made to {{title}}',
   assistantRemoveAttachment: 'Remove {{name}}',
   assistantAttachmentTextFile: 'text file',
+  assistantAttachmentErrorCount: 'Attach at most three files per message.',
+  assistantAttachmentErrorChatBudget:
+    'This chat has reached its attachment budget. Start a new chat or remove an earlier attachment message before attaching more.',
+  assistantAttachmentErrorRequestBudget:
+    'This image request is too large for the socket. Reduce selected note context or use fewer attachments.',
+  assistantAttachmentErrorImageDisabled:
+    'Image input is not enabled for this model. Remove the image or select a model that supports images.',
+  assistantAttachmentErrorImageFormat: 'Choose a JPEG, PNG or WebP image up to 8 MiB.',
+  assistantAttachmentErrorImageDimensions: 'This image is too large to process safely. Resize it before attaching it.',
+  assistantAttachmentErrorImageBrowser: 'This browser cannot prepare image attachments.',
+  assistantAttachmentErrorImageBudget: 'This image cannot fit the attachment budget. Resize it before attaching it.',
+  assistantAttachmentErrorTextFormat: 'Choose a UTF-8 text or code file up to 32 KiB.',
+  assistantAttachmentErrorEncoding: 'This file is not valid UTF-8 text. Convert its encoding before attaching it.',
+  assistantAttachmentErrorBinary: 'This file contains binary control bytes and cannot be attached as text.',
+  assistantAttachmentErrorUnreadable: 'The attachment could not be read.',
+  assistantAttachmentErrorInvalidImage: 'The image attachment is invalid.',
   assistantAttachmentImage: 'image',
   assistantCompletedActions: '{{count}} completed',
   assistantChangedActions: '{{count}} changed',

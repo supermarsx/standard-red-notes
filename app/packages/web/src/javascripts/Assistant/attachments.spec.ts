@@ -72,5 +72,5 @@ it('decodes only strict UTF-8 files and rejects binary and unsupported documents
   await expect(prepareAssistantAttachment(file('report.pdf', new Uint8Array([65])), false)).rejects.toThrow('UTF-8')
   await expect(
     prepareAssistantAttachment({ name: 'photo.png', type: 'image/png', size: 10 } as File, false),
-  ).rejects.toThrow('not been declared')
+  ).rejects.toMatchObject({ key: 'assistantAttachmentErrorImageDisabled' })
 })

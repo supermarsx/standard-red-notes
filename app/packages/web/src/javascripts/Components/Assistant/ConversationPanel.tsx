@@ -11,6 +11,9 @@ import { reportAssistantHistoryFailure, reportAssistantHistoryRecovery } from '@
 import { changedAssistantMessageIds } from '@/Assistant/assistantMessageRevisions'
 import {
   AssistantAttachment,
+  AssistantAttachmentError,
+  type AttachmentFailureKey,
+  MAX_ASSISTANT_ATTACHMENTS,
   assertAttachmentBudget,
   attachmentImages,
   attachmentUserText,
@@ -386,7 +389,7 @@ function ConversationPanelImpl({
     sharedChat?.history?.composer?.draft?.value?.attachments ?? [],
   )
   const attachmentsRef = useRef<AssistantAttachment[]>(attachments)
-  const [attachmentError, setAttachmentError] = useState('')
+  const [attachmentError, setAttachmentError] = useState<AttachmentFailureKey>()
   const [attachmentsBusy, setAttachmentsBusy] = useState(false)
   const attachmentTaskRef = useRef(0)
   const [proxyImagesAllowed, setProxyImagesAllowed] = useState(false)
@@ -1265,7 +1268,7 @@ function ConversationPanelImpl({
             attachmentTaskRef.current += 1
             attachmentsRef.current = []
             setAttachments([])
-            setAttachmentError('')
+            setAttachmentError(undefined)
             setAttachmentsBusy(false)
             setProxyImagesAllowed(false)
             sessionToolDecisionsRef.current.clear()
@@ -1322,10 +1325,10 @@ function ConversationPanelImpl({
     const task = ++attachmentTaskRef.current
     const principal = captureAssistantSessionPrincipal(application.sessions)
     setAttachmentsBusy(true)
-    setAttachmentError('')
+    setAttachmentError(undefined)
     try {
-      if (files.length + attachmentsRef.current.length > 3) {
-        throw new Error('Attach at most three files per message.')
+      if (files.length + attachmentsRef.current.length > MAX_ASSISTANT_ATTACHMENTS) {
+        throw new AssistantAttachmentError('assistantAttachmentErrorCount')
       }
       const prepared = await Promise.all(files.map((file) => prepareAssistantAttachment(file, imagesAllowed)))
       if (
@@ -1346,7 +1349,7 @@ function ConversationPanelImpl({
       composerUpdateRef.current({ draft: { text: inputRef.current, attachments: next } })
     } catch (error) {
       if (mountedRef.current && task === attachmentTaskRef.current) {
-        setAttachmentError(error instanceof Error ? error.message : 'The attachment could not be read.')
+        setAttachmentError(error instanceof AssistantAttachmentError ? error.key : 'assistantAttachmentErrorUnreadable')
       }
     } finally {
       if (mountedRef.current && task === attachmentTaskRef.current) {
@@ -1443,9 +1446,7 @@ function ConversationPanelImpl({
               ? proxyImagesAllowed
               : declaredDirectImageSupport(application, currentProfile.baseURL, currentProfile.model)
           if (attachmentImages(request.attachments).length && !capability) {
-            throw new Error(
-              'Image input is not enabled for the current model. Remove the image or choose a confirmed image-capable model.',
-            )
+            throw new AssistantAttachmentError('assistantAttachmentErrorImageDisabled')
           }
           assertAttachmentBudget([
             request.attachments,
@@ -1457,7 +1458,9 @@ function ConversationPanelImpl({
             {
               kind: 'error',
               id: newId(),
-              text: error instanceof Error ? error.message : 'Attachment validation failed.',
+              text: getAssistantCopy(
+                error instanceof AssistantAttachmentError ? error.key : 'assistantAttachmentErrorUnreadable',
+              ),
             },
           ])
           restoreSubmission()
@@ -2746,7 +2749,7 @@ function ConversationPanelImpl({
         )}
         <AssistantComposer
           attachments={attachments}
-          attachmentError={attachmentError}
+          attachmentError={attachmentError ? copy(attachmentError) : undefined}
           attachmentsBusy={attachmentsBusy}
           imagesAllowed={imagesAllowed}
           onFiles={(files) => void handleFiles(files)}
@@ -2757,7 +2760,7 @@ function ConversationPanelImpl({
             composerUpdateRef.current({
               draft: inputRef.current || next.length ? { text: inputRef.current, attachments: next } : null,
             })
-            setAttachmentError('')
+            setAttachmentError(undefined)
           }}
           input={input}
           running={isRunning}
