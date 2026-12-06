@@ -1,4 +1,4 @@
-import { useAssistantCopy } from './useAssistantCopy'
+import { getAssistantCopy, useAssistantCopy } from './useAssistantCopy'
 import { SkeletonList } from '@/Components/Skeleton/Skeleton'
 import { addToast, ToastType } from '@standardnotes/toast'
 import { assistantDirectiveContextMatches, AssistantChatContextSnapshot } from '@/Assistant/assistantDirectiveContext'
@@ -650,7 +650,7 @@ const AssistantView = forwardRef<HTMLDivElement, Props>((props, ref) => {
         if (current.filter((tab) => !closedTabIds.includes(tab.id)).length >= MAX_CHAT_TABS) {
           addToast({
             type: ToastType.Error,
-            message: 'Close an Assistant chat tab before starting this action in a new context.',
+            message: getAssistantCopy('assistantDirectiveChatLimit'),
           })
           return
         }

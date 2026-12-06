@@ -1,4 +1,5 @@
-import { useAssistantCopy } from './useAssistantCopy'
+import { getAssistantCopy, useAssistantCopy, type AssistantCopy } from './useAssistantCopy'
+import i18n from '@/Internationalization/i18n'
 import Spinner from '@/Components/Spinner/Spinner'
 import { AssistantPresence } from '@/Assistant/assistantPresence'
 import {
@@ -39,6 +40,7 @@ import { ReactNode, memo, useCallback, useEffect, useMemo, useRef, useState } fr
 import { observer } from 'mobx-react-lite'
 import { ApplicationEvent, ContentType, PrefKey, SNNote, isNote } from '@standardnotes/snjs'
 import { classNames } from '@standardnotes/utils'
+import { confirmAssistantWebRequest } from './confirmAssistantWebRequest'
 import { addToast, ToastType } from '@standardnotes/toast'
 import { confirmDialog } from '@standardnotes/ui-services'
 import { WebApplication } from '@/Application/WebApplication'
@@ -257,31 +259,36 @@ const retainNewestAssistantNoteChanges = (messages: UIMessage[]): UIMessage[] =>
     .reverse()
 }
 
-const describeContextPreview = (preview: {
-  scope: AssistantContextSelection['scope']
-  noteCount: number
-  characters: number
-  truncated: boolean
-  noteTitles: string[]
-}) => {
+const describeContextPreview = (
+  preview: {
+    scope: AssistantContextSelection['scope']
+    noteCount: number
+    characters: number
+    truncated: boolean
+    noteTitles: string[]
+  },
+  copy: AssistantCopy,
+) => {
   const { scope, noteCount, characters, truncated, noteTitles } = preview
   if (noteCount === 0) {
-    return scope === 'current-note'
-      ? 'No active note — only your message will be sent.'
-      : 'No notes in this context yet — only your message will be sent.'
+    return copy(scope === 'current-note' ? 'assistantContextNoActiveNote' : 'assistantContextNoNotes')
   }
-  const noteLabel = `${noteCount} note${noteCount === 1 ? '' : 's'}`
-  const sizeLabel = `~${characters.toLocaleString()} chars`
-  const titleLabel =
-    noteTitles.length === 1
-      ? ` In context: “${noteTitles[0]}”.`
-      : noteTitles.length > 1
-        ? ` In context: ${noteTitles
-            .slice(0, 2)
-            .map((title) => `“${title}”`)
-            .join(', ')}${noteTitles.length > 2 ? `, and ${noteTitles.length - 2} more` : ''}.`
-        : ''
-  return `Sending ${noteLabel} / ${sizeLabel}${truncated ? ' (truncated)' : ''} to the AI provider.${titleLabel}`
+  const locale = i18n.resolvedLanguage
+  const number = new Intl.NumberFormat(locale)
+  const sentences = [
+    copy('assistantContextSending', { notes: number.format(noteCount), characters: number.format(characters) }),
+  ]
+  if (truncated) {
+    sentences.push(copy('assistantContextTruncated'))
+  }
+  if (noteTitles.length > 0) {
+    const titles = new Intl.ListFormat(locale).format(noteTitles.slice(0, 2).map((title) => `“${title}”`))
+    sentences.push(copy('assistantContextTitles', { titles }))
+  }
+  if (noteTitles.length > 2) {
+    sentences.push(copy('assistantContextMoreTitles', { count: number.format(noteTitles.length - 2) }))
+  }
+  return sentences.join(' ')
 }
 
 type Props = {
@@ -898,15 +905,15 @@ function ConversationPanelImpl({
         let confirmed: boolean
         try {
           confirmed = await confirmDialog({
-            title: 'Remove assistant message?',
-            text: includesNoteChanges
-              ? 'This message contains tool activity and note-change undo/redo history. Removing it hides that audit trail and its note-change controls from this chat.'
-              : 'This message contains tool activity. Removing it hides that activity audit trail from this chat.',
-            confirmButtonText: 'Remove',
+            title: getAssistantCopy('assistantRemoveMessageTitle'),
+            text: getAssistantCopy(
+              includesNoteChanges ? 'assistantRemoveMessageChanges' : 'assistantRemoveMessageActivity',
+            ),
+            confirmButtonText: i18n.isInitialized ? i18n.t('common:remove') : 'Remove',
             confirmButtonStyle: 'danger',
           })
         } catch {
-          addToast({ type: ToastType.Error, message: 'Could not open the removal confirmation.' })
+          addToast({ type: ToastType.Error, message: getAssistantCopy('assistantRemoveMessageConfirmationFailed') })
           return
         }
         if (!confirmed) {
@@ -935,9 +942,7 @@ function ConversationPanelImpl({
         try {
           await sharedChatRef.current.removeMessage(messageId)
         } catch {
-          await application.alerts.alert(
-            'The message could not be removed from synced history. Try again when the connection is available.',
-          )
+          await application.alerts.alert(getAssistantCopy('assistantRemoveMessageSyncFailed'))
           return
         }
       }
@@ -946,7 +951,7 @@ function ConversationPanelImpl({
       if (expectedDurableWrite && !persisted) {
         addToast({
           type: ToastType.Error,
-          message: 'Message was removed from this session, but saved chat history could not be updated.',
+          message: getAssistantCopy('assistantRemoveMessagePersistenceFailed'),
         })
       }
     },
@@ -1965,11 +1970,7 @@ function ConversationPanelImpl({
           if (sessionToolDecisionsRef.current.get(`web.${action}`) === false || !isSessionCurrent()) {
             return false
           }
-          const approved = await confirmDialog({
-            title: action === 'search' ? 'Search the web?' : 'Read this web page?',
-            text: `${action === 'search' ? 'Search query' : 'Page URL'}: ${value}\n\nThis is sent to your server and its configured web service. Retrieved text is sent to your AI provider.`,
-            confirmButtonText: action === 'search' ? 'Search' : 'Read page',
-          })
+          const approved = await confirmAssistantWebRequest(action, value)
           return approved && isSessionCurrent() && !controller.signal.aborted
         },
         shouldRequestConfirmation,
@@ -2176,11 +2177,7 @@ function ConversationPanelImpl({
               if (sessionToolDecisionsRef.current.get(name) === false || !isSessionCurrent()) {
                 return false
               }
-              const approved = await confirmDialog({
-                title: action === 'search' ? 'Search the web for this research?' : 'Read this web page?',
-                text: `${action === 'search' ? 'Search query' : 'Page URL'}: ${value}\n\nThis is sent outside end-to-end encryption to your server and its configured web service. Retrieved text is sent to your AI provider.`,
-                confirmButtonText: action === 'search' ? 'Search' : 'Read page',
-              })
+              const approved = await confirmAssistantWebRequest(action, value, 'research')
               return approved && isSessionCurrent() && !controller.signal.aborted
             },
           },
@@ -2429,7 +2426,27 @@ function ConversationPanelImpl({
   // A short, human-readable summary of what the active scope would send, shared
   // by the inline warning and the data-exposure notice so the user always knows
   // how much note content reaches the AI provider.
-  const contextSummary = describeContextPreview(contextPreview)
+  const contextSummary = useMemo(() => describeContextPreview(contextPreview, copy), [contextPreview, copy])
+  let researchWebStatus: string | undefined
+  if (researchProgress?.kind === 'researching-web') {
+    const locale = i18n.resolvedLanguage
+    const number = new Intl.NumberFormat(locale)
+    const duration = new Intl.NumberFormat(locale, { style: 'unit', unit: 'minute', unitDisplay: 'short' })
+    const phase =
+      researchProgress.phase === 'searching'
+        ? 'assistantSearchingReading'
+        : researchProgress.phase === 'summarizing'
+          ? 'assistantSummarizingEvidence'
+          : 'assistantPlanningSearch'
+    researchWebStatus = [
+      copy('assistantResearchSourceProgress', {
+        phase: copy(phase),
+        sources: number.format(researchProgress.sourceCount),
+        limit: number.format(researchProgress.maxSources),
+      }),
+      duration.format(Math.floor(researchProgress.elapsedMs / 60_000)),
+    ].join(' · ')
+  }
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -2553,11 +2570,8 @@ function ConversationPanelImpl({
           ))}
           {isRunning && researchProgress && (
             <div role="status" className="text-passive-1 text-xs">
-              {researchProgress.kind === 'researching-web'
-                ? `${researchProgress.phase === 'searching' ? copy('assistantSearchingReading') : researchProgress.phase === 'summarizing' ? copy('assistantSummarizingEvidence') : copy('assistantPlanningSearch')} · ${researchProgress.sourceCount}/${researchProgress.maxSources} sources · ${Math.floor(researchProgress.elapsedMs / 60_000)} min`
-                : researchProgress.kind === 'synthesizing'
-                  ? copy('assistantWritingResearch')
-                  : copy('assistantResearching')}
+              {researchWebStatus ??
+                copy(researchProgress.kind === 'synthesizing' ? 'assistantWritingResearch' : 'assistantResearching')}
             </div>
           )}
           {!isRunning &&

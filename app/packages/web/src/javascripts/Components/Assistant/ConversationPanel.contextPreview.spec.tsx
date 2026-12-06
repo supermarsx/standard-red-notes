@@ -6,6 +6,7 @@ import { useResponsiveAppPane } from '../Panes/ResponsivePaneProvider'
 import ConversationPanel from './ConversationPanel'
 import type { AssistantSharedChatBinding } from '@/Assistant/assistantSyncedChats'
 import type { AssistantConversationMode } from '@/Assistant/conversationModes'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 jest.mock('@/Assistant/assistantContextSource', () => ({
   ...jest.requireActual('@/Assistant/assistantContextSource'),
@@ -172,6 +173,22 @@ describe('ConversationPanel context preview cadence', () => {
 
     act(() => noteObserver?.())
     expect(buildContextForSelection).toHaveBeenCalledTimes(2)
+  })
+
+  it('updates the visible disclosure after a language change without rescanning note content', async () => {
+    initializeI18n()
+    await changeLanguage('en-US')
+    renderPanel()
+    expect(container.textContent).toContain('Approximate characters: 12.')
+    expect(container.textContent).toContain('“Current note”')
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(container.textContent).toContain('Número aproximado de caracteres: 12.')
+      expect(container.textContent).toContain('“Current note”')
+      expect(buildContextForSelection).toHaveBeenCalledTimes(1)
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('skips preview scans while the chat is hidden and refreshes on activation', () => {

@@ -1,0 +1,22 @@
+import { confirmDialog } from '@standardnotes/ui-services'
+import { escapeHtmlString } from '@standardnotes/utils'
+import { getAssistantCopy } from './useAssistantCopy'
+
+export function confirmAssistantWebRequest(
+  action: 'search' | 'fetch',
+  value: string,
+  purpose: 'chat' | 'research' | 'research-topic' = 'chat',
+): Promise<boolean> {
+  const search = action === 'search'
+  const searchTitle = purpose === 'chat' ? 'assistantWebSearchTitle' : 'assistantWebResearchSearchTitle'
+  const request = getAssistantCopy(search ? 'assistantWebSearchQuery' : 'assistantWebPageUrl', {
+    value: escapeHtmlString(value),
+  })
+  const disclosure = getAssistantCopy('assistantWebRequestDisclosure')
+  const topicDisclosure = purpose === 'research-topic' && search ? getAssistantCopy('assistantWebTopicDisclosure') : ''
+  return confirmDialog({
+    title: getAssistantCopy(search ? searchTitle : 'assistantWebReadTitle'),
+    text: [request, disclosure, topicDisclosure].filter(Boolean).join('\n\n'),
+    confirmButtonText: getAssistantCopy(search ? 'assistantWebSearchAction' : 'assistantWebReadAction'),
+  })
+}

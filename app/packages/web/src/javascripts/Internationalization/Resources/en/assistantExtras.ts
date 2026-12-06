@@ -111,6 +111,34 @@ export default {
   assistantSelectAll: 'Select all',
   assistantCannotRemoveStreaming: 'The active streaming message cannot be removed',
   assistantRemoveMessage: 'Remove message',
+  assistantRemoveMessageTitle: 'Remove assistant message?',
+  assistantRemoveMessageChanges:
+    'This message contains tool activity and note-change undo/redo history. Removing it hides that history and its controls from this chat.',
+  assistantRemoveMessageActivity:
+    'This message contains tool activity. Removing it hides that activity history from this chat.',
+  assistantRemoveMessageConfirmationFailed: 'Could not open the removal confirmation.',
+  assistantRemoveMessageSyncFailed:
+    'The message could not be removed from synced history. Try again when the connection is available.',
+  assistantRemoveMessagePersistenceFailed:
+    'Message was removed from this session, but saved chat history could not be updated.',
+  assistantDirectiveChatLimit: 'Close an Assistant chat tab before starting this action in a new context.',
+  assistantWebSearchTitle: 'Search the web?',
+  assistantWebResearchSearchTitle: 'Search the web for this research?',
+  assistantWebReadTitle: 'Read this web page?',
+  assistantWebSearchQuery: 'Search query: {{value}}',
+  assistantWebPageUrl: 'Page URL: {{value}}',
+  assistantWebRequestDisclosure:
+    'Your server and its configured web service receive this request outside end-to-end encryption. The retrieved text is sent to your AI provider.',
+  assistantWebTopicDisclosure: 'The search query contains no note content.',
+  assistantWebSearchAction: 'Search',
+  assistantWebReadAction: 'Read page',
+  assistantContextNoActiveNote: 'Only your message will be sent because no note is active.',
+  assistantContextNoNotes: 'Only your message will be sent because this context has no notes.',
+  assistantContextSending:
+    'Note content will be sent to the AI provider. Notes: {{notes}}. Approximate characters: {{characters}}.',
+  assistantContextTruncated: 'Some content was shortened.',
+  assistantContextTitles: 'In context: {{titles}}.',
+  assistantContextMoreTitles: 'Other notes included: {{count}}.',
   assistantMessageOptions: 'Message options',
   assistantMessageFormat: 'Message display format',
   assistantJustThisTime: 'Just this time',

@@ -1,7 +1,7 @@
 import type { AgentOptions } from './agent'
 import { AssistantWebAccessPolicy, getAssistantWebAccessMode } from './assistantWebAccessPolicy'
 import { assistantInternetAccessEnabled } from './assistantInternetAccess'
-import { confirmDialog } from '@standardnotes/ui-services'
+import { confirmAssistantWebRequest } from '@/Components/Assistant/confirmAssistantWebRequest'
 import type { WebApplication } from '@/Application/WebApplication'
 import { webFetch, webSearch } from './webTools'
 import { AssistantActionNotAllowedError } from './AssistantActionNotAllowedError'
@@ -33,14 +33,7 @@ export interface ResearchWebOptions {
 }
 
 const requestWebConfirmation: NonNullable<ResearchWebOptions['requestConfirmation']> = (action, value) =>
-  confirmDialog({
-    title: action === 'search' ? 'Search the web for this research?' : 'Read this web page?',
-    text:
-      `${action === 'search' ? 'Search query' : 'Page URL'}: ${value}\n\n` +
-      'This is sent outside end-to-end encryption to your server and its configured web service. ' +
-      'Retrieved text is sent to your configured AI provider. No note content is included in the search query.',
-    confirmButtonText: action === 'search' ? 'Search' : 'Read page',
-  })
+  confirmAssistantWebRequest(action, value, 'research-topic')
 
 /** One approved topic query and at most three approved pages; never direct browser networking. */
 export async function gatherResearchWebEvidence(

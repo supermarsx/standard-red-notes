@@ -14,6 +14,7 @@ import {
 import { buildContextForSelection } from '@/Assistant/assistantContextSource'
 import { useResponsiveAppPane } from '../Panes/ResponsivePaneProvider'
 import ConversationPanel from './ConversationPanel'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 jest.mock('@/Assistant/assistantContextSource', () => ({
   ...jest.requireActual('@/Assistant/assistantContextSource'),
@@ -230,12 +231,26 @@ describe('ConversationPanel message removal persistence', () => {
     )
     expect(container.querySelector('[data-message-id="tool-message"]')).not.toBeNull()
 
-    await act(async () => {
-      container.querySelector<HTMLButtonElement>('[aria-label="Remove tool-message"]')!.click()
-      await Promise.resolve()
-      await Promise.resolve()
-    })
-    expect(container.querySelector('[data-message-id="tool-message"]')).toBeNull()
+    initializeI18n()
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      await act(async () => {
+        container.querySelector<HTMLButtonElement>('[aria-label="Remove tool-message"]')!.click()
+        await Promise.resolve()
+        await Promise.resolve()
+      })
+      expect(confirmDialog).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          title: 'Remover a mensagem do assistente?',
+          confirmButtonText: 'Remover',
+          text: expect.stringContaining('histórico de atividade'),
+          confirmButtonStyle: 'danger',
+        }),
+      )
+      expect(container.querySelector('[data-message-id="tool-message"]')).toBeNull()
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('does not resume a deferred confirmed removal after unmount', async () => {

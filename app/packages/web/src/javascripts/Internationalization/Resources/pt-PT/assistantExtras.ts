@@ -115,6 +115,35 @@ export default {
   assistantSelectAll: 'Selecionar tudo',
   assistantCannotRemoveStreaming: 'Não é possível remover a mensagem enquanto está a ser gerada',
   assistantRemoveMessage: 'Remover mensagem',
+  assistantRemoveMessageTitle: 'Remover a mensagem do assistente?',
+  assistantRemoveMessageChanges:
+    'Esta mensagem contém atividade de ferramentas e o histórico de anulação e repetição de alterações a notas. Ao removê-la, esse histórico e os seus controlos deixam de aparecer nesta conversa.',
+  assistantRemoveMessageActivity:
+    'Esta mensagem contém atividade de ferramentas. Ao removê-la, esse histórico de atividade deixa de aparecer nesta conversa.',
+  assistantRemoveMessageConfirmationFailed: 'Não foi possível abrir a confirmação de remoção.',
+  assistantRemoveMessageSyncFailed:
+    'Não foi possível remover a mensagem do histórico sincronizado. Tente novamente quando a ligação estiver disponível.',
+  assistantRemoveMessagePersistenceFailed:
+    'A mensagem foi removida desta sessão, mas não foi possível atualizar o histórico guardado.',
+  assistantDirectiveChatLimit:
+    'Feche um separador de conversa do Assistente antes de iniciar esta ação num novo contexto.',
+  assistantWebSearchTitle: 'Pesquisar na Web?',
+  assistantWebResearchSearchTitle: 'Pesquisar na Web para esta investigação?',
+  assistantWebReadTitle: 'Ler esta página Web?',
+  assistantWebSearchQuery: 'Consulta de pesquisa: {{value}}',
+  assistantWebPageUrl: 'URL da página: {{value}}',
+  assistantWebRequestDisclosure:
+    'O seu servidor e o serviço Web configurado recebem este pedido fora da encriptação de ponta a ponta. O texto obtido é enviado ao fornecedor de IA.',
+  assistantWebTopicDisclosure: 'A consulta de pesquisa não inclui conteúdo de notas.',
+  assistantWebSearchAction: 'Pesquisar',
+  assistantWebReadAction: 'Ler página',
+  assistantContextNoActiveNote: 'Só será enviada a sua mensagem, pois não há uma nota ativa.',
+  assistantContextNoNotes: 'Só será enviada a sua mensagem, pois este contexto não tem notas.',
+  assistantContextSending:
+    'O conteúdo das notas será enviado ao fornecedor de IA. Notas: {{notes}}. Número aproximado de caracteres: {{characters}}.',
+  assistantContextTruncated: 'Parte do conteúdo foi abreviada.',
+  assistantContextTitles: 'No contexto: {{titles}}.',
+  assistantContextMoreTitles: 'Outras notas incluídas: {{count}}.',
   assistantMessageOptions: 'Opções da mensagem',
   assistantMessageFormat: 'Formato de apresentação da mensagem',
   assistantJustThisTime: 'Só desta vez',
