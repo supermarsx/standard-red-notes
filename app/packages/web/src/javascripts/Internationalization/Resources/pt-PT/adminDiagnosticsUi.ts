@@ -22,6 +22,40 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Detetado em: {{sources}}',
   adminDiagUiContext: 'Contexto: {{count}} observações que não são falhas',
   adminDiagUiDiagnosis: 'Diagnóstico da ligação em tempo real',
+  adminDiagSocketConnectAllAttempts:
+    'Desde que a página carregou, este separador tentou ligar-se ao socket {{attempts}} vezes sem sucesso.',
+  adminDiagSocketConnectRecentAttempts:
+    'Nas últimas transições registadas, este separador tentou ligar-se ao socket {{attempts}} vezes sem sucesso.',
+  adminDiagSocketConnectHttpEvidence:
+    'As verificações que dispensam o socket passaram. O servidor responde por HTTP neste mesmo navegador.',
+  adminDiagSocketConnectSummary:
+    'A ligação em tempo real não se estabelece e a aplicação continua a funcionar por HTTP. O histórico mostra o motivo de cada tentativa falhada. Comece pela causa mais frequente.',
+  adminDiagSocketConnectCounters:
+    'Consulte os contadores de degradação por causa no histórico do canal. Cada causa tem uma explicação. Comece pela que tem a contagem mais alta.',
+  adminDiagSocketConnectStartupChecks:
+    'Consulte as verificações de arranque e de admissão acima. Elas indicam se o servidor não disponibilizou o socket ou não permite esta origem.',
+  adminDiagSocketConnectFallback:
+    'Cada gravação usa um pedido HTTP. As alterações feitas noutros clientes chegam na próxima sincronização.',
+  adminDiagSocketConnectProxySummary:
+    'Configure o serviço à frente deste servidor para encaminhar o pedido de atualização para WebSocket. A ligação é recusada ou interrompida antes da autenticação em todas as tentativas, embora o HTTP funcione. Isto é típico de um proxy inverso que não encaminha a atualização.',
+  adminDiagSocketConnectNginx:
+    'No bloco location do nginx que encaminha para este servidor, defina: proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade". Sem estas diretivas, o pedido chega como um GET normal e não passa a WebSocket.',
+  adminDiagSocketConnectOtherProxies:
+    'Caddy e Traefik encaminham a atualização por predefinição. No Apache, verifique mod_proxy_wstunnel. Um CDN, túnel ou proxy empresarial pode ter uma opção própria para permitir WebSocket.',
+  adminDiagSocketConnectRecheck:
+    'Depois de alterar o proxy, recarregue a página e repita as verificações. Consulte a linha do socket ativo deste separador.',
+  adminDiagSocketConnectProxyFallback:
+    'Até lá, cada gravação usa um pedido HTTP e as alterações feitas noutros clientes chegam na próxima sincronização.',
+  adminDiagSocketConnectProxyEvidence:
+    'O transporte indicou proxy-failed. O socket foi recusado ou interrompido antes da autenticação.',
+  adminDiagSocketConnectDetail:
+    'Este separador continua a tentar ligar-se ao socket sem sucesso. A aplicação lê e grava por HTTP e o estado atual pode indicar que está a tentar ligar-se novamente. Atualizações em tempo real, colaboração e convites enviados por socket aguardam a próxima sincronização.',
+  adminDiagSocketConnectFlappingDetail:
+    'Foram registados vários ciclos recentes de falha e recuperação. A leitura refere-se aos últimos cinco minutos. Compare as causas e o tempo decorrido desde cada transição. Limites de tráfego e filas sobrecarregadas exigem verificações diferentes de cortes e tempos limite. As transições esperadas de cedência do canal ficam excluídas.',
+  adminDiagSocketConnectProxyTitle: 'A ligação em tempo real é recusada, mas o HTTP funciona',
+  adminDiagSocketConnectTitle: 'A ligação em tempo real não se estabelece',
+  adminDiagSocketConnectFlappingTitle:
+    'O canal do socket recorreu várias vezes ao transporte alternativo nos últimos cinco minutos',
   adminDiagFilesRemedyInitSummary:
     'A configuração estava presente, mas o transporte de ficheiros não pôde ser criado. O motivo está no registo do servidor deste arranque.',
   adminDiagFilesRemedyInitLog:

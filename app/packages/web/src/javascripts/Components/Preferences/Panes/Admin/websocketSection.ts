@@ -955,44 +955,33 @@ function remedyForFlappingLane(): Remedy {
  */
 function remedyForSocketNotConnecting(proxyRefused: boolean, attempts: number, wholeHistory: boolean): Remedy {
   const because = [
-    wholeHistory
-      ? `This tab has tried the socket ${attempts} times since the page loaded and has not once arrived on it.`
-      : `In the last transitions this tab recorded it tried the socket ${attempts} times and did not once arrive on it.`,
-    'Every check that does not need the socket passes: the server is answering over plain HTTP from this same browser.',
-  ]
-
-  if (!proxyRefused) {
-    return {
-      code: 'SOCKET_NOT_CONNECTING',
-      summary:
-        'The realtime socket is not connecting, and the app is working over HTTP in the meantime. The per-cause counters in the ledger below name why each attempt ended; start with the commonest one.',
-      steps: [
-        'Read "Degradations with cause …" in the Lane degradation ledger. Each cause carries its own explanation, and the one with the highest count is the one to act on.',
-        'Read the boot-gate and admission blocks above it: a socket the server never offered, or an origin it does not admit, fails here every time and is named there.',
-        'Nothing is lost but immediacy. Saves are one HTTP request each, and changes made elsewhere arrive on the next sync instead of at once.',
-      ],
-      effort: 'peer-service',
-      basis: 'verified',
-      because,
-    }
-  }
+    {
+      key: wholeHistory ? 'adminDiagSocketConnectAllAttempts' : 'adminDiagSocketConnectRecentAttempts',
+      values: { attempts: String(attempts) },
+    },
+    'adminDiagSocketConnectHttpEvidence',
+  ] as const
 
   return {
     code: 'SOCKET_NOT_CONNECTING',
-    summary:
-      'Make whatever sits in front of this server pass the WebSocket upgrade. The socket is refused or cut before it authenticates on every attempt while plain HTTP gets through, which is what a reverse proxy that does not upgrade looks like.',
-    steps: [
-      'On nginx, the location that proxies this server needs three lines: proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade". Without them the handshake arrives as an ordinary GET and is never switched to a socket.',
-      'Caddy and Traefik upgrade by default. Apache needs mod_proxy_wstunnel. A CDN, tunnel or corporate proxy may have WebSockets switched off as a setting of its own.',
-      'Reload this page after changing the proxy, then run the checks again: "This tab’s live socket" is the row that turns.',
-      'Nothing is lost but immediacy in the meantime. Saves are one HTTP request each, and changes made elsewhere arrive on the next sync instead of at once.',
-    ],
+    ...(proxyRefused
+      ? localizedRemedyCopy(
+          'adminDiagSocketConnectProxySummary',
+          [
+            'adminDiagSocketConnectNginx',
+            'adminDiagSocketConnectOtherProxies',
+            'adminDiagSocketConnectRecheck',
+            'adminDiagSocketConnectProxyFallback',
+          ],
+          [...because, 'adminDiagSocketConnectProxyEvidence'],
+        )
+      : localizedRemedyCopy(
+          'adminDiagSocketConnectSummary',
+          ['adminDiagSocketConnectCounters', 'adminDiagSocketConnectStartupChecks', 'adminDiagSocketConnectFallback'],
+          because,
+        )),
     effort: 'peer-service',
     basis: 'verified',
-    because: [
-      ...because,
-      'The cause the transport gave was proxy-failed: the socket was refused or cut before it authenticated.',
-    ],
   }
 }
 
@@ -3113,15 +3102,14 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
   const notConnecting = describeLaneNotConnecting(ledger)
   if (notConnecting !== undefined) {
     const { proxyRefused } = notConnecting
+    const title = proxyRefused ? 'adminDiagSocketConnectProxyTitle' : 'adminDiagSocketConnectTitle'
 
     findings.push(
       diagnosticFinding({
         code: safeConstant('SOCKET_NOT_CONNECTING'),
-        title: proxyRefused
-          ? 'The realtime socket is refused before it connects, while plain HTTP gets through'
-          : 'The realtime socket is not connecting',
-        detail:
-          'This tab keeps trying the socket and has not arrived on it. The app is working — every read and every save goes over HTTP instead — so nothing on this pane is red for it, and at any one instant the transport row may read "reconnecting" rather than a failure. What is lost is immediacy: live updates, collaboration and pushed invitations wait for the next sync.',
+        title: englishDiagnosticText(title),
+        detail: englishDiagnosticText('adminDiagSocketConnectDetail'),
+        ui: { title, detail: 'adminDiagSocketConnectDetail' },
         verdict: 'degraded',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForSocketNotConnecting(proxyRefused, notConnecting.attempts, notConnecting.wholeHistory),
@@ -3152,9 +3140,9 @@ function buildLedgerBlock(ledger: LaneLedgerSectionView | undefined): Diagnostic
     findings.push(
       diagnosticFinding({
         code: safeConstant('SOCKET_LANE_FLAPPING'),
-        title: 'The socket lane has repeatedly fallen back in the last five minutes',
-        detail:
-          'Several recent fallback/recovery cycles were observed. This is a finding about the last five minutes, not the lifetime incident count. Read the per-cause counters and transition ages: rate limiting and queue pressure call for different checks from socket closures or timeouts. Expected deferred transitions are excluded.',
+        title: englishDiagnosticText('adminDiagSocketConnectFlappingTitle'),
+        detail: englishDiagnosticText('adminDiagSocketConnectFlappingDetail'),
+        ui: { title: 'adminDiagSocketConnectFlappingTitle', detail: 'adminDiagSocketConnectFlappingDetail' },
         verdict: 'degraded',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForFlappingLane(),

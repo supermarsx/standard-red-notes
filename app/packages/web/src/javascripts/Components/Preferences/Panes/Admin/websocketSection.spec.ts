@@ -3032,5 +3032,14 @@ describe('a socket that never connects', () => {
     expect(whole?.remedy?.because[0]).toContain('since the page loaded')
     expect(elided?.remedy?.because[0]).toContain('In the last transitions this tab recorded')
     expect(elided?.remedy?.because[0]).not.toContain('since the page loaded')
+    // The fixture records two fallback causes per cycle, and both contribute to the displayed count.
+    expect(whole?.remedy?.ui?.because?.[0]).toEqual({
+      key: 'adminDiagSocketConnectAllAttempts',
+      values: { attempts: '8' },
+    })
+    expect(elided?.remedy?.ui?.because?.[0]).toEqual({
+      key: 'adminDiagSocketConnectRecentAttempts',
+      values: { attempts: '8' },
+    })
   })
 })
