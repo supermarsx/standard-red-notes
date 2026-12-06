@@ -70,6 +70,7 @@ import accordion from './pt-PT/accordion'
 import checklistSettings from './pt-PT/checklistSettings'
 import checklistPanel from './pt-PT/checklistPanel'
 import tradingView from './pt-PT/tradingView'
+import markdownPreview from './pt-PT/markdownPreview'
 import baseEditor from './pt-PT/baseEditor'
 import todoAggregate from './pt-PT/todoAggregate'
 import dataTable from './pt-PT/dataTable'
@@ -702,6 +703,7 @@ const ptPT: LocaleResource = {
     ...checklistSettings,
     ...checklistPanel,
     ...tradingView,
+    ...markdownPreview,
     ...tableOfContents,
     ...dataTable,
     ...todoAggregate,

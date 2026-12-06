@@ -28,6 +28,14 @@
     "recoveryListUnavailable": "Elenco non disponibile"
   },
   "editor": {
+    "markdownPreviewTitle": "Anteprima Markdown",
+    "markdownPreviewPreparing": "Preparazione del Markdown…",
+    "markdownPreviewFailed": "Impossibile preparare l’anteprima Markdown.",
+    "markdownPreviewCopyFailed": "Impossibile copiare il Markdown negli appunti.",
+    "markdownConversionPreparing": "Preparazione dell’anteprima di conversione…",
+    "markdownConversionPreviewFailed": "Impossibile preparare l’anteprima di conversione. Chiudila e riaprila per riprovare.",
+    "markdownConversionSaving": "Salvataggio della nota convertita…",
+    "markdownConversionSaveFailed": "Impossibile confermare il salvataggio della nota convertita. Controlla la nota prima di riprovare.",
     "tradingViewInterval": "Intervallo del grafico",
     "tradingViewTheme": "Tema del grafico",
     "tradingViewLight": "Chiaro",

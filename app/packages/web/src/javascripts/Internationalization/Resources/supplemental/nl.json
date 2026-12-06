@@ -28,6 +28,14 @@
     "recoveryListUnavailable": "Lijst niet beschikbaar"
   },
   "editor": {
+    "markdownPreviewTitle": "Markdown-voorbeeld",
+    "markdownPreviewPreparing": "Markdown wordt voorbereid…",
+    "markdownPreviewFailed": "Het Markdown-voorbeeld kon niet worden voorbereid.",
+    "markdownPreviewCopyFailed": "Markdown kon niet naar het klembord worden gekopieerd.",
+    "markdownConversionPreparing": "Het conversievoorbeeld wordt voorbereid…",
+    "markdownConversionPreviewFailed": "Het conversievoorbeeld kon niet worden voorbereid. Sluit het en open het opnieuw om het nogmaals te proberen.",
+    "markdownConversionSaving": "De geconverteerde notitie wordt opgeslagen…",
+    "markdownConversionSaveFailed": "Het opslaan van de geconverteerde notitie kon niet worden bevestigd. Controleer de notitie voordat je het opnieuw probeert.",
     "tradingViewInterval": "Grafiekinterval",
     "tradingViewTheme": "Grafiekthema",
     "tradingViewLight": "Licht",

@@ -28,6 +28,14 @@
     "recoveryListUnavailable": "Liste kullanılamıyor"
   },
   "editor": {
+    "markdownPreviewTitle": "Markdown önizlemesi",
+    "markdownPreviewPreparing": "Markdown hazırlanıyor…",
+    "markdownPreviewFailed": "Markdown önizlemesi hazırlanamadı.",
+    "markdownPreviewCopyFailed": "Markdown panoya kopyalanamadı.",
+    "markdownConversionPreparing": "Dönüştürme önizlemesi hazırlanıyor…",
+    "markdownConversionPreviewFailed": "Dönüştürme önizlemesi hazırlanamadı. Yeniden denemek için kapatıp tekrar açın.",
+    "markdownConversionSaving": "Dönüştürülen not kaydediliyor…",
+    "markdownConversionSaveFailed": "Dönüştürülen notun kaydedildiği doğrulanamadı. Yeniden denemeden önce notu kontrol edin.",
     "tradingViewInterval": "Grafik aralığı",
     "tradingViewTheme": "Grafik teması",
     "tradingViewLight": "Açık",

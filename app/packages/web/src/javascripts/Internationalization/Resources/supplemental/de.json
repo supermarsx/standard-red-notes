@@ -28,6 +28,14 @@
     "recoveryListUnavailable": "Liste nicht verfügbar"
   },
   "editor": {
+    "markdownPreviewTitle": "Markdown-Vorschau",
+    "markdownPreviewPreparing": "Markdown wird vorbereitet…",
+    "markdownPreviewFailed": "Die Markdown-Vorschau konnte nicht vorbereitet werden.",
+    "markdownPreviewCopyFailed": "Markdown konnte nicht in die Zwischenablage kopiert werden.",
+    "markdownConversionPreparing": "Konvertierungsvorschau wird vorbereitet…",
+    "markdownConversionPreviewFailed": "Die Konvertierungsvorschau konnte nicht vorbereitet werden. Schließe sie und öffne sie erneut.",
+    "markdownConversionSaving": "Die konvertierte Notiz wird gespeichert…",
+    "markdownConversionSaveFailed": "Die Speicherung der konvertierten Notiz konnte nicht bestätigt werden. Prüfe die Notiz, bevor du es erneut versuchst.",
     "tradingViewInterval": "Chartintervall",
     "tradingViewTheme": "Chartdesign",
     "tradingViewLight": "Hell",

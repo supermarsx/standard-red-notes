@@ -25,6 +25,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { BlocksEditor } from './BlocksEditor'
 import { BlocksEditorComposer } from './BlocksEditorComposer'
 import { EditorControlsProvider } from './EditorControlsContext'
@@ -253,6 +254,8 @@ export const SuperEditor: FunctionComponent<Props> = ({
   checklistOwnerLeaseId,
   backgroundOwner = false,
 }) => {
+  const { t } = useTranslation('settings')
+  const markdownPreviewCommandName = t('shortcutSettingsToggleMarkdown', { defaultValue: 'Toggle Markdown preview' })
   const [generatedChecklistOwnerLeaseId] = useState(createChecklistTodoId)
   const effectiveChecklistOwnerLeaseId = checklistOwnerLeaseId ?? generatedChecklistOwnerLeaseId
   const interactiveOwner = isInteractiveChecklistEditorOwner(backgroundOwner)
@@ -605,11 +608,11 @@ export const SuperEditor: FunctionComponent<Props> = ({
     return application.commands.addWithShortcut(
       SUPER_SHOW_MARKDOWN_PREVIEW,
       'Super notes',
-      'Show markdown preview for current note',
+      markdownPreviewCommandName,
       () => setShowMarkdownPreview((s) => !s),
       'markdown',
     )
-  }, [application.commands, interactiveOwner])
+  }, [application.commands, interactiveOwner, markdownPreviewCommandName])
 
   useEffect(() => {
     if (!interactiveOwner) {

@@ -28,6 +28,14 @@
     "recoveryListUnavailable": "列表不可用"
   },
   "editor": {
+    "markdownPreviewTitle": "Markdown 预览",
+    "markdownPreviewPreparing": "正在准备 Markdown…",
+    "markdownPreviewFailed": "无法准备 Markdown 预览。",
+    "markdownPreviewCopyFailed": "无法将 Markdown 复制到剪贴板。",
+    "markdownConversionPreparing": "正在准备转换预览…",
+    "markdownConversionPreviewFailed": "无法准备转换预览。请关闭后重新打开以重试。",
+    "markdownConversionSaving": "正在保存转换后的笔记…",
+    "markdownConversionSaveFailed": "无法确认转换后的笔记是否已保存。请先检查笔记，再重试。",
     "tradingViewInterval": "图表周期",
     "tradingViewTheme": "图表主题",
     "tradingViewLight": "浅色",

@@ -28,6 +28,14 @@
     "recoveryListUnavailable": "Список недоступний"
   },
   "editor": {
+    "markdownPreviewTitle": "Попередній перегляд Markdown",
+    "markdownPreviewPreparing": "Готуємо Markdown…",
+    "markdownPreviewFailed": "Не вдалося підготувати попередній перегляд Markdown.",
+    "markdownPreviewCopyFailed": "Не вдалося скопіювати Markdown до буфера обміну.",
+    "markdownConversionPreparing": "Готуємо попередній перегляд перетворення…",
+    "markdownConversionPreviewFailed": "Не вдалося підготувати попередній перегляд перетворення. Закрийте й відкрийте його знову, щоб повторити спробу.",
+    "markdownConversionSaving": "Зберігаємо перетворену нотатку…",
+    "markdownConversionSaveFailed": "Не вдалося підтвердити збереження перетвореної нотатки. Перевірте нотатку, перш ніж повторювати спробу.",
     "tradingViewInterval": "Інтервал графіка",
     "tradingViewTheme": "Тема графіка",
     "tradingViewLight": "Світла",

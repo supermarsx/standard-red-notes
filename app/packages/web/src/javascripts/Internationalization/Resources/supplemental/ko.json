@@ -28,6 +28,14 @@
     "recoveryListUnavailable": "목록을 사용할 수 없습니다"
   },
   "editor": {
+    "markdownPreviewTitle": "마크다운 미리보기",
+    "markdownPreviewPreparing": "마크다운 준비 중…",
+    "markdownPreviewFailed": "마크다운 미리보기를 준비하지 못했습니다.",
+    "markdownPreviewCopyFailed": "마크다운을 클립보드에 복사하지 못했습니다.",
+    "markdownConversionPreparing": "변환 미리보기 준비 중…",
+    "markdownConversionPreviewFailed": "변환 미리보기를 준비하지 못했습니다. 닫았다가 다시 열어 보세요.",
+    "markdownConversionSaving": "변환된 노트 저장 중…",
+    "markdownConversionSaveFailed": "변환된 노트가 저장되었는지 확인할 수 없습니다. 다시 시도하기 전에 노트를 확인하세요.",
     "tradingViewInterval": "차트 시간 간격",
     "tradingViewTheme": "차트 테마",
     "tradingViewLight": "라이트",

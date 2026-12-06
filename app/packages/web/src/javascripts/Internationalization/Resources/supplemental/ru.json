@@ -28,6 +28,14 @@
     "recoveryListUnavailable": "Список недоступен"
   },
   "editor": {
+    "markdownPreviewTitle": "Предпросмотр Markdown",
+    "markdownPreviewPreparing": "Подготавливаем Markdown…",
+    "markdownPreviewFailed": "Не удалось подготовить предпросмотр Markdown.",
+    "markdownPreviewCopyFailed": "Не удалось скопировать Markdown в буфер обмена.",
+    "markdownConversionPreparing": "Подготавливаем предпросмотр преобразования…",
+    "markdownConversionPreviewFailed": "Не удалось подготовить предпросмотр преобразования. Закройте и откройте его снова, чтобы повторить попытку.",
+    "markdownConversionSaving": "Сохраняем преобразованную заметку…",
+    "markdownConversionSaveFailed": "Не удалось подтвердить сохранение преобразованной заметки. Проверьте заметку, прежде чем повторить попытку.",
     "tradingViewInterval": "Интервал графика",
     "tradingViewTheme": "Тема графика",
     "tradingViewLight": "Светлая",

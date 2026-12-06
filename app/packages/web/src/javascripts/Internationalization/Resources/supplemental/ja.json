@@ -28,6 +28,14 @@
     "recoveryListUnavailable": "一覧を利用できません"
   },
   "editor": {
+    "markdownPreviewTitle": "Markdown プレビュー",
+    "markdownPreviewPreparing": "Markdown を準備中…",
+    "markdownPreviewFailed": "Markdown プレビューを準備できませんでした。",
+    "markdownPreviewCopyFailed": "Markdown をクリップボードにコピーできませんでした。",
+    "markdownConversionPreparing": "変換プレビューを準備中…",
+    "markdownConversionPreviewFailed": "変換プレビューを準備できませんでした。閉じてから開き直してください。",
+    "markdownConversionSaving": "変換したノートを保存中…",
+    "markdownConversionSaveFailed": "変換したノートが保存されたか確認できませんでした。ノートを確認してからやり直してください。",
     "tradingViewInterval": "チャートの時間足",
     "tradingViewTheme": "チャートのテーマ",
     "tradingViewLight": "ライト",

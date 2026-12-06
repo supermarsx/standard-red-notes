@@ -5,22 +5,29 @@ import { $createTextNode, $getRoot } from 'lexical'
 import { MarkdownTransformers } from '../../MarkdownTransformers'
 import { $convertToMarkdownString } from '../../Lexical/Utils/MarkdownExport'
 
-type Props = {
-  onMarkdown: (markdown: string) => void
-}
+export type MarkdownPreviewResult = { status: 'ready'; markdown: string } | { status: 'failed' }
 
-export default function MarkdownPreviewPlugin({ onMarkdown }: Props): React.JSX.Element | null {
+export default function MarkdownPreviewPlugin({
+  onResult,
+}: {
+  onResult: (result: MarkdownPreviewResult) => void
+}): React.JSX.Element | null {
   const [editor] = useLexicalComposerContext()
 
   useEffect(() => {
     editor.update(() => {
-      const root = $getRoot()
-      const markdown = $convertToMarkdownString(MarkdownTransformers)
-      root.clear().append($createCodeNode('markdown').append($createTextNode(markdown)))
-      root.selectEnd()
-      onMarkdown(markdown)
+      try {
+        const markdown = $convertToMarkdownString(MarkdownTransformers)
+        const root = $getRoot()
+        root.clear().append($createCodeNode('markdown').append($createTextNode(markdown)))
+        root.selectEnd()
+        onResult({ status: 'ready', markdown })
+      } catch (error) {
+        console.error('Markdown preview conversion failed', error)
+        onResult({ status: 'failed' })
+      }
     })
-  }, [editor, onMarkdown])
+  }, [editor, onResult])
 
   return null
 }

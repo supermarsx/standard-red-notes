@@ -20,24 +20,29 @@ export function fallbackCopyTextToClipboard(text: string) {
   return succeeded
 }
 
-export function copyTextToClipboard(text: string, successMessage = 'Copied to clipboard') {
-  if (!navigator.clipboard) {
-    const succeeded = fallbackCopyTextToClipboard(text)
-    if (succeeded) {
-      addToast({ type: ToastType.Success, message: successMessage })
+type ClipboardMessage = string | (() => string)
+
+export async function copyTextToClipboard(
+  text: string,
+  successMessage: ClipboardMessage = 'Copied to clipboard',
+  failureMessage: ClipboardMessage = "Couldn't copy to clipboard",
+): Promise<boolean> {
+  let succeeded = false
+  try {
+    if (navigator.clipboard) {
+      await navigator.clipboard.writeText(text)
+      succeeded = true
     } else {
-      addToast({ type: ToastType.Error, message: "Couldn't copy to clipboard" })
+      succeeded = fallbackCopyTextToClipboard(text)
     }
-    return
+  } catch (error) {
+    console.error(error)
   }
 
-  navigator.clipboard.writeText(text).then(
-    () => {
-      addToast({ type: ToastType.Success, message: successMessage })
-    },
-    (error) => {
-      console.error(error)
-      addToast({ type: ToastType.Error, message: "Couldn't copy to clipboard" })
-    },
-  )
+  const message = succeeded ? successMessage : failureMessage
+  addToast({
+    type: succeeded ? ToastType.Success : ToastType.Error,
+    message: typeof message === 'function' ? message() : message,
+  })
+  return succeeded
 }

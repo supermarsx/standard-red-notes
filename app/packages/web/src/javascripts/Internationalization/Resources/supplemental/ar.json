@@ -28,6 +28,14 @@
     "recoveryListUnavailable": "القائمة غير متاحة"
   },
   "editor": {
+    "markdownPreviewTitle": "معاينة Markdown",
+    "markdownPreviewPreparing": "جارٍ إعداد Markdown…",
+    "markdownPreviewFailed": "تعذّر إعداد معاينة Markdown.",
+    "markdownPreviewCopyFailed": "تعذّر نسخ Markdown إلى الحافظة.",
+    "markdownConversionPreparing": "جارٍ إعداد معاينة التحويل…",
+    "markdownConversionPreviewFailed": "تعذّر إعداد معاينة التحويل. أغلقها ثم افتحها مجددًا لإعادة المحاولة.",
+    "markdownConversionSaving": "جارٍ حفظ الملاحظة المحوّلة…",
+    "markdownConversionSaveFailed": "تعذّر التأكد من حفظ الملاحظة المحوّلة. تحقّق من الملاحظة قبل المحاولة مجددًا.",
     "tradingViewInterval": "الفاصل الزمني للمخطط",
     "tradingViewTheme": "مظهر المخطط",
     "tradingViewLight": "فاتح",

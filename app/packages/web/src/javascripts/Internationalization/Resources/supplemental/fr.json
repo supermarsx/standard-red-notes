@@ -28,6 +28,14 @@
     "recoveryListUnavailable": "Liste indisponible"
   },
   "editor": {
+    "markdownPreviewTitle": "Aperçu Markdown",
+    "markdownPreviewPreparing": "Préparation du Markdown…",
+    "markdownPreviewFailed": "Impossible de préparer l’aperçu Markdown.",
+    "markdownPreviewCopyFailed": "Impossible de copier le Markdown dans le presse-papiers.",
+    "markdownConversionPreparing": "Préparation de l’aperçu de la conversion…",
+    "markdownConversionPreviewFailed": "Impossible de préparer l’aperçu de la conversion. Fermez-le et rouvrez-le pour réessayer.",
+    "markdownConversionSaving": "Enregistrement de la note convertie…",
+    "markdownConversionSaveFailed": "Impossible de confirmer l’enregistrement de la note convertie. Vérifiez la note avant de réessayer.",
     "tradingViewInterval": "Intervalle du graphique",
     "tradingViewTheme": "Thème du graphique",
     "tradingViewLight": "Clair",

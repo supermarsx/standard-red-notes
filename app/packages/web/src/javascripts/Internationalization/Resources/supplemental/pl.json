@@ -28,6 +28,14 @@
     "recoveryListUnavailable": "Lista jest niedostępna"
   },
   "editor": {
+    "markdownPreviewTitle": "Podgląd Markdown",
+    "markdownPreviewPreparing": "Przygotowywanie Markdown…",
+    "markdownPreviewFailed": "Nie udało się przygotować podglądu Markdown.",
+    "markdownPreviewCopyFailed": "Nie udało się skopiować Markdown do schowka.",
+    "markdownConversionPreparing": "Przygotowywanie podglądu konwersji…",
+    "markdownConversionPreviewFailed": "Nie udało się przygotować podglądu konwersji. Zamknij go i otwórz ponownie, aby spróbować jeszcze raz.",
+    "markdownConversionSaving": "Zapisywanie przekonwertowanej notatki…",
+    "markdownConversionSaveFailed": "Nie udało się potwierdzić zapisania przekonwertowanej notatki. Sprawdź notatkę, zanim spróbujesz ponownie.",
     "tradingViewInterval": "Interwał wykresu",
     "tradingViewTheme": "Motyw wykresu",
     "tradingViewLight": "Jasny",
