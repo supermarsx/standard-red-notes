@@ -1,9 +1,32 @@
 import {
   HERO_TARGET_WIDTH,
+  MAX_HERO_SOURCE_BYTES,
   MAX_HERO_DATA_URL_LENGTH,
   normalizeHeroImageDataUrl,
   validateHeroSourceFile,
 } from './heroHeader'
+import i18n from '@/Internationalization/i18n'
+import { formatBytes } from '@/Utils/StorageQuota'
+
+type CoverErrorKey = NonNullable<ReturnType<typeof validateHeroSourceFile>> | 'coverUnreadable' | 'coverStorageLimit'
+
+class CoverImageError extends Error {
+  constructor(readonly key: CoverErrorKey) {
+    super(key)
+  }
+}
+
+export function coverImageSizeLimit(locale: string | undefined) {
+  return formatBytes(MAX_HERO_SOURCE_BYTES, locale)
+}
+
+export function coverImageErrorMessage(error: unknown): string {
+  const key = error instanceof CoverImageError ? error.key : 'coverSaveFailed'
+  if (!(error instanceof CoverImageError)) {
+    console.error(error)
+  }
+  return i18n.t(key, { ns: 'editor', limit: coverImageSizeLimit(i18n.resolvedLanguage ?? i18n.language) })
+}
 
 /**
  * Standard Red Notes: hero header (cover image) — DOM/canvas side effects.
@@ -32,7 +55,7 @@ function loadImageFromFile(file: Blob): Promise<HTMLImageElement> {
     }
     image.onerror = () => {
       URL.revokeObjectURL(url)
-      reject(new Error('Could not read the selected image.'))
+      reject(new CoverImageError('coverUnreadable'))
     }
     image.src = url
   })
@@ -47,7 +70,7 @@ function drawToBannerDataUrl(image: HTMLImageElement, targetWidth: number, quali
   const naturalWidth = image.naturalWidth || image.width
   const naturalHeight = image.naturalHeight || image.height
   if (!naturalWidth || !naturalHeight) {
-    throw new Error('The selected image has no dimensions.')
+    throw new CoverImageError('coverUnreadable')
   }
 
   const scale = Math.min(1, targetWidth / naturalWidth)
@@ -59,7 +82,7 @@ function drawToBannerDataUrl(image: HTMLImageElement, targetWidth: number, quali
   canvas.height = height
   const context = canvas.getContext('2d')
   if (!context) {
-    throw new Error('Could not process the image on this device.')
+    throw new CoverImageError('coverUnreadable')
   }
 
   context.drawImage(image, 0, 0, width, height)
@@ -83,7 +106,7 @@ function drawToBannerDataUrl(image: HTMLImageElement, targetWidth: number, quali
 export async function processCoverImageFile(file: Blob): Promise<string> {
   const validationError = validateHeroSourceFile(file)
   if (validationError) {
-    throw new Error(validationError)
+    throw new CoverImageError(validationError)
   }
 
   const image = await loadImageFromFile(file)
@@ -105,5 +128,5 @@ export async function processCoverImageFile(file: Blob): Promise<string> {
     }
   }
 
-  throw new Error('This image is too detailed to store as a cover. Please try a smaller or simpler image.')
+  throw new CoverImageError('coverStorageLimit')
 }

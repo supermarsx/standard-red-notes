@@ -1,10 +1,11 @@
 import { FunctionComponent, useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { SNNote } from '@standardnotes/snjs'
 import Icon from '@/Components/Icon/Icon'
 import { NotesController } from '@/Controllers/NotesController/NotesController'
 import { FilesController } from '@/Controllers/FilesController'
-import { HERO_MAX_HEIGHT, HERO_MIN_HEIGHT, HeroHeader, validateHeroSourceFile } from './heroHeader'
-import { processCoverImageFile } from './heroHeaderService'
+import { HERO_MAX_HEIGHT, HERO_MIN_HEIGHT, HeroHeader } from './heroHeader'
+import { coverImageErrorMessage, processCoverImageFile } from './heroHeaderService'
 import CoverImageSelectorModal from './CoverImageSelectorModal'
 
 /**
@@ -69,6 +70,7 @@ const HeroHeaderBanner: FunctionComponent<Props> = ({
   onError,
   onShowCovers,
 }) => {
+  const { t } = useTranslation('editor')
   const [busy, setBusy] = useState(false)
   const [adjusting, setAdjusting] = useState(false)
   const [selectorOpen, setSelectorOpen] = useState(false)
@@ -85,18 +87,12 @@ const HeroHeaderBanner: FunctionComponent<Props> = ({
   // opening the selector). Funnels through the same bounded-data-URL pipeline.
   const handleDroppedFile = useCallback(
     async (file: File) => {
-      const validationError = validateHeroSourceFile({ type: file.type, size: file.size })
-      if (validationError) {
-        onError?.(validationError)
-        return
-      }
       setBusy(true)
       try {
         const dataUrl = await processCoverImageFile(file)
         await notesController.setNoteHeroImage(note, dataUrl)
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'Could not set the cover image.'
-        onError?.(message)
+        onError?.(coverImageErrorMessage(error))
       } finally {
         setBusy(false)
       }
@@ -191,13 +187,13 @@ const HeroHeaderBanner: FunctionComponent<Props> = ({
         className="border-border text-passive-0 flex w-full items-center gap-2 border-b px-3.5 py-1 text-xs"
       >
         <Icon type="file-image" size="small" className="text-passive-1 flex-shrink-0" />
-        <span className="flex-grow truncate">This note has a cover image, hidden because covers are off.</span>
+        <span className="flex-grow truncate">{t('coverHidden')}</span>
         <button type="button" onClick={onShowCovers} className="text-info flex-shrink-0 text-xs hover:underline">
-          Show covers
+          {t('coverShow')}
         </button>
         {!disabled && (
           <button type="button" onClick={removeCover} className="text-danger flex-shrink-0 text-xs hover:underline">
-            Remove cover
+            {t('coverRemove')}
           </button>
         )}
       </div>
@@ -224,7 +220,7 @@ const HeroHeaderBanner: FunctionComponent<Props> = ({
           }
         >
           <Icon type="file-image" size="small" />
-          {busy ? 'Adding cover…' : dragOver ? 'Drop image to set cover' : 'Add cover'}
+          {t(busy ? 'coverBusy' : dragOver ? 'coverDrop' : 'coverAdd')}
         </button>
       </div>
     )
@@ -243,14 +239,14 @@ const HeroHeaderBanner: FunctionComponent<Props> = ({
       {dragOver && (
         <div className="bg-info-backdrop/80 ring-info pointer-events-none absolute inset-0 z-10 flex items-center justify-center ring-2 ring-inset">
           <span className="bg-default/90 text-text rounded px-3 py-1.5 text-sm font-semibold shadow">
-            Drop image to set cover
+            {t('coverDrop')}
           </span>
         </div>
       )}
       <div className="w-full overflow-hidden" style={{ height: `${hero.height}px` }}>
         <img
           src={hero.imageDataUrl}
-          alt="Note cover"
+          alt={t('coverImage')}
           draggable={false}
           className="h-full w-full object-cover"
           style={{ objectPosition: `center ${(hero.focalY ?? 0.5) * 100}%` }}
@@ -258,37 +254,35 @@ const HeroHeaderBanner: FunctionComponent<Props> = ({
       </div>
 
       {!disabled && (
-        <div className="absolute top-3 right-3 flex items-center gap-2 opacity-0 transition-opacity group-hover/hero:opacity-100 focus-within:opacity-100">
+        <div className="absolute end-3 top-3 flex max-w-[calc(100%_-_1.5rem)] flex-wrap items-center justify-end gap-2 opacity-0 transition-opacity group-hover/hero:opacity-100 focus-within:opacity-100">
           <button
             type="button"
             onClick={openPicker}
             disabled={busy}
-            title="Change cover"
-            data-localize-tooltip=""
+            title={t('coverChange')}
             className="bg-default/90 text-text hover:bg-default flex items-center gap-1 rounded px-2 py-1 text-xs shadow"
           >
             <Icon type="pencil" size="small" />
-            {busy ? 'Working…' : 'Change'}
+            {t(busy ? 'coverBusy' : 'coverChange')}
           </button>
           <button
             type="button"
             onClick={() => setAdjusting((value) => !value)}
-            title="Adjust cover"
-            data-localize-tooltip=""
+            aria-expanded={adjusting}
+            title={t('coverAdjust')}
             className="bg-default/90 text-text hover:bg-default flex items-center gap-1 rounded px-2 py-1 text-xs shadow"
           >
             <Icon type="more" size="small" />
-            Adjust
+            {t('coverAdjust')}
           </button>
           <button
             type="button"
             onClick={removeCover}
-            title="Remove cover"
-            data-localize-tooltip=""
+            title={t('coverRemove')}
             className="bg-default/90 text-danger hover:bg-default flex items-center gap-1 rounded px-2 py-1 text-xs shadow"
           >
             <Icon type="trash" size="small" />
-            Remove
+            {t('coverRemove')}
           </button>
         </div>
       )}
@@ -296,25 +290,25 @@ const HeroHeaderBanner: FunctionComponent<Props> = ({
       {!disabled && adjusting && (
         <div className="bg-default/95 text-text absolute bottom-3 left-1/2 flex w-[min(90%,28rem)] -translate-x-1/2 flex-col gap-2 rounded px-3 py-2 text-xs shadow">
           <label className="flex items-center gap-2">
-            <span className="w-16 shrink-0">Height</span>
+            <span className="min-w-16">{t('coverHeight')}</span>
             <input
               type="range"
               min={HERO_MIN_HEIGHT}
               max={HERO_MAX_HEIGHT}
               value={hero.height}
               onChange={onHeightChange}
-              className="flex-grow"
+              className="min-w-0 flex-grow"
             />
           </label>
           <label className="flex items-center gap-2">
-            <span className="w-16 shrink-0">Position</span>
+            <span className="min-w-16">{t('coverPosition')}</span>
             <input
               type="range"
               min={0}
               max={100}
               value={focalSliderValue}
               onChange={onFocalChange}
-              className="flex-grow"
+              className="min-w-0 flex-grow"
             />
           </label>
         </div>

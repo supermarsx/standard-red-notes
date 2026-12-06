@@ -74,16 +74,16 @@ describe('validateHeroSourceFile', () => {
   })
 
   it('rejects when no file is selected', () => {
-    expect(validateHeroSourceFile(null)).toMatch(/no file/i)
-    expect(validateHeroSourceFile(undefined)).toMatch(/no file/i)
+    expect(validateHeroSourceFile(null)).toBe('coverNoFile')
+    expect(validateHeroSourceFile(undefined)).toBe('coverNoFile')
   })
 
   it('rejects non-image types', () => {
-    expect(validateHeroSourceFile({ type: 'application/pdf', size: 1024 })).toMatch(/png|jpeg|image/i)
+    expect(validateHeroSourceFile({ type: 'application/pdf', size: 1024 })).toBe('coverUnsupported')
   })
 
   it('rejects files over the source size bound', () => {
-    expect(validateHeroSourceFile({ type: 'image/png', size: MAX_HERO_SOURCE_BYTES + 1 })).toMatch(/too large/i)
+    expect(validateHeroSourceFile({ type: 'image/png', size: MAX_HERO_SOURCE_BYTES + 1 })).toBe('coverTooLarge')
   })
 
   it('accepts files exactly at the size bound', () => {

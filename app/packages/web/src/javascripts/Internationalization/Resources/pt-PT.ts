@@ -50,6 +50,7 @@ import caldavDueDates from './pt-PT/caldavDueDates'
 import syncExtras from './pt-PT/syncExtras'
 import generalExtras from './pt-PT/generalExtras'
 import autoEmptyTrash from './pt-PT/autoEmptyTrash'
+import { coverEditorCopy, coverSettingsCopy } from './pt-PT/noteCovers'
 import notePaneLayouts from './pt-PT/notePaneLayouts'
 import emailRemindersSettings from './pt-PT/emailRemindersSettings'
 import panelSettings from './pt-PT/panelSettings'
@@ -364,6 +365,7 @@ const ptPT: LocaleResource = {
     ...caldavDueDates,
     ...generalExtras,
     ...autoEmptyTrash,
+    ...coverSettingsCopy,
     ...notePaneLayouts,
     ...emailRemindersSettings,
     ...panelSettings,
@@ -731,6 +733,7 @@ const ptPT: LocaleResource = {
     ...editorControls,
     ...toolbarFonts,
     ...noteSaveStatus,
+    ...coverEditorCopy,
     ...markdownPreview,
     ...tableOfContents,
     ...dataTable,

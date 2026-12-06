@@ -1,5 +1,6 @@
 import { ApplicationEvent, ContentType, type SNNote } from '@standardnotes/snjs'
 import { FunctionComponent, useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { WebApplication } from '@/Application/WebApplication'
 import { Subtitle, Text, Title } from '@/Components/Preferences/PreferencesComponents/Content'
 import Switch from '@/Components/Switch/Switch'
@@ -7,7 +8,6 @@ import usePreference from '@/Hooks/usePreference'
 import {
   NOTE_COVERS_ENABLED_PREF_KEY,
   countNotesWithHiddenCover,
-  describeHiddenCoverCount,
   readNoteCoversEnabled,
   writeNoteCoversEnabled,
 } from '@/HeroHeader/noteCoversPreference'
@@ -36,8 +36,7 @@ type Props = {
  *
  * ## Why the count may be ABSENT, and why absent is not zero
  * `countNotesWithHiddenCover` returns `undefined` — never `0` — when the notes
- * cannot be counted, and `describeHiddenCoverCount` returns `undefined` for BOTH
- * `undefined` and `0`. So this component renders no sentence at all rather than
+ * cannot be counted. This component only shows the count when it is positive, rather than
  * "0 notes have a hidden cover", which would assert that nothing is hidden when
  * the truth is that we have not looked. That is why {@link useNotesForCoverCount}
  * hands `undefined` (and emphatically not `[]`) up until the local database is
@@ -45,6 +44,7 @@ type Props = {
  * surface would then claim more than its source establishes.
  */
 const NoteCovers: FunctionComponent<Props> = ({ application }) => {
+  const { t } = useTranslation('settings')
   /**
    * Re-render whenever any synced preference changes. The VALUE is deliberately
    * not taken from this hook's return: it is re-derived below by
@@ -59,7 +59,7 @@ const NoteCovers: FunctionComponent<Props> = ({ application }) => {
   const coversEnabled = readNoteCoversEnabled(application)
 
   const notes = useNotesForCoverCount(application)
-  const hiddenCoverSentence = describeHiddenCoverCount(countNotesWithHiddenCover(notes, coversEnabled))
+  const hiddenCoverCount = countNotesWithHiddenCover(notes, coversEnabled)
 
   const toggleCovers = useCallback(
     (enabled: boolean) => {
@@ -71,28 +71,22 @@ const NoteCovers: FunctionComponent<Props> = ({ application }) => {
   return (
     <PreferencesGroup>
       <PreferencesSegment>
-        <Title>Note covers</Title>
+        <Title>{t('noteCoversTitle')}</Title>
         <div className="mt-2" data-test="note-covers-setting">
           <div className="flex justify-between gap-2 md:items-center">
             <div className="flex flex-col">
-              <Subtitle>Allow note covers</Subtitle>
-              <Text>
-                A cover is a banner image across the top of a note. With this off, no note offers to take one.
-              </Text>
+              <Subtitle>{t('noteCoversAllow')}</Subtitle>
+              <Text>{t('noteCoversDescription')}</Text>
             </div>
-            <Switch onChange={toggleCovers} checked={coversEnabled} />
+            <Switch onChange={toggleCovers} checked={coversEnabled} aria-label={t('noteCoversAllow')} />
           </div>
-          <Text className="text-passive-0 mt-2">
-            This setting controls whether covers are <strong className="font-semibold">shown</strong>, not just whether
-            new ones can be added, so a note that already has one stops displaying it while this is off. Nothing is
-            deleted: the image stays stored with the note and comes back exactly as it was when you turn this on again.
-          </Text>
-          {hiddenCoverSentence !== undefined && (
+          <Text className="text-passive-0 mt-2">{t('noteCoversHiddenDescription')}</Text>
+          {hiddenCoverCount !== undefined && hiddenCoverCount > 0 && (
             // The `data-test` hook lives on a wrapper, not on <Text>: the shared
             // content primitives accept only `className` and `children`, so an
             // attribute handed to one is silently dropped.
             <div data-test="note-covers-hidden-count">
-              <Text className="text-warning mt-2">{hiddenCoverSentence}</Text>
+              <Text className="text-warning mt-2">{t('noteCoversHiddenCount', { count: hiddenCoverCount })}</Text>
             </div>
           )}
         </div>

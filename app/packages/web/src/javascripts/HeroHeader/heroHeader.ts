@@ -49,14 +49,14 @@ export const HERO_TARGET_WIDTH = 1600
  * Upper bound (bytes) on the SOURCE file the picker accepts before any DOM work.
  * Generous for a real photo, small enough to reject pathological inputs early.
  */
-export const MAX_HERO_SOURCE_BYTES = 15 * 1024 * 1024 // 15 MB
+export const MAX_HERO_SOURCE_BYTES = 15 * 1024 * 1024
 
 /**
  * Upper bound (chars) on the RESULT data URL we persist into synced+E2E appData.
  * A 1600px-wide JPEG at ~0.72 quality is typically well under this; the cap is the
  * safety net that keeps a cover from bloating the synced note payload (~500KB).
  */
-export const MAX_HERO_DATA_URL_LENGTH = 500 * 1024 // ~500 KB of base64
+export const MAX_HERO_DATA_URL_LENGTH = 500 * 1024
 
 /** Image MIME types the cover picker accepts as a source. */
 export const ACCEPTED_HERO_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] as const
@@ -92,17 +92,17 @@ export function filterImageFilesByQuery<T extends { name: string }>(files: T[], 
 
 /**
  * Validate a picked source file's type/size BEFORE any DOM work. Returns an error
- * string to surface to the user, or null when the file is acceptable.
+ * code to translate at the UI boundary, or null when the file is acceptable.
  */
-export function validateHeroSourceFile(file: { type?: string; size?: number } | null | undefined): string | null {
+export function validateHeroSourceFile(file: { type?: string; size?: number } | null | undefined) {
   if (!file) {
-    return 'No file selected.'
+    return 'coverNoFile'
   }
   if (!isAcceptedHeroImageType(file.type)) {
-    return 'Please choose a PNG, JPEG, WebP, or GIF image.'
+    return 'coverUnsupported'
   }
   if (typeof file.size === 'number' && file.size > MAX_HERO_SOURCE_BYTES) {
-    return 'Image is too large. Please choose a file under 15 MB.'
+    return 'coverTooLarge'
   }
   return null
 }

@@ -4,7 +4,6 @@ import {
   NOTE_COVERS_ENABLED_PREF_KEY,
   countNotesWithHiddenCover,
   countNotesWithStoredCover,
-  describeHiddenCoverCount,
   readNoteCoversEnabled,
   writeNoteCoversEnabled,
 } from './noteCoversPreference'
@@ -98,23 +97,5 @@ describe('countNotesWithHiddenCover', () => {
   it('is UNDEFINED when the notes are not available, whichever way the gate is set', () => {
     expect(countNotesWithHiddenCover(undefined, false)).toBeUndefined()
     expect(countNotesWithHiddenCover(undefined, true)).toBeUndefined()
-  })
-})
-
-describe('describeHiddenCoverCount', () => {
-  it('says nothing when the count is unknown', () => {
-    expect(describeHiddenCoverCount(undefined)).toBeUndefined()
-  })
-
-  it('says nothing when the count is zero, rather than warning about nothing', () => {
-    expect(describeHiddenCoverCount(0)).toBeUndefined()
-  })
-
-  it('uses the singular at one', () => {
-    expect(describeHiddenCoverCount(1)).toBe('1 note has a hidden cover.')
-  })
-
-  it('uses the plural above one', () => {
-    expect(describeHiddenCoverCount(7)).toBe('7 notes have a hidden cover.')
   })
 })

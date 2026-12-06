@@ -20,6 +20,7 @@ import { ApplicationEvent, SNNote } from '@standardnotes/snjs'
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { NOTE_COVERS_ENABLED_PREF_KEY } from '@/HeroHeader/noteCoversPreference'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 
 const COVER_DATA_URL = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ'
 
@@ -111,6 +112,11 @@ import NoteCovers from './NoteCovers'
 let container: HTMLElement
 let root: Root
 
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
+
 beforeEach(() => {
   container = document.createElement('div')
   document.body.appendChild(container)
@@ -181,10 +187,8 @@ describe('the covers switch', () => {
     await render()
 
     const text = container.textContent ?? ''
-    expect(text).toContain('shown')
-    expect(text).toContain('stops displaying it')
-    expect(text).toContain('Nothing is deleted')
-    expect(text).toContain('comes back exactly as it was')
+    expect(text).toContain('Turning covers off hides existing covers')
+    expect(text).toContain('The images stay with their notes and reappear')
   })
 })
 
@@ -207,18 +211,33 @@ describe('the hidden-cover count', () => {
     expect(hiddenCountNode()).toBeNull()
   })
 
-  it('reports the count, singular, when covers are off and one note has one', async () => {
+  it('reports the count when covers are off and one note has one', async () => {
     buildHarness({ databaseLoaded: true, notes: [noteWithCover(), noteWithoutCover()] })
     await render()
 
-    expect(hiddenCountNode()?.textContent).toBe('1 note has a hidden cover.')
+    expect(hiddenCountNode()?.textContent).toBe('Notes with a hidden cover: 1')
   })
 
-  it('reports the count, plural, for several', async () => {
+  it('updates the count and switch label in place while preserving the covers setting', async () => {
     buildHarness({ databaseLoaded: true, notes: [noteWithCover(), noteWithCover(), noteWithoutCover()] })
     await render()
 
-    expect(hiddenCountNode()?.textContent).toBe('2 notes have a hidden cover.')
+    const count = hiddenCountNode()!
+    const input = switchInput()!
+    expect(count.textContent).toBe('Notes with a hidden cover: 2')
+    try {
+      input.focus()
+      await act(() => changeLanguage('pt-PT'))
+      expect(hiddenCountNode()).toBe(count)
+      expect(count.textContent).toBe('Notas com capa oculta: 2')
+      expect(switchInput()).toBe(input)
+      expect(document.activeElement).toBe(input)
+      expect(input.getAttribute('aria-label')).toBe('Permitir capas nas notas')
+      expect(input.checked).toBe(false)
+      expect(harness.setPreference).not.toHaveBeenCalled()
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('says nothing once covers are ON, because then nothing is hidden', async () => {
@@ -243,7 +262,7 @@ describe('the hidden-cover count', () => {
       await harness.emitLocalDataLoaded()
     })
 
-    expect(hiddenCountNode()?.textContent).toBe('1 note has a hidden cover.')
+    expect(hiddenCountNode()?.textContent).toBe('Notes with a hidden cover: 1')
   })
 
   it('drops the sentence when the switch is turned on, without a reload', async () => {

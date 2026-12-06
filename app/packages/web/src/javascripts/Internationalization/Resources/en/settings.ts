@@ -16,6 +16,7 @@ import caldavDueDates from './caldavDueDates'
 import syncExtras from './syncExtras'
 import generalExtras from './generalExtras'
 import autoEmptyTrash from './autoEmptyTrash'
+import { coverSettingsCopy } from './noteCovers'
 import notePaneLayouts from './notePaneLayouts'
 import emailRemindersSettings from './emailRemindersSettings'
 import panelSettings from './panelSettings'
@@ -134,6 +135,7 @@ const settings = {
   ...caldavDueDates,
   ...generalExtras,
   ...autoEmptyTrash,
+  ...coverSettingsCopy,
   ...notePaneLayouts,
   ...emailRemindersSettings,
   ...panelSettings,

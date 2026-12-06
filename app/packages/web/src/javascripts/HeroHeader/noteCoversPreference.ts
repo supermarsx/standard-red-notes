@@ -121,17 +121,3 @@ export function countNotesWithHiddenCover(
   }
   return coversEnabled ? 0 : stored
 }
-
-/**
- * The sentence a preferences surface appends to the covers setting, or
- * `undefined` when there is nothing honest to say — which is BOTH when the count
- * is unknown and when it is zero. Returning `undefined` for zero keeps a caller
- * from rendering "0 notes have a hidden cover", which reads as a warning about
- * nothing.
- */
-export function describeHiddenCoverCount(count: number | undefined): string | undefined {
-  if (count === undefined || count <= 0) {
-    return undefined
-  }
-  return count === 1 ? '1 note has a hidden cover.' : `${count} notes have a hidden cover.`
-}

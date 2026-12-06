@@ -15,11 +15,27 @@
  */
 import { act, createElement } from 'react'
 import { createRoot, Root } from 'react-dom/client'
-import { SNNote } from '@standardnotes/snjs'
+import { FileItem, SNNote } from '@standardnotes/snjs'
+import { changeLanguage, initializeI18n } from '@/Internationalization/i18n'
 import { NotesController } from '@/Controllers/NotesController/NotesController'
 import { FilesController } from '@/Controllers/FilesController'
 import HeroHeaderBanner from './HeroHeaderBanner'
 import { HeroHeader } from './heroHeader'
+
+jest.mock('@/Components/ApplicationProvider', () => {
+  const application = { addNativeMobileEventListener: () => () => undefined }
+  return { ...jest.requireActual('@/Components/ApplicationProvider'), useApplication: () => application }
+})
+
+jest.mock('@/NativeMobileWeb/useAndroidBackHandler', () => {
+  const register = () => () => undefined
+  return { useAndroidBackHandler: () => register }
+})
+
+jest.mock('@/Components/Modal/useModalAnimation', () => {
+  const setElement = () => undefined
+  return { useModalAnimation: (open: boolean) => [open, setElement] }
+})
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -35,6 +51,11 @@ let container: HTMLElement
 let root: Root
 let notesController: { removeNoteHeroHeader: jest.Mock; setNoteHeroImage: jest.Mock }
 let onShowCovers: jest.Mock
+
+beforeAll(async () => {
+  initializeI18n()
+  await changeLanguage('en-US')
+})
 
 beforeEach(() => {
   // The covers-ON states mount the cover selector's ModalOverlay, which reads
@@ -66,9 +87,11 @@ type RenderOptions = {
   hero: HeroHeader | null
   coversEnabled: boolean
   disabled?: boolean
+  files?: FileItem[]
+  onError?: (message: string) => void
 }
 
-const render = ({ hero, coversEnabled, disabled }: RenderOptions): HTMLElement => {
+const render = ({ hero, coversEnabled, disabled, files = [], onError }: RenderOptions): HTMLElement => {
   act(() => {
     root.render(
       createElement(HeroHeaderBanner, {
@@ -78,7 +101,11 @@ const render = ({ hero, coversEnabled, disabled }: RenderOptions): HTMLElement =
         disabled,
         onShowCovers,
         notesController: notesController as unknown as NotesController,
-        filesController: { allFiles: [] } as unknown as FilesController,
+        filesController: {
+          allFiles: files,
+          getFileBlob: jest.fn().mockResolvedValue(undefined),
+        } as unknown as FilesController,
+        onError,
       }),
     )
   })
@@ -106,6 +133,44 @@ describe('covers ON (the pre-existing behaviour, unchanged)', () => {
 
     expect(button('Add cover')).toBeDefined()
     expect(notice()).toBeNull()
+  })
+
+  it('updates the open picker without resetting its query, focus or selected results', async () => {
+    const file = (name: string) => ({ name, uuid: name, mimeType: 'image/png', decryptedSize: 1536 }) as FileItem
+    const onError = jest.fn()
+    render({ hero: null, coversEnabled: true, files: [file('café.png'), file('foto.png')], onError })
+    await act(async () => button('Add cover')!.click())
+    const search = document.querySelector<HTMLInputElement>('[placeholder="Search your images"]')!
+    const inputSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+    await act(async () => {
+      search.focus()
+      inputSetter?.call(search, 'café')
+      search.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const result = document.querySelector<HTMLButtonElement>('[aria-label="Use “café.png” as cover"]')!
+    expect(result).not.toBeNull()
+    expect(document.querySelector('[aria-label="Use “foto.png” as cover"]')).toBeNull()
+    try {
+      await act(() => changeLanguage('pt-PT'))
+      expect(document.body.textContent).toContain('Escolher uma imagem de capa')
+      expect(document.querySelector('[placeholder="Pesquisar nas suas imagens"]')).toBe(search)
+      expect(document.activeElement).toBe(search)
+      expect(search.value).toBe('café')
+      expect(document.querySelector('[aria-label="Usar «café.png» como capa"]')).toBe(result)
+      expect(notesController.setNoteHeroImage).not.toHaveBeenCalled()
+      await act(async () => result.click())
+      expect(onError).toHaveBeenCalledWith('Não foi possível descarregar essa imagem.')
+
+      const chooser = document.querySelector<HTMLInputElement>('input[type="file"]')!
+      Object.defineProperty(chooser, 'files', {
+        value: [new File(['test'], 'not-an-image.pdf', { type: 'application/pdf' })],
+      })
+      await act(async () => chooser.dispatchEvent(new Event('change', { bubbles: true })))
+      expect(onError).toHaveBeenLastCalledWith('Escolha uma imagem PNG, JPEG, WebP ou GIF.')
+      expect(notesController.setNoteHeroImage).not.toHaveBeenCalled()
+    } finally {
+      await act(() => changeLanguage('en-US'))
+    }
   })
 
   it('renders nothing when the note has no cover and is not editable', () => {
@@ -180,8 +245,8 @@ describe('covers OFF + a stored cover: the hidden-cover notice', () => {
     // element again.
     expect(container.querySelector('[style*="height"]')).toBeNull()
     expect(container.querySelector('input[type="range"]')).toBeNull()
-    expect(button('Adjust')).toBeUndefined()
-    expect(button('Change')).toBeUndefined()
+    expect(button('Adjust cover')).toBeUndefined()
+    expect(button('Change cover')).toBeUndefined()
   })
 
   describe('on a locked or read-only note (Q-E)', () => {

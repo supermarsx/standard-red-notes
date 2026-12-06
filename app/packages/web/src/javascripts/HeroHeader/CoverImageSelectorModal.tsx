@@ -1,7 +1,8 @@
-import { FunctionComponent, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { FunctionComponent, useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { observer } from 'mobx-react-lite'
 import { FileItem, SNNote } from '@standardnotes/snjs'
-import { formatSizeToReadableString } from '@standardnotes/filepicker'
+import { formatBytes } from '@/Utils/StorageQuota'
 import Modal from '@/Components/Modal/Modal'
 import ModalOverlay from '@/Components/Modal/ModalOverlay'
 import Icon from '@/Components/Icon/Icon'
@@ -9,13 +10,8 @@ import DecoratedInput from '@/Components/Input/DecoratedInput'
 import ClearInputButton from '@/Components/ClearInputButton/ClearInputButton'
 import { FilesController } from '@/Controllers/FilesController'
 import { NotesController } from '@/Controllers/NotesController/NotesController'
-import {
-  ACCEPTED_HERO_IMAGE_TYPES,
-  filterImageFilesByQuery,
-  isAcceptedHeroImageType,
-  validateHeroSourceFile,
-} from './heroHeader'
-import { processCoverImageFile } from './heroHeaderService'
+import { ACCEPTED_HERO_IMAGE_TYPES, filterImageFilesByQuery, isAcceptedHeroImageType } from './heroHeader'
+import { coverImageErrorMessage, coverImageSizeLimit, processCoverImageFile } from './heroHeaderService'
 
 /**
  * Standard Red Notes: "multimedia selector" for choosing a note's COVER image.
@@ -55,6 +51,8 @@ const ExistingImageRow: FunctionComponent<{
   busy: boolean
   onChoose: (file: FileItem) => void
 }> = ({ file, filesController, busy, onChoose }) => {
+  const { t, i18n } = useTranslation('editor')
+  const useCoverLabel = t('coverUseImage', { name: file.name })
   const [thumbUrl, setThumbUrl] = useState<string | null>(null)
   const [visible, setVisible] = useState(false)
   const ref = useRef<HTMLButtonElement | null>(null)
@@ -106,8 +104,9 @@ const ExistingImageRow: FunctionComponent<{
       type="button"
       disabled={busy}
       onClick={() => onChoose(file)}
-      title={`Use "${file.name}" as cover`}
-      className="group border-border bg-default hover:border-info flex flex-col overflow-hidden rounded border text-left transition-colors disabled:opacity-50"
+      title={useCoverLabel}
+      aria-label={useCoverLabel}
+      className="group border-border bg-default hover:border-info flex flex-col overflow-hidden rounded border text-start transition-colors disabled:opacity-50"
     >
       <div className="bg-passive-4 flex h-24 w-full items-center justify-center overflow-hidden">
         {thumbUrl ? (
@@ -118,7 +117,9 @@ const ExistingImageRow: FunctionComponent<{
       </div>
       <div className="flex items-center gap-1 px-2 py-1.5">
         <span className="text-text min-w-0 flex-grow truncate text-xs">{file.name}</span>
-        <span className="text-passive-1 flex-shrink-0 text-xs">{formatSizeToReadableString(file.decryptedSize)}</span>
+        <span className="text-passive-1 flex-shrink-0 text-xs">
+          {formatBytes(file.decryptedSize, i18n.resolvedLanguage ?? i18n.language)}
+        </span>
       </div>
     </button>
   )
@@ -126,6 +127,8 @@ const ExistingImageRow: FunctionComponent<{
 
 const CoverImageSelectorContent = observer(
   ({ note, filesController, notesController, close, onError }: Omit<Props, 'isOpen'>) => {
+    const { t, i18n } = useTranslation(['editor', 'common'])
+    const searchId = useId()
     const fileInputRef = useRef<HTMLInputElement | null>(null)
     const searchInputRef = useRef<HTMLInputElement | null>(null)
     const [busy, setBusy] = useState(false)
@@ -154,19 +157,13 @@ const CoverImageSelectorContent = observer(
     // downsized + compressed into a bounded data URL, then persisted on the note.
     const applyBlob = useCallback(
       async (blob: Blob) => {
-        const validationError = validateHeroSourceFile({ type: blob.type, size: blob.size })
-        if (validationError) {
-          onError?.(validationError)
-          return
-        }
         setBusy(true)
         try {
           const dataUrl = await processCoverImageFile(blob)
           await notesController.setNoteHeroImage(note, dataUrl)
           close()
         } catch (error) {
-          const message = error instanceof Error ? error.message : 'Could not set the cover image.'
-          onError?.(message)
+          onError?.(coverImageErrorMessage(error))
         } finally {
           setBusy(false)
         }
@@ -191,16 +188,19 @@ const CoverImageSelectorContent = observer(
         try {
           const blob = await filesController.getFileBlob(file)
           if (!blob) {
-            onError?.('Could not download that file.')
+            onError?.(i18n.t('editor:coverDownloadFailed'))
             return
           }
           // Carry the file's mime type so validation/decoding work on the blob.
           await applyBlob(blob.type ? blob : new Blob([blob], { type: file.mimeType }))
+        } catch (error) {
+          console.error(error)
+          onError?.(i18n.t('editor:coverDownloadFailed'))
         } finally {
           setBusy(false)
         }
       },
-      [filesController, applyBlob, onError],
+      [filesController, applyBlob, onError, i18n],
     )
 
     const onDrop = useCallback(
@@ -217,10 +217,10 @@ const CoverImageSelectorContent = observer(
 
     return (
       <Modal
-        title="Choose a cover image"
+        title={t('coverChoose')}
         className="p-4"
         close={close}
-        actions={[{ label: 'Cancel', type: 'cancel', onClick: close, mobileSlot: 'left' }]}
+        actions={[{ label: t('common:cancel'), type: 'cancel', onClick: close, mobileSlot: 'left' }]}
       >
         <div className="flex flex-col gap-5">
           <input ref={fileInputRef} type="file" accept={acceptAttribute} className="hidden" onChange={onFileChosen} />
@@ -250,41 +250,45 @@ const CoverImageSelectorContent = observer(
             }
           >
             <Icon type="file-image" size="large" className="text-passive-1" />
-            <div className="text-text text-sm font-semibold">{busy ? 'Working…' : 'Drag an image here'}</div>
-            <div className="text-passive-0 text-xs">PNG, JPEG, WebP, or GIF — up to 15 MB</div>
+            <div className="text-text text-sm font-semibold">{t(busy ? 'coverBusy' : 'coverDrop')}</div>
+            <div className="text-passive-0 text-xs">
+              {t('coverFormats', { limit: coverImageSizeLimit(i18n.resolvedLanguage ?? i18n.language) })}
+            </div>
             <span className="border-border text-info mt-1 rounded border px-3 py-1.5 text-sm">
-              Choose from your device
+              {t('coverBrowseDevice')}
             </span>
           </div>
 
           {/* Route 3: existing image files. */}
           <div className="flex flex-col gap-2">
-            <div className="text-text text-sm font-semibold">Your images</div>
+            <div className="text-text text-sm font-semibold">{t('coverYourImages')}</div>
             {imageFiles.length === 0 ? (
               <p className="border-border text-passive-0 rounded border px-3 py-6 text-center text-xs">
-                You don&rsquo;t have any image files yet. Upload or drop one above to use it as a cover.
+                {t('coverNoImages')}
               </p>
             ) : (
               <>
-                <label htmlFor="cover-image-search" className="sr-only">
-                  Search your images
+                <label htmlFor={searchId} className="sr-only">
+                  {t('coverSearchImages')}
                 </label>
                 <DecoratedInput
                   ref={searchInputRef}
-                  id="cover-image-search"
+                  id={searchId}
                   autocomplete={false}
                   value={query}
                   onChange={setQuery}
-                  placeholder="Search your images…"
-                  title="Search your images"
-                  left={[<Icon type="search" className="text-passive-1 mr-1 h-4.5 w-4.5 flex-shrink-0" />]}
+                  placeholder={t('coverSearchImages')}
+                  title={t('coverSearchImages')}
+                  left={[<Icon type="search" className="text-passive-1 me-1 h-4.5 w-4.5 flex-shrink-0" />]}
                   right={[
-                    query && <ClearInputButton onClick={clearQuery} aria-label="Clear search" title="Clear search" />,
+                    query && (
+                      <ClearInputButton onClick={clearQuery} aria-label={t('clearSearch')} title={t('clearSearch')} />
+                    ),
                   ]}
                 />
                 {visibleImageFiles.length === 0 ? (
                   <p className="border-border text-passive-0 rounded border px-3 py-6 text-center text-xs">
-                    No images match your search.
+                    {t('coverNoMatch')}
                   </p>
                 ) : (
                   <div className="grid max-h-72 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">

@@ -1,0 +1,37 @@
+export const coverEditorCopy = {
+  coverHidden: 'This note has a cover image, hidden because covers are off.',
+  coverShow: 'Show covers',
+  coverRemove: 'Remove cover',
+  coverBusy: 'Preparing cover…',
+  coverDrop: 'Drop an image to set the cover',
+  coverAdd: 'Add cover',
+  coverImage: 'Note cover',
+  coverChange: 'Change cover',
+  coverAdjust: 'Adjust cover',
+  coverHeight: 'Height',
+  coverPosition: 'Position',
+  coverUseImage: 'Use “{{name}}” as cover',
+  coverDownloadFailed: 'Could not download that image.',
+  coverChoose: 'Choose a cover image',
+  coverFormats: 'PNG, JPEG, WebP or GIF, up to {{limit}}',
+  coverBrowseDevice: 'Choose from your device',
+  coverYourImages: 'Your images',
+  coverNoImages: 'You have no image files yet. Choose or drop an image above to use it as a cover.',
+  coverSearchImages: 'Search your images',
+  coverNoMatch: 'No images match your search.',
+  coverNoFile: 'No file selected.',
+  coverUnsupported: 'Choose a PNG, JPEG, WebP or GIF image.',
+  coverTooLarge: 'This image exceeds the {{limit}} limit. Choose a smaller file.',
+  coverUnreadable: 'Could not read or process the selected image.',
+  coverStorageLimit: 'This image is too detailed for a cover. Try a smaller or simpler one.',
+  coverSaveFailed: 'Could not save the cover image.',
+}
+
+export const coverSettingsCopy = {
+  noteCoversTitle: 'Note covers',
+  noteCoversAllow: 'Allow note covers',
+  noteCoversDescription: 'A cover is a banner image at the top of a note. Enable covers to add them to your notes.',
+  noteCoversHiddenDescription:
+    'Turning covers off hides existing covers. The images stay with their notes and reappear when you turn covers back on.',
+  noteCoversHiddenCount: 'Notes with a hidden cover: {{count, number}}',
+}
