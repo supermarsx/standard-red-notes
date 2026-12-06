@@ -716,6 +716,7 @@ describe('AdminDiagnosticsTab — the shell', () => {
               capabilities: [{ id: 'ws-sync', endpoint: '/sockets/sync', version: 1 }],
               unavailabilityReasons: ['no-allowed-origins', 'disabled-by-configuration', unknownCode],
               ticketAvailable: false,
+              realtime: { attached: true, pushBridge: 'none' },
             },
             protocol: { version: 1, serverOperations: ['SYNC_ITEMS', unknownCode] },
           },
@@ -749,6 +750,12 @@ describe('AdminDiagnosticsTab — the shell', () => {
       expect(boot?.textContent).toContain('Um requisito da sincronização de notas não foi cumprido')
       expect(boot?.textContent).not.toContain(unknownCode)
       expect(boot?.textContent).toContain('O canal foi criado, mas a associação do gateway não foi registada')
+      const realtime = activePanel().querySelector('[data-diagnostics-block="Realtime health"]')
+      expect(realtime?.textContent).toContain('Envio de notificações')
+      expect(realtime?.textContent).toContain('As alterações guardadas num dispositivo só chegam ao outro')
+      const push = realtime?.querySelector('[data-diagnostics-finding="PUSH_BRIDGE_ABSENT"]')
+      expect(push?.textContent).toContain('O socket está ligado sem ponte de notificações')
+      expect(push?.querySelector('ol')?.textContent).toContain('Defina REDIS_URL com uma instância Redis acessível')
       const gap = activePanel().querySelector('[data-diagnostics-finding="CLIENT_GAP"]')
       expect(gap?.textContent).toContain('O cliente não reconhece 1 operação.')
       expect(gap?.querySelector('ol')?.textContent).toContain('Atualize o cliente.')

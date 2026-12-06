@@ -7,9 +7,10 @@ import {
   type SyncTransportState,
 } from '@/Services/SyncTransport/syncTransportProtocol'
 import englishDiagnosticsUi, { englishDiagnosticText } from '@/Internationalization/Resources/en/adminDiagnosticsUi'
-import type { DiagnosticUiKey } from './diagnosticsUiCopy'
+import type { DiagnosticUiKey, DiagnosticUiMessage } from './diagnosticsUiCopy'
 import { LANE_STATE_CARRIER } from '@/Services/SyncTransport/LaneDegradationLedger'
 import {
+  remedyForAbsentPushBridge,
   remedyForClientGap,
   remedyForUnconsumedOperation,
   remedyForLiveReason,
@@ -856,26 +857,6 @@ const SYNC_ITEMS_CAUSE_REMEDY: Record<SyncItemsCause, Remedy> = {
       'No gate was recorded, so the cause is a gap in what the server publishes rather than a deployment fault.',
     ],
   },
-}
-
-function remedyForAbsentPushBridge(): Remedy {
-  return {
-    code: 'PUSH_BRIDGE_ABSENT',
-    summary:
-      'This process was asked for a Redis-backed push plane and has no reachable Redis, so nothing carries change notifications to connected clients. Point it at a reachable Redis, or let it use its in-process plane. Restart only — no rebuild.',
-    steps: [
-      'Set REDIS_URL to a Redis this container can actually reach, and check CACHE_TYPE is not selecting the memory cache — that suppresses the binding entirely. The Shared state rows in Environment & setup report which of the two is set.',
-      'On a single container, having no Redis at all is a correct configuration: it reports an in-process bridge and is healthy. Only "none" is a fault, and it means a Redis plane was requested and not obtained.',
-      'If the configuration is right, the other way to reach this state is a server build older than the in-process plane. That is an upgrade rather than a setting.',
-      'Restart, then confirm by saving on one device and watching the change arrive on another. The row reports the bridge; delivery is what you are checking.',
-    ],
-    effort: 'restart',
-    basis: 'verified',
-    because: [
-      'The attached gateway reported a push bridge of "none" while accepting clients, which is a request for a Redis plane that was not satisfied.',
-      'Clients stay connected and sync on their own schedule, so this presents as "changes are slow to appear" and never as an error.',
-    ],
-  }
 }
 
 /**
@@ -2009,8 +1990,8 @@ function buildRealtimeBlock(
   realtime: NonNullable<SyncDiagnosticsPayload['live']>['realtime'],
   topology: DeploymentTopology | undefined,
 ): DiagnosticBlock {
-  const notes = new Map<string, string>(describeRealtimeHealth(realtime).map((row) => [row.label, row.note]))
-  const noteFor = (label: string, fallback: string): string => notes.get(label) ?? fallback
+  const healthRows = new Map(describeRealtimeHealth(realtime).map((row) => [row.label, row]))
+  const noteFor = (label: string, fallback: string): string => healthRows.get(label)?.note ?? fallback
 
   if (realtime === undefined) {
     return {
@@ -2026,6 +2007,19 @@ function buildRealtimeBlock(
 
   const bridge = realtime.pushBridge
   const bridgeBound = bridge === 'redis' || bridge === 'in-process'
+  const bridgeValue: DiagnosticUiMessage | undefined = bridgeBound
+    ? {
+        key:
+          realtime.pushBridgeReady === true
+            ? 'adminDiagPushBridgeReadyValue'
+            : realtime.pushBridgeReady === false
+              ? 'adminDiagPushBridgeWaitingValue'
+              : 'adminDiagPushBridgeUnknownReadinessValue',
+        values: { bridge },
+      }
+    : bridge === 'none'
+      ? { key: 'adminDiagPushBridgeNoneValue' }
+      : undefined
   const queueConfigured = presenceOf(topology, 'SQS_QUEUE_URL')
 
   const rows: DiagnosticRow[] = [
@@ -2039,7 +2033,8 @@ function buildRealtimeBlock(
       ),
     }),
     diagnosticRow({
-      label: safeConstant('Push bridge'),
+      label: safeConstant(englishDiagnosticsUi.adminDiagPushBridgeLabel),
+      ui: { label: 'adminDiagPushBridgeLabel', note: healthRows.get('Push bridge')?.uiNote, value: bridgeValue },
       value: safeTokens(safeEnum(bridge, PUSH_BRIDGES), safeState(realtime.pushBridgeReady, '(ready)', '(not ready)')),
       verdict:
         bridge === undefined
@@ -2100,9 +2095,9 @@ function buildRealtimeBlock(
     findings.push(
       diagnosticFinding({
         code: safeConstant('PUSH_BRIDGE_ABSENT'),
-        title: 'The socket is attached with no push bridge',
-        detail:
-          'The lane accepts clients, but nothing carries server-side change notifications to them, so a save on one device never reaches another until that device syncs on its own. This is a misconfiguration rather than a topology: a process that was asked for a Redis-backed plane without a reachable Redis host. A deployment that simply has no Redis reports an in-process bridge instead and is healthy, and a multi-container one reports redis — only "none" is a fault. The other way to reach it is a server build older than the in-process plane, which an upgrade fixes rather than any setting.',
+        title: englishDiagnosticText('adminDiagLaneFindingPushMissingTitle'),
+        detail: englishDiagnosticText('adminDiagLaneFindingPushMissingDetail'),
+        ui: { title: 'adminDiagLaneFindingPushMissingTitle', detail: 'adminDiagLaneFindingPushMissingDetail' },
         verdict: 'broken',
         evidence: EVIDENCE_DIRECT,
         remedy: remedyForAbsentPushBridge(),

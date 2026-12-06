@@ -22,6 +22,37 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Detetado em: {{sources}}',
   adminDiagUiContext: 'Contexto: {{count}} observações que não são falhas',
   adminDiagUiDiagnosis: 'Diagnóstico da ligação em tempo real',
+  adminDiagPushBridgeSummary:
+    'O processo precisa de Redis para enviar notificações, mas não consegue estabelecer ligação. Indique uma instância Redis acessível ou use o envio no próprio processo. Basta reiniciar, sem reconstruir.',
+  adminDiagPushBridgeSetRedis:
+    'Defina REDIS_URL com uma instância Redis acessível deste contentor. Confirme que CACHE_TYPE não seleciona a cache em memória, pois isso impede a ligação. Consulte as linhas de estado partilhado em Ambiente e configuração.',
+  adminDiagPushBridgeSingleContainer:
+    'Um único contentor pode funcionar corretamente sem Redis. Nesse caso, indica que envia notificações no próprio processo. O estado “none” indica que o envio dependia de Redis e não ficou disponível.',
+  adminDiagPushBridgeUpgrade:
+    'Se a configuração estiver correta, a versão do servidor pode ser anterior ao envio no próprio processo. Atualize o servidor.',
+  adminDiagPushBridgeVerifyDelivery:
+    'Reinicie, guarde uma alteração num dispositivo e confirme que chega ao outro. A linha indica o mecanismo de envio. O teste confirma a entrega.',
+  adminDiagPushBridgeEvidenceNone:
+    'O gateway aceita clientes, mas indica “none” para o envio de notificações. O mecanismo que dependia de Redis não ficou disponível.',
+  adminDiagPushBridgeEvidenceDelay:
+    'Os clientes mantêm a ligação e sincronizam ao seu ritmo. As alterações demoram a aparecer, normalmente sem erro visível.',
+  adminDiagPushBridgeLabel: 'Envio de notificações',
+  adminDiagPushBridgeMissingNote:
+    'O servidor não comunicou o mecanismo de envio. O estado fica por determinar. “none” só é apresentado quando o servidor o comunica.',
+  adminDiagPushBridgeUnboundNote:
+    'As alterações guardadas num dispositivo só chegam ao outro quando este sincroniza. Pode faltar uma instância Redis acessível ou o servidor pode ser anterior ao envio no próprio processo. Um único contentor com envio no próprio processo está a funcionar normalmente.',
+  adminDiagPushBridgeUnknownReadinessNote:
+    'O mecanismo de envio está ligado, mas o servidor não comunicou se está pronto. Esta leitura fica por determinar.',
+  adminDiagPushBridgeReconnectNote:
+    'O mecanismo de envio está ligado, mas o cliente ainda não está pronto. Deve recuperar automaticamente após a nova ligação.',
+  adminDiagPushBridgeLocalNote:
+    'Este processo envia notificações diretamente aos sockets que controla, sem precisar de Redis. Uma segunda réplica precisaria de Redis para chegar aos sockets do outro processo.',
+  adminDiagPushBridgeRedisNote:
+    'O subscritor está ligado. As alterações guardadas noutro processo, incluindo noutra réplica, são entregues aos sockets ativos.',
+  adminDiagPushBridgeReadyValue: '{{bridge}} (pronto)',
+  adminDiagPushBridgeWaitingValue: '{{bridge}} (indisponível)',
+  adminDiagPushBridgeUnknownReadinessValue: '{{bridge}} (disponibilidade não comunicada)',
+  adminDiagPushBridgeNoneValue: 'Nenhum',
   adminDiagClientRemedyGeneric:
     'Estas operações precisam de uma atualização do cliente. Nenhuma definição do servidor as ativa.',
   adminDiagClientRemedyCountedAbove:

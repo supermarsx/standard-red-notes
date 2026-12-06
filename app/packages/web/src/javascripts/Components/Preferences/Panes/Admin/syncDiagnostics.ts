@@ -1594,6 +1594,7 @@ export type RealtimeHealthRow = {
   tone: Tone
   /** What this row means when it reads badly — and, as often, when it does not. */
   note: string
+  uiNote?: DiagnosticUiKey
 }
 
 /**
@@ -1708,17 +1709,17 @@ export function describeRealtimeHealth(
    * sentence: the in-process plane only reaches sockets THIS process holds, so
    * an operator about to add a second replica needs to know which one they have.
    */
-  const bridgeNote = !bridgeReported
-    ? `${NOT_REPORTED_NOTE} Nothing here says there is no push bridge — "none" is a reading this row makes only when the server sends it.`
+  const bridgeNote: DiagnosticUiKey = !bridgeReported
+    ? 'adminDiagPushBridgeMissingNote'
     : !bridgeBound
-      ? 'Nothing carries server-side change notifications, so a change saved on one device is never pushed to another. This is a misconfiguration rather than a topology: a process asked for a Redis-backed plane with no reachable Redis host. A deployment that simply has no Redis reports an in-process bridge instead and is healthy, and a multi-container one reports redis. A server build older than the in-process plane also lands here, and needs an upgrade rather than a setting.'
+      ? 'adminDiagPushBridgeUnboundNote'
       : !bridgeReadyReported
-        ? `The bridge is bound, and its readiness was not reported. ${NOT_REPORTED_NOTE}`
+        ? 'adminDiagPushBridgeUnknownReadinessNote'
         : !realtime.pushBridgeReady
-          ? 'The bridge is bound but its client is not ready — a reconnect window. It recovers on its own; nothing here needs a restart.'
+          ? 'adminDiagPushBridgeReconnectNote'
           : boundBridge === 'in-process'
-            ? 'Pushes are delivered in-process, to the sockets this process holds, so no Redis is needed for them. Correct for a single process serving every socket; a second replica would need the Redis plane to reach sockets it does not hold itself.'
-            : 'The push subscriber is connected, so changes committed elsewhere — including on another replica — are delivered to live sockets.'
+            ? 'adminDiagPushBridgeLocalNote'
+            : 'adminDiagPushBridgeRedisNote'
 
   return [
     {
@@ -1743,7 +1744,8 @@ export function describeRealtimeHealth(
             : realtime.pushBridgeReady
               ? 'good'
               : 'warn',
-      note: bridgeNote,
+      note: englishDiagnosticText(bridgeNote),
+      uiNote: bridgeNote,
     },
     {
       label: 'Queue consumer',

@@ -22,6 +22,37 @@ const adminDiagnosticsUi = {
   adminDiagUiSource: 'Seen in: {{sources}}',
   adminDiagUiContext: 'Context: {{count}} finding(s) that are not faults',
   adminDiagUiDiagnosis: 'Realtime lane diagnosis',
+  adminDiagPushBridgeSummary:
+    'This process was asked for a Redis-backed push plane and has no reachable Redis, so nothing carries change notifications to connected clients. Point it at a reachable Redis, or let it use its in-process plane. Restart only — no rebuild.',
+  adminDiagPushBridgeSetRedis:
+    'Set REDIS_URL to a Redis this container can actually reach, and check CACHE_TYPE is not selecting the memory cache — that suppresses the binding entirely. The Shared state rows in Environment & setup report which of the two is set.',
+  adminDiagPushBridgeSingleContainer:
+    'On a single container, having no Redis at all is a correct configuration: it reports an in-process bridge and is healthy. Only "none" is a fault, and it means a Redis plane was requested and not obtained.',
+  adminDiagPushBridgeUpgrade:
+    'If the configuration is right, the other way to reach this state is a server build older than the in-process plane. That is an upgrade rather than a setting.',
+  adminDiagPushBridgeVerifyDelivery:
+    'Restart, then confirm by saving on one device and watching the change arrive on another. The row reports the bridge; delivery is what you are checking.',
+  adminDiagPushBridgeEvidenceNone:
+    'The attached gateway reported a push bridge of "none" while accepting clients, which is a request for a Redis plane that was not satisfied.',
+  adminDiagPushBridgeEvidenceDelay:
+    'Clients stay connected and sync on their own schedule, so this presents as "changes are slow to appear" and never as an error.',
+  adminDiagPushBridgeLabel: 'Push bridge',
+  adminDiagPushBridgeMissingNote:
+    'This server did not report the field, so this row is not a reading — it is the absence of one, and nothing here should be acted on. An older server build omits fields a newer one sends; the Boot gate section and the Capabilities section are measurements that do not depend on this snapshot. Nothing here says there is no push bridge — "none" is a reading this row makes only when the server sends it.',
+  adminDiagPushBridgeUnboundNote:
+    'Nothing carries server-side change notifications, so a change saved on one device is never pushed to another. This is a misconfiguration rather than a topology: a process asked for a Redis-backed plane with no reachable Redis host. A deployment that simply has no Redis reports an in-process bridge instead and is healthy, and a multi-container one reports redis. A server build older than the in-process plane also lands here, and needs an upgrade rather than a setting.',
+  adminDiagPushBridgeUnknownReadinessNote:
+    'The bridge is bound, and its readiness was not reported. This server did not report the field, so this row is not a reading — it is the absence of one, and nothing here should be acted on. An older server build omits fields a newer one sends; the Boot gate section and the Capabilities section are measurements that do not depend on this snapshot.',
+  adminDiagPushBridgeReconnectNote:
+    'The bridge is bound but its client is not ready — a reconnect window. It recovers on its own; nothing here needs a restart.',
+  adminDiagPushBridgeLocalNote:
+    'Pushes are delivered in-process, to the sockets this process holds, so no Redis is needed for them. Correct for a single process serving every socket; a second replica would need the Redis plane to reach sockets it does not hold itself.',
+  adminDiagPushBridgeRedisNote:
+    'The push subscriber is connected, so changes committed elsewhere — including on another replica — are delivered to live sockets.',
+  adminDiagPushBridgeReadyValue: '{{bridge}} (ready)',
+  adminDiagPushBridgeWaitingValue: '{{bridge}} (not ready)',
+  adminDiagPushBridgeUnknownReadinessValue: '{{bridge}} (readiness not reported)',
+  adminDiagPushBridgeNoneValue: 'none',
   adminDiagClientRemedyGeneric:
     'No server configuration enables the operations this client build cannot consume — this client build has no handler for it.',
   adminDiagClientRemedyCountedAbove:

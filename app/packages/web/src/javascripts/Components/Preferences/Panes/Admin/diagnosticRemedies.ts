@@ -933,6 +933,24 @@ function clientGapSummary(operations: string, unknownCount: number, countedAbove
   return { key: countedAbove ? 'adminDiagClientRemedyCountedAbove' : 'adminDiagClientRemedyGeneric' }
 }
 
+export function remedyForAbsentPushBridge(): Remedy {
+  return {
+    code: 'PUSH_BRIDGE_ABSENT',
+    ...localizedRemedyCopy(
+      'adminDiagPushBridgeSummary',
+      [
+        'adminDiagPushBridgeSetRedis',
+        'adminDiagPushBridgeSingleContainer',
+        'adminDiagPushBridgeUpgrade',
+        'adminDiagPushBridgeVerifyDelivery',
+      ],
+      ['adminDiagPushBridgeEvidenceNone', 'adminDiagPushBridgeEvidenceDelay'],
+    ),
+    effort: 'restart',
+    basis: 'verified',
+  }
+}
+
 export function remedyForUnconsumedOperation(): Remedy {
   return {
     code: 'RECOGNIZED_BUT_UNCONSUMED',
